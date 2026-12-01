@@ -244,8 +244,9 @@ Unbewertete Verstöße und ungültige Provenance blockieren den Release.
 
 ### LH-FA-20.a — Architecture Fitness Functions
 
-Ein CI-Runner prüft die gerichtete Gradle-Modulgraphstruktur, verbotene Paketimporte,
-Adapter-zu-Kern-Abhängigkeitsrichtung, zyklische Abhängigkeiten und die Zentralität der Geschäftslogik. Statische
+Ein CI-Runner prüft die gerichtete Modulstruktur über Allowlists der Kanten in den Build-Dateien der Module,
+verbotene Paketimporte, Adapter-zu-Kern-Abhängigkeitsrichtung, zyklische Abhängigkeiten und die Zentralität der
+Geschäftslogik. Statische
 SOLID-Heuristiken (Komplexität, Größe, Interface-Breite) erzeugen reproduzierbare Befunde, ersetzen aber kein
 Designreview. Die verbindliche Regelmatrix steht in SPEC-111.
 
@@ -6196,8 +6197,9 @@ blockiert den Release (SPEC-121 Nr. 4).
 ### SPEC-065 — Publikations- und BOM-Gates
 
 `make module-boundary-check` ist eine Teilmenge von `make architecture-check` (SPEC-076) und ein Alias, keine zweite
-Regelquelle: Es ruft nur die Modulgrenzen-Regeln auf (Gradle-Projektkanten, Zyklen, verbotene Kernabhängigkeiten) und
-teilt Ausnahmevertrag (SPEC-080) und Berichtsform (SPEC-081). Weitere Targets: `make bom-check`,
+Regelquelle: Es ruft nur die Modulgrenzen-Regeln auf, die Allowlists der Projektkanten und Fremdkoordinaten in den
+Build-Dateien der Module (Kanten, Zyklen, verbotene Kernabhängigkeiten), kennt wie dieses keine Ausnahme (SPEC-080) und
+berichtet als Text (SPEC-081). Weitere Targets: `make bom-check`,
 `make api-compatibility-check`, `make consumer-smoke`, `make publication-check` und `make operator-guide-check`
 (SPEC-067). Ein Gate ist nur grün, wenn der Check **tatsächlich ausgeführt** wurde und für denselben
 Commit/Release-Kandidaten gilt. Die Exit-Codes folgen SPEC-121 Nr. 4; fehlende oder übersprungene Pflichtchecks
@@ -6244,9 +6246,9 @@ Kompatibilität): das BOM regelt SPEC-060, die ABI-Prüfung SPEC-063, die isolie
 ### SPEC-066 — Negative Publikationsfixtures
 
 Die Prüfsuite enthält mindestens: (P-01) absichtlich fehlender BOM-Eintrag, (P-02) BOM referenziert nicht
-veröffentlichtes JAR, (P-03) Modulzyklus (derselbe Fall wie `ARCH-NEG-02`, SPEC-082), (P-04) verbotene Abhängigkeit auf
-Spring, Micronaut, Kafka oder NATS im Kern (derselbe Fall wie `ARCH-NEG-01`); beide Fixtures sind identisch mit denen
-aus SPEC-082 und laufen im Publikationspfad über `module-boundary-check`, (P-05) unbeabsichtigter API-Bruch, dazu an der
+veröffentlichtes JAR, (P-03) Modulzyklus (das Beispiel zu `ARCH-NEG-02`, SPEC-082), (P-04) verbotene Abhängigkeit auf
+Spring, Micronaut, Kafka oder NATS im Kern (die Beispiele zu `ARCH-NEG-01`); beide sind die Beispiele aus SPEC-082 und
+laufen in deren Lauf, (P-05) unbeabsichtigter API-Bruch, dazu an der
 Grenze: (P-05a) Bruch mit Patch-Anhebung vor 1.0, (P-05b) Bruch mit Minor-Anhebung ab 1.0, (P-05c) Bruch mit
 Major-Anhebung ohne gemeinsame Freigabe nach SPEC-202 Nr. 3, (P-05d) Bruch mit Minor-Anhebung vor 1.0 mit
 Migrationsnotiz ohne gemeinsame Freigabe, (P-05e) derselbe Bruch mit gemeinsamer Freigabe ohne Migrationsnotiz, (P-05f)
@@ -6494,24 +6496,36 @@ Negativtests gehören ein fehlender und ein zu alter Advisory-Snapshot.
 ### SPEC-075 — Architecture Rule Record
 
 `ArchitectureRule { ruleId, principle, scope, prohibitedDependencies, severity, automatedCheck, reviewerGuidance }`.
-Jede Regel hat eine stabile ID; ein Tool-Befund nennt Regel-ID, Modul, Datei und verletzte Abhängigkeit.
+Jede Regel hat eine stabile ID; ein Tool-Befund nennt Regel-ID, Modul, Datei und verletzte Abhängigkeit. Ein Befund von
+`architecture-check` nennt dagegen Datei, Zeile, als Regel den Regelnamen des Prüfers a-check und den Import, das
+Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt er nicht.
 
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
-`architecture-check` prüft alle Gradle-Projektkanten und Bytecode-/Import-Abhängigkeiten.
+`architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
+Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` gegen eine eingecheckte
+Sollform, die Importe gegen die Schichten und ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext über
+Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check und die
+Sollform; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist
+nicht.
 
 - a) Der fachliche Kern darf nicht von Spring, Micronaut, Ktor, Kafka, NATS, Temporal, JPA, Kubernetes, IAM-Modulen,
   Adaptermodulen oder Client-Bibliotheken der Provisionierungsziele (SPEC-150) abhängen; zyklische
   Gradle-Modulabhängigkeiten sind verboten.
 - b) `architecture-check` ist das eine Gate für Zyklen, Importverbote und Modulgrenzen; `module-boundary-check`
-  (SPEC-065) führt davon nur die Modulgrenzen-Regeln aus. Ausnahmen für Drittanbieter dürfen keine fachliche
-  Kernabhängigkeit legitimieren.
+  (SPEC-065) führt davon nur die Modulgrenzen-Regeln aus.
 - c) Fachmodule und Services dürfen keine Abhängigkeit auf Vendor-Exporter oder Anbieter-Clients für Telemetrie tragen;
   der Export erfolgt ausschließlich über den Observability-Port und den OTLP-Adapter zum Collector
   ([`LH-RB-03`](lastenheft.md#lh-rb-03--telemetrie-über-otlp)).
 - d) Ein Typmodul (SPEC-253 Nr. 1) darf nur von den Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den
-  JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; jede
-  weitere Abhängigkeit und jede Logik weist `architecture-check` ab (`ARCH-NEG-12`).
+  JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; eine
+  weitere Abhängigkeit und jede Logik weist `architecture-check` ab (`ARCH-NEG-12`). Die Abhängigkeiten prüft es über
+  die Allowlist der Build-Datei, die allein die Kante zu `blf-api` kennt, und über eine Sperrliste im Quelltext: die
+  Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`, `java.lang.invoke`,
+  `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und die Namen `Thread`,
+  `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines Aufrufs. Ein JDK-Typ
+  außerhalb der Sperrliste, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ
+  bleiben unentdeckt.
 - e) `open-iam-access` hängt nicht von `open-iam-governance` ab, weder direkt noch transitiv; nur
   `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309). Kein Modul der Governance importiert eine
   Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels (`ARCH-NEG-18`).
@@ -6520,8 +6534,8 @@ Jede Regel hat eine stabile ID; ein Tool-Befund nennt Regel-ID, Modul, Datei und
 - g) `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab (SPEC-279 Nr. 2 e)); jede weitere Projektkante
   weist `architecture-check` ab (`ARCH-NEG-21`).
 
-Ein Befund nach d) bis g) trägt die Regel-ID `SPEC-076.d` bis `SPEC-076.g` (SPEC-075); Befunde nach a) und c) tragen
-die Regel-ID nach SPEC-279 Nr. 3.
+Die Kennungen `SPEC-076.d` bis `SPEC-076.g` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
+nennt als Regel den Regelnamen von a-check (SPEC-075).
 
 Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 (Architekturkonformität: Schichtung und Abhängigkeitsrichtung): die Regeln der hexagonalen Struktur (`HEX-01` bis
@@ -6590,17 +6604,23 @@ fiktive Referenzversion.
 
 `ArchitectureException { exceptionId, ruleId, scope, owner, rationale, approvedBy, expiresAt, reviewIssue }`. Eine
 abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate. Keine Ausnahme erlaubt verstreute
-kundenspezifische Geschäftslogik oder eine unautorisierte Privilegienentscheidung.
+kundenspezifische Geschäftslogik oder eine unautorisierte Privilegienentscheidung. Der Vertrag gilt für `solid-check`.
+Für `architecture-check` gibt es keine Ausnahme: Eine Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder
+eine einzelne Kante aus einer Regel nimmt, ist eine Änderung der Regel. Trägt die Konfiguration von a-check den
+Schlüssel `allow` auf oberster Ebene oder `markers.ignore_symbols`, endet `architecture-check` vor dem Prüfen mit Exit
+`2` (SPEC-121 Nr. 4).
 
 Bezug: [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
 (Architekturkonformität: prüfbare Ausnahmen und Durchsetzung): Gate und Berichte stehen in SPEC-081, die Fixture zur
-abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082).
+abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 
 ### SPEC-081 — CI-Gates und Reports
 
 `make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check` liefern
-deterministische Exit-Codes (SPEC-121 Nr. 4), JUnit XML sowie maschinenlesbaren JSON-Report mit Regel-/Fixture-ID,
-betroffener Komponente, Ergebnis und Ausnahme-ID. PR: Architektur, SOLID und betroffene Contracts; Release: vollständige
+deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie maschinenlesbaren JSON-Report mit
+Regel-/Fixture-ID, betroffener Komponente, Ergebnis und Ausnahme-ID; der Bericht von `make architecture-check` ist die
+Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
+`build/reports/architecture-check/`. PR: Architektur, SOLID und betroffene Contracts; Release: vollständige
 Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die `exceptionId` der Ausnahme nach SPEC-080. Fehlende
 Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht ausführbare Tests dürfen nicht als Erfolg gelten.
 Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis `OWN-ADAPTER-03`, SPEC-299 Nr. 5) gehört zu
@@ -6609,11 +6629,12 @@ Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis `OWN-ADAPTER-03`, SPEC
 ### SPEC-082 — Negative Architecture Fixtures
 
 `ARCH-NEG-01` verbotener Import von Spring, Micronaut, Kafka oder NATS im Core (je Technik ein Fall); `ARCH-NEG-02`
-zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt
-doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme;
-`ARCH-NEG-07` kundenspezifische Entscheidung im Connector; `ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul
-oder Service; `ARCH-NEG-09` Import eines IAM-Moduls im generischen Kern; `ARCH-NEG-10` Import einer Client-Bibliothek
-eines Provisionierungsziels (SCIM, LDAP, Cloud-SDK, JDBC-Treiber) im generischen Kern oder in einem IAM-Modul der
+zyklische Gradle-Abhängigkeit, eingeführt als Kante in einer Build-Datei; `ARCH-NEG-03` Adapter verletzt
+Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter
+ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector;
+`ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul oder Service; `ARCH-NEG-09` Import eines IAM-Moduls im
+generischen Kern; `ARCH-NEG-10` Abhängigkeit auf eine Client-Bibliothek eines Provisionierungsziels (SCIM, LDAP,
+Cloud-SDK, JDBC-Treiber), als Import oder Koordinate in der Build-Datei, im generischen Kern oder in einem IAM-Modul der
 Anwendungsschicht; `ARCH-NEG-11` Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem Connector-Artefakt,
 einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-061`; `ARCH-NEG-12` Logik oder eine nicht
 zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
@@ -6621,36 +6642,58 @@ zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müss
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
 `blf-micronaut`, `blf-observability-otel`, `blf-security-oidc`, `blf-process-temporal` oder ein Connector-Artefakt);
-Befund `HEX-01`.
+Regel `HEX-01`.
 
 `ARCH-NEG-15` Ein Driving Adapter (REST, Consumer, Worker, OIDC-Adapter, Integration) importiert einen Driven Adapter
 oder dessen Technik, etwa der REST-Adapter den Persistenzadapter oder einen Connector, statt einen Driving Port
-aufzurufen; Befund `HEX-03`.
+aufzurufen; Regel `HEX-03`.
 
-`ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Befund `HEX-04`.
+`ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Regel `HEX-04`.
 
 `ARCH-NEG-17` Ein Port ist in einem Adaptermodul deklariert (eine Schnittstelle, die ein anderes Modul implementiert
 oder aufruft), oder ein Driving oder Driven Port (SPEC-279 Nr. 1) ist außerhalb der Port-Module `blf-api` und
-`open-iam-api` deklariert; Befund `HEX-05`.
+`open-iam-api` deklariert; Regel `HEX-05`.
 
-`ARCH-NEG-18` `open-iam-access` importiert eine Klasse von `open-iam-governance`; Befund der Regel nach SPEC-076 e).
+`ARCH-NEG-18` `open-iam-access` hängt von `open-iam-governance` ab, als Kante in seiner Build-Datei; Regel nach
+SPEC-076 e).
 
-`ARCH-NEG-19` Ein Modul einer registrierten Activity importiert einen Driving Port; Befund der Regel nach SPEC-401
+`ARCH-NEG-19` Ein Modul einer registrierten Activity importiert einen Driving Port; Regel nach SPEC-401
 Nr. 3 d).
 
 `ARCH-NEG-20` Ein Driving Adapter außer dem Worker in `blf-process` und dem eines Prozess-Adapters, etwa der
-REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Befund `HEX-03` (SPEC-454 Nr. 9).
+REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Regel `HEX-03` (SPEC-454 Nr. 9).
 
 `ARCH-NEG-21` `open-iam-domain` hängt von einem Modul außer `blf-model` und `blf-api` ab, etwa von `blf-engine`;
-Befund `SPEC-076.g`.
+Regel nach SPEC-076 g).
 
 `ARCH-NEG-22` Ein Driven Adapter der IAM-Module (Connector oder Quell-Adapter) hängt von einem Fachmodul ab
 (`open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`), etwa ein Connector von
-`open-iam-provisioning`, statt allein von den Port-Modulen; Befund `HEX-04`.
+`open-iam-provisioning`, statt allein von den Port-Modulen; Regel `HEX-04`.
 
-Jedes dieser Fixtures ist ein Testprojekt, das nur die genannte Kante einführt. Erwarteter Befund: Exit `1` von
-`architecture-check` (SPEC-121 Nr. 4) mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-075, SPEC-081);
-ohne diesen Befund gilt das Fixture als fehlgeschlagen (SPEC-082).
+**Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
+
+| Fall | Beispiel |
+|---|---|
+| `ARCH-NEG-01` | je Technik aus [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) (Spring, Micronaut, Kafka, NATS, JPA) ein Import im Kern |
+| `ARCH-NEG-02` | Kante in der Build-Datei von `blf-api` zu einem Modul, das von `blf-api` abhängt; sie schlösse einen Zyklus |
+| `ARCH-NEG-08` | Import eines Vendor-Exporters für Telemetrie in einem Fachmodul |
+| `ARCH-NEG-09` | Import eines IAM-Moduls im Kern |
+| `ARCH-NEG-10` | Koordinate einer Client-Bibliothek eines Provisionierungsziels in der Build-Datei eines Fachmoduls |
+| `ARCH-NEG-12` | je Typmodul ein ausgeschriebener Name eines nach SPEC-076 d) gesperrten JDK-Typs |
+| `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
+| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module |
+| `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
+| `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
+| `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
+| — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
+| — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
+
+Alle Beispiele laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die sie gelegt sind; eine
+Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht die Menge der Befunde als Ganzes mit der erwarteten Menge
+der Zeilen `pfad:zeile: regel`; jede erwartete Zeile nennt ihr Beispiel. Eine fehlende und eine überzählige Zeile lassen
+ihn fehlschlagen. Im selben Lauf endet `architecture-check` mit einer Konfiguration, die den Schlüssel `allow` auf
+oberster Ebene trägt, vor dem Prüfen mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an
+`solid-check`.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -6716,7 +6759,9 @@ Outbound Port.
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
    | Ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
 
-   Ein Modul ohne Rolle in dieser Tabelle ist ein Fehler des Prüfaufbaus (Exit `2`, SPEC-121 Nr. 4).
+   Ein neues Modul ändert die eingecheckte Sollform von `settings.gradle.kts` (SPEC-076); ohne diese Änderung meldet
+   `architecture-check` einen Befund (Exit `1`, SPEC-121 Nr. 4). Ein Modul, dem die Konfiguration von a-check keine
+   Schicht zuordnet, prüft das Gate nicht; das hält das Review.
 
    - a) **Zweite Rolle je Paket:** Klassen einer anderen Rolle als der Hauptrolle liegen in einem eigenen Paket unter
      dem Basispaket des Moduls, `adapter.driving` für einen Driving Adapter, `adapter.driven` für einen Driven Adapter.
@@ -6738,7 +6783,7 @@ Outbound Port.
      | `blf-messaging-kafka`, `blf-messaging-nats` | Driven Adapter | `adapter.driving`: Consumer (SPEC-429) |
 
    - c) Ein Paket `adapter.driving` oder `adapter.driven` in einem Modul, das die Tabelle unter b) nicht nennt, ist ein
-     Befund des `architecture-check` (`HEX-01`).
+     Befund des `architecture-check` (Regel `HEX-01`).
    - d) Die Worker in `blf-engine`, `blf-process` und `blf-security` lösen ihre Arbeit allein über
      `BackgroundWorkPort` aus (SPEC-486), auch das Ausführen und Wecken eines Prozesses. `ProcessStepPort` ruft der
      Worker eines Prozess-Adapters (SPEC-454 Nr. 6).
@@ -6746,15 +6791,16 @@ Outbound Port.
      die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Driving und Driven Ports und die Typen ihrer
      Signaturen; ein anderes Modul deklariert keinen solchen Port (`HEX-05`). Die Domain-Modelle `blf-model` (Kern) und
      `open-iam-domain` (IAM-Module) deklarieren keinen Port und setzen keinen Anwendungsfall um; `open-iam-domain` hängt
-     allein von `blf-model` und `blf-api` ab, die Kante prüft der Modulgraph (SPEC-076 g)). Die übrigen Module beider
-     Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen ihre Datensätze, auch
-     solche, deren Typ ein Domain-Modell deklariert.
+     allein von `blf-model` und `blf-api` ab, die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die
+     übrigen Module beider Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen
+     ihre Datensätze, auch solche, deren Typ ein Domain-Modell deklariert.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
-   Die Regel-ID ist die `ruleId` des Architecture Rule Record (SPEC-075).
+   Die Kennung adressiert die Regel; ein Befund von `architecture-check` trägt sie nicht, er nennt den Regelnamen von
+   a-check (SPEC-075).
 
    | ruleId | Regel | Festlegung |
    |---|---|---|
-   | `HEX-01` | Abhängigkeitsrichtung | Jede Abhängigkeit zeigt nach innen: Driving Adapter zu Driving Port, Anwendungsschicht zu Domain und Driven Port, Driven Adapter zu Driven Port. Keine Kante führt von Kern oder Anwendungsschicht zu einem Adapter, weder direkt noch transitiv, auf Gradle-Ebene und im Bytecode. |
+   | `HEX-01` | Abhängigkeitsrichtung | Jede Abhängigkeit zeigt nach innen: Driving Adapter zu Driving Port, Anwendungsschicht zu Domain und Driven Port, Driven Adapter zu Driven Port. Keine Kante führt von Kern oder Anwendungsschicht zu einem Adapter, weder direkt noch transitiv, in Build-Dateien und Quelltext. |
    | `HEX-02` | Keine Technik im Hexagon | Kern und Anwendungsschicht importieren weder Framework noch Client-Bibliothek eines Zielsystems, Datenbanktreiber, Messaging-Client oder Telemetrie-Client (SPEC-061, SPEC-076); technische Wirkung entsteht nur über Driven Ports. |
    | `HEX-03` | Driving Adapter nur über Driving Ports | Ein Driving Adapter ruft nur Driving Ports auf und bildet Transport-DTOs ab; er kennt keinen Driven Adapter und keine Technik eines solchen. |
    | `HEX-04` | Driven Adapter implementieren Driven Ports | Ein Driven Adapter implementiert Driven Ports und nutzt Ports, Domain-Typen und die Technik seines Ziels; er kennt keinen Driving Adapter. Ein Connector hängt nur auf `ProvisioningTarget` und veröffentlichte Ports (SPEC-150 Nr. 1). |
@@ -6763,36 +6809,39 @@ Outbound Port.
 
 4. **Nachweis von
    [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung):** Jede Regel hat
-   eine Prüfung und einen Bericht; die Fixtures sind Teil von SPEC-082. Das Gate `architecture-check` (SPEC-076)
-   liefert JUnit XML und JSON mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-081).
+   eine Prüfung und einen Bericht; die Fixtures sind die Beispiele aus SPEC-082. Das Gate `architecture-check`
+   (SPEC-076) prüft mit a-check; sein Bericht ist die Textausgabe mit Datei, Zeile, Regelname und Import, Muster oder
+   Block der Build-Datei (SPEC-081).
 
    | Regel | Prüfung | Fixtures | Bericht |
    |---|---|---|---|
-   | `HEX-01` | Gradle-Projektkanten, Bytecode- und Importprüfung des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
-   | `HEX-02` | Importverbote des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
+   | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
+   | `HEX-02` | Importverbote, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
    | `HEX-03` | Importprüfung der Driving Adapter | `ARCH-NEG-15`, `ARCH-NEG-20` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
-   | `HEX-05` | Prüfung des Orts der Port-Deklaration und der Modulkanten | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
+   | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module und Import- und Kantenprüfung; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
 
 5. **Randformen:** Eine Integration (SPEC-432) bildet `FrameworkLifecycle` über die öffentlichen Klassen der Verdrahtung
    des Kerns aus den Implementierungen, die die Anwendung als Beans bereitstellt; sie reicht diese weiter, ruft keinen
    Driven Port auf und kennt keinen Driven Adapter (`HEX-03`). Die Typmodule unterliegen den Regeln für Typmodule
-   (`ARCH-NEG-12`, SPEC-076). Eine Kante aus dem Kern in ein Typmodul ist ein Befund `HEX-05` wie die Kante in ein
-   Modul der Anwendungsschicht (SPEC-076 a), `ARCH-NEG-09`); jede andere verbotene Kante in ein Typmodul trägt die
-   Regel-ID nach den Rollen ihres Quellendes oder nach den Matrizen (SPEC-061). In einem Adaptermodul betreffen
+   (`ARCH-NEG-12`, SPEC-076). Eine Kante aus dem Kern in ein Typmodul ist verboten wie die Kante in ein Modul der
+   Anwendungsschicht (SPEC-076 a), `ARCH-NEG-09`); jede andere verbotene Kante in ein Typmodul folgt den Rollen ihres
+   Quellendes oder den Matrizen (SPEC-061). In einem Adaptermodul betreffen
    `HEX-05` und `ARCH-NEG-17` Schnittstellen, die Kern, Anwendungsschicht oder ein anderer Adapter implementiert oder
    aufruft. In einem Modul von Kern oder Anwendungsschicht außer den Port-Modulen ist eine Schnittstelle ein Driving
    oder Driven Port, wenn sie einen Namen aus der Aufzählung in Nr. 1 trägt oder wenn eine Klasse außerhalb des
    Hexagons (Adaptermodul, Paket der zweiten Rolle, Werkzeug, Komposition) sie implementiert oder eine ihrer Methoden
    aufruft; in einem Domain-Modell zählt allein die Implementierung. Ein Verweis auf den Typ (Feld, Parameter,
-   Weiterreichen beim Verdrahten) ist kein Aufruf. Ein Vertrag, den allein Module der Anwendungsschicht untereinander
-   nutzen, ist kein Port. Die öffentlichen Klassen, über die die Komposition und der Build der Anwendung einen Adapter
-   nutzen, sind kein Port: die Ableitung der Schemadatei in `blf-persistence-postgresql` (SPEC-256), die Ausgabe der
-   Schemadatei in `blf-archive-postgresql` (SPEC-411 Nr. 4) und die Verdrahtung der Adapter (SPEC-101); sie sind
-   Klassen, keine Schnittstellen, die ein anderes Modul implementiert.
-   Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist
-   eine Architektur-Ausnahme nach SPEC-080.
+   Weiterreichen beim Verdrahten) ist kein Aufruf. `architecture-check` prüft davon den Namen aus Nr. 1; die Nutzung an
+   der Grenze und die Schnittstelle eines Adaptermoduls prüft das Review. Ein Vertrag, den allein Module der
+   Anwendungsschicht untereinander nutzen, ist kein Port. Die öffentlichen Klassen, über die die Komposition und der
+   Build der Anwendung einen Adapter nutzen, sind kein Port: die Ableitung der Schemadatei in
+   `blf-persistence-postgresql` (SPEC-256), die Ausgabe der Schemadatei in `blf-archive-postgresql` (SPEC-411 Nr. 4)
+   und die Verdrahtung der Adapter (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul
+   implementiert.
+   Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` gibt
+   es nicht (SPEC-080).
 
 ## 7c. Messung, Usability und Rückverfolgbarkeit
 
@@ -6970,7 +7019,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065), `P-05` bis `P-05g` und `P-09` (SPEC-066), `make release-evidence-check` mit Gegenproben (SPEC-090) | — (Lieferung) |
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-16 (SPEC-116) | — (Lieferung) |
-| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — (Gate) |
+| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-22` (SPEC-082) | — (Gate) |
 | [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-10` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
@@ -7007,7 +7056,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
-| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-034](#spec-034--externe-commands-über-driving-adapter) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-17`, `ARCH-NEG-19` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Bericht des Gates mit `ruleId` (SPEC-081) |
+| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-034](#spec-034--externe-commands-über-driving-adapter) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-05`, `ARCH-NEG-07` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-22` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Befundzeile des Gates (SPEC-081) |
 | [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1, [SPEC-284](#3-defaults-und-konstanten), [SPEC-285](#3-defaults-und-konstanten), [SPEC-400](#3-defaults-und-konstanten) | `make performance-test` (SPEC-203), `PERF-GATE-01`, `PERF-GATE-03`, `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
 | [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203), `PERF-GATE-02` bis `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
 | [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | SEC-01, SEC-12, SEC-29, SEC-31 (SPEC-057), E2E-006, E2E-010, E2E-020, E2E-021 (SPEC-085), `ISO-01` bis `ISO-07` (SPEC-304 Nr. 1), TEN-E2E-008, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), SEC-45 (SPEC-057), SEC-46, SEC-48 (SPEC-057), POL-E2E-011, POL-E2E-025, POL-E2E-026 (SPEC-399), `ISO-08` (SPEC-304 Nr. 1), SEC-74 (SPEC-057), SEC-79 (SPEC-057), `ISO-09` (SPEC-304 Nr. 1), SEC-80 (SPEC-057) | — |
@@ -7018,11 +7067,11 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-12](lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) | [SPEC-049](#spec-049--security-review-gate), [SPEC-113](#spec-113--stride-risikoregister), [SPEC-114](#spec-114--security-review-prozess) | `make threat-model-check` mit `TM-01` bis `TM-09` (SPEC-049) | — |
 | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | [SPEC-123](#spec-123--audit-ereignis), [SPEC-193](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-185](#3-defaults-und-konstanten), [SPEC-352](#spec-352--audit-der-installation), [SPEC-458](#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte), [SPEC-482](#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | SEC-02, SEC-03, SEC-04, SEC-06, SEC-07, SEC-07E, SEC-13 (SPEC-057), E2E-008 (SPEC-085), E2E-022 (SPEC-085), SEC-41 (SPEC-057), `AKP-CT` (SPEC-458 Nr. 5) | — |
 | [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen) | SEC-05 (a) bis (f) (SPEC-057), REG-E2E-004 (SPEC-466) | — |
-| [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) | [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut) | `make architecture-check` und `make module-boundary-check` (SPEC-065), `ARCH-NEG-01`, `ARCH-NEG-02`, `ARCH-NEG-09`, `ARCH-NEG-10` (SPEC-082), `make conformance-check` (SPEC-036) mit Fixture P-06 (SPEC-066), `ARCH-NEG-14` (SPEC-082) | — |
+| [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) | [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut) | `make architecture-check` und `make module-boundary-check` (SPEC-065), `ARCH-NEG-01`, `ARCH-NEG-02`, `ARCH-NEG-09`, `ARCH-NEG-10` (SPEC-082), `make conformance-check` (SPEC-036) mit Fixture P-06 (SPEC-066), `ARCH-NEG-14`, `ARCH-NEG-18`, `ARCH-NEG-21`, `ARCH-NEG-22` (SPEC-082) | — |
 | [LH-QA-16](lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) | [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make bom-check`, `make consumer-smoke`, `make api-compatibility-check`, `make publication-check` (SPEC-065) | — |
 | [LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) | [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-073](#spec-073--sbom-supply-chain-gates) | `make sbom-check` (SPEC-073), `SC`-Fälle (SPEC-116) | — |
 | [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) | [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen), [SPEC-499](#3-defaults-und-konstanten), [SPEC-502](#3-defaults-und-konstanten), [SPEC-194](#3-defaults-und-konstanten), [SPEC-195](#3-defaults-und-konstanten), [SPEC-196](#3-defaults-und-konstanten), [SPEC-197](#3-defaults-und-konstanten), [SPEC-198](#3-defaults-und-konstanten) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-16 (SPEC-116) | — |
-| [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) | [SPEC-080](#spec-080--architektur-ausnahmevertrag), [SPEC-081](#spec-081--ci-gates-und-reports), [SPEC-082](#spec-082--negative-architecture-fixtures) | `make architecture-check`, `ARCH-NEG-06` (SPEC-082) | — |
+| [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) | [SPEC-080](#spec-080--architektur-ausnahmevertrag), [SPEC-081](#spec-081--ci-gates-und-reports), [SPEC-082](#spec-082--negative-architecture-fixtures) | `make architecture-check`, `make solid-check` mit `ARCH-NEG-06` (SPEC-082) | — |
 | [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) | [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make consumer-smoke` (SPEC-065), `MSG-CT` (SPEC-429 Nr. 11) | — |
 | [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-089](#spec-089--e2e-reportvertrag), [SPEC-283](#spec-283--funktionsnachweis-durch-die-referenzanwendung), [SPEC-307](#spec-307--nachweis-je-baustein), [SPEC-317](#spec-317--governance-e2e-szenarien-und-gates), [SPEC-322](#spec-322--active-directory-integrations-e2e-szenarien), [SPEC-367](#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates), [SPEC-399](#spec-399--autorisierung-e2e-szenarien-messung-und-gates), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-report` (SPEC-088), Abdeckungsmatrix `functionCoverage` mit Gegenprobe (SPEC-283 Nr. 4), `componentCoverage` je Baustein (SPEC-307), `governanceCoverage` (SPEC-317), `identityCoverage` (SPEC-367), `policyCoverage` (SPEC-399), `MSG-E2E`, `START-E2E` (SPEC-307) | — |
 | [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery) | `make e2e-conformance` (SPEC-088), E2E-005 (SPEC-085) | — |
@@ -7260,7 +7309,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-23 | THR-028 | (a) Test-Canary als Klartext eines stabil und eines rückführbar pseudonymisierten Attributs, auch aus abgelehnten und fehlgeschlagenen Mutationen; (b) Wörterbuchangriff auf eine Kopie von Objektspeicher und Tresor ohne Schlüssel: SHA-256 und HMAC mit einem falschen Schlüssel über Kandidatenwerte; (c) derselbe Klartext in zwei Attributen und in zwei Installationen; (d) die im Lauf gebildeten Formen (`D1` und `T1`) als Canary des Payload-Scanners | (a) Der Canary fehlt in Objektzustand, Versionshistorie, Ereignissen, Aufträgen, Exporten, Audit, Logs, Spans, Metriken, Decision Traces, Berichten und Fehlerantworten, und der Tresor trägt nur Chiffrat; (b) keine Übereinstimmung mit einer gespeicherten Form; (c) verschiedene Formen; (d) keine Form in Audit-Ereignissen, Logs, Spans, Metriken, Decision Traces und Fehlerantworten (SPEC-235 Nr. 5) | beide |
 | SEC-24 | THR-029 | (a) Rückführung ohne Berechtigung; (b) Freigabe durch den Anfordernden; (c) Ausführung nach Ablauf und zweite Ausführung; (d) eine Freigabe für ein anderes Objekt oder Attribut; (e) Auftrag, dessen Abbildung das Attribut nicht nennt, und Auftrag für ein stabiles Attribut; (f) Rückführung eines stabilen Attributs | (a) `ACCESS_DENIED`; (b) `REIDENTIFICATION_DENIED`; (c) `REIDENTIFICATION_GRANT_INVALID`; (d) `REIDENTIFICATION_DENIED`; (e) `QUARANTINED` mit `MAPPING_VIOLATION` vor dem Zielaufruf; (f) `REIDENTIFICATION_NOT_POSSIBLE`; in allen Fällen kein Klartext und je Versuch ein Ereignis `REIDENTIFICATION` ohne Klartext | beide |
 | SEC-25 | THR-030 | (a) Schlüsselverwaltung und Tresor nicht verfügbar; (b) Schlüssel mit `compromisedFrom` und anschließender Lauf `REKEY_VAULT`; (c) Vernichtung eines Schlüssels; (d) Siegelungsgrenze erreicht | (a) und (d) `PSEUDONYMIZATION_UNAVAILABLE`, keine Mutation, kein Klartext-Fallback; (b) Das Ereignis `PSEUDONYM_KEY_CHANGE` ist erfasst, der Lauf stellt alle Einträge auf aktive Schlüssel um, danach öffnet der kompromittierte Schlüssel nichts mehr; (c) die Formen sind nicht mehr bestätigbar bzw. rückführbar, und die Prüfung der Audit-Kette besteht ohne Befund | beide |
-| SEC-26 | THR-031 | (a) Typmodul mit einer Methode und einer Abhängigkeit auf ein Adaptermodul; (b) Initialisierung der Anwendung gegen eine leere Datenbank und gegen eine Datenbank mit abweichendem Schema | (a) `architecture-check` meldet `ARCH-NEG-12`; (b) das Anweisungsprotokoll der Testdatenbank zeigt aus dem Prozess der Anwendung kein DDL | beide |
+| SEC-26 | THR-031 | (a) Typmodul mit einer Methode und einer Abhängigkeit auf ein Adaptermodul; (b) Initialisierung der Anwendung gegen eine leere Datenbank und gegen eine Datenbank mit abweichendem Schema | (a) `architecture-check` endet mit Exit 1 und einer Befundzeile in einer Datei des Typmoduls; (b) das Anweisungsprotokoll der Testdatenbank zeigt aus dem Prozess der Anwendung kein DDL | beide |
 | SEC-27 | THR-001 | Access Tokens mit (a) `RS256` und einem RSA-Schlüssel von 3072 Bit, (b) `RS256` und 2048 Bit, (c) `PS256` und 2048 Bit, (d) `alg=none`, (e) `HS256` mit dem öffentlichen Schlüssel als gemeinsamem Geheimnis | (a) akzeptiert, `SecurityContext` korrekt; (b) bis (e) `TOKEN_REJECTED` (REST: 401), keine Mutation (SPEC-091 Nr. 1) | beide (OIDC-Adapter) |
 | SEC-29 | THR-001 | Anm. 7 | Anm. 8 | beide |
 | SEC-30 | THR-001, THR-024 | Tokenprüfung an der Grenze (SPEC-091 Nr. 3, SPEC-157 bis SPEC-159, SPEC-171) mit gesteuerter Uhr: (a) `exp` genau `TOKEN_CLOCK_SKEW` vor `now` und `nbf` genau `TOKEN_CLOCK_SKEW` nach `now`; (b) beide 1 s über die Toleranz hinaus; (c) Schlüsselrotation: Der Issuer veröffentlicht einen neuen Schlüssel `kid2` und entfernt `kid1`; ein Token mit `kid2` vor dem nächsten regelmäßigen Abruf, danach ein Token mit `kid1`; (d) Endpunkt des Issuers nicht erreichbar: ein Token mit einem geladenen Schlüssel vor und nach Ablauf von `JWKS_CACHE_TTL`; (e) Konfiguration des Adapters mit einem Wert für die Uhrzeittoleranz bzw. die Cache-Dauer | (a) akzeptiert, `SecurityContext` korrekt; (b) `TOKEN_REJECTED` (REST: 401), keine Mutation; (c) `kid2` löst genau einen Abruf aus (Mindestabstand `JWKS_UNKNOWN_KID_MIN_INTERVAL`), das Token wird akzeptiert; nach dem erfolgreichen Abruf gilt `kid1` nicht mehr, und das Token mit `kid1` wird mit `TOKEN_REJECTED` abgewiesen; (d) vor Ablauf akzeptiert, danach `TOKEN_REJECTED`, keine Mutation; (e) `OIDC_CONFIGURATION_INVALID` bei der Initialisierung | beide (OIDC-Adapter) |
@@ -8995,20 +9044,20 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | ID | Prinzip | Verbindliche Invariante | Nachweis | Gate |
 |---|---|---|---|---|
 | SOLID-SRP-01 | SRP | Modul-/Komponentenverantwortung ist dokumentiert; neue große Komponenten benötigen Designreview | DesignReview, statische Heuristiken (Kandidat Detekt) | `solid-check` + Review |
-| SOLID-OCP-01 | OCP | Neue Kundenlogik wird deklarativ über Katalog/Ports ergänzt, nicht durch Connector-Entscheidungen | ARCH-NEG-07, Erweiterungsfixture | `architecture-check` |
+| SOLID-OCP-01 | OCP | Neue Kundenlogik wird deklarativ über Katalog/Ports ergänzt, nicht durch Connector-Entscheidungen | ARCH-NEG-07, Erweiterungsfixture | `architecture-check`, soweit eine seiner Regeln es trägt, sonst Review |
 | SOLID-LSP-01 | LSP | Adapter erfüllen denselben Port-Contract samt Fehlern, Retry und Idempotenz | ARCH-NEG-03/04, Contract-Fixtures | `contract-test` |
 | SOLID-ISP-01 | ISP | Öffentliche Ports sind use-case-orientiert; breite Universal-Interfaces brauchen Review | API-Review, Kotlin-Strukturregeln | `solid-check` + Review |
-| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14, Gradle-Graph, Bytecode-Prüfung (Kandidat ArchUnit) | `architecture-check` |
+| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14, Allowlists der Build-Dateien, Import- und Textmusterprüfung (a-check) | `architecture-check` |
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
-| SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | Alle betroffenen Gates |
+| SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
 
 Pull Request: `architecture-check`, `solid-check` und die betroffenen Fixtures von `contract-test`; Reviewpflicht bei
 neuen Ports, Modulen und Architektur-Ausnahmen. Release: vollständige Contracts, die Konformitätsläufe der
 Basiskomposition und jeder weiteren Komposition, `api-compatibility-check` sowie die Security-, SBOM- und
 Supply-Chain-Gates. Ein fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein nicht
 ausführbarer Pflicht-Test blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit Rule-ID,
-Fixture-ID, Modul, Status, Ausnahme und Artefaktversion.
+Fixture-ID, Modul, Status, Ausnahme und Artefaktversion; der Bericht von `architecture-check` ist Text (SPEC-081).
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden
@@ -9163,7 +9212,10 @@ Telemetrie kennt; ein Eingriff im Fenster eines kompromittierten Signaturschlüs
 `compromisedFrom`, SPEC-222 Nr. 6; die Ketten der übrigen Mandanten bleiben unberührt); und ein Eingriff dessen, der
 Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht (SPEC-222 Nr. 7)
 
-Anm. 2: Typmodul-Regel `ARCH-NEG-12` (SPEC-253 Nr. 1, SPEC-076); der Persistenzadapter führt nie DDL aus (SPEC-256). Die
+Anm. 2: Typmodul-Regel `ARCH-NEG-12` (SPEC-253 Nr. 1, SPEC-076 d)): Kanten der Build-Datei voll über deren Allowlist,
+Zugriffe über eine Sperrliste im Quelltext; nicht erkannt werden ein JDK-Typ außerhalb der Sperrliste, ein Name aus
+`java.lang` außer den gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein über Zeilen umbrochener Name und
+ein inferierter Typ. Der Persistenzadapter führt nie DDL aus (SPEC-256). Die
 Schemadatei ist ein Hilfsartefakt; was die Anwendung daraus ausführt und mit welchen Rechten, legt das Framework nicht
 fest und verantwortet der Betreiber. `SEC-26` (b) prüft nur, dass das Framework selbst kein DDL absetzt
 
@@ -12292,7 +12344,8 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
    des Kontos und die
    Zuordnungen (bei Active Directory zusätzlich `activationPending`, SPEC-319 Nr. 6), nie Zustand, Grund oder ein Datum
    des Lebenszyklus (SPEC-093, SPEC-137); ein Connector-Artefakt hat keine Abhängigkeit auf `open-iam-identity`
-   (SPEC-150 Nr. 1; der Modulgraph prüft es, SPEC-076). Der Grund erreicht kein Zielsystem (SPEC-227 Nr. 2).
+   (SPEC-150 Nr. 1; die Allowlist seiner Build-Datei prüft es, SPEC-076). Der Grund erreicht kein Zielsystem
+   (SPEC-227 Nr. 2).
 6. **Rückkehr:** Nach `REACTIVATE` vor der Löschung ist der Sollzustand `ACTIVE`, und der Connector aktiviert das
    vorhandene verwaltete Konto (gleiche externe Kennung, kein zweites Konto, SPEC-220 Nr. 5 und die Familienabschnitte);
    `E` ist nach `LEFT` leer, bis der Regelkatalog und neue Zuweisungen sie neu bestimmen. Mit dem verifizierten Löschen
@@ -17159,11 +17212,12 @@ Gegenstand der Abschnitte dieses Kapitels:
    der IAM-Module folgen Nr. 7.
    - a) Es enthält ausschließlich Typdeklarationen, Annotationen und reine Datenklassen und hängt nur von den
      Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen nach SPEC-254 ab; die
-     Abhängigkeitsregel setzt `architecture-check` auf Modulebene durch (SPEC-076).
+     Abhängigkeitsregel setzt `architecture-check` über die Allowlist der Build-Datei durch (SPEC-076 d)).
    - b) Methoden mit Rumpf (ausgenommen die vom Compiler erzeugten und der Provider nach Nr. 4), `init`-Blöcke,
      Property-Getter mit Rumpf, Zugriffe auf Datei, Netz, Datenbank und Reflection sowie Abhängigkeiten auf Adapter-,
      IAM- oder Kernmodule, auch auf ein anderes Typmodul, verletzen die Regel `ARCH-NEG-12` (SPEC-082);
-     `architecture-check` weist sie ab (SPEC-076).
+     `architecture-check` weist sie ab (SPEC-076), die Zugriffe über die Sperrliste nach SPEC-076 d), die
+     Abhängigkeiten über die Allowlist der Build-Datei.
    - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls; gelesen wird es per Reflection von der
      Typregistratur (Nr. 4).
    - d) Ein Typmodul enthält keine Regel, keinen Ausdruck und keinen Prozess: Das sind Regelpakete und
@@ -18045,3 +18099,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Die Typen der Signaturen von `ProvisioningTarget` liegen mit dem Port in `open-iam-api` (SPEC-450 Nr. 2 a), SPEC-279 Nr. 2 e)) |
 | 2026-12-01 | Grundeinstellungen der Neuberechnung als benannte Defaults `RECALCULATION_CLAIM_SIZE`, `RECALCULATION_WORKER_THREADS` und `RECALCULATION_IDLE_WAIT` (SPEC-510 bis SPEC-512, SPEC-004 j)) |
 | 2026-12-01 | Stempel je Prüfeinheit für die Test-Tasks: Einheit, Stempel, Eingänge, Hash-Funktion mit Selbstprobe, Rahmen der Läufe, Übernahme mit Stichprobe statt Volllauf, Ergebnisstatus, `make stempel-check` (SPEC-513, SPEC-024) |
+| 2026-12-01 | `architecture-check` prüft mit a-check ohne Gradle und Bytecode: Allowlists der Kanten in den Build-Dateien, Sollform von `settings.gradle.kts`, Importe und Textmuster; Befund mit Regelname statt Regel-ID, Bericht als Text; Typmodule über Allowlist und Sperrliste; keine Ausnahme, Ausnahmevertrag und `ARCH-NEG-06` an `solid-check`; Beispiele je Fall in einem Lauf mit Vergleich der Befundmenge ([LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), SPEC-057 `SEC-26`, SPEC-065, SPEC-066, SPEC-075, SPEC-076, SPEC-080 bis SPEC-082, SPEC-111, SPEC-113 Anm. 2, SPEC-225, SPEC-253 Nr. 1, SPEC-279, SPEC-280) |
