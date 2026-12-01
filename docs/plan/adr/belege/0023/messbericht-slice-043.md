@@ -10,7 +10,11 @@ ist keine des Release-Gates (`SPEC-203`, `wave-008-release`); sie läuft auf ein
 **Beleg:** [`docs/plan/adr/belege/0023/`](README.md), Unterverzeichnis `skalierung-slice-043/`.
 **Protokolle:** [`probe.txt`](skalierung-slice-043/protokoll/probe.txt) (1000 Aufträge, je ein Lauf),
 [`hauptlauf.txt`](skalierung-slice-043/protokoll/hauptlauf.txt) (10.000 Aufträge, je fünf Läufe),
-[`nachmessung.txt`](skalierung-slice-043/protokoll/nachmessung.txt) (dasselbe nach dem Rebase, Vorrat).
+[`nachmessung.txt`](skalierung-slice-043/protokoll/nachmessung.txt) (dasselbe nach dem Rebase, Vorrat),
+[`probe-nach-review.txt`](skalierung-slice-043/protokoll/probe-nach-review.txt) (1000 Aufträge auf dem Stand nach dem
+Review, unter Nebenlast; kein Messwert) und
+[`probe-nach-review-abbruch.txt`](skalierung-slice-043/protokoll/probe-nach-review-abbruch.txt) (ihr erster Versuch,
+abgebrochen in der Gegenprobe).
 **Bezug:** [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md),
@@ -27,18 +31,21 @@ SPEC-386 Nr. 6, SPEC-510 bis SPEC-512. Vergleich: [Messbericht slice-001](messbe
   - Eine Verbindung je Transaktion: 216,99 s gegen 106,39 s, **Quote 2,04**; Paare zwischen 2,00 und 2,10.
   - Nachmessung nach dem Rebase auf `slice-042`, Vorrat: 35,44 s gegen 18,37 s, **Quote 1,93**; Paare 1,86 bis 2,01.
 - **Ohne Ergebnisabweichung, ohne doppelte wirksame Änderung, ohne Restbestand** in jedem der 20 Läufe des Hauptlaufs
-  und der 10 der Nachmessung; die Gegenprobe der Prüfung meldet jede der sieben Verfälschungen (§7).
+  und der 10 der Nachmessung. Die Gegenprobe dieser Läufe deckte sieben Verfälschungen ab; die erweiterte nach dem
+  Review deckt jeden Befund der Prüfung mit einem Fall ab (§7).
 - **Beide Replikate arbeiten** (V-4 aus der Verifikation von `slice-040`): 4976 bis 5024 Aufträge je Replikat, in
   Schritten der Übernahme zu 16.
-- **Die Kette bindet noch nicht.** Die Sperre am Kettenkopf ist je Auftrag rund 1,0 ms gehalten (gemessen), das Warten
-  auf sie liegt im Median bei 0,09 ms. Mit zwei Replikaten ist der Kopf 61 % der Laufzeit gehalten; die Obergrenze
-  eines Mandanten liegt auf diesem Speicher bei rund 1000 Zurückschreibungen je Sekunde.
+- **Die Kette bindet noch nicht.** Die Sperre am Kettenkopf ist je Auftrag im Median 1,03 ms, im Mittel 1,09 bis
+  1,13 ms gehalten (gemessen); das Warten auf sie liegt im Median bei 0,09 ms. Mit zwei Replikaten ist der Kopf 61 %
+  der Laufzeit gehalten. Aus dem Mittel folgt eine Obergrenze eines Mandanten von rund 900 Zurückschreibungen je
+  Sekunde auf diesem Speicher (§5); zwei Replikate erreichen 549.
 - **Die Quote misst Reserve, nicht Durchsatz.** Mit einer Verbindung je Transaktion ist die Quote höher und der
   Durchsatz ein Sechstel: 46 statt 288 Aufträge je Sekunde mit einem Replikat. Woher ein Replikat seine Verbindungen
   nimmt, legt weder die Spezifikation noch die Referenzanwendung fest (§9).
 - **Nicht gemessen:** der Lauf mit rechterelevanten Werten (`SPEC-203` Nr. 2 b)); ohne Rechtezähler wäre die Zahl
-  irreführend. Und ein Speicher mit längerer Commit-Latenz: Hier bestätigt er einen Commit in 0,6 ms, in `slice-001`
-  in rund 3 ms, und davon hängt ab, wann die Kette bindet (§5, §10).
+  irreführend. Und ein Speicher mit längerer Commit-Latenz: Hier bestätigt er einen Commit im Median in 0,6 ms, in
+  `slice-001` maß er rund 3 ms. Der Commit liegt in der seriellen Spanne (§5); wie die Quote auf einem langsameren
+  Speicher liegt, ist nicht gemessen.
 
 ## 2. Messumgebung
 
@@ -124,9 +131,7 @@ ausgelastet, je Transaktion zu 43 % bzw. 76 %.
 
 **Probe mit 1000 Aufträgen** (je ein Lauf, `probe.txt`): Quote 1,13 mit Vorrat, 1,68 je Transaktion. Ein Replikat
 erreicht dort schon den Durchsatz des Hauptlaufs (292 Aufträge je Sekunde), zwei erreichen 329 statt 549. Die Ursache
-ist nicht untersucht; naheliegend ist die Übersetzung zweier kalter JVMs auf denselben drei Kernen in einem Lauf von
-3 s. Die 10.000 Aufträge aus `SPEC-190` sind damit nicht beliebig: Mit einem Zehntel läge die Quote mit Vorrat unter
-1,6.
+ist nicht untersucht. Mit einem Zehntel der Aufträge lag die Quote mit Vorrat in diesem einen Lauf unter 1,6.
 
 ## 5. Kette und Zeiten je Auftrag
 
@@ -145,18 +150,21 @@ Millisekunden, p50; Median der fünf Läufe. Die p95 je Lauf stehen im Protokoll
 | außerhalb je Auftrag (Mittel) | 0,60 | 0,59 | 7,26 | 7,35 |
 | Anteil seriell an der Dauer | 32 % | 61 % | 10 % | 20 % |
 
-- **Vorrat.** Je Auftrag rund 3,5 ms in einem Replikat: 2,9 ms schreibende Transaktion (Mittel), 0,6 ms außerhalb,
-  vor allem der Anteil der Übernahme (8 ms für 16 Aufträge). Mit zwei Replikaten bleibt jede Spanne fast gleich; das
-  zweite Replikat verdoppelt die Arbeit beinahe. Das Warten am Kettenkopf ist der kleinste Teil der Schreibzeit.
+- **Vorrat.** Je Auftrag rund 3,5 ms in einem Replikat (Dauer / Aufträge): 2,9 ms schreibende Transaktion und 0,6 ms
+  außerhalb (je Mittel), vor allem der Anteil der Übernahme (p50 8,2 ms für 16 Aufträge). Mit zwei Replikaten bleibt
+  jede Spanne fast gleich; das zweite Replikat verdoppelt die Arbeit beinahe. Das Warten am Kettenkopf ist der kleinste
+  Teil der Schreibzeit.
 - **Je Transaktion.** Jede Transaktion öffnet eine Verbindung (4,6 ms) und läuft in einem neuen Prozess der Datenbank,
   dessen Kataloge noch leer sind: Die Anweisungen vor dem Kettenkopf dauern 10,4 statt 1,5 ms, die Übernahme 16 statt
   8 ms. Diese Arbeit läuft parallel in den Prozessen der Datenbank; seriell sind 10 bis 20 % der Dauer.
-- **Obergrenze der Kette.** Die serielle Spanne gilt je Mandant für alle Replikate zusammen. Bei 1,0 ms je Auftrag
-  liegt die Obergrenze mit Vorrat bei rund 1000 Zurückschreibungen je Sekunde; zwei Replikate erreichen 549, der Kopf
-  ist dabei 61 % der Zeit gehalten. Drei Replikate sind nicht gemessen.
-- **Rolle der Commit-Latenz.** Seriell sind drei Anweisungen (Ereignis, Kopf, Abschluss des Auftrags) und der Commit.
-  Mit 3 ms Commit wie in `slice-001` wären es rechnerisch rund 3,4 ms je Auftrag bei rund 5,6 ms Arbeit, ein Replikat
-  allein also schon zu rund 60 % seriell. Gemessen ist das nicht.
+- **Obergrenze der Kette.** Die serielle Spanne gilt je Mandant für alle Replikate zusammen. Ihr Mittel je Auftrag
+  ist `anteil_seriell` × Dauer / Aufträge: im Hauptlauf mit Vorrat 1,09 bis 1,13 ms (zehn Läufe), in der Nachmessung
+  1,04 bis 1,14 ms. Der Kehrwert ergibt eine Obergrenze von rund 880 bis 960 Zurückschreibungen je Sekunde, rund 900
+  im Hauptlauf; zwei Replikate erreichen 549, der Kopf ist dabei 61 % der Zeit gehalten. Der p50 (1,03 ms) ergäbe
+  rund 970 und unterschätzt die Spanne. Drei Replikate sind nicht gemessen; ob die Kette dort bindet, sagt die
+  Obergrenze nicht.
+- **Rolle der Commit-Latenz.** Seriell sind drei Anweisungen (Ereignis, Kopf, Abschluss des Auftrags) und der Commit
+  (p50 0,43 und 0,60 ms). Wie sich ein längerer Commit auswirkt, ist nicht gemessen.
 
 ## 6. Verteilung auf die Replikate
 
@@ -183,10 +191,20 @@ Nach jedem Lauf, getrennt vom Code des Produkts außer der Hash-Bildung der Kett
 - zwei Outbox-Einträge je Identität;
 - kein Fehler eines Workers, keine verworfene Verarbeitung.
 
-Alle 20 Läufe: `OK`. **Gegenprobe** auf dem Stand des letzten Laufs, je Fall in einer Transaktion, die zurückrollt:
-falscher Wert, Version 3, dritte Zeile der Historie, offener Auftrag, verändertes und entferntes Kettenglied, fehlender
-Outbox-Eintrag ergeben je einen Befund, der unveränderte Stand keinen (8 von 8 richtig). **Ohne Gegenprobe:** die
-Zeitmessung selbst und die Zuordnung einer Transaktion zu Übernahme oder Zurückschreiben über ihre Anweisungen.
+Alle 20 Läufe: `OK`. **Gegenprobe** auf dem Stand des letzten Laufs, je Fall in einer Transaktion, die zurückrollt.
+In Hauptlauf und Nachmessung waren es sieben Verfälschungen — falscher Wert, Version 3, dritte Zeile der Historie,
+offener Auftrag, verändertes und entferntes Kettenglied, fehlender Outbox-Eintrag — und der unveränderte Stand (8 von 8
+richtig); gezählt wurde dort jeder Befund, nicht der zum Fall gehörende. Ohne Fall blieben damit das Ereignis des
+Zurückschreibens (doppelt, fehlend), der Kettenkopf, die Zahl der Aufträge und Identitäten und der Fehler eines Workers.
+
+Nach dem Review verlangt die Gegenprobe je Fall den Befund, der zu ihm gehört, und deckt auch diese ab: ein Ereignis
+des Zurückschreibens bei einer anderen Identität (`zurueckschreiben_nicht_1`), eines ohne Paket
+(`ohne_ereignis_des_zurueckschreibens`), ein fehlender Auftrag (`auftraege`), eine fehlende Identität
+(`identitaeten`), ein veränderter Kettenkopf (`kettenkopf`) und ein Fehler eines Workers (`workerfehler`, ohne
+Datenbank). In `probe-nach-review.txt`: 14 von 14 richtig, jeder Fall mit seinem Befund. Diese Gegenprobe lief nicht
+auf den Ständen von Hauptlauf und Nachmessung. **Ohne Gegenprobe:** die Zeitmessung selbst, die Zuordnung einer
+Transaktion zu Übernahme oder Zurückschreiben über ihre Anweisungen und das Lesen von `governance` (alle Ereignisse
+führen es leer).
 
 ## 8. Nachmessung nach dem Rebase
 
@@ -195,8 +213,10 @@ der Übergabe zweimal auf `main` umgesetzt, der Messaufbau blieb dabei inhaltsgl
 auf `main`, auf der der unveränderte Messaufbau lief: Probe und Hauptlauf auf `4717a74` (Protokoll: `6d93f67`), die
 Nachmessung auf `b5c7d7b` mit `slice-042` (Protokoll: `287daa5`). Beide Stände liegen vor `037dd0c`: Seither trägt
 ein Kettenglied das Feld `governance`, das in den Hash eingeht, wo es nicht leer ist, samt Spalte in `blf_audit`. Das
-liegt im gemessenen Pfad; die Ereignisse dieser Messung führen es leer. Nachgemessen ist dieser Stand nicht; die
-Prüfung liest das Feld seither mit (Probe mit 1000 Aufträgen auf diesem Stand: ohne Befund, Gegenprobe 8 von 8).
+liegt im gemessenen Pfad; die Ereignisse dieser Messung führen es leer. Nachgemessen ist dieser Stand nicht. Die
+Prüfung liest das Feld seither mit; nach dem Review lief eine Probe mit 1000 Aufträgen auf der Basis `238388c`
+(`probe-nach-review.txt`, Protokoll: `cfee4c9`): alle vier Läufe ohne Befund, Gegenprobe 14 von 14. Sie lief neben der
+Verifikation eines anderen Slice mit Docker (Kerne außerhalb der Zuteilung bis 81 %) und ist kein Messwert.
 
 Im gemessenen Weg ändert `slice-042` zweierlei: Jedes Schreiben, auch das Zurückschreiben, fragt seither den
 Prozesskern nach Prozessen zum Ereignis (`ObjectComponent`, `ProcessStarter.start`; das Paket `anzeigename` 1.0.0 führt
@@ -208,10 +228,10 @@ Aufträge, je fünf Läufe (`nachmessung.txt`, neuer Bestand, eigene Gegenprobe 
 | Basis `4717a74` | 34,73 s / 18,21 s | 288,0 / 549,2 | 1,91 | 1,88 / 1,91 / 1,94 | 5 von 5 |
 | Basis `b5c7d7b`, mit `slice-042` | 35,44 s / 18,37 s | 282,2 / 544,4 | 1,93 | 1,86 / 1,90 / 2,01 | 5 von 5 |
 
-Vor dem Kettenkopf liegen nun 1,55 statt 1,49 ms (ein Replikat), die serielle Spanne ist unverändert (1,02 ms), der
+Vor dem Kettenkopf liegen nun 1,55 statt 1,49 ms (p50, ein Replikat), die serielle Spanne bleibt (p50 1,02 ms), der
 Anteil seriell 31 % bzw. 59 %. Die Läufe streuen mehr als im Hauptlauf: Die letzten beiden Wiederholungen sind mit
-einem und mit zwei Replikaten langsamer (bis 36,6 bzw. 19,3 s), ohne fremden Container und bei höchstens 3 % auf den
-Kernen außerhalb der Zuteilung; die Ursache ist nicht untersucht. Alle Läufe ohne Befund, Restbestand 0. Nicht
+einem und mit zwei Replikaten langsamer (bis 36,6 bzw. 19,3 s), ohne fremden Container und bei höchstens 4 % auf den
+Kernen außerhalb der Zuteilung (Kern 0); die Ursache ist nicht untersucht. Alle Läufe ohne Befund, Restbestand 0. Nicht
 nachgemessen ist die Variante je Transaktion; ihr Ergebnis in §4 gilt für den Stand vor `slice-042`.
 
 ## 9. Je Zusage und Vorschlag zur Folge
@@ -269,7 +289,10 @@ unter der Sperre, die der Code noch nicht hat (Rechtezähler, Prüfung auf Vorte
 - **Kein Konfliktfall.** Jeder Auftrag hat sein eigenes Objekt; Wiederholung, Lease-Ablauf und Absturz kamen nicht vor
   (`verworfen=0`, kein Auftrag mit zweitem Versuch). „Ohne Ergebnisabweichung und doppelte Wirkung“ ist für diesen Weg
   gezeigt; die Fälle mit Wiederholung belegen die Tests von `slice-040`.
-- **Mandant.** Ein Mandant nach `SPEC-203` Nr. 2 c), angelegt über `TenantRegistry`, weil kein Driving Port besteht.
+- **Mandant und Messbestand.** Ein Mandant nach `SPEC-203` Nr. 2 c), angelegt über `TenantRegistry` ohne Ereignis
+  `TENANT_CHANGE`, weil kein Driving Port besteht. Anders als der Absatz Messbestand in `SPEC-203` Nr. 1 verlangt, ist
+  die Kette vor dem Lauf nicht geprüft (eine Prüfung `verifyChain` gibt es im Code nicht; die Messung prüft sie nach
+  jedem Lauf) und die Outbox-Einträge des Bestands sind nicht verarbeitet.
 - **Zeitmessung am Aufrufer.** Jede Spanne schließt einen Umlauf ein; `seriell` ist um höchstens einen Umlauf länger
   als die Sperrdauer am Server.
 - **Verbindungsquelle.** Gemessen sind zwei Varianten, keine davon ist festgelegt (§3, §9).
@@ -287,7 +310,6 @@ Ein Vergleich, keine Vorgabe: anderer Rechner, ein Prototyp statt des Frameworks
 | Aufträge/s mit 1 / 2 | 79 / 104 | 175 / 279 | 288 / 549 |
 | Quote | 1,32 | 1,59 | 1,91 |
 
-Der Schnitt des Frameworks entspricht der Alternative D aus `slice-001`. Naheliegend ist, dass der Unterschied der
-Quote vor allem in der seriellen Spanne liegt, also in der Commit-Latenz des Speichers: In D war der Kettenkopf mit
-zwei Replikaten 92 % der Zeit gehalten, hier 61 %. Gemessen ist der Zusammenhang nicht, und ob der CI-Runner aus
-`SPEC-188` näher an 0,6 oder an 3 ms liegt, auch nicht.
+Der Schnitt des Frameworks entspricht der Alternative D aus `slice-001`. Verschieden sind Commit-Latenz und serielle
+Spanne; in D war der Kettenkopf mit zwei Replikaten 92 % der Zeit gehalten, hier 61 %. Ob der Unterschied der Quote
+daran liegt, ist nicht gemessen, und ebenso nicht, welche Commit-Latenz der CI-Runner aus `SPEC-188` hat.
