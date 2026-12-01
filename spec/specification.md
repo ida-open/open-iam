@@ -6447,6 +6447,11 @@ Jede Regel hat eine stabile ID; ein Tool-Befund nennt Regel-ID, Modul, Datei und
   Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels (`ARCH-NEG-18`).
 - f) Kein Modul hängt von `blf-policy` ab, außer Testkit und Testaufbauten; die Umsetzung der Policy bleibt eine
   optionale Abhängigkeit ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b)).
+- g) `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab (SPEC-279 Nr. 2 e)); jede weitere Projektkante
+  weist `architecture-check` ab (`ARCH-NEG-21`).
+
+Ein Befund nach d) bis g) trägt die Regel-ID `SPEC-076.d` bis `SPEC-076.g` (SPEC-075); Befunde nach a) und c) tragen
+die Regel-ID nach SPEC-279 Nr. 3.
 
 Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 (Architekturkonformität: Schichtung und Abhängigkeitsrichtung): die Regeln der hexagonalen Struktur (`HEX-01` bis
@@ -6566,6 +6571,13 @@ Nr. 3 d).
 `ARCH-NEG-20` Ein Driving Adapter außer dem Worker in `blf-process` und dem eines Prozess-Adapters, etwa der
 REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Befund `HEX-03` (SPEC-454 Nr. 9).
 
+`ARCH-NEG-21` `open-iam-domain` hängt von einem Modul außer `blf-model` und `blf-api` ab, etwa von `blf-engine`;
+Befund `SPEC-076.g`.
+
+`ARCH-NEG-22` Ein Driven Adapter der IAM-Module (Connector oder Quell-Adapter) hängt von einem Fachmodul ab
+(`open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`), etwa ein Connector von
+`open-iam-provisioning`, statt allein von den Port-Modulen; Befund `HEX-04`.
+
 Jedes dieser Fixtures ist ein Testprojekt, das nur die genannte Kante einführt. Erwarteter Befund: Exit `1` von
 `architecture-check` (SPEC-121 Nr. 4) mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-075, SPEC-081);
 ohne diesen Befund gilt das Fixture als fehlgeschlagen (SPEC-082).
@@ -6664,7 +6676,7 @@ Outbound Port.
      die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Driving und Driven Ports und die Typen ihrer
      Signaturen; ein anderes Modul deklariert keinen solchen Port (`HEX-05`). Die Domain-Modelle `blf-model` (Kern) und
      `open-iam-domain` (IAM-Module) deklarieren keinen Port und setzen keinen Anwendungsfall um; `open-iam-domain` hängt
-     allein von `blf-model` und `blf-api` ab, die Kante prüft der Modulgraph (SPEC-076). Die übrigen Module beider
+     allein von `blf-model` und `blf-api` ab, die Kante prüft der Modulgraph (SPEC-076 g)). Die übrigen Module beider
      Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen ihre Datensätze, auch
      solche, deren Typ ein Domain-Modell deklariert.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
@@ -6689,7 +6701,7 @@ Outbound Port.
    | `HEX-01` | Gradle-Projektkanten, Bytecode- und Importprüfung des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
    | `HEX-02` | Importverbote des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
    | `HEX-03` | Importprüfung der Driving Adapter | `ARCH-NEG-15`, `ARCH-NEG-20` | `architecture-check` |
-   | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16` | `architecture-check` |
+   | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
    | `HEX-05` | Prüfung des Orts der Port-Deklaration und der Modulkanten | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
 
@@ -17933,3 +17945,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Vergleich der gemeldeten Versionen der Build-Werkzeuge als Gate `make build-tools-verify` (SPEC-487) |
 | 2026-12-01 | Port-Module und Domain-Modelle: `blf-api` und `open-iam-api` deklarieren alle Ports (SPEC-279 Nr. 2 e), `HEX-05`, `ARCH-NEG-17`); `IdentitySource`, `ProvisioningTarget` und `TargetReferences` liegen in `open-iam-api` (SPEC-093, SPEC-110, SPEC-358, SPEC-450, SPEC-501); neues Artefakt `open-iam-domain` als Domain-Modell der IAM-Module (SPEC-100, SPEC-110) |
 | 2026-12-01 | `HEX-05` und `ARCH-NEG-17` gelten für Driving und Driven Ports; Verträge zwischen Modulen der Anwendungsschicht liegen in einem Port-Modul oder beim bereitstellenden Modul (SPEC-279); Domain-Modelle deklarieren keinen Port und setzen keinen Anwendungsfall um, die Fachmodule besitzen ihre Datensätze (SPEC-110, SPEC-279 Nr. 2 e)); Ort des Ports der Provisionierung (SPEC-119 Nr. 3); Begriff „IAM-Modul der Anwendungsschicht“ statt „IAM-Domänenmodul“ |
+| 2026-12-01 | Kante von `open-iam-domain` als Regel des Modulgraphs mit Regel-ID `SPEC-076.g` und Fixture `ARCH-NEG-21`; Regel-IDs der Befunde nach SPEC-076 d) bis g); Fixture `ARCH-NEG-22` für die Kante eines Driven Adapters der IAM-Module zu einem Fachmodul (SPEC-076, SPEC-082, SPEC-279 Nr. 2 e) und Nr. 4) |
