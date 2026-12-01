@@ -6708,17 +6708,19 @@ Outbound Port.
 5. **Randformen:** Eine Integration (SPEC-432) bildet `FrameworkLifecycle` über die öffentlichen Klassen der Verdrahtung
    des Kerns aus den Implementierungen, die die Anwendung als Beans bereitstellt; sie reicht diese weiter, ruft keinen
    Driven Port auf und kennt keinen Driven Adapter (`HEX-03`). Die Typmodule unterliegen den Regeln für Typmodule
-   (`ARCH-NEG-12`, SPEC-076). In einem Adaptermodul betreffen `HEX-05` und `ARCH-NEG-17` Schnittstellen, die Kern,
-   Anwendungsschicht oder ein anderer Adapter implementiert oder aufruft. In einem Modul von Kern oder
-   Anwendungsschicht außer den Port-Modulen ist eine Schnittstelle ein Driving oder Driven Port, wenn sie einen Namen
-   aus der Aufzählung in Nr. 1 trägt oder wenn eine Klasse außerhalb des Hexagons (Adaptermodul, Paket der zweiten
-   Rolle, Werkzeug, Komposition) sie implementiert oder eine ihrer Methoden aufruft; in einem Domain-Modell zählt allein
-   die Implementierung. Ein Verweis auf den Typ (Feld, Parameter, Weiterreichen beim Verdrahten) ist kein Aufruf. Ein
-   Vertrag, den allein Module der Anwendungsschicht untereinander nutzen, ist kein Port. Die öffentlichen Klassen, über
-   die die Komposition und der Build der Anwendung einen Adapter nutzen, sind kein Port: die Ableitung der Schemadatei
-   in `blf-persistence-postgresql` (SPEC-256), die Ausgabe der Schemadatei in `blf-archive-postgresql` (SPEC-411 Nr. 4)
-   und die Verdrahtung der Adapter (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul
-   implementiert.
+   (`ARCH-NEG-12`, SPEC-076). Eine Kante aus dem Kern in ein Typmodul ist ein Befund `HEX-05` wie die Kante in ein
+   Modul der Anwendungsschicht (SPEC-076 a), `ARCH-NEG-09`); jede andere verbotene Kante in ein Typmodul trägt die
+   Regel-ID nach den Rollen ihres Quellendes oder nach den Matrizen (SPEC-061). In einem Adaptermodul betreffen
+   `HEX-05` und `ARCH-NEG-17` Schnittstellen, die Kern, Anwendungsschicht oder ein anderer Adapter implementiert oder
+   aufruft. In einem Modul von Kern oder Anwendungsschicht außer den Port-Modulen ist eine Schnittstelle ein Driving
+   oder Driven Port, wenn sie einen Namen aus der Aufzählung in Nr. 1 trägt oder wenn eine Klasse außerhalb des
+   Hexagons (Adaptermodul, Paket der zweiten Rolle, Werkzeug, Komposition) sie implementiert oder eine ihrer Methoden
+   aufruft; in einem Domain-Modell zählt allein die Implementierung. Ein Verweis auf den Typ (Feld, Parameter,
+   Weiterreichen beim Verdrahten) ist kein Aufruf. Ein Vertrag, den allein Module der Anwendungsschicht untereinander
+   nutzen, ist kein Port. Die öffentlichen Klassen, über die die Komposition und der Build der Anwendung einen Adapter
+   nutzen, sind kein Port: die Ableitung der Schemadatei in `blf-persistence-postgresql` (SPEC-256), die Ausgabe der
+   Schemadatei in `blf-archive-postgresql` (SPEC-411 Nr. 4) und die Verdrahtung der Adapter (SPEC-101); sie sind
+   Klassen, keine Schnittstellen, die ein anderes Modul implementiert.
    Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist
    eine Architektur-Ausnahme nach SPEC-080.
 
@@ -17953,3 +17955,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | `HEX-05` und `ARCH-NEG-17` gelten für Driving und Driven Ports; Verträge zwischen Modulen der Anwendungsschicht liegen in einem Port-Modul oder beim bereitstellenden Modul (SPEC-279); Domain-Modelle deklarieren keinen Port und setzen keinen Anwendungsfall um, die Fachmodule besitzen ihre Datensätze (SPEC-110, SPEC-279 Nr. 2 e)); Ort des Ports der Provisionierung (SPEC-119 Nr. 3); Begriff „IAM-Modul der Anwendungsschicht“ statt „IAM-Domänenmodul“ |
 | 2026-12-01 | Kante von `open-iam-domain` als Regel des Modulgraphs mit Regel-ID `SPEC-076.g` und Fixture `ARCH-NEG-21`; Regel-IDs der Befunde nach SPEC-076 d) bis g); Fixture `ARCH-NEG-22` für die Kante eines Driven Adapters der IAM-Module zu einem Fachmodul (SPEC-076, SPEC-082, SPEC-279 Nr. 2 e) und Nr. 4) |
 | 2026-12-01 | `HEX-05` in einem Adaptermodul für Schnittstellen, die ein anderes Modul nutzt; in Kern und Anwendungsschicht ist eine Schnittstelle ein Port am Namen aus Nr. 1 oder an der Nutzung an der Grenze, im Domain-Modell allein an der Implementierung (SPEC-279 Nr. 5) |
+| 2026-12-01 | Kante aus dem Kern in ein Typmodul als Befund `HEX-05`, andere Kanten in ein Typmodul nach den Rollen ihres Quellendes oder den Matrizen (SPEC-279 Nr. 5) |
