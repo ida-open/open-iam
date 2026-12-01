@@ -1,0 +1,16 @@
+== Kern mit Rolle domain, importiert allein den Port (Kante kern -> kp erlaubt)
+k/x/k/K.kt:2: core-impurity: Kern importiert x.p.Port
+core-impurity: 1
+gesamt: 1 Befund(e)
+exit 1
+== Kern mit Rolle domain, importiert Port und IAM-Modul
+core-impurity: 2
+gesamt: 2 Befund(e)
+k/x/k/K.kt:2: core-impurity: Kern importiert x.p.Port
+k/x/k/K.kt:3: core-impurity: Kern importiert x.i.Iam
+exit 1
+== Kern mit Rolle app, importiert Port und IAM-Modul
+wrong-direction: 1
+gesamt: 1 Befund(e)
+k/x/k/K.kt:3: wrong-direction: kern -> iam (x.i.Iam)
+exit 1
