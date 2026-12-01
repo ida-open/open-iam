@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -22,8 +23,8 @@ import io.github.pt9912.openiam.blf.model.Effect
 import java.time.Duration
 import kotlin.random.Random
 
-/** Ausgang der Verarbeitung eines übernommenen Auftrags. */
-enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED }
+/** Ausgang der Verarbeitung; `RESTING`: Der Mandant ist nicht `ACTIVE`, der Auftrag bleibt unverändert. */
+enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
 
 /**
  * Umsetzung von `BackgroundWorkPort` für `RECALCULATION` (SPEC-486, SPEC-004, SPEC-213), im Systemkontext ohne Policy.
@@ -35,7 +36,10 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED }
  * Attribute des Stands am Objekt, schreibt sie zurück und setzt `COMPLETED` per Compare-and-Set auf die eigene
  * `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist verworfen.
  * Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts] nach
- * `QUARANTINED`. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit.
+ * `QUARANTINED`. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
+ * Verarbeitung und Fehlerpfad lesen den Mandantensatz geteilt gesperrt in ihrer eigenen Transaktion, vor dem Auftrag und
+ * dem Objekt, und ändern in einem ruhenden Mandanten nichts. Jede Transaktion läuft bei `CONFLICT` erneut, insgesamt
+ * höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)); erst danach gilt ein Versuch des Auftrags als gescheitert.
  *
  * Grenze: ohne Verlängern der Lease, ohne Prüfung auf Vorteile und Rechtezähler (SPEC-004 h)), ohne `NOT_INITIALIZED`.
  */
@@ -51,10 +55,12 @@ class RecalculationRunner(
     private val leaseDuration: Duration = ORDER_LEASE_DURATION,
     private val maxAttempts: Int = MAX_RECALC_ATTEMPTS,
     private val random: Random = Random.Default,
+    private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
 ) : BackgroundWorkPort {
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1" }
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
+        require(transactionAttempts >= 1) { "transactionAttempts ist mindestens 1 (SPEC-445)" }
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -68,7 +74,7 @@ class RecalculationRunner(
 
     /** SPEC-486 Nr. 1 a) und b): je Mandant eine Gruppe; ein Ausfall eines Mandanten hält die übrigen nicht auf. */
     private fun allTenants(): WorkResult {
-        val listed = persistence { unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+        val listed = persistence { retrying(TransactionScope.Installation) { tx -> tenants.list(tx) } }
         var processed = 0
         var more = false
         var failed = false
@@ -88,7 +94,7 @@ class RecalculationRunner(
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
         val claimed = claim(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
-        val processed = claimed.count { process(it) != JobOutcome.DISCARDED }
+        val processed = claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
         return WorkResult(processed, more = claimed.size >= claimSize)
     }
 
@@ -97,12 +103,12 @@ class RecalculationRunner(
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? = persistence {
-        unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+        retrying(TransactionScope.Tenant(tenantId)) { tx ->
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
             if (tenant == null || tenant.state == TenantState.DELETED) {
-                if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@execute null
+                if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@retrying null
             }
-            if (tenant.state != TenantState.ACTIVE) return@execute null
+            if (tenant.state != TenantState.ACTIVE) return@retrying null
             val now = clock.now()
             jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
                 if (job.attempts >= maxAttempts) {
@@ -124,9 +130,10 @@ class RecalculationRunner(
     /** Verarbeitet einen von [claim] übernommenen Auftrag. */
     fun process(job: RecalculationJob): JobOutcome {
         val outcome = try {
-            unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
+            retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
+                if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
                 val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-                if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@execute JobOutcome.DISCARDED
+                if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@retrying JobOutcome.DISCARDED
                 val stand = stands.of(tx, job.tenantId, job.ruleVersion)
                     ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
                 val stored = objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = true)
@@ -156,9 +163,10 @@ class RecalculationRunner(
      * der Übernahme; gehört er ihr nicht mehr, bleibt er unverändert.
      */
     private fun fail(job: RecalculationJob): JobOutcome = try {
-        unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
+        retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
+            if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
             val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-            if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@execute JobOutcome.DISCARDED
+            if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@retrying JobOutcome.DISCARDED
             val next = if (current.attempts >= maxAttempts) {
                 current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
             } else {
@@ -179,6 +187,23 @@ class RecalculationRunner(
         val base = BACKOFF_INITIAL_MILLIS.toDouble() * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
         val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
         return Duration.ofMillis(minOf(jittered.toLong(), BACKOFF_MAX_MILLIS))
+    }
+
+    /** Der Mandant ist `ACTIVE`; sein Satz bleibt bis zum Ende der Transaktion geteilt gesperrt. */
+    private fun active(tx: Transaction, tenantId: TenantId): Boolean =
+        tenants.find(tx, tenantId, LockMode.SHARED)?.state == TenantState.ACTIVE
+
+    /** Führt [work] aus und bei `CONFLICT` erneut, insgesamt höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)). */
+    private fun <T> retrying(scope: TransactionScope, work: (Transaction) -> T): T {
+        var attempt = 1
+        while (true) {
+            try {
+                return unitOfWork.execute(scope, work)
+            } catch (failed: TransactionFailed) {
+                if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failed
+                attempt++
+            }
+        }
     }
 
     private fun <T> persistence(block: () -> T): T = try {

@@ -59,8 +59,11 @@ class RecalculationTest {
         emptyList(), clock, recalculation = scheduler,
     )
 
-    private fun runner(maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates), jobs, objects, stands, component, clock,
+    private fun runner(
+        maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
+        beforeFind: (TenantId) -> Unit = {},
+    ) = RecalculationRunner(
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, stands, component, clock,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
     )
 
@@ -280,5 +283,56 @@ class RecalculationTest {
         assertEquals(TypedValue.Text("-"), Evaluator.evaluate(fallback, resource))
         assertEquals(TypedValue.Text("Ada"), Evaluator.evaluate(Expr.Call("trim", listOf(Expr.Attr("given_name"))), resource))
         assertEquals(TypedValue.Bool(true), Evaluator.evaluate(Expr.Call("isNull", listOf(Expr.Attr("family_name"))), resource))
+    }
+
+    @Test
+    fun `nach der Sperre des Mandanten schreibt ein uebernommener Auftrag nicht zurueck und bleibt unveraendert`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val runner = runner()
+        val taken = runner.claim(a)!!.single()
+        tenantStates[a] = TenantState.SUSPENDED
+        assertEquals(JobOutcome.RESTING, runner.process(taken))
+        assertEquals(1L, stored(created).version)
+        assertEquals(taken, jobsOf(a).single())
+        tenantStates[a] = TenantState.ACTIVE
+        assertEquals(JobOutcome.COMPLETED, runner.process(taken))
+        assertEquals(2L, stored(created).version)
+    }
+
+    @Test
+    fun `wird der Mandant waehrend der Verarbeitung gesperrt, laesst auch der Fehlerpfad den Auftrag unveraendert`() {
+        catalog.activate(a, anzeige)
+        create()
+        catalog.active.clear()
+        var finds = 0
+        val runner = runner { tenant -> if (tenant == a && ++finds == 3) tenantStates[a] = TenantState.SUSPENDED }
+        val taken = runner.claim(a)!!.single()
+        assertEquals(JobOutcome.RESTING, runner.process(taken))
+        assertEquals(taken, jobsOf(a).single())
+    }
+
+    @Test
+    fun `bei CONFLICT laufen Uebernahme und Verarbeitung erneut, ohne einen Versuch zu verbrauchen`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val runner = runner()
+        unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS - 1
+        val taken = runner.claim(a)!!.single()
+        unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS - 1
+        assertEquals(JobOutcome.COMPLETED, runner.process(taken))
+        assertEquals(listOf(RecalculationStatus.COMPLETED, 1), jobsOf(a).single().let { listOf(it.status, it.attempts) })
+        assertEquals(2L, stored(created).version)
+    }
+
+    @Test
+    fun `nach TRANSACTION_MAX_ATTEMPTS Konflikten gilt der Versuch als gescheitert`() {
+        catalog.activate(a, anzeige)
+        create()
+        val runner = runner()
+        val taken = runner.claim(a)!!.single()
+        unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS
+        assertEquals(JobOutcome.RETRY, runner.process(taken))
+        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
     }
 }

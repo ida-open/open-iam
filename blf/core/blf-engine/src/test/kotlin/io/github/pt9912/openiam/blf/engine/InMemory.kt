@@ -213,9 +213,15 @@ class InMemoryJobs(private val state: InMemoryState) : RecalculationStore {
         .take(limit)
 }
 
-/** Mandanten mit ihrem Zustand. */
-class InMemoryTenants(private val states: MutableMap<TenantId, TenantState>) : TenantRegistry {
-    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1) }
+/** Mandanten mit ihrem Zustand; [beforeFind] läuft vor jedem Lesen eines Mandantensatzes. */
+class InMemoryTenants(
+    private val states: MutableMap<TenantId, TenantState>,
+    private val beforeFind: (TenantId) -> Unit = {},
+) : TenantRegistry {
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+        beforeFind(tenantId)
+        return states[tenantId]?.let { Tenant(tenantId, it, 1) }
+    }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         states[tenant.tenantId] = tenant.state
