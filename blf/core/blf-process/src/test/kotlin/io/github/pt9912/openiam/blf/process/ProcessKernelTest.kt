@@ -1,0 +1,133 @@
+package io.github.pt9912.openiam.blf.process
+
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StepEvaluation
+import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TriggerEvent
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/** Fencing des Prozesskerns über `leaseVersion` (SPEC-454 Nr. 3 c) und Nr. 11), mit Datensätzen im Speicher. */
+class ProcessKernelTest {
+    private val tenant = TenantId("t1")
+    private var now = Instant.parse("2026-12-01T10:00:00Z")
+    private val rows = mutableMapOf<String, Record>()
+    private var evaluations = 0
+
+    private val read = RulePackageReader.read(
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [{"ruleId": "r",
+        "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+        "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]}]}""".toByteArray(),
+    )
+    private val stand = RuleStand("p", "1", read.digest, 1)
+
+    /** Allein `blf_process_instance` mit Schlüssel `instance_id` und dem Index der fälligen Instanzen. */
+    private val records = object : RecordStore {
+        override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+            rows[(key.single() as TypedValue.Text).value]
+
+        override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+            rows[(record.fields.getValue("instance_id") as TypedValue.Text).value] = record
+        }
+
+        override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+            val id = (key.single() as TypedValue.Text).value
+            val row = rows[id] ?: return false
+            if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
+            rows[id] = Record(row.fields + changes.fields)
+            return true
+        }
+
+        override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record> = error("nicht gebraucht")
+
+        override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage = RecordPage(
+            rows.values.filter {
+                it.fields["status"] == query.equals.single() &&
+                    (it.fields.getValue("next_run_at") as TypedValue.Integer).value <= (query.to!!.value as TypedValue.Integer).value
+            }.take(query.limit),
+        )
+    }
+
+    private val unitOfWork = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            val saved = rows.toMap()
+            try {
+                return work(object : Transaction {
+                    override val scope = scope
+                })
+            } catch (failure: Throwable) {
+                rows.clear()
+                rows.putAll(saved)
+                throw failure
+            }
+        }
+    }
+
+    private val kernel = ProcessKernel(
+        unitOfWork = unitOfWork,
+        tenants = object : TenantRegistry {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1)
+
+            override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
+
+            override fun list(tx: Transaction) = listOf(Tenant(tenant, TenantState.ACTIVE, 1))
+        },
+        records = records,
+        catalog = object : CatalogView {
+            override fun snapshot(typeId: String): SchemaSnapshot? = null
+
+            override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(stand)
+
+            override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) = RuleStandContent(stand, read.canonical)
+        },
+        evaluation = StepEvaluation { _, _, _, _, _ ->
+            evaluations++
+            StepInputs(true, UUID.randomUUID(), emptyMap())
+        },
+        handlers = emptyList(),
+        audit = object : AuditWriter {
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) = Unit
+        },
+        clock = Clock { now },
+    )
+
+    @Test
+    fun `eine abgelaufene Uebernahme fuehrt keinen Schritt aus, die neue schon`() {
+        val event = TriggerEvent(UUID.randomUUID(), "ObjectChanged.v2", "identity", "CREATED", UUID.randomUUID(), now, "c", CauseSet.of(CauseSet.Cause("test", "x")))
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
+        val stale = kernel.claim(tenant).single()
+        now = now.plus(Duration.ofSeconds(301))
+        val current = kernel.claim(tenant).single()
+
+        assertEquals(StepOutcome.DISCARDED, kernel.step(stale))
+        assertEquals(0, evaluations, "ohne gültige Lease keine Auswertung")
+        assertEquals(TypedValue.Text("check"), rows.values.single().fields["current_step"])
+        assertEquals(StepOutcome.STEPPED, kernel.step(current))
+        assertEquals(TypedValue.Text("COMPLETED"), rows.values.single().fields["status"])
+    }
+}

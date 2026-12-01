@@ -188,7 +188,8 @@ class PostgresOutboxStore : OutboxStore {
 
 /**
  * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
- * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
+ * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`. `governance`
+ * steht als Zeilen `Schlüssel=Wert`, aufsteigend nach Schlüssel, ohne Felder ohne Wert.
  */
 class PostgresAuditLog : AuditLog {
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
@@ -215,8 +216,8 @@ class PostgresAuditLog : AuditLog {
         connection.prepareStatement(
             "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, object_kind, " +
                 "object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, " +
-                "event_hash, appended_at, rule_package_id, rule_package_version) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "event_hash, appended_at, rule_package_id, rule_package_version, governance) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).use {
             val draft = event.draft
             it.setString(1, tenantId.value)
@@ -238,6 +239,7 @@ class PostgresAuditLog : AuditLog {
             it.setTimestamp(17, Timestamp.from(record.appendedAt))
             it.setString(18, draft.rulePackageId)
             it.setString(19, draft.rulePackageVersion)
+            it.setString(20, draft.governance.takeIf { g -> g.isNotEmpty() }?.toSortedMap()?.entries?.joinToString("\n") { (key, value) -> "$key=$value" })
             it.executeUpdate()
         }
         connection.prepareStatement(

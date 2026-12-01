@@ -82,14 +82,14 @@ class ProzessTest {
     )
 
     /** Mandant mit der Rolle des Pakets als Datensatz und dem aktiven Stand 1.1.0. */
-    private fun tenant(approvalRequired: Boolean = false): TenantId {
+    private fun tenant(approvalRequired: Boolean? = false): TenantId {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required) VALUES (?, ?, 1, 'berichte', ?)").use {
                 it.setString(1, tenant.value)
                 it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
-                it.setBoolean(3, approvalRequired)
+                it.setObject(3, approvalRequired)
                 it.executeUpdate()
             }
         }
@@ -132,7 +132,7 @@ class ProzessTest {
             Instance(it.getString("definition_id"), it.getString("status"), it.getString("current_step"), it.getLong("step_attempts"), it.getString("results"))
         }
 
-    private data class Assignment(val state: String, val endReason: String?, val originKind: String, val packageId: String, val decisionId: String, val liveKey: String?)
+    private data class Assignment(val state: String, val endReason: String?, val originKind: String, val packageId: String?, val decisionId: String?, val liveKey: String?)
 
     private fun assignments(tenant: TenantId): List<Assignment> =
         query("SELECT * FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) {
@@ -171,7 +171,7 @@ class ProzessTest {
 
         val assignment = assignments(tenant).single()
         assertEquals(listOf("ACTIVE", "RULE", "anzeigename"), listOf(assignment.state, assignment.originKind, assignment.packageId))
-        assertEquals(true, instances(tenant).single().results.contains(assignment.decisionId), "decisionId der Auswertung")
+        assertEquals(true, instances(tenant).single().results.contains(assignment.decisionId!!), "decisionId der Auswertung")
         assertEquals(listOf(1, 1, 1, 1), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
     }
 
@@ -256,13 +256,13 @@ class ProzessTest {
 
         val done = instances(tenant).single()
         assertEquals(listOf("COMPLETED", evaluated.results), listOf(done.status, done.results), "ohne erneute Auswertung")
-        assertEquals(true, done.results.contains(assignments(tenant).single().decisionId))
+        assertEquals(true, done.results.contains(assignments(tenant).single().decisionId!!))
     }
 
     @Test
     fun `eine Rolle mit Genehmigungskennzeichen weist die Schranke ab, die Instanz endet nach ihren Versuchen in FAILED`() {
         val tenant = tenant(approvalRequired = true)
-        create(tenant, "berichte")
+        val identity = create(tenant, "berichte")
         repeat(1 + 8) {
             assertEquals("RUNNING", instances(tenant).single().status)
             runDue(app, tenant)
@@ -278,6 +278,60 @@ class ProzessTest {
                 "AND reason_code = 'ROLE_APPROVAL_REQUIRED'",
             tenant,
         ))
+        val rejected = query(
+            "SELECT DISTINCT object_kind, object_type_id, object_id, governance FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'",
+            tenant.value,
+        ) { listOf(it.getString(1), it.getString(2), it.getString(3), it.getString(4)) }
+        val governance = "identityId=$identity\nroleId=${Basiskomposition.ROLLE_BERICHTE}"
+        assertEquals(listOf(listOf("OBJECT", "identity", identity.toString(), governance)), rejected, "begünstigte Identität und Rolle")
+    }
+
+    @Test
+    fun `ohne gesetztes Genehmigungskennzeichen weist die Schranke ab`() {
+        val tenant = tenant(approvalRequired = null)
+        create(tenant, "berichte")
+        repeat(2) { runDue(app, tenant) }
+
+        assertEquals(listOf<Assignment>(), assignments(tenant))
+        assertEquals(1, count(
+            "SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED' AND reason_code = 'ROLE_APPROVAL_REQUIRED'",
+            tenant,
+        ))
+    }
+
+    @Test
+    fun `END_ASSIGNMENT beendet allein eine Zuweisung RULE desselben Pakets`() {
+        // REQUEST mit dem Paket: eine durch eine Anfrage verlängerte Zuweisung aus einem Prozess (SPEC-401 Nr. 1 b)).
+        listOf("DIRECT" to null, "REQUEST" to "anzeigename", "RULE" to "zugang").forEach { (kind, packageId) ->
+            val tenant = tenant()
+            val identity = create(tenant, "vertrieb")
+            drain(tenant)
+            val assignmentId = UUID.randomUUID()
+            connections().use { c ->
+                c.prepareStatement(
+                    "INSERT INTO iam_role_assignment (tenant_id, assignment_id, identity_id, role_id, valid_from, state, origin_kind, " +
+                        "origin_package_id, origin_causes, live_key, version) VALUES (?, ?, ?, ?, '2026-12-01T00:00:00Z', 'ACTIVE', ?, ?, '[]', ?, 1)",
+                ).use {
+                    listOf(tenant.value, assignmentId.toString(), identity.toString(), Basiskomposition.ROLLE_BERICHTE.toString(), kind, packageId,
+                        "$identity|${Basiskomposition.ROLLE_BERICHTE}").forEachIndexed { index, value -> it.setObject(index + 1, value) }
+                    it.executeUpdate()
+                }
+                c.prepareStatement("INSERT INTO rel_role_assignment (tenant_id, relation_id, source_id, target_id, version) VALUES (?, ?, ?, ?, 1)").use {
+                    it.setString(1, tenant.value)
+                    it.setObject(2, assignmentId)
+                    it.setObject(3, Basiskomposition.ROLLE_BERICHTE)
+                    it.setObject(4, identity)
+                    it.executeUpdate()
+                }
+            }
+
+            app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("given_name" to TypedValue.Text("Ada A."))))
+            drain(tenant)
+
+            assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status }, kind)
+            assertEquals(listOf("ACTIVE"), assignments(tenant).map { it.state }, "$kind $packageId bleibt")
+            assertEquals(listOf(1, 0), listOf(relations(tenant), events(tenant)), kind)
+        }
     }
 
     @Test

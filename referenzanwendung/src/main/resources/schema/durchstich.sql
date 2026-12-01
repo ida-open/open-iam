@@ -228,12 +228,13 @@ CREATE INDEX IF NOT EXISTS iam_provisioning_order_target_id_state ON iam_provisi
 CREATE INDEX IF NOT EXISTS iam_provisioning_order_subject_id ON iam_provisioning_order (tenant_id, subject_id);
 
 -- Prozess und Zuweisung: das gelesene Attribut der Regel, das Genehmigungskennzeichen der Rolle (approvalRequired,
--- SPEC-253 Nr. 10 a)), die Zuweisungen (iam_role_assignment, SPEC-316; live_key ist bei einer nicht beendeten Zuweisung
+-- SPEC-253 Nr. 10 a)), die Kennungen eines Ereignisses der Governance im Audit (SPEC-314 Nr. 4 b)), die Zuweisungen (iam_role_assignment, SPEC-316; live_key ist bei einer nicht beendeten Zuweisung
 -- Identitaet und Rolle, sonst ohne Wert) und die Prozessinstanzen (blf_process_instance, SPEC-446 Nr. 5, SPEC-454 Nr. 11).
 ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS department text;
 ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS department text;
 ALTER TABLE obj_role ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE obj_role_history ADD COLUMN IF NOT EXISTS approval_required boolean;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;
 
 CREATE TABLE IF NOT EXISTS iam_role_assignment (
     tenant_id                   text   NOT NULL,

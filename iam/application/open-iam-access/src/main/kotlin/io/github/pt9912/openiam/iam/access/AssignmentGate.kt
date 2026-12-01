@@ -35,7 +35,8 @@ import java.util.UUID
  * (`OBJECT_NOT_FOUND`), die Rolle verlangt keine Genehmigung (`approval_required`, sonst `ROLE_APPROVAL_REQUIRED`),
  * es besteht keine nicht beendete Zuweisung der Rolle (sonst `NO_EFFECT`). Eine Abweisung ist [CommandRejected] mit dem
  * Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`. Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft
- * `RULE` aus dem Paket des Prozesses (SPEC-401 Nr. 1 b)), sonst `NO_EFFECT`.
+ * `RULE` aus dem Paket des Prozesses (SPEC-401 Nr. 1 b)), sonst `NO_EFFECT`. Jedes Ereignis trägt in `governance`
+ * Identität und Rolle, bei einer Wirkung die Zuweisung; `transition` und die übrigen Felder nach SPEC-314 Nr. 4 b) fehlen.
  *
  * Jede Wirkung schreibt gemeinsam die Zuweisung in `iam_role_assignment`, die Relation `role_assignment` (sie besteht,
  * solange die Zuweisung `ACTIVE` ist), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die Meldung an
@@ -71,9 +72,11 @@ class AssignmentGate(
     }
 
     private fun assign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
-        objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true) ?: throw rejected(context, "IDENTITY_NOT_ASSIGNABLE")
-        val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = false) ?: throw rejected(context, "OBJECT_NOT_FOUND")
-        if (role.properties[APPROVAL_REQUIRED] != TypedValue.Bool(false)) throw rejected(context, "ROLE_APPROVAL_REQUIRED")
+        objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true)
+            ?: throw rejected(context, identityId, roleId, "IDENTITY_NOT_ASSIGNABLE")
+        val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = false)
+            ?: throw rejected(context, identityId, roleId, "OBJECT_NOT_FOUND")
+        if (role.properties[APPROVAL_REQUIRED] != TypedValue.Bool(false)) throw rejected(context, identityId, roleId, "ROLE_APPROVAL_REQUIRED")
         if (live(tx, context, identityId, roleId) != null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
         val assignmentId = ids()
         val now = clock.now()
@@ -184,24 +187,34 @@ class AssignmentGate(
             ),
         )
         desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes)
-        audit.append(tx, TransactionScope.Tenant(context.tenantId), listOf(event(context, assignmentId.toString(), version, "EXECUTED", null)))
+        val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
+        val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString(), "assignmentId" to assignmentId.toString())
+        audit.append(tx, TransactionScope.Tenant(context.tenantId), listOf(event(context, ref, governance, "EXECUTED", null)))
     }
 
-    private fun rejected(context: ProcessCommandContext, reasonCode: String) =
-        CommandRejected(reasonCode, event(context, objectId = "", version = null, outcome = "REJECTED", reasonCode = reasonCode))
+    /**
+     * Abweisung ohne Datensatz der Governance: `objectRef` `OBJECT` nennt die begünstigte Identität, `governance` sie und
+     * die Rolle (SPEC-314 Nr. 4 a) und b)).
+     */
+    private fun rejected(context: ProcessCommandContext, identityId: UUID, roleId: UUID, reasonCode: String): CommandRejected {
+        val ref = ObjectRef("OBJECT", IDENTITY, identityId.toString(), null)
+        val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString())
+        return CommandRejected(reasonCode, event(context, ref, governance, "REJECTED", reasonCode))
+    }
 
-    private fun event(context: ProcessCommandContext, objectId: String, version: Long?, outcome: String, reasonCode: String?) = AuditEventDraft(
+    private fun event(context: ProcessCommandContext, ref: ObjectRef, governance: Map<String, String>, outcome: String, reasonCode: String?) = AuditEventDraft(
         tenantId = context.tenantId,
         auditId = ids(),
         actor = PROCESS_ACTOR,
         action = ROLE_ASSIGNMENT_CHANGE,
-        objectRef = ObjectRef("ROLE_ASSIGNMENT", null, objectId, version),
+        objectRef = ref,
         occurredAt = clock.now(),
         correlationId = context.correlationId,
         outcome = outcome,
         reasonCode = reasonCode,
         rulePackageId = context.process.packageId,
         rulePackageVersion = context.process.definitionVersion,
+        governance = governance,
     )
 
     private fun text(id: UUID) = TypedValue.Text(id.toString())
