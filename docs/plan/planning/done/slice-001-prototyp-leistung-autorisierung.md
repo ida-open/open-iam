@@ -124,9 +124,9 @@ Auftraggeber übergeben, und die Closure-Notiz nennt den Lerneintrag.
 - **Was ging anders als geplant:** Der Slice wurde geschnitten (Latenzen nach slice-036). Die ausführende Session
   wartete rund neun Stunden auf Entscheidungen, deren Empfehlung vorlag. Zwei Zwischenmeldungen waren zu weit
   gefasst und wurden zurückgenommen.
-- **Ergebnis, dem Nutzer am 2026-12-01 vorgelegt:** `docs/plan/planning/messbericht-slice-001.md`: Skalierungsquote
-  bei rechterelevanten Werten verfehlt, bei nicht rechterelevanten nicht entschieden; die Messung ist in der
-  Spezifikation unterbestimmt.
+- **Ergebnis, dem Nutzer am 2026-12-01 vorgelegt:** `docs/plan/adr/belege/0023/messbericht-slice-001.md`:
+  Skalierungsquote bei rechterelevanten Werten verfehlt, bei nicht rechterelevanten nicht entschieden; die Messung
+  ist in der Spezifikation unterbestimmt.
 - **Reviews:** `docs/reviews/2026-11-30-slice-001-stufe-1.md`, `docs/reviews/2026-12-01-slice-001-stufe-2.md`,
   `docs/reviews/2026-12-01-slice-001-nachschau.md`. Ein eigener Verifikationslauf fand nicht statt.
 - **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Die Skalierungsmessung legt Arbeit je Auftrag, Rechterelevanz,

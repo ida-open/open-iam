@@ -73,7 +73,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Regel- und Auswertungsmodule des Kerns, `open-iam-access` | neu | Der Weg, so dünn wie möglich |
 | Regelpaket der Referenzanwendung | neu | Eigene Regel eines Anwenders |
 | `spec/specification.md` | update | Messfestlegung und was der Code zeigt |
-| Messbericht unter `docs/plan/planning/` | neu | Ergebnis der Messung |
+| Messbericht unter `docs/plan/adr/belege/` | neu | Ergebnis der Messung |
 | Tests | neu | Zuweisung, Neuberechnung, Entzug nach [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 
 Ansatz:

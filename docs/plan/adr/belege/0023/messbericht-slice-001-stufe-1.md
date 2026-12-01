@@ -1,16 +1,16 @@
 # Messbericht slice-001, Stufe 1: Serialisierung am Kettenkopf des Audits (vorläufig)
 
 **Vorläufig.** Dieser Bericht erfüllt keinen Punkt der Definition of Done von
-[`slice-001`](done/slice-001-prototyp-leistung-autorisierung.md) und weist keine Zusage nach. Reviewt ist er in
-`docs/reviews/2026-11-30-slice-001-stufe-1.md`; die Befunde sind eingearbeitet. Er misst einen Wegwerf-Prototyp aus
-reinem SQL ohne Driving Ports.
+[`slice-001`](../../../planning/done/slice-001-prototyp-leistung-autorisierung.md) und weist keine Zusage
+nach. Reviewt ist er in `docs/reviews/2026-11-30-slice-001-stufe-1.md`; die Befunde sind eingearbeitet. Er misst
+einen Wegwerf-Prototyp aus reinem SQL ohne Driving Ports.
 
 **Datum:** 2026-11-30.
-**Beleg:** [`docs/plan/adr/belege/0023/`](../adr/belege/0023/README.md), mit Skripten und Aufruf.
-**Protokoll:** [`messlauf.txt`](../adr/belege/0023/audit-kette-pg19/protokoll/messlauf.txt).
-**Bezug:** [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance),
-[LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md); SPEC-123, SPEC-188 bis SPEC-190, SPEC-203
+**Beleg:** [`docs/plan/adr/belege/0023/`](README.md), mit Skripten und Aufruf.
+**Protokoll:** [`messlauf.txt`](audit-kette-pg19/protokoll/messlauf.txt).
+**Bezug:** [LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md); SPEC-123, SPEC-188 bis SPEC-190, SPEC-203
 Nr. 1 und 2, SPEC-386 Nr. 6.
 
 ## 1. Ergebnis in Kürze
@@ -172,14 +172,14 @@ geplanten Start. Je Lauf rund 300 Schreibvorgänge; das p99 ruht auf wenigen Wer
 
 | Zusage | Sagt Stufe 1 etwas dazu? |
 |---|---|
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Quote 1,6 | Bedingt, kein Urteil: hängt an der wirklichen Rechenzeit, dem Schnitt des Auftrags in Schritte, der Commit-Latenz und daran, was unter dem Rechtezähler gerechnet wird |
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Provisionierungsdauer | Nein |
-| [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) | Im Lastprofil aus §5 liegt der Datenbankanteil weit unter den Zielwerten; bei 32 Dauerschreibern liegt allein das Warten am Kettenkopf (p95 763 ms) über `API_MUTATION_P95_MS`; kein Urteil |
-| [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Nur: die Kette bleibt unter Nebenläufigkeit lückenlos; Absicherung und Prüfung sind nicht nachgebildet |
-| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Nur die Kosten des Ereignisses in der Transaktion der Änderung |
-| [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Nur die Serialisierung über den Rechtezähler, nicht das Modell und nicht die Prüfungen |
-| [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | Nein |
-| [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | Nein |
+| [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Quote 1,6 | Bedingt, kein Urteil: hängt an der wirklichen Rechenzeit, dem Schnitt des Auftrags in Schritte, der Commit-Latenz und daran, was unter dem Rechtezähler gerechnet wird |
+| [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Provisionierungsdauer | Nein |
+| [LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance) | Im Lastprofil aus §5 liegt der Datenbankanteil weit unter den Zielwerten; bei 32 Dauerschreibern liegt allein das Warten am Kettenkopf (p95 763 ms) über `API_MUTATION_P95_MS`; kein Urteil |
+| [LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Nur: die Kette bleibt unter Nebenläufigkeit lückenlos; Absicherung und Prüfung sind nicht nachgebildet |
+| [LH-FA-06](../../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Nur die Kosten des Ereignisses in der Transaktion der Änderung |
+| [LH-FA-50](../../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Nur die Serialisierung über den Rechtezähler, nicht das Modell und nicht die Prüfungen |
+| [LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | Nein |
+| [LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | Nein |
 
 ## 9. Restunsicherheit und offene Fragen
 

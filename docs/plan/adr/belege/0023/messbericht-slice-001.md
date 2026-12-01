@@ -1,22 +1,22 @@
 # Messbericht slice-001: Neuberechnung mit einem und zwei Workern
 
-Beleg zu [`slice-001`](done/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
+Beleg zu [`slice-001`](../../../planning/done/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
 Wegwerf-Prototyp in Kotlin ohne Ports und ohne Policy-Modell des Frameworks. Er weist keine Zusage für das spätere
 Produkt nach. Reviewt ist der Stand vor der Nachmessung (`docs/reviews/2026-12-01-slice-001-stufe-2.md`); die Befunde
 sind eingearbeitet. Zur Berichtigung und zur Nachmessung siehe den Nachtrag.
 
 **Datum:** 2026-12-01.
-**Beleg:** [`docs/plan/adr/belege/0023/`](../adr/belege/0023/README.md), Unterverzeichnis `neuberechnung-kotlin-pg19/`.
-**Protokolle:** [`hauptreihe.txt`](../adr/belege/0023/neuberechnung-kotlin-pg19/protokoll/hauptreihe.txt),
-[`stufen.txt`](../adr/belege/0023/neuberechnung-kotlin-pg19/protokoll/stufen.txt),
-[`nachtrag.txt`](../adr/belege/0023/neuberechnung-kotlin-pg19/protokoll/nachtrag.txt),
-[`buendel.txt`](../adr/belege/0023/neuberechnung-kotlin-pg19/protokoll/buendel.txt),
-[`buendel-gegenprobe.txt`](../adr/belege/0023/neuberechnung-kotlin-pg19/protokoll/buendel-gegenprobe.txt).
-**Bezug:** [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance),
-[LH-FA-03.a](../../../spec/specification.md#lh-fa-03a--recalculation),
-[ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
-[ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md); SPEC-004, SPEC-123, SPEC-188, SPEC-190, SPEC-203 Nr. 2,
+**Beleg:** [`docs/plan/adr/belege/0023/`](README.md), Unterverzeichnis `neuberechnung-kotlin-pg19/`.
+**Protokolle:** [`hauptreihe.txt`](neuberechnung-kotlin-pg19/protokoll/hauptreihe.txt),
+[`stufen.txt`](neuberechnung-kotlin-pg19/protokoll/stufen.txt),
+[`nachtrag.txt`](neuberechnung-kotlin-pg19/protokoll/nachtrag.txt),
+[`buendel.txt`](neuberechnung-kotlin-pg19/protokoll/buendel.txt),
+[`buendel-gegenprobe.txt`](neuberechnung-kotlin-pg19/protokoll/buendel-gegenprobe.txt).
+**Bezug:** [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[LH-FA-03.a](../../../../../spec/specification.md#lh-fa-03a--recalculation),
+[ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0045](../../0045-aenderungen-zu-eigenen-gunsten.md); SPEC-004, SPEC-123, SPEC-188, SPEC-190, SPEC-203 Nr. 2,
 SPEC-386 Nr. 6 bis 9, SPEC-404, SPEC-440 Nr. 5. Vorlauf: [Stufe 1](messbericht-slice-001-stufe-1.md).
 
 ## 1. Ergebnis in Kürze
@@ -262,15 +262,15 @@ Lease-Ablauf sind nicht gemessen. Andere Bündelgrößen sind nicht gemessen.
 
 | Zusage | Hält sie im Prototyp? |
 |---|---|
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): 1,6 mit zwei Workern, 10000 Aufträge, Kette aktiv | **Nicht erreicht** bei Basisarbeit: 1,32 / 1,23 (10000 Aufträge), gebündelt höchstens 1,59 / 1,26 (2000 Aufträge, §8). Mit mehr Arbeit je Auftrag bedingt ja (§7) |
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): ohne Ergebnisabweichung und doppelte wirksame Änderung | Ja in allen Läufen, aber nur auf dem Weg ohne Konflikt, Wiederholung und Absturz (§4) |
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): Provisionierungsdauer | Nicht gemessen |
-| [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) | Nicht gemessen; Latenzen sind `slice-036` |
-| [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Nur: Kette lückenlos bei zwei Schreibern. Prüfpunkte, Signaturen und Absicherung fehlen |
-| [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Nur die Schritte eines Auftrags; Anlage, Wiederholung und Quarantäne fehlen |
-| [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Nur: Ereignis atomar mit der Änderung. Keine Policy |
-| [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Nur Kosten der Serialisierung über den Rechtezähler; weder Modell noch Abweisung |
-| [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | Nichts |
+| [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): 1,6 mit zwei Workern, 10000 Aufträge, Kette aktiv | **Nicht erreicht** bei Basisarbeit: 1,32 / 1,23 (10000 Aufträge), gebündelt höchstens 1,59 / 1,26 (2000 Aufträge, §8). Mit mehr Arbeit je Auftrag bedingt ja (§7) |
+| [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): ohne Ergebnisabweichung und doppelte wirksame Änderung | Ja in allen Läufen, aber nur auf dem Weg ohne Konflikt, Wiederholung und Absturz (§4) |
+| [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): Provisionierungsdauer | Nicht gemessen |
+| [LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance) | Nicht gemessen; Latenzen sind `slice-036` |
+| [LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Nur: Kette lückenlos bei zwei Schreibern. Prüfpunkte, Signaturen und Absicherung fehlen |
+| [LH-FA-03](../../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Nur die Schritte eines Auftrags; Anlage, Wiederholung und Quarantäne fehlen |
+| [LH-FA-06](../../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Nur: Ereignis atomar mit der Änderung. Keine Policy |
+| [LH-FA-50](../../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Nur Kosten der Serialisierung über den Rechtezähler; weder Modell noch Abweisung |
+| [LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | Nichts |
 
 ### Nicht haltende Zusage: Alternativen und Preis
 
@@ -295,13 +295,13 @@ Bei B streuen die rechterelevanten Paare von 0,84 bis 1,28 (Fremdlast); die Zeil
   und muss dabei wirkungslos bleiben; das ist nicht geprüft. Der Port `UnitOfWork` bräuchte eine zweite Art des
   Commits. Das ist eine Entscheidung für Architect und Auftraggeber, keine Einstellung.
 - **Nicht gemessen:** A zusammen mit D; andere Bündelgrößen; `commit_delay`; schnellerer Speicher; mehrere Mandanten.
-- **Trigger von [ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md):** Er verlangt erneute Prüfung, wenn die
+- **Trigger von [ADR-0045](../../0045-aenderungen-zu-eigenen-gunsten.md):** Er verlangt erneute Prüfung, wenn die
   Serialisierung je Mandant die Zielwerte nach
-  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt. Der
+  [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt. Der
   Prototyp legt das für rechterelevante Werte nahe. Eine feinere Sperre als je Mandant berührt zudem SPEC-386 Nr. 6.
   Die andere Möglichkeit ist die Festlegung, dass rechterelevante Neuberechnungen nicht zu den „parallelisierbaren
   Aufträgen“ zählen; dann gibt es für sie keine zugesagte Quote.
-- **Trigger von [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md):** Er greift, wenn die
+- **Trigger von [ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md):** Er greift, wenn die
   Lastmessung nach SPEC-203 die Mindest-Beschleunigung verfehlt und das Warten am Kettenkopf der größte Anteil der
   Schreibzeit ist. Im Prototyp trifft beides mit vier Fäden nicht rechterelevant zu (7,3 von 11,2 ms). Diese Messung ist
   nicht die nach SPEC-203; ob der Trigger gilt, entscheidet der Architect.
@@ -327,7 +327,7 @@ Bei B streuen die rechterelevanten Paare von 0,84 bis 1,28 (Fremdlast); die Zeil
   gelten für einen Faden und drei Commits.
 - Das Risiko in §6 des Slice-Plans („1,6 verlangt rechnerisch höchstens 25 Prozent“) ruht auf dem Modell von Amdahl,
   das für eine Sperre nicht gilt (§5); an ihm lässt es sich nicht als eingetreten schließen.
-- [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) nennt unter „Belege“ nur die Messung mit
+- [ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md) nennt unter „Belege“ nur die Messung mit
   reinem SQL; ob sie sich auf diese Probe stützt, entscheidet der Architect.
 
 ## Nachtrag nach der Nachschau (2026-12-01)
@@ -337,7 +337,7 @@ Diese Punkte gehen den Aussagen weiter oben vor; nachgemessen wird nicht.
 - **Nicht rechterelevant, gebündelt, ein Faden: nicht entschieden.** Die Quote der Mediane ist 1,595, drei von fünf
   Paaren erreichen 1,6, gemessen sind 2000 statt 10000 Aufträge unter Fremdlast. Der Abstand zur Schwelle ist kleiner
   als die Streuung. Für diese Werte ist
-  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) weder nachgewiesen noch
+  [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) weder nachgewiesen noch
   widerlegt; für rechterelevante Werte ist die
   Quote verfehlt.
 - Schon in diesem Zuschnitt begrenzt die Audit-Kette des Mandanten (zwei Replikate 279 Aufträge je Sekunde, serieller

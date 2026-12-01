@@ -87,7 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Prototyp in einem verworfenen Verzeichnis; Proben unter `docs/plan/adr/belege/` | neu | Messbestand und Lastprofil |
-| Messbericht unter `docs/plan/planning/` | neu | Beleg zu den Leistungszusagen |
+| Messbericht unter `docs/plan/adr/belege/` | neu | Beleg zu den Leistungszusagen |
 
 ## 4. Trigger
 

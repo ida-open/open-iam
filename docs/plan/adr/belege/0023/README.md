@@ -13,7 +13,7 @@ Gemessen ist mit reinem SQL. Aufruf: `bash docs/plan/adr/belege/0023/audit-kette
 braucht Docker Compose, dauert rund 25 Minuten und überschreibt ohne Angabe
 [`protokoll/messlauf.txt`](audit-kette-pg19/protokoll/messlauf.txt). Beim Ablegen geändert: allein die Aufrufzeile im
 Kopf von `lauf.sh`; dieses `README.md` ersetzt das der Probe. Was die Ausgabe zeigt und was nicht, steht im
-[Messbericht](../../../planning/messbericht-slice-001-stufe-1.md).
+[Messbericht](messbericht-slice-001-stufe-1.md).
 
 ### Dateien in `audit-kette-pg19/`
 
@@ -52,7 +52,7 @@ mehr aus; Durchsatz und Beschleunigung stammen deshalb aus Läufen ohne Messzeil
 
 Ein Wegwerf-Prototyp in Kotlin: zwei Worker als eigene JVMs, je Auftrag Übernahme, Auswertung, schreibende Transaktion
 mit Prüfung auf eigene Vorteile und Audit-Kette, Abschluss. Was er nachbildet und was nicht, und was die Ausgaben
-zeigen, steht im [Messbericht](../../../planning/messbericht-slice-001.md).
+zeigen, steht im [Messbericht](messbericht-slice-001.md).
 
 Aufruf, aus diesem Unterverzeichnis: `bash lauf.sh <plandatei> <protokolldatei>`. Er braucht Docker Compose, für Images
 und Abhängigkeiten das Netz und die Kerne 0, 2, 4 und 6 (änderbar über `KERNE` und `KERN_STEUERUNG`). Gebaut wird in
