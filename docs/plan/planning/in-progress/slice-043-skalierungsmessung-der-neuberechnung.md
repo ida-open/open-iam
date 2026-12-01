@@ -65,24 +65,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein `make`-Target baut die Messung auf und fährt sie: Messbestand über die Driving Ports (`SPEC-203` Nr. 1,
+- [x] Ein `make`-Target baut die Messung auf und fährt sie: Messbestand über die Driving Ports (`SPEC-203` Nr. 1,
       Absatz Messbestand), 10.000 Neuberechnungsaufträge aus der dauerhaften Warteschlange von `slice-040`, Audit-Kette
       aktiv, Mandanten und übrige Größen nach der Festlegung aus §4, Umgebung nach `SPEC-188` mit Protokoll jeder
       Zuteilung.
-- [ ] Je Konfiguration, ein und zwei Worker-Replikate, fünf Läufe; der Bericht nennt Median, Quote gegen
+      Beleg: `make skalierungsmessung` (`8407018`), Messaufbau `4ac1f35`; Verifikation DoD-Zeile 1 und Probe P0
+      (Exit 0, `pruefung=OK`, `GEGENPROBE 14 von 14 richtig`); Abweichungen vom Messbestand in Bericht §2 und §10
+      (Review F-9). Offen V-1 und V-2 (§7).
+- [x] Je Konfiguration, ein und zwei Worker-Replikate, fünf Läufe; der Bericht nennt Median, Quote gegen
       `SCALING_MIN_SPEEDUP` (`SPEC-190`), den seriellen Anteil der Kette, Ergebnisgleichheit, doppelte wirksame
       Änderungen und den Restbestand der Warteschlange
       ([LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)).
-- [ ] Der Messbericht liegt unter `docs/plan/adr/belege/0023/` (MR-001) und schlägt die Folge für
+      Beleg: Protokolle `hauptlauf.txt` (`fa0400a`) und `nachmessung.txt` (`058bcca`) unter
+      `docs/plan/adr/belege/0023/skalierung-slice-043/protokoll/`; Bericht §4, §5, §7, §8; Verifikation
+      Zahlen-Abgleich (jede nachgerechnete Zahl auf die Stelle des Berichts, alle 40 Zellen in §5).
+- [x] Der Messbericht liegt unter `docs/plan/adr/belege/0023/` (MR-001) und schlägt die Folge für
       [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) und für die Trigger von
       [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
       [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) vor; er ist dem Menschen vorgelegt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+      Beleg: `docs/plan/adr/belege/0023/messbericht-slice-043.md` §9 (`058bcca`, nach dem Review `d91f770`,
+      `90da1c7`), Zeile im `README.md` der Belege mit Herkunft je Protokoll
+      ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)); Verifikation, Abschnitt Vorschläge.
+      Vorgelegt am 2026-12-01 über den Gruppenkanal an den Operator, als Vorschläge 1 bis 5 in §7 (V-7).
+ENTSCHEIDUNG-OFFEN: Antwort des Operators zu den Vorschlägen 1 bis 5 aus §7 steht aus.
+- [x] `make gates` grün. Beleg: Verifikation (Exit 0 zweimal auf `62f66fd`); Closure-Lauf (§7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+      Beleg: `docs/reviews/2026-12-01-slice-043.md` (w1, Stand `f916b34`) und Nachschau
+      `docs/reviews/2026-12-01-slice-043-nachschau.md` (w1, Stand `90da1c7`; F-1 bis F-7 geschlossen); Implementer w2,
+      Verifikation w3 (`ec28795`).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Beleg: Zeile `make skalierungsmessung` unter den
+      Werkzeugen in `harness/README.md` (`8407018`), Werkzeuge des Skripts in `tools/repo/environment-inventory.txt`
+      (`b8dbbce`), `README.md` der Belege (`90da1c7`); Verifikation DoD-Zeile Doku-Update.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die Closure der Welle.
 
 ## 3. Plan (vor Code)
@@ -187,11 +203,11 @@ dasteht.
 - Der Rechtezähler fehlt (`slice-040`, benannt statt gebaut); auch der parallelisierbare Lauf nimmt ihn deshalb nicht
   geteilt (`SPEC-203` Nr. 2 a)). Für die Serialisierung parallelisierbarer Aufträge ist das gleichwertig, weil
   geteilte Sperren einander nicht ausschließen; es fehlen aber die Kosten der Sperre selbst, und der Bericht führt es
-  als Abweichung — **Ausgang:** bei Closure.
+  als Abweichung — **Ausgang:** eingetreten: `slice-049` (§7).
 - Der Messaufbau legt fest, was die Spezifikation offen lässt
-  (`BEO-ALL/messaufbau-legt-offene-entscheidung-fest`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/messaufbau-legt-offene-entscheidung-fest`) — **Ausgang:** entfallen (Begründung in §7).
 - Die Messumgebung weicht von `SPEC-188` ab, und der Bericht ist mit der Messung des Release-Gates nicht vergleichbar
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** eingetreten: Folge ist die Messung des Release-Gates in `wave-008-release` (§7).
 
 ## 7. Closure-Notiz
 
@@ -207,7 +223,137 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Gemessen ist der Code aus `slice-040` über die `Basiskomposition`, kein Prototyp. Die Quote
+  von [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
+  hält auf diesem Rechner in beiden Verbindungsquellen: 1,91 (Vorrat), 2,04 (je Transaktion), nach dem Rebase 1,93;
+  jedes Paar ab 1,6, ohne Ergebnisabweichung, doppelte wirksame Änderung und Restbestand in 30 Läufen (Bericht §1, §9;
+  Verifikation Zahlen-Abgleich). Die Sichtung aus §8 trug: Die Verbindungsquelle, die die Spezifikation offen lässt,
+  ist nebeneinander gemessen statt gewählt, und erst so ist sichtbar, dass dieselbe Quote 46 oder 288 Aufträge je
+  Sekunde bedeuten kann. Die Gegenprobe ist tragend: M1 und M2 der Verifikation machen sie rot.
+- **Closure-Lauf:** Rechner w2, Stand `0801526` mit dieser Notiz und den Belegen im Register, ohne die Datei von
+  `slice-049`. `make docs-check` Exit 0 (`d-check: 444 Datei(en) geprüft, 0 Befund(e)`); `make gates` Exit 0 in 55 s,
+  Last vorher 0,3: `environment-check` 5/5 und 28/28, `baseline-verify: v7.0.0 OK`, `stempel: 23 von 25 stempelbaren
+  Einheiten uebernommen`, Stichprobe `test-blf-catalog-jdk25` und `test-blf-persistence-postgresql-jdk21` `PASS`,
+  `compose-pin-check: 11 Image-Zeile(n) geprueft`, `gesamt: 0 Befund(e)`, `stempel-check: Selbstprobe und Stempel
+  gueltig`; `stempel/` unverändert.
+- **Was ging anders als geplant:**
+  - Die Obergrenze der Kette stand zunächst aus dem p50 der seriellen Spanne (rund 1000 je Sekunde), obwohl aus dem
+    Protokoll das Mittel folgt (rund 900); die Gegenprobe deckte sieben Verfälschungen und hieß vollständig (Review
+    F-2, F-3). Korrigiert in `cf76d24`, `b9a493c` und `d91f770`; die Nachschau rechnet 877 bis 962 je Sekunde nach,
+    ihre Probe ergibt `GEGENPROBE 14 von 14 richtig`.
+  - Ein Werkzeug des Skripts (`tail`) stand in keinem Inventar (F-1, HIGH); korrigiert in `b8dbbce`, Mutation der
+    Umgebung in der Nachschau rot.
+  - Hauptlauf und Nachmessung liefen auf Ständen vor dem Endstand; auf dem abgegebenen Stand liegen allein Proben mit
+    1000 Aufträgen (V-8; Bericht §8, `README.md` der Belege).
+  - Der Lauf mit rechterelevanten Werten nach `SPEC-203` Nr. 2 b) fiel vor dem Code aus dem Slice (§1, `4d6c584`).
+- **Reviews:** `docs/reviews/2026-12-01-slice-043.md` (w1, Stand `f916b34`; 1 HIGH, 2 MEDIUM, 5 LOW, 3 INFO),
+  Nachschau `docs/reviews/2026-12-01-slice-043-nachschau.md` (w1, Stand `90da1c7`; F-1 bis F-7 geschlossen, 1 INFO),
+  Verifikation `docs/reviews/2026-12-01-slice-043-verifikation.md` (w3, Stand `62f66fd`; DoD bestätigt, 1 LOW,
+  7 INFO). Implementer w2. Finding-Klassen im Register (unten).
+- **Vorlage an den Menschen** (2026-12-01, Gruppenkanal, an den Operator; Entscheidung in §2, DoD-Punkt 3):
+  1. [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) unverändert,
+     kein Change Request.
+  2. Folge-Slice `slice-049`: Messlauf mit rechterelevanten Werten nach dem Bau des Rechtezählers.
+  3. Benannte Spec-Lücke: Die Verbindungsquelle der Replikate fehlt in `SPEC-203` Nr. 2 e) und Nr. 1 (V-5); eine
+     Spec-Änderung zieht sie nach.
+  4. Trigger von [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md)
+     für diese Messung bestätigt, für das Release-Gate weiter scharf.
+  5. Trigger von [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) offen bis
+     `slice-049`.
+- **Steering-Loop-Eintrag:** Geschärfte Regel, vorgeschlagen für den Lese-Schritt der Closure von
+  `wave-010-durchstich`: Ein Messbericht leitet keine Zahl ab, die er messen kann; jede abgeleitete Zahl nennt ihre
+  Grundlage, das Feld des Protokolls und die Rechnung. F-2 hier (Obergrenze aus dem p50, das Mittel folgte aus dem
+  Protokoll) und F-1 aus `slice-036` (Obergrenze aus der Laderate statt aus der Haltezeit) sind dieselbe Form.
+  Auslöser: `BEO-ALL/aussage-ueber-den-messumfang-hinaus` (`slice-001`, `slice-036`, `slice-043` — 3×). Als Zielort
+  vorgeschlagen: die Ablage-Regeln in `docs/plan/adr/belege/README.md`; wählen muss der Lese-Schritt. Dazu die
+  **benannte Spec-Lücke** aus Vorschlag 3: Ohne Verbindungsquelle in `SPEC-203` misst das Gate mit derselben Quote
+  einen Durchsatz zwischen 46 und 288 Aufträgen je Sekunde, und dieselbe Verdrahtung trägt die Latenz nach Nr. 1
+  (V-5). Kein Zielort und kein Herkunfts-Anker: Verkörpert ist mit diesem Slice nichts
+  (`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln).
+- **Beobachtungs-Register (`../observations/`):**
+  - `evidence/slice-043.md` in `BEO-ALL/struktur-id-in-commit-message` (F-8: `4d6c584` nennt `SPEC-203` zweimal) —
+    **3×, erreicht mit diesem Slice die Schwelle**; Stand `offen` bis zum Lese-Schritt der Closure von
+    `wave-010-durchstich`.
+  - `evidence/slice-043.md` in `BEO-ALL/aussage-ueber-den-messumfang-hinaus` (F-2, F-3, V-1) — **3×, erreicht mit
+    diesem Slice die Schwelle**; Stand `offen` bis zum Lese-Schritt, Vorschlag im Steering-Loop-Eintrag.
+  - `evidence/slice-043.md` in `BEO-ALL/auslassung-ohne-benennung` (F-9: Prüfung der Kette und Outbox vor dem Lauf
+    fehlten in der Liste der Abweichungen) — 6×, schon über der Schwelle; Stand `offen` bis zum Lese-Schritt.
+  - `evidence/slice-043.md` in `BEO-ALL/tragende-stelle-ohne-fall` (N-1: Lesen von `fertig-<n>` und Befund
+    `abgebrochen` ohne Fall) — 7×, schon über der Schwelle; Stand `offen` bis zum Lese-Schritt.
+  - `evidence/slice-043.md` in `BEO-ALL/korrektur-erzeugt-neue-luecke` (N-1 aus der Korrektur `cf76d24`, die
+    `befundeDesLaufs` und den Fall „Fehler eines Workers“ einführt) — 17×, Stand bleibt `verkörpert`; wie bei
+    `slice-044`: Die Regel steht im Abschnitt Spec-Review des Reviewer-Skills, dieses Auftreten ist ein Code-Slice.
+  - `BEO-ALL/werkzeug-eines-skripts-ohne-inventar/` neu angelegt (F-1), mit `evidence/slice-004.md` nachgetragen
+    (Review F-7 dort, von seiner Closure an die Welle übergeben, nicht eingetragen) — 2×.
+  - `BEO-ALL/beleg-und-gelaufener-stand-getrennt/` neu angelegt (F-4, F-5), mit `evidence/slice-001.md` nachgetragen
+    (Nachschau N3 dort) — 2×.
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code/` neu angelegt (F-6, V-4), mit `evidence/slice-036.md` nachgetragen
+    (Review F-11 dort) — 2×.
+  - `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht/` neu angelegt (F-7, V-3) — 1×.
+  - Geprüft und nicht zitiert: `BEO-ALL/messaufbau-legt-offene-entscheidung-fest` — nicht eingetreten, die
+    Verbindungsquelle ist in beiden Varianten gemessen und als offen benannt (Risiko 4 unten); bleibt 1×.
+    `BEO-ALL/messung-unter-fremdlast` — fremde Container, Last und Kerne stehen in jedem Lauf; Proben unter Nebenlast
+    heißen „kein Messwert“ (Review, Negativbefund Fremdlast). `BEO-ALL/werkzeugfehler-statt-befund` — gestrichen, und
+    F-7 ist die umgekehrte Richtung (Werkzeugfehler als Erfolg). `BEO-ALL/uebergebener-befund-ohne-traeger` — jeder
+    weiter offene Befund unten hat Trigger und Träger. `BEO-ALL/plan-tabelle-neben-dem-code` — die Verifikation fand
+    zwischen §3 und Code nichts (Abschnitt Plan gegen Code). V-2, V-5 bis V-7, F-10 haben keine Klasse; je einmal
+    beobachtet, benannt unter den Befunden.
+  - Über der Schwelle stehen mit diesem Slice neu `struktur-id-in-commit-message` (3×) und
+    `aussage-ueber-den-messumfang-hinaus` (3×), weiter `auslassung-ohne-benennung` (6×) und
+    `tragende-stelle-ohne-fall` (7×), dazu die verkörperte `korrektur-erzeugt-neue-luecke` (17×). Den Lese-Schritt
+    löst die Closure von `wave-010-durchstich` aus.
+- **Folge-Slices:** `slice-049` (Skalierungsmessung mit rechterelevanten Werten) — eine Datei in `open/`
+  (Vorschlag 2). Start, wenn der Rechtezähler (`SPEC-386` Nr. 6) gebaut ist.
+- **Befunde je Ausgang:**
+  - F-1 bis F-7 — **geschlossen** (Nachschau, Tabelle „Stand je Befund“, mit eigener Probe je Befund).
+  - F-8 (LOW) — **Übergabe an die Closure von `wave-010-durchstich`:** Die Nachricht von `4d6c584` liegt auf `main`
+    und bleibt; das Register steht mit diesem Slice bei 3× (oben). Den Hook-Kandidaten, der `SPEC-*` und `ARC-*` in
+    der Commit-Nachricht abweist, hat die Closure von `slice-046` schon der Closure von `wave-001-geruest-und-gates`
+    übergeben; die Welle, die zuerst schließt, liest ihn.
+  - F-9 (INFO) — **geschlossen:** Bericht §10 „Mandant und Messbestand“ nennt die fehlende Prüfung der Kette vor dem
+    Lauf und die unverarbeitete Outbox (`d91f770`).
+  - F-10 (INFO) — **weiter offen** mit Trigger: der nächste Eingriff in `Steuerung.kt` des Quellsatzes `messung`,
+    erwartet mit `slice-049` (dort §3); dann trägt das Mittel je Lauf einen anderen Feldnamen als der Median der
+    Lauf-p50.
+  - F-11 (INFO), V-6 (INFO) — **geschlossen** mit `slice-049` in `open/` (Vorschlag 2).
+  - N-1 (INFO) — **weiter offen** mit Trigger: der nächste Eingriff in die Gegenprobe, erwartet mit `slice-049`, der
+    die Zählung der Ereignisse für den zweiten Bestand anpasst; → Register (oben).
+  - V-1 (LOW) — **weiter offen** mit Trigger: der nächste Eingriff in `tools/repo/skalierungsmessung.sh`, erwartet mit
+    `slice-049`; dann bekommt die Steuerung ihre Zeile `ZUTEILUNG`. Auf keine Zahl wirkt es (Verifikation).
+  - V-2 (INFO) — **weiter offen** mit demselben Trigger: Die Fäden je Replikat kommen ins Protokoll; spätestens das
+    Release-Gate braucht die Zeile.
+  - V-3 (INFO) — **weiter offen** mit demselben Trigger: `make skalierungsmessung` trennt Befund und Abbruch nicht im
+    Exit-Code; → Register (oben).
+  - V-4 (INFO) — **weiter offen** mit Trigger: der nächste Eingriff in `Verbindungen.kt` oder `Steuerung.kt`; der
+    Kopplungs-Kommentar nennt dann den Abbruch des Laufs; → Register (oben).
+  - V-5 (INFO) — **geschlossen:** Der Ort der Spec-Lücke ist entschieden, `SPEC-203` Nr. 2 e) und Nr. 1 (Vorschlag 3,
+    Steering-Loop-Eintrag); die Spec-Änderung selbst ist übergeben (unten).
+  - V-7 (INFO) — **geschlossen** mit dieser Notiz: Vorlage an den Menschen oben, Entscheidung in §2, DoD-Punkt 3.
+  - V-8 (INFO) — **geschlossen:** Bericht §8 und `README.md` der Belege nennen den Stand jedes Protokolls; die
+    Verifikation führt den Befund als Stand und Hinweis.
+- **Übergeben an die Closure von `wave-010-durchstich` — hier nicht entschieden:**
+  1. Die Entscheidung des Menschen zu den Vorschlägen 1 bis 5; die Welle verlangt sie in ihrem vierten
+     Closure-Punkt.
+  2. Die Spec-Änderung zur Verbindungsquelle (Vorschlag 3), als eigener Commit an `spec/`.
+  3. Trigger-Audit von [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
+     [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nach den Vorschlägen 4 und 5.
+  4. Lese-Schritt für `struktur-id-in-commit-message` (F-8) und `aussage-ueber-den-messumfang-hinaus` (Vorschlag
+     im Steering-Loop-Eintrag), beide 3× mit diesem Slice.
+- **Risiken aus §6:**
+  1. Mehrere Mandanten halten die Zusage nicht — **entfallen** (Begründung in §6: `SPEC-203` Nr. 2 c)).
+  2. Mehrere Kettenköpfe heben die Quote — **entfallen** (Begründung in §6: ein Mandant, ein Kettenkopf).
+  3. Rechtezähler fehlt — **eingetreten:** Die Kosten der Sperre fehlen in der Messung, der Lauf nach `SPEC-203`
+     Nr. 2 b) fehlt ganz (Bericht §10). Folge-Slice `slice-049` (Vorschlag 2) misst beide Bestände mit gebautem
+     Rechtezähler.
+  4. Messaufbau legt fest, was die Spezifikation offen lässt — **entfallen:** nicht eingetreten. Die einzige nach §4
+     offene Größe, die Verbindungsquelle, ist in beiden Varianten gemessen; der Bericht wählt keine (§10
+     „Verbindungsquelle“) und nennt die Lücke als Spec-Lücke (§9). Für `slice-049` steht das Risiko dort neu in §6.
+  5. Messumgebung weicht von `SPEC-188` ab — **eingetreten:** virtuelle Maschine mit 8 vCPU statt des CI-Runners mit
+     4 vCPU, kein eigener Lastgenerator (Bericht §2, §10). Jedes Urteil des Berichts gilt „auf diesem Rechner“, und
+     Vorschlag 4 hält den Trigger für das Release-Gate scharf. Folge ist die Messung des Release-Gates in
+     `wave-008-release` (Roadmap, Spalte „Wichtigste Slices“); eine Slice-Kennung hat sie noch nicht, weil Slices erst
+     bei der Eröffnung einer Welle entstehen. Kein Carveout: Kein Gate ist rot, keine Zusage gesenkt.
+- **Drei Paarungen:** prüft die Closure der Welle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
