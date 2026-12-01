@@ -5,9 +5,11 @@
 | Serialisierung der Audit-Appends am Kettenkopf (Lauf vom 2026-11-30, vorläufig) | `audit-kette-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` |
 | Latenzen von Lesen, Mutation und Berechtigungsabfragen mit 1.000.000 Objekten (Lauf vom 2026-12-01) | `latenz-kotlin-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `maven:3.10.2-eclipse-temurin-21@sha256:61c60c5067000064367b5d0160e8be2f1b52c2b184237971d0503b21fe4b0af7`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
 | Neuberechnungsauftrag mit einem und zwei Workern (Lauf vom 2026-12-01) | `neuberechnung-kotlin-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `maven:3.10.2-eclipse-temurin-21@sha256:61c60c5067000064367b5d0160e8be2f1b52c2b184237971d0503b21fe4b0af7`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
+| Skalierung der Neuberechnung des Frameworks mit einem und zwei Worker-Replikaten (Lauf vom 2026-12-01) | `skalierung-slice-043/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
 
 Die ersten beiden Proben messen ohne Driving Ports, die dritte über eigene HTTP-Ports des Prototyps; Schema,
-Anweisungen und Code aller Proben sind keine Vorlage für das Framework.
+Anweisungen und Code dieser Proben sind keine Vorlage für das Framework. Die vierte misst den Code des Frameworks
+selbst.
 
 ## Serialisierung am Kettenkopf (`audit-kette-pg19/`)
 
@@ -117,3 +119,20 @@ Datenbank angelegt, wie `schema.sql` sie jetzt führt. Aufruf der Nachmessung mi
 | `lauf.sh` | Bau, Schlüsselpaar der Token, Auf- und Abbau der Umgebung |
 | [`protokoll/hauptlauf.txt`](latenz-kotlin-pg19/protokoll/hauptlauf.txt) | Ausgabe des Hauptlaufs: Laden, zwei Läufe, Abfragen (erster Stand) |
 | [`protokoll/nachmessung.txt`](latenz-kotlin-pg19/protokoll/nachmessung.txt) | Ausgabe der Nachmessung: zwei Läufe, Abfragen (abgelegter Stand) |
+
+## Skalierung der Neuberechnung (`skalierung-slice-043/`)
+
+Gemessen ist der Code des Frameworks über die `Basiskomposition` der Referenzanwendung, kein Prototyp. Der Messaufbau
+liegt nicht hier, sondern im Repository: `referenzanwendung/src/messung/` (Replikat, Steuerung, Prüfung),
+`referenzanwendung/compose-messung.yaml` und `tools/repo/skalierungsmessung.sh`. Aufruf: `make skalierungsmessung`,
+Umfang über `PROTOKOLL`, `AUFTRAEGE`, `LAEUFE` und `VARIANTEN`; er braucht Docker, für fehlende Images das Netz und die
+Kerne 1 bis 4 (änderbar über `MESSUNG_KERNE` und `MESSUNG_KERN_STEUERUNG`). Was die Ausgaben zeigen und was nicht,
+steht im [Messbericht](messbericht-slice-043.md). Nicht abgelegt sind die Zeitpunkte der einzelnen Transaktionen; das
+Protokoll führt ihre Perzentile je Lauf. Probe und Hauptlauf liefen auf einem Commit vor dem Rebase des Zweigs, die
+Nachmessung auf dem umgesetzten; den Unterschied nennt der Messbericht in §8. Beim Ablegen geändert: nichts.
+
+| Datei | Inhalt |
+|---|---|
+| [`protokoll/probe.txt`](skalierung-slice-043/protokoll/probe.txt) | Probe: 1000 Aufträge, je Konfiguration ein Lauf, beide Verbindungsquellen |
+| [`protokoll/hauptlauf.txt`](skalierung-slice-043/protokoll/hauptlauf.txt) | 10.000 Aufträge, ein und zwei Replikate abwechselnd, je fünf Läufe, beide Verbindungsquellen; Gegenprobe; Auswertung |
+| [`protokoll/nachmessung.txt`](skalierung-slice-043/protokoll/nachmessung.txt) | dasselbe nach dem Rebase auf `slice-042`, allein mit Vorrat |

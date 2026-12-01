@@ -127,6 +127,12 @@ Fortgeschrieben vor dem Code (Schritt 4):
   hat dafür keine Festlegung, der Durchstich öffnet je Transaktion eine. Gemessen werden beide: eine Verbindung je
   Transaktion und ein fester Vorrat je Replikat.
 
+Fortgeschrieben nach der Messung:
+
+- Probe und Hauptlauf liefen vor dem Rebase des Zweigs auf `slice-042`. Weil `slice-042` den gemessenen Weg berührt
+  (jedes Schreiben fragt den Prozesskern), ist die Variante mit Vorrat nach dem Rebase mit 10.000 Aufträgen und je
+  fünf Läufen nachgemessen; die Variante je Transaktion nicht. Der Messbericht nennt beide Stände (§8 dort).
+
 Ansatz:
 
 - Gemessen wird der Code aus `slice-040`, kein Prototyp. Was `slice-001` am Prototyp fand, steht im Bericht als
