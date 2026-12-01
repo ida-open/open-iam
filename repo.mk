@@ -71,11 +71,12 @@ export A_CHECK_REF
 architecture-check: ## Zyklen, Importverbote, Modulgrenzen und Hexagon-Regeln; Bericht in build/reports — in gates
 	@bash tools/repo/architecture-check.sh
 
-architecture-fixtures: ## Negativfixtures von architecture-check (SPEC-082) und Gegenproben — in gates
+architecture-fixtures: ## Negativfixtures von architecture-check (SPEC-082) und Gegenproben — KEIN Gate (CO-001)
 	@bash tools/repo/architecture-fixtures.sh
 
 architecture-check architecture-fixtures: | a-check-verify
-GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
+# architecture-fixtures steht nicht in GATE_CHECKS (CO-001); wer den Pruefer aendert, faehrt es von Hand.
+GATE_CHECKS += a-check-verify architecture-check
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.

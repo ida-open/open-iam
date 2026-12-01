@@ -68,13 +68,13 @@ Diese Datei dupliziert sie nicht.
 | `make compose-pin-check` | Jedes `image:` der versionierten Compose-Dateien trägt `@sha256:` mit 64 Hex-Zeichen ([Skript](../tools/repo/compose-pin-check.sh)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make a-check-verify` | Das Image von a-check liegt lokal unter dem Digest aus `a-check.mk` | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | [`make architecture-check`](sensors/architecture-check.md) | Zyklen, Importverbote, Modulgrenzen und Hexagon-Regeln mit Regel-ID, Modul, Datei und verletzter Abhängigkeit; Bericht JSON und JUnit XML (`SPEC-022`, `SPEC-076`, `SPEC-279`, `SPEC-080`, `SPEC-081`) | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0001](../docs/plan/adr/0001-hexagonale-kotlin-module.md), [LH-QA-04](../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
-| `make architecture-fixtures` | Jedes Negativfixture führt seine Kante ein und liefert genau den erwarteten Befund (`SPEC-082`); Gegenproben für Bytecode, Ausnahme und Prüfaufbau | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
 
 | Target | Tut was | Bindung |
 |---|---|---|
+| `make architecture-fixtures` | Negativfixtures und Gegenproben von `architecture-check` (`SPEC-082`); nicht in `make gates`, von Hand fahren, wer den Prüfer ändert | [CO-001](../docs/plan/carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md), [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) |
 | `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen, ohne Testlauf; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make a-check-fetch` | Image von a-check unter dem gepinnten Digest holen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
@@ -82,6 +82,8 @@ Diese Datei dupliziert sie nicht.
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
+**Ruhende Gates:** `make architecture-fixtures`
+([CO-001](../docs/plan/carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md)).
 **Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. `make test` übersetzt alle Artefakte und
 fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem Code. API-Kompatibilitäts- und
 Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate dieses Repos behauptet die
