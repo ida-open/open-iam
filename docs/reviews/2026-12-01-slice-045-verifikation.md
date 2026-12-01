@@ -21,7 +21,7 @@ steht unter „An den Architect“ ohne Bewertung. An Plan, Code und Review von 
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-045-stempel-der-test-tasks.md` (§1 bis §8)
+- Slice-Plan `docs/plan/planning/done/slice-045-stempel-der-test-tasks.md` (§1 bis §8)
 - Review [2026-12-01-slice-045.md](2026-12-01-slice-045.md) (Stand `1571adf`); Nachblick von w3 ohne Dokument, laut
   Auftrag: F-1 und F-2 geschlossen, N-1 LOW in die Closure, N-2 INFO
 - Accepted: [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) vollständig (Nr. 1 bis 8,
