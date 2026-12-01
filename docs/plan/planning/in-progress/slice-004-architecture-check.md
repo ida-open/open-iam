@@ -193,7 +193,11 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
     `context-propagation`, `tracing`) gehören den Integrationen und dem Observability-Adapter, die OTLP-Registry dem
     Observability-Adapter, jede andere Registry gilt als Exporter eines Anbieters. Fixture mit der Registry für
     Stackdriver in der Spring-Integration (Exit 1).
-  - V-2: beim Architect, §6.
+  - V-2: entschieden in [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) Nr. 2
+    und 3. `.a-check.yml` erlaubt Kanten in die Schicht der Typmodule aus jeder Schicht außer `kern-port`,
+    `kern-domain` und `kern`; Modulgraph, Überführung und Bytecode vergeben für Kern → Typmodul `HEX-05`, andere
+    Kanten in ein Typmodul meldet der Modulgraph. `SPEC-279` Nr. 5 nennt die Kante aus dem Kern (eigener Commit an
+    `spec/`). Fixtures `ARCH-NEG-09-typmodul` (zweimal `HEX-05`) und `TYPMODUL-ALS-ZIEL` (`HEX-04`).
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
@@ -246,16 +250,18 @@ dasteht.
   der Grenze; ein Port im Domain-Modell ist ein Fall von `HEX-05`) bzw.
   [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) (F-3: Rollen der Schichten,
   Regel-ID aus den Rollen beider Enden), beide Proposed; umgesetzt in diesem Slice. Entfällt mit deren Annahme.
-- Ein a-check-Befund in einem Typmodul oder im Testkit hat keine HEX-Regel und endet als Werkzeugfehler (Exit 2 statt
-  1, akzeptiert in [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md)). —
-  **Ausgang:** weiter offen; Trigger: eine Negativfixture endet mit Exit 2 statt 1, erwartet mit `ARCH-NEG-12`. Dazu
+- Ein a-check-Befund aus einem Typmodul oder dem Testkit hat keine HEX-Regel und endet als Werkzeugfehler (Exit 2
+  statt 1, akzeptiert in [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md)). —
+  **Ausgang:** weiter offen; Trigger aus der ADR: eine Negativfixture endet mit Exit 2 statt 1, erwartet mit
+  `ARCH-NEG-12`; ein Modul erreicht ein Typmodul über eine erlaubte Kante (eine Zeile in `kanten.txt`); ein Modul mit
+  der Rolle Deklaration entsteht, das kein IAM-Modul ist (eine Zeile in `rollen.txt`). Dazu
   gehört Technik ohne Besitzer im Testkit (etwa H2): a-check meldet sie als `tech-leak` ohne HEX-Regel, und für einen
   Werkzeugfehler gibt es keinen Ausnahmeweg nach `SPEC-080` (Nachschau N1).
-- Beim Architect (Verifikation V-2): Ein Import eines IAM-Typmoduls im Kern endet mit Exit 2 („Befund ohne
-  Zuordnung“, a-check `wrong-direction: kern -> iam-types`), nicht mit Exit 1 nach `ARCH-NEG-09`; der Modulgraph meldet
-  die Kante als `SPEC-061`, nicht mit der Regel-ID nach `SPEC-279` Nr. 3, die `SPEC-076` a) verlangt. Die Akzeptanz in
-  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) nennt nur die Quellseite
-  (Typmodul, Testkit) und deckt den Fall nicht; ebenso Connector → Typmodul. — **Ausgang:** bei Closure.
+- Verifikation V-2: Ein Import eines IAM-Typmoduls im Kern endete mit Exit 2 („Befund ohne Zuordnung“, a-check
+  `wrong-direction: kern -> iam-types`), nicht mit Exit 1 nach `ARCH-NEG-09`; ebenso Connector → Typmodul. —
+  **Ausgang:** entschieden in
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) Nr. 2 und 3 (Proposed) und
+  umgesetzt in diesem Slice (`ARCH-NEG-09-typmodul`, `TYPMODUL-ALS-ZIEL`); geschlossen mit der Annahme der ADR.
 
 ## 7. Closure-Notiz
 
