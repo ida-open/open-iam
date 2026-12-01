@@ -1,0 +1,85 @@
+START 2026-12-01T09:03:34Z projekt=s036-haupt neu=1 phasen=laden:16 lauf:relevant:relevant:900:120 lauf:nicht:nicht:900:120 abfragen:600:60
+RECHNER cpus=8 last=1.53 1.39 0.95 modell=AMD EPYC-Genoa Processor speicher_gb=15
+ZUTEILUNG kerne_anwendung_db=0,1,2 kern_last=3 pool=16 objekte=1000000
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG fsync=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG max_wal_size=8192
+EINSTELLUNG shared_buffers=131072
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG wal_sync_method=fdatasync
+ Container s036-haupt-last-run-be7f2a374a94 Creating 
+ Container s036-haupt-last-run-be7f2a374a94 Created 
+2026-12-01T09:03:36.069154147Z PHASE laden:16
+2026-12-01T09:03:36.704321214Z GELADEN rollen anzahl=20 dauer_s=0.6 rate_s=34 {"name":"laden:rollen","n":20,"fehler":0,"p50_ms":25.934,"p95_ms":37.629,"p99_ms":72.442,"max_ms":72.442}
+2026-12-01T09:03:43.999504458Z GELADEN einheiten anzahl=1000 dauer_s=7.3 rate_s=137 {"name":"laden:einheiten","n":1000,"fehler":0,"p50_ms":6.223,"p95_ms":14.197,"p99_ms":17.55,"max_ms":24.913}
+2026-12-01T09:03:44.651411957Z GELADEN gruppen anzahl=100 dauer_s=0.6 rate_s=155 {"name":"laden:gruppen","n":100,"fehler":0,"p50_ms":5.887,"p95_ms":11.224,"p99_ms":15.05,"max_ms":16.806}
+2026-12-01T09:04:05.332960494Z GELADEN identitaeten anzahl=10000 dauer_s=20.7 rate_s=484 {"name":"laden:identitaeten","n":10000,"fehler":0,"p50_ms":31.356,"p95_ms":45.997,"p99_ms":62.045,"max_ms":81.016}
+2026-12-01T09:04:41.053160802Z GELADEN zuweisungen anzahl=20000 dauer_s=35.7 rate_s=560 {"name":"laden:zuweisungen","n":20000,"fehler":0,"p50_ms":26.64,"p95_ms":43.446,"p99_ms":53.56,"max_ms":66.175}
+2026-12-01T09:04:57.720604675Z GELADEN principals anzahl=10000 dauer_s=16.7 rate_s=600 {"name":"laden:principals","n":10000,"fehler":0,"p50_ms":24.93,"p95_ms":40.549,"p99_ms":50.085,"max_ms":63.016}
+2026-12-01T09:08:33.827346383Z FORTSCHRITT objekte 100000 nach 216 s
+2026-12-01T09:12:14.057057505Z FORTSCHRITT objekte 200000 nach 436 s
+2026-12-01T09:15:48.626537782Z FORTSCHRITT objekte 300000 nach 650 s
+2026-12-01T09:19:28.939769971Z FORTSCHRITT objekte 400000 nach 871 s
+2026-12-01T09:23:05.066840226Z FORTSCHRITT objekte 500000 nach 1087 s
+2026-12-01T09:26:34.159798771Z FORTSCHRITT objekte 600000 nach 1296 s
+2026-12-01T09:30:07.916015618Z FORTSCHRITT objekte 700000 nach 1510 s
+2026-12-01T09:33:40.523819923Z FORTSCHRITT objekte 800000 nach 1722 s
+2026-12-01T09:37:14.109511306Z FORTSCHRITT objekte 900000 nach 1936 s
+2026-12-01T09:40:45.821480451Z GELADEN objekte anzahl=1000000 dauer_s=2147.3 rate_s=466 {"name":"laden:objekte","n":1000000,"fehler":0,"p50_ms":32.36,"p95_ms":47.787,"p99_ms":65.089,"max_ms":291.699}
+2026-12-01T09:40:45.822158006Z LADEN ueber Ports dauer_s=2229.7
+2026-12-01T09:42:37.237979447Z NEUBERECHNUNG {"auftraege":1000000,"dauer_s":111.406048}
+2026-12-01T09:42:39.959461947Z PFLEGE {"dauer_s":2.719004}
+2026-12-01T09:42:44.398276696Z KETTE {"verifyChain":"OK","brueche":0,"dauer_s":4.436065}
+2026-12-01T09:42:44.923626520Z STAND {"objekte":1011120,"relationen":1051180,"ereignisse":2041120,"outbox":1031120,"neuberechnung_offen":0,"offene_ursachen":0,"provisionierung":0,"rechtezaehler":1043090,"datenbank_mb":2797}
+2026-12-01T09:42:44.924051527Z LADEN gesamt dauer_s=2348.8
+2026-12-01T09:42:44.924201356Z PHASE lauf:relevant:relevant:900:120
+2026-12-01T09:42:45.198715341Z VORWAERMEN {"objekt":69553,"objekt_pkey":9879,"objekt_typ":11130,"relation":10851,"relation_quelle":8817,"relation_ziel":14934}
+2026-12-01T09:42:56.728852730Z TOKENS 10002 in 11.5 s
+2026-12-01T09:59:57.938129438Z LAUF relevant aenderung=relevant dauer_s=900.0 gesendet=90000 rate_s=100.0
+2026-12-01T09:59:57.938623034Z STAND vorher {"objekte":1011120,"relationen":1051180,"ereignisse":2043586,"outbox":1032353,"neuberechnung_offen":0,"offene_ursachen":0,"provisionierung":113,"rechtezaehler":1045072,"datenbank_mb":2798}
+2026-12-01T09:59:58.253951673Z STAND nachher {"objekte":1011120,"relationen":1051180,"ereignisse":2061744,"outbox":1041432,"neuberechnung_offen":0,"offene_ursachen":0,"provisionierung":1019,"rechtezaehler":1059834,"datenbank_mb":2811}
+2026-12-01T09:59:58.263910963Z STATUS relevant aendern 200 9079
+2026-12-01T09:59:58.264083912Z STATUS relevant lesen 200 80921
+2026-12-01T09:59:58.306037186Z ERGEBNIS relevant {"name":"client:lesen","n":80921,"fehler":0,"p50_ms":2.733,"p95_ms":3.603,"p99_ms":5.452,"max_ms":50.832}
+2026-12-01T09:59:58.306304944Z ERGEBNIS relevant {"name":"client:aendern-relevant","n":9079,"fehler":0,"p50_ms":9.955,"p95_ms":13.453,"p99_ms":17.497,"max_ms":77.65}
+2026-12-01T09:59:58.306390433Z SERVER relevant [{"name":"authn","n":90003,"fehler":0,"p50_ms":0.114,"p95_ms":0.147,"p99_ms":0.167,"max_ms":14.71},{"name":"lesen:policy","n":80921,"fehler":0,"p50_ms":1.191,"p95_ms":1.645,"p99_ms":2.678,"max_ms":21.036},{"name":"server:lesen","n":80921,"fehler":0,"p50_ms":1.688,"p95_ms":2.25,"p99_ms":3.737,"max_ms":25.723},{"name":"aendern-relevant:policy","n":9079,"fehler":0,"p50_ms":3.082,"p95_ms":4.031,"p99_ms":6.116,"max_ms":21.858},{"name":"pruefung:aufwand","n":9079,"fehler":0,"p50_ms":0.038,"p95_ms":0.039,"p99_ms":0.039,"max_ms":0.039},{"name":"aendern-relevant:pruefung","n":9079,"fehler":0,"p50_ms":1.319,"p95_ms":1.836,"p99_ms":2.709,"max_ms":21.119},{"name":"aendern-relevant:zaehler-warten","n":9079,"fehler":0,"p50_ms":0.234,"p95_ms":0.439,"p99_ms":2.776,"max_ms":13.607},{"name":"aendern-relevant:kopf-warten","n":9079,"fehler":0,"p50_ms":0.213,"p95_ms":0.348,"p99_ms":0.848,"max_ms":4.73},{"name":"aendern-relevant:seriell","n":9079,"fehler":0,"p50_ms":1.562,"p95_ms":2.143,"p99_ms":4.099,"max_ms":43.514},{"name":"aendern-relevant:commit","n":9079,"fehler":0,"p50_ms":1.068,"p95_ms":1.445,"p99_ms":2.844,"max_ms":42.968},{"name":"server:aendern-relevant","n":9079,"fehler":0,"p50_ms":8.806,"p95_ms":12.017,"p99_ms":16.245,"max_ms":73.405}]
+2026-12-01T09:59:58.310693243Z URTEIL relevant API_READ_P95_MS=200 PASS API_MUTATION_P95_MS=500 PASS
+2026-12-01T10:00:02.860494449Z KETTE {"verifyChain":"OK","brueche":0,"dauer_s":4.548148}
+2026-12-01T10:00:02.860641748Z PHASE lauf:nicht:nicht:900:120
+2026-12-01T10:00:03.181783846Z VORWAERMEN {"objekt":69553,"objekt_pkey":9879,"objekt_typ":11130,"relation":10851,"relation_quelle":8817,"relation_ziel":14934}
+2026-12-01T10:00:03.192614849Z TOKENS 10002 in 0.0 s
+2026-12-01T10:17:03.791909764Z LAUF nicht aenderung=nicht dauer_s=900.0 gesendet=90000 rate_s=100.0
+2026-12-01T10:17:03.792104873Z STAND vorher {"objekte":1011120,"relationen":1051180,"ereignisse":2062890,"outbox":1042578,"neuberechnung_offen":0,"offene_ursachen":0,"provisionierung":1129,"rechtezaehler":1059834,"datenbank_mb":2812}
+2026-12-01T10:17:04.100196547Z STAND nachher {"objekte":1011120,"relationen":1051180,"ereignisse":2071994,"outbox":1051682,"neuberechnung_offen":0,"offene_ursachen":0,"provisionierung":1974,"rechtezaehler":1059834,"datenbank_mb":2818}
+2026-12-01T10:17:04.100576165Z STATUS nicht aendern 200 9104
+2026-12-01T10:17:04.100675494Z STATUS nicht lesen 200 80896
+2026-12-01T10:17:04.127793326Z ERGEBNIS nicht {"name":"client:lesen","n":80896,"fehler":0,"p50_ms":2.753,"p95_ms":3.513,"p99_ms":5.315,"max_ms":22.147}
+2026-12-01T10:17:04.128052864Z ERGEBNIS nicht {"name":"client:aendern-nicht","n":9104,"fehler":0,"p50_ms":8.012,"p95_ms":10.042,"p99_ms":13.549,"max_ms":25.575}
+2026-12-01T10:17:04.128144363Z SERVER nicht [{"name":"authn","n":90003,"fehler":0,"p50_ms":0.123,"p95_ms":0.182,"p99_ms":0.209,"max_ms":5.531},{"name":"lesen:policy","n":80896,"fehler":0,"p50_ms":1.2,"p95_ms":1.572,"p99_ms":2.65,"max_ms":14.159},{"name":"server:lesen","n":80896,"fehler":0,"p50_ms":1.677,"p95_ms":2.234,"p99_ms":3.517,"max_ms":21.324},{"name":"aendern-nicht:policy","n":9104,"fehler":0,"p50_ms":3.074,"p95_ms":3.979,"p99_ms":5.521,"max_ms":14.342},{"name":"aendern-nicht:zaehler-warten","n":9104,"fehler":0,"p50_ms":0.23,"p95_ms":0.378,"p99_ms":0.517,"max_ms":3.545},{"name":"aendern-nicht:kopf-warten","n":9104,"fehler":0,"p50_ms":0.218,"p95_ms":0.354,"p99_ms":1.017,"max_ms":7.763},{"name":"aendern-nicht:seriell","n":9104,"fehler":0,"p50_ms":1.575,"p95_ms":2.036,"p99_ms":3.345,"max_ms":19.522},{"name":"aendern-nicht:commit","n":9104,"fehler":0,"p50_ms":1.077,"p95_ms":1.358,"p99_ms":2.363,"max_ms":19.121},{"name":"server:aendern-nicht","n":9104,"fehler":0,"p50_ms":6.836,"p95_ms":8.671,"p99_ms":12.206,"max_ms":24.761}]
+2026-12-01T10:17:04.128458871Z URTEIL nicht API_READ_P95_MS=200 PASS API_MUTATION_P95_MS=500 PASS
+2026-12-01T10:17:08.571574752Z KETTE {"verifyChain":"OK","brueche":0,"dauer_s":4.441617}
+2026-12-01T10:17:08.571783271Z PHASE abfragen:600:60
+2026-12-01T10:17:08.851333933Z VORWAERMEN {"objekt":69553,"objekt_pkey":9879,"objekt_typ":11130,"relation":10851,"relation_quelle":8817,"relation_ziel":14934}
+2026-12-01T10:17:08.857724508Z TOKENS 10002 in 0.0 s
+2026-12-01T10:28:11.035199048Z ABFRAGEN runden=716 abweichungen_liste_einzel=0
+2026-12-01T10:28:11.036223711Z ABFRAGE {"name":"einzel","n":1432,"fehler":0,"p50_ms":2.096,"p95_ms":3.923,"p99_ms":5.152,"max_ms":8.932}
+2026-12-01T10:28:11.036674638Z ABFRAGE {"name":"stapel-100","n":716,"fehler":0,"p50_ms":84.648,"p95_ms":121.854,"p99_ms":133.013,"max_ms":153.549}
+2026-12-01T10:28:11.036992715Z ABFRAGE {"name":"objekte-aendern-seite","n":716,"fehler":0,"p50_ms":287.971,"p95_ms":366.491,"p99_ms":397.493,"max_ms":427.343}
+2026-12-01T10:28:11.037159764Z ABFRAGE {"name":"objekte-aendern-vollstaendig","n":144,"fehler":0,"p50_ms":768.344,"p95_ms":912.105,"p99_ms":989.387,"max_ms":996.433}
+2026-12-01T10:28:11.037492382Z ABFRAGE {"name":"objekte-lesen-seite","n":716,"fehler":0,"p50_ms":2.469,"p95_ms":3.392,"p99_ms":3.997,"max_ms":6.329}
+2026-12-01T10:28:11.037642031Z ABFRAGE {"name":"objekte-lesen-vollstaendig","n":144,"fehler":0,"p50_ms":825.795,"p95_ms":1089.009,"p99_ms":1254.484,"max_ms":3995.364}
+2026-12-01T10:28:11.037952269Z ABFRAGE {"name":"identitaeten-aendern-seite","n":716,"fehler":0,"p50_ms":50.151,"p95_ms":60.45,"p99_ms":64.853,"max_ms":72.975}
+2026-12-01T10:28:11.038109168Z ABFRAGE {"name":"identitaeten-aendern-vollstaendig","n":144,"fehler":0,"p50_ms":42.276,"p95_ms":59.548,"p99_ms":60.829,"max_ms":60.969}
+2026-12-01T10:28:11.041733523Z ABFRAGE {"name":"identitaeten-lesen-seite","n":716,"fehler":0,"p50_ms":4.652,"p95_ms":268.668,"p99_ms":281.414,"max_ms":288.942}
+2026-12-01T10:28:11.041926821Z ABFRAGE {"name":"identitaeten-lesen-vollstaendig","n":144,"fehler":0,"p50_ms":55.785,"p95_ms":594.089,"p99_ms":862.404,"max_ms":885.54}
+2026-12-01T10:28:11.042404428Z GROESSE {"name":"objekte-aendern-treffer","n":144,"fehler":0,"p50_ms":2.0,"p95_ms":2.002,"p99_ms":2.002,"max_ms":2.002} (Werte sind Trefferzahlen/1000)
+2026-12-01T10:28:11.043993107Z GROESSE {"name":"objekte-lesen-treffer","n":144,"fehler":0,"p50_ms":200.0,"p95_ms":200.0,"p99_ms":200.0,"max_ms":200.0} (Werte sind Trefferzahlen/1000)
+2026-12-01T10:28:11.044585493Z GROESSE {"name":"identitaeten-aendern-treffer","n":144,"fehler":0,"p50_ms":0.099,"p95_ms":0.108,"p99_ms":0.108,"max_ms":0.108} (Werte sind Trefferzahlen/1000)
+2026-12-01T10:28:11.044753482Z GROESSE {"name":"identitaeten-lesen-treffer","n":144,"fehler":0,"p50_ms":1.0,"p95_ms":1.0,"p99_ms":1.0,"max_ms":1.0} (Werte sind Trefferzahlen/1000)
+2026-12-01T10:28:11.076075575Z ERGEBNIS abfragen-hintergrund {"name":"client:lesen","n":59724,"fehler":0,"p50_ms":2.599,"p95_ms":3.993,"p99_ms":5.749,"max_ms":14.759}
+2026-12-01T10:28:11.077191297Z ERGEBNIS abfragen-hintergrund {"name":"client:aendern-relevant","n":6488,"fehler":0,"p50_ms":9.724,"p95_ms":14.355,"p99_ms":22.275,"max_ms":32.408}
+2026-12-01T10:28:11.141562452Z SERVER abfragen [{"name":"authn","n":127321,"fehler":0,"p50_ms":0.072,"p95_ms":0.147,"p99_ms":0.173,"max_ms":12.079},{"name":"aendern-relevant:policy","n":5896,"fehler":0,"p50_ms":3.014,"p95_ms":4.729,"p99_ms":6.956,"max_ms":15.866},{"name":"lesen:policy","n":54316,"fehler":0,"p50_ms":1.13,"p95_ms":2.002,"p99_ms":3.352,"max_ms":10.086},{"name":"server:einzel","n":5012,"fehler":0,"p50_ms":2.655,"p95_ms":3.777,"p99_ms":4.706,"max_ms":10.724},{"name":"server:lesen","n":54316,"fehler":0,"p50_ms":1.564,"p95_ms":2.696,"p99_ms":4.402,"max_ms":13.806},{"name":"pruefung:aufwand","n":5896,"fehler":0,"p50_ms":0.038,"p95_ms":0.039,"p99_ms":0.039,"max_ms":0.039},{"name":"aendern-relevant:pruefung","n":5896,"fehler":0,"p50_ms":1.33,"p95_ms":2.19,"p99_ms":3.973,"max_ms":6.982},{"name":"aendern-relevant:zaehler-warten","n":5896,"fehler":0,"p50_ms":0.234,"p95_ms":0.591,"p99_ms":2.047,"max_ms":11.057},{"name":"aendern-relevant:kopf-warten","n":5896,"fehler":0,"p50_ms":0.205,"p95_ms":0.478,"p99_ms":1.006,"max_ms":3.413},{"name":"aendern-relevant:seriell","n":5896,"fehler":0,"p50_ms":1.493,"p95_ms":2.44,"p99_ms":3.972,"max_ms":10.381},{"name":"aendern-relevant:commit","n":5896,"fehler":0,"p50_ms":1.02,"p95_ms":1.564,"p99_ms":2.715,"max_ms":8.613},{"name":"server:aendern-relevant","n":5896,"fehler":0,"p50_ms":8.593,"p95_ms":13.272,"p99_ms":21.431,"max_ms":31.452},{"name":"server:stapel","n":716,"fehler":0,"p50_ms":84.091,"p95_ms":121.442,"p99_ms":132.175,"max_ms":152.517},{"name":"server:liste-objekte","n":59371,"fehler":0,"p50_ms":1.518,"p95_ms":2.822,"p99_ms":270.814,"max_ms":426.434},{"name":"server:liste-identitaeten","n":2008,"fehler":0,"p50_ms":36.994,"p95_ms":61.449,"p99_ms":280.938,"max_ms":304.248}]
+ANWENDUNGSLOG anwendung-1  | anwendung: bereit, Pool 16
+SCHLUSS 2026-12-01T10:28:11Z last=1.71 1.64 1.42

@@ -3,9 +3,11 @@
 | Probe | Verzeichnis | Images |
 |---|---|---|
 | Serialisierung der Audit-Appends am Kettenkopf (Lauf vom 2026-11-30, vorläufig) | `audit-kette-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` |
+| Latenzen von Lesen, Mutation und Berechtigungsabfragen mit 1.000.000 Objekten (Lauf vom 2026-12-01) | `latenz-kotlin-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `maven:3.10.2-eclipse-temurin-21@sha256:61c60c5067000064367b5d0160e8be2f1b52c2b184237971d0503b21fe4b0af7`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
 | Neuberechnungsauftrag mit einem und zwei Workern (Lauf vom 2026-12-01) | `neuberechnung-kotlin-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `maven:3.10.2-eclipse-temurin-21@sha256:61c60c5067000064367b5d0160e8be2f1b52c2b184237971d0503b21fe4b0af7`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
 
-Gemessen ist ohne Driving Ports; Schema, Anweisungen und Code beider Proben sind keine Vorlage für das Framework.
+Die ersten beiden Proben messen ohne Driving Ports, die dritte über eigene HTTP-Ports des Prototyps; Schema,
+Anweisungen und Code aller Proben sind keine Vorlage für das Framework.
 
 ## Serialisierung am Kettenkopf (`audit-kette-pg19/`)
 
@@ -84,3 +86,27 @@ liefern, ist nicht wiederholt. Beim Ablegen des erweiterten Stands geändert: ni
 | [`protokoll/nachtrag.txt`](neuberechnung-kotlin-pg19/protokoll/nachtrag.txt) | Ausgabe des Nachtrags |
 | [`protokoll/buendel.txt`](neuberechnung-kotlin-pg19/protokoll/buendel.txt) | Ausgabe des gebündelten Zuschnitts |
 | [`protokoll/buendel-gegenprobe.txt`](neuberechnung-kotlin-pg19/protokoll/buendel-gegenprobe.txt) | Gegenprobe: `unsichtbar=10`, `FEHL` |
+
+## Latenzen im Lastprofil (`latenz-kotlin-pg19/`)
+
+Ein Wegwerf-Prototyp in Kotlin: eine Anwendung mit HTTP-Ports (Objekt anlegen, lesen, ändern; Relation; Principal;
+Einzelentscheidung, Stapel, Objekt- und Identitätenliste), Policy aus der Datenhaltung, Prüfung auf eigene Vorteile,
+Rechtezähler, Outbox und Audit-Kette; ein Lastgenerator, der den Bestand über die Ports lädt, das Lastprofil offen
+getaktet fährt und die Abfragen misst. Was er nachbildet und was nicht, und was die Ausgaben zeigen, steht im
+[Messbericht](../../../planning/messbericht-slice-036.md).
+
+Aufruf, aus diesem Unterverzeichnis: `bash lauf.sh <protokolldatei> <phase>...`, etwa
+`bash lauf.sh protokoll/hauptlauf.txt laden:16 lauf:relevant:relevant:900:120 lauf:nicht:nicht:900:120 abfragen:600:60`.
+Er braucht Docker Compose, für Images und Abhängigkeiten das Netz und die Kerne 0 bis 3 (änderbar über `KERNE` und
+`KERN_LAST`). `OBJEKTE` setzt den Bestand (Vorgabe 1.000.000), `PROJEKT` und `BEHALTEN=1` setzen eine stehende
+Umgebung fort bzw. lassen sie stehen. Der Hauptlauf dauert rund 85 Minuten, davon 39 für das Laden. Nicht abgelegt sind
+die Protokolle der Probeläufe mit 20.000 Objekten und die Bauausgaben. Beim Ablegen geändert: nichts.
+
+| Datei | Inhalt |
+|---|---|
+| `compose.yaml` | Datenbank und Anwendung auf denselben 3 vCPU, Lastgenerator auf eigenem Kern, internes Netz |
+| `schema.sql` | leere Tabellen bis auf Mandant, Rechtezähler und Kettenkopf |
+| `src/main/kotlin/` | `Anwendung.kt` (Ports, Policy, Prüfung, Kette), `Last.kt` (Lader, Profil, Abfragen), `Bestand.kt`, `Werkzeug.kt`, `Haupt.kt` |
+| `pom.xml` | Bau mit festen Versionen |
+| `lauf.sh` | Bau, Schlüsselpaar der Token, Auf- und Abbau der Umgebung |
+| [`protokoll/hauptlauf.txt`](latenz-kotlin-pg19/protokoll/hauptlauf.txt) | Ausgabe des Hauptlaufs |
