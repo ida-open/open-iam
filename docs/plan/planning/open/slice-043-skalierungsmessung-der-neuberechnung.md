@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-203` · `SPEC-188` · `SPEC-190` · `SPEC-004`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code auf open-iam-w2 (Zweig `slice-043`)
 
 **Autor:** Claude Code. **Datum:** 2026-12-01.
 
