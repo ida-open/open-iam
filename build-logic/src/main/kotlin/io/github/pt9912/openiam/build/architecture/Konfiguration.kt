@@ -38,8 +38,8 @@ class Konfiguration(val wurzel: File) {
     }
 
     val technik: List<Technik> = lesen("technik.txt", 4).map { (_, f) ->
-        fun liste(s: String) = if (s == "-") emptyList() else s.split(",").map { it.trim() }
-        Technik(f[0], liste(f[1]), liste(f[2]), liste(f[3]).toSet())
+        fun liste(s: String) = if (s == "-" || s == "keiner") emptyList() else s.split(",").map { it.trim() }
+        Technik(f[0], liste(f[1]), liste(f[2]), liste(f[3]).toSet(), f[3] == "keiner")
     }
 
     val ausnahmen: List<Ausnahme> = lesen("ausnahmen.txt", 8).mapNotNull { (nr, f) ->

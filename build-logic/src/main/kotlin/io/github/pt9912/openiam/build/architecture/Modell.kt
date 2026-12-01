@@ -49,8 +49,17 @@ data class Endpunkt(val modul: ModulRolle, val paketRolle: Rolle?) {
     val wirksam: Rolle get() = paketRolle ?: modul.rolle
 }
 
-/** Technik aus technik.txt; besitzer leer heisst: in keinem Modul des Hexagons. */
-data class Technik(val name: String, val gruppen: List<String>, val pakete: List<String>, val besitzer: Set<String>)
+/**
+ * Technik aus technik.txt. besitzer leer und nirgends falsch: verboten in Kern, Anwendungsschicht und Typmodulen, frei in
+ * Adaptern; nirgends wahr: in keinem Modul ausser der Komposition.
+ */
+data class Technik(
+    val name: String,
+    val gruppen: List<String>,
+    val pakete: List<String>,
+    val besitzer: Set<String>,
+    val nirgends: Boolean,
+)
 
 /** Ausnahme nach SPEC-080; pfad ist der optionale Pfad-Praefix des Scopes. */
 data class Ausnahme(

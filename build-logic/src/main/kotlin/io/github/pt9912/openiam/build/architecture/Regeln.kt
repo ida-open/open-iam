@@ -30,7 +30,7 @@ class Regeln(private val konfiguration: Konfiguration) {
         else -> true
     }
 
-    /** Regel-ID einer verbotenen Kante zwischen zwei Endpunkten. */
+    /** Regel-ID einer verbotenen Projektkante im Modulgraph, auch nach SPEC-061 und SPEC-076. */
     fun regelDerKante(von: Endpunkt, nach: Endpunkt): String {
         val quelle = von.wirksam
         val ziel = nach.wirksam
@@ -49,18 +49,44 @@ class Regeln(private val konfiguration: Konfiguration) {
         }
     }
 
-    /** Regel-ID, wenn Technik `technik` im Endpunkt `ort` nicht stehen darf. */
+    /**
+     * Die HEX-Regel, die eine Klassenkante verletzt, nach den Rollen beider Enden (SPEC-279 Nr. 3); null, wenn keine
+     * HEX-Regel greift. Einziger Weg zu einer Regel-ID fuer Befunde von a-check und Bytecode; die Kanten der Matrix und
+     * von SPEC-076 meldet allein der Modulgraph.
+     */
+    fun hexRegelDerKante(von: Endpunkt, nach: Endpunkt): String? {
+        if (von.modul.rolle == Rolle.KOMPOSITION) return null
+        val quelle = von.wirksam
+        val ziel = nach.wirksam
+        val zielIstAnwendungsfall = ziel.hexagon && nach.modul.art == Art.KEINE
+        return when {
+            quelle.hexagon && ziel.adapter -> "HEX-01"
+            quelle == Rolle.KERN && ziel == Rolle.ANWENDUNG -> "HEX-05"
+            quelle.hexagon && von.modul.art != Art.KEINE && zielIstAnwendungsfall -> "HEX-01"
+            quelle == Rolle.DRIVING && ziel.adapter -> "HEX-03"
+            quelle == Rolle.DRIVING && von.paketRolle != null && zielIstAnwendungsfall -> "HEX-03"
+            quelle == Rolle.DRIVEN && (ziel.adapter || zielIstAnwendungsfall) -> "HEX-04"
+            else -> null
+        }
+    }
+
+    /** Regel-ID, wenn Technik `technik` im Endpunkt `ort` nicht stehen darf (Modulgraph). */
     fun regelDerTechnik(ort: Endpunkt, technik: Technik): String? {
         if (ort.modul.rolle == Rolle.KOMPOSITION || ort.modul.modul in technik.besitzer) return null
+        val imAdapterVerboten = technik.besitzer.isNotEmpty() || technik.nirgends
         return when (ort.wirksam) {
             Rolle.KERN, Rolle.ANWENDUNG -> "HEX-02"
             Rolle.DEKLARATION -> "SPEC-076.d"
-            Rolle.DRIVING -> if (technik.besitzer.isEmpty()) null else "HEX-03"
-            Rolle.DRIVEN -> if (technik.besitzer.isEmpty()) null else "HEX-04"
-            Rolle.WERKZEUG, Rolle.OHNE -> if (technik.besitzer.isEmpty()) null else "SPEC-061"
+            Rolle.DRIVING -> if (imAdapterVerboten) "HEX-03" else null
+            Rolle.DRIVEN -> if (imAdapterVerboten) "HEX-04" else null
+            Rolle.WERKZEUG, Rolle.OHNE -> if (imAdapterVerboten) "SPEC-061" else null
             Rolle.KOMPOSITION -> null
         }
     }
+
+    /** Wie regelDerTechnik, aber allein HEX-Regeln (a-check und Bytecode). */
+    fun hexRegelDerTechnik(ort: Endpunkt, technik: Technik): String? =
+        regelDerTechnik(ort, technik)?.takeIf { it.startsWith("HEX-") }
 
     companion object {
         /** Die Zyklen eines gerichteten Graphen als stark zusammenhaengende Komponenten (Tarjan), sortiert. */

@@ -1,11 +1,13 @@
 # .a-check.yml — Schichtregeln fuer a-check (ADR-0014), Teil von make architecture-check.
-# Kopplung: Die Schichten sind die Verzeichnisse aus tools/repo/architecture/verzeichnisse.txt, die Kanten folgen
-# tools/repo/architecture/kanten.txt, der Block tech: technik.txt; architecture-check prueft, dass jedes Modul unter
-# resolution steht und jede Technik hier ein Muster hat. Regel-IDs vergibt die Ueberfuehrung, nicht a-check.
+# Kopplung: Die Schichten sind die Verzeichnisse aus tools/repo/architecture/verzeichnisse.txt, der Block tech: folgt
+# technik.txt in Reihenfolge und Besitzern; architecture-check prueft, dass jedes Modul unter resolution steht und jede
+# Technik hier ein Muster hat. Regel-IDs vergibt die Ueberfuehrung, nicht a-check, und nur HEX-01 bis HEX-05.
+# Die Kanten folgen darum den HEX-Regeln (SPEC-279 Nr. 3), nicht der Matrix: erlaubt ist jede Kante nach innen; die
+# vier Fachmodule bilden eine Schicht. Kanten, die allein die Matrix oder SPEC-076 verbietet, meldet der Modulgraph.
 # Grenze: Ein Glob mit ** in der Mitte (Pakete der zweiten Rolle) loest als Ziel eines Imports nicht auf; Kanten in
 # diese Pakete sieht die Bytecode-Pruefung.
-# Die Port-Schichten nennen das Modul, nicht nur blf/ports bzw. iam/ports: sonst laege ihr Port-Scope (Verzeichnis ueber
-# ports/) ueber den Schichten des Kerns, und port-locality wiese jeden Import eines Ports aus den IAM-Modulen ab.
+# Die Port-Schichten nennen ihr Modul (blf/ports/blf-api, iam/ports/open-iam-api). Ihr Port-Scope ist damit blf/ports
+# bzw. iam/ports und liegt neben den Schichten von Kern und Anwendungsschicht; port-locality bleibt fuer sie inert.
 version: 1
 languages:
   kotlin: ["**/*.kt"]
@@ -26,10 +28,7 @@ layers:
   kern: {globs: ["blf/core/**"], role: app}
   iam-port: {globs: ["iam/ports/open-iam-api/**"], role: port}
   iam-domain: {globs: ["iam/domain/**"], role: app}
-  iam-identity: {globs: ["iam/application/open-iam-identity/**"], role: app}
-  iam-access: {globs: ["iam/application/open-iam-access/**"], role: app}
-  iam-governance: {globs: ["iam/application/open-iam-governance/**"], role: app}
-  iam-provisioning: {globs: ["iam/application/open-iam-provisioning/**"], role: app}
+  iam-app: {globs: ["iam/application/**"], role: app}
   iam-types: {globs: ["iam/types/**"], role: app}
   werkzeug: {globs: ["blf/testing/**"], role: app}
   driving: {globs: ["blf/adapters/driving/**"], role: adapter, direction: driving}
@@ -46,30 +45,21 @@ layers:
   open-iam-governance-driving: {globs: ["iam/application/open-iam-governance/**/adapter/driving/**"], role: adapter, direction: driving}
   open-iam-provisioning-driving: {globs: ["iam/application/open-iam-provisioning/**/adapter/driving/**"], role: adapter, direction: driving}
 edges:
+  - {from: kern-port, to: kern-domain}
   - {from: kern-domain, to: kern-port}
   - {from: kern, to: kern-port}
   - {from: kern, to: kern-domain}
   - {from: iam-port, to: kern-port}
   - {from: iam-port, to: kern-domain}
+  - {from: iam-port, to: iam-domain}
   - {from: iam-domain, to: kern-port}
   - {from: iam-domain, to: kern-domain}
-  - {from: iam-identity, to: iam-port}
-  - {from: iam-identity, to: iam-domain}
-  - {from: iam-identity, to: kern-port}
-  - {from: iam-identity, to: kern-domain}
-  - {from: iam-access, to: iam-port}
-  - {from: iam-access, to: iam-domain}
-  - {from: iam-access, to: kern-port}
-  - {from: iam-access, to: kern-domain}
-  - {from: iam-governance, to: iam-port}
-  - {from: iam-governance, to: iam-domain}
-  - {from: iam-governance, to: kern-port}
-  - {from: iam-governance, to: kern-domain}
-  - {from: iam-provisioning, to: iam-port}
-  - {from: iam-provisioning, to: iam-domain}
-  - {from: iam-provisioning, to: kern-port}
-  - {from: iam-provisioning, to: kern-domain}
-  - {from: iam-governance, to: iam-access}
+  - {from: iam-domain, to: iam-port}
+  - {from: iam-app, to: iam-port}
+  - {from: iam-app, to: iam-domain}
+  - {from: iam-app, to: kern-port}
+  - {from: iam-app, to: kern-domain}
+  - {from: iam-app, to: kern}
   - {from: iam-types, to: kern-port}
   - {from: werkzeug, to: kern-port}
   - {from: werkzeug, to: kern-domain}
@@ -77,63 +67,157 @@ edges:
   - {from: driving, to: kern-port}
   - {from: driving, to: kern-domain}
   - {from: driving, to: kern}
+  - {from: driving, to: iam-port}
+  - {from: driving, to: iam-domain}
+  - {from: driving, to: iam-app}
   - {from: driven, to: kern-port}
   - {from: driven, to: kern-domain}
-  - {from: iam-driven, to: iam-port}
+  - {from: driven, to: iam-port}
+  - {from: driven, to: iam-domain}
   - {from: iam-driven, to: kern-port}
   - {from: iam-driven, to: kern-domain}
+  - {from: iam-driven, to: iam-port}
+  - {from: iam-driven, to: iam-domain}
   - {from: blf-engine-driving, to: kern-port}
   - {from: blf-engine-driving, to: kern-domain}
+  - {from: blf-engine-driving, to: iam-port}
+  - {from: blf-engine-driving, to: iam-domain}
   - {from: blf-process-driving, to: kern-port}
   - {from: blf-process-driving, to: kern-domain}
+  - {from: blf-process-driving, to: iam-port}
+  - {from: blf-process-driving, to: iam-domain}
   - {from: blf-security-driving, to: kern-port}
   - {from: blf-security-driving, to: kern-domain}
+  - {from: blf-security-driving, to: iam-port}
+  - {from: blf-security-driving, to: iam-domain}
   - {from: blf-process-temporal-driving, to: kern-port}
   - {from: blf-process-temporal-driving, to: kern-domain}
+  - {from: blf-process-temporal-driving, to: iam-port}
+  - {from: blf-process-temporal-driving, to: iam-domain}
   - {from: blf-messaging-kafka-driving, to: kern-port}
   - {from: blf-messaging-kafka-driving, to: kern-domain}
+  - {from: blf-messaging-kafka-driving, to: iam-port}
+  - {from: blf-messaging-kafka-driving, to: iam-domain}
   - {from: blf-messaging-nats-driving, to: kern-port}
   - {from: blf-messaging-nats-driving, to: kern-domain}
-  - {from: open-iam-identity-driving, to: iam-port}
-  - {from: open-iam-identity-driving, to: iam-domain}
+  - {from: blf-messaging-nats-driving, to: iam-port}
+  - {from: blf-messaging-nats-driving, to: iam-domain}
   - {from: open-iam-identity-driving, to: kern-port}
   - {from: open-iam-identity-driving, to: kern-domain}
-  - {from: open-iam-access-driving, to: iam-port}
-  - {from: open-iam-access-driving, to: iam-domain}
+  - {from: open-iam-identity-driving, to: iam-port}
+  - {from: open-iam-identity-driving, to: iam-domain}
   - {from: open-iam-access-driving, to: kern-port}
   - {from: open-iam-access-driving, to: kern-domain}
-  - {from: open-iam-governance-driving, to: iam-port}
-  - {from: open-iam-governance-driving, to: iam-domain}
+  - {from: open-iam-access-driving, to: iam-port}
+  - {from: open-iam-access-driving, to: iam-domain}
   - {from: open-iam-governance-driving, to: kern-port}
   - {from: open-iam-governance-driving, to: kern-domain}
-  - {from: open-iam-provisioning-driving, to: iam-port}
-  - {from: open-iam-provisioning-driving, to: iam-domain}
+  - {from: open-iam-governance-driving, to: iam-port}
+  - {from: open-iam-governance-driving, to: iam-domain}
   - {from: open-iam-provisioning-driving, to: kern-port}
   - {from: open-iam-provisioning-driving, to: kern-domain}
+  - {from: open-iam-provisioning-driving, to: iam-port}
+  - {from: open-iam-provisioning-driving, to: iam-domain}
 tech:
   - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
   - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}
-  - {pattern: "org.apache.kafka", adapter: blf/adapters/driven/blf-messaging-kafka}
-  - {pattern: "io.nats", adapter: blf/adapters/driven/blf-messaging-nats}
-  - {pattern: "io.temporal", adapter: blf/adapters/driven/blf-process-temporal}
-  - {pattern: "io.opentelemetry", adapter: blf/adapters/driven/blf-observability-otel}
-  - {pattern: "org.postgresql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: "io.ktor", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.quarkus", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.vertx", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.helidon", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.google.inject", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "jakarta.servlet", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "javax.servlet", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "jakarta.ws.rs", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "javax.ws.rs", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.glassfish.jersey", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.eclipse.jetty", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.undertow", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.catalina", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.nimbusds", adapter: blf/adapters/driving/blf-security-oidc}
+  - {pattern: "org.jose4j", adapter: blf/adapters/driving/blf-security-oidc}
   - {pattern: "java.sql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
   - {pattern: "javax.sql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
-  - {pattern: "io.ktor", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.postgresql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: "com.mysql", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.mariadb", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.microsoft.sqlserver", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "oracle.jdbc", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.h2", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.hsqldb", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.sqlite", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.derby", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.ibm.db2", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.zaxxer.hikari", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.mchange.v2", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.commons.dbcp2", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.r2dbc", adapter: [blf/adapters/, iam/adapters/]}
   - {pattern: "jakarta.persistence", adapter: [blf/adapters/, iam/adapters/]}
   - {pattern: "javax.persistence", adapter: [blf/adapters/, iam/adapters/]}
   - {pattern: "org.hibernate", adapter: [blf/adapters/, iam/adapters/]}
-  - {pattern: "org.keycloak", adapter: iam/adapters/driven/connectors/open-iam-connector-keycloak}
-  - {pattern: "com.unboundid", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
-  - {pattern: "software.amazon.awssdk", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
-  - {pattern: "com.amazonaws", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
+  - {pattern: "org.eclipse.persistence", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.jooq", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.jetbrains.exposed", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.ibatis", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.flywaydb", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "liquibase", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.mongodb", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.bson", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "redis.clients", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.lettuce", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "com.datastax", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.kafka", adapter: blf/adapters/driven/blf-messaging-kafka}
+  - {pattern: "io.nats", adapter: blf/adapters/driven/blf-messaging-nats}
+  - {pattern: "com.rabbitmq", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.activemq", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "jakarta.jms", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "javax.jms", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.pulsar", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.eclipse.paho", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.apache.qpid", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.temporal", adapter: blf/adapters/driven/blf-process-temporal}
+  - {pattern: "org.camunda", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.camunda", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.flowable", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.activiti", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "io.opentelemetry", adapter: blf/adapters/driven/blf-observability-otel}
+  - {pattern: "datadog", adapter: referenzanwendung/}
+  - {pattern: "com.datadoghq", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer", adapter: referenzanwendung/}
+  - {pattern: "io.prometheus", adapter: referenzanwendung/}
+  - {pattern: "com.newrelic", adapter: referenzanwendung/}
+  - {pattern: "io.sentry", adapter: referenzanwendung/}
+  - {pattern: "com.splunk", adapter: referenzanwendung/}
+  - {pattern: "io.jaegertracing", adapter: referenzanwendung/}
+  - {pattern: "zipkin2", adapter: referenzanwendung/}
+  - {pattern: "com.dynatrace", adapter: referenzanwendung/}
+  - {pattern: "co.elastic.apm", adapter: referenzanwendung/}
+  - {pattern: "io.honeycomb", adapter: referenzanwendung/}
+  - {pattern: "com.signalfx", adapter: referenzanwendung/}
   - {pattern: "io.kubernetes", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
   - {pattern: "io.fabric8", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
+  - {pattern: "org.keycloak", adapter: iam/adapters/driven/connectors/open-iam-connector-keycloak}
+  - {pattern: "com.unboundid.scim2", adapter: iam/adapters/driven/connectors/open-iam-connector-scim}
+  - {pattern: "de.captaingoldfish.scim", adapter: iam/adapters/driven/connectors/open-iam-connector-scim}
+  - {pattern: "org.wso2.charon3", adapter: iam/adapters/driven/connectors/open-iam-connector-scim}
+  - {pattern: "com.unboundid", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "org.apache.directory", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "org.ldaptive", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "javax.naming", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "com.sun.jndi", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "software.amazon.awssdk", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
+  - {pattern: "com.amazonaws", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
   - {pattern: "com.azure", adapter: iam/adapters/driven/connectors/open-iam-connector-azure}
   - {pattern: "com.microsoft.graph", adapter: iam/adapters/driven/connectors/open-iam-connector-azure}
+  - {pattern: "com.microsoft.azure", adapter: iam/adapters/driven/connectors/open-iam-connector-azure}
   - {pattern: "com.google.api.services", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
+  - {pattern: "com.google.api.client", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
   - {pattern: "com.google.cloud", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
+  - {pattern: "com.google.auth", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
+  - {pattern: "io.github.jopenlibs.vault", adapter: iam/adapters/driven/connectors/open-iam-connector-vault}
+  - {pattern: "com.bettercloud.vault", adapter: iam/adapters/driven/connectors/open-iam-connector-vault}
+  - {pattern: "com.sap.cloud.sdk", adapter: [iam/adapters/driven/connectors/open-iam-connector-successfactors, iam/adapters/driven/sources/open-iam-source-successfactors]}
+  - {pattern: "com.sap", adapter: [iam/adapters/driven/connectors/open-iam-connector-successfactors, iam/adapters/driven/sources/open-iam-source-successfactors]}
 resolution:
   kotlin:
     mode: fixed-root

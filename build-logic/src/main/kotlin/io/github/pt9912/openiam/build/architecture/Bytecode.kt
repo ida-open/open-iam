@@ -6,9 +6,10 @@ import com.tngtech.archunit.core.importer.ClassFileImporter
 import java.io.File
 
 /**
- * Klassenkanten im uebersetzten Ergebnis (ArchUnit liest die Klassendateien): dieselben Kanten- und Technikregeln wie
- * die Vorpruefung, je Paket der zweiten Rolle, dazu HEX-05 fuer Schnittstellen eines Adaptermoduls, die ein anderes
- * Modul nutzt. Sieht, was ein Import nicht zeigt: voll qualifizierte Namen und Typen aus transitiven Abhaengigkeiten.
+ * Klassenkanten im uebersetzten Ergebnis (ArchUnit liest die Klassendateien): die HEX-Regeln je Paket der zweiten
+ * Rolle und die Technik-Pakete, dazu HEX-05 fuer Schnittstellen eines Adaptermoduls, die ein anderes Modul ausser der
+ * Komposition nutzt (SPEC-279 Nr. 5). Sieht, was ein Import nicht zeigt: voll qualifizierte Namen und Typen aus
+ * transitiven Abhaengigkeiten. Kanten ohne HEX-Regel meldet allein der Modulgraph.
  */
 class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: Konfiguration) {
     val befunde = mutableListOf<Befund>()
@@ -50,13 +51,14 @@ class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: 
                         val regel = if (zielModul != null) {
                             val nach = vorpruefung.endpunkt(zielModul, ziel.packageName) ?: return@forEach
                             when {
+                                von.modul.rolle == Rolle.KOMPOSITION -> null
                                 zielModul != m.name && nach.modul.rolle.adapter && ziel.name in schnittstellen ->
                                     "HEX-05"
                                 regeln.klassenkanteErlaubt(von, nach) -> null
-                                else -> regeln.regelDerKante(von, nach)
+                                else -> regeln.hexRegelDerKante(von, nach)
                             }
                         } else {
-                            konfiguration.technikFuerPaket(ziel.name)?.let { regeln.regelDerTechnik(von, it) }
+                            konfiguration.technikFuerPaket(ziel.name)?.let { regeln.hexRegelDerTechnik(von, it) }
                         }
                         if (regel != null) {
                             befunde += Befund(regel, m.name, datei, zeile, ziel.name, "bytecode",

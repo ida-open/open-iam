@@ -214,7 +214,10 @@ class Vorpruefung(
         }
     }
 
-    /** Ein a-check-Befund als Befund dieses Gates; null heisst: keine Zuordnung (Werkzeugfehler). */
+    /**
+     * Ein a-check-Befund als Befund dieses Gates mit einer Regel-ID aus HEX-01 bis HEX-05 (ADR-0014); null heisst:
+     * keine Zuordnung, ein Werkzeugfehler.
+     */
     private fun zuordnen(pfad: String, nr: Int, regel: String, meldung: String): Befund? {
         if (regel !in A_CHECK_REGELN) return null
         val modul = module.filter { pfad.startsWith("${it.verzeichnis}/") }.maxByOrNull { it.verzeichnis.length }
@@ -226,11 +229,10 @@ class Vorpruefung(
         val symbol = zeilen.getOrNull(nr - 1)?.let { IMPORT.find(it)?.groupValues?.get(1) } ?: return null
         val id = if (symbol.startsWith(BASISPAKET)) {
             val nach = aufloesen(symbol) ?: return null
-            if (regeln.klassenkanteErlaubt(von, nach)) return null
-            regeln.regelDerKante(von, nach)
+            regeln.hexRegelDerKante(von, nach) ?: return null
         } else {
             val technik = konfiguration.technikFuerPaket(symbol) ?: return null
-            regeln.regelDerTechnik(von, technik) ?: return null
+            regeln.hexRegelDerTechnik(von, technik) ?: return null
         }
         return Befund(id, modul.name, pfad, nr, symbol, "a-check", "$regel: $meldung")
     }
