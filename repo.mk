@@ -65,21 +65,20 @@ durchstich-keycloak: ## Provisionierung einer Rolle gegen PostgreSQL und Keycloa
 
 GATE_CHECKS += compose-pin-check
 
-# Architektur-Gate (SPEC-022, SPEC-076, SPEC-279; ADR-0014). Version und Digest von a-check stehen in a-check.mk.
+# Architektur-Gate (SPEC-022, SPEC-076, SPEC-279; ADR-0069). Version und Digest von a-check stehen in a-check.mk.
 include a-check.mk
 export A_CHECK_REF
 
 .PHONY: architecture-check architecture-fixtures
 
-architecture-check: ## Zyklen, Importverbote, Modulgrenzen und Hexagon-Regeln; Bericht in build/reports — in gates
+architecture-check: ## Importe, Textmuster und Allowlists der Build-Dateien mit a-check; Bericht in build/reports — in gates
 	@bash tools/repo/architecture-check.sh
 
-architecture-fixtures: ## Negativfixtures von architecture-check (SPEC-082) und Gegenproben — KEIN Gate (CO-001)
+architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082) — in gates
 	@bash tools/repo/architecture-fixtures.sh
 
 architecture-check architecture-fixtures: | a-check-verify
-# architecture-fixtures steht nicht in GATE_CHECKS (CO-001); wer den Pruefer aendert, faehrt es von Hand.
-GATE_CHECKS += a-check-verify architecture-check
+GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
