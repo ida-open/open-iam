@@ -1,6 +1,7 @@
-# Testumgebung des Durchstichs (`make durchstich`): PostgreSQL per Digest gepinnt.
-# Namen von Container, Netz und Volume bildet Compose aus dem Projektnamen je Lauf (tools/repo/durchstich.sh); den
-# Port vergibt der Host frei, gebunden allein an 127.0.0.1.
+# Testumgebung des Durchstichs: PostgreSQL (`make durchstich`), dazu Keycloak im Profil `keycloak`
+# (`make durchstich-keycloak`), beide per Digest gepinnt. Namen von Container, Netz und Volume bildet Compose aus dem
+# Projektnamen je Lauf (tools/repo/durchstich.sh, tools/repo/durchstich-keycloak.sh); die Ports vergibt der Host frei,
+# gebunden allein an 127.0.0.1.
 services:
   postgres:
     image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
@@ -16,5 +17,23 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d durchstich"]
       interval: 1s
       retries: 60
+  keycloak:
+    # Linie und Release folgen der Regel aus SPEC-170; Digest und Linie aendern sich nur durch eine reviewte Aenderung
+    # dieser Zeile.
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    profiles: ["keycloak"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+    # Der Realm-Import fuehrt das Client-Geheimnis der technischen Identitaet als Test-Default dieser Testinstanz; ohne
+    # Konto im Realm master, ohne Daten ueber den Lauf hinaus.
+    volumes:
+      - ./keycloak/realm-openiam-ziel.json:/opt/keycloak/data/import/realm-openiam-ziel.json:ro
+    ports:
+      - "127.0.0.1::8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 2s
+      retries: 90
 volumes:
   daten:

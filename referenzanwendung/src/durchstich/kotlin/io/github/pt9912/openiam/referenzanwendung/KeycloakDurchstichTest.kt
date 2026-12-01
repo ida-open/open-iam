@@ -1,0 +1,283 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.WriteDecision
+import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
+import io.github.pt9912.openiam.iam.provisioning.OrderState
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.sql.DriverManager
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/**
+ * Provisionierung einer Rolle gegen Keycloak aus Docker Compose (LH-FA-05, LH-FA-25, LH-QA-24): Die Meldung über
+ * `DesiredStateParticipant` legt in ihrer Transaktion einen Auftrag an, der Worker legt Konto und Realm-Rolle an und
+ * verifiziert durch Zurücklesen; das Ende entfernt die Rolle; Wiederholung wirkt nicht doppelt; nach einem Ausfall holt
+ * der Auftrag die Wirkung nach. Die Meldung übernimmt der Test als Double der Zuweisungsschranke: Er setzt die Relation
+ * `role_assignment` und ruft `changed` in derselben Transaktion; die Kontrolle liest Keycloak unabhängig vom Connector.
+ */
+@Tag("keycloak")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class KeycloakDurchstichTest {
+    private fun property(name: String) = System.getProperty(name).orEmpty().also { check(it.isNotBlank()) { "$name fehlt" } }
+
+    private val jdbcUrl = property("openiam.durchstich.jdbcUrl")
+    private val keycloakUrl = URI(property("openiam.keycloak.url"))
+    private val composeProject = property("openiam.keycloak.composeProject")
+    private val composeFile = property("openiam.keycloak.composeFile")
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+
+    /** Test-Default der Testinstanz, derselbe Wert wie im Realm-Import `keycloak/realm-openiam-ziel.json`. */
+    private val secrets = SecretProvider { ref ->
+        check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
+        SecretValue.ClientCredentials("openiam-provisioning", "nur-fuer-die-testinstanz")
+    }
+    private val connector = KeycloakTarget(secrets, requestTimeout = Duration.ofSeconds(5))
+    private val binding = Basiskomposition.keycloak(Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
+    private var offset: Duration = Duration.ZERO
+    private val clock = Clock { Instant.now().plus(offset) }
+    private val role = UUID.randomUUID()
+    private val app = Basiskomposition(
+        connections,
+        clock = clock,
+        targets = listOf(binding),
+        rolePermissions = { _, id -> if (id == role) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+    )
+    private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
+    private val http = HttpClient.newHttpClient()
+
+    @BeforeAll
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    private class Scene(val tenant: TenantId, val identity: UUID, val username: String)
+
+    /** Mandant mit Rolle und einer Identität, deren `email` der `username` in Keycloak wird. */
+    private fun scene(): Scene {
+        val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        connections().use { c ->
+            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, 'berichte')").use {
+                it.setString(1, tenant.value)
+                it.setObject(2, role)
+                it.executeUpdate()
+            }
+        }
+        val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
+        val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
+        val properties = mapOf(
+            "given_name" to TypedValue.Text("Ada"),
+            "family_name" to TypedValue.Text("Lovelace"),
+            "email" to TypedValue.Text(username),
+        )
+        val identity = app.commands.create(context, ObjectCreation("anlage-1", "identity", properties)).objectId
+        return Scene(tenant, identity, username)
+    }
+
+    /** Double der Zuweisungsschranke: Relation setzen und Änderung melden, in einer Transaktion. */
+    private fun assign(scene: Scene): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+        val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1)
+        app.relations.insert(tx, scene.tenant, relation)
+        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+        relation
+    }
+
+    private fun end(scene: Scene, relation: RelationInstance) = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+        check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version))
+        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+    }
+
+    private fun worker(scene: Scene) = app.provisioningWorker { listOf(scene.tenant) }
+
+    private fun orders(scene: Scene): List<ProvisioningOrder> = connections().use { c ->
+        c.prepareStatement("SELECT * FROM iam_provisioning_order WHERE tenant_id = ? ORDER BY desired_version").use {
+            it.setString(1, scene.tenant.value)
+            it.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        val fields = (1..rows.metaData.columnCount)
+                            .map { i -> rows.metaData.getColumnName(i) }
+                            .filter { name -> name != "tenant_id" }
+                            .associateWith { name ->
+                                when (val value = rows.getObject(name)) {
+                                    null -> null
+                                    is String -> TypedValue.Text(value)
+                                    is Boolean -> TypedValue.Bool(value)
+                                    is Number -> TypedValue.Integer(value.toLong())
+                                    else -> error("Spalte $name")
+                                }
+                            }
+                        add(ProvisioningRecords.order(scene.tenant, Record(fields)))
+                    }
+                }
+            }
+        }
+    }
+
+    // Kontrolle unabhängig vom Connector: eigene Aufrufe der Admin-API mit den Zugangsdaten der Testinstanz.
+
+    private fun token(): String {
+        val form = "grant_type=client_credentials&client_id=openiam-provisioning&client_secret=nur-fuer-die-testinstanz"
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/realms/openiam-ziel/protocol/openid-connect/token"))
+            .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build()
+        return (JsonReader.read(http.send(request, HttpResponse.BodyHandlers.ofString()).body()) as Map<*, *>)["access_token"] as String
+    }
+
+    private fun admin(path: String): Any? {
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/openiam-ziel$path"))
+            .header("Authorization", "Bearer ${token()}").GET().build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofString())
+        check(response.statusCode() == 200) { "Admin-API ${response.statusCode()}" }
+        return JsonReader.read(response.body())
+    }
+
+    private fun users(username: String): List<Map<*, *>> =
+        (admin("/users?username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true") as List<*>).map { it as Map<*, *> }
+
+    private fun realmRoles(username: String): Set<String> {
+        val id = users(username).single()["id"] as String
+        return (admin("/users/$id/role-mappings/realm") as List<*>).map { (it as Map<*, *>)["name"] as String }
+            .filter { !it.startsWith("default-roles-") }.toSet()
+    }
+
+    private fun compose(action: String) {
+        val process = ProcessBuilder("docker", "compose", "-p", composeProject, "-f", composeFile, action, "keycloak")
+            .redirectErrorStream(true).start()
+        check(process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0) { "docker compose $action keycloak" }
+    }
+
+    @Test
+    fun `Zuweisung legt Konto und Realm-Rolle an, der Auftrag ist erst nach dem Zurücklesen verifiziert`() {
+        val scene = scene()
+        assign(scene)
+
+        val pending = orders(scene).single()
+        assertEquals(OrderState.PENDING, pending.state, "Auftrag entsteht in der Transaktion der Meldung")
+        assertTrue(users(scene.username).isEmpty(), "vor dem Worker kein Aufruf des Ziels")
+
+        assertEquals(1, worker(scene).runOnce())
+
+        val done = orders(scene).single()
+        assertEquals(OrderState.VERIFIED, done.state)
+        assertEquals(setOf("viewer"), realmRoles(scene.username))
+        val id = users(scene.username).single()["id"]
+        assertEquals(id, done.verification!!.externalId)
+        assertEquals(listOf("viewer"), done.verification!!.assignments.map { it.name })
+    }
+
+    @Test
+    fun `scheitert die Transaktion der Meldung, entsteht kein Auftrag`() {
+        val scene = scene()
+        assertThrows<IllegalStateException> {
+            app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+                app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1))
+                app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+                error("Abbruch nach der Meldung")
+            }
+        }
+        assertTrue(orders(scene).isEmpty())
+        assertEquals(0, worker(scene).runOnce())
+        assertTrue(users(scene.username).isEmpty())
+    }
+
+    @Test
+    fun `das gemeldete Ende entfernt die Realm-Rolle, belegt durch Zurücklesen`() {
+        val scene = scene()
+        val relation = assign(scene)
+        worker(scene).runOnce()
+        assertEquals(setOf("viewer"), realmRoles(scene.username))
+
+        end(scene, relation)
+        assertEquals(listOf(OrderState.VERIFIED, OrderState.PENDING), orders(scene).map { it.state })
+        worker(scene).runOnce()
+
+        val ended = orders(scene).last()
+        assertEquals(OrderState.VERIFIED, ended.state)
+        assertEquals(emptyList<Any>(), ended.verification!!.assignments)
+        assertEquals(emptySet<String>(), realmRoles(scene.username))
+        assertEquals(1, users(scene.username).size, "das verwaltete Konto bleibt")
+    }
+
+    @Test
+    fun `Wiederholung ist wirkungsgleich`() {
+        val scene = scene()
+        assign(scene)
+        worker(scene).runOnce()
+        val order = orders(scene).single()
+
+        app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+            app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+        }
+        assertEquals(1, orders(scene).size, "gleiche Meldung ohne Änderung: kein zweiter Auftrag")
+        assertEquals(0, worker(scene).runOnce())
+
+        val session = object : ApplySession {
+            override fun beforeWrite() = WriteDecision.PROCEED
+
+            override fun recordDelivered(externalId: String) = Unit
+        }
+        val target = binding.ref(scene.tenant)
+        val again = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired.copy(externalId = order.externalId))
+        repeat(2) { assertEquals(ProvisioningResult.Outcome.ACCEPTED, connector.apply(again, session).outcome) }
+        val create = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired)
+        assertEquals(ProvisioningResult.Outcome.ALREADY_PRESENT, connector.apply(create, session).outcome)
+
+        assertEquals(1, users(scene.username).size)
+        assertEquals(setOf("viewer"), realmRoles(scene.username))
+        assertTrue(connector.readState(target, again.obj).matches.single().differences.isEmpty())
+    }
+
+    @Test
+    fun `nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach`() {
+        val scene = scene()
+        compose("pause")
+        try {
+            assign(scene)
+            worker(scene).runOnce()
+            val waiting = orders(scene).single()
+            assertEquals(OrderState.RETRYABLE, waiting.state)
+            assertEquals(1, waiting.readRetries)
+            assertEquals(0, waiting.attempts, "ohne gesendeten schreibenden Aufruf kein Versuch")
+        } finally {
+            compose("unpause")
+        }
+        offset = offset.plusSeconds(2)
+        assertEquals(1, worker(scene).runOnce())
+
+        assertEquals(OrderState.VERIFIED, orders(scene).single().state)
+        assertEquals(setOf("viewer"), realmRoles(scene.username))
+    }
+}

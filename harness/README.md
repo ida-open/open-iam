@@ -79,6 +79,7 @@ Diese Datei dupliziert sie nicht.
 | `make a-check-fetch` | Image von a-check unter dem gepinnten Digest holen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make durchstich` | Identität anlegen und ändern gegen PostgreSQL aus `referenzanwendung/compose.yaml` ([Skript](../tools/repo/durchstich.sh)); braucht Docker, beim ersten Lauf Netz | [LH-FA-02](../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| `make durchstich-keycloak` | Rolle in Keycloak anlegen und entziehen, mit Wiederholung und Ausfall, gegen PostgreSQL und Keycloak ([Skript](../tools/repo/durchstich-keycloak.sh)); braucht Docker, beim ersten Lauf Netz | [LH-FA-05](../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-QA-24](../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).

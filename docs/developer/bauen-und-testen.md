@@ -30,6 +30,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
 | `make durchstich` | fährt den Durchstich-Test der Referenzanwendung gegen PostgreSQL aus Docker Compose; kein Gate | beim ersten Lauf |
+| `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
@@ -123,6 +124,11 @@ führt ihn aber nicht aus.
 Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/regelpakete/` als Datei nach SPEC-463.
 Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
 Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer.
+
+`make durchstich-keycloak` startet dazu Keycloak aus derselben Datei (Profil `keycloak`, Realm-Import aus
+`referenzanwendung/keycloak/`) und fährt die Tests mit dem Tag `keycloak`. Ein Test hält Keycloak mit
+`docker compose pause` an und setzt es fort. Das Client-Geheimnis im Realm-Import ist ein Test-Default dieser
+Testinstanz; die Komposition erhält Zugangsdaten über den Port `SecretProvider`, nie als Wert in ihrer Konfiguration.
 
 ## IDE und direkter Aufruf von `gradlew`
 

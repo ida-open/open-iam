@@ -1,6 +1,6 @@
 // Referenzanwendung (SPEC-283): kein veroeffentlichtes Artefakt, kein Eintrag im BOM. Sie bildet die Komposition und
-// traegt den Durchstich-Test, der gegen PostgreSQL aus compose.yaml laeuft (`make durchstich`); `make test` fuehrt ihn
-// nicht aus.
+// traegt die Durchstich-Tests gegen die Dienste aus compose.yaml: PostgreSQL (`make durchstich`), dazu Keycloak fuer die
+// Tests mit dem Tag `keycloak` (`make durchstich-keycloak`). `make test` uebersetzt sie und fuehrt keinen aus.
 plugins {
     id("openiam.library")
 }
@@ -15,6 +15,9 @@ dependencies {
     implementation(project(":blf-persistence-postgresql"))
     implementation(project(":open-iam-identity"))
     implementation(project(":open-iam-domain"))
+    implementation(project(":open-iam-api"))
+    implementation(project(":open-iam-provisioning"))
+    implementation(project(":open-iam-connector-keycloak"))
 }
 
 val durchstich: SourceSet = sourceSets.create("durchstich") {
@@ -32,10 +35,24 @@ tasks.register<Test>("durchstichTest") {
     description = "Durchstich gegen PostgreSQL; die Adresse nennt -Popeniam.durchstich.jdbcUrl."
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("keycloak") }
     val jdbcUrl = providers.gradleProperty("openiam.durchstich.jdbcUrl").orElse("")
     inputs.property("jdbcUrl", jdbcUrl)
     systemProperty("openiam.durchstich.jdbcUrl", jdbcUrl.get())
+}
+
+// Kopplung: tools/repo/durchstich-keycloak.sh nennt die Adressen und das Compose-Projekt, dessen Keycloak der Test anhaelt.
+tasks.register<Test>("keycloakTest") {
+    group = "verification"
+    description = "Provisionierung gegen PostgreSQL und Keycloak; Adressen und Compose-Projekt nennen -Popeniam.*."
+    testClassesDirs = durchstich.output.classesDirs
+    classpath = durchstich.runtimeClasspath
+    useJUnitPlatform { includeTags("keycloak") }
+    for (name in listOf("openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.composeProject", "openiam.keycloak.composeFile")) {
+        val value = providers.gradleProperty(name).orElse("")
+        inputs.property(name, value)
+        systemProperty(name, value.get())
+    }
 }
 
 // `make test` uebersetzt den Durchstich-Test mit, ohne ihn auszufuehren.

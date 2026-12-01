@@ -1,5 +1,7 @@
--- Schema der Referenzanwendung fuer den Durchstich. Tabellenform nach SPEC-256 (obj_<typeId> mit Historie, tenant_id
--- in jedem Schluessel), Tabellen der Ports nach SPEC-441 und der Datensatz des Lebenszyklus (iam_, SPEC-446 Nr. 2).
+-- Schema der Referenzanwendung fuer den Durchstich. Tabellenform nach SPEC-256 (obj_<typeId> mit Historie, rel_<relationId>,
+-- tenant_id in jedem Schluessel), Tabellen der Ports nach SPEC-441, der Datensatz des Lebenszyklus und die Datensaetze
+-- der Provisionierung nach SPEC-451 Nr. 7 (iam_, SPEC-446 Nr. 2). Zeitpunkte der Auftraege stehen als Millisekunden seit
+-- der Epoche, desired und verification als kanonisches JSON in text.
 -- Grenze: von Hand geschrieben; die Ableitung der Schemadatei (SPEC-256) und der Migrationsschritt (SPEC-282) fehlen.
 CREATE TABLE IF NOT EXISTS blf_tenant (
     tenant_id text PRIMARY KEY,
@@ -148,3 +150,79 @@ CREATE TABLE IF NOT EXISTS blf_recalculation_job (
 );
 
 CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (tenant_id, status, next_run_at);
+
+CREATE TABLE IF NOT EXISTS obj_role (
+    tenant_id text   NOT NULL,
+    id        uuid   NOT NULL,
+    version   bigint NOT NULL,
+    name      text,
+    PRIMARY KEY (tenant_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS obj_role_history (
+    tenant_id text   NOT NULL,
+    id        uuid   NOT NULL,
+    version   bigint NOT NULL,
+    name      text,
+    PRIMARY KEY (tenant_id, id, version)
+);
+
+CREATE TABLE IF NOT EXISTS rel_role_assignment (
+    tenant_id   text   NOT NULL,
+    relation_id uuid   NOT NULL,
+    source_id   uuid   NOT NULL,
+    target_id   uuid   NOT NULL,
+    version     bigint NOT NULL,
+    PRIMARY KEY (tenant_id, relation_id),
+    CONSTRAINT fk_rel_role_assignment_source FOREIGN KEY (tenant_id, source_id) REFERENCES obj_role (tenant_id, id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_rel_role_assignment_target FOREIGN KEY (tenant_id, target_id) REFERENCES obj_identity (tenant_id, id)
+        ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS rel_role_assignment_source ON rel_role_assignment (tenant_id, source_id);
+CREATE INDEX IF NOT EXISTS rel_role_assignment_target ON rel_role_assignment (tenant_id, target_id);
+
+CREATE TABLE IF NOT EXISTS iam_target_pair (
+    tenant_id       text   NOT NULL,
+    target_id       text   NOT NULL,
+    subject_id      text   NOT NULL,
+    target_type     text   NOT NULL,
+    subject_type_id text   NOT NULL,
+    desired_version bigint NOT NULL,
+    external_id     text,
+    version         bigint NOT NULL,
+    PRIMARY KEY (tenant_id, target_id, subject_id)
+);
+CREATE INDEX IF NOT EXISTS iam_target_pair_subject_id ON iam_target_pair (tenant_id, subject_id);
+
+CREATE TABLE IF NOT EXISTS iam_provisioning_order (
+    tenant_id        text    NOT NULL,
+    order_id         text    NOT NULL,
+    command_id       text    NOT NULL,
+    target_id        text    NOT NULL,
+    subject_type_id  text    NOT NULL,
+    subject_id       text    NOT NULL,
+    desired_version  bigint  NOT NULL,
+    mapping_version  bigint  NOT NULL,
+    desired          text    NOT NULL,
+    state            text    NOT NULL,
+    attempts         bigint  NOT NULL,
+    read_retries     bigint  NOT NULL,
+    next_run_at      bigint  NOT NULL,
+    lease_version    bigint  NOT NULL,
+    lease_until      bigint,
+    outcome_unknown  boolean NOT NULL,
+    external_id      text,
+    last_error_code  text,
+    last_reason_code text,
+    verification     text,
+    correlation_id   text    NOT NULL,
+    created_at       bigint  NOT NULL,
+    version          bigint  NOT NULL,
+    PRIMARY KEY (tenant_id, order_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS iam_provisioning_order_target_subject_version
+    ON iam_provisioning_order (tenant_id, target_id, subject_id, desired_version);
+CREATE INDEX IF NOT EXISTS iam_provisioning_order_state_next_run_at ON iam_provisioning_order (tenant_id, state, next_run_at);
+CREATE INDEX IF NOT EXISTS iam_provisioning_order_target_id_state ON iam_provisioning_order (tenant_id, target_id, state);
+CREATE INDEX IF NOT EXISTS iam_provisioning_order_subject_id ON iam_provisioning_order (tenant_id, subject_id);

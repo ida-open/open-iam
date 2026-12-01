@@ -10232,9 +10232,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    AccountPage        { accounts[] TargetAccount, nextCursor?, failure?: ConnectorFailure }
    ```
 
-   - a) `TargetGrant` und `TargetMapping` (SPEC-452) liegen in `open-iam-api`, die übrigen Typen in
-     `open-iam-provisioning`, `TypedValue` und `SecretRef` (SPEC-095 f)) in `blf-api`. Version der Commands und Results
-     ist die der öffentlichen API (SPEC-079). Die Werte der Aufzählungen sind geschlossen (SPEC-121 Nr. 1).
+   - a) `TargetGrant`, `TargetMapping` (SPEC-452) und die übrigen Typen der Signaturen liegen mit dem Port in
+     `open-iam-api` (SPEC-279 Nr. 2 e)), `TypedValue` und `SecretRef` (SPEC-095 f)) in `blf-api`. Version der Commands
+     und Results ist die der öffentlichen API (SPEC-079). Die Werte der Aufzählungen sind geschlossen (SPEC-121 Nr. 1).
    - b) `TargetAccount` führt die Felder nach SPEC-363 Nr. 1, `attributes` als `Map<name, TypedValue>` und
      `memberships` als `List<TargetGrant>`.
    - c) `TargetObject` ist die Zielvorgabe (SPEC-408 Nr. 7 d) (2)): Das Framework bildet sie aus Sollzustand
@@ -17981,3 +17981,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Kante aus dem Kern in ein Typmodul als Befund `HEX-05`, andere Kanten in ein Typmodul nach den Rollen ihres Quellendes oder den Matrizen (SPEC-279 Nr. 5) |
 | 2026-12-01 | Skalierungsmessung festgelegt: parallelisierbar, Datensatz, ein Mandant, Arbeit je Auftrag und Worker-Einstellung (SPEC-203 Nr. 2 a) bis e)) |
 | 2026-12-01 | Typ des Objekts im Neuberechnungsauftrag, Übernahme in Gruppen und Abschluss je Auftrag mit Grundeinstellung von Gruppe und Fäden (SPEC-004 j)); Aufgabe bei einem Pfad ohne Relationsschritt allein bei Anlage oder geändertem gelesenem Attribut ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
+| 2026-12-01 | Die Typen der Signaturen von `ProvisioningTarget` liegen mit dem Port in `open-iam-api` (SPEC-450 Nr. 2 a), SPEC-279 Nr. 2 e)) |

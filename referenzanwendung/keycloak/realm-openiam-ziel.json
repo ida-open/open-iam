@@ -1,0 +1,46 @@
+{
+  "realm": "openiam-ziel",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "viewer"
+      },
+      {
+        "name": "editor"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "openiam-provisioning",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "nur-fuer-die-testinstanz",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-openiam-provisioning",
+      "enabled": true,
+      "serviceAccountClientId": "openiam-provisioning",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|architecture
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|architecture
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -8,8 +8,11 @@
 # JAVA_HOME, GRADLE_USER_HOME und VIPER_HOME der Umgebung werden nicht gelesen, Optionen an die JVM aus der Umgebung
 # (Liste bei `unset`) werden entfernt, und die Pruefsummen der Abhaengigkeiten gelten ausser beim Schreiben streng.
 # `durchstich` faehrt den Durchstich-Test der Referenzanwendung gegen die Datenbank, deren JDBC-Adresse
-# OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie.
-# `test`, `version`, `durchstich` und `architecture` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
+# OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie. `keycloak` faehrt die Tests mit dem Tag
+# keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL; Compose-Projekt und -Datei, deren Keycloak
+# der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und OPENIAM_KEYCLOAK_COMPOSE_FILE; tools/repo/durchstich-keycloak.sh
+# startet beide.
+# `test`, `version`, `durchstich`, `keycloak` und `architecture` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
 # einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt. `architecture` faehrt den Task architectureCheck
@@ -32,8 +35,8 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich | architecture) ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|architecture" ;;
+test | version | fetch | checksums | durchstich | keycloak | architecture) ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|architecture" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -78,7 +81,7 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = architecture ]; then
+	[ "$command" = keycloak ] || [ "$command" = architecture ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -98,6 +101,16 @@ durchstich)
 	[ -n "${OPENIAM_DURCHSTICH_JDBC_URL:-}" ] || die "OPENIAM_DURCHSTICH_JDBC_URL fehlt — make durchstich"
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL")
+	;;
+keycloak)
+	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILE; do
+		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak"
+	done
+	args+=(--offline --dependency-verification strict :referenzanwendung:keycloakTest
+		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL"
+		"-Popeniam.keycloak.url=$OPENIAM_KEYCLOAK_URL"
+		"-Popeniam.keycloak.composeProject=$OPENIAM_KEYCLOAK_COMPOSE_PROJECT"
+		"-Popeniam.keycloak.composeFile=$OPENIAM_KEYCLOAK_COMPOSE_FILE")
 	;;
 architecture) args+=(--offline --dependency-verification strict architectureCheck) ;;
 fetch)
