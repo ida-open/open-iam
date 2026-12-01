@@ -37,7 +37,7 @@ class Last(schluessel: Path) {
     private fun anfrage(principal: String, methode: String, pfad: String, koerper: Any? = null, version: Long? = null): HttpRequest {
         val b = HttpRequest.newBuilder(URI.create(BASIS + pfad)).timeout(Duration.ofSeconds(120))
             .header("Authorization", "Bearer " + token(principal)).header("Content-Type", "application/json")
-        if (version != null) b.header("If-Match", "\"$version\"")
+        if (version != null) b.header("If-Match", "\"$version\"").header("X-Command-Id", UUID.randomUUID().toString())
         val text = if (koerper == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(Json.schreiben(koerper))
         return b.method(methode, text).build()
     }
@@ -206,6 +206,8 @@ class Last(schluessel: Path) {
         val aendern = Reihe("client:aendern-$aenderung")
         val status = ConcurrentHashMap<String, AtomicInteger>()
         val offen = AtomicInteger(0)
+        /** Gemessen wird, was ab diesem Zeitpunkt (System.nanoTime) geplant ist. */
+        var messAb = 0L
         var gesendet = 0L
         var zaehler = 0L
 
@@ -233,7 +235,7 @@ class Last(schluessel: Path) {
                 offen.decrementAndGet()
                 val code = r?.statusCode()?.toString() ?: ("X:" + fehler?.javaClass?.simpleName)
                 if (r != null && !leseZugriff && r.statusCode() == 200) versionen[id] = Json.lesen(r.body()).alsObjekt()["version"].alsLong()
-                if (messen) {
+                if (messen && geplant >= messAb) {
                     reihe.add(dauer, r == null || r.statusCode() >= 400)
                     status.computeIfAbsent((if (leseZugriff) "lesen " else "aendern ") + code) { AtomicInteger() }.incrementAndGet()
                 }
@@ -257,7 +259,19 @@ class Last(schluessel: Path) {
         }
     }
 
+    /** Liest die Versionen der schon geaenderten Objekte, damit If-Match stimmt. */
+    private fun versionenLaden() {
+        val a = rufen("verwalter", "GET", "/intern/versionen")
+        check(a.status == 200) { "versionen: ${a.status}" }
+        for (paar in Json.lesen(a.koerper) as List<*>) {
+            val (id, v) = (paar as List<*>).map { it.alsLong() }
+            versionen[id] = v
+        }
+        zeile("VERSIONEN ${versionen.size} Objekte mit Version ueber 1")
+    }
+
     private fun lauf(name: String, aenderung: String, dauerSek: Long, warmupSek: Long) {
+        versionenLaden()
         zeile("VORWAERMEN ${Json.schreiben(intern("vorwaermen"))}")
         intern("verbraucher?an=true")
         tokensVorbereiten()
@@ -297,11 +311,13 @@ class Last(schluessel: Path) {
     // beide Listen je Seite und vollstaendig. Ein Faden, eine Abfrage zur Zeit.
 
     private fun abfragen(dauerSek: Long, warmupSek: Long) {
+        versionenLaden()
         zeile("VORWAERMEN ${Json.schreiben(intern("vorwaermen"))}")
         intern("verbraucher?an=true")
         tokensVorbereiten()
         val ende = AtomicLong(Long.MAX_VALUE)
         val hintergrund = Profil("relevant", 36L)
+        hintergrund.messAb = System.nanoTime() + warmupSek * 1_000_000_000
         val faden = Thread { hintergrund.fahren(warmupSek + dauerSek + 3600, messen = true) { System.nanoTime() > ende.get() } }
         faden.start()
         Thread.sleep(warmupSek * 1000)
@@ -336,7 +352,7 @@ class Last(schluessel: Path) {
                 val a = rufen(aenderer, "POST", "/v1/authz/decisions:batch", mapOf("entries" to eintraege))
                 r("stapel-100").add(mikroSeit(s), a.status != 200)
             }
-            // Objektliste fuer den Aendernden: erste Seite und, jede fuenfte Runde, vollstaendig.
+            // Objektliste zum Aendern (Aendernder) und zum Lesen (Lesender): erste Seite und, jede fuenfte Runde, vollstaendig.
             for (aktion in listOf("aendern", "lesen")) {
                 val p = if (aktion == "aendern") aenderer else leser
                 val pfad = "/v1/authz/objects?action=$aktion&type=${Bestand.objektTyp(o)}&limit=500"

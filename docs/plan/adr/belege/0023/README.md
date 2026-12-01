@@ -102,6 +102,12 @@ Er braucht Docker Compose, für Images und Abhängigkeiten das Netz und die Kern
 Umgebung fort bzw. lassen sie stehen. Der Hauptlauf dauert rund 85 Minuten, davon 39 für das Laden. Nicht abgelegt sind
 die Protokolle der Probeläufe mit 20.000 Objekten und die Bauausgaben. Beim Ablegen geändert: nichts.
 
+**Zwei Stände.** Der Hauptlauf lief mit dem ersten Stand: Policy-Entscheidung vor der ändernden Transaktion, ohne
+`commandId` beim Ändern, ohne Versionshistorie. Die Nachmessung lief mit dem abgelegten Stand auf dem stehenden
+Bestand des Hauptlaufs (`PROJEKT=s036-haupt`); die Tabelle `objekt_historie` ist dafür von Hand in der stehenden
+Datenbank angelegt, wie `schema.sql` sie jetzt führt. Aufruf der Nachmessung mit `PROJEKT=s036-haupt` und den Phasen
+`lauf:relevant-2:relevant:900:120`, `lauf:nicht-2:nicht:900:120` und `abfragen:900:120`.
+
 | Datei | Inhalt |
 |---|---|
 | `compose.yaml` | Datenbank und Anwendung auf denselben 3 vCPU, Lastgenerator auf eigenem Kern, internes Netz |
@@ -109,4 +115,5 @@ die Protokolle der Probeläufe mit 20.000 Objekten und die Bauausgaben. Beim Abl
 | `src/main/kotlin/` | `Anwendung.kt` (Ports, Policy, Prüfung, Kette), `Last.kt` (Lader, Profil, Abfragen), `Bestand.kt`, `Werkzeug.kt`, `Haupt.kt` |
 | `pom.xml` | Bau mit festen Versionen |
 | `lauf.sh` | Bau, Schlüsselpaar der Token, Auf- und Abbau der Umgebung |
-| [`protokoll/hauptlauf.txt`](latenz-kotlin-pg19/protokoll/hauptlauf.txt) | Ausgabe des Hauptlaufs |
+| [`protokoll/hauptlauf.txt`](latenz-kotlin-pg19/protokoll/hauptlauf.txt) | Ausgabe des Hauptlaufs: Laden, zwei Läufe, Abfragen (erster Stand) |
+| [`protokoll/nachmessung.txt`](latenz-kotlin-pg19/protokoll/nachmessung.txt) | Ausgabe der Nachmessung: zwei Läufe, Abfragen (abgelegter Stand) |

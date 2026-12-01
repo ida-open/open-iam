@@ -82,7 +82,7 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
                         ?: throw Abweisung(428, "VERSION_REQUIRED")
                     val werte = Json.lesen(koerper!!).alsObjekt()
                     art = if (werte.keys.any { it in RECHTERELEVANTE_ATTRIBUTE }) "aendern-relevant" else "aendern-nicht"
-                    antwort = aendern(principal, teile[2].toLong(), erwartet, werte)
+                    antwort = aendern(principal, teile[2].toLong(), erwartet, werte, a.requestHeaders.getFirst("X-Command-Id"))
                 }
                 a.requestMethod == "POST" && pfad == "/v1/relations" -> {
                     art = "relation"; status = 201; antwort = relationAnlegen(principal, Json.lesen(koerper!!).alsObjekt())
@@ -233,11 +233,13 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
         var kopfWarten = 0L
         var seriell = 0L
         var commit = 0L
+        private var zaehlerErhalten = 0L
 
         fun beginnen(exklusiv: Boolean, commandId: String?) {
             val t0 = System.nanoTime()
             if (exklusiv) {
                 sql.rufen("SELECT pg_advisory_xact_lock(?)", ZAEHLERSPERRE)
+                zaehlerErhalten = System.nanoTime()
                 zaehlerWarten = mikroSeit(t0)
                 sql.lesen("UPDATE rechtezaehler SET revision = revision + 1 WHERE tenant_id = ?::uuid RETURNING revision", MANDANT) { it.getLong(1) }
             } else {
@@ -299,6 +301,7 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
                 reihe("$messung:kopf-warten").add(kopfWarten)
                 reihe("$messung:seriell").add(seriell)
                 reihe("$messung:commit").add(commit)
+                if (zaehlerErhalten != 0L) reihe("$messung:zaehler-halten").add((ende - zaehlerErhalten) / 1000)
             }
         }
     }
@@ -326,9 +329,12 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
             // Jede Relation des Modells ist Schritt eines Wegs und damit rechterelevant: Zaehler exklusiv.
             b.beginnen(exklusiv = relationen.isNotEmpty() || eigenschaften.keys.any { it in RECHTERELEVANTE_ATTRIBUTE }, k["commandId"] as String?)
             // Pruefung auf eigene Vorteile: Ein Principal ohne Identitaet hat keine Person (SPEC-386 Nr. 3); ein
-            // angelegtes Objekt zaehlt nicht als x (Nr. 4 e)). Gemessen ist allein die Vorabberechnung.
+            // angelegtes Objekt zaehlt nicht als x (Nr. 4 e)). Das Sperrkennzeichen bestimmt die Neuberechnung.
             b.sql.schreiben(
                 "INSERT INTO objekt VALUES (?::uuid, ?, ?, 1, ?::jsonb)", MANDANT, id, typ, Json.schreiben(eigenschaften),
+            )
+            b.sql.schreiben(
+                "INSERT INTO objekt_historie VALUES (?::uuid, ?, 1, ?::jsonb)", MANDANT, id, Json.schreiben(eigenschaften),
             )
             for (r in relationen) {
                 b.sql.schreiben(
@@ -392,19 +398,18 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
         }
     }
 
-    private fun aendern(principal: String, x: Long, erwartet: Long, werte: Map<String, Any?>): Map<String, Any?> {
+    private fun aendern(principal: String, x: Long, erwartet: Long, werte: Map<String, Any?>, commandId: String?): Map<String, Any?> {
         val relevant = werte.keys.any { it in RECHTERELEVANTE_ATTRIBUTE }
         val messung = if (relevant) "aendern-relevant" else "aendern-nicht"
         return befehl(messung) { b ->
-            // Policy-Pruefung vor der aendernden Transaktion; sie liest und schreibt nichts fest.
-            val t0 = System.nanoTime()
-            val vorab = objekt(b.sql, x) ?: throw Abweisung(404, "NOT_FOUND")
-            val i = erlauben(b.sql, principal, "aendern", vorab)
-            b.sql.commit()
-            reihe("$messung:policy").add(mikroSeit(t0))
             b.urheber.add(principal)
-            b.beginnen(exklusiv = relevant, null)
+            b.beginnen(exklusiv = relevant, commandId)
+            // Die Entscheidung liest in der aendernden Transaktion vor ihrem ersten Schreiben am Objekt (SPEC-385
+            // Nr. 10); sie laeuft unter dem Rechtezaehler.
+            val t0 = System.nanoTime()
             val obj = objekt(b.sql, x, sperren = true) ?: throw Abweisung(404, "NOT_FOUND")
+            val i = erlauben(b.sql, principal, "aendern", obj)
+            reihe("$messung:policy").add(mikroSeit(t0))
             if (obj.version != erwartet) throw Abweisung(412, "VERSION_CONFLICT")
             val nachher = LinkedHashMap(obj.attribute).apply { putAll(werte) }
             if (relevant) {
@@ -415,6 +420,10 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
             b.sql.schreiben(
                 "UPDATE objekt SET attribute = attribute || ?::jsonb, version = version + 1 WHERE tenant_id = ?::uuid AND id = ?",
                 Json.schreiben(werte), MANDANT, x,
+            )
+            b.sql.schreiben(
+                "INSERT INTO objekt_historie SELECT tenant_id, id, version, attribute FROM objekt WHERE tenant_id = ?::uuid AND id = ?",
+                MANDANT, x,
             )
             if (werte.containsKey("stufe")) {
                 b.sql.schreiben("INSERT INTO neuberechnung (tenant_id, object_id) VALUES (?::uuid, ?)", MANDANT, x)
@@ -728,6 +737,11 @@ class Anwendung(schluessel: Path, private val poolGroesse: Int) {
             aus
         }
         "stand" -> pool.mit { sql -> stand(sql).also { sql.commit() } }
+        "versionen" -> pool.mit { sql ->
+            sql.lesen("SELECT id, version FROM objekt WHERE tenant_id = ?::uuid AND version > 1", MANDANT) {
+                listOf(it.getLong(1), it.getLong(2))
+            }.also { sql.commit() }
+        }
         else -> throw Abweisung(404, "NOT_FOUND")
     }
 

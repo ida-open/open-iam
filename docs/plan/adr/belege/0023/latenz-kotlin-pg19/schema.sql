@@ -12,6 +12,9 @@ CREATE TABLE objekt (
   tenant_id uuid NOT NULL, id bigint NOT NULL, typ text NOT NULL, version bigint NOT NULL, attribute jsonb NOT NULL,
   PRIMARY KEY (tenant_id, id));
 CREATE INDEX objekt_typ ON objekt (tenant_id, typ, id);
+CREATE TABLE objekt_historie (
+  tenant_id uuid NOT NULL, id bigint NOT NULL, version bigint NOT NULL, attribute jsonb NOT NULL,
+  PRIMARY KEY (tenant_id, id, version));
 CREATE TABLE relation (
   tenant_id uuid NOT NULL, id bigserial, typ text NOT NULL, quelle bigint NOT NULL, ziel bigint NOT NULL,
   PRIMARY KEY (tenant_id, id));
