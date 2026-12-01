@@ -18,7 +18,7 @@ Implementers ist übernommen; jede Aussage über das Verhalten des Wegs unten is
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-044-ganzer-weg-als-ein-target.md` (§1 bis §8); Welle
+- Slice-Plan `docs/plan/planning/done/slice-044-ganzer-weg-als-ein-target.md` (§1 bis §8); Welle
   `wave-010-durchstich` §3
 - Review [2026-12-01-slice-044.md](2026-12-01-slice-044.md) (0 HIGH, 1 MEDIUM F-1, 1 LOW F-7, 7 INFO)
 - Accepted: [ADR-0063](../plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 1, 4;
