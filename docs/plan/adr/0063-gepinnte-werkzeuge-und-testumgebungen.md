@@ -12,7 +12,8 @@
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e)
 
-**Schärft:** [`SPEC-487`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
+**Schärft:** [`SPEC-487`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)
 
 ## Kontext
 
@@ -27,14 +28,21 @@ Annahmen: ein Rechner mit Linux x86_64, der diesem Projekt allein dient; Docker 
 
 Wir wählen **gepinnte Werkzeuge mit Versionsprüfung für Build und Gates und Docker Compose für die Testumgebungen**.
 
-1. **Pins im Repository.** Tag und Digest des Doku-Werkzeugs führt `d-check.mk`, die Werkzeuge für Build und Tests mit
-   Version, Adresse und SHA-256 `tools/repo/tool-pins.txt`.
+1. **Pins im Repository.** Tag und Digest des Doku-Werkzeugs führt `d-check.mk`. Werkzeuge für Build und Tests, die
+   der Rechner bereitstellt (Programme, die vor dem Build vorhanden sein müssen, etwa die JDKs), führt
+   `tools/repo/tool-pins.txt` mit Version, Adresse und SHA-256. Was der Build selbst bezieht (etwa Build-Werkzeug über
+   einen Wrapper, Compiler, Plugins und Prüfbibliotheken), pinnt die Build-Konfiguration im Repository mit fester
+   Version und Prüfsumme; mit welchem Mechanismus, legt diese ADR nicht fest, erprobt ist keiner.
 2. **Einrichtung.** Das Skript `.viper.sh` im Wurzelverzeichnis legt die gepinnten Werkzeuge ab, verknüpft sie in
    `~/.local/bin` und vergleicht die gemeldete Version.
 3. **Prüfung.** Die Umgebungsprüfung steht in der Gate-Kette
    ([`SPEC-487`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)).
-4. **Testumgebungen.** Sie starten mit Docker Compose aus per Digest gepinnten Images. Der Testcode erhält Endpunkte
-   und Testzugangsdaten aus der Umgebung.
+4. **Testumgebungen.** Dienste, die als Container laufen (Datenbanken, Identity Provider, Broker, Verzeichnisdienste und
+   andere), starten mit Docker Compose aus per Digest gepinnten Images. Der Testcode erhält Endpunkte und
+   Testzugangsdaten aus der Umgebung. Nicht unter Compose fallen die Cluster-Umgebung des Kubernetes-Deployments (Kind,
+   k3d oder gleichwertig, [`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)),
+   deren Werkzeug nach Nr. 1 und deren Images per Digest gepinnt sind, und Testdoubles ohne eigenes Image, die der
+   Testlauf selbst startet.
 5. **Werkzeuge als Image.** Ein Werkzeug, das allein als Image vorliegt, läuft per Digest gepinnt in einem Container.
 
 ## Verglichene Alternativen
@@ -49,22 +57,27 @@ Wir wählen **gepinnte Werkzeuge mit Versionsprüfung für Build und Gates und D
 ## Konsequenzen
 
 - Positiv: Ein neuer Rechner ist mit einem Skript eingerichtet.
-- Negativ: Die Verknüpfungen gelten für alle Projekte des Rechners.
+- Negativ: Die Verknüpfungen in `~/.local/bin` gelten rechnerweit; trägt der Rechner entgegen der Annahme weitere
+  Projekte, treffen sie auch diese.
 - Negativ: Programme außerhalb der Pins und Inventare bleiben unbemerkt.
 - Negativ: Der Build muss den Ort der zweiten JDK kennen; im `PATH` steht allein die ältere.
 - Folgepflicht: ein Gate, das die Versionen der Build-Werkzeuge vergleicht, sobald Build und Tests laufen.
+- Folgepflicht: ein Gate für die Digest-Pins der Images der Testumgebungen, sobald die erste Testumgebung entsteht.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Umgebungsprüfung | Jedes Werkzeug der Inventare ist vorhanden, d-check hat die gepinnte Version | `make environment-check`, `make environment-check-repo`, `make d-check-verify` |
+| Review (kein Gate, Folgepflicht) | Jedes Image einer Testumgebung ist per Digest gepinnt (Nr. 4 und 5); was der Build selbst bezieht, trägt Version und Prüfsumme (Nr. 1) | — |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
-- ein benötigtes Werkzeug keinen versionierten Abruf mit Prüfsumme bietet;
+- ein benötigtes Werkzeug keinen versionierten Abruf mit Prüfsumme bietet oder etwas, das der Build selbst bezieht,
+  sich nicht mit Version und Prüfsumme pinnen lässt;
+- der Rechner weitere Projekte trägt, deren Werkzeugversionen abweichen;
 - eine zweite Plattform oder ein CI-Runner hinzukommt;
 - dieselben Pins auf zwei Rechnern zu verschiedenen Gate-Ergebnissen führen (Messgröße: ein Fall).
 

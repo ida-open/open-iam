@@ -77,13 +77,14 @@ zum Erweiterungsmodell
 ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten))
 gibt es deshalb nicht.
 
-Kein einzelnes Werkzeug deckt diese Anforderungen ab. Der Importprüfer a-check wertet die Importe der Kotlin- und
+Kein einzelnes Werkzeug deckt diese Anforderungen ab. Keines der im Folgenden genannten Werkzeuge ist im Repository
+gepinnt oder mit einem Beleg erprobt; was diese ADR über ihr Verhalten sagt, ist eine Annahme, die vor der Einführung
+am gepinnten Stand zu prüfen ist. Der Importprüfer a-check wertet die Importe der Kotlin- und
 Java-Quellen gegen hexagonale Schichtregeln aus einer Konfigurationsdatei `.a-check.yml` aus, läuft als Docker-Image
 ohne Netzzugriff und meldet Befunde als Text der Form `pfad:zeile: regel: meldung` mit Exit 0 (keine Befunde), 1
 (Befunde) oder 2 (Konfigurations- oder Nutzungsfehler); es liest Importe text-heuristisch, kennt keine Gradle-Semantik
-und prüft weder Zyklen im Modulgraph noch Bytecode (Annahme: Im Repository ist kein Stand von a-check gepinnt und kein
-Beleg zu Ausgabe, Exit-Codes, Regelnamen und Grenzen abgelegt; vor der Einführung ist das am gepinnten Stand zu prüfen;
-die Lücke bei Zyklen zeigt `ARCH-NEG-02`,
+und prüft weder Zyklen im Modulgraph noch Bytecode (Annahme, auch zu Ausgabe, Exit-Codes, Regelnamen, Image und
+Netzbedarf; die Lücke bei Zyklen zeigt `ARCH-NEG-02`,
 [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)). Zyklen und Projektkanten liefert
 der Gradle-Projektgraph, Abhängigkeiten im Bytecode liefert ArchUnit, Komplexität und Größe liefert Detekt,
 Strukturregeln für Kotlin-Schnittstellen liefert Konsist; Verhalten von Adaptern (Fehler, Retry, Idempotenz) ist keine
@@ -98,10 +99,16 @@ SOLID wird als überprüfbares Architekturprinzip behandelt; jede Prüfklasse ha
 - Gradle-Projektgraph: gerichteter Modulgraph, Projektkanten, Zyklen und verbotene Abhängigkeiten des Kerns.
 - a-check: hexagonale Schichtregeln über die Importe der Kotlin- und Java-Quellen, darunter der Import von Adapter-,
   Framework- und IAM-Modulen im generischen Kern, wenn die Konfiguration den Kern als Schicht mit der Rolle `domain` und
-  die IAM-Module als Schichten mit der Rolle `app`, `port` oder `adapter` ohne Kante zum Kern führt (Regeln
-  `core-impurity` und `wrong-direction`).
+  die IAM-Module als Schichten mit der Rolle `app`, `port` oder `adapter` ohne erlaubte Kante vom Kern zu ihnen führt
+  (Regeln `core-impurity` und `wrong-direction`).
 - ArchUnit: Import- und Schichtregeln im Bytecode.
-- Detekt und Konsist: Heuristiken und Strukturregeln als Indikatoren für das Designreview.
+- Detekt und Konsist: Heuristiken und Strukturregeln für `make solid-check`. Überschreitet Code einen Schwellwert aus
+  [`SPEC-178`](../../../spec/specification.md#3-defaults-und-konstanten) bis
+  [`SPEC-181`](../../../spec/specification.md#3-defaults-und-konstanten) in der Toolkonfiguration, ist das ein Befund,
+  und das Gate schlägt fehl, außer eine Ausnahme nach
+  [`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) deckt die Stelle
+  ([`LH-FA-20`](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)). Ein Befund ist ein
+  Indikator, kein Beweis eines SOLID-Verstoßes, und ein bestandenes Gate ersetzt das Designreview nicht.
 - Gemeinsame Adapter-Contract-Tests: identische fachliche Fixtures gegen jeden Adapter eines Ports.
 - Kotlin/JVM-ABI-Diff: Vergleich der öffentlichen Maven-APIs mit dem letzten freigegebenen Release.
 - Verbindliche Designreviews bei neuen öffentlichen Ports, Modulen und komplexen Komponenten
@@ -157,7 +164,7 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
 |---|---|---|
 | A — Nur Coding Guideline und Review | Kein Werkzeugaufwand; das Review kann fachliche Verantwortlichkeiten beurteilen, die [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix) dem Review zuweist | [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) verlangt einen Check, der bei einer bewusst eingeführten verbotenen Abhängigkeit fehlschlägt, und [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) lässt Verstöße Pull Requests blockieren; `ARCH-NEG-01` und `ARCH-NEG-02` ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) lassen sich mit einer Guideline nicht nachweisen |
 | B — Nur statische Werkzeuge (Gradle, Importprüfung, ArchUnit, Detekt, Konsist) | Vollautomatisch und deterministisch im Pull Request; deckt Modulgraph, Schichten und Heuristiken ab | Das Verhalten eines Adapters bei Fehlern, Retry und Idempotenz (`SOLID-LSP-01`, `ARCH-NEG-03` und `ARCH-NEG-04`) ist keine Strukturfrage und nur über Contract-Fixtures prüfbar; ein ABI-Bruch zeigt sich erst im Vergleich mit dem freigegebenen Release ([`SPEC-079`](../../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag)); SRP, OCP und ISP sind laut [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) und [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix) nur als Indikatoren prüfbar |
-| C — Ein einziger Importprüfer (a-check) als Architektur-Gate | Ein Werkzeug mit einer Konfigurationsdatei, läuft im Container ohne Netzzugriff und erfasst Kotlin- und Java-Quellen; Befundzeilen nennen Regel und Datei | Es liest Importe text-heuristisch ohne Gradle-Semantik und prüft weder Zyklen im Modulgraph noch Bytecode (Annahme, am gepinnten Stand zu prüfen; die Lücke zeigt `ARCH-NEG-02`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)), beides verlangt [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) (`ARCH-NEG-02`); Contracts, ABI und SOLID-Heuristiken bleiben ungedeckt; die Textausgabe ist kein Bericht nach [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) |
+| C — Ein einziger Importprüfer (a-check) als Architektur-Gate | Ein Werkzeug mit einer Konfigurationsdatei, läuft im Container ohne Netzzugriff und erfasst Kotlin- und Java-Quellen (Annahme); Befundzeilen nennen Regel und Datei | Es liest Importe text-heuristisch ohne Gradle-Semantik und prüft weder Zyklen im Modulgraph noch Bytecode (Annahme, am gepinnten Stand zu prüfen; die Lücke zeigt `ARCH-NEG-02`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)), beides verlangt [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) (`ARCH-NEG-02`); Contracts, ABI und SOLID-Heuristiken bleiben ungedeckt; die Textausgabe ist kein Bericht nach [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) |
 | D — Spezifikation lockern: Textausgabe von a-check als Bericht zulassen (durch [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) ausgeschlossen, hier zum Vergleich) | Kein Überführungsschritt; die Werkzeugausgabe ist unmittelbar der Bericht | [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) verlangt JUnit XML und einen JSON-Report mit Regel-/Fixture-ID, Komponente, Ergebnis und Ausnahme-ID als maschinenlesbaren Nachweis, und [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix) fordert dieselbe Berichtsform für alle Gates; Text ließe die Ausnahme-ID und die Zuordnung zum Modul nicht maschinell prüfen, und die Berichte der vier Gates wären uneinheitlich. Die Spezifikation gilt vor der ADR; eine Lockerung wäre eine Änderung der Spezifikation, keine Entscheidung dieser ADR |
 | **E — Kombinierte Fitness Functions, Contract-Tests und Designreview, Überführung der Befunde in die Berichtsform** | Jede Prüfklasse hat einen Träger, der sie prüfen kann (Detekt und Konsist arbeiten auf Kotlin-Quellen, ArchUnit auf dem kompilierten Bytecode); alle Gates liefern dieselbe Berichtsform nach [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports); die Negativfixtures belegen, dass jede Regel den vorgesehenen Gate-Fehler auslöst | Mehrere Werkzeuge und ein Überführungsschritt sind zu pflegen; Schichtregeln liegen in a-check (Quellimporte) und ArchUnit (Bytecode) doppelt vor; Heuristiken erzeugen Fehlbefunde, und das Review verlangt Disziplin |
 
@@ -170,7 +177,7 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
 - Positiv: Port-Implementierungen werden anhand derselben fachlichen Fixtures geprüft; fachliche Ergebnisabweichungen
   zwischen Adaptern werden sichtbar, technische Unterschiede bei Retry, Netzwerk und Queue bleiben zulässig
   ([`LH-FA-21.a`](../../../spec/specification.md#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate)).
-- Positiv: a-check läuft per Digest gepinnt in einem Container ohne Netzzugriff; die Lücken des
+- Positiv: a-check läuft per Digest gepinnt in einem Container (ohne Netzzugriff: Annahme); die Lücken des
   Werkzeugs (Zyklen, Bytecode, Gradle-Semantik) schließen Gradle und ArchUnit im selben Gate und im selben Bericht.
 - Positiv: Die Werkzeugwahl trennt die Prüfklassen: Detekt liefert Komplexität und Größe
   ([`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)), Konsist Strukturregeln für
@@ -182,15 +189,16 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
   Schicht- und Pfadzuordnung der Konfiguration ableitet, wird mitgepflegt. Er ist selbst durch die Negativfixtures
   ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) abgedeckt: Jede Fixture muss
   im Bericht mit der vorgesehenen Regel-ID als Fehler erscheinen.
-- Negativ: a-check formuliert Verbote externer Pakete, etwa Telemetrie-Vendor-Clients oder Framework-Importe im Kern,
-  über `tech`-Muster mit zugeordnetem Adapter und meldet sie nur an Importzeilen in Kotlin und Java; ausgeschriebene
-  Namen ohne Import erfasst es nicht, dafür bleibt ArchUnit zuständig. Ob Platzhalter in Verzeichnisnamen von `layers`
-  und `roots` zulässig sind, ist nicht belegt; die Konfiguration nennt die
+- Negativ: Nach der Annahme formuliert a-check Verbote externer Pakete, etwa Telemetrie-Vendor-Clients oder
+  Framework-Importe im Kern, über `tech`-Muster mit zugeordnetem Adapter und meldet sie nur an Importzeilen in Kotlin
+  und Java; ausgeschriebene Namen ohne Import erfasst es nicht, dafür bleibt ArchUnit zuständig. Ob Platzhalter in
+  Verzeichnisnamen von `layers` und `roots` zulässig sind, ist nicht belegt; die Konfiguration nennt die
   Modulverzeichnisse einzeln.
 - Negativ: Schichtregeln liegen in a-check und in ArchUnit; beide Konfigurationen sind gegeneinander konsistent zu
   halten, und jede Regel behält eine stabile ID nach
   [`SPEC-075`](../../../spec/specification.md#spec-075--architecture-rule-record).
-- Negativ: Detekt und Konsist erzeugen Hinweise, keine Beweise; Fehlbefunde kosten Reviewzeit, und jede neue öffentliche
+- Negativ: Befunde von Detekt und Konsist sind Indikatoren, keine Beweise, und lassen das Gate dennoch fehlschlagen;
+  ein Fehlbefund kostet Reviewzeit und eine befristete Ausnahme, und jede neue öffentliche
   Port-, Modul- oder komplexe Komponente verlangt einen `DesignReview`-Record
   ([`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)).
 - Negativ: Der ABI-Diff vergleicht mit der letzten freigegebenen Version; eine noch nicht freigegebene Erstversion hat
@@ -218,7 +226,7 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
 | ArchUnit | Import- und Schichtregeln im Bytecode: Kern kennt keine Adapter, Frameworks und IAM-Module (`SOLID-DIP-01`, [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix)) | `make architecture-check` |
 | Überführung der Befunde in die Berichtsform | JUnit XML und JSON-Report mit Regel-ID, Komponente, Datei, Ergebnis und Ausnahme-ID; a-check-Exit 1 ist ein Befund; a-check-Exit 2, ein fehlendes Werkzeug und ein nicht erzeugbarer Bericht sind Werkzeugfehler ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4, [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports)) | `make architecture-check` |
 | Konsist (Kotlin-Quellen), Textmuster-Prüfung (Java-Quellen) | Keine Inline-Suppression (`@Suppress`, `@SuppressWarnings`) im Quelltext (`SOLID-SUP-01`, [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix)) | `make solid-check` |
-| Detekt | Komplexität und Größe als Indikatoren für SRP; Befunde sind Hinweise für das Designreview, kein Beweis ([`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)) | `make solid-check` |
+| Detekt | Komplexität und Größe als Indikatoren für SRP; eine Überschreitung ohne gültige Ausnahme ist ein Befund (Exit 1), kein Beweis eines Verstoßes ([`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)) | `make solid-check` |
 | Konsist | Kotlin-Strukturregeln: öffentliche Ports sind use-case-orientiert, breite Universal-Interfaces brauchen Review (`SOLID-ISP-01`, [`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)) | `make solid-check` |
 | JUnit-Contract-Tests mit gemeinsamen Fixtures | Adapter erfüllen denselben Port-Contract samt Fehlern, Retry und Idempotenz (`SOLID-LSP-01`, [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | ABI-Diff-Werkzeug für Kotlin- und Java-Artefakte | Kein nicht genehmigter ABI-Bruch; Kotlin-Metadaten und Java-Nutzbarkeit zählen ([`SPEC-079`](../../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag)) | `make api-compatibility-check` |
@@ -244,7 +252,9 @@ Erneut prüfen, wenn
   abbilden kann, oder eines der gewählten Werkzeuge Kotlin-Metadaten oder die Modulstruktur nicht trägt;
 - a-check selbst JUnit XML und JSON ausgibt: Der Überführungsschritt entfällt, und die Entscheidung gilt nur noch für
   den verbleibenden Zuschnitt;
-- eine neue Komposition oder ein neues Port- und Adaptermodell hinzukommt.
+- eines der Werkzeuge am gepinnten Stand von einer hier angenommenen Eigenschaft abweicht oder mit den unterstützten
+  Kotlin- und JDK-Versionen nicht läuft (Messgröße: ein Fall bei der Einführung oder bei einem Wechsel des Pins);
+- ein Port- und Adaptermodell hinzukommt, das die genannten Prüfklassen nicht abdecken.
 
 ## Geschichte
 

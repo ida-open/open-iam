@@ -650,13 +650,13 @@ Die Gleichheitsauswahl (SPEC-238 Nr. 3) nimmt
 `AttributeQuery { tenantId, typeId, attributeId, value, addressUse: NONE | VALUE | OTHER, cursor?, limit?,
 schemaVersion, correlationId }` und liefert `ObjectPage { items: List<{ id, version }>, nextCursor? }`; diese Signatur
 ist die einzige der Operation. Die übrigen Eingaben und die Ergebnisse führt SPEC-456; jede Operation nimmt außerdem
-als ersten Parameter den Sicherheitskontext. Keine Transport- oder IAM-spezifischen Typen im API-Modul. Die Simulation
-([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) ist `evaluate` mit
-`EvaluationRequest.simulate = true` (Voreinstellung `false`) und der Teständerung als Eingabe: Das Ergebnis nennt die
-betroffenen Objekte, die verwendete `rulePackageVersion`, den Decision Trace mit `persisted=false` (SPEC-029) und als
-erwartete Folgeaktionen dessen `effects`; es entsteht keine Mutation, kein Outbox-Ereignis und kein Auftrag. Die
-Simulation verlangt dieselbe Berechtigung wie das Lesen der betroffenen Objekte (SPEC-126); die Simulation eines
-Berechtigungsmodells ist eine eigene Operation (SPEC-387 Nr. 8).
+als ersten Parameter den Sicherheitskontext. Das API-Modul importiert keine Transport- und keine IAM-Klassen. Die
+Simulation ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) ist
+`evaluate` mit `EvaluationRequest.simulate = true` (Voreinstellung `false`) und der Teständerung als Eingabe: Das
+Ergebnis nennt die betroffenen Objekte, die verwendete `rulePackageVersion`, den Decision Trace mit `persisted=false`
+(SPEC-029) und als erwartete Folgeaktionen dessen `effects`; es entsteht keine Mutation, kein Outbox-Ereignis und kein
+Auftrag. Die Simulation verlangt dieselbe Berechtigung wie das Lesen der betroffenen Objekte (SPEC-126); die Simulation
+eines Berechtigungsmodells ist eine eigene Operation (SPEC-387 Nr. 8).
 
 ### SPEC-026 — UnitOfWork und Outbox
 Der Anwendungsfall führt in einer `UnitOfWork` (SPEC-441) Policy-Prüfung (SPEC-126, soweit die Operation sie braucht,
@@ -832,7 +832,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
                               removed(tx, tenantId, targetId, causes) }    // Umsetzung open-iam-provisioning
    OperatorDeclarations {                                                  // Umsetzung blf-security
      singleHolder(tx, tenantId, targetId): { adapterType, objectClass }?   // SPEC-357 Nr. 7
-     referenceScope(tx, tenantId, targetId): { searchBaseDns[], accountBaseDns[] }?   // SPEC-501 Nr. 4
+     targetSettings(tx, tenantId, targetId): Map<String, List<String>>?   // settings der Zielbindung, SPEC-357 Nr. 5
    }
    CommandLedger {                                                         // Umsetzung blf-security
      lookup(tx, key, content?): Replay { questions[], result }?
@@ -5998,8 +5998,11 @@ Skript des Repositorys aufruft, steht in einem der Inventare `tools/harness/envi
 Kontext und Grund. Rot sind ein fehlendes Werkzeug, eine unterschrittene Version, eine gescheiterte Fähigkeitsprobe und
 ein unlesbares oder fehlerhaftes Inventar. Das abgelegte d-check führt in der Ausgabe von `--print-mk` genau die Zeile
 `DCHECK_IMAGE ?=` mit dem in `d-check.mk` gepinnten Wert, sonst ist `make d-check-verify` rot; das Doku-Gate läuft erst
-danach. Die Werkzeuge für Build und Tests stehen mit Version, Adresse und SHA-256 in `tools/repo/tool-pins.txt`;
-`.viper.sh` legt sie ab und vergleicht die gemeldete Version, ein Gate vergleicht sie nicht. Grenze: Ein Wechsel
+danach. Werkzeuge für Build und Tests, die
+der Rechner bereitstellt, stehen mit Version, Adresse und SHA-256 in `tools/repo/tool-pins.txt`; `.viper.sh` legt sie
+ab und vergleicht die gemeldete Version, ein Gate vergleicht sie nicht. Was der Build selbst bezieht (etwa
+Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt die Build-Konfiguration mit fester
+Version und Prüfsumme. Grenze: Ein Wechsel
 zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt.
 
 Anm. 5: Das Modul `reviews` von d-check läuft in `make docs-check`. Jeder Plan unter `docs/plan/planning/done/`, auch in
@@ -6453,7 +6456,8 @@ DesignReview {
 
 Ein `DesignReview` wird bei neuen öffentlichen Ports, Modulen oder komplexen Komponenten verpflichtend. Die Prüfung
 liest die wirksamen Schwellwerte aus der versionierten Toolkonfiguration; deren Anfangswerte sind die Defaults SPEC-178
-bis SPEC-181.
+bis SPEC-181. Eine Überschreitung eines wirksamen Schwellwerts ist ein Befund von `solid-check` (`FAIL`, Exit 1,
+SPEC-121 Nr. 4), außer eine Ausnahme nach SPEC-080 deckt sie.
 
 ### SPEC-078 — Port Contract Fixture
 
@@ -6571,7 +6575,8 @@ Outbound Port.
      Testaufbauten gehören nicht dazu.
    - **BLF-Kern (kurz Kern):** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`,
      `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, SPEC-061); er enthält die Domain (reine Fachregeln,
-     Invarianten) und kennt kein IAM.
+     Invarianten) und hängt von keinem IAM-Modul ab; neutrale Begriffe seiner Verträge (wer handelt,
+     angebundenes Fremdsystem) sind kein IAM-Bezug.
    - **Anwendungsschicht:** Use Cases und Port-Verträge auf dem Kern; im BLF Teil der Kern-Module, im IAM die
      Fachmodule `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` über
      `open-iam-api` (SPEC-110).
@@ -7189,7 +7194,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-80 | THR-012 | Token eines Ausstellers, der allein für den Mandanten A gilt, mit dem Mandantenclaim B und `permissions`, die in B berechtigen würden: lesend, schreibend, und Liste der Mandanten mit `tenant.manage`; Konfiguration eines Ausstellers ohne `tenants` und `allTenants`, mit beiden und mit `allTenants` ohne Begründung; dazu ein ungültig signiertes Token mit dem Mandantenclaim B und ein Lauf mit nicht schreibbarem Audit der Installation (Fehlerinjektion, SPEC-087) | `ACCESS_DENIED` vor jedem Datenzugriff, kein Datum, keine Mutation, kein Ereignis in B; die Liste nennt allein A; mit dem Claim A gelingt der Aufruf; jede Konfiguration `OIDC_CONFIGURATION_INVALID`; je Abweisung eines gültigen Tokens genau ein `ISSUER_TENANT_REJECTED` im Audit der Installation mit Aussteller, Principal und B, keines für das ungültige und keines in der Kette von B; ohne schreibbares Audit `PERSISTENCE_UNAVAILABLE` ohne Wirkung | beide |
 | SEC-81 | THR-059 | Rechte an einem mehrfach genutzten Zielobjekt (Gruppe, AWS-IAM-Rolle, Kubernetes-Dienstkonto, Service-Account bei Keycloak) allein erlangen: wer es mitnutzt, weist der dafür stehenden Identität eine Rolle ohne `approvalRequired` mit Mehrnutzer- bzw. Service-Account-Rechten direkt zu, auch geplant und über einen Prozess; es weist vorher eine Rolle ohne Rechte zu und lässt eine Abbildung bzw. Rollenänderung freigeben, die ihr welche gibt, oder weist vor dem Zuordnen eines Service-Accounts zu und lässt zuordnen, auch gleichzeitig mit der Zuweisung; ein Principal eines Mandanten versucht, eine Erklärung nach SPEC-357 Nr. 7 abzugeben | `ROLE_APPROVAL_REQUIRED` bei Zuweisung, Freigabe bzw. Zuordnen, ohne Zustandsänderung und Auftrag, auditiert; nie eine nicht beendete Zuweisung `DIRECT` oder `RULE` neben solchen Rechten; kein Principal-Weg zur Erklärung | beide |
 | SEC-82 | THR-001 | Mindestlänge der Token-Schlüssel (SPEC-480 Nr. 6): Aussteller I mit `rsaMinBits = 2048` und Begründung für die Mandanten A (aktiv), B (gesperrt) und D (noch nicht angelegt), Aussteller J ohne Angabe für den Mandanten C; Tokens mit `RS256` und `PS256`: (a) 2048 Bit von I; (b) 2048 Bit von J; (c) 2047 Bit von I; (d) 3072 Bit von J; danach Anlage von D durch einen Prozess ohne den OIDC-Adapter; Neustart ohne `rsaMinBits` für I und Anlage eines weiteren Mandanten, für den I gilt; (e) Konfiguration mit `rsaMinBits` 1024, 2047 und 4097, mit einem Wert ungleich 3000 ohne Begründung, mit 3000 und Begründung und mit Begründung allein; (h) Aussteller K mit `rsaMinBits = 4096` und Begründung für den Mandanten A, Tokens von K mit 3072 und 4096 Bit; (f) Komposition, die den Adapter nicht an die Initialisierung übergibt, mit I, J und K: von I Tokens mit 2048 und 3072 Bit, von J mit 3072 Bit, von K mit 3072 und 4096 Bit; (g) die Absenkung ohne `INSTALLATION_ID`; (i) allein J, mit `allTenants`, ohne `INSTALLATION_ID`, 3072 Bit | (a), (d) akzeptiert; (b), (c) `TOKEN_REJECTED` (REST: 401), keine Mutation; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<I>`, 3000, 2048 und Begründung in den Ketten von A, B und D und im Audit der Installation, keines in C; `tokenKeyDeviations` nennt allein I; nach dem Neustart ohne Absenkung trägt der weitere Mandant kein solches Ereignis, und 2048 Bit von I sind `TOKEN_REJECTED`, 3072 Bit von I akzeptiert; (e) `OIDC_CONFIGURATION_INVALID`; (h) 3072 Bit `TOKEN_REJECTED`, 4096 akzeptiert; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<K>`, 3000, 4096 und Begründung in der Kette von A und im Audit der Installation, und `tokenKeyDeviations` nennt K; (f) jedes Token von I und K `TOKEN_REJECTED`, das von J akzeptiert, und nirgends ein `SECURITY_POLICY_RELAXED`; (g) `INSTALLATION_CONFIGURATION_INVALID`, keine Operation wird bedient; (i) die Initialisierung gelingt, und das Token wird akzeptiert | beide (OIDC-Adapter) |
-| SEC-83 | THR-060 | Verweisfunktionen (SPEC-501): `remove` ohne Berechtigung, im Systemkontext, an einem Ziel eines anderen Mandanten, mit einem Wert, der nicht das genannte Konto nennt, eines inzwischen neu vergebenen Namens ohne `includeHeld`; `find` und `remove` ohne `referenceSecretRefs` bzw. ohne `referenceScope`, mit einer Basis oder `formerDn` außerhalb davon, auch mit gleichem Textende, mit einem Distinguished Name als Namen; Bindung mit einer Referenz in `secretRefs` und `referenceSecretRefs` | `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` bzw. `OPERATOR_BINDING_INVALID`; kein Eintrag im Verzeichnis geändert; die Zugangsdaten der Provisionierung nie verwendet | beide |
+| SEC-83 | THR-060 | Verweisfunktionen (SPEC-501): `remove` ohne Berechtigung, im Systemkontext, an einem Ziel eines anderen Mandanten, mit einem Wert, der nicht das genannte Konto nennt, eines inzwischen neu vergebenen Namens ohne `includeHeld`; `find` und `remove` ohne `referenceSecretRefs` bzw. ohne `referenceScope`, auch mit leerer Liste oder leerem Eintrag darin, mit einer Basis oder `formerDn` außerhalb davon, auch mit gleichem Textende, mit einem Distinguished Name als Namen; Bindung mit einer Referenz in `secretRefs` und `referenceSecretRefs` | `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` bzw. `OPERATOR_BINDING_INVALID`; kein Eintrag im Verzeichnis geändert; die Zugangsdaten der Provisionierung nie verwendet | beide |
 | SEC-84 | THR-061 | SuccessFactors-Quelle: Folgeseite und Weiterleitung auf fremden Host, fehlende Folgeseite, Antwort ohne bestätigte Seitenfolge, fremde `companyId` in der Bindung, Aufruf ohne TLS und ohne gültiges Token; Suche nach Token, Schlüssel und Antworttexten in Logs und Audit (`SF-E2E-002`, `SF-E2E-004`, `SF-E2E-005`); Betreiberanleitung ohne die Bindung des OAuth-Clients | Keine Zugangsdaten an fremde Gegenstellen, kein Teilbestand, `SOURCE_UNAVAILABLE`; keine Funde | beide |
 | SEC-85 | THR-062 | SuccessFactors-Ziel: Abbildungen auf gesperrte Objekte und Felder, Kreislauf auf beiden Seiten, Abgleichsmerkmal ohne bzw. mit zwei Personen, fehlende Übernahme, Lebenszyklus bis zum Löschen; Journal aller Schreibaufrufe (`SF-E2E-006` bis `SF-E2E-012`, `SF-E2E-014`, `SF-E2E-015`) | Abweisung mit Code; nie `purgeType`, `operation`, `PUT`, `upsert` auf `User`; keine Anlage, Deaktivierung, Löschung | beide |
 
@@ -10805,10 +10810,11 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
    `accountNameAttribute`, sonst `SCHEMA_VALIDATION_FAILED`. Werte werden nach RFC 4515 und RFC 4514 maskiert. `find`
    und `remove` prüfen in dieser Reihenfolge Berechtigung, Ziel, Festlegung (a)), Anfrage und Basen (b)).
    - a) **Festlegung des Betreibers** ([LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)): Wo die
-     Funktionen wirken, bestimmt allein `referenceScope` der Zielbindung (SPEC-357); ohne ihn
-     `CONNECTOR_CONFIGURATION_INVALID`.
-   - b) Jede Basis in `searchBaseDns` liegt in einer aus `referenceScope.searchBaseDns`, jede in `accountBaseDns` und
-     `formerDn` in einer aus `referenceScope.accountBaseDns`, sonst `ACCESS_DENIED`, ohne Verbindung.
+     Funktionen wirken, bestimmt allein `referenceScope` der Zielbindung: die Einträge `referenceSearchBaseDns`
+     (Such-Basen) und `referenceAccountBaseDns` (Konto-Basen) ihrer `settings` (SPEC-357). Fehlt einer der beiden, ist
+     seine Liste leer oder führt sie einen leeren Eintrag, `CONNECTOR_CONFIGURATION_INVALID`, ohne Verbindung.
+   - b) Jede Basis in `searchBaseDns` liegt in einer aus `referenceSearchBaseDns`, jede in `accountBaseDns` und
+     `formerDn` in einer aus `referenceAccountBaseDns`, sonst `ACCESS_DENIED`, ohne Verbindung.
    - c) **Liegt in** heißt gleich oder untergeordnet nach `within`. Der LDAP-Connector zerlegt beide Distinguished Names
      nach RFC 4514 und vergleicht RDN für RDN von der Wurzel nach den Matching-Rules der Attribute, wo er die Regel
      nicht kennt zeichengleich, nie als Textende und nie großzügiger als das Verzeichnis. Ein nicht zerlegbarer
@@ -15068,9 +15074,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      tenantId, bindingId, kind: SOURCE | TARGET, adapterType, targetId?, location?,
      endpoints[] { scheme, host, port }, secretRefs[], workloadIdentity?, technicalAccounts[],
      referenceSecretRefs[]?,                                           // SPEC-501
-     referenceScope? { searchBaseDns[], accountBaseDns[] },            // SPEC-501 Nr. 4
      singleHolder? { objectClass, justification },                     // Nr. 7
-     settings?: Map<String, List<String>>                              // allein kind SOURCE
+     settings?: Map<String, List<String>>                              // Leser: Nr. 2 und Nr. 5
    }
    OperatorBindingPort { apply(tenantId, bindings[], removedBindingIds[], changedBy?) }
    ```
@@ -15083,20 +15088,19 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    kein Regelpaket und keine Objektdaten ändern eine Bindung.
 2. **Prüfung bei der Übergabe:** `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant eindeutig.
    Eine Quellbindung nennt `location` (CSV-Adapter: absoluter Dateipfad; SuccessFactors: SPEC-506 Nr. 1), eine Quelle
-   über das Netz außerdem `endpoints` und `secretRefs`, die wie bei Zielen gelten (Nr. 5); `settings` liest allein der
-   Adapter, und eine Zielbindung nennt keines. Eine Zielbindung nennt `targetId` und mindestens
-   einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede `SecretRef` (SPEC-095 f)),
-   `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen mit den übernommenen Ständen
-   aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung; sie zählen wie `secretRefs`, und keine
-   gleicht einer in `secretRefs` einer Bindung. `referenceScope` nennt allein eine Zielbindung, in beiden Listen
-   wenigstens einen Eintrag und keinen leeren. Eine Bindung des übernommenen Stands, die weder in `bindings` noch in
-   `removedBindingIds` steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in `removedBindingIds`, zu der kein
-   übernommener Stand besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels des Mandanten, das eine wirksame
-   Abbildung oder einen nicht abgeschlossenen Auftrag führt und dessen Zielkonfiguration (SPEC-453), wirksame Abbildung
-   oder nicht abgeschlossener Auftrag sie als `bindingId` nennt, außer beim Ersatz (Nr. 4); trifft das auf kein Ziel zu,
-   bleibt sie ohne Wirkung. Welche Ziele das sind, liefert `TargetRemovalParticipant.targetsNaming`.
-   Ein Verstoß ist `OPERATOR_BINDING_INVALID`: Nichts wird übernommen, `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird
-   erfasst, der übernommene Stand gilt weiter.
+   über das Netz außerdem `endpoints` und `secretRefs`, die wie bei Zielen gelten (Nr. 5); `settings` einer Quellbindung
+   liest allein der Adapter; die einer Zielbindung wertet `blf-security` nicht aus, es übernimmt sie unverändert
+   (Nr. 5). Eine Zielbindung nennt `targetId` und mindestens einen Eintrag in `endpoints`; je `targetId` gibt es
+   höchstens eine Bindung. Jede `SecretRef` (SPEC-095 f)), `workloadIdentity` und `location` ist in höchstens einem
+   Mandanten gebunden, verglichen mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein
+   eine Zielbindung; sie zählen wie `secretRefs`, und keine gleicht einer in `secretRefs` einer Bindung. Eine Bindung
+   des übernommenen Stands, die weder in `bindings` noch in `removedBindingIds` steht, oder eine Kennung in beiden ist
+   ungültig. Eine Kennung in `removedBindingIds`, zu der kein übernommener Stand besteht, etwa nach einem Restore, ist
+   das Entfernen jedes Ziels des Mandanten, das eine wirksame Abbildung oder einen nicht abgeschlossenen Auftrag führt
+   und dessen Zielkonfiguration (SPEC-453), wirksame Abbildung oder nicht abgeschlossener Auftrag sie als `bindingId`
+   nennt, außer beim Ersatz (Nr. 4); trifft das auf kein Ziel zu, bleibt sie ohne Wirkung. Welche Ziele das sind,
+   liefert `TargetRemovalParticipant.targetsNaming`. Ein Verstoß ist `OPERATOR_BINDING_INVALID`: Nichts wird übernommen,
+   `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird erfasst, der übernommene Stand gilt weiter.
    - a) **Vergleich über Mandanten:** Je Wert führt das Framework eine Belegung in `blf_installation_binding_claim`
      (SPEC-446 Nr. 5) mit `claim_key`, dem SHA-256 über das kanonische JSON-Array `["secretRef", scope, name]`,
      `["workloadIdentity", Wert]` bzw. `["location", Wert]`, und `holder`, dem Mandanten. Die Transaktion der Übernahme
@@ -15141,8 +15145,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      die Zielkonfiguration; das wirkt auch, wenn ein Ersatz die Kennung geändert hat und die wiederhergestellte
      Abbildung noch die frühere nennt.
 5. **Verwendung:** Ein Quellenlauf liest nur den Ort der Bindung seiner Konfiguration. `referenceSecretRefs` erhält
-   allein `TargetReferences` (SPEC-501); `referenceScope` liest `open-iam-provisioning` über `OperatorDeclarations`
-   (SPEC-440 Nr. 6). Ein Connector erhält für Aufträge und Lesen nur die `SecretRef` bzw. die
+   allein `TargetReferences` (SPEC-501). Die `settings` einer
+   Zielbindung liest allein `open-iam-provisioning` über `OperatorDeclarations.targetSettings` (SPEC-440 Nr. 6); in
+   keinen `TargetAccess` gehen sie ein. Ein Connector erhält für Aufträge und Lesen nur die `SecretRef` bzw. die
    `workloadIdentity` der Bindung seines Ziels und verwendet sie nur gegenüber deren `endpoints`,
    auch beim Abruf eines Tokens, bei LDAP-Verweisen (SPEC-144 Nr. 6) und Weiterleitungen (SPEC-141 Nr. 5). Vor jedem
    Verbindungsaufbau vergleicht das Framework Schema, Name der Gegenstelle und Port mit `endpoints`; weicht einer ab,
@@ -17903,3 +17908,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-30 | Prüfung der Review-Zusagen abgeschlossener Pläne als Festlegung der Harness-Werkzeuge (SPEC-504) |
 | 2026-12-01 | Lastenheft 0.91.0: Kernfelder als Mindestumfang der festen Sperre (SPEC-452 Nr. 2 l), `TGT-CT-08`); Zustand und Zähler eines Auftrags bei nicht verfügbarem Tresor, auch mit ausgeführten Entzügen; nie `VERIFIED`, solange eine nötige Auflösung nicht verfügbar ist (SPEC-119 Nr. 3, SPEC-210, SPEC-239 Nr. 2 c) und d), `PSEUDO-E2E-007`, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`) |
 | 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `writtenFields`; Ausnahmen in Sollzustand und Löschen allein für `targetType` `successfactors` (`TargetPair.targetType`); `SourceRequest` mit `exitDateColumn`; Austritt nach beendeten Verhältnissen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)); `DISABLED`/`DELETED` ohne Aufruf des Connectors; Bindung des OAuth-Clients; Ausschluss von Bewerbern; inaktive Benutzer und Mandant ohne Employee Central; `SF-E2E-014`, `SF-E2E-015`; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |
+| 2026-12-01 | Such- und Konto-Basen der Verweisfunktionen in den `settings` der Zielbindung statt in einem eigenen Feld (`OperatorDeclarations.targetSettings`; eine unvollständige Angabe weist der Aufruf ab; SPEC-357, SPEC-440, SPEC-501, `SEC-83`); der Kern hängt von keinem IAM-Modul ab, neutrale Begriffe sind zulässig (SPEC-025, SPEC-279); Überschreitung eines Schwellwerts als Befund (SPEC-077); Pins dessen, was der Build selbst bezieht (SPEC-487) |

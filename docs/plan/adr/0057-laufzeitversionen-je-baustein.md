@@ -19,9 +19,10 @@
 ## Kontext
 
 [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) verlangt die zwei jüngsten
-JDK-LTS-Versionen und nimmt allein Integrationen aus, deren Anwendungsframework eine höhere verlangt. Micronaut 5
-verlangt Java 25 (Beleg unten). Ohne Festlegung je Baustein hebt die höchste Anforderung eines einzigen Artefakts die
-Version für alle an, oder ein Artefakt wird für eine Version übersetzt, die sein Framework nicht lädt.
+JDK-LTS-Versionen und nimmt allein Integrationen aus, deren Anwendungsframework eine höhere verlangt. Die
+Modulbeschreibungen von Micronaut 5.2.26 verlangen Java 25 (Beleg unten). Ohne Festlegung je Baustein hebt die höchste
+Anforderung eines einzigen Artefakts die Version für alle an, oder ein Artefakt wird für eine Version übersetzt, die
+sein Framework nicht lädt.
 
 ## Entscheidung
 
@@ -32,10 +33,16 @@ Integration, deren Anwendungsframework sie verlangt**.
    Anforderung werden für die ältere der beiden JDK-Versionen übersetzt und gegen beide geprüft.
 2. **Ausnahme.** `blf-micronaut` wird für Java 25 übersetzt und geprüft. Kein Artefakt, von dem andere abhängen, trägt
    eine Ausnahme; die Integration steht am Rand des Abhängigkeitsgraphen.
-3. **Ein Ort.** Die Versionsnummern und die Ausnahmen führt eine Datei der Build-Konfiguration; sie entsteht mit dem
-   ersten Build.
-4. **Sichtbarkeit.** Die verlangte Version steht in den Metadaten des Artefakts, sodass ein Build mit älterem JDK beim
-   Auflösen scheitert, und in der Anwenderdokumentation.
+3. **Orte.** Die konkreten JDK-Versionen nennt die Harness-Konfiguration
+   ([`SPEC-199`](../../../spec/specification.md#3-defaults-und-konstanten)): `tools/repo/tool-pins.txt` (Einträge
+   `jdk21` und `jdk25`). Welche Hauptversion Übersetzungsziel ist und welches Artefakt eine Ausnahme trägt, führt eine
+   Datei der Build-Konfiguration; sie entsteht mit dem ersten Build.
+4. **Sichtbarkeit.** Die verlangte Version steht in den Gradle Module Metadata des Artefakts
+   (`org.gradle.jvm.version`) und in der Anwenderdokumentation. Dass ein Build-Werkzeug mit älterem JDK schon beim
+   Auflösen scheitert, sagt diese ADR nicht zu: Für Gradle ist es nicht erprobt, für Maven nicht belegt.
+5. **Kotlin-Achse offen.** Diese ADR entscheidet keine Ausnahme von den Kotlin-Versionen
+   ([`SPEC-199`](../../../spec/specification.md#3-defaults-und-konstanten)). Welche Kotlin-Version Micronaut 5
+   verlangt, ist nicht belegt (siehe Beleg, „Was nicht belegt ist“).
 
 ## Verglichene Alternativen
 
@@ -49,6 +56,7 @@ Integration, deren Anwendungsframework sie verlangt**.
 
 - Positiv: Die Anforderung eines Anwendungsframeworks wirkt nicht auf andere Anwender.
 - Negativ: Wer `blf-micronaut` einbindet, braucht Java 25.
+- Negativ: Ein Verbraucher mit älterem JDK erfährt den Fehler unter Umständen erst beim Übersetzen oder Starten.
 - Negativ: Build und Konformitätstest führen für eine Integration eine eigene Achse.
 - Folgepflicht: Eine neue Hauptversion eines Anwendungsframeworks wird auf ihre Mindestversionen geprüft, bevor sie
   übernommen wird.
@@ -63,6 +71,11 @@ Integration, deren Anwendungsframework sie verlangt**.
 
 - Die ältere der beiden JDK-LTS-Versionen erreicht die von der Ausnahme verlangte Version; dann entfällt sie.
 - Ein Artefakt außerhalb der Integrationen braucht eine höhere Version.
+- `blf-micronaut` verlangt eine Kotlin-Version über der vorherigen Minor-Version; dann ist die Ausnahme nach
+  [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) für die Kotlin-Achse zu
+  entscheiden. Geprüft wird das, bevor `blf-micronaut` erstmals gegen Micronaut übersetzt wird.
+- Ein Verbraucher-Nachweis mit dem älteren JDK zeigt, dass eines der beiden Build-Werkzeuge `blf-micronaut` ohne Fehler
+  auflöst und die Dokumentation als Hinweis nicht genügt (Messgröße: ein gemeldeter Fall).
 
 ## Belege
 

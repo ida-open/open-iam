@@ -83,6 +83,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/adr/`, `spec/` | update | Befunde, Annahme |
+| `docs/user/ziele-und-quellen.md` | update | Angabe der Suchbasen in der Zielbindung (öffentlicher Vertrag) |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 

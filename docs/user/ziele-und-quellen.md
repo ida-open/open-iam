@@ -30,15 +30,17 @@ Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutz
 
 - `referenceSecretRefs`, die Verweise auf die Zugangsdaten eines eigenen Kontos. Keiner davon darf auch unter
   `secretRefs` stehen.
-- `referenceScope` mit `searchBaseDns` und `accountBaseDns`, je wenigstens ein DN: wo dieser Mandant an diesem Ziel
-  Verweise suchen und entfernen darf und wo seine Konten liegen. Jeder DN gilt mit allem darunter. Ohne diese Angabe
-  wirken die Funktionen nicht.
+- in `settings` die Einträge `referenceSearchBaseDns` und `referenceAccountBaseDns` (zusammen `referenceScope`), je
+  wenigstens ein DN und kein leerer Eintrag: wo dieser Mandant an diesem Ziel Verweise suchen und entfernen darf und wo
+  seine Konten liegen. Jeder DN gilt mit allem darunter. Ohne vollständige Angabe wirken die Funktionen nicht; die
+  Übergabe selbst prüft sie nicht, erst der Aufruf (`CONNECTOR_CONFIGURATION_INVALID`).
 
-Nennen Sie in `searchBaseDns` die Teilbäume des Mandanten und eine Gruppe außerhalb allein dann, wenn er dort aufräumen
-soll, möglichst als einzelnen DN der Gruppe. In `accountBaseDns` gehören allein Teilbäume mit Konten dieses Mandanten.
-**Überschneidungen zwischen Mandanten erkennt das Framework nicht:** In einer Gruppe, die Sie für mehrere nennen oder
-in der Konten mehrerer stehen, kann jeder von ihnen Verweise nach Namen entfernen, auch die der anderen. Verweise nach
-DN entfernt er allein auf DN unter seinen eigenen Konto-Basen; überschneiden sich auch diese, schützt nichts.
+Nennen Sie in `referenceSearchBaseDns` die Teilbäume des Mandanten und eine Gruppe außerhalb allein dann, wenn er dort
+aufräumen soll, möglichst als einzelnen DN der Gruppe. In `referenceAccountBaseDns` gehören allein Teilbäume mit Konten
+dieses Mandanten. **Überschneidungen zwischen Mandanten erkennt das Framework nicht:** In einer Gruppe, die Sie für
+mehrere nennen oder in der Konten mehrerer stehen, kann jeder von ihnen Verweise nach Namen entfernen, auch die der
+anderen. Verweise nach DN entfernt er allein auf DN unter seinen eigenen Konto-Basen; überschneiden sich auch diese,
+schützt nichts.
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
@@ -1088,7 +1090,7 @@ geht nur, solange der Schlüssel besteht; vernichten Sie ihn nicht, bevor Sie so
 | `KEPT` | Das Verzeichnis lässt den Wert nicht entfernen, etwa den einzigen `member` einer Gruppe: von Hand ersetzen |
 | `ACCESS_DENIED` | Berechtigung fehlt, oder eine Basis bzw. `formerDn` liegt außerhalb der festgelegten Basen |
 | `SCHEMA_VALIDATION_FAILED` | Anfrage unvollständig, Name mit `=`, keine Attributbezeichnung, mehr als 1000 Verweise oder ein Verweis, den `find` nicht so geliefert hat |
-| `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` oder kein `referenceScope` |
+| `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` oder kein vollständiges `referenceScope` |
 | `PORT_NOT_CONFIGURED` | Für das Ziel ist keine Umsetzung von `TargetReferences` eingebunden, oder beim Entfernen fehlt `LookupKeyProvider` |
 | `PRINCIPAL_KEY_UNAVAILABLE` | Schlüsselverwaltung nicht erreichbar: Es wurde nichts entfernt; später wiederholen |
 
