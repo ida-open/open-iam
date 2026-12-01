@@ -14,3 +14,4 @@ iam/types|Deklaration|-
 iam/adapters/driven/connectors|Driven Adapter|-
 iam/adapters/driven/sources|Driven Adapter|-
 iam/bom|Ohne Laufzeitrolle|-
+referenzanwendung|Komposition|-

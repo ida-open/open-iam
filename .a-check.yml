@@ -4,6 +4,8 @@
 # resolution steht und jede Technik hier ein Muster hat. Regel-IDs vergibt die Ueberfuehrung, nicht a-check.
 # Grenze: Ein Glob mit ** in der Mitte (Pakete der zweiten Rolle) loest als Ziel eines Imports nicht auf; Kanten in
 # diese Pakete sieht die Bytecode-Pruefung.
+# Die Port-Schichten nennen das Modul, nicht nur blf/ports bzw. iam/ports: sonst laege ihr Port-Scope (Verzeichnis ueber
+# ports/) ueber den Schichten des Kerns, und port-locality wiese jeden Import eines Ports aus den IAM-Modulen ab.
 version: 1
 languages:
   kotlin: ["**/*.kt"]
@@ -17,11 +19,12 @@ exclude:
   - "gradle/**"
   - ".harness/**"
   - "docs/**"
+composition_root: ["referenzanwendung/**"]
 layers:
-  kern-port: {globs: ["blf/ports/**"], role: port}
+  kern-port: {globs: ["blf/ports/blf-api/**"], role: port}
   kern-domain: {globs: ["blf/domain/**"], role: app}
   kern: {globs: ["blf/core/**"], role: app}
-  iam-port: {globs: ["iam/ports/**"], role: port}
+  iam-port: {globs: ["iam/ports/open-iam-api/**"], role: port}
   iam-domain: {globs: ["iam/domain/**"], role: app}
   iam-identity: {globs: ["iam/application/open-iam-identity/**"], role: app}
   iam-access: {globs: ["iam/application/open-iam-access/**"], role: app}
@@ -179,6 +182,7 @@ resolution:
       - iam/adapters/driven/sources/open-iam-source-csv/src/main/kotlin/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/kotlin/io/github/pt9912/openiam
       - iam/bom/open-iam-bom/src/main/kotlin/io/github/pt9912/openiam
+      - referenzanwendung/src/main/kotlin/io/github/pt9912/openiam
   java:
     mode: fixed-root
     package_base: "io.github.pt9912.openiam"
@@ -226,3 +230,4 @@ resolution:
       - iam/adapters/driven/sources/open-iam-source-csv/src/main/java/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/java/io/github/pt9912/openiam
       - iam/bom/open-iam-bom/src/main/java/io/github/pt9912/openiam
+      - referenzanwendung/src/main/java/io/github/pt9912/openiam

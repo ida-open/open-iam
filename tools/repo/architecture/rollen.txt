@@ -47,3 +47,4 @@ open-iam-connector-successfactors|Driven Adapter|-|-
 open-iam-source-csv|Driven Adapter|-|-
 open-iam-source-successfactors|Driven Adapter|-|-
 open-iam-bom|Ohne Laufzeitrolle|-|-
+referenzanwendung|Komposition|-|-
