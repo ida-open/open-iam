@@ -1,4 +1,4 @@
-# Slice slice-046: Stempel für `architecture-check` und je Fixture von `architecture-fixtures`
+# Slice slice-046: Stempel der Fixture-Sätze
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -16,10 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung);
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
-[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md).
+[ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md).
 
-**Berührte Spec-Stellen:** `specification.md §7` (der Eintrag zu den Stempeln aus `slice-045`) · `SPEC-022` ·
-`SPEC-082`.
+**Berührte Spec-Stellen:** `specification.md §7` (der Eintrag zu den Stempeln aus `slice-045`) · `SPEC-082`.
 
 **Verantwortlich:** —
 
@@ -36,24 +35,21 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make gates` übernimmt `architecture-check` als Ganzes und jedes Fixture von `architecture-fixtures` einzeln
-aus seinem Stempel, solange dessen Eingänge unverändert sind, und `make gates-full` prüft beide Arten nach.
+**Ziel:** Jeder Fixture-Satz, den es beim Start gibt — die Beispiele von `architecture-check` nach
+[ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4 und, liegt `slice-005` in `done/`, die
+Fixtures von `make solid-check` —, ist eine Einheit mit Stempel allein über seinen Prüfer
+([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 b) und c), Nr. 4 b)): Er läuft, wenn sich der
+Prüfer ändert oder die Stichprobe ihn trifft, nie wegen einer Code-Änderung.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Regeln, Fixtures und Bericht von `architecture-check` — sie gehören `slice-004` und bleiben, wie sie sind; dieser
-  Slice ändert allein, ob eine Prüfung läuft oder übernommen wird.
-- Hash-Funktion, Stempelformat, die Targets `stempel-check`, `stempel-fixtures` und `gates-full` und die Hard Rule —
-  `slice-045` liefert sie; dieser Slice erweitert nur Einheitsarten und Eingangsmengen.
-- `make solid-check` (`slice-005`) als Einheit — es steht nicht in der Positivliste von
-  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2; eine weitere Art wäre eine eigene Änderung
-  der Spezifikation, ein anderer Vorgang.
-- Ein schnellerer Volllauf der Fixtures (mehr Parallelität, gemeinsame Kopie) — ein anderer Vorgang: Er ändert die
-  Laufzeit von `make gates-full`, nicht, was übernommen wird.
-- Stempel für `make contract-test` und spätere Prüfungen von Ports und Adaptern — es gibt sie noch nicht
-  (`wave-002-ports`); ein Contract-Test eines Release wird nach
-  [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) ohnehin nie
-  übernommen.
+- `architecture-check` selbst als Einheit — die ADR schließt ihn aus (Nr. 3); er läuft in jedem `make gates`.
+- Hash-Funktion, Stempelformat, Stichprobe, `make stempel-check` und die Hard Rule — `slice-045` liefert sie; dieser
+  Slice fügt nur Einheiten und ihre Eingänge hinzu.
+- Regeln, Beispiele und Bericht von `architecture-check` — `slice-047`; dieser Slice ändert an den Beispielen allein,
+  dass jedes die Dateien mitbringt, auf die es zeigt (ADR Nr. 4 b)).
+- Ein Fixture-Satz, der erst nach dem Start entsteht — der Slice seines Gates bindet ihn über den Eintrag der
+  Spezifikation (ADR Nr. 2 c)); `slice-005` sagt das schon für `solid-check`.
 
 ## 2. Definition of Done
 
@@ -62,25 +58,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Eintrag zu den Stempeln in §7 der Spezifikation nennt `architecture-check` und jedes Fixture als
-      Einheitsart, mit Kennung und Eingangsmenge nach ADR Nr. 4 (`a-check.mk`, `.a-check.yml`, Quellen und
-      Build-Dateien aller Projekte, beim Fixture sein Verzeichnis); die Zeile von `SPEC-022` nennt die Übernahme, und
-      zu `SPEC-082` ist festgelegt, dass ein übernommenes Fixture als `PASS` mit Herkunft zählt.
-- [ ] `make architecture-check` und `make architecture-fixtures` übernehmen bei passendem Hash und schreiben ihre
-      Stempel nach beobachtetem `PASS` — beim Fixture: erwarteter Exit-Code und erwartete Ergebniszeilen
-      ([LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
-      [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung):
-      die eingeführte verbotene Abhängigkeit bleibt rot belegt). Belege: Ein Commit allein unter `docs/` übernimmt
-      beide Arten; eine Änderung im Verzeichnis eines Fixtures fährt allein dieses Fixture.
-- [ ] `make stempel-fixtures` deckt die neuen Eingangsklassen: Je eine Mutation in `a-check.mk`, `.a-check.yml`, den
-      Daten der Prüfung unter `tools/repo/architecture/` und dem Verzeichnis eines Fixtures ändert den Hash jeder
-      betroffenen Einheit; Gegenprobe: Eine Änderung in Fixture A ändert nicht den Hash von Fixture B.
-      `make stempel-check` ist rot beim Stempel eines entfernten Fixtures und bei einem Stempel für eine Einheit, die
-      die Spezifikation nicht nennt.
-- [ ] `make gates` grün; `make gates-full` grün.
+- [ ] Der Eintrag zu den Stempeln in §7 der Spezifikation nennt jeden Fixture-Satz als Einheit, mit Kennung und
+      geschlossener Eingangsliste nach ADR Nr. 4 b) (bei den Beispielen `.a-check.yml`, Sollform-Datei, aufgelöster
+      `A_CHECK_REF`, Aufruf- und Laufskript, Beispieldateien mit erwarteter Menge); zu `SPEC-082` ist festgelegt, dass
+      ein übernommener Satz als `PASS` mit Herkunft zählt.
+- [ ] Jedes Beispiel bringt die Dateien mit, auf die es zeigt; der Satz übernimmt bei passendem Hash und schreibt
+      seinen Stempel nach beobachtetem `PASS` (Befundmenge gleich der erwarteten,
+      [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+      [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)).
+      Belege: Eine Änderung an Projektquellen übernimmt den Satz; eine Änderung an `.a-check.yml` fährt ihn.
+- [ ] `make stempel-check` kennt die neuen Einheiten: rot beim Stempel eines entfernten Satzes und bei einem Stempel für
+      `architecture-check`.
+- [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update: `harness/sensors/architecture-check.md` und die Zeilen von `architecture-check` und
-      `architecture-fixtures` in `harness/README.md` §Sensors nennen die Übernahme und binden an
+- [ ] Doku-Update: `harness/sensors/architecture-check.md` und die Zeile von `architecture-fixtures` in
+      `harness/README.md` §Sensors nennen die Übernahme und binden an
       [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
@@ -96,46 +88,33 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` §7 | update | Einheitsarten b) und c) im Eintrag, Zeile von `SPEC-022`, Bezug zu `SPEC-082` |
-| `tools/repo/architecture-check.sh` | update | Übernahme und Schreiben für die Einheit `architecture-check` |
-| `tools/repo/architecture-fixtures.sh` | update | Übernahme und Schreiben je Fixture; die übrigen laufen wie bisher in eigener Kopie |
-| Hash-Funktion aus `slice-045` | update | Eingangsmengen der Architektur-Einheiten |
-| Stempel-Prüfung und Eingangs-Fixtures aus `slice-045` | update | neue Einheitsarten, rote Fälle und Gegenprobe |
-| `stempel/` | update | ein Stempel für `architecture-check`, einer je Fixture |
+| `spec/specification.md` §7 | update | Fixture-Sätze im Eintrag, Bezug zu `SPEC-082` |
+| Skript der Beispiele unter `tools/repo/` | update | Übernahme und Schreiben; Beispiele mit ihren Zielen |
+| Skript der Fixtures von `solid-check`, falls vorhanden | update | Übernahme und Schreiben |
+| Hash-Funktion und Stempel-Prüfung aus `slice-045` | update | Eingangslisten der Sätze, neue Kennungen |
+| `stempel/` | update | ein Stempel je Satz |
 | `harness/sensors/architecture-check.md`, `harness/README.md` | update | Übernahme benannt, Bindung an die ADR |
 
 Ansatz:
 
-- Kennungen, Vorschlag: `architecture-check` und `architecture-fixture-<verzeichnis>`; jedes Verzeichnis unter
-  `tools/repo/architecture/fixtures/` ist eine Einheit, Gegenproben eingeschlossen.
-- Die Eingangsmenge nach ADR Nr. 4 nennt die Daten der Prüfung unter `tools/repo/architecture/` (etwa `technik.txt`)
-  nicht ausdrücklich; die Prüfung liest sie. Der Eintrag der Spezifikation nimmt sie auf, ohne die anderen Fixtures —
-  das präzisiert die ADR („jeder Eingang erfasst“) und erweitert sie nicht.
-- Ein Fixture läuft in einer Kopie des ganzen Arbeitsbaums; seine Eingangsmenge ist trotzdem die aus ADR Nr. 4, nicht
-  der ganze Baum. Was die Kopie darüber hinaus trägt (Dokumente, Pläne, Stempel), liest die Prüfung nicht; prüft das
-  ein Fixture der Eingänge nicht, steht es in §6.
-- `make architecture-fixtures` bekommt die Liste der Fixtures ohne passenden Stempel als Argument; das Skript nimmt
-  heute schon Fixture-Kennungen an.
+- Kennungen, Vorschlag: `fixtures-<gate>`, etwa `fixtures-architecture-check`.
+- Die Eingangsliste steht geschlossen im Eintrag der Spezifikation; die Hash-Funktion liest sie von dort nicht, sondern
+  aus ihrer eigenen Eingangsliste, die damit selbst Eingang ist (ADR Nr. 4 c)).
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-045` und `slice-004` liegen in `done/`.
+**Start** (`next` → `in-progress`): `slice-045` und `slice-047` liegen in `done/`.
 
-`slice-045` bringt Hash-Funktion, Format und Prüfungen und setzt die Annahme von
-[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) schon voraus. `slice-004` ändert Skripte, Regeln und
-Fixture-Satz von `architecture-check` noch; zwei Läufe in denselben Skripten stören einander, und jeder seiner Commits
-machte jeden Stempel ungültig.
+`slice-045` bringt Hash-Funktion, Format, Stichprobe und Prüfung; `slice-047` bringt die Beispiele in einem Lauf. Ohne
+beide gibt es nichts zu stempeln.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): `architecture-check` und die Fixtures passen nicht in eine
-  Review-Sitzung — der Schnitt dann: `architecture-check` zuerst, die Fixtures danach.
-- `in-progress` → `open` (blockiert): Ein Fixture hängt an Zustand außerhalb seiner Eingänge (ein Image ohne Digest,
-  Netz); ADR Nr. 3 verbietet dafür einen Stempel, bis das Fixture netzlos und gepinnt läuft — die Frage geht an den
-  Architect.
+- `in-progress` → `open` (blockiert): Die Befundmenge eines Satzes hängt an Projektquellen, auch wenn jedes Beispiel
+  seine Ziele mitbringt — die Frage geht an den Architect.
 
 ## 5. Closure-Trigger
 
@@ -143,9 +122,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-DoD vollständig; auf dem Closure-Stand übernimmt `make gates` nach einem Commit allein unter `docs/`
-`architecture-check` und jedes Fixture (Zahl im Bericht), und `make gates-full` ist grün; die roten Fälle sind belegt;
-Review-Report und Closure-Notiz mit Lerneintrag liegen vor.
+DoD vollständig; auf dem Closure-Stand übernimmt `make gates` nach einer Änderung allein an Projektquellen jeden
+Fixture-Satz (Bericht); Review-Report und Closure-Notiz mit Lerneintrag liegen vor.
 
 ## 6. Risiken und offene Punkte
 
@@ -154,15 +132,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Quellen aller Projekte sind Eingang jeder Architektur-Einheit; jede Änderung an Code fährt `architecture-check` und
-  alle Fixtures. Die Ersparnis bleibt auf Änderungen außerhalb der Projekte beschränkt (Trigger der ADR: weniger als
-  ein Viertel übernommen). — **Ausgang:** bei Closure, mit der Zahl aus dem Bericht.
-- Ein Fixture oder die Prüfung liest eine Datei, die die Eingangsmenge nicht nennt, aus der Kopie des Arbeitsbaums; ein
-  übernommenes `PASS` hält dann bis zum nächsten Volllauf. — **Ausgang:** bei Closure.
-- Mit je einem Stempel je Fixture (heute 30) wächst die Zahl der Stempeldateien und damit die Gelegenheit zu
-  Merge-Konflikten (Trigger der ADR: mehr als fünf in einer Welle). — **Ausgang:** bei Closure, mit der Zahl.
-- `make stempel-check` erkennt ein Fixture an seinem Verzeichnis; ein Fixture anderer Ablage passiert am Rand
-  ungeprüft (`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`). — **Ausgang:** bei Closure.
+- Ein Beispiel liest doch eine Projektquelle; sein übernommenes `PASS` hält dann, bis sich der Prüfer ändert oder die
+  Stichprobe trifft. — **Ausgang:** bei Closure.
+- `make stempel-check` erkennt einen Fixture-Satz an seiner Kennung; ein Satz anderer Form passiert am Rand ungeprüft
+  (`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

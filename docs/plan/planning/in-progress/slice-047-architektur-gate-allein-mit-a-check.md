@@ -55,9 +55,8 @@ ohne Bindestrich sind die fehlenden Funktionen von a-check aus der
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Stempel der Beispiele, Gegenlauf, Stichprobe und Verhalten zum Release (Nr. 5), samt dem übernommenen `PASS` mit
-  Herkunft gegenüber `SPEC-121` Nr. 2 — `slice-046` nach dem Entwurf 0070, der sie für alle Einheiten entscheidet; die
-  Datei von `slice-046` entsteht mit seiner Planung. Bis dahin läuft der Satz ungestempelt in jedem `make gates`, wie
-  Nr. 5 es vorsieht (≈ 1 s).
+  Herkunft gegenüber `SPEC-121` Nr. 2 — `slice-046` nach dem Entwurf 0070, der sie für alle Einheiten entscheidet.
+  Bis dahin läuft der Satz ungestempelt in jedem `make gates`, wie Nr. 5 es vorsieht (≈ 1 s).
 - F-9 (Regel-IDs für Matrix und abgelaufene Ausnahme allein im Prüfaufbau) — entfällt mit dem Gradle-Teil: Regel-IDs
   vergab die Überführung; nach Nr. 2 ist die Regel eines Befunds der Regelname von a-check.
 - F-10 (Obergrenze des Ablaufdatums, Fixtures für eine unvollständige und eine scope-fremde Ausnahme) — entfällt mit

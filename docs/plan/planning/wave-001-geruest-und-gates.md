@@ -37,7 +37,7 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 Die Slices haben eigene Start-Trigger (jeweils dort §4): `slice-001` braucht allein diesen Stand, `slice-003` zusätzlich
 die Annahme der ADRs, die das Gerüst tragen, `slice-004` und `slice-005` den Abschluss von `slice-003`, `slice-045` die
 Annahme von [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), `slice-046` den Abschluss von `slice-045`
-und `slice-004`.
+und `slice-047`.
 
 ## 3. Closure-Trigger (Welle schließt)
 
@@ -54,9 +54,6 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Die Messberichte aus `slice-001` und `slice-036` liegen vor, und jede Zusage, die nach ihm nicht hält, hat eine
   entschiedene Folge auf
   `main`: ADR auf `Accepted`, geänderte Anforderung oder Carveout.
-- Kennt das Makefile `make gates-full`, ist es auf demselben frischen Klon grün: Jede gestempelte Einheit läuft, und
-  kein passender Stempel steht einem roten Ergebnis gegenüber
-  ([ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 8).
 - Closure-Notiz `wave-001-geruest-und-gates-results.md` liegt in `done/`.
 
 ## 4. Slices in dieser Welle
@@ -73,8 +70,8 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | slice-004 | Architektur-Gate `make architecture-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | slice-005 | Suppression- und SOLID-Gate `make solid-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | slice-047 | Architektur-Gate allein mit a-check | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
-| slice-045 | Stempel für die Test-Tasks mit `make stempel-check` und `make gates-full` | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme); [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
-| slice-046 | Stempel für `architecture-check` und je Fixture von `architecture-fixtures` | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung); [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| slice-045 | Stempel für die Test-Tasks mit `make stempel-check` und Stichprobe | [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-21](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme); [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| slice-046 | Stempel der Fixture-Sätze | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung); [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 
 ## 5. Abhängigkeiten
 
@@ -86,7 +83,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Wird blockiert von: keiner Welle.
 - Innerhalb der Welle: `slice-004` und `slice-005` setzen das Gerüst aus `slice-003` voraus; `slice-001` läuft
   unabhängig daneben. `slice-045` wartet auf die Annahme von
-  [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), `slice-046` zusätzlich auf `slice-004`; wird die
+  [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), `slice-046` zusätzlich auf `slice-047`; wird die
   ADR abgelehnt, gehen beide ohne Arbeit nach `done/` (Gegenstand entfallen), und die Welle schließt ohne sie.
 - [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
   [ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md) bleiben `Proposed`, bis der Messbericht vorliegt; danach
