@@ -183,6 +183,26 @@ Fortgeschrieben nach dem Code (Schritt 5 → 4):
   Mandanten in `ACTIVE`.
 - Den Worker hält `close` per Unterbrechung des Fadens an; ein laufender JDBC-Aufruf endet davor regulär.
 
+Fortgeschrieben nach dem Review (`docs/reviews/2026-12-01-slice-040.md`):
+
+- F-1: `activate` prüft `SPEC-041` g) (3) wie `submit`; zu `(packageId, version)` wird höchstens ein Digest aktiviert.
+- F-2: Verarbeitung und Fehlerpfad lesen den Mandantensatz geteilt gesperrt in ihrer Transaktion, vor Auftrag und
+  Objekt; in einem Mandanten, der nicht `ACTIVE` ist, bleibt der übernommene Auftrag unverändert, bis seine Lease
+  abläuft. Seine nächste Übernahme zählt einen weiteren Versuch.
+- F-3: Katalog und Läufer wiederholen bei `CONFLICT` bis `TRANSACTION_MAX_ATTEMPTS`; der Adapter bildet eine
+  Eindeutigkeitsverletzung auf `CONFLICT` ab (`SPEC-441` Nr. 2 d)). Grenze: auch eine aus einem Fehler des Aufrufers;
+  `RecordViolation` (`SPEC-446` Nr. 3 g)) führt der Adapter nicht.
+- F-4: Grundeinstellungen als `SPEC-510` bis `SPEC-512`. F-6: `AuditEventDraft` lässt sich mit nur einem der beiden
+  Felder des Stands nicht bilden.
+- Benannt statt gebaut, ergänzt: `TenantRegistry.list(tx)` ohne den Filter `state?` und mit festem Auslassen von
+  `DELETED` (`SPEC-441` Nr. 3, F-5); das Zurückschreiben als versionierter Command `RecalculateObject.v1` über den
+  `CommandLedger` (F-8, Hinweis für die Bestätigung von
+  [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) und
+  [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)).
+- F-7: [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 2 löst bei einem Pfad ohne
+  Relationsschritt nach geändertem gelesenem Attribut aus, bei einem Pfad mit Relationsschritt weiter nach dem Typ;
+  den zweiten Maßstab legt fest, wer die Pfade baut.
+
 Tests (Belege der DoD):
 
 - DoD 1: Lesen, kanonische Form (Digest von `SPEC-464`) und Abweisungen in `blf-model`; Typ- und Zyklusprüfung in
