@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|messung
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -12,11 +12,12 @@
 # keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL (https, Zertifikat in OPENIAM_KEYCLOAK_CA_FILE);
 # Compose-Projekt und -Dateien, deren Keycloak der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und
 # OPENIAM_KEYCLOAK_COMPOSE_FILES. Das Client-Geheimnis OPENIAM_KEYCLOAK_CLIENT_SECRET erreicht den Test allein ueber die
-# Umgebung, nie als Argument. tools/repo/durchstich-keycloak.sh setzt alles.
+# Umgebung, nie als Argument. tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
+# den Test mit dem Tag ganzer-weg.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
-# `test`, `version`, `durchstich`, `keycloak` und `messung` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers
-# zeigen auf einen geschlossenen Port.
+# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg` und `messung` holen nichts aus dem Netz: HTTP und HTTPS des
+# Wrappers zeigen auf einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
@@ -38,8 +39,8 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich | keycloak | messung) ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|messung" ;;
+test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -89,7 +90,7 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = keycloak ] || [ "$command" = messung ]; then
+	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -110,12 +111,14 @@ durchstich)
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL")
 	;;
-keycloak)
+keycloak | ganzer-weg)
+	task=keycloakTest
+	[ "$command" = keycloak ] || task=ganzerWegTest
 	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_CA_FILE OPENIAM_KEYCLOAK_CLIENT_SECRET \
 		OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILES; do
-		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak"
+		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak oder make durchstich-ganzer-weg"
 	done
-	args+=(--offline --dependency-verification strict :referenzanwendung:keycloakTest
+	args+=(--offline --dependency-verification strict ":referenzanwendung:$task"
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL"
 		"-Popeniam.keycloak.url=$OPENIAM_KEYCLOAK_URL"
 		"-Popeniam.keycloak.caFile=$OPENIAM_KEYCLOAK_CA_FILE"

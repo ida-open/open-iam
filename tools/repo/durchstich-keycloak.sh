@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # durchstich-keycloak.sh — startet PostgreSQL und Keycloak aus referenzanwendung/compose.yaml und compose-keycloak.yaml und
-# faehrt die Tests der Provisionierung gegen Keycloak (Tag keycloak).
+# faehrt Tests dagegen.
+# Aufruf: durchstich-keycloak.sh [keycloak|ganzer-weg] — `keycloak` (Vorgabe) faehrt die Tests der Provisionierung (Tag
+# keycloak), `ganzer-weg` den ganzen Weg der Referenzanwendung (Tag ganzer-weg); das Argument geht an gradle.sh.
 # Zusage: Projektname je Lauf (openiam-keycloak-<pid>-<zufall>), Ports vom Host vergeben; zwei Klone stoeren einander
 # nicht. Je Lauf entstehen das Client-Geheimnis der technischen Identitaet, das Kennwort des Keystores und ein
 # selbstsigniertes Zertifikat fuer 127.0.0.1 (keytool aus dem Keycloak-Image); keines davon liegt im Repo, der Test erhaelt
@@ -13,6 +15,14 @@ set -euo pipefail
 
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+aufruf="${1:-keycloak}"
+case "$aufruf" in
+keycloak | ganzer-weg) ;;
+*)
+	echo "durchstich-keycloak: Aufruf: durchstich-keycloak.sh [keycloak|ganzer-weg]" >&2
+	exit 2
+	;;
+esac
 project="openiam-keycloak-$$-$RANDOM"
 base="$root/referenzanwendung/compose.yaml"
 extra="$root/referenzanwendung/compose-keycloak.yaml"
@@ -59,4 +69,4 @@ OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$postgres/durchstich?user=postgre
 	OPENIAM_KEYCLOAK_CA_FILE="$tls/server.pem" \
 	OPENIAM_KEYCLOAK_COMPOSE_PROJECT="$project" \
 	OPENIAM_KEYCLOAK_COMPOSE_FILES="$base:$extra" \
-	bash "$root/tools/repo/gradle.sh" keycloak
+	bash "$root/tools/repo/gradle.sh" "$aufruf"

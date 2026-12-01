@@ -1,6 +1,7 @@
 // Referenzanwendung (SPEC-283): kein veroeffentlichtes Artefakt, kein Eintrag im BOM. Sie bildet die Komposition und
 // traegt die Durchstich-Tests gegen die Dienste aus compose.yaml: PostgreSQL (`make durchstich`), dazu Keycloak fuer die
-// Tests mit dem Tag `keycloak` (`make durchstich-keycloak`). `make test` uebersetzt sie und fuehrt keinen aus.
+// Tests mit dem Tag `keycloak` (`make durchstich-keycloak`) und den mit dem Tag `ganzer-weg`
+// (`make durchstich-ganzer-weg`). `make test` uebersetzt sie und fuehrt keinen aus.
 plugins {
     id("openiam.library")
 }
@@ -37,20 +38,24 @@ tasks.register<Test>("durchstichTest") {
     description = "Durchstich gegen PostgreSQL; die Adresse nennt -Popeniam.durchstich.jdbcUrl."
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
-    useJUnitPlatform { excludeTags("keycloak") }
+    useJUnitPlatform { excludeTags("keycloak", "ganzer-weg") }
     val jdbcUrl = providers.gradleProperty("openiam.durchstich.jdbcUrl").orElse("")
     inputs.property("jdbcUrl", jdbcUrl)
     systemProperty("openiam.durchstich.jdbcUrl", jdbcUrl.get())
 }
 
 // Kopplung: tools/repo/durchstich-keycloak.sh nennt Adressen, Zertifikat, Geheimnis und das Compose-Projekt, dessen
-// Keycloak der Test anhaelt.
-tasks.register<Test>("keycloakTest") {
+// Keycloak der Test anhaelt; dieselben Eingaben bekommt ganzerWegTest.
+val keycloakTests = mapOf(
+    "keycloakTest" to ("keycloak" to "Provisionierung gegen PostgreSQL und Keycloak; Adressen und Compose-Projekt nennen -Popeniam.*."),
+    "ganzerWegTest" to ("ganzer-weg" to "Ganzer Weg der Referenzanwendung gegen PostgreSQL und Keycloak; Adressen nennen -Popeniam.*."),
+)
+for ((taskName, spec) in keycloakTests) tasks.register<Test>(taskName) {
     group = "verification"
-    description = "Provisionierung gegen PostgreSQL und Keycloak; Adressen und Compose-Projekt nennen -Popeniam.*."
+    description = spec.second
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
-    useJUnitPlatform { includeTags("keycloak") }
+    useJUnitPlatform { includeTags(spec.first) }
     val names = listOf(
         "openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.caFile", "openiam.keycloak.composeProject",
         "openiam.keycloak.composeFiles",

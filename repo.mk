@@ -52,7 +52,7 @@ build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (brau
 
 GATE_CHECKS += build-tools-verify test
 
-.PHONY: compose-pin-check durchstich durchstich-keycloak
+.PHONY: compose-pin-check durchstich durchstich-keycloak durchstich-ganzer-weg
 
 compose-pin-check: ## Jedes Image der versionierten Compose-Dateien ist per Digest gepinnt — in gates
 	@bash tools/repo/compose-pin-check.sh
@@ -62,6 +62,9 @@ durchstich: ## Durchstich der Referenzanwendung gegen PostgreSQL aus Docker Comp
 
 durchstich-keycloak: ## Provisionierung einer Rolle gegen PostgreSQL und Keycloak aus Docker Compose (Images beim ersten Lauf mit Netz) — KEIN Gate
 	@bash tools/repo/durchstich-keycloak.sh
+
+durchstich-ganzer-weg: ## Ganzer Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose: anlegen, Regel, Rolle, provisionieren, entziehen (Images beim ersten Lauf mit Netz) — KEIN Gate
+	@bash tools/repo/durchstich-keycloak.sh ganzer-weg
 
 GATE_CHECKS += compose-pin-check
 

@@ -1,0 +1,292 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import java.io.File
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+
+/**
+ * Der ganze Weg der Referenzanwendung gegen PostgreSQL und Keycloak (LH-FA-05, Scope von LH-QA-24): Die Anlage einer
+ * Identität der Abteilung `berichte` rechnet `display_name` neu, der Prozess des Pakets weist über die Zuweisungsschranke
+ * die Rolle zu, die Schranke meldet sie über `DesiredStateParticipant`, und die Provisionierung legt die Realm-Rolle in
+ * Keycloak an; die Änderung der Abteilung entzieht sie auf demselben Weg. Neuberechnung, Prozess und Provisionierung
+ * laufen nebeneinander in dieser JVM; der Test wartet auf Zustände in der Datenbank und liest Keycloak über eigene
+ * Aufrufe der Admin-API zurück, unabhängig vom Connector. Am Ende rechnet er die Audit-Kette des Mandanten nach.
+ * Grenze: Die Rolle legt der Test als Datensatz an, ohne Vorlage und Freigabe nach LH-FA-38 f).
+ */
+@Tag("ganzer-weg")
+class GanzerWegTest {
+    private fun property(name: String) = System.getProperty(name).orEmpty().also { check(it.isNotBlank()) { "$name fehlt" } }
+
+    private val jdbcUrl = property("openiam.durchstich.jdbcUrl")
+    private val keycloakUrl = URI(property("openiam.keycloak.url"))
+
+    /** Je Lauf erzeugt von tools/repo/durchstich-keycloak.sh, aus der Umgebung; steht nicht im Repo (ADR-0063 Nr. 4). */
+    private val clientSecret = System.getenv("OPENIAM_KEYCLOAK_CLIENT_SECRET").orEmpty().also {
+        check(it.isNotBlank()) { "OPENIAM_KEYCLOAK_CLIENT_SECRET fehlt" }
+    }
+
+    /** Vertraut allein dem je Lauf erzeugten Zertifikat der Testinstanz. */
+    private val tls: SSLContext = SSLContext.getInstance("TLS").apply {
+        val anchors = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            File(property("openiam.keycloak.caFile")).inputStream().use { input ->
+                setCertificateEntry("keycloak", CertificateFactory.getInstance("X.509").generateCertificate(input))
+            }
+        }
+        init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val secrets = SecretProvider { ref ->
+        check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
+        SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
+    }
+    private val app = Basiskomposition(
+        connections,
+        targets = listOf(
+            Basiskomposition.keycloak(
+                Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port),
+                KeycloakTarget(secrets, tls, requestTimeout = Duration.ofSeconds(5)),
+            ),
+        ),
+        rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+    )
+    private val http = HttpClient.newBuilder().sslContext(tls).build()
+    private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+    private val context = SecurityContext(
+        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
+        permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
+    )
+
+    @Test
+    fun `anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg`() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        connections().use { c ->
+            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required) VALUES (?, ?, 1, 'berichte', false)").use {
+                it.setString(1, tenant.value)
+                it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
+                it.executeUpdate()
+            }
+        }
+        val stand = app.rules.submit(context, Basiskomposition.anzeigenameMitRolle()).stand
+        app.rules.activate(context, stand.packageId, stand.version, stand.digest)
+
+        val provisioning = app.provisioningWorker { listOf(tenant) }
+        app.worker(idleWait = Duration.ofMillis(20)).start().use { recalculation ->
+            app.processWorker().start().use { processes ->
+                Takt { provisioning.runOnce() }.use { orders ->
+                    val failures = { "Neuberechnung ${recalculation.lastFailure.get()}; Prozess ${processes.lastFailure.get()}; Provisionierung ${orders.lastFailure.get()}" }
+                    walk(failures)
+                    assertNull(recalculation.lastFailure.get())
+                    assertNull(processes.lastFailure.get())
+                    assertNull(orders.lastFailure.get())
+                }
+            }
+        }
+        chain()
+    }
+
+    private fun walk(failures: () -> String) {
+        val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
+        val properties = mapOf(
+            "given_name" to TypedValue.Text("Ada"),
+            "family_name" to TypedValue.Text("Lovelace"),
+            "email" to TypedValue.Text(username),
+            "department" to TypedValue.Text("berichte"),
+        )
+        val identity = app.commands.create(context, ObjectCreation("anlage-1", "identity", properties)).objectId
+
+        await("display_name zurückgeschrieben", failures) {
+            jobs().all { it == "COMPLETED" } && displayName(identity) == "Ada Lovelace"
+        }
+        await("Zuweisung über den Prozess", failures) {
+            instances().all { it == "COMPLETED" } && assignments().map { it.first } == listOf("ACTIVE")
+        }
+        assertEquals("RULE", assignments().single().third)
+        await("Auftrag der Zuweisung VERIFIED", failures) { orders().lastOrNull() == "VERIFIED" && orders().all { it == "VERIFIED" } }
+        assertEquals(setOf("viewer"), realmRoles(username), "Recht in Keycloak, zurückgelesen")
+
+        val version = version(identity)
+        app.commands.update(context, ObjectUpdate("aenderung-1", "identity", identity, version, mapOf("department" to TypedValue.Text("vertrieb"))))
+
+        await("Zuweisung beendet", failures) {
+            instances().all { it == "COMPLETED" } && assignments().map { it.first to it.second } == listOf("ENDED" to "REVOKED")
+        }
+        await("Auftrag des Entzugs VERIFIED", failures) { orders().size >= 2 && orders().all { it == "VERIFIED" } }
+        assertEquals(emptySet<String>(), realmRoles(username), "Recht in Keycloak entfernt, zurückgelesen")
+        assertEquals(1, users(username).size, "das verwaltete Konto bleibt")
+    }
+
+    /** Wartet, bis [done] zutrifft; nach 60 s endet der Fall mit dem gelesenen Zustand. */
+    private fun await(what: String, failures: () -> String, done: () -> Boolean) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
+        while (!done()) {
+            check(System.nanoTime() < deadline) {
+                "$what: nicht erreicht; Neuberechnung ${jobs()}, Instanzen ${instances()}, Zuweisungen ${assignments()}, " +
+                    "Aufträge ${orders()}; ${failures()}"
+            }
+            Thread.sleep(50)
+        }
+    }
+
+    /** Ruft [step] im Takt in einem eigenen Faden, bis [close]; der letzte Fehler steht in [lastFailure]. */
+    private class Takt(private val step: () -> Unit) : AutoCloseable {
+        val lastFailure = AtomicReference<Throwable?>(null)
+
+        @Volatile
+        private var stopped = false
+        private val thread = Thread(::loop, "provisioning").apply {
+            isDaemon = true
+            start()
+        }
+
+        private fun loop() {
+            while (!stopped) {
+                try {
+                    step()
+                } catch (failure: RuntimeException) {
+                    lastFailure.set(failure)
+                }
+                try {
+                    Thread.sleep(50)
+                } catch (interrupted: InterruptedException) {
+                    return
+                }
+            }
+        }
+
+        override fun close() {
+            stopped = true
+            thread.interrupt()
+            thread.join()
+        }
+    }
+
+    private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            args.forEachIndexed { index, arg -> statement.setObject(index + 1, arg) }
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    private fun jobs() = query("SELECT status FROM blf_recalculation_job WHERE tenant_id = ? ORDER BY cause_version", tenant.value) { it.getString(1) }
+
+    private fun displayName(identity: UUID) =
+        query("SELECT display_name FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant.value, identity) { it.getString(1) }.single()
+
+    private fun version(identity: UUID) =
+        query("SELECT version FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant.value, identity) { it.getLong(1) }.single()
+
+    private fun instances() =
+        query("SELECT status FROM blf_process_instance WHERE tenant_id = ? ORDER BY definition_id", tenant.value) { it.getString(1) }
+
+    /** Zustand, Grund des Endes und Herkunft jeder Zuweisung des Mandanten. */
+    private fun assignments() = query("SELECT state, end_reason, origin_kind FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) {
+        Triple(it.getString(1), it.getString(2), it.getString(3))
+    }
+
+    private fun orders() =
+        query("SELECT state FROM iam_provisioning_order WHERE tenant_id = ? ORDER BY desired_version", tenant.value) { it.getString(1) }
+
+    /**
+     * Rechnet die Kette des Mandanten nach (SPEC-249): Wurzel, Anschluss, jeder Hash einschließlich `governance`, Sequenz
+     * und Kopf; Zuweisung und Entzug stehen je einmal als `EXECUTED` mit Identität und Rolle darin.
+     */
+    private fun chain() {
+        val rows = query(
+            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
+                "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
+                "previous_hash, event_hash, sequence, governance FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+            tenant.value,
+        ) {
+            val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
+            val governance = it.getString(18).orEmpty().lines().filter { line -> line.isNotEmpty() }
+                .associate { line -> line.substringBefore("=") to line.substringAfter("=") }
+            val draft = AuditEventDraft(
+                tenant, it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
+                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
+                it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14), governance,
+            )
+            ChainRow(draft, it.getString(15), it.getString(16), it.getLong(17))
+        }
+        rows.forEachIndexed { index, row ->
+            assertEquals(index + 1L, row.sequence, "Sequenz")
+            assertEquals(if (index == 0) Sha256.hex(tenant.value) else rows[index - 1].hash, row.previous, "Anschluss bei ${row.sequence}")
+            assertEquals(ChainedAuditWriter.eventHash(row.draft, row.previous), row.hash, "Hash bei ${row.sequence}")
+        }
+        val head = query("SELECT sequence, event_hash FROM blf_audit_head WHERE tenant_id = ?", tenant.value) { it.getLong(1) to it.getString(2) }
+        assertEquals(listOf(rows.size.toLong() to rows.last().hash), head, "Kopf")
+        val changes = rows.map { it.draft }.filter { it.action == "ROLE_ASSIGNMENT_CHANGE" }
+        assertEquals(listOf("EXECUTED", "EXECUTED"), changes.map { it.outcome })
+        assertEquals(
+            List(2) { Basiskomposition.ROLLE_BERICHTE.toString() },
+            changes.map { it.governance["roleId"] },
+            "Rolle in governance",
+        )
+        assertEquals(1, changes.map { it.governance["identityId"] }.distinct().size, "Identität in governance")
+    }
+
+    private class ChainRow(val draft: AuditEventDraft, val previous: String, val hash: String, val sequence: Long)
+
+    // Kontrolle unabhängig vom Connector: eigene Aufrufe der Admin-API mit den Zugangsdaten der Testinstanz.
+
+    private fun token(): String {
+        val form = "grant_type=client_credentials&client_id=openiam-provisioning&client_secret=" +
+            URLEncoder.encode(clientSecret, Charsets.UTF_8)
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/realms/openiam-ziel/protocol/openid-connect/token"))
+            .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build()
+        return (JsonReader.read(http.send(request, HttpResponse.BodyHandlers.ofString()).body()) as Map<*, *>)["access_token"] as String
+    }
+
+    private fun admin(path: String): Any? {
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/openiam-ziel$path"))
+            .header("Authorization", "Bearer ${token()}").GET().build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofString())
+        check(response.statusCode() == 200) { "Admin-API ${response.statusCode()}" }
+        return JsonReader.read(response.body())
+    }
+
+    private fun users(username: String): List<Map<*, *>> =
+        (admin("/users?username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true") as List<*>).map { it as Map<*, *> }
+
+    private fun realmRoles(username: String): Set<String> {
+        val id = users(username).single()["id"] as String
+        return (admin("/users/$id/role-mappings/realm") as List<*>).map { (it as Map<*, *>)["name"] as String }
+            .filter { !it.startsWith("default-roles-") }.toSet()
+    }
+}
