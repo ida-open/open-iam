@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf. Aufruf: gradle.sh test|version|fetch|checksums|durchstich
+# gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|architecture
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -8,10 +9,11 @@
 # (Liste bei `unset`) werden entfernt, und die Pruefsummen der Abhaengigkeiten gelten ausser beim Schreiben streng.
 # `durchstich` faehrt den Durchstich-Test der Referenzanwendung gegen die Datenbank, deren JDBC-Adresse
 # OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie.
-# `test`, `version` und `durchstich` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf einen
-# geschlossenen Port.
+# `test`, `version`, `durchstich` und `architecture` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
+# einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
-# die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
+# die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt. `architecture` faehrt den Task architectureCheck
+# ohne Netz; Aufrufer ist tools/repo/architecture-check.sh.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
 # Pruefsumme; sonst der Exit-Code von Gradle.
 # Kopplung: .viper.sh legt die Verknuepfung und die JDKs unter diesen Namen an und ruft `fetch`.
@@ -30,8 +32,8 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich) ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich" ;;
+test | version | fetch | checksums | durchstich | architecture) ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|architecture" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -75,7 +77,8 @@ export JAVA_HOME
 	die "gradle/wrapper/gradle-wrapper.jar passt nicht zu seiner Pruefsumme"
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
-if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ]; then
+if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
+	[ "$command" = architecture ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -96,6 +99,7 @@ durchstich)
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL")
 	;;
+architecture) args+=(--offline --dependency-verification strict architectureCheck) ;;
 fetch)
 	args+=(--dependency-verification strict test --test-dry-run)
 	# testJdk<n> gibt es fuer jede JDK ueber dem Uebersetzungsziel.

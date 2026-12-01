@@ -1,0 +1,228 @@
+# .a-check.yml — Schichtregeln fuer a-check (ADR-0014), Teil von make architecture-check.
+# Kopplung: Die Schichten sind die Verzeichnisse aus tools/repo/architecture/verzeichnisse.txt, die Kanten folgen
+# tools/repo/architecture/kanten.txt, der Block tech: technik.txt; architecture-check prueft, dass jedes Modul unter
+# resolution steht und jede Technik hier ein Muster hat. Regel-IDs vergibt die Ueberfuehrung, nicht a-check.
+# Grenze: Ein Glob mit ** in der Mitte (Pakete der zweiten Rolle) loest als Ziel eines Imports nicht auf; Kanten in
+# diese Pakete sieht die Bytecode-Pruefung.
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+  java: ["**/*.java"]
+exclude:
+  - "**/build/**"
+  - "**/src/test/**"
+  - "**/src/testFixtures/**"
+  - "build-logic/**"
+  - "tools/**"
+  - "gradle/**"
+  - ".harness/**"
+  - "docs/**"
+layers:
+  kern-port: {globs: ["blf/ports/**"], role: port}
+  kern-domain: {globs: ["blf/domain/**"], role: app}
+  kern: {globs: ["blf/core/**"], role: app}
+  iam-port: {globs: ["iam/ports/**"], role: port}
+  iam-domain: {globs: ["iam/domain/**"], role: app}
+  iam-identity: {globs: ["iam/application/open-iam-identity/**"], role: app}
+  iam-access: {globs: ["iam/application/open-iam-access/**"], role: app}
+  iam-governance: {globs: ["iam/application/open-iam-governance/**"], role: app}
+  iam-provisioning: {globs: ["iam/application/open-iam-provisioning/**"], role: app}
+  iam-types: {globs: ["iam/types/**"], role: app}
+  werkzeug: {globs: ["blf/testing/**"], role: app}
+  driving: {globs: ["blf/adapters/driving/**"], role: adapter, direction: driving}
+  driven: {globs: ["blf/adapters/driven/**"], role: adapter, direction: driven}
+  iam-driven: {globs: ["iam/adapters/driven/**"], role: adapter, direction: driven}
+  blf-engine-driving: {globs: ["blf/core/blf-engine/**/adapter/driving/**"], role: adapter, direction: driving}
+  blf-process-driving: {globs: ["blf/core/blf-process/**/adapter/driving/**"], role: adapter, direction: driving}
+  blf-security-driving: {globs: ["blf/core/blf-security/**/adapter/driving/**"], role: adapter, direction: driving}
+  blf-process-temporal-driving: {globs: ["blf/adapters/driven/blf-process-temporal/**/adapter/driving/**"], role: adapter, direction: driving}
+  blf-messaging-kafka-driving: {globs: ["blf/adapters/driven/blf-messaging-kafka/**/adapter/driving/**"], role: adapter, direction: driving}
+  blf-messaging-nats-driving: {globs: ["blf/adapters/driven/blf-messaging-nats/**/adapter/driving/**"], role: adapter, direction: driving}
+  open-iam-identity-driving: {globs: ["iam/application/open-iam-identity/**/adapter/driving/**"], role: adapter, direction: driving}
+  open-iam-access-driving: {globs: ["iam/application/open-iam-access/**/adapter/driving/**"], role: adapter, direction: driving}
+  open-iam-governance-driving: {globs: ["iam/application/open-iam-governance/**/adapter/driving/**"], role: adapter, direction: driving}
+  open-iam-provisioning-driving: {globs: ["iam/application/open-iam-provisioning/**/adapter/driving/**"], role: adapter, direction: driving}
+edges:
+  - {from: kern-domain, to: kern-port}
+  - {from: kern, to: kern-port}
+  - {from: kern, to: kern-domain}
+  - {from: iam-port, to: kern-port}
+  - {from: iam-port, to: kern-domain}
+  - {from: iam-domain, to: kern-port}
+  - {from: iam-domain, to: kern-domain}
+  - {from: iam-identity, to: iam-port}
+  - {from: iam-identity, to: iam-domain}
+  - {from: iam-identity, to: kern-port}
+  - {from: iam-identity, to: kern-domain}
+  - {from: iam-access, to: iam-port}
+  - {from: iam-access, to: iam-domain}
+  - {from: iam-access, to: kern-port}
+  - {from: iam-access, to: kern-domain}
+  - {from: iam-governance, to: iam-port}
+  - {from: iam-governance, to: iam-domain}
+  - {from: iam-governance, to: kern-port}
+  - {from: iam-governance, to: kern-domain}
+  - {from: iam-provisioning, to: iam-port}
+  - {from: iam-provisioning, to: iam-domain}
+  - {from: iam-provisioning, to: kern-port}
+  - {from: iam-provisioning, to: kern-domain}
+  - {from: iam-governance, to: iam-access}
+  - {from: iam-types, to: kern-port}
+  - {from: werkzeug, to: kern-port}
+  - {from: werkzeug, to: kern-domain}
+  - {from: werkzeug, to: kern}
+  - {from: driving, to: kern-port}
+  - {from: driving, to: kern-domain}
+  - {from: driving, to: kern}
+  - {from: driven, to: kern-port}
+  - {from: driven, to: kern-domain}
+  - {from: iam-driven, to: iam-port}
+  - {from: iam-driven, to: kern-port}
+  - {from: iam-driven, to: kern-domain}
+  - {from: blf-engine-driving, to: kern-port}
+  - {from: blf-engine-driving, to: kern-domain}
+  - {from: blf-process-driving, to: kern-port}
+  - {from: blf-process-driving, to: kern-domain}
+  - {from: blf-security-driving, to: kern-port}
+  - {from: blf-security-driving, to: kern-domain}
+  - {from: blf-process-temporal-driving, to: kern-port}
+  - {from: blf-process-temporal-driving, to: kern-domain}
+  - {from: blf-messaging-kafka-driving, to: kern-port}
+  - {from: blf-messaging-kafka-driving, to: kern-domain}
+  - {from: blf-messaging-nats-driving, to: kern-port}
+  - {from: blf-messaging-nats-driving, to: kern-domain}
+  - {from: open-iam-identity-driving, to: iam-port}
+  - {from: open-iam-identity-driving, to: iam-domain}
+  - {from: open-iam-identity-driving, to: kern-port}
+  - {from: open-iam-identity-driving, to: kern-domain}
+  - {from: open-iam-access-driving, to: iam-port}
+  - {from: open-iam-access-driving, to: iam-domain}
+  - {from: open-iam-access-driving, to: kern-port}
+  - {from: open-iam-access-driving, to: kern-domain}
+  - {from: open-iam-governance-driving, to: iam-port}
+  - {from: open-iam-governance-driving, to: iam-domain}
+  - {from: open-iam-governance-driving, to: kern-port}
+  - {from: open-iam-governance-driving, to: kern-domain}
+  - {from: open-iam-provisioning-driving, to: iam-port}
+  - {from: open-iam-provisioning-driving, to: iam-domain}
+  - {from: open-iam-provisioning-driving, to: kern-port}
+  - {from: open-iam-provisioning-driving, to: kern-domain}
+tech:
+  - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
+  - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}
+  - {pattern: "org.apache.kafka", adapter: blf/adapters/driven/blf-messaging-kafka}
+  - {pattern: "io.nats", adapter: blf/adapters/driven/blf-messaging-nats}
+  - {pattern: "io.temporal", adapter: blf/adapters/driven/blf-process-temporal}
+  - {pattern: "io.opentelemetry", adapter: blf/adapters/driven/blf-observability-otel}
+  - {pattern: "org.postgresql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: "java.sql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: "javax.sql", adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: "io.ktor", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "jakarta.persistence", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "javax.persistence", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.hibernate", adapter: [blf/adapters/, iam/adapters/]}
+  - {pattern: "org.keycloak", adapter: iam/adapters/driven/connectors/open-iam-connector-keycloak}
+  - {pattern: "com.unboundid", adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
+  - {pattern: "software.amazon.awssdk", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
+  - {pattern: "com.amazonaws", adapter: [iam/adapters/driven/connectors/open-iam-connector-aws-iam, iam/adapters/driven/connectors/open-iam-connector-aws-identity-center]}
+  - {pattern: "io.kubernetes", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
+  - {pattern: "io.fabric8", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
+  - {pattern: "com.azure", adapter: iam/adapters/driven/connectors/open-iam-connector-azure}
+  - {pattern: "com.microsoft.graph", adapter: iam/adapters/driven/connectors/open-iam-connector-azure}
+  - {pattern: "com.google.api.services", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
+  - {pattern: "com.google.cloud", adapter: iam/adapters/driven/connectors/open-iam-connector-google}
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: "io.github.pt9912.openiam"
+    roots:
+      - blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam
+      - blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-security-oidc/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-spring-boot-starter/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-micronaut/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-messaging-kafka/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-messaging-nats/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-process-temporal/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-observability-otel/src/main/kotlin/io/github/pt9912/openiam
+      - blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam
+      - blf/bom/blf-bom/src/main/kotlin/io/github/pt9912/openiam
+      - iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam
+      - iam/domain/open-iam-domain/src/main/kotlin/io/github/pt9912/openiam
+      - iam/application/open-iam-identity/src/main/kotlin/io/github/pt9912/openiam
+      - iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam
+      - iam/application/open-iam-governance/src/main/kotlin/io/github/pt9912/openiam
+      - iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam
+      - iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam
+      - iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam
+      - iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-scim/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-ldap/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-active-directory/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-aws-iam/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-aws-identity-center/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-kubernetes/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-vault/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-azure/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-google/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-jdbc/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-successfactors/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/sources/open-iam-source-csv/src/main/kotlin/io/github/pt9912/openiam
+      - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/kotlin/io/github/pt9912/openiam
+      - iam/bom/open-iam-bom/src/main/kotlin/io/github/pt9912/openiam
+  java:
+    mode: fixed-root
+    package_base: "io.github.pt9912.openiam"
+    roots:
+      - blf/domain/blf-model/src/main/java/io/github/pt9912/openiam
+      - blf/ports/blf-api/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-rules/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-engine/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-process/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-catalog/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-security/src/main/java/io/github/pt9912/openiam
+      - blf/core/blf-policy/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-security-oidc/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-spring-boot-starter/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driving/blf-micronaut/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-persistence-postgresql/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-archive-postgresql/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-messaging-kafka/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-messaging-nats/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-process-temporal/src/main/java/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-observability-otel/src/main/java/io/github/pt9912/openiam
+      - blf/testing/blf-testing/src/main/java/io/github/pt9912/openiam
+      - blf/bom/blf-bom/src/main/java/io/github/pt9912/openiam
+      - iam/ports/open-iam-api/src/main/java/io/github/pt9912/openiam
+      - iam/domain/open-iam-domain/src/main/java/io/github/pt9912/openiam
+      - iam/application/open-iam-identity/src/main/java/io/github/pt9912/openiam
+      - iam/application/open-iam-access/src/main/java/io/github/pt9912/openiam
+      - iam/application/open-iam-governance/src/main/java/io/github/pt9912/openiam
+      - iam/application/open-iam-provisioning/src/main/java/io/github/pt9912/openiam
+      - iam/types/open-iam-identity-types/src/main/java/io/github/pt9912/openiam
+      - iam/types/open-iam-access-types/src/main/java/io/github/pt9912/openiam
+      - iam/types/open-iam-provisioning-types/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-scim/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-ldap/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-active-directory/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-aws-iam/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-aws-identity-center/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-kubernetes/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-vault/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-azure/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-google/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-jdbc/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/connectors/open-iam-connector-successfactors/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/sources/open-iam-source-csv/src/main/java/io/github/pt9912/openiam
+      - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/java/io/github/pt9912/openiam
+      - iam/bom/open-iam-bom/src/main/java/io/github/pt9912/openiam
