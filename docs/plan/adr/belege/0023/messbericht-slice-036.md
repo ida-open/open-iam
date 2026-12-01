@@ -1,6 +1,6 @@
 # Messbericht slice-036: Latenzen von Autorisierung und Audit im Lastprofil
 
-Beleg zu [`slice-036`](../../../planning/in-progress/slice-036-latenzmessung-million-objekte.md). Gemessen ist ein
+Beleg zu [`slice-036`](../../../planning/done/slice-036-latenzmessung-million-objekte.md). Gemessen ist ein
 Wegwerf-Prototyp in Kotlin mit eigenen HTTP-Ports und einem im Code ausgewerteten Berechtigungsmodell, nicht das
 Framework. Er weist keine Zusage für das spätere Produkt nach; er zeigt, ob die Arbeit, die die Spezifikation je Anfrage
 verlangt, im Lastprofil Platz hat. Reviewt ist der Stand des Hauptlaufs (`docs/reviews/2026-12-01-slice-036.md`); die
