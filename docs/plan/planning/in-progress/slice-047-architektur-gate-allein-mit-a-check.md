@@ -363,7 +363,73 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+Closure offen. Belege des Implementer-Laufs zu DoD 2 und 3 (Basis `main` mit `slice-040`, `slice-041`, `slice-045`):
+
+**Messung** (Wandzeit, Rechner mit Last ≈ 4 durch parallele Läufe, also nicht ruhig): `make architecture-check` 1,04 bis
+1,22 s in fünf Läufen, davon das Aufrufskript allein 0,42 bis 0,44 s; `make architecture-fixtures` 1,16 bis 1,20 s in
+drei Läufen; a-check über den Baum 0,38 s. `make gates` 64 s mit allen 22 Test-Einheiten (Stempel nach der Änderung an
+`build-logic` ungültig), 18 s mit 20 übernommenen Stempeln.
+
+**Proben bei der Einführung:** (1) Neues Modul `blf-neu` in `settings.gradle.kts`, Sollform unverändert:
+`settings.gradle.kts:36: shape-differs`, Exit 1. (2) Zyklus zweier Projekte (`blf-model` → `blf-rules`, `blf-rules` →
+`blf-model`): `make test` bricht nach 12 s mit „Circular dependency between the following tasks“ ab (Exit 2);
+`architecture-check` meldet dieselbe Kante als `shape-unlisted` in der Build-Datei von `blf-model`.
+
+**Mutationen:** Rot (Exit 1) wurden: verbotene Projektkante `blf-engine` → `blf-persistence-postgresql` in der echten
+Build-Datei (`shape-unlisted`); `java.sql.Connection` ohne Import in `RuleStands.kt` (`construct-leak`); Zeile `B13` aus
+`erwartet.txt` entfernt (überzählige Zeile); aus der Fitness Function der ADR `org.springframework` aus `tech` entfernt
+(B01 fehlt), `blf-engine` in der Allowlist von `blf-api` (B11 fehlt), `java.io` aus der Sperrliste (B18 in
+`open-iam-identity-types` fehlt). **Grün blieb** die Mutation „Kante vom Kern zu einer Adapterschicht in `edges`
+erlaubt“ (`kern` → `driven`, auch dazu `kern` → `blf-engine-driving`): a-check meldet einen Import aus einer Schicht der
+Rolle `app` in eine der Rolle `adapter` als `app-impurity` nach den Rollen, nicht nach `edges`; eine erlaubte Kante
+öffnet ihn nicht. Die kantenabhängige Form (`kern` → `iam-app` erlaubt) macht den Lauf rot (B07 fehlt).
+
+**Sperrliste und Schicht der Typmodule:** Beispiel 18 meldet in allen drei Typmodulen `construct-leak` (`java.io`,
+`java.net`, Aufruf von `java.lang.ProcessBuilder`); kein Eintrag der Zone (`blf/`, `iam/ports/`, `iam/domain/`,
+`iam/application/`, `iam/adapters/`, `iam/bom/`) ist Teilstring eines Pfads unter `iam/types/` mit den Paketen der
+Beispiele. Die Rolle `app` der Schicht `iam-types`
+([ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) Nr. 1) stört die Muster nicht:
+`constructs` gilt unabhängig von der Schicht.
+
+**Zuordnung der 48 Fixtures** — „Beispiel“: der Fall läuft im Lauf der Beispiele; „Muster“: dieselbe Zeile von
+`.a-check.yml` trägt ihn, ohne eigenes Beispiel (Fall je Variante, entfällt nach
+[ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) §Konsequenzen); „Negativ“: akzeptiertes Negativ der
+ADR; „entfällt“: Gegenstand gibt es nach der ADR nicht mehr. Die Spalte „neu“ ist das Ergebnis, als jede Fixture einmal
+gegen den neuen Prüfer lief (Kopie des Baums, ihr `baum/` darüber).
+
+| Fixture | neu | Ausgang |
+|---|---|---|
+| `ARCH-NEG-01-spring`, `-micronaut`, `-kafka`, `-nats` | je `app-impurity` | Beispiel 1 bis 4 |
+| `ARCH-NEG-02` | `shape-unlisted` | Beispiel 11 |
+| `ARCH-NEG-06` | ohne Ausnahme rot | entfällt hier; Ausnahmevertrag an `solid-check` (`slice-005`) |
+| `ARCH-NEG-08` | `shape-unlisted` (Koordinate) | Beispiel 13 (Import); die Koordinate ist Muster (Allowlist) |
+| `ARCH-NEG-09` | `wrong-direction` | Beispiel 7 |
+| `ARCH-NEG-09-typmodul` | `shape-unlisted`, `wrong-direction` | Muster (Allowlist, `edges`); Fall entfällt nach [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) |
+| `ARCH-NEG-10-anwendung` | `shape-unlisted` | Beispiel 12 |
+| `ARCH-NEG-10-kern` | `shape-unlisted` | Muster (Allowlist) |
+| `ARCH-NEG-14`, `-15`, `-16` | `app-impurity`, `lateral-adapter`, `lateral-adapter` | Beispiel 6, 8, 9 |
+| `ARCH-NEG-17-kern` | `construct-leak` | Beispiel 10 |
+| `ARCH-NEG-17-adapter`, `-domain` | je `construct-leak` | Muster (Port-Namen) |
+| `ARCH-NEG-18` | `shape-unlisted` | Beispiel 14 |
+| `ARCH-NEG-21`, `-22` | je `shape-unlisted` (Kante) | Beispiel 15, 16 (Import); die Kante ist Muster (Allowlist) |
+| `BYTECODE-JDBC` | `construct-leak` | Beispiel 17 |
+| `BYTECODE-ZWEITE-ROLLE` | `construct-leak` | Beispiel 19 |
+| `TYPMODUL-JDK` | 2× `construct-leak` (`java.sql` zweifach gesperrt) | Beispiel 18 |
+| `TYPMODUL-JAVA-LANG` | grün | Negativ: `Thread` und `ProcessBuilder` als bloßer Typ; die Aufruf-Form hält Beispiel 18 |
+| `PAKET-OHNE-ZWEITE-ROLLE` | `construct-leak` | Muster (Paket der zweiten Rolle) |
+| `TECHNIK-JNDI` | `app-impurity`, `construct-leak` | Muster (`tech`, JDK-Technik) |
+| `TECHNIK-MYSQL`, `TECHNIK-DATADOG`, `MICROMETER-REGISTRY-STACKDRIVER` | je `shape-unlisted` | Muster (Allowlist) |
+| `TYPMODUL-ALS-ZIEL` | `shape-unlisted` | Muster (Allowlist); Fall entfällt nach [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) |
+| `HEX-05-ADAPTER-SCHNITTSTELLE`, `-KERN` | `shape-unlisted` (Kante der Fixture), kein `HEX-05` | Negativ `HEX-05` |
+| `HEX05-GRENZE-DOMAIN`, `-KOMPOSITION` | grün | Negativ `HEX-05` |
+| `OHNE-ROLLE`, `VERZEICHNIS-AUSSERHALB` | grün | Negativ Prüfaufbau; ein neues Modul fängt die Sollform |
+| `A-CHECK-KONFIGURATION` | Exit 2 (a-check) | entfällt: Verhalten von a-check bei kaputter Konfiguration (ADR Nr. 4) |
+| `AUSNAHME-HEX02-KERN`, `GEGENPROBE-AUSNAHME`, `GEGENPROBE-AUSNAHME-HEX02-ANWENDUNG` | grün bzw. rot ohne Ausnahme | entfällt: keine Ausnahme (Nr. 3 f)) |
+| `GEGENPROBE-DOMAIN-AUFRUF`, `-KOMPOSITION`, `-TYPMODUL`, `-TYPVERWEIS`, `-VERTRAG-FACHMODULE` | grün | entfällt (Gegenprobe); grün wie zuvor |
+| `GEGENPROBE-MICROMETER-STARTER`, `-OTLP-ADAPTER`, `-SNAPPY` | je `shape-unlisted` | entfällt (Gegenprobe); jetzt rot, weil die Allowlist des Moduls die Koordinate nicht führt — Risiko 1 |
+
+Gezählt: 48 Fixtures, jede in genau einer Zeile. Ein Fall, den keine Zeile hält, ist nicht aufgefallen; drei frühere
+Gegenproben sind jetzt rot (letzte Zeile).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
