@@ -180,7 +180,8 @@ dasteht.
   Rand ungeprüft. Tritt das ein, ist es der dritte Beleg von `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` und braucht
   einen eigenen Slice. — **Ausgang:** bei Closure.
 - Grenze aus der Umsetzung: `make` endet bei jedem gescheiterten Target mit Exit 2; Exit 1 der Stichprobe und von
-  `make stempel-check` trägt allein das Skript (`tools/repo/stempel.sh`), nicht `make gates`. — **Ausgang:** bei Closure.
+  `make stempel-check` trägt allein das Skript (`tools/repo/stempel.sh`), nicht `make gates`. — **Ausgang:** bei
+  Closure.
 - Grenze aus der Umsetzung: `make stempel-check` liest die Einheiten des letzten `make test` und fährt es darum vorher,
   auch einzeln aufgerufen. — **Ausgang:** bei Closure.
 - Grenze aus der Umsetzung: Ein Gradle-Lauf ohne Tests braucht gemessen ≈ 10 s (Konfiguration, Prüfung der
