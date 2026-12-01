@@ -123,4 +123,18 @@ class SecurityTest {
         assertEquals(records[0].event.eventHash, records[1].event.previousHash)
         records.forEach { assertEquals(ChainedAuditWriter.eventHash(it.event.draft, it.event.previousHash), it.event.eventHash) }
     }
+
+    @Test
+    fun `Stand der Regel im Ereignis nur mit Kennung und Version zugleich, beide im Hash`() {
+        fun draft(id: String?, version: String?) = AuditEventDraft(
+            TenantId("a"), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "recalculation"),
+            "OBJECT_UPDATE", ObjectRef("OBJECT", "identity", "o", 2), Instant.EPOCH, "corr", "EXECUTED",
+            rulePackageId = id, rulePackageVersion = version,
+        )
+        assertThrows<IllegalArgumentException> { draft(null, "1.0.0") }
+        assertThrows<IllegalArgumentException> { draft("anzeige", null) }
+        val hashes = listOf(draft(null, null), draft("anzeige", "1.0.0"), draft("anzeige", "1.0.1"))
+            .map { ChainedAuditWriter.eventHash(it, "h") }
+        assertEquals(3, hashes.toSet().size)
+    }
 }

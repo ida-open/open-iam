@@ -9,7 +9,8 @@ data class ObjectRef(val kind: String, val typeId: String?, val id: String, val 
 
 /**
  * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
- * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen beide.
+ * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen beide;
+ * einzeln lässt sich keines der beiden bilden.
  */
 data class AuditEventDraft(
     val tenantId: TenantId,
@@ -23,7 +24,13 @@ data class AuditEventDraft(
     val reasonCode: String? = null,
     val rulePackageId: String? = null,
     val rulePackageVersion: String? = null,
-)
+) {
+    init {
+        require((rulePackageId == null) == (rulePackageVersion == null)) {
+            "rulePackageId und rulePackageVersion stehen nur gemeinsam (SPEC-123 a))"
+        }
+    }
+}
 
 /** Audit-Ereignis mit seinen Kettenwerten (SPEC-123, SPEC-249). */
 data class AuditEvent(val draft: AuditEventDraft, val previousHash: String, val eventHash: String)

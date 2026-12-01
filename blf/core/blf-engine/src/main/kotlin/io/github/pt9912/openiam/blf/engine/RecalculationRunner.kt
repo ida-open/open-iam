@@ -215,7 +215,7 @@ class RecalculationRunner(
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 
     companion object {
-        /** Grundeinstellung: Aufträge je Übernahme. */
+        /** `RECALCULATION_CLAIM_SIZE` (SPEC-510): Aufträge je Übernahme. */
         const val RECALCULATION_CLAIM_SIZE = 16
 
         /** `MAX_RECALC_ATTEMPTS` (SPEC-007). */

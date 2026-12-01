@@ -69,10 +69,10 @@ class RecalculationWorker(
     }
 
     companion object {
-        /** Grundeinstellung: Fäden je Replikat. */
+        /** `RECALCULATION_WORKER_THREADS` (SPEC-511): Fäden je Replikat. */
         const val RECALCULATION_WORKER_THREADS = 1
 
-        /** Grundeinstellung: Wartezeit, wenn nichts fällig ist. */
+        /** `RECALCULATION_IDLE_WAIT` (SPEC-512): Wartezeit, wenn nichts fällig ist. */
         val RECALCULATION_IDLE_WAIT: Duration = Duration.ofSeconds(1)
     }
 }
