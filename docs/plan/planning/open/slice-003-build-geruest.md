@@ -20,7 +20,7 @@ bleiben leer.
 
 **Berührte Spec-Stellen:** `SPEC-024`, `SPEC-061`, `SPEC-107`, `SPEC-110`, `SPEC-199`, `SPEC-279`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-11-28.
 
