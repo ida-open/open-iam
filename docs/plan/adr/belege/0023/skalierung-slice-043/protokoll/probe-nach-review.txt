@@ -1,0 +1,93 @@
+SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=1000 laeufe=1 varianten=VORRAT JE_TRANSAKTION
+DATUM 2026-12-01T20:11:04Z
+COMMIT cfee4c9a7bbc7a852776a288625b44650c7465ca
+RECHNER AMD EPYC-Genoa Processor, 8 vCPU, 15.2 GB, Kernel 7.0.0-44-generic
+KERNE anwendung_und_datenbank=1,2,3 steuerung=4
+FREMDE_CONTAINER 0
+LAST 6.95 4.21 2.45 5/369 1479430
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar 
+ZUTEILUNG datenbank:
+  /openiam-messung-1479398-24662-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=1,2,3 speicher=4294967296
+NETZ openiam-messung-1479398-24662_messung internal=true
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=1GB
+EINSTELLUNG max_wal_size=4GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG max_connections=100
+JVM OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS, Prozessoren=1, maxHeap=989 MiB
+LADEN db=bestand identitaeten=1000 dauer_s=3.5 je_s=288 faeden=4 auftraege_offen=1000 kettenglieder=1002 groesse=11 MB weg=RuleCatalogPort,ObjectCommandPort
+ZUTEILUNG VORRAT-1-r1:
+  /openiam-messung-1479398-24662-replikat-run-c042b20db14f image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 0
+LAST_VOR 6.95 4.49 2.60 8/408 1483007
+LAUF VORRAT-1-r1 variante=VORRAT replikate=1 auftraege=1000 dauer_s=4.020 je_s=248.8 beobachtet_s=4.09 abgeschlossen_je_replikat=1000 verarbeitet_je_replikat=1000 verworfen=0 pruefung=OK
+  ZEITEN_MS p50/p95 verbindung=0.00/0.02 uebernahme_tx=4.48/8.58 schreibende_tx=2.90/7.24 vor_kettenkopf=1.72/4.88 warten_kettenkopf=0.09/0.19 halten_bis_commit=0.45/1.12 commit_schreiben=0.61/0.93 seriell=1.07/2.22
+  JE_AUFTRAG_MS innerhalb=3.596 ausserhalb=0.424 anteil_seriell=0.311 uebernahmen=63 ausleihen=1126
+  PRUEFUNG restbestand=0 mehrfach_uebernommen=0 ergebnis=3a621942278fe995 kettenglieder=2002
+LAST_NACH 7.04 4.55 2.63 3/407 1483332
+AUSLASTUNG cpu0=61% cpu1=56% cpu2=53% cpu3=61% cpu4=67% cpu5=56% cpu6=68% cpu7=53%
+ZUTEILUNG VORRAT-1-r2:
+  /openiam-messung-1479398-24662-replikat-run-dd99c0f8fa7d image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  /openiam-messung-1479398-24662-replikat-run-edc9195f9e01 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 0
+LAST_VOR 6.71 4.52 2.64 9/477 1483810
+LAUF VORRAT-1-r2 variante=VORRAT replikate=2 auftraege=1000 dauer_s=3.918 je_s=255.2 beobachtet_s=4.09 abgeschlossen_je_replikat=512/488 verarbeitet_je_replikat=512/488 verworfen=0 pruefung=OK
+  ZEITEN_MS p50/p95 verbindung=0.01/0.03 uebernahme_tx=6.36/24.27 schreibende_tx=5.06/16.55 vor_kettenkopf=3.13/11.37 warten_kettenkopf=0.12/1.69 halten_bis_commit=0.66/3.21 commit_schreiben=0.70/1.86 seriell=1.43/5.00
+  JE_AUFTRAG_MS innerhalb=6.978 ausserhalb=0.853 anteil_seriell=0.497 uebernahmen=64 ausleihen=1128
+  PRUEFUNG restbestand=0 mehrfach_uebernommen=0 ergebnis=3a621942278fe995 kettenglieder=2002
+LAST_NACH 7.14 4.65 2.69 5/439 1484882
+AUSLASTUNG cpu0=76% cpu1=87% cpu2=82% cpu3=86% cpu4=75% cpu5=77% cpu6=81% cpu7=79%
+ZUTEILUNG JE_TRANSAKTION-1-r1:
+  /openiam-messung-1479398-24662-replikat-run-04cc79cc549b image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 0
+LAST_VOR 7.14 4.65 2.69 2/342 1485261
+LAUF JE_TRANSAKTION-1-r1 variante=JE_TRANSAKTION replikate=1 auftraege=1000 dauer_s=22.180 je_s=45.1 beobachtet_s=22.22 abgeschlossen_je_replikat=1000 verarbeitet_je_replikat=1000 verworfen=0 pruefung=OK
+  ZEITEN_MS p50/p95 verbindung=4.95/8.23 uebernahme_tx=11.91/17.04 schreibende_tx=13.53/21.26 vor_kettenkopf=11.04/16.98 warten_kettenkopf=0.29/0.56 halten_bis_commit=1.19/2.59 commit_schreiben=0.86/1.26 seriell=2.06/4.16
+  JE_AUFTRAG_MS innerhalb=14.697 ausserhalb=7.482 anteil_seriell=0.107 uebernahmen=63 ausleihen=1126
+  PRUEFUNG restbestand=0 mehrfach_uebernommen=0 ergebnis=3a621942278fe995 kettenglieder=2002
+LAST_NACH 6.03 4.58 2.72 2/320 1488204
+AUSLASTUNG cpu0=36% cpu1=55% cpu2=54% cpu3=54% cpu4=43% cpu5=41% cpu6=37% cpu7=36%
+ZUTEILUNG JE_TRANSAKTION-1-r2:
+  /openiam-messung-1479398-24662-replikat-run-c8d43c0afbf8 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  /openiam-messung-1479398-24662-replikat-run-935285c977fd image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 0
+LAST_VOR 5.63 4.52 2.71 3/377 1489100
+LAUF JE_TRANSAKTION-1-r2 variante=JE_TRANSAKTION replikate=2 auftraege=1000 dauer_s=12.557 je_s=79.6 beobachtet_s=12.64 abgeschlossen_je_replikat=496/504 verarbeitet_je_replikat=496/504 verworfen=0 pruefung=OK
+  ZEITEN_MS p50/p95 verbindung=5.25/9.31 uebernahme_tx=13.77/27.31 schreibende_tx=15.26/24.86 vor_kettenkopf=12.30/19.78 warten_kettenkopf=0.30/1.89 halten_bis_commit=1.31/4.05 commit_schreiben=0.81/1.67 seriell=2.21/5.25
+  JE_AUFTRAG_MS innerhalb=16.655 ausserhalb=8.374 anteil_seriell=0.216 uebernahmen=64 ausleihen=1128
+  PRUEFUNG restbestand=0 mehrfach_uebernommen=0 ergebnis=3a621942278fe995 kettenglieder=2002
+LAST_NACH 5.39 4.50 2.72 1/314 1490719
+AUSLASTUNG cpu0=4% cpu1=71% cpu2=69% cpu3=71% cpu4=12% cpu5=3% cpu6=3% cpu7=4%
+GEGENPROBE unveraendert: OK — erwartet OK, richtig
+GEGENPROBE falscher Wert: FEHL ergebnisabweichung=1 — erwartet FEHL mit ergebnisabweichung=, richtig
+GEGENPROBE zweite wirksame Aenderung (Version): FEHL version_nicht_2={3=1} — erwartet FEHL mit version_nicht_2=, richtig
+GEGENPROBE zweite wirksame Aenderung (Historie): FEHL historie_nicht_2=1 — erwartet FEHL mit historie_nicht_2=, richtig
+GEGENPROBE zweites Ereignis des Zurueckschreibens: FEHL zurueckschreiben_nicht_1=1;ohne_ereignis_des_zurueckschreibens=1;kette_hash_bei=1480 — erwartet FEHL mit zurueckschreiben_nicht_1=, richtig
+GEGENPROBE Ereignis des Zurueckschreibens fehlt: FEHL ohne_ereignis_des_zurueckschreibens=1;kette_hash_bei=1480 — erwartet FEHL mit ohne_ereignis_des_zurueckschreibens=, richtig
+GEGENPROBE Auftrag offen: FEHL restbestand=1 {PENDING=1, COMPLETED=999} — erwartet FEHL mit restbestand=, richtig
+GEGENPROBE Auftrag fehlt: FEHL auftraege=999 statt 1000 — erwartet FEHL mit auftraege=, richtig
+GEGENPROBE Identitaet fehlt: FEHL identitaeten=999 statt 1000 — erwartet FEHL mit identitaeten=, richtig
+GEGENPROBE Kettenglied veraendert: FEHL kette_hash_bei=1001 — erwartet FEHL mit kette_hash_bei=, richtig
+GEGENPROBE Kettenglied entfernt: FEHL kette_sequenz=1002 statt 1001;kette_anschluss_bei=1002 — erwartet FEHL mit kette_sequenz=, richtig
+GEGENPROBE Kettenkopf veraendert: FEHL kettenkopf=2002 — erwartet FEHL mit kettenkopf=, richtig
+GEGENPROBE Outbox-Eintrag fehlt: FEHL outbox=1999 statt 2000 — erwartet FEHL mit outbox=, richtig
+GEGENPROBE Fehler eines Workers: FEHL workerfehler=java.lang.IllegalStateException: Probe — erwartet FEHL mit workerfehler=, richtig
+GEGENPROBE 14 von 14 richtig
+AUSWERTUNG variante=VORRAT laeufe=1+1 pruefung=alle OK
+  MEDIAN dauer_s 1=4.020 2=3.918; je_s 1=248.8 2=255.2
+  QUOTE 1.026 gegen SCALING_MIN_SPEEDUP 1.6: nicht erreicht; Paare min/median/max 1.026/1.026/1.026, ab 1.6: 0 von 1
+  ANTEIL_SERIELL median 1=0.311 2=0.497; ms median der Laufmediane commit 1=0.61 2=0.70, warten_kettenkopf 1=0.09 2=0.12, seriell 1=1.07 2=1.43
+  JE_AUFTRAG_MS median innerhalb 1=2.896 2=5.056, ausserhalb 1=0.424 2=0.853; ms median der Laufmediane vor_kettenkopf 1=1.72 2=3.13, halten_bis_commit 1=0.45 2=0.66
+  VERTEILUNG zwei Replikate 512/488; RESTBESTAND 0; MEHRFACH_UEBERNOMMEN 0; ERGEBNIS 3a621942278fe995 (gleich in allen Läufen)
+AUSWERTUNG variante=JE_TRANSAKTION laeufe=1+1 pruefung=alle OK
+  MEDIAN dauer_s 1=22.180 2=12.557; je_s 1=45.1 2=79.6
+  QUOTE 1.766 gegen SCALING_MIN_SPEEDUP 1.6: erreicht; Paare min/median/max 1.766/1.766/1.766, ab 1.6: 1 von 1
+  ANTEIL_SERIELL median 1=0.107 2=0.216; ms median der Laufmediane commit 1=0.86 2=0.81, warten_kettenkopf 1=0.29 2=0.30, seriell 1=2.06 2=2.21
+  JE_AUFTRAG_MS median innerhalb 1=13.534 2=15.265, ausserhalb 1=7.482 2=8.374; ms median der Laufmediane vor_kettenkopf 1=11.05 2=12.30, halten_bis_commit 1=1.19 2=1.32
+  VERTEILUNG zwei Replikate 496/504; RESTBESTAND 0; MEHRFACH_UEBERNOMMEN 0; ERGEBNIS 3a621942278fe995 (gleich in allen Läufen)
+ENDE 2026-12-01T20:12:36Z status=0

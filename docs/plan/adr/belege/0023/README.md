@@ -128,11 +128,27 @@ liegt nicht hier, sondern im Repository: `referenzanwendung/src/messung/` (Repli
 Umfang über `PROTOKOLL`, `AUFTRAEGE`, `LAEUFE` und `VARIANTEN`; er braucht Docker, für fehlende Images das Netz und die
 Kerne 1 bis 4 (änderbar über `MESSUNG_KERNE` und `MESSUNG_KERN_STEUERUNG`). Was die Ausgaben zeigen und was nicht,
 steht im [Messbericht](messbericht-slice-043.md). Nicht abgelegt sind die Zeitpunkte der einzelnen Transaktionen; das
-Protokoll führt ihre Perzentile je Lauf. Probe und Hauptlauf liefen auf einem Commit vor dem Rebase des Zweigs, die
-Nachmessung auf dem umgesetzten; den Unterschied nennt der Messbericht in §8. Beim Ablegen geändert: nichts.
+Protokoll führt ihre Perzentile je Lauf.
+
+**Herkunft.** Jedes Protokoll nennt in der Zeile `COMMIT` den Commit, auf dem es lief. Die Commits liegen auf keinem
+Zweig mehr, weil der Zweig danach auf `main` umgesetzt wurde. Auflösbar ist die Basis auf `main`, auf der der
+Messaufbau lief:
+
+| Protokoll | Commit im Protokoll | Basis auf `main` | Stand des Messaufbaus gegenüber dem abgelegten |
+|---|---|---|---|
+| `probe.txt`, `hauptlauf.txt` | `6d93f67` | `4717a74` | Prüfung ohne `governance`, Gegenprobe mit 7 Fällen ohne Zuordnung, Skript mit `set +e` |
+| `nachmessung.txt` | `287daa5` | `b5c7d7b` | wie Hauptlauf |
+| `probe-nach-review-abbruch.txt` | `ff9f9b9` | `238388c` | ein Fall der Gegenprobe ungültig; der Lauf endet mit Exit 2 |
+| `probe-nach-review.txt` | `cfee4c9` | `238388c` | der abgelegte Messaufbau |
+
+Die Protokolle sind abgelegt, wie sie liefen; geändert hat sich danach allein der Messaufbau im Repository, wie die
+letzte Spalte sagt. `probe-nach-review.txt` lief neben der Verifikation eines anderen Slice mit Docker; ihre Zeiten
+sind kein Messwert.
 
 | Datei | Inhalt |
 |---|---|
 | [`protokoll/probe.txt`](skalierung-slice-043/protokoll/probe.txt) | Probe: 1000 Aufträge, je Konfiguration ein Lauf, beide Verbindungsquellen |
 | [`protokoll/hauptlauf.txt`](skalierung-slice-043/protokoll/hauptlauf.txt) | 10.000 Aufträge, ein und zwei Replikate abwechselnd, je fünf Läufe, beide Verbindungsquellen; Gegenprobe; Auswertung |
 | [`protokoll/nachmessung.txt`](skalierung-slice-043/protokoll/nachmessung.txt) | dasselbe nach dem Rebase auf `slice-042`, allein mit Vorrat |
+| [`protokoll/probe-nach-review-abbruch.txt`](skalierung-slice-043/protokoll/probe-nach-review-abbruch.txt) | erster Versuch der Probe nach dem Review, abgebrochen in der Gegenprobe |
+| [`protokoll/probe-nach-review.txt`](skalierung-slice-043/protokoll/probe-nach-review.txt) | Probe nach dem Review: 1000 Aufträge, beide Verbindungsquellen, Gegenprobe 14 von 14 |

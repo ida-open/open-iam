@@ -131,7 +131,11 @@ Fortgeschrieben nach der Messung:
 
 - Probe und Hauptlauf liefen vor dem Rebase des Zweigs auf `slice-042`. Weil `slice-042` den gemessenen Weg berührt
   (jedes Schreiben fragt den Prozesskern), ist die Variante mit Vorrat nach dem Rebase mit 10.000 Aufträgen und je
-  fünf Läufen nachgemessen; die Variante je Transaktion nicht. Der Messbericht nennt beide Stände (§8 dort).
+  fünf Läufen nachgemessen; die Variante je Transaktion nicht. Der Messbericht nennt die Stände (§8 dort): Probe und
+  Hauptlauf auf der Basis `4717a74`, Nachmessung auf `b5c7d7b`, die Probe nach dem Review auf `238388c`.
+- Nach dem Review (`docs/reviews/2026-12-01-slice-043.md`): Werkzeuge im Inventar (F-1), abgeleitete Zahlen mit ihrer
+  Grundlage (F-2), Gegenprobe je Befund (F-3), Herkunft der Protokolle (F-4), Probe auf dem Stand nach dem Review
+  (F-5), Kommentar zu `laden` (F-6), Exit-Codes des Skripts (F-7).
 
 Ansatz:
 
