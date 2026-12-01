@@ -84,7 +84,10 @@ internal class JdbcTransaction(override val scope: TransactionScope, private val
     @Volatile
     var closed = false
 
-    /** Verbindung der Transaktion; ein Mandant, der nicht zum Geltungsraum passt, ist ein Fehler (SPEC-441 Nr. 2 g)). */
+    /**
+     * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant ein Fehler; im Geltungsraum der
+     * Installation nimmt sie jeden an (SPEC-441 Nr. 2 g)).
+     */
     fun connectionFor(tenantId: TenantId?): Connection {
         check(!closed) { "die Transaktion ist beendet" }
         val scope = scope

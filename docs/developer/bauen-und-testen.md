@@ -114,7 +114,8 @@ für welche Version übersetzt ist.
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
 vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim
-ersten Lauf; danach läuft der Durchstich ohne Netz. `make test` führt ihn nicht aus.
+ersten Lauf, den JDBC-Treiber `make build-fetch`; danach läuft der Durchstich ohne Netz. `make test` übersetzt ihn,
+führt ihn aber nicht aus.
 
 ## IDE und direkter Aufruf von `gradlew`
 

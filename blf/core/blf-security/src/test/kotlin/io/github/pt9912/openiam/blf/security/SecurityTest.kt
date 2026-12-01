@@ -67,6 +67,16 @@ class SecurityTest {
     }
 
     @Test
+    fun `HIDE gilt allein bei attribute read, sonst POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val hide = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.HIDE) }
+        val update = listOf(Question("object.update", Resource(ResourceKind.OBJECT, "identity", UUID.randomUUID())))
+        val attribute = listOf(Question("attribute.read", Resource(ResourceKind.OBJECT, "identity", UUID.randomUUID())))
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(hide).authorize(tx, caller, update) }.code)
+        assertEquals(PolicyDecision.Outcome.HIDE, step(hide).authorize(tx, caller, attribute).single().outcome)
+    }
+
+    @Test
     fun `die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen`() {
         var head = AuditHead(null, null)
         val records = mutableListOf<AuditRecord>()

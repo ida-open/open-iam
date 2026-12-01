@@ -199,8 +199,8 @@ class PostgresAuditLog : AuditLog {
         check(event.draft.tenantId == tenantId) { "Ereignis eines anderen Mandanten" }
         connection.prepareStatement(
             "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, object_kind, " +
-                "object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, previous_hash, event_hash, " +
-                "appended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, " +
+                "event_hash, appended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).use {
             val draft = event.draft
             it.setString(1, tenantId.value)
@@ -216,9 +216,10 @@ class PostgresAuditLog : AuditLog {
             it.setString(11, draft.occurredAt.toString())
             it.setString(12, draft.correlationId)
             it.setString(13, draft.outcome)
-            it.setString(14, event.previousHash)
-            it.setString(15, event.eventHash)
-            it.setTimestamp(16, Timestamp.from(record.appendedAt))
+            it.setString(14, draft.reasonCode)
+            it.setString(15, event.previousHash)
+            it.setString(16, event.eventHash)
+            it.setTimestamp(17, Timestamp.from(record.appendedAt))
             it.executeUpdate()
         }
         connection.prepareStatement(

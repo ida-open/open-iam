@@ -41,6 +41,7 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
             "occurredAt" to draft.occurredAt.toString(),
             "correlationId" to draft.correlationId,
             "outcome" to draft.outcome,
+            "reasonCode" to draft.reasonCode,
             "previousHash" to previousHash,
         )
 

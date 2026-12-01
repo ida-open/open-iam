@@ -118,7 +118,10 @@ class InMemoryOutbox(private val state: InMemoryState) : OutboxStore {
 }
 
 class InMemoryAudit(private val state: InMemoryState) : AuditWriter {
+    var failWith: RuntimeException? = null
+
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+        failWith?.let { throw it }
         state.audit += events
         state.writes += "audit"
     }

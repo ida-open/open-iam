@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS blf_audit (
     occurred_at        text        NOT NULL,
     correlation_id     text        NOT NULL,
     outcome            text        NOT NULL,
+    reason_code        text,
     previous_hash      text        NOT NULL,
     event_hash         text        NOT NULL,
     appended_at        timestamptz NOT NULL,

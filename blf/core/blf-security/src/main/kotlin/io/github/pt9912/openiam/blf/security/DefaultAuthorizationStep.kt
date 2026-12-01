@@ -22,7 +22,8 @@ import io.github.pt9912.openiam.blf.api.Transaction
 
 /**
  * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage der
- * `PolicyPort`. `FAILED` weist mit seinem Code ab, `DENY` mit `ACCESS_DENIED`.
+ * `PolicyPort`. `FAILED` weist mit seinem Code ab, `DENY` mit `ACCESS_DENIED`; `HIDE` gilt allein bei `attribute.read`,
+ * bei jeder anderen Aktion wie `FAILED` mit `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b)).
  *
  * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt allein
  * den Principal.
@@ -61,11 +62,13 @@ class DefaultAuthorizationStep(
                 PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             }
         }
-        decisions.forEach { decision ->
+        questions.zip(decisions).forEach { (question, decision) ->
             when (decision.outcome) {
                 PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
                 PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
-                PolicyDecision.Outcome.ALLOW, PolicyDecision.Outcome.HIDE -> Unit
+                PolicyDecision.Outcome.HIDE ->
+                    if (question.action != ATTRIBUTE_READ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+                PolicyDecision.Outcome.ALLOW -> Unit
             }
         }
         return decisions
@@ -73,5 +76,6 @@ class DefaultAuthorizationStep(
 
     private companion object {
         const val SYSTEM_ISSUER = "system"
+        const val ATTRIBUTE_READ = "attribute.read"
     }
 }

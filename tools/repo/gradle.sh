@@ -102,8 +102,9 @@ fetch)
 	for major in "${majors[@]}"; do
 		[ "$major" -le "$default" ] || args+=("testJdk$major" --test-dry-run)
 	done
-	args+=(jvmMatrixTest)
+	# Der Durchstich-Test loest den Laufzeit-Klassenpfad der Referenzanwendung samt JDBC-Treiber auf.
+	args+=(jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run)
 	;;
-checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest) ;;
+checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run) ;;
 esac
 exec "$root/gradlew" "${args[@]}"

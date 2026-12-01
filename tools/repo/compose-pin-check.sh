@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # compose-pin-check.sh — prueft die Images der Testumgebungen auf Digest-Pins (ADR-0063 Nr. 4).
-# Zusage: Exit 0 nur, wenn jede Zeile `image:` jeder versionierten Compose-Datei (git ls-files, Name compose*.yaml
-# oder compose*.yml) ein Image mit `@sha256:` und 64 Hex-Zeichen nennt. Nichts kommt aus dem Netz.
+# Zusage: Exit 0 nur, wenn jede Zeile `image:` jeder versionierten Compose-Datei (git ls-files, Name compose*.yaml,
+# compose*.yml, docker-compose*.yaml oder docker-compose*.yml) ein Image mit `@sha256:` und 64 Hex-Zeichen nennt.
+# Nichts kommt aus dem Netz.
 # Exit 1: eine Zeile ohne Digest-Pin; die Ausgabe nennt Datei und Zeile.
 # Exit 2: das Verzeichnis ist kein git-Arbeitsbaum.
 # Grenze: geprueft wird die Form des Pins, nicht, ob der Digest zum Tag passt oder das Image erreichbar ist; ein Image,
@@ -21,7 +22,7 @@ checked=0
 while IFS= read -r file; do
 	[ -n "$file" ] || continue
 	case "${file##*/}" in
-	compose*.yaml | compose*.yml) ;;
+	compose*.yaml | compose*.yml | docker-compose*.yaml | docker-compose*.yml) ;;
 	*) continue ;;
 	esac
 	while IFS= read -r hit; do

@@ -42,11 +42,13 @@ import java.util.UUID
 /**
  * Object-Komponente: setzt `ObjectCommandPort` und `ObjectQueryPort` als Transaktionsskript um (SPEC-440 Nr. 5).
  * Reihenfolge eines ändernden Aufrufs: Form, Mandant und Principal, Berechtigung, Existenz und Version, Schema,
- * Schreiben von Objekt, Outbox und Mitschreibenden, Audit als letzter Schritt. Bei `CONFLICT` läuft das Skript erneut,
+ * Schreiben von Objekt, Outbox und Mitschreibenden, Audit als letzter Schritt. Eine Abweisung wegen unbekannter Typ-
+ * oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft das Skript erneut,
  * insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
  * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Regeln,
- * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet.
+ * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
+ * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
     private val unitOfWork: UnitOfWork,
@@ -69,7 +71,9 @@ class ObjectComponent(
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             authorization.authorize(tx, caller, listOf(Question(OBJECT_CREATE, Resource(ResourceKind.NEW, command.typeId))))
-            val snapshot = snapshotOf(command.typeId)
+            val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
+            val snapshot = catalog.snapshot(command.typeId) ?: throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            checkKnown(snapshot, command.properties.keys, rejection)
             checkValues(snapshot, command.properties)
             val created = ObjectInstance(command.typeId, ids(), 1, command.properties)
             objects.insert(tx, tenantId, created)
@@ -84,9 +88,11 @@ class ObjectComponent(
             val snapshot = catalog.snapshot(command.typeId)
             val stored = snapshot?.let { objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true) }
             authorization.authorize(tx, caller, listOf(Question(OBJECT_UPDATE, resourceOf(command.typeId, stored))))
-            if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
-            if (stored == null) throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+            val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
+            if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             if (stored.version != command.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            checkKnown(snapshot, command.properties.keys, rejection)
             val merged = stored.properties.toMutableMap()
             command.properties.forEach { (attributeId, value) ->
                 if (value == null) merged.remove(attributeId) else merged[attributeId] = value
@@ -130,13 +136,14 @@ class ObjectComponent(
     private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
         if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId) else Resource(ResourceKind.OBJECT, typeId, stored.objectId)
 
-    private fun snapshotOf(typeId: String): SchemaSnapshot =
-        catalog.snapshot(typeId) ?: throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
+    /** Eine unbekannte Attributkennung weist die Schreibanfrage mit Audit ab (SPEC-123 e)). */
+    private fun checkKnown(snapshot: SchemaSnapshot, attributeIds: Set<String>, rejection: RejectionTarget) {
+        if (attributeIds.any { it !in snapshot.attributes }) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
 
     private fun checkValues(snapshot: SchemaSnapshot, values: Map<String, TypedValue>) {
         values.forEach { (attributeId, value) ->
-            val declaration = snapshot.attributes[attributeId]
-                ?: throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekanntes Attribut $attributeId")
+            val declaration = checkNotNull(snapshot.attributes[attributeId]) { "Attribut ohne Prüfung nach checkKnown" }
             val fits = when (declaration.type) {
                 AttributeType.TEXT -> value is TypedValue.Text
                 AttributeType.BOOLEAN -> value is TypedValue.Bool
@@ -192,7 +199,7 @@ class ObjectComponent(
                     tenantId = caller.tenantId,
                     auditId = ids(),
                     actor = Actor(caller.principal.issuer, caller.principal.principalId),
-                    action = if (before == null) "OBJECT_CREATE" else "OBJECT_UPDATE",
+                    action = if (before == null) AUDIT_CREATE else AUDIT_UPDATE,
                     objectRef = ObjectRef("OBJECT", after.typeId, after.objectId.toString(), after.version),
                     occurredAt = now,
                     correlationId = caller.call.correlationId,
@@ -203,7 +210,22 @@ class ObjectComponent(
         return ObjectWriteResult(after.objectId, after.version)
     }
 
+    /**
+     * Führt [work] aus. Eine Abweisung, die ein Audit verlangt, rollt die Transaktion zurück; danach schreibt eine neue
+     * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
+     * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
+     */
     private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
+        val rejected = try {
+            return attempts(tenantId, work)
+        } catch (rejection: AuditedRejection) {
+            rejection
+        }
+        attempts(tenantId) { tx -> audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event)) }
+        throw BlfException(rejected.code)
+    }
+
+    private fun <T> attempts(tenantId: TenantId, work: (Transaction) -> T): T {
         var attempt = 1
         while (true) {
             try {
@@ -217,6 +239,32 @@ class ObjectComponent(
         }
     }
 
+    /** Abweisung einer Schreibanfrage, die ein Ereignis `REJECTED` verlangt (SPEC-123 e)). */
+    private class AuditedRejection(val code: ErrorCode, val event: AuditEventDraft) : RuntimeException(code.name)
+
+    /** Was ein Ereignis der Abweisung nennt: Aktion des Commands und Objektbezug, ohne Attributwerte. */
+    private inner class RejectionTarget(
+        private val caller: Caller,
+        private val action: String,
+        private val typeId: String,
+        private val objectId: UUID?,
+    ) {
+        fun of(code: ErrorCode): RuntimeException = AuditedRejection(
+            code,
+            AuditEventDraft(
+                tenantId = caller.tenantId,
+                auditId = ids(),
+                actor = Actor(caller.principal.issuer, caller.principal.principalId),
+                action = action,
+                objectRef = ObjectRef("OBJECT", typeId, objectId?.toString().orEmpty(), null),
+                occurredAt = clock.now(),
+                correlationId = caller.call.correlationId,
+                outcome = "REJECTED",
+                reasonCode = code.name,
+            ),
+        )
+    }
+
     companion object {
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
@@ -225,6 +273,8 @@ class ObjectComponent(
         const val OBJECT_CREATE = "object.create"
         const val OBJECT_UPDATE = "object.update"
         const val OBJECT_READ = "object.read"
+        const val AUDIT_CREATE = "OBJECT_CREATE"
+        const val AUDIT_UPDATE = "OBJECT_UPDATE"
 
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
     }

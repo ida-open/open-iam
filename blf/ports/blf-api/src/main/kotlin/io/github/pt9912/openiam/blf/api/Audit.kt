@@ -17,6 +17,7 @@ data class AuditEventDraft(
     val occurredAt: Instant,
     val correlationId: String,
     val outcome: String,
+    val reasonCode: String? = null,
 )
 
 /** Audit-Ereignis mit seinen Kettenwerten (SPEC-123, SPEC-249). */

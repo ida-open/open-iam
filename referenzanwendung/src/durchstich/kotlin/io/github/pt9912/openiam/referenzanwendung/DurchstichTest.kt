@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -18,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
@@ -39,7 +41,9 @@ import java.util.concurrent.Executors
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DurchstichTest {
-    private val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl")) { "openiam.durchstich.jdbcUrl fehlt" }
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val app = Basiskomposition(connections)
 
@@ -85,6 +89,35 @@ class DurchstichTest {
     private fun count(table: String, tenant: String): Int =
         query("SELECT count(*) FROM $table WHERE tenant_id = ?", tenant) { it.getInt(1) }.single()
 
+    /** Liest die Kette eines Mandanten und prüft Wurzel, Verknüpfung und jeden Hash (SPEC-249). */
+    private fun chain(tenant: String): List<AuditEventDraft> {
+        val rows = query(
+            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
+                "object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, event_hash " +
+                "FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+            tenant,
+        ) {
+            val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
+            val draft = AuditEventDraft(
+                TenantId(tenant),
+                it.getObject(1, UUID::class.java),
+                Actor(it.getString(2), it.getString(3)),
+                it.getString(4),
+                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version),
+                Instant.parse(it.getString(9)),
+                it.getString(10),
+                it.getString(11),
+                it.getString(12),
+            )
+            Triple(draft, it.getString(13), it.getString(14))
+        }
+        rows.forEachIndexed { index, (draft, previous, hash) ->
+            assertEquals(if (index == 0) Sha256.hex(tenant) else rows[index - 1].third, previous)
+            assertEquals(ChainedAuditWriter.eventHash(draft, previous), hash)
+        }
+        return rows.map { it.first }
+    }
+
     @Test
     fun `Identitaet anlegen und aendern bis zur Datenbank`() {
         val tenant = tenant()
@@ -112,28 +145,9 @@ class DurchstichTest {
             assertEquals(Sha256.hex(body), digest)
         }
 
-        val chain = query(
-            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
-                "object_version, occurred_at, correlation_id, outcome, previous_hash, event_hash FROM blf_audit " +
-                "WHERE tenant_id = ? ORDER BY sequence",
-            tenant,
-        ) {
-            val draft = AuditEventDraft(
-                TenantId(tenant),
-                it.getObject(1, UUID::class.java),
-                Actor(it.getString(2), it.getString(3)),
-                it.getString(4),
-                ObjectRef(it.getString(5), it.getString(6), it.getString(7), it.getLong(8)),
-                Instant.parse(it.getString(9)),
-                it.getString(10),
-                it.getString(11),
-            )
-            Triple(draft, it.getString(12), it.getString(13))
-        }
-        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE"), chain.map { it.first.action })
-        assertEquals(Sha256.hex(tenant), chain[0].second)
-        assertEquals(chain[0].third, chain[1].second)
-        chain.forEach { (draft, previous, hash) -> assertEquals(ChainedAuditWriter.eventHash(draft, previous), hash) }
+        val chain = chain(tenant)
+        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE"), chain.map { it.action })
+        assertEquals(listOf("EXECUTED", "EXECUTED"), chain.map { it.outcome })
 
         val lifecycle = query(
             "SELECT identity_id, kind, state, ever_active, version FROM iam_identity_lifecycle WHERE tenant_id = ?",
@@ -180,7 +194,48 @@ class DurchstichTest {
                 it.getString(1) to it.getLong(2)
             },
         )
-        tables.forEach { assertEquals(0, count(it, other), it) }
+        (tables - "blf_audit").forEach { assertEquals(0, count(it, other), it) }
+        val rejected = chain(other).single()
+        assertEquals(
+            listOf("OBJECT_UPDATE", "REJECTED", "OBJECT_NOT_FOUND", created.objectId.toString()),
+            listOf(rejected.action, rejected.outcome, rejected.reasonCode, rejected.objectRef.id),
+        )
+        assertEquals(1, chain(owner).size)
+    }
+
+    @Test
+    fun `der Persistenzadapter aendert die Zeile eines anderen Mandanten nicht, auch ohne vorheriges Lesen`() {
+        val owner = tenant()
+        val other = tenant()
+        val created = ada(owner)
+        val store = PostgresObjectStore()
+        val foreign = ObjectInstance("identity", created.objectId, 2, names("Eve", "Mallory"))
+        val written = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
+            store.update(tx, TenantId(other), foreign, expectedVersion = 1)
+        }
+        assertEquals(false, written)
+        assertEquals(
+            listOf("Ada" to 1L),
+            query("SELECT given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
+                it.getString(1) to it.getLong(2)
+            },
+        )
+        assertEquals(0, count("obj_identity_history", other))
+    }
+
+    @Test
+    fun `eine unbekannte Attributkennung weist die Anlage ab und erfasst die Abweisung`() {
+        val tenant = tenant()
+        val error = assertThrows<BlfException> {
+            app.commands.create(
+                context(tenant),
+                ObjectCreation("anlage-1", "identity", names("A", "B") + mapOf("kind" to TypedValue.Text("SERVICE"))),
+            )
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, error.code)
+        (tables - "blf_audit").forEach { assertEquals(0, count(it, tenant), it) }
+        val rejected = chain(tenant).single()
+        assertEquals(listOf("OBJECT_CREATE", "REJECTED", "SCHEMA_VALIDATION_FAILED"), listOf(rejected.action, rejected.outcome, rejected.reasonCode))
     }
 
     @Test

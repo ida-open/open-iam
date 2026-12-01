@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Sha256
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +27,7 @@ class ObjectComponentTest {
     private val state = InMemoryState().apply { tenants += TenantId("a"); tenants += TenantId("b") }
     private val unitOfWork = InMemoryUnitOfWork(state)
     private val outbox = InMemoryOutbox(state)
+    private val audit = InMemoryAudit(state)
     private val authorization = PermissionAuthorization(state)
     private val catalog = CatalogView { typeId ->
         if (typeId != "identity") {
@@ -41,7 +43,7 @@ class ObjectComponentTest {
         }
     }
     private val component = ObjectComponent(
-        unitOfWork, InMemoryObjects(state), outbox, authorization, InMemoryAudit(state), catalog,
+        unitOfWork, InMemoryObjects(state), outbox, authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
     )
 
@@ -94,7 +96,11 @@ class ObjectComponentTest {
         val missing = assertThrows<BlfException> { component.create(writer, ObjectCreation("c-1", "identity", emptyMap())) }
         val type = assertThrows<BlfException> { component.create(writer, ObjectCreation("c-1", "role", emptyMap())) }
         assertEquals(listOf(ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED), listOf(unknown.code, missing.code, type.code))
-        assertTrue(state.writes.isEmpty())
+        assertEquals(listOf("audit", "audit"), state.writes)
+        assertTrue(state.objects.isEmpty() && state.outbox.isEmpty() && state.participated.isEmpty())
+        val rejected = state.audit.map { Triple(it.action, it.outcome, it.reasonCode) }
+        assertEquals(List(2) { Triple("OBJECT_CREATE", "REJECTED", "SCHEMA_VALIDATION_FAILED") }, rejected)
+        assertEquals(listOf("identity", "role"), state.audit.map { it.objectRef.typeId })
     }
 
     @Test
@@ -134,6 +140,33 @@ class ObjectComponentTest {
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, change.code)
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, read.code)
         assertEquals(ErrorCode.ACCESS_DENIED, denied.code)
+        assertEquals(listOf("OBJECT_UPDATE" to "REJECTED"), state.audit.map { it.action to it.outcome })
+    }
+
+    @Test
+    fun `ohne Erlaubnis, bei fehlendem Pflichtattribut und veralteter Version entsteht kein Audit der Abweisung`() {
+        val created = create()
+        val before = state.audit.size
+        assertThrows<BlfException> {
+            component.update(context("a", "object.read"), ObjectUpdate("c-2", "identity", created.objectId, 1, emptyMap()))
+        }
+        assertThrows<BlfException> {
+            component.update(writer, ObjectUpdate("c-3", "identity", created.objectId, 1, mapOf("given_name" to null)))
+        }
+        assertThrows<BlfException> {
+            component.update(writer, ObjectUpdate("c-4", "identity", created.objectId, 9, emptyMap()))
+        }
+        assertEquals(before, state.audit.size)
+    }
+
+    @Test
+    fun `scheitert das Schreiben des Ereignisses der Abweisung, ist die Antwort PERSISTENCE_UNAVAILABLE`() {
+        audit.failWith = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        val error = assertThrows<BlfException> {
+            component.update(writer, ObjectUpdate("c-1", "identity", UUID.randomUUID(), 1, emptyMap()))
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
+        assertTrue(state.audit.isEmpty())
     }
 
     @Test
@@ -156,6 +189,12 @@ class ObjectComponentTest {
         assertEquals(ErrorCode.OBJECT_NOT_FOUND, read.code)
         assertEquals(ErrorCode.OBJECT_NOT_FOUND, change.code)
         assertEquals(1, state.objects.values.single().version)
+        val rejected = state.audit.last()
+        assertEquals(TenantId("b"), rejected.tenantId)
+        assertEquals(listOf("OBJECT_UPDATE", "REJECTED", "OBJECT_NOT_FOUND"), listOf(rejected.action, rejected.outcome, rejected.reasonCode))
+        assertEquals(created.objectId.toString(), rejected.objectRef.id)
+        assertEquals(null, rejected.objectRef.version)
+        assertEquals(2, state.audit.size)
     }
 
     @Test

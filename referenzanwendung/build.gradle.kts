@@ -33,7 +33,12 @@ tasks.register<Test>("durchstichTest") {
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
     useJUnitPlatform()
-    val jdbcUrl = providers.gradleProperty("openiam.durchstich.jdbcUrl")
+    val jdbcUrl = providers.gradleProperty("openiam.durchstich.jdbcUrl").orElse("")
     inputs.property("jdbcUrl", jdbcUrl)
     systemProperty("openiam.durchstich.jdbcUrl", jdbcUrl.get())
+}
+
+// `make test` uebersetzt den Durchstich-Test mit, ohne ihn auszufuehren.
+tasks.named("jvmMatrixTest") {
+    dependsOn(durchstich.classesTaskName)
 }

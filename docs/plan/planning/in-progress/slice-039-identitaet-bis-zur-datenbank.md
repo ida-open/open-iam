@@ -111,11 +111,15 @@ Zuschnitt aufsetzen können:
    Ports entsteht nicht: Ihre Signaturen bringt `wave-002-ports`.
 2. **Weg.** Was der Weg aufruft, und nichts darüber hinaus:
    - `blf-api`: `ObjectCommandPort` (`create`, `update`), `ObjectQueryPort` (`get`), `SecurityContext`, `TenantId`;
-     Driven Ports `UnitOfWork`, `TenantRegistry` (`find`), `ObjectStore` (`find`, `insert`, `update`), `OutboxStore`
-     (`append`), `AuditLog` (`append`), `RecordStore` (`get`, `insert`), `PolicyPort` (`decide`), `Clock`; Verträge
-     `AuthorizationStep`, `AuditWriter`, `CatalogView` (`snapshot`) und `MutationParticipant`.
+     Driven Ports `UnitOfWork`, `TenantRegistry` (`find`; `insert` legt die Mandanten des Durchstich-Tests an),
+     `ObjectStore` (`find`, `insert`, `update`), `OutboxStore` (`append`), `AuditLog` (`append`), `RecordStore`
+     (`insert`), `PolicyPort` (`decide`), `Clock`; Verträge `AuthorizationStep`, `AuditWriter`, `CatalogView`
+     (`snapshot`) und `MutationParticipant` (`apply`).
    - `blf-engine`: Object-Komponente nach `SPEC-440` Nr. 5 in der Teilmenge des Wegs, Wiederholung bei `CONFLICT`
-     (`SPEC-441` Nr. 2 e)). `blf-security`: Autorisierungsschritt und `AuditWriter` mit Kette nach `SPEC-249`.
+     (`SPEC-441` Nr. 2 e)); eine Schreibanfrage, die an einer unbekannten Typ- oder Attributkennung oder mit
+     `OBJECT_NOT_FOUND` scheitert, erfasst ein Ereignis `REJECTED` in eigener Transaktion (`SPEC-123` e), `SPEC-442`).
+     `blf-security`: Autorisierungsschritt (`HIDE` allein bei `attribute.read`) und `AuditWriter` mit Kette nach
+     `SPEC-249`.
      `blf-policy`: Entscheidung aus einer festen Zuteilung von Berechtigungen zu Aktion und Typ. `blf-catalog`:
      `CatalogView` aus den registrierten Typen der Komposition.
    - `open-iam-domain`: Datensatz des Lebenszyklus mit seinem Anfangszustand bei der Anlage über die Objektports
@@ -128,8 +132,11 @@ Zuschnitt aufsetzen können:
    - Tests ohne Datenbank in `make test` (Object-Komponente gegen Testdoubles); Gut-, Fehler- und Mandantenfall gegen
      PostgreSQL in `make durchstich`.
    - Nicht auf dem Weg und deshalb benannt statt gebaut: `CommandLedger` (`SPEC-443`), Rechtezähler und Sperren nach
-     `SPEC-386` Nr. 6, Relationen, Regeln, Pseudonymisierung, Eindeutigkeit, Ableitung der Schemadatei (`SPEC-256`),
-     Migrationsschritt (`SPEC-282`), Modelle der Policy (`SPEC-384`), Typdeklaration per Annotation (`SPEC-253`).
+     `SPEC-386` Nr. 6, auch in der Transaktion einer Abweisung (`SPEC-442` Nr. 1 c)), Relationen, Regeln,
+     Pseudonymisierung, Eindeutigkeit, Ableitung der Schemadatei (`SPEC-256`), Migrationsschritt (`SPEC-282`), Modelle
+     der Policy (`SPEC-384`), Typdeklaration per Annotation (`SPEC-253`), Zuordnung der Identität (`SPEC-346`) und
+     Systemrollen (`SPEC-382` Nr. 3); `CauseSet` führt allein den Principal als freie Art, nicht `origins` aus
+     `CauseOrigin` mit `actors` (`SPEC-402` Nr. 1 und 2).
 
 ## 4. Trigger
 
