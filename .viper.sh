@@ -3,9 +3,12 @@
 # Zusage: Exit 0 nur, wenn jedes Werkzeug aus tools/repo/tool-pins.txt ueber seine Verknuepfung in ~/.local/bin
 # die gepinnte Version meldet, kein anderes Programm im PATH sie verdeckt und, sofern es das Target dcheck-fetch
 # gibt, das abgelegte d-check die Version aus d-check.mk hat. Fremde Dateien in ~/.local/bin bleiben unberuehrt.
+# Im Klon zeigt .harness/state/tools auf das Werkzeugverzeichnis, und was der Build bezieht, liegt darunter
+# (`make build-fetch`). Kein Aufruf danach braucht eine Variable aus der Shell, in der dieses Skript lief.
 # Der Traeger aus dem gepinnten Release liegt (`make traeger-fetch`, Pruefsumme dort).
 # In einem git-Arbeitsbaum ist danach der commit-msg-Hook aktiv (`make hooks-install`).
-# Kopplung: Pins in tools/repo/tool-pins.txt; d-check holt `make dcheck-fetch`, den Traeger-Pin fuehrt repo.mk.
+# Kopplung: Pins in tools/repo/tool-pins.txt; d-check holt `make dcheck-fetch`, den Traeger-Pin fuehrt repo.mk;
+# tools/repo/gradle.sh liest .harness/state/tools und darunter die Verzeichnisse jdk<n>-<version>.
 # Grenze: git, make, Docker mit Compose werden vorausgesetzt. brew installiert allein ein fehlendes curl.
 set -euo pipefail
 
@@ -32,6 +35,7 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 [ -r "$pins" ] || die "Pin-Datei fehlt: $pins"
 mkdir -p "$home" "$bin"
+home="$(cd "$home" && pwd)"
 
 # version_of <name> <verzeichnis>: die gemeldete Version, leer wenn keine lesbar ist.
 version_of() {
@@ -153,5 +157,11 @@ if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
 else
 	echo "viper: kein git-Arbeitsbaum, commit-msg-Hook nicht aktiviert" >&2
 fi
+
+# Ueber diese Verknuepfung findet tools/repo/gradle.sh die JDKs; build-fetch legt die Gradle-Caches darunter ab.
+# Der Schritt steht zuletzt: er uebersetzt und testet, und sein Scheitern laesst die uebrige Einrichtung bestehen.
+mkdir -p "$root/.harness/state"
+ln -sfn "$home" "$root/.harness/state/tools"
+make -C "$root" build-fetch
 
 echo "viper: fertig. Werkzeuge verknuepft in $bin"

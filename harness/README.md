@@ -63,19 +63,22 @@ Diese Datei dupliziert sie nicht.
 | [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge (`SPEC-286`), gepinnte Werte (`SPEC-294`), Review-Zusagen (`SPEC-504`); Gate ist `make docs-check-host` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0065](../docs/plan/adr/0065-pruefung-der-review-zusagen.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
 | `make d-check-verify` | Version des abgelegten d-check ist die in `d-check.mk` gepinnte (`SPEC-487`) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make environment-check-repo` | Werkzeuge der Repo-Skripte vorhanden (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
+| `make test` | Alle Artefakte übersetzen, Tests auf jeder JDK ab dem Ziel, ohne Netz (`SPEC-024`; [Wie](../docs/developer/bauen-und-testen.md)) | [ADR-0057](../docs/plan/adr/0057-laufzeitversionen-je-baustein.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
 
 | Target | Tut was | Bindung |
 |---|---|---|
-| — | Eigene Werkzeug-Targets führt dieses Repo nicht; die der Werkzeug-Fragmente stehen im Teil darunter | — |
+| `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
-**Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. Build-, Test-, Architektur-,
+**Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. `make test` übersetzt alle Artefakte und
+fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem Code. Architektur-,
 API-Kompatibilitäts- und Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate
-dieses Repos behauptet die Tabelle sie nicht.
+dieses Repos behauptet die Tabelle sie nicht, auch verbotene Projektkanten prüft kein Gate.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 
@@ -102,8 +105,9 @@ Zeile.
   eines Slice.
 - `.harness/baseline/` ist vendored und wird nicht von Hand geändert; `make baseline-verify` hält es gegen `SHA256SUMS`.
 - `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk`.
-- Die Gates laufen am Rechner und ohne Netz; er braucht die Werkzeuge der Inventare und das mit `make dcheck-fetch`
-  abgelegte d-check. Testumgebungen laufen mit Docker Compose. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
+- Die Gates laufen am Rechner und ohne Netz; er braucht die Werkzeuge der Inventare, das mit `make dcheck-fetch`
+  abgelegte d-check, für `make test` die gepinnten JDKs und das mit `make build-fetch` Geholte. `.viper.sh` legt
+  alles an. Testumgebungen laufen mit Docker Compose. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
 
 ## Minimal agent workflow
 

@@ -5,9 +5,9 @@
 Open IAM is planned as an open-source IAM/IGA library framework for Kotlin and Java applications. You embed it into your
 own application; no separate IAM server is required.
 
-> **Status: specification stage, no code yet.** There is nothing to install. This repository contains requirements,
-> specification, decisions, planning, and guides describing the intended behaviour. Those documents are written in
-> German.
+> **Status: specification stage, no functional code yet.** There is nothing to install. This repository contains
+> requirements, specification, decisions, planning, guides describing the intended behaviour, and an empty build
+> skeleton for the modules. Those documents are written in German.
 
 ## What it is meant to do
 
@@ -53,8 +53,9 @@ The module layout is defined in the [technical specification](spec/specification
 ## Project status
 
 - The requirements specification is a draft and has not been accepted.
-- The architecture decisions in [`docs/plan/adr/`](docs/plan/adr/) are proposed; none is accepted.
-- The gates check documents and tools. Build and test gates will come with the code.
+- The architecture decisions in [`docs/plan/adr/`](docs/plan/adr/) carry their status there; most are still proposed.
+- The gates check documents and tools, and compile and test the module skeleton. Architecture and API gates will
+  come with the code.
 - The order of work is described in the [roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Guides
@@ -90,19 +91,22 @@ You need `bash`, `git`, GNU `make`, `curl` and Docker with Compose.
 
 ```bash
 make dcheck-fetch   # fetches the documentation checker, needs network once
-make gates
+make docs-check
 ```
 
-**Full setup:**
+**Full setup,** needed for `make gates`:
 
 > **Warning:** `.viper.sh` is meant for a machine dedicated to this project. It runs on Linux x86_64 only, downloads
 > several hundred megabytes, and links `java`, `javac`, `jar`, `javadoc`, `mvn`, `shellcheck` and `bats` into
 > `~/.local/bin`. Those versions then apply to **every project** on the machine.
 
 ```bash
-./.viper.sh         # pinned tools, documentation checker and commit-msg hook
-make gates
+./.viper.sh         # pinned tools, build dependencies, documentation checker and commit-msg hook
+make gates          # runs without network
 ```
+
+How the build is set up and tested: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md)
+(German).
 
 Every commit message names an identifier; the `commit-msg` hook checks this (`make hooks-install`). Rules and working
 practice are in [`AGENTS.md`](AGENTS.md) and [`harness/README.md`](harness/README.md) (German); `make help` lists all

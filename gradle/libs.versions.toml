@@ -1,0 +1,10 @@
+# Feste Versionen; die Pruefsummen stehen in verification-metadata.xml (`make build-checksums`).
+[versions]
+kotlin = "2.4.21"
+junit = "6.1.3"
+
+[libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }

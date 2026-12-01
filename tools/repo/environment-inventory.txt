@@ -11,3 +11,7 @@ mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh|Jede Versi
 curl|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, make traeger-fetch, .viper.sh|Die Pruefsumme sichert den Abruf, nicht die Version von curl
 tar|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, .viper.sh|Jede Version genuegt
 docker|Anwesenheit|pflicht|manifest:anwesend|Testumgebungen mit Docker Compose und der Bild-Weg der Gates|Die Bilder sind per Digest gepinnt, die Version des Daemons ist nicht festgelegt
+ls|Anwesenheit|pflicht|manifest:anwesend|gradlew, aufgerufen von tools/repo/gradle.sh|Jede Version genuegt
+tr|Anwesenheit|pflicht|manifest:anwesend|gradlew|Jede Version genuegt
+uname|Anwesenheit|pflicht|manifest:anwesend|gradlew und .viper.sh|Jede Version genuegt
+xargs|Anwesenheit|pflicht|manifest:anwesend|gradlew|gradlew bricht ohne xargs ab

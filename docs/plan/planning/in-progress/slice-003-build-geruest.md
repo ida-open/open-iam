@@ -75,13 +75,85 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Gradle-Dateien im Wurzelverzeichnis und je Modul | neu | Modulzuschnitt nach `SPEC-107`, `SPEC-110`; Pakete unter dem Basispaket (`SPEC-201`) |
-| Gradle-Wrapper mit Prüfsumme und Zuordnung beider JDKs | neu | Gepinnte Werkzeuge (`AGENTS.md` §3.1) |
-| `tools/repo/tool-pins.txt` | update | Pins, die der Build zusätzlich braucht |
-| `repo.mk` | update | `make test` und seine Zeile in `GATE_CHECKS` |
-| `harness/README.md` | update | Zeile je neuem Target; Absatz „Nicht behauptet“ nachziehen |
-| Entwicklerdokumentation (`harness/conventions.md`, MR-002) | neu | Wie gebaut und getestet wird |
-| Beispieltest und roter Gegenfall | neu | Nachweis, dass das Gate fehlschlagen kann |
+| `settings.gradle.kts`, `build-logic/`, `gradle.properties` | neu | Modulliste an einer Stelle; gemeinsame Build-Konfiguration |
+| `blf/`, `iam/`: je Artefakt ein Verzeichnis mit `build.gradle.kts` | neu | Zuschnitt `SPEC-107`, `SPEC-110`; Verzeichnisse nach den Rollen von `SPEC-279` Nr. 2 |
+| `gradlew`, `gradle/wrapper/` | neu | Gradle-Distribution und Wrapper-JAR mit Prüfsumme (`AGENTS.md` §3.1) |
+| `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | neu | Feste Versionen und Prüfsummen dessen, was der Build bezieht |
+| `gradle/jvm-targets.properties` | neu | Übersetzungsziel und Ausnahme je Artefakt (`SPEC-199`) |
+| `tools/repo/gradle.sh` | neu | Findet JDKs und Gradle-User-Home und ruft den Wrapper auf |
+| `tools/repo/environment-inventory.txt` | update | Programme, die `gradlew` aufruft |
+| `repo.mk` | update | `make test` in `GATE_CHECKS`, `make build-fetch`, `make build-checksums` |
+| `.viper.sh` | update | Legt `.harness/state/tools` an und ruft `make build-fetch` |
+| `.gitignore` | neu | Build-Ausgaben |
+| `harness/README.md`, `README.md`, `README.de.md` | update | Zeile je Target; Aussagen zu Build- und Test-Gates nachziehen |
+| Entwicklerdokumentation unter `docs/developer/` (MR-002) | neu | Wie gebaut und getestet wird |
+| Ein Test in `blf-api`, ein zeitweiser roter Gegenfall | neu | Nachweis, dass das Gate fehlschlagen kann |
+
+**Werkzeuge finden:** `make` liest dafür keine Umgebungsvariable. `.viper.sh` darf in einer eigenen Shell laufen; es
+legt im Klon die Verknüpfung `.harness/state/tools` auf sein Werkzeugverzeichnis an. Darunter liegen die JDKs je
+gepinnter Version und das Gradle-User-Home. Nachweis: Einrichten und `make gates` mit `env -i` in einem frischen Klon,
+`make gates` ohne Netz.
+
+`tools/repo/tool-pins.txt` bleibt unverändert: Beide JDKs stehen dort, und was der Build selbst bezieht, pinnt die
+Build-Konfiguration ([ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 1).
+
+**Code-Gate-Fragment von `ai-harness-init`:** Das Werkzeug (v0.11.0) liefert eines für Kotlin
+(`add-lang kotlin <pfad>`, ermittelt aus `--help` und den Zeichenketten des Programms; nicht ausgeführt). Es wird
+**nicht** genutzt: Sein Fragment baut und testet je Target mit `docker build` aus einem per Tag benannten Image ohne
+Digest und bezieht die Abhängigkeiten dabei aus dem Netz. Das widerspricht
+[ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) (Option A verworfen, Werkzeuge per Version und
+Prüfsumme) und dem netzlosen `make test`; das Skelett kennt zudem ein Modul, nicht die Matrizen.
+
+**Zuordnung Gradle-Projekt zu Artefakt:** 1:1, Projektname gleich `artifactId`, Verzeichnisname gleich Artefaktname,
+Group-ID nach `SPEC-201`; der Projektpfad bleibt `:<artifactId>`, allein `projectDir` zeigt den Ort. Kein weiteres
+Projekt trägt Code; `build-logic` ist ein eingebundener Build ohne Artefakt. Die Kanten sind eine Teilmenge der
+erlaubten Richtung.
+
+Die Verzeichnisse zeigen den hexagonalen Aufbau
+([ADR-0001](../../adr/0001-hexagonale-kotlin-module.md), Vorgabe des Nutzers). Geprüft gegen die Rollentabelle in
+`SPEC-279` Nr. 2: keine Abweichung der Hauptrolle. Ein Verzeichnis zeigt allein die Hauptrolle; eine zweite Rolle
+(`SPEC-279` Nr. 2 b)) bleibt ein Paket im Modul. Ports haben kein eigenes Verzeichnis, sie liegen in Kern und
+Anwendungsschicht.
+
+| Verzeichnis | Gradle-Projekt = Artefakt | Projektkanten | Ziel-JDK |
+|---|---|---|---|
+| `blf/core/` | `blf-api` | keine | 21 |
+| `blf/domain/` | `blf-model` | `blf-api` | 21 |
+| `blf/core/` | `blf-rules`, `blf-process` | `blf-api`, `blf-model` | 21 |
+| `blf/core/` | `blf-engine`, `blf-catalog` | `blf-api`, `blf-model`, `blf-rules` | 21 |
+| `blf/core/` | `blf-security` | `blf-api`, `blf-model` | 21 |
+| `blf/core/` | `blf-policy` | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | 21 |
+| `blf/adapters/driving/` | `blf-security-oidc`, `blf-spring-boot-starter` | `blf-api` | 21 |
+| `blf/adapters/driving/` | `blf-micronaut` | `blf-api` | 25 |
+| `blf/adapters/driven/` | `blf-persistence-postgresql`, `blf-archive-postgresql` | `blf-api` | 21 |
+| `blf/adapters/driven/` | `blf-messaging-kafka`, `blf-messaging-nats` | `blf-api` | 21 |
+| `blf/adapters/driven/` | `blf-process-temporal`, `blf-observability-otel` | `blf-api` | 21 |
+| `blf/testing/` | `blf-testing` | `blf-api`, `blf-model` | 21 |
+| `blf/bom/` | `blf-bom` | keine (`java-platform` ohne Einträge) | — |
+| `iam/application/` | `open-iam-api` | `blf-api`, `blf-model` | 21 |
+| `iam/application/` | `open-iam-identity`, `open-iam-access`, `open-iam-provisioning` | `open-iam-api`, `blf-api` | 21 |
+| `iam/application/` | `open-iam-governance` | `open-iam-api`, `blf-api`, `open-iam-access` | 21 |
+| `iam/types/` | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | `blf-api` | 21 |
+| `iam/adapters/driven/sources/` | `open-iam-source-csv`, `open-iam-source-successfactors` | `open-iam-identity`, `open-iam-api`, `blf-api` | 21 |
+| `iam/adapters/driven/connectors/` | `open-iam-connector-keycloak`, `-scim`, `-ldap`, `-active-directory`, `-jdbc`, `-successfactors` | `open-iam-provisioning` | 21 |
+| `iam/adapters/driven/connectors/` | `open-iam-connector-aws-iam`, `-aws-identity-center`, `-kubernetes`, `-vault`, `-azure`, `-google` | `open-iam-provisioning` | 21 |
+| `iam/bom/` | `open-iam-bom` | keine (`java-platform` ohne Einträge) | — |
+
+**Angehalten — Port- und Domain-Module (Vorgabe des Nutzers):** Eigene Module für Driving und Driven Ports
+(`blf-ports-*`, `open-iam-ports-*`) und für das Domain-Modell (`open-iam-domain`, `blf-model` unter `blf/domain/`)
+sind **nicht umgesetzt**. [ADR-0008](../../adr/0008-generischer-framework-kern.md) (Accepted) entscheidet, dass der
+Kern seine Konzepte „über die Ports in `blf-api`“ bereitstellt; die Port-Module widersprechen dem. Die Vorgabe verlangt
+dann Anhalten ohne Änderung der ADR; Domain- und Port-Module sind zusammen umzusetzen. Nötig ist zuerst eine
+Folge-ADR. Spezifikation und Module stehen unverändert auf `SPEC-107`, `SPEC-110` und `SPEC-279`.
+
+**Tests:** Sie binden an [LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)
+(beide JDK-LTS-Versionen): Ein Test in `blf-api` prüft die JDK des Laufs und die Class-Datei-Version; er läuft auf 21
+und 25. Die Projektkanten zu [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)
+werden einmal gegen die Matrizen ausgelesen; ein Gate dafür liefert `slice-004`. Gegenproben: roter Test, falsches
+Übersetzungsziel, verfälschte Prüfsumme, fehlende JDK, Lauf ohne Netz.
+
+**Reihenfolge:** zuerst der kleinste durchgängige Stand (`blf-api` mit Test, `make test` netzlos, in `make gates`),
+dann die übrigen Projekte.
 
 Ansatz:
 

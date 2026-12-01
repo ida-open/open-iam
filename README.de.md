@@ -5,8 +5,9 @@
 Open IAM ist als quelloffenes IAM-/IGA-Library-Framework für Kotlin- und Java-Anwendungen geplant. Man bettet es in die
 eigene Anwendung ein; ein eigener IAM-Server ist dafür nicht nötig.
 
-> **Stand: Spezifikation, noch kein Code.** Es gibt nichts zu installieren. Dieses Repository enthält Anforderungen,
-> Spezifikation, Entscheidungen, Planung und Anleitungen zum geplanten Verhalten.
+> **Stand: Spezifikation, noch kein fachlicher Code.** Es gibt nichts zu installieren. Dieses Repository enthält
+> Anforderungen, Spezifikation, Entscheidungen, Planung, Anleitungen zum geplanten Verhalten und ein leeres
+> Build-Gerüst der Module.
 
 ## Was es können soll
 
@@ -52,8 +53,10 @@ Den Modulzuschnitt legt die [Spezifikation](spec/specification.md) fest, die Str
 ## Stand des Projekts
 
 - Das Lastenheft ist ein Entwurf und nicht abgenommen.
-- Die Architekturentscheidungen unter [`docs/plan/adr/`](docs/plan/adr/) sind vorgeschlagen, keine ist angenommen.
-- Die Gates prüfen Dokumente und Werkzeuge. Build- und Test-Gates entstehen mit dem Code.
+- Die Architekturentscheidungen unter [`docs/plan/adr/`](docs/plan/adr/) tragen dort ihren Status; die meisten
+  sind noch vorgeschlagen.
+- Die Gates prüfen Dokumente und Werkzeuge und übersetzen und testen das Modulgerüst. Architektur- und API-Gates
+  entstehen mit dem Code.
 - Die Reihenfolge steht in der [Roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Anleitungen
@@ -88,19 +91,21 @@ Gebraucht werden `bash`, `git`, GNU `make`, `curl` und Docker mit Compose.
 
 ```bash
 make dcheck-fetch   # legt das Doku-Werkzeug ab, braucht einmal Netz
-make gates
+make docs-check
 ```
 
-**Vollständige Einrichtung:**
+**Vollständige Einrichtung,** nötig für `make gates`:
 
 > **Achtung:** `.viper.sh` ist für einen Rechner gedacht, der diesem Projekt dient. Es läuft nur unter Linux x86_64,
 > lädt mehrere hundert Megabyte und verknüpft `java`, `javac`, `jar`, `javadoc`, `mvn`, `shellcheck` und `bats` in
 > `~/.local/bin`. Diese Versionen gelten dann **für alle Projekte** des Rechners.
 
 ```bash
-./.viper.sh         # gepinnte Werkzeuge, Doku-Werkzeug und commit-msg-Hook
-make gates
+./.viper.sh         # gepinnte Werkzeuge, Abhängigkeiten des Builds, Doku-Werkzeug und commit-msg-Hook
+make gates          # läuft ohne Netz
 ```
+
+Wie gebaut und getestet wird: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md).
 
 Jede Commit-Nachricht nennt eine Kennung; das prüft der `commit-msg`-Hook (`make hooks-install`). Regeln und
 Arbeitsweise stehen in [`AGENTS.md`](AGENTS.md) und [`harness/README.md`](harness/README.md), alle Targets zeigt

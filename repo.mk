@@ -37,3 +37,16 @@ environment-check-repo: ## Werkzeuge der Repo-Skripte vorhanden (tools/repo/envi
 environment-check-repo: environment-check
 docs-check-host: d-check-verify
 GATE_CHECKS := environment-check-repo $(GATE_CHECKS) d-check-verify
+
+.PHONY: test build-fetch build-checksums
+
+test: ## Alle Artefakte uebersetzen und auf jeder JDK ab dem Ziel testen, ohne Netz — in gates
+	@bash tools/repo/gradle.sh test
+
+build-fetch: ## Gradle-Distribution, Plugins und Bibliotheken holen (braucht Netz) — KEIN Gate
+	@bash tools/repo/gradle.sh fetch
+
+build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (braucht Netz) — KEIN Gate
+	@bash tools/repo/gradle.sh checksums
+
+GATE_CHECKS += test

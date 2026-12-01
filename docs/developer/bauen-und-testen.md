@@ -1,0 +1,116 @@
+# Bauen und testen
+
+Für Entwicklerinnen und Entwickler des Frameworks, auf Linux x86_64. Vorausgesetzt sind `git`, GNU `make`, `curl` und
+Docker mit Compose.
+
+## Einrichten
+
+```bash
+./.viper.sh    # einmal je Klon und Arbeitsbaum, braucht Netz
+make gates
+```
+
+`.viper.sh` legt die gepinnten Werkzeuge ab (Verzeichnis `~/.local/share/open-iam-tools`), verknüpft im Klon
+`.harness/state/tools` damit und holt mit `make build-fetch`, was der Build braucht. Die übrigen Wirkungen nennt sein
+Kopfkommentar, darunter die rechnerweiten Verknüpfungen in `~/.local/bin`.
+
+Das Skript darf in einer eigenen Shell laufen: Kein Aufruf danach braucht eine Variable oder ein Shell-Profil daraus.
+Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`; die Verknüpfung im Klon merkt es sich.
+
+## Targets
+
+| Target | Wirkung | Netz |
+|---|---|---|
+| `make test` | übersetzt alle Artefakte und fährt die Tests; Teil von `make gates` | nein |
+| `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt und testet dabei | ja |
+| `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
+
+Nach einem Pull, der Abhängigkeiten oder Pins ändert: `make build-fetch`, bei neuem JDK-Pin vorher `.viper.sh`.
+`make test` führt die Tests bei jedem Lauf aus; unveränderte Quellen werden nicht neu übersetzt.
+
+## Woher `make` die Werkzeuge nimmt
+
+`tools/repo/gradle.sh` braucht dafür keine Umgebungsvariable außer `PATH`. `JAVA_HOME`, `GRADLE_USER_HOME` und
+`VIPER_HOME` wirken nicht auf `make test`.
+
+| Was | Ort |
+|---|---|
+| Werkzeugverzeichnis | Ziel der Verknüpfung `.harness/state/tools` |
+| JDKs | darin `jdk<n>-<version>`; Version aus `tools/repo/tool-pins.txt` |
+| Gradle-User-Home (Distribution, Caches) | darin `gradle/` |
+| Gradle selbst | Wrapper `gradlew`, Version und Prüfsumme in `gradle/wrapper/` |
+
+`make test` startet keinen Daemon, der den Lauf überdauert, auch keinen Kotlin-Daemon. Klone desselben Rechners teilen
+den Gradle-Cache, wenn sie auf dasselbe Werkzeugverzeichnis zeigen. Im Klon liegen allein Build-Ausgaben und
+Projektzustand (`build/`, `.gradle/`, `.kotlin/`), die `.gitignore` ausschließt.
+
+## Versionen und Prüfsummen
+
+| Gegenstand | Version | Prüfsumme |
+|---|---|---|
+| JDKs | `tools/repo/tool-pins.txt` | ebenda |
+| Gradle-Distribution | `gradle/wrapper/gradle-wrapper.properties` | ebenda (`distributionSha256Sum`) |
+| Wrapper-JAR | wie die Distribution | `gradle/wrapper/gradle-wrapper.jar.sha256` |
+| Kotlin, JUnit | `gradle/libs.versions.toml` | `gradle/verification-metadata.xml` |
+| Transitive Abhängigkeiten, Plugins | folgen aus den Zeilen darüber | `gradle/verification-metadata.xml` |
+
+Neue Abhängigkeit: Version in `gradle/libs.versions.toml` eintragen, im Modul verwenden, `make build-checksums`, die
+neuen Prüfsummen mit dem Diff prüfen. Die erzeugten Prüfsummen belegen, was beim Erzeugen geladen wurde, nicht seine
+Herkunft. `make build-checksums` ergänzt Einträge und entfernt keine.
+
+## Artefakte
+
+Jedes Artefakt der Modulmatrizen (`SPEC-107`, `SPEC-110`) ist ein Gradle-Projekt gleichen Namens, und sein
+Verzeichnis heißt wie das Artefakt. Der Projektpfad ist `:<artifactId>`, unabhängig vom Verzeichnis. Gemeinsame
+Konfiguration steht in `build-logic/`.
+
+Die Verzeichnisse zeigen die Hauptrolle im Hexagon (`SPEC-279` Nr. 2,
+[ADR-0001](../plan/adr/0001-hexagonale-kotlin-module.md)):
+
+| Verzeichnis | Hauptrolle | Artefakte |
+|---|---|---|
+| `blf/domain/` | Kern: Domain-Modell | `blf-model` |
+| `blf/core/` | Kern | `blf-api`, `-rules`, `-engine`, `-process`, `-catalog`, `-security`, `-policy` |
+| `blf/adapters/driving/` | Driving Adapter | OIDC, Spring Boot, Micronaut |
+| `blf/adapters/driven/` | Driven Adapter | Persistenz, Ablage, Messaging, Temporal, Telemetrie |
+| `blf/testing/` | Werkzeug außerhalb des Hexagons | `blf-testing` |
+| `iam/application/` | Anwendungsschicht | `open-iam-api`, `-identity`, `-access`, `-governance`, `-provisioning` |
+| `iam/types/` | Deklaration ohne Rolle im Hexagon | `open-iam-*-types` |
+| `iam/adapters/driven/connectors/` | Driven Adapter | `open-iam-connector-*` |
+| `iam/adapters/driven/sources/` | Driven Adapter | `open-iam-source-*` |
+| `blf/bom/`, `iam/bom/` | ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
+
+Eine zweite Rolle eines Moduls (`SPEC-279` Nr. 2 b)) ist ein Paket darin, kein eigenes Verzeichnis.
+
+Ein neues Artefakt braucht:
+
+1. eine Zeile in `settings.gradle.kts`, in der Gruppe seiner Rolle;
+2. dort ein Verzeichnis mit `build.gradle.kts`: Plugin `openiam.library` (JAR) oder `openiam.bom` und die Projektkanten.
+
+Welche Kanten erlaubt sind, nennt die jeweilige Matrix. Kein Gate prüft sie.
+
+## JDKs
+
+`gradle/jvm-targets.properties` nennt die Test-JDKs, das Übersetzungsziel und die Ausnahmen je Artefakt
+([ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md)). Ein Artefakt wird für sein Ziel übersetzt und auf
+jeder aufgeführten JDK ab diesem Ziel getestet (`test`, `testJdk<n>`).
+
+## Tests
+
+Tests liegen unter `src/test/kotlin` des Artefakts und laufen mit JUnit. Berichte stehen nach einem Lauf unter
+`build/reports/tests/` des Artefakts. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
+für welche Version übersetzt ist.
+
+## IDE und direkter Aufruf von `gradlew`
+
+`make` ist der geprüfte Weg. Wer `gradlew` oder eine IDE direkt nutzt, muss die zweite JDK selbst nennen, sonst
+scheitert die Übersetzung von `blf-micronaut`:
+
+```bash
+tools="$(cd -P .harness/state/tools && pwd)"
+JAVA_HOME="$tools/jdk21" GRADLE_USER_HOME="$tools/gradle" ./gradlew \
+  -Dorg.gradle.java.installations.paths="$tools/jdk21,$tools/jdk25" jvmMatrixTest
+```
+
+Für eine IDE gehört dieselbe Eigenschaft `org.gradle.java.installations.paths` in die `gradle.properties` ihres
+Gradle-User-Home. Der Import in eine IDE ist nicht erprobt.
