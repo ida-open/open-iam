@@ -193,8 +193,10 @@ Zeitmessung selbst und die Zuordnung einer Transaktion zu Übernahme oder Zurüc
 Die Protokolle nennen den Commit, auf dem sie liefen. Diese Commits liegen auf keinem Zweig mehr: Der Zweig ist vor
 der Übergabe zweimal auf `main` umgesetzt, der Messaufbau blieb dabei inhaltsgleich. Maßgeblich ist deshalb die Basis
 auf `main`, auf der der unveränderte Messaufbau lief: Probe und Hauptlauf auf `4717a74` (Protokoll: `6d93f67`), die
-Nachmessung auf `b5c7d7b` mit `slice-042` (Protokoll: `287daa5`). Bis zur Übergabe kam auf `main` danach allein ein
-Review-Report hinzu (`d44e3ca`).
+Nachmessung auf `b5c7d7b` mit `slice-042` (Protokoll: `287daa5`). Beide Stände liegen vor `037dd0c`: Seither trägt
+ein Kettenglied das Feld `governance`, das in den Hash eingeht, wo es nicht leer ist, samt Spalte in `blf_audit`. Das
+liegt im gemessenen Pfad; die Ereignisse dieser Messung führen es leer. Nachgemessen ist dieser Stand nicht; die
+Prüfung liest das Feld seither mit (Probe mit 1000 Aufträgen auf diesem Stand: ohne Befund, Gegenprobe 8 von 8).
 
 Im gemessenen Weg ändert `slice-042` zweierlei: Jedes Schreiben, auch das Zurückschreiben, fragt seither den
 Prozesskern nach Prozessen zum Ereignis (`ObjectComponent`, `ProcessStarter.start`; das Paket `anzeigename` 1.0.0 führt
