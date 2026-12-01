@@ -463,16 +463,21 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
   `threatId` `THR-031`, sonst blockiert die Freigabeschwelle (SPEC-202 Nr. 5).
 - Folgepflicht (bei Annahme): Der ADR-Index vermerkt bei [ADR-0001](0001-hexagonale-kotlin-module.md) und
   [ADR-0014](0014-solid-und-architecture-fitness-functions.md) die Teilablösung durch diese ADR.
-- Folgepflicht (an a-check, Issues angelegt), nach Priorität, mit der Entscheidung, die daran hängt: **P1** #13 (F2,
-  Ausnahmen als Vertrag; öffnet den Ausnahmeweg nach `SPEC-080` wieder), #14 (F7, Abdeckung als Befund; ein Modul ohne
-  Schicht wird Exit 2), #15 (F5, Kanten aus Build-Dateien; ersetzt die Regex je Modul, nennt die Kante statt des
-  Blocks, sieht Plugins und Katalog), #16 (F9, Allowlist je Schicht; macht die Sperrliste der Typmodule zur
-  geschlossenen Liste für `THR-031`). **P2** #17 und #18 (F1, F3; Berichtsform und `HEX-nn` nach `SPEC-081` und
-  `SPEC-075` zurück), #19 Teil 1 (F10, Deklarationsart, „implementiert“; hebt drei der vier `HEX-05`-Negative), #20
-  (F4, Namen ohne Import; hebt die Namen hinter erlaubten Kanten und den umbrochenen Namen), #23 (Zeichenketten in
-  `constructs`; nimmt den Fehlbefund ohne Ausnahmeweg). **P3** #21 (F6, Zyklen; die Allowlists tragen sie), #22 (F11,
-  Symbol im `construct-leak`), #24 (F8, Globs mit `**` in der Mitte; `constructs` trägt den Fall), #19 Teil 2 („ruft
-  auf“, inferierte Typen; stößt an die Textheuristik von a-check).
+- Folgepflicht (an a-check, Issues angelegt), nach Priorität, gemessen am Lastenheft, mit der Entscheidung, die daran
+  hängt: **P1** #14 (F7, Abdeckung als Befund; ein Modul ohne Schicht wird Exit 2), #15 (F5, Kanten aus Build-Dateien,
+  [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung);
+  ersetzt die Regex je Modul, nennt die Kante statt des Blocks, sieht Plugins und Katalog), #16 (F9, Allowlist je
+  Schicht; macht die Sperrliste der Typmodule zur geschlossenen Liste für `THR-031`). **P2** #19 Teil 1 (F10,
+  „implementiert“;
+  [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+  verlangt, dass Driven Adapter Outbound Ports implementieren; hebt drei der vier `HEX-05`-Negative), #20 (F4, Namen
+  ohne Import; hebt die Namen hinter erlaubten Kanten und den umbrochenen Namen), #21 (F6, Zyklen,
+  [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung); heute
+  tragen sie die Allowlists), #23 (Zeichenketten in `constructs`; nimmt den Fehlbefund ohne Ausnahmeweg). **P3** #22
+  (F11, Symbol im `construct-leak`), #24 (F8, Globs mit `**` in der Mitte; `constructs` trägt den Fall), #19 Teil 2
+  („ruft auf“, inferierte Typen; stößt an die Textheuristik von a-check). **Für dieses Gate nicht benötigt**, weil das
+  Lastenheft es nicht verlangt: #13 (F2, Ausnahmen; das Gate hat keine), #17 (F1, JSON/JUnit) und #18 (F3, Regel-ID je
+  Kante).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -541,6 +546,7 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 | 2026-12-01 | Proposed. Anlass: Auftrag des Operators der Maschinengruppe, mit a-check auszukommen, und die Abdeckungstabelle zu a-check `v0.24.0`. Architect-Lauf auf w1 | [`belege/0014/a-check-abdeckung/`](belege/0014/a-check-abdeckung/README.md) |
 | 2026-12-01 | Fassung nach der Durchsicht, weiter Proposed: `constructs` für JDK-Technik, zweite Rolle und Sperrliste der Typmodule; Ausgang für `THR-031`; §Umfang der Ablösung; neunzehn Beispiele; Stempel-Eingang mit gelesenem Baum; Gegenlauf an den Entwurf 0070; Lesart des Lastenhefts als Teil der Annahme; Issue-Nummern von a-check. Architect-Lauf in getrenntem Kontext, je Befund §Durchsicht | Review-Report vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-01 | Nachzug aus dem Abgleich der Fassung, weiter Proposed: N-1 — `THR-031` gemindert mit Grenze nach SPEC-039, ein hoher Rest per `RiskAcceptance` nach SPEC-056 statt per ADR-Annahme; Zone der Sperrliste als Liste, Beispiel 18 je Typmodul | Abgleich vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-01 | Priorität der a-check-Issues nach dem Lastenheft statt nach der Spezifikation: P1 #14, #15, #16; P2 #19, #20, #21, #23; P3 #22, #24; für dieses Gate nicht benötigt #13, #17, #18 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
