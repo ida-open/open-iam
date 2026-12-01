@@ -1,0 +1,150 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Bound
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.provisioning.OrderState
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Speicheroperationen der Provisionierung gegen PostgreSQL (LH-FA-36, SPEC-300 Nr. 5, SPEC-446 Nr. 3 e)): Mandantenfilter
+ * von `RelationStore.byTarget` und der Index-Abfrage von `RecordStore`, Versionsbedingung von `RelationStore.delete`.
+ * Beide Mandanten führen dieselben Kennungen, sodass allein `tenant_id` sie trennt.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ProvisionierungsspeicherTest {
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val app = Basiskomposition(connections)
+    private val records = PostgresRecordStore()
+    private val relations = PostgresRelationStore()
+    private val identity = UUID.randomUUID()
+    private val role = UUID.randomUUID()
+
+    @BeforeAll
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    /** Mandant mit Identität und Rolle unter den Kennungen dieses Tests. */
+    private fun tenant(): TenantId {
+        val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        connections().use { c ->
+            for (sql in listOf(
+                "INSERT INTO obj_identity (tenant_id, id, version, given_name, family_name) VALUES (?, ?, 1, 'Ada', 'Lovelace')",
+                "INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, 'berichte')",
+            )) {
+                c.prepareStatement(sql).use {
+                    it.setString(1, tenant.value)
+                    it.setObject(2, if (sql.contains("obj_role")) role else identity)
+                    it.executeUpdate()
+                }
+            }
+        }
+        return tenant
+    }
+
+    private fun relation(tenant: TenantId) = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
+
+    private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+
+    @Test
+    fun `byTarget liefert allein die Relationen des eigenen Mandanten`() {
+        val a = tenant()
+        val b = tenant()
+        val own = relation(a)
+        tx(a) { relations.insert(it, a, own) }
+        tx(b) { relations.insert(it, b, relation(b)) }
+
+        assertEquals(listOf(own), tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) })
+    }
+
+    @Test
+    fun `delete entfernt allein bei passender Version`() {
+        val a = tenant()
+        val own = relation(a)
+        tx(a) { relations.insert(it, a, own) }
+
+        assertFalse(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version + 1) })
+        assertEquals(1, tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) }.size)
+        assertTrue(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version) })
+        assertTrue(tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) }.isEmpty())
+    }
+
+    @Test
+    fun `die Abfrage über den Index der Fälligkeit liefert allein Aufträge des eigenen Mandanten`() {
+        val a = tenant()
+        val b = tenant()
+        val now = Instant.now()
+        tx(a) { records.insert(it, a, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order(a, now, "a"))) }
+        tx(b) { records.insert(it, b, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order(b, now, "b"))) }
+
+        val due = tx(a) {
+            records.find(
+                it,
+                a,
+                ProvisioningRecords.ORDER_TABLE,
+                RecordQuery(
+                    index = ProvisioningRecords.DUE_INDEX,
+                    equals = listOf(TypedValue.Text(OrderState.PENDING.name)),
+                    to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                    limit = 10,
+                ),
+            ).records
+        }
+        assertEquals(listOf(TypedValue.Text("a")), due.map { it.fields["correlation_id"] })
+    }
+
+    /** Fälliger Auftrag unter derselben Kennung in jedem Mandanten; `correlationId` unterscheidet sie. */
+    private fun order(tenant: TenantId, now: Instant, correlationId: String): ProvisioningOrder {
+        val commandId = ProvisioningOrder.commandId("ziel", identity, 1)
+        return ProvisioningOrder(
+            tenantId = tenant,
+            orderId = ProvisioningOrder.orderId(commandId),
+            commandId = commandId,
+            targetId = "ziel",
+            subjectId = identity,
+            desiredVersion = 1,
+            mappingVersion = 1,
+            desired = TargetObject(identity, "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
+            state = OrderState.PENDING,
+            attempts = 0,
+            readRetries = 0,
+            nextRunAt = now,
+            leaseVersion = 0,
+            leaseUntil = null,
+            outcomeUnknown = false,
+            externalId = null,
+            lastErrorCode = null,
+            lastReasonCode = null,
+            verification = null,
+            correlationId = correlationId,
+            createdAt = now,
+            version = 1,
+        )
+    }
+}

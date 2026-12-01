@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -347,5 +348,29 @@ class ProvisioningTest {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
         assertTrue(target.users.isEmpty())
         assertEquals(0, target.writes)
+    }
+
+    @Test
+    fun `ein Versuch, dessen Lease ein anderer Worker übernommen hat, schreibt nichts mehr`() {
+        managed()
+        target.onApply = {
+            val claimed = orders().single()
+            uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+                val takeover = mapOf(
+                    "lease_version" to TypedValue.Integer(claimed.leaseVersion + 1),
+                    "version" to TypedValue.Integer(claimed.version + 1),
+                )
+                check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(claimed.orderId), Record(emptyMap()), Record(takeover)))
+            }
+        }
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(0, target.writes, "kein schreibender Aufruf nach verlorener Lease")
+        assertEquals(0, order.attempts)
+        assertEquals(2, order.leaseVersion, "der Stand des übernehmenden Workers bleibt")
+        assertEquals(OrderState.IN_PROGRESS, order.state)
     }
 }
