@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# architecture-check.sh — das Gate `make architecture-check` (SPEC-022, SPEC-076, SPEC-279; ADR-0014).
+# architecture-check.sh — das Gate `make architecture-check` (SPEC-076, SPEC-279; ADR-0069).
 # Aufruf: architecture-check.sh [wurzel]  (ohne Argument: das Repository, in dem das Skript liegt)
-# Zusage: Exit nach SPEC-121 Nr. 4 — 0 ohne offenen Befund, 1 bei einem Befund, 2 bei einem Werkzeugfehler oder
-# ungueltigen Pruefaufbau. a-check laeuft zuerst (Image A_CHECK_REF, netzlos, nur lesend), dann Gradle mit dem Task
-# architectureCheck; dessen Bericht liegt unter <wurzel>/build/reports/architecture-check/ (JSON, JUnit XML,
-# exit-code). Ein fehlender oder unlesbarer Bericht ist Exit 2, nie Erfolg.
-# Kopplung: A_CHECK_REF setzt repo.mk aus a-check.mk; der Task liest build/architecture-check/a-check.{out,exit}.
+# Zusage: a-check (Image A_CHECK_REF, netzlos, nur lesend, mit der UID des Aufrufers) prueft <wurzel> gegen
+# <wurzel>/.a-check.yml; sein Exit ist der Exit des Gates (SPEC-121 Nr. 4: 0 ohne Befund, 1 bei einem Befund,
+# 2 bei einem Werkzeugfehler). Ein Startfehler von docker (Exit 125 bis 127) und jeder andere Exit ist 2.
+# Vor dem Start von a-check ist Exit 2, wenn .a-check.yml den Schluessel allow auf oberster Ebene oder
+# markers.ignore_symbols traegt (ADR-0069 Nr. 3 f)); allow innerhalb von shapes ist die Allowlist und bleibt.
+# Die Ausgabe von a-check (je Befund `pfad:zeile: regel: meldung`) steht auf stdout und unter
+# <wurzel>/build/reports/architecture-check/a-check.txt, die Hinweise auf stderr und in a-check.err daneben.
+# Kopplung: A_CHECK_REF setzt repo.mk aus a-check.mk; tools/repo/architecture-fixtures.sh ruft dieses Skript mit der
+# Kopie seines Baums und prueft die Meldung der Schluesselprobe.
 set -euo pipefail
 
 root="$(cd "${1:-${BASH_SOURCE[0]%/*}/../..}" && pwd)"
-eingang="$root/build/architecture-check"
+konfig="$root/.a-check.yml"
 bericht="$root/build/reports/architecture-check"
 
 die() {
@@ -18,26 +22,23 @@ die() {
 }
 
 [ -n "${A_CHECK_REF:-}" ] || die "A_CHECK_REF fehlt — Aufruf ueber make architecture-check"
-rm -rf "$eingang" "$bericht"
-mkdir -p "$eingang"
+[ -r "$konfig" ] || die "$konfig fehlt"
+if grep -Eq '^allow[[:space:]]*:' "$konfig"; then
+	die "$konfig traegt den Schluessel allow auf oberster Ebene — architecture-check kennt keine Ausnahme"
+fi
+if grep -Ev '^[[:space:]]*#' "$konfig" | grep -q 'ignore_symbols'; then
+	die "$konfig traegt markers.ignore_symbols — architecture-check kennt keine Ausnahme"
+fi
 
-set +e
-docker run --rm --network none -v "$root:/src:ro" "$A_CHECK_REF" /src >"$eingang/a-check.out" 2>"$eingang/a-check.err"
-status=$?
-set -e
-echo "$status" >"$eingang/a-check.exit"
-# Exit 125 bis 127 stammen von docker selbst (Image fehlt, Start scheitert), nicht von a-check.
+rm -rf "$bericht"
+mkdir -p "$bericht"
+status=0
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/src:ro" "$A_CHECK_REF" /src \
+	>"$bericht/a-check.txt" 2>"$bericht/a-check.err" || status=$?
+cat "$bericht/a-check.txt"
+cat "$bericht/a-check.err" >&2
 case "$status" in
-0 | 1 | 2) ;;
-*) cat "$eingang/a-check.err" >&2; die "a-check lief nicht (docker Exit $status) — make a-check-fetch" ;;
-esac
-[ "$status" -ne 2 ] || cat "$eingang/a-check.err" >&2
-
-bash "$root/tools/repo/gradle.sh" architecture || echo "architecture-check: Gradle endete mit Exit $?" >&2
-
-[ -r "$bericht/exit-code" ] || die "kein Bericht unter $bericht — Gradle brach vor der Pruefung ab"
-exit_code="$(cat "$bericht/exit-code")"
-case "$exit_code" in
-0 | 1 | 2) exit "$exit_code" ;;
-*) die "Bericht nennt den Exit-Code '$exit_code'" ;;
+0 | 1 | 2) exit "$status" ;;
+125 | 126 | 127) die "a-check lief nicht (docker Exit $status) — make a-check-fetch" ;;
+*) die "a-check endete mit Exit $status" ;;
 esac
