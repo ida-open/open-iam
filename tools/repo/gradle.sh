@@ -19,7 +19,8 @@
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt. `architecture` faehrt den Task architectureCheck
 # ohne Netz; Aufrufer ist tools/repo/architecture-check.sh.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
-# Pruefsumme; sonst der Exit-Code von Gradle.
+# Pruefsumme, oder das Gradle-User-Home traegt ein Init-Skript oder eine gradle.properties; `test` endet wie
+# tools/repo/stempel.sh abschluss, jeder andere Aufruf mit dem Exit-Code von Gradle.
 # Kopplung: .viper.sh legt die Verknuepfung und die JDKs unter diesen Namen an und ruft `fetch`.
 # Grenze: distributionSha256Sum prueft der Wrapper allein beim Laden; das Zip bleibt danach nicht liegen.
 set -euo pipefail
@@ -47,6 +48,11 @@ unset GRADLE_OPTS JAVA_OPTS JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
 tools="$(cd -P "$root/.harness/state/tools" 2>/dev/null && pwd)" ||
 	die "$root/.harness/state/tools fehlt oder zeigt ins Leere — ./.viper.sh"
 export GRADLE_USER_HOME="$tools/gradle"
+# Rahmen der Laeufe (ADR-0070 Nr. 6): das Gradle-User-Home traegt kein Init-Skript und keine gradle.properties.
+for name in init.gradle init.gradle.kts gradle.properties; do
+	[ ! -e "$GRADLE_USER_HOME/$name" ] || die "$GRADLE_USER_HOME/$name liegt vor — Init-Skripte und Eigenschaften dort wirken auf jeden Lauf"
+done
+! compgen -G "$GRADLE_USER_HOME/init.d/*" >/dev/null || die "$GRADLE_USER_HOME/init.d/ traegt ein Init-Skript"
 
 # pin <hauptversion>: die gepinnte Version der JDK.
 pin() {
@@ -127,4 +133,20 @@ fetch)
 	;;
 checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run) ;;
 esac
+# `test` (ADR-0070): Gradle mit fester Umgebung und --continue, Laufverzeichnis ausserhalb des Arbeitsbaums; Hash,
+# Uebernahme und Stichprobe entscheidet tools/repo/stempel.sh plan im Lauf, Stempel und Bericht stempel.sh abschluss.
+# STICHPROBE=<Kennung>[,<Kennung>] legt die Stichprobe fest. Exit wie stempel.sh abschluss.
+if [ "$command" = test ]; then
+	lauf="$(mktemp -d)" || die "mktemp scheitert"
+	trap 'rm -rf "$lauf"' EXIT
+	case "$lauf/" in "$root"/*) die "Laufverzeichnis $lauf liegt im Arbeitsbaum" ;; esac
+	[ -z "${STICHPROBE:-}" ] || printf '%s\n' "$STICHPROBE" >"$lauf/stichprobe"
+	rc=0
+	env -i PATH="$PATH" HOME="${HOME:-}" TZ=UTC LANG=C.UTF-8 JAVA_HOME="$JAVA_HOME" GRADLE_USER_HOME="$GRADLE_USER_HOME" \
+		GRADLE_OPTS="$GRADLE_OPTS" "$root/gradlew" "${args[@]}" --continue "-Popeniam.stempel.lauf=$lauf" || rc=$?
+	rc2=0
+	bash "$root/tools/repo/stempel.sh" abschluss "$lauf" "$rc" || rc2=$?
+	exit "$rc2"
+fi
+
 exec "$root/gradlew" "${args[@]}"
