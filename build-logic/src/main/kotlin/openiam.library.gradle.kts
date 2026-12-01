@@ -5,6 +5,7 @@ import java.util.Properties
 plugins {
     `java-library`
     id("org.jetbrains.kotlin.jvm")
+    id("openiam.stempel")
 }
 
 group = "io.github.pt9912.openiam"
@@ -31,7 +32,8 @@ dependencies {
     testRuntimeOnly(libs.findLibrary("junit-platform-launcher").get())
 }
 
-// Jeder Lauf fuehrt die Tests aus; ein Ergebnis aus einem frueheren Lauf zaehlt nicht.
+// Gradle haelt keinen Test-Task fuer aktuell. Unter `make test` uebernimmt ein Test-Task mit passendem Stempel sein
+// Ergebnis aus stempel/ statt zu fahren (openiam.stempel, ADR-0070); jeder andere faehrt.
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     outputs.upToDateWhen { false }

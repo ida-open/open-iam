@@ -15,6 +15,10 @@ ls|Anwesenheit|pflicht|manifest:anwesend|gradlew, aufgerufen von tools/repo/grad
 tr|Anwesenheit|pflicht|manifest:anwesend|gradlew|Jede Version genuegt
 uname|Anwesenheit|pflicht|manifest:anwesend|gradlew und .viper.sh|Jede Version genuegt
 xargs|Anwesenheit|pflicht|manifest:anwesend|gradlew|gradlew bricht ohne xargs ab
-rm|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh|Jede Version genuegt
-chmod|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh|Jede Version genuegt
+env|Anwesenheit|pflicht|manifest:anwesend|tools/repo/gradle.sh test|Startet Gradle mit fester Umgebung (env -i), jede Version genuegt
+mkdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh|Jede Version genuegt
+rm|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/gradle.sh, tools/repo/durchstich-keycloak.sh|Jede Version genuegt
+mv|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh|Jede Version genuegt
+chmod|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/durchstich-keycloak.sh|Jede Version genuegt
+ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh|Jede Version genuegt
 id|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh|Jede Version genuegt
