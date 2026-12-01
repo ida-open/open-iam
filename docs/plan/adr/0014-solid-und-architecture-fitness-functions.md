@@ -1,6 +1,6 @@
 # ADR-0014: SOLID und Architecture Fitness Functions
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-20
 
@@ -267,3 +267,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-12-01 | Accepted | — |
