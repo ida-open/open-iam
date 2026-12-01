@@ -84,8 +84,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   wäre eine Korrektur nur als Folge-ADR möglich.
 - Wer die Modulmatrix ändert, ändert Gerüst (`slice-003`) und Regeln (`slice-004`).
 - `slice-047` startet mit der Annahme von [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md) und
-  entfernt den Ausnahmevertrag aus `slice-004`, auf den `slice-005` sich stützt; die Stempel der Beispiele folgen in
-  `slice-046`.
+  entfernt den Ausnahmevertrag aus `slice-004`; `slice-005` trägt ihn für `solid-check` selbst und startet nach
+  `slice-047`. Die Stempel der Beispiele folgen in `slice-046`.
 
 ## 6. Out-of-Scope für diese Welle
 
