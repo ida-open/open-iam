@@ -85,9 +85,18 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-081`, `SPEC-111`, `SPEC-074`, `SPEC-079`) | update | eine Feldmenge; Wahl der Menge legt der Plan dem Menschen vor (§6) |
-| `tools/repo/solid-check.sh` | update | Bericht führt die Felder |
-| `tools/repo/solid-fixtures.sh`, `tools/repo/solid/fixtures/` | update | Fall für ein fehlendes Feld |
-| `harness/sensors/solid-check.md` | update | Felder des Berichts |
+| `tools/repo/solid-check.sh` | update | Kopfkommentar nennt die Felder des Berichts; der Bericht führt sie schon |
+| `tools/repo/solid-fixtures.sh` | update | Fall für ein fehlendes Feld: Vorkommen je Schlüssel in `solid-check.json` |
+| `harness/sensors/solid-check.md`, `harness/README.md` (§Sensors) | update | Felder des Berichts; Zeile von `solid-fixtures` |
+
+**Plan-Ausgabe (Schritt 4).** Die Menge, die `SPEC-081` führt und `SPEC-111` per Verweis übernimmt: `gate`, `status`
+und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`, `exceptionId`; `datei` und `zeile` je Befund im Quelltext.
+Die Artefaktversion entfällt aus der Menge, `ApiCompatibilityReport` führt die Versionen. Der Bericht von `solid-check`
+trägt damit schon jedes Feld; der Code ändert sich nicht, die Prüfung kommt neu. `SPEC-079` und `SPEC-074` führen
+`commit`, `artifactDigest` und, bei `SPEC-079`, die Angaben nach `SPEC-498` Nr. 5.
+
+**Benannt statt gebaut:** Gleiche Typen und Werte der Felder prüft `make solid-fixtures` nicht (Schlüssel, keine Werte);
+die Berichte von `contract-test` und `api-compatibility-check` entstehen mit ihren Targets.
 
 ## 4. Trigger
 
