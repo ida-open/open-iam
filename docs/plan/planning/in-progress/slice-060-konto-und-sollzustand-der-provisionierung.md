@@ -250,7 +250,8 @@ keine Datei. Die Nummern sind die der Läufe.
 - F-7: `visibilityWait` liest nie hinter dem Ende des Fensters. Fall: `OrderStateMachineTest` · `der nächste Lauf im
   Sichtbarkeitsfenster …`.
 
-Mutationen, Wegwerfkopie des Stands (M41 bis M43 `d262252`, M44 bis M46 `9e7e7fc`), jeder genannte Fall war rot:
+Mutationen, Wegwerfkopie des Stands vor dem Rebase (M41 bis M43 `d262252`, M44 bis M46 `9e7e7fc`); auf `main` sind das
+`cbdce24` und `18c8b67`. Jeder genannte Fall war rot:
   - M41: das Konto in einer zweiten Transaktion nach dem Übergang; rot: `scheitert das Schreiben des Kontos …` (F-1).
   - M42: die Prüfung des Kennzeichens nach der Anlage entfällt; rot: `zeigt das Lesen nach der Anlage das Kennzeichen
     nicht …` (F-2).
