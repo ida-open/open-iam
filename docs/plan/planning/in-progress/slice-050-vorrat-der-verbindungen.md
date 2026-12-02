@@ -59,26 +59,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PostgresUnitOfWork` leiht je Transaktion eine Verbindung aus einem Vorrat von `PERSISTENCE_CONNECTIONS`
+- [x] `PostgresUnitOfWork` leiht je Transaktion eine Verbindung aus einem Vorrat von `PERSISTENCE_CONNECTIONS`
       (`SPEC-514`) oder aus der Verbindungsquelle der Komposition, prüft sie vor dem Verleihen, ersetzt eine
       unbrauchbare oder eine über `PERSISTENCE_CONNECTION_MAX_LIFETIME` (`SPEC-530`) und endet ohne freie Verbindung
       nach `PERSISTENCE_CONNECTION_WAIT` (`SPEC-515`) mit `UNAVAILABLE`; ein ungültiger Wert ist
       `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-441` Nr. 2 h)); je Zusage ein Fall, rot unter Mutation.
-- [ ] Die Basiskomposition der Referenzanwendung verdrahtet den Vorrat in der Grundeinstellung; `make durchstich`,
+- [x] Die Basiskomposition der Referenzanwendung verdrahtet den Vorrat in der Grundeinstellung; `make durchstich`,
       `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen grün.
 - [ ] `make skalierungsmessung` läuft auf der Grundeinstellung und nennt die Größe des Vorrats im Protokoll
-      (`SPEC-203` Nr. 2 e)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`SPEC-203` Nr. 2 e)). **Offen:** Gebaut und im Code gelesen, aber die Verifikation hat die Messung nicht
+      gefahren, und ein Protokoll liegt nicht im Repo; das Kästchen bleibt leer, bis ein Lauf mit Protokoll es
+      bestätigt (Träger der Messung: [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist — keiner berührt: Der Slice ändert keine Datei unter
+      `docs/developer` und nicht `harness/README.md`; die Zeile von `make skalierungsmessung` bleibt zutreffend.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -156,10 +159,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Grundeinstellung von `PERSISTENCE_CONNECTIONS` ist kleiner als die Zahl der Fäden, die ein Replikat gleichzeitig
-  Transaktionen führen lässt; dann misst die Skalierung das Warten am Vorrat statt der Arbeit — **Ausgang:** bei
-  Closure, mit dem Messwert.
+  Transaktionen führen lässt; dann misst die Skalierung das Warten am Vorrat statt der Arbeit — **Ausgang: weiter
+  offen**, Register `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl`, Träger
+  [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) (Fäden je Replikat im Protokoll).
+  Die Grundeinstellung hat zehn Verbindungen und einen Faden je Replikat; das Risiko tritt bei dieser Zahl nicht auf,
+  ein Messwert mit Protokoll im Repo liegt nicht vor.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang: eingetreten, geschlossen im Slice**: Der Review fand vier Stellen (F-1 bis F-3, F-5), die Fälle stehen
+  (`c90f858`, `683b0a2`), die Verifikation hat 17 Mutationen rot gefahren; Evidenz in der Klasse.
 
 ## 7. Closure-Notiz
 
@@ -175,12 +182,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau (w1), Review (w2) und Verifikation (w3) liefen auf drei Maschinen. Die 33 Mutationen
+  des Reviews fanden F-1 bis F-5; die Verifikation fuhr alle acht verlangten und neun weitere Mutationen, alle rot.
+  Die drei Durchstich-Targets enden mit Exit 0 und `make gates` mit Exit 0 auf dem Stand der Verifikation.
+- **Was ging anders als geplant:**
+  - F-1 bis F-3 (MEDIUM): Obergrenze der Wartegrenze, Ersatz im Platz, doppelte Rückgabe, Rollback-Fehler der Rückgabe,
+    Ausnahme von `isValid`, Abweisung nach `close` und Interrupt-Flag hatten keinen Fall; die Fälle stehen.
+  - F-4 (MEDIUM) und F-5 (LOW): Die Frist der Prüfung vor dem Verleihen und die Geltung der Wartegrenze standen in
+    keiner Spec-Stelle; `SPEC-441` Nr. 2 h) legt sie jetzt fest (`fe6a67e`), `CHECK_TIMEOUT_SECONDS` hält ein Fall.
+  - Liefer-Punkt 3: Die Messung läuft laut Bauer auf der Grundeinstellung (262,6 gegen 353,3 Aufträge/s im Median,
+    Quote 1,345 gegen 1,6). Das sind **Zahlen des Bauers ohne Protokoll im Repo**; Review und Verifikation haben sie
+    nicht nachgemessen, und sie gelten hier nicht als belegt. Das Kästchen bleibt offen (§2).
+- **Berichte:** [Review](../../../reviews/2026-12-02-slice-050.md),
+  [Verifikation](../../../reviews/2026-12-02-slice-050-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine Zusage der
+  Form „höchstens X“ hat zwei Fälle, einen für die Untergrenze und einen mit oberer Schranke
+  (`assertTimeoutPreemptively`); ohne sie hängt der Lauf unter einer verlängerten Frist statt rot zu werden (F-1, V-2).
+  Eine Frist nennt den Weg, den sie begrenzt, in der Spezifikation (F-4); ein Wert des Verhaltens steht dort mit
+  Kennung (F-5). **Benannte Spec-Lücke, geschlossen:** Frist der Prüfung und Geltung der Wartegrenze stehen in
+  `SPEC-441` Nr. 2 h) (2) und (3); kein offener Punkt. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Benannte Grenzen (je mit Trigger):**
+  - Prüfung und Öffnen zählen nicht in die Wartegrenze (`SPEC-441` Nr. 2 h) (3) in der Fassung von 2026-12-02); kein
+    eingechecktes Fall hält das (V-1), ein Umbau auf eine Gesamtfrist bliebe grün. Trigger: ein Review findet einen
+    solchen Umbau (ein Fall).
+  - Einige Fälle warten ohne obere Schranke (Wartegrenze 50 ms ohne `assertTimeoutPreemptively`, V-2). Trigger: ein
+    Lauf von `make test` bleibt an einem dieser Fälle hängen (ein Fall).
+  - `closed` des Vorrats ist nicht `@Volatile` (M28 grün), und kein Fall führt mehrere Fäden durch den Vorrat. Trigger:
+    ein Lauf führt mehr als einen Faden je Replikat durch den Vorrat (Fadenzahl, `slice-049`) oder ein Review findet
+    einen Fehler am Vorrat unter Last (ein Fall).
+  - Die Werte von `PersistenceSettings` entstehen allein über den Konstruktor (Review INFO-1); die Quelle (Umgebung,
+    Datei) ist nicht gebaut. Träger: die Komposition der Anwendung in `wave-007-kompositionen`; die Zeile der Roadmap
+    nennt „Referenzanwendung mit Basiskomposition und weiterer Komposition“, die Konfiguration von `SPEC-514`,
+    `SPEC-515` und `SPEC-530` nennt sie nicht ausdrücklich. Trigger: die Eröffnung von `wave-007-kompositionen`.
+  - INFO-4 (Ränder der Leihe nach `close`, Fehler an `Statement`, nicht zurückgesetzte Sitzungswerte, `Duration` über
+    rund 292 Jahre) und INFO-5 (Schließen der Komposition ohne `finally` in zwei Durchstich-Tests) bleiben Hinweise
+    ohne Aktion; sie wirken nur im roten Fall oder bei Werten, die niemand setzt.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-050.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-1 bis F-3, F-5, V-1; die Klasse ist verkörpert, siehe ihren `state.md`)
+  - `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (Messzahlen ohne abgelegtes Protokoll; verkörpert)
+  - `BEO-ALL/frist-deckt-nur-einen-teil-des-weges` (F-4; neu)
+  - `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl` (Risiko aus §6, V-4; neu)
+  - Keine Klasse trifft: F-5 als eigene Klasse (die Konstante ohne Spec-Stelle ist mit F-4 geschlossen).
+    `BEO-ALL/messaufbau-legt-offene-entscheidung-fest` ist der Anlass dieses Slice, kein neues Auftreten.
+- **Folge-Slices:** Kein neuer Slice. Träger:
+  [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)
+  (Messung mit Protokoll im Repo, Fäden je Replikat gegen die Größe des Vorrats), `wave-007-kompositionen` (Quelle der
+  Konfiguration).
+- **Validation:** nicht nötig. Der Slice ändert die Verbindungsführung des Adapters; ein End-Nutzer-Wert entsteht nicht.
+- **Risiken aus §6:** beide mit Ausgang (siehe §6): weiter offen mit Register
+  `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl` und Träger `slice-049`; eingetreten und geschlossen (Fälle).
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-049` liegt als Datei in
+  `open/`; `wave-007-kompositionen` ist eine Wellenzeile. Register: die Dateien oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -42,9 +42,8 @@ weist diese Aufträge nach Nr. 2 a) getrennt aus und legt die Folge für den Re-
 
 - Bau des Rechtezählers (`SPEC-386` Nr. 6) — ein anderer Vorgang; er ist die Startbedingung (§4). Ohne ihn
   serialisiert ein rechterelevanter Auftrag an nichts, und die Zahl gäbe einen Durchsatz aus, den das Produkt nicht hat.
-- Festlegen der Verbindungsquelle der Replikate — ein anderer Vorgang: die benannte Spec-Lücke aus der Closure von
-  `slice-043`, die eine Spec-Änderung nachzieht. Liegt sie beim Start nicht auf `main`, misst dieser Slice beide
-  Varianten nebeneinander wie `slice-043`, statt eine zu wählen (§6).
+- Festlegen der Verbindungsquelle der Replikate — `slice-050` hat sie festgelegt (Vorrat im Adapter,
+  `SPEC-441` Nr. 2 h)); die Varianten der Messung entfallen, dieser Slice misst auf der Grundeinstellung.
 - Änderungen an Worker, Warteschlange, Rechtezähler oder Audit-Kette, um eine Zahl zu erreichen — ein anderer Vorgang;
   das Ergebnis ist der Bericht, was er nahelegt, wird ein Folge-Slice.
 - Das Release-Gate der Leistungsmessung und die Umgebung nach `SPEC-188` — `wave-008-release`; dieser Slice misst
@@ -62,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make skalierungsmessung` fährt beide Bestände: den parallelisierbaren aus `slice-043`, dessen Aufträge den
       Rechtezähler jetzt geteilt nehmen, und den zweiten mit 10.000 Aufträgen, die rechterelevante Werte
       zurückschreiben; Arbeit je Auftrag nach `SPEC-203` Nr. 2 d), übrige Größen wie in `slice-043`, Protokoll jeder
-      Zuteilung einschließlich der Steuerung und der Fäden je Replikat.
+      Zuteilung einschließlich der Steuerung und der Fäden je Replikat; das Protokoll nennt die Größe des Vorrats
+      (`SPEC-203` Nr. 2 e)) und liegt im Repo, auch für die Messung, die `slice-050` offen lässt.
 - [ ] Je Bestand und Konfiguration fünf Läufe; der Bericht nennt Median, für den ersten Bestand die Quote gegen
       `SCALING_MIN_SPEEDUP` (`SPEC-190`), für den zweiten den Durchsatz mit einem und zwei Replikaten ohne Zielwert
       (Nr. 2 a)), den seriellen Anteil an Rechtezähler und Kette, Ergebnisgleichheit, doppelte wirksame Änderungen und
