@@ -164,9 +164,10 @@ Wie wiederholte Aufrufe erkannt werden:
 - Negativ: Ein Client kann Ausfall, erschöpfte Konflikte und unbekannten Ausgang nicht unterscheiden und wiederholt mit
   derselben `commandId`.
 - Negativ: Liefert ein neuer Versuch eines Systemaufrufers andere Werte oder Ziele, gilt die erste Wirkung.
-- Folgepflicht (Spezifikation): ein Abschnitt für den Port der IAM-Module nach Nr. 7; in
-  [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1 die Liste der Driving
-  Ports, in Nr. 2 b) die Ausführung der Provisionierungsaufträge in der Zeile von `open-iam-provisioning` und in
+- Folgepflicht (Spezifikation), erfüllt: Der Port der IAM-Module nach Nr. 7 steht in
+  [`SPEC-531`](../../../spec/specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module); in
+  [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) stehen in Nr. 1 die Liste der
+  Driving Ports, in Nr. 2 b) die Zeile von `open-iam-provisioning` mit Aufträgen, Bestand und Neuableitung und in
   Nr. 2 d) die Worker der IAM-Module.
 - Folgepflicht (Code): `ProvisioningWorkPort` in `open-iam-api`, den die Spezifikation nicht führt, wird eine Arbeit
   des Ports nach Nr. 7, mit „alle Mandanten“; der Name des Ports kommt in die Liste der Port-Namen unter `constructs`
@@ -216,3 +217,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Ergänzt, weiter Proposed: fällige Arbeit der IAM-Module (Nr. 7) | — |
 | 2026-12-02 | Nr. 7 nach Durchsicht in getrenntem Kontext, weiter Proposed: Folgepflichten, Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `SPEC-531` in `Schärft:`; Re-Evaluierungs-Trigger zu Nr. 6 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Folgepflicht (Spezifikation) auf den Stand der Spezifikation gebracht, der Abschnitt zu Nr. 7 besteht | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
