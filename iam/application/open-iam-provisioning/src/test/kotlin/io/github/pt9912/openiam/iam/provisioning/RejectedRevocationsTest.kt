@@ -1,0 +1,219 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.RejectedRevocation
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.Duration
+
+/**
+ * Pflichtfall `PROV-E2E-022` (vierter und fünfter Fall) und die Wertung von `rejectedRevocations` durch das Lesen vor dem
+ * Ende des Auftrags (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)), gegen das Ziel-Double.
+ */
+class RejectedRevocationsTest : ProvisioningFixture() {
+    private val adminGrant = TargetGrant("REALM_ROLE", "admin")
+    private val auditor = TargetGrant("REALM_ROLE", "auditor")
+    private val held = setOf("editor", "viewer")
+    private val revokeViewer = "write:revoke:REALM_ROLE:viewer"
+    private val window = Duration.ofSeconds(300)
+
+    private fun workerOf(bound: ProvisioningTargetBinding) =
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, random = NO_JITTER), { listOf(tenant) })
+
+    private val withAuditor = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + auditor))
+    private val auditorWorker = workerOf(withAuditor)
+    private val delayedWorker = workerOf(binding.copy(visibilityWindow = window))
+
+    private fun reject(code: String) = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, code)
+
+    private fun later() = clock.advance(Duration.ofMinutes(10))
+
+    /** Konto `u-1` mit zwei Zuordnungen, ein Auftrag `DISABLED` ohne beide und mit `admin`. */
+    private fun pendingRevocations() = managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(adminGrant))
+
+    /** Das Ziel setzt `viewer` wieder, sobald es den Entzug angenommen hat: angenommen, aber ohne Wirkung. */
+    private fun reinstatesViewer() {
+        target.afterWrite = { if (target.calls.last() == revokeViewer) target.users.getValue("u-1").roles += "viewer" }
+    }
+
+    private fun assertOpen(state: OrderState) {
+        val order = orders().single()
+        assertEquals(state, order.state)
+        assertNull(order.lastReasonCode, "ein Entzug steht aus: der Auftrag trägt keinen reasonCode")
+    }
+
+    private fun assertEndedWith(reason: String) {
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(reason, order.lastReasonCode)
+    }
+
+    private fun assertReadAfterLastWrite() = assertTrue(target.lastCallIsRead(), "letztes Lesen nach dem letzten Schreiben: ${target.calls}")
+
+    /**
+     * PROV-E2E-022, vierter Fall (P-1): `editor` wird abgewiesen, `viewer` angenommen und am Ziel wieder gesetzt. Der Auftrag
+     * bleibt `RETRYABLE` und endet nicht mit `INSUFFICIENT_RIGHTS`; die Wiederholung sendet `viewer` erneut, und mit dem
+     * verifizierten Entzug endet er mit dem `reasonCode` der Abweisung von `editor`.
+     */
+    @Test
+    fun `PROV-E2E-022 ein abgewiesener und ein angenommener, am Ziel wieder gesetzter Entzug, der Auftrag bleibt offen, bis dieser verifiziert ist`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        reinstatesViewer()
+
+        worker.runOnce()
+
+        assertOpen(OrderState.RETRYABLE)
+        assertEquals(held, roles(), "editor abgewiesen, viewer wieder gesetzt")
+        assertEquals(1, orders().single().attempts)
+        assertEquals(0, orders().single().readRetries, "das Lesen zählt als Versuch, nicht als lesende Wiederholung")
+        assertReadAfterLastWrite()
+
+        target.afterWrite = {}
+        later()
+        worker.runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(setOf("editor"), roles(), "viewer ist entzogen, editor abgewiesen")
+        assertEquals(2, orders().single().attempts)
+        assertEquals(2, target.calls.count { it == revokeViewer }, "der wieder gesetzte Entzug wird erneut gesendet")
+        assertReadAfterLastWrite()
+    }
+
+    /** Ein Ziel ohne Angabe (`null`) verhält sich wie vor der Angabe: Der Auftrag endet mit der Abweisung, das Lesen bleibt ungewertet. */
+    @Test
+    fun `PROV-E2E-022 liefert das Ziel die abgewiesenen Entzüge nicht, endet der Auftrag mit der Abweisung wie bisher`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.reportsRejections = false
+        reinstatesViewer()
+
+        worker.runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(held, roles(), "viewer steht wieder, der Auftrag endet dennoch")
+        assertReadAfterLastWrite()
+    }
+
+    /**
+     * PROV-E2E-022, fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
+     * bleibt offen (`RECONCILING`), ruft im Fenster nicht erneut, die Wiederholungen dort zählen nicht als Versuch; nach dem
+     * Fenster endet er mit dem `reasonCode` der Abweisung.
+     */
+    @Test
+    fun `PROV-E2E-022 zeigt das Ziel einen angenommenen Entzug im Fenster noch nicht, bleibt der Auftrag bis zum Ende des Fensters offen`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.visibilityDelay = Duration.ofSeconds(60)
+
+        delayedWorker.runOnce()
+
+        assertOpen(OrderState.RECONCILING)
+        assertTrue(orders().single().outcomeUnknown, "der gesendete Aufruf ist nicht geklärt")
+        assertEquals(1, orders().single().attempts)
+        assertEquals(0, orders().single().readRetries)
+
+        repeat(3) {
+            clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
+            delayedWorker.runOnce()
+        }
+
+        assertOpen(OrderState.RECONCILING)
+        assertEquals(1, orders().single().attempts, "die Wiederholungen im Fenster zählen nicht als Versuch")
+        assertEquals(1, target.applied.size, "kein erneutes apply im Fenster")
+
+        clock.advance(window)
+        delayedWorker.runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(2, orders().single().attempts, "nach dem Fenster zählt das erneute apply als Versuch")
+        assertEquals(setOf("editor"), roles())
+        assertFalse(target.users.getValue("u-1").enabled)
+    }
+
+    /**
+     * Abgrenzung von Versuch und Fenster: Ohne Fenster bleibt der Auftrag mit einem nicht abgewiesenen Entzug `RETRYABLE` und das
+     * Lesen zählt als Versuch, nicht als lesende Wiederholung; die Wiederholung ruft `apply` erneut und zählt als zweiter Versuch.
+     */
+    @Test
+    fun `PROV-E2E-022 außerhalb des Fensters hält ein nicht abgewiesener Entzug den Auftrag als Versuch offen, die Wiederholung ruft erneut`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        reinstatesViewer()
+
+        worker.runOnce()
+
+        assertEquals(1, orders().single().attempts)
+        assertEquals(0, orders().single().readRetries)
+        assertEquals(1, target.applied.size)
+
+        later()
+        worker.runOnce()
+
+        assertEquals(2, target.applied.size, "ohne Fenster ruft die Wiederholung apply erneut")
+    }
+
+    /**
+     * Die Liste ist angegeben und leer, der Auftrag `PERMANENT` ohne abgewiesenen Entzug (die neue Zuordnung scheitert): Der
+     * Auftrag fällt auf den `reasonCode` aus `failure` erst zurück, wenn das Lesen keinen Entzug mehr zeigt. Eine Differenz
+     * der neuen Zuordnung ist kein Entzug.
+     */
+    @Test
+    fun `PROV-E2E-022 bei leerer Liste endet der Auftrag mit dem Grund aus failure erst, wenn das Lesen keinen Entzug mehr zeigt`() {
+        managedGrants(true, held, emptySet(), TargetObjectState.ACTIVE, listOf(auditor))
+        target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
+        reinstatesViewer()
+
+        auditorWorker.runOnce()
+
+        assertOpen(OrderState.RETRYABLE)
+        assertEquals(setOf("viewer"), roles(), "editor entzogen, viewer wieder gesetzt, auditor nicht zugeordnet")
+
+        target.afterWrite = {}
+        later()
+        auditorWorker.runOnce()
+
+        assertEndedWith("TARGET_DEFINITION_MISSING")
+        assertEquals(emptySet<String>(), roles())
+        assertReadAfterLastWrite()
+    }
+
+    /** Das Ziel nennt zwei Abweisungen mit verschiedenem `reasonCode`: Der Auftrag trägt den des ersten Eintrags, nicht den aus `failure`. */
+    @Test
+    fun `PROV-E2E-022 enden alle sichtbaren Entzüge abgewiesen, trägt der Auftrag den reasonCode des ersten Eintrags der Liste`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.failOn["revoke:REALM_ROLE:viewer"] = reject("OPERATION_REJECTED")
+        var reported: List<RejectedRevocation>? = null
+        val renamed = object : ProvisioningTarget by target {
+            override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+                val result = target.apply(command, session)
+                reported = result.rejectedRevocations
+                return result.copy(failure = result.failure?.copy(reasonCode = "FROM_FAILURE"))
+            }
+        }
+
+        workerOf(binding.copy(target = renamed)).runOnce()
+
+        assertEquals(
+            listOf(
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"),
+                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "OPERATION_REJECTED"),
+            ),
+            reported,
+        )
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(held, roles(), "beide abgewiesen")
+    }
+}

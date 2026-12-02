@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
 import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ObservedObject
+import io.github.pt9912.openiam.iam.api.RejectedRevocation
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
@@ -92,5 +93,43 @@ class RevocationsTest {
         assertTrue(Revocations.pending(desired(TargetObjectState.DISABLED), held))
         assertFalse(Revocations.pending(desired(TargetObjectState.DISABLED), held.copy(state = TargetObjectState.DISABLED)))
         assertFalse(Revocations.pending(desired(null), held.copy(differences = listOf(Difference(DifferenceKind.ASSIGN, "editor")))))
+    }
+
+    private fun showing(vararg differences: Difference) = held.copy(differences = differences.toList())
+
+    /** Die Entzüge, die das Lesen noch zeigt und das Ziel nicht abwies (SPEC-137 Nr. 11 c) (3)): Art und Name entscheiden. */
+    @Test
+    fun `ein sichtbarer Entzug, den das Ziel nicht abwies, steht aus, ein abgewiesener nicht`() {
+        val observed = showing(Difference(DifferenceKind.REVOKE, "editor"), Difference(DifferenceKind.REVOKE, "viewer"))
+
+        assertEquals(
+            listOf(Difference(DifferenceKind.REVOKE, "viewer")),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"))),
+        )
+        assertEquals(observed.differences, Revocations.outstanding(observed, emptyList()), "die leere Liste weist keinen ab")
+    }
+
+    @Test
+    fun `die Abweisung gilt für Art und Name, nicht für den Namen allein`() {
+        val observed = showing(Difference(DifferenceKind.REVOKE, "enabled"), Difference(DifferenceKind.DEACTIVATE, "enabled"))
+
+        assertEquals(
+            listOf(Difference(DifferenceKind.REVOKE, "enabled")),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS"))),
+        )
+    }
+
+    @Test
+    fun `Entzüge sind Entziehen, Deaktivieren und Löschen, Zuordnen, Aktivieren und Attribute sind keine`() {
+        val observed = showing(
+            Difference(DifferenceKind.REVOKE, "a"),
+            Difference(DifferenceKind.DEACTIVATE, "b"),
+            Difference(DifferenceKind.DELETE, "c"),
+            Difference(DifferenceKind.ASSIGN, "d"),
+            Difference(DifferenceKind.ACTIVATE, "e"),
+            Difference(DifferenceKind.ATTRIBUTE, "f"),
+        )
+
+        assertEquals(listOf("a", "b", "c"), Revocations.outstanding(observed, emptyList()).map { it.name })
     }
 }

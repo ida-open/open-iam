@@ -1,0 +1,154 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
+import io.github.pt9912.openiam.iam.api.RejectedRevocation
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import java.util.UUID
+
+/** `TGT-CT-14`, sechster Fall: Das Ergebnis von `apply` nennt die abgewiesenen Entzüge (SPEC-450 Nr. 2 h)); der Server steht in [TargetTestBase]. */
+class KeycloakTargetRejectedTest : TargetTestBase() {
+    private val realmViewer = TargetGrant("REALM_ROLE", "viewer")
+    private val teamA = TargetGrant("GROUP", "/team/a")
+    private val kinds = ref.copy(mapping = ref.mapping.copy(positiveList = listOf(realmViewer, TargetGrant("REALM_ROLE", "editor"), teamA)))
+    private val u1 = "/admin/realms/ziel/users/u-1"
+    private val deactivate = "PUT $u1"
+    private val revokeRealm = "DELETE $u1/role-mappings/realm"
+    private val revokeGroup = "DELETE $u1/groups/g-1"
+    private val editorRow = """{"id":"r-e","name":"editor"}"""
+    private val viewerRow = """{"id":"r-v","name":"viewer"}"""
+    private val teamARow = """[{"id":"g-1","path":"/team/a"}]"""
+
+    /** Konto `u-1`, das [realm] und die Gruppe `/team/a` trägt. */
+    private fun holding(realm: String = "[$editorRow]", enabled: Boolean = true) {
+        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":$enabled}""")
+        answer("GET $u1/role-mappings/realm", 200, realm)
+        answer("GET $u1/groups", 200, teamARow)
+    }
+
+    /** `apply` mit dem Deaktivieren und dem Entzug beider Zuordnungen. */
+    private fun disabling(): io.github.pt9912.openiam.iam.api.ProvisioningResult {
+        val goal = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = TargetObjectState.DISABLED, assignments = emptyList())
+        return connector.apply(ProvisioningCommand("cmd", "corr", kinds, goal), Session())
+    }
+
+    /** Ein Ziel weist einen Entzug ab und nimmt einen anderen an: Das Ergebnis nennt den abgewiesenen mit `kind`, `name` und `reasonCode`. */
+    @Test
+    fun `TGT-CT-14 weist das Ziel einen Entzug ab und nimmt einen anderen an, nennt das Ergebnis den abgewiesenen`() {
+        holding(enabled = false)
+        answer(revokeRealm, 403)
+        answer(revokeGroup, 204)
+
+        val result = disabling()
+
+        assertEquals(Outcome.FAILED, result.outcome)
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS")), result.rejectedRevocations)
+    }
+
+    /** Jeder abgewiesene Entzug trägt den `reasonCode` seiner Antwort, in der Reihenfolge der Entzüge: Deaktivieren, Realm-Rollen, Gruppen. */
+    @Test
+    fun `TGT-CT-14 trägt jeder abgewiesene Entzug den reasonCode seiner Antwort, in der Reihenfolge der Entzüge`() {
+        holding()
+        answer(deactivate, 403)
+        answer(revokeRealm, 400)
+        answer(revokeGroup, 403)
+
+        val result = disabling()
+
+        assertEquals(
+            listOf(
+                RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS"),
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "OPERATION_REJECTED"),
+                RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS"),
+            ),
+            result.rejectedRevocations,
+        )
+    }
+
+    /** Die Entzüge der Realm-Rollen gehen in einem Aufruf: Weist das Ziel ihn ab, steht jede seiner Rollen in der Liste. */
+    @Test
+    fun `TGT-CT-14 weist das Ziel den gemeinsamen Aufruf der Realm-Rollen ab, nennt das Ergebnis jede Rolle`() {
+        holding(realm = "[$editorRow,$viewerRow]", enabled = false)
+        answer(revokeRealm, 403)
+        answer(revokeGroup, 204)
+
+        val result = disabling()
+
+        assertEquals(
+            listOf(
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"),
+                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "INSUFFICIENT_RIGHTS"),
+            ),
+            result.rejectedRevocations,
+        )
+    }
+
+    /** Ein vorübergehend ausgegangener Entzug ist keine Abweisung und steht nicht in der Liste. */
+    @Test
+    fun `TGT-CT-14 geht ein Entzug vorübergehend aus, steht allein der abgewiesene in der Liste`() {
+        holding(enabled = false)
+        answer(revokeRealm, 429)
+        answer(revokeGroup, 403)
+
+        val result = disabling()
+
+        assertEquals(ErrorClass.RETRYABLE, result.failure!!.errorClass)
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS")), result.rejectedRevocations)
+    }
+
+    /** Ein Ziel ohne abgewiesenen Entzug liefert die leere Liste, nicht `null`: bei Annahme und bei einem Fehler an anderer Stelle. */
+    @Test
+    fun `TGT-CT-14 ohne abgewiesenen Entzug nennt das Ergebnis die leere Liste`() {
+        holding(enabled = false)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        assertEquals(emptyList<RejectedRevocation>(), disabling().rejectedRevocations)
+
+        holding(enabled = false)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        val grant = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = TargetObjectState.DISABLED, assignments = listOf(realmViewer))
+        answer("GET $u1/role-mappings/realm/available", 200, "[]")
+
+        val failed = connector.apply(ProvisioningCommand("cmd", "corr", kinds, grant), Session())
+
+        assertEquals("TARGET_DEFINITION_MISSING", failed.failure!!.reasonCode)
+        assertEquals(emptyList<RejectedRevocation>(), failed.rejectedRevocations)
+    }
+
+    /**
+     * Kann ein Ziel den `reasonCode` eines abgewiesenen Entzugs nicht nennen, liefert es `null` für die ganze Liste; der Connector
+     * nennt ihn stets, die Sammlung prüft den Fall unmittelbar.
+     */
+    @Test
+    fun `TGT-CT-14 nennt eine Abweisung keinen reasonCode, ist die ganze Liste null`() {
+        val named = Collected()
+        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor"))) { throw Failed(permanent("INSUFFICIENT_RIGHTS")) }
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS")), named.rejected())
+
+        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "viewer"))) { throw Failed(ConnectorFailure(ErrorClass.PERMANENT)) }
+        assertNull(named.rejected())
+    }
+
+    /** Ohne Verbindung oder Anmeldung bricht `apply` ab: Das ist keine Abweisung eines Entzugs. */
+    @Test
+    fun `TGT-CT-14 bricht eine fehlende Anmeldung den Aufruf ab, ist sie keine Abweisung`() {
+        val collected = Collected()
+
+        assertThrows(Failed::class.java) {
+            collected.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor"))) { throw Failed(permanent("CREDENTIALS_INVALID")) }
+        }
+        assertEquals(emptyList<RejectedRevocation>(), collected.rejected())
+    }
+}

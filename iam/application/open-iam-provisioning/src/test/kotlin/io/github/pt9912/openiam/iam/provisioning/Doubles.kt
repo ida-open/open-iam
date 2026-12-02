@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.RejectedRevocation
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
@@ -225,7 +226,8 @@ class FakeDirectory : IdentityDirectory {
  * `assignments` keine Änderung der Zuordnungen; verglichen wird die Zuordnung, nicht ihr Name. Fehler lassen sich je Aufruf
  * einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält die Zielvorgabe jedes `apply`.
  * Ein Entzug, der fehlschlägt, hält die übrigen Entzüge nicht auf, neue Rechte folgen ihm nie; das Ergebnis trägt den ersten
- * Fehler, der nicht dauerhaft war, sonst den ersten.
+ * Fehler, der nicht dauerhaft war, sonst den ersten, und nennt die dauerhaft abgewiesenen Entzüge (`rejectedRevocations`,
+ * in der Reihenfolge der Entzüge, je mit dem `reasonCode` der Abweisung); mit [reportsRejections] falsch liefert es die Angabe nicht.
  */
 class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : ProvisioningTarget {
     data class User(
@@ -301,6 +303,10 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** `apply` endet nach seinen Aufrufen mit `FAILED` ohne Fehler statt mit `ACCEPTED`. */
     var failsWithoutError = false
+
+    /** Falsch: Das Ziel liefert `rejectedRevocations` nicht (`null`), sonst nennt jedes Ergebnis die dauerhaft abgewiesenen Entzüge. */
+    var reportsRejections = true
+    private val rejectedNow = mutableListOf<RejectedRevocation>()
 
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
@@ -379,6 +385,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         rejectApply ?: ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE).takeIf { unavailable }
 
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+        rejectedNow.clear()
+        val result = applyCalls(command, session)
+        return if (reportsRejections) result.copy(rejectedRevocations = rejectedNow.toList()) else result
+    }
+
+    private fun applyCalls(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         settle()
         onApply()
         refs += command.target
@@ -445,9 +457,17 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             afterWrite()
         }
         if (failure != null) failures += failure
+        if (failure != null && failure.errorClass == ConnectorFailure.ErrorClass.PERMANENT) rejection(key)?.let { rejectedNow += RejectedRevocation(it.first, it.second, failure.reasonCode.orEmpty()) }
         if (!loseNextWriteResponse) return null
         loseNextWriteResponse = false
         return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+    }
+
+    /** Art und Name des Entzugs, den der Schlüssel [key] eines schreibenden Aufrufs nennt; `null` für einen Aufruf, der kein Entzug ist. */
+    private fun rejection(key: String?): Pair<DifferenceKind, String>? = when {
+        key == "disable" -> DifferenceKind.DEACTIVATE to "enabled"
+        key != null && key.startsWith("revoke:") -> DifferenceKind.REVOKE to key.substringAfterLast(':')
+        else -> null
     }
 
     private fun remove(user: User, grant: TargetGrant) {
