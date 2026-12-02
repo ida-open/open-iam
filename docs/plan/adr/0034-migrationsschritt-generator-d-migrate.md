@@ -185,8 +185,9 @@ Rücknahme-Skript aus, sie korrigiert vorwärts.
 **Lieferkette.** Das Release `v1.16.1` von d-migrate trägt keine Signatur: keine Signaturdatei unter den Assets, keine
 Attestierung bei GitHub und keine cosign-Tags am Digest. Der Index des Images führt eine unsignierte SLSA-Provenienz
 von BuildKit; sie ist keine Signatur und sichert nicht gegen ein beim Erstbezug kompromittiertes Image (P7). Die
-erzeugten Skripte sind lesbares SQL und werden im Pull Request geprüft; der Generator hat im Build weder eine
-Verbindung zu einer Datenbank noch zum Netz.
+erzeugten Skripte sind lesbares SQL. Sie stehen in keinem Diff; das Review des Slice, der die Schemadatei oder den
+Digest des Generators ändert, prüft die Skripte, die der Build dieses Slice erzeugt. Der Generator hat im Build weder
+eine Verbindung zu einer Datenbank noch zum Netz.
 
 ## Verglichene Alternativen
 
@@ -250,7 +251,7 @@ des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
   hinzufügt, bräche den Build nicht ab, und Exit 0 belegt nicht, dass jeder Teil der Datei im Skript steht.
 - Negativ: Die Skripte erzeugt ein Werkzeug ohne signiertes Release. Die Grenze des Erstbezugs nennt
   [`SPEC-115`](../../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister); die Skripte sind
-  lesbares SQL und werden im Pull Request geprüft.
+  lesbares SQL und werden im Review des Slice geprüft, der Schemadatei oder Digest des Generators ändert.
 - Folgepflicht: Wer den Generator der Referenz austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung);
   ein Wechsel der Version von d-migrate wiederholt die Proben P1, P3, P5 und P7 bis P12.
 - Folgepflicht: Vor dem ersten Release der Referenzanwendung läuft eine Probe mit der nächsten freien Nummer an einer
@@ -294,3 +295,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-25 | Proposed | — |
+| 2026-12-02 | Ort der Prüfung der erzeugten Skripte: Review des Slice, der Schemadatei oder Digest des Generators ändert, weiter Proposed | — |

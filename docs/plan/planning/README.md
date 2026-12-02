@@ -19,7 +19,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 |---|---|
 | `open/` | Geplant, noch nicht priorisiert. Keine Garantie auf Umsetzung. |
 | `next/` | Als Nächstes priorisiert. Verantwortlicher zugeordnet (`Verantwortlich:`-Feld im Slice-Kopf). |
-| `in-progress/` | Beansprucht: Der `git mv` hierher liegt auf dem **Hauptzweig, vor der Arbeit** — Branch/PR entsteht danach. |
+| `in-progress/` | Beansprucht: Der `git mv` hierher liegt auf dem **Hauptzweig, vor der Arbeit** — der Zweig der Arbeit entsteht danach. |
 | `done/` | DoD erfüllt, gemerged, Closure-Notiz vorhanden — oder Gegenstand an einen anderen Slice übergegangen oder entfallen: §7 nennt Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer (Baseline-Regelwerk `modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer übernimmt). |
 
 ## Slices vs. Wellen — zwei Ablagen, dieselbe Regel

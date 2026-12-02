@@ -9,14 +9,14 @@
 
 Was der Reviewer *immer* mitbringt, bevor er den Diff liest:
 
-- Diff des PR
+- Diff des Slice bzw. der Commits
 - `spec/lastenheft.md` (für referenzierte `LH-*`-IDs)
 - `spec/architecture.md` (Vertrauensgrenzen, `ARC-*`)
-- ADRs, deren ID im PR oder in der Commit-Message vorkommt, und aktive ADRs,
+- ADRs, deren ID im Slice-Plan oder in der Commit-Message vorkommt, und aktive ADRs,
   deren `Schärft:` eine berührte `ARC-*` nennt
 - Slices in `open/`, die eine berührte `ARC-*` nennen
 - `AGENTS.md` §"Hard Rules"
-- vorherige Findings am gleichen Modul (letzte ~5 PRs)
+- vorherige Findings am gleichen Modul (letzte ~5 Reviews)
 
 Ohne diesen Block sieht der Reviewer den Code, aber nicht *die Verträge, gegen
 die er prüft*.
@@ -140,7 +140,7 @@ neue Datei statt Überschreibung.
 
 Das Baseline-Regelwerk kennt Plan-, Design- und Code-Review (`modul-10-review-harness.md` §Drei Review-Arten). Ein
 Spec-Review prüft dagegen bestehende Dokumente ohne Diff. Die übrigen Abschnitte dieses Leitfadens gelten, soweit dieser
-nichts anderes sagt; wo sie „Diff“ oder „PR“ sagen, steht hier „Gebiet“, und „vorherige Findings“ sind die Berichte
+nichts anderes sagt; wo sie „Diff“ sagen, steht hier „Gebiet“, und „vorherige Findings“ sind die Berichte
 früherer Gebiete.
 
 **Eingang** statt Diff:

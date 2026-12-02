@@ -78,10 +78,9 @@ Subagenten-Laufs. Jeder andere Span und ein Aufruf, dessen Ergebnis keine Zähle
 beiden Feldern `nicht bekannt: tool_response.usage`; die Felder stehen trotzdem in jeder Zeile.
 Der Cache des Haupt-Kontexts selbst steht in keinem Span.
 
-**Eine PR-Nummer steht bewusst nicht im Schema.** Sie lebt bei der Forge, und die
-Erfassung läuft je Werkzeug-Aufruf, ohne Netz und ohne `gh`. An ihrer Stelle stehen `branch`
-und `commit`, abgeleitet aus `.git/HEAD`; über sie schlägt eine Auswertung den PR nach. Das ist
-eine Ableitung, keine Erfüllung: liegt zum Zweig kein PR vor, bleibt die Frage offen.
+**Eine Nummer einer Forge steht bewusst nicht im Schema.** Die Erfassung läuft je
+Werkzeug-Aufruf, ohne Netz und ohne `gh`. Zuordnen lässt sich ein Span über `branch` und `commit`,
+abgeleitet aus `.git/HEAD`; über den Commit findet eine Auswertung Slice und Kennungen.
 
 **Der Haupt-Kontext trägt keine Zahl.** Die Token-Zähler und die drei
 Gesamtwerte stehen ausschließlich im Ergebnis eines Subagenten-Aufrufs, und den Haupt-Kontext

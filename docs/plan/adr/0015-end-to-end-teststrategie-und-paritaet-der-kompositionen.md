@@ -147,7 +147,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | A — Nur Unit- und Integrationstests je Komposition | Schnell, ohne Containerumgebung und lokal ausführbar | Beweist nicht, dass Objektänderung, Regelberechnung, Persistenz, Audit, Outbox, Prozessausführung und Zielsystemwirkung als Ablauf zusammenarbeiten ([`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)); keine Aussage über die Parität der Kompositionen ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)); [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) verlangt Crash und Wiederanlauf über reale Integrationsgrenzen |
 | B — Getrennte E2E-Suites je Komposition | Jede Suite ist auf die Infrastruktur ihrer Komposition zugeschnitten; kein gemeinsamer Runner nötig | [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) und [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) verlangen dieselben Szenariodefinitionen und Fixtures; zwei getrennt gepflegte Erwartungen driften auseinander, und eine Paritätsabweichung zeigte sich nur als Differenz zweier unabhängiger Orakel |
 | C — Gemeinsame Szenarien mit Doubles (In-Memory-Ersatz für Persistenz, Outbox und Broker) statt echter Komponenten | Schnell, deterministisch und ohne Containerbetrieb; auch die weitere Komposition läuft ohne Broker | [`SPEC-084`](../../../spec/specification.md#spec-084--e2e-runner-und-orakel) lässt Testdoubles nur an externen Systemgrenzen zu und [`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt echte Testdatenbank, Transaktion, Broker und Worker; Crash nach Commit und Replay ([`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)) prüften bei einem Double nur das Double und nicht die Transaktions- und Outbox-Semantik der Komposition |
-| **D — Gemeinsame Fixtures mit einem Runner und zwei Kompositions-Harness-Adaptern, Parität über normalisierte Ergebnisse** | Eine fachliche Erwartung für beide Kompositionen; echte Komponenten und reale Integrationsgrenzen; die Basiskomposition bleibt ohne verteilte Infrastruktur ausführbar und eignet sich als Smoke im Pull Request; Abweichungen erscheinen als strukturierter Diff | Harness- und Orakelpflege für zwei Adapter; Läufe der weiteren Komposition brauchen eine Containerumgebung samt Kubernetes-Testumgebung und laufen deshalb erst auf Main/Integration und Release; die Normalisierung muss eng bleiben, damit sie keine fachliche Abweichung verdeckt |
+| **D — Gemeinsame Fixtures mit einem Runner und zwei Kompositions-Harness-Adaptern, Parität über normalisierte Ergebnisse** | Eine fachliche Erwartung für beide Kompositionen; echte Komponenten und reale Integrationsgrenzen; die Basiskomposition bleibt ohne verteilte Infrastruktur ausführbar und eignet sich als Smoke an der Closure eines Slice; Abweichungen erscheinen als strukturierter Diff | Harness- und Orakelpflege für zwei Adapter; Läufe der weiteren Komposition brauchen eine Containerumgebung samt Kubernetes-Testumgebung und laufen deshalb erst auf Main/Integration und Release; die Normalisierung muss eng bleiben, damit sie keine fachliche Abweichung verdeckt |
 
 ### Zuteilung der Nebendienste in der Leistungsmessung
 
@@ -171,9 +171,10 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   Abweichung
   zwischen Basiskomposition und weiterer Komposition erscheint im Paritätsreport als Diff des `normalizedResultDigest`
   ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)).
-- Positiv: Der Lauf der Basiskomposition braucht weder Kubernetes noch Messaging-Broker noch Temporal; im Pull Request
-  läuft `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle
-  beider Kompositionen ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
+- Positiv: Der Lauf der Basiskomposition braucht weder Kubernetes noch Messaging-Broker noch Temporal; an der Closure
+  eines Slice läuft `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen
+  Pflichtfälle beider Kompositionen
+  ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
   ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
@@ -220,7 +221,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
+| E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; an der Closure eines Slice das Smoke-Subset ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
 | E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
 | Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
 | Ausfall und Wiederanlauf | `RCV-E2E-001` bis `RCV-E2E-007`: nach Ausfall einer Instanz oder eines Nachbardienstes ohne Eingriff weiter, kein bestätigter Command und kein Ereignis verloren ([`SPEC-488`](../../../spec/specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen)) | `make e2e-distributed`, `make e2e-report` |
@@ -253,3 +254,4 @@ Leistungszusage für andere Anwendungen verlangt.
 |---|---|---|
 | 2026-11-20 | Proposed | — |
 | 2026-11-30 | Re-Evaluierung: Zustellung ohne Messaging-Adapter; Entscheidung bestätigt, der Katalog führt dafür Szenarien | — |
+| 2026-12-02 | Stufe des Smoke-Subsets: Closure eines Slice statt Pull Request, weiter Proposed | — |

@@ -93,7 +93,7 @@ emittierten Durchsetzungsschicht):
    die präfixlosen Ziele innerhalb der bewegten Datei selbst. Fielen
    Verweise an, committet es sie als **zweiten**, vom Move getrennten Commit; sonst bleibt es beim
    einen Move-Commit. Der Move landet damit **auf dem Hauptzweig, vor der Arbeit** — der Branch
-   entsteht danach. Reist er erst im PR mit, ist der Zustand zweigelokal, und `in-progress/`
+   entsteht danach. Reist er erst mit dem Zweig der Arbeit mit, ist der Zustand zweigelokal, und `in-progress/`
    bleibt für alle anderen leer, bis die Arbeit fertig ist.
    <!-- ANPASSEN: der Weg zum Werkzeug ist die repo-spezifische Stelle; nenne hier den deines
         Repos. Der Ziel-NAME `slice-mv` ist es nicht — er kommt aus einem tool-eigenen Fragment,

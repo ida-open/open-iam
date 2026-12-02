@@ -96,7 +96,12 @@ Suppression prüft `make solid-check`. `make architecture-check` prüft `HEX-06`
 `SPEC-279` Nr. 2 d) nicht; seine weiteren Grenzen nennt die
 [Sensor-Beschreibung](sensors/architecture-check.md#grenze--was-das-grün-nicht-abdeckt).
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
-Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate.
+Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
+braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
+Änderung erst nach grünem `make gates` in den Hauptzweig kommt
+([LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)), halten der
+Stop-Hook am Ende eines Agentenlaufs und die Definition of Done jedes Slice; ein Push ohne grünen Lauf ist möglich,
+kein Hook prüft ihn.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 
