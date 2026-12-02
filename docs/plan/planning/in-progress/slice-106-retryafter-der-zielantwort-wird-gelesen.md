@@ -30,9 +30,9 @@ Verifikation (V-3) haben sie übergeben.
 
 ## 2. Definition of Done
 
-- [ ] **(1)** Die nächste Frist eines wiederholten Auftrags ist `max(Backoff, retryAfter)` nach `SPEC-166`, die
-      Höchstwartezeit gilt nach dem Jitter wie dort festgelegt; Fall mit `retryAfter` über und unter dem Backoff, rot
-      unter Mutation.
+- [ ] **(1)** Die nächste Frist eines wiederholten Auftrags ist `min(max(Backoff, retryAfter), Höchstwartezeit)` nach
+      `SPEC-166`; ein `retryAfter` über der Höchstwartezeit ergibt genau sie, auf `retryAfter` liegt kein Jitter. Fall
+      mit `retryAfter` über und unter dem Backoff und über der Höchstwartezeit, rot unter Mutation.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -55,6 +55,14 @@ Provisionierung führt heute **keinen Jitter**; ihn einzuführen ändert die rei
 späterer Jitter vor sie tritt, und meldet die Lücke dem Architect. `r` und Höchstwartezeit widersprechen sich nicht:
 `SPEC-166` nennt `min(max(Backoff, r), Höchstwartezeit)`, kein Jitter auf `r`; die Rückführung nach `open/` entfällt.
 
+**Benannte Grenzen** (kein Produktcode dafür in diesem Slice):
+
+- `KeycloakTarget` liest `Retry-After` als nichtnegative ganze Zahl von Sekunden; ein HTTP-Datum und ein Wert über
+  `Long.MAX_VALUE` ergeben kein `retryAfter`, also den Backoff statt der Höchstwartezeit. Das Lesen des Headers steht
+  nicht in diesem Slice (§1); es gehört einem Slice des Connectors.
+- `retryAfter` gilt auch bei `OUTCOME_UNKNOWN` und beim nicht lesbaren Istzustand nach `ACCEPTED`: `SPEC-166` knüpft die
+  Formel an ein `Retry-After` des Ziels, nicht an eine Fehlerklasse. Die Auslegung liegt beim Architect.
+
 **Mutationen**, je einzeln in einer Wegwerfkopie des Arbeitsstands, jede mit `make test` gefahren; alle rot an einem
 Testfehler, nicht an der Übersetzung:
 
@@ -74,6 +82,9 @@ Testfehler, nicht an der Übersetzung:
 | M9 | Jitter auf `r` (Aufschlag 20 %) | 9 Fälle |
 | M10 | `mismatch` rechnet ohne `r` | nicht lesbar nach `ACCEPTED`, Auftrag |
 | M11 | `r` unter dem Backoff gilt (kein `max`) | 5 Fälle |
+| X5 | `applyFailed` `RETRYABLE` ohne gesendeten Aufruf verwirft `r` | rot, Fall vor dem ersten schreibenden Aufruf |
+| X7 | `readBeforeEnd` baut bei `OUTCOME_UNKNOWN` eine Antwort ohne `r` | rot, Fall Lesen nach abgewiesenem Entzug mit unbekanntem Ausgang |
+| X8 | `readBeforeEnd` verwirft `r` bei `RETRYABLE` | rot, Fall Lesen nach abgewiesenem Entzug vorübergehend |
 
 Nicht auslösbar: „Höchstwartezeit vor dem Jitter", weil die Wartezeit der Provisionierung keinen Jitter führt (siehe
 oben).
@@ -93,7 +104,10 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 
 ## 6. Risiken und offene Punkte
 
-- `r` über der Höchstwartezeit ist in `SPEC-166` nicht entschieden — **Ausgang:** bei Closure.
+- `r` über der Höchstwartezeit: `SPEC-166` entscheidet es (gedeckelt auf die Höchstwartezeit), der Fall steht unter M4
+  in §3 — **Ausgang:** entfallen.
+- Der Jitter der Provisionierungs-Wartezeit fehlt seit `slice-041` und liegt außerhalb dieses Slice — **Ausgang:**
+  offen, Träger `slice-117` in `open/`.
 
 ## 7. Closure-Notiz
 
