@@ -61,10 +61,12 @@ zur Länge des Pfads (höchstens `maxDepth`, SPEC-043):
    Version gleich sind; gleiche Versionsnummern verschiedener Objekte werden nicht dedupliziert, eine erneut zugestellte
    Ursache schon.
 2. **Betroffene Objekte:** Der `dependencyGraph` des Regelpakets (SPEC-027) nennt je Regel die Pfade, über die sie
-   liest. Ist Y geändert, folgt das Framework jedem Pfad, dessen Ende ein Objekt vom Typ von Y liest, von Y aus
-   rückwärts über die Relationen des Pfads; jedes so erreichte Anfangsobjekt X erhält eine Aufgabe. Bei einem Pfad
-   ohne Relationsschritt ist X gleich Y; die Aufgabe entsteht, wenn Y angelegt wird oder die Änderung ein Attribut
-   ändert, das die Regel an Y liest. Ist eine Relation
+   liest, und die Attribute, die sie an ihrem Ende liest. Ist Y angelegt oder geändert, folgt das Framework jedem
+   Pfad, dessen Ende ein Objekt vom Typ von Y liest, von Y aus rückwärts über die Relationen des Pfads; jedes so
+   erreichte Anfangsobjekt X erhält eine Aufgabe. Ein Pfad zählt, wenn Y angelegt wird oder die Änderung ein Attribut
+   ändert, das die Regel über diesen Pfad an Y liest; das gilt mit und ohne Relationsschritt, und ohne
+   Relationsschritt ist X gleich Y. Das Löschen von Y wirkt über die Relationen, die es entfernt (SPEC-440 Nr. 2 f),
+   SPEC-125 b)). Ist eine Relation
    vom Typ t zwischen A und B angelegt oder gelöscht, folgt es jedem Pfad mit einem Schritt über t von A aus rückwärts
    über die Schritte vor t; beim Löschen gilt der Stand vor der Löschung.
 3. **Beide Wege:** Ohne Messaging-Adapter bestimmt das Framework die Objekte im Commit der Änderung, mit
@@ -950,6 +952,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    - d) `TenantRegistry.find` mit `SHARED` bzw. `EXCLUSIVE` sperrt den Satz bis zum Ende der Transaktion; eine wartende
      ausschließliche Sperre hat Vorrang vor später angeforderten geteilten. `insert` und `update` speichern jedes Feld
      unverändert, auch alle Einträge von `locks` (SPEC-301 Nr. 1).
+   - e) `TenantRegistry.list` liefert die Mandantensätze im Zustand `state`, ohne `state` alle, auch die in `DELETED`,
+     aufsteigend nach `tenantId`; was der Aufrufer nicht braucht, lässt er selbst aus (etwa SPEC-486 Nr. 1 a)).
 4. **Objekte und Relationen:**
 
    ```text
@@ -1080,8 +1084,10 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    `append` sperrt den Kettenkopf bis zum Ende der Transaktion, übergibt ihn an `seal` und speichert dessen Ergebnis als
    neuen Kopf; bei leerer Kette sind die Felder leer. Den Hash berechnet nie der Adapter. Schreibende Anwendungsfälle
    nutzen allein `AuditLog`; `AuditChainStore` nutzen Prüfpunkt, Prüfoperation, Restore, Aufbewahrung (SPEC-123,
-   SPEC-222) und das Lesen (SPEC-481). `records` liefert Online-Speicher und Archiv in der Reihenfolge der Kette;
-   `archive` und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
+   SPEC-222) und das Lesen (SPEC-481). `records` liefert Online-Speicher und Archiv in der Reihenfolge der Kette, jedes
+   Ereignis mit allen Feldern, die `seal` übergab, auch den geschachtelten wie `governance` (SPEC-314 Nr. 4 b)), sodass
+   die Prüfoperation `eventHash` daraus nachrechnet (SPEC-222 Nr. 4); die Speicherform wählt der Adapter. `archive`
+   und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
    der die ganze Kette eines Mandanten in `DELETED` entfernt (SPEC-123, „Append-only und Aufbewahrung“ e)).
 8. **Aufzeichnungen der `commandId`:**
 
@@ -2216,6 +2222,17 @@ Ereignisses ist der Hash der Mandantenkennung `tenantId`); die Ketten der Mandan
 
 - a) Jedes Ereignis trägt den Hash seines Vorgängers (`previousHash`) und einen eigenen Hash über seinen kanonischen
   Inhalt und `previousHash` (`eventHash`); das Hashverfahren ist `AUDIT_CHAIN_HASH` (SPEC-249).
+  - (1) **Kanonischer Inhalt:** das JSON-Objekt aus jedem Feld von `AuditEvent` außer `eventHash`, `previousHash`
+    eingeschlossen, in der kanonischen Form nach RFC 8785 (wie SPEC-463 Nr. 3) in UTF-8; `eventHash` ist
+    `AUDIT_CHAIN_HASH` über diese Bytes. Außerhalb dieses Objekts geht nichts in den Hash ein.
+  - (2) **Fehlende Werte:** Ein optionales Feld ohne Wert fehlt samt Schlüssel, auch in einem verschachtelten Objekt;
+    ein leeres optionales Objekt und eine leere optionale Liste fehlen ebenso. `null` kommt im Inhalt nicht vor. Ein
+    optionales Feld, das später hinzukommt, ändert so den Hash keines Ereignisses, das es nicht führt.
+  - (3) **Werte:** Zeitpunkte in der Form nach SPEC-268, Versionen als ganze JSON-Zahl, Kennzeichen als
+    JSON-Wahrheitswert, Kennungen und Codes als Zeichenkette; `previousHash`, `eventHash` und jede Kettenwurzel als 64
+    Hexziffern in Kleinbuchstaben.
+  - (4) Die Prüfoperation (SPEC-222) bildet den Inhalt nach (1) bis (3) aus dem gespeicherten Ereignis neu; die Kette
+    speichert jedes Feld, das eingeht.
 - b) Ereignis und Kettenglied werden in derselben Transaktion wie die Mutation in die gemeinsame transaktionale
   Datenbank der Installation geschrieben (SPEC-122); das Anfügen ist der letzte Schritt der Transaktion, in dem der
   Kettenkopf des Mandanten bis zum Commit gesperrt wird, und die Reihenfolge der Kette ist die Reihenfolge der
@@ -2887,8 +2904,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 
    ```text
    ProcessCommandContext {
-     tenantId, process { packageId, definitionId, definitionVersion }, instanceId, stepId, commandId, causes,
-     correlationId
+     tenantId, process { packageId, definitionId, definitionVersion }, instanceId, stepId, commandId, decisionId?,
+     causes, correlationId
    }
    ProcessCommands { execute(command: ProcessCommand): CommandResult }
    ProcessCommand { commandType, fields: Map<name, value> }
@@ -2897,7 +2914,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    ```
 
    - a) Der Kontext ist ein `SystemContext` (SPEC-382 Nr. 4), den allein das Framework erzeugt; `causes` setzt es aus
-     der Instanz (SPEC-402). Kein öffentlicher Driving Port nimmt ihn an.
+     der Instanz (SPEC-402), `decisionId` aus ihren `results` nach SPEC-462 Nr. 4. Ohne ausgeführten `EVALUATE_RULE`
+     fehlt sie, und `origin.decisionId` einer Zuweisung ist die `commandId` (SPEC-309 Nr. 4). Kein öffentlicher
+     Driving Port nimmt ihn an.
    - b) `ProcessCommands` (`blf-api`) reicht das Framework einer Activity allein für die Dauer ihres Schritts; danach
      ist jeder Aufruf `ACCESS_DENIED`. `ProcessCommandHandler` (`blf-api`) ist ein interner Vertrag und kein Teil der
      öffentlichen API: Die Objektkomponente stellt die Objekt- und Relationsbefehle, `open-iam-access` `ASSIGN_ROLE`
@@ -4090,7 +4109,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-276` | `TRANSPORT_TLS_RSA_MIN_BITS` | 3000; einstellbar von 2048 bis 4096, global, je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)); ein Wert außerhalb wird bei der Initialisierung mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen, die Untergrenze 2048 unterschreitet kein Weg | Mindestlänge des RSA-Schlüssels im Endzertifikat der Gegenstelle jeder TLS-Verbindung des Systems (SPEC-267 Nr. 1 und Nr. 6); die Voreinstellung folgt BSI TR-02102-2 (Tabelle 14); jeder Wert ungleich 3000 ist eine ausgewiesene Abweichung, ein Wert unter 3000 eine Lockerung (SPEC-267 Nr. 11, SPEC-251 Nr. 23); die Mindestlänge der Signaturschlüssel der Zugriffstokens ist davon unabhängig (SPEC-497) |
 | `SPEC-277` | `TRANSPORT_TLS_CERT_PKCS1` | `ALLOW`; die zweite Ausprägung ist `DENY`; global, je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)) | Ob `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` als Signaturen in Zertifikatsketten angenommen werden (SPEC-267 Nr. 5); `ALLOW` ist die bewusste, dokumentierte Abweichung der Voreinstellung (SPEC-251 Nr. 22), `DENY` folgt der Richtlinie und ist als Abweichung von der Voreinstellung ausgewiesen (SPEC-267 Nr. 11); ein anderer Wert wird bei der Initialisierung mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
 | `SPEC-293` | `TRANSPORT_TLS_REVOCATION_CHECK` | `REQUIRE`; die zweite Ausprägung ist `OFF`; einstellbar je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)); ein globales `OFF` wird bei der Initialisierung mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen (SPEC-267 Nr. 11 d)) | Ob der Trust-Manager den Rückrufstatus jedes Zertifikats im Pfad prüft (SPEC-267 Nr. 7 a)); `REQUIRE` folgt TR-02103 Abschnitt 8.5, `OFF` ist eine Lockerung nach SPEC-267 Nr. 11 mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, bei der die übrige Zertifikatsprüfung unverändert gilt (Abgleich: SPEC-251 Nr. 26); ein anderer Wert wird bei der Initialisierung mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
-| `SPEC-249` | `AUDIT_CHAIN_HASH` | SHA-256 (FIPS 180-4) über den kanonischen Inhalt eines Ereignisses und `previousHash`; die Kettenwurzel ist der SHA-256 der Mandantenkennung `tenantId` (UTF-8) | Hashverfahren der Audit-Kette (SPEC-123, SPEC-222); Abgleich: SPEC-251 Nr. 8 |
+| `SPEC-249` | `AUDIT_CHAIN_HASH` | SHA-256 (FIPS 180-4) über den kanonischen Inhalt eines Ereignisses und `previousHash` (SPEC-123, Manipulationserkennung a)); die Kettenwurzel ist der SHA-256 der Mandantenkennung `tenantId` (UTF-8), als 64 Hexziffern in Kleinbuchstaben | Hashverfahren der Audit-Kette (SPEC-123, SPEC-222); Abgleich: SPEC-251 Nr. 8 |
 | `SPEC-305` | `TENANT_DELETION_PERIOD` | 30 Tage (ganze Tage, mindestens 1); je Installation konfigurierbar | Löschfrist eines Mandanten: Zeit zwischen dem Übergang nach `DELETION_PENDING` und der Fälligkeit des Löschlaufs (SPEC-301 Nr. 1 c) und Nr. 5); der Wert wird beim Übergang als `deletionDueAt` gespeichert; ein Wert unter 1, ein nicht ganzzahliger oder ein nicht numerischer Wert wird mit `TENANT_CONFIGURATION_INVALID` abgewiesen |
 | `SPEC-306` | `TENANT_ERASURE_BATCH_SIZE` | 500 | Höchstzahl der Datensätze je Transaktion eines Löschlaufs eines Mandanten (SPEC-301 Nr. 5 b)) |
 | `SPEC-323` | `ACCESS_REQUEST_PERIOD` | 14 Tage (ganze Tage, mindestens 1); je Installation konfigurierbar, gilt in jedem Mandanten | Antragsfrist: Zeit zwischen dem Antrag und dem Verfall (SPEC-310 Nr. 3), auch einer Anforderung der Principal-Zuordnung (SPEC-346 Nr. 5; `open-iam-identity` liest den Wert auch ohne Governance); ein Wert unter 1, ein nicht ganzzahliger oder nicht numerischer Wert wird mit `GOVERNANCE_CONFIGURATION_INVALID` abgewiesen |
@@ -9559,7 +9578,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    verfügbaren Tresors Entzüge aus, gilt SPEC-239 Nr. 2 c). Nach `RECONCILING` führen nur der
    unbekannte Ausgang eines schreibenden Aufrufs, ein abweichender Istzustand, eine abgelaufene Lease und die
    Wiederaufnahme aus `QUARANTINED` durch eine manuelle Entscheidung. Übergänge:
-   - `PENDING → IN_PROGRESS`: Ein Worker übernimmt den Auftrag.
+   - `PENDING → IN_PROGRESS`: Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`, SPEC-279 Nr. 2 b))
+     übernimmt den Auftrag.
    - `IN_PROGRESS → VERIFIED`: Der gelesene Istzustand entspricht dem Sollzustand (SPEC-094).
    - `IN_PROGRESS → RETRYABLE`: Temporärer Fehler ohne Zielwirkung (etwa 429 oder ein Fehler eines lesenden Aufrufs,
      SPEC-135), oder der Tresor ist nicht verfügbar und die gesendeten Entzüge sind durch Lesen verifiziert (SPEC-239
@@ -14017,7 +14037,9 @@ Technische Ausführung der gemeinsamen Regeln von
      deputyIdentityId?, deputyshipId?, validFrom?, validTo?, endReason?, failureReason?, blockCause?, approver?,
      before?, after? }` trägt nur Kennungen, Berechtigungsnamen, codierte Werte, Kennzeichen und Zeitpunkte; Namen,
      Beschreibungen, `justification` und `reason` stehen nie darin. `approver { issuer, principalId, identityId }` nennt
-     nur beim Entfall einer Zustimmung, wessen sie war.
+     nur beim Entfall einer Zustimmung, wessen sie war. Bei `ROLE_ASSIGNMENT_CHANGE` ist `transition` eine geschlossene
+     Menge (SPEC-121 Nr. 1): `CREATE` (Anlage), `START` (Beginn), `EXTEND` (Verlängerung) und `END` (Ende, Grund in
+     `endReason`); eine Abweisung nennt den abgewiesenen Übergang.
    - c) `before` und `after` stehen nur bei `ROLE_CHANGE` und tragen genau `permissions`, `owners`, `approvalRequired`,
      `approvalStages` samt den Principals der Stufen `NAMED`, `identityKinds` und `maxAssignmentDays` (SPEC-308 Nr. 1);
      die Rolle nennt `roleId`. Bei `ACCESS_OFFER_CHANGE` tragen `before` und `after` genau `relationTypeId`,
@@ -15110,6 +15132,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
 11. **Auslösende Personen** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)), gleich welche Umsetzung der
     Policy: Handelnder eines Befehls der Verarbeitung (SPEC-382 Nr. 5 f)) ist `ActorRecord { issuer = "system",
     principalId = "process" bzw. "recalculation", causes[] }` mit den `actors` des `CauseSet` (SPEC-402) als `causes`.
+    Im Audit-Ereignis einer Wirkung oder Abweisung der Verarbeitung ist er der `actor` (SPEC-123), ohne `causes`.
     Jede Regel dieser Spezifikation, die einen Handelnden ausschließt, vergleicht damit auch jeden für die Wirkung
     auslösenden Urheber (Nr. 5, SPEC-402 Nr. 9), und `MutationGuard.check` erhält sie (SPEC-366 Nr. 1 a)). Außerdem
     gilt:
@@ -18147,3 +18170,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Fixture-Sätze als Einheit: `fixtures-architecture-check` mit Eingang allein über den Prüfer, Wert im Hash, Stichprobe über alle Einheiten, übernommene Beispiele als `PASS` mit Herkunft; Kennung der Test-Einheit nach dem Gradle-Projektnamen; Bericht mit Herkunft der Stichprobe und gelöschten Stempeln (SPEC-513, SPEC-082) |
 | 2026-12-02 | Verbindungen der Persistenz aus einem Vorrat fester Größe je Replikat mit Wartegrenze (SPEC-441 Nr. 2 h), `PERSISTENCE_CONNECTIONS` und `PERSISTENCE_CONNECTION_WAIT`, SPEC-514 und SPEC-515); Leistungs- und Skalierungsmessung auf dieser Grundeinstellung, der Bericht nennt sie (SPEC-203 Nr. 1 und Nr. 2 e)) |
 | 2026-12-02 | Verbindungen: Umsetzung legt die Quelle fest, kein Faden nimmt in `work` eine zweite; für `blf-persistence-postgresql` eigene Verbindungsquelle der Komposition, Prüfung vor dem Verleihen, Höchstalter `PERSISTENCE_CONNECTION_MAX_LIFETIME` (SPEC-441 Nr. 2 h), SPEC-530); Fehlerbild ungültiger Werte (SPEC-514, SPEC-515); Warten am Vorrat zählt einen Versuch (SPEC-004 h)), als Auslöser von `PERSISTENCE_UNAVAILABLE`; abweichende Grundeinstellung ist `ERROR` (`PERF-GATE-03`) |
+| 2026-12-02 | Abweichungen des ersten Durchstichs entschieden: `decisionId` im Kontext eines Prozessbefehls (SPEC-401 Nr. 3), Handelnder der Verarbeitung als `actor` im Audit (SPEC-348 Nr. 11), Werte von `transition` bei `ROLE_ASSIGNMENT_CHANGE` (SPEC-314 Nr. 4 b)), verlustfreie Rückgabe der Audit-Ereignisse (SPEC-441 Nr. 7), Reihenfolge und Menge von `TenantRegistry.list` (SPEC-441 Nr. 3 e)), Ort des Auftrags-Workers der Provisionierung (SPEC-119 Nr. 3), kanonischer Inhalt eines Audit-Ereignisses (SPEC-123, SPEC-249), ein Auslöse-Maßstab für Pfade mit und ohne Relationsschritt ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
