@@ -21,6 +21,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
+**Vorbehalt der Closure:** Die Closure-Notiz (§7) und die Kästchen der Closure-Pflichten schreibt der Planner. Er ist
+kein Reviewer seiner eigenen Notiz; ein anderer Kontext hat sie nicht gelesen.
+
 ---
 
 ## 1. Ziel und Abgrenzung
@@ -57,27 +60,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Lesen und Differenz führen `CLIENT_ROLE` und `GROUP` nach `SPEC-452` Nr. 3 wie `REALM_ROLE`; die Art wird
+- [x] Lesen und Differenz führen `CLIENT_ROLE` und `GROUP` nach `SPEC-452` Nr. 3 wie `REALM_ROLE`; die Art wird
       verglichen, nicht allein der Name. Fall je Art für Zuordnung und Entzug, rot unter Mutation.
-- [ ] Zuordnung und Entzug je Art werden geschrieben und zurückgelesen; `VERIFIED` erst, wenn das Zurücklesen den
+- [x] Zuordnung und Entzug je Art werden geschrieben und zurückgelesen; `VERIFIED` erst, wenn das Zurücklesen den
       Sollzustand zeigt (`SPEC-138` Nr. 7). Fall: Entzug einer `CLIENT_ROLE`, deren Recht danach im Ziel fehlt.
-- [ ] Eine Art, die das Ziel nicht kennt, endet nie `VERIFIED`; die Rechtegrenze in `OrderProcessor` vergleicht die Art
+- [x] Eine Art, die das Ziel nicht kennt, endet nie `VERIFIED`; die Rechtegrenze in `OrderProcessor` vergleicht die Art
       (`SPEC-137` Nr. 8); `SPEC-137` Nr. 11 c) legt fest, welchen `reasonCode` ein Auftrag mit zwei Teilen
       trägt, solange ein Entzug aussteht (N-M-1), und sagt, was bei vorübergehendem oder unbekanntem Ausgang des
       Deaktivierens (5xx, Zeitüberschreitung) mit dem Entzug geschieht — der Connector hört dann auf, der Entzug geht
       erst beim nächsten Versuch raus (Spec-Lücke aus der Closure von `slice-054`); `make durchstich-keycloak` mit einer
       Client-Rolle und einer Gruppe grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -208,12 +211,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Mutationsproben der Verifikation (28 von 29 rot auf `e1cc3cb`, die übrige war V-1 und
+  hat jetzt ihren Fall) belegen jede Zusage der drei Liefer-Punkte mit einem Fall; die Spec-Festlegung zu Nr. 11 c) ist
+  Punkt für Punkt gegen den Code gelesen und trägt (Verifikation „Spec gegen Code“). Das Review auf einer anderen
+  Maschine als dem Bau (w2 gegen w3) fand F-1, das der Bau nicht sah; die Nachschau schloss es unter zwei Umkehrungen
+  der Fehlerwahl. Die drei Durchstich-Targets und `make gates` laufen grün.
+- **Was ging anders als geplant:**
+  - F-1 (HIGH): Es gab einen Weg, auf dem der Entzug nach einer Wiederholung fehlte. Wies Keycloak das Deaktivieren
+    dauerhaft ab und scheiterte das Lesen danach vorübergehend, warf `change` die gesammelte Abweisung statt des
+    Lesefehlers; der Auftrag endete dauerhaft, vor dem Entzug. Korrektur: der erste nicht dauerhafte Fehler gewinnt
+    (`Collected.outcome(read)`), Fall und Mutation M-19.
+  - Die Einordnung „äquivalenter Mutant“ bei M1 (Art aus dem Schlüssel) war falsch (F-3): Eine Realm-Rolle `/team/a`
+    und eine Gruppe `/team/a` kollidieren. Ein Reviewer widerlegte sie mit einer Probe; der Fall steht jetzt unter M-01.
+  - Die 429-Regel (Halt des Connectors) war eine Ergänzung des Autors ohne Anker und engte `LH-FA-05` p) ein (F-5);
+    korrigiert: 429 zählt als vorübergehend und hält nicht an. Die Korrektur öffnete N-1 der Nachschau (`Retry-After`
+    wird nirgends gelesen, schon vor diesem Slice; `slice-106`).
+  - Ein Spec-Commit änderte Verhalten (Nr. 11 c), `SPEC-135`, `SPEC-220`), ohne dass Code und Spec im selben Review
+    standen; F-7 und F-8 (zwei Lesarten, Pflichtfälle ohne Träger) fielen deshalb erst im zweiten Durchgang auf.
+  - V-1 (Verifikation): Der Gruppenpfad „genau“ hatte keinen Fall; behoben mit `a099ca6`. V-2 (Plan §3 und berührte
+    Stellen hinter dem Code) ist mit demselben Commit nachgezogen. Die Wirkung des Falls aus `a099ca6` unter M-03 hat
+    kein Verifier erneut gemessen; sie ist hier nicht belegt.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine Mutation, die
+  der Autor als äquivalent einordnet, belegt der Autor mit einer Probe oder lässt sie vom Reviewer widerlegen; „der
+  Fall wäre ohnehin grün“ ist eine Behauptung, kein Beleg (F-3). Dazu: Ein Spec-Commit, der Verhalten ändert, geht mit
+  dem Code in dasselbe Review, sonst prüft keiner die beiden gegeneinander (F-7, F-8). **Benannte Spec-Lücken:**
+  `Difference` ohne Art und Client (`SPEC-450` Nr. 2, F-12) und der unlesbare Halbsatz in `SPEC-137` Nr. 11 c) (2)
+  (N-2), beide beim Architect (Träger `slice-108`, siehe Folge-Slices). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-065.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-3, V-1; alle geschlossen)
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (Korrektur der 429-Regel öffnete N-1, `Retry-After`)
+  - `BEO-ALL/zusage-ohne-prueffall` (F-8, N-3: Pflichtfälle von `TGT-CT-14`, `PROV-E2E-022` ohne Kennung im Code)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-3: vier Übergaben ohne Kennung, jetzt zwei Slices)
+  - `BEO-ALL/plan-tabelle-neben-dem-code` (V-2)
+  - `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` trifft nicht: Fehlerwahl und Reihenfolge sind kein Parameter.
+  - Keine Klasse trifft: F-1 (Fehlerwahl bei Lesefehler nach Abweisung) und der Spec-Commit ohne Code im Review (F-7).
+- **Folge-Slices:** [`slice-106`](../open/slice-106-retryafter-der-zielantwort-wird-gelesen.md) (`retryAfter` wird
+  gelesen, N-1) und
+  [`slice-107`](../open/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md) (Pflichtfälle als Code, N-3).
+  Bei [`slice-058`](../open/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
+  Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
+  (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist `slice-108-spec-luecken-aus-dem-review-von-slice-065`.
+- **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-25 aufgelöst; R-26
+  (Freigabenachweis, `slice-066`) und R-34 bleiben. In
+  [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) bleibt die Zeile `view-clients`.
+- **Risiken aus §6:** beide mit Ausgang (siehe §6): `tragende-stelle-ohne-fall` eingetreten und geschlossen; `view-clients`
+  weiter offen, Träger CO-002 und `slice-058`.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-106` und `slice-107` liegen
+  als Dateien in `open/`, N-2 und F-12 haben `slice-108` als Träger (Datei legt die Maschine w1 an). Register: die Dateien
+  oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
