@@ -418,11 +418,10 @@ eigenen Notiz, und ein anderer Kontext hat sie nicht gelesen.
 - **DoD, was offen bleibt:** Punkt 3 (README und Spezifikation). Die Nachschau der Verifikation bestätigte ihn
   teilweise: Die README nannte die Bedingung der Modusprüfung auf dem ersten Weg nicht (N-1). Der Planner trug sie nach
   (eigener Commit, Betreff „README nennt die Bedingung der Modusprüfung“); ein anderer Kontext hat das nicht gelesen.
-  Dazu steht das Review des Spec-Satzes aus: Review und Verifikation lasen ihn gegen den Hook, ein Spec-Review nach
-  `harness/conventions/MR-005-spec-review.md` hat er nicht. Der Plan §5 verlangt „die Spec-Änderung ist
-  reviewt“; das ist nicht erfüllt, und die Closure geht auf Anweisung des Operators trotzdem nach `done/` (siehe
-  „Abweichung von §5“ unten). Offen bleibt außerdem das Kästchen der drei Paarungen (Folge-Slice: für den Wortlaut „CI
-  auf dem Push“ fehlt ein Träger).
+  Der Spec-Satz hat kein eigenes Review nach `harness/conventions/MR-005-spec-review.md`; Beleg ist die
+  Nachschau-Verifikation, die ihn gegen den Hook prüfte („sagt nicht mehr, als der Hook hält“, siehe „Abweichung von
+  §5“ unten). Offen bleibt außerdem das Kästchen der drei Paarungen; der Wortlaut „CI auf dem Push“ ist nach dem
+  Abschluss korrigiert (Commit „Wortlaut Netz auf dem Push“ in `implement-slice.md` und `stop-require-gates.sh`).
 - **Was hat funktioniert:** Der Schnitt in zwei Wege hielt; die Fallliste in §3 trug Mutationen je Prüfung, und das
   Review färbte vier Stellen rot (F-3), ohne dass der Hook seine Zusage änderte. Die Probe mit echtem `git push`
   gegen ein Bare-Repo fand den Weg über git selbst (Format von stdin, Ausführbit), den ein Aufruf mit `bash` nicht
@@ -465,9 +464,10 @@ eigenen Notiz, und ein anderer Kontext hat sie nicht gelesen.
   offen, Träger in den beiden neuen Verzeichnissen des Registers. „CI auf dem Push“: weiter offen, ohne Träger. Nicht
   in §6 und unverändert: INFO V-8 (Force-Push über die zweite Basis, von Hand geschriebener Nachweis; beide benannt),
   V-9 und V-10 (Messwerte, aneinandergehängte Gründe der Abweisung).
-- **Abweichung von §5:** Der Closure-Trigger verlangt eine reviewte Spec-Änderung; sie steht aus (DoD Punkt 3 trug
-  „Review steht aus“). Der Operator hat die Closure angewiesen; die Lücke ist hier benannt, damit sie nicht als erfüllt
-  gelesen wird.
+- **Abweichung von §5:** Der Closure-Trigger verlangt eine reviewte Spec-Änderung. Der Satz in der Spezifikation hat
+  kein Review nach MR-005; die Nachschau-Verifikation von w2 prüfte ihn ausdrücklich gegen den Hook und fand ihn ohne
+  Befund. Das ist der Beleg, und kein Review nach MR-005. Die Lücke ist hier benannt, damit sie nicht als erfüllt
+  gelesen wird. Eine Anweisung des Operators zur Closure gibt es dazu nicht.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
