@@ -277,7 +277,7 @@ Kennung als Träger, und sechs offene Pläne tragen ihre Befunde.
   `docs/plan/planning/open/slice-018-bedrohungsmodell-zustellung-ports.md`,
   `docs/plan/planning/open/slice-051-provisionierung-schreibt-ihr-audit.md`,
   `docs/plan/planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md`,
-  `docs/plan/planning/next/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md`,
+  `docs/plan/planning/in-progress/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md`,
   `docs/plan/planning/open/slice-069-feldmenge-der-gate-berichte.md`.
 - Reihenfolge: nach P1; Punkt (3) nach E4.
 - Rolle: Planner (die Pläne ändern, nicht ausführen).
