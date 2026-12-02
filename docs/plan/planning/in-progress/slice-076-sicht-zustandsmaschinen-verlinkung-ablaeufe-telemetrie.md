@@ -164,11 +164,11 @@ Abläufe:
 | A19 | Schlüsselwechsel der Pseudonymisierung | `SPEC-236` Nr. 4, `SPEC-241` | kein Diagramm | `slice-092` |
 | A20 | Lauf der Bestandsaufnahme | `SPEC-363` | die Sequenz an `ARC-096` zeigt die Zielkonfiguration | `slice-092` |
 | A21 | Rezertifizierung | `SPEC-312` | kein Diagramm | `slice-092` |
-| A22 | Drift-Behandlung mit `DRIFT_POLICY` | `SPEC-119` Nr. 3, `SPEC-182`, `SPEC-531` | nur die Kante `DRIFT_CHECK` im Worker-Bild | Lücke: Träger offen, `slice-092` ist mit drei Liefer-Punkten voll |
-| A23 | Entscheidung über quarantänierte Aufträge: Wiederaufnahme, Verwerfen, Neustellen | `SPEC-119` Nr. 3 e) und f), `SPEC-219` | Zustandsdiagramme und Prosa an `ARC-003` und `ARC-043`, keine Sequenz | Lücke: Träger offen, wie A22 |
+| A22 | Drift-Behandlung mit `DRIFT_POLICY` | `SPEC-119` Nr. 3, `SPEC-182`, `SPEC-531` | nur die Kante `DRIFT_CHECK` im Worker-Bild | Lücke → `slice-105` |
+| A23 | Entscheidung über quarantänierte Aufträge: Wiederaufnahme, Verwerfen, Neustellen | `SPEC-119` Nr. 3 e) und f), `SPEC-219` | Zustandsdiagramme und Prosa an `ARC-003` und `ARC-043`, keine Sequenz | Lücke → `slice-105` |
 
-A22 und A23 haben noch keinen Slice in `open/`; die Nummern 088 bis 093 gehören den sechs Slices unten, und die Anlage
-weiterer Slices entscheidet der Planner.
+A22 und A23 trägt `slice-105-sicht-ablaeufe-drift-und-quarantaene` in `open/`; `slice-092` ist mit drei Liefer-Punkten
+voll.
 
 Die sechs neuen Slices tragen die Nummern 088 bis 093: `slice-088` Zustände von Installation und Katalog, `slice-089`
 Zustände der Freigaben, `slice-090` Zustände der Governance, `slice-091` Zustände der Läufe, `slice-092` Abläufe ohne
