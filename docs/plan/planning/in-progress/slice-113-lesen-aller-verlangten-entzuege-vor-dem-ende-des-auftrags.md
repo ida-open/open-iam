@@ -15,7 +15,7 @@ Herkunft: Abweichung in §3 von
 **Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) mit (3) und (4) · `SPEC-155` (`PROV-E2E-022`) — beide nur gelesen,
 nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w3 (Agent), Zweig slice-113.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
@@ -59,8 +59,9 @@ Dieser Slice liefert den Produktcode und stellt den Zähler dauerhaft in das Zie
   Sammel-Carveouts [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md), die der Planner von
   `slice-060` mit dessen Closure schreibt; dieser Slice ist der Träger der CO-008-Zeile R-36 ff. des Nachtrags zu
   `slice-060` und legt keine Zeile an.
-- **`SECURITY_HOLD` (a) in `PROV-E2E-019`** — `DesiredStateRecorder` schreibt nie `DISABLED`, die Lebenszyklus-Sperre
-  erreicht die Provisionierung nicht; die Entscheidung des Architect steht aus, vorher ist der Schnitt unbestimmt.
+- **`SECURITY_HOLD` (a) in `PROV-E2E-019`** — ein fehlender Testfall in `slice-107`, kein Mangel im Produktcode
+  (`DesiredStateRecorder` bildet `DISABLED` ab, die Verifikation von `slice-107` belegt es mit einem Probetest); er
+  gehört nicht zu diesem Slice.
 - **Backoff und Versuchszählung** — dieser Slice ändert nicht, wann ein Versuch beginnt oder wie viele es gibt; er
   ändert allein, was im Versuch nach `FAILED` geschieht. Das zusätzliche Lesen zählt nach `SPEC-210` nicht als
   schreibender Versuch.
