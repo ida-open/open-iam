@@ -1,0 +1,8 @@
+blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresStores.kt:195:MAX_LINES_PER_FUNCTION
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt:119:MAX_CYCLOMATIC_COMPLEXITY
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/JsonReader.kt:138:MAX_CYCLOMATIC_COMPLEXITY
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt:187:MAX_CYCLOMATIC_COMPLEXITY
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt:275:MAX_CYCLOMATIC_COMPLEXITY
+iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt:126:MAX_CYCLOMATIC_COMPLEXITY
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:150:MAX_CYCLOMATIC_COMPLEXITY
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:150:MAX_LINES_PER_FUNCTION

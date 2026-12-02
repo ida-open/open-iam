@@ -1,0 +1,31 @@
+config:
+  validation: true
+style:
+  ForbiddenImport/domain:
+    active: true
+    includes: ['**/blf/domain/**', '**/iam/domain/**', '**/blf/ports/**', '**/iam/ports/**']
+    forbiddenImports:
+      - value: '*'
+        reason: 'Domaene und Ports kennen nur Standardbibliothek und eigene Pakete.'
+    allowedImports:
+      - 'kotlin.*'
+      - 'java.time.*'
+      - 'java.util.*'
+      - 'java.math.*'
+      - 'io.github.pt9912.openiam.*'
+  ForbiddenImport/kern:
+    active: true
+    includes: ['**/blf/core/**/src/main/**', '**/iam/application/**/src/main/**']
+    forbiddenImports:
+      - value: 'java.sql.*'
+        reason: 'Persistenz liegt im Adapter.'
+      - value: 'org.postgresql.*'
+        reason: 'Persistenz liegt im Adapter.'
+      - value: 'java.net.*'
+        reason: 'Netz liegt im Adapter.'
+      - value: 'java.net.http.*'
+        reason: 'Netz liegt im Adapter.'
+      - value: 'org.slf4j.*'
+        reason: 'Logging liegt ausserhalb.'
+      - value: 'kotlin.system.exitProcess'
+        reason: 'Prozessende gehoert der Composition Root.'

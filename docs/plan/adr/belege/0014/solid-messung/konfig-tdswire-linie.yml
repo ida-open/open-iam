@@ -1,0 +1,10 @@
+config:
+  validation: true
+complexity:
+  CognitiveComplexMethod:
+    active: true
+  ComplexInterface:
+    active: true
+exceptions:
+  NotImplementedDeclaration:
+    active: true

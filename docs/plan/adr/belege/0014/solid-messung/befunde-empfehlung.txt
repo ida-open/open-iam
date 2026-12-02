@@ -1,0 +1,16 @@
+blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresStores.kt:195:LongMethod
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt:119:CognitiveComplexMethod
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt:119:CyclomaticComplexMethod
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt:119:NestedBlockDepth
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/JsonReader.kt:138:CognitiveComplexMethod
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/JsonReader.kt:138:CyclomaticComplexMethod
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/PackageJson.kt:32:ComplexCondition
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt:187:CyclomaticComplexMethod
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt:275:CyclomaticComplexMethod
+iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt:126:CognitiveComplexMethod
+iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt:126:CyclomaticComplexMethod
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Pruefung.kt:92:NestedBlockDepth
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:150:CognitiveComplexMethod
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:150:CyclomaticComplexMethod
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:150:LongMethod
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:252:NestedBlockDepth

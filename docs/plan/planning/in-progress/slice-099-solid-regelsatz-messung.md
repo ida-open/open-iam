@@ -44,7 +44,7 @@ anzeigen, und legt die Zahlen vor, auf denen der Architect mit dem Menschen den 
 Drei Liefer-Punkte:
 
 - [ ] **(1) Messbericht je Regel:**
-      `docs/plan/adr/belege/0014/solid-messung/README.md` <!-- d-check:ignore (zweiter Commit) -->
+      `docs/plan/adr/belege/0014/solid-messung/README.md`
       führt je Kandidat Buchstabe,
       Befunde am Bestand, Verteilung, Schwelle für höchstens fünf Befunde, Laufzeit des Detekt-Laufs und Urteil
       (trennscharf, rauschig, nutzlos), belegt an gelesenen Fundstellen; Rohdaten liegen daneben.
@@ -62,7 +62,7 @@ Dazu, ohne zu zählen:
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/belege/0014/solid-messung/README.md` | neu | Bericht <!-- d-check:ignore (zweiter Commit) --> | [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) |
+| `docs/plan/adr/belege/0014/solid-messung/README.md` | neu | Messbericht und Empfehlung | [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) |
 | `docs/plan/adr/belege/0014/solid-messung/*.txt` | neu | Rohdaten, Befunde als `pfad:zeile:regel`, höchstens 1 MB |
 | dieser Slice | update | Stand (§3) und offene Entscheidungen (§7) |
 
@@ -70,7 +70,13 @@ Messweise: `tools/repo/gradle.sh solid` mit einer Kopie der Konfiguration im Scr
 `make solid-check`: 86 Kotlin-Dateien); die Laufzeit des Detekt-Laufs allein mit dem Klassenpfad des Prüfers.
 Test: keine; Beleg ist der Bericht samt Rohdaten.
 
-**Stand:** *(wird mit dem Bericht gefüllt)*
+**Stand (2026-12-02):** Gemessen sind 69 Regeln der Messkonfiguration am Bestand (86 Kotlin-Dateien); der Bericht liegt
+unter `docs/plan/adr/belege/0014/solid-messung/README.md`, Rohdaten daneben. Kurz: Bestand heute 8 Befunde in 7
+Funktionen. Die Empfehlung (neun Regeln, `light`) bringt 8 neue Ausnahmen und 0,2 s; `make solid-check` liegt bei 9,7
+bis 10,0 s und damit schon an der Grenze von 10 s aus slice-005. Typauflösung (+17,5 s Grundlast, 38 s Übersetzen)
+sprengt sie. „Standard ohne Senkung“ (Alternative E) brächte 1113 Befunde und 164 Ausnahmen, von denen etwa 1000 keine
+SOLID-Anzeichen sind. D, L und O trägt Detekt kaum: D liegt bei a-check, L und O haben im Bestand keinen Fund.
+Konstruktor-Abhängigkeiten zählt ein Konsist-Stein billig. ktlint ist netzlos nicht messbar (kein Pin).
 
 ## 4. Trigger
 
@@ -94,7 +100,26 @@ weitergegeben, Review und `make gates` grün.
 
 ## 7. Closure-Notiz
 
-*(wird bei Closure gefüllt)*
+*(Keine Closure: Stand der Messung und offene Entscheidungen des Menschen; DoD-Kästchen sind nicht gesetzt.)*
+
+**Offene Entscheidungen des Menschen** (der Architect legt sie mit ihm vor und schreibt danach Spezifikation und ADR):
+
+1. **Regelsatz:** die neun Regeln der Empfehlung (vier des Gates plus `CognitiveComplexMethod` 19, `NestedBlockDepth` 3,
+   `ComplexCondition` 3, `ComplexInterface` 6, `NotImplementedDeclaration`), nur ein Teil davon, oder Alternative E
+   (Standard ohne Senkung, 164 Ausnahmen in `light`)?
+2. **Schwellen:** die Werte der Empfehlung sind die höchsten mit höchstens fünf Befunden; strenger heißt mehr Ausnahmen
+   (zyklomatisch 10: 31 Funde, `LongMethod` 40: 11 Funde).
+3. **Neue Befunde:** die acht neuen Ausnahmen als befristete Ausnahmen genehmigen (Frist wie `slice-064`, 2027-03-31)
+   oder die Funktionen umbauen (`slice-064` erweitern)?
+4. **Rauschige Regeln** (`LargeClass` unter 600, `TooManyFunctions` je Klasse und Interface unter 11, `ReturnCount`):
+   weglassen oder nur als Hinweis ausweisen? Das Gate kennt heute keinen Hinweis ohne Rotfärbung.
+5. **Typauflösung:** ja oder nein? `LongParameterList` und andere gibt es nur mit ihr; sie kostet 38 s Übersetzen und
+   17,5 s Analyse und braucht eine neue Grenze für die Laufzeit oder ein eigenes Ziel außerhalb von `make gates`.
+6. **Gate-Laufzeit:** `make solid-check` hat bei 10 s keinen Spielraum; Grenze anheben oder Spielraum schaffen?
+7. **D:** `ForbiddenImport` mit `includes` nein (das Gate lehnt `includes` ab, a-check trägt Importe schon)? Ein
+   Konsist-Stein für konkrete Abhängigkeiten und Konstruktoren mit mindestens zehn Parametern bauen?
+8. **ktlint:** Pin und Messung nachholen (braucht Netz und eine ADR zum Pin) oder verzichten?
+9. **Zielwerte je Buchstabe** (Bericht §6) als Ziel festschreiben, oder nur als Beobachtung stehen lassen?
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

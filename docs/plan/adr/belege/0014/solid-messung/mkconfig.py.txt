@@ -1,0 +1,49 @@
+import re,sys
+# usage: mkconfig.py default.yml out.yml  -- alle Kandidaten an, Schwellen niedrig (Messung), keine excludes
+src,dst=sys.argv[1:3]
+ONLY=set(a for a in sys.argv[3:] if '=' not in a)
+OV={tuple(a.split('=')[0].split('.')):a.split('=')[1] for a in sys.argv[3:] if '=' in a}
+SEL={'complexity':None,  # alle
+ 'style':['ForbiddenComment','DataClassContainsFunctions','UtilityClassWithPublicConstructor','OptionalAbstractKeyword',
+  'ThrowsCount','ReturnCount','LoopWithTooManyJumpStatements','CanBeNonNullable','ExpressionBodySyntax',
+  'AbstractClassCanBeInterface','AbstractClassCanBeConcreteClass','UnnecessaryInheritance','ProtectedMemberInFinalClass',
+  'UseDataClass','DataClassShouldBeImmutable','NestedClassesVisibility','ClassOrdering','DestructuringDeclarationWithTooManyEntries',
+  'MaxChainedCallsOnSameLine','UnnecessaryInnerClass','ObjectLiteralToLambda','UseIfInsteadOfWhen','FunctionOnlyReturningConstant',
+  'ForbiddenPublicDataClass','LibraryEntitiesShouldNotBePublic'],
+ 'exceptions':['TooGenericExceptionCaught','TooGenericExceptionThrown','SwallowedException','ThrowingExceptionsWithoutMessageOrCause',
+  'ExceptionRaisedInUnexpectedLocation','RethrowCaughtException','InstanceOfCheckForException','NotImplementedDeclaration',
+  'ThrowingExceptionFromFinally','ThrowingNewInstanceOfSameException','ErrorUsageWithThrowable'],
+ 'potential-bugs':['UnsafeCast','EqualsWithHashCodeExist','LateinitUsage','ElseCaseInsteadOfExhaustiveWhen','UnsafeCallOnNullableType',
+  'EqualsAlwaysReturnsTrueOrFalse','MissingSuperCall','CastToNullableType','UnnecessaryNotNullOperator'],
+}
+LOW={('CognitiveComplexMethod','allowedComplexity'):1,('ComplexCondition','allowedConditions'):1,('ComplexInterface','allowedDefinitions'):1,
+ ('CyclomaticComplexMethod','allowedComplexity'):1,('LargeClass','allowedLines'):20,('LongMethod','allowedLines'):5,
+ ('LongParameterList','allowedFunctionParameters'):1,('LongParameterList','allowedConstructorParameters'):1,
+ ('MethodOverloading','allowedOverloads'):1,('NamedArguments','allowedArguments'):1,('NestedBlockDepth','allowedDepth'):1,
+ ('NestedScopeFunctions','allowedDepth'):0,('StringLiteralDuplication','allowedDuplications'):1,
+ ('TooManyFunctions','allowedFunctionsPerFile'):1,('TooManyFunctions','allowedFunctionsPerClass'):1,
+ ('TooManyFunctions','allowedFunctionsPerInterface'):1,('TooManyFunctions','allowedFunctionsPerObject'):1,
+ ('TooManyFunctions','allowedFunctionsPerEnum'):1,('ThrowsCount','max'):1,('ReturnCount','max'):1,
+ ('DestructuringDeclarationWithTooManyEntries','maxDestructuringEntries'):1,('MaxChainedCallsOnSameLine','maxChainedCalls'):2,
+ ('LoopWithTooManyJumpStatements','maxJumpCount'):1}
+out=[];rs=None;rule=None
+for line in open(src,encoding='utf-8'):
+    l=line.rstrip('\n')
+    m=re.match(r'^([a-z-]+):\s*$',l)
+    if m: rs=m.group(1);rule=None;out.append(l);continue
+    m=re.match(r'^  ([A-Z][A-Za-z]+):\s*$',l)
+    if m: rule=m.group(1);out.append(l);continue
+    if rule and re.match(r'^    excludes:',l): continue
+    m=re.match(r'^    active:\s*(true|false)',l)
+    if m and rule and rs in SEL:
+        on = (SEL[rs] is None or rule in SEL[rs]) and (not ONLY or rule in ONLY)
+        out.append('    active: '+('true' if on else 'false'));continue
+    if m and rule and rs not in SEL:
+        out.append('    active: false');continue
+    m=re.match(r'^    (\w+):\s*(\d+)\s*$',l)
+    if m and rule and (rule,m.group(1)) in OV:
+        out.append('    %s: %s'%(m.group(1),OV[(rule,m.group(1))]));continue
+    if m and rule and (rule,m.group(1)) in LOW:
+        out.append('    %s: %d'%(m.group(1),LOW[(rule,m.group(1))]));continue
+    out.append(l)
+open(dst,'w',encoding='utf-8').write('\n'.join(out)+'\n')
