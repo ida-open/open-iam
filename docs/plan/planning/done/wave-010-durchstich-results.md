@@ -278,7 +278,9 @@ Gegengelesen von einem anderen Kontext: Review der Closure vom 2026-12-02 (`2026
     Kante vom Kern in ein IAM-Modul.
   - [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): Der Trigger zu Nr. 1 ist
     eingetreten: Die Spezifikation führt keine Stufe „Pull Request“ mehr (`15c7f0f`, Lastenheft 0.93.0 in `80acba0`).
-    Die Entscheidung ist bestätigt; die Ausnahme in Nr. 1 ist leer.
+    Die Entscheidung ist bestätigt; die Ausnahme in Nr. 1 ist leer. Der Begründungssatz in `Schärft:` der ADR ist seit
+    der Spec-Änderung `7aee545` überholt; die ADR ist Accepted und bleibt. Trigger-Kandidat für eine Folge-ADR: Sobald
+    das erste E2E-Target kommt, verlangt Nr. 3 es an jeder Slice-Closure vollständig, und das wird teuer.
   - [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ist Accepted (`33a96bc`); damit ist die Startbedingung
     von `slice-056` erfüllt.
   - Die übrigen ADRs der Menge sind `Proposed`; ihre Trigger nennen kein Ergebnis dieser Welle. Ihre Annahme steht am
