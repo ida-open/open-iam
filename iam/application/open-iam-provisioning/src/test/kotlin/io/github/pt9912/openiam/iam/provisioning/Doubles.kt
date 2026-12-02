@@ -266,6 +266,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     /** Fehler, mit dem `readState` nach dem ersten `apply` scheitert (etwa ein Grund, der erst das Lesen danach trifft). */
     var readFailureAfterApply: ConnectorFailure? = null
 
+    /** `apply` endet vor jedem schreibenden Aufruf mit diesem Fehler. */
+    var rejectApply: ConnectorFailure? = null
+
+    /** Lesen nach dem ersten `apply` liefert den Treffer zweimal (zwei Zielobjekte tragen das Abgleichsmerkmal). */
+    var duplicateMatchAfterApply = false
+
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
@@ -303,19 +309,16 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
             assigns.map { Difference(DifferenceKind.ASSIGN, it.name) }
-        return TargetState(
-            listOf(
-                ObservedObject(
-                    externalId = user.id,
-                    matchValue = TypedValue.Text(user.username),
-                    foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
-                    state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
-                    assignments = user.held(),
-                    differences = differences,
-                    marker = user.marker,
-                ),
-            ),
+        val observed = ObservedObject(
+            externalId = user.id,
+            matchValue = TypedValue.Text(user.username),
+            foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
+            state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
+            assignments = user.held(),
+            differences = differences,
+            marker = user.marker,
         )
+        return TargetState(if (duplicateMatchAfterApply && applied.isNotEmpty()) listOf(observed, observed) else listOf(observed))
     }
 
     /** Entzüge, Ziel von `enabled` (ohne Änderung `null`) und neue Zuordnungen für [obj]. */
@@ -335,6 +338,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         settle()
         onApply()
         applied += command.obj
+        rejectApply?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
         if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
         val obj = command.obj
         val user = obj.externalId?.let { users[it] } ?: when (val created = create(obj, session)) {

@@ -308,7 +308,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         val open = orders().single()
         assertNeverPrivilegeExceeded()
         assertEquals(OrderState.RETRYABLE, open.state)
-        assertNotEquals("INSUFFICIENT_RIGHTS", open.lastReasonCode, "der Grund der Abweisung gilt erst nach dem Lesen")
+        assertFalse(open.outcomeUnknown, "die Entzüge sind beantwortet, das Lesen allein scheiterte")
         assertEquals(1, open.attempts, "das Lesen gehört zum Versuch des Auftrags")
         assertEquals(0, open.readRetries, "das zusätzliche Lesen zählt nicht gegen PROVISIONING_MAX_READ_RETRIES")
 
@@ -355,5 +355,66 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
         assertEquals("write:assign:REALM_ROLE:auditor", target.calls.last(), "kein Lesen nach der Abweisung der Zuordnung")
+    }
+
+    /** Ein Entzug geht vorübergehend aus, danach scheitert jedes Lesen mit [readFailure]; der Aufruf endet nicht dauerhaft. */
+    private fun transientThenRead(readFailure: ConnectorFailure) {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
+        target.afterWrite = { target.readFailureAfterApply = readFailure }
+
+        worker.runOnce()
+    }
+
+    /**
+     * PROV-E2E-022, Eintritt des zusätzlichen Lesens: Ein vorübergehend ausgegangener Entzug lässt den Auftrag offen. Das Lesen
+     * danach findet nicht statt, ein dauerhafter Lesefehler beendet ihn nicht, solange der Entzug aussteht.
+     */
+    @Test
+    fun `PROV-E2E-022 geht ein Entzug vorübergehend aus, liest der Versuch nicht zusätzlich und der Auftrag bleibt offen`() {
+        transientThenRead(reject("TARGET_DEFINITION_MISSING"))
+
+        assertNeverPrivilegeExceeded()
+        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertEquals(setOf("editor"), roles(), "viewer entzogen, editor ohne Wirkung")
+        assertFalse(target.lastCallIsRead(), "kein Lesen nach dem vorübergehenden Fehler: ${target.calls}")
+    }
+
+    /** PROV-E2E-022, Eintritt des zusätzlichen Lesens: Weist das Ziel vor jedem schreibenden Aufruf ab, endet der Auftrag ohne Lesen. */
+    @Test
+    fun `PROV-E2E-022 weist das Ziel ab, bevor ein schreibender Aufruf geht, endet der Auftrag ohne zusätzliches Lesen`() {
+        pendingRevocations()
+        target.rejectApply = reject("INSUFFICIENT_RIGHTS")
+        target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
+
+        worker.runOnce()
+
+        endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
+        assertEquals(listOf("read"), target.calls, "allein das Lesen vor dem Aufruf")
+    }
+
+    /** PROV-E2E-022, Ausgang des zusätzlichen Lesens, mehrere Treffer: Der Auftrag endet wie nach dem ersten Lesen mit `MATCH_AMBIGUOUS`. */
+    @Test
+    fun `PROV-E2E-022 trägt das Lesen nach einem abgewiesenen Entzug mehrere Treffer, endet der Auftrag mit MATCH_AMBIGUOUS`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.duplicateMatchAfterApply = true
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.MATCH_AMBIGUOUS, order.lastReasonCode)
+    }
+
+    /** PROV-E2E-022, Ausgang des zusätzlichen Lesens, unbekannter Ausgang: gilt wie vorübergehend, der Auftrag liest im nächsten Versuch zuerst. */
+    @Test
+    fun `PROV-E2E-022 endet das Lesen nach einem abgewiesenen Entzug mit unbekanntem Ausgang, bleibt der Auftrag RETRYABLE`() {
+        rejectedThenRead(ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN))
+
+        val open = orders().single()
+        assertEquals(OrderState.RETRYABLE, open.state)
+        assertFalse(open.outcomeUnknown)
+        assertEquals(0, open.readRetries)
     }
 }

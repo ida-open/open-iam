@@ -194,14 +194,14 @@ class OrderProcessor(
             when (result.outcome) {
                 ProvisioningResult.Outcome.STOPPED -> finish { OrderStateMachine.stopped(it, clock.now()) }
                 ProvisioningResult.Outcome.ALREADY_PRESENT -> alreadyPresent(goal)
-                ProvisioningResult.Outcome.FAILED -> applyFailed(goal, match, result.failure, revoking)
+                ProvisioningResult.Outcome.FAILED -> settleFailed(goal, match, result.failure, revoking)
                 ProvisioningResult.Outcome.ACCEPTED ->
                     verify(goal.copy(externalId = result.externalId ?: current.externalId ?: match?.externalId, creation = creations), blocked)
             }
         }
 
         /** `apply` endete mit `FAILED`; [revoking] sagt, ob der Auftrag einen Entzug verlangt. */
-        private fun applyFailed(goal: TargetObject, match: ObservedObject?, reported: ConnectorFailure?, revoking: Boolean) {
+        private fun settleFailed(goal: TargetObject, match: ObservedObject?, reported: ConnectorFailure?, revoking: Boolean) {
             val failure = reported ?: ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN)
             if (revoking && writeSent && failure.errorClass == ErrorClass.PERMANENT) {
                 readBeforeEnd(goal.copy(externalId = current.externalId ?: match?.externalId, creation = creations), failure)
