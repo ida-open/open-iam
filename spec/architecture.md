@@ -2125,6 +2125,26 @@ sequenceDiagram
   end
 ```
 
+Die Freigabe einer Rückführung (`ReidentificationGrant`) trägt genau einen Zustand aus `REQUESTED`, `APPROVED`,
+`REJECTED`, `USED` und `EXPIRED`; zulässig sind nur die Übergänge des Diagramms (SPEC-239 Nr. 3):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    REQUESTED --> APPROVED : Freigabe, Vier-Augen-Regel
+    REQUESTED --> REJECTED : Ablehnung
+    APPROVED --> USED : Ausführung durch den Anfordernden vor expiresAt
+    REQUESTED --> EXPIRED : expiresAt verstrichen
+    APPROVED --> EXPIRED : expiresAt verstrichen
+  }
+```
+
+`expiresAt` ist bei `REQUESTED` der Zeitpunkt der Anforderung plus `REIDENTIFICATION_GRANT_TTL`, nach der Freigabe der
+Zeitpunkt der Freigabe plus diese Dauer (SPEC-247). Die Ausführung setzt `USED` per Compare-and-Set auf `APPROVED` und
+liefert den Klartext genau einmal; eine Wiederholung ist `REIDENTIFICATION_GRANT_INVALID`. Jede Abweisung lässt
+Zustand und Freigabe unverändert, außer dem Übergang nach `EXPIRED` (SPEC-239 Nr. 3 d) und Nr. 4).
+
 ## Mandantenfähigkeit — ARC-071 bis ARC-073
 
 Eine Installation hält mehrere Mandanten in einer gemeinsamen Datenbank; ein Mandant ist ein Datenraum darin
