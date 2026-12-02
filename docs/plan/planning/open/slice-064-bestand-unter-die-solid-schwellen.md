@@ -41,7 +41,8 @@ bleibt grün.
   ein anderer Vorgang.
 - Fachliches Verhalten der umgebauten Funktionen — der Umbau ändert Struktur, nicht Ergebnis; die vorhandenen Tests
   der Module halten es.
-- Neue Befunde, die nach dem Gate entstehen — sie hält `make solid-check` selbst.
+- Neue Befunde außerhalb der sechs Dateien mit Ausnahme — sie hält `make solid-check` selbst. In diesen sechs Dateien
+  deckt eine Ausnahme jeden Befund ihrer Regel, auch einen neuen, bis sie entfällt (§6).
 
 ## 2. Definition of Done
 
@@ -118,6 +119,9 @@ dasteht.
   Menschen, keine Lockerung der Schwelle (`AGENTS.md` §3.6). — **Ausgang:** bei Closure.
 - Der Umbau ändert Verhalten, das kein Test hält. — **Ausgang:** bei Closure.
 - Der Slice liegt am 2027-03-31 nicht in `done/`; dann ist `make gates` rot. — **Ausgang:** bei Closure.
+- Bis die Ausnahmen entfallen, deckt jede die ganze Datei für ihre Regel: Ein neuer Befund derselben Regel in einer der
+  sechs Dateien bleibt ohne Meldung (`PASS` mit `exceptionId`). Der Bericht nennt ihn mit Zeile; das Review des
+  ändernden Slice hält ihn. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
