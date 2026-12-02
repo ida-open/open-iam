@@ -111,9 +111,13 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
   - **Abweichung:** Inline-Code, das mehr als die Kennung trägt (zwei Pfeilketten, vier Nennungen), bleibt ohne Link;
     `ARC-020`, `ARC-021`, `ARC-065`, `ARC-068` sind laut Sicht nicht vergeben und bleiben ohne Link.
   - **Abweichung:** Unter einem Diagramm, dessen folgender Text keinen `SPEC-*`-Link trägt, steht eine Zeile
-    „Spezifikation zum Diagramm:“ mit den `SPEC-*` des Textes davor im selben Abschnitt (15 Diagramme; 24 tragen die
-    Links im Text darunter). Sechs Diagramme (775, 1085, 1740, 1868, 1889, 2507 im Stand vor dem Lauf) nennen in ihrem
-    Abschnitt keinen Abschnitt der Spezifikation; eine Zuordnung ist nicht erfunden.
+    „Spezifikation zum Diagramm:“ (20 Diagramme; 24 tragen die Links im Text darunter). 15 Zeilen nennen die
+    `SPEC-*` des Textes davor im selben Abschnitt; fünf nennen den Abschnitt nach dem Inhalt des Diagramms: der
+    Datenfluss `SPEC-112` (`SPEC-115` nicht: seine Flüsse DF-12 bis DF-16 und DF-25 zeigt das Diagramm nicht), der
+    Lebenszyklus-Fluss `SPEC-224`, `SPEC-225`, `SPEC-226`, Zustandsmaschine und Sequenz der Zugriffsanfrage
+    `SPEC-310`, `SPEC-425`, die Publikations- und Testgrenze `SPEC-102` (`SPEC-103`, `SPEC-104` nicht: das Diagramm
+    zeigt weder Verzeichnis noch Prüfung). Ein Diagramm, die Parität der Kompositionen (Z. 805), nennt keinen
+    Abschnitt der Spezifikation; eine Zuordnung ist nicht erfunden.
   - Einmal-Lauf: Skripte (Verlinkung, Prüfung) liegen im Scratchpad des Laufs, nicht im Repo.
 
 ## 4. Trigger
@@ -168,7 +172,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs: 1266 neue Links (1201 im Text, 65
+- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs: 1275 neue Links (1201 im Text, 74
   unter Diagrammen) auf 296 verschiedene Kennungen, 108 Sprungmarken, 0 Befunde; Abweichungen siehe §3.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.

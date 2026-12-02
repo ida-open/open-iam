@@ -1174,6 +1174,9 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
+Spezifikation zum Diagramm:
+[SPEC-112](specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries).
+
 Das Diagramm zeigt **logische** Flüsse; in einer JVM laufen B/C/E im selben Prozess, bei auf Services verteilter
 Anwendung kommt TB-06 für Netzwerk- und Brokergrenzen hinzu. Die Mandantengrenze ist keine Trust Boundary des Netzes,
 sondern eine Prüfung im Use Case ([`ARC-071`](#arc-071)) und eine Bedingung in jedem Zugriff der Persistenz
@@ -1919,6 +1922,11 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
+Spezifikation zum Diagramm:
+[SPEC-224](specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
+[SPEC-225](specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist).
+
 ## Governance — [ARC-075](#arc-075) bis [ARC-081](#arc-081)
 
 Die Governance ist je Mandant geführt und liegt in zwei IAM-Modulen: `open-iam-access` hält, was eine Zuweisung oder
@@ -2060,6 +2068,9 @@ stateDiagram-v2
   }
 ```
 
+Spezifikation zum Diagramm: [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung),
+[SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte).
+
 ### Use-Case: LH-FA-39 — Zugriffsanfrage
 
 ```mermaid
@@ -2091,6 +2102,9 @@ sequenceDiagram
     R->>U: Ereignis Ausführung bzw. Scheitern
   end
 ```
+
+Spezifikation zum Diagramm: [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung),
+[SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte).
 
 ## Zugriffsangebote, Bestellkatalog und Vertretung — [ARC-109](#arc-109) bis [ARC-111](#arc-111)
 
@@ -2796,3 +2810,5 @@ flowchart TD
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
+
+Spezifikation zum Diagramm: [SPEC-102](specification.md#spec-102--weitere-komposition-und-remote-api).
