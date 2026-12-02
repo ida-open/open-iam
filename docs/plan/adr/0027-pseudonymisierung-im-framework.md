@@ -293,18 +293,22 @@ Teilentscheidung: Wer vernichtet die Schlüssel eines gelöschten Mandanten, und
 - Negativ: Dass kein Connector-Artefakt, kein IAM-Modul der Anwendungsschicht und kein Lesepfad außerhalb von `ARC-061`
   auf `PseudonymKeyProvider` oder `PseudonymVault` zugreift (`ARCH-NEG-11`), weist `architecture-check` nicht ab: Die
   Kante auf die Port-Module erlaubt `.a-check.yml`, und eine Zeile unter `constructs`, die beide Namen auf die Module
-  des Frameworks beschränkt, führt sie nicht; ob a-check 0.25.0 die Regel ausdrückt, ist nicht geprüft, deshalb läuft
-  kein Beispiel ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4,
-  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3). Akzeptiert: Ein Connector hängt nach
+  des Frameworks beschränkt, führt sie nicht. a-check 0.25.0 drückt die Regel für Connector und IAM-Modul als solche
+  Zeile mit Zonen aus, für den Lesepfad außerhalb von `ARC-061` nur, soweit `ARC-061` einen Modulpfad hat; ein Beispiel
+  läuft noch nicht ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4,
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3). Der Trigger „a-check drückt die
+  Regel aus“ ist mit dem Pin v0.25.0 eingetreten. Ausgang: Die Regel kommt als Zeile in `.a-check.yml` mit Beispiel
+  nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1, ein Slice in `open/` trägt sie,
+  und mit dem Beispiel entfällt die Hinnahme; bis dahin hält das Review die Regel. Akzeptiert bis dahin: Ein Connector
+  hängt nach
   [`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)
   Nr. 1 allein auf `ProvisioningTarget` und veröffentlichte Ports, den Klartext erhält er allein im Auftrag
   ([`SPEC-239`](../../../spec/specification.md#spec-239--rückführung) Nr. 2), und jede Änderung eines
   Connector-Artefakts oder eines IAM-Moduls läuft durch das Code-Review; ungeprüft bleibt ein Zugriff auf Provider oder
-  Tresor über den veröffentlichten Port. Träger (Folgepflicht, bei Annahme): Der Reviewer-Skill
-  (`.harness/skills/reviewer.md`) führt die Regel als Zeile. Trigger: ein Verstoß, den das Review übersehen hat
-  (Messgröße: ein Fall), oder a-check drückt die Regel aus (Messgröße: Release-Notes beim Wechsel des Pins); dann wird
-  sie ein Beispiel nach
-  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1, und die Hinnahme entfällt.
+  Tresor über den veröffentlichten Port. Träger: Der Reviewer-Skill (`.harness/skills/reviewer.md`) führt die Regel als
+  Zeile unter „Regel, die kein Gate hält“. Trigger: ein Verstoß, den das Review übersehen hat (Messgröße: ein Fall),
+  oder die Zeile in `.a-check.yml` liegt vor und trifft legitimen Code (Messgröße: ein Fall); dann prüft diese ADR den
+  Schnitt der Regel.
 - Negativ: Regeln können einen pseudonymisierten Wert nur auf Existenz und Gleichheit prüfen; ein berechnetes Attribut
   (etwa ein Anzeigename aus Vor- und Nachname) kann kein pseudonymisiertes Attribut verwenden, und eine Invariante auf
   dem Klartext ist als Wertebereich zu formulieren.
@@ -350,7 +354,7 @@ Teilentscheidung: Wer vernichtet die Schlüssel eines gelöschten Mandanten, und
 | Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Komposition und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
 | Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung), `SEC-25` (Ausfall, Kompromittierung, Vernichtung) und `SEC-73` (Raten über die Gleichheitsauswahl) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest (a-check nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)) | Der Kern bleibt IAM-frei (`ARCH-NEG-09`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check`, `make architecture-fixtures` |
-| Architekturtest mit a-check (Soll, nicht gebaut) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; kein Beispiel läuft ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4), bis dahin hält das Review die Regel (Konsequenzen) | `make architecture-check` |
+| Architekturtest mit a-check (Soll, nicht gebaut) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; a-check 0.25.0 drückt sie aus, `.a-check.yml` führt dazu noch keine Zeile und kein Beispiel läuft ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4), bis dahin hält das Review die Regel (Konsequenzen) | `make architecture-check` |
 | Port-Contract-Fixtures | Provider und Tresor-Adapter bestehen die Fehlerfälle `PSEUDONYMIZATION_UNAVAILABLE`, die Siegelungsgrenze, die Schlüssellänge und `PKP-CT` (Bestand, Mandant, Vernichtung) ([`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [`SPEC-244`](../../../spec/specification.md#3-defaults-und-konstanten)) | `make conformance-check` |
 | Review des Abgleichs | Jedes im System festgelegte kryptographische Verfahren trägt eine Zeile in [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), jede Zeile die gelesene Fassung der TR; die Prüfung ist ein Review im Security-Review-Prozess ([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess)), kein eigenes Gate | — |
 
@@ -384,10 +388,11 @@ Erneut prüfen, wenn
 - ein Wechsel des Siegelschlüssels lässt die Ablage rückführbarer Werte auf einer Instanz mit abweichender Sicht länger
   scheitern, als ein Betreiber hinnimmt, oder ein Mandant bleibt in der Löschung, weil die Bestätigung der Vernichtung
   fehlt (Nr. 10; Messgröße: ein Fall);
-- a-check drückt die Regel zu `PseudonymKeyProvider` und `PseudonymVault` aus (Messgröße: Release-Notes beim Wechsel des
-  Pins), dann wird sie gebaut und ein Beispiel nach
-  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; oder das Review übersieht einen
-  Verstoß gegen sie (Messgröße: ein Fall);
+- das Review übersieht einen Verstoß gegen die Regel zu `PseudonymKeyProvider` und `PseudonymVault` (Messgröße: ein
+  Fall), oder die Zeile dazu in `.a-check.yml` liegt vor und trifft legitimen Code (Messgröße: ein Fall); dann prüft
+  diese ADR den Schnitt der Regel. Der frühere Trigger „a-check drückt die Regel aus“ ist mit dem Pin v0.25.0
+  eingetreten: Die Regel kommt als Zeile mit Beispiel nach
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1;
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
@@ -396,3 +401,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-23 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `ARCH-NEG-11` als Soll und akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3, die Fitness Function nennt allein `ARCH-NEG-09` als laufende Regel; Alternative F auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) statt auf das abgelöste Modulgraph-Gate gestellt; Nr. 8 an die Ausnahmen von [`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 e) angeglichen (Abweisung ohne Wirkung vor dem Datenzugriff, Ausfall der Datenhaltung); Trigger zu Nr. 6, Nr. 9 und Nr. 10 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger „a-check drückt die Regel aus“ zu `ARCH-NEG-11` ist mit dem Pin v0.25.0 eingetreten, Ausgang ist die Regel als Zeile mit Beispiel, bis dahin hält das Review; neue Trigger nennen einen übersehenen Verstoß oder eine Zeile, die legitimen Code trifft; der Träger im Reviewer-Skill ist nicht mehr künftig | Review-Report [`2026-12-02-adr-paket-sicherheit.md`](../../reviews/2026-12-02-adr-paket-sicherheit.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
