@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -53,9 +53,11 @@ Nr. 3 fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mu
 
 Wir wählen **Objektänderung und Outbox in einer lokalen Transaktion**.
 
-Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)),
-Outbox-Eintrag und Recalculation-Aufträge werden in einer lokalen Transaktion des Persistenzadapters committet oder
-zurückgerollt ([`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox)). Ereignisse sind Domain
+Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis))
+und Outbox-Eintrag werden in einer lokalen Transaktion des Persistenzadapters committet oder zurückgerollt; ohne
+Messaging-Adapter gehören die Recalculation-Aufträge dazu, mit Adapter legt der Calculation-Consumer sie aus den
+Ereignissen an ([`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox),
+[ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)). Ereignisse sind Domain
 Events ([`SPEC-003`](../../../spec/specification.md#spec-003--domain-event)); das Outbox-Ereignis der Objektänderung ist
 `ObjectChanged.v2` ([`SPEC-020`](../../../spec/specification.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
 Mandantenkennung seines Mandanten als Pflichtfeld `tenantId`
@@ -73,10 +75,11 @@ Prozess ([`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-m
 stabile Command-IDs und eindeutige Event-IDs idempotent
 ([`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
 über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
-jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht
-(UnitOfWork-Port, persistente Aufträge), legen
+jede Komposition; wer die Transaktionsgrenze bereitstellt (UnitOfWork-Port), legen
 [`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox) und
-[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) fest; diese ADR begründet die Outbox-Atomarität.
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) fest, wer die Recalculation-Aufträge dauerhaft macht
+(persistente Aufträge), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md); diese ADR begründet
+die Outbox-Atomarität.
 
 ## Verglichene Alternativen
 
@@ -129,8 +132,13 @@ doppelte fachliche Wirkung meldet, oder wenn der Vergleichstest mit einem und zw
 ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) gegen die Zielwerte den
 Outbox-Versand oder die Outbox-Tabelle als Engpass ausweist.
 
+Zum Inhalt der Ereignisse: erneut prüfen, wenn ein Verbraucher den Stand beim Ereignis braucht und das Nachlesen mit
+seiner Berechtigung ihn nicht liefert, oder wenn eine Anforderung Attributwerte im Ereignis verlangt
+(Messgröße: ein Fall).
+
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Recalculation-Aufträge in der Transaktion nur ohne Messaging-Adapter, mit Adapter legt sie der Calculation-Consumer an, [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) genannt; Re-Evaluierungs-Trigger zum Inhalt der Ereignisse | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
