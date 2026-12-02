@@ -122,6 +122,8 @@ Reihe „Standard plus drei Stellvertreter“: `--build-upon-default-config`, ni
 kein Pfad-Ausschluss von uns, keine Baseline; dazu aktiv `CognitiveComplexMethod`, `ComplexInterface`,
 `NotImplementedDeclaration` (`konfig-tdswire-linie.yml`; die vier Schwellen des Gates entsprechen den Standardwerten
 bis auf `CyclomaticComplexMethod` 14 statt 15). ktlint ist nicht Teil der Reihe (§7).
+`konfig-tdswire-linie.yml` ist eine Nachbildung nach der Beschreibung der Referenz (Standardkonfiguration ohne
+Senkung plus die drei Regeln), keine Kopie der Datei der Referenz; deren ForbiddenImport- und ktlint-Teile fehlen.
 
 | Messung | Befunde | Haupt | Test | Paare (Regel, Datei) = Ausnahmen | Wandzeit Detekt |
 |---|---|---|---|---|---|
@@ -182,10 +184,13 @@ zweiter Träger für Schicht-Importe in Detekt wäre eine zweite Quelle derselbe
   gehört dorthin). Datenklassen (`ProvisioningOrder` 22, `ProcessInstance` 14, `RecalculationJob` 13) zählt Detekt
   mit `ignoreDataClasses` nicht, Konsist müsste sie ausnehmen. Ohne Typauflösung, in einer Datei-Liste, im Zeitrahmen
   des Prüfers.
-- **Konkrete Klasse als Konstruktor-Abhängigkeit (DIP-Indikator):** fünf Treffer in vier Dienstklassen:
-  `RecalculationRunner` → `RuleStands` und `ObjectComponent`, `ObjectComponent` → `RecalculationScheduler`,
-  `ProcessStepEvaluation` und `RecalculationScheduler` → `RuleStands`. Dazu drei Fehltreffer (Wertklassen `CauseSet`,
-  `BlfException`, `Failed`): Die Regel braucht eine Wertklassen-Erkennung oder eine Zulassungsliste.
+- **Konkrete Klasse als Konstruktor-Abhängigkeit (DIP-Indikator):** 13 Treffer in `src/main`
+  (`konsist-messung.txt`, Zeilen `KONKRET`), davon fünf echt in vier Dienstklassen: `RecalculationRunner` →
+  `RuleStands` und `ObjectComponent`, `ObjectComponent` → `RecalculationScheduler`, `ProcessStepEvaluation` und
+  `RecalculationScheduler` → `RuleStands`. Die übrigen acht sind Fehltreffer aus drei Wertklassen: `CauseSet` (sechs
+  Mal, in `OutboxEntry`, `RecalculationJob`, `TriggerEvent`, `ProcessCommandContext`, `Writer`, `ProcessInstance`),
+  `BlfException` (`AuditedRejection`) und `Failed` (`GrantPlan`). Die Regel braucht eine Wertklassen-Erkennung oder
+  eine Zulassungsliste.
 - **Ports mit mehr als n Funktionen:** 6 Interfaces haben 3 oder mehr, 2 haben 5 (`RecordStore`, `RecalculationStore`);
   dieselbe Aussage wie `TooManyFunctions`, kein Gewinn gegenüber Detekt.
 - **Klasse implementiert ein Interface und importiert fremde Schichten:** nicht gemessen; benannt: Konsist kennt Importe
@@ -227,7 +232,7 @@ Gate hat heute schon keinen Spielraum, und jede Regel mit Typauflösung (+17,5 s
 | O | kein `when` über `sealed` mit `else` in Produktcode | 3 mit `else` (Typauflösung), alle harmlos |
 | L | keine `override` mit `error(…)`/`TODO()` in Produktcode, `NotImplementedDeclaration` 0 | 0 |
 | I | Schnittstelle ≤ 8 Funktionen | größte hat 5 (0 über 8) |
-| D | 0 Technik-Importe im Kern; 0 konkrete Dienstklassen als Konstruktor-Abhängigkeit | 0 und 5 (Konsist, drei Fehltreffer beim Zählen) |
+| D | 0 Technik-Importe im Kern; 0 konkrete Dienstklassen als Konstruktor-Abhängigkeit | 0 und 5 (Konsist, dazu acht Fehltreffer aus drei Wertklassen) |
 
 **Reihenfolge nach Kosten:** (1) die fünf neuen Detekt-Regeln, Kosten 8 Ausnahmen und 0,2 s; (2) ein Konsist-Stein für
 Konstruktor-Abhängigkeiten, gleiche Laufzeitklasse wie die Unterdrückungsprüfung; (3) für D nichts in Detekt,
