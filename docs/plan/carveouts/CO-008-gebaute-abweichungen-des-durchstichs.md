@@ -40,6 +40,8 @@ als R-25 bis R-30. [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahm
 R-33. [Review von `slice-054`](../../reviews/2026-12-02-slice-054.md) F-2 als R-34.
 [Review von `slice-066`](../../reviews/2026-12-02-slice-066.md) INFO-6 als R-35.
 [Review von `slice-060`](../../reviews/2026-12-02-slice-060.md) F-4 und der Review von `slice-107` als R-36 bis R-42,
+[Review von `slice-106`](../../reviews/2026-12-02-slice-106.md) F-1 und
+[Verifikation](../../reviews/2026-12-02-slice-106-verifikation.md) V-7 als R-43,
 [Verifikation von `slice-060`](../../reviews/2026-12-02-slice-060-verifikation.md) V-1 als R-6b.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
@@ -94,7 +96,7 @@ Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
 Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`,
-R-6b und R-36 bis R-42 nach `0b67ce4`.
+R-6b und R-36 bis R-42 nach `0b67ce4`, R-43 nach `ab81101`.
 „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
 Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
@@ -141,6 +143,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-40 | Review `slice-060` F-4 (g) | `open-iam-provisioning` · `Accounts.kt` Z. 18 bis 24, `ProvisioningOrder.kt` Z. 107 `CREATION_TABLE` | der Nachweis der Anlage (`AccountCreation`) entfällt nicht mit dem `account` (der `RecordStore` kennt kein Löschen) und führt `grant`, `deliveredId`, `stableId` nicht | `SPEC-365` Nr. 3 | Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md); kein Slice | ja, Z. 22 |
 | R-41 | Review `slice-107`; `slice-113` §1 | `open-iam-provisioning` · `OrderProcessor.kt` Z. 196 bis 199 `Outcome.FAILED` | beendet den Auftrag, ohne die übrigen verlangten Entzüge vorher zu lesen | `SPEC-137` Nr. 11 c) (3), (4) | [`slice-113`](../planning/in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) (Code); [`slice-107`](../planning/done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md) trägt die Teilfälle als Tests (`PROV-E2E-022` Fall 3, `PROV-E2E-019` (b), zwei Entzüge mit abgewiesenem ersten) | nein |
 | R-42 | Review `slice-060` F-4; Verifikation V-2 | `open-iam-api` · `Provisioning.kt` Z. 99 `matchValue: TypedValue?` | nullbar, `SPEC-450` Nr. 2 führt `matchValue: TypedValue`; Spec-Lücke zu `SPEC-340` Nr. 7 d), die Spezifikation nennt den Fall ohne Wert nicht in der Signatur | `SPEC-450` Nr. 2, `SPEC-340` Nr. 7 d) | [`slice-108`](../planning/open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) | nein |
+| R-43 | Review `slice-106` F-1; Verifikation V-7 | `open-iam-provisioning` · `OrderStateMachine.kt` Z. 22 bis 25 `ProvisioningLimits.backoff`, Z. 32 bis 34 `wait` | Backoff ohne Jitter; `blf` (`RecalculationRunner`, `ProcessKernel`) führt ihn | `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) | [`slice-117`](../planning/open/slice-117-jitter-im-backoff-der-provisionierung.md) | ja, KDoc Z. 22 „ohne Jitter“ |
 
 Zwei Punkte sind bedingt: R-10b gilt ab `SPEC-531` auf `main`, R-23 ab
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted mit nachgezogener Spezifikation. R-15
@@ -170,3 +173,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-02 | R-35 aufgenommen, `slice-110` neu: Verifikation und Nachschau von `slice-066` haben die Abweichung nicht gesehen, sie gilt dort nicht als verifiziert; `slice-066` §6 trug sie bei `wave-004-kern`, dessen Zeile in der Roadmap sie nicht führt | [Review von `slice-066`](../../reviews/2026-12-02-slice-066.md) INFO-6 |
 | 2026-12-02 | R-35 aufgelöst: `slice-110` verlangt in `decode` die kanonische Form (Auffüllzeichen, erneute Kodierung gleich dem Wert); sieben Fälle je Eingang und Stelle, je rot unter Mutation (Verifikation M1 bis M3). Die Übernahme der Allowlist (`SPEC-336` Nr. 1) bleibt bei `wave-004-kern` | [Verifikation von `slice-110`](../../reviews/2026-12-02-slice-110-verifikation.md), [Review](../../reviews/2026-12-02-slice-110.md) |
 | 2026-12-02 | R-4, R-5, R-8, R-28 und R-29 aufgelöst, R-6 geteilt: `slice-060` liest Zustand und Grund, führt `account` mit `everManaged`, leitet die Zuordnungen aus `permissions` und trägt `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds` und `correlationId` im Auftrag; `recordCreation` und der Eigentumsnachweis stehen (je rot unter Mutation, Verifikation). `lockShared` bleibt als R-6b bei `wave-006-adapter`; die Reste von R-4, R-8 und R-28 stehen als R-37, R-39 und R-36. R-38, R-40 bis R-42 neu; §2 von `slice-108` führt den Punkt R-42 noch nicht | [Verifikation von `slice-060`](../../reviews/2026-12-02-slice-060-verifikation.md) V-1, V-2, [Review](../../reviews/2026-12-02-slice-060.md) F-4 |
+| 2026-12-02 | R-43 aufgenommen, Träger `slice-117`: Die Provisionierung führt das Backoff ohne Jitter; `slice-106` hält die Höchstwartezeit als äußerste Operation und löst den Jitter nicht | [Review von `slice-106`](../../reviews/2026-12-02-slice-106.md) F-1 |
