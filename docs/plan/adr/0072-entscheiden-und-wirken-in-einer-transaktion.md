@@ -1,4 +1,4 @@
-# ADR-0072: Entscheiden auf dem Stand des Ereignisses, Wirken nur auf dem neuesten
+# ADR-0072: Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft
 
 **Status:** Proposed
 
@@ -17,9 +17,11 @@
 [`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port),
 [`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses),
 [`SPEC-124`](../../../spec/specification.md#spec-124--prozessinstanz),
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger),
 [`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
-[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
 [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
 [`SPEC-456`](../../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -33,97 +35,112 @@ Ein Prozess entscheidet mit `EVALUATE_RULE` am auslösenden Objekt, verzweigt mi
 Ergebnis und wirkt mit `APPLY_COMMAND` (`SPEC-462` Nr. 3 und Nr. 4). `advance` führt höchstens einen Schritt aus
 (`SPEC-454` Nr. 3 c)); Entscheiden und Wirken liegen in getrennten Transaktionen. Gelesen wird der Stand beim Schritt
 (`SPEC-462` Nr. 2 c)), die Urheber der Instanz sind die ihres Ereignisses (`SPEC-402`). Instanzen desselben Objekts
-laufen unabhängig: genau eine je `(definitionId, triggerEventId)` (`SPEC-124`), die Zustellung sagt keine Reihenfolge
-zu (`SPEC-492` Nr. 3 c)); Empfänger stützen sich auf `aggregateVersion` (`SPEC-020`).
+laufen unabhängig, die Zustellung sagt keine Reihenfolge zu (`SPEC-492` Nr. 3 c)); `ObjectChanged.v2` trägt die
+Version nach der Änderung (`SPEC-020`). Die `causes` einer Mutation führt heute die Zeile der Outbox, die aufgeräumt
+wird; die Versionshistorie (`SPEC-441` Nr. 4, `versions`) führt sie nicht.
 
-**Bedrohung, im Wortlaut.** Zwei Folgen derselben Ursache:
+**Bedrohung, im Wortlaut.**
 
 1. *Stand und Urheber fallen auseinander.* P1 setzt die Abteilung von P2 auf `vertrieb`, Instanz I1 entsteht mit den
-   Urhebern {P1}. Bevor I1 entscheidet oder wirkt, setzt P2 sich selbst zurück auf `berichte`; I2 entsteht mit {P2}.
-   I1 liest `berichte`, weist P2 die Rolle zu und wird allein gegen {P1} geprüft; I2 findet die Zuweisung vor und
-   endet mit `NO_EFFECT` statt `OWN_ADVANTAGE_REJECTED`. Das umgeht die Prüfung auf Vorteile der auslösenden Person
-   ([`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Fall `SEC-53`). Das Fenster reicht vom
-   Ereignis bis zum Befehl, über einen Warteschritt bis zu dessen Frist.
+   Urhebern {P1}. Bevor I1 wirkt, setzt P2 sich selbst zurück auf `berichte`; I2 entsteht mit {P2}. I1 liest
+   `berichte`, weist P2 die Rolle zu und wird allein gegen {P1} geprüft; I2 findet die Zuweisung vor und endet mit
+   `NO_EFFECT` statt `OWN_ADVANTAGE_REJECTED`. Dasselbe gilt gespiegelt (P2 trägt die Rolle und entgeht dem Entzug)
+   und über ein Befehlsfeld (P2 trägt sich als Pate ein, aus dem `identityId` gelesen wird). Das umgeht die Prüfung
+   auf Vorteile der auslösenden Person
+   ([`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), Fall `SEC-53`).
 2. *Eine frühere Wirkung überdauert eine spätere Entscheidung.* Scheitert der Schritt `assign` einer Instanz einmal,
    oder laufen zwei Replikate, wirkt die frühere Instanz nach der späteren; eine Rolle bleibt nach einem
    Abteilungswechsel stehen. Das Zurückschreiben einer Neuberechnung startet eine dritte Instanz mit demselben Effekt.
 
-Folge ist ein Rechte-Rest, den kein Abgleich holt — gegen die Boundary „Wechsel durch Prozess“ von
-[`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und den Katalogfall `POL-E2E-041`.
+Folge ist ein Rechte-Rest bzw. eine umgangene Prüfung, die kein Abgleich holt — gegen die Boundary „Wechsel durch
+Prozess“ von [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) und den Katalogfall
+`POL-E2E-041`.
 
-Annahmen: Die Zustellung bleibt ohne zugesagte Reihenfolge; Uhren mehrerer Replikate ordnen nichts; `ObjectChanged.v2`
-trägt die Version nach der Änderung, und der Objektport liefert eine frühere Version (`SPEC-441` Nr. 4, `versions`).
+**Anforderungen an die Lösung aus zwei Reviews:** keine Instanz, die gar nicht wirkt (Lebendigkeit); keine Abweisung
+legitimer Zuweisungen durch unbeteiligte Selbstpflege; die Reihenfolge der Wirkungen unabhängig von Zustellung und
+Zeitpunkt; kein Verbot gängiger Definitionen.
 
 ## Entscheidung
 
-Wir wählen **Entscheiden auf dem Stand des Ereignisses, Wirken nur auf dem neuesten** (Option F). Für eine Instanz,
-die `ObjectChanged.v2` ausgelöst hat:
+Wir wählen **Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft** (Option G). Für
+eine Instanz, die `ObjectChanged.v2` ausgelöst hat, und für jeden `APPLY_COMMAND`:
 
-1. **Stand des Ereignisses.** `EVALUATE_RULE` wertet die Regel auf der Version des auslösenden Objekts aus, die das
-   Ereignis nennt (`aggregateVersion`), nicht auf dem Stand beim Schritt. Stand und Urheber der Entscheidung gehören
-   damit zu demselben Ereignis. Was die Regel über Relationen an anderen Objekten liest, gilt zum Stand beim Schritt
-   (Grenze unten).
-2. **Verdrängung.** `APPLY_COMMAND` sperrt das auslösende Objekt an der Stelle „Objektzeilen“ der Sperrreihenfolge
-   nach `SPEC-386` Nr. 6, aufsteigend nach `objectId` zusammen mit den übrigen Objekten des Befehls. Führt das Objekt
-   danach eine neuere Version, die etwas ändert, das die Definition liest — ein Feld ihres Auslösers oder ein
-   Attribut, das ein `EVALUATE_RULE` der Definition nach dem `dependencyGraph` liest —, ist die Entscheidung
-   verdrängt: Die Instanz führt keinen Befehl aus und endet in `COMPLETED` ohne weitere Schritte. Dieselbe Prüfung
-   macht schon `EVALUATE_RULE`.
-3. **Nachweis.** Eine Verdrängung erzeugt in ihrer Transaktion ein Audit-Ereignis, das Instanz, Schritt, die Version
-   des Ereignisses und die verdrängende Version nennt, ohne Werte. Name und Felder legt die Spezifikation fest.
-4. **Jede verdrängende Version hat ihre Instanz.** Eine Definition mit `EVALUATE_RULE` und Auslöser `ObjectChanged.v2`
-   führt kein `change`; sonst ist sie `PROCESS_DEFINITION_INVALID`. Die verdrängende Version löst damit selbst eine
-   Instanz aus — ohne Messaging-Adapter im Commit ihrer Mutation ([ADR-0021](0021-workflow-engine.md) Nr. 5), mit
-   Adapter bei der Zustellung —, mit ihren eigenen Urhebern.
-5. **Reihenfolge.** Wirkungen einer Definition an einem Objekt geschehen in der Reihenfolge der Versionen: Eine Instanz
-   wirkt nur, solange unter der Sperre keine neuere verdrängende Version besteht. Läuft die Instanz der neueren Version
-   zuerst, endet die ältere danach verdrängt; dass beide in umgekehrter Reihenfolge wirken, kann nicht entstehen. Die
-   Verdrängung hängt allein an der Versionsfolge des Objekts, nicht daran, ob die neuere Instanz schon besteht; die
-   doppelte Anlage beim Wechsel zwischen ohne und mit Adapter verhindert `SPEC-124`.
+1. **Zwei Kandidaten.** In der Transaktion des Befehls sperrt der Schritt das auslösende Objekt an der Stelle
+   „Objektzeilen“ der Reihenfolge nach `SPEC-386` Nr. 6 und bildet:
+   - *O*, die **Wirkung des Ereignisses**: der Weg und die Befehlsfelder auf der Version, die das Ereignis nennt
+     (`aggregateVersion`), mit den Urhebern des Ereignisses C0;
+   - *N*, die **Wirkung des neuesten Stands**: der Weg — jeder `EVALUATE_RULE`, auf den sich ein `BRANCH` vor dem
+     Befehl stützt — und die Befehlsfelder auf dem gesperrten Stand, mit den Urhebern C1. C1 ist C0 vereinigt mit den
+     `causes` jeder späteren Version, die etwas ändert, das die Definition liest: ein Feld ihres Auslösers, ein
+     Attribut, das ein `EVALUATE_RULE` nach dem `dependencyGraph` liest, oder ein Attribut, das ein Befehlsfeld liest.
+2. **Wahl.** Gleichen sich O und N in Weg und Befehlsfeldern, wirkt O mit C0. Sonst wirkt N mit C1, außer N verschafft
+   einer Identität aus C1 ohne C0 gegenüber O einen Vorteil nach `SPEC-386` Nr. 4 und Nr. 7; dann wirkt O mit C0. Es
+   wirkt immer genau einer; eine Instanz endet nie ohne Wirkung, weil ein Urheber hinzukam.
+3. **Weg.** Weicht der Weg des gewählten Kandidaten von dem ab, den die Instanz gegangen ist, führt der Schritt keinen
+   Befehl aus und setzt die Instanz am anderen Ziel des `BRANCH` fort, auf den die Abweichung zurückgeht; Ergebnisse
+   und `decisionId` ersetzt er nach dem gewählten Kandidaten. `EVALUATE_RULE` liest weiter den Stand beim Schritt;
+   entschieden wird beim Befehl.
+4. **Versionen tragen ihre Urheber.** Jede Version eines Objekts hält die `causes` ihrer Mutation in der
+   Versionshistorie, damit C1 nach dem Aufräumen der Outbox bestimmbar ist; sie entfallen und werden pseudonymisiert
+   wie die übrige Historie.
+5. **Nachweis.** Wirkt N statt O, wirkt O statt N, oder wechselt der Weg, erzeugt der Schritt ein Audit-Ereignis mit
+   den Versionen beider Kandidaten, dem gewählten und dem Grund, ohne Werte. Name und Felder legt die Spezifikation
+   fest.
+6. **Reihenfolge.** Eine ältere Instanz wirkt auf dem neuesten Stand, außer ein hinzugekommener Urheber gewönne
+   dadurch; dann wirkt sie, was ihr Ereignis verlangte, und die Instanz des späteren Ereignisses prüft dessen Urheber
+   selbst. So hängt das Ergebnis nicht davon ab, welche Instanz zuerst läuft.
 
-Eine Instanz, die ein anderes Ereignis als `ObjectChanged.v2` ausgelöst hat, bleibt bei „Stand beim Schritt“; für sie
-bleibt die Bedrohung offen (Grenze unten). Die Spezifikation zieht die Entscheidung in den unter **Schärft** genannten
-Stellen nach; der Code folgt mit einem Folge-Slice.
+Für andere Auslöser als `ObjectChanged.v2` und für Objekte, die eine Regel oder ein Befehlsfeld über Relationen liest,
+gilt das nicht; die Bedrohung bleibt dort offen (Grenze unten). Die Spezifikation zieht die Entscheidung in den unter
+**Schärft** genannten Stellen nach; der Code folgt mit einem Folge-Slice.
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — FIFO je Objekt: Ein Schritt läuft erst, wenn keine früher ausgelöste Instanz desselben Objekts in `RUNNING` steht | Wirkungen in Ereignisfolge | Hängt an einer Ordnung, die `SPEC-492` Nr. 3 c) nicht zusagt; Blockade am Kopf der Schlange; Folge 1 bleibt, weil weiter beim Schritt gelesen wird |
-| B — Beim Befehl neu entscheiden und den Zweig wechseln | Wirkung passt zum Stand bei ihrem Commit | Übernimmt fremde Änderungen ohne deren Urheber: Folge 1 wird zum Regelfall (Review-Befund); der Zweigwechsel kann rückwärts führen |
-| C — Wasserstand je Identität, Rolle und Paket | Das jüngste Ereignis gewinnt | Ordnung über Uhren; neuer Datensatz; gilt nur für die Befehle der Zuweisung; Folge 1 bleibt |
-| D — Abgleich: periodische Neuauswertung der Zuweisungen mit Herkunft `RULE` | Heilt jede Ursache | Rechte-Rest bis zum nächsten Lauf; keine Zuordnung von Zuweisung zu Regel |
-| E — Nichts tun, Grenze benennen | Kein Code | Ein Rechte-Rest und eine umgangene Prüfung auf Vorteile sind sicherheitsrelevant |
-| **F — Entscheiden auf dem Stand des Ereignisses, Wirken nur auf dem neuesten (gewählt)** | Stand und Urheber gehören zusammen; Ordnung über Versionen statt Uhren; keine Blockade, kein neuer Datensatz; deckt Fehlversuch, Replikate und die dritte Instanz | Liest eine frühere Version; eine Definition mit `EVALUATE_RULE` darf `change` nicht filtern; über Relationen gelesene Objekte bleiben beim Stand des Schritts |
+| A — FIFO je Objekt | Wirkungen in Ereignisfolge | Hängt an einer Ordnung, die `SPEC-492` Nr. 3 c) nicht zusagt; Blockade am Kopf der Schlange; Folge 1 bleibt |
+| B — Beim Befehl neu entscheiden, Urheber des Ereignisses | Wirkung passt zum Stand bei ihrem Commit | Übernimmt fremde Änderungen ohne deren Urheber: Folge 1 wird Regelfall (erstes Review) |
+| C — Wasserstand je Identität, Rolle und Paket | Das jüngste Ereignis gewinnt | Ordnung über Uhren; neuer Datensatz; nur für Zuweisungen; Folge 1 bleibt |
+| D — Abgleich: periodische Neuauswertung | Heilt jede Ursache | Rechte-Rest bis zum nächsten Lauf; keine Zuordnung von Zuweisung zu Regel |
+| E — Nichts tun | Kein Code | Rechte-Rest und umgangene Prüfung sind sicherheitsrelevant |
+| F — Entscheiden auf dem Stand des Ereignisses, Verdrängung durch neuere Versionen | Stand und Urheber gehören zusammen | Instanzen, die gar nicht wirken; Befehlsfelder ungeschützt; Verbot von `change` bricht Definitionen (zweites Review) |
+| H — B mit allen Urhebern seit dem Ereignis | Lebendig, sieht P2 | Unbeteiligte Selbstpflege blockiert legitime Zuweisungen; eine Abweisung lässt die Instanz scheitern |
+| **G — Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft (gewählt)** | Immer genau eine Wirkung; Urheber nur, wo sie Gelesenes ändern; fällt bei Eigennutz auf die Wirkung des Ereignisses zurück; kein Verbot von Definitionen | Zwei Auswertungen je Befehl; Urheber je Version in der Historie; Weg kann wechseln |
 
 ## Konsequenzen
 
-- Positiv: Eine Entscheidung wird gegen die Urheber genau des Stands geprüft, auf dem sie fiel; die eigene Änderung
-  einer Person führt immer über ihre eigene Instanz.
-- Positiv: Eine Zuweisung oder ein Entzug durch einen Prozess entspricht der jüngsten Version des Objekts, die die
-  Definition liest, unabhängig von Zustellreihenfolge, Replikaten und Fehlversuchen.
-- Negativ: `EVALUATE_RULE` liest eine frühere Version über `versions`; `APPLY_COMMAND` hält die Objektsperre.
-- Negativ: Eine Definition, die nur bei Anlage auslösen will, kann `EVALUATE_RULE` nicht mit `change = CREATED`
-  verbinden; sie prüft die Anlage in ihrer Regel.
-- Grenze: Was eine Regel über Relationen an anderen Objekten liest, gilt zum Stand beim Schritt; eine Änderung dort
-  verdrängt nicht. Für Instanzen aus anderen Ereignissen als `ObjectChanged.v2` bleibt Folge 1 offen. Beides bleibt
-  eine offene Bedrohung mit eigenem Slice.
-- Folgepflicht: Spec-Nachzug in den unter **Schärft** genannten Stellen (darunter „Stand beim Schritt“ in `SPEC-462`
-  Nr. 2 c), das Audit-Ereignis der Verdrängung in `SPEC-123`, die Gültigkeit der Definition in `SPEC-462` Nr. 2);
+- Positiv: Eine Person kann über eine eigene Änderung zwischen Ereignis und Befehl nichts gewinnen, weder über den Weg
+  noch über ein Befehlsfeld; ihre eigene Instanz prüft sie wie jede andere.
+- Positiv: Ohne Eigennutz wirkt jede Instanz auf dem neuesten Stand; eine frühere Wirkung überdauert keine spätere
+  Entscheidung, gleich in welcher Reihenfolge die Instanzen laufen.
+- Positiv: Selbstpflege, die nichts Gelesenes ändert, ist ohne Folge.
+- Negativ: Je Befehl zwei Auswertungen; der Schritt liest die Version des Ereignisses und die Urheber späterer
+  Versionen.
+- Negativ: Die Versionshistorie wächst um die `causes` je Version.
+- Grenze: Die weiteren Objekte des Befehls sperrt der Schritt nach der Auswertung der Felder; ein Deadlock daraus endet
+  als `CONFLICT` mit Wiederholung (`SPEC-441` Nr. 2 d) und e)).
+- Grenze: Ein Wegwechsel lässt Schritte stehen, die zwischen `BRANCH` und Befehl schon gewirkt haben; das ist eine
+  Eigenschaft der Definition.
+- Grenze: Über Relationen gelesene Objekte und andere Auslöser als `ObjectChanged.v2` sind nicht erfasst; die
+  Bedrohung bleibt dort offen mit eigenem Slice.
+- Folgepflicht: Spec-Nachzug in den unter **Schärft** genannten Stellen, darunter die Urheber je Version (`SPEC-441`
+  Nr. 4, `SPEC-402`) samt Löschen und Pseudonymisieren, das Audit-Ereignis (`SPEC-123`) und die Wahl in `SPEC-401`;
   Code in einem Folge-Slice.
 
 ## Fitness Function
 
-Jeder Fall erzwingt die Reihenfolge über direkte Aufrufe von `advance`; keiner hängt am Zufall der Fäden.
+Jeder Fall erzwingt die Reihenfolge über direkte Aufrufe von `advance`.
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Durchstich-Test | Folge 1: P1 setzt `vertrieb`, P2 setzt `berichte`, I2 läuft vor I1 bzw. I1 entscheidet nach P2s Änderung: I2 endet `OWN_ADVANTAGE_REJECTED`, I1 verdrängt, keine Zuweisung | `make durchstich` |
-| Durchstich-Test | Folge 2: Fehlversuch von `assign`, danach Wechsel; zwei Instanzen in beiden Reihenfolgen: am Ende der Stand der jüngsten Version | `make durchstich` |
+| Durchstich-Test | Folge 1, Zuweisung: P1 setzt `vertrieb`, P2 setzt `berichte`, beide Reihenfolgen: keine Zuweisung an P2, I2 endet `OWN_ADVANTAGE_REJECTED` | `make durchstich` |
+| Durchstich-Test | Folge 1, Entzug: P2 trägt die Rolle, P1 setzt `vertrieb`, P2 setzt zurück, beide Reihenfolgen: die Rolle ist entzogen | `make durchstich` |
+| Durchstich-Test | Befehlsfeld: P2 trägt sich als Pate ein: zugewiesen wird der Pate des Ereignisses, nicht P2 | `make durchstich` |
+| Durchstich-Test | Selbstpflege: P2 ändert ein nicht gelesenes Attribut: die legitime Zuweisung gelingt | `make durchstich` |
+| Durchstich-Test | Folge 2: Fehlversuch von `assign`, danach Wechsel; zwei Instanzen in beiden Reihenfolgen: Stand der jüngsten Version | `make durchstich` |
 | Durchstich-Test | Dritte Instanz aus dem Zurückschreiben der Neuberechnung nach einem Entzug weist nicht wieder zu | `make durchstich-ganzer-weg` |
-| Durchstich-Test | Verdrängung erzeugt genau ein Audit-Ereignis mit beiden Versionen, ohne Werte | `make durchstich` |
-| Test der Definition | `EVALUATE_RULE` mit Auslöser `ObjectChanged.v2` und `change` ist `PROCESS_DEFINITION_INVALID` | `make test` |
-| Durchstich-Test | Mutation desselben Objekts nebenläufig zu `APPLY_COMMAND`: beide enden, kein Deadlock, Ergebnis wie in Folge 2 | `make durchstich` |
+| Durchstich-Test | Jede Wahl von N statt O, O statt N und jeder Wegwechsel erzeugt genau ein Audit-Ereignis | `make durchstich` |
+| Durchstich-Test | Mutation desselben Objekts nebenläufig zum Befehl: beide enden, kein Deadlock ohne Wiederholung | `make durchstich` |
 
 Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
 [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
@@ -132,8 +149,7 @@ Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
 
 - Ein Deadlock oder eine Erschöpfung der Wiederholungen bei `CONFLICT` an der Objektsperre wird in einem Test oder im
   Betrieb beobachtet.
-- Eine Definition braucht eine Wirkung auf einer Entscheidung, die eine neuere Version verdrängt hätte (etwa eine
-  Genehmigung auf der Grundlage der damaligen Entscheidung).
+- Die Versionshistorie mit Urhebern wird zum messbaren Speicher- oder Lastproblem.
 - Die Zustellung sagt eine Reihenfolge je Objekt zu; dann wäre Option A neu zu wiegen.
 - Ein Fall zeigt Folge 1 über ein Objekt, das eine Regel über Relationen liest, oder über eine Instanz aus einem
   anderen Ereignis.
@@ -143,7 +159,8 @@ Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Proposed | Closure von `wave-010-durchstich`, Übergabe Spec-Lücke Serialisierung je auslösendem Objekt |
-| 2026-12-02 | Überarbeitet, weiter Proposed: Option B verworfen (Review, Befund F-1), Option F gewählt | `docs/reviews/2026-12-02-adr-0072.md` |
+| 2026-12-02 | Überarbeitet, weiter Proposed: Option B verworfen, Option F gewählt | `docs/reviews/2026-12-02-adr-0072.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
+| 2026-12-02 | Überarbeitet, weiter Proposed: Option F verworfen, Option G gewählt | `docs/reviews/2026-12-02-adr-0072-nachschau.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
