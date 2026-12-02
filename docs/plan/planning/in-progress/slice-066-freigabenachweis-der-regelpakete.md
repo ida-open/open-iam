@@ -99,6 +99,12 @@ Aussagen-Berührung steht hier gar nicht.
 Schlüssel liegt unter `/arbeit`, das beide Dienste schon einbinden. Der Vergleich gleicher `keyId` entfällt, ihn deckt
 der Vergleich der öffentlichen Schlüssel; ein Fall, der allein ihn rot macht, existiert nicht.
 
+**Referenzanwendung im Diff:** `a668ba4` ändert dort Code (`Basiskomposition.kt`, `durchstich.sql`, drei
+Durchstich-Tests) und legt `Freigabe.kt` und `Freigeber.kt` an; allein `0661f4f` berührt sie nur in Stempeln. Der
+Pflichtlauf nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) war deshalb
+fällig; die Verifikation fuhr `make durchstich`, `make durchstich-ganzer-weg` und `make durchstich-keycloak` auf
+`4095987`, alle mit Exit 0.
+
 **Prüfung je Weg:** Entgegennahme — `packageId`, `version`, `digest` des Nachweises gleich der Datei
 (`SPEC-463` Nr. 7), `installationId` und `scope` (`SCOPE_MISMATCH`), ein neuer Stand nur mit Unterschrift des
 Erstellers (`NOT_APPROVED`), jede mitgegebene Unterschrift gegen die Allowlist zum Zeitpunkt der Übergabe. Aktivierung —
@@ -120,6 +126,8 @@ Installation, andere `installationId`. Negative (früherer Stand) — Fall mit n
 **Benannt statt gebaut** — die DoD sagt diese Punkte nicht zu:
 
 - Dieselbe Person (`SPEC-041` c) zweiter Satz) — `wave-005-iam`, siehe §1.
+  Damit hält die DoD von `SEC-52` nur „eine Unterschrift“ und „nach der Freigabe geändert“; der Teil „dieselbe Person“
+  und `THR-006`, `THR-051` bleiben nach `SPEC-113` offen, das Register geht nicht auf „bestanden“.
 - Übernahme der Allowlist, `ALLOWLIST_INVALID`, `ALLOWLIST_CHANGE` und die Sperre nach gescheiterter Übernahme
   (Negative und Boundary „Freigabeschlüssel“) — `wave-004-kern`, siehe §1.
 - `ruleApproval` mit `author` und `approver` im Ereignis (Happy Path „Herkunft im Audit“) und das Ereignis beim Laden
@@ -136,6 +144,7 @@ liegen in `blf-catalog`, Tests unter `src/test`.
 | F-2 | `PackageApprovals.keyValue` vergleicht den dekodierten Schlüssel (Punkt der Kurve) statt der Eingabebytes; `FreigabenachweisTest` · `derselbe Schluessel in zwei Kodierungen unter zwei keyId und zwei Principals`, mit `TestKey.publicKeyWithNullParameters` | Vergleich der Bytes der Allowlist-Einträge |
 | F-3 | `RulePackageCatalog.submit` prüft die Berechtigung vor `PackageApprovals.checkForm`; `FreigabenachweisTest` · `ohne Berechtigung ist ACCESS_DENIED, auch bei falscher Form des Nachweises` | Form des Nachweises vor der Berechtigung |
 | F-4 | `FreigabenachweisTest` · `validFrom gleich Zeitpunkt ...` und `validUntil gleich Zeitpunkt ...` (Zeitpunkt der Aktivierung und `signedAt` auf dem Rand) | `validFrom` als noch nicht gültig (M11); `validUntil` als abgelaufen (M10) |
+| V-1 | `FreigabenachweisTest` · `der Nachweis nennt eine andere packageId als die Datei ...` und `... eine andere version ...` (gültig unterschriebener Nachweis eines anderen Standes, Digest der Datei; `INTEGRITY_FAILED`, nichts gespeichert) | `packageId` bzw. `version` bei der Entgegennahme nicht gegen die Datei vergleichen (Y1, X4) |
 
 `revokedAt` gleich dem Zeitpunkt der Aktivierung (M9) hält kein Fall: `SPEC-185` Anm. 2 sagt „`revokedAt` vor der
 Aktivierung“, `SPEC-041` e) „widerrufen“ und „kein Schlüssel darf zu diesem Zeitpunkt widerrufen sein“; die Gleichheit
@@ -183,15 +192,18 @@ dasteht.
   zum Teil gehalten — **Ausgang:** bei Closure.
 - Die Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung ist in `SPEC-185` Anm. 2 und `SPEC-041` e) nicht
   festgelegt; der Katalog weist den Schlüssel ab und kein Fall hält den Rand — **Ausgang:** weiter offen, Träger
-  `wave-004-kern` (Zeile des Regelkatalogs, Spezifikationsänderung vor der Übernahme der Allowlist).
+  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (führt `SPEC-185` Anm. 2 und `SPEC-041` e)
+  unter seinen Spec-Stellen; die Fassung in der Spezifikation kommt vor der Übernahme der Allowlist).
 - Die Entgegennahme dekodiert Base64 ohne Auffüllzeichen, obwohl `SPEC-463` Nr. 6 c) sie verlangt, und vergleicht
   Unterschriften als Zeichenkette; eine anders kodierte oder (ECDSA) gespiegelte, weiter gültige Unterschrift gilt als
-  neue und wird festgehalten. `signedAt` in der Zukunft weist nichts ab, solange der Schlüssel im Fenster steht;
-  Wirkung höchstens die Blockade einer Aktivierung, keine Umgehung — **Ausgang:** weiter offen, Träger `wave-004-kern`.
+  neue und wird festgehalten. `signedAt` in der Zukunft weist nichts ab, solange der Schlüssel im Fenster steht; Wirkung
+  höchstens die Blockade einer Aktivierung, keine Umgehung — **Ausgang:** weiter offen, Träger `wave-004-kern` (Zeile
+  des Regelkatalogs); ein Slice in `open/` trägt diese Zeile nicht, `slice-062` schließt Unterschriften und Allowlist
+  ausdrücklich aus.
 - Die übergebene Allowlist ist beim Laden zugleich die Schlüsselhistorie: Wird ein Schlüssel aus ihr entfernt, scheitert
   das Laden jedes Standes mit seiner Unterschrift und mit ihm die Aktivierung eines anderen Pakets desselben Mandanten;
   `Basiskomposition` übergibt heute eine feste Liste — **Ausgang:** weiter offen, Träger `wave-004-kern` (Übernahme der
-  Allowlist, `SPEC-336` Nr. 4).
+  Allowlist, `SPEC-336` Nr. 4); ein Slice in `open/` trägt sie nicht.
 
 ## 7. Closure-Notiz
 
