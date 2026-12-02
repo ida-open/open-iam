@@ -23,11 +23,12 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
     private fun later() = clock.advance(Duration.ofMinutes(10))
 
-    private fun endedWith(reason: String) {
+    /** [pinErrorCode] falsch: Der Fall endet über `FAILED` von `apply`; `lastErrorCode` legt die Spezifikation dort nicht fest. */
+    private fun endedWith(reason: String, pinErrorCode: Boolean = true) {
         val order = orders().single()
         assertEquals(OrderState.QUARANTINED, order.state)
         assertEquals(reason, order.lastReasonCode)
-        assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+        if (pinErrorCode) assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
     }
 
     /**
@@ -60,9 +61,13 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         endedWith(OrderStateMachine.PRIVILEGE_EXCEEDED)
     }
 
-    /** PROV-E2E-019, Teil Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils. */
+    /**
+     * PROV-E2E-019, Teilfall Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils. Der Test
+     * belegt die Wirkung am Ziel und den Endzustand; dass der Auftrag vor dem Ende alle Entzüge durch Lesen verifiziert
+     * (SPEC-137 Nr. 11 c)), belegt er nicht: `OrderProcessor` liest nach `FAILED` nicht mehr (slice-113).
+     */
     @Test
-    fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag ist nie verifiziert`() {
+    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag ist nie verifiziert`() {
         managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(auditor))
         target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
 
@@ -70,27 +75,24 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         assertFalse(target.users.getValue("u-1").enabled)
         assertTrue(roles().isEmpty(), "beide Zuordnungen entzogen, auditor nicht zugeordnet")
-        endedWith("TARGET_DEFINITION_MISSING")
+        endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
     }
 
-    /** PROV-E2E-019, Teil Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition. */
+    /** PROV-E2E-019, Teilfall Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition; wie oben ohne Lesen vor dem Ende. */
     @Test
-    fun `PROV-E2E-019 der Entzug einer Zuordnung neben einer nicht vorhandenen Definition wirkt, die andere bleibt`() {
+    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, der Entzug einer Zuordnung neben einer nicht vorhandenen Definition wirkt, die andere bleibt`() {
         managedGrants(true, held, emptySet(), TargetObjectState.ACTIVE, listOf(TargetGrant("REALM_ROLE", "viewer"), auditor))
         target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
 
         auditorWorker.runOnce()
 
         assertEquals(setOf("viewer"), roles(), "editor entzogen, auditor nicht zugeordnet")
-        endedWith("TARGET_DEFINITION_MISSING")
+        endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
     }
 
-    /** PROV-E2E-019, Teil (d): Die neue Zuordnung läuft bis zur Erschöpfung der Versuche in ein Timeout; die Entzüge stehen. */
-    @Test
-    fun `PROV-E2E-019 läuft die Zuordnung neben dem Entzug bis zur Erschöpfung in ein Timeout, bleibt der Entzug wirksam, nie verifiziert`() {
-        managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(auditor))
+    /** Die Zuordnung `auditor` läuft in jedem Versuch in ein Timeout, bis der Auftrag endet; kein Versuch verifiziert. */
+    private fun untilExhausted() {
         target.failOn["assign:REALM_ROLE:auditor"] = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
-
         var rounds = 0
         while (orders().single().state != OrderState.QUARANTINED) {
             check(++rounds <= 2 * ProvisioningLimits.MAX_ATTEMPTS) { "der Auftrag endet nicht: ${orders().single()}" }
@@ -98,21 +100,42 @@ class RevocationOutcomeTest : ProvisioningFixture() {
             auditorWorker.runOnce()
             assertNotEquals(OrderState.VERIFIED, orders().single().state)
         }
-
         val order = orders().single()
         assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, order.lastReasonCode)
         assertEquals(ProvisioningLimits.MAX_ATTEMPTS, order.attempts)
+    }
+
+    /** PROV-E2E-019, Teil (d): Die neue Zuordnung läuft bis zur Erschöpfung der Versuche in ein Timeout; die Entzüge stehen. */
+    @Test
+    fun `PROV-E2E-019 läuft die Zuordnung neben dem Entzug bis zur Erschöpfung in ein Timeout, bleibt der Entzug wirksam, nie verifiziert`() {
+        managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(auditor))
+
+        untilExhausted()
+
         assertFalse(target.users.getValue("u-1").enabled)
         assertTrue(roles().isEmpty())
         assertEquals(3, target.writes, "Deaktivieren und beide Entzüge einmal, die Wiederholungen senden allein die Zuordnung")
     }
 
+    /** PROV-E2E-019, Teil (d) für den Entzug einer Zuordnung: `editor` entzogen, `viewer` bleibt, `auditor` läuft in das Timeout. */
+    @Test
+    fun `PROV-E2E-019 läuft die Zuordnung neben dem Entzug einer Zuordnung bis zur Erschöpfung in ein Timeout, bleibt der Entzug wirksam`() {
+        managedGrants(true, held, emptySet(), TargetObjectState.ACTIVE, listOf(TargetGrant("REALM_ROLE", "viewer"), auditor))
+
+        untilExhausted()
+
+        assertTrue(target.users.getValue("u-1").enabled)
+        assertEquals(setOf("viewer"), roles(), "editor entzogen, auditor nie zugeordnet")
+        assertEquals(1, target.writes, "der Entzug einmal, die Wiederholungen senden allein die Zuordnung")
+    }
+
     /**
-     * PROV-E2E-019, Teil zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem Aktivieren:
-     * der zweite wirkt, die neue Zuordnung und das Aktivieren unterbleiben, der Auftrag trägt den Grund der Abweisung.
+     * PROV-E2E-019, Teilfall zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem
+     * Aktivieren: der zweite wirkt, die neue Zuordnung und das Aktivieren unterbleiben, der Auftrag trägt den Grund der
+     * Abweisung. Das Lesen des zweiten Entzugs vor dem Ende belegt der Test nicht (slice-113).
      */
     @Test
-    fun `PROV-E2E-019 weist das Ziel den ersten von zwei Entzügen ab, wirkt der zweite, ohne neue Zuordnung und ohne Aktivieren`() {
+    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, weist das Ziel den ersten von zwei Entzügen ab, wirkt der zweite, ohne neue Zuordnung und ohne Aktivieren`() {
         managedGrants(false, held, emptySet(), TargetObjectState.ACTIVE, listOf(auditor))
         target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
 
@@ -120,7 +143,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         assertFalse(target.users.getValue("u-1").enabled, "nicht aktiviert")
         assertEquals(setOf("editor"), roles(), "viewer entzogen, editor abgewiesen, auditor nicht zugeordnet")
-        endedWith("INSUFFICIENT_RIGHTS")
+        endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
     }
 
     /** Konto `u-1` mit zwei Zuordnungen, ein Auftrag `DISABLED` ohne beide und mit `admin` (PROV-E2E-022). */
@@ -185,8 +208,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, dritter Fall, in beiden Reihenfolgen: Ein Entzug wird dauerhaft abgewiesen, ein anderer geht vorübergehend
-     * aus; der Auftrag endet erst mit dem Grund der Abweisung, wenn der andere Entzug gewirkt hat.
+     * PROV-E2E-022, dritter Fall, in beiden Reihenfolgen, als Teilfall: Ein Entzug wird dauerhaft abgewiesen, ein anderer
+     * geht vorübergehend aus. Belegt ist, dass der Auftrag im zweiten Versuch mit dem Grund der Abweisung endet und der andere
+     * Entzug am Ziel wirkt. Nicht belegt ist, dass der Auftrag den anderen Entzug vor dem Ende durch Lesen verifiziert
+     * (SPEC-137 Nr. 11 c)): `OrderProcessor` liest nach `FAILED` nicht mehr (slice-113). `lastErrorCode` und der Zustand nach
+     * dem ersten Versuch (offen, nicht `PRIVILEGE_EXCEEDED`) legt der Test nicht fest, den Zustand allein als offen.
      */
     private fun rejectedAndTransient(rejected: String, transient: String) {
         pendingRevocations()
@@ -196,24 +222,24 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertNeverPrivilegeExceeded()
-        assertEquals(OrderState.RETRYABLE, orders().single().state, "der vorübergehende Fehler hält den Auftrag offen")
+        assertTrue(orders().single().state in setOf(OrderState.RETRYABLE, OrderState.RECONCILING), "der vorübergehende Fehler hält den Auftrag offen")
         assertEquals(held, roles(), "beide Entzüge ohne Wirkung")
 
         target.failOn.remove("revoke:REALM_ROLE:$transient")
         later()
         worker.runOnce()
 
-        endedWith("INSUFFICIENT_RIGHTS")
+        endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
         assertEquals(setOf(rejected), roles(), "der andere Entzug wirkt, der abgewiesene bleibt")
     }
 
     @Test
-    fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, erste Reihenfolge`() {
+    fun `PROV-E2E-022 Teilfall ohne Lesen vor dem Ende, ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, erste Reihenfolge`() {
         rejectedAndTransient(rejected = "editor", transient = "viewer")
     }
 
     @Test
-    fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, zweite Reihenfolge`() {
+    fun `PROV-E2E-022 Teilfall ohne Lesen vor dem Ende, ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, zweite Reihenfolge`() {
         rejectedAndTransient(rejected = "viewer", transient = "editor")
     }
 }

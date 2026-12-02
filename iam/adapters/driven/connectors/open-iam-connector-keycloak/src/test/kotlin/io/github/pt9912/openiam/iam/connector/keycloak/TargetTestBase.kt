@@ -80,7 +80,7 @@ abstract class TargetTestBase {
         }
         val status = if (answered == HANG) {
             Thread.sleep(HANG_MILLIS)
-            500
+            204
         } else {
             answered
         }
@@ -91,7 +91,10 @@ abstract class TargetTestBase {
         exchange.close()
     }
 
-    /** Der Server antwortet auf [key] erst nach zehn Sekunden; der Client erreicht vorher seine Zeitgrenze. */
+    /**
+     * Der Server hält die Verbindung offen und antwortet auf [key] erst nach fünf Sekunden mit Erfolg (204). Nur eine Zeitgrenze
+     * des Clients unter diesen fünf Sekunden ergibt einen Fehler.
+     */
     protected fun hang(key: String) = answer(key, HANG)
 
     protected fun answer(key: String, status: Int, body: String = "") {
@@ -129,7 +132,7 @@ abstract class TargetTestBase {
 }
 
 private const val HANG = -1
-private const val HANG_MILLIS = 10_000L
+private const val HANG_MILLIS = 5_000L
 
 internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
     var writes = 0

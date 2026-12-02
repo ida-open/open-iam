@@ -64,11 +64,18 @@ berechnete Attribut. Nicht ausführbar am Code: `SECURITY_HOLD` mit (a) in `PROV
 schreibt nie `DISABLED`, die Lebenszyklus-Sperre erreicht die Provisionierung nicht; der Test schreibt den Auftrag
 selbst.
 
-Abweichung `PROV-E2E-022` Fall 3: Nach `SPEC-137` Nr. 11 c) endet der Auftrag mit dem Grund der Abweisung erst, wenn der
-gleichzeitig gesendete Entzug durch Lesen verifiziert ist. `OrderProcessor` liest im zweiten Versuch einmal vor dem
-Senden und beendet den Auftrag bei `FAILED` ohne Lesen danach. Die Prüfung „letztes Lesen liegt nach dem letzten
-Entzug“ war an beiden Reihenfolgen rot (Lesen bei 1 Schreibaufruf, erwartet 2) und steht deshalb nicht im Test; der
-Fall belegt die Wirkung am Ziel, nicht das Lesen. Der Produktcode gehört nicht zu diesem Slice.
+Teilfälle ohne Lesen vor dem Ende: `PROV-E2E-022` Fall 3, `PROV-E2E-019` (b) (Deaktivieren und Entzug einer Zuordnung)
+und die zwei Entzüge mit Abweisung des ersten. Nach `SPEC-137` Nr. 11 c) endet der Auftrag mit dem Grund der Abweisung
+erst, wenn der gleichzeitig gesendete Entzug durch Lesen verifiziert ist. `OrderProcessor` liest im zweiten Versuch
+einmal vor dem Senden und beendet den Auftrag bei `FAILED` ohne Lesen danach. Die Tests tragen „Teilfall ohne Lesen
+vor dem Ende“ im Namen, belegen Wirkung am Ziel und Endzustand und legen `lastErrorCode` und den Zustand nach dem
+ersten Versuch (allein „offen“) nicht fest. Die Leseaufzeichnung im Zieldouble und der Produktcode gehören zu
+[slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); dort hält der Fall dann
+das Lesen.
+
+`PROV-E2E-019` (d) läuft für das Deaktivieren und für den Entzug einer Zuordnung. Die Zeitgrenze der Fälle von
+`TGT-CT-14` Fall 2 und `TGT-CT-12` Fall 1 prüft eine Antwort, die erst nach fünf Sekunden mit Erfolg kommt: Nur die
+Zeitgrenze des Connectors ergibt `OUTCOME_UNKNOWN`.
 
 ## 4. Trigger
 
