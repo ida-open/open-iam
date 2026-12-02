@@ -102,6 +102,77 @@ class OrderStateMachineTest {
         assertEquals(Duration.ofSeconds(300), ProvisioningLimits.backoff(40))
     }
 
+    private fun secs(n: Long) = Duration.ofSeconds(n)
+
+    private fun retryable(retryAfter: Duration?) = ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = retryAfter)
+
+    private fun waitAfterRead(retries: Int, retryAfter: Duration?): Duration {
+        val failed = OrderStateMachine.readFailed(order.copy(readRetries = retries - 1), retryable(retryAfter), now)
+        return Duration.between(now, failed.nextRunAt)
+    }
+
+    @Test
+    fun `retryAfter über dem Backoff bestimmt die Frist des lesenden Fehlers, darunter der Backoff`() {
+        assertEquals(secs(30), waitAfterRead(2, secs(30)), "r 30 s über dem Backoff 4 s")
+        assertEquals(secs(4), waitAfterRead(2, secs(3)), "r 3 s unter dem Backoff 4 s")
+        assertEquals(secs(4), waitAfterRead(2, secs(4)), "r gleich dem Backoff")
+        assertEquals(secs(4), waitAfterRead(2, null), "ohne r der Backoff")
+        assertEquals(secs(4), waitAfterRead(2, Duration.ZERO))
+        assertEquals(secs(4), waitAfterRead(2, secs(-5)), "ein negatives r verkürzt den Backoff nicht")
+    }
+
+    @Test
+    fun `retryAfter über der Höchstwartezeit ergibt genau die Höchstwartezeit, ohne Jitter auf r`() {
+        assertEquals(secs(300), waitAfterRead(2, secs(301)))
+        assertEquals(secs(300), waitAfterRead(2, secs(100_000)))
+        assertEquals(secs(300), waitAfterRead(2, secs(300)), "r auf der Höchstwartezeit")
+        assertEquals(secs(299), waitAfterRead(2, secs(299)), "r unter der Höchstwartezeit gilt unverändert, ohne Aufschlag")
+        assertEquals(secs(300), ProvisioningLimits.wait(9, secs(1)), "Backoff über der Höchstwartezeit wird gedeckelt")
+    }
+
+    @Test
+    fun `retryAfter wird in Millisekunden genau gelesen`() {
+        assertEquals(Duration.ofMillis(7_500), waitAfterRead(1, Duration.ofMillis(7_500)))
+        assertEquals(secs(2), waitAfterRead(1, Duration.ofMillis(1_999)))
+    }
+
+    @Test
+    fun `retryAfter gilt für den lesenden Fehler mit unbekanntem Ausgang ohne gesendeten Aufruf`() {
+        val failed = OrderStateMachine.applyFailed(order, ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN, retryAfter = secs(40)), writeSent = false, now)
+        assertEquals(now.plusSeconds(40), failed.nextRunAt)
+        assertEquals(1, failed.readRetries)
+    }
+
+    @Test
+    fun `retryAfter gilt nach einem gesendeten Aufruf für temporären Fehler und unbekannten Ausgang`() {
+        val started = order.copy(attempts = 2, outcomeUnknown = true)
+        val retryable = OrderStateMachine.applyFailed(started, retryable(secs(50)), writeSent = true, now)
+        assertEquals(OrderState.RETRYABLE, retryable.state)
+        assertEquals(now.plusSeconds(50), retryable.nextRunAt, "r 50 s über dem Backoff 4 s")
+        assertEquals(now.plusSeconds(4), OrderStateMachine.applyFailed(started, retryable(secs(1)), writeSent = true, now).nextRunAt)
+        assertEquals(now.plusSeconds(300), OrderStateMachine.applyFailed(started, retryable(secs(900)), writeSent = true, now).nextRunAt)
+
+        val unknown = OrderStateMachine.applyFailed(started, ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN, retryAfter = secs(50)), writeSent = true, now)
+        assertEquals(OrderState.RECONCILING, unknown.state)
+        assertEquals(now.plusSeconds(50), unknown.nextRunAt)
+    }
+
+    @Test
+    fun `retryAfter gilt für den nicht lesbaren Istzustand nach ACCEPTED`() {
+        val acted = order.copy(attempts = 2)
+        assertEquals(now.plusSeconds(60), OrderStateMachine.mismatch(acted, readable = false, now, secs(60)).nextRunAt)
+        assertEquals(now.plusSeconds(4), OrderStateMachine.mismatch(acted, readable = false, now, secs(2)).nextRunAt)
+        assertEquals(now.plusSeconds(4), OrderStateMachine.mismatch(acted, readable = false, now).nextRunAt)
+        assertEquals(now, OrderStateMachine.mismatch(acted, readable = true, now, secs(60)).nextRunAt, "lesbar: sofort, r gehört dem Fehler")
+    }
+
+    @Test
+    fun `retryAfter ändert weder Versuchs- noch Lesezähler`() {
+        val withR = OrderStateMachine.readFailed(order, retryable(secs(120)), now)
+        val without = OrderStateMachine.readFailed(order, retryable(null), now)
+        assertEquals(without.copy(nextRunAt = withR.nextRunAt), withR)
+    }
+
     @Test
     fun `unbekannter Ausgang nach einem Schreiben führt nach RECONCILING, die Versuche begrenzen`() {
         val started = OrderStateMachine.writeStarted(OrderStateMachine.claim(order, now))

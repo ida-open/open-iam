@@ -124,6 +124,57 @@ class ProvisioningTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `retryAfter des Ziels bestimmt die Frist des Auftrags beim Lesen`() {
+        target.unavailable = true
+        target.unavailableRetryAfter = Duration.ofSeconds(30)
+        assign()
+
+        worker.runOnce()
+
+        val waiting = orders().single()
+        assertEquals(OrderState.RETRYABLE, waiting.state)
+        assertEquals(clock.now.plusSeconds(30), waiting.nextRunAt, "r 30 s über dem Backoff 2 s")
+        clock.advance(Duration.ofSeconds(29))
+        assertEquals(0, worker.runOnce(), "vor Ablauf von retryAfter nicht fällig")
+    }
+
+    @Test
+    fun `retryAfter über der Höchstwartezeit wartet genau sie`() {
+        target.unavailable = true
+        target.unavailableRetryAfter = Duration.ofSeconds(3_600)
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(clock.now.plusSeconds(300), orders().single().nextRunAt)
+    }
+
+    @Test
+    fun `retryAfter einer Antwort auf den schreibenden Aufruf bestimmt die Frist`() {
+        target.failOn["assign:REALM_ROLE:viewer"] = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(45))
+        assign()
+
+        worker.runOnce()
+
+        val waiting = orders().single()
+        assertEquals(OrderState.RETRYABLE, waiting.state)
+        assertEquals(1, waiting.attempts)
+        assertEquals(clock.now.plusSeconds(45), waiting.nextRunAt, "r 45 s über dem Backoff 2 s")
+    }
+
+    @Test
+    fun `retryAfter des Lesefehlers nach ACCEPTED bestimmt die Frist`() {
+        target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(45))
+        assign()
+
+        worker.runOnce()
+
+        val waiting = orders().single()
+        assertEquals(OrderState.RECONCILING, waiting.state)
+        assertEquals(clock.now.plusSeconds(45), waiting.nextRunAt)
+    }
+
+    @Test
     fun `unbekannter Ausgang wird durch Lesen geklärt, ohne zweites Schreiben`() {
         target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
         records.insert(

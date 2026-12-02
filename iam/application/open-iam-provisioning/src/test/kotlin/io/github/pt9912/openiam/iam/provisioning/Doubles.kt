@@ -224,6 +224,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     var writes = 0
     var unavailable = false
 
+    /** `Retry-After` der Antwort, mit der `readState` bei [unavailable] scheitert. */
+    var unavailableRetryAfter: Duration? = null
+
     /** Jeder lesende Aufruf (`read`) und jeder gesendete schreibende (`write:<Schlüssel>`, `create`) in der Reihenfolge der Aufrufe. */
     val calls = mutableListOf<String>()
 
@@ -284,7 +287,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         calls += "read"
         settle()
-        if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
+        if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = unavailableRetryAfter))
         if (hideNextRead) {
             hideNextRead = false
             return TargetState(emptyList())
