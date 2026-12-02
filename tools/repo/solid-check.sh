@@ -11,8 +11,8 @@
 # Ausnahmen (SPEC-080): je Zeile exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue, Zeilen mit #
 # und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen, scope eine Datei der Pruefmenge, expiresAt ein Tag
 # JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
-# (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId); ohne Befund steht sie als FAIL mit
-# Zeile 0.
+# (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId), auch neben einer gueltigen; ohne Befund
+# steht sie als FAIL mit Zeile 0.
 # Zusage: Exit 0, wenn kein Befund FAIL ist; Exit 1 sonst; Exit 2 (SPEC-121 Nr. 4) vor dem Start der Werkzeuge, wenn eine
 # Ausnahme ein leeres Feld, nicht acht Felder, eine fremde Regel, eine Datei ausserhalb der Pruefmenge, einen ungueltigen
 # Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, der
@@ -211,8 +211,15 @@ while IFS= read -r datei; do
 				c = substr(rein, i, 1)
 				if (c == "\n") zeile++
 				if (c != "@") continue
-				rest = substr(rein, i + 1, 200); gsub(/[ \t\r\n]+/, "", rest)
-				if (rest ~ /^(java\.lang\.)?SuppressWarnings([^A-Za-z0-9_$]|$)/) print "SOLID-SUP-01|" d "|" zeile
+				# Name hinter dem @: Teile und Punkte, Leerraum dazwischen ohne Grenze der Laenge.
+				name = ""
+				for (j = i + 1; j <= n; j++) {
+					c = substr(rein, j, 1)
+					if (c ~ /[ \t\r\n]/) continue
+					if (c !~ /[A-Za-z0-9_$.]/) break
+					name = name c
+				}
+				if (name ~ /^(java\.lang\.)?SuppressWarnings$/) print "SOLID-SUP-01|" d "|" zeile
 			}
 		}
 	' "$root/$datei" >>"$arbeit/roh" || die "awk scheitert an $datei"
@@ -229,14 +236,17 @@ done <"$arbeit/ausnahmen"
 sort -t'|' -k2,2 -k3,3n -k1,1 -u "$arbeit/roh" >"$arbeit/roh.sortiert" || die "sort scheitert"
 while IFS='|' read -r regel datei zeile; do
 	ergebnis=FAIL ausnahme=""
+	# Eine abgelaufene Ausnahme blockiert auch neben einer gueltigen fuer dieselbe Regel und Datei (SPEC-080).
+	abgelaufen=""
 	while IFS='|' read -r id a_regel a_scope ablauf; do
 		[ "$a_regel" = "$regel" ] && [ "$a_scope" = "$datei" ] || continue
-		if [[ ! "$ablauf" < "$heute" ]]; then
+		if [[ "$ablauf" < "$heute" ]]; then
+			[ -n "$abgelaufen" ] || abgelaufen="$id"
+		elif [ -z "$ausnahme" ]; then
 			ergebnis=PASS ausnahme="$id"
-			break
 		fi
-		ausnahme="$id"
 	done <"$arbeit/ausnahmen"
+	[ -z "$abgelaufen" ] || ergebnis=FAIL ausnahme="$abgelaufen"
 	[ "$ergebnis" = PASS ] || fail=1
 	modul="${datei%%/src/*}"
 	if [ "$modul" = "$datei" ]; then modul="${datei%%/*}"; else modul="${modul##*/}"; fi

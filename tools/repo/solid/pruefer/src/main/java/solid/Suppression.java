@@ -23,7 +23,7 @@ import org.jetbrains.kotlin.psi.KtTypeReference;
  * Inline-Suppression in Kotlin-Quellen (SOLID-SUP-01, SPEC-111): Konsist liest und parst die Dateien; geprueft wird
  * jede Annotation im Syntaxbaum, den Konsist liefert, an jeder Stelle (Datei, Deklaration, Accessor, Parameter,
  * Ausdruck). Treffer ist ein Name aus {@code Suppress} und {@code SuppressWarnings}, auch voll qualifiziert, ein
- * Import-Alias darauf und ein {@code typealias} darauf, auch ueber Ketten von Aliassen.
+ * Import-Alias darauf und ein {@code typealias} darauf, auch ueber Ketten von Aliassen und mit Namen in Backticks.
  *
  * <p>Aufruf: {@code Suppression <wurzel> <liste> <ausgabe>}. {@code <liste>} nennt je Zeile einen Pfad relativ zu
  * {@code <wurzel>}; {@code <ausgabe>} bekommt je Fundstelle eine Zeile {@code pfad:zeile}, sortiert. Exit 2, wenn
@@ -108,7 +108,7 @@ public final class Suppression {
     }
 
     private static String letzterName(String typ) {
-        String ohneArgumente = typ.replaceAll("<.*$", "").replaceAll("[?\\s]", "");
+        String ohneArgumente = typ.replaceAll("<.*$", "").replaceAll("[?`\\s]", "");
         return ohneArgumente.substring(ohneArgumente.lastIndexOf('.') + 1);
     }
 

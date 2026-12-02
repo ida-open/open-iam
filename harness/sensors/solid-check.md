@@ -26,7 +26,8 @@ Bericht unter `build/reports/solid-check/`
 `solid-check.json` mit `status` und je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId`,
 `solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml` und `suppression.txt`. Modul ist das Verzeichnis vor
 `/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
-und deren `exceptionId`. Eine abgelaufene Ausnahme ohne Befund blockiert ebenso
+und deren `exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme
+ohne Befund blockiert ebenso
 ([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL` mit Zeile 0.
 
 ## Prüfer, Prüfmenge und Regeln
@@ -84,13 +85,16 @@ anlegt.
 | `S04` | `@SuppressWarnings` und `@java.lang.SuppressWarnings` in Kotlin, an Konstruktorparameter, Parameter, lokaler Variable und Variable einer lokalen Funktion |
 | `S05` | Kommentar und Zeichenkette ohne Befund |
 | `S06` | Getter, Parameter eines Setters, Kette von `typealias`, annotiertes `object` als Ausdruck (Detekt schweigt dort), annotierter Ausdruck |
+| `S07` | `typealias` auf `` `Suppress` `` und `` kotlin.`Suppress` ``, Alias-Name in Backticks, `` @`Suppress` `` |
 | `J01` | Java: einfach, voll qualifiziert, mit Leerraum nach `@`; Kommentarzeilen und Text hinter `//` ohne Befund |
 | `J02` | Java: hinter einem Blockkommentar auf derselben Zeile und nach `*/`, `@` und Name über zwei Zeilen, hinter einer Zeichenkette mit `//`, hinter einem Zeichen `'"'`; in Zeichenkette und Textblock ohne Befund |
+| `J03` | Java: mehr als 200 Zeichen Kommentar bzw. 210 Leerzeilen zwischen `@` und Name |
 | `H01` bis `H04` | je Schwelle ein Fall darüber (rot) und einer genau auf ihr (ohne Befund); `H04` dazu eine Klasse mit 30 Funktionen ohne Befund |
 | `H05` | Messweise: 60 Codezeilen mit Leer- und Kommentarzeilen dazwischen, ohne Befund |
 | `A01` | gültige Ausnahme, `expiresAt` ist der Tag des Laufs: `PASS` mit `exceptionId` |
 | `A02` | abgelaufene Ausnahme (`ARCH-NEG-06`, [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures)): `FAIL` mit `exceptionId` |
 | `A03` | abgelaufene Ausnahme auf einer Datei ohne Befund: `FAIL` mit Zeile 0 und `exceptionId` |
+| `A04` | abgelaufene und gültige Ausnahme nebeneinander für dieselbe Regel und Datei: `FAIL` mit der abgelaufenen |
 
 Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,
