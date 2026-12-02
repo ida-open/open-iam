@@ -119,8 +119,8 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
     `SPEC-310`, `SPEC-425`, die Publikations- und Testgrenze `SPEC-102` (`SPEC-103`, `SPEC-104` nicht: das Diagramm
     zeigt weder Verzeichnis noch Prüfung). Ein Diagramm, die Parität der Kompositionen (Z. 805), nennt keinen
     Abschnitt der Spezifikation; eine Zuordnung ist nicht erfunden.
-  - Zählregel des Umfangs: Die Datei wächst von 2500 auf 2814 Zeilen (+314). Davon sind 20 Leerzeilen und 69 Zeilen die
-    Absätze unter den Diagrammen, 18 Zeilen die neun Sprungmarken samt Leerzeile vor Überschriften; die übrigen +207
+  - Zählregel des Umfangs: Die Datei wächst von 2500 auf 2814 Zeilen (+314). Davon sind 20 Leerzeilen und 75 Zeilen die
+    Absätze unter den Diagrammen, 18 Zeilen die neun Sprungmarken samt Leerzeile vor Überschriften; die übrigen +201
     sind der Zuwachs durch Umbruch der Prosa. Wie viele Zeilen einzeln umbrochen wurden, hält der Plan nicht fest.
   - Grenze der Prüfung: Benennt die Spezifikation eine Überschrift `### SPEC-<NNN> — …` um, macht `make docs-check` die
     Sicht rot, solange sie den alten Anker trägt (`anchors`). Ein Anker, der zu einem anderen vorhandenen Abschnitt
