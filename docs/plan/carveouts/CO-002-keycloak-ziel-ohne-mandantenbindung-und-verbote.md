@@ -67,13 +67,11 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | Referenzanwendung · `Basiskomposition.kt` | Z. 179 `fun keycloak`, Z. 195 `KEYCLOAK_SECRET` | eine Bindung und dieselbe `SecretRef` für alle Mandanten (V-3) | nein |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 151 `create` | `service-account-` wird nicht abgewiesen (V-2) | teilweise: Z. 47 nennt Konten von Programmen als nicht geführt, nicht das Verbot |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 60 `followRedirects(HttpClient.Redirect.NEVER)`, Z. 244 `else -> permanent("OPERATION_REJECTED")` | Weiterleitung endet mit `OPERATION_REJECTED` (V-5) | nein |
-| `referenzanwendung/keycloak/realm-openiam-ziel.json` | Z. 39 `"manage-users"` | Rolle außerhalb der Pflichteinrichtung (V-8) | nein; JSON trägt keinen Kommentar |
-| `referenzanwendung/keycloak/realm-openiam-ziel.json` | `"view-clients"` | Rolle, die `SPEC-212` ausschließt; Client-Rollen werden damit gefunden | nein; JSON trägt keinen Kommentar |
 
 ## Verifikation (nach Auflösung)
 
 - [ ] Fälle zu V-2, V-3 und V-5 liegen vor und werden unter Mutation rot (Review von `slice-048`).
-- [ ] Die Testinstanz trägt kein `manage-users` und kein `view-clients`; `make durchstich-keycloak` und
+- [x] Die Testinstanz trägt kein `manage-users` und kein `view-clients`; `make durchstich-keycloak` und
       `make durchstich-ganzer-weg` grün.
 - [ ] `slice-048` und `slice-058` liegen in `done/`.
 - [ ] `make gates` grün.
@@ -87,3 +85,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Träger für `manage-users` ist `slice-058` statt `slice-006` | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-4 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
 | 2026-12-02 | Zeile für `view-clients` in der Testinstanz, eingeführt mit `slice-065` | [Review von `slice-065`](../../reviews/2026-12-02-slice-065.md) F-4 |
+| 2026-12-02 | Durch `slice-058` aufgelöst für `manage-users` und `view-clients` der Testinstanz (Trigger 2); der Carveout bleibt `Aktiv` wegen `slice-048`; die zwei Zeilen der Realm-Datei entfallen aus der Geltungs-Konfiguration | [Verifikation von `slice-058`](../../reviews/2026-12-02-slice-058-verifikation.md) |
