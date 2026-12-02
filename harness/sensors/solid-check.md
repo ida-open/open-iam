@@ -23,7 +23,8 @@ decken befristete Ausnahmen in `tools/repo/solid/ausnahmen.txt`.
 Bericht unter `build/reports/solid-check/`
 ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Befund eine Zeile
 `pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt` (`regel|modul|datei|zeile|ergebnis|exceptionId`),
-`solid-check.json` mit `status` und je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId`,
+`solid-check.json` mit `gate`, `status` und `befunde[]`, je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und
+`exceptionId` (`null` ohne Ausnahme),
 `solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml` und `suppression.txt`. Modul ist das Verzeichnis vor
 `/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
 und deren `exceptionId`, auch wenn daneben eine gültige für dieselbe Regel und Datei steht. Eine abgelaufene Ausnahme
@@ -71,7 +72,9 @@ Detekt ist Exit 2, keine Ausnahme.
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
 mit `tools/repo/solid/fixtures/ausnahmen.txt` und dem festen Tag 2030-06-15, und vergleicht die Befundzeilen als
 Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
-Dateinamens. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder abgeschalteter Regel und eine
+Dateinamens. Derselbe Lauf zählt in `solid-check.json` jedes Feld der Feldmenge nach: `gate`, `status` und `befunde`
+einmal, die Felder eines Befunds je Befund einmal; fehlt eines, ist `make solid-fixtures` rot. Dazu läuft jede
+ungültige Ausnahme, jede Konfiguration mit Ausschluss oder abgeschalteter Regel und eine
 Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden;
 eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2. Ohne Fall bleiben ein
 Pfad mit `:` und eine Datei, die Konsist nicht liest; beide setzen eine Datei im Arbeitsbaum voraus, die der Lauf nicht
@@ -124,6 +127,8 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   keinen Befund mehr trägt; rot wird `make solid-fixtures`, weil der rote Fall aus `H01` bis `H04` fehlt. Ändert
   derselbe Diff Wert, Beispiel und `erwartet.txt`, bleiben beide grün; dann hält allein das Review die Regel, dass
   jede Lockerung eine ADR braucht.
+- Die Prüfung der Feldmenge zählt Schlüssel im JSON, nicht Werte und nicht Typen; ein Feld mit falschem Wert oder
+  Typ bleibt unbemerkt, und `solid-check.xml` trägt die Menge nicht.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
 - Die Regel `SOLID-ISP-01` (Breite einer Schnittstelle) steht in der Fitness Function von
   [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist; der Lauf zählt sie mit

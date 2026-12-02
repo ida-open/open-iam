@@ -20,7 +20,8 @@
 # Interfaces etwas begrenzt, wenn die Pruefmenge keine Kotlin-Datei oder einen Pfad mit ':' fuehrt; danach, wenn ein
 # Werkzeug scheitert, keinen Bericht schreibt oder eine unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
 # Bericht: je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout; unter <bericht> befunde.txt
-# (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json und solid-check.xml (JUnit), dazu die Rohberichte
+# (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json (gate, status und je Befund ruleId, modul, datei, zeile,
+# ergebnis, exceptionId; SPEC-081) und solid-check.xml (JUnit), dazu die Rohberichte
 # detekt.xml und suppression.txt. Modul ist das Verzeichnis vor /src/ im Pfad, sonst das erste.
 # Kopplung: tools/repo/gradle.sh solid faehrt die Werkzeuge; tools/repo/solid-fixtures.sh prueft dieses Skript.
 set -euo pipefail
