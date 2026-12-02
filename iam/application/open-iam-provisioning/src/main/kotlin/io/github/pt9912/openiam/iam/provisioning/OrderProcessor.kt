@@ -182,6 +182,7 @@ class OrderProcessor(
         /** Ruft `apply` mit [goal]; [blocked] ist der Grund aus [blockedReason], nach dem Lesen danach endet der Auftrag mit ihm. */
         private fun execute(goal: TargetObject, match: ObservedObject?, blocked: String?) {
             val command = ProvisioningCommand(current.commandId, current.correlationId, ref, goal.copy(externalId = match?.externalId, creation = creations))
+            val revoking = match != null && Revocations.pending(Revocations.goal(current.desired, match, ref.mapping), match)
             val result = try {
                 binding.target.apply(command, this)
             } catch (failure: Exception) {
@@ -195,11 +196,34 @@ class OrderProcessor(
                 ProvisioningResult.Outcome.ALREADY_PRESENT -> alreadyPresent(goal)
                 ProvisioningResult.Outcome.FAILED -> {
                     val failure = result.failure ?: ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN)
-                    finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now()) }
+                    if (revoking && writeSent && failure.errorClass == ErrorClass.PERMANENT) {
+                        readBeforeEnd(goal.copy(externalId = current.externalId ?: match?.externalId, creation = creations), failure)
+                    } else {
+                        finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now()) }
+                    }
                 }
                 ProvisioningResult.Outcome.ACCEPTED ->
                     verify(goal.copy(externalId = result.externalId ?: current.externalId ?: match?.externalId, creation = creations), blocked)
             }
+        }
+
+        /**
+         * Ein dauerhaft abgewiesener Teil eines `apply`, das Entzüge sendete, beendet den Auftrag erst nach einem Lesen
+         * (SPEC-137 Nr. 11 c)): Ein Lesen mit Treffer beendet ihn mit dem Grund der Abweisung [rejection]; ein dauerhaft
+         * gescheitertes Lesen beendet ihn mit dessen Grund, ein vorübergehend gescheitertes oder ohne Treffer hält ihn
+         * offen. Das Lesen zählt als Versuch des Auftrags, nicht gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210).
+         */
+        private fun readBeforeEnd(goal: TargetObject, rejection: ConnectorFailure) {
+            val state = read(goal)
+            val failure = state.failure
+            val readOutcome = when {
+                failure != null && failure.errorClass == ErrorClass.OUTCOME_UNKNOWN -> failure.copy(errorClass = ErrorClass.RETRYABLE)
+                failure != null -> failure
+                state.matches.isEmpty() -> ConnectorFailure(ErrorClass.RETRYABLE)
+                state.matches.size > 1 -> ConnectorFailure(ErrorClass.AMBIGUOUS)
+                else -> rejection
+            }
+            finish { OrderStateMachine.applyFailed(it, readOutcome, writeSent = true, clock.now()) }
         }
 
         /**
