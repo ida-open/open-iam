@@ -12,7 +12,7 @@ einführt).
 **Berührte Spec-Stellen:** `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) · `SPEC-210` (nur gelesen: der
 Lesezähler ändert sich nicht).
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w3 (Agent), Zweig slice-117.
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
