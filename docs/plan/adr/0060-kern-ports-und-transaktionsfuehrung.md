@@ -32,7 +32,8 @@
 [`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
 [`SPEC-457`](../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
-[`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox)
+[`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)
 
 ## Kontext
 
@@ -90,6 +91,14 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
    Kennung braucht und der Port keine preisgibt. Der Port nimmt keinen Sicherheitskontext und fragt keine Policy; wer
    ihn außerdem aufruft, löst allein ohnehin Fälliges früher aus
    ([`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
+7. **Fällige Arbeit der IAM-Module.** Die Worker der IAM-Module (Paket `adapter.driving`,
+   [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2 b)) lösen ihre Arbeit
+   ebenso allein über einen Driving Port aus, aber über einen eigenen in `open-iam-api`, nicht über
+   `BackgroundWorkPort`: Der Kern kennt kein IAM-Modul. Der Port hat die Form und die Regeln von
+   [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) — eine
+   geschlossene Menge der Arbeiten aller IAM-Module, Bereich samt „alle Mandanten“, kein Sicherheitskontext,
+   Systemkontext. Jedes IAM-Modul setzt ihn für seine Arbeiten um und weist fremde ab. Name und Menge legt die
+   Spezifikation fest.
 
 ## Verglichene Alternativen
 
@@ -125,6 +134,15 @@ Wie Worker des Kerns fällige Arbeit auslösen:
 | B — Die Worker rufen die Anwendungsfälle des Moduls unmittelbar | Kein zusätzlicher Vertrag | Ein Driving Adapter hinge an Klassen der Anwendungsschicht statt an einem Port, entgegen [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) |
 | C — Je Arbeit ein eigener Port | Schmale, typisierte Verträge | Viele Ports gleicher Form, jeder mit eigenen Fehlern und Nachweisen |
 
+Über welchen Port Worker der IAM-Module fällige Arbeit auslösen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — `BackgroundWorkPort` um die Arbeiten der IAM-Module erweitern | Ein Port, eine Prüfung | Namen der IAM-Module in der Menge des Kerns, gegen die Abhängigkeitsrichtung ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1) |
+| **B — Eigener Port in `open-iam-api` in der Form von [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) (gewählt)** | Dieselbe Semantik und dieselben Vertragsfälle wie im Kern; der Kern bleibt frei von IAM | Eine neue Arbeit ändert die Menge; ein zweiter Port gleicher Form |
+| C — Je IAM-Modul bzw. Arbeit ein eigener Port | Schmal und typisiert | Viele Ports gleicher Form, je eigene Fehler und Nachweise, wie C oben |
+| D — Die Worker rufen die Anwendungsfälle unmittelbar | Kein Vertrag | Wie B oben, entgegen [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) |
+
 Wie wiederholte Aufrufe erkannt werden:
 
 | Option | Pro | Contra |
@@ -145,6 +163,10 @@ Wie wiederholte Aufrufe erkannt werden:
 - Negativ: Ein Client kann Ausfall, erschöpfte Konflikte und unbekannten Ausgang nicht unterscheiden und wiederholt mit
   derselben `commandId`.
 - Negativ: Liefert ein neuer Versuch eines Systemaufrufers andere Werte oder Ziele, gilt die erste Wirkung.
+- Folgepflicht (Spezifikation): ein Abschnitt für den Port der IAM-Module nach Nr. 7; in
+  [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1 die Liste der Driving
+  Ports und Nr. 2 d) die Worker der IAM-Module.
+- Folgepflicht (Code): Der Port der Provisionierungsaufträge wird eine Arbeit dieses Ports, mit „alle Mandanten“.
 
 **Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
 
@@ -160,6 +182,7 @@ Wie wiederholte Aufrufe erkannt werden:
 |---|---|---|
 | Port-Contract-Fixtures | `PERS-CT` je Persistenzadapter ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make contract-test` |
 | E2E | `E2E-031` bis `E2E-034` ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Driving-Port-Contract-Szenarien | Je Umsetzung des Ports der IAM-Module dieselben Szenarien wie [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 4 (Nr. 7) | `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Persistenzadapter importiert ein IAM-Modul; Kern und IAM-Module importieren keinen Datenbanktreiber ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
@@ -180,3 +203,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Ergänzt, weiter Proposed: fällige Arbeit der IAM-Module (Nr. 7) | — |

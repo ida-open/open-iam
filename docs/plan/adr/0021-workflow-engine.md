@@ -16,7 +16,8 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0006](0006-transaktionale-outbox.md),
 [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
-[ADR-0014](0014-solid-und-architecture-fitness-functions.md)
+[ADR-0014](0014-solid-und-architecture-fitness-functions.md),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -25,7 +26,8 @@
 [`SPEC-124`](../../../spec/specification.md#spec-124--prozessinstanz),
 [`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
 [`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
-[`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port)
+[`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port),
+[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports)
 
 ## Kontext
 
@@ -49,6 +51,16 @@ Entscheidungsdruck: Bei verteiltem Betrieb sind langlebige Prozesse mit Timern, 
 Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinitionen ausschließlich deklarativ bleiben
 ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [ADR-0003](./0003-deklarative-ausdruckssprache.md)), und die fachliche Semantik muss in jeder Komposition dieselbe sein.
+
+Ohne Messaging-Adapter entsteht eine Instanz im Commit ihres Auslösers
+([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 7,
+[`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3), mit Adapter über die
+Rolle `process` ([`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 5).
+Auslösen kann jedes Ereignis nach
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) Nr. 4, auch eines, das ein
+IAM-Modul schreibt. `blf-engine` darf nicht von `blf-process` abhängen; welcher Vertrag die Anlage erreicht und wer ihn
+ruft, legt keine Quelle fest. Heute ruft allein die Object-Komponente den Vertrag zur Anlage; ein Ereignis eines
+IAM-Moduls, etwa `RoleAssignmentChanged.v1`, löst keine Instanz aus.
 
 ## Entscheidung
 
@@ -86,6 +98,15 @@ Nr. 4).
    [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst schreiben kann, mit
    den öffentlichen Ports und den Vertragsfällen des Testkits
    ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
+5. **Anlage der Instanz an einer Stelle.** Jedes Modul schreibt ein Ereignis über einen Vertrag in `blf-api` mit
+   Umsetzung in `blf-engine`, nach dem Muster von `AuditWriter`
+   ([`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6, „für alle Schreiber
+   einheitlich“). Er hängt die Zeile an die Outbox und ruft ohne Messaging-Adapter in derselben Transaktion den Vertrag
+   `ProcessStarter` (Umsetzung `blf-process`), der die Instanzen nach
+   [`SPEC-462`](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)
+   Nr. 2 anlegt; mit Messaging-Adapter ruft `ProcessStarter` allein die Verarbeitung der Rolle `process`. Außer dieser
+   Umsetzung und den Persistenz-Adaptern nutzt kein Modul `OutboxStore`. Ein Schreiber kennt den Prozesskern nicht und
+   kann die Anlage nicht auslassen. Namen und Signatur legt die Spezifikation fest.
 
 ## Verglichene Alternativen
 
@@ -109,6 +130,15 @@ Zur Aufteilung zwischen Framework und Engine:
 | B — Ein generischer Interpreter-Workflow bildet die Step-Typen auf Activities und Timer der Engine ab | Nutzt Wiederholung und Historie der Engine; fachliche Schritte sind dort sichtbar | Zweite Schrittausführung, die gleich bleiben muss; Versuche und Abbruch an zwei Stellen |
 | C — Die Engine führt Status und Wiederholung, das Framework liefert nur einzelne Wirkungen | Wenig eigener Zustand | Widerspricht [`SPEC-124`](../../../spec/specification.md#spec-124--prozessinstanz); ohne Engine gäbe es eine andere Semantik |
 
+Wer die Instanz im Commit anlegt:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Vertrag `ProcessStarter`; jeder Anwendungsfall, der ein auslösbares Ereignis schreibt, ruft ihn selbst | So gebaut; kein weiterer Vertrag | Jeder Schreiber muss den Aufruf kennen, ein vergessener Weg startet still nichts; heute schon die IAM-Module, und die Zahl der Schreiber wächst mit jedem IAM-Ereignis; nur mit einem Test je Ereignistyp prüfbar |
+| **B — Ein Vertrag zum Schreiben eines Ereignisses (Umsetzung `blf-engine`), der `ProcessStarter` ruft; allein er nutzt `OutboxStore` (gewählt)** | Eine Stelle wie beim Audit; kein vergessener Weg; mit einer Importregel prüfbar; die Wahl mit oder ohne Messaging-Adapter fällt an einer Stelle | Ein Vertrag mehr; die heutigen zwei Schreiber stellen um |
+| C — `ActivationParticipant` um die Auslösung erweitern | Kein neuer Vertrag | Vermischt Aktivierung und Auslösung; derselbe vergessene Weg wie A |
+| D — Anlage nach dem Commit aus der Outbox (`EVENT_PROCESSING`) | Ein Weg mit und ohne Messaging-Adapter | Gegen [`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 7 und [`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3; ein Fenster zwischen Commit und Instanz |
+
 ## Konsequenzen
 
 - Positiv: Ohne Prozess-Adapter bleibt das Framework frei von Workflow-Infrastruktur; Prozesse laufen in jeder
@@ -125,6 +155,12 @@ Zur Aufteilung zwischen Framework und Engine:
   Aufruf aus Code im selben Prozess.
 - Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt der Modulmatrix
   ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)).
+- Negativ: Ein Ereignis braucht zum Schreiben die Angaben des auslösenden Objekts nach
+  [`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) Nr. 4 zusätzlich zum Inhalt,
+  damit der Vertrag die Instanz anlegen kann, ohne den Inhalt zu lesen.
+- Folgepflicht (Spezifikation): Vertrag zum Schreiben eines Ereignisses und `ProcessStarter` in
+  [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6, Schritt l) in Nr. 5.
+- Folgepflicht (Code): Object-Komponente und Zuweisungsschranke schreiben über den Vertrag; die Importregel unten.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -136,6 +172,8 @@ Zur Aufteilung zwischen Framework und Engine:
 | E2E mit Prozess-Adapter | `PRC-E2E-001` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | Konformitätstest | Dieselben Fixtures liefern mit der eigenen Ausführung und mit dem Temporal-Adapter denselben Instanzstatus und dieselben Endzustände ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
 | E2E | `E2E-004` und `E2E-005`: Statusübergänge und Wiederanlauf ohne verlorene oder doppelte Wirkung in beiden Kompositionen des Nachweises ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Architekturtest | Außer der Umsetzung des Vertrags zum Schreiben eines Ereignisses in `blf-engine` und den Persistenz-Adaptern importiert kein Modul `OutboxStore` (Nr. 5) | `make architecture-check` |
+| Test der Anlage | Ein Ereignis eines IAM-Moduls, etwa `RoleAssignmentChanged.v1`, mit passender Definition legt im selben Commit eine Instanz an (Nr. 5) | `make test` |
 | Smoke der Basiskomposition | Das Framework startet ohne Temporal ([`SPEC-037`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 
 ## Re-Evaluierungs-Trigger
@@ -158,3 +196,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-22 | Proposed | — |
+| 2026-12-02 | Ergänzt, weiter Proposed: Anlage der Instanz an einer Stelle (Nr. 5) | — |
