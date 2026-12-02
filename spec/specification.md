@@ -4285,7 +4285,9 @@ und keine Secrets (SPEC-119 Nr. 6).
 ### SPEC-129 — Transportabbildung der Fehlercodes
 Der Kern liefert den Fehlercode und ist transportfrei. Die folgenden HTTP-Status gelten ausschließlich für den
 REST-Driving-Adapter; ein anderer Driving Adapter bildet denselben Code auf seine Transportsemantik ab. Fehlerantworten
-tragen den Code, einen Hinweis zur Behebung (SPEC-204) und die Korrelations-ID, keine sensiblen Details.
+tragen den Code, einen Hinweis zur Behebung (SPEC-204) und die Korrelations-ID, keine sensiblen Details. Eine
+Ausnahme ohne Code, auch ein Fehler der Laufzeit (SPEC-382 Nr. 1 b)), beantwortet der REST-Driving-Adapter mit 500 und
+der Korrelations-ID, ohne Text, Typ oder Stapel der Ausnahme.
 
 | Code | REST-Status |
 |---|---|
@@ -18299,3 +18301,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Stufen der Prüfungen vor dem Release: Übergabe (`make gates`) für Prüfungen ohne Testumgebung, Closure eines Slice, dessen Diff Code ändert, für Prüfungen mit Testumgebung (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
 | 2026-12-02 | Stufen Gate-Lauf und Closure bestimmt, Grenze der Übernahme in den Hauptzweig, Ort der Reviewpflicht bei neuen Ports, Modulen und Ausnahmen (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
 | 2026-12-02 | Ein Fehler der Laufzeit aus der Policy ist keine Ausnahme des Adapters; er bricht die Operation ohne Wirkung und ohne Audit ab (SPEC-382 Nr. 1 b)) |
+| 2026-12-02 | Ausnahme ohne Code am REST-Driving-Adapter: 500 mit Korrelations-ID, ohne Text, Typ oder Stapel (SPEC-129) |
