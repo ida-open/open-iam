@@ -55,23 +55,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Spezifikations-Kennungen.** Jede `SPEC-*`-Nennung der Sicht außerhalb der Diagramme ist auf ihren Abschnitt
+- [x] **Spezifikations-Kennungen.** Jede `SPEC-*`-Nennung der Sicht außerhalb der Diagramme ist auf ihren Abschnitt
   der Spezifikation verlinkt, und unter jedem Diagramm stehen die Abschnitte, die es zeigt, als Links.
-- [ ] **Sicht-Kennungen.** Jede `ARC-*`-Definition der Sicht hat eine Sprungmarke, und jede Nennung außerhalb der
+- [x] **Sicht-Kennungen.** Jede `ARC-*`-Definition der Sicht hat eine Sprungmarke, und jede Nennung außerhalb der
   Diagramme verlinkt sie.
-- [ ] **Auflösung der Links.** Ein einmaliger Lauf (§3) belegt, dass jeder neue Link auf eine vorhandene Datei und einen
+- [x] **Auflösung der Links.** Ein einmaliger Lauf (§3) belegt, dass jeder neue Link auf eine vorhandene Datei und einen
   vorhandenen Anker zeigt; die Closure-Notiz nennt Zahl der Links und Zahl der Befunde.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün — Verifikation (`docs/reviews/2026-12-02-slice-077-verifikation.md`), Stand `35ac9fe`.
+- [x] Review durchgeführt, Report unter `docs/reviews/2026-12-02-slice-077.md` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — entfällt in der Sache: Der Diff berührt allein die Sicht in `spec/`, keinen
+  öffentlichen Vertrag und keine Anwenderdoku (Verifikation, Zeile 11).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -182,16 +183,70 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs auf dem Stand nach Review F-1: 1276
-  Links, davon 1 vorher vorhanden: 1275 neue (642 SPEC, 634 ARC; 1201 im Text, 74
-  unter Diagrammen) auf 296 verschiedene Kennungen, 108 Sprungmarken, 0 Befunde; Abweichungen siehe §3.
-  Zuordnungsprobe: Mutation zweier Anker auf andere vorhandene Abschnitte: `make docs-check` grün, Einmal-Lauf rot (2
-  Befunde); Grenze der Prüfung in §3 und §6.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure; muss die Entscheidung über eine Prüfung der Auflösung im Doku-Gate nennen.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Einmal-Lauf belegte die Zuordnung, die das Gate nicht hält: 623 SPEC-Links auf
+  `### SPEC-<NNN> — …` tragen den Anker der eigenen Kennung, die 18 Links auf 13 Tabellen-Kennungen zeigen auf den
+  Abschnitt, der die Zeile führt. Die Mutationsprobe (zwei Anker auf andere vorhandene Abschnitte: Gate grün, Lauf rot)
+  machte die Grenze der Prüfung messbar, bevor sie in §3 und §6 stand. Die Verifikation (w3) zählte unabhängig: 1276
+  Links, 108 Sprungmarken, 45 Mermaid-Blöcke byte-gleich, Text nach Entfernen der Links wortgleich (25231 Wörter).
+  `make gates` lief auf `35ac9fe` grün, `make docs-check` ohne Befund.
+- **Was ging anders als geplant:** Zahlen des Einmal-Laufs auf dem Stand nach Review F-1: 1276 Links, davon 1 vorher
+  vorhanden: 1275 neue (642 SPEC, 634 ARC; 1201 im Text, 74 unter Diagrammen) auf 296 verschiedene Kennungen, 108
+  Sprungmarken, 0 Befunde; Abweichungen siehe §3. Zuordnungsprobe: Mutation zweier Anker auf andere vorhandene
+  Abschnitte: `make docs-check` grün, Einmal-Lauf rot (2 Befunde). (1) Review F-1 (MEDIUM): Der Plan führte sechs
+  Diagramme ohne Abschnitt der Spezifikation und ordnete nach der Überschriftsebene; für fünf nannte der umschließende
+  Abschnitt die `SPEC-*`, nachgezogen; ein Diagramm (Parität der Kompositionen) bleibt ohne Zuordnung, sie ist nicht
+  erfunden. (2) F-2 (MEDIUM): Das Gate hält die Existenz eines Ankers, nicht seine Zuordnung; §3 und §6 nennen die
+  Grenze. (3) F-3 (LOW) und V-1 (LOW): Zahlen des Plans ohne Lauf („632 Umbrüche“; 69 statt 75 Zeilen), durch die
+  Zählregel ersetzt und gegen den Diff gezählt (+314 = 20 + 75 + 18 + 201). Review: 0 HIGH, 2 MEDIUM, 1 LOW, 2 INFO;
+  Verifikation: 0 HIGH, 0 MEDIUM, 1 LOW, 2 INFO.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke, ohne Sensor, und eine geschärfte Regel für künftige Pläne.
+  1. Das Doku-Gate hält, dass ein Link der Sicht auf einen vorhandenen Anker zeigt, nicht dass der Anker zur Kennung
+     des Linktexts gehört; `SPEC-023` schließt die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen aus. Zusage
+     (Architektur-Review und Durchsetzung):
+     [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln);
+     Träger der Zuordnung ist der Reviewer, Zielort die Grenze in §3 und §6 dieses Plans; ein Träger im Gate ist
+     nicht beschlossen (siehe Folge-Slices).
+  2. Geschärfte Regel für künftige Pläne: Eine Verlinkung, die das Gate nur auf Existenz prüft, bekommt den Einmal-Lauf
+     mit Zuordnung (Slug beginnt mit der Kennung, Tabellen-Kennung im Abschnitt) samt Mutationsprobe, und der Plan nennt
+     die Grenze, bevor ein Review sie findet. Ein Plan ordnet Diagramme nach ihrem Gegenstand zu, nicht nach der
+     Überschriftsebene (F-1). Das Register führt die zweite Hälfte, noch nicht verkörpert, als
+     [`BEO-ALL/zuordnung-nach-position-statt-gegenstand`](../observations/BEO-ALL/zuordnung-nach-position-statt-gegenstand/observation.md)
+     (1×).
+- **Beobachtungs-Register (`../observations/`):** Neues Verzeichnis
+  [`BEO-ALL/zuordnung-nach-position-statt-gegenstand`](../observations/BEO-ALL/zuordnung-nach-position-statt-gegenstand/observation.md)
+  (F-1, 1×, offen). Weitere `evidence/slice-077.md` in
+  [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/observation.md)
+  (F-2: Gate sagt Auflösung zu, hält Existenz; verkörpert) und in
+  [`BEO-ALL/bestandszahl-ohne-pruefung`](../observations/BEO-ALL/bestandszahl-ohne-pruefung/observation.md)
+  (F-3, V-1; verkörpert, jetzt 4×: Die Regel nennt Target- und Sensor-Zeilen, die Zahlen standen hier im Plan; für den
+  Lese-Schritt der nächsten Welle-Closure: Ob der Zielort auf Pläne zu erweitern ist, entscheidet sie, nicht dieser
+  Slice). Zu
+  [`BEO-ALL/umschnitt-verliert-entschiedenes`](../observations/BEO-ALL/umschnitt-verliert-entschiedenes/observation.md):
+  Der Verifier prüfte die drei Liefer-Punkte von `slice-025` gegen §2 (Herkunftstabelle in `slice-076` §3) und fand
+  keinen Verlust; der Slice führt kein Wiederauftreten, deshalb keine Datei `evidence/slice-077.md` dort; der Stand
+  bleibt `offen` (2×). Kein Zähler gesetzt; keine Klasse erreicht mit diesem Slice erstmals 3×, ein neuer Lese-Schritt
+  entfällt.
+- **Folge-Slices:** Keiner. Entscheidung über eine Prüfung der Auflösung im Doku-Gate: kein Slice, weil der Gegenstand
+  keine Lieferung ist, sondern eine Entscheidung. `SPEC-023` legt fest, dass `make docs-check` die Auflösung von
+  `SPEC-*`- und `ARC-*`-Kennungen nicht prüft; `anchors` hält allein, dass der Anker eines Inline-Links existiert, und
+  macht die Umbenennung einer Überschrift rot. Eine Prüfung der Zuordnung (Slug gehört zur Kennung) wäre eine neue
+  Fehlerklasse des Gates und braucht eine ADR samt Änderung von `SPEC-023`, bevor ein Slice sie baut. Der Bedarf ist
+  klein: Die Fehlzuordnung entsteht nur bei einer Änderung von Sicht oder Spezifikation, und beide gehen durch Review;
+  geprüft ist, dass in `open/` und `next/` kein Slice diesen Gegenstand trägt (`slice-088` bis `slice-093` und
+  `slice-105` ändern Diagramme, nicht das Gate). Auflösungs-Trigger der Entscheidung: Ein Review oder eine
+  Verifikation findet eine Fehlzuordnung eines Links der Sicht, die der Lauf davor nicht fand; dann ist die ADR zu
+  schreiben.
+- **Risiken aus §6:** (1) Das Zeilenlängen-Gate zählt Linkziele mit: eingetreten. Zeilen mit Inline-Link überschritten
+  die Grenze und wurden an Leerzeichen außerhalb von Linktext und Inline-Code umbrochen (201 netto neue Zeilen, §3);
+  `make docs-check` grün, die Zahl der Zeilen vor dem Umbau liegt nicht vor. (2) Der Diff ist groß: entfallen — Review
+  und Verifikation prüften je in einer Sitzung, die Textgleichheit ist mechanisch belegt, die Rückführung aus §4 trat
+  nicht ein. (3) Ein Link zeigt auf einen Anker, den die Spezifikation später ändert: weiter offen. Die Umbenennung
+  einer Überschrift macht das Gate rot; die Fehlzuordnung und die 13 Tabellen-Kennungen hält allein der Review.
+  Register:
+  [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/observation.md);
+  Entscheidung und Trigger unter Folge-Slices.
+- **Abweichung von §5:** keine. Review konform nach Nachzug der Befunde F-1 bis F-3, Verifikation ohne HIGH und
+  MEDIUM, V-1 nachgezogen, `make gates` grün.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
