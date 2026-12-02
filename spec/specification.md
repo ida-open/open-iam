@@ -9985,7 +9985,7 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
 5. **Least Privilege:** Je Ziel gibt es eine eigene technische Identität mit nur den Rechten, die die Abbildung braucht,
    soweit das Ziel das trennt (SPEC-095, SPEC-119 Nr. 5, SPEC-212).
 6. **Port-Contract:** Jeder Connector besteht die Port-Contract-Fixtures (SPEC-078) einschließlich der Fehlerfälle aus
-   SPEC-139 und der familienübergreifenden Pflichtfälle `PROV-E2E-001` bis `PROV-E2E-021` (SPEC-155).
+   SPEC-139 und der familienübergreifenden Pflichtfälle `PROV-E2E-001` bis `PROV-E2E-022` (SPEC-155).
 7. **Abgrenzung zu Keycloak:** Der Keycloak-Connector erfüllt diesen Vertrag; seine Fehlerklassen stehen in SPEC-135.
 8. **Rechtegrenze:** Für alle Zielfamilien einschließlich Keycloak wird eine Rolle, Gruppe, Policy oder ein Privileg nur
    zugeordnet, wenn die versionierte Abbildung sie in der Positivliste der zuordenbaren Zielobjekte nennt; das Subjekt
@@ -10674,8 +10674,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - h) **Abgewiesene Entzüge:** `rejectedRevocations?` nennt die Entzüge des Aufrufs, die das Ziel dauerhaft abwies,
      in der Reihenfolge der Entzüge im `apply`, je mit `kind` und `name` wie in `differences` von `ObservedObject` und
      dem `reasonCode` der Abweisung. Angegeben ist sie auch leer, wenn keiner abgewiesen ist. Ein Ziel, das die
-     Angabe nicht liefert (null), verhält sich wie vor dieser Angabe. Ist die Liste leer und der Auftrag `PERMANENT`
-     mit `failure`, gilt der `reasonCode` aus `failure` wie bisher. Wie das Framework sie wertet, legt SPEC-137
+     Angabe nicht liefert (null), verhält sich wie vor dieser Angabe. Kann das Ziel den `reasonCode` eines
+     abgewiesenen Entzugs nicht nennen, liefert es null. Ist die Liste leer und der Auftrag `PERMANENT` mit
+     `failure`, gilt der `reasonCode` aus `failure` wie bisher. Wie das Framework sie wertet, legt SPEC-137
      Nr. 11 c) (3) fest.
 3. **`checkMapping`:** rein, ohne Verbindung. Sie prüft, was nur der Connector kennt (Klassen, Felder, Arten der
    Zuordnung, `scope`, Eigentumsnachweis, gesperrte Felder und Freischaltungen nach SPEC-452 Nr. 2 l)), und nennt je
@@ -11959,7 +11960,7 @@ Gegen die Testinstanz nach SPEC-321
 ([LH-QA-36](lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e),
 [LH-RB-16](lastenheft.md#lh-rb-16--active-directory-zugriff)); Secret-Prüfung wie SPEC-151, und das Journal der
 Anfragen an das Verzeichnis enthält in keinem Szenario ein Passwort-Attribut. Die Gates sind `make ad-e2e-embedded` und
-`make ad-e2e-distributed` (SPEC-155); die familienübergreifenden Fälle `PROV-E2E-001` bis `PROV-E2E-021` (Drift,
+`make ad-e2e-distributed` (SPEC-155); die familienübergreifenden Fälle `PROV-E2E-001` bis `PROV-E2E-022` (Drift,
 Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) gelten auch hier, die Wirkung des Lebenszyklus prüft
 `LC-E2E` (SPEC-234).
 
@@ -18418,3 +18419,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Eine Feldmenge für die JSON-Berichte von `solid-check`, `contract-test` und `api-compatibility-check`, ohne Artefaktversion (SPEC-081, SPEC-111); `ApiCompatibilityReport` und `SupplyChainGateResult` führen `commit`, `artifactDigest` und die Angaben zu Genehmigungen (SPEC-079, SPEC-074); die Berichte der im Release-Nachweis ausgewiesenen Gates tragen `commit` und `artifactDigest` (SPEC-081); `breakingChanges` heißt im Bericht `befunde[]` (SPEC-079) |
 | 2026-12-02 | Abgewiesene Entzüge im Ergebnis von `apply`; das Lesen vor dem Ende des Auftrags trennt abgewiesenen von ausstehendem Entzug (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
 | 2026-12-02 | `rejectedRevocations` nullbar und mit `reasonCode` je Entzug; ausstehender Entzug bleibt `RETRYABLE` als vorübergehender Fehler, Versuch und Sichtbarkeitsfenster nebeneinander; Pflichtfälle `PROV-E2E-022`, `TGT-CT-14` (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
+| 2026-12-02 | Pflichtfälle `PROV-E2E-001` bis `PROV-E2E-022` in SPEC-137 Nr. 10 und im AD-E2E-Abschnitt nachgezogen; ein Ziel ohne nennbaren `reasonCode` eines abgewiesenen Entzugs liefert null (SPEC-450 Nr. 2 h)) |
