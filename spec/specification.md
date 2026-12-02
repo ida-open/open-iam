@@ -17386,8 +17386,9 @@ Gegenstand der Abschnitte dieses Kapitels:
    - b) Methoden mit Rumpf (ausgenommen die vom Compiler erzeugten und der Provider nach Nr. 4), `init`-Blöcke,
      Property-Getter mit Rumpf, Zugriffe auf Datei, Netz, Datenbank und Reflection sowie Abhängigkeiten auf Adapter-,
      IAM- oder Kernmodule, auch auf ein anderes Typmodul, verletzen die Regel `ARCH-NEG-12` (SPEC-082);
-     `architecture-check` weist sie ab (SPEC-076), die Zugriffe über die Sperrliste nach SPEC-076 d), die
-     Abhängigkeiten über die Allowlist der Build-Datei.
+     `architecture-check` weist die Zugriffe über die Sperrliste nach SPEC-076 d) und die Abhängigkeiten über die
+     Allowlist der Build-Datei ab (SPEC-076); Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf prüft ein Test,
+     bis dahin das Review (SPEC-076 d)).
    - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls; gelesen wird es per Reflection von der
      Typregistratur (Nr. 4).
    - d) Ein Typmodul enthält keine Regel, keinen Ausdruck und keinen Prozess: Das sind Regelpakete und
@@ -18304,3 +18305,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Ein Fehler der Laufzeit aus der Policy ist keine Ausnahme des Adapters; er bricht die Operation ohne Wirkung und ohne Audit ab (SPEC-382 Nr. 1 b)) |
 | 2026-12-02 | Ausnahme ohne Code am REST-Driving-Adapter: 500 mit Korrelations-ID, ohne Text, Typ oder Stapel (SPEC-129) |
 | 2026-12-02 | Logik im Typmodul weist `architecture-check` nicht ab; sie prüft ein Test, bis dahin das Review (SPEC-076 d)) |
+| 2026-12-02 | Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf in einem Typmodul prüft ein Test, bis dahin das Review, nicht `architecture-check` (SPEC-253 Nr. 1 b)) |
