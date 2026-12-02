@@ -42,8 +42,41 @@ Verifikation (V-3) haben sie übergeben.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-provisioning` · Berechnung der nächsten Frist (Stelle suchen: Aufrufer von `PROVISIONING_BACKOFF`) | update | `retryAfter` einbeziehen |
-| `open-iam-provisioning` · Tests | update | Fälle zu [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) / `SPEC-166` |
+| `OrderStateMachine.kt` · `ProvisioningLimits.wait(retry, retryAfter)` | neu | `min(max(backoff(retry), r), 300 s)` nach `SPEC-166`; ohne `r` gleich `backoff(retry)`; `r` über der Höchstwartezeit ergibt genau sie |
+| `OrderStateMachine.kt` · `readFailed`, `applyFailed` (über `retryAfterWrite`) | update | die Frist `nextRunAt` kommt aus `wait(…, failure.retryAfter)` statt aus `backoff(…)` |
+| `OrderStateMachine.kt` · `mismatch` | update | nicht lesbarer Istzustand nach `ACCEPTED` nimmt das `retryAfter` des Lesefehlers als Parameter (Vorgabe `null`) |
+| `OrderProcessor.kt` · `verify` | update | gibt `failure.retryAfter` an `mismatch` weiter; sonst keine Änderung dort |
+| `OrderStateMachineTest.kt` | update | Fälle: `r` unter, auf, über dem Backoff und über der Höchstwartezeit, ohne `r`, `OUTCOME_UNKNOWN`, Schreibweg, nicht lesbar nach `ACCEPTED` |
+| `ProvisioningTest.kt` | update | ein Fall durch den `OrderProcessor`: Zielantwort `RETRYABLE` mit `retryAfter` setzt die Frist |
+
+**Out-of-Scope-Prüfung (§1):** Werte, Versuchs- und Lesezähler und der Connector bleiben. Die Wartezeit der
+Provisionierung führt heute **keinen Jitter**; ihn einzuführen ändert die reinen Funktionen der Zustandsmaschine
+(Zufallsquelle) und steht in §1 nicht. Der Slice hält die Höchstwartezeit als **äußerste** Operation, sodass ein
+späterer Jitter vor sie tritt, und meldet die Lücke dem Architect. `r` und Höchstwartezeit widersprechen sich nicht:
+`SPEC-166` nennt `min(max(Backoff, r), Höchstwartezeit)`, kein Jitter auf `r`; die Rückführung nach `open/` entfällt.
+
+**Mutationen**, je einzeln in einer Wegwerfkopie des Arbeitsstands, jede mit `make test` gefahren; alle rot an einem
+Testfehler, nicht an der Übersetzung:
+
+| Nr. | Änderung am Code | rot in |
+|---|---|---|
+| M1 | `retryAfter` ignoriert (`wait` ohne `r`) | 10 Fälle |
+| M2 | `minOf` statt `maxOf` | 10 Fälle |
+| M3 | Höchstwartezeit nicht auf das Ergebnis angewandt | `r` über 300 s, Schreibweg, Auftrag |
+| M4 | `r` über der Höchstwartezeit ignoriert statt auf sie gedeckelt | `r` über 300 s, Schreibweg, Auftrag |
+| M5a | Einheit: Millisekunden von `r` als Sekunden | 9 Fälle |
+| M5b | Einheit: ganze Sekunden von `r` als Millisekunden | 10 Fälle |
+| M6 | `readFailed` liest `retryAfter` nicht | Lesepfad, Auftrag |
+| M7a | `applyFailed` `RETRYABLE` nach Schreiben reicht `r` nicht durch | Schreibweg, Auftrag |
+| M7b | `applyFailed` `OUTCOME_UNKNOWN` nach Schreiben reicht `r` nicht durch | Fall `OUTCOME_UNKNOWN` |
+| M7c | `retryAfterWrite` rechnet ohne `r` | Schreibweg, Auftrag |
+| M8 | `OrderProcessor.verify` reicht `r` nicht an `mismatch` | Fall durch den `OrderProcessor` |
+| M9 | Jitter auf `r` (Aufschlag 20 %) | 9 Fälle |
+| M10 | `mismatch` rechnet ohne `r` | nicht lesbar nach `ACCEPTED`, Auftrag |
+| M11 | `r` unter dem Backoff gilt (kein `max`) | 5 Fälle |
+
+Nicht auslösbar: „Höchstwartezeit vor dem Jitter", weil die Wartezeit der Provisionierung keinen Jitter führt (siehe
+oben).
 
 ## 4. Trigger
 
