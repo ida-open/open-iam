@@ -62,8 +62,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sollzustand zeigt (`SPEC-138` Nr. 7). Fall: Entzug einer `CLIENT_ROLE`, deren Recht danach im Ziel fehlt.
 - [ ] Eine Art, die das Ziel nicht kennt, endet nie `VERIFIED`; die Rechtegrenze in `OrderProcessor` vergleicht die Art
       (`SPEC-137` Nr. 8); `SPEC-137` Nr. 11 c) legt fest, welchen `reasonCode` ein Auftrag mit zwei Teilen
-      trägt, solange ein Entzug aussteht (N-M-1); `make durchstich-keycloak` mit einer Client-Rolle und einer Gruppe
-      grün.
+      trägt, solange ein Entzug aussteht (N-M-1), und sagt, was bei vorübergehendem oder unbekanntem Ausgang des
+      Deaktivierens (5xx, Zeitüberschreitung) mit dem Entzug geschieht — der Connector hört dann auf, der Entzug geht
+      erst beim nächsten Versuch raus (Spec-Lücke aus der Closure von `slice-054`); `make durchstich-keycloak` mit einer
+      Client-Rolle und einer Gruppe grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
