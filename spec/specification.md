@@ -10063,7 +10063,9 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
 
         Das Lesen vor dem dauerhaften Ende wertet die Entzüge nach `rejectedRevocations` (SPEC-450 Nr. 2 h)). Der
         `reasonCode` der ersten Abweisung ((1)) ist der des ersten Eintrags der Liste; ist sie leer und der Auftrag
-        `PERMANENT` mit `failure`, der aus `failure`. Liefert das Ziel die Angabe nicht (null), endet der Auftrag mit
+        `PERMANENT`, trägt er den `reasonCode` aus `failure` erst, wenn das Lesen keinen Entzug mehr in
+        `differences` zeigt; das ist dann der Grund eines anderen Teils des `apply`. Liefert das Ziel die Angabe
+        nicht (null), endet der Auftrag mit
         dem `reasonCode` der Abweisung aus `failure`, und die Regel zum ausstehenden Entzug gilt nicht. Ist die
         Liste angegeben, auch leer, gilt jeder Entzug, den das Lesen noch in `differences` zeigt und der nicht in
         ihr steht, als ausstehend. Der Auftrag bleibt dann offen: `RETRYABLE` als Versuch mit dem Code
@@ -10675,9 +10677,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      in der Reihenfolge der Entzüge im `apply`, je mit `kind` und `name` wie in `differences` von `ObservedObject` und
      dem `reasonCode` der Abweisung. Angegeben ist sie auch leer, wenn keiner abgewiesen ist. Ein Ziel, das die
      Angabe nicht liefert (null), verhält sich wie vor dieser Angabe. Kann das Ziel den `reasonCode` eines
-     abgewiesenen Entzugs nicht nennen, liefert es null. Ist die Liste leer und der Auftrag `PERMANENT` mit
-     `failure`, gilt der `reasonCode` aus `failure` wie bisher. Wie das Framework sie wertet, legt SPEC-137
-     Nr. 11 c) (3) fest.
+     abgewiesenen Entzugs nicht nennen, liefert es null. Ist die Liste leer und der Auftrag `PERMANENT`, trägt
+     er den `reasonCode` aus `failure` erst, wenn das Lesen keinen Entzug mehr in `differences` zeigt; das ist
+     dann der Grund eines anderen Teils des `apply`. Wie das Framework sie wertet, legt SPEC-137 Nr. 11 c) (3)
+     fest.
 3. **`checkMapping`:** rein, ohne Verbindung. Sie prüft, was nur der Connector kennt (Klassen, Felder, Arten der
    Zuordnung, `scope`, Eigentumsnachweis, gesperrte Felder und Freischaltungen nach SPEC-452 Nr. 2 l)), und nennt je
    Verstoß den
@@ -18420,3 +18423,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Abgewiesene Entzüge im Ergebnis von `apply`; das Lesen vor dem Ende des Auftrags trennt abgewiesenen von ausstehendem Entzug (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
 | 2026-12-02 | `rejectedRevocations` nullbar und mit `reasonCode` je Entzug; ausstehender Entzug bleibt `RETRYABLE` als vorübergehender Fehler, Versuch und Sichtbarkeitsfenster nebeneinander; Pflichtfälle `PROV-E2E-022`, `TGT-CT-14` (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
 | 2026-12-02 | Pflichtfälle `PROV-E2E-001` bis `PROV-E2E-022` in SPEC-137 Nr. 10 und im AD-E2E-Abschnitt nachgezogen; ein Ziel ohne nennbaren `reasonCode` eines abgewiesenen Entzugs liefert null (SPEC-450 Nr. 2 h)) |
+| 2026-12-02 | Bei leerer Liste abgewiesener Entzüge trägt ein `PERMANENT`er Auftrag den `reasonCode` aus `failure` erst, wenn kein Entzug mehr aussteht (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
