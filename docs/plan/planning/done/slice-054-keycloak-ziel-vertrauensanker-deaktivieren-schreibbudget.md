@@ -39,7 +39,7 @@ Dazu führt das Framework den Trust-Manager, und die Zertifikatsprüfung ist au�
 (`SPEC-267` Nr. 7 a), Nr. 11 b) und e)); das Schreibbudget folgt den konfigurierbaren Zeitgrenzen (`SPEC-119` Nr. 3,
 `SPEC-450` Nr. 6 g), `SPEC-127` Nr. 1).
 
-Löst [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) auf. Befunde:
+Löst [CO-006](../../carveouts/done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) auf. Befunde:
 Nachschau von `slice-041` N-2 und N-3, Review von `slice-041` F-10;
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-10, bedingt R-10b.
 
@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Basiskomposition und Durchstich-Tests der Referenzanwendung | update | Vertrauensanker der Testinstanz statt eigenem `SSLContext` |
 
 Plan des Laufs (Schritt 4), gemessen gegen den Stand `5be7115`; die Zeilen der Geltungs-Konfiguration von
-[CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) stimmen bis auf die
+[CO-006](../../carveouts/done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) stimmen bis auf die
 Zeilennummern.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
@@ -337,7 +337,7 @@ Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Ver
   in §3 Nr. 12 bis 16 benannt, sie bleiben INFO. Ohne Kennung: Wer die Zeitgrenzen eines weiteren Connectors an die
   Bindung koppelt (N-3, V-1), hat noch keinen Träger; die Aufnahme von `TargetTimeouts` in den Signaturstand (F-8) liegt
   bei `wave-002-ports` und dem Architect.
-- **Carveouts:** [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) ist
+- **Carveouts:** [CO-006](../../carveouts/done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) ist
   aufgelöst (alle drei Teile, Belege dort); in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
   sind R-10 und R-10b aufgelöst, R-34 bleibt.
 - **Risiken aus §6:** weiter offen, im Register (siehe §6).

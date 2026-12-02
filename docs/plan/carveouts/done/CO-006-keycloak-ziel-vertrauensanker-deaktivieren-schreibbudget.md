@@ -12,10 +12,10 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 der Referenzanwendung, die einen eigenen `SSLContext` bauen.
 
 **Folge-Slice:**
-[`slice-054`](../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md).
+[`slice-054`](../../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md).
 
-**Abgedeckte Befunde:** [Nachschau von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) N-2 und N-3;
-[Review von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) F-10.
+**Abgedeckte Befunde:** [Nachschau von `slice-041`](../../planning/done/wave-010-durchstich/archive.zip) N-2 und N-3;
+[Review von `slice-041`](../../planning/done/wave-010-durchstich/archive.zip) F-10.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -34,7 +34,7 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 - N-2: Die Naht nimmt einen beliebigen `SSLContext` der Komposition (Voreinstellung `SSLContext.getDefault()`), gegen
   `SPEC-267` Nr. 7 a), Nr. 11 b) und e). Repo, Komposition und Tests übergeben keinen Kontext, der die Prüfung von Kette
   oder Servername abschaltet (Closure von `slice-041`, Risiko 2).
-- N-3 bricht [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) p): Nach einer Abweisung behält die
+- N-3 bricht [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p): Nach einer Abweisung behält die
   Zielvorgabe `state`, `attributes` und `container`, und ein Aktivieren wird mitgesendet, gegen `SPEC-137` Nr. 8, Nr. 11
   a) und e). Zudem zählt die Bedingung allein den Rollenentzug: Ein verlangtes Deaktivieren ohne ihn endet ohne Aufruf,
   und das Konto bleibt aktiv. Auf dem Weg weist allein die Positivliste ab.
@@ -84,7 +84,7 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 6, 7 und 9 |
-| 2026-12-02 | Trigger je Teil; Entzug allein zuerst und unabhängig vom Trust-Manager | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-19 |
-| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
-| 2026-12-02 | Alle drei Teile aufgelöst, `slice-054` in `done/`: (1) Entzug allein, auch ein Deaktivieren ohne Rollenentzug, `Revocations`; (2) `KeycloakTarget` nimmt Vertrauensanker und keinen `SSLContext`, Konstruktor `KeycloakTarget(secrets, trustAnchors, timeouts)`, der `SSLContext` der Durchstich-Tests ist die Kontrolle, nicht der Connector; (3) `WRITE_BUDGET` entfällt, die Zeitgrenzen stehen einmal in `TargetTimeouts`. Rest: Rückrufprüfung als R-34 in [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) mit [`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | [Verifikation](../../reviews/2026-12-02-slice-054-verifikation.md), Closure-Notiz von [`slice-054`](../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) |
+| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 6, 7 und 9 |
+| 2026-12-02 | Trigger je Teil; Entzug allein zuerst und unabhängig vom Trust-Manager | [Nachtrag des Reviews](../../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-19 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-02 | Alle drei Teile aufgelöst, `slice-054` in `done/`: (1) Entzug allein, auch ein Deaktivieren ohne Rollenentzug, `Revocations`; (2) `KeycloakTarget` nimmt Vertrauensanker und keinen `SSLContext`, Konstruktor `KeycloakTarget(secrets, trustAnchors, timeouts)`, der `SSLContext` der Durchstich-Tests ist die Kontrolle, nicht der Connector; (3) `WRITE_BUDGET` entfällt, die Zeitgrenzen stehen einmal in `TargetTimeouts`. Rest: Rückrufprüfung als R-34 in [CO-008](../CO-008-gebaute-abweichungen-des-durchstichs.md) mit [`slice-083`](../../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | [Verifikation](../../../reviews/2026-12-02-slice-054-verifikation.md), Closure-Notiz von [`slice-054`](../../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) |

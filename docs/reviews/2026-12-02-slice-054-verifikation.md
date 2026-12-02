@@ -30,7 +30,7 @@ Befunde: HIGH 0 · MEDIUM 0 · LOW 2 · INFO 5.
 | 7 | Closure-Notiz mit Lerneintrag | §7 des Plans: „offen bis zur Closure“ | nein, offen |
 | 8 | Beobachtungs-Register fortgeschrieben | `observations/BEO-ALL/zugesagte-grenze-als-verstellbarer-default/evidence/` ohne `slice-054.md` | nein, offen |
 | 9 | Jedes Risiko aus §6 trägt einen Ausgang | §6 trägt ein Risiko, §7 „Risiken aus §6: offen“ | nein, offen |
-| 10 | Drei Paarungen getragen | Kästchen leer; [CO-006](../plan/carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) Status „Aktiv“, R-10 und R-10b in [CO-008](../plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf slice-054 | nein, offen |
+| 10 | Drei Paarungen getragen | Kästchen leer; [CO-006](../plan/carveouts/done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) Status „Aktiv“, R-10 und R-10b in [CO-008](../plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf slice-054 | nein, offen |
 
 Nr. 7 bis 10 sind Schritte des Planners nach der Verifikation (`.claude/commands/implement-slice.md` Schritt 24); sie
 sind weder ein Befund gegen den Code noch erfüllt.
