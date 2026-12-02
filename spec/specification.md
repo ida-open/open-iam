@@ -6746,7 +6746,7 @@ zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müss
 `architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07`, `-11`, `-19`, `-20` und den Teil Logik von `ARCH-NEG-12`
 nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
 das fachliche Review, der Teil Logik von `-12` ein Test, bis dahin das Review, `-11`, `-19` und `-20` das Review, bis
-ein Slice die Regel samt Beispiel baut.
+die Regel samt Beispiel in `.a-check.yml` steht.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -18315,3 +18315,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Dass nur `open-iam-access` Zuweisungen und Ausnahmen schreibt, hält das Review (SPEC-076 e)) |
 | 2026-12-02 | Negative Fixtures: Welche Fälle `architecture-check` nicht abweist, steht vollständig in SPEC-082 |
 | 2026-12-02 | `ProcessStepPort`: Den Port ruft allein der Worker eines Prozess-Adapters; die Ausnahme für den Worker in `blf-process` entfällt, der Kern löst über `BackgroundWorkPort` aus (SPEC-454 Nr. 9, SPEC-082) |
+| 2026-12-02 | Negative Fixtures: `-11`, `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht (SPEC-082) |
