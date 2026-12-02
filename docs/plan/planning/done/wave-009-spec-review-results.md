@@ -158,10 +158,10 @@ Anker (Hash, Lauf, Zahl).
 ## Nachtrag (Nachverifikation)
 
 Nachverifiziert am 2026-12-02 von einem anderen Kontext je Slice: `slice-014`, `slice-015`, `slice-016`, `slice-017`
-und `slice-031` (Berichte `*-verifikation.md` unter `docs/reviews/`). Ausgang je Befund: 53 Einheiten, davon 5 mit
-Träger, 5 mit Nachtrag, 22 nicht nachholbar, 10 akzeptiert, 5 offen für den Menschen und 6 ohne Träger. Die
-Ausgänge eines Befunds sind eingetreten, entfallen oder offen; offen heißt ein Slice in `open/` mit Kennung. Die
-sechs Einheiten ohne Träger haben keinen Slice und damit keinen Ausgang; sie stehen als Lücke unter „Ohne Träger“.
+und `slice-031` (Berichte `*-verifikation.md` unter `docs/reviews/`). Ausgang je Befund: 53 Einheiten, davon 11 mit
+Träger, 5 mit Nachtrag, 22 nicht nachholbar, 10 akzeptiert, 5 offen für den Menschen und keine ohne Träger. Die
+Ausgänge eines Befunds sind eingetreten, entfallen oder offen; offen heißt ein Slice in `open/` mit Kennung. Sechs
+dieser Einheiten hatten zunächst keinen Slice; ihn tragen seit `slice-094` bis `slice-098` (siehe „Träger“).
 Kein Befund ist hier geschlossen; ein Slice in `open/` schließt erst mit seiner Closure. Code weicht in keinem Befund
 von der Spezifikation ab, ein Carveout entsteht nicht. Die Aussage „alle 106 Anforderungen mit Befund oder
 Negativbefund“ oben gilt nur für die zählbare Hälfte; die ungelesenen Teile stehen unter E4.
@@ -178,10 +178,23 @@ das Ziel oder die DoD den Befund)
   `slice-031` N-L-2 (Deckung der Sperrvermerke in `SPEC-356` Nr. 3 f)): `slice-009`.
 - `slice-015` V-9: M-6 (überholter Auftrag, `SPEC-225` und `SPEC-451`) in `slice-060`; N-M-8 (Rest von H-4,
   `SPEC-123`) in `slice-051`. Der Ausgang der Einheit ist der Träger; `N-I-2` (Vault-Variante N) gehört nicht zu
-  V-9, sondern zur Gruppe der Nachschau-Befunde von `slice-031` unter „Ohne Träger“, wo der Bericht zu
+  V-9, sondern zur Gruppe der Nachschau-Befunde von `slice-031` (Träger `slice-098`), wo der Bericht zu
   `slice-031` es führt.
 - `slice-031` N-M-1 (`SPEC-137` Nr. 11 c), `reasonCode` bei zwei Teilen): `slice-065`.
 - `slice-031` L-3 (N-M-2: `approvalMode` und `approvals[]` fehlen in `SPEC-079` und `SPEC-074`): `slice-069`.
+- `slice-014` V-6 (M-1 bis M-10, LOW und INFO des Reviews; M-3 ist der Widerspruch zu
+  [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten)): `slice-094`, ein Spec-Slice.
+  Er gleicht `SPEC-312` nach der Konfliktregel an; will der Mensch stattdessen das Lastenheft ändern, ist das ein
+  Change Request und seine Entscheidung, und dieser Teil von `slice-094` wartet darauf.
+- `slice-016` V-2 (zwölf Finding-Klassen im Register): `slice-095`, ein Register-Slice der Planner-Rolle. Das
+  Paket P1 der Liste bleibt kein Träger.
+- `slice-017` V-3 (X-1, Anleitung zur eigenen Policy): `slice-096`, ein Doku-Slice.
+- `slice-017` V-10 (M-9, keine Obergrenze der Fehlerrate, `SPEC-203` Nr. 1): `slice-097`, ein Spec-Slice. Er läuft
+  nach `slice-070`, die beide Nr. 1 ändern; eine Obergrenze braucht die Entscheidung des Menschen, weil sie über
+  das Lastenheft hinausgeht.
+- `slice-031` N-L-3 („Teilweise ausgeführt“ in `docs/user/ziele-und-quellen.md`): `slice-096`.
+- `slice-031` Nachschau-Befunde: N-M-3, N-M-9, N-I-1 und N-I-2: `slice-098`, ein Spec-Slice; N-M-10 (Anleitung zu
+  `refint`): `slice-096`.
 
 **Nicht nachholbar, benannt** (die Slices liegen in einem eingefrorenen Archiv; ein Beleg ist nicht rückwirkend zu
 schreiben, der Bericht der Nachverifikation ist die Nachholung)
@@ -260,39 +273,7 @@ Liste, hier wird kein Ausgang vorgeschrieben)
 
 ### Ohne Träger
 
-Sechs Einheiten sind offen und haben keinen Slice. Geprüft am Plan jedes Slice in `open/`, `next/` und
-`in-progress/` (Stand `main` vom 2026-12-02): Kein Plan trägt sie. `slice-088` bis `slice-093` zeichnen Zustände und
-Abläufe in die Sicht, `slice-100`, `slice-101` und `slice-102` tragen die Befunde der Verifikationen zu `slice-034`,
-`slice-035` und `slice-037`, `slice-070` ändert `SPEC-203` Nr. 1 für den Rechtezähler, `slice-032` die Objektklassen
-des LDAP-Ziels; keiner nennt einen dieser Befunde. Jede Einheit nennt die Art des Slice, der sie trägt. Die Planung
-legt diese Slices ab Nummer 094 an; hier steht keine Kennung, weil keine vergeben ist.
-
-- `slice-014` V-6: M-1 bis M-10, LOW und INFO des Reviews zu `slice-014` stehen unverändert im Bestand, „für den Bau“
-  ohne Slice-Kennung (Teil „Identitäten, Governance, Quellen“). Art: ein Spec-Slice, der je Befund einen Ausgang
-  schreibt (Fassung in der Spezifikation, eigener Slice oder entfallen). M-3 ist ein Widerspruch zu
-  [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten): Für eine Kampagne mit einer
-  Dienstidentität als Prüfendem verlangt das Lastenheft eine Zugriffsverweigerungs-Fehlerkennung, `SPEC-312` Nr. 2 a)
-  liefert `CAMPAIGN_INVALID`. Nach der Konfliktregel gilt das Lastenheft; der Spec-Slice gleicht `SPEC-312` an. Soll
-  stattdessen das Lastenheft weichen, ist das ein Change Request mit Version-Bump und die Entscheidung des Menschen;
-  bis eine der beiden Antworten steht, trägt M-3 niemand.
-- `slice-016` V-2: Zwölf von fünfzehn Finding-Klassen des Laufs stehen nicht im Register, darunter „Abschließende
-  Liste unvollständig“ und „Prüfumfang eines Gates kleiner als die Zusage“. Das ist ausstehende Arbeit, kein Satz:
-  Unter `docs/plan/planning/observations/BEO-ALL/` liegt kein Verzeichnis dazu. Art: ein Register-Slice der
-  Planner-Rolle, der die Klassen nach Abgleich mit den vorhandenen Namen einträgt; das Paket P1 der Liste führt die
-  Arbeit, ist aber kein Träger.
-- `slice-017` V-3: X-1 (die Anleitung zur eigenen Policy nennt die Rechte der auslösenden Personen nicht). Art: ein
-  kleiner Doku-Slice an `docs/user/autorisierung-einrichten.md` (Paket P7 der Liste).
-- `slice-017` V-10: M-9 (keine Obergrenze der Fehlerrate, `SPEC-203` Nr. 1) ist nicht behoben, nur „für den Bau“
-  (Teil „Leistung, Usability, Observability, Keycloak-E2E“). Art: ein Spec-Slice; er berührt dieselbe Stelle wie
-  `slice-070`, ob beide zusammen geschnitten werden, entscheidet der Schnitt.
-- `slice-031` N-L-3: Anwenderdoku `docs/user/ziele-und-quellen.md`, „Teilweise ausgeführt“, Wortlaut unverändert,
-  „ohne Folge“. Art: ein Doku-Slice (Paket P6 der Liste).
-- `slice-031` Nachschau-Befunde „im Bericht, Teil …“ ohne Slice: N-M-3 (`SPEC-071` Nr. 2 c) zählt archivierte
-  Nachweise, deren Ablage nirgends steht) und N-M-9 (`SPEC-198` nennt den Ablageort des Vertrauensankers nicht, den
-  `SC-14` gegen `SPEC-127` Nr. 2 a) abweist), beide Teil „Gates, Release, Lieferkette“: Art: ein Spec-Slice. N-M-10
-  (Anleitung `docs/user/betrieb-rechte-im-ziel.md` zu `refint` gegen die nicht gemessene zweite Datenbank, Teil
-  „Provisionierung und Connectoren“): Art: ein Doku-Slice. N-I-1 und N-I-2 (Vault-Variante N mit `deny` nicht als
-  eine Form gemessen) sind INFO und gehen mit.
+Keine. Die sechs Einheiten, die hier standen, tragen die Slices unter „Träger“: `slice-094` bis `slice-098`.
 
 ### Paarungen (Kästchen 7 bzw. 10 der Pläne)
 
@@ -323,8 +304,8 @@ V-8). Das hält die Roadmap nicht: Die Zeile von `wave-008-release` in der Tabel
 Leistungs-, Skalierungs- und Wiederherstellungsmessung, BOMs, Publikation, ABI-Vergleich, SBOM, Lieferkette,
 Anwenderdokumentation und Quickstart; keines der sieben Gates steht dort beim Namen, und in `roadmap.md` findet
 sich kein Treffer auf sie. Die Aussage ist deshalb nicht übernommen. Eine Welle ist außerdem kein Träger: Die MEDIUM
-des Teils „Gates, Release, Lieferkette“ betreffen Festlegungen in `spec/` und brauchen einen Slice (siehe „Ohne
-Träger“), nicht die Lieferung der Gates. Für die übrigen Teile (Identitäten, Governance, Quellen; Provisionierung und
-Connectoren; Persistenz und Restore; Threat Model, Sicherheitsfälle, Nachweise; Leistung, Usability, Observability,
-Keycloak-E2E; Anleitung eigene Policy) nennt kein Bericht eine Welle; sie ist hier nicht erfunden. Die Roadmap-Zeilen
-sind in diesem Nachtrag nicht berührt.
+des Teils „Gates, Release, Lieferkette“ betreffen Festlegungen in `spec/` und brauchen einen Slice (siehe „Träger“,
+`slice-098`), nicht die Lieferung der Gates. Für die übrigen Teile (Identitäten, Governance, Quellen; Provisionierung
+und Connectoren; Persistenz und Restore; Threat Model, Sicherheitsfälle, Nachweise; Leistung, Usability,
+Observability, Keycloak-E2E; Anleitung eigene Policy) nennt kein Bericht eine Welle; sie ist hier nicht erfunden. Die
+Roadmap-Zeilen sind in diesem Nachtrag nicht berührt.
