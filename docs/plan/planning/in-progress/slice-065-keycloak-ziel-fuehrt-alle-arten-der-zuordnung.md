@@ -88,9 +88,61 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Lesen, Differenz, Zuordnung und Entzug je Art |
-| `open-iam-provisioning` (`OrderProcessor`) | update | Rechtegrenze vergleicht die Art |
-| Realm der Testinstanz, Durchstich-Tests | update | Client und Gruppe, Fälle je Art |
+| `open-iam-connector-keycloak` · `Grants.kt` | neu | Lesen, Differenz, Zuordnung und Entzug je Art (`UserGrants`), Plan der Differenz (`GrantPlan`) |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | update | `observe`, `differences` und `change` rufen `UserGrants`; die Entzüge laufen über `Collected` |
+| `open-iam-provisioning` · `OrderProcessor.kt` | update | `verify`: ein dauerhaft gescheitertes Lesen nach dem Entzug endet mit seinem `reasonCode` |
+| `open-iam-provisioning` · Tests (`Doubles.kt`, `ProvisioningTest.kt`, `RevocationsTest.kt`) | update | `FakeTarget` führt Zuordnungen je Art und Entzüge, die scheitern; Fälle je Art |
+| `open-iam-connector-keycloak` · `KeycloakTargetTest.kt` | update | Fälle je Art gegen den HTTPS-Testserver |
+| Referenzanwendung · `Basiskomposition.kt`, `realm-openiam-ziel.json`, `KeycloakDurchstichTest.kt` | update | Client-Rolle `reader` von `reports-app` und Gruppe `/berichte` in Positivliste, Realm und Durchstich |
+| `spec/specification.md` (`SPEC-137` Nr. 11 c)) | update | eigener Commit; Review folgt von anderer Maschine |
+| `harness/README.md` | update | Zeile `make durchstich-keycloak` nennt die drei Arten |
+
+**Plan (Schritt 4), je Liefer-Punkt und je Kriterium der Bezüge.** Reihenfolge der Arbeit: 1. Lesen und Differenz, 2.
+Zuordnung und Entzug, 3. Rechtegrenze und Durchstich; die Spec-Festlegung ist der eigene Commit danach.
+
+1. **Lesen und Differenz** (`SPEC-452` Nr. 3, `SPEC-138` Nr. 7, `SPEC-220` Nr. 6 und Nr. 10). Gelesen werden die
+   unmittelbaren Zuordnungen: `role-mappings/realm`, je genanntem Client (Positivliste, nach `clientId` gesucht)
+   `role-mappings/clients/{id}` und `users/{id}/groups`. Verglichen wird `(Art, Client, Name)`; Rollen ohne
+   Groß-/Kleinschreibung (wie bisher), der Gruppenpfad genau. Fall je Art: Zuordnung, Entzug, Art gleichen Namens,
+   Client gleichen Rollennamens, Gruppe außerhalb der Positivliste bleibt.
+2. **Zuordnung und Entzug je Art** (`SPEC-138` Nr. 7, `SPEC-450` Nr. 6 f)). Zuordnung: zuweisbare Rollen des Benutzers
+   (`.../available`), Gruppe über `group-by-path`; Entzug: eine Anfrage je Realm und je Client, eine je Gruppe. Jeder
+   schreibende Aufruf geht über `beforeWrite`. Zurücklesen entscheidet `VERIFIED`; Fall: Entzug einer `CLIENT_ROLE`,
+   deren Recht danach im Ziel fehlt (`KeycloakTargetTest`, `ProvisioningTest`, Durchstich).
+3. **Rechtegrenze und unbekannte Art** (`SPEC-137` Nr. 8 und Nr. 10, `SPEC-135`). `OrderProcessor` vergleicht
+   `TargetGrant` nach Gleichheit (Art, Name, Client); Fall: gleicher Name in anderer Art und anderer Client wird nie
+   aufgerufen. Eine verlangte Zuordnung der Positivliste in einer Art, die der Connector nicht kennt (oder ohne Client
+   bzw. ohne Pfad), und ein genannter Client, den das Ziel nicht führt, enden nie `VERIFIED`: Entzüge gehen vorher raus
+   (`SPEC-220` Nr. 5 b), `SPEC-137` Nr. 11), danach scheitert das Lesen mit `MAPPING_VIOLATION` bzw.
+   `TARGET_DEFINITION_MISSING`; `OrderProcessor.verify` beendet den Auftrag mit dessen Grund.
+4. **Entzug nach einem Fehler und N-M-1** (`SPEC-137` Nr. 11 c)): Entwurf der Spec-Änderung, eigener Commit. Die
+   übrigen Entzüge eines `apply` gehen nach einem Deaktivieren oder Entzug mit unbekanntem Ausgang im selben Aufruf
+   raus, jeder über `beforeWrite` (Schreibbudget), keine neuen Rechte; Ergebnis des Aufrufs ist der erste Fehler, der
+   nicht dauerhaft war, sonst die erste Abweisung; 429 bricht ab. Solange ein Entzug aussteht, trägt der Auftrag nie den
+   `reasonCode` eines anderen Teils. Fälle: Wiederholung wirkt nicht doppelt, mit und ohne Wirkung des ersten Aufrufs;
+   STOP nach dem Fehler schreibt nichts; Entzug nicht verifiziert endet nie `PRIVILEGE_EXCEEDED`.
+
+**Boundary- und Negative-Kriterien der Bezüge, je ein Fall oder eine Zeile unten.** Entzug neben einer verbotenen
+Zuordnung ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p), abgewiesener Entzug): Fälle in
+`ProvisioningTest` (Art, Grund des abgewiesenen Entzugs). Rechtegrenze: Fälle 3 oben. Der Connector ruft nie eine
+Operation außerhalb der Menge (`SPEC-220` Nr. 2): Fälle zählen die Aufrufe; die Gesamtansicht `role-mappings` ruft er
+nie (kein Fall nennt sie).
+
+**Benannt statt gebaut:**
+
+- Seiten der Suche: Die Gruppen eines Benutzers liest er in einem Aufruf ohne `first` und `max`, die Clients in einer
+  Seite zu 100 (`SPEC-140`; `wave-006-adapter`).
+- Gruppenpfade mit `/` im Namen oder Sonderzeichen jenseits der Kodierung je Segment; die Rechtegrenze vergleicht
+  weiter nach Gleichheit, nicht nach den Regeln des Ziels (`slice-051`).
+- `Difference` nennt allein `name`, nicht die Art und den Client der Zuordnung (`SPEC-450` Nr. 2 führt `kind`, `name`,
+  `old`, `new`); der Connector rechnet seine Entzüge selbst, der Aufrufer nutzt allein `kind`. Offen für den Architect.
+- Die Testinstanz gibt der technischen Identität `view-clients` und `query-clients`, `query-groups` zusätzlich zu
+  `manage-users`: `query-clients` allein listet keine Clients. `slice-058` stellt das auf die Berechtigung am Client um;
+  die Positivliste des Sensors `Selbsttest` (`SPEC-220` Nr. 9) ist nicht gebaut.
+- Der Framework-Wächter gegen einen Connector, der eine Art auslässt (Zusage `VERIFIED` ohne alle verlangten Zuordnungen
+  der Positivliste), ist nicht gebaut: Die Prüfung liegt je Connector (`SPEC-450` Nr. 10, `TGT-CT-03`).
+- Ein dauerhaft gescheitertes Lesen nach `ACCEPTED` endet jetzt für jedes Ziel mit seinem `reasonCode` (`SPEC-139`);
+  vorher wiederholte der Auftrag bis `RETRIES_EXHAUSTED`.
 
 ## 4. Trigger
 
