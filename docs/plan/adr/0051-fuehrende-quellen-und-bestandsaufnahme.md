@@ -21,7 +21,8 @@
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0066](0066-sap-successfactors-quelle-und-ziel.md), [ADR-0067](0067-port-module-und-domain-modelle.md)
 
 **Schärft:** [`ARC-093`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-094`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -164,6 +165,7 @@ Für verwaiste und nicht verwaltete Konten:
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | E2E mit CSV-Fixtures und Fake-Zielsystem | `QUE-E2E-001` bis `QUE-E2E-026` und `BES-E2E-001` bis `BES-E2E-013` | `make identity-e2e-embedded`, `make identity-e2e-distributed` |
+| E2E der Quelle SAP SuccessFactors gegen die Emulation | `SF-E2E-001` bis `SF-E2E-005` ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)); nicht gebaut, die Fitness Function dazu trägt [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` |
 | Sicherheitsfälle | `SEC-42` bis `SEC-45`: manipulierte Quelle, Selbstbegünstigung, Kontoübernahme, fremde Zugangsdaten | `make security-negative-test` |
 | Port-Contract-Fixtures | `IdentitySource` mit den CSV-Fällen, lesende Kontenliste der Ziele, Gleichzeitigkeit nach [`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 9 | `make contract-test` |
 | Leistungsmessung | Dauer von Quellenlauf und Bestandsaufnahme ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 6) | `make performance-test` |
@@ -194,3 +196,4 @@ Erneut prüfen, wenn
 | 2026-12-01 | Zweiter ausgelieferter Quell-Adapter, Port erweitert | [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) |
 | 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Titel, Kernsatz, Option A und positive Konsequenz nennen die Adapter für CSV und SAP SuccessFactors, wie Nr. 1; erster Trigger auf einen dritten Adapter; Re-Evaluierungs-Trigger zu Nr. 5 und Nr. 6 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Fitness Function nennt den Nachweis der Quelle SAP SuccessFactors mit der Emulation (Soll, getragen von [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md)); Bezug nennt ADR-0066 und [ADR-0067](0067-port-module-und-domain-modelle.md) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
