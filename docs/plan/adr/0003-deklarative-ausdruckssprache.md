@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -176,15 +176,38 @@ Zu berechneten Attributen in Validierungen:
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn bei Anwendung der Positivliste
-([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
-ein nach [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
-geforderter Berechnungsfall nur mit Elementen darstellbar ist, die die Liste ohne Verstoß gegen
-[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) nicht aufnehmen
-kann.
+Erneut prüfen, wenn
+
+- bei Anwendung der Positivliste nach
+  [`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
+  ein nach [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+  geforderter Berechnungsfall nur mit Elementen darstellbar ist, die die Liste ohne Verstoß gegen
+  [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) nicht aufnehmen
+  kann;
+- **Form:** das Lastenheft Ausdrücke in einer Textsyntax verlangt, oder Regeln, Prozessdefinitionen und Bedingungen
+  eines Berechtigungsmodells für denselben Knoten verschiedene Bedeutung brauchen (Messgröße: ein Fall in
+  [`SPEC-460`](../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen));
+- **Fehlende Werte:** ein nach
+  [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+  geforderter Berechnungsfall nur mit Kurzschluss darstellbar ist, weil `coalesce` und `isNull` einen fehlenden Wert
+  oder eine Division durch null nicht abfangen (Messgröße: ein Fall);
+- **Entzug ohne Validierung:**
+  [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+  zulässt, dass eine Validierung einen Entzug aufhält, oder ein Weg des Entzugs entsteht, den
+  [`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen) Nr. 3 d) nicht nennt (Messgröße: ein
+  Fall);
+- **Zurückschreiben ohne Validierung:**
+  [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+  verlangt, dass Validierungen auch das Zurückschreiben berechneter Werte prüfen, oder ein zurückgeschriebener Wert
+  etwas gewährt, das weder die Berechnung noch das Berechtigungsmodell begrenzen kann (Messgröße: ein Fall);
+- **Keine berechneten Attribute in Validierungen:** eine geforderte Grenze für einen berechneten Wert sich weder in der
+  Berechnung noch im Berechtigungsmodell ausdrücken lässt (Messgröße: ein Fall), oder Validierungen nicht mehr vor der
+  Neuberechnung laufen.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-11-29 | Nachzug, weiter Proposed: Teilentscheidungen Form (Baum aus JSON-Knoten), fehlende Werte, Entzug ohne Validierung, Zurückschreiben ohne Validierung und keine berechneten Attribute in Validierungen | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: je Teilentscheidung ein Re-Evaluierungs-Trigger mit Messgröße; Kopf-Datum und Geschichte angeglichen (Zeile vom 2026-11-29 nachgetragen) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
