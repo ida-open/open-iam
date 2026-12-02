@@ -122,8 +122,9 @@ Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gesc
    scheitert vorübergehend (`RETRYABLE`, `readRetries` 0, `attempts` zählt, kein Ende; danach Ende mit dem Grund der
    Abweisung); Lesen scheitert dauerhaft (Ende mit dessen `reasonCode`); Lesen ohne Treffer (offen).
 
-**Mutationen** (Wegwerfkopie des committeten Stands `c849b9e`, `git worktree` außerhalb des Repos, `make test` je
-Mutation; rot heißt Exit 2 mit den genannten Fällen in `RevocationOutcomeTest`, beide JDKs):
+**Mutationen** (Wegwerfkopie des Stands `c849b9e`, vor dem Rebase auf `17de5c4` gelaufen; der Rebase änderte keine
+Datei unter `iam/`, der Quellbestand gleicht `d0e69a7` auf dem Hauptzweig. `git worktree` außerhalb des Repos,
+`make test` je Mutation; rot heißt Exit 2 mit den genannten Fällen in `RevocationOutcomeTest`, beide JDKs):
 
 | # | Mutation | Ergebnis |
 |---|---|---|
