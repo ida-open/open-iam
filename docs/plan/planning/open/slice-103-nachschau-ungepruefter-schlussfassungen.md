@@ -13,7 +13,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** `SPEC-239` Nr. 2 d) · `PSEUDO-E2E-019` · `SPEC-506` Nr. 4, 5 · `SF-E2E-002`
 
-**Verantwortlich:** open-iam-w2 (Agent), Zweig `slice-103`
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
@@ -69,6 +69,11 @@ Closure-Notiz von `wave-010-durchstich`.
 
 **Start** (`next` → `in-progress`): `slice-101` und `slice-102` liegen in `done/`: Dann steht die Fassung, die sie
 schreiben, und der Lauf liest sie einmal.
+
+**Vorarbeit:** Am 2026-12-02 las je ein Reviewer die Fassungen auf dem Stand von `main` vor `slice-101` und
+`slice-102` (`docs/reviews/2026-12-02-slice-035-schlussfassung.md` und `-037-`). Beide Berichte sind Eingang dieser
+Slices (F-2 bis F-6 und F-7 aus dem Bericht zu 035, F-1 bis F-7 aus dem Bericht zu 037). Der Lauf nach dem Start-Trigger
+liest die dann geltende Fassung neu und schließt die zwei Register-Dateien.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
