@@ -56,24 +56,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `submit`, `activate` und das Laden prüfen Digest, `installationId`, `scope` und beide Unterschriften
+- [x] `submit`, `activate` und das Laden prüfen Digest, `installationId`, `scope` und beide Unterschriften
       (`SPEC-041` a), d)); ein Fehler ist `RULE_PACKAGE_SCOPE_MISMATCH` bzw. `RULE_PACKAGE_INTEGRITY_FAILED` (e)), der
       aktive Stand bleibt unverändert. Fall je Bedingung, rot unter Mutation.
-- [ ] Eine fehlende Unterschrift, ein Schlüssel ohne Principal, derselbe Schlüssel oder derselbe Principal für beide
+- [x] Eine fehlende Unterschrift, ein Schlüssel ohne Principal, derselbe Schlüssel oder derselbe Principal für beide
       Rollen ist `RULE_PACKAGE_NOT_APPROVED` (`SPEC-041` c), e)); die Fälle aus `SEC-52` für Regelpakete grün.
-- [ ] Das Paket der Referenzanwendung trägt einen Freigabenachweis mit zwei Schlüsseln, die der Lauf erzeugt; die
+- [x] Das Paket der Referenzanwendung trägt einen Freigabenachweis mit zwei Schlüsseln, die der Lauf erzeugt; die
       Allowlist übergibt die Komposition; `make durchstich` und `make durchstich-ganzer-weg` grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -181,15 +181,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
-- Schlüssel der Unterschriften gelangen ins Repository (`AGENTS.md` §3.1, keine Schlüssel im Repo) — **Ausgang:** bei
-  Closure.
+  **Ausgang:** eingetreten und im Slice geschlossen: F-1 und V-1 hatten keinen Fall, F-4 nur zum Teil; alle haben ihn
+  jetzt (§3, Tabelle „Nach dem Review“). Ausgenommen `revokedAt` gleich dem Zeitpunkt (siehe unten, Träger
+  `slice-108`).
+- Schlüssel der Unterschriften gelangen ins Repository (`AGENTS.md` §3.1, keine Schlüssel im Repo) —
+  **Ausgang:** entfallen: `grep` über die Dateitypen des Repos nach privatem Schlüsselmaterial ohne Treffer
+  (Review §5, Verifikation „Hard Rules“); `Freigabe` und die Tests erzeugen die Schlüssel im Speicher, die Datei
+  der Messung trägt allein öffentliche.
 - Das Laden eines Standes prüft zwei Unterschriften je Aufruf ohne Zwischenspeicher (`RuleStands.of` ruft die
-  Prüfung vor dem Lookup); bei 10.000 Aufträgen ist die Zusatzlast nicht gemessen — **Ausgang:** bei Closure; die
-  Messung nach `slice-049` zeigt sie, und ein Zwischenspeicher je Stand kommt nur dazu, wenn die Quote darunter fällt.
+  Prüfung vor dem Lookup); bei 10.000 Aufträgen ist die Zusatzlast nicht gemessen — **Ausgang:** weiter
+  offen, Register `BEO-ALL/last-der-pruefung-beim-laden-ungemessen`; `slice-049` misst die Neuberechnung und nennt die
+  Prüfung beim Laden nicht, ein Zwischenspeicher je Stand kommt nur dazu, wenn eine Messung es verlangt.
 - Das Laden eines geänderten Standes endet mit Fehlercode, ohne Audit-Ereignis (`SPEC-041` i)); die Negative von
   [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ist dort nur
-  zum Teil gehalten — **Ausgang:** bei Closure.
+  zum Teil gehalten — **Ausgang:** weiter offen, Träger
+  [slice-062](../open/slice-062-pruefungen-von-kern-und-regelpaket.md) (Liefer-Punkt: ein Stand, dessen Laden scheitert,
+  erzeugt sein Ereignis) und R-20 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md).
 - Die Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung ist in `SPEC-185` Anm. 2 und `SPEC-041` e) nicht
   festgelegt; der Katalog weist den Schlüssel ab und kein Fall hält den Rand — **Ausgang:** weiter offen, Träger
   [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (führt `SPEC-185` Anm. 2 und `SPEC-041` e)
@@ -219,12 +226,63 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Review (w1), Bau (w2) und Verifikation (w3) liefen auf drei Maschinen. Die Mutationsproben
+  des Reviews (20) fanden F-1 und F-2, die des Verifiers V-1; die Nachschau schloss V-1 mit Y1 und X4, je rot mit 1 von
+  22 Fällen. Plan §3 ordnet jedem Befund Fall und Mutation zu. `make gates` ist auf `4095987` und auf `59d9be8` grün,
+  die drei Durchstich-Targets enden mit Exit 0 auf `4095987`.
+- **Was ging anders als geplant:**
+  - F-1 (MEDIUM): Das Laden prüfte jede Unterschrift beider Rollen, aber kein Fall wurde unter dem Bruch rot;
+    nachgezogen.
+  - F-2 (MEDIUM): Die Gleichheit der Schlüssel ging über die Eingabebytes, nicht über den Schlüssel; der Vergleich geht
+    jetzt über den Punkt der Kurve.
+  - F-3 (LOW): Die Form des Nachweises stand vor der Berechtigung; umgestellt. F-4 (LOW): Die Ränder von `validFrom` und
+    `validUntil` haben Fälle. `revokedAt` gleich dem Zeitpunkt hat keinen, weil `SPEC-185` Anm. 2 und `SPEC-041` e) ihn
+    offen lassen (Träger `slice-108`).
+  - V-1 (MEDIUM): `packageId` und `version` des Nachweises wurden gegen die Datei verglichen, ohne dass ein Fall rot
+    wurde; der Fall zum Digest trug sie nicht. Zwei Fälle stehen.
+  - Die Aussage, der Diff berühre die Referenzanwendung außer Stempeln nicht, traf allein auf `0661f4f` zu; der
+    Pflichtlauf nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) war fällig
+    und ist gefahren (V-2).
+  - Der Liefer-Punkt 2 sagt „die Fälle aus `SEC-52` für Regelpakete grün“ zu und hält davon „eine Unterschrift“ und
+    „nach der Freigabe geändert“ (INFO-4, V-3).
+- **Berichte:** [Review](../../../reviews/2026-12-02-slice-066.md),
+  [Verifikation](../../../reviews/2026-12-02-slice-066-verifikation.md),
+  [Nachschau](../../../reviews/2026-12-02-slice-066-nachschau.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Die Mutationsprobe
+  eines Vergleichs gegen die Datei läuft je Feld des Vergleichs, nicht einmal für den Vergleich: Der Fall zum Digest
+  hielt `packageId` und `version` nicht (V-1), die Probe des Reviews am Digest fand es nicht. Dazu: Eine Gleichheit, die
+  die Spezifikation über den Wert verlangt, wird mit einem Fall in einer zweiten Kodierung desselben Werts geprüft
+  (F-2); die Berechtigung steht vor jeder Prüfung der Eingabe (F-3); zu einer Grenze gehört ein Fall auf dem Rand (F-4).
+  **Benannte Spec-Lücken:** Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung (`SPEC-185` Anm. 2, `SPEC-041` e);
+  Träger `slice-108`). **`SEC-52` ist nur zum Teil gehalten:** „dieselbe Person“ ist nicht gebaut (Träger
+  `wave-005-iam`, Zuordnung nach `SPEC-346`), `THR-006` und `THR-051` bleiben nach `SPEC-113` im Register der
+  Spezifikation offen, es geht nicht auf „bestanden“. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-066.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-1, V-1; die Klasse ist verkörpert, siehe ihren `state.md`)
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (Liefer-Punkt 2 und `SEC-52`; mit diesem Slice 2×)
+  - `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` (F-2; neu)
+  - `BEO-ALL/eingabepruefung-vor-berechtigung` (F-3; neu)
+  - `BEO-ALL/randwert-ohne-fall` (F-4; neu)
+  - `BEO-ALL/last-der-pruefung-beim-laden-ungemessen` (Risiko aus §6; neu)
+  - Keine Klasse trifft: V-4 (Träger einer Spec-Lücke ohne Kennung), weil `slice-108` ihn trägt; die Klassen
+    `zusage-ohne-prueffall` und `waechter-zusage-gilt-am-rand-nicht` treffen nicht.
+- **Folge-Slices:** Kein neuer Slice. Träger:
+  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Gleichheit von `revokedAt`),
+  [slice-062](../open/slice-062-pruefungen-von-kern-und-regelpaket.md) (Ereignis beim Laden). Die Zeile
+  `wave-004-kern` der Roadmap trägt Base64 mit Auffüllzeichen, Vergleich der Unterschriften, `signedAt` in der Zukunft
+  und die Allowlist als Schlüsselhistorie (`SPEC-336` Nr. 4); kein Slice in `open/` trägt sie, und es wird keine
+  Kennung erfunden: Die Welle schneidet sie bei ihrer Eröffnung. `wave-005-iam` trägt „dieselbe Person“.
+- **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-26 aufgelöst; R-20
+  (Ereignis beim Laden, `slice-062`) und R-34 bleiben.
+- **Validation:** nicht nötig. Der Slice ist interne Wartung der Freigabeprüfung; ein End-Nutzer-Wert, gegen den sich
+  das Richtige prüfen ließe, entsteht erst mit der Übernahme der Allowlist und den Personen (`wave-004-kern`,
+  `wave-005-iam`).
+- **Risiken aus §6:** alle sieben mit Ausgang (siehe §6): eingetreten und geschlossen (Fälle ohne Bruch-Probe);
+  entfallen (Schlüssel im Repo); weiter offen mit Register
+  `BEO-ALL/last-der-pruefung-beim-laden-ungemessen`; weiter offen mit
+  Träger `slice-062`, `slice-108` und zweimal `wave-004-kern`.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-062` und `slice-108` liegen
+  als Dateien in `open/`; die zwei Zeilen bei `wave-004-kern` sind Wellenzeilen. Register: die Dateien oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
