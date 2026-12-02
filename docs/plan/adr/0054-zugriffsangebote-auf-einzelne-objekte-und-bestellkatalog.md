@@ -15,7 +15,8 @@
 [`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
 [ADR-0046](0046-urheber-und-prozessbefehle.md),
 [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
 [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)
@@ -77,8 +78,9 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
    ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Für Zustimmende und von ihnen Vertretene ist allein eine
    hinzukommende Erlaubnis an der begünstigten Identität selbst und ihren Attributen oder für genau diese Beziehung kein
    Vorteil, nicht das Recht an anderen Beziehungen der Identität; entfallende Verbote und neu verlangte Konten oder
-   Zuordnungen werden abgewiesen. Beim Antrag auf Entzug zählt die antragstellende Person wie beim direkten Entfernen,
-   bei einer Änderung des Angebots die vorschlagende wie bei einer Rollenänderung
+   Zuordnungen werden bei der ausgelieferten Policy abgewiesen; mit einer eigenen Policy entfällt diese Prüfung
+   ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md) Nr. 4). Beim Antrag auf Entzug zählt die antragstellende Person
+   wie beim direkten Entfernen, bei einer Änderung des Angebots die vorschlagende wie bei einer Rollenänderung
    ([`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 3 c)).
 6. **Bestellkatalog ohne eigenen Bestand.** Die Governance prüft je Kandidat mit derselben Funktion wie der Antrag, in
    dessen Reihenfolge und ohne zu schreiben. Er nennt nur die dafür festgelegten Angaben, den Stand einer anderen Person
@@ -160,3 +162,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zeile „Offenlegung über den Bestellkatalog“ unter den hingenommenen Bedrohungen mit Trigger; die Abweisung von Gewinnen an anderen Objekten gilt „bei der ausgelieferten Policy“, denn mit eigener Policy entfällt die Rechteprüfung ([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 5) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Nr. 5 nennt „bei der ausgelieferten Policy“ wie Option A und die Zeile zu `THR-056`; Bezug nennt [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
