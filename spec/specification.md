@@ -10060,6 +10060,14 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
         nicht dauerhaft war, sonst die erste Abweisung. Scheitert danach ein lesender Aufruf, der die Entzüge bestimmt,
         vorübergehend, ist es dieser Fehler und nicht eine frühere Abweisung. So bleibt der Auftrag offen, solange ein
         Entzug aussteht, und trägt am Ende den `reasonCode` der ersten Abweisung.
+
+        Das Lesen vor dem dauerhaften Ende wertet die Entzüge nach `rejectedRevocations` (SPEC-450 Nr. 2 h)): Bleibt im
+        Lesen ein Entzug in `differences`, der nicht abgewiesen ist, ist er ausstehend. Der Auftrag bleibt dann offen
+        (`RETRYABLE`) mit dem Grund des Lesens und endet nicht mit der Abweisung; der Versuch zählt nach SPEC-210 als
+        Versuch des Auftrags, nicht als lesende Wiederholung. Sind alle noch sichtbaren Entzüge abgewiesen, endet der
+        Auftrag mit dem `reasonCode` der ersten Abweisung. Das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW`
+        (SPEC-161) gilt: Ein wirksamer Entzug, der im Fenster noch nicht sichtbar ist, lässt den Auftrag offen bis zum
+        Ende des Fensters; das erneute Lesen im Fenster zählt wie dort (SPEC-138 Nr. 5) nicht als Versuch.
       - (4) **Wiederholung:** Ein Entzug ist wirkungsgleich wiederholbar. Hat ein Aufruf mit unbekanntem Ausgang
         gewirkt, etwa das Deaktivieren nach einer Zeitüberschreitung, sendet der nächste Versuch ihn nicht erneut: Er
         liest zuerst und sendet allein, was noch fehlt. `VERIFIED` entscheidet das Lesen, nicht die Antwort eines
@@ -10569,7 +10577,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      recordDelivered(grant?: TargetGrant, externalId, stableId?)
    }
    ProvisioningResult { outcome: ACCEPTED | ALREADY_PRESENT | STOPPED | FAILED, externalId?, stableId?,
-                        failure?: ConnectorFailure }
+                        failure?: ConnectorFailure, rejectedRevocations[] { kind, name } }
    ConnectorFailure   { errorClass: RETRYABLE | OUTCOME_UNKNOWN | PERMANENT | AMBIGUOUS, reasonCode?,
                         retryAfter? }
 
@@ -10655,6 +10663,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
        erkennt das System das nicht: Es gilt als das verwaltete, Aufträge wirken auf ihn, und eine Ablösung gibt es
        nicht. Welche Cloud- und Infrastruktur-Ziele eine Kennung erneut vergeben, legt diese Spezifikation nicht fest.
      - Bei einer Mehrnutzerklasse erhalten mit der Zuordnung alle, die das neue Objekt nutzen, die Rechte.
+   - h) **Abgewiesene Entzüge:** `rejectedRevocations` nennt die Entzüge des Aufrufs, die das Ziel dauerhaft abwies, je
+     mit `kind` und `name` wie in `differences` von `ObservedObject`; sie ist leer, wenn keiner abgewiesen ist. Ein
+     Ziel, das sie nicht nennt, liefert die leere Liste, und der Auftrag verhält sich wie ohne sie. Wie das Framework
+     sie wertet, legt SPEC-137 Nr. 11 c) (3) fest.
 3. **`checkMapping`:** rein, ohne Verbindung. Sie prüft, was nur der Connector kennt (Klassen, Felder, Arten der
    Zuordnung, `scope`, Eigentumsnachweis, gesperrte Felder und Freischaltungen nach SPEC-452 Nr. 2 l)), und nennt je
    Verstoß den
@@ -18394,3 +18406,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | `IdentityDirectory`: Zustand mit Grund und Person der Identität, die die Provisionierung liest; `subjectPersonIds` |
 | 2026-12-02 | Vorrat der Verbindungen: Frist der Prüfung vor dem Verleihen (5 s) und Geltung der Wartegrenze (SPEC-441 Nr. 2 h) |
 | 2026-12-02 | Eine Feldmenge für die JSON-Berichte von `solid-check`, `contract-test` und `api-compatibility-check`, ohne Artefaktversion (SPEC-081, SPEC-111); `ApiCompatibilityReport` und `SupplyChainGateResult` führen `commit`, `artifactDigest` und die Angaben zu Genehmigungen (SPEC-079, SPEC-074); die Berichte der im Release-Nachweis ausgewiesenen Gates tragen `commit` und `artifactDigest` (SPEC-081); `breakingChanges` heißt im Bericht `befunde[]` (SPEC-079) |
+| 2026-12-02 | Abgewiesene Entzüge im Ergebnis von `apply`; das Lesen vor dem Ende des Auftrags trennt abgewiesenen von ausstehendem Entzug (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
