@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-041` · `SPEC-185` · `SPEC-463` · `SPEC-113`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Agent), Zweig `slice-066`
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -94,8 +94,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-054` liegt in `done/` (Reihenfolge im Drift-Log der Roadmap); `slice-062`
-liegt nicht in `in-progress/`, beide ändern `RulePackageCatalog.kt`.
+**Start** (`next` → `in-progress`): `slice-062` liegt nicht in `in-progress/`, beide ändern `RulePackageCatalog.kt`.
+Der Start läuft parallel zu `slice-054`, nicht danach: Beide teilen keine Datei (`slice-054` ändert das Keycloak-Ziel,
+dieser Slice den Katalog der Regelpakete); die Verteilung hat der Mensch am 2026-12-02 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
