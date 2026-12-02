@@ -11,7 +11,7 @@
 **Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) · `SPEC-450` (`TGT-CT-12`, `TGT-CT-14`) · `SPEC-155`
 (`PROV-E2E-019`, `PROV-E2E-022`).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-107`)
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
