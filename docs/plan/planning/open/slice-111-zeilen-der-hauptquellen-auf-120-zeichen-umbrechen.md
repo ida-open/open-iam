@@ -33,10 +33,9 @@ Konzentration: `RulePackageCatalog.kt` 35, `PostgresStores.kt` 30, `KeycloakTarg
 `befunde-tdswire-linie-leicht.txt` (394 `MaxLineLength`-Befunde in Haupt, einschließlich Referenzanwendung und
 Messung; deshalb liegt die Zahl über der oben genannten).
 
-**Prüfmenge — offene Entscheidung (Architect):** Vorschlag: `src/main` unter `blf/` und `iam/` und `src/main` der
-Referenzanwendung, soweit es Code der Prüfmenge von `make solid-check` ist; die Prüfmenge des Umbruchs ist so die
-der späteren Regel, sonst bliebe die Regel ohne Ausnahmeliste rot. Entscheidet der Architect anders, ändert sich nur
-der Umfang von Punkt (1); die Zahl in Punkt (3) folgt der Entscheidung.
+**Prüfmenge:** `src/main` unter `blf/` und `iam/` (47 Dateien). Die Referenzanwendung gehört nicht dazu, sie ist kein
+ausgeliefertes Artefakt; die Prüfmenge des Umbruchs ist die der späteren Regel, sonst bliebe die Regel ohne
+Ausnahmeliste rot.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -44,9 +43,9 @@ der Umfang von Punkt (1); die Zahl in Punkt (3) folgt der Entscheidung.
   entschieden, nicht hier. Dieser Slice misst nur.
 - Ein Formatierer oder ktlint mit Pin — ein neues Werkzeug braucht Pin und Prüfform (AGENTS.md §3.1) und würde mehr
   als Zeilen ändern; hier gilt Handarbeit.
-- Testquellen, `src/messung`, `src/durchstich`, `tools/`, `docs/`, `harness/`, Markdown — außerhalb der Prüfmenge der
-  späteren Regel; die Testquellen tragen 358 weitere Befunde und bleiben Bestand, solange die Regel sie nicht
-  erfasst.
+- Referenzanwendung, Testquellen, `src/messung`, `src/durchstich`, `tools/`, `docs/`, `harness/`, Markdown —
+  außerhalb der Prüfmenge der späteren Regel; die Testquellen tragen 358 weitere Befunde und bleiben Bestand,
+  solange die Regel sie nicht erfasst.
 - Umbenennungen, Umbauten, Extraktionen — der Slice ändert kein Verhalten und keine Struktur; ein Umbruch, der eine
   Umformung verlangt, bleibt stehen und wird in §7 genannt.
 - Wortlaut von Kommentaren (AGENTS.md §3.7) — sie werden nur umbrochen, nicht umgeschrieben.
@@ -77,7 +76,6 @@ der Umfang von Punkt (1); die Zahl in Punkt (3) folgt der Entscheidung.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | 47 Dateien unter `src/main` von `blf/` und `iam/` (Bestand oben) | update | nur Umbruch; die größten fünf zuerst nennen, den Rest in Gruppen je Modul |
-| `src/main` der Referenzanwendung, soweit Prüfmenge | update | wenn die offene Entscheidung „ja“ lautet |
 | `stempel/` | update | Test-Task-Stempel ändern sich mit dem Eingang; schreibt allein `make test` (AGENTS.md §3.8) |
 
 Dieselbe Ursache für alle Dateien: eine Begründung, keine je Datei.
@@ -107,7 +105,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   seinen Wortlaut nicht (§3.7) — **Ausgang:** bei Closure; was nicht ohne Umformung geht, steht in §7.
 - Der Zählweg weicht ab (326 bis 343): Zeichen oder Bytes, Behandlung von Import-, Package- und Kommentarzeilen —
   **Ausgang:** mit Punkt (1).
-- Die Prüfmenge ist offen (§1) — **Ausgang:** Entscheidung des Architects vor dem Start.
+- Die Prüfmenge ist entschieden (§1) — **Ausgang:** entfallen, der Architect nimmt die Referenzanwendung heraus.
 
 ## 7. Closure-Notiz
 
