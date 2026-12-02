@@ -120,8 +120,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md` in
-`done/`), und `slice-054` liegt in `done/`; beide ändern `OrderProcessor.kt`, `KeycloakTarget.kt` und die
-Basiskomposition, und der Entzug allein aus `slice-054` geht vor.
+`done/`), und `slice-060` liegt in `done/`; nach `slice-054` und `slice-060` ändert dieser Slice `OrderProcessor.kt`,
+`KeycloakTarget.kt` und die Basiskomposition, und der Entzug allein und der Sollzustand nach dem Lebenszyklus gehen vor.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

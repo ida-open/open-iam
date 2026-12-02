@@ -41,7 +41,7 @@ Dazu führt das Framework den Trust-Manager, und die Zertifikatsprüfung ist au�
 
 Löst [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) auf. Befunde:
 Nachschau von `slice-041` N-2 und N-3, Review von `slice-041` F-10;
-[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-10.
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-10, bedingt R-10b.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -64,7 +64,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Trust-Manager des Frameworks (`SPEC-267` Nr. 7, Nr. 11 e)); Fall mit einem Kontext, der alles annimmt, rot.
 - [ ] `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` sind konfigurierbar (`SPEC-127` Nr. 1), und Schreibbudget
       und Connector lesen dieselben Werte; keine feste Kopie in `OrderStateMachine.kt` oder `KeycloakTarget.kt`. Die
-      Lease wird während der Bearbeitung verlängert (`SPEC-119` Nr. 3).
+      Lease wird während der Bearbeitung verlängert (`SPEC-119` Nr. 3); liegt `SPEC-531` auf `main`, folgt die
+      Gruppengröße eines Laufs ihr statt der festen 50.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
