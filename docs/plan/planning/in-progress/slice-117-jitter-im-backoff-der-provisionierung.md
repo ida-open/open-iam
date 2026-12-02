@@ -89,7 +89,22 @@ Drei Liefer-Punkte:
 **Mutationen**, je einzeln in einer Wegwerfkopie, mit `make test`, jede rot an einem Testfehler, nicht an der
 Übersetzung: M1 Höchstwartezeit vor dem Jitter · M2 Jitter auf `r` · M3 `max` mit dem ungejitterten Backoff · M4 Jitter
 im Sichtbarkeitsfenster entfällt · M5 `visibleUntil` nicht als Deckel · M6 Band 0 bis +20 % statt ±20 % · M7 Band ±40 %
-· M8 Quelle ignoriert (immer Mitte). Die Tabelle mit dem gesehenen Test steht nach den Läufen hier.
+· M8 Quelle ignoriert (immer Mitte).
+
+| M | Änderung an `OrderStateMachine.kt` bzw. `OrderProcessor.kt` | Rot an (je JDK 21 und 25) |
+|---|---|---|
+| M1 | Kappung auf 300 s nur vor dem Jitter, nicht danach | `OrderStateMachineTest` · Höchstwartezeit gilt nach dem Jitter |
+| M2 | Jitter auch auf `r` | `OrderStateMachineTest` · `r` bekommt keinen Jitter; `r` im Jitter-Band |
+| M3 | `max` mit dem ungejitterten Backoff statt dem gejitterten | `OrderStateMachineTest` · `r` im Jitter-Band; `r` bekommt keinen Jitter |
+| M4 | `visibilityWait` rechnet ohne Jitter | `OrderStateMachineTest` · im Sichtbarkeitsfenster läuft der Jitter mit |
+| M5 | `visibleUntil` nicht als Deckel | `OrderStateMachineTest` · Sichtbarkeitsfenster (zwei Fälle) |
+| M6 | Band 0 bis +20 % statt ±20 % | mehrere Fälle von `OrderStateMachineTest`, darunter das Band |
+| M7 | Band ±40 % | mehrere Fälle von `OrderStateMachineTest` und der Fall durch den `OrderProcessor` |
+| M8 | Quelle ignoriert (Jitter immer 0) | mehrere Fälle von `OrderStateMachineTest` und der Fall durch den `OrderProcessor` |
+| M9 | `OrderProcessor` reicht seine Quelle nicht weiter, nimmt `Random.Default` | `ProvisioningTest` · Zufallsquelle des Prozessors; zwei Fälle von `EigentumsnachweisTest`, `ProvisioningTest` · Ausfall des Ziels |
+
+Jede Mutation lief einzeln in einer Wegwerfkopie des Stands mit `make test` und endete mit Exit 2 an Testfehlern; die
+Übersetzung gelang (M9 nach einer ersten Fassung, die nicht übersetzte und deshalb nicht zählt).
 
 **Offen für die Wahl des Implementers:** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
 `SPEC-166` nennt Jitter für „Wiederholungen“, das Fenster gehört zu `SPEC-161`. Der Plan führt den Jitter auch dort
