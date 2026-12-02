@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-23
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -187,8 +187,10 @@ setzen?
 - Negativ: Die Verbindungsfähigkeit zu Zielen mit 2048-Bit-Endzertifikat hängt von dieser Entscheidung des Anwenders ab;
   ohne sie wird ein solches Ziel unter der Voreinstellung abgewiesen. Das trifft heute die Cloud-Ziele von AWS und
   Microsoft, und ebenso den Abruf von Discovery-Dokument und JWKS eines Issuers mit einem solchen Endzertifikat. Für die
-  Schlüssellänge der Zugriffstokens selbst gibt es keine Einstellung
-  ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
+  Schlüssellänge der Zugriffstokens selbst gilt diese Einstellung nicht: Sie hat eine eigene Mindestlänge je Aussteller,
+  voreingestellt 3000 Bit und von 2048 bis 4096 Bit einstellbar
+  ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md),
+  [`SPEC-497`](../../../spec/specification.md#3-defaults-und-konstanten)).
 - Negativ: Das Padding PKCS#1 v1.5 bleibt in der Voreinstellung in Zertifikatsketten zugelassen, obwohl die Richtlinie
   es nicht mehr empfiehlt. Die Pfadvalidierung ist konform zu BSI TR-02103; die Schlüssellängen der Zwischen- und
   Wurzelzertifikate misst das System nicht, und das ist eine ausgewiesene Abweichung, weil die Ketten verbreiteter
@@ -248,3 +250,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-23 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Der Satz zur Schlüssellänge der Zugriffstokens in den Konsequenzen sagt nicht mehr „keine Einstellung“, sondern die eigene Mindestlänge je Aussteller von 2048 bis 4096 Bit wie [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) und [`SPEC-497`](../../../spec/specification.md#3-defaults-und-konstanten) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
