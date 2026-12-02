@@ -31,10 +31,12 @@ oder eine benannte Grenze mit ihrem Verhalten. Es sind drei Gruppen.
    `OrderStateMachine.mismatch` hält kein Fall (Mutation N-10 grün). F-11: Eine andere Ausnahme als `TransactionFailed`
    beim Schreiben des Kontos verlässt `process` und `runDue`; der Auftrag bleibt `IN_PROGRESS` und läuft nach der Lease
    erneut, bei `outcomeUnknown` zählt keine lesende Wiederholung, und ein dauerhafter Fehler endet nie in der
-   Quarantäne; `ProvisioningWorker` fängt die Ausnahme nicht. F-12: `recordCreation` prüft nur `lost`, nicht die Lease;
-   ein überholter Lauf kann ein Kennzeichen speichern, sein `beforeWrite` scheitert danach am Compare-and-Set. F-15:
-   `permissions`, das kein JSON-Array aus Texten ist, und mehr als `MAX_ASSIGNMENTS` Zuweisungen brechen `changed` mit
-   einer Ausnahme in der Transaktion der Zuweisung — fail-closed, die Form wird beim Schreiben der Rolle nicht geprüft.
+   Quarantäne; `ProvisioningWorker` fängt seit `slice-048` jede `RuntimeException` je Mandant (`lastFailure`); die
+   Ausnahme verlässt `runDue` des Mandanten, aber nicht mehr den Worker. F-12: `recordCreation` prüft nur `lost`, nicht
+   die Lease; ein überholter Lauf kann ein Kennzeichen speichern, sein `beforeWrite` scheitert danach am
+   Compare-and-Set. F-15: `permissions`, das kein JSON-Array aus Texten ist, und mehr als `MAX_ASSIGNMENTS` Zuweisungen
+   brechen `changed` mit einer Ausnahme in der Transaktion der Zuweisung — fail-closed, die Form wird beim Schreiben
+   der Rolle nicht geprüft.
 2. **Bedrohung F-14 (Ausgang „offen“, hier zum Träger gemacht).** Bedrohung, im Wortlaut: *Ein `account`-Objekt mit
    einer fremden `external_id` — geschrieben von einem Weg, der `account` schreiben darf — würde der Auftrag als
    verwaltet führen (Fund über `EXTERNAL_ID`, ohne Kennzeichen); er läse, deaktivierte oder entzöge dann ein Konto, das
