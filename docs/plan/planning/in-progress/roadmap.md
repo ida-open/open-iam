@@ -16,7 +16,6 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-- [wave-001-geruest-und-gates](../wave-001-geruest-und-gates.md)
 
 ## Nächste Wellen
 
@@ -47,7 +46,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Meilenstein | Welle(n) | Trigger | Status |
 |---|---|---|---|
-| M1 Bauboden und Messentscheidung | wave-001 | `wave-001-geruest-und-gates` liegt in `done/` | offen |
+| M1 Bauboden und Messentscheidung | wave-001 | `wave-001-geruest-und-gates` liegt in `done/` | erreicht: [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |
 | M2 Port-Stand für parallele Adapter-Sessions | wave-002 | `make contract-test` (das Target entsteht in wave-002) ist grün gegen Testdoubles, und der Signaturstand der Ports liegt auf `main` | offen |
 | M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | erreicht: `make durchstich-ganzer-weg`, [Closure-Notiz](../done/wave-010-durchstich-results.md) |
 | M4 Funktionsumfang | wave-004 bis wave-007 | E2E und Parität beider Kompositionen sind grün | offen |
@@ -89,6 +88,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
+| wave-001-geruest-und-gates | 2026-12-02 | [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |
 | wave-009-spec-review | 2026-11-30 | [Closure-Notiz](../done/wave-009-spec-review-results.md) |
 | wave-010-durchstich | 2026-12-02 | [Closure-Notiz](../done/wave-010-durchstich-results.md) |
 
@@ -121,3 +121,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-02 | `slice-059` in den Umfang von `wave-003-persistenz`, `slice-062` in den von `wave-004-kern` aufgenommen; beide bis zur Eröffnung ohne Welle | Folge-Slices des Sammel-Carveouts; `slice-062` braucht die Regelsprache der Welle |
 | 2026-12-02 | Reihenfolge der wellenlosen Folge-Slices: `slice-060` zwischen `slice-054` und `slice-048` | `slice-060` hält den Sollzustand nach dem Lebenszyklus; ohne ihn bliebe ein Konto nach dem Austritt aktiv |
 | 2026-12-02 | Reihenfolge der wellenlosen Folge-Slices: `slice-065` und `slice-066` nach `slice-054`, vor `slice-060` | Review der Closure von `wave-010-durchstich`: Ein Entzug anderer Art als `REALM_ROLE` endet `VERIFIED`, und ein Paket ohne Freigabenachweis wird aktiviert; beide Schutzwirkungen fallen still aus |
+| 2026-12-02 | `slice-066` läuft parallel zu `slice-054` statt nach ihm | Beide teilen keine Datei; Freigabe des Operators zur Verteilung nach der Closure von `wave-010-durchstich` |

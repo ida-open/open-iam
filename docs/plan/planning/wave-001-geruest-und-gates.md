@@ -114,4 +114,5 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Offen; Ergebnis und Zeiger auf das Beobachtungs-Register entstehen bei der Closure.
+Ergebnis: [wave-001-geruest-und-gates-results.md](done/wave-001-geruest-und-gates-results.md).
+Zähler: [Beobachtungs-Register](observations/README.md).
