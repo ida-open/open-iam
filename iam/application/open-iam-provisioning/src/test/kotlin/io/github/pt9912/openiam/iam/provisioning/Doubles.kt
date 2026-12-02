@@ -155,7 +155,16 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? =
         objects[objectId]?.takeIf { it.typeId == typeId }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) = put(instance)
+    /** Der nächste `insert` scheitert mit dieser Ausnahme. */
+    var failNextInsert: RuntimeException? = null
+
+    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        failNextInsert?.let {
+            failNextInsert = null
+            throw it
+        }
+        put(instance)
+    }
 
     override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
         if (objects[instance.objectId]?.version != expectedVersion) return false
@@ -221,6 +230,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Die Anlage meldet das Kennzeichen nicht und schreibt es nicht (ein Connector ohne Eigentumsnachweis). */
     var ignoresMarker = false
+
+    /** Das Ziel verwirft das Kennzeichen (das Feld fehlt im Ziel): Der Connector meldet es, der Benutzer trägt es nicht. */
+    var dropsMarker = false
 
     /** Änderungen werden erst nach dieser Dauer lesbar (Ziel mit verzögerter Sichtbarkeit, SPEC-138 Nr. 5). */
     var visibilityDelay: Duration = Duration.ZERO
@@ -339,7 +351,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
-        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker)
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker })
         if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
         effect { users[created.id] = created }
         writes++

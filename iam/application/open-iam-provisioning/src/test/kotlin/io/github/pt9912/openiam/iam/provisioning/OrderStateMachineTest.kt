@@ -161,4 +161,15 @@ class OrderStateMachineTest {
         val back = ProvisioningRecords.order(full.tenantId, ProvisioningRecords.record(full))
         assertEquals(full, back)
     }
+
+    @Test
+    fun `der nächste Lauf im Sichtbarkeitsfenster liest nach dem Backoff, spätestens am Ende des Fensters`() {
+        val backoff = ProvisioningLimits.backoff(1)
+        val long = OrderStateMachine.visibilityWait(order.copy(visibleUntil = now.plusSeconds(300)), now)
+        assertEquals(now.plus(backoff), long.nextRunAt)
+        val short = OrderStateMachine.visibilityWait(order.copy(visibleUntil = now.plusMillis(500)), now)
+        assertEquals(now.plusMillis(500), short.nextRunAt, "nie hinter dem Ende des Fensters")
+        assertEquals(OrderState.RECONCILING, short.state)
+        assertTrue(short.outcomeUnknown)
+    }
 }

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Das Konto als Objekt `account` mit `everManaged` am Paar (SPEC-253 Nr. 10 b) und c), SPEC-451 Nr. 4) und die
@@ -30,6 +31,18 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(listOf(account.objectId), accounts().map { it.sourceId })
         assertTrue(pair().everManaged)
         assertNull(pair().externalId, "die Kennung führt das Konto, nicht das Paar")
+    }
+
+    @Test
+    fun `scheitert das Schreiben des Kontos, bleibt der Übergang nach VERIFIED nicht bestehen`() {
+        assign()
+        objects.failNextInsert = IllegalStateException("Konto nicht schreibbar")
+
+        assertThrows<IllegalStateException> { worker.runOnce() }
+
+        assertTrue(orders().single().state != OrderState.VERIFIED, "Übergang und Konto stehen in einer Transaktion")
+        assertNull(account())
+        assertFalse(pair().everManaged)
     }
 
     @Test

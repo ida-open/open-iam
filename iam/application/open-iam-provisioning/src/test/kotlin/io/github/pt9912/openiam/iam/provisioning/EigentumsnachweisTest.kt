@@ -43,6 +43,20 @@ class EigentumsnachweisTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `zeigt das Lesen nach der Anlage das Kennzeichen nicht, endet der Auftrag mit TARGET_DEFINITION_MISSING`() {
+        target.dropsMarker = true
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.TARGET_DEFINITION_MISSING, order.lastReasonCode)
+        assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+        assertEquals(null, account(), "ohne Nachweis im Ziel ist das Objekt nicht verwaltet")
+    }
+
+    @Test
     fun `ein Benutzer mit anderem Kennzeichen ist trotz gleichem Abgleichsmerkmal nicht verwaltet`() {
         target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf(), marker = "fremdes-kennzeichen")
         target.loseCreateAnswer = false

@@ -227,11 +227,21 @@ class OrderProcessor(
             when {
                 failure != null && failure.errorClass == ErrorClass.PERMANENT -> finish { OrderStateMachine.readFailed(it, failure, clock.now()) }
                 failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now()) }
+                match != null && markerMissing(match) -> finish {
+                    OrderStateMachine.quarantine(it, OrderStateMachine.TARGET_DEFINITION_MISSING, OrderStateMachine.CONNECTOR_PERMANENT_FAILURE)
+                }
                 match != null && match.foundBy == FoundBy.EXTERNAL_ID && match.differences.isEmpty() ->
                     finish { if (blocked == null) verified(it, match) else blockedBy(it, blocked) }
                 else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now()) }
             }
         }
+
+        /**
+         * Zeigt das Lesen nach einer beantworteten Anlage dieses Auftrags (die Kennung kam mit `recordDelivered`) das
+         * Kennzeichen nicht, fehlt dem Ziel das Feld dafür (SPEC-365 Nr. 3 c)).
+         */
+        private fun markerMissing(match: ObservedObject): Boolean =
+            current.externalId != null && creations.isNotEmpty() && creations.none { it.marker == match.marker }
 
         /** Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem Nachweis der Anlage gleicht. */
         private fun managed(match: ObservedObject): Boolean =
