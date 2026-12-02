@@ -6606,10 +6606,10 @@ Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt
 
 `architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
 Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` gegen eine eingecheckte
-Sollform, die Importe gegen die Schichten und ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext über
-Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check und die
-Sollform; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist
-nicht.
+Sollform, die Importe gegen die Schichten und ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin
+über die Muster der Technik wie einen Import, sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist.
+Regelquellen sind die Konfiguration von a-check und die Sollform; eine Kante, die nur ein Plugin, die
+Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht.
 
 - a) Der fachliche Kern darf nicht von Spring, Micronaut, Ktor, Kafka, NATS, Temporal, JPA, Kubernetes, IAM-Modulen,
   Adaptermodulen oder Client-Bibliotheken der Provisionierungsziele (SPEC-150) abhängen; zyklische
@@ -6622,13 +6622,20 @@ nicht.
 - d) Ein Typmodul (SPEC-253 Nr. 1) darf nur von den Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den
   JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; eine
   weitere Abhängigkeit weist `architecture-check` ab (`ARCH-NEG-12`); Logik im Typmodul prüft ein Test (SPEC-253
-  Nr. 1), bis dahin das Review. Die Abhängigkeiten prüft `architecture-check` über
-  die Allowlist der Build-Datei, die allein die Kante zu `blf-api` kennt, und über eine Sperrliste im Quelltext: die
-  Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`, `java.lang.invoke`,
-  `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und die Namen `Thread`,
-  `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines Aufrufs. Ein JDK-Typ
-  außerhalb der Sperrliste, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ
-  bleiben unentdeckt.
+  Nr. 1), bis dahin das Review. Die Abhängigkeiten prüft `architecture-check` über die Allowlist der Build-Datei, die
+  allein die Kante zu `blf-api` kennt, über eine geschlossene Liste für Importe und über eine Sperrliste im
+  Quelltext:
+  - Die Liste der Importe führt je Typ einen genauen Eintrag, und zwar für die Typen nach SPEC-254, die ein Import
+    voraussetzt: `java.math.BigDecimal`, `java.time.LocalDate`, `java.time.Instant`, `java.util.UUID` und für ein
+    Typmodul in Java `java.util.List`. Jeder andere Import ist ein Befund, auch ein Wildcard-Import und ein Import aus
+    der Kotlin-Standardbibliothek: Ihre Typen sind in Kotlin ohne Import sichtbar und tragen keinen Eintrag; die
+    Abhängigkeit von der Standardbibliothek in der Build-Datei bleibt zulässig. Die Kante zu den Annotationen in
+    `blf-api` ist eine Kante der Schichten, kein Eintrag der Liste.
+  - Die Sperrliste nennt die Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`,
+    `java.lang.invoke`, `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und
+    die Namen `Thread`, `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines
+    Aufrufs. Als ausgeschriebener Name bleiben unentdeckt: ein JDK-Typ, den weder die Sperrliste noch ein Muster der
+    Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ.
 - e) `open-iam-access` hängt nicht von `open-iam-governance` ab, weder direkt noch transitiv; nur
   `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309); diesen Satz hält das Review, kein Import trägt ihn.
   Kein Modul der Governance importiert eine Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels
@@ -18325,3 +18332,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Negative Fixtures: Welche Fälle `architecture-check` nicht abweist, steht vollständig in SPEC-082 |
 | 2026-12-02 | `ProcessStepPort`: Den Port ruft allein der Worker eines Prozess-Adapters; die Ausnahme für den Worker in `blf-process` entfällt, der Kern löst über `BackgroundWorkPort` aus (SPEC-454 Nr. 9, SPEC-082) |
 | 2026-12-02 | Negative Fixtures: `-11`, `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht (SPEC-082) |
+| 2026-12-02 | Typmodul: Importe gegen eine geschlossene Liste (die Typen nach SPEC-254, die ein Import voraussetzt, `java.util.List` in Java, keine Standardbibliothek), ausgeschriebene Namen über die Sperrliste und, in Kotlin, die Muster der Technik (SPEC-076 d)) |
