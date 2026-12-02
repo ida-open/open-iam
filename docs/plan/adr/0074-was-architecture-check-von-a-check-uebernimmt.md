@@ -163,7 +163,10 @@ kosten Pflege oder Beispiele und schließen kein Negativ, das heute trägt. Der 
      `kotlin.jvm.JvmInline`) ist `import-unlisted`; die Abhilfe ist, ihn zu streichen (`typmodul-liste`). Die
      Abhängigkeit von der Kotlin-Standardbibliothek in der Build-Datei bleibt, die Allowlist kennt sie; eine Datei
      braucht dafür keinen Import. Ein Wildcard-Import (`java.util.*`) ist ebenfalls `import-unlisted`. Die Annotationen
-     in `blf-api` sind eine Kante in die Schicht `kern-port`, die `edges` regelt, nicht die Liste. Ein Eintrag, der
+     in `blf-api` sind in Kotlin eine Kante in die Schicht `kern-port`, die `edges` regelt, nicht die Liste; eine
+     Java-Datei mit einem Import aus `blf-api` ist `import-unlisted`, weil a-check Importe in Java nur gegen
+     Java-Wurzeln auflöst und die Klassen von `blf-api` Kotlin sind (`JavaApi.java`; Negativ in
+     §Konsequenzen). Ein Eintrag, der
      nicht zu einem Typ von SPEC-254 gehört, ist eine Änderung der Regel nach
      [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) d) und braucht
      deren Änderung, keine Ausnahme: Er nimmt keine einzelne Datei aus einer Regel, er ändert, was ein Typmodul darf.
@@ -426,6 +429,13 @@ der Sollform, die Re-Evaluierungs-Trigger der Dauer, der Ausnahme und der Lasten
   Eintrag zu einem Typ von [`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung) gehört,
   den ein Import voraussetzt, liest das Review im Diff an `.a-check.yml`. Trigger: ein Eintrag, der zu keinem Typ von
   SPEC-254 gehört, ging durch (ein Fall).
+- Negativ, akzeptiert (Java-Typmodul, Nr. 2 c)): Ein Typmodul in Java, das eine Klasse aus `blf-api` importiert
+  (Annotationen nach [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 2), ist
+  `import-unlisted`, ohne dass eine Regel verletzt ist; die Abhilfe ist, das Typmodul in Kotlin zu schreiben. Warum
+  hingenommen: Typmodule sind heute leer, und `allowed_imports` führt die Annotationen nicht, weil jeder Eintrag eine
+  Änderung der Regel ist. Trigger: das erste Java-Typmodul mit einem Import aus `blf-api` (ein Fall), oder a-check
+  löst Importe in Java gegen Kotlin-Ziele auf (Release-Notes beim Wechsel des Pins); dann prüft die Folge-ADR die Kante
+  statt der Liste.
 - Negativ, akzeptiert (Logik im Typmodul, Nr. 7 b)): Bis der Test läuft, hält allein das Review die Regel. Trigger: ein
   Typmodul trägt Logik, die das Review übersehen hat (ein Fall).
 - Negativ, akzeptiert (Ausnahme): Die Prüfung des Aufrufs nennt vier Schlüssel; ein künftiger Schlüssel von a-check, der

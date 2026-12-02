@@ -218,6 +218,11 @@ public record Spec254Java(String a, long b, BigDecimal c, LocalDate d, Instant e
 import java.util.Map;
 
 public record JavaUnlisted(Map<String, String> a) {}'
+	datei "$1" "iam/types/open-iam-access-types/$J/probe/JavaApi.java" 'package io.github.pt9912.openiam.probe;
+
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot;
+
+public record JavaApi(SchemaSnapshot a) {}'
 	datei "$1" "$TYP/Stdlib.kt" 'package io.github.pt9912.openiam.iam.access.types.probe
 
 import java.util.*
