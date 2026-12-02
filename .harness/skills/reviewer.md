@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 7
+* Version: 8
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -86,6 +86,11 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Wächter-Rand** — ein Gate, eine Sperre oder ein Abschluss sagt eine Prüfung allgemein zu und erkennt den
   Gegenstand an einer engeren Form (Name, Muster, Quoting, Feld); die zulässigen Randformen fehlen als Fall oder als
   benannte Grenze. · seit wave-010-durchstich
+- **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: Logik in einem
+  Typmodul (`iam/types/`, `SPEC-076` d)), eine kundenspezifische Entscheidung in einem Connector (`SPEC-035`) und, ab
+  der Annahme von ADR-0073, eine neue verbietende Zeile in `.a-check.yml` (`tech`, `constructs`, Allowlist unter
+  `shapes`) für einen Fall ohne Beispiel in `SPEC-082`. Der Reviewer sucht sie im Diff; ein Verstoß ist HIGH
+  (ADR-Verstoß), fehlt nur das Beispiel, MEDIUM.
 
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige
