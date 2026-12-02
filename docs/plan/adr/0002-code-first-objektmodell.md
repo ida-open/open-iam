@@ -67,7 +67,8 @@ Attribut und Pseudonymisierung sind optionale Annotationen
 ([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung)). Ein Typmodul enthält nur
 Typdeklarationen, Annotationen und reine Datenklassen; `architecture-check` erzwingt davon die Abhängigkeiten, über die
-Allowlist der Build-Datei und eine Sperrliste im Quelltext, Logik im Typmodul hält das Review. Validierungsregeln,
+Allowlist der Build-Datei und eine Sperrliste im Quelltext, Logik im Typmodul bis zu einem Test das Review
+(Konsequenzen). Validierungsregeln,
 berechnete Attribute und Prozesse bleiben deklarativ in Regelpaketen
 ([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)).
 Der Snapshot ist eine reine Funktion der Deklaration; seine Versionskennung ist der Digest der kanonischen Form
@@ -142,6 +143,17 @@ Datensätze des Frameworks.
 - Negativ: Die Erweiterung koppelt das Typmodul der Anwendung an die Freigabe (`@Extensible`) und den Namensraum der
   Typen des Frameworks;
   wer ein Feld des Frameworks ändern oder entfernen will, kann das nicht, es ist nicht Gegenstand der Erweiterung.
+- Negativ: Logik in einem Typmodul weist `architecture-check` nicht ab. a-check drückt sie nicht aus, deshalb gibt es
+  kein Beispiel; die Grenze steht in der Sensor-Beschreibung von `architecture-check`, der Ausgang folgt
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+  Nr. 3. Akzeptiert, bis ein Test in `make test` sie hält: Der Snapshot folgt aus der Deklaration (den
+  Konstruktorfeldern), nicht aus Methoden, sodass Logik daneben Snapshot und Digest nicht ändert, und jede Änderung
+  eines Typmoduls läuft durch das Code-Review der Anwendung (Option A der Hauptentscheidung). Träger: Der
+  Reviewer-Skill (`.harness/skills/reviewer.md`) führt die Regel als Zeile; ein Slice in `open/` trägt den Test, dessen
+  Stempel nach
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+  Nr. 3 a) am Quelltext der Typmodule hängt oder der ungestempelt läuft. Trigger: ein Verstoß, den das Review
+  übersehen hat (Messgröße: ein Fall); mit dem Test in `make test` entfällt die Hinnahme.
 - Folgepflicht: Eindeutigkeit, Typabbildung und Vergleich der Snapshots sind in
   [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) bis
   [`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) festgelegt; das
@@ -155,7 +167,7 @@ Datensätze des Frameworks.
 | E2E | `E2E-001`: Typ registrieren, Snapshot ableiten, Instanz anlegen, gegen den Snapshot validieren ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Unit- und Integrationstests | Ableitung zweimal byte-gleich, Vergleich zweier Snapshots (kompatibel, inkompatibel, gleiche Version), Registrierung ohne Teilzustand bei einem ungültigen Typ, Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-024`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung), [`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) | `make test` |
 | Architekturtest | `ARCH-NEG-12`, Teil Abhängigkeit: nicht zulässige Abhängigkeit in einem Typmodul, geprüft über die Allowlist der Build-Datei und die Sperrliste im Quelltext ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) d)) | `make architecture-check`, `make architecture-fixtures` |
-| Review ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3) | `ARCH-NEG-12`, Teil Logik: Logik in einem Typmodul. a-check drückt Logik nicht aus, deshalb kein Beispiel; die Grenze steht in der Sensor-Beschreibung von `architecture-check`, und bis ein Test in `make test` sie hält, hält sie das Review | — |
+| Test über die Quelltexte der Typmodule (Soll) | `ARCH-NEG-12`, Teil Logik ([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 1 b)): Methoden mit Rumpf, `init`-Blöcke und Property-Getter mit Rumpf in einem Typmodul weist er ab; sein Stempel hängt am Quelltext der Typmodule oder er läuft ungestempelt ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a)) | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -169,7 +181,9 @@ Erneut prüfen, wenn
 - Typdefinitionen und Snapshots je Mandant statt eines Typbestands je Installation verlangt werden
   ([`SPEC-002`](../../../spec/specification.md#spec-002--schema-snapshot) führt einen Snapshot je Installation,
   [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)) und Versionierung oder Unveränderlichkeit je Mandant
-  verlangt wird.
+  verlangt wird;
+- Logik in einem Typmodul des Bestands, die das Review übersehen hat (Messgröße: ein Fall; siehe Konsequenzen), dann
+  prüft diese ADR, ob die Hinnahme bis zum Test bleibt.
 
 ## Geschichte
 
@@ -178,3 +192,4 @@ Erneut prüfen, wenn
 | 2026-11-22 | Proposed | — |
 | 2026-11-30 | Re-Evaluierung: Wortlaut von [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) geändert, keine der genannten Richtungen; Entscheidung bestätigt | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: geschlossene Menge der erweiterbaren Typen mit `access_offer` wie in der Spezifikation; „was `architecture-check` erzwingt“ und Fitness Function auf das Geprüfte eingeschränkt (Allowlist und Sperrliste), Teil Logik von `ARCH-NEG-12` als Review nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Überarbeitet nach Durchsicht, weiter Proposed: Logik im Typmodul als akzeptiertes Negativ mit Warum, Trigger, Träger im Reviewer-Skill und einem Slice in `open/` für den Test, statt einer Review-Zeile in der Fitness Function; Test über die Quelltexte als Soll-Zeile | Review-Report [`2026-12-02-adr-0073.md`](../../reviews/2026-12-02-adr-0073.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
