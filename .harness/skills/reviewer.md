@@ -89,12 +89,14 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: Logik in einem
   Typmodul (`iam/types/`, `SPEC-076` d)), eine kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein
   Schreiben von Zuweisungen und Ausnahmen außerhalb von `open-iam-access` (`SPEC-076` e)), ein Aufruf von
-  `ProcessStepPort` außerhalb eines Prozess-Adapters (`SPEC-279` Nr. 3 d)), ein Anhängen an `OutboxStore` außerhalb
-  von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem
-  Connector oder IAM-Modul (`ARCH-NEG-11`), ein Zugriff auf `AuditLog` oder `AuditChainStore` außerhalb der Audit-Kette
-  und, ab der Annahme von ADR-0073, eine neue verbietende Zeile in `.a-check.yml` (`tech`, `constructs`, Allowlist unter
-  `shapes`) für einen Fall ohne Beispiel in `SPEC-082`. Der Reviewer sucht sie im Diff; ein Verstoß ist HIGH
-  (ADR-Verstoß), fehlt nur das Beispiel, MEDIUM.
+  `ProcessStepPort` außerhalb eines Prozess-Adapters (`SPEC-279` Nr. 3 d)), ein Anhängen an `OutboxStore` im Hexagon
+  (Kern, Anwendungsschicht, ihre Driving Adapter; nicht Persistenz-Adapter, Testkit und Komposition, `SPEC-441` Nr. 5)
+  außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
+  einem Connector, einem IAM-Modul oder einem Lesepfad außerhalb von `ARC-061` (`ARCH-NEG-11`), ein Import eines
+  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein Zugriff auf `AuditLog` oder
+  `AuditChainStore` außerhalb der Audit-Kette und, ab der Annahme von ADR-0073, eine neue verbietende Zeile in
+  `.a-check.yml` (`tech`, `constructs`, Allowlist unter `shapes`) für einen Fall ohne Beispiel in `SPEC-082`. Der
+  Reviewer sucht sie im Diff; ein Verstoß ist HIGH (ADR-Verstoß), fehlt nur das Beispiel, MEDIUM.
 
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige
