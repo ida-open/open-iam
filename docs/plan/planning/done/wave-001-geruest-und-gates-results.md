@@ -201,22 +201,31 @@ Neunzehn Slices in `open/` stammen von vor `wave-010-durchstich` und überstehen
 
 ## Punkte an den Operator
 
-1. **Lesart des vierten Closure-Kriteriums** (oben): Die Folge der nicht haltenden Zusage aus `slice-001` ist
-   entschieden (`589974b`, `slice-049`), aber in keiner der drei Formen des Kriteriums. Empfehlung: Lesart bestätigen;
-   eine Folge-ADR oder ein Carveout hätten heute keinen Gegenstand, weil am Code des Frameworks nichts verfehlt ist.
+1. **Lesart des vierten Closure-Kriteriums** (oben): **Festgestellt, vom Operator bestätigt am 2026-12-02.** Ein
+   entschiedener Folge-Slice für die nicht haltende Zusage aus `slice-001` genügt, auch wenn er keine der drei Formen
+   des Kriteriums ist: Die Folge ist entschieden (`589974b`, `slice-049`), und eine Folge-ADR oder ein Carveout hätten
+   heute keinen Gegenstand, weil am Code des Frameworks nichts verfehlt ist. M1 bleibt erreicht.
 2. **Neubewertung von `THR-031`** durch den Security Owner
-   ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 7, fällig seit `slice-047`). Empfehlung:
-   jetzt **nicht herabsetzen** und **keine Risikoakzeptanz**: `residualRisk` bleibt Hoch und `status` `OPEN`. Nach
-   `SPEC-039` gleicht `residualRisk` dem inhärenten Risiko, solange `SEC-26` für den Commit keinen `PASS`-Report hat;
-   `SEC-26` (b) (kein DDL aus der Anwendung) ist nicht gebaut, und ein Security-Report nach `SPEC-055` entsteht erst
-   zum Release. Eine Risikoakzeptanz nach `SPEC-056` kann einen fehlenden Test nicht ersetzen und begänne ihre Frist
-   ohne Not. Die Neubewertung gehört zur Risikobewertung vor dem ersten Release: Ein Eintrag ohne `reviewDate`
-   blockiert die Release-Stufe (`SPEC-113`), ein `residualRisk` Hoch ohne Akzeptanz die Freigabe (`SPEC-202` Nr. 5);
-   beides fängt sie in `wave-008-release`. Zu entscheiden: diese Empfehlung annehmen, oder einen Slice anlegen, der
-   die Bewertung früher trägt.
-3. **SOLID-Ausnahmen:** `AUS-001` bis `AUS-007` gelten bis 2027-03-31 (Option A); ab 2027-04-01 ist `make gates` rot,
-   solange sie stehen. Träger `slice-064` (`open/`, wellenlos) — er braucht eine Priorisierung vor diesem Datum.
-4. **Sicht-Slices** `slice-024` bis `slice-027`: zu einem Slice konsolidieren oder einzeln lassen.
+   ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 7, fällig seit `slice-047`):
+   **Entschieden am 2026-12-02.** Jetzt weder herabsetzen noch Risikoakzeptanz: `residualRisk` bleibt Hoch und `status`
+   `OPEN`. Träger der Neubewertung ist `slice-074` (`open/`). Grund: Nach `SPEC-039` gleicht `residualRisk` dem
+   inhärenten Risiko, solange `SEC-26` für den Commit keinen `PASS`-Report hat; `SEC-26` (b) (kein DDL aus der
+   Anwendung) ist nicht gebaut, und ein Security-Report nach `SPEC-055` entsteht erst zum Release. Eine
+   Risikoakzeptanz nach `SPEC-056` kann einen fehlenden Test nicht ersetzen und begänne ihre Frist ohne Not. Ein
+   Eintrag ohne `reviewDate` blockiert die Release-Stufe (`SPEC-113`), ein `residualRisk` Hoch ohne Akzeptanz die
+   Freigabe (`SPEC-202` Nr. 5); beides fängt `wave-008-release`.
+3. **SOLID-Ausnahmen:** **Entschieden am 2026-12-02.** `AUS-001` bis `AUS-007` gelten bis 2027-03-31 (Option A); ab
+   2027-04-01 ist `make gates` rot, solange sie stehen. `slice-064` (`open/`, wellenlos) steht nach den
+   sicherheitsrelevanten Slices (`slice-054`, `slice-065`, `slice-066`, `slice-060`, `slice-048`, `slice-058`,
+   `slice-051`, `slice-056`, `slice-050`) und vor der Sicht (`slice-076`), mit der Frist 2027-03-31; die Umplanung steht
+   im Drift-Log der Roadmap.
+4. **Sicht-Slices** `slice-024` bis `slice-027`: **Entschieden am 2026-12-02.** Zu einem Slice zusammengelegt:
+   `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie` (`open/`, wellenlos) mit drei Liefer-Punkten
+   (Zustandsmaschinen und Abläufe, Weg der Telemetrie, Verlinkung der Kennungen); die zehn Liefer-Punkte der vier
+   Slices gehen vollständig darin auf (Tabelle in §3 des neuen Slice). In den vier Slices trägt §7 die Zeile
+   `Gegenstand:`, jedes Risiko hat seinen Ausgang; der Übergang nach `done/` steht aus, weil das Doku-Gate für einen
+   Plan in `done/` mit Review-Zusage einen Bericht verlangt, der seine Nummer nennt
+   ([ADR-0065](../../adr/0065-pruefung-der-review-zusagen.md)).
 
 ## Beobachtungs-Register (Zeiger)
 
@@ -275,12 +284,12 @@ Anker (Hash, Lauf, Zahl).
 
 Nach dem Gegenlesen (`docs/reviews/2026-12-02-wave-001-results.md`; der Verweis verfällt mit dem Bericht):
 
-- **Viertes Closure-Kriterium (F-1):** Die Lesart ist dem Operator vorgelegt (Punkt 1) und noch nicht bestätigt. Bis
-  dahin steht die Welle in `done/` unter dem Vorbehalt dieser Lesart; lehnt der Operator sie ab, öffnet ein Carveout
-  oder eine Folge-ADR den Ausgang, und die Welle bleibt geschlossen, weil an ihrem Code nichts verfehlt ist.
+- **Viertes Closure-Kriterium (F-1):** Die Lesart ist vom Operator am 2026-12-02 bestätigt (Punkt 1): Ein
+  entschiedener Folge-Slice (`slice-049`) für die nicht haltende Zusage aus `slice-001` genügt, auch wenn er keine der
+  drei Formen ist. Der Vorbehalt entfällt; M1 bleibt erreicht.
 - **`THR-031` (F-2):** Die Neubewertung hat einen Träger mit Kennung: `slice-074` (`open/`, wellenlos), Start spätestens
-  vor `wave-008-release`. Die Empfehlung an den Operator (Punkt 2) bleibt: jetzt nicht herabsetzen, keine
-  Risikoakzeptanz.
+  vor `wave-008-release`. Der Operator hat am 2026-12-02 entschieden (Punkt 2): jetzt nicht herabsetzen, keine
+  Risikoakzeptanz; `residualRisk` Hoch, `status` `OPEN`.
 - **Antwort zu F-13 aus dem Review von `slice-005` (F-3):** Sie steht in `harness/sensors/solid-check.md`, Abschnitt
   „Grenze“, mit dem Satz, dass die Regel `SOLID-ISP-01` in der Fassung von
   [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist steht und der Lauf sie mit Detekt
@@ -292,3 +301,8 @@ Nach dem Gegenlesen (`docs/reviews/2026-12-02-wave-001-results.md`; der Verweis 
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) berührt; sie stehen im Archiv der Welle unter
   `slice-045-stempel-der-test-tasks.md` §7.
 - **F-9 bis F-12:** ohne Änderung; die Befunde sind INFO bzw. gelten für das Register und die Auswahlregel.
+- **Entscheidungen des Operators vom 2026-12-02** (Freigabe 07:36, „ok“ zu allen vier Punkten): (1) Lesart des vierten
+  Closure-Kriteriums bestätigt, M1 bleibt erreicht; (2) `THR-031` weder herabgesetzt noch akzeptiert, `residualRisk`
+  Hoch, `status` `OPEN`, Träger `slice-074`; (3) `slice-064` nach den sicherheitsrelevanten Slices und vor der Sicht,
+  Frist 2027-03-31; (4) `slice-024` bis `slice-027` aufgegangen in
+  `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`.
