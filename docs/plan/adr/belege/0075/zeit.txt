@@ -1,0 +1,25 @@
+# Sekunden je Lauf von d-check ueber den Baum, repo-alt und repo-neu abwechselnd, zwoelf Laeufe je Fall
+repo-alt 1.14
+repo-neu 1.18
+repo-alt 1.11
+repo-neu 1.08
+repo-alt 1.18
+repo-neu 1.18
+repo-alt 1.13
+repo-neu 1.18
+repo-alt 1.1
+repo-neu 1.1
+repo-alt 1.09
+repo-neu 1.09
+repo-alt 1.14
+repo-neu 1.16
+repo-alt 1.17
+repo-neu 1.21
+repo-alt 1.19
+repo-neu 1.11
+repo-alt 1.19
+repo-neu 1.22
+repo-alt 1.22
+repo-neu 1.54
+repo-alt 1.15
+repo-neu 1.11

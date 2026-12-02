@@ -1,0 +1,7 @@
+# offene Kaestchen ('- [ ]' am Zeilenanfang) je Plan unter done/, ohne Unterverzeichnisse
+slice-024-sicht-zustandsmaschinen.md 6
+slice-025-sicht-verlinkung.md 6
+slice-026-sicht-ablaeufe.md 6
+slice-027-sicht-telemetrie.md 4
+# Plaene unter done/ in Unterverzeichnissen (Kurzfassungen; Volltext im ZIP, nicht gelesen)
+28

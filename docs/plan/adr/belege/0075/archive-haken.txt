@@ -1,0 +1,30 @@
+# archiv plan offen gesetzt gegenstand nur-paarungen
+altbestand slice-002 4 4 1 0
+wave-001-geruest-und-gates slice-001 1 8 0 1
+wave-001-geruest-und-gates slice-003 1 8 0 1
+wave-001-geruest-und-gates slice-004 1 9 0 1
+wave-001-geruest-und-gates slice-005 1 9 0 1
+wave-001-geruest-und-gates slice-036 1 8 0 1
+wave-001-geruest-und-gates slice-045 1 9 0 1
+wave-001-geruest-und-gates slice-046 1 9 0 1
+wave-001-geruest-und-gates slice-047 1 9 0 1
+wave-009-spec-review slice-011 1 8 0 1
+wave-009-spec-review slice-012 1 9 0 1
+wave-009-spec-review slice-013 1 9 0 1
+wave-009-spec-review slice-014 1 6 0 1
+wave-009-spec-review slice-015 1 6 0 1
+wave-009-spec-review slice-016 1 6 0 1
+wave-009-spec-review slice-017 1 6 0 1
+wave-009-spec-review slice-031 1 9 0 1
+wave-010-durchstich slice-033 5 3 1 0
+wave-010-durchstich slice-034 1 9 0 1
+wave-010-durchstich slice-035 1 8 0 1
+wave-010-durchstich slice-037 1 8 0 1
+wave-010-durchstich slice-038 1 8 0 1
+wave-010-durchstich slice-039 1 9 0 1
+wave-010-durchstich slice-040 1 9 0 1
+wave-010-durchstich slice-041 1 9 0 1
+wave-010-durchstich slice-042 1 9 0 1
+wave-010-durchstich slice-043 1 9 0 1
+wave-010-durchstich slice-044 1 7 0 1
+# Plaene 28 mit offenem Kaestchen 28 mit Zeile Gegenstand 2 nur Paarungen offen 26 offen ohne Zeile Gegenstand 26
