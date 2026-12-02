@@ -7,8 +7,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.util.UUID
 
 /**
  * Das Konto als Objekt `account` mit `everManaged` am Paar (SPEC-253 Nr. 10 b) und c), SPEC-451 Nr. 4) und die
@@ -43,6 +46,33 @@ class KontoTest : ProvisioningFixture() {
         assertTrue(orders().single().state != OrderState.VERIFIED, "Übergang und Konto stehen in einer Transaktion")
         assertNull(account())
         assertFalse(pair().everManaged)
+    }
+
+    @Test
+    fun `je Ziel ein Konto, die Kennung des einen Ziels gilt nicht für das andere`() {
+        val otherTarget = FakeTarget { clock.now }
+        val second = binding.copy(
+            targetId = "kc2",
+            target = otherTarget,
+            access = binding.access.copy(bindingId = "b-2"),
+        )
+        val both = listOf(binding, second)
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, both, clock)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, both, clock), { listOf(tenant) })
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+
+        worker.runOnce()
+
+        val first = checkNotNull(objects.get("account", Accounts.accountId("kc", identity)))
+        val other = checkNotNull(objects.get("account", Accounts.accountId("kc2", identity)))
+        assertEquals(TypedValue.Text("kc"), first.properties["target_id"])
+        assertEquals(TypedValue.Text("kc2"), other.properties["target_id"])
+        assertEquals(TypedValue.Text(target.users.values.single().id), first.properties["external_id"])
+        assertEquals(TypedValue.Text(otherTarget.users.values.single().id), other.properties["external_id"])
+        assertEquals(2, accounts().size, "zwei Konten der Identität")
     }
 
     @Test

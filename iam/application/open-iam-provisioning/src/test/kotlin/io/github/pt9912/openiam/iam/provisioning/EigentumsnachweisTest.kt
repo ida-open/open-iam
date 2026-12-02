@@ -57,6 +57,22 @@ class EigentumsnachweisTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `ein späterer Auftrag zu einem bestehenden Konto prüft das Kennzeichen nicht, nur die Anlage schuldet es`() {
+        managed()
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            Accounts(objects, relations, records, clock).recordCreation(tx, tenant, "kc", identity, CreationProof("gespeichert"))
+        }
+        target.users.getValue("u-1").let { target.users["u-1"] = it.copy(marker = "wechselt") }
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.VERIFIED, order.state, order.lastReasonCode)
+        assertEquals(setOf("viewer"), roles())
+    }
+
+    @Test
     fun `ein Benutzer mit anderem Kennzeichen ist trotz gleichem Abgleichsmerkmal nicht verwaltet`() {
         target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf(), marker = "fremdes-kennzeichen")
         target.loseCreateAnswer = false
