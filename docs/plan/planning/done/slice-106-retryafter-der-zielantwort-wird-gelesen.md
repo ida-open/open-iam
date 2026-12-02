@@ -111,7 +111,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 - `r` über der Höchstwartezeit: `SPEC-166` entscheidet es (gedeckelt auf die Höchstwartezeit); der Fall steht unter M4
   in §3 und ist rot unter Mutation (Verifikation B, drei Fälle) — **Ausgang:** entfallen.
 - Der Jitter der Provisionierungs-Wartezeit fehlt seit `slice-041` (Review F-1, Verifikation V-7) — **Ausgang:** offen,
-  Träger [`slice-117`](../in-progress/slice-117-jitter-im-backoff-der-provisionierung.md); die Abweichung führt die Zeile R-43
+  Träger [`slice-117`](../in-progress/slice-117-jitter-im-backoff-der-provisionierung.md)
+  die Abweichung führt die Zeile R-43
   in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md).
 - Das Lesen des Headers `Retry-After` im Connector (HTTP-Datum; Wert über `Long.MAX_VALUE` ergibt im Keycloak-Connector
   kein `retryAfter`, also den Backoff statt der Höchstwartezeit; Review F-6) — **Ausgang:** offen, Träger die Zeile
