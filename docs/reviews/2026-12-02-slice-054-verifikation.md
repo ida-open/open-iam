@@ -8,7 +8,7 @@ Arbeitsbaum `/Development/open-iam-verif-054`).
 38 s, 31 s) sind im Repo nicht belegt, die drei Durchstiche sind deshalb auf `cecc254` selbst gefahren. Die Nachschau
 hat die Durchstiche nach den Korrekturen nicht erneut gefahren; das holt dieser Bericht nach. Der Verifier setzt keine
 DoD-Kästchen und repariert nichts. Plan:
-[slice-054](../plan/planning/in-progress/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md).
+[slice-054](../plan/planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md).
 
 **Ergebnis:** DoD **teilweise bestätigt** — alle Liefer-Punkte, `make gates`, der Review und der Pflichtlauf der drei
 Durchstiche nach [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
