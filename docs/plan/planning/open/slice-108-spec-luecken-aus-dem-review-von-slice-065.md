@@ -9,7 +9,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
 
-**Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) (2) · `SPEC-220` Nr. 5 b) · `SPEC-450` Nr. 2 (`differences`) ·
+**Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) (2) · `SPEC-220` Nr. 5 b) · `SPEC-185` Anm. 2 ·
+`SPEC-041` e) · `SPEC-450` Nr. 2 (`differences`) ·
 `SPEC-452` Nr. 3 (`kind` der Zuordnung) — alle in `spec/specification.md`.
 
 **Verantwortlich:** —
@@ -51,7 +52,9 @@ Drei Liefer-Punkte:
       sendet. Der Wortlaut folgt der Aussage von `SPEC-450` Nr. 6 f); der Gehalt der Festlegung bleibt.
 - [ ] **(2) Satz in `SPEC-220` Nr. 5 b) (N-2):** „Ihr Entzug fehlt nicht“ nennt, wessen Entzug gemeint ist (der einer
       verlangten Zuordnung, deren Art oder Form das Ziel nicht kennt), und sagt, was daraus folgt; der Satz ist ohne
-      Rückgriff auf den vorigen lesbar.
+      Rückgriff auf den vorigen lesbar. Dazu legt die Spezifikation fest, ob ein `revokedAt` gleich dem Zeitpunkt der
+      Aktivierung als widerrufen gilt (`SPEC-185` Anm. 2 „`revokedAt` vor der Aktivierung“ und `SPEC-041` e) lassen es
+      offen; der Code liest es als widerrufen, `<=`; Spec-Lücke aus der Nacharbeit zu `slice-066`).
 - [ ] **(3) Art in der Differenz (F-12):** Die Spezifikation legt fest, ob `differences` einer Zuordnung (`ASSIGN`,
       `REVOKE`) die Art des `TargetGrant` führt — ein Feld, das sich vom `kind` der Operation im Namen unterscheidet —
       und, wenn ja, in `SPEC-450` Nr. 2 und beim Vergleich (`SPEC-138` Nr. 7); wenn nein, mit Begründung, woher ein
