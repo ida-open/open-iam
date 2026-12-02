@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 8
+* Version: 9
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -77,6 +77,14 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Tragende Stelle ohne Fall** — §3 oder eine Korrektur erklärt eine Stelle zur Sicherung („X hält Y“), und kein
   Fall wird unter ihrem Bruch rot; §3 führt sie auch nicht als ungeprüft. Die Probe ist eine Mutation der Stelle auf
   committetem Stand. · seit wave-010-durchstich
+- **DoD-Zeile sagt zu, was der Plan als benannt statt gebaut führt** — ein Punkt der DoD verspricht eine Eigenschaft,
+  die §3 des Plans, „Benannt statt gebaut“ oder „Ausdrücklich NICHT“ ausschließen oder ein Vorgänger-Slice als
+  Grenze führt. Der Reviewer vergleicht jede DoD-Zeile mit diesen Listen; ein Treffer ist ein Befund an der DoD-Zeile.
+  Durchsetzung: Review; Auflösungs-Trigger: permanent. · seit slice-113
+- **Kommentar sagt mehr als der Code** — ein Kommentar, ein KDoc oder ein Test-KDoc nennt eine Prüfung, einen
+  Gegenstand oder eine Folge, die die Stelle darunter nicht hat; eine Kopplung nennt eine andere Folge als die, die beim
+  Bruch eintritt (AGENTS.md §3.7). Der Reviewer liest die Behauptung gegen die Stelle; bei einem Test fragt er, ob der
+  Fall das belegt, was sein KDoc sagt. Durchsetzung: Review; Auflösungs-Trigger: permanent. · seit slice-113
 - **Handlung ohne Port** — der Weg führt eine Handlung aus, für die die Spezifikation keinen Port mit Operation und
   Signatur festlegt; der Code erfindet den Vertrag. Als Spec-Lücke benennen, nicht als Code-Befund schließen.
   · seit wave-010-durchstich

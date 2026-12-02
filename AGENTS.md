@@ -179,6 +179,10 @@ Umplanungen, keine Schließungen und keine erreichten Meilensteine.
 Herkunft in **ein** auflösbares Feld (`LH-*`, `ADR-*`, `· seit wave-<Kennung>`).
 Was daneben steht, liest jeder Lauf mit und bezahlt es mit Kontext.
 
+Ein Kommentar sagt nur, was die Stelle darunter hat: Prüfung, Gegenstand und Folge eines Bruchs stimmen mit dem Code
+überein, und das KDoc eines Tests nennt, was der Fall belegt, nicht, was er verifiziert haben soll. Kein Gate liest
+das; das Review liest die Behauptung gegen die Stelle. · seit slice-113 — Durchsetzung: Review; permanent.
+
 
 
 

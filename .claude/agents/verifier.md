@@ -42,3 +42,7 @@ Disziplin.
 `.harness/`, die keine Markdown-Datei ist, bestätigt die Verifikation den Beleg der drei Durchstich-Targets
 (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, Exit 0 auf dem verifizierten Stand); fehlt
 er, ist das ein Befund ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+
+Die Verifikation vergleicht jede Zeile der DoD mit den Listen „Benannt statt gebaut“ und „Ausdrücklich NICHT“ des Plans
+und mit den benannten Grenzen der Vorgänger-Slices; eine Zeile, die zusagt, was dort steht, ist ein Befund an der DoD,
+nicht am Code. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113

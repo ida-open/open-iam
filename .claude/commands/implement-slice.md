@@ -155,6 +155,9 @@ ist eine Lifecycle-Rücksprungkante (11).
     `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
     `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
     ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+    Vor der Behauptung steht der Abgleich: jede DoD-Zeile gegen die Listen „Benannt statt gebaut“ und „Ausdrücklich
+    NICHT“ des eigenen Plans; eine Zeile, die zusagt, was dort steht, wird eingeschränkt oder der Rest bekommt einen
+    Träger. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
