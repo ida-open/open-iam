@@ -62,8 +62,9 @@ klein (eine Prüfung, ein Fangen, ein Parameter); wächst sie darüber, geht der
   Slice.
 - **`TargetObject.matchValue` nullbar und `subjectPersonIds` ohne Person** — Träger
   [slice-108](slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42); Spezifikation, nicht Code.
-- **Die Festlegung in der Spezifikation** zu F-8 (Verhalten bei nicht lesbarem Istzustand im Fenster) und zu `after?`
-  (angleichen oder streichen) — Architect; dieser Slice hält das gebaute Verhalten fest und folgt der Festlegung.
+- **Festlegung des Architect (2026-12-02):** `after?` führt der Bau, wie die Signatur der Spezifikation es verlangt (der
+  Code folgt der Spezifikation, nicht umgekehrt). Ein nicht lesbarer Istzustand im Fenster ist eine lesende Wiederholung
+  nach `SPEC-210` (der Auftrag bleibt offen), keine eigene Regel.
 - **Lesen aller Entzüge vor dem Ende des Auftrags** (R-41) — Träger
   [slice-113](slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); **`Retry-After`** — Träger
   [slice-106](slice-106-retryafter-der-zielantwort-wird-gelesen.md).
@@ -92,9 +93,8 @@ Drei Liefer-Punkte:
 - [ ] **(3) Zweite Realm-Instanz und `bySource`:** Ein Fall gegen Keycloak mit einem Realm ohne `openiam_owner`
       (Test-Realm als zweite Instanz, `make durchstich-keycloak`): Das Lesen nach der Anlage zeigt das Kennzeichen
       nicht, der Auftrag endet `QUARANTINED` mit `TARGET_DEFINITION_MISSING` (`SPEC-365` Nr. 3 c)); Mutation: die
-      Prüfung entfällt, rot. `RelationStore.bySource` führt `after?` oder streicht es aus der Spezifikation — je nach
-      der Festlegung des Architect; führt er es, hält ein Fall das Blättern (Port, Doppel, PostgreSQL) unter einer
-      Mutation, die den Cursor ignoriert.
+      Prüfung entfällt, rot. `RelationStore.bySource` führt `after?`; ein Fall hält das Blättern (Port, Doppel,
+      PostgreSQL) unter einer Mutation, die den Cursor ignoriert.
 - [ ] Pro Punkt gilt: Produktcode ändert sich nur, wo ein Fall rot zeigte, dass die Zusage nicht gilt; der Slice-Plan
       nennt in §3 je geänderter Datei den roten Fall.
 - [ ] `make gates` grün.
@@ -112,7 +112,7 @@ Drei Liefer-Punkte:
 | `open-iam-provisioning/src/main/…` (`OrderProcessor.kt`, `Accounts.kt`) | update, nur bei rotem Fall | Punkte 1 und 2 |
 | `open-iam-provisioning/src/test/…` (Fall zum Fund über `EXTERNAL_ID`) | update | Punkt 2 |
 | `referenzanwendung/src/durchstich/…` und Realm-Datei der zweiten Instanz | update | Punkt 3: Realm ohne Attribut |
-| `blf/ports/blf-api/…/Persistence.kt`, `PostgresStores.kt`, Doppel | update, nach Festlegung | Punkt 3: `after?` |
+| `blf/ports/blf-api/…/Persistence.kt`, `PostgresStores.kt`, Doppel | update | Punkt 3: `after?` |
 | `harness/README.md` §Sensors | update, falls ein Target neue Fälle fährt | `AGENTS.md` §4 |
 | `docs/reviews/<datum>-slice-114-….md` | neu | Review-Report |
 
@@ -126,7 +126,7 @@ Test: Der engste Sensor ist je Punkt die Testklasse der Stelle; dann `make gates
 **Start** (`next` → `in-progress`): `slice-060` liegt in `done/` (erfüllt) und kein anderer Slice in `in-progress/`
 ändert `OrderProcessor.kt`. [slice-113](slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) und
 [slice-106](slice-106-retryafter-der-zielantwort-wird-gelesen.md) ändern ihn: Start nach deren Closure oder nach
-Ansage des Menschen. Punkt 3 (`after?`) wartet zusätzlich auf die Festlegung des Architect; die übrigen Punkte nicht.
+Ansage des Menschen. Alle Punkte sind festgelegt.
 
 **Rückführungen — vorab benennen:**
 

@@ -62,7 +62,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Rechtezähler jetzt geteilt nehmen, und den zweiten mit 10.000 Aufträgen, die rechterelevante Werte
       zurückschreiben; Arbeit je Auftrag nach `SPEC-203` Nr. 2 d), übrige Größen wie in `slice-043`, Protokoll jeder
       Zuteilung einschließlich der Steuerung und der Fäden je Replikat; das Protokoll nennt die Größe des Vorrats
-      (`SPEC-203` Nr. 2 e)) und liegt im Repo, auch für die Messung, die `slice-050` offen lässt.
+      (`SPEC-203` Nr. 2 e)) und liegt im Repo, auch für die Messung, die von `slice-050` hierher übergegangen ist.
 - [ ] Je Bestand und Konfiguration fünf Läufe; der Bericht nennt Median, für den ersten Bestand die Quote gegen
       `SCALING_MIN_SPEEDUP` (`SPEC-190`), für den zweiten den Durchsatz mit einem und zwei Replikaten ohne Zielwert
       (Nr. 2 a)), den seriellen Anteil an Rechtezähler und Kette, Ergebnisgleichheit, doppelte wirksame Änderungen und
