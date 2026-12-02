@@ -4449,7 +4449,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `EVENT_MESSAGE_MISMATCH` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Über einen Messaging-Adapter empfangene Nachricht, deren Typ, Mandant, Ereigniskennung und Inhalt nicht zum Prüfwert der Outbox-Zeile passen, oder Zeile ohne Prüfwert (SPEC-402 Nr. 3 h)) | Endgültig ohne Wirkung, quittiert, protokolliert und in `blf.events.rejected` gezählt |
 | `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Dauerhafter Fehler einer der Klassen nach SPEC-139: ungültige Zugangsdaten, fehlende Rechte, Validierungs- oder Schemaverstoß, fehlende Definition im Ziel, Verstoß gegen Rechtegrenze, Geltungsbereich oder Abbildung, fehlende Transportabsicherung (Keycloak: SPEC-135); ein mehrdeutiger Treffer gehört nicht dazu, er ist Quarantäne mit `MATCH_AMBIGUOUS`; der Ursachencode steht im Auftrag (SPEC-139), und der Fehlercode gilt auch für Verstöße, die vor dem Aufruf erkannt werden | Keine automatische Wiederholung; der Auftrag geht nach `QUARANTINED` und verlässt den Zustand nur durch eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen, SPEC-119 Nr. 3) |
 | `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Fehlendes Token, ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus, nicht bestimmbarer oder falscher Token-Typ (ID-Token statt Access Token), unbekanntes `kid` (SPEC-091) | Keine Mutation, keine Provisionierung |
-| `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED` | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
+| `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED`; in der Referenzanwendung auch eine `SecretRef` ohne Pfad (SPEC-187 Nr. 13) | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
 | `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7); Abschaltung ohne gültige Begründung, widersprüchliche Angaben (SPEC-411 Nr. 10 a)) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `ARCHIVE_UNAVAILABLE` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Ablage bei der Initialisierung nicht lesbar, beim Verbinden oder beim Anwenden (SPEC-411 Nr. 7 und Nr. 8) | Es wird nichts bedient (fail-closed) |
 | `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Ein deklarierter Ereignistyp ist ungültig, doppelt oder gleicht einem des Frameworks (SPEC-005 Nr. 5 a)), ein Verbraucher ist ungültig angemeldet (SPEC-492 Nr. 1), oder `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` bzw. `EVENT_CAUSES_CLEANUP_BATCH_SIZE` liegt außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
@@ -6876,7 +6876,7 @@ Outbound Port.
      | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Fristen, Löschlauf, Quellen (SPEC-226, SPEC-359) |
      | `open-iam-access` | Anwendungsschicht | `adapter.driving`: Beginn und Ende, Neuberechnung (SPEC-315) |
      | `open-iam-governance` | Anwendungsschicht | `adapter.driving`: Fristen, Ausführung (SPEC-315) |
-     | `open-iam-provisioning` | Anwendungsschicht | `adapter.driving`: Aufträge, Fristen, Bestand (SPEC-531) |
+     | `open-iam-provisioning` | Anwendungsschicht | `adapter.driving`: Aufträge, Bestand, Neuableitung (SPEC-531) |
      | `blf-messaging-kafka`, `blf-messaging-nats` | Driven Adapter | `adapter.driving`: Consumer (SPEC-429) |
 
    - c) Ein Paket `adapter.driving` oder `adapter.driven` in einem Modul, das die Tabelle unter b) nicht nennt, ist ein
@@ -8921,8 +8921,9 @@ IamBackgroundWorkPort {                                       // Driving Port, o
   runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult
 }
 IamBackgroundWork = LIFECYCLE_DUE | TENANT_ERASURE | PRINCIPAL_LINK_EXPIRY | SOURCE_RUN | SOURCE_HOLD_EXPIRY
-                  | ASSIGNMENT_DUE | ROLE_RECALCULATION | GOVERNANCE_DUE | REQUEST_EXECUTION | PROVISIONING_ORDER
-                  | TARGET_DERIVATION | INVENTORY_RUN | EXEMPTION_EXPIRY
+                  | SOURCE_REPORT_CLEANUP | ASSIGNMENT_DUE | ROLE_RECALCULATION | GOVERNANCE_DUE
+                  | REQUEST_EXECUTION | PROVISIONING_ORDER | TARGET_DERIVATION | INVENTORY_RUN | DRIFT_CHECK
+                  | EXEMPTION_EXPIRY
 ```
 
 | `work` | Umsetzung | Fällige Arbeit | `scope` (statt `TENANT` auch `ALL_TENANTS`) |
@@ -8932,6 +8933,7 @@ IamBackgroundWork = LIFECYCLE_DUE | TENANT_ERASURE | PRINCIPAL_LINK_EXPIRY | SOU
 | `PRINCIPAL_LINK_EXPIRY` | `open-iam-identity` | fällige Anforderungen der Principal-Zuordnung (SPEC-346 Nr. 5 f)) | `TENANT` |
 | `SOURCE_RUN` | `open-iam-identity` | angeforderte Läufe führender Quellen, erreichte Zeitpunkte ihrer Zeitpläne und Läufe nach abgelaufener Lease (SPEC-359 Nr. 2 bis Nr. 4 und Nr. 8) | `TENANT` |
 | `SOURCE_HOLD_EXPIRY` | `open-iam-identity` | angehaltene Läufe mit `now` ≥ `dueAt` (SPEC-360 Nr. 8) | `TENANT` |
+| `SOURCE_REPORT_CLEANUP` | `open-iam-identity` | Berichte beendeter Quellenläufe nach `SOURCE_REPORT_RETENTION` (SPEC-359 Nr. 10, SPEC-378) | `TENANT` |
 | `ASSIGNMENT_DUE` | `open-iam-access` | Beginn und Ende der Zuweisungen und Zugriffe (SPEC-315 Nr. 4 und Nr. 5, SPEC-424 Nr. 4) | `TENANT` |
 | `ROLE_RECALCULATION` | `open-iam-access` | Neuberechnungsaufträge der Rollen (SPEC-308 Nr. 5 b)) | `TENANT` |
 | `GOVERNANCE_DUE` | `open-iam-governance` | Antragsfrist, Ablauf der Ausnahmen mit Meldung und der Vertretungen, Fristende der Kampagnen und Verfall ihrer Vorlagen (SPEC-315 Nr. 4 und Nr. 5) | `TENANT` |
@@ -8939,12 +8941,14 @@ IamBackgroundWork = LIFECYCLE_DUE | TENANT_ERASURE | PRINCIPAL_LINK_EXPIRY | SOU
 | `PROVISIONING_ORDER` | `open-iam-provisioning` | fällige Provisionierungsaufträge (SPEC-119 Nr. 3, SPEC-451 Nr. 5) | `TENANT` |
 | `TARGET_DERIVATION` | `open-iam-provisioning` | Neuableitungen nach einer Zielfreigabe samt scheiternder Paare (SPEC-408 Nr. 7 d)) | `TENANT` |
 | `INVENTORY_RUN` | `open-iam-provisioning` | angeforderte Bestandsaufnahmen (SPEC-363 Nr. 2) | `TENANT` |
+| `DRIFT_CHECK` | `open-iam-provisioning` | fällige Drift-Prüfungen je Ziel und Abbildung nach `DRIFT_CHECK_INTERVAL` (SPEC-183, SPEC-140) | `TENANT` |
 | `EXEMPTION_EXPIRY` | `open-iam-provisioning` | abgelaufene Ausnehmungen (SPEC-364 Nr. 6) | `TENANT` |
 
 1. **Wirkung:** wie SPEC-486 Nr. 1 mit a) und b). Gruppe und Einheit nennt der Abschnitt der Arbeit. Bei `SOURCE_RUN`
-   und `INVENTORY_RUN` ist ein Lauf die Einheit; ein Aufruf beginnt oder setzt je Mandant höchstens einen fort.
-   `PRINCIPAL_LINK_EXPIRY`, `SOURCE_HOLD_EXPIRY`, `PROVISIONING_ORDER` und `EXEMPTION_EXPIRY` bilden Gruppen von
-   höchstens `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420) Einheiten.
+   und `INVENTORY_RUN` ist ein Lauf die Einheit, bei `DRIFT_CHECK` die Prüfung eines Paars aus Ziel und Abbildung; ein
+   Aufruf beginnt oder setzt je Mandant höchstens eine fort. `PRINCIPAL_LINK_EXPIRY`, `SOURCE_HOLD_EXPIRY`,
+   `SOURCE_REPORT_CLEANUP`, `PROVISIONING_ORDER` und `EXEMPTION_EXPIRY` bilden Gruppen von höchstens
+   `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420) Einheiten.
 2. **Kontext:** wie SPEC-486 Nr. 2: kein Sicherheitskontext, keine Frage an die Policy (SPEC-300 Nr. 3 f), SPEC-382
    Nr. 5 d)). Die Arbeit läuft im Systemkontext mit dem Auslöser, den ihr Abschnitt nennt (etwa SPEC-226 Nr. 3).
 3. **Umsetzung und Fehler:** Jedes IAM-Modul setzt den Port für seine Arbeiten nach der Tabelle um und weist eine
@@ -18275,3 +18279,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Fixture-Satz `fixtures-solid-check`: die Beispiele von `make solid-fixtures` als Einheit, Eingang allein der Prüfer (SPEC-513 Nr. 1 und 3) |
 | 2026-12-02 | `activate` eines nicht entgegengenommenen Stands ist `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 e)); ein Abgleichsmerkmal ohne Wert verhält sich in der Auftragsbearbeitung wie ein unbestimmter Wert (SPEC-340 Nr. 7 d)) |
 | 2026-12-02 | Ereignisse hängt jedes Modul über den Vertrag `EventWriter` an; ohne Messaging-Adapter legt `ProcessStarter` im selben Commit die Instanzen an und bestimmt das auslösende Objekt selbst aus dem Ereignis (SPEC-440 Nr. 5 l) und Nr. 6 h), SPEC-026, SPEC-441 Nr. 5, SPEC-454 Nr. 7, SPEC-492 Nr. 3, SPEC-107); Driving Port `IamBackgroundWorkPort` der Hintergrundarbeit der IAM-Module mit geschlossener Menge der Arbeiten und Gruppengröße nach SPEC-420 (SPEC-531, SPEC-279 Nr. 1, Nr. 2 b) und d), SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d), SPEC-110); Zugangsdaten der Referenzanwendung aus Dateien des Betriebs mit Format je Art (SPEC-187 Nr. 13) |
+| 2026-12-02 | Arbeiten `DRIFT_CHECK` und `SOURCE_REPORT_CLEANUP` in der Menge des Ports der IAM-Module (SPEC-531); Neuableitung in der Zeile von `open-iam-provisioning` (SPEC-279 Nr. 2 b)); `SecretRef` ohne Pfad als Auslöser von `PORT_NOT_CONFIGURED` |
