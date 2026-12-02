@@ -9,7 +9,7 @@
 
 **Berührte Spec-Stellen:** `SPEC-166` (`max(Backoff, r)` bei Antwort mit Wartezeit) · `SPEC-135` (429).
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w3 (Agent), Zweig slice-106.
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
