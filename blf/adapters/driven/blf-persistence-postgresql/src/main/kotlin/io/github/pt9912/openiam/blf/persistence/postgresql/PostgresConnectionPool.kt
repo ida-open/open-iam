@@ -17,7 +17,10 @@ import java.util.concurrent.TimeUnit
  * Aufruf nach [PersistenceSettings.connectionWait] mit einer `SQLException`, die `PostgresUnitOfWork` als `UNAVAILABLE`
  * meldet.
  *
- * Grenze: Eine geliehene Verbindung, die niemand zurückgibt, bleibt verliehen; der Vorrat beendet sie nicht.
+ * Grenze: Die Wartegrenze deckt das Warten auf einen freien Platz. Die Prüfung vor dem Verleihen hat höchstens
+ * [CHECK_TIMEOUT_SECONDS] Sekunden, das Öffnen einer Ersatzverbindung die Frist der Quelle [open]; beides läuft nach dem
+ * Warten und zählt nicht in die Wartegrenze. Eine geliehene Verbindung, die niemand zurückgibt, bleibt verliehen; der
+ * Vorrat beendet sie nicht.
  */
 class PostgresConnectionPool(
     private val open: () -> Connection,
@@ -150,6 +153,7 @@ class PostgresConnectionPool(
     }
 
     private companion object {
+        /** Frist der Prüfung einer Verbindung vor dem Verleihen. */
         const val CHECK_TIMEOUT_SECONDS = 5
         const val CONNECTION_EXCEPTION_CLASS = "08"
         const val CONNECTION_DOES_NOT_EXIST = "08003"

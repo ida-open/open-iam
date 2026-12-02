@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Proxy
@@ -21,13 +22,20 @@ class PostgresConnectionPoolTest {
         var autoCommit = true
         var rollbacks = 0
         var failWith: SQLException? = null
+        var validThrows = false
+        var rollbackFails = false
+        var validTimeouts = mutableListOf<Int>()
 
         val connection: Connection = Proxy.newProxyInstance(
             Connection::class.java.classLoader,
             arrayOf(Connection::class.java),
         ) { proxy, method, args ->
             when (method.name) {
-                "isValid" -> valid
+                "isValid" -> {
+                    validTimeouts += args!![0] as Int
+                    if (validThrows) throw SQLException("Pruefung nicht moeglich", "08006")
+                    valid
+                }
                 "close" -> {
                     closed = true
                     null
@@ -39,6 +47,7 @@ class PostgresConnectionPoolTest {
                 }
                 "rollback" -> {
                     rollbacks++
+                    if (rollbackFails) throw SQLException("Rollback scheitert")
                     null
                 }
                 "commit" -> failWith?.let { throw it }
@@ -75,12 +84,103 @@ class PostgresConnectionPoolTest {
     }
 
     @Test
-    fun `ohne freie Verbindung endet die Leihe fruehestens nach der Wartegrenze mit einer SQLException`() {
+    fun `ohne freie Verbindung endet die Leihe nach der Wartegrenze, nicht frueher und nicht spaeter, mit einer SQLException`() {
         pool(size = 1, wait = Duration.ofMillis(200)).use { pool ->
             pool()
             val start = System.nanoTime()
-            assertThrows(SQLTimeoutException::class.java) { pool() }
+            // Die obere Schranke setzt das Zeitlimit: Eine tausendfach laengere Wartegrenze endet als unterbrochenes Warten.
+            assertThrows(SQLTimeoutException::class.java) { assertTimeoutPreemptively(Duration.ofSeconds(5)) { pool() } }
             assertTrue(System.nanoTime() - start >= Duration.ofMillis(200).toNanos())
+        }
+    }
+
+    @Test
+    fun `die Ersatzverbindung steht im Platz, die naechste Leihe oeffnet keine weitere und close schliesst sie`() {
+        val pool = pool(size = 1)
+        pool().close()
+        source.opened.single().valid = false
+        pool().close()
+        assertEquals(2, source.opened.size)
+
+        pool().close()
+        assertEquals(2, source.opened.size)
+
+        pool.close()
+        assertTrue(source.opened.all { it.closed })
+    }
+
+    @Test
+    fun `ein zweites close derselben Leihe stellt den Platz nicht doppelt zurueck`() {
+        pool(size = 2, wait = Duration.ofMillis(50)).use { pool ->
+            val first = pool()
+            pool()
+            first.close()
+            first.close()
+
+            pool()
+            assertThrows(SQLTimeoutException::class.java) { pool() }
+        }
+    }
+
+    @Test
+    fun `scheitert das Rollback bei der Rueckgabe, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
+        pool(size = 1).use { pool ->
+            val first = pool()
+            first.autoCommit = false
+            source.opened.single().rollbackFails = true
+            first.close()
+
+            pool()
+
+            assertEquals(2, source.opened.size)
+            assertTrue(source.opened[0].closed)
+        }
+    }
+
+    @Test
+    fun `wirft die Pruefung eine Ausnahme, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
+        pool(size = 1).use { pool ->
+            pool().close()
+            source.opened.single().validThrows = true
+
+            pool()
+
+            assertEquals(2, source.opened.size)
+            assertTrue(source.opened[0].closed)
+        }
+    }
+
+    @Test
+    fun `die Pruefung vor dem Verleihen hat fuenf Sekunden Frist`() {
+        pool(size = 1).use { pool ->
+            pool().close()
+            assertEquals(listOf(5), source.opened.single().validTimeouts)
+        }
+    }
+
+    @Test
+    fun `nach close endet jede Leihe sofort mit der Meldung des geschlossenen Vorrats, ohne zu warten`() {
+        val pool = pool(size = 2, wait = Duration.ofSeconds(60))
+        pool.close()
+
+        val failure = assertThrows(SQLException::class.java) { assertTimeoutPreemptively(Duration.ofSeconds(5)) { pool() } }
+
+        assertFalse(failure is SQLTimeoutException)
+        assertEquals("08003", failure.sqlState)
+    }
+
+    @Test
+    fun `eine Unterbrechung beim Warten endet mit SQLException und laesst das Flag des Fadens gesetzt`() {
+        pool(size = 1, wait = Duration.ofSeconds(60)).use { pool ->
+            pool()
+            Thread.currentThread().interrupt()
+            try {
+                val failure = assertThrows(SQLException::class.java) { pool() }
+                assertTrue(failure.cause is InterruptedException)
+                assertTrue(Thread.currentThread().isInterrupted)
+            } finally {
+                Thread.interrupted()
+            }
         }
     }
 
