@@ -122,6 +122,11 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
   - Zählregel des Umfangs: Die Datei wächst von 2500 auf 2814 Zeilen (+314). Davon sind 20 Leerzeilen und 69 Zeilen die
     Absätze unter den Diagrammen, 18 Zeilen die neun Sprungmarken samt Leerzeile vor Überschriften; die übrigen +207
     sind der Zuwachs durch Umbruch der Prosa. Wie viele Zeilen einzeln umbrochen wurden, hält der Plan nicht fest.
+  - Grenze der Prüfung: Benennt die Spezifikation eine Überschrift `### SPEC-<NNN> — …` um, macht `make docs-check` die
+    Sicht rot, solange sie den alten Anker trägt (`anchors`). Ein Anker, der zu einem anderen vorhandenen Abschnitt
+    gehört, bleibt grün: ein Tippfehler im Slug, der einen anderen Abschnitt trifft, oder eine der 13
+    Tabellen-Kennungen, die in einen anderen Abschnitt wandert. Die Zuordnung Kennung → Abschnitt prüft allein der
+    Einmal-Lauf.
   - Einmal-Lauf: Skripte (Verlinkung, Prüfung) liegen im Scratchpad des Laufs, nicht im Repo.
 
 ## 4. Trigger
@@ -158,8 +163,10 @@ dasteht.
 - Das Zeilenlängen-Gate zählt Linkziele mit; das ist vor dem Umbau zu prüfen. — **Ausgang:** bei Closure.
 - Die Verlinkung betrifft rund 590 Zeilen der Sicht; der Diff ist mechanisch, aber groß. — **Ausgang:** bei Closure; die
   Rückführung in §4 benennt den Schnitt.
-- Ein Link zeigt auf einen Anker, den die Spezifikation später umbenennt; das Gate sieht es nicht (`SPEC-023`). —
-  **Ausgang:** bei Closure.
+- Ein Link zeigt auf einen Anker, den die Spezifikation später ändert: Die Umbenennung einer
+  `### SPEC-<NNN> — …`-Überschrift macht `make docs-check` rot, solange die Sicht den alten Anker trägt; ein Anker, der
+  zu einem anderen vorhandenen Abschnitt gehört (Tippfehler im Slug, eine Tabellen-Kennung, die in einen anderen
+  Abschnitt wandert), bleibt grün (`SPEC-023`, Grenze in §3). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -179,6 +186,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs auf dem Stand nach Review F-1: 1276
   Links, davon 1 vorher vorhanden: 1275 neue (642 SPEC, 634 ARC; 1201 im Text, 74
   unter Diagrammen) auf 296 verschiedene Kennungen, 108 Sprungmarken, 0 Befunde; Abweichungen siehe §3.
+  Zuordnungsprobe: Mutation zweier Anker auf andere vorhandene Abschnitte: `make docs-check` grün, Einmal-Lauf rot (2
+  Befunde); Grenze der Prüfung in §3 und §6.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
 - **Folge-Slices:** offen bis zur Closure; muss die Entscheidung über eine Prüfung der Auflösung im Doku-Gate nennen.
