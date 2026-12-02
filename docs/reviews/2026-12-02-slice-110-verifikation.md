@@ -1,7 +1,7 @@
 # Verifikation slice-110: kanonische Base64-Form im Freigabenachweis — 2026-12-02
 
 **Rolle:** Verifier (Baseline-Regelwerk `modul-11-verification.md`). Geprüft wird gegen DoD (§2) und Plan (§3, §6) des
-[Slice](../plan/planning/in-progress/slice-110-kanonische-base64-form-im-freigabenachweis.md), Bezug
+[Slice](../plan/planning/done/slice-110-kanonische-base64-form-im-freigabenachweis.md), Bezug
 [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete).
 
 **Vorbehalt:** Gebaut hat w2, reviewt hat w3
