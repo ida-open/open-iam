@@ -7372,15 +7372,16 @@ oder Markdown-Dateien; an ihr laufen die Prüfungen mit Testumgebung auf dem Sta
 in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `make hooks-install` der Hook
 `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf `main` nur durch, wenn HEAD
 gepusht wird, der Arbeitsbaum sauber ist, sich seit der Basis kein Dateimodus, Symlink oder Gitlink geändert hat und
-sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; deckt der Nachweis ihn nicht oder liegt keiner vor,
-genügt, dass sich seit dem Stand von `main` auf dem Remote, ersatzweise seit dem gestempelten HEAD, allein
-Markdown-Dateien unter `docs/` oder `spec/` und Markdown-Dateien der Wurzel geändert haben und das Doku-Gate
-`make docs-check-host` grün ist; diese Menge ist enger als die Ausnahme der Closure, weil `make gates` auch `stempel/`,
-`.claude/` und `.harness/` liest und andere Dateien unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die
-Prüfungen eingehen. Der Hook ist ein Stolperdraht: `git push --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf
-bleibt technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; Code aus einem Arbeitsbaum
-ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die Prüfungen mit Testumgebung erst an der
-nächsten Closure.
+sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; auf dem ersten Weg ist die Basis der gestempelte
+HEAD, und die Prüfung auf Modus, Symlink und Gitlink läuft nur, wenn dessen Commit im Repo liegt. Deckt der Nachweis den
+Inhalt nicht oder liegt keiner vor, genügt, dass sich seit dem Stand von `main` auf dem Remote, ersatzweise seit dem
+gestempelten HEAD, allein Markdown-Dateien unter `docs/` oder `spec/` und Markdown-Dateien der Wurzel geändert haben und
+das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger als die Ausnahme der Closure, weil `make gates`
+auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien unter `docs/` und `spec/` (Compose-Dateien,
+Quelltext) in die Prüfungen eingehen. Der Hook ist ein Stolperdraht: `git push --no-verify` umgeht ihn, ein Hook ohne
+Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis), ein Commit ohne grünen Gate-Lauf bleibt technisch
+möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; Code aus einem Arbeitsbaum ohne eigenen
+Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure.
 
 `make threat-model-check`, `make security-negative-test`, `make security-report-check` liefern Exit-Codes nach SPEC-121
 Nr. 4: **0** nur bei vollständig bestandenen, anwendbaren Checks; **1** bei verletzter Sicherheitsregel/Assertion; **2**
