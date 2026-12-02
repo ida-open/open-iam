@@ -155,6 +155,9 @@ ist eine Lifecycle-Rücksprungkante (11).
     `.harness/`, die keine Markdown-Datei ist, gehören `make durchstich`, `make durchstich-keycloak` und
     `make durchstich-ganzer-weg` mit Exit 0 und Commit zu den Belegen
     ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+    **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
+    Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
+    die Closure nach bestätigter DoD.
 19. **Zu jedem neuen oder geänderten Wächter die rot färbende Mutation benennen**
     (`AGENTS.md` §3.6). Ein grüner Gate-Lauf belegt nur, dass nichts *bricht* — nicht, dass
     der Wächter greift. Pro Zusage also: *welche Änderung am geprüften Code müsste diesen

@@ -47,6 +47,11 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    **In diesem Repo:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen je einmal
    auf einem frischen Klon des Closure-Stands; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
    ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b)).
+   **Verifikation je Slice:** Jeder Slice der Welle trägt einen Bericht der Rolle Verifier unter `docs/reviews/`
+   (Nummer im Dateinamen), den ein anderer Kontext schrieb als der des Implementers. Fehlt er, ist der Slice nicht
+   `done` im Sinn dieses Schritts, und die Welle schließt nicht, außer der Operator nimmt ihn ausdrücklich aus; die
+   Ausnahme steht dann in der Closure-Notiz. Ein Slice, dessen Gegenstand ein anderer übernimmt, braucht keinen
+   Bericht, trägt aber die Zeile `**Gegenstand:**` in §7 (Modul 5).
 3. **Schritt 2 — Trigger-Audit der Welle.** Drei Artefaktklassen tragen einen Trigger, alle drei
    werden geprüft: **Carveout** (Modul 7) → aufgelöst · verlängert (mit Folge-Slice) · permanent ·
    **bootstrap-aware Gate** (Modul 13) → Stufe hochschalten, oder Carveout eröffnen, wenn die neue
@@ -74,6 +79,12 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    Rule 3.3 (Move ≠ Inhalt) als **eigener reiner Move-Commit** (s. Schritt 5). Der Move bricht die
    Inbound-Links (Roadmap + die Welle-Verweise der Slices) **und** die eigenen `../`-Links der Datei
    (jetzt eine Ebene tiefer) → im selben Zug reconcilen, bis `docs-check` grün ist.
+   **Paarungen-Kästchen setzen:** Sind die drei Paarungen grün, setzt die Closure in jedem Slice der Welle, der
+   etwas geliefert hat, das Kästchen „Die drei Paarungen … prüft die Closure der Welle“. Das geschieht im
+   **Inhalt-Commit** der Closure (zusammen mit der Results-Notiz), **vor** dem reinen Move der Welle-Datei und vor
+   `archive-welle`: Die Archive sind danach eingefroren, und ein Kästchen in `done/` ohne Haken lässt die Prüfung der
+   offenen Kästchen rot werden
+   ([ADR-0075](../../docs/plan/adr/0075-offene-dod-haken-in-abgeschlossenen-plaenen-als-gate.md)).
    **Zum Schluss die drei Paarungen prüfen** — erst jetzt, weil sie die gerade entstandenen Einträge
    prüfen: (a) *Anker* — wo ein Steering-Loop-Eintrag das Feld `liegt in <Zielort>` trägt, existiert
    der Zielort und trägt `seit wave-<Kennung>` bzw. `seit slice-<Kennung>`; (b) *Folge-Slice* — jeder genannte
