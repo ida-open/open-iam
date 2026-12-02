@@ -306,3 +306,23 @@ Nach dem Gegenlesen (`docs/reviews/2026-12-02-wave-001-results.md`; der Verweis 
   Hoch, `status` `OPEN`, Träger `slice-074`; (3) `slice-064` nach den sicherheitsrelevanten Slices und vor der Sicht,
   Frist 2027-03-31; (4) `slice-024` bis `slice-027` aufgegangen in
   `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`.
+
+### Nachtrag vom 2026-12-02 — Ausgänge der Risiken von `slice-001` und `make gates` am Stand der Closure
+
+Nach der Nachverifikation von `slice-001` (`docs/reviews/2026-12-02-slice-001-verifikation.md`, F-1 und F-3; der
+Verweis verfällt mit dem Bericht). Der Plan von `slice-001` liegt im Archiv und bleibt, wie er ist; die Ausgänge, die
+gelten, sind diese:
+
+| Risiko in §6 von `slice-001` | Ausgang, der gilt | Anker |
+|---|---|---|
+| 1: Serialisierung je Mandant drückt den Durchsatz der Mutationen unter den Zielwert | entfallen für den Zielwert der Mutation: Sie hält p95 14,3 ms gegen 500 ms ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance), Messbericht von `slice-036` §7). Die Quote von [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) bei rechterelevanten Werten ist eine andere Frage; sie trägt `slice-049` | `slice-036`, `slice-049` |
+| 3: große Änderungen werden an der Aufwandsgrenze abgewiesen | weiter offen: nicht gemessen, entscheiden kann es der Pflichtfall POL-E2E-035 am Framework | `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (Stand `offen`) |
+| 4: das Laden des Bestands dauert so lange, dass der Lauf nicht wiederholbar ist | entfallen: Der Bestand von 1.000.000 Objekten lud über die Ports in einem Lauf in 39 Minuten und trug Hauptlauf und Nachmessung | `slice-036` §6 und §7 |
+
+Die Risiken 2 (entfallen) und 5 (weiter offen, `BEO-ALL/messaufbau-legt-offene-entscheidung-fest`) tragen, wie sie in
+`slice-001` stehen. Wo §6 von `slice-001` „eingetreten“ nennt, gilt die Tabelle.
+
+**`make gates` am Stand der Closure von `slice-001`:** Der Plan nennt keinen Lauf mit Commit. Der Beleg ist der
+Pflichtlauf der Welle unter *Verifikation* oben: `make gates` Exit 0 auf zwei frischen Klonen von `18eff96`, das den
+Stand des Slice enthält; ein Lauf allein für `slice-001` gibt es nicht und ist nicht nachholbar. Für Closures ab jetzt
+verlangt es [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b).
