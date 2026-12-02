@@ -1,0 +1,135 @@
+# Slice slice-113: Lesen aller verlangten Entzüge vor dem dauerhaften Ende des Auftrags
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Scope),
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+Herkunft: Abweichung in §3 von
+[slice-107](../in-progress/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md).
+
+**Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) mit (3) und (4) · `SPEC-155` (`PROV-E2E-022`) — beide nur gelesen,
+nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Ein Auftrag, dessen `apply` mit `FAILED` endet, endet dauerhaft erst, nachdem jeder verlangte Entzug durch
+Lesen verifiziert oder selbst dauerhaft abgewiesen ist. Heute liest `OrderProcessor`
+(`iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt`)
+im zweiten Versuch einmal vor dem Senden; in der Verzweigung `FAILED` von `execute` ruft er
+`OrderStateMachine.applyFailed` und beendet den Auftrag ohne weiteres Lesen. `SPEC-137` Nr. 11 c) verlangt: Dauerhaft
+endet der Auftrag erst, wenn jeder verlangte Entzug durch Lesen verifiziert oder dauerhaft abgewiesen ist;
+Nr. 11 c) (4):
+Der nächste Versuch liest zuerst und sendet allein, was fehlt; Nr. 11 c) (3): Ein lesender Aufruf, der die Entzüge
+bestimmt, ist der Weg zu diesem Wissen. Der dritte Fall von `PROV-E2E-022` (ein Entzug dauerhaft abgewiesen, ein anderer
+vorübergehend ausgefallen) endet damit im zweiten Versuch mit dem `reasonCode` der ersten Abweisung, sobald der andere
+Entzug gelesen und verifiziert ist.
+
+Heute belegt `RevocationOutcomeTest` (`open-iam-provisioning/src/test`) nur den Endzustand dieses Falls, nicht das
+Lesen vor dem Ende. Die Prüfung „letztes Lesen liegt nach dem letzten Entzug“ mit einem Zähler im `FakeTarget` war in
+beiden Reihenfolgen rot (Lesen bei einem Schreibaufruf, erwartet zwei) und steht wegen `make gates` nicht im Test.
+Dieser Slice liefert den Produktcode und stellt den Zähler dauerhaft in das Zieldouble.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- **Die übrigen Produktabweichungen aus dem Review von
+  [slice-060](../in-progress/slice-060-konto-und-sollzustand-der-provisionierung.md)**
+  (Atomarität, Lesen des Markers, `subjectPersonIds`) — sie gehören zu `slice-060` selbst bzw. zu den Zeilen des
+  Sammel-Carveouts [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md), die der Planner von
+  `slice-060` mit dessen Closure schreibt; dieser Slice ist der Träger der CO-008-Zeile R-36 ff. des Nachtrags zu
+  `slice-060` und legt keine Zeile an.
+- **`SECURITY_HOLD` (a) in `PROV-E2E-019`** — `DesiredStateRecorder` schreibt nie `DISABLED`, die Lebenszyklus-Sperre
+  erreicht die Provisionierung nicht; die Entscheidung des Architect steht aus, vorher ist der Schnitt unbestimmt.
+- **Backoff und Versuchszählung** — dieser Slice ändert nicht, wann ein Versuch beginnt oder wie viele es gibt; er
+  ändert allein, was im Versuch nach `FAILED` geschieht. Das zusätzliche Lesen zählt nach `SPEC-210` nicht als
+  schreibender Versuch.
+- **Spezifikation und Lastenheft** — beide sagen das Verhalten schon; der Code zieht nach, nicht die Quelle.
+- **Andere Ausgänge von `execute`** (`STOPPED`, `ALREADY_PRESENT`, `ACCEPTED`) — sie lesen heute schon oder enden aus
+  eigenem Grund; ein Eingriff dort wäre ein anderer Vorgang.
+
+## 2. Definition of Done
+
+Drei Liefer-Punkte:
+
+- [ ] **(1) Lesen vor dem Ende:** In der Verzweigung `FAILED` liest `OrderProcessor` (oder ein weiterer Versuch liest
+      zuerst) vor dem dauerhaften Ende des Auftrags jeden verlangten Entzug; ein Entzug, der aussteht, hält den Auftrag
+      offen und wird im nächsten Versuch allein gesendet, sofern er fehlt. Das Ende mit dem `reasonCode` der ersten
+      Abweisung folgt, wenn kein Entzug mehr aussteht (`SPEC-137` Nr. 11 c) (1) bis (4)). Der Fall des Fehlers ohne
+      verlangten Entzug ändert sein Verhalten nicht.
+- [ ] **(2) Zähler im Zieldouble:** `FakeTarget` führt dauerhaft die Reihenfolge von Schreib- und Leseaufrufen (Zähler);
+      `PROV-E2E-022` Fall 3 prüft in beiden Reihenfolgen, dass das letzte Lesen nach dem letzten Entzug liegt und der
+      Auftrag mit dem `reasonCode` der Abweisung endet, nie `VERIFIED`.
+- [ ] **(3) Mutationsbeleg:** Der Fall ist rot unter der Mutation „Lesen in der Verzweigung `FAILED` entfernt“
+      (der Auftrag endet, ohne den anderen Entzug zu lesen; das ist der Stand vor diesem Slice) und grün ohne
+      sie; der Beleg läuft in einer Wegwerfkopie des committeten Stands und steht in der Closure-Notiz.
+- [ ] `make docs-check` und `make gates` grün.
+- [ ] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
+      Verifikation. Die Pflicht ist ausgelöst:
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) nennt Produktcode unter `iam/`.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` | update | Punkt 1: Lesen in der Verzweigung `FAILED` von `execute` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Punkt 2: Zähler der Aufrufe im `FakeTarget` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/RevocationOutcomeTest.kt` | update | Punkt 2 und 3: Prüfung des Lesens in `PROV-E2E-022` Fall 3 |
+| `docs/reviews/<datum>-slice-113-….md` | neu | Review-Report |
+
+Test: engster Sensor ist `RevocationOutcomeTest`, dann `make test`, `make gates`; die drei Durchstiche laufen an der
+Closure. Die Abweichung ist in §3 von `slice-107` beschrieben; deren Test bleibt gültig.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): `slice-060` liegt in `done/` (beobachtbar:
+`docs/plan/planning/done/slice-060-*.md` existiert). Beide Slices ändern `OrderProcessor.kt` und laufen nacheinander,
+nicht nebeneinander. `slice-107` ist kein Trigger.
+
+**Rückführungen — vorab benennen:**
+
+- `in-progress` → `open` (blockiert): Das Lesen verlangt eine Festlegung, die `SPEC-137` Nr. 11 c) nicht trägt (etwa
+  was ein Lesen ohne Ergebnis für den Ausgang heißt) — Spec-Lücke, die der Architect zuerst schließt.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make gates` und die drei Durchstiche sind grün auf dem verifizierten Stand,
+der Mutationsbeleg steht in der Notiz, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Schnitt mit `slice-060` an `OrderProcessor.kt` — **Ausgang:** durch den Start-Trigger (§4) ausgeschlossen; bei
+  Closure bestätigt.
+- Das zusätzliche Lesen verlängert den Auftrag um Zeit, in der Lease und `TARGET_VISIBILITY_WINDOW` laufen —
+  **Ausgang:** bei Closure; die Prüfung nennt, ob ein Lease-Ablauf im Fall 3 vorkommt.
+- Die Durchstiche brauchen Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen; kein Treffer für `OrderProcessor` und das
+Lesen nach `FAILED` außer der Abweichung aus `slice-107`.
+
+Alle berührten Sub-Areas GF.
