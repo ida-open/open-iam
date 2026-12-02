@@ -86,7 +86,51 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/keycloak/realm-openiam-ziel.json` | update | Pflichteinrichtung statt `manage-users` |
-| `KeycloakDurchstichTest`, `GanzerWegTest` | update | Rollen des Service-Accounts prüfen; Weg auf der Einrichtung |
+| `referenzanwendung/compose-keycloak.yaml` | update | Kommentar zur Kopplung: feste Kennungen der Realm-Datei |
+| `KeycloakDurchstichTest` | update | Fall: Rollen des Service-Accounts aus `realm-management` |
+| `GanzerWegTest` | unverändert | Der Weg läuft auf derselben Einrichtung und trägt sie ohne eigenen Fall |
+| `harness/README.md` | update | Zeile `make durchstich-keycloak` nennt Einrichtung und Rollen-Fall |
+
+**Plan (Schritt 4), je Liefer-Punkt.**
+
+1. **Einrichtung im Realm-Import** (`SPEC-095` b) und c), `SPEC-212` Pflichteinrichtung a) bis d)). Der Import trägt
+   `adminPermissionsEnabled`; Keycloak legt damit den Client `admin-permissions` an, die Datei führt ihn mit
+   `authorizationSettings`: eine Richtlinie `user` auf den Service-Account und je Ressourcentyp eine Berechtigung nach
+   der Tabelle unter d) (`Clients` `view` auf `reports-app` und `realm-management`; `Users` `view`, `manage`,
+   `map-roles`, `manage-group-membership` auf die Ressource `Users`, also alle; `Roles` `map-role` auf `viewer` und
+   `reader`; `Groups` `view`, `manage-membership` auf `/berichte`). Ressourcen nennen die Berechtigungen nach Kennung;
+   die Datei setzt dafür feste Kennungen an `reports-app`, `viewer`, `reader`, `/berichte` und führt `realm-management`
+   mit fester Kennung (Keycloak legt dessen Rollen beim Import an). Rollen des Service-Accounts: `query-users`,
+   `query-clients`, `query-groups`, `view-users`; der Client-Scope `kc-admin-api` bleibt Default. `manage-users` und
+   `view-clients` entfallen; keine Verwalterkonten im Realm, die geschützte Gruppe (`SPEC-212` i)) entfällt damit.
+   Erprobt vor dem Schreiben in einem Wegwerf-Container (Keycloak 26.8.2, Digest der Compose-Datei): Der Import mit
+   Berechtigungen, auch mit den Kennungen der Datei, gelingt; die Berechtigungen der Probe und des Imports stimmen im
+   Teilexport überein.
+2. **Fall zu den Rollen** (Kriterium: `SPEC-095` b) „genau diese vier“). `managementRoles()` liest mit dem Token des
+   Service-Accounts sein Konto, den Client `realm-management` und
+   `role-mappings/clients/{id}/composite` und vergleicht die Menge mit den vier Rollen; sie ist so die wirksame Menge,
+   nicht die des Imports. Die Zusagen, die allein der Weg trägt: Scope `kc-admin-api` (ohne ihn weist die Admin API ab), `adminPermissions`
+   und die vier Berechtigungen (ohne sie scheitert die Zuordnung).
+3. **Pflichtläufe** (`ADR-0071` Nr. 3 a)): `make durchstich-keycloak`, `make durchstich-ganzer-weg`, `make gates`.
+
+**Mutationen (Wegwerfkopie des Arbeitsbaums, nie im Arbeitsbaum; je Lauf `make durchstich-keycloak`, rot gesehen):**
+
+| Bruch an der Realm-Datei | Ergebnis |
+|---|---|
+| `manage-users` zusätzlich | Rollen-Fall rot |
+| `view-clients` zusätzlich | Rollen-Fall rot |
+| `view-realm` zusätzlich | Rollen-Fall rot |
+| `kc-admin-api` nicht mehr Default-Scope | alle sieben Fälle rot (Aufruf der Admin API scheitert) |
+| Berechtigung `Roles` entfernt | fünf Fälle rot (Zuordnung `viewer` scheitert) |
+| Berechtigung `Groups` entfernt | Fall Client-Rolle und Gruppe rot |
+| Berechtigung `Users` entfernt | fünf Fälle rot (Anlegen und Zuordnung) |
+| Berechtigung `Clients` entfernt | sechs Fälle rot, auch der Rollen-Fall (`realm-management` nicht auffindbar) |
+| `adminPermissionsEnabled` entfernt (Client bleibt in der Datei) | Keycloak startet nicht, Exit 1 |
+
+**Benannt statt gebaut:**
+
+- Die Gegenprobe mit Überschussrechten und die Fälle `KC-E2E-007` (d), (f), (h) sind Release-Nachweis, nicht Gegenstand
+  (§1).
 
 ## 4. Trigger
 
