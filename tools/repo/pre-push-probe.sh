@@ -234,6 +234,15 @@ lauf "$(main_zeile)"
 pruefe "9b Doku-Rebase (gestempelter Commit nicht Vorgaenger), make gruen: 0" 0 "Doku-Weg"
 pruefe_make "9b make genau einmal mit docs-check-host" "docs-check-host"
 
+# 9c Markdown der Wurzel
+neues_repo
+echo neu > README.md
+echo neu > AGENTS.md
+commit_alle wurzel-markdown
+lauf "$(main_zeile)"
+pruefe "9c Markdown der Wurzel (README.md, AGENTS.md) seit dem Lauf, make gruen: 0" 0 "Doku-Weg"
+pruefe_make "9c make genau einmal mit docs-check-host" "docs-check-host"
+
 # 10 Doku-Weg rot
 for code in 1 2; do
   neues_repo
@@ -261,9 +270,18 @@ lauf "$(main_zeile)"
 pruefe "11b Code neben Doku: 1" 1 "ausserhalb des Doku-Wegs"
 pruefe_make "11b make nicht gerufen" ""
 
+neues_repo
+echo neu > build.gradle.kts
+commit_alle wurzel-datei
+lauf "$(main_zeile)"
+pruefe "11c Datei der Wurzel, kein Markdown (build.gradle.kts): 1" 1 "ausserhalb des Doku-Wegs"
+pruefe_make "11c make nicht gerufen" ""
+
 # 12 Pfade, die make gates liest
-for pfad in stempel/s .claude/c.md .harness/h.md harness/mk/m.md; do
+for pfad in stempel/s .claude/c.md .harness/h.md harness/mk/m.md harness/README.md tools/t.md iam/i.md blf/b.md \
+  referenzanwendung/r.md; do
   neues_repo
+  mkdir -p "$(dirname "$pfad")"
   echo neu >> "$pfad"
   commit_alle pfad
   lauf "$(main_zeile)"

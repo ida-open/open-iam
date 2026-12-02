@@ -9,10 +9,11 @@
 # ist tools/harness/working-tree-hash.sh. Andere Refs, Tags und das Loeschen von main passieren ohne Pruefung.
 #
 # ZWEITER WEG (Doku). Deckt der Nachweis den Inhalt nicht, geht der Push durch, wenn sich seit dem gestempelten HEAD
-# (.harness/state/gates-passed.head) allein Dateien unter docs/ oder spec/ und Markdown-Dateien geaendert haben und
-# `make docs-check-host`, das Doku-Gate aus `make gates`, gruen ist. Unter stempel/, .claude/, .harness/ und
-# harness/mk/ gilt auch eine Markdown-Datei nicht als Doku: der Ausschluss steht vor `*.md`. Der Vergleich ist ein
-# Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase, solange der
+# (.harness/state/gates-passed.head) allein Dateien unter docs/ oder spec/ und Markdown-Dateien der Wurzel (README.md,
+# AGENTS.md) geaendert haben und `make docs-check-host`, das Doku-Gate aus `make gates`, gruen ist. Eine Markdown-Datei
+# in einem Unterverzeichnis ausser docs/ und spec/ (harness/, tools/, ein Projektverzeichnis, stempel/, .claude/,
+# .harness/) gilt nicht als Doku: ein Test oder ein Stempel kann sie lesen, `make gates` laeuft dann. Der Vergleich
+# ist ein Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase, solange der
 # gestempelte Commit im Repo liegt. Ein leerer Unterschied bei abweichendem Hash weist der Hook ab: der Lauf deckte
 # dann einen Inhalt, den HEAD nicht traegt.
 #
@@ -66,8 +67,9 @@ doku_weg() {
     || abweisen "der Nachweis deckt einen Inhalt, den HEAD nicht traegt: seit dem gestempelten HEAD ${gestempelt:0:12} hat sich nichts geaendert, und der Hash weicht doch ab."
   for pfad in "${pfade[@]}"; do
     case "$pfad" in
-      stempel/*|.claude/*|.harness/*|harness/mk/*) fremd+=("$pfad") ;;
-      docs/*|spec/*|*.md) ;;
+      docs/*|spec/*) ;;
+      */*) fremd+=("$pfad") ;;
+      *.md) ;;
       *) fremd+=("$pfad") ;;
     esac
   done

@@ -105,11 +105,11 @@ braucht `make gates` allein für a-check (`docker run --network none`), dazu wed
 Stop-Hook am Ende eines Agentenlaufs, nach `make hooks-install` der Hook `.githooks/pre-push` und die Definition of
 Done jedes Slice. Der Hook ist ein Stolperdraht: Er weist einen Push auf `main` ab, dessen Stand nicht HEAD ist, dessen
 Arbeitsbaum nicht sauber ist oder dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt; deckt er ihn nicht,
-geht der Push durch, wenn seit dem gestempelten HEAD allein Doku (`docs/`, `spec/`, Markdown außer unter `stempel/`,
-`.claude/`, `.harness/`, `harness/mk/`) geändert ist und `make docs-check-host` grün ist. `git push --no-verify`
-umgeht ihn, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Commit oder Merge auf dem lokalen `main` bleibt
-möglich, und er prüft Inhalt und HEAD, nicht, welche Gates liefen; wer die Nachweis-Dateien unter `.harness/state/`
-schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
+geht der Push durch, wenn seit dem gestempelten HEAD allein Doku (`docs/`, `spec/`, Markdown der Wurzel) geändert ist
+und `make docs-check-host` grün ist. `git push --no-verify` umgeht ihn, ein Klon ohne `make hooks-install` trägt ihn
+nicht, ein Commit oder Merge auf dem lokalen `main` bleibt möglich, und er prüft Inhalt und HEAD, nicht, welche Gates
+liefen; wer die Nachweis-Dateien unter `.harness/state/` schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`,
+kein Gate.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 
