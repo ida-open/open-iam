@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -44,7 +44,10 @@ entstehen und vorher gegeneinander geprüft werden**.
    ([`SPEC-436`](../../../spec/specification.md#spec-436--sammelanfrage)).
 3. **Ganz oder gar nicht nur beim Einreichen.** Ein unzulässiger Posten verhindert alle; nach dem Einreichen hängt keine
    Anfrage an einer anderen.
-4. **Enger Umfang.** Eine Identität, nur Zuweisungen, Höchstzahl je Installation.
+4. **Enger Umfang.** Eine Identität, nur Anfragen der Art Zuweisung (keine Entzüge), auf Rollen und Zugriffe,
+   Höchstzahl je Installation
+   ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) n),
+   [`SPEC-436`](../../../spec/specification.md#spec-436--sammelanfrage) Nr. 2).
 
 ## Verglichene Alternativen
 
@@ -92,3 +95,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nr. 4 auf „nur Anfragen der Art Zuweisung (keine Entzüge), auf Rollen und Zugriffe“ gefasst, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) n) und die Spezifikation es führen | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
