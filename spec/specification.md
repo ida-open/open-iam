@@ -541,7 +541,8 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 - g) Lease, Backoff und Fencing: SPEC-213.
 - h) Das Rückschreiben fragt den Port nicht (SPEC-382 Nr. 5 f)); es unterliegt der Prüfung auf Vorteile mit den
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
-  `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7).
+  `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
+  jeder andere Fehler, auch wenn es aus dem Warten am Vorrat der Verbindungen folgt (SPEC-441 Nr. 2 h) (3)).
 - i) `ruleVersion` nennt `packageId` und `version` genau eines Stands. Ein Auftrag rechnet allein dessen berechnete
   Attribute am Objekt und schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket
   ein Auftrag.
@@ -913,11 +914,20 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    - f) `work` hat außerhalb der Transaktion keine Wirkung.
    - g) Jede Operation eines Speichers nimmt `tx` und `tenantId` (bzw. den Geltungsraum); ein Mandant, der nicht zum
      `scope` passt, ist ein Fehler. Die Isolation folgt SPEC-300 Nr. 5.
-   - h) **Verbindungen:** Der Adapter führt je Replikat einen Vorrat von `PERSISTENCE_CONNECTIONS` (SPEC-514)
-     Verbindungen zur Datenhaltung, geöffnet bei der Initialisierung. Eine Transaktion leiht eine Verbindung für ihre
-     Dauer und gibt sie nach Commit oder Rollback zurück; eine unbrauchbare Verbindung ersetzt der Adapter durch eine
-     neue. Ist keine frei, wartet `execute` höchstens `PERSISTENCE_CONNECTION_WAIT` (SPEC-515); danach ist das
-     `UNAVAILABLE`.
+   - h) **Verbindungen:** Woher eine Umsetzung ihre Verbindungen nimmt, legt sie selbst fest (SPEC-299). Während
+     `work` läuft, nimmt derselbe Faden keine zweite Verbindung zur Datenhaltung und wartet auf keine Arbeit, die eine
+     braucht; was eine eigene Verbindung braucht, etwa der Abruf eines Snapshots (SPEC-119 Nr. 2), geschieht vor
+     `execute` oder in `tx`. Für `blf-persistence-postgresql` gilt:
+     - (1) Der Adapter führt je Replikat einen Vorrat von `PERSISTENCE_CONNECTIONS` (SPEC-514) Verbindungen, geöffnet
+       bei der Initialisierung. Übergibt die Komposition ihm eine eigene Verbindungsquelle, nimmt er die Verbindungen
+       aus ihr, und Größe und Wartegrenze legt sie fest.
+     - (2) Eine Transaktion leiht eine Verbindung für ihre Dauer und gibt sie nach Commit oder Rollback zurück. Vor dem
+       Verleihen prüft der Adapter die Verbindung; eine, die die Prüfung nicht besteht, deren letzte Verwendung mit
+       einem Fehler der Verbindung endete oder die älter ist als `PERSISTENCE_CONNECTION_MAX_LIFETIME` (SPEC-530),
+       schließt er und verleiht eine neu geöffnete. Eine neue Verbindung entsteht wie jede nach SPEC-095 f) und
+       SPEC-267 Nr. 7.
+     - (3) Ist keine frei, wartet `execute` höchstens `PERSISTENCE_CONNECTION_WAIT` (SPEC-515); danach ist das
+       `UNAVAILABLE`.
 3. **Mandantensatz, Sperren und Zähler:**
 
    ```text
@@ -4128,8 +4138,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-510` | `RECALCULATION_CLAIM_SIZE` | 16 (ganze Zahl, mindestens 1), konfigurierbar | Höchstzahl der Neuberechnungsaufträge, die eine Übernahme in einer Transaktion übernimmt (SPEC-004 j)) |
 | `SPEC-511` | `RECALCULATION_WORKER_THREADS` | 1 (ganze Zahl, mindestens 1), konfigurierbar | Fäden der Worker der Neuberechnung je Replikat (SPEC-004 j)) |
 | `SPEC-512` | `RECALCULATION_IDLE_WAIT` | 1 s (mehr als 0), konfigurierbar | Wartezeit eines Fadens der Neuberechnung, wenn nichts fällig ist (SPEC-004 j)) |
-| `SPEC-514` | `PERSISTENCE_CONNECTIONS` | 10 (ganze Zahl, mindestens 1), konfigurierbar | Verbindungen zur Datenhaltung im Vorrat eines Replikats (SPEC-441 Nr. 2 h)) |
-| `SPEC-515` | `PERSISTENCE_CONNECTION_WAIT` | 30 s (mehr als 0), konfigurierbar | Höchste Wartezeit einer Transaktion auf eine freie Verbindung des Vorrats; danach `UNAVAILABLE` (SPEC-441 Nr. 2 h)) |
+| `SPEC-514` | `PERSISTENCE_CONNECTIONS` | 10 (ganze Zahl, mindestens 1), konfigurierbar | Verbindungen zur Datenhaltung im Vorrat eines Replikats von `blf-persistence-postgresql` (SPEC-441 Nr. 2 h) (1)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
+| `SPEC-515` | `PERSISTENCE_CONNECTION_WAIT` | 30 s (mehr als 0), konfigurierbar | Höchste Wartezeit einer Transaktion auf eine freie Verbindung des Vorrats; danach `UNAVAILABLE` (SPEC-441 Nr. 2 h) (3)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
+| `SPEC-530` | `PERSISTENCE_CONNECTION_MAX_LIFETIME` | 30 min (mehr als 0), konfigurierbar | Höchstalter einer Verbindung des Vorrats; eine ältere schließt der Adapter vor dem Verleihen, sodass Rotation und Prüfung der Gegenstelle spätestens danach wirken (SPEC-441 Nr. 2 h) (2)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -4383,7 +4394,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `EVALUATION_ERROR` | [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Fehler der Auswertung innerhalb der Grenzen, etwa Division durch null oder ein Typfehler zur Laufzeit (SPEC-186 Nr. 3), auch der Vergleich zweier stabiler Pseudonyme ohne gemeinsamen lesbaren Schlüssel (SPEC-238 Nr. 1) | Auswertung abgebrochen, keine Mutation, kein Outbox-Effekt |
 | `UNSUPPORTED_CONTRACT_VERSION` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | Unbekannte oder nicht unterstützte Vertragsversion | Keine Mutation |
 | `COMMAND_ID_CONFLICT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Dieselbe `commandId` desselben Principals und derselben Operation mit anderem Inhalt oder ohne vergleichbaren Digest (SPEC-443 Nr. 3 und Nr. 7) | Keine Wirkung, kein früheres Ergebnis; Hinweis (SPEC-204): neue Kennung verwenden |
-| `PERSISTENCE_UNAVAILABLE` | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | Datenhaltung nicht erreichbar, Konflikte erschöpft oder Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), oder das Audit einer Abweisung nicht schreibbar (SPEC-442 Nr. 3) | Keine bestätigte Wirkung; Hinweis (SPEC-204): mit derselben `commandId` wiederholen |
+| `PERSISTENCE_UNAVAILABLE` | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | Datenhaltung nicht erreichbar, keine freie Verbindung binnen `PERSISTENCE_CONNECTION_WAIT` (SPEC-441 Nr. 2 h) (3)), Konflikte erschöpft oder Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), oder das Audit einer Abweisung nicht schreibbar (SPEC-442 Nr. 3) | Keine bestätigte Wirkung; Hinweis (SPEC-204): mit derselben `commandId` wiederholen |
 | `PROCESS_DEFINITION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Unbekannter Step-Typ, Befehl außerhalb von SPEC-401, Activity außerhalb der registrierten Menge, fehlende Regel oder doppelte `id` (SPEC-005 Nr. 2) | Übergabe bzw. Aktivierung des Regelpakets verweigert, Fehlerpfad der Definition, auditiert |
 | `VALIDATION_RULE_REJECTED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Mindestens eine Validierungsregel trifft zu oder ihr Ergebnis fehlt (SPEC-461 Nr. 3) | Mutation abgelehnt, nichts gespeichert, kein Outbox-Ereignis, Audit mit `REJECTED` (SPEC-123); die Antwort nennt `packageId`, `rulePackageVersion`, `ruleId` und `code`, keine Werte |
 | `ACTIVITY_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Doppelte `activityId` oder ungültige Deklaration einer Activity (SPEC-462 Nr. 5) | Bootstrap-Fehler, keine Anfrage angenommen |
@@ -6889,7 +6900,8 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    (SPEC-400), dessen Zusammensetzung (Rollen, vererbte Beziehungen, Verbote, Bedingungen) das Protokoll nennt. Die
    Appends serialisieren je Mandant am Kettenkopf bis zum Commit; die Obergrenze der Append-Rate ist der Kehrwert der
    Commit-Latenz der Persistenz, und der Bericht nennt die gemessene Commit-Latenz und die Wartezeit am Kettenkopf. Der
-   Vorrat der Verbindungen (SPEC-441 Nr. 2 h)) steht auf der ausgelieferten Grundeinstellung; der Bericht nennt ihn. Das
+   Vorrat der Verbindungen (SPEC-441 Nr. 2 h) (1) bis (3)) steht auf der ausgelieferten Grundeinstellung; der Bericht
+   nennt seine Werte. Das
    Lastprofil läuft in einem Mandanten; die Last mehrerer Mandanten misst es nicht. Der Bericht (JSON und JUnit XML)
    nennt je Operationsart p50, p95 und p99, die Fehlerrate, Commit, Artefakt-Digest und Umgebung; Fehler zählen mit
    ihrer Dauer in die Perzentile. Die Zielwerte sind `API_READ_P95_MS` (SPEC-284) für das Lesen und
@@ -6919,7 +6931,7 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
      zusätzliche Rechenlast; der Bericht nennt je Konfiguration die Zeit je Auftrag außerhalb und innerhalb der
      schreibenden Transaktion.
    - e) **Worker:** Fäden je Replikat, Zahl der Aufträge je Übernahme und der Vorrat der Verbindungen (SPEC-441 Nr. 2
-     h)) stehen auf der ausgelieferten Grundeinstellung; der Bericht nennt alle drei.
+     h) (1) bis (3)) stehen auf der ausgelieferten Grundeinstellung; der Bericht nennt ihre Werte.
 3. **Provisionierungsdauer:** Gemessen wird die Zeit vom Commit eines Provisionierungsauftrags bis zum ersten Aufruf des
    Connectors am Fake-Zielsystem (SPEC-205), lesend oder schreibend, im Lastprofil `PERF_LOAD_PROFILE` (SPEC-189); ein
    Auftrag, dessen Sollzustand bereits erreicht ist, hat denselben Messpunkt. Ausgewiesen werden das 95. Perzentil und
@@ -6986,7 +6998,7 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    |---|---|---|
    | `PERF-GATE-01` | p95 Lesen 199 ms und 200 ms; p95 Mutation 499 ms und 500 ms | 199 und 499 `PASS`; 200 und 500 `FAIL` (Exit 1) |
    | `PERF-GATE-02` | Beschleunigung 1,60 und 1,59; Provisionierungsdauer 59 s und 60 s | 1,60 und 59 `PASS`; 1,59 und 60 `FAIL` (Exit 1) |
-   | `PERF-GATE-03` | weniger Objekte, andere Mischung, Rate oder Dauer, weniger Aufträge oder andere Zuteilung als SPEC-188, SPEC-189 und Nr. 2 | je `ERROR` (Exit 2) |
+   | `PERF-GATE-03` | weniger Objekte, andere Mischung, Rate oder Dauer, weniger Aufträge oder andere Zuteilung als SPEC-188, SPEC-189 und Nr. 2; ein Wert der Grundeinstellung nach Nr. 1 und Nr. 2 e) abweichend | je `ERROR` (Exit 2) |
    | `PERF-GATE-04` | Gate-Konfiguration setzt einen Wert nach SPEC-127 Nr. 2 | je `ERROR` (Exit 2) |
 
 ### SPEC-204 — Usability-Prüfung
@@ -18134,3 +18146,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Stempel nur nach Gradle-Exit 0; bei anderem Exit verliert jede gefahrene Einheit ihren Stempel (SPEC-513 Nr. 5) |
 | 2026-12-01 | Fixture-Sätze als Einheit: `fixtures-architecture-check` mit Eingang allein über den Prüfer, Wert im Hash, Stichprobe über alle Einheiten, übernommene Beispiele als `PASS` mit Herkunft; Kennung der Test-Einheit nach dem Gradle-Projektnamen; Bericht mit Herkunft der Stichprobe und gelöschten Stempeln (SPEC-513, SPEC-082) |
 | 2026-12-02 | Verbindungen der Persistenz aus einem Vorrat fester Größe je Replikat mit Wartegrenze (SPEC-441 Nr. 2 h), `PERSISTENCE_CONNECTIONS` und `PERSISTENCE_CONNECTION_WAIT`, SPEC-514 und SPEC-515); Leistungs- und Skalierungsmessung auf dieser Grundeinstellung, der Bericht nennt sie (SPEC-203 Nr. 1 und Nr. 2 e)) |
+| 2026-12-02 | Verbindungen: Umsetzung legt die Quelle fest, kein Faden nimmt in `work` eine zweite; für `blf-persistence-postgresql` eigene Verbindungsquelle der Komposition, Prüfung vor dem Verleihen, Höchstalter `PERSISTENCE_CONNECTION_MAX_LIFETIME` (SPEC-441 Nr. 2 h), SPEC-530); Fehlerbild ungültiger Werte (SPEC-514, SPEC-515); Warten am Vorrat zählt einen Versuch (SPEC-004 h)), als Auslöser von `PERSISTENCE_UNAVAILABLE`; abweichende Grundeinstellung ist `ERROR` (`PERF-GATE-03`) |
