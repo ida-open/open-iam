@@ -14,7 +14,7 @@ bis slice-047 (Stempel, Fixture-Sätze, `architecture-check`) begleitet. Die Ste
 (Satzliste in `tools/repo/stempel.sh`, Fixture-Lauf), sind hier gegen `SPEC-513` gelesen und durch einen ungestempelten
 Lauf belegt, nicht aus der Erinnerung.
 
-**Eingang:** Slice-Plan [slice-005](../plan/planning/in-progress/slice-005-solid-check.md);
+**Eingang:** Slice-Plan [slice-005](../plan/planning/done/slice-005-solid-check.md);
 [Review](2026-12-02-slice-005.md) und [Nachschau](2026-12-02-slice-005-nachschau.md);
 [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln),
 [LH-QA-19](../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung); `SPEC-077`,
