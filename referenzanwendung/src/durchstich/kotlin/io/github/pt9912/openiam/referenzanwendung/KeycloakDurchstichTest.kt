@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.provisioning.OrderState
@@ -86,7 +87,9 @@ class KeycloakDurchstichTest {
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
         SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
     }
-    private val connector = KeycloakTarget(secrets, anchors, requestTimeout = Duration.ofSeconds(5))
+    /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; Connector und Komposition teilen sie. */
+    private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
+    private val connector = KeycloakTarget(secrets, anchors, timeouts)
     private val binding = Basiskomposition.keycloak(Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
@@ -96,6 +99,7 @@ class KeycloakDurchstichTest {
         clock = clock,
         targets = listOf(binding),
         rolePermissions = { _, id -> if (id == role) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+        targetTimeouts = timeouts,
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()

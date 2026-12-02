@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.DifferenceKind
@@ -24,15 +25,20 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 import java.security.KeyStore
+import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.KeyManagerFactory
@@ -311,6 +317,50 @@ class KeycloakTargetTest {
             } finally {
                 server.stop(0)
             }
+        }
+    }
+
+    private fun elapsed(work: () -> Unit): Duration {
+        val start = System.nanoTime()
+        work()
+        return Duration.ofNanos(System.nanoTime() - start)
+    }
+
+    @Test
+    fun `die Zeitgrenze je Aufruf folgt TargetTimeouts`() {
+        val workers = Executors.newCachedThreadPool()
+        val slow = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            httpsConfigurator = HttpsConfigurator(serverTls(LOCAL))
+            executor = workers
+            createContext("/") { exchange -> Thread.sleep(5000); exchange.sendResponseHeaders(200, -1); exchange.close() }
+            start()
+        }
+        try {
+            val short = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(300)))
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("https", "127.0.0.1", slow.address.port))))
+            var failure: ConnectorFailure? = null
+            val took = elapsed { failure = short.readState(target, obj()).failure }
+            assertEquals(ErrorClass.RETRYABLE, failure!!.errorClass)
+            assertTrue(took < Duration.ofMillis(2500), "nach $took")
+        } finally {
+            slow.stop(0)
+            workers.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `die Zeitgrenze des Verbindungsaufbaus folgt TargetTimeouts und umfasst den Handshake`() {
+        ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { silent ->
+            val short = KeycloakTarget(
+                { _ -> SecretValue.ClientCredentials("c", "s") },
+                anchors(LOCAL),
+                TargetTimeouts(connect = Duration.ofMillis(300), request = Duration.ofSeconds(10)),
+            )
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("https", "127.0.0.1", silent.localPort))))
+            var failure: ConnectorFailure? = null
+            val took = elapsed { failure = short.readState(target, obj()).failure }
+            assertEquals(ErrorClass.RETRYABLE, failure!!.errorClass)
+            assertTrue(took < Duration.ofMillis(2500), "nach $took")
         }
     }
 

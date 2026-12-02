@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -296,7 +298,7 @@ class ProvisioningTest {
     @Test
     fun `ohne Rest der Lease für ein Schreiben sendet der Versuch nichts`() {
         managed()
-        target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(ProvisioningLimits.WRITE_BUDGET).plusSeconds(1)) }
+        target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(TargetTimeouts().writeBudget).plusSeconds(1)) }
         assign()
 
         worker.runOnce()
@@ -419,6 +421,88 @@ class ProvisioningTest {
         assertEquals(OrderState.QUARANTINED, order.state)
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
         assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+    }
+
+    @Test
+    fun `die Zeitgrenzen eines Ziels sind die der Spezifikation, eine ohne Dauer wird abgewiesen`() {
+        assertEquals(Duration.ofSeconds(5), TargetTimeouts().connect)
+        assertEquals(Duration.ofSeconds(30), TargetTimeouts().request)
+        assertEquals(Duration.ofSeconds(35), TargetTimeouts().writeBudget)
+        assertThrows<IllegalArgumentException> { TargetTimeouts(connect = Duration.ZERO) }
+        assertThrows<IllegalArgumentException> { TargetTimeouts(request = Duration.ofSeconds(-1)) }
+    }
+
+    /** Ein Versuch, bei dessen `apply` die Lease noch [rest] gilt, mit einem Schreibbudget aus 1 s und 2 s. */
+    private fun writeWithRest(rest: Duration): Int {
+        managed()
+        val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(binding), clock, timeouts), { listOf(tenant) })
+        target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(rest)) }
+        assign()
+        worker.runOnce()
+        return target.writes
+    }
+
+    @Test
+    fun `das Schreibbudget ist die Summe der Zeitgrenzen des Ziels, mit Rest darüber wird geschrieben`() {
+        assertEquals(1, writeWithRest(Duration.ofMillis(3500)))
+        assertEquals(setOf("viewer"), roles())
+    }
+
+    @Test
+    fun `mit einem Rest unter der Summe der Zeitgrenzen wird nicht geschrieben`() {
+        assertEquals(0, writeWithRest(Duration.ofMillis(2500)))
+        assertEquals(OrderState.RETRYABLE, orders().single().state)
+    }
+
+    @Test
+    fun `die Lease wird mit jedem Schreiben verlängert, ein Versuch über mehr als eine Lease schreibt zu Ende`() {
+        managed().also { target.users.getValue("u-1").roles += "editor" }
+        val step = ProvisioningLimits.LEASE.minusSeconds(60)
+        val leases = mutableListOf<Pair<Instant, Instant?>>()
+        target.onApply = { clock.advance(step) }
+        target.afterWrite = {
+            leases += clock.now to orders().single().leaseUntil
+            clock.advance(step)
+        }
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes)
+        }
+
+        worker.runOnce()
+
+        assertEquals(2, target.writes, "editor entzogen, viewer zugeordnet")
+        assertEquals(setOf("viewer"), roles())
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        leases.forEach { (at, until) -> assertEquals(at.plus(ProvisioningLimits.LEASE), until) }
+    }
+
+    private fun dueOrders(count: Int) {
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        repeat(count) { i ->
+            val subject = UUID.randomUUID()
+            records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", subject, "fake", 1, null, 1)))
+            val desired = TargetObject(subject, "user", TypedValue.Text("$subject@example.org"), state = TargetObjectState.ACTIVE, assignments = emptyList())
+            records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(subject, desired)))
+        }
+    }
+
+    @Test
+    fun `ein Aufruf bearbeitet eine Gruppe nach EVENT_CAUSES_CLEANUP_BATCH_SIZE`() {
+        dueOrders(51)
+        val all = processor.runDue(tenant)
+        assertEquals(51, all.processed, "über 50 hinaus in einem Aufruf")
+        assertFalse(all.more)
+
+        dueOrders(3)
+        val group = OrderProcessor(uow, records, listOf(binding), clock, groupSize = 2).runDue(tenant)
+        assertEquals(2, group.processed)
+        assertTrue(group.more)
+        assertEquals(500, OrderProcessor.EVENT_CAUSES_CLEANUP_BATCH_SIZE)
+        assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, listOf(binding), clock, groupSize = 0) }
     }
 
     @Test

@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetState
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import java.io.IOException
 import java.net.URI
@@ -44,6 +45,7 @@ import javax.net.ssl.TrustManagerFactory
  * die Kennung `HTTPS` (SPEC-267 Nr. 7). Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
  * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
+ * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
  * prüft bzw. stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
@@ -55,13 +57,12 @@ import javax.net.ssl.TrustManagerFactory
 class KeycloakTarget(
     private val secrets: SecretProvider,
     trustAnchors: KeyStore? = null,
-    private val connectTimeout: Duration = Duration.ofSeconds(5),
-    private val requestTimeout: Duration = Duration.ofSeconds(30),
+    private val timeouts: TargetTimeouts = TargetTimeouts(),
 ) : ProvisioningTarget {
     override val targetType: String = "keycloak"
 
     private val http: HttpClient = HttpClient.newBuilder()
-        .connectTimeout(connectTimeout)
+        .connectTimeout(timeouts.connect)
         .followRedirects(HttpClient.Redirect.NEVER)
         .version(HttpClient.Version.HTTP_1_1)
         .sslContext(tls(trustAnchors))
@@ -265,7 +266,7 @@ class KeycloakTarget(
 
         private fun exchange(method: String, path: String, body: String?, write: Boolean, bearer: String): Response {
             val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realm$path"))
-                .timeout(requestTimeout)
+                .timeout(timeouts.request)
                 .header("Authorization", "Bearer $bearer")
                 .header("Accept", "application/json")
                 .apply {
@@ -287,7 +288,7 @@ class KeycloakTarget(
                 "&client_id=${URLEncoder.encode(credentials.clientId, Charsets.UTF_8)}" +
                 "&client_secret=${URLEncoder.encode(credentials.clientSecret, Charsets.UTF_8)}"
             val request = HttpRequest.newBuilder(base.resolve("/realms/$realm/protocol/openid-connect/token"))
-                .timeout(requestTimeout)
+                .timeout(timeouts.request)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()

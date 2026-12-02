@@ -5,13 +5,13 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.time.Duration
 import java.time.Instant
 
-/** Grenzen der Auftragsbearbeitung mit den Werten der Spezifikation; die Tests nennen dieselben Werte. */
+/**
+ * Grenzen der Auftragsbearbeitung mit den Werten der Spezifikation; die Tests nennen dieselben Werte. Das Schreibbudget
+ * folgt den Zeitgrenzen des Ziels (`TargetTimeouts`), die `OrderProcessor` erhält.
+ */
 object ProvisioningLimits {
     /** `ORDER_LEASE_DURATION` (SPEC-164). */
     val LEASE: Duration = Duration.ofSeconds(300)
-
-    /** `TARGET_CONNECT_TIMEOUT` plus `TARGET_REQUEST_TIMEOUT` (SPEC-162, SPEC-163): Mindestrest der Lease vor einem Schreiben. */
-    val WRITE_BUDGET: Duration = Duration.ofSeconds(5 + 30)
 
     /** `PROVISIONING_MAX_ATTEMPTS` (SPEC-165). */
     const val MAX_ATTEMPTS = 8
@@ -114,6 +114,12 @@ object OrderStateMachine {
         outcomeUnknown = true,
         version = order.version + 1,
     )
+
+    /** Verlängert die Lease während der Bearbeitung bis `now + LEASE` (SPEC-119 Nr. 3); fällig wird der Auftrag erst danach. */
+    fun renewed(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
+        val leaseUntil = now.plus(ProvisioningLimits.LEASE)
+        return order.copy(leaseUntil = leaseUntil, nextRunAt = leaseUntil, version = order.version + 1)
+    }
 
     /** `apply` endete mit einem Fehler; [writeSent] sagt, ob in diesem Versuch ein schreibender Aufruf gesendet wurde. */
     fun applyFailed(order: ProvisioningOrder, failure: ConnectorFailure, writeSent: Boolean, now: Instant): ProvisioningOrder =

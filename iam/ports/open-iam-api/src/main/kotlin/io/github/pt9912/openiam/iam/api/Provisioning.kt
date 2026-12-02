@@ -50,6 +50,21 @@ data class TargetAccess(
     val settings: Map<String, List<String>> = emptyMap(),
 )
 
+/**
+ * Zeitgrenzen der Aufrufe eines Ziels: `TARGET_CONNECT_TIMEOUT` (SPEC-162) für den Verbindungsaufbau und
+ * `TARGET_REQUEST_TIMEOUT` (SPEC-163) je Aufruf, in der Voreinstellung mit den Werten der Spezifikation; beide größer
+ * null. Ein schreibender Aufruf geht nur, solange die Lease des Auftrags noch [writeBudget] gilt (SPEC-119 Nr. 3).
+ * Kopplung: Die Komposition übergibt dieselbe Instanz dem Connector und `open-iam-provisioning`.
+ */
+data class TargetTimeouts(val connect: Duration = Duration.ofSeconds(5), val request: Duration = Duration.ofSeconds(30)) {
+    init {
+        require(connect > Duration.ZERO && request > Duration.ZERO) { "Zeitgrenzen eines Ziels sind größer null" }
+    }
+
+    /** Summe beider Zeitgrenzen. */
+    val writeBudget: Duration get() = connect.plus(request)
+}
+
 data class TargetRef(
     val tenantId: TenantId,
     val targetId: String,

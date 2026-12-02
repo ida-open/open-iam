@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -80,16 +81,19 @@ class GanzerWegTest {
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
         SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
     }
+    /** Zeitgrenze je Aufruf 5 s; Connector und Komposition teilen sie. */
+    private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val app = Basiskomposition(
         connections,
         targets = listOf(
             Basiskomposition.keycloak(
                 Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port),
-                KeycloakTarget(secrets, anchors, requestTimeout = Duration.ofSeconds(5)),
+                KeycloakTarget(secrets, anchors, timeouts),
             ),
         ),
         rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
         allowlist = freigabe.allowlist,
+        targetTimeouts = timeouts,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
     private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))

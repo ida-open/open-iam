@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetState
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WorkResult
 import io.github.pt9912.openiam.iam.api.WriteDecision
 
@@ -30,15 +31,24 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
  * `apply` mit derselben Command-ID, danach erneut lesen; `VERIFIED` erst nach dem Lesen ohne Differenz. Jeder Übergang
  * wird per Compare-and-Set auf `leaseVersion` und `version` geschrieben; scheitert er, verwirft der Lauf sein Ergebnis.
  * Aufrufe des Ziels liegen außerhalb jeder Transaktion. Aufträge eines Paars laufen in der Reihenfolge ihrer
- * `desiredVersion`; ein überholter Auftrag geht ohne weiteren schreibenden Aufruf nach `DISCARDED`.
+ * `desiredVersion`; ein überholter Auftrag geht ohne weiteren schreibenden Aufruf nach `DISCARDED`. Ein Aufruf von
+ * `runDue` bearbeitet höchstens [groupSize] Aufträge (SPEC-531 Nr. 1); vor jedem schreibenden Aufruf gilt die Lease noch
+ * mindestens das Schreibbudget aus [timeouts] und wird verlängert (SPEC-119 Nr. 3).
+ * Kopplung: [timeouts] ist dieselbe Instanz, die der Connector der Bindungen erhält; die Komposition übergibt beide.
  */
 class OrderProcessor(
     private val unitOfWork: UnitOfWork,
     private val records: RecordStore,
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
+    private val timeouts: TargetTimeouts = TargetTimeouts(),
+    private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
 ) : ProvisioningWorkPort {
     private val bindings = bindings.associateBy { it.targetId }
+
+    init {
+        require(groupSize >= 1) { "Gruppengröße mindestens 1" }
+    }
 
     override fun runDue(tenantId: TenantId): WorkResult {
         val now = clock.now()
@@ -52,13 +62,13 @@ class OrderProcessor(
                         index = ProvisioningRecords.DUE_INDEX,
                         equals = listOf(TypedValue.Text(state.name)),
                         to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
-                        limit = GROUP_SIZE,
+                        limit = groupSize,
                     ),
                 ).records
-            }.map { ProvisioningRecords.order(tenantId, it) }.sortedBy { it.nextRunAt }.take(GROUP_SIZE)
+            }.map { ProvisioningRecords.order(tenantId, it) }.sortedBy { it.nextRunAt }.take(groupSize)
         }
         val processed = due.count { process(it) }
-        return WorkResult(processed, more = due.size == GROUP_SIZE)
+        return WorkResult(processed, more = due.size == groupSize)
     }
 
     private fun process(candidate: ProvisioningOrder): Boolean {
@@ -189,16 +199,18 @@ class OrderProcessor(
             TargetState(emptyList(), ConnectorFailure(ErrorClass.RETRYABLE))
         }
 
-        /** Fencing (SPEC-119 Nr. 3): Lease mit Rest für ein Schreiben, nicht überholt; der erste Aufruf zählt den Versuch. */
+        /**
+         * Fencing (SPEC-119 Nr. 3): Lease mit Rest für ein Schreiben, nicht überholt; der erste Aufruf zählt den Versuch.
+         * Mit der Zusage verlängert der Versuch die Lease per Compare-and-Set.
+         */
         override fun beforeWrite(): WriteDecision {
             if (lost) return WriteDecision.STOP
             val now = clock.now()
             val leaseUntil = current.leaseUntil ?: return WriteDecision.STOP
-            if (leaseUntil.isBefore(now.plus(ProvisioningLimits.WRITE_BUDGET)) || superseded()) return WriteDecision.STOP
-            if (!writeSent) {
-                if (!store(OrderStateMachine.writeStarted(current))) return WriteDecision.STOP
-                writeSent = true
-            }
+            if (leaseUntil.isBefore(now.plus(timeouts.writeBudget)) || superseded()) return WriteDecision.STOP
+            val started = if (writeSent) current else OrderStateMachine.writeStarted(current)
+            if (!store(OrderStateMachine.renewed(started, now))) return WriteDecision.STOP
+            writeSent = true
             return WriteDecision.PROCEED
         }
 
@@ -255,7 +267,7 @@ class OrderProcessor(
     }
 
     companion object {
-        /** Höchstzahl der Aufträge je Aufruf von `runDue`. */
-        const val GROUP_SIZE = 50
+        /** `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420): Voreinstellung von [groupSize]. */
+        const val EVENT_CAUSES_CLEANUP_BATCH_SIZE = 500
     }
 }

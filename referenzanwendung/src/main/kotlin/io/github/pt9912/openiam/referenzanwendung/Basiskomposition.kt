@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
@@ -70,6 +71,8 @@ import java.util.UUID
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
+ * Kopplung: [targetTimeouts] bestimmt das Schreibbudget der Provisionierung; die Anwendung übergibt dieselbe Instanz den
+ * Connectoren in [targets].
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -83,6 +86,7 @@ class Basiskomposition(
     assignmentParticipant: DesiredStateParticipant? = null,
     installationId: String = INSTALLATION_ID,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
+    targetTimeouts: TargetTimeouts = TargetTimeouts(),
 ) {
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connections)
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -137,7 +141,7 @@ class Basiskomposition(
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
-    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock)
+    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock, targetTimeouts)
 
     /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
