@@ -41,7 +41,9 @@ zusammen mit der Begründung je Punkt.
 (2) kein Zugriff auf `AuditLog` oder `AuditChainStore` außerhalb der Audit-Kette,
 (3) kein Import von `ProcessStepPort` außer in den Paketen eines Prozess-Adapters (`ARCH-NEG-20`).
 a-check v0.25.0 drückt sie über `forbidden_constructs` je Schicht bzw. `constructs` mit Zonen aus; welche Form je
-Regel trägt, entscheidet der Plan nach einer Probe am gepinnten Image.
+Regel trägt, entscheidet der Plan nach einer Probe am gepinnten Image. Für `ProcessStepPort` zeigt die Probe zur
+Folge-Entscheidung zu a-check: `forbidden_constructs` nimmt `composition_root` aus, und dort liegt der REST-Adapter des
+Falls; die Regel braucht `constructs` mit `composition_root: forbid`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
