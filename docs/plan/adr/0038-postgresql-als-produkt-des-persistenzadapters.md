@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-25
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -74,7 +74,8 @@ Nr. 2); die Ports bleiben produktfrei.
    [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)). Die Einbindung
    ist optional: Eine Anwendung setzt diesen Adapter ein oder einen eigenen Persistenzadapter.
 2. **Ein Adapter, ein Produkt.** Das Framework liefert genau einen Persistenzadapter, den für PostgreSQL. Er hält
-   Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md))
+   Objektzustand, Audit und Outbox in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)), ohne
+   Messaging-Adapter auch die Aufträge, mit Adapter legt der Calculation-Consumer sie aus den Ereignissen an,
    und bindet die Persistenz über `UnitOfWork` und die Persistenz-Ports
    ([ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
    [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)). Der Dialekt ist Eigenschaft des Adapters, kein Parameter:
@@ -162,3 +163,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-25 | Proposed | — |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Aufträge in der lokalen Transaktion nur ohne Messaging-Adapter, mit Adapter legt sie der Calculation-Consumer an | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
