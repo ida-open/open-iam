@@ -223,7 +223,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     (`Collected.outcome(read)`), Fall und Mutation M-19.
   - Die Einordnung „äquivalenter Mutant“ bei M1 (Art aus dem Schlüssel) war falsch (F-3): Eine Realm-Rolle `/team/a`
     und eine Gruppe `/team/a` kollidieren. Ein Reviewer widerlegte sie mit einer Probe; der Fall steht jetzt unter M-01.
-  - Die 429-Regel (Halt des Connectors) war eine Ergänzung des Autors ohne Anker und engte `LH-FA-05` p) ein (F-5);
+  - Die 429-Regel (Halt des Connectors) war eine Ergänzung des Autors ohne Anker und engte
+    [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) ein (F-5);
     korrigiert: 429 zählt als vorübergehend und hält nicht an. Die Korrektur öffnete N-1 der Nachschau (`Retry-After`
     wird nirgends gelesen, schon vor diesem Slice; `slice-106`).
   - Ein Spec-Commit änderte Verhalten (Nr. 11 c), `SPEC-135`, `SPEC-220`), ohne dass Code und Spec im selben Review
@@ -236,7 +237,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Fall wäre ohnehin grün“ ist eine Behauptung, kein Beleg (F-3). Dazu: Ein Spec-Commit, der Verhalten ändert, geht mit
   dem Code in dasselbe Review, sonst prüft keiner die beiden gegeneinander (F-7, F-8). **Benannte Spec-Lücken:**
   `Difference` ohne Art und Client (`SPEC-450` Nr. 2, F-12) und der unlesbare Halbsatz in `SPEC-137` Nr. 11 c) (2)
-  (N-2), beide beim Architect (Träger `slice-108`, siehe Folge-Slices). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+  (N-2), beide beim Architect (Träger `slice-108`, siehe Folge-Slices).
+  Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-065.md`, kein Zähler gesetzt:
   - `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-3, V-1; alle geschlossen)
   - `BEO-ALL/korrektur-erzeugt-neue-luecke` (Korrektur der 429-Regel öffnete N-1, `Retry-After`)
@@ -247,17 +249,20 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Keine Klasse trifft: F-1 (Fehlerwahl bei Lesefehler nach Abweisung) und der Spec-Commit ohne Code im Review (F-7).
 - **Folge-Slices:** [`slice-106`](../open/slice-106-retryafter-der-zielantwort-wird-gelesen.md) (`retryAfter` wird
   gelesen, N-1) und
-  [`slice-107`](../open/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md) (Pflichtfälle als Code, N-3).
+  [`slice-107`](../open/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md)
+  (Pflichtfälle als Code, N-3).
   Bei [`slice-058`](../open/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
   Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
   (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist `slice-108-spec-luecken-aus-dem-review-von-slice-065`.
 - **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-25 aufgelöst; R-26
   (Freigabenachweis, `slice-066`) und R-34 bleiben. In
   [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) bleibt die Zeile `view-clients`.
-- **Risiken aus §6:** beide mit Ausgang (siehe §6): `tragende-stelle-ohne-fall` eingetreten und geschlossen; `view-clients`
+- **Risiken aus §6:** beide mit Ausgang (siehe §6): `tragende-stelle-ohne-fall` eingetreten und geschlossen;
+  `view-clients`
   weiter offen, Träger CO-002 und `slice-058`.
 - **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-106` und `slice-107` liegen
-  als Dateien in `open/`, N-2 und F-12 haben `slice-108` als Träger (Datei legt die Maschine w1 an). Register: die Dateien
+  als Dateien in `open/`, N-2 und F-12 haben `slice-108` als Träger (Datei legt die Maschine w1 an).
+  Register: die Dateien
   oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
