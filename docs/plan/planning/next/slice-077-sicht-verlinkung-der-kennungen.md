@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `spec/architecture.md` im Ganzen; die Abschnitte der Spezifikation, auf die ihre Nennungen
 zeigen; `SPEC-023` als Stand des Doku-Gates (nicht geändert).
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Agent), Zweig `slice-077`
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
