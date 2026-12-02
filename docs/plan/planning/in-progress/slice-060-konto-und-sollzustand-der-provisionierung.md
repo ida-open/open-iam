@@ -58,29 +58,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `DesiredStateRecorder` liest Zustand und Grund über `IdentityDirectory` (`SPEC-341` Nr. 1 a)) und leitet den
+- [x] `DesiredStateRecorder` liest Zustand und Grund über `IdentityDirectory` (`SPEC-341` Nr. 1 a)) und leitet den
       Sollzustand nach `SPEC-225` Nr. 2 und 3 ab; Fall mit einer Identität in `DISABLED`, deren Konto deaktiviert wird,
       rot unter Mutation. Ein Abgleichsmerkmal ohne Wert erzeugt den Auftrag nach `SPEC-340` Nr. 7 d). Der Auftrag
       trägt `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds` und die `correlationId` der Mutation
       (`SPEC-451`, `SPEC-119` Nr. 3). `SPEC-451` Nr. 3 und `SPEC-225` Nr. 3 b) lesen „unbekannter Ausgang“ gleich (M-6);
       Fall mit verzögerter Sichtbarkeit: Ein entziehender Auftrag ohne gesendeten Aufruf gilt nicht als verifiziert.
-- [ ] Das Konto ist `account` nach `SPEC-253` Nr. 10 mit `everManaged`; das Paar führt die externe Kennung allein für
+- [x] Das Konto ist `account` nach `SPEC-253` Nr. 10 mit `everManaged`; das Paar führt die externe Kennung allein für
       Subjekte ohne `account` (`SPEC-451` Nr. 4). Die Zuordnungen des Sollzustands kommen aus `permissions` der
       Rolle (`SPEC-308` Nr. 1 a), `SPEC-253` Nr. 10 a)), nicht aus einer Funktion der Komposition.
-- [ ] Eine Anlage mit verlorener Antwort erkennt der nächste Versuch über den Eigentumsnachweis als eigene (`SPEC-365`)
+- [x] Eine Anlage mit verlorener Antwort erkennt der nächste Versuch über den Eigentumsnachweis als eigene (`SPEC-365`)
       statt mit `SCOPE_VIOLATION` in Quarantäne; Fall mit verlorener Antwort; `make durchstich`, `make
       durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -313,7 +313,38 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten und im Slice geschlossen: F-1 (M41), F-7 (M43), V-3 (M51) und V-4 (M52) hatten keinen Fall
+  und haben ihn jetzt. Offen bleibt F-8 (`readable &&` in `mismatch`, N-10 grün; die Spezifikation legt das Verhalten
+  nicht fest): Träger offen, Frage an w1 (Architect). V-5 (O4, O6, O7) ist folgenlos oder gleichwertig und trägt
+  keinen Fall.
+- Eine andere Ausnahme als `TransactionFailed` beim Schreiben des Kontos verlässt `process` und `runDue`, der Auftrag
+  bleibt `IN_PROGRESS` und läuft nach der Lease erneut; bei `outcomeUnknown` zählt keine lesende Wiederholung, ein
+  dauerhafter Fehler endet nie in der Quarantäne (F-11) — **Ausgang:** weiter offen, benannte Grenze (§3, Nachtrag);
+  Träger offen, Frage an w1 (Architect); `ProvisioningWorker` fängt die Ausnahme nicht.
+- Der Fall „Identität in `DISABLED`, deren Konto deaktiviert wird“ läuft gegen das Doppel, nicht gegen Keycloak (V-8);
+  `open-iam-identity` führt keinen Übergang aus `ACTIVE`, den ein Durchstich auslösen könnte — **Ausgang:** weiter
+  offen, benannte Grenze; Träger Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) (`open-iam-identity`).
+- Der Weg einer Dienstidentität durch das Schema (`identity_responsible` bis `subjectPersonIds`) läuft im Durchstich
+  nicht; allein `bySource` ist gegen PostgreSQL belegt (`ProvisionierungsspeicherTest`) — **Ausgang:** weiter offen,
+  benannte Grenze; Träger Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md).
+- Der Test-Realm deklariert `openiam_owner`; ein Realm ohne das Attribut ist gegen Keycloak nicht gefahren, F-2 hält
+  allein der Fall gegen das Doppel (F-10) — **Ausgang:** weiter offen, benannte Grenze; Träger offen, Frage an w1
+  (Architect).
+- `ProvisionierungsspeicherTest` liegt im Quellsatz `durchstich` und läuft allein unter `make durchstich`, nicht unter
+  `make test` oder `make gates` — **Ausgang:** weiter offen, permanent nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md); die Verifikation fuhr `make
+  durchstich` (4 Fälle), die Pflichtläufe an der Closure halten es.
+- `durchstich.sql` ist von Hand geschrieben, `ever_managed` und die neuen Spalten haben keine Migration; ein vorhandener
+  Bestand scheitert laut beim ersten Auftrag (F-13) — **Ausgang:** weiter offen; Träger Zeile `wave-003-persistenz` der
+  [Roadmap](../in-progress/roadmap.md) (Schemadatei, `SPEC-282`).
+- `AUS-005` deckt nach dem Umbau von `run()` keinen Befund mehr und deckt `OrderProcessor.kt` ohne Obergrenze (F-9,
+  `BEO-ALL/ausnahme-deckt-mehr-als-ihren-befund`) — **Ausgang:** weiter offen, Träger
+  [slice-064](../open/slice-064-bestand-unter-die-solid-schwellen.md) (Frist 2027-03-31).
+- Grenzen des Reviews ohne eigenen Träger: F-12 (Lease zwischen `recordCreation` und Senden; höchstens ein Nachweis ohne
+  Objekt), F-14 (`account` mit fremder `external_id` gälte als verwaltet, `MANAGED_TYPE_WRITE_REJECTED` nirgends gebaut;
+  Wächter-Rand), F-15 (`permissions` und `MAX_ASSIGNMENTS` werfen in der Transaktion, fail-closed) — **Ausgang:** weiter
+  offen, im Review benannt; F-14 Träger Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), F-12 und F-15
+  Träger offen, Frage an w1 (Architect).
 
 ## 7. Closure-Notiz
 
@@ -329,12 +360,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau (w3), Review (w1) und Verifikation (w2) liefen auf drei Maschinen. Die Mutationsproben
+  des Reviews (N-1, N-8, N-10 grün) fanden F-1 und F-7, die des Verifiers (O1 bis O8, fünf grün) V-3 und V-4; alle vier
+  haben ihren Fall, rot unter M41, M43, M51, M52. Plan §3 ordnet jeder Zusage Fall und Mutation zu (M1 bis M52). Auf
+  `720b3eb` sind die drei Liefer-Punkte, `make gates` und die drei Durchstich-Targets (je Exit 0) bestätigt; nach V-3
+  und V-4 grün mit Stempel `8f9ad83`. Zwei Spec-Lücken schloss der Architect noch im Lauf (F-5, F-6).
+- **Was ging anders als geplant:**
+  - Rückspringen 5→4: Die Lücke „PrincipalLink fehlt“ trug als Grund für leere `subjectPersonIds` nicht; die
+    Spezifikation legt `personIds` fest (`SPEC-348` Nr. 5, nie leer), F-3 ist behoben (M44 bis M46).
+  - F-1 (MEDIUM): Das Konto in einer zweiten Transaktion nach dem Übergang ließ alle Fälle grün; jetzt ein Fall zur
+    Atomarität (M41). F-2 (MEDIUM): Das Kennzeichen nach der Anlage wurde nie geprüft, weder gebaut noch benannt; jetzt
+    `TARGET_DEFINITION_MISSING` (M42). F-7 (LOW): `visibilityWait` ohne Fall zum Ende des Fensters (M43).
+  - V-1 (MEDIUM): Die Zeile R-6 nannte zwei Teile, `recordCreation` und `lockShared`; §1 sagte „löst R-6 auf“, §3
+    benannte `lockShared` nicht. Die Closure teilt: R-6 aufgelöst, R-6b bei `wave-006-adapter`.
+  - V-2 / F-4 (MEDIUM): CO-008 war im Slice nicht angefasst; die Zeilen stehen mit dieser Closure (R-36 bis R-42).
+  - V-6: Die Dateitabelle in §3 nannte `Persistence.kt`, `PostgresStores.kt` und `AssignmentGate.kt` nicht; nachgezogen.
+    `RelationStore.bySource` führt den Cursor `after?` der Signatur nicht (wie `byTarget`); Frage an w1.
+- **Berichte:** [Review](../../../reviews/2026-12-02-slice-060.md),
+  [Verifikation](../../../reviews/2026-12-02-slice-060-verifikation.md). Die Closure ist von einem Planner
+  geschrieben, der seine eigene Notiz nicht reviewt; ein anderer Kontext hat sie nicht gelesen.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Die Mutationsprobe
+  des Bauers läuft je Bestandteil einer Kennung und je Bedingung einer Zusage, nicht nur je Zeile der Tabelle: Die
+  Kennung des Kontos ohne `targetId` (V-3) und die Bedingung „der Auftrag erhielt die Kennung selbst“ (V-4) hatten keine
+  Zeile in §3 und blieben auch nach dem Review grün. Dazu: Wer eine Zeile von CO-008 „auflöst“, liest sie Teil für Teil
+  gegen den Code (V-1), und eine gebaute Abweichung bekommt ihre Zeile im selben Slice, nicht erst nach dem Review
+  (F-4). **Benannte Spec-Lücken:** `TargetObject.matchValue` nullbar gegen `SPEC-450` Nr. 2 (R-42, Träger `slice-108`,
+  dessen §2 den Punkt noch nicht führt); `RelationStore.bySource` ohne `after?`; F-8 (`mismatch` bei nicht lesbarem
+  Istzustand). Geschlossen im Lauf: F-5 (Facetten von `IdentityDirectory`) und F-6 (`changed` mit `correlationId`). Es
+  wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-060.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-1, F-7, V-3, V-4; F-8 benannt)
+  - `BEO-ALL/auslassung-ohne-benennung` (F-2 Kennzeichen, V-1 `lockShared`)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-4, V-2: Abweichungen ohne CO-008-Zeile und ohne Träger)
+  - `BEO-ALL/plan-tabelle-neben-dem-code` (V-6)
+  - `BEO-ALL/zugesagte-handlung-ohne-port` (F-5, `IdentityDirectory`)
+  - Keine Klasse trifft: `dod-sagt-ungebautes-zu` (die drei Liefer-Punkte sind gehalten; die Reste stehen in CO-008).
+    Alle fünf Klassen stehen schon auf `verkörpert`; kein Eintrag erreicht neu die Schwelle von 3.
+- **Folge-Slices:** Kein neuer Slice. Träger:
+  [slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) (R-41),
+  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42),
+  [slice-064](../open/slice-064-bestand-unter-die-solid-schwellen.md) (`AUS-005`). Zeilen der
+  [Roadmap](../in-progress/roadmap.md) ohne Slice: `wave-002-ports` (R-36, R-38), `wave-003-persistenz` (Migration),
+  `wave-005-iam` (R-37, R-38, R-40, V-8, F-14), `wave-006-adapter` (R-6b `lockShared`, R-39). Ohne Träger, Frage an
+  w1: F-8, F-11, F-12, F-15, Realm ohne Attribut, `bySource` mit `after?`.
+- **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) sind R-4, R-5, R-8, R-28
+  und R-29 aufgelöst, R-6 geteilt (aufgelöst; Rest R-6b); neu R-36 bis R-42. Die Reste von R-4, R-8 und R-28 stehen
+  als R-37, R-39 und R-36.
+- **Validation:** nicht nötig; der Slice ist interne Wartung der Provisionierung, ein End-Nutzer-Wert entsteht mit
+  `wave-005-iam`.
+- **Risiken aus §6:** alle neun mit Ausgang (siehe §6): eingetreten und geschlossen (Fälle ohne Bruch-Probe); acht
+  weiter offen als benannte Grenze oder mit Träger.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-064`, `slice-108` und
+  `slice-113` liegen als Dateien in `open/`; die übrigen Träger sind Zeilen der Roadmap. Register: die fünf
+  Verzeichnisse oben tragen je `evidence/slice-060.md`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
