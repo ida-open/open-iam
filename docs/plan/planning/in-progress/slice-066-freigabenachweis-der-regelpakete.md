@@ -85,9 +85,47 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-catalog` (`RulePackageCatalog`) | update | Prüfung des Freigabenachweises bei Entgegennahme, Aktivierung und Laden |
-| `blf-security` oder `blf-model` | update | Prüfung der Unterschriften nach `SPEC-463` Nr. 6 |
-| Basiskomposition, `regelpakete/`, Durchstich-Tests | update | Nachweis, Schlüssel je Lauf, Allowlist |
+| `blf-api` · `Rules.kt`, `Errors.kt` | update | `submit(context, packageFile, approval)` nach `SPEC-041` g); Typen `PackageApproval`, `PackageSignature`, `AllowlistEntry` (Form nach `SPEC-336` Nr. 1, ohne den Port); Codes `RULE_PACKAGE_NOT_APPROVED`, `RULE_PACKAGE_SCOPE_MISMATCH`. Kein neuer Port |
+| `blf-model` · `ApprovalTuple.kt` (neu) | new | Unterschriebene Bytes nach `SPEC-463` Nr. 6 über `Jcs`; Prüfvektor aus `SPEC-464` (183 Byte, SHA-256) im Test |
+| `blf-catalog` · `PackageApprovals.kt` (neu), `RulePackageCatalog.kt` | new / update | Prüfung bei Entgegennahme, Aktivierung und Laden (`standContent`) mit JDK-`Signature` (`Ed25519`, `SHA256withECDSA`); Unterschriften mit Principal je Entgegennahme in der neuen Spalte `signatures` der Entgegennahme; eigene `INSTALLATION_ID` und Allowlist je Mandant aus dem Konstruktor |
+| `blf-catalog` · `CatalogFixture.kt` (neu), `RulePackageCatalogTest.kt`, `FreigabenachweisTest.kt` (neu) | new / update | Gemeinsame Ausstattung der Tests (Speicher, Schlüssel, Nachweis); Fall je Bedingung, Schlüssel erzeugt der Test |
+| Referenzanwendung · `Basiskomposition.kt`, `Freigabe.kt` (neu), `schema/durchstich.sql` | update / new | Komposition nimmt `installationId` und Allowlist; `Freigabe` erzeugt je Instanz zwei Ed25519-Paare im Speicher und unterschreibt; Spalte `signatures` |
+| Referenzanwendung · `NeuberechnungTest.kt`, `ProzessTest.kt`, `GanzerWegTest.kt` | update | Aufrufer von `submit` mit Nachweis; Fall gegen PostgreSQL: fremde Schlüssel und fehlende Freigabe |
+| Referenzanwendung · `messung/` (`Steuerung.kt`, `Replikat.kt`, `Freigeber.kt` neu) | update / new | Die Steuerung legt die öffentlichen Schlüssel unter `MESSUNG_ARBEIT` ab, die Replikate übergeben sie ihrer Komposition |
+| `docs/developer/bauen-und-testen.md` | update | Schlüssel des Durchstichs und der Messung |
+
+**Abweichungen vom Plan beim Bauen:** `PackageApprovalsTest.kt` heißt `FreigabenachweisTest.kt` und teilt sich mit
+`RulePackageCatalogTest.kt` die neue `CatalogFixture.kt`. `compose-messung.yaml` bleibt unverändert: Die Datei der
+Schlüssel liegt unter `/arbeit`, das beide Dienste schon einbinden. Der Vergleich gleicher `keyId` entfällt, ihn deckt
+der Vergleich der öffentlichen Schlüssel; ein Fall, der allein ihn rot macht, existiert nicht.
+
+**Prüfung je Weg:** Entgegennahme — `packageId`, `version`, `digest` des Nachweises gleich der Datei
+(`SPEC-463` Nr. 7), `installationId` und `scope` (`SCOPE_MISMATCH`), ein neuer Stand nur mit Unterschrift des
+Erstellers (`NOT_APPROVED`), jede mitgegebene Unterschrift gegen die Allowlist zum Zeitpunkt der Übergabe. Aktivierung —
+je Rolle die zuletzt entgegengenommene Unterschrift, fehlt eine: `NOT_APPROVED`; Schlüssel unbekannt, abgelaufen
+(Zeitpunkt der Aktivierung oder `signedAt`) oder widerrufen bzw. Unterschrift ungültig: `INTEGRITY_FAILED`; ohne
+Principal, gleicher öffentlicher Schlüssel (auch unter zwei `keyId`), gleicher Principal (festgehaltene und heutige
+Zuordnung): `NOT_APPROVED`. Laden — Digest der gespeicherten Form, festgehaltene `installationId` und `scope`, jede
+gespeicherte Unterschrift gegen die Schlüsselhistorie ohne Gültigkeit; hier ist die Schlüsselhistorie die übergebene
+Allowlist.
+
+**Kriterien von [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)
+gegen den Weg:** Negative (Unterschriften) — eine Unterschrift, derselbe Schlüssel, derselbe Principal, nicht
+zugelassener Schlüssel, ohne Principal, Ersteller auch als Freigebender bei anderer Angabe im Paket: je ein Fall.
+Negative (manipuliert, nicht freigegeben) — Fall für Laden nach Änderung des gespeicherten Inhalts und der
+Unterschrift, Fall für Aktivierung ohne Freigabe. Negative (anderer Mandant) — Fall für fremden Mandanten, Nachweis der
+Installation, andere `installationId`. Negative (früherer Stand) — Fall mit neu geleisteter Unterschrift bleibt
+`SUPERSEDED`.
+
+**Benannt statt gebaut** — die DoD sagt diese Punkte nicht zu:
+
+- Dieselbe Person (`SPEC-041` c) zweiter Satz) — `wave-005-iam`, siehe §1.
+- Übernahme der Allowlist, `ALLOWLIST_INVALID`, `ALLOWLIST_CHANGE` und die Sperre nach gescheiterter Übernahme
+  (Negative und Boundary „Freigabeschlüssel“) — `wave-004-kern`, siehe §1.
+- `ruleApproval` mit `author` und `approver` im Ereignis (Happy Path „Herkunft im Audit“) und das Ereignis beim Laden
+  (`SPEC-041` h), i)) — `wave-004-kern`, siehe §1; der Katalog nennt es als Grenze.
+- Pakete und Berechtigungsmodell der Installation — der Katalog führt sie nicht; ein Nachweis mit `scope` der
+  Installation ist im Mandanten `SCOPE_MISMATCH`.
 
 ## 4. Trigger
 
