@@ -66,10 +66,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-441` Nr. 2 h)); je Zusage ein Fall, rot unter Mutation.
 - [x] Die Basiskomposition der Referenzanwendung verdrahtet den Vorrat in der Grundeinstellung; `make durchstich`,
       `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen grün.
-- [ ] `make skalierungsmessung` läuft auf der Grundeinstellung und nennt die Größe des Vorrats im Protokoll
-      (`SPEC-203` Nr. 2 e)). **Offen:** Gebaut und im Code gelesen, aber die Verifikation hat die Messung nicht
-      gefahren, und ein Protokoll liegt nicht im Repo; das Kästchen bleibt leer, bis ein Lauf mit Protokoll es
-      bestätigt (Träger der Messung: [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)).
+- `make skalierungsmessung` läuft auf der Grundeinstellung und nennt die Größe des Vorrats im Protokoll
+  (`SPEC-203` Nr. 2 e)): **entfallen als Liefer-Punkt, siehe §7** (Planänderung vom 2026-12-02, kein Kästchen).
 - [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -186,13 +184,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   des Reviews fanden F-1 bis F-5; die Verifikation fuhr alle acht verlangten und neun weitere Mutationen, alle rot.
   Die drei Durchstich-Targets enden mit Exit 0 und `make gates` mit Exit 0 auf dem Stand der Verifikation.
 - **Was ging anders als geplant:**
+  - Planänderung 2026-12-02 (Architect): Der Liefer-Punkt „`make skalierungsmessung` läuft auf der Grundeinstellung und
+    nennt die Größe des Vorrats im Protokoll“ entfällt aus §2. Der Messbericht mit Protokoll im Repo entfällt hier,
+    weil die Messung mit rechterelevanten Werten und dem Vorrat als Größe in
+    [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) liegt; slice-050 liefert die
+    Größe und die Grundeinstellung im Protokollkopf, die Zahlen des Bauers sind nicht belegt.
   - F-1 bis F-3 (MEDIUM): Obergrenze der Wartegrenze, Ersatz im Platz, doppelte Rückgabe, Rollback-Fehler der Rückgabe,
     Ausnahme von `isValid`, Abweisung nach `close` und Interrupt-Flag hatten keinen Fall; die Fälle stehen.
   - F-4 (MEDIUM) und F-5 (LOW): Die Frist der Prüfung vor dem Verleihen und die Geltung der Wartegrenze standen in
     keiner Spec-Stelle; `SPEC-441` Nr. 2 h) legt sie jetzt fest (`fe6a67e`), `CHECK_TIMEOUT_SECONDS` hält ein Fall.
   - Liefer-Punkt 3: Die Messung läuft laut Bauer auf der Grundeinstellung (262,6 gegen 353,3 Aufträge/s im Median,
     Quote 1,345 gegen 1,6). Das sind **Zahlen des Bauers ohne Protokoll im Repo**; Review und Verifikation haben sie
-    nicht nachgemessen, und sie gelten hier nicht als belegt. Das Kästchen bleibt offen (§2).
+    nicht nachgemessen, und sie gelten hier nicht als belegt. Der Liefer-Punkt liegt bei `slice-049` (s. o.).
 - **Berichte:** [Review](../../../reviews/2026-12-02-slice-050.md),
   [Verifikation](../../../reviews/2026-12-02-slice-050-verifikation.md).
 - **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine Zusage der
