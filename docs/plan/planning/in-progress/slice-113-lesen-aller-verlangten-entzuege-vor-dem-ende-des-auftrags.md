@@ -122,13 +122,19 @@ Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gesc
    scheitert vorübergehend (`RETRYABLE`, `readRetries` 0, `attempts` zählt, kein Ende; danach Ende mit dem Grund der
    Abweisung); Lesen scheitert dauerhaft (Ende mit dessen `reasonCode`); Lesen ohne Treffer (offen).
 
-**Mutationen** (Wegwerfkopie des committeten Stands, Ergebnis in der Closure-Notiz): M-1 Lesen in der Verzweigung
-`FAILED` entfernt; M-2 Reihenfolge der Entzüge vertauscht (beide Reihenfolgen im Fall); M-3 vorübergehend gescheitertes
-Lesen wird als Ende gewertet; M-4 dauerhaft gescheitertes Lesen wird übergangen; M-5 das zusätzliche Lesen zählt gegen
-`PROVISIONING_MAX_READ_RETRIES`.
+**Mutationen** (Wegwerfkopie des committeten Stands `217d03f`, `git worktree` außerhalb des Repos, `make test` je
+Mutation; rot heißt Exit 2 mit den genannten Fällen in `RevocationOutcomeTest`, beide JDKs):
 
-Test: engster Sensor ist `RevocationOutcomeTest`, dann `make test`, `make gates`; die drei Durchstiche laufen an der
-Closure. Die Abweichung ist in §3 von `slice-107` beschrieben; deren Test bleibt gültig.
+| # | Mutation | Ergebnis |
+|---|---|---|
+| M-1 | Lesen in der Verzweigung `FAILED` entfernt (`if (false && …)`) | rot, 8 Fälle: alle Fälle mit Lesen vor dem Ende, `PROV-E2E-022` Fall 3 in beiden Reihenfolgen, drei von `PROV-E2E-019`, die drei Ausgänge des Lesens |
+| M-2 | Lesen vor dem Aufruf von `apply` statt danach (Zustand aus dem früheren Lesen) | rot, dieselben 8 Fälle, Fall 3 in beiden Reihenfolgen |
+| M-3 | Vorübergehend gescheitertes Lesen wird als Ende mit dem Grund der Abweisung gewertet | rot, 1 Fall (vorübergehend) |
+| M-3b | Lesen ohne Treffer wird als Ende gewertet | rot, 1 Fall (ohne Ergebnis) |
+| M-4 | Dauerhaft gescheitertes Lesen wird übergangen (Ende mit dem Grund der Abweisung) | rot, 1 Fall (dauerhaft) |
+| M-5 | Das zusätzliche Lesen zählt gegen `PROVISIONING_MAX_READ_RETRIES` (`readFailed` statt `applyFailed`) | rot, 2 Fälle (vorübergehend, ohne Ergebnis; `readRetries` 1 statt 0) |
+| M-6 | Das Lesen gilt für jeden Auftrag, auch ohne verlangten Entzug | rot, 1 Fall (ohne verlangten Entzug) |
+| M-7 | Reihenfolge der Entzüge im Ziel-Double vertauscht (`revokes.reversed()`) | grün, wie gewollt: die Fälle halten in beiden Reihenfolgen, die Mutation prüft die Unabhängigkeit der Fälle von der Reihenfolge, nicht den Wächter |
 
 ## 4. Trigger
 
