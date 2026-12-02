@@ -913,6 +913,11 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    - f) `work` hat außerhalb der Transaktion keine Wirkung.
    - g) Jede Operation eines Speichers nimmt `tx` und `tenantId` (bzw. den Geltungsraum); ein Mandant, der nicht zum
      `scope` passt, ist ein Fehler. Die Isolation folgt SPEC-300 Nr. 5.
+   - h) **Verbindungen:** Der Adapter führt je Replikat einen Vorrat von `PERSISTENCE_CONNECTIONS` (SPEC-514)
+     Verbindungen zur Datenhaltung, geöffnet bei der Initialisierung. Eine Transaktion leiht eine Verbindung für ihre
+     Dauer und gibt sie nach Commit oder Rollback zurück; eine unbrauchbare Verbindung ersetzt der Adapter durch eine
+     neue. Ist keine frei, wartet `execute` höchstens `PERSISTENCE_CONNECTION_WAIT` (SPEC-515); danach ist das
+     `UNAVAILABLE`.
 3. **Mandantensatz, Sperren und Zähler:**
 
    ```text
@@ -4123,6 +4128,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-510` | `RECALCULATION_CLAIM_SIZE` | 16 (ganze Zahl, mindestens 1), konfigurierbar | Höchstzahl der Neuberechnungsaufträge, die eine Übernahme in einer Transaktion übernimmt (SPEC-004 j)) |
 | `SPEC-511` | `RECALCULATION_WORKER_THREADS` | 1 (ganze Zahl, mindestens 1), konfigurierbar | Fäden der Worker der Neuberechnung je Replikat (SPEC-004 j)) |
 | `SPEC-512` | `RECALCULATION_IDLE_WAIT` | 1 s (mehr als 0), konfigurierbar | Wartezeit eines Fadens der Neuberechnung, wenn nichts fällig ist (SPEC-004 j)) |
+| `SPEC-514` | `PERSISTENCE_CONNECTIONS` | 10 (ganze Zahl, mindestens 1), konfigurierbar | Verbindungen zur Datenhaltung im Vorrat eines Replikats (SPEC-441 Nr. 2 h)) |
+| `SPEC-515` | `PERSISTENCE_CONNECTION_WAIT` | 30 s (mehr als 0), konfigurierbar | Höchste Wartezeit einer Transaktion auf eine freie Verbindung des Vorrats; danach `UNAVAILABLE` (SPEC-441 Nr. 2 h)) |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -6881,7 +6888,8 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    einschließlich der Prüfpunkte nach SPEC-222) sind im Lastpfad aktiv. Die Policy entscheidet aus `PERF_POLICY_PROFILE`
    (SPEC-400), dessen Zusammensetzung (Rollen, vererbte Beziehungen, Verbote, Bedingungen) das Protokoll nennt. Die
    Appends serialisieren je Mandant am Kettenkopf bis zum Commit; die Obergrenze der Append-Rate ist der Kehrwert der
-   Commit-Latenz der Persistenz, und der Bericht nennt die gemessene Commit-Latenz und die Wartezeit am Kettenkopf. Das
+   Commit-Latenz der Persistenz, und der Bericht nennt die gemessene Commit-Latenz und die Wartezeit am Kettenkopf. Der
+   Vorrat der Verbindungen (SPEC-441 Nr. 2 h)) steht auf der ausgelieferten Grundeinstellung; der Bericht nennt ihn. Das
    Lastprofil läuft in einem Mandanten; die Last mehrerer Mandanten misst es nicht. Der Bericht (JSON und JUnit XML)
    nennt je Operationsart p50, p95 und p99, die Fehlerrate, Commit, Artefakt-Digest und Umgebung; Fehler zählen mit
    ihrer Dauer in die Perzentile. Die Zielwerte sind `API_READ_P95_MS` (SPEC-284) für das Lesen und
@@ -6910,8 +6918,8 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    - d) **Arbeit je Auftrag:** die Auswertung der Regel des Regelpakets, das die Referenzanwendung ausliefert, ohne
      zusätzliche Rechenlast; der Bericht nennt je Konfiguration die Zeit je Auftrag außerhalb und innerhalb der
      schreibenden Transaktion.
-   - e) **Worker:** Fäden je Replikat und Zahl der Aufträge je Übernahme stehen auf der ausgelieferten Grundeinstellung;
-     der Bericht nennt beide.
+   - e) **Worker:** Fäden je Replikat, Zahl der Aufträge je Übernahme und der Vorrat der Verbindungen (SPEC-441 Nr. 2
+     h)) stehen auf der ausgelieferten Grundeinstellung; der Bericht nennt alle drei.
 3. **Provisionierungsdauer:** Gemessen wird die Zeit vom Commit eines Provisionierungsauftrags bis zum ersten Aufruf des
    Connectors am Fake-Zielsystem (SPEC-205), lesend oder schreibend, im Lastprofil `PERF_LOAD_PROFILE` (SPEC-189); ein
    Auftrag, dessen Sollzustand bereits erreicht ist, hat denselben Messpunkt. Ausgewiesen werden das 95. Perzentil und
@@ -18125,3 +18133,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | `architecture-check` prüft mit a-check ohne Gradle und Bytecode: Allowlists der Kanten in den Build-Dateien, Sollform von `settings.gradle.kts`, Importe und Textmuster; Befund mit Regelname statt Regel-ID, Bericht als Text; Typmodule über Allowlist und Sperrliste; keine Ausnahme, Ausnahmevertrag und `ARCH-NEG-06` an `solid-check`; Beispiele je Fall in einem Lauf mit Vergleich der Befundmenge ([LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), SPEC-057 `SEC-26`, SPEC-065, SPEC-066, SPEC-075, SPEC-076, SPEC-080 bis SPEC-082, SPEC-111, SPEC-113 Anm. 2, SPEC-225, SPEC-253 Nr. 1, SPEC-279, SPEC-280) |
 | 2026-12-01 | Stempel nur nach Gradle-Exit 0; bei anderem Exit verliert jede gefahrene Einheit ihren Stempel (SPEC-513 Nr. 5) |
 | 2026-12-01 | Fixture-Sätze als Einheit: `fixtures-architecture-check` mit Eingang allein über den Prüfer, Wert im Hash, Stichprobe über alle Einheiten, übernommene Beispiele als `PASS` mit Herkunft; Kennung der Test-Einheit nach dem Gradle-Projektnamen; Bericht mit Herkunft der Stichprobe und gelöschten Stempeln (SPEC-513, SPEC-082) |
+| 2026-12-02 | Verbindungen der Persistenz aus einem Vorrat fester Größe je Replikat mit Wartegrenze (SPEC-441 Nr. 2 h), `PERSISTENCE_CONNECTIONS` und `PERSISTENCE_CONNECTION_WAIT`, SPEC-514 und SPEC-515); Leistungs- und Skalierungsmessung auf dieser Grundeinstellung, der Bericht nennt sie (SPEC-203 Nr. 1 und Nr. 2 e)) |
