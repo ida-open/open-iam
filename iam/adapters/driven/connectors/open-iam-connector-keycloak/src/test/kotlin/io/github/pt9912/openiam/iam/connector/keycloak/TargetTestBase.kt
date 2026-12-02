@@ -77,17 +77,7 @@ abstract class TargetTestBase {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
-        var location: String? = null
-        val (answered, body) = if (path.endsWith("/openid-connect/token")) {
-            tokens++
-            location = tokenRedirect
-            if (location != null) 302 to "" else 200 to """{"access_token":"t$tokens"}"""
-        } else {
-            location = locations[key]
-            calls += key
-            bodies += request
-            answers[key]?.removeFirstOrNull() ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
-        }
+        val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply() else recordedReply(key, path, request)
         val status = if (answered == HANG) {
             Thread.sleep(HANG_MILLIS)
             204
@@ -100,6 +90,21 @@ abstract class TargetTestBase {
         exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
         if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
         exchange.close()
+    }
+
+    /** Antwort, Rumpf und Ort einer Weiterleitung des Token-Endpunkts. */
+    private fun tokenReply(): Triple<Int, String, String?> {
+        tokens++
+        val location = tokenRedirect
+        return if (location != null) Triple(302, "", location) else Triple(200, """{"access_token":"t$tokens"}""", null)
+    }
+
+    /** Zeichnet den Aufruf auf und antwortet, wie der Fall es festgelegt hat. */
+    private fun recordedReply(key: String, path: String, request: String): Triple<Int, String, String?> {
+        calls += key
+        bodies += request
+        val (status, body) = answers[key]?.removeFirstOrNull() ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
+        return Triple(status, body, locations[key])
     }
 
     /**
