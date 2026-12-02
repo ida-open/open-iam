@@ -128,8 +128,9 @@ Ansatz:
   oder Aufruf entstehen; `UserGrants.plan` bekommt den Realm und nimmt `default-roles-<realm>` nie in die Zuordnung auf.
 - `Call.check` leitet eine 3xx-Antwort an `redirectReason` weiter: Die Autorität des Ortes wird im Text gelesen (nicht
   über `java.net.URI`); steht sie nicht als dieser Server fest (Host, bei `https` Port, Port ohne Zahl;
-  die Userinfo bis zum letzten `@` zählt nicht zum Host), ist es `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit; ein Ort ohne `https` auf demselben
-  Host `TRANSPORT_NOT_SECURED`, sonst `OPERATION_REJECTED`. Der Connector folgt nie.
+  die Userinfo bis zum letzten `@` zählt nicht zum Host), ist es `SCOPE_VIOLATION`, auch bei zugleich niedrigerer
+  Transportsicherheit; ein Ort ohne `https` auf demselben Host `TRANSPORT_NOT_SECURED`, sonst `OPERATION_REJECTED`.
+  Der Connector folgt nie.
 - Ohne Bindung des Mandanten gibt `OrderProcessor` einen übernommenen Auftrag über `readFailed` frei
   (`SPEC-357` Nr. 5 letzter Satz): `RETRYABLE`, Backoff `PROVISIONING_BACKOFF` (`SPEC-166`), `CONNECTOR_RETRYABLE`
   (`SPEC-139`, „Temporär, ohne Zielwirkung“), der Versuchszähler bleibt, die lesende Wiederholung zählt gegen
@@ -152,6 +153,9 @@ Ansatz:
 
 Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test` bzw. bei D
 `make durchstich-keycloak`), eine je Lauf, danach zurückgesetzt. „Rot“ zählt die verschiedenen roten Fälle.
+M12 bis M14 gelten dem Stand vor dem Review; ihre Zusagen halten N15 bis N17 am neuen `redirectReason`. Eine Mutation
+(Prüfung auf Rückwärtsschrägstrich entfernt) blieb grün, weil die Userinfo-Grenze den Fall deckt; die Prüfung ist
+gestrichen.
 
 | Nr. | Mutation (Stelle) | Zusage | Rot |
 |---|---|---|---|
@@ -173,12 +177,24 @@ Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener 
 | M18 | `plan` im Lesen mit festem Realm `master` | Weitergabe von `call.realm` | 2: `KeycloakTargetVerbotTest` |
 | M19 | `plan` in `apply` mit festem Realm `master` | Weitergabe von `call.realm` | 2: `KeycloakTargetVerbotTest` |
 | M11 | `Call.check`: Zweig der Weiterleitung entfernt | Grund-Code | 4: `KeycloakTargetVerbotTest` (anderer Server, Transport, schreibend, Token) |
-| M12 | Host der Weiterleitung nicht verglichen | `SCOPE_VIOLATION` anderer Host | 1: `KeycloakTargetVerbotTest` (anderer Server) |
-| M13 | Port der Weiterleitung nicht verglichen | `SCOPE_VIOLATION` anderer Port | 1: `KeycloakTargetVerbotTest` (anderer Server) |
-| M14 | Schema der Weiterleitung nicht geprüft | `TRANSPORT_NOT_SECURED` | 1: `KeycloakTargetVerbotTest` (Transport) |
 | M15 | `HttpClient` folgt Weiterleitungen (`ALWAYS`) | Nie folgen | 5: `KeycloakTargetVerbotTest` (alle Weiterleitungsfälle) |
 | M16 | Token-Antwort ohne `check` (fester Code) | Grund-Code beim Token | 1: `KeycloakTargetVerbotTest` (Token-Endpunkt) |
 | M17 | Antwort der Anlage ohne `check` (fester Code) | Grund-Code beim Schreiben | 2: `KeycloakTargetVerbotTest` (schreibend), `KeycloakTargetTest` (409 bei der Anlage) |
+| N1 | `OrderProcessor`: Ausnahme statt Freigabe, wenn der Mandant das Ziel nicht bindet | Auftrag ohne Bindung `RETRYABLE` | 3: `MandantenbindungTest` (beide Reihenfolgen, `RETRIES_EXHAUSTED`) |
+| N2 | `ProvisioningWorker`: Ausnahme des Mandanten nicht gefangen | Lauf der übrigen Mandanten | 2: `MandantenbindungTest` (Worker), `KontoTest` |
+| N3 | Auftrag ohne Bindung endet dauerhaft statt `RETRYABLE` | `RETRYABLE` | 3: `MandantenbindungTest` |
+| N4 | Auftrag ohne Bindung zählt die lesende Wiederholung nicht | `SPEC-210` | 3: `MandantenbindungTest` |
+| N7 | `redirectReason` liest den Server allein über `URI.host` (Stand vor dem Review) | Unterstrich, IDN, `\@` | 1: `KeycloakTargetVerbotTest` (Ort, den `URI` nicht liest) |
+| N8 | Ort am selben Server ergibt `SCOPE_VIOLATION` | `OPERATION_REJECTED` am selben Server | 1: `KeycloakTargetVerbotTest` (selber Server) |
+| N9 | Standardport gleich dem Port der Bindung | `https` ohne Port | 1: `KeycloakTargetVerbotTest` (Standardport) |
+| N10 | Ort ohne Host ergibt `SCOPE_VIOLATION` | Ort ohne Autorität | 1: `KeycloakTargetVerbotTest` (ohne Autorität) |
+| N11 | nicht lesbarer Ort und Antwort ohne `Location` ergeben `SCOPE_VIOLATION` | Ort ohne Autorität | 2: `KeycloakTargetVerbotTest` (ohne Autorität; selber Server) |
+| N12 | Transportsicherheit vor anderem Server | Vorrang `SCOPE_VIOLATION` | 1: `KeycloakTargetVerbotTest` (Vorrang) |
+| N13 | Punkt am Ende des Hosts nicht abgeschnitten | derselbe Server | 1: `KeycloakTargetVerbotTest` (selber Server) |
+| N14 | Userinfo nicht abgeschnitten | derselbe Server | 1: `KeycloakTargetVerbotTest` (selber Server) |
+| N15 | Host der Weiterleitung nicht verglichen (neuer Code) | `SCOPE_VIOLATION` anderer Host | 3: `KeycloakTargetVerbotTest` |
+| N16 | Port der Weiterleitung nicht verglichen (neuer Code) | `SCOPE_VIOLATION` anderer Port | 3: `KeycloakTargetVerbotTest` |
+| N17 | Schema der Weiterleitung nicht geprüft (neuer Code) | `TRANSPORT_NOT_SECURED` | 1: `KeycloakTargetVerbotTest` |
 
 ### Benannt statt gebaut
 
