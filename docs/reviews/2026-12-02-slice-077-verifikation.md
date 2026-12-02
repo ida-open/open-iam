@@ -4,7 +4,7 @@
 reviewt, auf dem die Verlinkung aufbaut. Alle Zahlen sind mit eigenen Einmal-Skripten gegen die Datei gezählt
 (Scratchpad, nicht im Repo), nicht gegen die Behauptung des Plans.
 
-**Gegenstand:** `docs/plan/planning/in-progress/slice-077-sicht-verlinkung-der-kennungen.md` §2, Stand `6effbe8`
+**Gegenstand:** `docs/plan/planning/done/slice-077-sicht-verlinkung-der-kennungen.md` §2, Stand `6effbe8`
 (detached auf origin/main). Vorstand der Sicht: `66be183^`.
 **Frage:** Bauen wir es richtig, gegen Plan und DoD (nicht: das Richtige; nicht: Diff-Review).
 
