@@ -7,7 +7,9 @@
 #       `pfad:zeile: regel ergebnis [exceptionId]` als Multimenge gleich denen in tools/repo/solid/fixtures/erwartet.txt
 #       sind und solid-check.json und solid-check.xml darunter Status FAIL bzw. so viele failures wie FAIL-Zeilen tragen,
 #   (2) jeder Fall in faelle_ausnahme (an die Ausnahmen der Beispiele gehaengt) und in faelle_konfig (Aenderung von
-#       tools/repo/solid/detekt.yml) fuer sich mit Exit 2 endet, ohne die Zeile `solid-check: Werkzeuge starten`, und
+#       tools/repo/solid/detekt.yml) fuer sich mit Exit 2 endet, ohne die Zeile `solid-check: Werkzeuge starten`, ebenso
+#       eine Pruefmenge allein aus Java, und eine Konfiguration mit fall_fremde_regel nach den Werkzeugen mit Exit 2 und
+#       der Meldung der unbekannten Regel endet, und
 #   (3) erwartet.txt genau die Faelle der Dateien unter beispiel/ fuehrt: jede Datei beginnt mit einem Fall
 #       <Buchstabe><zwei Ziffern>, und jeder Fall in erwartet.txt hat eine Datei.
 # Exit 2, wenn ein Werkzeug scheitert (solid-check Exit 2 in (1)), Beispiele oder erwartet.txt fehlen.
@@ -37,7 +39,14 @@ faelle_konfig=(
 	'statt|    allowedLines: 60|    allowedLines: 60\n    active: false'
 	'nach|  CyclomaticComplexMethod:|    ignoreAnnotated: ["Generated"]'
 	'statt|    allowedFunctionsPerClass: 2147483647|    allowedFunctionsPerClass: 11'
+	'statt|    allowedFunctionsPerFile: 2147483647|    allowedFunctionsPerFile: 11'
+	'statt|    allowedFunctionsPerObject: 2147483647|    allowedFunctionsPerObject: 11'
+	'statt|    allowedFunctionsPerEnum: 2147483647|    allowedFunctionsPerEnum: 11'
+	'nach|  LongMethod:|    includes: ["**/H01_*"]'
+	'statt|  active: true|  active: false'
 )
+# Eine Regel ausserhalb der vier: Die Werkzeuge laufen, und Detekt meldet sie; solid-check endet danach mit Exit 2.
+fall_fremde_regel='statt|complexity:|style:\n  active: true\n  MagicNumber:\n    active: true\ncomplexity:'
 
 die() {
 	echo "solid-fixtures: $*" >&2
@@ -108,6 +117,20 @@ for ausdruck in "${faelle_konfig[@]}"; do
 	fall_exit2 "Konfiguration $ausdruck" --ausnahmen "$root/$satz/ausnahmen.txt" --konfig "$arbeit/detekt.yml"
 done
 
+# Pruefmenge ohne Kotlin-Datei: Exit 2 vor den Werkzeugen.
+fall_exit2 "Pruefmenge ohne Kotlin" --ausnahmen "$root/$satz/ausnahmen.txt" --quellen "$satz/beispiel/src/main/java"
+# Fremde Regel: Exit 2 nach den Werkzeugen, mit der Meldung der unbekannten Regel.
+aendern "$fall_fremde_regel" "$root/tools/repo/solid/detekt.yml" "$arbeit/detekt.yml"
+rc=0
+bash "$pruefer" --quellen "$satz/beispiel" --bericht "$arbeit/bericht-e" --heute "$heute" \
+	--ausnahmen "$root/$satz/ausnahmen.txt" --konfig "$arbeit/detekt.yml" >"$arbeit/ausgabe-e" 2>"$arbeit/fehler-e" || rc=$?
+if [ "$rc" -ne 2 ] || ! grep -q '^solid-check: Detekt meldet die unbekannte Regel detekt.MagicNumber' "$arbeit/fehler-e"
+then
+	echo "solid-fixtures: fremde Regel: Exit $rc, erwartet 2 mit der unbekannten Regel"
+	sed 's/^/  /' "$arbeit/fehler-e" | grep -v '^  \s*\[' | tail -5
+	fehler=1
+fi
+
 # (3) der Bestand der Beispiele
 cut -d' ' -f1 "$arbeit/soll-mit-fall" | sort -u >"$arbeit/faelle"
 (cd "$root/$satz/beispiel" && git ls-files -co --exclude-standard) | sed 's|.*/||' | sort >"$arbeit/dateien"
@@ -126,6 +149,7 @@ done <"$arbeit/faelle"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "solid-fixtures: $(wc -l <"$arbeit/faelle" | tr -d ' ') Beispiele, $(wc -l <"$arbeit/ist" | tr -d ' ') Befunde" \
-		"wie erwartet; ${#faelle_ausnahme[@]} Ausnahme- und ${#faelle_konfig[@]} Konfigurationsfaelle Exit 2"
+		"wie erwartet; ${#faelle_ausnahme[@]} Ausnahme-, ${#faelle_konfig[@]} Konfigurationsfaelle und Pruefmenge ohne" \
+		"Kotlin Exit 2 vor den Werkzeugen, fremde Regel Exit 2 danach"
 fi
 exit "$fehler"

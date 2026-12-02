@@ -212,7 +212,8 @@ dasteht.
 - Ist die Stempel-Form beim Start nicht umgesetzt, läuft `solid-fixtures` in jedem `make gates`. — **Ausgang:** bei
   Closure.
 - Eine Ausnahme außerhalb des Vertrags über die Detekt-Konfiguration (globale Ausschlüsse statt `excludes` je Regel)
-  erkennt die Exit-2-Prüfung nicht. — **Ausgang:** bei Closure.
+  erkennt die Exit-2-Prüfung nicht. — **Ausgang:** bei Closure. Stand: Der abgeschaltete Regelsatz `complexity` ist
+  Exit 2 (Review F-5); eine geänderte Messweise (`ignoreSimpleWhenEntries`, `nestingFunctions`) bleibt beim Review.
 - Die Module sind fast leer; Schwellen und Suppression-Prüfung sehen nur die Fixtures
   (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** eingetreten in der Gegenrichtung: Das Gate war im Bestand rot
   (acht Befunde der Schwellen, keiner der Suppression). Getragen von den befristeten Ausnahmen `AUS-001` bis `AUS-007`

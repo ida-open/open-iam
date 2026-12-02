@@ -7,9 +7,10 @@ Schnittstelle überschreitet eine Schwelle aus `tools/repo/solid/detekt.yml`, oh
 (Exit 1). Exit 2 heißt Werkzeugfehler oder ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der
 Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht Felder, mit fremder Regel, mit einer Datei außerhalb der
 Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`; eine Konfiguration, die `excludes`, `includes` oder
-`ignoreAnnotated` nennt, eine der vier Regeln nicht genau einmal mit `active: true` führt oder mit `TooManyFunctions`
-mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei. Danach ist Exit 2, wenn Gradle, Detekt oder Konsist
-scheitert, ein Bericht fehlt, Konsist nicht genau die genannten Dateien liest oder Detekt eine unbekannte Regel meldet.
+`ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der vier Regeln nicht genau einmal mit `active: true`
+führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei. Danach ist
+Exit 2, wenn Gradle, Detekt oder Konsist scheitert, ein Bericht fehlt, Konsist nicht genau die genannten Dateien liest
+oder Detekt eine unbekannte Regel meldet.
 Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4;
 `make` selbst meldet jeden Fehlschlag eines Rezepts mit 2. Regeln nach
 [`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
@@ -25,7 +26,8 @@ Bericht unter `build/reports/solid-check/`
 `solid-check.json` mit `status` und je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId`,
 `solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml` und `suppression.txt`. Modul ist das Verzeichnis vor
 `/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
-und deren `exceptionId`.
+und deren `exceptionId`. Eine abgelaufene Ausnahme ohne Befund blockiert ebenso
+([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)): Sie steht als `FAIL` mit Zeile 0.
 
 ## Prüfer, Prüfmenge und Regeln
 
@@ -40,8 +42,8 @@ Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-sta
 | `SOLID-SUP-01` | jede Annotation `Suppress` oder `SuppressWarnings` in Kotlin, auch voll qualifiziert, über einen Import-Alias oder einen `typealias` (auch in Ketten), an jeder Stelle des Syntaxbaums: Datei, Deklaration, Accessor, Parameter, Ausdruck | Konsist liest und parst, geprüft wird sein Syntaxbaum; `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
 | `SOLID-SUP-01` | `@SuppressWarnings` in Java, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen; Kommentare, Zeichenketten, Zeichen und Textblöcke entfernt ein Vorlauf | Textmuster in `tools/repo/solid-check.sh` |
 | `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
-| `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines` | Detekt `LongMethod` |
-| `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines` | Detekt `LargeClass` |
+| `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LongMethod` |
+| `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines`, ohne Leer- und Kommentarzeilen | Detekt `LargeClass` |
 | `MAX_FUNCTIONS_PER_INTERFACE` | nicht private Funktionen einer Schnittstelle über `allowedFunctionsPerInterface` | Detekt `TooManyFunctions` |
 
 Die wirksamen Schwellen stehen allein in `tools/repo/solid/detekt.yml`; ihre Anfangswerte sind
@@ -65,8 +67,11 @@ Detekt ist Exit 2, keine Ausnahme.
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
 mit `tools/repo/solid/fixtures/ausnahmen.txt` und dem festen Tag 2030-06-15, und vergleicht die Befundzeilen als
 Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
-Dateinamens. Dazu läuft jede ungültige Ausnahme und jede Konfiguration mit Ausschluss aus
-`tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden.
+Dateinamens. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder abgeschalteter Regel und eine
+Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden;
+eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2. Ohne Fall bleiben ein
+Pfad mit `:` und eine Datei, die Konsist nicht liest; beide setzen eine Datei im Arbeitsbaum voraus, die der Lauf nicht
+anlegt.
 
 | Fall | Belegt |
 |---|---|
@@ -79,8 +84,10 @@ Dateinamens. Dazu läuft jede ungültige Ausnahme und jede Konfiguration mit Aus
 | `J01` | Java: einfach, voll qualifiziert, mit Leerraum nach `@`; Kommentarzeilen und Text hinter `//` ohne Befund |
 | `J02` | Java: hinter einem Blockkommentar auf derselben Zeile und nach `*/`, `@` und Name über zwei Zeilen, hinter einer Zeichenkette mit `//`, hinter einem Zeichen `'"'`; in Zeichenkette und Textblock ohne Befund |
 | `H01` bis `H04` | je Schwelle ein Fall darüber (rot) und einer genau auf ihr (ohne Befund); `H04` dazu eine Klasse mit 30 Funktionen ohne Befund |
+| `H05` | Messweise: 60 Codezeilen mit Leer- und Kommentarzeilen dazwischen, ohne Befund |
 | `A01` | gültige Ausnahme, `expiresAt` ist der Tag des Laufs: `PASS` mit `exceptionId` |
 | `A02` | abgelaufene Ausnahme (`ARCH-NEG-06`, [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures)): `FAIL` mit `exceptionId` |
+| `A03` | abgelaufene Ausnahme auf einer Datei ohne Befund: `FAIL` mit Zeile 0 und `exceptionId` |
 
 Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,

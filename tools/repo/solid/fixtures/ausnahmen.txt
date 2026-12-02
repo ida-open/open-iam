@@ -1,3 +1,4 @@
 # Ausnahmen der Beispiele; tools/repo/solid-fixtures.sh setzt heute auf 2030-06-15.
 A-GUELTIG|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A01_Gedeckt.kt|Beispiel|expiresAt ist heute und deckt noch|Beispiel|2030-06-15|BEISPIEL-1
 A-ABGELAUFEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A02_Abgelaufen.kt|Beispiel|ARCH-NEG-06, abgelaufen seit gestern|Beispiel|2030-06-14|BEISPIEL-2
+A-OHNE-BEFUND|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|abgelaufen ohne Befund blockiert|Beispiel|2030-06-14|BEISPIEL-4

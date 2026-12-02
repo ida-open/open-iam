@@ -11,13 +11,14 @@
 # Ausnahmen (SPEC-080): je Zeile exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue, Zeilen mit #
 # und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen, scope eine Datei der Pruefmenge, expiresAt ein Tag
 # JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
-# (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId).
+# (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId); ohne Befund steht sie als FAIL mit
+# Zeile 0.
 # Zusage: Exit 0, wenn kein Befund FAIL ist; Exit 1 sonst; Exit 2 (SPEC-121 Nr. 4) vor dem Start der Werkzeuge, wenn eine
 # Ausnahme ein leeres Feld, nicht acht Felder, eine fremde Regel, eine Datei ausserhalb der Pruefmenge, einen ungueltigen
-# Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, eine
-# der vier Regeln nicht active: true ist oder TooManyFunctions ausser Interfaces etwas begrenzt, wenn die Pruefmenge keine
-# Kotlin-Datei oder einen Pfad mit ':' fuehrt; danach, wenn ein Werkzeug scheitert, keinen Bericht schreibt oder eine
-# unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
+# Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, der
+# Regelsatz complexity oder eine der vier Regeln nicht genau einmal active: true ist oder TooManyFunctions ausser
+# Interfaces etwas begrenzt, wenn die Pruefmenge keine Kotlin-Datei oder einen Pfad mit ':' fuehrt; danach, wenn ein
+# Werkzeug scheitert, keinen Bericht schreibt oder eine unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
 # Bericht: je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout; unter <bericht> befunde.txt
 # (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json und solid-check.xml (JUnit), dazu die Rohberichte
 # detekt.xml und suppression.txt. Modul ist das Verzeichnis vor /src/ im Pfad, sonst das erste.
@@ -71,7 +72,7 @@ tag_gueltig() {
 
 [ -n "$heute" ] || heute="$(date -u +%Y-%m-%d)" || die "date scheitert"
 tag_gueltig "$heute" || die "--heute $heute ist kein Tag JJJJ-MM-TT"
-rm -rf "$bericht"
+rm -rf "$bericht" || die "rm $bericht scheitert"
 mkdir -p "$bericht" || die "mkdir $bericht scheitert"
 arbeit="$(mktemp -d)" || die "mktemp scheitert"
 trap 'rm -rf "$arbeit"' EXIT
@@ -112,6 +113,8 @@ block() {
 		in_r && /^    [^ #]/ { print }
 	' "$konfig"
 }
+[ "$(awk '/^[^ #]/ { in_c = ($0 == "complexity:"); next } in_c && /^  active:/ { print }' "$konfig")" = '  active: true' ] ||
+	die "$konfig: der Regelsatz complexity ist nicht genau einmal active: true"
 for regel in "${regeln[@]}"; do
 	[ "$(block "$regel" | grep '^    active:' || true)" = '    active: true' ] ||
 		die "$konfig: $regel ist nicht genau einmal active: true"
@@ -215,9 +218,15 @@ while IFS= read -r datei; do
 	' "$root/$datei" >>"$arbeit/roh" || die "awk scheitert an $datei"
 done <"$arbeit/java"
 
-# (5) Ausnahmen anwenden: gueltig deckt (PASS), abgelaufen laesst stehen (FAIL mit exceptionId).
+# (5) Ausnahmen anwenden: gueltig deckt (PASS), abgelaufen laesst stehen (FAIL mit exceptionId). Eine abgelaufene
+# Ausnahme ohne Befund blockiert ebenso (SPEC-080): Sie steht als FAIL mit Zeile 0 im Bericht.
 : >"$bericht/befunde.txt"
 fail=0
+while IFS='|' read -r id regel scope ablauf; do
+	[[ "$ablauf" < "$heute" ]] || continue
+	cut -d'|' -f1,2 "$arbeit/roh" | grep -qxF -- "$regel|$scope" || printf '%s|%s|0\n' "$regel" "$scope" >>"$arbeit/roh"
+done <"$arbeit/ausnahmen"
+sort -t'|' -k2,2 -k3,3n -k1,1 -u "$arbeit/roh" >"$arbeit/roh.sortiert" || die "sort scheitert"
 while IFS='|' read -r regel datei zeile; do
 	ergebnis=FAIL ausnahme=""
 	while IFS='|' read -r id a_regel a_scope ablauf; do
@@ -232,7 +241,7 @@ while IFS='|' read -r regel datei zeile; do
 	modul="${datei%%/src/*}"
 	if [ "$modul" = "$datei" ]; then modul="${datei%%/*}"; else modul="${modul##*/}"; fi
 	printf '%s|%s|%s|%s|%s|%s\n' "$regel" "$modul" "$datei" "$zeile" "$ergebnis" "$ausnahme" >>"$bericht/befunde.txt"
-done < <(sort -t'|' -k2,2 -k3,3n -k1,1 -u "$arbeit/roh")
+done <"$arbeit/roh.sortiert"
 
 # (6) Bericht
 json() {
