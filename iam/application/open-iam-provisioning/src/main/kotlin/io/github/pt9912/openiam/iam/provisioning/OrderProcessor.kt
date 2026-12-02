@@ -253,7 +253,7 @@ class OrderProcessor(
             val failure = state.failure
             when {
                 failure != null && failure.errorClass == ErrorClass.PERMANENT -> finish { OrderStateMachine.readFailed(it, failure, clock.now()) }
-                failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now()) }
+                failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now(), failure.retryAfter) }
                 match != null && markerMissing(match) -> finish {
                     OrderStateMachine.quarantine(it, OrderStateMachine.TARGET_DEFINITION_MISSING, OrderStateMachine.CONNECTOR_PERMANENT_FAILURE)
                 }
