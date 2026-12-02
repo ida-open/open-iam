@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -15,8 +15,10 @@
 [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
 [`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
 [`LH-FA-46`](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
+[`LH-FA-54`](../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
 [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e),
 [`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff),
+[`LH-RB-17`](../../../spec/lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion),
@@ -25,6 +27,7 @@
 [`LH-QA-28`](../../../spec/lastenheft.md#lh-qa-28--reproduzierbare-ldap-integrations-e2e),
 [`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e),
 [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e),
+[`LH-QA-41`](../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e),
 [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc),
 [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard),
 [`LH-RB-09`](../../../spec/lastenheft.md#lh-rb-09--ldap-v3-standard),
@@ -33,7 +36,9 @@
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0026](0026-lebenszyklus-der-identitaet.md),
-[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0066](0066-sap-successfactors-quelle-und-ziel.md), [ADR-0067](0067-port-module-und-domain-modelle.md),
+[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)
 
 **Schärft:** [`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-017`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -108,16 +113,20 @@
 
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) verlangt austauschbare Connectoren, die Zielsysteme
 mit einem berechneten Sollzustand abgleichen. Neben Keycloak
-([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) führt das Lastenheft fünf
+([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) führt das Lastenheft sechs
 weitere Zielfamilien: SCIM 2.0 ([`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel)),
 LDAP v3 ([`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel)), die Cloud- und
 Infrastruktur-Ziele
-([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)) und JDBC
-([`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel)) und Active
+([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)), JDBC
+([`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel)), Active
 Directory ([`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
-[`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff)). Jedes Release
+[`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff)) und SAP SuccessFactors
+([`LH-FA-54`](../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
+[`LH-RB-17`](../../../spec/lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle)). Jedes Release
 liefert alle Familien; keine ist Voraussetzung für die Nutzung des Frameworks, eine Anwendung bindet nur die Connectoren
-ihrer Ziele ein; das System ist jeweils nur Client. Die Kriterien aller Familien verlangen dieselben Eigenschaften
+ihrer Ziele ein; das System ist jeweils nur Client. Die Ausnahmen in den Zusagen, die SAP SuccessFactors als Ziel
+braucht, das allein ändert, legt [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) fest; diese ADR trifft sie
+nicht. Die Kriterien aller Familien verlangen dieselben Eigenschaften
 (Verifikation des Zielzustands durch Lesen, keine doppelte Wirkung bei Wiederholung, Abgleich über den gesamten
 Zielbestand, nachvollziehbarer Fehler oder Quarantäne statt stillem Erfolg, keine Zugangsdaten in Meldungen,
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion));
@@ -130,13 +139,15 @@ familienspezifisch sind die Schutzanforderungen von
 Je Connector verlangen [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis
 [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) (für Keycloak
 [`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), für Active Directory
-[`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e)) reproduzierbare
-Integrations-E2E; die Standards bzw. öffentlichen APIs der Ziele sind Randbedingungen
+[`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e), für SAP
+SuccessFactors
+[`LH-QA-41`](../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e))
+reproduzierbare Integrations-E2E; die Standards bzw. öffentlichen APIs der Ziele sind Randbedingungen
 ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) bis
 [`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele)). Welchen Umfang
 ein Release liefert und nachweist, legt [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) fest.
 
-Entscheidungsdruck: Sechs Zielfamilien mit gemeinsamen Anforderungen und unterschiedlichen Protokollen; eine
+Entscheidungsdruck: Sieben Zielfamilien mit gemeinsamen Anforderungen und unterschiedlichen Protokollen; eine
 Wiederholung darf nicht je Familie anders wirken
 ([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Boundary), und der Kern darf von
 keiner Client-Bibliothek eines Ziels abhängen
@@ -281,7 +292,7 @@ der Transportabsicherung und die Drift-Policy gelten für alle Familien einheitl
 ([`SPEC-141`](../../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) Nr. 3,
 [`SPEC-182`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-184`](../../../spec/specification.md#3-defaults-und-konstanten)). Die Werkzeugklasse der Architekturprüfung, die
-den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-fitness-functions.md) fest.
+den Abhängigkeitsvertrag prüft, legt [ADR-0069](./0069-a-check-allein-als-architektur-pruefer.md) fest.
 7. **Das Framework bildet die Zielvorgabe, der Connector vergleicht und schreibt.** Der Port ist typisiert
    ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)): Das
    Framework wendet Abbildung und Sollzustand an; der Connector liest, vergleicht mit den Regeln seines Ziels und
@@ -441,8 +452,9 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
    [`SPEC-501`](../../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)):
    Entfernen braucht Rechte außerhalb des Geltungsbereichs der Abbildung; gäbe sie der Betreiber dem Servicekonto,
-   wüchsen dessen Rechte für jeden Auftrag. Der Port liegt in der Anwendungsschicht, weil Berechtigung und Audit Sache
-   des Frameworks sind.
+   wüchsen dessen Rechte für jeden Auftrag. Der Port ist in `open-iam-api` deklariert und in `open-iam-provisioning`
+   umgesetzt ([ADR-0067](0067-port-module-und-domain-modelle.md) Nr. 1), also in der Anwendungsschicht und nicht im
+   Connector, weil Berechtigung und Audit Sache des Frameworks sind.
 28. **Neue Rechte folgen erst auf ausgeführte Entzüge**
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11 e)), bei jedem Ziel,
    damit ein abgewiesener Entzug zusammen mit einer neuen Zuordnung nicht zu mehr Rechten führt, als vorher und nachher
@@ -572,7 +584,7 @@ Zum Aufbau eines gemeinsamen Vertrags:
 | A — Ein Connector je Zielsystem ohne gemeinsamen Vertrag: Jeder Connector definiert Abgleich, Verifikation und Fehlerbehandlung selbst | Jeder Connector nutzt die Eigenheiten seines Ziels ohne Rücksicht auf die anderen; die Familien lassen sich unabhängig voneinander umsetzen | Vorab-Abgleich, Verifikation, Quarantäne und Redaction würden je Familie eigenständig umgesetzt, obwohl die Kriterien aller Familien dieselben Eigenschaften verlangen ([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel), [`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)); die Zustandsmaschine nach [`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) wäre nicht für alle gleich, und der Port-Contract-Test ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) hätte keinen gemeinsamen Maßstab für die Fehlerfälle; eine Lücke wie ein Teilbestand, der als Istzustand gilt, fiele familienweise erst im jeweiligen E2E auf |
 | B — Ein generischer REST-/Mapping-Connector für alle Ziele: Zielzugriff, Filter und Fehlerzuordnung als deklarative Beschreibung | Ein Artefakt und eine Testinstanz-Klasse; ein weiteres Ziel entsteht durch Konfiguration statt durch einen Adapter | LDAP (Paged Results, Referrals, Ergebniscodes) und JDBC (Treiber, lokale Transaktion, gebundene Parameter) sind keine REST-Ziele; die Beschreibung müsste Filtermaskierung nach RFC 4514 und RFC 4515, parametrisierte Anweisungen und seitenweises Lesen ausdrücken und wäre damit eine zweite deklarative Sprache neben der Ausdruckssprache des Katalogs ([ADR-0003](./0003-deklarative-ausdruckssprache.md)) mit eigener Positivliste und eigenem Negativtest-Bestand; Konfiguration, die Anweisungstext oder Filter bestimmt, rückte in die Nähe der kundenseitigen Anweisungen, die [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) und [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) ausschließen |
 | C — Nichts tun: Nur der Port `ProvisioningTarget` ist festgelegt, Connectoren entstehen in der Anwendung | Kein Pflegeaufwand für Vertrag und Zielfamilien; Umfang und Technik bleiben offen | [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) beschreiben das Verhalten der Connectoren als Anforderung des Systems; ohne gemeinsame Festlegung entstünden Verifikation, Fehlerklassen und Ursachencodes in jeder Anwendung anders, und weder der Abgleich über den gesamten Zielbestand noch die Redaction wären nachweisbar ([`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e)) |
-| **D — Gemeinsamer Vertrag plus ein Connector-Adapter je Zielfamilie** | Was alle Kriterien teilen, steht einmal (Vertrag, Zustandsmaschine, Port-Contract-Fixtures); jede Familie trägt nur die Protokollspezifika; Client-Bibliotheken bleiben je Connector-Artefakt, und eine Anwendung erhält nur die der eingebundenen Connectoren | Der Vertrag muss die Eigenschaften aller Familien tragen, auch die nur einer Familie (verzögerte Sichtbarkeit bei Cloud- und Infrastruktur-Zielen, nicht transaktionale Konto- und Rollenanweisungen bei JDBC); sechs Adapter brauchen je eine Testinstanz oder Emulation und eigene Pflege |
+| **D — Gemeinsamer Vertrag plus ein Connector-Adapter je Zielfamilie** | Was alle Kriterien teilen, steht einmal (Vertrag, Zustandsmaschine, Port-Contract-Fixtures); jede Familie trägt nur die Protokollspezifika; Client-Bibliotheken bleiben je Connector-Artefakt, und eine Anwendung erhält nur die der eingebundenen Connectoren | Der Vertrag muss die Eigenschaften aller Familien tragen, auch die nur einer Familie (verzögerte Sichtbarkeit bei Cloud- und Infrastruktur-Zielen, nicht transaktionale Konto- und Rollenanweisungen bei JDBC); sieben Adapter brauchen je eine Testinstanz oder Emulation und eigene Pflege |
 
 Für den Zugang zu Active Directory wurden zusätzlich verglichen:
 
@@ -809,7 +821,7 @@ Zum Aktivieren ohne Passwort:
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
+| Architekturtest (Werkzeug: [ADR-0069](./0069-a-check-allein-als-architektur-pruefer.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Integrations-E2E Active Directory | Pflichtinhalt aus [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e): Anlegen deaktiviert ohne Passwort, erstes Aktivieren im Verzeichnis ohne Drift, abgelehnte Reaktivierung im dauerhaften Fehler, Verbindung ohne Transportabsicherung nicht aufgebaut, Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne; in beiden Kompositionen des Nachweises | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
 | Port-Contract-Fixtures | `TGT-CT` je Connector, darunter `TGT-CT-11`: ein neu angelegtes Konto erscheint nicht unter der Kennung des gelöschten ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
@@ -858,6 +870,23 @@ Erneut prüfen, wenn
   erlaubt ([`SPEC-138`
   Nr. 2](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
   [`SPEC-140`](../../../spec/specification.md#spec-140--paginierung-des-zielbestands));
+- zu den Entscheidungen Nr. 8, 9, 11, 12, 22, 27, 28, 30 und 31 (Messgröße je Fall: ein Fall):
+  - Nr. 8: jemand ohne `provisioning.order.read` bzw. `provisioning.order.decide` liest oder entscheidet einen Auftrag,
+    oder die Sicht nennt Zielvorgabe, Kennungen im Ziel, Personen oder Attributwerte;
+  - Nr. 9: ein Ziel verschwindet ohne ausdrückliche Entfernung über die Bindungen, ein Auftrag bleibt nach dem Entfernen
+    stehen oder das Framework ruft ein entferntes Ziel auf;
+  - Nr. 11: die Kennung eines Kontos wird in einer anderen Objektklasse verwendet als in der seiner Anlage;
+  - Nr. 12: ein Name mit `system:` wird bei Kubernetes als Benutzer oder Gruppe zugeordnet;
+  - Nr. 22: ein nicht festgelegtes Feld gibt Zustand, Anmeldung oder Rechte eines Kontos, oder ein Auftraggeber
+    verlangt, dass ein fest gesperrtes Feld freischaltbar ist;
+  - Nr. 27: Verweise werden unter der Anmeldung des Connectors entfernt statt unter der eigenen, oder ohne Berechtigung
+    und Audit des Frameworks;
+  - Nr. 28: ein Auftrag vergibt eine neue Zuordnung, während ein Entzug aussteht oder dauerhaft abgewiesen ist, oder
+    ein Auftraggeber verlangt, dass erwünschte Zuordnungen einem dauerhaft abgewiesenen Entzug folgen;
+  - Nr. 30: ein Ereignis eines Entfernens trägt einen Namen oder Distinguished Name im Klartext, oder ein Entfernen
+    geschieht ohne Schlüssel;
+  - Nr. 31: ein zurückgenommener Wert trägt im Ziel weiter eine Anmeldung oder ein Recht, ein als einschränkend
+    ausgenommenes Feld erweitert beim Entfernen Rechte, oder ein Pflichtattribut lässt sich nicht ändern;
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
@@ -895,4 +924,6 @@ Entscheidung 17.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-21 | Proposed | — |
+| 2026-11-30 | Nachträge Nr. 20 bis 31: Entzüge unabhängig vom Rest, Sperre je Zielobjekt, gesperrte Felder, Vault-Präfix, Verweise bei LDAP (Verzeichnis, Namen, Basen, Audit), eigene Anmeldung und eigener Port, neue Rechte erst nach Entzügen, Rücknahme eines Werts als Entzug | — |
 | 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nr. 27 auf Deklaration in `open-iam-api` und Umsetzung in `open-iam-provisioning`; SAP SuccessFactors als Ziel in Kontext und Familienzählung; Werkzeugverweis auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md); Sammeltrigger zu Nr. 8, 9, 11, 12, 22, 27, 28, 30 und 31; Geschichte der Nachträge | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
