@@ -92,14 +92,81 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-provisioning` (`DesiredStateRecorder`, `OrderProcessor`, `ProvisioningOrder`) | update | Sollzustand, Konto, Eigentumsnachweis |
-| `open-iam-identity` | update | Umsetzung von `IdentityDirectory` (Zustand und Grund) |
-| Schema der Referenzanwendung, Tests | update | `account`, Paar, Fälle |
+| `open-iam-api` · `IdentityDirectory.kt` | neu | Vertrag im Umfang des Sollzustands: Zustand, Grund, Personen |
+| `open-iam-api` · `Provisioning.kt` | update | `correlationId` in `changed`; `creation`, `marker`, `recordCreation`; `matchValue` nullbar |
+| `open-iam-identity`, `open-iam-domain` · Lebenszyklus | neu, update | `RecordIdentityDirectory`; der Datensatz führt `reason` |
+| `open-iam-provisioning` · `DesiredStateRecorder.kt` | update | Ableitung nach Zustand und Grund, Felder des Auftrags, `permissions` |
+| `open-iam-provisioning` · `ProvisioningOrder.kt`, `OrderStateMachine.kt` | update | neue Felder, `everManaged`, Wartezeit im Fenster |
+| `open-iam-provisioning` · `Accounts.kt` | neu | `account`, `account_of`, `AccountCreation` lesen und schreiben |
+| `open-iam-provisioning` · `OrderProcessor.kt` | update | Kennung aus `account`, Eigentumsnachweis, Auftrag ohne Abgleichswert |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | update | Kennzeichen als Benutzerattribut |
+| Referenzanwendung · Schema, Komposition, Realm, Tests | update | Tabellen, Verdrahtung, User Profile, `permissions` der Rolle |
+| Tests der berührten Module | update, neu | Fälle je Zusage; `FakeTarget` mit verzögerter Sichtbarkeit und Kennzeichen |
 
-Ansatz:
+**Plan (Schritt 4), je Liefer-Punkt.** Reihenfolge: Punkt 2 (Konto), Punkt 1 (Sollzustand, M-6), Punkt 3
+(Eigentumsnachweis); Punkt 2 zuerst, weil Punkt 1 und 3 die Kennung des Kontos lesen.
 
-- Ist `IdentityDirectory` noch nicht deklariert, deklariert der Slice ihn im Umfang von `SPEC-341` Nr. 1 a), soweit der
-  Sollzustand ihn liest; `wave-002-ports` übernimmt die Deklaration in den Signaturstand.
+1. **Sollzustand** (`SPEC-341` Nr. 1 a), `SPEC-225` Nr. 2 und 3, `SPEC-340` Nr. 7 d), `SPEC-451`).
+   - `IdentityDirectory.lifecycle` liefert Zustand und Grund; `DesiredStateRecorder` leitet ab: `PLANNED` kein Auftrag;
+     `ACTIVE` `ACTIVE` mit `E`; `DISABLED` mit `LEFT` `DISABLED` ohne Zuordnung, mit `TEMPORARY_ABSENCE` oder
+     `SECURITY_HOLD` `DISABLED` mit `E`; `DELETED` `DISABLED` ohne Zuordnung (das Löschen kennt kein Connector, siehe
+     unten). Ein Ziel ohne Paar erhält keinen Auftrag, der anlegt, wenn die Identität nicht `ACTIVE` ist; ein Auftrag
+     mit Sollzustand `DISABLED` legt nichts an und endet ohne Konto `VERIFIED` (`needsAccount` verlangt `ACTIVE`).
+   - Ohne Wert des Abgleichsmerkmals entsteht der Auftrag (`matchValue` nullbar). Mit Sollzustand `ACTIVE` führt er
+     allein die Entzüge aus, die er verlangt, und endet `MAPPING_VIOLATION` (derselbe Weg wie die verbotene Zuordnung,
+     anderer `reasonCode`); `DISABLED` läuft ohne das Feld.
+   - Der Auftrag trägt `bindingId` (`TargetAccess.bindingId` der Bindung), `subjectTypeId`, `subjectPersonIds`
+     (`IdentityDirectory.personIds`), `causes` (die der Meldung) und die `correlationId` der Mutation: `changed` bekommt
+     sie als Parameter (die `AssignmentGate` hat sie im Kontext).
+   - **M-6.** Ein gesendeter schreibender Aufruf gilt als unbekannt, bis das Lesen ihn klärt (`SPEC-451` Nr. 3); bei
+     verzögerter Sichtbarkeit klärt eine Abweichung ihn nicht, solange das Fenster läuft. Die Bindung nennt
+     `visibilityWindow` (`SPEC-161`, ohne Angabe: sofort sichtbar); der Auftrag trägt `visibleUntil` ab dem schreibenden
+     Aufruf; innerhalb des Fensters liest er erneut, ohne `apply` und ohne Versuch (`RECONCILING` nach `RECONCILING`);
+     ein überholter Auftrag geht erst nach der Klärung nach `DISCARDED`, der jüngere beginnt danach. Fall: Zuweisung,
+     Ende, Ziel zeigt die Zuweisung nach 60 s; unter dem Bruch gilt der entziehende Auftrag ohne Aufruf als verifiziert,
+     und die Rolle bleibt.
+2. **Konto** (`SPEC-253` Nr. 10, `SPEC-451` Nr. 4, `SPEC-308` Nr. 1 a)).
+   - Objekt `account` (`targetId`, `externalId`, `state`, `serviceAccount`, `stableId`) mit Relation `account_of`, in
+     der Transaktion von `VERIFIED` angelegt, wenn das Zielobjekt verwaltet ist (Kennung der Anlage, `SPEC-253` Nr. 10
+     c)), und nachgeführt (`state` aus `Verification.state`). Kennung `account` aus `(targetId, identityId)`: höchstens
+     ein Konto. `TargetPair.everManaged` wird in derselben Transaktion wahr. Die externe Kennung für den nächsten
+     Versuch liest der Auftrag aus `account`, nicht aus dem Paar; das Paar führt `externalId` allein für Subjekte ohne
+     `account`, und solche Subjekte gibt es hier nicht.
+   - `permissions` der Rolle ersetzt `RolePermissions`: das Objekt `role` trägt `permissions` als JSON-Array in einem
+     `TEXT`-Attribut (die Form der Spalte `json` aus `SPEC-254`; `TypedValue` führt keinen `LIST`-Typ, siehe unten).
+3. **Eigentumsnachweis** (`SPEC-365` Nr. 2 b), Nr. 3 c)).
+   - Das Kennzeichen: Der Connector wählt es (128 Bit), meldet es mit `recordCreation` vor dem Senden; das Framework
+     speichert `AccountCreation(targetId, objectId, marker)` in eigener Transaktion und gibt es dem Auftrag je Versuch
+     in `TargetObject.creation` zurück. Der Connector schreibt es mit der Anlage in das Feld `ownershipMarker` der
+     Abbildung und meldet es beim Lesen in `ObservedObject.marker`. Findet ein Versuch ein Objekt über das
+     Abgleichsmerkmal, dessen Kennzeichen dem gespeicherten gleicht, ist es verwaltet; er führt es mit seiner Kennung
+     weiter. Ein anderes Kennzeichen oder keines bleibt `SCOPE_VIOLATION`; Übereinstimmung des Abgleichsmerkmals ist nie
+     ein Nachweis. Dasselbe gilt für `ALREADY_PRESENT`.
+   - Keycloak: Benutzerattribut, im User Profile des Realms deklariert (Betreiberpflicht, `SPEC-365` Nr. 3).
+
+* *Mutationen (Schritt 5), je Zusage.** Jede Mutation läuft in einer Wegwerfkopie des committeten Stands; die Tabelle
+unten nennt Bruch, Fall, Ergebnis.
+
+| Nr. | Zusage | Bruch in der Wegwerfkopie | Fall | Ergebnis |
+|---|---|---|---|---|
+| — | wird mit den Fällen gefüllt | — | — | — |
+
+**Benannt statt gebaut** (was `spec/` nicht oder anders festlegt, ohne dass dieser Slice es ändert):
+
+- `DesiredStateParticipant.changed` trägt in `SPEC-451` Nr. 6 keine `correlationId`; der Slice fügt sie als Parameter
+  hinzu. Offen für den Architect: Signatur oder anderer Weg.
+- `TypedValue` und `AttributeType` führen keinen `LIST`-Typ (`SPEC-254`); `permissions` steht als JSON-Text. Offen für
+  den Architect.
+- `DELETED` ergibt `DISABLED`: Der Port hat kein `accountDelete` und der Connector kein Löschen (`SPEC-225` Nr. 2 und
+  Nr. 4, `SPEC-450` Nr. 3); ein Löschauftrag und die Entfernung des `account` (`SPEC-225` Nr. 6) bleiben aus.
+- Der Port hat kein `checkMapping` mit `delayedVisibility`; die Bindung nennt `visibilityWindow` statt des Connectors.
+- `AccountCreation` führt `grant`, `deliveredId` und `stableId` nicht; die gelieferte Kennung steht weiter am Auftrag
+  (`SPEC-365` Nr. 3 a)). Der Satz entfällt nicht mit dem Konto: Der `RecordStore` hat kein Löschen.
+- `account.activationPending` (nur Active Directory) und `serviceAccount` aus dem Lesen fehlen; `serviceAccount` ist
+  `false`.
+- `IdentityDirectory.personIds` liefert leer: `PrincipalLink` (`SPEC-349`) ist nicht gebaut.
+- Die Sicherheitslage des Kennzeichens im Ziel: Nur die Keycloak-Testinstanz hat das Attribut im User Profile; die
+  Anwenderdokumentation (`SPEC-101`) nennt es nicht.
 
 ## 4. Trigger
 
