@@ -22,11 +22,15 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md),
 [`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md),
 [`slice-065`](../planning/open/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md),
-[`slice-066`](../planning/in-progress/slice-066-freigabenachweis-der-regelpakete.md).
+[`slice-066`](../planning/in-progress/slice-066-freigabenachweis-der-regelpakete.md),
+[`slice-071`](../planning/open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md),
+[`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md),
+[`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
 ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
-als R-25 bis R-30.
+als R-25 bis R-30. [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahme-wave-002.md) §5 als R-31 bis
+R-33.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -107,6 +111,9 @@ der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für 
 | R-28 | Review der Closure F-2; `slice-041` §3 Nr. 2 | `open-iam-provisioning` · `DesiredStateRecorder.kt` Z. 39 `typealias RolePermissions` | Zuordnungen aus einer Funktion der Komposition statt aus `permissions` | `SPEC-308` Nr. 1 a), `SPEC-253` Nr. 10 a) | [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md) | nein |
 | R-29 | Review der Closure F-2; `slice-041` §3 Nr. 12 | `open-iam-provisioning` · `ProvisioningOrder.kt` Z. 35; `DesiredStateRecorder.kt` Z. 57 `causes`, Z. 139 `correlationId` | Auftrag ohne `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds`; neue `correlationId` | `SPEC-451`, `SPEC-119` Nr. 3 | [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md) | nein |
 | R-30 | Review der Closure F-2; `slice-041` §3 Nr. 5 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 181 bis 188 Zuordnung; Z. 195 blendet die Standard-Rolle allein beim Lesen aus | ordnet `default-roles-<realm>` zu, wenn die Vorgabe sie nennt | `SPEC-220` Nr. 6 a) | [`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) | nein |
+| R-31 | Vorlage zur ADR-Annahme §5 | `open-iam-access` · `AssignmentGate.kt` Z. 174 `outbox.append` (Feld Z. 53) | hängt `RoleAssignmentChanged.v1` über `OutboxStore.append` an statt über `EventWriter`; dieselbe Stelle ruft keinen `ProcessStarter`, das Ereignis legt keine Instanz an. Lesen, Zustellen und Löschen sind nicht betroffen | [ADR-0021](../adr/0021-workflow-engine.md) Nr. 5 und 5 a), `SPEC-440` Nr. 6 h) | [`slice-071`](../planning/open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) | nein |
+| R-32 | Vorlage zur ADR-Annahme §5; Results F-14 | `blf-policy` · `GrantPolicy.kt` Z. 18; Referenzanwendung · `Basiskomposition.kt` Z. 90 | feste Zuteilung ohne Berechtigungsmodell, deny-by-default | [ADR-0043](../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4, [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) Nr. 1, `SPEC-384` | [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | ja, Z. 15 |
+| R-33 | Vorlage zur ADR-Annahme §5 | `open-iam-api` · `Provisioning.kt` Z. 143 `ProvisioningWorkPort`; `ProvisioningWorker.kt` Z. 12 | Worker hängt an einem Port je Modul statt an `IamBackgroundWorkPort` | [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7, `SPEC-531` | [`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md) | nein |
 
 Zwei Punkte sind bedingt: R-10b gilt ab `SPEC-531` auf `main`, R-23 ab
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted mit nachgezogener Spezifikation. R-15
@@ -128,3 +135,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-02 | Kennungen `slice-059`, `slice-060`, `slice-062` für die Gruppen A, B, D; Gruppe C an `slice-057`; R-8 aufgenommen, R-10b bedingt | Spezifikation `SPEC-340` Nr. 7 d) |
 | 2026-12-02 | R-10b gilt: `SPEC-531` liegt auf `main` | Spezifikation `1fc5039` |
 | 2026-12-02 | R-25 bis R-30 aufgenommen, `slice-065` und `slice-066` neu; Ausweg für R-15, falls die ADR nicht angenommen wird | [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1, F-2, F-12 |
+| 2026-12-02 | R-31 bis R-33 aufgenommen, `slice-071` bis `slice-073` neu | [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahme-wave-002.md) §5 |
