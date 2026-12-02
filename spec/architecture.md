@@ -916,8 +916,9 @@ jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält 
 `executionPending`, und ein Worker in `blf-process` wiederholt ihn über `BackgroundWorkPort` mit `PROCESS_WAKE`
 (SPEC-454 Nr. 3 und Nr. 4). Ohne Prozess-Adapter führt ein Worker in `blf-process` die fälligen Instanzen mit
 `PROCESS_STEP`; die Instanz mit `nextRunAt` ist der persistente Auftrag (SPEC-454 Nr. 7). Ein Ereignis, das eine
-Instanz erwartet, merkt die Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht (SPEC-462 Nr. 6). Den
-Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list` (SPEC-491).
+Instanz erwartet, merkt die Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht (SPEC-462 Nr. 6). Ob ein
+vorgemerktes Ereignis die Instanz ohne Prozess-Adapter vor `nextRunAt` fällig macht, legt die Spezifikation nicht fest.
+Den Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list` (SPEC-491).
 
 ### ARC-008 — Hintergrundarbeit der Worker
 
@@ -1502,7 +1503,7 @@ stateDiagram-v2
     RETRYABLE --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
     RECONCILING --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
     QUARANTINED --> RECONCILING : Wiederaufnahme durch manuelle Entscheidung
-    QUARANTINED --> DISCARDED : Verwerfen durch manuelle Entscheidung
+    QUARANTINED --> DISCARDED : Verwerfen durch manuelle Entscheidung, Quellobjekt gelöscht oder Ziel entfernt
     PENDING --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
     RETRYABLE --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
     IN_PROGRESS --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
@@ -1517,9 +1518,10 @@ Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den A
 `leaseVersion` (Fencing). Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus der Quarantäne läuft
 über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand abweicht, nie direkt aus dem
 unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie nach `RECONCILING`. Wird ein Auftrag
-`QUARANTINED`, entscheidet die Policy-Komponente `ARC-006` über Wiederaufnahme oder Verwerfen, auditiert; `VERIFIED`
-und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt SPEC-239 Nr. 2 c). Zustände, Übergänge, Fencing und
-Versuche: SPEC-119 Nr. 3.
+`QUARANTINED`, entscheidet die Policy-Komponente `ARC-006` über Wiederaufnahme oder Verwerfen, auditiert; ein
+gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
+`VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt SPEC-239 Nr. 2 c). Zustände, Übergänge,
+Fencing und Versuche: SPEC-119 Nr. 3.
 
 ### ARC-044 — Testgrenzen und Parität der Kompositionen
 
