@@ -110,6 +110,59 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 - Der Dateiname behält „verlinkung“: Die vier übernommenen Pläne und die Closure-Notiz von
   `wave-001-geruest-und-gates` nennen den Slice über ihn.
 
+**Abgleich der Spezifikation gegen die Sicht** (Stand vor den Diagrammen). Gesucht wurde in `spec/specification.md` nach
+Zustandsmengen (`state`, `status`, „geschlossene Menge“), Übergangstabellen und `→`, nach Abschnitten „Ablauf“ und nach
+Workern; die Sicht wurde nach Zustands-, Sequenz- und Flussdiagrammen gelesen. Ergebnis je Zeile: *gedeckt*,
+*geschlossen* (durch ein Diagramm dieses Slice) oder ein Slice in `open/`.
+
+Zustandsmaschinen:
+
+| Nr | Gegenstand | Festlegung | Sicht vorher | Ergebnis |
+|---|---|---|---|---|
+| Z1 | Neuberechnungsauftrag | `SPEC-004` | kein Diagramm | geschlossen: Diagramm an `ARC-003`; der Anfangszustand steht nicht in der Spezifikation → `slice-093` |
+| Z2 | Provisionierungsauftrag | `SPEC-119` Nr. 3 | `ARC-043` nur Prosa, die Sequenz zeigt vier Ausgänge | geschlossen: Diagramm an `ARC-043` |
+| Z3 | Prozessinstanz | `SPEC-124`, `SPEC-005` Nr. 4 | kein Diagramm | geschlossen: Diagramm an `ARC-004`; Anfangszustand → `slice-093` |
+| Z4 | Freigabe der Rückführung | `SPEC-239` Nr. 3 | Sequenz mit Ereignissen, ohne Zustände | geschlossen: Diagramm an `ARC-061`; Anfangszustand → `slice-093` |
+| Z5 | Lebenszyklus der Identität | `SPEC-224` Nr. 3 | Zustandsdiagramm an `ARC-059` | gedeckt; die Reaktivierung nach `PLANNED` steht im Satz darunter |
+| Z6 | Zugriffsanfrage | `SPEC-310` Nr. 2 | Zustandsdiagramm an `ARC-077` | gedeckt bis auf die Kante `APPROVAL_LAPSED` aus `REQUESTED` → `slice-090` |
+| Z7 | Initialisierung | `SPEC-428` | Zustandsdiagramm an `ARC-103` | gedeckt |
+| Z8 | Mandant | `SPEC-301` Nr. 1 und Nr. 2 | Sicht verweist auf die Spezifikation, kein Diagramm | `slice-088` |
+| Z9 | Regelpaket | `SPEC-027`, `SPEC-008` | kein Diagramm | `slice-088` |
+| Z10 | Öffnung des Startzustands | `SPEC-347` Nr. 2 d) | kein Diagramm | `slice-088` |
+| Z11 | Freigaben: Rollen (`SPEC-308` Nr. 2), Angebote (`SPEC-423`), Abbildung (`SPEC-408`), Quelle (`SPEC-356`), Zuordnung (`SPEC-346` Nr. 5) | je eine Tabelle der Übergänge | kein Diagramm | `slice-089` |
+| Z12 | Zuweisung (`SPEC-309` Nr. 2), Zugriff (`SPEC-424`), Ausnahme (`SPEC-311`), Kampagne (`SPEC-312`), Vertretung (`SPEC-412`) | je eine Zustandsmenge mit Übergängen | kein Diagramm | `slice-090` |
+| Z13 | Läufe: Quelle (`SPEC-359`), Bestandsaufnahme (`SPEC-363`), Neuableitung (`SPEC-408`), Pseudonymisierung (`SPEC-241`) | je eine Zustandsmenge | kein Diagramm | `slice-091` |
+
+Abläufe:
+
+| Nr | Gegenstand | Festlegung | Sicht vorher | Ergebnis |
+|---|---|---|---|---|
+| A1 | Ändernder Aufruf | `SPEC-440` Nr. 5 | Sequenz „Objekt aktualisieren“ | gedeckt; die Sequenz nennt `SPEC-026` nicht → ergänzt |
+| A2 | Neuberechnung mit Messaging-Adapter | `SPEC-026` | Sequenz „Berechnung“ | gedeckt |
+| A3 | Auftrag im Commit ohne Messaging-Adapter | `SPEC-026` | Sequenz „Betrieb in einer JVM“ | gedeckt; `SPEC-026` ergänzt |
+| A4 | Versand und Empfang mit Messaging-Adapter | `SPEC-429` | Sequenz an `ARC-104` | gedeckt; `SPEC-026` ergänzt |
+| A5 | Zustellung ohne Messaging-Adapter | `SPEC-492` | nur Datenflussbilder | geschlossen: Sequenzdiagramm |
+| A6 | Hintergrundarbeit der Worker | `SPEC-486`, `SPEC-531`, `SPEC-279` Nr. 2 | kein Diagramm | geschlossen: Diagramm an `ARC-008` |
+| A7 | Prozess: Start, Warten, Wecken | `SPEC-454`, `SPEC-462` Nr. 6, `SPEC-005` Nr. 3 | kein Diagramm | geschlossen: Sequenzdiagramm an `ARC-004` |
+| A8 | Weg der Telemetrie | `SPEC-455` | Komponentenbild nennt den Collector | geschlossen: Diagramm an `ARC-058` |
+| A9 | Provisionierung | `SPEC-094`, `SPEC-119` | Sequenz „Provisionierung“ | gedeckt |
+| A10 | Initialisierung und Restore | `SPEC-428` Nr. 3, `SPEC-222` Nr. 5 | Sequenz an `ARC-103`, Schritte d) bis g) | gedeckt |
+| A11 | Rückführung | `SPEC-239` | Sequenz an `ARC-061` | gedeckt |
+| A12 | Zugriffsanfrage und Bestellkatalog | `SPEC-310`, `SPEC-413`, `SPEC-425` | zwei Sequenzen | gedeckt |
+| A13 | Zuordnung der Principals | `SPEC-346` | Sequenz an `ARC-089` | gedeckt |
+| A14 | Lauf einer führenden Quelle | `SPEC-356`, `SPEC-359`, `SPEC-360` | Sequenz an `ARC-093` | gedeckt |
+| A15 | Zielkonfiguration und Neuableitung | `SPEC-408` | Sequenz an `ARC-096` | gedeckt |
+| A16 | Mandantenverwaltung und Löschlauf | `SPEC-301` | zwei Sequenzen an `ARC-073` | gedeckt |
+| A17 | Aktivierung eines Regelpakets mit Abbruch und Aktivierungsauftrag | `SPEC-041`, `SPEC-005` Nr. 4 | kein Diagramm | `slice-092` |
+| A18 | Prüfpunkt der Audit-Kette | `SPEC-222` Nr. 3 | kein Diagramm | `slice-092` |
+| A19 | Schlüsselwechsel der Pseudonymisierung | `SPEC-236` Nr. 4, `SPEC-241` | kein Diagramm | `slice-092` |
+| A20 | Lauf der Bestandsaufnahme | `SPEC-363` | die Sequenz an `ARC-096` zeigt die Zielkonfiguration | `slice-092` |
+| A21 | Rezertifizierung | `SPEC-312` | kein Diagramm | `slice-092` |
+
+Die sechs neuen Slices tragen die Nummern 088 bis 093: `slice-088` Zustände von Installation und Katalog, `slice-089`
+Zustände der Freigaben, `slice-090` Zustände der Governance, `slice-091` Zustände der Läufe, `slice-092` Abläufe ohne
+Sequenzdiagramm, `slice-093` Anfangszustände in der Spezifikation.
+
 **Herkunft der Liefer-Punkte** — jede Zeile der Definition of Done der vier übernommenen Slices geht in den Punkt, den
 die dritte Spalte nennt; nichts fällt weg. Die Punkte der DoD heißen nach ihrem Fett-Titel und dem Kurzbezeichner.
 
@@ -171,6 +224,8 @@ dasteht.
 - Die Diagramme veralten, wenn sich die Zustände in der Spezifikation ändern. — **Ausgang:** bei Closure.
 - Die Diagramme veralten, wenn sich Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
 - Das Diagramm der Telemetrie veraltet mit dem Port. — **Ausgang:** bei Closure.
+- Der Abgleich findet Zustandsmaschinen über Zustandsmengen, Übergangstabellen und `→`; eine Maschine ohne eine dieser
+  Formen fehlt in ihm. — **Ausgang:** bei Closure.
 - Der Slice trägt sieben Zusagen aus drei Slices in drei Liefer-Punkten und rund acht neue Diagramme; die Zählung der
   Größenregel zeigt weniger, als ein Lauf zu prüfen hat. Es ist eine Datei, aber ein großer Diff. — **Ausgang:** bei
   Closure; die Rückführung in §4 benennt den Schnitt.
