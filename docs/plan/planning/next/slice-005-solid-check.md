@@ -15,7 +15,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-077`, `SPEC-080`, `SPEC-081`, `SPEC-082`, `SPEC-111`, `SPEC-121`, `SPEC-178`,
 `SPEC-179`, `SPEC-180`, `SPEC-181`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Agent), Zweig `slice-005`
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
