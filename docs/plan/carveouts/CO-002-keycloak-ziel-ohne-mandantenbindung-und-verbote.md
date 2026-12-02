@@ -11,7 +11,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 Voreinstellung der Basiskomposition. Mandantenbindung, Verbote und Weiterleitung sind mit `slice-048` aufgelöst, die
 Testinstanz mit `slice-058`.
 
-**Folge-Slice:** [`slice-048`](../planning/in-progress/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) für
+**Folge-Slice:** [`slice-048`](../planning/done/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) für
 das Gebaute; für `manage-users` [`slice-058`](../planning/done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
 Träger ohne Slice für den Rest sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md): `wave-003-persistenz`
 und `wave-005-iam`.
