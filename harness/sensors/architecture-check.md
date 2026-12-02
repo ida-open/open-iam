@@ -97,6 +97,9 @@ an Projektquellen fährt die Beispiele nicht; die Stichprobe von `make test` kan
 nicht `PASS`, löscht er den Stempel und endet mit Exit 1. Grenze: Ein Verstoß in einer Projektquelle steht auch in der
 Befundmenge der Beispiele, die Kopie enthält ihn; solange der Stempel übernommen wird, meldet ihn allein
 `make architecture-check`, das nie gestempelt ist.
+Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier sind
+es `make architecture-check` und `make a-check-verify`. Ein übernommener Stempel macht `make gates` deshalb nicht grün,
+wenn das Image von a-check fehlt.
 
 ## Grenze — was das Grün nicht abdeckt
 

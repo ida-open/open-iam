@@ -98,6 +98,10 @@ Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
 `tools/repo/tool-pins.txt`), sowie an `tools/repo/stempel.sh`.
 
+Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier
+ist es `make solid-check`, das über die Projektquellen nie gestempelt läuft. Ein übernommener Stempel macht `make gates`
+deshalb nicht grün, wenn Detekt oder Konsist fehlen.
+
 ## Grenze — was das Grün nicht abdeckt
 
 - Ein `typealias` auf `Suppress`, der außerhalb der Prüfmenge steht, ist unbekannt.
