@@ -133,8 +133,11 @@ Erneut prüfen, wenn
 - die Serialisierung je Mandant die Zielwerte nach
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt
-  (Messgröße: ein Messlauf, der den Rechtezähler als Ursache nennt, oder eine Beschleunigung mit zwei Workern unter
-  dem 1,6-Fachen); dann prüft diese ADR die Sperren je Identität (Option B der Gleichzeitigkeit) erneut;
+  (Messgröße: ein Messlauf nach
+  [`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung), dessen
+  Bericht den Rechtezähler als Ursache des verfehlten Zielwerts nennt; bei der Skalierung gilt das für die
+  parallelisierbaren Aufträge (`SPEC-203` Nr. 2 a)), die mit zwei Workern unter dem 1,6-Fachen bleiben); dann prüft
+  diese ADR die Sperren je Identität (Option B der Gleichzeitigkeit) erneut;
 - Abweisungen mit überschrittener Grenze Unbeteiligte im Betrieb an üblichen Änderungen hindern;
 - das Lastenheft eine Zustimmung statt der Abweisung oder Rechtewege außerhalb der Auswertung zulässt;
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
@@ -145,3 +148,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Tabellenzeilen mit Trigger zu den drei hingenommenen Folgen (zwei Principals einer Person, vom Ziel abgeleitete Rechte, Freigebende begünstigen sich selbst); Trigger zur Serialisierung nach [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) auf eine Messgröße gefasst | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zur Serialisierung nach [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) an die Messung nach der Spezifikation und an den Rechtezähler als Ursache gebunden, beide Zielwerte | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
