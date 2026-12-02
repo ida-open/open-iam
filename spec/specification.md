@@ -7362,9 +7362,14 @@ echten Adapter aus;
 und ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht. Die Closure ist die Closure jeder Welle und jedes
 Slice, außer der Diff des Slice ändert allein Dateien unter `docs/`, `spec/`, `stempel/`, `.claude/` oder `.harness/`
 oder Markdown-Dateien; an ihr laufen die Prüfungen mit Testumgebung auf dem Stand der Closure. Grenze: Die Übernahme
-in den Hauptzweig halten heute der Gate-Nachweis am Ende eines Agentenlaufs und die Definition of Done jedes Slice; ein
-Commit oder Push auf den Hauptzweig ohne grünen Gate-Lauf ist technisch möglich, kein Hook prüft ihn. Ein Commit ohne
-Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure.
+in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `make hooks-install` der Hook
+`.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf `main` nur durch, wenn HEAD
+gepusht wird, der Arbeitsbaum sauber ist und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; deckt
+der Nachweis ihn nicht, genügt, dass sich seit dem gestempelten HEAD allein Dateien unter `docs/` oder `spec/` und
+Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün ist. Der Hook ist ein
+Stolperdraht: `git push --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft
+Inhalt und HEAD, nicht, welche Gates liefen. Ein Commit ohne Slice erreicht die Prüfungen mit Testumgebung erst an der
+nächsten Closure.
 
 `make threat-model-check`, `make security-negative-test`, `make security-report-check` liefern Exit-Codes nach SPEC-121
 Nr. 4: **0** nur bei vollständig bestandenen, anwendbaren Checks; **1** bei verletzter Sicherheitsregel/Assertion; **2**
