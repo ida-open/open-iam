@@ -1623,9 +1623,11 @@ Freigeber-Schlüssel (SPEC-185).
    `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Wer übergeben darf, prüft das Framework nicht
    (SPEC-202 Nr. 12), auch `changedBy` nicht. Für einen gesperrten oder gelöschten Mandanten wird nichts übernommen
    (SPEC-302). Vor der Übernahme wird die Liste geprüft: `keyId` ist eindeutig, und ein öffentlicher Schlüssel, auch
-   unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen. Sonst wird die Liste mit
-   `ALLOWLIST_INVALID` nicht übernommen und `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt
-   weiter, und Aktivierungen gegen ihn bleiben möglich.
+   unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder `publicKey` ist
+   in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c); der Wert
+   gleicht dem erneut kodierten dekodierten Wert). Sonst wird die Liste mit `ALLOWLIST_INVALID` nicht übernommen und
+   `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
+   möglich.
 2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten bzw. der Installation; vor der ersten
    Übernahme ist er leer. Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge.
    Gleicht die übergebene Liste dem Stand, geschieht nichts.
@@ -4596,7 +4598,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `PRINCIPAL_OPENING_INVALID` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Öffnung mit einem Ende in der Vergangenheit oder mehr als 24 Stunden nach dem Übernehmen, oder eine schon geführte `openingId` mit anderen Werten (SPEC-347) |
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
-| `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId` oder ein öffentlicher Schlüssel mit verschiedenen Principals (SPEC-336 Nr. 1) |
+| `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId`, ein öffentlicher Schlüssel mit verschiedenen Principals oder ein nicht kanonisch kodierter `publicKey` (SPEC-336 Nr. 1) |
 | `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494) ist ungültig, oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
 
 ### SPEC-368 — Fehlercodes zu Quellen, Bestandsaufnahme und Betreiberbindung
@@ -18364,3 +18366,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Typmodul: Importe gegen eine geschlossene Liste (die Typen nach SPEC-254, die ein Import voraussetzt, `java.util.List` in Java, keine Standardbibliothek), ausgeschriebene Namen über die Sperrliste und, in Kotlin, die Muster der Technik (SPEC-076 d)) |
 | 2026-12-02 | Ausgang eines Auftrags mit Entzügen: Grund bei ausstehendem Entzug, Entzug im selben `apply` nach vorübergehendem oder unbekanntem Ausgang innerhalb des Schreibbudgets, Wiederholung (SPEC-137 Nr. 11 c)) |
 | 2026-12-02 | Entzug nach einem Fehler zielneutral gefasst, Pflichtfälle, Art oder Form einer Zuordnung, die das Ziel nicht kennt, und Lesen bei fehlendem Client abgestimmt (SPEC-137 Nr. 11 c), SPEC-135, SPEC-220 Nr. 5 und Nr. 10, `TGT-CT-14`, `PROV-E2E-022`) |
+| 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) | Änderung der Spezifikation, ohne Anforderung zu erweitern |
