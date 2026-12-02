@@ -1,0 +1,2 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Treiber.kt:4: construct-leak: Konstrukt \bjava\.sql\. außerhalb blf/adapters/driven/blf-persistence-postgresql|blf/adapters/driven/blf-archive-postgresql|iam/adapters/driven/connectors/open-iam-connector-jdbc
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Treiber.kt:5: construct-leak: Konstrukt \bjava\.sql\. außerhalb blf/adapters/driven/blf-persistence-postgresql|blf/adapters/driven/blf-archive-postgresql|iam/adapters/driven/connectors/open-iam-connector-jdbc

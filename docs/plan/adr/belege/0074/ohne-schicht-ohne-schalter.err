@@ -1,0 +1,4 @@
+gesamt: 0 Befund(e)
+Hinweis: 1 gescannte Datei(en) liegen in keiner Schicht und bleiben ungeprüft:
+  werkzeuge/neu/src/main/kotlin/io/github/pt9912/openiam/X.kt
+  Abhilfe: Schicht in layers deklarieren oder Datei in exclude aufnehmen.

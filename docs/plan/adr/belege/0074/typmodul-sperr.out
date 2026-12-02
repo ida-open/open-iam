@@ -1,0 +1,11 @@
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Fqn.kt:3: app-impurity: Application importiert java.sql.Connection
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Fqn.kt:3: forbidden-construct: verbotenes Konstrukt: java.sql.
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Fqn.kt:3: import-unlisted: Schicht iam-types erlaubt java.sql.Connection nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Gesperrt.kt:3: forbidden-construct: verbotenes Konstrukt: java.io.
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Gesperrt.kt:3: import-unlisted: Schicht iam-types erlaubt java.io.File nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Gesperrt.kt:4: forbidden-construct: verbotenes Konstrukt: kotlin.reflect.full.
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Gesperrt.kt:4: import-unlisted: Schicht iam-types erlaubt kotlin.reflect.full.memberProperties nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Gesperrt.kt:5: import-unlisted: Schicht iam-types erlaubt kotlin.io.path.Path nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Unlisted.kt:3: import-unlisted: Schicht iam-types erlaubt java.util.concurrent.atomic.AtomicLong nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Zeichen.kt:3: forbidden-construct: verbotenes Konstrukt: java.io.
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Zeichen.kt:3: forbidden-construct: verbotenes Konstrukt: java.net.

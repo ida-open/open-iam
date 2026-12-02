@@ -1,0 +1,2 @@
+blf/adapters/driving/blf-spring-boot-starter/src/main/kotlin/io/github/pt9912/openiam/blf/spring/probe/Rest.kt:3: construct-leak: Konstrukt \bProcessStepPort\b außerhalb blf/ports/blf-api/|blf/core/blf-process/|blf/adapters/driven/blf-process-temporal/
+referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/probe/RestRef.kt:3: construct-leak: Konstrukt \bProcessStepPort\b außerhalb blf/ports/blf-api/|blf/core/blf-process/|blf/adapters/driven/blf-process-temporal/ (composition_root: forbid)
