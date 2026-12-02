@@ -220,6 +220,13 @@ class SollzustandTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `die Person im Auftrag ist ohne Angabe des Verzeichnisses die Identität selbst, nie leer`() {
+        assign()
+
+        assertEquals(listOf(identity.toString()), orders().single().subjectPersonIds)
+    }
+
+    @Test
     fun `jede Meldung gibt dem Auftrag die correlationId ihrer Änderung`() {
         assign()
         reportChange("corr-2")

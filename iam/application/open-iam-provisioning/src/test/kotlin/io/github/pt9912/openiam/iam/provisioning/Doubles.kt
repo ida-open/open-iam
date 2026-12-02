@@ -138,6 +138,10 @@ class MemoryRelationStore : RelationStore, Snapshottable {
     override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance> =
         relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId }
             .sortedBy { it.relationId }.take(limit)
+
+    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance> =
+        relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.sourceId == sourceId }
+            .sortedBy { it.relationId }.take(limit)
 }
 
 class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {
@@ -190,7 +194,8 @@ class FakeDirectory : IdentityDirectory {
     override fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle? =
         if (identityId in lifecycles) lifecycles[identityId] else DirectoryLifecycle(DirectoryState.ACTIVE, null)
 
-    override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> = persons[identityId].orEmpty()
+    override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> =
+        persons[identityId] ?: listOf(identityId.toString())
 }
 
 /**

@@ -91,6 +91,18 @@ class ProvisionierungsspeicherTest {
     }
 
     @Test
+    fun `bySource liefert allein die Relationen der Quelle im eigenen Mandanten`() {
+        val a = tenant()
+        val b = tenant()
+        val own = RelationInstance(a, UUID.randomUUID(), "role_assignment", role, identity, 1)
+        tx(a) { relations.insert(it, a, own) }
+        tx(b) { relations.insert(it, b, relation(b)) }
+
+        assertEquals(listOf(own), tx(a) { relations.bySource(it, a, "role_assignment", role, 10) })
+        assertTrue(tx(a) { relations.bySource(it, a, "role_assignment", identity, 10) }.isEmpty())
+    }
+
+    @Test
     fun `delete entfernt allein bei passender Version`() {
         val a = tenant()
         val own = relation(a)

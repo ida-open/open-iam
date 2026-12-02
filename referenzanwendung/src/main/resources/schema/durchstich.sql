@@ -227,6 +227,22 @@ CREATE TABLE IF NOT EXISTS rel_account_of (
 CREATE UNIQUE INDEX IF NOT EXISTS rel_account_of_source ON rel_account_of (tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS rel_account_of_target ON rel_account_of (tenant_id, target_id);
 
+-- Verantwortliche einer Dienstidentitaet (SPEC-253 Nr. 10 d)): Quelle die Dienstidentitaet, Ziel die verantwortliche Identitaet.
+CREATE TABLE IF NOT EXISTS rel_identity_responsible (
+    tenant_id   text   NOT NULL,
+    relation_id uuid   NOT NULL,
+    source_id   uuid   NOT NULL,
+    target_id   uuid   NOT NULL,
+    version     bigint NOT NULL,
+    PRIMARY KEY (tenant_id, relation_id),
+    CONSTRAINT fk_rel_identity_responsible_source FOREIGN KEY (tenant_id, source_id) REFERENCES obj_identity (tenant_id, id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_rel_identity_responsible_target FOREIGN KEY (tenant_id, target_id) REFERENCES obj_identity (tenant_id, id)
+        ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rel_identity_responsible_source ON rel_identity_responsible (tenant_id, source_id);
+CREATE INDEX IF NOT EXISTS rel_identity_responsible_target ON rel_identity_responsible (tenant_id, target_id);
+
 CREATE TABLE IF NOT EXISTS iam_target_pair (
     tenant_id       text   NOT NULL,
     target_id       text   NOT NULL,

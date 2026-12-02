@@ -451,6 +451,32 @@ class PostgresRelationStore : RelationStore {
             }
         }
 
+    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance> =
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT relation_id, source_id, target_id, version FROM ${table(relationTypeId)} " +
+                "WHERE tenant_id = ? AND source_id = ? ORDER BY relation_id LIMIT ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, sourceId)
+            it.setInt(3, limit)
+            it.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        add(
+                            RelationInstance(
+                                tenantId,
+                                rows.getObject(1, UUID::class.java),
+                                relationTypeId,
+                                rows.getObject(2, UUID::class.java),
+                                rows.getObject(3, UUID::class.java),
+                                rows.getLong(4),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
     private fun table(relationTypeId: String): String = identifier("rel_$relationTypeId")
 }
 

@@ -147,6 +147,9 @@ interface RelationStore {
 
     /** Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit]. */
     fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance>
+
+    /** Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]. */
+    fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance>
 }
 
 /** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */

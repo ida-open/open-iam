@@ -8,6 +8,8 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -21,7 +23,6 @@ import io.github.pt9912.openiam.iam.domain.LifecycleReason
 import io.github.pt9912.openiam.iam.domain.LifecycleState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
@@ -33,7 +34,26 @@ class RecordIdentityDirectoryTest {
         override val scope = TransactionScope.Tenant(tenant)
     }
     private val store = SingleTable()
-    private val directory = RecordIdentityDirectory(store)
+    private val relations = Relations()
+    private val directory = RecordIdentityDirectory(store, relations)
+
+    /** Relationen im Speicher; `identity_responsible` ist die einzige, die der Vertrag liest. */
+    private class Relations : RelationStore {
+        val all = mutableListOf<RelationInstance>()
+
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            all += relation
+        }
+
+        override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long) =
+            throw UnsupportedOperationException()
+
+        override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int) =
+            throw UnsupportedOperationException()
+
+        override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int) =
+            all.filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId }.take(limit)
+    }
 
     /** Datensätze einer Tabelle nach `identity_id`; mehr braucht der Vertrag nicht. */
     private class SingleTable : RecordStore {
@@ -58,10 +78,10 @@ class RecordIdentityDirectoryTest {
             throw UnsupportedOperationException()
     }
 
-    private fun store(state: LifecycleState, reason: LifecycleReason?): UUID {
+    private fun store(state: LifecycleState, reason: LifecycleReason?, kind: IdentityKind = IdentityKind.PERSON): UUID {
         val id = UUID.randomUUID()
         store.insert(tx, tenant, IdentityLifecycleRecorder.TABLE, IdentityLifecycleRecorder.record(
-            IdentityLifecycle(id, IdentityKind.PERSON, state, true, Instant.EPOCH, 1, reason),
+            IdentityLifecycle(id, kind, state, true, Instant.EPOCH, 1, reason),
         ))
         return id
     }
@@ -84,10 +104,31 @@ class RecordIdentityDirectoryTest {
     }
 
     @Test
-    fun `ohne Datensatz gibt es keinen Lebenszyklus, Personen liefert der Prinzipal-Link, der fehlt`() {
+    fun `ohne Datensatz gibt es keinen Lebenszyklus`() {
+        assertNull(directory.lifecycle(tx, tenant, UUID.randomUUID()))
+    }
+
+    @Test
+    fun `die Person einer Identität der Art PERSON ist sie selbst`() {
+        val id = store(LifecycleState.ACTIVE, null)
+        assertEquals(listOf(id.toString()), directory.personIds(tx, tenant, id))
+    }
+
+    @Test
+    fun `die Person einer Dienstidentität ist das Ziel von identity_responsible`() {
+        val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        val responsible = store(LifecycleState.ACTIVE, null)
+        relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, responsible, 1))
+
+        assertEquals(listOf(responsible.toString()), directory.personIds(tx, tenant, service))
+    }
+
+    @Test
+    fun `ohne identity_responsible ist die Person die Identität selbst, die Liste nie leer`() {
+        val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        assertEquals(listOf(service.toString()), directory.personIds(tx, tenant, service))
         val unknown = UUID.randomUUID()
-        assertNull(directory.lifecycle(tx, tenant, unknown))
-        assertTrue(directory.personIds(tx, tenant, unknown).isEmpty())
+        assertEquals(listOf(unknown.toString()), directory.personIds(tx, tenant, unknown))
     }
 
     @Test
