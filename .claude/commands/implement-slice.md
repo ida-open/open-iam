@@ -35,7 +35,7 @@ emittierten Durchsetzungsschicht):
   Inhalt nicht gedeckt ist — **ein Commit oder `git mv`-Commit ohne frischen `make gates`-Lauf
   lässt ihn rot.** Ein Turn-Ende ohne neuen Commit geht frei, auch mit ungedeckter Änderung,
   sofern ein grüner Lauf HEAD gestempelt hat (Stempel `gates-passed.head` aus `record-gates`); das
-  Netz dort ist CI auf dem Push. Fehlt der Stempel (erster Turn nach dem Update, Klon vor dem
+  Netz dort ist, nach `make hooks-install`, der Hook `.githooks/pre-push` auf dem Push. Fehlt der Stempel (erster Turn nach dem Update, Klon vor dem
   ersten grünen Lauf), gilt der strenge Zweig. **Streng** — jedes Turn-Ende mit ungedecktem Inhalt blockiert
   —, wenn die Datei `.harness/stop-gate-streng` im Repo liegt oder `STOP_GATE_STRENG=1` gesetzt
   ist.

@@ -21,8 +21,9 @@
 #
 # GRENZEN. Zugesagt ist "HEAD gleich geblieben", nicht "kein Commit": wer nach einem
 # Commit auf die gestempelte SHA zurueckgeht, kommt frei durch. Eine "fertig"-Meldung
-# ohne neuen HEAD geht ohne Gate-Lauf durch; das Netz dort ist CI auf dem Push. Ein
-# frischer Klon ohne Nachweis und mit sauberem Baum geht frei (kein Nachweis pruefbar).
+# ohne neuen HEAD geht ohne Gate-Lauf durch; das Netz dort ist, nach `make hooks-install`,
+# der Hook `.githooks/pre-push`. Ein frischer Klon ohne Nachweis und mit sauberem Baum geht frei (kein Nachweis
+# pruefbar).
 set -euo pipefail
 rc=0
 trap 'rc=$?; [ "$rc" -eq 0 ] || exit 2' EXIT
