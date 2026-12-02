@@ -136,13 +136,24 @@ nie (kein Fall nennt sie).
   weiter nach Gleichheit, nicht nach den Regeln des Ziels (`slice-051`).
 - `Difference` nennt allein `name`, nicht die Art und den Client der Zuordnung (`SPEC-450` Nr. 2 führt `kind`, `name`,
   `old`, `new`); der Connector rechnet seine Entzüge selbst, der Aufrufer nutzt allein `kind`. Offen für den Architect.
-- Die Testinstanz gibt der technischen Identität `view-clients` und `query-clients`, `query-groups` zusätzlich zu
-  `manage-users`: `query-clients` allein listet keine Clients. `slice-058` stellt das auf die Berechtigung am Client um;
-  die Positivliste des Sensors `Selbsttest` (`SPEC-220` Nr. 9) ist nicht gebaut.
+- Die Testinstanz gibt der technischen Identität `view-clients`, `query-clients` und `query-groups` zusätzlich zu
+  `manage-users`. `query-clients` allein genügt nicht: Die Suche nach `clientId` liefert dann keinen Client (gemessen
+  an der Testinstanz). `view-clients` steht gegen `SPEC-212` („nie“) und ist eine Zeile in
+  [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md); aufgelöst
+  durch `slice-058`, das die Realm-Datei auf die Berechtigung am Client umstellt. Dass der Connector unter der
+  Pflichteinrichtung Clients findet, ist damit nicht belegt. Der Selbsttest (`SPEC-220` Nr. 9) ist nicht gebaut.
 - Der Framework-Wächter gegen einen Connector, der eine Art auslässt (Zusage `VERIFIED` ohne alle verlangten Zuordnungen
   der Positivliste), ist nicht gebaut: Die Prüfung liegt je Connector (`SPEC-450` Nr. 10, `TGT-CT-03`).
 - Ein dauerhaft gescheitertes Lesen nach `ACCEPTED` endet jetzt für jedes Ziel mit seinem `reasonCode` (`SPEC-139`);
   vorher wiederholte der Auftrag bis `RETRIES_EXHAUSTED`.
+- Ein schreibender Aufruf mit 2xx und nicht lesbarer oder über 4 MiB großer Antwort endet als `OPERATION_REJECTED` und
+  zählt bei den Entzügen als Abweisung, obwohl er gewirkt haben kann (der `DELETE` trägt keinen Rumpf).
+- 404 auf den `DELETE` einer Zuordnung endet `TARGET_DEFINITION_MISSING` und damit in der Quarantäne, statt den Zustand
+  zu lesen (`SPEC-135`, erste Zeile); das Ergebnis schlägt nie nach `VERIFIED` um.
+- Die Gruppen des Benutzers liest der Connector ohne `first` und `max`; dass Keycloak dann alle liefert, belegt kein
+  Fall im Repo (`SPEC-140`).
+- `Difference` ohne Art ist eine Spec-Lücke für den Architect, kein Fall gegen den Code.
+- Der Befund R-25 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) wird gelöst, nicht R-26.
 
 ## 4. Trigger
 
@@ -176,6 +187,9 @@ dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Die Testinstanz führt `view-clients` über der Pflichteinrichtung (Zeile in
+  [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md)) —
+  **Ausgang:** bei Closure; weiter offen, Träger `slice-058`.
 
 ## 7. Closure-Notiz
 

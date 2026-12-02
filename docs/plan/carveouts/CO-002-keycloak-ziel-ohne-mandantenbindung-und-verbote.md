@@ -39,7 +39,8 @@ begrenzt:
   folgt nie; Zugangsdaten verlassen den Zielserver nicht.
 - `manage-users` statt der Rollen nach `SPEC-095` b): Die Positivliste hält allein das System vor dem Aufruf, das Ziel
   begrenzt die technische Identität nicht. Die Pflichteinrichtung ist an Keycloak nicht erprobt; die Testinstanz stellt
-  `slice-058` um. Der Release-Nachweis nach
+  `slice-058` um. Dazu führt die Testinstanz `view-clients`, das `SPEC-212` ausschließt: ohne es findet die Suche nach
+  `clientId` keinen Client, ohne Berechtigung am Client. Der Release-Nachweis nach
   [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) verlangt sie.
 
 ## Auflösungs-Trigger
@@ -51,8 +52,8 @@ Beides ist eingetreten:
 
 1. `slice-048` liegt in `done/`, mit je einem Fall zu V-2, V-3 und V-5, der unter Mutation rot wird.
 2. `referenzanwendung/keycloak/realm-openiam-ziel.json` gibt dem Service-Account aus `realm-management` allein die
-   Rollen nach `SPEC-095` b), ohne `manage-users`, und `make durchstich-keycloak` und `make durchstich-ganzer-weg`
-   laufen damit grün; Träger ist `slice-058`.
+   Rollen nach `SPEC-095` b), ohne `manage-users` und ohne `view-clients`, und `make durchstich-keycloak` und
+   `make durchstich-ganzer-weg` laufen damit grün; Träger ist `slice-058`.
 
 ## Geltungs-Konfiguration
 
@@ -67,11 +68,13 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 151 `create` | `service-account-` wird nicht abgewiesen (V-2) | teilweise: Z. 47 nennt Konten von Programmen als nicht geführt, nicht das Verbot |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 60 `followRedirects(HttpClient.Redirect.NEVER)`, Z. 244 `else -> permanent("OPERATION_REJECTED")` | Weiterleitung endet mit `OPERATION_REJECTED` (V-5) | nein |
 | `referenzanwendung/keycloak/realm-openiam-ziel.json` | Z. 39 `"manage-users"` | Rolle außerhalb der Pflichteinrichtung (V-8) | nein; JSON trägt keinen Kommentar |
+| `referenzanwendung/keycloak/realm-openiam-ziel.json` | `"view-clients"` | Rolle, die `SPEC-212` ausschließt; Client-Rollen werden damit gefunden | nein; JSON trägt keinen Kommentar |
 
 ## Verifikation (nach Auflösung)
 
 - [ ] Fälle zu V-2, V-3 und V-5 liegen vor und werden unter Mutation rot (Review von `slice-048`).
-- [ ] Die Testinstanz trägt kein `manage-users`; `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
+- [ ] Die Testinstanz trägt kein `manage-users` und kein `view-clients`; `make durchstich-keycloak` und
+      `make durchstich-ganzer-weg` grün.
 - [ ] `slice-048` und `slice-058` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
@@ -83,3 +86,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7 |
 | 2026-12-02 | Träger für `manage-users` ist `slice-058` statt `slice-006` | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-4 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-02 | Zeile für `view-clients` in der Testinstanz, eingeführt mit `slice-065` | [Review von `slice-065`](../../reviews/2026-12-02-slice-065.md) F-4 |

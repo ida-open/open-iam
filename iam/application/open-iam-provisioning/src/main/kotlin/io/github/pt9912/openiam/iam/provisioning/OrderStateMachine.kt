@@ -86,7 +86,7 @@ object OrderStateMachine {
         version = order.version + 1,
     )
 
-    /** Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs oder beim Klären eines Ausgangs. */
+    /** Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs, beim Klären eines Ausgangs oder nach `ACCEPTED`. */
     fun readFailed(order: ProvisioningOrder, failure: ConnectorFailure, now: Instant): ProvisioningOrder =
         when (failure.errorClass) {
             ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)

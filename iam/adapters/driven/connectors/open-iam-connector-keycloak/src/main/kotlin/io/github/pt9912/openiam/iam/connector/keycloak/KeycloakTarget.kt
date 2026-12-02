@@ -183,8 +183,9 @@ class KeycloakTarget(
      * er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach kein neues
      * Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem `reasonCode`
      * der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137 Nr. 11 c)). Ohne
-     * Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) und bei 429 bricht er
-     * ab. Hindert die Vorgabe ein Grund außer den Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das
+     * Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) bricht er ab; 429
+     * zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach vorübergehend, endet er mit
+     * diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das
      * Lesen danach zeigt die Entzüge und scheitert dann mit diesem Grund.
      * Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle
      * bestehen. Hat ein Entzug unbekannten Ausgang, liest erst der nächste Versuch.
@@ -203,7 +204,7 @@ class KeycloakTarget(
         val plan = try {
             UserGrants.plan(positive, obj.assignments, grants.read(UserGrants.clients(positive)))
         } catch (failure: Failed) {
-            throw failures.outcome() ?: failure
+            throw failures.outcome(failure)
         }
         for (revoke in grants.revokeWrites(plan.revokes)) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
@@ -239,13 +240,19 @@ class KeycloakTarget(
             } catch (failure: Failed) {
                 val error = failure.failure
                 val rejected = error.errorClass == ErrorClass.PERMANENT && error.reasonCode !in NOT_REJECTIONS
-                if (!rejected && error.errorClass != ErrorClass.OUTCOME_UNKNOWN) throw failure
+                if (!rejected && error.errorClass !in TEMPORARY) throw failure
                 items += failure
             }
         }
 
         /** Der erste Fehler, der nicht dauerhaft war (der Auftrag wiederholt), sonst die erste Abweisung. */
         fun outcome(): Failed? = items.firstOrNull { it.failure.errorClass != ErrorClass.PERMANENT } ?: items.firstOrNull()
+
+        /** Wie [outcome], mit [read], dem Fehler des Lesens vor den Entzügen als letztem Eintrag: Er hält einen Auftrag offen. */
+        fun outcome(read: Failed): Failed {
+            items += read
+            return checkNotNull(outcome())
+        }
     }
 
     private fun enabled(value: Boolean): String = CanonicalJson.write(mapOf("enabled" to value))
@@ -369,6 +376,9 @@ class KeycloakTarget(
 
         /** Dauerhafte Fehler, die keine Abweisung eines Entzugs durch das Ziel sind (SPEC-137 Nr. 11 d)). */
         private val NOT_REJECTIONS = setOf("CREDENTIALS_INVALID", "TRANSPORT_NOT_SECURED")
+
+        /** Fehlerklassen eines schreibenden Aufrufs, nach denen die übrigen Entzüge dennoch gesendet werden (SPEC-137 Nr. 11 c) (2)). */
+        private val TEMPORARY = setOf(ErrorClass.OUTCOME_UNKNOWN, ErrorClass.RETRYABLE)
 
         /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
         const val PAGE_SIZE = 100
