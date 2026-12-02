@@ -127,6 +127,20 @@ Installation, andere `installationId`. Negative (früherer Stand) — Fall mit n
 - Pakete und Berechtigungsmodell der Installation — der Katalog führt sie nicht; ein Nachweis mit `scope` der
   Installation ist im Mandanten `SCOPE_MISMATCH`.
 
+**Nach dem Review** (`docs/reviews/2026-12-02-slice-066.md`): Wo ein Befund gehalten wird, steht hier; alle Fälle
+liegen in `blf-catalog`, Tests unter `src/test`.
+
+| Befund | Gehalten durch | Mutation, unter der der Fall rot ist |
+|---|---|---|
+| F-1 | `FreigabenachweisTest` · `beim Laden zaehlt jede festgehaltene Unterschrift jeder Rolle, und beide Rollen muessen vorliegen`: je Rolle die früheste und die letzte Unterschrift einzeln im Speicher verändert, und je Rolle entfernt | nur die letzte Unterschrift je Rolle laden (M4); Unterschrift des Freigebenden beim Laden nicht verifizieren (M5); fehlende Unterschrift des Erstellers beim Laden nicht abweisen (M12) |
+| F-2 | `PackageApprovals.keyValue` vergleicht den dekodierten Schlüssel (Punkt der Kurve) statt der Eingabebytes; `FreigabenachweisTest` · `derselbe Schluessel in zwei Kodierungen unter zwei keyId und zwei Principals`, mit `TestKey.publicKeyWithNullParameters` | Vergleich der Bytes der Allowlist-Einträge |
+| F-3 | `RulePackageCatalog.submit` prüft die Berechtigung vor `PackageApprovals.checkForm`; `FreigabenachweisTest` · `ohne Berechtigung ist ACCESS_DENIED, auch bei falscher Form des Nachweises` | Form des Nachweises vor der Berechtigung |
+| F-4 | `FreigabenachweisTest` · `validFrom gleich Zeitpunkt ...` und `validUntil gleich Zeitpunkt ...` (Zeitpunkt der Aktivierung und `signedAt` auf dem Rand) | `validFrom` als noch nicht gültig (M11); `validUntil` als abgelaufen (M10) |
+
+`revokedAt` gleich dem Zeitpunkt der Aktivierung (M9) hält kein Fall: `SPEC-185` Anm. 2 sagt „`revokedAt` vor der
+Aktivierung“, `SPEC-041` e) „widerrufen“ und „kein Schlüssel darf zu diesem Zeitpunkt widerrufen sein“; die Gleichheit
+legt keine der beiden Stellen fest. Der Code liest sie als widerrufen (`revokedAt <= Zeitpunkt`).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -167,6 +181,17 @@ dasteht.
 - Das Laden eines geänderten Standes endet mit Fehlercode, ohne Audit-Ereignis (`SPEC-041` i)); die Negative von
   [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ist dort nur
   zum Teil gehalten — **Ausgang:** bei Closure.
+- Die Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung ist in `SPEC-185` Anm. 2 und `SPEC-041` e) nicht
+  festgelegt; der Katalog weist den Schlüssel ab und kein Fall hält den Rand — **Ausgang:** weiter offen, Träger
+  `wave-004-kern` (Zeile des Regelkatalogs, Spezifikationsänderung vor der Übernahme der Allowlist).
+- Die Entgegennahme dekodiert Base64 ohne Auffüllzeichen, obwohl `SPEC-463` Nr. 6 c) sie verlangt, und vergleicht
+  Unterschriften als Zeichenkette; eine anders kodierte oder (ECDSA) gespiegelte, weiter gültige Unterschrift gilt als
+  neue und wird festgehalten. `signedAt` in der Zukunft weist nichts ab, solange der Schlüssel im Fenster steht;
+  Wirkung höchstens die Blockade einer Aktivierung, keine Umgehung — **Ausgang:** weiter offen, Träger `wave-004-kern`.
+- Die übergebene Allowlist ist beim Laden zugleich die Schlüsselhistorie: Wird ein Schlüssel aus ihr entfernt, scheitert
+  das Laden jedes Standes mit seiner Unterschrift und mit ihm die Aktivierung eines anderen Pakets desselben Mandanten;
+  `Basiskomposition` übergibt heute eine feste Liste — **Ausgang:** weiter offen, Träger `wave-004-kern` (Übernahme der
+  Allowlist, `SPEC-336` Nr. 4).
 
 ## 7. Closure-Notiz
 
