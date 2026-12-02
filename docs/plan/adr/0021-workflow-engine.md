@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -85,8 +85,8 @@ Nr. 4).
    an ([`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Der Adapter
    `blf-process-temporal` sorgt allein dafür, dass sie dauerhaft wieder aufgerufen wird; sein Worker ist ein Driving
    Adapter im selben Artefakt, im Paket `adapter.driving`, und ruft allein den Driving Port; keines der beiden Pakete
-   importiert das andere, und `ProcessStepPort` importiert kein anderer Driving Adapter außer dem Worker in
-   `blf-process`, auch kein REST- oder gRPC-Adapter einer Komposition
+   importiert das andere, und `ProcessStepPort` importiert kein anderer Driving Adapter, auch kein REST- oder
+   gRPC-Adapter einer Komposition
    ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 6 und Nr. 9). Er liest keine Definition,
    zählt keinen fachlichen Versuch und erhält keine Attributwerte oder Urheber. Es gibt keinen kundenspezifischen
    Workflow-Code.
@@ -176,6 +176,14 @@ Wie weit die Regel reicht (Nr. 5 a)):
 - Negativ: Wer Code im Prozess ausführt, kann `advance` aufrufen; er bewirkt allein, was nach dem Zustand der Instanz
   fällig ist. Das Importverbot verhindert, dass ein Driving Adapter die Operation über das Netz anbietet, nicht den
   Aufruf aus Code im selben Prozess.
+- Negativ, akzeptiert: Das Importverbot für `ProcessStepPort` hält kein Gate. `.a-check.yml` hat kein Muster dafür, und
+  `ARCH-NEG-20` ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) gehört nicht zu
+  den Beispielen des Laufs von `make architecture-fixtures`; ein Driving Adapter, der den Port importiert, bliebe bei
+  `make architecture-check` ohne Befund. Grund: Ein Aufruf von außen bewirkt allein, was nach dem Zustand der Instanz
+  fällig ist, ein früher oder doppelter Aufruf wirkt nicht
+  ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 3 b)), und jeder neue Driving Adapter läuft
+  durch das Code-Review. Das Muster samt Beispiel kommt mit dem Slice, der die Regel baut; mit ihm entfällt die
+  Hinnahme.
 - Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt der Modulmatrix
   ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)).
 - Negativ: `ProcessStarter` liest im Commit den Inhalt jedes Ereignisses, auch eines, auf das keine Definition passt.
@@ -199,7 +207,8 @@ Wie weit die Regel reicht (Nr. 5 a)):
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder `blf-process` noch Kern noch IAM-Domänenmodule importieren `io.temporal`; es steht nur in `blf-process-temporal` ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
-| Architekturtest | Kein Driving Adapter außer dem Worker in `blf-process` und dem eines Prozess-Adapters importiert `ProcessStepPort` (`ARCH-NEG-20`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)); die Pakete eines Prozess-Adapters importieren einander nicht (`HEX-03`, `HEX-04`, [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `make architecture-check` |
+| Architekturtest | Die Pakete eines Prozess-Adapters importieren einander nicht (`HEX-03`, `HEX-04`, [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `make architecture-check` |
+| Architekturtest (Soll, nicht gebaut) | Kein Driving Adapter außer dem Worker eines Prozess-Adapters importiert `ProcessStepPort` (Fall `ARCH-NEG-20`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)); `.a-check.yml` hat dafür kein Muster, der Lauf der Beispiele keines, und das Beispiel kommt mit dem Slice, der die Regel baut; bis dahin Negativ, akzeptiert (Konsequenzen) | `make architecture-check`, `make architecture-fixtures` |
 | Port-Contract-Fixtures | `PRC-CT` je Prozess-Adapter ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 12) | `make contract-test` |
 | E2E mit Prozess-Adapter | `PRC-E2E-001` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | Konformitätstest | Dieselben Fixtures liefern mit der eigenen Ausführung und mit dem Temporal-Adapter denselben Instanzstatus und dieselben Endzustände ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
@@ -224,7 +233,11 @@ Erneut prüfen, wenn
 - ein Ereignis ohne Instanz bleibt, obwohl eine wirksame Definition passt, oder zwei Kompositionen für dasselbe
   Ereignis Instanzen mit verschiedenem Objekt anlegen (Messgröße: je ein Fall, Nr. 5);
 - a-check Typen auflöst oder die Regelmenge einen Ort für die Nutzer eines internen Vertrags bekommt — dann wird die
-  Regel nach Nr. 5 a) eine Architekturregel.
+  Regel nach Nr. 5 a) eine Architekturregel;
+- ein Driving Adapter außer dem Worker eines Prozess-Adapters `ProcessStepPort` importiert und das Review es übersehen
+  hat (Messgröße: ein Fall); dann prüft diese ADR, ob die Hinnahme bleibt;
+- a-check das Importverbot für `ProcessStepPort` ausdrückt (Messgröße: Release-Notes beim Wechsel des Pins); dann baut
+  der Slice die Regel samt Beispiel, und die Hinnahme entfällt.
 
 ## Geschichte
 
@@ -233,3 +246,4 @@ Erneut prüfen, wenn
 | 2026-11-22 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: Anlage der Instanz an einer Stelle (Nr. 5) | — |
 | 2026-12-02 | Nr. 5 nach Durchsicht in getrenntem Kontext, weiter Proposed: Regel allein für `append`, auslösendes Objekt aus dem Ereignis, Grenze der Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness-Zeile zum Importverbot für `ProcessStepPort` als Soll (nicht gebaut) und als akzeptiertes Negativ mit Warum und Trigger, `ARCH-NEG-20` hat kein Beispiel im Lauf; die Ausnahme „außer dem Worker in `blf-process`“ entfällt in Nr. 2 und in der Zeile, weil dieser Worker `ProcessStepPort` nicht ruft, sondern die Arbeit über `BackgroundWorkPort` auslöst | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
