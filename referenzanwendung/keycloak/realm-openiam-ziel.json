@@ -1,10 +1,12 @@
 {
   "realm": "openiam-ziel",
   "enabled": true,
+  "adminPermissionsEnabled": true,
   "roles": {
     "realm": [
       {
-        "name": "viewer"
+        "name": "viewer",
+        "id": "5e1f0001-0000-4000-8000-0000000000b1"
       },
       {
         "name": "editor"
@@ -13,23 +15,31 @@
     "client": {
       "reports-app": [
         {
-          "name": "reader"
+          "name": "reader",
+          "id": "5e1f0001-0000-4000-8000-0000000000b2"
         }
       ]
     }
   },
   "groups": [
     {
-      "name": "berichte"
+      "name": "berichte",
+      "id": "5e1f0001-0000-4000-8000-0000000000c1"
     }
   ],
   "clients": [
+    {
+      "id": "5e1f0001-0000-4000-8000-0000000000a1",
+      "clientId": "realm-management",
+      "bearerOnly": true
+    },
     {
       "clientId": "reports-app",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": false,
+      "id": "5e1f0001-0000-4000-8000-0000000000a2"
     },
     {
       "clientId": "openiam-provisioning",
@@ -46,6 +56,75 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "admin-permissions",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "policyEnforcementMode": "ENFORCING",
+        "allowRemoteResourceManagement": true,
+        "policies": [
+          {
+            "name": "openiam-provisioning",
+            "type": "user",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "users": "[\"service-account-openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "clients",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Clients",
+              "resources": "[\"5e1f0001-0000-4000-8000-0000000000a2\", \"5e1f0001-0000-4000-8000-0000000000a1\"]",
+              "scopes": "[\"view\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Users",
+              "resources": "[\"Users\"]",
+              "scopes": "[\"view\", \"manage\", \"map-roles\", \"manage-group-membership\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "roles",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Roles",
+              "resources": "[\"5e1f0001-0000-4000-8000-0000000000b1\", \"5e1f0001-0000-4000-8000-0000000000b2\"]",
+              "scopes": "[\"map-role\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "groups",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Groups",
+              "resources": "[\"5e1f0001-0000-4000-8000-0000000000c1\"]",
+              "scopes": "[\"view\", \"manage-membership\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          }
+        ]
+      }
     }
   ],
   "users": [
@@ -55,12 +134,10 @@
       "serviceAccountClientId": "openiam-provisioning",
       "clientRoles": {
         "realm-management": [
-          "manage-users",
-          "view-users",
           "query-users",
           "query-clients",
-          "view-clients",
-          "query-groups"
+          "query-groups",
+          "view-users"
         ]
       }
     }

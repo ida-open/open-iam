@@ -223,11 +223,24 @@ class KeycloakDurchstichTest {
         return (admin("/users/$id/groups") as List<*>).map { (it as Map<*, *>)["path"] as String }.toSet()
     }
 
+    /** Rollen des Service-Accounts aus `realm-management`, wie Keycloak sie wirksam führt (zusammengesetzte Rollen aufgelöst). */
+    private fun managementRoles(): Set<String> {
+        val account = (admin("/users?username=service-account-openiam-provisioning&exact=true") as List<*>).single() as Map<*, *>
+        val management = (admin("/clients?clientId=realm-management") as List<*>).single() as Map<*, *>
+        return (admin("/users/${account["id"]}/role-mappings/clients/${management["id"]}/composite") as List<*>)
+            .map { (it as Map<*, *>)["name"] as String }.toSet()
+    }
+
     private fun compose(action: String) {
         val files = composeFiles.flatMap { listOf("-f", it) }
         val process = ProcessBuilder(listOf("docker", "compose", "-p", composeProject) + files + listOf(action, "keycloak"))
             .redirectErrorStream(true).start()
         check(process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0) { "docker compose $action keycloak" }
+    }
+
+    @Test
+    fun `der Service-Account trägt aus realm-management allein die Rollen der Pflichteinrichtung`() {
+        assertEquals(setOf("query-users", "query-clients", "query-groups", "view-users"), managementRoles())
     }
 
     @Test

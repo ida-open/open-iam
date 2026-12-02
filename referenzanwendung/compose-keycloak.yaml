@@ -18,6 +18,8 @@ services:
       # Der Realm-Import setzt es als Geheimnis des Clients ein (Platzhalter im Import).
       OPENIAM_KEYCLOAK_CLIENT_SECRET: ${OPENIAM_KEYCLOAK_CLIENT_SECRET:?setzt tools/repo/durchstich-keycloak.sh}
     volumes:
+      # Der Realm führt die Pflichteinrichtung nach SPEC-212. Kopplung: Die Berechtigungen am Client admin-permissions
+      # nennen Clients, Rollen und Gruppen nach Kennung; der Import setzt dafür die festen Kennungen der Datei.
       - ./keycloak/realm-openiam-ziel.json:/opt/keycloak/data/import/realm-openiam-ziel.json:ro
       - ${OPENIAM_KEYCLOAK_TLS_DIR:?setzt tools/repo/durchstich-keycloak.sh}:/opt/keycloak/conf/tls:ro
     ports:
