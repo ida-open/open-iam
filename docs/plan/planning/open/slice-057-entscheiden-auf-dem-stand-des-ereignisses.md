@@ -45,15 +45,14 @@ findet die Zuweisung vor und endet mit `NO_EFFECT` statt `OWN_ADVANTAGE_REJECTED
 zum Befehl, über einen Warteschritt bis zu dessen Frist. Dazu kommt die Folge derselben Ursache ohne zweite Person:
 Wirkt eine frühere Instanz nach einer späteren, bleibt eine Rolle stehen, deren Regel nicht mehr zutrifft.
 
-**Ziel:** `blf-process` entscheidet auf dem Stand, den das auslösende Ereignis nennt, und wirkt nur, wenn keine neuere
-Version des Objekts die Entscheidung verdrängt — nach
+**Ziel:** `blf-process` wirkt beim Befehl auf dem neuesten Stand, außer ein hinzugekommener Urheber gewönne dadurch;
+dann wirkt er, was das Ereignis verlangte — nach
 [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md), sobald sie angenommen und die
 Spezifikation nachgezogen ist. Der Ausgang dieser Bedrohung ist bis dahin *offen*.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Objekte, die eine Regel über Relationen liest — die ADR benennt sie als Grenze; ein eigener Slice, wenn ihr Trigger
-  eintritt.
+- Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` — `slice-061`.
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   eigener Slice.
@@ -65,14 +64,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `EVALUATE_RULE` wertet die Version des auslösenden Objekts aus, die das Ereignis nennt; das Beispiel aus §1 endet
-      für I2 mit `OWN_ADVANTAGE_REJECTED`, I1 weist nicht zu; Fall mit erzwungener Reihenfolge über `advance`, rot unter
-      Mutation.
-- [ ] `APPLY_COMMAND` sperrt das Objekt an der Stelle nach `SPEC-386` Nr. 6 und endet bei einer neueren Version, die
-      die Entscheidung verdrängt, ohne Befehl mit Audit-Ereignis; Fälle: Fehlversuch von `assign` mit späterem
-      Wechsel, zwei Instanzen in beiden Reihenfolgen, dritte Instanz aus dem Zurückschreiben der Neuberechnung. Dazu
-      die Sperren am Prozess-Läufer und an der Zuweisung: Die Übernahme einer Instanz sperrt sie nach `SPEC-454`
-      Nr. 11, das Beenden einer Zuweisung nach `SPEC-309` Nr. 3 a) (Restliste R-15 und R-16 der Carveouts).
+- [ ] `APPLY_COMMAND` bildet die Wirkung des Ereignisses und die des neuesten Stands mit den Urhebern der Versionen,
+      die Gelesenes ändern, und wählt nach der Entscheidung; die Versionshistorie trägt die Urheber je Version. Das
+      Beispiel aus §1 endet in beiden Reihenfolgen ohne Zuweisung an P2 und mit `OWN_ADVANTAGE_REJECTED` für I2; dazu
+      Entzug, Befehlsfeld und Selbstpflege; Fälle mit erzwungener Reihenfolge über `advance`, rot unter Mutation.
+- [ ] Sperre an der Stelle nach `SPEC-386` Nr. 6, Wegwechsel und Audit-Ereignis; Fälle: Fehlversuch von `assign` mit
+      späterem Wechsel, zwei Instanzen in beiden Reihenfolgen, dritte Instanz aus dem Zurückschreiben der
+      Neuberechnung. Dazu die Sperren am Prozess-Läufer und an der Zuweisung: Die Übernahme einer Instanz sperrt sie
+      nach `SPEC-454` Nr. 11, das Beenden einer Zuweisung nach `SPEC-309` Nr. 3 a) (Restliste R-15 und R-16 der
+      Carveouts).
 - [ ] Die Fälle laufen im Durchstich ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)):
       `make durchstich` und `make durchstich-ganzer-weg` grün.
 - [ ] `make gates` grün.
@@ -97,8 +97,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-process` (`ProcessKernel`) | update | Auswertung auf der Version des Ereignisses, Sperre und Verdrängung beim Befehl |
-| `blf-engine` (`ObjectComponent`) | update | Lesen einer Version für die Auswertung, falls der Port es noch nicht trägt |
+| `blf-process` (`ProcessKernel`) | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
+| `blf-engine` (`ObjectComponent`), Persistenzadapter | update | Lesen einer Version und Urheber je Version in der Historie |
 | `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
 
