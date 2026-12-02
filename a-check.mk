@@ -2,8 +2,8 @@
 # Eingebunden von repo.mk. Zusage: A_CHECK_REF ist die einzige Stelle, an der Version und Digest stehen;
 # tools/repo/architecture-check.sh und die Fixtures lesen ihn ueber die Umgebung A_CHECK_REF, die repo.mk setzt.
 # Die Pin-Hebung ist ein eigener Commit: Version und Digest stammen aus den Release-Notes von a-check.
-A_CHECK_VERSION ?= v0.24.0
-A_CHECK_DIGEST ?= sha256:188ae45c307b1fe56e4c5373c0f103eb7088ce062aa9eee8bce3625bc18777d7
+A_CHECK_VERSION ?= v0.25.0
+A_CHECK_DIGEST ?= sha256:c7a81ebad61c6a9d134bc215288660a44334f22f908a2877867ade701231d776
 A_CHECK_REF := ghcr.io/pt9912/a-check@$(A_CHECK_DIGEST)
 
 .PHONY: a-check-verify a-check-fetch
