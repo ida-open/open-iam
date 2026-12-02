@@ -3,7 +3,7 @@
 # Zusage: Je Fall ein frisches Repo mit dem Hook dieses Baums, der Hash-Funktion und dem Nachweis-Schreiber
 # (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh) dieses Baums; der Nachweis kommt aus dem echten
 # record-gates.sh. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
-# oder rot ist. Die Faelle 1 bis 16 und 20 bis 23 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 pushen mit einem echten
+# oder rot ist. Die Faelle 1 bis 16 und 20 bis 25 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 und 26 pushen mit einem echten
 # `git push` in ein Bare-Repo. Der Doku-Weg ruft `make docs-check-host`; ein `make`-Stub im PATH des Hooks haelt die
 # Aufrufe fest und endet mit dem Exit aus STUB_MAKE_EXIT.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau eines Falls scheitert.
@@ -85,16 +85,17 @@ neues_repo_ohne_nachweis() {
 gates() { bash tools/harness/record-gates.sh; }
 kopf() { git rev-parse --verify HEAD; }
 
-# zeile <lokale Ref> <lokale SHA> <entfernte Ref> — eine Zeile von stdin des Hooks.
-zeile() { printf '%s %s %s %s\n' "$1" "$2" "$3" "$null"; }
-main_zeile() { zeile refs/heads/main "${1:-$(kopf)}" refs/heads/main; }
+# zeile <lokale Ref> <lokale SHA> <entfernte Ref> [<entfernte SHA>] — eine Zeile von stdin des Hooks.
+zeile() { printf '%s %s %s %s\n' "$1" "$2" "$3" "${4:-$null}"; }
+# main_zeile [<lokale SHA> [<Stand von main auf dem Remote>]] — Ziel main; ohne Angabe HEAD und ein neuer Ref.
+main_zeile() { zeile refs/heads/main "${1:-$(kopf)}" refs/heads/main "${2:-}"; }
 
-# lauf <stdin> [<PATH-Zusatz>] — faehrt den Hook im Repo; setzt aus (Ausgabe) und rc.
+# lauf <stdin> [<PATH-Zusatz> [<Exit von make>]] — faehrt den Hook im Repo; setzt aus (Ausgabe) und rc.
 lauf() {
   : > "$tmp/make.log"
   local zusatz="${2:-$tmp/stub}"
   set +e
-  aus="$(PATH="$zusatz:$PATH" STUB_LOG="$tmp/make.log" bash .githooks/pre-push origin file:///entfernt 2>&1 <<<"$1")"
+  aus="$(PATH="$zusatz:$PATH" STUB_LOG="$tmp/make.log" STUB_MAKE_EXIT="${3:-0}" bash .githooks/pre-push origin file:///entfernt 2>&1 <<<"$1")"
   rc=$?
   set -e
 }
@@ -254,6 +255,58 @@ commit_alle doku-sonderpfade
 lauf "$(main_zeile)"
 pruefe "9d Markdown unter docs/ (Tiefe, Umlaut, Leerzeichen, Zeilenumbruch), make gruen: 0" 0 "Doku-Weg"
 pruefe_make "9d make genau einmal mit docs-check-host" "docs-check-host"
+
+# 25 Basis ist der Stand von main auf dem Remote; der Weg liest den Nachweis nicht (Worktree ohne eigenen Gate-Lauf)
+neues_repo_ohne_nachweis
+basis="$(kopf)"
+doku_commit
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25a Doku-Push ohne Nachweis, Basis = Stand des Remote, make gruen: 0" 0 "dem Stand von main auf dem Remote"
+pruefe_make "25a make genau einmal mit docs-check-host" "docs-check-host"
+lauf "$(main_zeile "$(kopf)" "$basis")" "$tmp/stub" 1
+pruefe "25b wie 25a, make rot: 1" 1 "docs-check-host ist rot"
+neues_repo_ohne_nachweis
+basis="$(kopf)"
+echo neu >> src/a.kt
+commit_alle code
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25c Code seit dem Stand des Remote, kein Nachweis: 1" 1 "ausserhalb des Doku-Wegs"
+pruefe_make "25c make nicht gerufen" ""
+neues_repo_ohne_nachweis
+doku_commit
+lauf "$(main_zeile "$(kopf)" deadbeefdeadbeefdeadbeefdeadbeefdeadbeef)"
+pruefe "25d Stand des Remote liegt lokal nicht vor, kein Nachweis: 1" 1 "git fetch"
+pruefe_make "25d make nicht gerufen" ""
+neues_repo_ohne_nachweis
+doku_commit
+lauf "$(main_zeile)"
+pruefe "25e Doku-Commit, neuer Ref (Nullen), kein Nachweis: 1" 1 "Nachweis fehlt"
+neues_repo_ohne_nachweis
+basis="$(kopf)"
+git commit -q --allow-empty -m leer
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25f HEAD traegt nichts Neues gegenueber dem Remote: 0" 0 "Doku-Weg"
+neues_repo
+basis="$(git rev-parse HEAD~1)"
+doku_commit
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25g Code seit dem Stand des Remote, aber nur Doku seit dem gestempelten HEAD: 0" 0 "dem gestempelten HEAD"
+neues_repo_ohne_nachweis
+basis="$(kopf)"
+chmod +x docs/a.md
+commit_alle modus-doku
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25h Modus einer Markdown-Datei gegenueber dem Remote: 1" 1 "Dateimodus"
+neues_repo_ohne_nachweis
+basis="$(kopf)"
+mkdir modul
+git update-index --add --cacheinfo "160000,$basis,modul"
+git commit -q -m gitlink
+lauf "$(main_zeile "$(kopf)" "$basis")"
+pruefe "25i Gitlink gegenueber dem Remote: 1" 1 "Gitlink oder Symlink"
+neues_repo
+lauf "$(main_zeile "$(kopf)" deadbeefdeadbeefdeadbeefdeadbeefdeadbeef)"
+pruefe "25j Nachweis passt, Stand des Remote unbekannt: 0 (erster Weg)" 0 "deckt den Inhalt von HEAD"
 
 # 10 Doku-Weg rot
 for code in 1 2; do
@@ -451,6 +504,34 @@ set -e
 pruefe "17d git push --no-verify geht (der Stolperdraht ist umgehbar)" 0
 faelle=$((faelle + 1))
 if [ "$(entfernt_main)" = "$(kopf)" ]; then echo "ok    17d main des Remote ist HEAD"; else fehler=$((fehler + 1)); echo "ROT   17d main des Remote ist nicht HEAD"; fi
+
+# 26 Push aus einem verknuepften Worktree ohne eigenen Nachweis
+git worktree add -q -b wt "$tmp/wt" HEAD
+echo doku >> "$tmp/wt/docs/a.md"
+git -C "$tmp/wt" add -A
+git -C "$tmp/wt" commit -q -m doku
+: > "$tmp/make.log"
+set +e
+aus="$(cd "$tmp/wt" && PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/make.log" git push origin HEAD:main 2>&1)"
+rc=$?
+set -e
+pruefe "26a Doku-Push aus einem Worktree ohne Nachweis geht" 0 "dem Stand von main auf dem Remote"
+pruefe_make "26a make genau einmal mit docs-check-host" "docs-check-host"
+faelle=$((faelle + 1))
+if [ "$(entfernt_main)" = "$(git -C "$tmp/wt" rev-parse HEAD)" ]; then echo "ok    26a main des Remote ist der Stand des Worktrees"; else fehler=$((fehler + 1)); echo "ROT   26a main des Remote bewegt sich nicht"; fi
+echo neu >> "$tmp/wt/src/a.kt"
+git -C "$tmp/wt" add -A
+git -C "$tmp/wt" commit -q -m code
+vorher="$(entfernt_main)"
+: > "$tmp/make.log"
+set +e
+aus="$(cd "$tmp/wt" && PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/make.log" git push origin HEAD:main 2>&1)"
+rc=$?
+set -e
+pruefe "26b Code-Push aus einem Worktree ohne Nachweis scheitert" 1 "ausserhalb des Doku-Wegs"
+pruefe_make "26b make nicht gerufen" ""
+faelle=$((faelle + 1))
+if [ "$(entfernt_main)" = "$vorher" ]; then echo "ok    26b main des Remote bleibt"; else fehler=$((fehler + 1)); echo "ROT   26b main des Remote bewegt"; fi
 
 # 18 Feature-Zweig, Tag und Loeschen von main, bei veraltetem Nachweis
 echo neu >> src/a.kt
