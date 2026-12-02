@@ -1956,7 +1956,7 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
        Übergang nach `DELETED`: Nach den Gruppen nach b) ruft er außerhalb einer Transaktion
        `PseudonymKeyProvider.destroyKeys(tenantId)` (SPEC-236 Nr. 1), idempotent, und liest dann `keys(tenantId)`. Er
        fährt allein fort, wenn der Aufruf `DESTROYED` liefert und `keys` keinen Schlüssel ohne `destroyedAt` nennt; die
-       Transaktion nach c) erfasst `PSEUDONYM_KEY_CHANGE` mit `DESTROYED` (SPEC-236 Nr. 4 c)) je genannten Schlüssel,
+       Transaktion nach c) erfasst `PSEUDONYM_KEY_CHANGE` mit `reasonCode` `DESTROYED` (SPEC-236 Nr. 4 c)) je Schlüssel,
        der nicht in `recordedDestroyedKeys` steht, so jede Vernichtung genau einmal. Eine
        Umsetzung, die den Betreiber vernichten lässt, liefert `PENDING`, bis er ihr die Vernichtung bestätigt hat. Bei
        `PENDING`, einem Fehler oder einem verbliebenen Schlüssel bleibt der Mandant `DELETION_PENDING` und gesperrt, und
@@ -2039,9 +2039,12 @@ AuditEvent {
   correlationId, outcome, reasonCode?, decisionId?, rulePackageId?, rulePackageVersion?, evaluations[]?, lifecycle?,
   reidentification?, accountRelease?,
   policyChange?, tenantChange?, governance?, allowlistChange?, organisation?, zoneChange?, principalLink?,
-  principalOpening?, ruleApproval?, source?, sourceRun?, inventory?, targetSetting?, bindingChange?, rightsChange?,
-  archiveChange?, messagingChange?, drift?, referenceRemoval?, chainMaintenance?, previousHash, eventHash
+  principalOpening?, ruleApproval?, source?, sourceRun?, inventory?, targetSetting?, targetChange?, bindingChange?,
+  rightsChange?, archiveChange?, messagingChange?, drift?, referenceRemoval?, confirmation?, pseudonymizationRun?,
+  chainMaintenance?, previousHash, eventHash
 }
+chainMaintenance { transferred? { count, from, to }, removed? { count, from, to }, lastRemovedHash?, restoreId?,
+                   gap? { fromSequence, toSequence, from, to }, headAuditId? }
 ```
 
 - a) `rulePackageId` steht, wo `rulePackageVersion` steht. Außer bei den Ereignissen zu einem Regelpaket selbst nennen
@@ -2061,10 +2064,12 @@ AuditEvent {
   Beziehungen (SPEC-388 Nr. 3), `archiveChange` nur bei `ARCHIVE_DISABLED` (SPEC-411 Nr. 10), `messagingChange` nur bei
   `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13), `accountRelease` mit `{ targetIds[] }` nur bei `ACCOUNT_RELEASE`
   (SPEC-483 Nr. 9; `objectRef` ist `OBJECT` mit der Identität), `drift` nur bei `DRIFT_REPORTED` (g)),
-  `referenceRemoval` nur bei `REFERENCE_REMOVAL` (SPEC-501 Nr. 7), `chainMaintenance` nur bei `AUDIT_RETENTION`
-  (`transferred` und `removed` je mit `count`, `from` und `to`, dazu `lastRemovedHash`; Aufbewahrung c)),
-  `AUDIT_CHAIN_REMOVED` (`removed` und `lastRemovedHash`; Aufbewahrung e)) und `AUDIT_RESTORE` (`restoreId`,
-  `gap { fromSequence, toSequence, from, to }`, `headAuditId`; SPEC-222 Nr. 5 (c)). `tenantId` ist
+  `referenceRemoval` nur bei `REFERENCE_REMOVAL` (SPEC-501 Nr. 7), `targetChange` nur bei `MAPPING_CHANGE` und
+  `TARGET_SETTING_CHANGE` (SPEC-408 Nr. 9, SPEC-366 Nr. 3 b)), `confirmation { attributeId }` nur bei
+  `CALCULATION_CONFIRMATION` (SPEC-403), `pseudonymizationRun { runId, processed, total }` nur bei
+  `PSEUDONYMIZATION_RUN` (SPEC-241 Nr. 2 c)) und `chainMaintenance` nur bei `AUDIT_RETENTION` (`transferred`,
+  `removed` und `lastRemovedHash`; Aufbewahrung c)), `AUDIT_CHAIN_REMOVED` (`removed` und `lastRemovedHash`;
+  Aufbewahrung e)) und `AUDIT_RESTORE` (`restoreId`, `gap`, `headAuditId`; SPEC-222 Nr. 5 (c)). `tenantId` ist
   der Mandant, in dessen Kette das Ereignis
   steht (SPEC-300 Nr. 4); die Ereignisse der Installation tragen statt dessen `installationId` und stehen in deren Kette
   (SPEC-352).
@@ -2237,8 +2242,8 @@ Ereignisses ist der Hash der Mandantenkennung `tenantId`); die Ketten der Mandan
     (`rulePackageVersion`, `ruleApproval.version`, SPEC-463 Nr. 1 a)) als Zeichenkette; Versionen von Objekten und
     Datensätzen, `sequence`, Anzahlen und jede andere Zahl als JSON-Zahl in der Form nach RFC 8785; Kennzeichen als
     JSON-Wahrheitswert; eine UUID als Zeichenkette in Kleinbuchstaben in der Form 8-4-4-4-12; andere Kennungen und
-    Codes als Zeichenkette, wie gespeichert; `previousHash`, `eventHash` und jede Kettenwurzel als 64 Hexziffern in
-    Kleinbuchstaben.
+    Codes als Zeichenkette, wie gespeichert; `previousHash`, `eventHash`, `lastRemovedHash` und jede Kettenwurzel als
+    64 Hexziffern in Kleinbuchstaben.
   - (4) Die Prüfoperation (SPEC-222) bildet den Inhalt nach (1) bis (3) aus dem gespeicherten Ereignis neu; die Kette
     speichert jedes Feld, das eingeht.
 - b) Ereignis und Kettenglied werden in derselben Transaktion wie die Mutation in die gemeinsame transaktionale
@@ -18180,3 +18185,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Verbindungen: Umsetzung legt die Quelle fest, kein Faden nimmt in `work` eine zweite; für `blf-persistence-postgresql` eigene Verbindungsquelle der Komposition, Prüfung vor dem Verleihen, Höchstalter `PERSISTENCE_CONNECTION_MAX_LIFETIME` (SPEC-441 Nr. 2 h), SPEC-530); Fehlerbild ungültiger Werte (SPEC-514, SPEC-515); Warten am Vorrat zählt einen Versuch (SPEC-004 h)), als Auslöser von `PERSISTENCE_UNAVAILABLE`; abweichende Grundeinstellung ist `ERROR` (`PERF-GATE-03`) |
 | 2026-12-02 | `decisionId` im Kontext eines Prozessbefehls (SPEC-401 Nr. 3), Handelnder der Verarbeitung als `actor` im Audit (SPEC-348 Nr. 11), Werte von `transition` bei `ROLE_ASSIGNMENT_CHANGE` (SPEC-314 Nr. 4 b)), verlustfreie Rückgabe der Audit-Ereignisse (SPEC-441 Nr. 7), Reihenfolge und Menge von `TenantRegistry.list` (SPEC-441 Nr. 3 e)), Ort des Auftrags-Workers der Provisionierung (SPEC-119 Nr. 3), kanonischer Inhalt eines Audit-Ereignisses (SPEC-123, SPEC-249), ein Auslöse-Maßstab für Pfade mit und ohne Relationsschritt ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
 | 2026-12-02 | Kanonischer Inhalt eines Audit-Ereignisses vollständig: Feld `chainMaintenance` für Aufbewahrung, Entfernen der Kette und Restore, jeder Inhalt in einem Feld, Wertformen von Paketversionen, Zahlen, UUIDs und Zeitpunkten (SPEC-123, SPEC-249); Ordnung von `TenantRegistry.list` nach Bytefolge (SPEC-441 Nr. 3 e)); Einleitung der Neuberechnung an den Auslöse-Maßstab angeglichen ([LH-FA-03.a](#lh-fa-03a--recalculation)) |
+| 2026-12-02 | Felder des Audit-Ereignisses für bisher feldlose Inhalte: `targetChange`, `confirmation`, `pseudonymizationRun`; Form von `chainMaintenance` mit optionalen Teilen; `lastRemovedHash` als Hex; Art der Änderung eines Pseudonymschlüssels in `reasonCode` (SPEC-123) |
