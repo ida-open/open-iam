@@ -6039,7 +6039,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make architecture-fixtures`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make stempel-check` | Anm. 6 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -6089,9 +6089,10 @@ nicht. Geprüft ist, dass ein Bericht vorliegt, nicht sein Inhalt.
 Anm. 6: Stempel je Prüfeinheit.
 1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne
    Testumgebung (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein
-   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Satz ist
-   heute allein `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082); ein weiterer
-   wird Einheit mit seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
+   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Sätze
+   sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
+   `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080); ein weiterer wird Einheit mit
+   seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
    gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
    `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
    mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test und jeder E2E-Lauf. Ein Test
@@ -6112,7 +6113,12 @@ Anm. 6: Stempel je Prüfeinheit.
    von `A_CHECK_REF`, wie ihn das Skript des Laufs erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
    Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
    `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die
-   es zeigt.
+   es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
+   unter `tools/repo/solid/pruefer/` samt Prüfsummen, die Beispiele, Ausnahmen und die erwartete Menge unter
+   `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
+   `tools/repo/solid-fixtures.sh`, `tools/repo/gradle.sh` mit den Pins, die es liest (`gradle/libs.versions.toml`,
+   `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`, `tools/repo/tool-pins.txt`), und
+   `tools/repo/stempel.sh`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -18186,3 +18192,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | `decisionId` im Kontext eines Prozessbefehls (SPEC-401 Nr. 3), Handelnder der Verarbeitung als `actor` im Audit (SPEC-348 Nr. 11), Werte von `transition` bei `ROLE_ASSIGNMENT_CHANGE` (SPEC-314 Nr. 4 b)), verlustfreie Rückgabe der Audit-Ereignisse (SPEC-441 Nr. 7), Reihenfolge und Menge von `TenantRegistry.list` (SPEC-441 Nr. 3 e)), Ort des Auftrags-Workers der Provisionierung (SPEC-119 Nr. 3), kanonischer Inhalt eines Audit-Ereignisses (SPEC-123, SPEC-249), ein Auslöse-Maßstab für Pfade mit und ohne Relationsschritt ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
 | 2026-12-02 | Kanonischer Inhalt eines Audit-Ereignisses vollständig: Feld `chainMaintenance` für Aufbewahrung, Entfernen der Kette und Restore, jeder Inhalt in einem Feld, Wertformen von Paketversionen, Zahlen, UUIDs und Zeitpunkten (SPEC-123, SPEC-249); Ordnung von `TenantRegistry.list` nach Bytefolge (SPEC-441 Nr. 3 e)); Einleitung der Neuberechnung an den Auslöse-Maßstab angeglichen ([LH-FA-03.a](#lh-fa-03a--recalculation)) |
 | 2026-12-02 | Felder des Audit-Ereignisses für bisher feldlose Inhalte: `targetChange`, `confirmation`, `pseudonymizationRun`; Form von `chainMaintenance` mit optionalen Teilen; `lastRemovedHash` als Hex; Art der Änderung eines Pseudonymschlüssels in `reasonCode` (SPEC-123) |
+| 2026-12-02 | Fixture-Satz `fixtures-solid-check`: die Beispiele von `make solid-fixtures` als Einheit, Eingang allein der Prüfer (SPEC-513 Nr. 1 und 3) |
