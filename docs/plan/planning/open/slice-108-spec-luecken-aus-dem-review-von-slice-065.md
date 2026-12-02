@@ -1,0 +1,123 @@
+# Slice slice-108: Spec-Lücken aus dem Review von slice-065
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
+
+**Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) (2) · `SPEC-220` Nr. 5 b) · `SPEC-450` Nr. 2 (`differences`) ·
+`SPEC-452` Nr. 3 (`kind` der Zuordnung) — alle in `spec/specification.md`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Zwei Spec-Lücken, die das Review zu `slice-065` offen gelassen hat, haben ihre Fassung in der Spezifikation:
+N-2 (zwei Sätze nicht lesbar, LOW) aus der [Nachschau](../../../reviews/2026-12-02-slice-065-nachschau.md) und F-12
+(`Difference` ohne Art, INFO) aus dem [Review](../../../reviews/2026-12-02-slice-065.md). Zu F-12: `SPEC-450` Nr. 2
+führt `differences[] { kind, name, old?, new? }`, und dieses `kind` benennt die Operation (`ASSIGN`, `REVOKE`, …),
+während `SPEC-452` Nr. 3 die Art der Zuordnung (`REALM_ROLE`, `CLIENT_ROLE`, `GROUP`, …) als `kind` des `TargetGrant`
+führt. Spezifikation und Port trennen Differenz und Art also schon; offen ist, ob die Differenz einer Zuordnung die Art
+mitführt. Ohne sie sind zwei `REVOKE viewer` (Realm-Rolle, Client-Rolle) in einer Auskunft nicht zu unterscheiden.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- **Code** — die Änderung ist allein ein Text der Spezifikation; ein Code-Träger für `Difference` (falls die
+  Festlegung ihn verlangt) wäre ein eigener Slice, weil Code und Spec je einen eigenen Review tragen.
+- **Lastenheft und Sicht** — die Sicht ist abgeleitet und ändert sich nicht; das Lastenheft sagt zu, was gilt, und
+  verlangt hier nichts Neues (Konfliktregel Lastenheft › Spezifikation › Architektur: die Spezifikation präzisiert).
+- **`Retry-After` (N-1 der Nachschau)** — Gegenstand eines anderen Slice, nicht dieses; eine Festlegung zur Wartezeit
+  nach 429 ändert `SPEC-166` und den Code und gehört nicht in eine Wortlaut-Korrektur.
+- **Tests und Pflichtfälle (N-3 der Nachschau)** — Gegenstand eines anderen Slice; dieser Slice schreibt keinen
+  Pflichtfall, auch keinen zu F-12.
+- **Weitere Findings des Reviews zu `slice-065`** — F-1 bis F-9 sind behoben oder geschlossen; F-10, F-11 und F-13 sind
+  INFO ohne Spec-Lücke und tragen ihren Ausgang im Review.
+
+## 2. Definition of Done
+
+Drei Liefer-Punkte:
+
+- [ ] **(1) Halbsatz in `SPEC-137` Nr. 11 c) (2) (N-2):** Der Halbsatz „statt auf den nächsten Versuch zu warten, wo
+      das Ziel dafür getrennte Aufrufe oder Transaktionen kennt, mit ihnen“ ist in zwei lesbare Sätze gefasst: was
+      gilt, wo das Ziel getrennte Aufrufe kennt, und was für ein Ziel gilt, das alle Entzüge in einer Transaktion
+      sendet. Der Wortlaut folgt der Aussage von `SPEC-450` Nr. 6 f); der Gehalt der Festlegung bleibt.
+- [ ] **(2) Satz in `SPEC-220` Nr. 5 b) (N-2):** „Ihr Entzug fehlt nicht“ nennt, wessen Entzug gemeint ist (der einer
+      verlangten Zuordnung, deren Art oder Form das Ziel nicht kennt), und sagt, was daraus folgt; der Satz ist ohne
+      Rückgriff auf den vorigen lesbar.
+- [ ] **(3) Art in der Differenz (F-12):** Die Spezifikation legt fest, ob `differences` einer Zuordnung (`ASSIGN`,
+      `REVOKE`) die Art des `TargetGrant` führt — ein Feld, das sich vom `kind` der Operation im Namen unterscheidet —
+      und, wenn ja, in `SPEC-450` Nr. 2 und beim Vergleich (`SPEC-138` Nr. 7); wenn nein, mit Begründung, woher ein
+      Leser der Auskunft die Art bezieht. Die Festlegung erweitert keinen Port-Vertrag über das hinaus, was die
+      Spezifikation für Differenz und Art schon trennt.
+- [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag (benannte Spec-Lücke geschlossen).
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` (`SPEC-137` Nr. 11 c) (2), `SPEC-220` Nr. 5 b)) | update | Punkte 1 und 2: Wortlaut |
+| `spec/specification.md` (`SPEC-450` Nr. 2, ggf. `SPEC-138` Nr. 7) | update | Punkt 3: Art in der Differenz, oder Begründung |
+| `spec/specification.md` (Historie) | update | eine Zeile je Änderung, ohne ADR- und Slice-Verweis |
+| `docs/reviews/<datum>-slice-108-….md` | neu | Review-Report |
+
+Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
+
+**Benannt statt gebaut:** der Code-Träger für eine Art in `Difference` (Feld in `Provisioning.kt`) und ein Pflichtfall
+dazu — jeweils ein eigener Slice, falls Punkt 3 mit „ja“ endet.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): `slice-065` liegt in `done/`. Die Punkte 1 und 2 stehen in Abschnitten, die
+`slice-065` berührt (`SPEC-137`, `SPEC-220`, `SPEC-450`), und Punkt 3 schärft den Stand, den `slice-065` baut; läuft
+`slice-065` noch, liest der spätere den Stand des früheren.
+
+**Rückführungen — vorab benennen:**
+
+- `in-progress` → `next` (zu groß): Punkt 3 verlangt mehr als eine Feld-Festlegung, etwa eine neue Zusage zum
+  Berichtsformat — der Punkt geht als eigener Slice nach `open/`.
+- `in-progress` → `open` (blockiert): Punkt 3 berührt eine Anforderung des Lastenhefts — das wäre ein Change Request
+  und die Entscheidung des Menschen.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make docs-check-host` ist grün, und die Closure-Notiz nennt den
+Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Die Neufassung der beiden Sätze ändert ihren Gehalt statt ihres Wortlauts (die Spezifikation erweitert dann) —
+  **Ausgang:** bei Closure; der Review liest gegen die Aussage von `SPEC-450` Nr. 6 f) und
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p); es gilt die Konfliktregel Lastenheft ›
+  Spezifikation.
+- Eine Art in `differences` berührt die Sicht über den Port (`ARC-*`); die Sicht ist abgeleitet und ändert sich nicht —
+  **Ausgang:** bei Closure; zeigt sich ein Widerspruch zur Sicht, gilt Rückführung nach `open/`.
+- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/korrektur-erzeugt-neue-luecke` trifft den Gegenstand; der
+Zähler bleibt, der Slice setzt keinen.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
