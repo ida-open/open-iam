@@ -37,7 +37,7 @@ Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-sta
 
 | Regel-ID | Prüft | Werkzeug und Ort |
 |---|---|---|
-| `SOLID-SUP-01` | `Suppress` und `SuppressWarnings` nach Name oder aufgelöstem Namen (auch über einen Import-Alias) an Datei, Deklaration, lokaler Deklaration, Parameter und Konstruktorparameter in Kotlin | Konsist, `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
+| `SOLID-SUP-01` | jede Annotation `Suppress` oder `SuppressWarnings` in Kotlin, auch voll qualifiziert, über einen Import-Alias oder einen `typealias` (auch in Ketten), an jeder Stelle des Syntaxbaums: Datei, Deklaration, Accessor, Parameter, Ausdruck | Konsist liest und parst, geprüft wird sein Syntaxbaum; `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
 | `SOLID-SUP-01` | `@SuppressWarnings`, auch voll qualifiziert und mit Leerraum nach `@`, in Java außerhalb von Kommentarzeilen und hinter `//` | Textmuster in `tools/repo/solid-check.sh` |
 | `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
 | `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines` | Detekt `LongMethod` |
@@ -75,6 +75,7 @@ Dateinamens. Dazu läuft jede ungültige Ausnahme und jede Konfiguration mit Aus
 | `S03` | `@kotlin.Suppress` und ein Import-Alias von `Suppress` |
 | `S04` | `@SuppressWarnings` und `@java.lang.SuppressWarnings` in Kotlin, an Konstruktorparameter, Parameter, lokaler Variable und Variable einer lokalen Funktion |
 | `S05` | Kommentar und Zeichenkette ohne Befund |
+| `S06` | Getter, Parameter eines Setters, Kette von `typealias`, annotiertes `object` als Ausdruck (Detekt schweigt dort), annotierter Ausdruck |
 | `J01` | Java: einfach, voll qualifiziert, mit Leerraum nach `@`; Kommentarzeilen und Text hinter `//` ohne Befund |
 | `H01` bis `H04` | je Schwelle ein Fall darüber (rot) und einer genau auf ihr (ohne Befund); `H04` dazu eine Klasse mit 30 Funktionen ohne Befund |
 | `A01` | gültige Ausnahme, `expiresAt` ist der Tag des Laufs: `PASS` mit `exceptionId` |
@@ -88,7 +89,7 @@ es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.pr
 
 ## Grenze — was das Grün nicht abdeckt
 
-- Eine Annotation an einem Ausdruck (`@Suppress("X") (a as T)`) sieht Konsist nicht.
+- Ein `typealias` auf `Suppress`, der außerhalb der Prüfmenge steht, ist unbekannt.
 - Kotlin-Skripte (`*.kts`) liest Konsist nicht; Build-Dateien der Module hält die Allowlist von
   `make architecture-check` (`shapes`), die Build-Logik und die Wurzel-Build-Datei hält niemand.
 - Das Java-Textmuster meldet `@SuppressWarnings` in einer Zeichenkette und in einer Zeile innerhalb eines

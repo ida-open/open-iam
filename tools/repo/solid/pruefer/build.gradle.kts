@@ -10,6 +10,8 @@ plugins {
 
 dependencies {
     implementation(libs.konsist)
+    // Syntaxbaum von Konsist: Konsist fuehrt den Compiler nur zur Laufzeit; uebersetzt wird gegen dieselbe Version.
+    compileOnly(libs.kotlin.compiler.embeddable)
 }
 
 tasks.withType<JavaCompile>().configureEach {

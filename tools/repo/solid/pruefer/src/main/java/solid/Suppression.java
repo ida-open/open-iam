@@ -2,35 +2,36 @@ package solid;
 
 import com.lemonappdev.konsist.api.Konsist;
 import com.lemonappdev.konsist.api.container.KoScope;
-import com.lemonappdev.konsist.api.declaration.KoAnnotationDeclaration;
-import com.lemonappdev.konsist.api.declaration.KoBaseDeclaration;
-import com.lemonappdev.konsist.api.declaration.KoParameterDeclaration;
-import com.lemonappdev.konsist.api.declaration.KoPrimaryConstructorDeclaration;
-import com.lemonappdev.konsist.api.provider.KoAnnotationProvider;
-import com.lemonappdev.konsist.api.provider.KoParametersProvider;
-import com.lemonappdev.konsist.api.provider.KoPrimaryConstructorProvider;
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration;
+import com.lemonappdev.konsist.core.declaration.KoFileDeclarationCore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.name.FqName;
+import org.jetbrains.kotlin.psi.KtAnnotationEntry;
+import org.jetbrains.kotlin.psi.KtFile;
+import org.jetbrains.kotlin.psi.KtImportDirective;
+import org.jetbrains.kotlin.psi.KtTypeAlias;
+import org.jetbrains.kotlin.psi.KtTypeReference;
 
 /**
- * Inline-Suppression in Kotlin-Quellen (SOLID-SUP-01, SPEC-111): jede Annotation {@code Suppress} oder
- * {@code SuppressWarnings}, nach Name oder aufgeloestem voll qualifiziertem Namen, an Datei, Deklaration (auch
- * verschachtelt und lokal), Parameter und Parameter des primaeren Konstruktors.
+ * Inline-Suppression in Kotlin-Quellen (SOLID-SUP-01, SPEC-111): Konsist liest und parst die Dateien; geprueft wird
+ * jede Annotation im Syntaxbaum, den Konsist liefert, an jeder Stelle (Datei, Deklaration, Accessor, Parameter,
+ * Ausdruck). Treffer ist ein Name aus {@code Suppress} und {@code SuppressWarnings}, auch voll qualifiziert, ein
+ * Import-Alias darauf und ein {@code typealias} darauf, auch ueber Ketten von Aliassen.
  *
  * <p>Aufruf: {@code Suppression <wurzel> <liste> <ausgabe>}. {@code <liste>} nennt je Zeile einen Pfad relativ zu
  * {@code <wurzel>}; {@code <ausgabe>} bekommt je Fundstelle eine Zeile {@code pfad:zeile}, sortiert. Exit 2, wenn
  * Konsist nicht genau die genannten Dateien liest (etwa eine Datei unter dem Build-Verzeichnis der Wurzel).
  *
- * <p>Grenze: Eine Annotation an einem Ausdruck ({@code @Suppress("X") (a as T)}) sieht Konsist nicht.
+ * <p>Grenze: Ein {@code typealias} ausserhalb der Liste ist unbekannt.
  */
 public final class Suppression {
-    private static final Set<String> NAMEN = Set.of("Suppress", "SuppressWarnings");
-    private static final Set<String> VOLL = Set.of("kotlin.Suppress", "java.lang.SuppressWarnings");
-
     private Suppression() {
     }
 
@@ -56,46 +57,68 @@ public final class Suppression {
             if (scope.getFiles().size() != pfade.size()) {
                 abbruch("Konsist liest " + scope.getFiles().size() + " von " + pfade.size() + " Dateien");
             }
-            List<KoAnnotationDeclaration> annotationen = new ArrayList<>(scope.getAnnotations());
-            for (KoBaseDeclaration d : scope.declarations(true, true)) {
-                if (d instanceof KoAnnotationProvider p) {
-                    annotationen.addAll(p.getAnnotations());
+            List<KtFile> dateien = new ArrayList<>();
+            for (KoFileDeclaration f : scope.getFiles()) {
+                if (!(f instanceof KoFileDeclarationCore k)) {
+                    abbruch("Konsist liefert keinen Syntaxbaum fuer " + f.getPath());
+                    return;
                 }
-                if (d instanceof KoParametersProvider p) {
-                    parameter(p.getParameters(), annotationen);
-                }
-                if (d instanceof KoPrimaryConstructorProvider p) {
-                    KoPrimaryConstructorDeclaration k = p.getPrimaryConstructor();
-                    if (k != null) {
-                        parameter(k.getParameters(), annotationen);
-                        annotationen.addAll(k.getAnnotations());
+                dateien.add(k.getKtFile());
+            }
+            Set<String> namen = aliasse(dateien);
+            for (KtFile datei : dateien) {
+                Set<String> hier = new HashSet<>(namen);
+                for (KtImportDirective i : datei.getImportDirectives()) {
+                    FqName ziel = i.getImportedFqName();
+                    if (i.getAliasName() != null && ziel != null && namen.contains(ziel.shortName().asString())) {
+                        hier.add(i.getAliasName());
                     }
                 }
-            }
-            for (KoAnnotationDeclaration a : annotationen) {
-                if (NAMEN.contains(a.getName()) || VOLL.contains(a.getFullyQualifiedName())) {
-                    funde.add(fundstelle(wurzel, a.getLocation()));
+                String text = datei.getText();
+                String pfad = wurzel.relativize(Path.of(datei.getVirtualFilePath()).toRealPath()).toString();
+                for (KtAnnotationEntry a : PsiTreeUtil.findChildrenOfType(datei, KtAnnotationEntry.class)) {
+                    if (a.getShortName() != null && hier.contains(a.getShortName().asString())) {
+                        funde.add(pfad + ":" + zeile(text, a.getTextRange().getStartOffset()));
+                    }
                 }
             }
         }
         Files.write(Path.of(args[2]), funde);
     }
 
-    private static void parameter(List<KoParameterDeclaration> parameter, List<KoAnnotationDeclaration> ziel) {
-        for (KoParameterDeclaration q : parameter) {
-            ziel.addAll(q.getAnnotations());
+    // Suppress, SuppressWarnings und jeder typealias der Dateien, der auf einen dieser Namen zeigt, bis nichts mehr hinzukommt.
+    private static Set<String> aliasse(List<KtFile> dateien) {
+        Set<String> namen = new HashSet<>(Set.of("Suppress", "SuppressWarnings"));
+        boolean neu = true;
+        while (neu) {
+            neu = false;
+            for (KtFile datei : dateien) {
+                for (KtTypeAlias t : PsiTreeUtil.findChildrenOfType(datei, KtTypeAlias.class)) {
+                    KtTypeReference r = t.getTypeReference();
+                    if (t.getName() != null && r != null && !namen.contains(t.getName())
+                            && namen.contains(letzterName(r.getText()))) {
+                        namen.add(t.getName());
+                        neu = true;
+                    }
+                }
+            }
         }
+        return namen;
     }
 
-    // Ort von Konsist: <absoluter Pfad>:<zeile>:<spalte>.
-    private static String fundstelle(Path wurzel, String ort) {
-        int spalte = ort.lastIndexOf(':');
-        int zeile = ort.lastIndexOf(':', spalte - 1);
-        if (zeile < 0) {
-            abbruch("Ort ohne Zeile: " + ort);
+    private static String letzterName(String typ) {
+        String ohneArgumente = typ.replaceAll("<.*$", "").replaceAll("[?\\s]", "");
+        return ohneArgumente.substring(ohneArgumente.lastIndexOf('.') + 1);
+    }
+
+    private static int zeile(String text, int offset) {
+        int n = 1;
+        for (int i = 0; i < offset; i++) {
+            if (text.charAt(i) == '\n') {
+                n++;
+            }
         }
-        Path datei = Path.of(ort.substring(0, zeile));
-        return wurzel.relativize(datei).toString() + ":" + ort.substring(zeile + 1, spalte);
+        return n;
     }
 
     private static void abbruch(String meldung) {

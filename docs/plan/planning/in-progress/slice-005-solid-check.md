@@ -222,7 +222,9 @@ dasteht.
   9,6 s (davon Gradle ohne Daemon 4,5 s); `make solid-fixtures` gefahren 9,6 s bis 10,7 s, übernommen unter 1 s. Eine
   Einheit über Projektquellen und Prüfer verlangt eine Folge-Entscheidung zu
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2. — **Ausgang:** bei Closure.
-- Konsist sieht keine Annotation an einem Ausdruck und liest keine `*.kts`. — **Ausgang:** bei Closure.
+- Konsist liest keine `*.kts`; ein `typealias` auf `Suppress` außerhalb der Prüfmenge ist unbekannt. Annotationen an
+  Accessor, Setter-Parameter und Ausdruck prüft der Syntaxbaum von Konsist (Review F-2, Fall `S06`). — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

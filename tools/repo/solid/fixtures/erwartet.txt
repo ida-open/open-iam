@@ -20,3 +20,8 @@ S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:10: 
 S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:11: SOLID-SUP-01 FAIL
 S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:14: SOLID-SUP-01 FAIL
 S05 -
+S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:8: SOLID-SUP-01 FAIL
+S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:9: SOLID-SUP-01 FAIL
+S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:13: SOLID-SUP-01 FAIL
+S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:16: SOLID-SUP-01 FAIL
+S06 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S06_Ausdruck.kt:24: SOLID-SUP-01 FAIL
