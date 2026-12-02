@@ -5,7 +5,9 @@
 #   (1) ein Lauf von tools/repo/solid-check.sh allein ueber tools/repo/solid/fixtures/beispiel/, mit den Ausnahmen
 #       tools/repo/solid/fixtures/ausnahmen.txt und heute = 2030-06-15, mit Exit 1 endet, seine Befundzeilen
 #       `pfad:zeile: regel ergebnis [exceptionId]` als Multimenge gleich denen in tools/repo/solid/fixtures/erwartet.txt
-#       sind und solid-check.json und solid-check.xml darunter Status FAIL bzw. so viele failures wie FAIL-Zeilen tragen,
+#       sind, solid-check.json und solid-check.xml darunter Status FAIL bzw. so viele failures wie FAIL-Zeilen tragen und
+#       solid-check.json jedes Feld der Feldmenge fuehrt: gate, status und befunde einmal, je Befund ruleId, modul, datei,
+#       zeile, ergebnis und exceptionId,
 #   (2) jeder Fall in faelle_ausnahme (an die Ausnahmen der Beispiele gehaengt) und in faelle_konfig (Aenderung von
 #       tools/repo/solid/detekt.yml) fuer sich mit Exit 2 endet, ohne die Zeile `solid-check: Werkzeuge starten`, ebenso
 #       eine Pruefmenge allein aus Java, und eine Konfiguration mit fall_fremde_regel nach den Werkzeugen mit Exit 2 und
@@ -19,6 +21,9 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 pruefer="$root/tools/repo/solid-check.sh"
 satz=tools/repo/solid/fixtures
 heute=2030-06-15
+# Feldmenge des JSON-Berichts (SPEC-081): im Kopf einmal, je Befund einmal.
+felder_kopf=(gate status befunde)
+felder_befund=(ruleId modul datei zeile ergebnis exceptionId)
 beispiel="$root/tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel"
 # Je Fall eine Zeile der Ausnahmedatei; jede endet vor dem ersten Werkzeug mit Exit 2.
 faelle_ausnahme=(
@@ -93,6 +98,22 @@ grep -q '^{"gate":"solid-check","status":"FAIL",' "$arbeit/bericht/solid-check.j
 grep -q "<testsuite name=\"solid-check\" tests=\"$(wc -l <"$arbeit/ist" | tr -d ' ')\" failures=\"$fails\"" \
 	"$arbeit/bericht/solid-check.xml" 2>/dev/null ||
 	{ echo "solid-fixtures: solid-check.xml nennt nicht $fails failures"; fehler=1; }
+bericht_json="$arbeit/bericht/solid-check.json"
+anzahl="$(wc -l <"$arbeit/ist" | tr -d ' ')"
+for feld in "${felder_kopf[@]}"; do
+	vorkommen="$(grep -o "\"$feld\":" "$bericht_json" 2>/dev/null | wc -l | tr -d ' ' || true)"
+	if [ "$vorkommen" -ne 1 ]; then
+		echo "solid-fixtures: solid-check.json fuehrt das Feld $feld $vorkommen-mal, erwartet einmal"
+		fehler=1
+	fi
+done
+for feld in "${felder_befund[@]}"; do
+	vorkommen="$(grep -o "\"$feld\":" "$bericht_json" 2>/dev/null | wc -l | tr -d ' ' || true)"
+	if [ "$vorkommen" -ne "$anzahl" ]; then
+		echo "solid-fixtures: solid-check.json fuehrt das Feld $feld $vorkommen-mal, erwartet je Befund einmal ($anzahl)"
+		fehler=1
+	fi
+done
 
 # (2) die Faelle mit Exit 2, je fuer sich
 fall_exit2() {
