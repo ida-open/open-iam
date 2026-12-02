@@ -17,8 +17,11 @@ import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -348,6 +351,74 @@ class ProvisioningTest {
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
         assertTrue(target.users.isEmpty())
         assertEquals(0, target.writes)
+    }
+
+    /**
+     * Ein verwaltetes Konto `u-1` mit [enabled] und [roles] und ein Auftrag in `PENDING`, dessen Zielvorgabe [state] und
+     * [wanted] verlangt; der Sollzustand des Wegs kennt `DISABLED` nicht, deshalb schreibt der Test den Auftrag selbst.
+     */
+    private fun managedOrder(enabled: Boolean, roles: Set<String>, state: TargetObjectState, wanted: List<String>) {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet())
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, "u-1", 1)))
+        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted.map { TargetGrant("REALM_ROLE", it) })
+        records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
+    }
+
+    private fun pendingOrder(subject: UUID, desired: TargetObject): ProvisioningOrder {
+        val commandId = ProvisioningOrder.commandId("kc", subject, 1)
+        return ProvisioningOrder(
+            tenant, ProvisioningOrder.orderId(commandId), commandId, "kc", subject, 1, 1, desired, OrderState.PENDING,
+            attempts = 0, readRetries = 0, nextRunAt = clock.now, leaseVersion = 0, leaseUntil = null, outcomeUnknown = false,
+            externalId = null, lastErrorCode = null, lastReasonCode = null, verification = null, correlationId = "c",
+            createdAt = clock.now, version = 1,
+        )
+    }
+
+    @Test
+    fun `neben einer verbotenen Zuordnung wird ein verlangtes Deaktivieren ohne Rollenentzug gesendet`() {
+        managedOrder(enabled = true, roles = setOf("fremd"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
+
+        worker.runOnce()
+
+        val goal = target.applied.single()
+        assertEquals(TargetObjectState.DISABLED, goal.state)
+        assertEquals(emptyList<TargetGrant>(), goal.assignments)
+        assertFalse(target.users.getValue("u-1").enabled, "das Konto ist deaktiviert")
+        assertEquals(setOf("fremd"), roles())
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
+    }
+
+    @Test
+    fun `neben einer verbotenen Zuordnung entzieht der Auftrag allein, ohne Aktivieren und ohne neue Zuordnung`() {
+        managedOrder(enabled = false, roles = setOf("editor", "fremd"), state = TargetObjectState.ACTIVE, wanted = listOf("viewer", "admin"))
+
+        worker.runOnce()
+
+        val goal = target.applied.single()
+        assertNull(goal.state, "kein Aktivieren in der Zielvorgabe")
+        assertEquals(emptyList<TargetGrant>(), goal.assignments, "allein getragene Zuordnungen")
+        assertFalse(target.users.getValue("u-1").enabled, "das Konto bleibt deaktiviert")
+        assertEquals(setOf("fremd"), roles(), "editor entzogen, viewer nicht zugeordnet")
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
+    }
+
+    @Test
+    fun `Deaktivieren und Entzug neben einer verbotenen Zuordnung, der Auftrag gilt nicht als erfolgreich`() {
+        managedOrder(enabled = true, roles = setOf("editor"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
+
+        worker.runOnce()
+
+        assertFalse(target.users.getValue("u-1").enabled)
+        assertTrue(roles().isEmpty(), "editor entzogen, admin nie zugeordnet")
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
+        assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
     }
 
     @Test

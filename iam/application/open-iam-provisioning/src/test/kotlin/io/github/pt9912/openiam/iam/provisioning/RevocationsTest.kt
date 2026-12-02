@@ -1,0 +1,69 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.ObservedObject
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.UUID
+
+/** Zielvorgabe allein der Entzüge (SPEC-137 Nr. 11 a)) für jeden Sollzustand eines Objekts mit Lebenszyklus. */
+class RevocationsTest {
+    private val mapping = TargetMapping(
+        scope = mapOf("realm" to listOf("ziel")),
+        objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
+        entitlements = emptyList(),
+        positiveList = listOf(TargetGrant("REALM_ROLE", "viewer")),
+    )
+    private val held = ObservedObject(
+        externalId = "u-1",
+        matchValue = TypedValue.Text("ada@example.org"),
+        foundBy = FoundBy.EXTERNAL_ID,
+        state = TargetObjectState.ACTIVE,
+        assignments = listOf(TargetGrant("REALM_ROLE", "viewer")),
+        differences = emptyList(),
+    )
+
+    private fun desired(state: TargetObjectState?, vararg roles: String) =
+        TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), state = state, assignments = roles.map { TargetGrant("REALM_ROLE", it) })
+
+    @Test
+    fun `DISABLED bleibt, ACTIVE und ein fehlender Zustand ergeben keinen`() {
+        assertEquals(TargetObjectState.DISABLED, Revocations.goal(desired(TargetObjectState.DISABLED), held, mapping).state)
+        assertNull(Revocations.goal(desired(TargetObjectState.ACTIVE), held, mapping).state)
+        assertNull(Revocations.goal(desired(null), held, mapping).state)
+    }
+
+    @Test
+    fun `DELETED allein, wenn die Abbildung Löschen zulässt`() {
+        assertNull(Revocations.goal(desired(TargetObjectState.DELETED), held, mapping).state)
+        assertEquals(TargetObjectState.DELETED, Revocations.goal(desired(TargetObjectState.DELETED), held, mapping.copy(allowDelete = true)).state)
+    }
+
+    @Test
+    fun `Zuordnungen allein, die das Objekt trägt, ohne Angabe bleibt es ohne`() {
+        assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), Revocations.goal(desired(null, "viewer", "admin", "editor"), held, mapping).assignments)
+        assertNull(Revocations.goal(desired(null).copy(assignments = null), held, mapping).assignments)
+    }
+
+    @Test
+    fun `ein Entzug steht aus bei einer zu entziehenden Zuordnung oder einem anderen Zustand`() {
+        val revoke = held.copy(differences = listOf(Difference(DifferenceKind.REVOKE, "viewer")))
+        assertTrue(Revocations.pending(desired(null), revoke))
+        assertTrue(Revocations.pending(desired(TargetObjectState.DISABLED), held))
+        assertFalse(Revocations.pending(desired(TargetObjectState.DISABLED), held.copy(state = TargetObjectState.DISABLED)))
+        assertFalse(Revocations.pending(desired(null), held.copy(differences = listOf(Difference(DifferenceKind.ASSIGN, "editor")))))
+    }
+}

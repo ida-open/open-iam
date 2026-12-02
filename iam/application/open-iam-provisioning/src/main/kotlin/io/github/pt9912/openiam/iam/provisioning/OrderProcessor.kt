@@ -15,7 +15,6 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
-import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -136,8 +135,10 @@ class OrderProcessor(
                 }
                 current.desired
             } else {
-                if (match == null || match.differences.none { it.kind == DifferenceKind.REVOKE }) return finish(::privilegeExceeded)
-                current.desired.copy(assignments = current.desired.assignments.orEmpty().filter { it in match.assignments })
+                if (match == null) return finish(::privilegeExceeded)
+                val revocations = Revocations.goal(current.desired, match, ref.mapping)
+                if (!Revocations.pending(revocations, match)) return finish(::privilegeExceeded)
+                revocations
             }
             val command = ProvisioningCommand(current.commandId, current.correlationId, ref, goal.copy(externalId = match?.externalId))
             val result = try {

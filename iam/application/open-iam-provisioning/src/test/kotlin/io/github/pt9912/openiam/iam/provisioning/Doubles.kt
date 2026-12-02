@@ -151,14 +151,17 @@ class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = 
 }
 
 /**
- * Ziel als Testdouble mit Benutzern und Realm-Rollen; dieselbe Differenzregel wie der Keycloak-Connector. Fehler lassen
- * sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten.
+ * Ziel als Testdouble mit Benutzern, ihrem Zustand und Realm-Rollen; dieselbe Differenzregel und Reihenfolge wie der
+ * Keycloak-Connector: Entzüge, dann Zustand, dann neue Zuordnungen, ohne `assignments` keine Änderung der Rollen. Fehler
+ * lassen sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält die
+ * Zielvorgabe jedes `apply`.
  */
 class FakeTarget : ProvisioningTarget {
     data class User(val id: String, val username: String, var enabled: Boolean, val roles: MutableSet<String>)
 
     override val targetType = "fake"
     val users = mutableMapOf<String, User>()
+    val applied = mutableListOf<TargetObject>()
     var writes = 0
     var unavailable = false
 
@@ -171,6 +174,9 @@ class FakeTarget : ProvisioningTarget {
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
+    /** Läuft nach jedem schreibenden Aufruf mit Wirkung. */
+    var afterWrite: () -> Unit = {}
+
     fun user(username: String): User? = users.values.firstOrNull { it.username == username }
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
@@ -178,10 +184,10 @@ class FakeTarget : ProvisioningTarget {
         val username = (obj.matchValue as TypedValue.Text).value
         val byId = obj.externalId?.let { users[it] }
         val user = byId ?: user(username) ?: return TargetState(emptyList())
-        val positive = target.mapping.positiveList.map { it.name }.toSet()
-        val want = obj.assignments.orEmpty().map { it.name }.toSet()
-        val differences = (user.roles intersect positive).filter { it !in want }.map { Difference(DifferenceKind.REVOKE, it) } +
-            want.filter { it !in user.roles }.map { Difference(DifferenceKind.ASSIGN, it) }
+        val (revokes, enable, assigns) = plan(target, obj, user)
+        val differences = revokes.map { Difference(DifferenceKind.REVOKE, it) } +
+            listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
+            assigns.map { Difference(DifferenceKind.ASSIGN, it) }
         return TargetState(
             listOf(
                 ObservedObject(
@@ -196,28 +202,43 @@ class FakeTarget : ProvisioningTarget {
         )
     }
 
+    /** Entzüge, Ziel von `enabled` (ohne Änderung `null`) und neue Zuordnungen für [obj]. */
+    private fun plan(target: TargetRef, obj: TargetObject, user: User): Triple<List<String>, Boolean?, List<String>> {
+        val enable = when (obj.state) {
+            TargetObjectState.ACTIVE -> true
+            TargetObjectState.DISABLED -> false
+            else -> null
+        }?.takeIf { it != user.enabled }
+        val want = obj.assignments?.map { it.name }?.toSet() ?: return Triple(emptyList(), enable, emptyList())
+        val positive = target.mapping.positiveList.map { it.name }.toSet()
+        return Triple((user.roles intersect positive).filter { it !in want }.sorted(), enable, want.filter { it !in user.roles }.sorted())
+    }
+
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         onApply()
+        applied += command.obj
         if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
         val obj = command.obj
         val user = obj.externalId?.let { users[it] } ?: run {
             if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
-            val created = User(UUID.randomUUID().toString(), (obj.matchValue as TypedValue.Text).value, true, mutableSetOf())
+            val username = (obj.matchValue as TypedValue.Text).value
+            val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf())
             if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
             users[created.id] = created
             writes++
             session.recordDelivered(created.id)
             created
         }
-        val positive = command.target.mapping.positiveList.map { it.name }.toSet()
-        val want = obj.assignments.orEmpty().map { it.name }.toSet()
-        val revokes = (user.roles intersect positive) - want
-        val assigns = want - user.roles
-        for (role in revokes + assigns) {
+        val (revokes, enable, assigns) = plan(command.target, obj, user)
+        val changes = revokes.map { role -> { user.roles -= role } } +
+            listOfNotNull(enable?.let { value -> { user.enabled = value } }) +
+            assigns.map { role -> { user.roles += role } }
+        for (change in changes) {
             if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
             if (acceptWithoutEffect) continue
-            if (role in revokes) user.roles -= role else user.roles += role
+            change()
             writes++
+            afterWrite()
             if (loseNextWriteResponse) {
                 loseNextWriteResponse = false
                 return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
