@@ -1,6 +1,6 @@
 # ADR-0037: Aufbau der Referenzanwendung: Komposition und Schichtung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-28
 
@@ -208,3 +208,4 @@ Erneut prüfen, wenn
 | 2026-11-25 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: Zugangsdaten aus Dateien des Betriebs (Nr. 9) | — |
 | 2026-12-02 | Nr. 9 nach Durchsicht in getrenntem Kontext, weiter Proposed: nur vollständige Werte, Meldung ohne Inhalt, Rotation je Einbindung mit Beleg, Kontext | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |

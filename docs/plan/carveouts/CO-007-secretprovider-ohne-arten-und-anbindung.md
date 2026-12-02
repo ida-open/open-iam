@@ -37,9 +37,8 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
   f) (2)) hat keinen Ort.
 
 Woher der Provider der Referenzanwendung die Werte nimmt, entscheidet
-[ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 (Proposed): aus Dateien des Betriebs. Ihre Annahme samt
-dem Format der Datei je Art in der Spezifikation ist Bedingung für den Start des Folge-Slice, nicht Teil dieser
-Ausnahme.
+[ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9: aus Dateien des Betriebs. Ihre Annahme samt dem
+Format der Datei je Art in der Spezifikation ist Bedingung für den Start des Folge-Slice, nicht Teil dieser Ausnahme.
 
 ## Auflösungs-Trigger
 
@@ -75,3 +74,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5; Spezifikation entschieden, Code folgt nicht |
 | 2026-12-02 | Bedingung des Starts ist [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 statt einer Ergänzung von [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-18 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-02 | Statusvermerk der Entscheidung entfällt: [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) ist angenommen, das Format steht in der Spezifikation; die Bedingung des Starts ist erfüllt | — |
