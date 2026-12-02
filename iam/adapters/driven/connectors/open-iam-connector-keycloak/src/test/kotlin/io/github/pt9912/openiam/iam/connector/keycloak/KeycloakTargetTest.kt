@@ -273,6 +273,48 @@ class KeycloakTargetTest {
     }
 
     @Test
+    fun `die Eigenschaft der JDK gegen die Prüfung des Servernamens wirkt nicht`() {
+        val probe = ProcessBuilder(
+            "${System.getProperty("java.home")}/bin/java", "-Djdk.internal.httpclient.disableHostnameVerification=true",
+            "-cp", System.getProperty("java.class.path"), ServernameProbe::class.java.name,
+        ).redirectErrorStream(true).start()
+        val output = probe.inputStream.bufferedReader().use { it.readText() }
+        assertTrue(probe.waitFor(120, TimeUnit.SECONDS), output)
+        assertEquals("TRANSPORT_NOT_SECURED", output.trim().lines().last(), output)
+    }
+
+    /**
+     * Eigener Prozess mit der Eigenschaft, die der HTTP-Client der JDK einmal je Prozess liest: Server mit dem Zertifikat
+     * für einen anderen Namen, Connector mit ihm als Anker; meldet den `reasonCode` des Lesens oder `ohne Fehler`.
+     */
+    object ServernameProbe {
+        @JvmStatic
+        fun main(args: Array<String>) {
+            val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                httpsConfigurator = HttpsConfigurator(serverTls(OTHER))
+                createContext("/") { exchange ->
+                    val body = """{"access_token":"t"}""".toByteArray()
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                }
+                start()
+            }
+            try {
+                val target = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(OTHER))
+                val ref = TargetRef(
+                    TenantId("t-1"), "kc", 1,
+                    TargetMapping(scope = mapOf("realm" to listOf("ziel")), objects = emptyList(), entitlements = emptyList(), positiveList = emptyList()),
+                    TargetAccess("b", listOf(Endpoint("https", "127.0.0.1", server.address.port)), listOf(SecretRef("s", "kc"))),
+                )
+                val obj = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1")
+                println(target.readState(ref, obj).failure?.reasonCode ?: "ohne Fehler")
+            } finally {
+                server.stop(0)
+            }
+        }
+    }
+
+    @Test
     fun `die Zertifikatsprüfung ist nicht einstellbar, kein Konstruktor nimmt Kontext, Trust-Manager oder Fabrik`() {
         val forbidden = listOf(
             SSLContext::class.java, TrustManager::class.java, SSLParameters::class.java, SSLSocketFactory::class.java,
