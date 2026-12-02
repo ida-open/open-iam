@@ -163,6 +163,19 @@ class ProvisioningTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `retryAfter einer Antwort vor dem ersten schreibenden Aufruf bestimmt die Frist`() {
+        target.rejectApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(90))
+        assign()
+
+        worker.runOnce()
+
+        val waiting = orders().single()
+        assertEquals(OrderState.RETRYABLE, waiting.state)
+        assertEquals(0, waiting.attempts, "kein Aufruf gesendet")
+        assertEquals(clock.now.plusSeconds(90), waiting.nextRunAt, "r 90 s über dem Backoff 2 s")
+    }
+
+    @Test
     fun `retryAfter des Lesefehlers nach ACCEPTED bestimmt die Frist`() {
         target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(45))
         assign()

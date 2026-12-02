@@ -296,6 +296,25 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         worker.runOnce()
     }
 
+    /** Das Lesen nach einem abgewiesenen Entzug scheitert mit `Retry-After` 120 s: Der Auftrag wartet nach `PROVISIONING_BACKOFF` mit `r`, nicht nur den Backoff. */
+    private fun readWaitsForRetryAfter(errorClass: ConnectorFailure.ErrorClass) {
+        rejectedThenRead(ConnectorFailure(errorClass, retryAfter = Duration.ofSeconds(120)))
+
+        val open = orders().single()
+        assertEquals(OrderState.RETRYABLE, open.state)
+        assertEquals(clock.now.plusSeconds(120), open.nextRunAt, "r 120 s über dem Backoff 2 s")
+    }
+
+    @Test
+    fun `PROV-E2E-022 trägt das vorübergehend gescheiterte Lesen nach einem abgewiesenen Entzug ein retryAfter, wartet der Auftrag so lange`() {
+        readWaitsForRetryAfter(ConnectorFailure.ErrorClass.RETRYABLE)
+    }
+
+    @Test
+    fun `PROV-E2E-022 trägt das Lesen mit unbekanntem Ausgang nach einem abgewiesenen Entzug ein retryAfter, wartet der Auftrag so lange`() {
+        readWaitsForRetryAfter(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+    }
+
     /**
      * PROV-E2E-022, Ausgang des zusätzlichen Lesens, vorübergehend gescheitert: Der Auftrag bleibt offen und endet nicht mit
      * dem Grund der Abweisung. Das Lesen zählt als Versuch, nicht gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210). Der
