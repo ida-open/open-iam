@@ -71,11 +71,9 @@ Drei Liefer-Punkte:
 - [ ] **(3) Fälle mit Mutation:** P-1 (`editor` abgewiesen, `viewer` angenommen und wieder gesetzt: der Auftrag bleibt
       offen, nicht `QUARANTINED` mit `INSUFFICIENT_RIGHTS`) und P-2 (Entzug im Fenster noch nicht sichtbar: offen bis
       zum Ende des Fensters) als Tests; je ein Wächter, rot unter der Mutation: „abgewiesen“ wird mit „ausstehend“
-      gleichgesetzt, und umgekehrt. Dazu die Fälle aus F-2 und F-3 des Reviews, soweit
-      [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) sie nicht
-      trägt (bei Start gegen dessen `done/`-Stand lesen): die Bedingungen `PERMANENT` und `writeSent` vor dem Lesen
-      (X-1, X-2), der Zweig `matches.size > 1` mit `MATCH_AMBIGUOUS` (X-3) und die Umwandlung `OUTCOME_UNKNOWN` zu
-      `RETRYABLE` (X-4). Je Mutation rot, mit Stand und Commit auf dem Hauptzweig.
+      gleichgesetzt, und umgekehrt. Je Mutation rot, mit Stand und Commit auf dem Hauptzweig.
+      Die Fälle aus F-2 und F-3 des Reviews (X-1 bis X-4) trägt
+      [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md).
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
       Verifikation ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) nennt Produktcode
@@ -124,6 +122,9 @@ und die Closure-Notiz nennt den Lerneintrag.
 - Die Antwort des Ziels trennt „abgewiesen“ nicht je Entzug, sodass `KeycloakTarget` die Liste nicht füllen kann —
   **Ausgang:** bei Closure; dann gilt der Rückführungsgrund „zu groß“, und die Grenze steht in der KDoc der Stelle.
 - Das Ende des Fensters hängt an der Uhr des Auftrags; ein Fall mit fester Uhr hält es — **Ausgang:** bei Closure.
+- Das Lesen nach `apply` hat kein eigenes Lease-Budget, und kein Fall stellt die Lease innerhalb eines Laufs ab (N-1
+  der Verifikation von `slice-113`, V-5): Wird das Fenster befragt, wird der Lauf länger. Der Slice nimmt einen Fall
+  mit Lease-Verlust nach `apply` als Kandidaten auf oder lässt die Grenze benannt. — **Ausgang:** bei Closure.
 - Ein Auftrag, der im Fenster offen bleibt, verliert den Grund der Abweisung bis zum Ende — **Ausgang:** bei Closure;
   der Fall hält, dass das Ende den `reasonCode` der ersten Abweisung trägt.
 

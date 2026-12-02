@@ -122,6 +122,10 @@ dasteht.
 - Bis die Ausnahmen entfallen, deckt jede die ganze Datei für ihre Regel: Ein neuer Befund derselben Regel in einer der
   sechs Dateien bleibt ohne Meldung (`PASS` mit `exceptionId`). Der Bericht nennt ihn mit Zeile; das Review des
   ändernden Slice hält ihn. — **Ausgang:** bei Closure.
+- `AUS-005` (`OrderProcessor.kt`, Komplexität) erscheint im Bericht von `solid-check` auf dem Stand der Verifikation von
+  `slice-113` nicht (`befunde.txt` nennt `AUS-001` bis `AUS-004`, `AUS-006`, `AUS-007`); `run` blieb dort unverändert,
+  die Ursache ist nicht geklärt. Der Slice prüft vor dem Umbau, ob die Ausnahme noch einen Befund deckt. —
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
