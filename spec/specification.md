@@ -6716,8 +6716,8 @@ abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie maschinenlesbaren JSON-Report mit
 Regel-/Fixture-ID, betroffener Komponente, Ergebnis und Ausnahme-ID; der Bericht von `make architecture-check` ist die
 Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
-`build/reports/architecture-check/`. Übergabe und Closure eines Slice: Architektur, SOLID und betroffene Contracts
-(Stufen nach SPEC-111); Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
+`build/reports/architecture-check/`. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
+SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
 `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht
 ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
 `OWN-ADAPTER-03`, SPEC-299 Nr. 5) gehört zu `make contract-test`; die Prüfung der öffentlichen Ports (SPEC-299 Nr. 1 a))
@@ -7341,10 +7341,18 @@ echten Adapter aus;
 
 | Stufe | Verbindliche Prüfung | Ergebnis bei Fehler |
 |---|---|---|
-| Übergabe (`make gates`) | Threat-Model-Referenzen, Security-Impact-Record, Fixture-Schema, statische Regelpaketprüfung | Blockiert die Übernahme in den Hauptzweig |
-| Closure eines Slice, dessen Diff Code ändert | Schnelle Negativtests der Basiskomposition | Blockiert die Closure |
+| Gate-Lauf (`make gates`) | Threat-Model-Referenzen, Security-Impact-Record, Fixture-Schema, statische Regelpaketprüfung | Blockiert die Übernahme in den Hauptzweig |
+| Closure | Schnelle Negativtests der Basiskomposition | Blockiert die Closure |
 | Main / Integration | Vollständige Security-Negativtests der Basiskomposition und jeder weiteren Komposition der Referenzanwendung (SPEC-121 Nr. 3) inklusive Replay, Broker-AuthN, Persistenz und Redaction | Blockiert Release-Kandidat |
 | Release | Alle Pflichtprüfungen aus Main, Risikoregister/Owner/Review aktuell, Artefakt-Provenienz mit gültiger Signatur und Attestation nach SPEC-072 (Verfahren SPEC-168, Vertrauensanker SPEC-198), Nachweise archiviert | Blockiert Freigabe |
+
+**Stufen vor dem Release:** Der Gate-Lauf ist jeder Lauf von `make gates`; er braucht weder Testumgebung noch Netz
+und ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht. Die Closure ist die Closure jeder Welle und jedes
+Slice, außer der Diff des Slice ändert allein Dateien unter `docs/`, `spec/`, `stempel/`, `.claude/` oder `.harness/`
+oder Markdown-Dateien; an ihr laufen die Prüfungen mit Testumgebung auf dem Stand der Closure. Grenze: Die Übernahme
+in den Hauptzweig halten heute der Gate-Nachweis am Ende eines Agentenlaufs und die Definition of Done jedes Slice; ein
+Commit oder Push auf den Hauptzweig ohne grünen Gate-Lauf ist technisch möglich, kein Hook prüft ihn. Ein Commit ohne
+Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure.
 
 `make threat-model-check`, `make security-negative-test`, `make security-report-check` liefern Exit-Codes nach SPEC-121
 Nr. 4: **0** nur bei vollständig bestandenen, anwendbaren Checks; **1** bei verletzter Sicherheitsregel/Assertion; **2**
@@ -7979,10 +7987,10 @@ dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiedera
 
 | Stufe | Verpflichtende Tests | Gate |
 |---|---|---|
-| Closure eines Slice, dessen Diff Code ändert | `make e2e-embedded` mit gekennzeichnetem Smoke-Subset | Closure blockieren bei Fehler |
+| Closure (SPEC-054) | `make e2e-embedded` mit gekennzeichnetem Smoke-Subset | Closure blockieren bei Fehler |
 | Main/Integration | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` vollständige Pflichtfälle | Release-Kandidat blockiert |
 | Release | Vollständige E2E beider Läufe inklusive Crash/Replay, Ausfall und Wiederanlauf (SPEC-488), Security-Assertions, Kubernetes-Deployment-Smoke, `make e2e-conformance`, `make conformance-check` (SPEC-036), `make performance-test` (SPEC-203), `make identity-e2e-embedded`, `make identity-e2e-distributed`, `make identity-e2e-report` (SPEC-344, SPEC-367), `make governance-e2e-embedded`, `make governance-e2e-distributed` und `make governance-e2e-report` (SPEC-317), `make authz-e2e-embedded`, `make authz-e2e-distributed` und `make authz-e2e-report` (SPEC-399), die Integrations-E2E aller Ziele einschließlich `make ad-e2e-embedded` und `make ad-e2e-distributed` (SPEC-155), `make library-first-e2e` (SPEC-105), `make dependency-check` (SPEC-106), Reportprüfung, `make release-evidence-check` (SPEC-090) | Veröffentlichung blockiert |
-| Nightly | Längere Chaos-/Last-/Resilienzläufe | Nicht automatisch grün; kein Pflichtcheck einer Übergabe, einer Closure oder eines Release |
+| Nightly | Längere Chaos-/Last-/Resilienzläufe | Nicht automatisch grün; kein Pflichtcheck eines Gate-Laufs, einer Closure oder eines Release |
 
 `make e2e-report` validiert Berichte, Abdeckungsmatrix und den Nachweis je Baustein (SPEC-307). `make e2e-conformance`
 vergleicht ganze Szenarioläufe von `embedded` und `distributed` über den normalisierten Ergebnis-Digest (SPEC-089);
@@ -9200,14 +9208,14 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
 
-Jede Übergabe (`make gates`): `architecture-check`, `solid-check` und die betroffenen Fixtures von `contract-test` ohne
-Testumgebung; jede Closure eines Slice, dessen Diff Code ändert: die betroffenen Fixtures von `contract-test` mit
-Testumgebung; Reviewpflicht bei neuen Ports, Modulen und Architektur-Ausnahmen. Release: vollständige Contracts, die
-Konformitätsläufe der Basiskomposition und jeder weiteren Komposition, `api-compatibility-check` sowie die Security-,
-SBOM- und Supply-Chain-Gates. Ein fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein
-nicht ausführbarer Pflicht-Test blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit
-Rule-ID, Fixture-ID, Modul, Status, Ausnahme und Artefaktversion; der Bericht von `architecture-check` ist Text
-(SPEC-081).
+Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
+`contract-test` ohne Testumgebung; jede Closure (SPEC-054): die betroffenen Fixtures von `contract-test` mit
+Testumgebung. Neue Ports, Module und Architektur-Ausnahmen prüft das Review des Slice, in dem sie entstehen; Grenze: Ein
+Commit ohne Slice durchläuft kein Review. Release: vollständige Contracts, die Konformitätsläufe der Basiskomposition
+und jeder weiteren Komposition, `api-compatibility-check` sowie die Security-, SBOM- und Supply-Chain-Gates. Ein
+fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein nicht ausführbarer Pflicht-Test
+blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit Rule-ID, Fixture-ID, Modul, Status,
+Ausnahme und Artefaktversion; der Bericht von `architecture-check` ist Text (SPEC-081).
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden
@@ -9296,7 +9304,7 @@ und der Negativtest bestanden ist. Kritische Risiken sind nicht stillschweigend 
 SPEC-057. Die Pflichtfelder von SPEC-039 sind wie folgt belegt: `owner` ist der Security Owner; `likelihood` und
 `impact` sind nicht getrennt eingestuft, es gilt das inhärente Risiko der Tabelle; `reviewDate` setzt der Security Owner
 mit der Risikobewertung vor einem Release, und ein Eintrag ohne `reviewDate` blockiert die Release-Stufe (SPEC-054),
-nicht die Übergabe; `dfdFlowIds`, `boundaryIds` und `assetIds` stehen im Angriffsweg (Flüsse und Boundaries
+nicht den Gate-Lauf; `dfdFlowIds`, `boundaryIds` und `assetIds` stehen im Angriffsweg (Flüsse und Boundaries
 nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries der genannten Flüsse; `DF-01/02` nennt
 `DF-01` und `DF-02`, ebenso `A-01/02` die beiden Assets).
 
@@ -18285,3 +18293,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Ereignisse hängt jedes Modul über den Vertrag `EventWriter` an; ohne Messaging-Adapter legt `ProcessStarter` im selben Commit die Instanzen an und bestimmt das auslösende Objekt selbst aus dem Ereignis (SPEC-440 Nr. 5 l) und Nr. 6 h), SPEC-026, SPEC-441 Nr. 5, SPEC-454 Nr. 7, SPEC-492 Nr. 3, SPEC-107); Driving Port `IamBackgroundWorkPort` der Hintergrundarbeit der IAM-Module mit geschlossener Menge der Arbeiten und Gruppengröße nach SPEC-420 (SPEC-531, SPEC-279 Nr. 1, Nr. 2 b) und d), SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d), SPEC-110); Zugangsdaten der Referenzanwendung aus Dateien des Betriebs mit Format je Art (SPEC-187 Nr. 13) |
 | 2026-12-02 | Arbeiten `DRIFT_CHECK` und `SOURCE_REPORT_CLEANUP` in der Menge des Ports der IAM-Module (SPEC-531); Neuableitung in der Zeile von `open-iam-provisioning` (SPEC-279 Nr. 2 b)); `SecretRef` ohne Pfad als Auslöser von `PORT_NOT_CONFIGURED` |
 | 2026-12-02 | Stufen der Prüfungen vor dem Release: Übergabe (`make gates`) für Prüfungen ohne Testumgebung, Closure eines Slice, dessen Diff Code ändert, für Prüfungen mit Testumgebung (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
+| 2026-12-02 | Stufen Gate-Lauf und Closure bestimmt, Grenze der Übernahme in den Hauptzweig, Ort der Reviewpflicht bei neuen Ports, Modulen und Ausnahmen (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
