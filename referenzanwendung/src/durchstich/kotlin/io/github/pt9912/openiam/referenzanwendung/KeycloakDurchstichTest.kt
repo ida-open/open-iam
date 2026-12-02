@@ -456,7 +456,8 @@ class KeycloakDurchstichTest {
         } finally {
             compose("unpause")
         }
-        offset = offset.plusSeconds(2)
+        // Die Frist nach dem ersten Fehler liegt mit dem Jitter ±20 % zwischen 1,6 s und 2,4 s (SPEC-166).
+        offset = offset.plusSeconds(3)
         assertEquals(1, worker(scene).runOnce())
 
         assertEquals(OrderState.VERIFIED, orders(scene).single().state)
