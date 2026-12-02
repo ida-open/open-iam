@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
@@ -10,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.util.UUID
 
 /** Pflichtfälle `PROV-E2E-019` und `PROV-E2E-022` der Provisionierung (SPEC-137 Nr. 11), gegen das Ziel-Double. */
 class RevocationOutcomeTest : ProvisioningFixture() {
@@ -34,9 +40,9 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     /**
      * PROV-E2E-019, Teil Deaktivieren neben (a) eine Zuordnung außerhalb der Positivliste: Das Konto mit zwei Zuordnungen ist
      * deaktiviert und beide sind entzogen, `admin` nie zugeordnet, der Auftrag endet mit `PRIVILEGE_EXCEEDED`, nie `VERIFIED`.
-     * Nicht ausführbar an dieser Stelle: `SECURITY_HOLD` (der Sollzustand des Wegs kennt `DISABLED` nicht, der Test schreibt
-     * den Auftrag selbst), (c) ein abgelehnter Attributwert, die freigeschalteten und einschränkenden Felder und das unbestimmte
-     * berechnete Attribut (das Ziel führt keine Attribute: `notApplicable`).
+     * Der Auftrag `DISABLED` entsteht hier ohne Identitätsverwaltung; `SECURITY_HOLD` über den Sollzustand des Wegs führt der
+     * Fall weiter unten. Als `notApplicable` geführt, weil das Ziel keine Attribute führt: (c) ein abgelehnter Attributwert,
+     * die freigeschalteten und einschränkenden Felder und das unbestimmte berechnete Attribut.
      */
     @Test
     fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer Zuordnung außerhalb der Positivliste wirken, der Auftrag ist nie verifiziert`() {
@@ -46,6 +52,39 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         assertFalse(target.users.getValue("u-1").enabled)
         assertTrue(roles().isEmpty(), "beide Zuordnungen entzogen, admin nie zugeordnet")
+        endedWith(OrderStateMachine.PRIVILEGE_EXCEEDED)
+    }
+
+    private val viewerGrant = TargetGrant("REALM_ROLE", "viewer")
+    private val editorGrant = TargetGrant("REALM_ROLE", "editor")
+
+    /**
+     * PROV-E2E-019, `SECURITY_HOLD` mit (a): Die Identität ist `DISABLED` mit Grund `SECURITY_HOLD`, ihre Rolle führt `viewer`,
+     * `editor` und `admin` (außerhalb der Positivliste) zu. Der Sollzustand des Wegs behält die Zuordnungen und verlangt
+     * `DISABLED`; im Ziel ist das Konto deaktiviert, beide Zuordnungen bleiben, `admin` ist nie zugeordnet, der Auftrag
+     * endet mit `PRIVILEGE_EXCEEDED`, nie `VERIFIED`.
+     */
+    @Test
+    fun `PROV-E2E-019 bei SECURITY_HOLD neben einer Zuordnung außerhalb der Positivliste ist das Konto deaktiviert, die Zuordnungen bleiben`() {
+        val granting = binding.copy(
+            mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(viewerGrant, editorGrant, adminGrant)))),
+        )
+        val holdRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(granting), clock)
+        val holdWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(granting), clock), { listOf(tenant) })
+        managed().also { target.users.getValue("u-1").roles += held }
+        directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
+
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            holdRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+        holdWorker.runOnce()
+
+        val order = orders().single()
+        assertEquals(TargetObjectState.DISABLED, order.desired.state)
+        assertEquals(setOf(adminGrant, editorGrant, viewerGrant), order.desired.assignments.orEmpty().toSet())
+        assertFalse(target.users.getValue("u-1").enabled, "das Konto ist deaktiviert")
+        assertEquals(held, roles(), "die Zuordnungen bleiben, admin nie zugeordnet")
         endedWith(OrderStateMachine.PRIVILEGE_EXCEEDED)
     }
 

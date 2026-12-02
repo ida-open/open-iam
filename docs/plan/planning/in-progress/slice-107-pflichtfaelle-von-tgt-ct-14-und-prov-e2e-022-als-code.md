@@ -55,14 +55,13 @@ Slice legt je Fall die Kennung an einen Test, der ihn führt, und ergänzt, was 
 **Ist-Stand (Implementer):** Keycloak, `TGT-CT-14`: alle fünf Fälle je mit Wiederholung, der dritte in beiden
 Reihenfolgen und ohne vorübergehenden Fehler (erste Abweisung); `TGT-CT-12`: erster Fall mit nicht vorhandener
 Definition, unbekannter Art und Zeitgrenze, zweiter Fall. Provisionierung, `PROV-E2E-019`: (a) und (b) je für
-Deaktivieren und Entzug einer Zuordnung, (d) für das Deaktivieren, dazu die zwei Entzüge mit Abweisung des ersten;
-`PROV-E2E-022`: alle drei Fälle, der dritte in beiden Reihenfolgen.
+Deaktivieren und Entzug einer Zuordnung, (a) zusätzlich mit `SECURITY_HOLD` über den Sollzustand des Wegs, (d) für das
+Deaktivieren und für den Entzug einer Zuordnung, dazu die zwei Entzüge mit Abweisung des ersten; `PROV-E2E-022`: alle
+drei Fälle, der dritte in beiden Reihenfolgen.
 
 Als `notApplicable` geführt, weil weder Connector noch Zieldouble Attribute führen: `TGT-CT-12` Fall 3 bis 8 und der
 abgewiesene Wert in Fall 1, in `PROV-E2E-019` (c), die freischaltbaren und einschränkenden Felder und das unbestimmte
-berechnete Attribut. Nicht ausführbar am Code: `SECURITY_HOLD` mit (a) in `PROV-E2E-019` — `DesiredStateRecorder`
-schreibt nie `DISABLED`, die Lebenszyklus-Sperre erreicht die Provisionierung nicht; der Test schreibt den Auftrag
-selbst.
+berechnete Attribut.
 
 Teilfälle ohne Lesen vor dem Ende: `PROV-E2E-022` Fall 3, `PROV-E2E-019` (b) (Deaktivieren und Entzug einer Zuordnung)
 und die zwei Entzüge mit Abweisung des ersten. Nach `SPEC-137` Nr. 11 c) endet der Auftrag mit dem Grund der Abweisung
@@ -73,7 +72,7 @@ ersten Versuch (allein „offen“) nicht fest. Die Leseaufzeichnung im Zieldoub
 [slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); dort hält der Fall dann
 das Lesen.
 
-`PROV-E2E-019` (d) läuft für das Deaktivieren und für den Entzug einer Zuordnung. Die Zeitgrenze der Fälle von
+Die Zeitgrenze der Fälle von
 `TGT-CT-14` Fall 2 und `TGT-CT-12` Fall 1 prüft eine Antwort, die erst nach fünf Sekunden mit Erfolg kommt: Nur die
 Zeitgrenze des Connectors ergibt `OUTCOME_UNKNOWN`.
 
