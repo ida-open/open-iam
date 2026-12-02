@@ -98,16 +98,17 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
   stehen: Der Lauf erfasst sie samt ihren Verweisen. Kennungen in Diagrammen tragen keine Links; die Folge-Slices
   `slice-088` bis `slice-093` ändern Diagramme und ändern die Verlinkung damit nicht.
 - Gebaut (Stand des Laufs, Abweichungen vom Plan fett):
-  - Form: Inline-Links `[SPEC-054](specification.md#…)` und `[`ARC-103`](#arc-103)`; Referenz-Links sind nicht nötig,
-    weil `linelength` ein Wort über der Grenze ausnimmt und längere Zeilen an Leerzeichen außerhalb von Linktext und
-    Inline-Code umbrochen sind (632 Umbrüche, Text unverändert; zwei Zeilen tragen ein Wort über 120 Zeichen).
+  - **Abweichung:** Form: Inline-Links `[SPEC-054](specification.md#…)` und `[`ARC-103`](#arc-103)`; Referenz-Links sind
+    nicht nötig, weil `linelength` ein Wort über der Grenze ausnimmt und längere Zeilen an Leerzeichen außerhalb von
+    Linktext und Inline-Code umbrochen sind (Text unverändert; zwei Zeilen tragen ein Wort über 120 Zeichen).
     Inline-Links prüft `anchors` mit, Referenz-Definitionen nicht.
   - Anker der Spezifikation: Überschrift-Anker der `### SPEC-<NNN> — …`; 13 Kennungen führt die Spezifikation nur als
     Tabellenzeile, ihr Link zeigt auf den Abschnitt, der die Zeile trägt (Anker: `#3-defaults-und-konstanten`,
     `#4-fehler-codes-und-logging-felder`, `#6-externe-verträge`, `#7-festlegungen-der-harness-werkzeuge`).
-  - Sprungmarken: `<a id="arc-<NNN>"></a>` in der ID-Zelle der Tabellen mit Kopf „ID“ (99) und als eigene Zeile samt
-    Leerzeile vor `### ARC-041` bis `### ARC-048` und `### ARC-069` (9), die keine Tabellenzeile führen; vor der
-    Überschrift, weil ein Anker in der Überschrift deren Slug für `d-check` ändert und die Links der ADRs bräche.
+  - **Abweichung:** Sprungmarken: `<a id="arc-<NNN>"></a>` in der ID-Zelle der Tabellen mit Kopf „ID“ (99) und als
+    eigene Zeile samt Leerzeile vor `### ARC-041` bis `### ARC-048` und `### ARC-069` (9), die keine Tabellenzeile
+    führen; vor der Überschrift, weil ein Anker in der Überschrift deren Slug für `d-check` ändert und die Links der
+    ADRs bräche.
   - **Abweichung:** Inline-Code, das mehr als die Kennung trägt (zwei Pfeilketten, vier Nennungen), bleibt ohne Link;
     `ARC-020`, `ARC-021`, `ARC-065`, `ARC-068` sind laut Sicht nicht vergeben und bleiben ohne Link.
   - **Abweichung:** Unter einem Diagramm, dessen folgender Text keinen `SPEC-*`-Link trägt, steht eine Zeile
@@ -118,6 +119,9 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
     `SPEC-310`, `SPEC-425`, die Publikations- und Testgrenze `SPEC-102` (`SPEC-103`, `SPEC-104` nicht: das Diagramm
     zeigt weder Verzeichnis noch Prüfung). Ein Diagramm, die Parität der Kompositionen (Z. 805), nennt keinen
     Abschnitt der Spezifikation; eine Zuordnung ist nicht erfunden.
+  - Zählregel des Umfangs: Die Datei wächst von 2500 auf 2814 Zeilen (+314). Davon sind 20 Leerzeilen und 69 Zeilen die
+    Absätze unter den Diagrammen, 18 Zeilen die neun Sprungmarken samt Leerzeile vor Überschriften; die übrigen +207
+    sind der Zuwachs durch Umbruch der Prosa. Wie viele Zeilen einzeln umbrochen wurden, hält der Plan nicht fest.
   - Einmal-Lauf: Skripte (Verlinkung, Prüfung) liegen im Scratchpad des Laufs, nicht im Repo.
 
 ## 4. Trigger
@@ -172,7 +176,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs: 1275 neue Links (1201 im Text, 74
+- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs auf dem Stand nach Review F-1: 1276
+  Links, davon 1 vorher vorhanden: 1275 neue (642 SPEC, 634 ARC; 1201 im Text, 74
   unter Diagrammen) auf 296 verschiedene Kennungen, 108 Sprungmarken, 0 Befunde; Abweichungen siehe §3.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
