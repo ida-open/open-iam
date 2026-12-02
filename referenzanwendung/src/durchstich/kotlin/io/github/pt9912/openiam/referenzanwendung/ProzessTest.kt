@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -60,6 +61,11 @@ class ProzessTest {
     )
 
     private val app = app()
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
+    }
 
     @BeforeAll
     fun schema() {
@@ -172,6 +178,7 @@ class ProzessTest {
         val tenant = tenant()
         create(tenant, "berichte")
         drain(tenant, failing)
+        failing.close()
 
         assertEquals(listOf<Assignment>(), assignments(tenant))
         assertEquals(listOf(0, 0, 0, 0), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))

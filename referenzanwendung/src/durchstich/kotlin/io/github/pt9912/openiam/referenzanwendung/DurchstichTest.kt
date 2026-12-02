@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -52,6 +53,11 @@ class DurchstichTest {
     @BeforeAll
     fun schema() {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
     }
 
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {
@@ -162,9 +168,10 @@ class DurchstichTest {
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> ->
             error("Ausfall nach dem Schreiben")
         }
-        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing))
-        assertThrows<IllegalStateException> {
-            broken.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("A", "B")))
+        Basiskomposition(connections, furtherParticipants = listOf(failing)).use { broken ->
+            assertThrows<IllegalStateException> {
+                broken.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("A", "B")))
+            }
         }
         val denied = assertThrows<BlfException> {
             app.commands.create(context(tenant, "keine"), ObjectCreation("anlage-2", "identity", names("A", "B")))

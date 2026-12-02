@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -100,6 +101,11 @@ class GanzerWegTest {
         principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
     )
+
+    @AfterEach
+    fun closeApp() {
+        app.close()
+    }
 
     @Test
     fun `anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg`() {

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -42,6 +43,11 @@ class ProvisionierungsspeicherTest {
     private val relations = PostgresRelationStore()
     private val identity = UUID.randomUUID()
     private val role = UUID.randomUUID()
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
+    }
 
     @BeforeAll
     fun schema() {

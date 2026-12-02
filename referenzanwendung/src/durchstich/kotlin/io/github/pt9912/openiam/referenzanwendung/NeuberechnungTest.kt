@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -62,6 +63,11 @@ class NeuberechnungTest {
     private val catalogTables = listOf(
         "blf_rule_package_receipt", "blf_rule_package_lifecycle", "blf_rule_package_state", "blf_rule_package_sequence",
     )
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
+    }
 
     @BeforeAll
     fun schema() {
@@ -224,6 +230,7 @@ class NeuberechnungTest {
                 workers.forEach { it.close() }
             }
         }
+        replicas.forEach { it.close() }
         created.forEachIndexed { index, id -> assertEquals("Ada${index + 1} Lovelace" to 2L, identity(tenant, id.objectId)) }
         assertEquals(80, count("obj_identity_history", tenant))
         assertEquals(40, chain(tenant).count { it.rulePackageId != null })
@@ -249,6 +256,8 @@ class NeuberechnungTest {
         assertEquals(1, second.recalculation.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId(tenant))).processed)
         assertEquals(JobOutcome.DISCARDED, first.recalculation.process(stale))
 
+        first.close()
+        second.close()
         assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
         assertEquals(1, chain(tenant).count { it.rulePackageId != null })
         assertEquals(
@@ -275,6 +284,8 @@ class NeuberechnungTest {
         assertEquals(JobOutcome.DISCARDED, first.recalculation.process(stale))
         assertEquals(null to 1L, identity(tenant, created.objectId))
         assertEquals(JobOutcome.COMPLETED, second.recalculation.process(current))
+        first.close()
+        second.close()
         assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
         assertEquals(1, chain(tenant).count { it.rulePackageId != null })
     }
@@ -349,8 +360,9 @@ class NeuberechnungTest {
         val tenant = tenant()
         install(app, tenant)
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> -> error("Ausfall nach der Anlage") }
-        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing), allowlist = freigabe.allowlist)
-        assertThrows<IllegalStateException> { create(broken, tenant) }
+        Basiskomposition(connections, furtherParticipants = listOf(failing), allowlist = freigabe.allowlist).use { broken ->
+            assertThrows<IllegalStateException> { create(broken, tenant) }
+        }
         assertEquals(0, count("obj_identity", tenant))
         assertEquals(0, count("blf_recalculation_job", tenant))
         create(app, tenant)

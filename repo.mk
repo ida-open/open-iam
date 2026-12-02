@@ -139,8 +139,7 @@ hooks-install: pre-push-traeger
 PROTOKOLL ?= build/skalierungsmessung.txt
 AUFTRAEGE ?= 10000
 LAEUFE ?= 5
-VARIANTEN ?= VORRAT JE_TRANSAKTION
 
 skalierungsmessung: ## Neuberechnung mit einem und zwei Worker-Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
 	@mkdir -p "$(dir $(PROTOKOLL))"
-	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)" "$(VARIANTEN)"
+	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)"

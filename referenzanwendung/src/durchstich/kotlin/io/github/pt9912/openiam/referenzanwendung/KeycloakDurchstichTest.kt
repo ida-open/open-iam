@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -111,6 +112,11 @@ class KeycloakDurchstichTest {
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
+    }
 
     @BeforeAll
     fun schema() {

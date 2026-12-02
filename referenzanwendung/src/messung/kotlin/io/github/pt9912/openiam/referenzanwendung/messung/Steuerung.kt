@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import io.github.pt9912.openiam.referenzanwendung.Freigabe
 import java.io.File
@@ -30,7 +31,7 @@ import kotlin.system.exitProcess
  *   besteht, über `TenantRegistry` wie der Durchstich). Danach zählt sie die offenen Aufträge und die Kettenglieder;
  *   die Kette prüft erst [Pruefung] nach jedem Lauf.
  * - `vorbereiten <quelle> <db>`: legt `<db>` als Kopie von `<quelle>` neu an.
- * - `messen <db> <lauf> <variante> <replikate> <anzahl> <signal>`: startet die bereiten Replikate, wartet auf den
+ * - `messen <db> <lauf> <replikate> <anzahl> <signal>`: startet die bereiten Replikate, wartet auf den
  *   Abschluss aller Aufträge, hält sie an, wertet ihre Ausleihen aus und prüft den Stand ([Pruefung]).
  * - `gegenprobe <db> <anzahl>`: verfälscht den Stand je Fall in einer Transaktion, die zurückrollt; jeder Fall muss
  *   den Befund ergeben, der zu ihm gehört, der unveränderte Stand keinen. Exit 1 sonst.
@@ -58,7 +59,7 @@ object Steuerung {
                 "umgebung" -> umgebung()
                 "laden" -> laden(args[1], args[2].toInt())
                 "vorbereiten" -> vorbereiten(args[1], args[2])
-                "messen" -> messen(args[1], args[2], args[3], args[4].toInt(), args[5].toInt(), File(args[6]))
+                "messen" -> messen(args[1], args[2], args[3].toInt(), args[4].toInt(), File(args[5]))
                 "gegenprobe" -> gegenprobe(args[1], args[2].toInt())
                 "auswerten" -> auswerten()
                 else -> {
@@ -98,10 +99,13 @@ object Steuerung {
 
         val mandant = "t-messung"
         val beginn = System.nanoTime()
-        Verbindungsvorrat(url(db), LADE_FAEDEN).use { vorrat ->
-            val freigabe = Freigabe()
-            Freigeber.schreiben(freigabe.eintraege)
-            val app = Basiskomposition(vorrat, allowlist = freigabe.allowlist)
+        val freigabe = Freigabe()
+        Freigeber.schreiben(freigabe.eintraege)
+        Basiskomposition(
+            { DriverManager.getConnection(url(db)) },
+            allowlist = freigabe.allowlist,
+            persistence = PersistenceSettings(connections = LADE_FAEDEN),
+        ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(TenantId(mandant), TenantState.ACTIVE, 1))
             }
@@ -147,7 +151,7 @@ object Steuerung {
         return 0
     }
 
-    private fun messen(db: String, lauf: String, variante: String, replikate: Int, anzahl: Int, signal: File): Int {
+    private fun messen(db: String, lauf: String, replikate: Int, anzahl: Int, signal: File): Int {
         val bereit = System.nanoTime()
         while ((1..replikate).any { !File(signal, "bereit-$it").exists() }) {
             check(System.nanoTime() - bereit < TimeUnit.MINUTES.toNanos(2)) { "Replikate nicht bereit" }
@@ -206,16 +210,18 @@ object Steuerung {
         val verteilung = (1..replikate).joinToString("/") { n -> je.getValue(n).count { it.art == Art.SCHREIBEN && it.festgeschrieben }.toString() }
         val verarbeitet = (1..replikate).joinToString("/") { meldung.getValue(it)["verarbeitet"].orEmpty() }
         val fehler = (1..replikate).map { meldung.getValue(it)["fehler"].orEmpty() }.filter { it != "-" }
+        val einstellungen = (1..replikate).map { meldung.getValue(it)["grundeinstellung"].orEmpty() }
 
         val pruefung = DriverManager.getConnection(url(db)).use { Pruefung.pruefen(it, anzahl) }
         val befunde = befundeDesLaufs(pruefung.befunde, fehler, abgebrochen)
         val urteil = if (befunde.isEmpty()) "OK" else "FEHL"
 
         println(
-            "LAUF $lauf variante=$variante replikate=$replikate auftraege=$anzahl dauer_s=${f(dauer, 3)} " +
+            "LAUF $lauf replikate=$replikate auftraege=$anzahl dauer_s=${f(dauer, 3)} " +
                 "je_s=${f(anzahl / dauer, 1)} beobachtet_s=${f(beobachtet, 2)} abgeschlossen_je_replikat=$verteilung " +
                 "verarbeitet_je_replikat=$verarbeitet verworfen=$verworfen pruefung=$urteil",
         )
+        println("  GRUNDEINSTELLUNG ${einstellungen.joinToString(" | ")}")
         println(
             "  ZEITEN_MS p50/p95 verbindung=${p(verbindung)} uebernahme_tx=${p(uebernahme)} schreibende_tx=${p(innen)} " +
                 "vor_kettenkopf=${p(vorKopf)} warten_kettenkopf=${p(warten)} halten_bis_commit=${p(halten)} " +
@@ -232,7 +238,7 @@ object Steuerung {
         )
         ergebnisse.appendText(
             listOf(
-                lauf, variante, replikate, anzahl, dauer, anzahl / dauer, anteil, verteilung, urteil, pruefung.restbestand,
+                lauf, replikate, anzahl, dauer, anzahl / dauer, anteil, verteilung, urteil, pruefung.restbestand,
                 pruefung.mehrfachUebernommen, pruefung.ergebnisDigest, median(commit), median(warten), median(seriell),
                 median(innen), aussen / 1e6, median(vorKopf), median(halten),
             ).joinToString("\t") + "\n",
@@ -311,50 +317,46 @@ object Steuerung {
 
     private fun auswerten(): Int {
         val zeilen = ergebnisse.readLines().filter { it.isNotBlank() }.map { it.split("\t") }
-        val varianten = zeilen.map { it[1] }.distinct()
-        varianten.forEach { variante ->
-            val eigene = zeilen.filter { it[1] == variante }
-            val eins = eigene.filter { it[2] == "1" }
-            val zwei = eigene.filter { it[2] == "2" }
-            if (eins.isEmpty() || zwei.isEmpty()) return@forEach
-            fun spalte(liste: List<List<String>>, i: Int) = liste.map { it[i].toDouble() }
-            val m1 = median(spalte(eins, 4))
-            val m2 = median(spalte(zwei, 4))
-            val quote = m1 / m2
-            val paare = eins.zip(zwei).map { (a, b) -> a[4].toDouble() / b[4].toDouble() }.sorted()
-            val ok = eigene.all { it[8] == "OK" }
-            val digests = eigene.map { it[11] }.distinct()
-            println("AUSWERTUNG variante=$variante laeufe=${eins.size}+${zwei.size} pruefung=${if (ok) "alle OK" else "FEHL"}")
-            println(
-                "  MEDIAN dauer_s 1=${f(m1, 3)} 2=${f(m2, 3)}; je_s 1=${f(median(spalte(eins, 5)), 1)} " +
-                    "2=${f(median(spalte(zwei, 5)), 1)}",
-            )
-            println(
-                "  QUOTE ${f(quote, 3)} gegen SCALING_MIN_SPEEDUP $SCALING_MIN_SPEEDUP: " +
-                    "${if (quote >= SCALING_MIN_SPEEDUP) "erreicht" else "nicht erreicht"}; Paare min/median/max " +
-                    "${f(paare.first(), 3)}/${f(median(paare), 3)}/${f(paare.last(), 3)}, " +
-                    "ab $SCALING_MIN_SPEEDUP: ${paare.count { it >= SCALING_MIN_SPEEDUP }} von ${paare.size}",
-            )
-            println(
-                "  ANTEIL_SERIELL median 1=${f(median(spalte(eins, 6)), 3)} 2=${f(median(spalte(zwei, 6)), 3)}; " +
-                    "ms median der Laufmediane commit 1=${f(median(spalte(eins, 12)) / 1e6, 2)} " +
-                    "2=${f(median(spalte(zwei, 12)) / 1e6, 2)}, warten_kettenkopf 1=${f(median(spalte(eins, 13)) / 1e6, 2)} " +
-                    "2=${f(median(spalte(zwei, 13)) / 1e6, 2)}, seriell 1=${f(median(spalte(eins, 14)) / 1e6, 2)} " +
-                    "2=${f(median(spalte(zwei, 14)) / 1e6, 2)}",
-            )
-            println(
-                "  JE_AUFTRAG_MS median innerhalb 1=${f(median(spalte(eins, 15)) / 1e6, 3)} " +
-                    "2=${f(median(spalte(zwei, 15)) / 1e6, 3)}, ausserhalb 1=${f(median(spalte(eins, 16)), 3)} " +
-                    "2=${f(median(spalte(zwei, 16)), 3)}; ms median der Laufmediane vor_kettenkopf " +
-                    "1=${f(median(spalte(eins, 17)) / 1e6, 2)} 2=${f(median(spalte(zwei, 17)) / 1e6, 2)}, halten_bis_commit " +
-                    "1=${f(median(spalte(eins, 18)) / 1e6, 2)} 2=${f(median(spalte(zwei, 18)) / 1e6, 2)}",
-            )
-            println(
-                "  VERTEILUNG zwei Replikate ${zwei.joinToString(" ") { it[7] }}; RESTBESTAND ${eigene.sumOf { it[9].toInt() }}; " +
-                    "MEHRFACH_UEBERNOMMEN ${eigene.sumOf { it[10].toInt() }}; ERGEBNIS ${digests.joinToString(",")} " +
-                    "(${if (digests.size == 1) "gleich in allen Läufen" else "VERSCHIEDEN"})",
-            )
-        }
+        val eins = zeilen.filter { it[1] == "1" }
+        val zwei = zeilen.filter { it[1] == "2" }
+        if (eins.isEmpty() || zwei.isEmpty()) return 0
+        fun spalte(liste: List<List<String>>, i: Int) = liste.map { it[i].toDouble() }
+        val m1 = median(spalte(eins, 3))
+        val m2 = median(spalte(zwei, 3))
+        val quote = m1 / m2
+        val paare = eins.zip(zwei).map { (a, b) -> a[3].toDouble() / b[3].toDouble() }.sorted()
+        val ok = zeilen.all { it[7] == "OK" }
+        val digests = zeilen.map { it[10] }.distinct()
+        println("AUSWERTUNG laeufe=${eins.size}+${zwei.size} pruefung=${if (ok) "alle OK" else "FEHL"}")
+        println(
+            "  MEDIAN dauer_s 1=${f(m1, 3)} 2=${f(m2, 3)}; je_s 1=${f(median(spalte(eins, 4)), 1)} " +
+                "2=${f(median(spalte(zwei, 4)), 1)}",
+        )
+        println(
+            "  QUOTE ${f(quote, 3)} gegen SCALING_MIN_SPEEDUP $SCALING_MIN_SPEEDUP: " +
+                "${if (quote >= SCALING_MIN_SPEEDUP) "erreicht" else "nicht erreicht"}; Paare min/median/max " +
+                "${f(paare.first(), 3)}/${f(median(paare), 3)}/${f(paare.last(), 3)}, " +
+                "ab $SCALING_MIN_SPEEDUP: ${paare.count { it >= SCALING_MIN_SPEEDUP }} von ${paare.size}",
+        )
+        println(
+            "  ANTEIL_SERIELL median 1=${f(median(spalte(eins, 5)), 3)} 2=${f(median(spalte(zwei, 5)), 3)}; " +
+                "ms median der Laufmediane commit 1=${f(median(spalte(eins, 11)) / 1e6, 2)} " +
+                "2=${f(median(spalte(zwei, 11)) / 1e6, 2)}, warten_kettenkopf 1=${f(median(spalte(eins, 12)) / 1e6, 2)} " +
+                "2=${f(median(spalte(zwei, 12)) / 1e6, 2)}, seriell 1=${f(median(spalte(eins, 13)) / 1e6, 2)} " +
+                "2=${f(median(spalte(zwei, 13)) / 1e6, 2)}",
+        )
+        println(
+            "  JE_AUFTRAG_MS median innerhalb 1=${f(median(spalte(eins, 14)) / 1e6, 3)} " +
+                "2=${f(median(spalte(zwei, 14)) / 1e6, 3)}, ausserhalb 1=${f(median(spalte(eins, 15)), 3)} " +
+                "2=${f(median(spalte(zwei, 15)), 3)}; ms median der Laufmediane vor_kettenkopf " +
+                "1=${f(median(spalte(eins, 16)) / 1e6, 2)} 2=${f(median(spalte(zwei, 16)) / 1e6, 2)}, halten_bis_commit " +
+                "1=${f(median(spalte(eins, 17)) / 1e6, 2)} 2=${f(median(spalte(zwei, 17)) / 1e6, 2)}",
+        )
+        println(
+            "  VERTEILUNG zwei Replikate ${zwei.joinToString(" ") { it[6] }}; RESTBESTAND ${zeilen.sumOf { it[8].toInt() }}; " +
+                "MEHRFACH_UEBERNOMMEN ${zeilen.sumOf { it[9].toInt() }}; ERGEBNIS ${digests.joinToString(",")} " +
+                "(${if (digests.size == 1) "gleich in allen Läufen" else "VERSCHIEDEN"})",
+        )
         return 0
     }
 

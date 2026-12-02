@@ -1,24 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung.messung
 
-import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.sql.Connection
-import java.sql.DriverManager
 import java.sql.PreparedStatement
 import java.time.Instant
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentLinkedQueue
-
-/** Woher ein Replikat seine Verbindungen nimmt; die Referenzanwendung legt es nicht fest. */
-enum class Variante {
-    /** Jede Transaktion öffnet eine eigene Verbindung, wie der Durchstich die `Basiskomposition` verdrahtet. */
-    JE_TRANSAKTION,
-
-    /** Ein Vorrat fester Größe, gefüllt vor dem Start; eine Transaktion leiht eine Verbindung und gibt sie zurück. */
-    VORRAT,
-}
 
 /** Zeitpunkte in Nanosekunden seit der Epoche, über Prozesse desselben Rechners vergleichbar. */
 object Uhr {
@@ -63,7 +51,7 @@ class Ausleihe(val angefordert: Long) {
 }
 
 /**
- * Lieferant von Verbindungen, der jede Ausleihe mit ihren Zeitpunkten in [ausleihen] ablegt. Die Verbindung selbst und
+ * Umhüllung der Leihe des Vorrats der Verbindungen, die jede Ausleihe mit ihren Zeitpunkten in [ausleihen] ablegt. Die Verbindung selbst und
  * ihre Anweisungen bleiben unverändert; gemessen wird am Aufrufer, jeder Zeitpunkt schließt einen Umlauf zur Datenbank
  * ein.
  *
@@ -127,43 +115,4 @@ private fun aufrufen(method: Method, ziel: Any, args: Array<out Any?>?): Any? = 
     method.invoke(ziel, *(args ?: emptyArray()))
 } catch (fehler: InvocationTargetException) {
     throw fehler.targetException
-}
-
-/**
- * Vorrat fester Größe: [groesse] Verbindungen, geöffnet beim Bau. Eine geliehene Verbindung kehrt mit `close` zurück;
- * eine Transaktion, die nicht beendet ist, rollt dabei zurück.
- */
-class Verbindungsvorrat(url: String, groesse: Int) : () -> Connection, AutoCloseable {
-    private val frei = ArrayBlockingQueue<Connection>(groesse)
-    private val alle = List(groesse) { DriverManager.getConnection(url) }
-
-    init {
-        frei.addAll(alle)
-    }
-
-    override fun invoke(): Connection {
-        val verbindung = frei.take()
-        return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java), Rueckgabe(verbindung)) as Connection
-    }
-
-    private inner class Rueckgabe(private val verbindung: Connection) : InvocationHandler {
-        private var zurueck = false
-
-        override fun invoke(proxy: Any, method: Method, args: Array<out Any?>?): Any? = when (method.name) {
-            "close" -> {
-                if (!zurueck) {
-                    zurueck = true
-                    if (!verbindung.autoCommit) verbindung.rollback()
-                    frei.put(verbindung)
-                }
-                null
-            }
-            "isClosed" -> zurueck
-            else -> aufrufen(method, verbindung, args)
-        }
-    }
-
-    override fun close() {
-        alle.forEach { it.close() }
-    }
 }

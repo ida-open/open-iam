@@ -22,7 +22,9 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -69,6 +71,9 @@ import java.util.UUID
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
+ * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
+ * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
+ * Leihe, etwa für eine Messung.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
  */
 class Basiskomposition(
@@ -83,8 +88,11 @@ class Basiskomposition(
     assignmentParticipant: DesiredStateParticipant? = null,
     installationId: String = INSTALLATION_ID,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
-) {
-    val unitOfWork: UnitOfWork = PostgresUnitOfWork(connections)
+    val persistence: PersistenceSettings = PersistenceSettings(),
+    lease: (() -> Connection) -> () -> Connection = { it },
+) : AutoCloseable {
+    private val pool = PostgresConnectionPool(connections, persistence)
+    val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore()
 
@@ -127,6 +135,9 @@ class Basiskomposition(
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(unitOfWork, tenants, jobs, objectStore, stands, objects, clock, claimSize, leaseDuration)
+
+    /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
+    override fun close() = pool.close()
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
     fun worker(

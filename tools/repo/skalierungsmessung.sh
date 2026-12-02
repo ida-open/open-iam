@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # skalierungsmessung.sh — Skalierungsmessung der Neuberechnung (SPEC-203 Nr. 2) mit einem und zwei Worker-Replikaten.
-# Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe] [varianten]
-#   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration, Varianten "VORRAT JE_TRANSAKTION" (Verbindungsquelle der
-#   Replikate, referenzanwendung/src/messung/.../Verbindungen.kt).
+# Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]
+#   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration. Die Replikate laufen auf der Grundeinstellung der
+#   Basiskomposition; das Protokoll nennt je Lauf Faeden, Uebernahme und Vorrat der Verbindungen (SPEC-203 Nr. 2 e)).
 # Zusage: baut den Klassenpfad ohne Netz (gradle.sh messung) und startet Datenbank, Replikate und Steuerung aus
-# referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Variante
-# folgen abwechselnd ein Lauf mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
+# referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Lauf
+# folgen abwechselnd einer mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
 # danach die Gegenprobe der Pruefung und die Auswertung. Das Protokoll nennt Commit, Rechner, Images, jede Zuteilung,
 # fremde Container, Last und Auslastung jedes Kerns je Lauf. Die Umgebung wird beim Ende entfernt, samt Volume, auch
 # nach einem Fehler; Projektname je Aufruf.
@@ -24,10 +24,9 @@ die() {
 }
 
 protokoll="${1:-}"
-[ -n "$protokoll" ] || die "Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe] [varianten]"
+[ -n "$protokoll" ] || die "Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]"
 anzahl="${2:-10000}"
 laeufe="${3:-5}"
-varianten="${4:-VORRAT JE_TRANSAKTION}"
 case "$anzahl$laeufe" in *[!0-9]*) die "auftraege und laeufe sind ganze Zahlen" ;; esac
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
@@ -73,13 +72,13 @@ zuteilung() {
 
 status=0
 
-# lauf <variante> <wiederholung> <replikate>
+# lauf <wiederholung> <replikate>
 lauf() {
-	local name="$1-$2-r$3" signal="$MESSUNG_ARBEIT/signal/$1-$2-r$3" ids=() id r rc=0
+	local name="lauf$1-r$2" signal="$MESSUNG_ARBEIT/signal/lauf$1-r$2" ids=() id r rc=0
 	steuerung vorbereiten bestand lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
-	for ((r = 1; r <= $3; r++)); do
-		id="$("${compose[@]}" run -d --rm -T -e MESSUNG_VARIANTE="$1" -e MESSUNG_REPLIKAT="$r" \
+	for ((r = 1; r <= $2; r++)); do
+		id="$("${compose[@]}" run -d --rm -T -e MESSUNG_REPLIKAT="$r" \
 			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)" || die "Replikat $r fuer $name startet nicht"
 		ids+=("$id")
 	done
@@ -88,7 +87,7 @@ lauf() {
 	echo "FREMDE_CONTAINER $(fremde_container)"
 	echo "LAST_VOR $(</proc/loadavg)"
 	kerne_stand >"$MESSUNG_ARBEIT/vor"
-	steuerung messen lauf "$name" "$1" "$3" "$anzahl" "/arbeit/signal/$name" || rc=$?
+	steuerung messen lauf "$name" "$2" "$anzahl" "/arbeit/signal/$name" || rc=$?
 	kerne_stand >"$MESSUNG_ARBEIT/nach"
 	echo "LAST_NACH $(</proc/loadavg)"
 	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
@@ -103,7 +102,7 @@ lauf() {
 }
 
 haupt() {
-	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe varianten=$varianten"
+	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe"
 	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
 	echo "COMMIT $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- referenzanwendung tools/repo blf iam ||
 		echo ' (Arbeitsbaum geaendert)')"
@@ -127,12 +126,10 @@ haupt() {
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 	steuerung laden bestand "$anzahl" || die "Laden gescheitert"
 
-	local variante i
-	for variante in $varianten; do
-		for ((i = 1; i <= laeufe; i++)); do
-			lauf "$variante" "$i" 1
-			lauf "$variante" "$i" 2
-		done
+	local i
+	for ((i = 1; i <= laeufe; i++)); do
+		lauf "$i" 1
+		lauf "$i" 2
 	done
 
 	local rc=0
