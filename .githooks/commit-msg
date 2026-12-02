@@ -17,5 +17,20 @@
 # Netz — ein Commit ohne laufenden Daemon bricht nicht.
 set -euo pipefail
 
+# STRUKTUR-IDS. Eine Message, die `SPEC-<Ziffern>` oder `ARC-<Ziffern>` als eigenes Wort nennt, faellt mit Exit 1
+# (AGENTS.md §5 Regel 1). Gelesen werden die Zeilen bis zur Schnittlinie von `git commit -v`, ohne Kommentarzeilen;
+# ein Betreff mit "Merge " oder "Revert " ist ausgenommen, weil git ihn aus einer fremden Message bildet. Grenze: eine
+# umschriebene Nennung ("Abschnitt 203 der Spezifikation") passiert. · seit wave-010-durchstich
+if [ -r "${1:-}" ]; then
+  struktur_ids="$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1" \
+    | grep -nE '(^|[^A-Za-z0-9_-])(SPEC|ARC)-[0-9]+' || true)"
+  betreff="$(sed -e '/^#/d' -e '/^[[:space:]]*$/d' "$1" | head -n 1)"
+  if [ -n "$struktur_ids" ] && ! [[ "$betreff" =~ ^[[:space:]]*(Merge |Revert ) ]]; then
+    echo "commit-msg: Struktur-IDs gehoeren nicht in die Commit-Message (AGENTS.md §5 Regel 1):" >&2
+    echo "$struktur_ids" >&2
+    exit 1
+  fi
+fi
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec bash "$here/../tools/harness/commit-msg-traceability.sh" "$@"

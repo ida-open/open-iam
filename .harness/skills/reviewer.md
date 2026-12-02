@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 6
+* Version: 7
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -74,6 +74,18 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - im Plan- oder Design-Review: Schnitt berührt eine Vertrauensgrenze (`ARC-*`),
   und eine Bedrohung dort hat keinen Ausgang — `LH-*` mit Prüfung, ADR, Slice in
   `open/` oder Eintrag im Bedrohungsregister der Spezifikation (`harness/conventions/MR-004-bedrohungsregister.md`)
+- **Tragende Stelle ohne Fall** — §3 oder eine Korrektur erklärt eine Stelle zur Sicherung („X hält Y“), und kein
+  Fall wird unter ihrem Bruch rot; §3 führt sie auch nicht als ungeprüft. Die Probe ist eine Mutation der Stelle auf
+  committetem Stand. · seit wave-010-durchstich
+- **Handlung ohne Port** — der Weg führt eine Handlung aus, für die die Spezifikation keinen Port mit Operation und
+  Signatur festlegt; der Code erfindet den Vertrag. Als Spec-Lücke benennen, nicht als Code-Befund schließen.
+  · seit wave-010-durchstich
+- **Zugesagte Grenze als Default** — eine Grenze, die Lastenheft oder Spezifikation zusagen („nicht abschaltbar“,
+  Höchstwert, Kopplung zweier Zeiten), steht in Code oder Spezifikation als Parameter mit Default, und keine Prüfung
+  hält die Grenze gegen einen abweichenden Wert. · seit wave-010-durchstich
+- **Wächter-Rand** — ein Gate, eine Sperre oder ein Abschluss sagt eine Prüfung allgemein zu und erkennt den
+  Gegenstand an einer engeren Form (Name, Muster, Quoting, Feld); die zulässigen Randformen fehlen als Fall oder als
+  benannte Grenze. · seit wave-010-durchstich
 
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige

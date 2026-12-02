@@ -116,6 +116,11 @@ emittierten Durchsetzungsschicht):
     `edit`) — Geschwister-Slices lassen Pläne altern (gelöschte Pfade, verschobene
     Lifecycle-Dateien). Drift zuerst abgleichen; keinen veralteten Plan blind abarbeiten.
 13. Die kleinste sinnvolle Änderung gegen die DoD planen. Erst planen, dann coden.
+    **In diesem Repo:** Vor dem ersten Code hält der Plan jeden Liefer-Punkt der DoD gegen die Liste „benannt statt
+    gebaut“ in §3 und die übergebenen Listen der Vorgänger — was dort steht, sagt die DoD nicht zu —, und jedes
+    Boundary- und Negative-Kriterium der `LH-*` im Bezug gegen den Weg: je Kriterium ein Fall, der unter seinem Bruch
+    rot wird, oder eine Zeile in der Liste, die es als ungehaltenes Verbot nennt. Ergänzt der Lauf die Liste, prüft
+    er die DoD im selben Commit. · seit wave-010-durchstich
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
@@ -131,6 +136,9 @@ ist eine Lifecycle-Rücksprungkante (11).
 ## Pre-completion-Checkliste (Modul 9, Schritt 8 — letzte Handlung der Implementer-Rolle)
 
 17. Doku, ADR-Index und README aktualisieren, falls ein öffentlicher Vertrag berührt ist.
+    **In diesem Repo:** Die Datei-Tabelle in §3 folgt dem gebauten Stand: Ein Modul, das der Lauf nicht ändert,
+    fällt heraus, eines, das eine Korrektur dazubaut, kommt hinein — vor der Übergabe an Review und Verifikation.
+    · seit wave-010-durchstich
 18. Die Pre-completion-Checkliste laufen: die DoD Punkt für Punkt **behaupten** und die
     **Sensor-Belege** anhängen — `make gates` **und die Nicht-Gate-Sensoren, die den Slice
     betreffen** (die dein Repo führt — z. B. ein Mutations-Sensor, wenn Wächter neu/geändert sind;

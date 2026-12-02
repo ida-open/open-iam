@@ -203,6 +203,9 @@ Werkzeugs, den §Sensors verlinkt. Diese Datei führt die Liste nicht.
 
 Kein Target nennen, das im Makefile nicht existiert — auch nicht in Prosa.
 
+Ändert ein Lauf, was ein Target fährt (neue Fälle, neue Testumgebung, neue Bindung), zieht er dessen Zeile in
+`harness/README.md` §Sensors im selben Commit nach. · seit wave-010-durchstich
+
 ## 5. Dokumentations-Regeln
 
 
@@ -240,6 +243,10 @@ hinein; legt ein Werkzeug ihn ins Repo (etwa Claude Code unter
 `.claude/worktrees/`), steht der Pfad im `ignore` der `.d-check.yml`. Ein Slice
 gehört einem Implementer-Lauf (Baseline-Regelwerk
 `modul-05-planning-harness.md` §Lifecycle als State Machine).
+
+Dasselbe gilt innerhalb eines Laufs: Eine Mutationsprobe, ein Review oder ein Messlauf auf festem Stand läuft in einer
+Wegwerfkopie des committeten Stands oder in einem eigenen Arbeitsbaum, nie in der Arbeitskopie, in der zugleich
+geändert wird. · seit wave-010-durchstich
 
 Dieser Workflow deckt ausschließlich die Implementer-Rolle ab. Schritt 8
 ist der Rollenwechsel, kein Abschluss: Bericht → Handoff an Reviewer

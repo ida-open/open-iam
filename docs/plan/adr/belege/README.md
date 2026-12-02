@@ -8,6 +8,9 @@ zuordnet. Die ADR verweist in ihrem Abschnitt „Belege“ auf dieses Verzeichni
 Regeln der Ablage:
 
 - Ein Messbericht, der Proben auswertet, liegt als `messbericht-*.md` im Verzeichnis `<NNNN>/`.
+- Ein Messbericht leitet keine Zahl ab, die er messen kann; jede abgeleitete Zahl nennt ihre Grundlage, das Feld des
+  Protokolls und die Rechnung. Jedes Urteil nennt den Aufbau, auf dem es gilt, und überträgt keine Kennzahl auf eine
+  Operation, die nicht gemessen ist. · seit wave-010-durchstich
 - Eine Probe wird abgelegt, wie sie gelaufen ist. Eine Änderung beim Ablegen nennt das `README.md` des Verzeichnisses.
 - Keine Zugangsdaten: Passwörter von Probe-Containern erzeugt das Skript zur Laufzeit, oder es liest sie aus der
   Umgebung.
