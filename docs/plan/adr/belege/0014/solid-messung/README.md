@@ -3,7 +3,7 @@
 Stand: 2026-12-02. Faktenlage für den Architect und den Menschen. Hier wird nichts entschieden und kein Gate
 geändert. Beleg zu [ADR-0014](../../../0014-solid-und-architecture-fitness-functions.md) nach
 [MR-001](../../../../../../harness/conventions/MR-001-belege-der-adrs.md), Auftrag
-[slice-099](../../../../planning/in-progress/slice-099-solid-regelsatz-messung.md), Bezug
+[slice-099](../../../../planning/done/slice-099-solid-regelsatz-messung.md), Bezug
 [LH-FA-20](../../../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) und
 [LH-QA-19](../../../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung).
 
