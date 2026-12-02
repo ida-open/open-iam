@@ -344,7 +344,8 @@ pruefe_make "11c make nicht gerufen" ""
 
 # 11d Dateien unter docs/ und spec/, die kein Markdown sind oder deren Verzeichnis nur so beginnt
 for pfad in docs/plan/adr/belege/0023/compose.yaml spec/x.kt docs/q.sql docs/l.log docs/plan/adr/belege/s.sh \
-  docs-site/x.md specs/y.md; do
+  docs-site/x.md specs/y.md docs/plan/adr/belege/0099/compose.md.yaml docs/x.mdx docs/md docsmd docs/x.markdown \
+  README.md.bak docs/x.MD; do
   neues_repo
   mkdir -p "$(dirname "$pfad")"
   echo neu > "$pfad"
@@ -556,6 +557,31 @@ set -e
 pruefe "18c git push zum Loeschen von main geht" 0
 faelle=$((faelle + 1))
 if [ -z "$(entfernt_main)" ]; then echo "ok    18c main des Remote ist weg"; else fehler=$((fehler + 1)); echo "ROT   18c main des Remote liegt noch"; fi
+
+# 27 Ausfuehrbit des Hooks bei einem echten git push
+neues_repo
+git init -q --template= --bare "$tmp/entfernt2.git"
+git remote add origin "$tmp/entfernt2.git"
+git config core.hooksPath .githooks
+git config core.fileMode false
+git update-index --chmod=-x .githooks/pre-push
+git commit -q -m modus-index
+set +e
+aus="$(git push origin HEAD:main 2>&1)"
+rc=$?
+set -e
+pruefe "27a Hook im Index ohne Ausfuehrbit, im Baum mit (core.fileMode=false): git ruft ihn, er weist den Moduswechsel ab" 1 "Dateimodus"
+neues_repo
+git init -q --template= --bare "$tmp/entfernt3.git"
+git remote add origin "$tmp/entfernt3.git"
+git config core.hooksPath .githooks
+chmod -x .githooks/pre-push
+git commit -q -a -m modus-baum
+set +e
+aus="$(git push origin HEAD:main 2>&1)"
+rc=$?
+set -e
+pruefe "27b Hook ohne Ausfuehrbit im Baum: git ruft ihn nicht, meldet einen Hinweis, der Push geht" 0 "not set as executable"
 
 # 19 Modus des Hooks im Baum
 cd "$wurzel"

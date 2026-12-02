@@ -43,9 +43,12 @@
 # behandelt der Doku-Weg als Doku; docs-check liest sie ohnehin, und den fuehrt der Hook selbst. Ein Push von Code
 # aus einem Worktree ohne eigenen Gate-Lauf bleibt abgewiesen: Der Nachweis liegt je Arbeitsbaum.
 #
-# ABHAENGIGKEIT. git, bash (mapfile -d: ab 4.4), grep, sha256sum und tools/harness/*.sh; der Doku-Weg ruft
-# `make docs-check-host`, das ohne Docker laeuft, sobald das d-check aus `make dcheck-fetch` liegt. Kein Netz.
-# Aktiviert ueber `make hooks-install` (core.hooksPath); die Probe ist `make pre-push-probe`.
+# ABHAENGIGKEIT. git, bash (mapfile -d: ab 4.4), grep, sha256sum und tools/harness/*.sh. Der Doku-Weg ruft
+# `make docs-check-host`; es laeuft ohne Docker, zieht aber ueber Ordnungskanten in repo.mk die Werkzeugpruefungen
+# `environment-check`, `environment-check-repo`, `d-check-verify` und `build-tools-verify` mit: das d-check aus
+# `make dcheck-fetch` und die gepinnten Werkzeuge (`.viper.sh`) muessen im Arbeitsbaum liegen, auch in einem frischen
+# Worktree. Fehlen sie, endet der Doku-Weg rot (Exit 1, make meldet den Grund). Kein Netz. Aktiviert ueber
+# `make hooks-install` (core.hooksPath); die Probe ist `make pre-push-probe`.
 set -euo pipefail
 
 DIFFSHA=.harness/state/gates-passed.diffsha
