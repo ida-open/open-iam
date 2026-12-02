@@ -52,6 +52,8 @@ Drei Liefer-Punkte:
       das Ziel dafür getrennte Aufrufe oder Transaktionen kennt, mit ihnen“ ist in zwei lesbare Sätze gefasst: was
       gilt, wo das Ziel getrennte Aufrufe kennt, und was für ein Ziel gilt, das alle Entzüge in einer Transaktion
       sendet. Der Wortlaut folgt der Aussage von `SPEC-450` Nr. 6 f); der Gehalt der Festlegung bleibt.
+      Dazu kommt in `SPEC-166` ein klärender Halbsatz: Die Formel mit `Retry-After` gilt für jede Antwort, die das Ziel
+      mit einem `r` beantwortet, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand (Review `slice-106`, F-4).
 - [ ] **(2) Satz in `SPEC-220` Nr. 5 b) (N-2):** „Ihr Entzug fehlt nicht“ nennt, wessen Entzug gemeint ist (der einer
       verlangten Zuordnung, deren Art oder Form das Ziel nicht kennt), und sagt, was daraus folgt; der Satz ist ohne
       Rückgriff auf den vorigen lesbar. Dazu legt die Spezifikation fest, ob ein `revokedAt` gleich dem Zeitpunkt der
