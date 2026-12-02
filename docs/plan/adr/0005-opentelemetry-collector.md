@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-10-23
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -13,6 +13,7 @@
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
 
 **Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-058`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-014`](../../../spec/specification.md#5-metriken-und-tracing-felder),
 [`SPEC-015`](../../../spec/specification.md#5-metriken-und-tracing-felder),
 [`SPEC-016`](../../../spec/specification.md#5-metriken-und-tracing-felder),
@@ -101,8 +102,9 @@ Zum Port im Kern:
   [`SPEC-016`](../../../spec/specification.md#5-metriken-und-tracing-felder)) gelten für jedes neue Metrik- und
   Span-Attribut.
 - Folgepflicht: Der Nachweis nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz)
-  (Test-Empfänger, Payload-Scanner) wird im E2E-Fall `E2E-009` geführt
-  ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
+  (Test-Empfänger, Payload-Scanner) wird im E2E-Fall `E2E-015` geführt
+  ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)); `E2E-009` führt weder
+  Test-Empfänger noch Payload-Scanner und trägt ihn nicht.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -110,21 +112,28 @@ Zum Port im Kern:
 |---|---|---|
 | Architekturtest | Kein Vendor-Exporter und kein Anbieter-Client für Telemetrie in Fachmodulen und Services; `ARCH-NEG-08` ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) schlägt an ([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | Port-Contract-Fixtures | `OBS-CT` je Adapter ([`SPEC-455`](../../../spec/specification.md#spec-455--observability-port) Nr. 7) | `make contract-test` |
-| E2E | `E2E-009`: Audit vollständig, keine Secrets in Traces und Logs ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | `E2E-015`: Export über OTLP an einen Test-Empfänger (Collector der Testumgebung), derselbe Trace-Kontext über Command, Ereignis und Worker-Auftrag, Payload-Scanner ohne Treffer, bei nicht erreichbarem Empfänger gelingt die fachliche Transaktion; dazu `E2E-009`: Audit vollständig ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `E2E-009`
-([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) Secrets in Traces oder Logs
-oder eine fehlende Korrelation am Test-Empfänger meldet, oder wenn die Leistungsmessung
-([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) zeigt,
-dass der Export über den Collector die für die Auswertung der SLOs
-([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
-[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) nötigen Telemetriedaten nicht in
-der geforderten Vollständigkeit liefert.
+Erneut prüfen, wenn
+
+- `E2E-015` ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) Secrets in
+  Traces oder Logs oder eine fehlende Korrelation am Test-Empfänger meldet;
+- die Leistungsmessung
+  ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) zeigt,
+  dass der Export über den Collector die für die Auswertung der SLOs
+  ([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+  [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) nötigen Telemetriedaten
+  nicht in der geforderten Vollständigkeit liefert;
+- eine Anwendung oder ein Adapter eine Signalart braucht, die `ObservabilityPort` nicht ausdrückt, oder ein Vertragsfall
+  `OBS-CT-01` bis `OBS-CT-04` ([`SPEC-455`](../../../spec/specification.md#spec-455--observability-port) Nr. 7) an
+  einem Adapter scheitert, weil der Zuschnitt des Ports es nicht trägt (Messgröße: je ein Fall); dann prüft diese ADR,
+  ob der Port je Signal geschnitten oder durch die API von OpenTelemetry ersetzt wird (Optionen C und B zum Port).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nachweis des Collectors und des Payload-Scanners im Fall `E2E-015` statt `E2E-009` (Folgepflicht, Fitness Function, Trigger); [`ARC-058`](../../../spec/architecture.md#1-komponenten-übersicht) in `Schärft:`; Trigger für den Port | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
