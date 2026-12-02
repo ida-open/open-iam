@@ -360,4 +360,156 @@ class FreigabenachweisTest {
         fixture.now = edge.plusMillis(1)
         rejected(stand, next, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
     }
+
+    /** Die Abweichungen von der kanonischen Form: dieselben Bytes, andere Zeichen. */
+    private val abweichungen = mapOf<String, (String) -> String>(
+        "Auffüllzeichen fehlen" to Kodierung::ohneAuffuellzeichen,
+        "Restbits im letzten Zeichen" to Kodierung::mitRestbits,
+    )
+
+    private fun PackageApproval.withSignature(role: ApprovalRole, form: (String) -> String): PackageApproval = when (role) {
+        ApprovalRole.AUTHOR -> copy(author = author!!.copy(signature = form(author!!.signature)))
+        ApprovalRole.APPROVER -> copy(approver = approver!!.copy(signature = form(approver!!.signature)))
+    }
+
+    /** Die festgehaltene Unterschrift der Rolle trägt [form] statt ihres Werts. */
+    private fun tamperEncoding(role: ApprovalRole, form: (String) -> String) = tamper("signatures") {
+        ReceivedApproval.parse(it).let { r ->
+            r.copy(signatures = r.signatures.map { s -> if (s.role == role) s.copy(signature = form(s.signature)) else s })
+        }.json()
+    }
+
+    private fun keyWith(keyId: String, form: (String) -> String) {
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == keyId) it.copy(publicKey = form(it.publicKey)) else it }
+    }
+
+    private fun assertRejectedAsIntegrity(label: String, block: () -> Unit) {
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code(block), label)
+        assertEquals("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", lastAudit(), label)
+    }
+
+    @Test
+    fun `kanonisch kodierte Unterschriften und Schluessel mit Auffuellzeichen werden entgegengenommen, aktiviert und geladen`() {
+        val file = fixture.pkg()
+        val approval = fixture.approval(file)
+        assertEquals("==", approval.author!!.signature.takeLast(2))
+        assertEquals("==", approval.approver!!.signature.takeLast(2))
+        assertEquals("=", fixture.authorKey.publicKey.takeLast(1))
+        val stand = catalog.submit(fixture.context(), file, approval).stand
+        activate(stand)
+        assertEquals(stand, load(stand)!!.stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `bei der Entgegennahme gilt eine nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
+        val file = fixture.pkg()
+        for (role in ApprovalRole.entries) {
+            for ((name, form) in abweichungen) {
+                val approval = fixture.approval(file).withSignature(role, form)
+                assertRejectedAsIntegrity("$role, $name") { catalog.submit(fixture.context(), file, approval) }
+                assertEquals(0, fixture.stored(), "$role, $name")
+            }
+        }
+    }
+
+    @Test
+    fun `bei der Entgegennahme gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - Ed25519 und ECDSA`() {
+        val ecdsa = TestKey(KeyAlgorithm.ECDSA_P256)
+        assertEquals("==", ecdsa.publicKey.takeLast(2))
+        fixture.allowlist = fixture.allowlist + ecdsa.entry("k-ec", Actor(ISSUER, "dritte"))
+        val file = fixture.pkg()
+        val signed = listOf(
+            "k-author" to fixture.approval(file),
+            "k-ec" to fixture.approval(file, approvedBy = Signer(ecdsa, "k-ec")),
+        )
+        for ((keyId, approval) in signed) {
+            for ((name, form) in abweichungen) {
+                val allowlist = fixture.allowlist
+                keyWith(keyId, form)
+                assertRejectedAsIntegrity("$keyId, $name") { catalog.submit(fixture.context(), file, approval) }
+                assertEquals(0, fixture.stored(), "$keyId, $name")
+                fixture.allowlist = allowlist
+            }
+        }
+    }
+
+    @Test
+    fun `dieselbe Unterschrift in anderer Kodierung wird nicht als neue Unterschrift festgehalten`() {
+        val file = fixture.pkg()
+        val stand = submit(file)
+        fun held() = ReceivedApproval.parse(
+            (fixture.records.rows.getValue(tenant to RulePackageCatalog.RECEIPT).values.single().fields.getValue("signatures") as TypedValue.Text).value,
+        ).signatures.map { it.role to it.signature }
+        val before = held()
+        for ((name, form) in abweichungen) {
+            val again = fixture.approval(file, by = null).withSignature(ApprovalRole.APPROVER, form)
+            assertRejectedAsIntegrity(name) { catalog.submit(fixture.context(), file, again) }
+            assertEquals(before, held(), name)
+        }
+        activate(stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `bei der Aktivierung gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
+        val stand = submit()
+        val saved = fixture.records.rows
+        for (role in ApprovalRole.entries) {
+            for ((name, form) in abweichungen) {
+                tamperEncoding(role, form)
+                assertRejectedAsIntegrity("$role, $name") { activate(stand) }
+                assertEquals(emptyList<RuleStand>(), active(), "$role, $name")
+                fixture.records.rows = saved
+            }
+        }
+        activate(stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `bei der Aktivierung gilt ein nicht kanonisch kodierter oeffentlicher Schluessel als ungueltig - je Schluessel und Abweichung`() {
+        val stand = submit()
+        val allowlist = fixture.allowlist
+        for (keyId in listOf("k-author", "k-approver")) {
+            for ((name, form) in abweichungen) {
+                keyWith(keyId, form)
+                assertRejectedAsIntegrity("$keyId, $name") { activate(stand) }
+                assertEquals(emptyList<RuleStand>(), active(), "$keyId, $name")
+                fixture.allowlist = allowlist
+            }
+        }
+        activate(stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `beim Laden gilt eine festgehaltene nicht kanonisch kodierte Unterschrift als ungueltig - je Rolle und Abweichung`() {
+        val stand = submit()
+        activate(stand)
+        val saved = fixture.records.rows
+        for (role in ApprovalRole.entries) {
+            for ((name, form) in abweichungen) {
+                tamperEncoding(role, form)
+                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "$role, $name")
+                fixture.records.rows = saved
+            }
+        }
+        assertEquals(stand, load(stand)!!.stand)
+    }
+
+    @Test
+    fun `beim Laden gilt ein nicht kanonisch kodierter oeffentlicher Schluessel der Historie als ungueltig - je Schluessel und Abweichung`() {
+        val stand = submit()
+        activate(stand)
+        val allowlist = fixture.allowlist
+        for (keyId in listOf("k-author", "k-approver")) {
+            for ((name, form) in abweichungen) {
+                keyWith(keyId, form)
+                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "$keyId, $name")
+                fixture.allowlist = allowlist
+            }
+        }
+        assertEquals(stand, load(stand)!!.stand)
+    }
 }

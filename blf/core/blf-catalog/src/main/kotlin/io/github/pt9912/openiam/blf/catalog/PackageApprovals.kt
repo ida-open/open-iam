@@ -193,7 +193,7 @@ internal class PackageApprovals(private val installationId: String, private val 
         return entry
     }
 
-    /** Unterschrift nach SPEC-463 Nr. 6 c); ein unlesbarer Schlüssel oder Wert gilt als ungültige Unterschrift. */
+    /** Unterschrift nach SPEC-463 Nr. 6 c); ein unlesbarer oder nicht kanonisch kodierter Schlüssel oder Wert gilt als ungültige Unterschrift. */
     private fun verify(entry: AllowlistEntry, bytes: ByteArray, signature: String) {
         val valid = try {
             val key = publicKey(entry)
@@ -227,7 +227,12 @@ internal class PackageApprovals(private val installationId: String, private val 
         else -> throw GeneralSecurityException("Schlüsselart nicht zugelassen")
     }
 
-    private fun decode(base64: String): ByteArray = Base64.getDecoder().decode(base64)
+    /** Base64 in kanonischer Form (SPEC-463 Nr. 6 c)): mit Auffüllzeichen, und die Kodierung der Bytes ergibt den Wert; sonst `IllegalArgumentException`. */
+    private fun decode(base64: String): ByteArray {
+        val bytes = Base64.getDecoder().decode(base64)
+        require(Base64.getEncoder().encodeToString(bytes) == base64) { "Base64 nicht in kanonischer Form" }
+        return bytes
+    }
 
     private fun isSignedAt(text: String): Boolean = SIGNED_AT.matches(text) && runCatching { Instant.parse(text) }.isSuccess
 

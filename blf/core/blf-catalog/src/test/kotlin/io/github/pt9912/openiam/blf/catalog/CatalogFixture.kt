@@ -108,6 +108,27 @@ internal class TestKey(val algorithm: KeyAlgorithm = KeyAlgorithm.ED25519, curve
     }
 }
 
+/** Abweichende Kodierungen eines Base64-Werts mit Auffüllzeichen, die `Base64.getDecoder` zu denselben Bytes liest. */
+internal object Kodierung {
+    private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    /** Der Wert ohne seine Auffüllzeichen. */
+    fun ohneAuffuellzeichen(wert: String): String = abweichung(wert, wert.trimEnd('='))
+
+    /** Der Wert mit gesetztem niedrigsten Restbit im letzten Zeichen vor den Auffüllzeichen. */
+    fun mitRestbits(wert: String): String {
+        val koerper = wert.trimEnd('=')
+        val letztes = ALPHABET[ALPHABET.indexOf(koerper.last()) xor 1]
+        return abweichung(wert, koerper.dropLast(1) + letztes + "=".repeat(wert.length - koerper.length))
+    }
+
+    private fun abweichung(wert: String, form: String): String {
+        check(wert.endsWith("=")) { "der Wert trägt keine Auffüllzeichen" }
+        check(form != wert && Base64.getDecoder().decode(form).contentEquals(Base64.getDecoder().decode(wert))) { "keine Abweichung derselben Bytes" }
+        return form
+    }
+}
+
 /** Unterschrift einer Rolle mit [key] unter [keyId]. */
 internal class Signer(val key: TestKey, val keyId: String, val signedAt: String = "2026-12-01T09:00:00.000Z")
 
