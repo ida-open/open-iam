@@ -78,8 +78,21 @@ Dieser Slice ist ihr Träger.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-catalog` · `PackageApprovals.kt` (`decode`, benutzt in `verify` und `publicKey`) | update | kanonische Form verlangen, Fehler auf dem Weg der ungültigen Unterschrift |
-| `blf-catalog` · `FreigabenachweisTest.kt`, `CatalogFixture.kt` | update | Fälle je Eingang und Abweichung; die Fixture kodiert mit Auffüllzeichen und liefert die abweichenden Formen |
-| Referenzanwendung · `Freigabe.kt`, `messung/Freigeber.kt` | prüfen | erzeugen Nachweise und öffentliche Schlüssel; ein Wert ohne Auffüllzeichen oder in Base64url fällt unter die Prüfung |
+| `blf-catalog` · `FreigabenachweisTest.kt`, `CatalogFixture.kt` | update | Fälle je Eingang und Abweichung; die Fixture liefert die abweichenden Formen (`Kodierung`) |
+
+**Ist-Stand der Lösung.** `PackageApprovals.decode` dekodiert mit `Base64.getDecoder()` und kodiert die Bytes mit
+`Base64.getEncoder()` (Auffüllzeichen) erneut; weicht das Ergebnis vom Wert ab, wirft es `IllegalArgumentException`.
+`verify` fängt sie wie bisher und weist mit `RULE_PACKAGE_INTEGRITY_FAILED` ab (Unterschrift, `publicKey` und der
+Schlüsselvergleich laufen über dasselbe `decode`). Entgegennahme, Aktivierung und Laden rufen `verify`; Reihenfolge der
+Prüfungen und Berechtigung vor dem Inhalt bleiben. `FreigabenachweisTest` führt je Eingang (Unterschrift des
+Erstellers und des Freigebenden, `publicKey` Ed25519 und ECDSA, bei Aktivierung und Laden jeder Schlüssel der
+Allowlist) und je Abweichung (Auffüllzeichen fehlen, Restbits im letzten Zeichen) einen Fall; ein Fall, dessen Abweisung
+ausbleibt, steht mit Namen in einer Liste, die der Test am Ende prüft. Dazu der kanonische Wert über alle drei Wege und
+die erneute Übergabe einer festgehaltenen Unterschrift in anderer Kodierung (nichts wird zusätzlich festgehalten).
+
+**Geprüft, nicht geändert:** `Freigabe.kt` und `messung/Freigeber.kt` der Referenzanwendung erzeugen Unterschriften und
+Schlüssel mit `Base64.getEncoder()` (Auffüllzeichen) und geben sie unverändert weiter; kein Wert dort ist nicht
+kanonisch.
 
 ## 4. Trigger
 
