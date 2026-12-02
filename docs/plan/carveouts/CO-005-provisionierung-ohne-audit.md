@@ -12,8 +12,8 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 
 **Folge-Slice:** [`slice-051`](../planning/open/slice-051-provisionierung-schreibt-ihr-audit.md).
 
-**Abgedeckte Befunde:** [Verifikation von `slice-044`](../../reviews/2026-12-01-slice-044-verifikation.md) V-7
-(`slice-041` Plan §3 Nr. 9); [Verifikation von `slice-041`](../../reviews/2026-12-01-slice-041-verifikation.md) V-1.
+**Abgedeckte Befunde:** [Verifikation von `slice-044`](../planning/done/wave-010-durchstich/archive.zip) V-7
+(`slice-041` Plan §3 Nr. 9); [Verifikation von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) V-1.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.

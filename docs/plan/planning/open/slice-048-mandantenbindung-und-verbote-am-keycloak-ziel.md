@@ -38,8 +38,9 @@ erreicht allein die Ziele seines Mandanten, ein Konto eines Programms entsteht n
 dem Grund-Code der Spezifikation.
 
 Löst [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) zusammen mit `slice-058` auf.
-Gegenstand sind drei Befunde aus `docs/reviews/2026-12-01-slice-041-verifikation.md`, die die Closure von `slice-041`
-(§7, Folge-Slices) als diesen Slice vorschlägt:
+Gegenstand sind drei Befunde aus `2026-12-01-slice-041-verifikation.md` (Archiv
+`docs/plan/planning/done/wave-010-durchstich/archive.zip`), die die Closure von `slice-041` (§7, Folge-Slices) als
+diesen Slice vorschlägt:
 
 - V-3 (LOW): Ein gebundenes Ziel gilt für jeden Mandanten mit derselben Geheimnis-Referenz
   ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)).

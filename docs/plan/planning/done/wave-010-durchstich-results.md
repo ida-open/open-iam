@@ -190,7 +190,8 @@ Was in dieser Welle **3×** erreicht hat, steht oben unter
 *Steering-Loop-Einträge*. Danach führt kein Eintrag mit drei oder mehr Belegen den Stand `offen`.
 
 **Werkzeug-Kandidat, ohne Slice:** `make slice-mv` zieht Verweise aus `docs/plan/adr/belege/` nicht nach
-(`slice-043`). Er liegt beim Werkzeug, nicht in diesem Repo.
+(`slice-043`), und `make archive-welle` legt für denselben Verweis einen Umzugs-Stub an, statt ihn nachzuziehen. Der
+Kandidat liegt beim Werkzeug, nicht in diesem Repo.
 
 ## Folge-Slices
 
@@ -222,3 +223,8 @@ Anker (Hash, Lauf, Zahl).
 - `make gates` auf demselben Klon: Exit 0 in 27 s, `d-check` 0 Befunde, 24 von 26 Einheiten übernommen, Stempel
   gültig.
 - Der dritte Closure-Punkt: Zuordnung oben; der vierte: `589974b`.
+- Archiv: `make archive-welle` nahm die sechs Slices der Welle, die wellenlosen `slice-033` bis `slice-035`,
+  `slice-037` und `slice-038`, den Plan und 25 Review-Reports nach `done/wave-010-durchstich/archive.zip`. Danach von
+  Hand: Kurzfassungen der Reports entfernt, Verweise darauf zeigen auf das Archiv; `Hervorgegangen:` der Kurzfassungen
+  gegen das Register abgeglichen; der Umzugs-Stub für den Messbericht in `docs/plan/adr/belege/0023/` entfernt, der
+  Verweis dort zeigt auf die Kurzfassung.

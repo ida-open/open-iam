@@ -39,9 +39,9 @@ Replikat mit Wartegrenze (`SPEC-441` Nr. 2 h), `SPEC-514`, `SPEC-515`). Die Refe
 Skalierungsmessung laufen auf dieser Grundeinstellung statt auf einer Verbindung je Transaktion.
 
 Anlass ist die Spec-Lücke aus der Skalierungsmessung (`docs/plan/adr/belege/0023/messbericht-slice-043.md` §9, Review
-`docs/reviews/2026-12-01-slice-043-verifikation.md` V-5): Bei gleicher Quote lag der Durchsatz zwischen 46 und 288
-Aufträgen je Sekunde, je nachdem, wie die Komposition die Verbindungen verdrahtet. Die Spezifikation legt die Quelle
-jetzt fest; dieser Slice zieht den Code nach.
+`2026-12-01-slice-043-verifikation.md` V-5, Archiv von `wave-010-durchstich`): Bei gleicher Quote lag der Durchsatz
+zwischen 46 und 288 Aufträgen je Sekunde, je nachdem, wie die Komposition die Verbindungen verdrahtet. Die Spezifikation
+legt die Quelle jetzt fest; dieser Slice zieht den Code nach.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

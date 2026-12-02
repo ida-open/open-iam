@@ -111,8 +111,8 @@ Ansatz:
   Abbruch im Exit-Code (V-3); der Kopplungs-Kommentar in `Verbindungen.kt` nennt den Abbruch des Laufs, wenn
   `FOR UPDATE` fehlt (V-4); das Mittel je Lauf und der Median der Lauf-p50 tragen verschiedene Feldnamen (Review F-10);
   der Fall „Fehler eines Workers“ prüft das Lesen von `fertig-<n>`, und `abgebrochen` bekommt einen Fall (Nachschau
-  N-1). Quelle: `docs/reviews/2026-12-01-slice-043.md`, `docs/reviews/2026-12-01-slice-043-nachschau.md`,
-  `docs/reviews/2026-12-01-slice-043-verifikation.md`.
+  N-1). Quelle: `2026-12-01-slice-043.md`, `2026-12-01-slice-043-nachschau.md` und
+  `2026-12-01-slice-043-verifikation.md`, im Archiv `docs/plan/planning/done/wave-010-durchstich/archive.zip`.
 
 ## 4. Trigger
 

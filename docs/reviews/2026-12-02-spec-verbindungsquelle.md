@@ -33,7 +33,7 @@ sondern gegen die Spezifikation neu gelesen.
   [ADR-0038](../plan/adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
   [ADR-0062](../plan/adr/0062-zugangsdaten-ueber-secretprovider.md)
 - [Messbericht slice-043](../plan/adr/belege/0023/messbericht-slice-043.md) §3, §4, §5, §9;
-  [Verifikation slice-043](2026-12-01-slice-043-verifikation.md) V-5
+  [Verifikation slice-043](../plan/planning/done/wave-010-durchstich/archive.zip) V-5
 - `AGENTS.md` §3 (Hard Rules)
 
 ---

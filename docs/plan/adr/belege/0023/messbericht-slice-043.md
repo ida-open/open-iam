@@ -1,6 +1,8 @@
 # Messbericht slice-043: Skalierung der Neuberechnung mit einem und zwei Worker-Replikaten
 
-Beleg zu [`slice-043`](../../../planning/done/slice-043-skalierungsmessung-der-neuberechnung.md). Gemessen ist
+Beleg zu
+[`slice-043`](../../../planning/done/wave-010-durchstich/slice-043-skalierungsmessung-der-neuberechnung.md).
+Gemessen ist
 der Code des Frameworks aus `slice-040` über die `Basiskomposition` der Referenzanwendung, kein Prototyp: Bestand über
 die Driving Ports, dauerhafte Warteschlange, `RecalculationWorker` in Grundeinstellung, Audit-Kette aktiv. Die Messung
 ist keine des Release-Gates (`SPEC-203`, `wave-008-release`); sie läuft auf einem anderen Rechner als dem CI-Runner aus

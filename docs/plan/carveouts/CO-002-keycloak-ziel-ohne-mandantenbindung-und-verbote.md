@@ -13,7 +13,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Folge-Slice:** [`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md); für
 `manage-users` [`slice-058`](../planning/open/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
 
-**Abgedeckte Befunde:** [Verifikation von `slice-041`](../../reviews/2026-12-01-slice-041-verifikation.md) V-2, V-3, V-5
+**Abgedeckte Befunde:** [Verifikation von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) V-2, V-3, V-5
 und V-8 (mit Review F-7, Plan §3 Nr. 6).
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein

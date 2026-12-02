@@ -13,8 +13,8 @@ der Referenzanwendung, die einen eigenen `SSLContext` bauen.
 
 **Folge-Slice:** [`slice-054`](../planning/open/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md).
 
-**Abgedeckte Befunde:** [Nachschau von `slice-041`](../../reviews/2026-12-01-slice-041-nachschau.md) N-2 und N-3;
-[Review von `slice-041`](../../reviews/2026-12-01-slice-041.md) F-10.
+**Abgedeckte Befunde:** [Nachschau von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) N-2 und N-3;
+[Review von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) F-10.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.

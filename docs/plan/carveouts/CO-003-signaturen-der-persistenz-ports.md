@@ -13,8 +13,8 @@ Umsetzung in `blf-persistence-postgresql` und ihre Aufrufer.
 **Folge-Slice:** [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md), Umfang von
 `wave-002-ports`.
 
-**Abgedeckte Befunde:** [Review von `slice-041`](../../reviews/2026-12-01-slice-041.md) F-6 (Plan §3 Nr. 10); [Review
-von `slice-040`](../../reviews/2026-12-01-slice-040.md) F-5.
+**Abgedeckte Befunde:** [Review von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) F-6 (Plan §3 Nr. 10);
+[Review von `slice-040`](../planning/done/wave-010-durchstich/archive.zip) F-5.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
