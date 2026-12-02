@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.92.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.93.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-01
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-02
 
 ---
 
@@ -5423,7 +5423,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Domain-Module sind unabhängig von Frameworks, Adaptern, Datenbank-Clients, Messaging-Clients und
   Telemetrie-Clients; Driving Adapters rufen Inbound Ports auf, Driven Adapters implementieren Outbound Ports. Die
-  Durchsetzung im Pull-Request-Gate und die Behandlung von Ausnahmen regelt LH-QA-19.
+  Durchsetzung vor der Übernahme einer Änderung in den Hauptzweig und die Behandlung von Ausnahmen regelt LH-QA-19.
 - **Messmethode:** Abhängigkeitsprüfung des Build-Systems und automatisierte Import-/Architekturtests; bewusst
   eingeführte verbotene Abhängigkeit muss den Check fehlschlagen lassen.
 
@@ -5708,9 +5708,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-19 — Architekturkonformität: prüfbare Ausnahmen und Durchsetzung
 
-- **Anforderung:** Verbotene Modul-/Paketabhängigkeiten und Zyklen im Sinne von LH-QA-04 blockieren Pull Requests;
-  technische Ausnahmen besitzen Regel-ID, Owner, Begründung, Scope und Ablaufdatum. SOLID-Heuristiken sind keine
-  automatische Aussage über fachliche Qualität.
+- **Anforderung:** Verbotene Modul-/Paketabhängigkeiten und Zyklen im Sinne von LH-QA-04 blockieren die Übernahme
+  einer Änderung in den Hauptzweig; technische Ausnahmen besitzen Regel-ID, Owner, Begründung, Scope und
+  Ablaufdatum. SOLID-Heuristiken sind keine automatische Aussage über fachliche Qualität.
 - **Messmethode:** Abhängigkeitsgraph des Builds, statische Architektur- und Code-Analyse, Review-Checkliste und
   Negativfixtures; abgelaufene Ausnahmen führen zum Gate-Fehler.
 
@@ -6545,3 +6545,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
 | 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und schreibende Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum bei nicht beendeten Verhältnissen nur, wenn jedes eines trägt, bei allen beendeten immer; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
+| 0.93.0 | 2026-12-02 | Durchsetzung der Architekturkonformität vor der Übernahme einer Änderung in den Hauptzweig (LH-QA-04, LH-QA-19) | — |
