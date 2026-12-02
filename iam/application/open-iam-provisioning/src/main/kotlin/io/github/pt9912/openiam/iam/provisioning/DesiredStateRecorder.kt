@@ -31,8 +31,9 @@ import java.util.UUID
 /**
  * Ein gebundenes Ziel: Abbildung mit Version, Zugang, Connector und die Zeitgrenzen, mit denen der Connector gebaut ist;
  * die Komposition nennt sie. Die Bindung gilt allein im Mandanten [tenantId] (SPEC-453 Nr. 1, LH-FA-05 i)): Sollzustand
- * und Aufträge eines anderen Mandanten erreichen dieses Ziel nie, und ihr [access] mit den Verweisen auf Zugangsdaten
- * geht nur an Aufrufe dieses Mandanten. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels
+ * und Aufträge eines anderen Mandanten erreichen dieses Ziel nie; das Objekt [access] mit den Verweisen auf Zugangsdaten
+ * geht nur in Aufrufe für diesen Mandanten. Welche Zugangsdaten hinter einer Referenz stehen, löst der `SecretProvider`
+ * des Connectors allein aus der Referenz auf. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels
  * (SPEC-119 Nr. 3).
  * [visibilityWindow] ist `TARGET_VISIBILITY_WINDOW` (SPEC-161) für ein Ziel, dessen Änderungen verzögert sichtbar werden
  * (SPEC-138 Nr. 5); ohne Angabe sind sie sofort sichtbar.

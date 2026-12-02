@@ -49,9 +49,10 @@ import javax.net.ssl.TrustManagerFactory
  * die Kennung `HTTPS` (SPEC-267 Nr. 7). Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
  * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist. Einer Weiterleitung (3xx) folgt er nie,
- * auch nicht beim Token: Ein anderer Server (Host oder, bei `https`, Port) ergibt dauerhaft
- * `SCOPE_VIOLATION`, ein Ort ohne `https` auf demselben Host `TRANSPORT_NOT_SECURED`, ein Ort am selben Server
- * `OPERATION_REJECTED` (SPEC-141 Nr. 5).
+ * auch nicht beim Token: Ein Ort, dessen Server nicht als dieser feststeht (Host, bei `https` Port), ergibt dauerhaft
+ * `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit, ein Ort ohne `https` auf demselben Host
+ * `TRANSPORT_NOT_SECURED`, ein Ort am selben Server, ohne Autorität oder ohne `Location` `OPERATION_REJECTED`
+ * (SPEC-141 Nr. 5).
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
@@ -325,24 +326,34 @@ class KeycloakTarget(
         }
 
         /**
-         * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt: ein anderer Server
-         * (anderer Host oder, bei `https`, anderer Port) ist `SCOPE_VIOLATION`, ein Ort ohne `https` auf demselben Host
-         * `TRANSPORT_NOT_SECURED`; ein Ort am selben Server und ein Ort, der sich nicht auflösen lässt, `OPERATION_REJECTED`.
+         * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt. Der Server des Ortes
+         * ist die Autorität nach `//`, im Text gelesen: Ein Ort, dessen Autorität nicht als dieser Server feststeht (anderer
+         * Host, bei `https` anderer Port, Rückwärtsschrägstrich, Port ohne Zahl), ist `SCOPE_VIOLATION`; ein Ort ohne
+         * `https` auf demselben Host `TRANSPORT_NOT_SECURED`. Ein Ort ohne Autorität (relativ, ohne `Location`, ohne Host)
+         * und ein Ort am selben Server ergeben `OPERATION_REJECTED`.
          */
         private fun redirectReason(location: String?): String {
-            val target = try {
-                location?.let(base::resolve)
-            } catch (failure: IllegalArgumentException) {
-                null
-            }
-            val host = target?.host ?: return "OPERATION_REJECTED"
-            val secure = "https".equals(target.scheme, ignoreCase = true)
-            val otherPort = secure && (target.port.takeIf { it >= 0 } ?: HTTPS_PORT) != base.port
+            val match = location?.let { LOCATION.find(it.trim()) } ?: return "OPERATION_REJECTED"
+            val authority = match.groupValues[2]
+            if (authority.isEmpty()) return "OPERATION_REJECTED"
+            val secure = match.groupValues[1].ifEmpty { "https" }.equals("https", ignoreCase = true)
             return when {
-                !host.equals(base.host, ignoreCase = true) || otherPort -> "SCOPE_VIOLATION"
+                !sameServer(authority, secure) -> "SCOPE_VIOLATION"
                 !secure -> "TRANSPORT_NOT_SECURED"
                 else -> "OPERATION_REJECTED"
             }
+        }
+
+        /** Die Autorität [authority] nennt den Host dieses Aufrufs und, wenn [secure], dessen Port (`https` ohne Port: 443). */
+        private fun sameServer(authority: String, secure: Boolean): Boolean {
+            if ('\\' in authority) return false
+            val hostPort = authority.substringAfterLast('@')
+            val closing = hostPort.indexOf(']')
+            val split = if (hostPort.startsWith("[") && closing > 0) closing + 1 else hostPort.lastIndexOf(':').takeIf { it >= 0 } ?: hostPort.length
+            val host = hostPort.substring(0, split).removeSurrounding("[", "]").trimEnd('.')
+            val port = hostPort.substring(split).removePrefix(":").let { if (it.isEmpty()) HTTPS_PORT else it.toIntOrNull() }
+            return host.equals(endpoint.host.removeSurrounding("[", "]").trimEnd('.'), ignoreCase = true) &&
+                (!secure || port == endpoint.port)
         }
 
         /** Ein Aufruf der Admin API; bei 401 einmal mit neuem Token wiederholt (SPEC-135). */
@@ -449,6 +460,9 @@ class KeycloakTarget(
         private const val NOT_FOUND = 404
         private const val CONFLICT = 409
         private const val HTTPS_PORT = 443
+
+        /** Schema (leer bei `//`) und Autorität eines Ortes mit Autorität. */
+        private val LOCATION = Regex("^(?:([A-Za-z][A-Za-z0-9+.-]*):)?//([^/?#]*)")
 
         /** Die Weiterleitungen, die ein Ort im Header `Location` benennt. */
         private val REDIRECTS = setOf(301, 302, 303, 307, 308)

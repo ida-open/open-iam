@@ -202,7 +202,9 @@ class Basiskomposition(
          * Ziel `keycloak` der Referenzanwendung im Mandanten [tenantId]: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
          * allein mit Zuordnung (`ENTITLED`), Positivliste die Realm-Rolle `viewer`, die Client-Rolle `reader` des Clients
          * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz; die
-         * Zeitgrenzen des Schreibbudgets sind die des Connectors.
+         * Zeitgrenzen des Schreibbudgets sind die des Connectors. Die Voreinstellung von [secret] und die feste `targetId`
+         * gelten nur für Fälle mit einem Mandanten je Installation: In einer Installation ist dieselbe Referenz in zwei
+         * Mandanten (SPEC-357 Nr. 2 a)) und eine doppelte `targetId` (SPEC-453 Nr. 2) ungültig; keine Prüfung hält es.
          */
         fun keycloak(
             tenantId: TenantId,

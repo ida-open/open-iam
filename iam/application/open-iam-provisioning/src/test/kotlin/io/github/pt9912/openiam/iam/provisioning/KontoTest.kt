@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.util.UUID
 
 /**
@@ -41,7 +40,9 @@ class KontoTest : ProvisioningFixture() {
         assign()
         objects.failNextInsert = IllegalStateException("Konto nicht schreibbar")
 
-        assertThrows<IllegalStateException> { worker.runOnce() }
+        worker.runOnce()
+
+        assertEquals("Konto nicht schreibbar", worker.lastFailure.get()?.message)
 
         assertTrue(orders().single().state != OrderState.VERIFIED, "Übergang und Konto stehen in einer Transaktion")
         assertNull(account())

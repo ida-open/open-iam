@@ -56,6 +56,7 @@ class OrderProcessor(
 ) : ProvisioningWorkPort {
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val accounts = Accounts(objects, relations, records, clock)
+    private val log = System.getLogger("open-iam.provisioning")
 
     init {
         require(groupSize >= 1) { "Gruppengröße mindestens 1" }
@@ -88,8 +89,24 @@ class OrderProcessor(
         } catch (failure: TransactionFailed) {
             null
         } ?: return false
-        Attempt(claimed).run()
+        val binding = bindings[claimed.order.tenantId to claimed.order.targetId]
+        if (binding == null) releaseUnbound(claimed.order) else Attempt(claimed, binding).run()
         return true
+    }
+
+    /**
+     * Der Mandant bindet das Ziel des Auftrags nicht (SPEC-357 Nr. 5): Der Auftrag ist ohne Zielwirkung `RETRYABLE` mit dem
+     * Backoff `PROVISIONING_BACKOFF`, zählt gegen `PROVISIONING_MAX_READ_RETRIES` und nicht als Versuch (SPEC-139, SPEC-210);
+     * kein Aufruf des Ziels. Das Log nennt Mandant und Ziel.
+     */
+    private fun releaseUnbound(order: ProvisioningOrder) {
+        log.log(System.Logger.Level.WARNING, "Auftrag ${order.orderId} im Mandanten ${order.tenantId.value}: Ziel ${order.targetId} ist nicht gebunden")
+        val next = OrderStateMachine.readFailed(order, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random)
+        try {
+            unitOfWork.execute(TransactionScope.Tenant(order.tenantId)) { tx -> DesiredStateRecorder.write(tx, order.tenantId, order, next, records) }
+        } catch (failure: TransactionFailed) {
+            return
+        }
     }
 
     /** Übernahme in eigener Transaktion; `null`, wenn der Auftrag nicht mehr fällig ist, wartet oder verworfen wurde. */
@@ -133,10 +150,8 @@ class OrderProcessor(
     private data class Claimed(val order: ProvisioningOrder, val accountExternalId: String?, val creations: List<CreationProof>)
 
     /** Ein Versuch eines übernommenen Auftrags; [current] ist der zuletzt geschriebene Stand. */
-    private inner class Attempt(claimed: Claimed) : ApplySession {
+    private inner class Attempt(claimed: Claimed, private val binding: ProvisioningTargetBinding) : ApplySession {
         private var current = claimed.order
-        private val binding = bindings[current.tenantId to current.targetId]
-            ?: error("Ziel ${current.targetId} ist im Mandanten ${current.tenantId.value} nicht gebunden")
         private val ref = binding.ref()
         private val known = current.externalId ?: claimed.accountExternalId
         private var creations = claimed.creations
