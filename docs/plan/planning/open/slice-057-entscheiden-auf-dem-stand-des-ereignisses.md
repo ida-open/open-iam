@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` ·
+**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` · `SPEC-309` ·
 `ARC-004` · `ARC-087`
 
 **Verantwortlich:** —
@@ -70,7 +70,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mutation.
 - [ ] `APPLY_COMMAND` sperrt das Objekt an der Stelle nach `SPEC-386` Nr. 6 und endet bei einer neueren Version, die
       die Entscheidung verdrängt, ohne Befehl mit Audit-Ereignis; Fälle: Fehlversuch von `assign` mit späterem
-      Wechsel, zwei Instanzen in beiden Reihenfolgen, dritte Instanz aus dem Zurückschreiben der Neuberechnung.
+      Wechsel, zwei Instanzen in beiden Reihenfolgen, dritte Instanz aus dem Zurückschreiben der Neuberechnung. Dazu
+      die Sperren am Prozess-Läufer und an der Zuweisung: Die Übernahme einer Instanz sperrt sie nach `SPEC-454`
+      Nr. 11, das Beenden einer Zuweisung nach `SPEC-309` Nr. 3 a) (Restliste R-15 und R-16 der Carveouts).
 - [ ] Die Fälle laufen im Durchstich ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)):
       `make durchstich` und `make durchstich-ganzer-weg` grün.
 - [ ] `make gates` grün.
