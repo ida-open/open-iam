@@ -27,6 +27,9 @@ die Zustandsmaschine rein bleibt. Die Lücke ist eine gebaute Abweichung, die sc
 Zeile R-43 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf, die der Planner von
 `slice-106` mit dessen Closure schreibt; dieser Slice legt sie nicht an.
 
+In `min(max(Backoff, r), Höchstwartezeit)` meint „Backoff“ hier das gejitterte: `min(max(jitter(Backoff), r), 300 s)`,
+ohne Jitter auf `r` (Entscheidung des Architects, §6).
+
 **Muster im Bestand:** `RecalculationRunner.backoff` und `ProcessKernel.backoff` (`blf`) nehmen
 `min(Basis, 300 s) · (1 + random.nextDouble(-0,2; 0,2))` und kappen das Ergebnis erneut auf 300 s; `random` ist ein
 Konstruktor-Parameter `kotlin.random.Random = Random.Default`.
@@ -50,8 +53,9 @@ Drei Liefer-Punkte:
 - [ ] **(2) Höchstwartezeit nach dem Jitter:** Das Ergebnis liegt nie über 300 s, auch nicht mit der Quelle am oberen
       Rand (Höchstwartezeit als letzte Operation, anders als ein Deckel allein vor dem Jitter).
 - [ ] **(3) Beleg:** Fälle mit gesetzter Quelle (deterministisch): unterer Rand, oberer Rand, Mitte, Höchstwartezeit
-      nach dem Jitter, Zusammenspiel mit `r` aus `slice-106` (`r` ohne Jitter); die Mutation „Höchstwartezeit vor dem
-      Jitter“ ist rot.
+      nach dem Jitter, Zusammenspiel mit `r` aus `slice-106` (`r` ohne Jitter; liegt `r` im Jitter-Band, ist das
+      Ergebnis `max(jitter(Backoff), r)`), Jitter im Sichtbarkeitsfenster mit `visibleUntil` als äußerem Deckel; die
+      Mutation „Höchstwartezeit vor dem Jitter“ und je eine Mutation zu den zwei Entscheidungen aus §6 sind rot.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -90,11 +94,15 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 
 ## 6. Risiken und offene Punkte
 
-- **Frage an den Architect:** Der Wortlaut von `SPEC-166` nennt Jitter auf das Backoff und kein Jitter auf `r`; der
-  Plan liest ihn als `min(max(jitter(Backoff), r), 300 s)`. Offen ist, ob `max` auf das gejitterte oder das
-  ungejitterte Backoff wirkt; sie unterscheiden sich, wenn `r` im Band liegt. — **Ausgang:** bei Closure.
-- Der Jitter im Sichtbarkeitsfenster (`visibilityWait`, siehe §3) ist von `SPEC-166` nicht ausdrücklich verlangt —
-  **Ausgang:** bei Closure.
+- **Entscheidung des Architects, 2026-12-02 (`SPEC-166`):** Das Backoff in `min(max(Backoff, r), Höchstwartezeit)` ist
+  das gejitterte; auf `r` wird kein Jitter angewandt, die Höchstwartezeit ist die letzte Operation, also
+  `min(max(jitter(Backoff), r), 300 s)`. Der Plan schreibt es aus („Backoff meint hier das gejitterte“); ein Fall hält
+  die Lesart: liegt `r` im Jitter-Band, ist das Ergebnis `max(jitter(Backoff), r)`, mit gesehener Mutation. —
+  **Ausgang:** entschieden, eingelöst mit dem Fall.
+- **Entscheidung des Architects, 2026-12-02 (`SPEC-166`, `SPEC-161`):** Der Jitter läuft im Sichtbarkeitsfenster
+  (`visibilityWait`) mit, denn das Lesen dort ist eine Wiederholung mit Backoff; `visibleUntil` bleibt der äußere
+  Deckel, das Ergebnis liegt nie über dem Ende des Fensters. Ein Fall mit gesehener Mutation hält beides. —
+  **Ausgang:** entschieden, eingelöst mit dem Fall.
 
 ## 7. Closure-Notiz
 
