@@ -30,11 +30,15 @@ import java.util.UUID
 
 /**
  * Ein gebundenes Ziel: Abbildung mit Version, Zugang, Connector und die Zeitgrenzen, mit denen der Connector gebaut ist;
- * die Komposition nennt sie. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels (SPEC-119 Nr. 3).
+ * die Komposition nennt sie. Die Bindung gilt allein im Mandanten [tenantId] (SPEC-453 Nr. 1, LH-FA-05 i)): Sollzustand
+ * und Aufträge eines anderen Mandanten erreichen dieses Ziel nie, und ihr [access] mit den Verweisen auf Zugangsdaten
+ * geht nur an Aufrufe dieses Mandanten. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels
+ * (SPEC-119 Nr. 3).
  * [visibilityWindow] ist `TARGET_VISIBILITY_WINDOW` (SPEC-161) für ein Ziel, dessen Änderungen verzögert sichtbar werden
  * (SPEC-138 Nr. 5); ohne Angabe sind sie sofort sichtbar.
  */
 data class ProvisioningTargetBinding(
+    val tenantId: TenantId,
     val targetId: String,
     val mappingVersion: Long,
     val mapping: TargetMapping,
@@ -43,7 +47,7 @@ data class ProvisioningTargetBinding(
     val timeouts: TargetTimeouts,
     val visibilityWindow: Duration? = null,
 ) {
-    fun ref(tenantId: TenantId) = TargetRef(tenantId, targetId, mappingVersion, mapping, access)
+    fun ref() = TargetRef(tenantId, targetId, mappingVersion, mapping, access)
 }
 
 /**
@@ -61,9 +65,11 @@ class DesiredStateRecorder(
     private val relations: RelationStore,
     private val records: RecordStore,
     private val directory: IdentityDirectory,
-    private val bindings: List<ProvisioningTargetBinding>,
+    bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
 ) : DesiredStateParticipant {
+    private val bindings = bindings.groupBy { it.tenantId }
+
     /** Der Sollzustand des Kontos mit den Zuordnungen, die er verlangt (SPEC-225 Nr. 2). */
     private data class Intent(val state: TargetObjectState, val entitlements: Set<String>)
 
@@ -81,7 +87,7 @@ class DesiredStateRecorder(
             val lifecycle = checkNotNull(directory.lifecycle(tx, tenantId, identityId)) { "Identität $identityId ohne Lebenszyklus" }
             val intent = intent(lifecycle, entitlements(tx, tenantId, identityId)) ?: continue
             val report = Report(tenantId, causes, correlationId, directory.personIds(tx, tenantId, identityId))
-            for (binding in bindings) {
+            for (binding in bindings[tenantId].orEmpty()) {
                 val desired = desired(binding.mapping, identityId, identity.properties, intent) ?: continue
                 record(tx, report, binding, desired)
             }

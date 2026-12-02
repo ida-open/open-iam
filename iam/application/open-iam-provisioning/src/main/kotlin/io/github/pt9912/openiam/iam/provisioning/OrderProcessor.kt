@@ -30,7 +30,8 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import kotlin.random.Random
 
 /**
- * Bearbeitung fälliger Aufträge eines Mandanten (SPEC-119 Nr. 3, SPEC-094): übernehmen, Istzustand lesen, bei Abweichung
+ * Bearbeitung fälliger Aufträge eines Mandanten (SPEC-119 Nr. 3, SPEC-094) gegen die Bindungen dieses Mandanten
+ * (SPEC-453 Nr. 1): übernehmen, Istzustand lesen, bei Abweichung
  * `apply` mit derselben Command-ID, danach erneut lesen; `VERIFIED` erst nach dem Lesen ohne Differenz. Jeder Übergang
  * wird per Compare-and-Set auf `leaseVersion` und `version` geschrieben; scheitert er, verwirft der Lauf sein Ergebnis.
  * Aufrufe des Ziels liegen außerhalb jeder Transaktion. Aufträge eines Paars laufen in der Reihenfolge ihrer
@@ -53,7 +54,7 @@ class OrderProcessor(
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
 ) : ProvisioningWorkPort {
-    private val bindings = bindings.associateBy { it.targetId }
+    private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val accounts = Accounts(objects, relations, records, clock)
 
     init {
@@ -134,8 +135,9 @@ class OrderProcessor(
     /** Ein Versuch eines übernommenen Auftrags; [current] ist der zuletzt geschriebene Stand. */
     private inner class Attempt(claimed: Claimed) : ApplySession {
         private var current = claimed.order
-        private val binding = bindings[current.targetId] ?: error("Ziel ${current.targetId} ist nicht gebunden")
-        private val ref = binding.ref(current.tenantId)
+        private val binding = bindings[current.tenantId to current.targetId]
+            ?: error("Ziel ${current.targetId} ist im Mandanten ${current.tenantId.value} nicht gebunden")
+        private val ref = binding.ref()
         private val known = current.externalId ?: claimed.accountExternalId
         private var creations = claimed.creations
         private var writeSent = false

@@ -70,6 +70,7 @@ import java.util.UUID
  * und Prozesse stehen in den Regelpaketen [anzeigename] und [anzeigenameMitRolle]. Jede Instanz ist ein Replikat: Ihre
  * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
+ * Ein Ziel in [targets] gilt allein in dem Mandanten, den seine Bindung nennt (SPEC-453 Nr. 1).
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
@@ -198,12 +199,18 @@ class Basiskomposition(
         const val REPORTS_TEAM = "reports.team"
 
         /**
-         * Ziel `keycloak` der Referenzanwendung: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
+         * Ziel `keycloak` der Referenzanwendung im Mandanten [tenantId]: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
          * allein mit Zuordnung (`ENTITLED`), Positivliste die Realm-Rolle `viewer`, die Client-Rolle `reader` des Clients
          * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz; die
          * Zeitgrenzen des Schreibbudgets sind die des Connectors.
          */
-        fun keycloak(endpoint: Endpoint, target: KeycloakTarget, secret: SecretRef = KEYCLOAK_SECRET) = ProvisioningTargetBinding(
+        fun keycloak(
+            tenantId: TenantId,
+            endpoint: Endpoint,
+            target: KeycloakTarget,
+            secret: SecretRef = KEYCLOAK_SECRET,
+        ) = ProvisioningTargetBinding(
+            tenantId = tenantId,
             targetId = "keycloak-ziel",
             mappingVersion = 1,
             mapping = TargetMapping(

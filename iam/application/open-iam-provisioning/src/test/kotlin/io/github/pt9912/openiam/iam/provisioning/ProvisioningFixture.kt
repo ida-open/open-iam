@@ -56,6 +56,7 @@ abstract class ProvisioningFixture {
         positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
     )
     protected val binding = ProvisioningTargetBinding(
+        tenant,
         "kc",
         1,
         mapping,

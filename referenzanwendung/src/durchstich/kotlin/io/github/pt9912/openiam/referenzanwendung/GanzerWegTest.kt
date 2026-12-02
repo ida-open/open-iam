@@ -84,10 +84,12 @@ class GanzerWegTest {
     }
     /** Zeitgrenze je Aufruf 5 s; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
+    private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
     private val app = Basiskomposition(
         connections,
         targets = listOf(
             Basiskomposition.keycloak(
+                tenant,
                 Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port),
                 KeycloakTarget(secrets, anchors, timeouts),
             ),
@@ -95,7 +97,6 @@ class GanzerWegTest {
         allowlist = freigabe.allowlist,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
-    private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
     private val context = SecurityContext(
         principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),

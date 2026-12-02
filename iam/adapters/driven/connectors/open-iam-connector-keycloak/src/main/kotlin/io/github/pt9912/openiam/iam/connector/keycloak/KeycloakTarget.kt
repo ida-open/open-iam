@@ -48,21 +48,27 @@ import javax.net.ssl.TrustManagerFactory
  * den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen nach RFC 6125 über
  * die Kennung `HTTPS` (SPEC-267 Nr. 7). Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
- * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
+ * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist. Einer Weiterleitung (3xx) folgt er nie,
+ * auch nicht beim Token: Ein anderer Server (Host oder, bei `https`, Port) ergibt dauerhaft
+ * `SCOPE_VIOLATION`, ein Ort ohne `https` auf demselben Host `TRANSPORT_NOT_SECURED`, ein Ort am selben Server
+ * `OPERATION_REJECTED` (SPEC-141 Nr. 5).
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
  * prüft bzw. stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
- * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, ordnet er nie
- * zu: Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
+ * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
+ * Standard-Rolle `default-roles-<realm>` ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit
+ * `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
+ * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne Groß-/Kleinschreibung),
+ * legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
  * `recordCreation`, schreibt es als Benutzerattribut in das Feld `ownershipMarker` der Abbildung und liest es in
  * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht); ohne `ownershipMarker`
  * legt er nichts an (`MAPPING_VIOLATION`).
- * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der Suche über die erste hinaus
- * führt er nicht.
+ * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und Seiten
+ * der Suche über die erste hinaus führt er nicht.
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
@@ -135,7 +141,7 @@ class KeycloakTarget(
         val snapshot = UserGrants(call, id).read(UserGrants.clients(target.mapping.positiveList))
         val enabled = found.user["enabled"] == true
         val state = if (enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
-        val differences = differences(obj, state, UserGrants.plan(target.mapping.positiveList, obj.assignments, snapshot))
+        val differences = differences(obj, state, UserGrants.plan(call.realm, target.mapping.positiveList, obj.assignments, snapshot))
         return ObservedObject(
             externalId = id,
             matchValue = (found.user["username"] as? String)?.let(TypedValue::Text),
@@ -182,6 +188,7 @@ class KeycloakTarget(
      */
     private fun create(call: Call, target: TargetRef, obj: TargetObject, session: ApplySession): Created {
         val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        if (username.startsWith(SERVICE_ACCOUNT_PREFIX, ignoreCase = true)) throw Failed(permanent("MAPPING_VIOLATION"))
         val field = markerField(target) ?: throw Failed(permanent("MAPPING_VIOLATION"))
         val marker = obj.creation.firstOrNull()?.marker ?: newMarker().also { session.recordCreation(CreationProof(it)) }
         if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
@@ -225,7 +232,7 @@ class KeycloakTarget(
         val grants = UserGrants(call, id)
         val positive = target.mapping.positiveList
         val plan = try {
-            UserGrants.plan(positive, obj.assignments, grants.read(UserGrants.clients(positive)))
+            UserGrants.plan(call.realm, positive, obj.assignments, grants.read(UserGrants.clients(positive)))
         } catch (failure: Failed) {
             throw failures.outcome(failure)
         }
@@ -306,6 +313,7 @@ class KeycloakTarget(
             if (status in 200..299) return
             throw Failed(
                 when {
+                    status in REDIRECTS -> permanent(redirectReason(response.location))
                     status == TOO_MANY_REQUESTS -> ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
                     status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
                     status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
@@ -314,6 +322,27 @@ class KeycloakTarget(
                     else -> permanent("OPERATION_REJECTED")
                 },
             )
+        }
+
+        /**
+         * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt: ein anderer Server
+         * (anderer Host oder, bei `https`, anderer Port) ist `SCOPE_VIOLATION`, ein Ort ohne `https` auf demselben Host
+         * `TRANSPORT_NOT_SECURED`; ein Ort am selben Server und ein Ort, der sich nicht auflösen lässt, `OPERATION_REJECTED`.
+         */
+        private fun redirectReason(location: String?): String {
+            val target = try {
+                location?.let(base::resolve)
+            } catch (failure: IllegalArgumentException) {
+                null
+            }
+            val host = target?.host ?: return "OPERATION_REJECTED"
+            val secure = "https".equals(target.scheme, ignoreCase = true)
+            val otherPort = secure && (target.port.takeIf { it >= 0 } ?: HTTPS_PORT) != base.port
+            return when {
+                !host.equals(base.host, ignoreCase = true) || otherPort -> "SCOPE_VIOLATION"
+                !secure -> "TRANSPORT_NOT_SECURED"
+                else -> "OPERATION_REJECTED"
+            }
         }
 
         /** Ein Aufruf der Admin API; bei 401 einmal mit neuem Token wiederholt (SPEC-135). */
@@ -419,6 +448,13 @@ class KeycloakTarget(
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404
         private const val CONFLICT = 409
+        private const val HTTPS_PORT = 443
+
+        /** Die Weiterleitungen, die ein Ort im Header `Location` benennt. */
+        private val REDIRECTS = setOf(301, 302, 303, 307, 308)
+
+        /** Namensanfang eines Service-Accounts (SPEC-220 Nr. 8 a)). */
+        private const val SERVICE_ACCOUNT_PREFIX = "service-account-"
         private const val TOO_MANY_REQUESTS = 429
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
         private val REALM = Regex("[A-Za-z0-9._-]{1,255}")

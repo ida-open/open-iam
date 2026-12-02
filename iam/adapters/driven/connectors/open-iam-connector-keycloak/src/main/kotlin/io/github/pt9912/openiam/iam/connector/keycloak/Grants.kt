@@ -39,7 +39,8 @@ internal class Write(val method: String, val path: String, val body: String?)
 
 /**
  * Differenz der Zuordnungen nach SPEC-138 Nr. 7. [blocked] ist der Grund, aus dem der Teil ohne Entzüge nicht gelingt
- * (eine Art, die das Ziel nicht kennt; ein genannter Client, den es nicht führt): Entzüge gehen vorher, dann endet der Aufruf mit ihm.
+ * (eine Art, die das Ziel nicht kennt; die Standard-Rolle des Realms; ein genannter Client, den es nicht führt): Entzüge
+ * gehen vorher, dann endet der Aufruf mit ihm.
  */
 internal class GrantPlan(val revokes: List<Held>, val assigns: List<TargetGrant>, val blocked: Failed?) {
     val differences: List<Difference>
@@ -63,8 +64,7 @@ internal class UserGrants(private val admin: Admin, userId: String) {
 
     fun read(clientIds: Collection<String>): Snapshot {
         val held = mutableListOf<Held>()
-        val standard = "default-roles-${admin.realm}".lowercase()
-        get("$user/role-mappings/realm").filter { (it["name"] as? String)?.lowercase() != standard }
+        get("$user/role-mappings/realm").filter { !standardRole(admin.realm, it["name"] as? String) }
             .forEach { held += Held(TargetGrant(KeycloakTarget.REALM_ROLE, name(it)), it, null) }
         val missing = mutableListOf<String>()
         for (clientId in clientIds) {
@@ -148,16 +148,23 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         private fun key(grant: TargetGrant): Triple<String, String?, String> =
             Triple(grant.kind, grant.qualifier, if (grant.kind == KeycloakTarget.GROUP) grant.name else grant.name.lowercase())
 
+        /** Die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)), ohne Groß-/Kleinschreibung. */
+        private fun standardRole(realm: String, name: String?): Boolean = name.equals("default-roles-$realm", ignoreCase = true)
+
+        private fun standardRole(realm: String, grant: TargetGrant): Boolean =
+            grant.kind == KeycloakTarget.REALM_ROLE && grant.qualifier == null && standardRole(realm, grant.name)
+
         /** Die Clients, die die Positivliste nennt (SPEC-220 Nr. 10 b)). */
         fun clients(positive: List<TargetGrant>): List<String> =
             positive.filter { it.kind == KeycloakTarget.CLIENT_ROLE && known(it) }.mapNotNull { it.qualifier }.distinct()
 
         /**
          * Entzüge: getragene Zuordnungen der Positivliste, die die Vorgabe nicht verlangt; Zuordnungen: verlangte, die der
-         * Benutzer nicht trägt. `desired` ohne Wert heißt: nicht vergleichen.
+         * Benutzer nicht trägt. `desired` ohne Wert heißt: nicht vergleichen. Verlangt die Vorgabe die Standard-Rolle von
+         * [realm], ist das wie eine unbekannte Art [GrantPlan.blocked]: Sie wird nie zugeordnet.
          */
-        fun plan(positive: List<TargetGrant>, desired: List<TargetGrant>?, snapshot: Snapshot): GrantPlan {
-            val unknown = desired.orEmpty().any { it in positive && !known(it) }
+        fun plan(realm: String, positive: List<TargetGrant>, desired: List<TargetGrant>?, snapshot: Snapshot): GrantPlan {
+            val unknown = desired.orEmpty().any { standardRole(realm, it) || it in positive && !known(it) }
             val blocked = when {
                 unknown -> Failed(permanent("MAPPING_VIOLATION"))
                 snapshot.missingClients.isNotEmpty() -> Failed(permanent("TARGET_DEFINITION_MISSING"))

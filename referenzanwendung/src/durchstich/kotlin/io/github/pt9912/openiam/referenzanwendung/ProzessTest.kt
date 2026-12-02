@@ -51,10 +51,12 @@ class ProzessTest {
     /** Ziel, das kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
     private val unused = KeycloakTarget({ _ -> error("nicht aufgerufen") })
 
+    private val mandanten = Mandanten(24)
+
     private fun app(participant: DesiredStateParticipant? = null) = Basiskomposition(
         connections,
         clock = clock,
-        targets = listOf(Basiskomposition.keycloak(Endpoint("https", "ziel.invalid", 443), unused)),
+        targets = mandanten.all.map { Basiskomposition.keycloak(it, Endpoint("https", "ziel.invalid", 443), unused) },
         assignmentParticipant = participant,
         allowlist = freigabe.allowlist,
     )
@@ -78,7 +80,7 @@ class ProzessTest {
 
     /** Mandant mit der Rolle des Pakets als Datensatz und dem aktiven Stand 1.1.0. */
     private fun tenant(approvalRequired: Boolean? = false): TenantId {
-        val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+        val tenant = mandanten.next()
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required, permissions) VALUES (?, ?, 1, 'berichte', ?, '[\"reports.read\"]')").use {
