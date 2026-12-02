@@ -118,3 +118,10 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   der Toolkonfiguration und läuft durchs Review.
 - Konsist lässt Dateien unter dem Build-Verzeichnis der Wurzel aus; ein Paket `build` unter `src/` liest es. Liest
   Konsist nicht genau die genannten Dateien, endet das Gate mit Exit 2, statt still weniger zu prüfen.
+- Eine gültige Ausnahme ohne Befund bleibt stumm: Sie erscheint nicht im Bericht, und bis zu ihrem Ablauf deckt sie
+  jeden neuen Befund ihrer Regel in ihrer Datei. Nur eine abgelaufene Ausnahme ohne Befund meldet sich (Zeile 0).
+- Eine Lockerung eines Werts in `tools/repo/solid/detekt.yml` lässt `make solid-check` grün, wenn der Bestand danach
+  keinen Befund mehr trägt; rot wird `make solid-fixtures`, weil der rote Fall aus `H01` bis `H04` fehlt. Ändert
+  derselbe Diff Wert, Beispiel und `erwartet.txt`, bleiben beide grün; dann hält allein das Review die Regel, dass
+  jede Lockerung eine ADR braucht.
+- `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
