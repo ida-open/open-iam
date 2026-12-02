@@ -105,7 +105,9 @@ braucht `make gates` allein für a-check (`docker run --network none`), dazu wed
 Stop-Hook am Ende eines Agentenlaufs, nach `make hooks-install` der Hook `.githooks/pre-push` und die Definition of
 Done jedes Slice. Der Hook ist ein Stolperdraht: Er weist einen Push auf `main` ab, dessen Stand nicht HEAD ist,
 dessen Arbeitsbaum nicht sauber ist, bei dem sich seit der Basis ein Dateimodus, ein Symlink oder ein Gitlink geändert
-hat oder dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt. Deckt der Nachweis ihn nicht oder liegt
+hat oder dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt. Auf dem ersten Weg prüft er den Modus nur,
+wenn der Commit aus `gates-passed.head` im Repo liegt; sonst entscheidet der Hash allein (ein `chmod +x` bei
+gelöschtem `gates-passed.head` geht durch). Deckt der Nachweis ihn nicht oder liegt
 keiner vor (ein Worktree ohne eigenen Gate-Lauf), geht der Push durch, wenn seit dem Stand von `main` auf dem Remote,
 ersatzweise seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` und `spec/` und Markdown-Dateien der
 Wurzel geändert sind und `make docs-check-host` grün ist; jede andere Datei dort, etwa eine Compose-Datei unter
