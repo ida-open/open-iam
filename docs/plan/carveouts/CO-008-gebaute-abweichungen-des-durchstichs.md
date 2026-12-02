@@ -26,12 +26,14 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-071`](../planning/open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md),
 [`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md),
 [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
-[`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md).
+[`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md),
+[`slice-110`](../planning/open/slice-110-kanonische-base64-form-im-freigabenachweis.md).
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
 ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
 als R-25 bis R-30. [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahme-wave-002.md) §5 als R-31 bis
 R-33. [Review von `slice-054`](../../reviews/2026-12-02-slice-054.md) F-2 als R-34.
+[Review von `slice-066`](../../reviews/2026-12-02-slice-066.md) INFO-6 als R-35.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -81,9 +83,9 @@ aufgelöst ist er mit `slice-057` in `done/`. Wird
 ## Geltungs-Konfiguration
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
-Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`. „Grenze im Code“ sagt, ob eine
-KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für die Closure
-von `wave-010-durchstich`.
+Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`.
+„Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
+Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
 | Punkt | Quelle/Befund | Code-Stelle | Abweichung | Spec-Stelle | Folge-Slice | Grenze im Code |
 |---|---|---|---|---|---|---|
@@ -119,6 +121,7 @@ von `wave-010-durchstich`.
 | R-32 | Vorlage zur ADR-Annahme §5; Results F-14 | `blf-policy` · `GrantPolicy.kt` Z. 18; Referenzanwendung · `Basiskomposition.kt` Z. 90 | feste Zuteilung ohne Berechtigungsmodell, deny-by-default | [ADR-0043](../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4, [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) Nr. 1, `SPEC-384` | [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | ja, Z. 15 |
 | R-33 | Vorlage zur ADR-Annahme §5 | `open-iam-api` · `Provisioning.kt` Z. 143 `ProvisioningWorkPort`; `ProvisioningWorker.kt` Z. 12 | Worker hängt an einem Port je Modul statt an `IamBackgroundWorkPort` | [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7, `SPEC-531` | [`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md) | nein |
 | R-34 | Review von `slice-054` F-2; `slice-054` §3 Nr. 1 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 384 bis 386 `tls`: `TrustManagerFactory` `PKIX` ohne `PKIXRevocationChecker` | prüft den Rückrufstatus nicht und nimmt ein zurückgerufenes Zertifikat und einen nicht ermittelbaren Status an, ohne Abweichung `OFF` nach Nr. 11; verlangt ist `REQUIRE` | `SPEC-267` Nr. 7 a), `SPEC-293` | [`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | teilweise: Z. 50 nennt den Rückrufstatus als Grenze, nicht die Annahme und `REQUIRE` |
+| R-35 | Review von `slice-066` INFO-6; `slice-066` §6 | `blf-catalog` · `PackageApprovals.kt` Z. 230 `decode` (benutzt Z. 203, 214) | nimmt Base64 ohne Auffüllzeichen und nicht kanonische Kodierung an; ein so kodierter Wert gilt als neue Unterschrift | `SPEC-463` Nr. 6 c) | [`slice-110`](../planning/open/slice-110-kanonische-base64-form-im-freigabenachweis.md) | nein: Z. 87 nennt andere Grenzen, Z. 101 nennt nicht lesbare Werte als ungültige Unterschrift |
 
 Zwei Punkte sind bedingt: R-10b gilt ab `SPEC-531` auf `main`, R-23 ab
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted mit nachgezogener Spezifikation. R-15
@@ -145,3 +148,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-02 | R-10 und R-10b aufgelöst: `slice-054` liegt in `done/`; die Lease wird mit jeder Schreibzusage verlängert, die Gruppengröße eines Laufs ist 500 nach `SPEC-531` Nr. 1 (je rot unter Mutation, Verifikation D7 bis D10). R-34 und die übrigen Punkte bleiben | [Verifikation von `slice-054`](../../reviews/2026-12-02-slice-054-verifikation.md) |
 | 2026-12-02 | R-25 aufgelöst: `slice-065` führt `CLIENT_ROLE` und `GROUP` beim Lesen, in der Differenz, beim Zuordnen und beim Entzug; `VERIFIED` erst nach dem Zurücklesen (je rot unter Mutation, Verifikation M-01 bis M-29). R-26 und R-34 bleiben | [Verifikation von `slice-065`](../../reviews/2026-12-02-slice-065-verifikation.md) |
 | 2026-12-02 | R-26 aufgelöst: `slice-066` prüft Digest, `installationId`, `scope` und beide Unterschriften bei Übergabe, Aktivierung und Laden; eine fehlende Unterschrift, ein Schlüssel ohne Principal, derselbe Schlüssel oder Principal ist `RULE_PACKAGE_NOT_APPROVED` (je rot unter Mutation, Verifikation und Nachschau). Ohne Abweichung offen: dieselbe Person (`SPEC-041` c) zweiter Satz), `THR-006` und `THR-051` bleiben im Register offen. R-20 und R-34 bleiben | [Verifikation von `slice-066`](../../reviews/2026-12-02-slice-066-verifikation.md), [Nachschau](../../reviews/2026-12-02-slice-066-nachschau.md) |
+| 2026-12-02 | R-35 aufgenommen, `slice-110` neu: Verifikation und Nachschau von `slice-066` haben die Abweichung nicht gesehen, sie gilt dort nicht als verifiziert; `slice-066` §6 trug sie bei `wave-004-kern`, dessen Zeile in der Roadmap sie nicht führt | [Review von `slice-066`](../../reviews/2026-12-02-slice-066.md) INFO-6 |
