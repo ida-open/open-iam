@@ -20,7 +20,9 @@
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
 [ADR-0020](0020-persistenz-und-messagingprodukt.md), [ADR-0021](0021-workflow-engine.md),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
-[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion),
+[ADR-0062](0062-zugangsdaten-ueber-secretprovider.md), [ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md)
 
 **Schärft:** [`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
@@ -100,6 +102,15 @@ Framework**.
    in der Messumgebung nach [`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten). Funktionen ohne
    REST-Schnittstelle ruft die Anwendung in ihrem Prozess auf, so den Snapshot-Vergleich (`E2E-030`,
    [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
+9. **Zugangsdaten aus Dateien des Betriebs.** Der `SecretProvider` der Referenzanwendung
+   ([ADR-0062](0062-zugangsdaten-ueber-secretprovider.md)) liest den Wert zu einer Referenz bei jedem `resolve` aus
+   einer Datei, wie Docker und Kubernetes ein Secret bereitstellen
+   ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f) (1)). Den Pfad je
+   Referenz nennt allein ihre Betriebskonfiguration, nie den Wert. Kein Wert und keine Datei mit Wert liegt im
+   Repository. In ihren Testumgebungen erzeugt das Skript des Laufs jeden Wert neu, legt die Datei in einem Verzeichnis
+   des Laufs außerhalb des Arbeitsbaums ab und entfernt sie am Ende, wie heute Geheimnis und Zertifikat
+   ([ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4). Das Format der Datei je Art legt die
+   Spezifikation fest.
 
 ## Verglichene Alternativen
 
@@ -119,6 +130,15 @@ Zur Workflow-Engine der weiteren Komposition:
 | C — Eigener Adapter der Referenzanwendung für eine andere Engine | Zeigt, dass der Prozess-Port austauschbar ist | Eigener Code ohne Zusage; der veröffentlichte Adapter wäre nicht nachgewiesen |
 | D — Prozess-Adapter in beiden Kompositionen | Ein Ausführungsweg | Der Betrieb ohne verteilte Infrastruktur wäre nicht belegt ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)) |
 
+Woher der `SecretProvider` der Referenzanwendung die Werte nimmt:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Dateien des Betriebs, bei jedem `resolve` gelesen (gewählt)** | Rotation ohne Neustart; kein Produkt; gleich unter Compose und Kubernetes | Dateirechte und Einbindung sind Pflicht des Betreibers; je Art ein Format; jeder Versuch liest eine Datei |
+| B — Umgebungsvariablen | Am einfachsten | Der Wert lebt mit dem Prozess in dessen Umgebung und in Abzügen; Rotation nur mit Neustart, gegen die Haltedauer von [ADR-0062](0062-zugangsdaten-ueber-secretprovider.md) Nr. 2 |
+| C — Adapter zu einer Geheimnisverwaltung (etwa Vault) | Betriebsnah, Rotation und Audit dort | Produkt und Client-Bibliothek in der Referenzanwendung; ein Dienst mehr in jeder Testumgebung |
+| D — Nur Testdoppel, die Anleitung verlangt eine eigene Umsetzung | Kein Code | [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) setzt einen Provider der Referenzanwendung voraus; der Nachweis liefe ohne Betriebsweg |
+
 ## Konsequenzen
 
 - Positiv: Der E2E-Nachweis ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme))
@@ -129,12 +149,19 @@ Zur Workflow-Engine der weiteren Komposition:
   die zweite Komposition verdoppelt die Pflege der Wurzel und ihrer E2E-Läufe, und beide gehören zu jedem Release.
 - Negativ: Der REST-Adapter in der Anwendung ist kein Baustein des Frameworks; wer REST braucht, baut ihn nach dem
   REST-Vertrag selbst und kann sich am Aufbau der Referenzanwendung orientieren.
+- Negativ: Ersetzt eine Rotation die Datei nicht in einem Schritt, kann ein Versuch einen halben Wert lesen; er
+  scheitert vorübergehend und wiederholt (Nr. 9). Akzeptiert: Docker und Kubernetes tauschen die Datei in einem Schritt.
+- Folgepflicht (Spezifikation): Quelle des `SecretProvider` und Format der Datei je Art in
+  [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung).
+- Folgepflicht (Code): der `SecretProvider` der Referenzanwendung; die Skripte der Testumgebungen legen die Werte als
+  Datei des Laufs ab.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Hexagon-Regeln über die Komposition ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` gelten für die Module der Referenzanwendung; eine Fachregel in einer Wurzel oder einem Adapter, eine Kante von Kern oder Anwendungsschicht nach außen und ein Aufruf eines Driven Adapters aus einem Driving Adapter lassen den Check fehlschlagen | `make architecture-check` |
+| Test des `SecretProvider` | Nach Austausch der Datei liefert `resolve` den neuen Wert ohne Neustart; eine fehlende Datei ist ein vorübergehender Fehler (Nr. 9) | `make test` |
 | Konformitätssuite ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) | Dieselben fachlichen Fälle laufen in der Basiskomposition und in der weiteren Komposition mit gleichem Ergebnis | `make conformance-check` |
 
 ## Re-Evaluierungs-Trigger
@@ -147,10 +174,13 @@ Erneut prüfen, wenn
 - der `architecture-check` die Referenzanwendung nicht erfassen kann;
 - eine Framework-ADR eine Fitness Function verlangt, die die Basiskomposition nicht ausführen kann;
 - der mitgelieferte Prozess-Adapter entfällt oder seine Engine oder deren Server nicht mehr unter einer erlaubten
-  Lizenz verfügbar ist.
+  Lizenz verfügbar ist;
+- ein Betrieb der Referenzanwendung Zugangsdaten ohne eingebundene Datei oder mit Audit je Abruf verlangt (Option C zu
+  Nr. 9).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-25 | Proposed | — |
+| 2026-12-02 | Ergänzt, weiter Proposed: Zugangsdaten aus Dateien des Betriebs (Nr. 9) | — |
