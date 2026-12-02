@@ -94,7 +94,7 @@ verschieden und gehören verschiedenen Personen. Sie kennen `INSTALLATION_ID` un
 3. Der Freigebende prüft den Inhalt und unterschreibt dasselbe Array mit `APPROVER` und seinem `signedAt`.
 4. Stellen Sie den Freigabenachweis zusammen: `installationId`, `scope`, `packageId`, `version`, `digest`,
    `approvalPolicyVersion`, `author { keyId, signedAt, signature }`, `approver { … }`. `signature` ist Base64 mit
-   Auffüllzeichen.
+   Auffüllzeichen in kanonischer Form; ein anderer Wert ist eine ungültige Unterschrift.
 5. [Übergeben und aktivieren Sie](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren):
    `RuleCatalogPort.submit` mit den Bytes der Datei und dem Nachweis, dann `activate`.
 

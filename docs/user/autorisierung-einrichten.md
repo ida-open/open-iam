@@ -198,6 +198,9 @@ Framework prüft nicht, wer übergibt.
 1. Rufen Sie `AllowlistPort.apply` mit dem Geltungsbereich (`TENANT` mit Mandant oder `INSTALLATION`) und der
    vollständigen Liste auf, am besten mit der ändernden Person (`changedBy`). Jeder Eintrag führt `keyId`, `algorithm`
    (`ED25519` oder `ECDSA_P256`), `publicKey`, `validFrom`, `validUntil`, wahlweise `principal` und `revokedAt`.
+   `publicKey` ist Base64 mit Auffüllzeichen in kanonischer Form (wie `signature` des Freigabenachweises); ein
+   anderer Wert gilt bei der Prüfung einer Unterschrift als ungültige Unterschrift
+   (`RULE_PACKAGE_INTEGRITY_FAILED`).
    Aktiviert wird nur, solange der Schlüssel jeder Unterschrift gültig und nicht widerrufen ist; ein früheres
    `signedAt` ersetzt das nicht.
 2. Geben Sie allen Instanzen dieselbe Liste.

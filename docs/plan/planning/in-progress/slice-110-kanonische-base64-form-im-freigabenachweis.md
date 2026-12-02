@@ -52,26 +52,26 @@ Dieser Slice ist ihr Träger.
 
 ## 2. Definition of Done
 
-- [ ] **(1)** `PackageApprovals.decode` verlangt die kanonische Form: Base64 mit Auffüllzeichen, dessen Dekodierung
+- [x] **(1)** `PackageApprovals.decode` verlangt die kanonische Form: Base64 mit Auffüllzeichen, dessen Dekodierung
       erneut kodiert den Wert ergibt; sonst `RULE_PACKAGE_INTEGRITY_FAILED` über den bestehenden Weg von `verify`.
       Fälle je Eingang (Unterschrift des Erstellers, des Freigebenden, `publicKey` eines Allowlist-Eintrags) und je
       Abweichung (Auffüllzeichen fehlen, Restbits im letzten Zeichen), dazu der Fall mit kanonischem Wert, der
       angenommen wird; bei der Entgegennahme, der Aktivierung und beim Laden. Jeder Fall wird rot unter der Mutation
       „Auffüllzeichen und Kanonik nicht prüfen“ (`decode` wie heute).
-- [ ] **(2)** Spec-Stellen: Zeigt ein Fall eine Lücke in `SPEC-463` Nr. 6 c), `SPEC-041` e) oder `SPEC-185` (etwa den
+- [x] **(2)** Spec-Stellen: Zeigt ein Fall eine Lücke in `SPEC-463` Nr. 6 c), `SPEC-041` e) oder `SPEC-185` (etwa den
       Code für einen nicht kanonischen `publicKey`), wird sie in der Closure-Notiz benannt und einem Träger in `open/`
       übergeben; die Spezifikation ändert dieser Slice nicht.
-- [ ] **(3)** R-35 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist aufgelöst und in
+- [x] **(3)** R-35 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist aufgelöst und in
       der Geschichte vermerkt.
-- [ ] `make gates` grün; `make durchstich` und `make durchstich-ganzer-weg` grün, wenn Schlüssel oder Nachweise der
+- [x] `make gates` grün; `make durchstich` und `make durchstich-ganzer-weg` grün, wenn Schlüssel oder Nachweise der
       Referenzanwendung ihre Kodierung ändern
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine
+- [x] Review durchgeführt, Report unter `docs/reviews/` (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung angefallen ist ebenfalls eine
       Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -113,18 +113,55 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 
 - Der Code der Abweisung eines nicht kanonischen Werts steht in der Spezifikation nur für die Unterschrift
   (`SPEC-041` e): „ungültige Unterschrift“); für `publicKey` der Allowlist trägt ihn die Lesart des Codes
-  (`verify`) — **Ausgang:** bei Closure.
+  (`verify`) — **Ausgang:** bestätigt, die Lesart bleibt (Verifikation, Zeile zu §6); siehe §7.
 - Nachweise oder Schlüssel der Referenzanwendung und der Messung tragen heute Werte ohne Auffüllzeichen und fallen
-  nach der Änderung durch — **Ausgang:** bei Closure.
+  nach der Änderung durch — **Ausgang:** entfallen: die Annahme war falsch, siehe §7.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `PackageApprovals.decode` verlangt die kanonische Form; jeder der sieben Fälle (je Eingang
+  und Stelle, je Abweichung) wird unter den Mutationen M1 bis M3 der Verifikation rot (je 7 von 30, JDK 21 und 25), der
+  kanonische Wert bleibt grün. `make gates` und die drei Durchstich-Targets enden auf `ecbfec7` mit Exit 0. Review
+  (w3) und Verifikation (w1) liefen auf anderen Maschinen als der Bau (w2).
+- **Was ging anders als geplant:** Nichts am Code. Die Verifikation fand V-1 (die Übernahme der Allowlist hat nur
+  Wellen-Träger) und V-2 (§6 ohne Ausgang); V-3 (Doku) ist mit der Closure nachgezogen.
+- **Berichte:** [Review](../../../reviews/2026-12-02-slice-110.md) (0 HIGH, 0 MEDIUM, 0 LOW, 4 INFO),
+  [Verifikation](../../../reviews/2026-12-02-slice-110-verifikation.md) (0 HIGH, 0 MEDIUM, 2 LOW, 3 INFO).
+- **Benannte Spec-Lücke (DoD (2)):** Die Lücke zum nicht kanonischen `publicKey` der Allowlist ist durch den
+  Spec-Commit `4822eb6` an `SPEC-336` Nr. 1 (`ALLOWLIST_INVALID` bei Übernahme) geschlossen. Der Code trägt die
+  Übernahme nicht (kein `AllowlistPort`-Pfad, kein `ALLOWLIST_INVALID`); gebaut ist die Hälfte, die wirkt: Ein nicht
+  kanonischer `publicKey` fällt bei der Prüfung einer Unterschrift als `RULE_PACKAGE_INTEGRITY_FAILED` durch
+  (fail-closed). Träger der Übernahme ist die Zeile `wave-004-kern` der Roadmap, die sie seit `0abfcc3` nennt
+  (Verifikation V-1); der Pflichtfall an `SEC-36` liegt beim Architect. Ein Slice in `open/` entsteht hier nicht: Die
+  Welle schneidet ihn bei ihrer Eröffnung.
+- **Doku (Verifikation V-3):** Zeile zur Kodierung des `publicKey` in `docs/user/autorisierung-einrichten.md`, zu
+  `signature` in `docs/user/regelpakete.md`. Offen mit Ausgang: Die KDoc von `AllowlistEntry.publicKey` (`blf-api`
+  `Rules.kt`) und `SignatureApproval.signature` sagt „Base64“ ohne „kanonisch, mit Auffüllzeichen“; ändern darf sie
+  nur ein Implementer, kein Muss dieses Slice, ohne Träger (INFO, kein Fehlverhalten). Ausgang: weiter offen, Träger
+  der Slice, der `Rules.kt` das nächste Mal anfasst.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Legt die
+  Spezifikation eine Kodierung fest, prüft der Code die kanonische Form (Dekodieren, erneut Kodieren, Vergleich) und
+  hat je Abweichung, die der Decoder annimmt (Auffüllzeichen fehlen, Restbits), einen eigenen Fall; Formen, die der
+  Decoder selbst abweist, brauchen keinen (Review INFO-2). Eine Mutation „Prüfung entfernt“ je Abweichung statt einer
+  für alle zeigt, dass beide Formen einzeln gefangen sind (M2, M3). Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-110.md`, kein Zähler gesetzt:
+  - `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` (R-35, Kodierung einer Unterschrift)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (die Prüfung der Form hatte keinen Fall; die Klasse ist verkörpert)
+- **Folge-Slices:** Keiner. Die Übernahme der Allowlist, der Vergleich der Unterschriften als Zeichenkette (gespiegelte
+  ECDSA-Unterschrift) und `signedAt` in der Zukunft tragen `wave-004-kern`.
+- **Carveouts:** R-35 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist aufgelöst und in
+  der Geschichte vermerkt.
+- **Validation:** nicht nötig. Der Slice schärft die Prüfung der Kodierung eines Freigabenachweises; ein
+  End-Nutzer-Wert, gegen den sich das Richtige prüfen ließe, entsteht erst mit der Übernahme der Allowlist
+  (`wave-004-kern`).
+- **Risiken aus §6:** beide mit Ausgang. (1) Code für den nicht kanonischen `publicKey`: bestätigt, die Lesart bleibt;
+  sie deckt sich mit `SPEC-041` e) und bleibt Tiefenverteidigung, wenn die Übernahme gebaut ist. (2) Werte ohne
+  Auffüllzeichen in Referenzanwendung und Messung: entfallen, die Annahme war falsch (`Freigabe.kt` kodiert mit
+  `Base64.getEncoder()`, `Freigeber.kt` kodiert nichts, kein `withoutPadding` im Produktcode; die Durchstiche sind
+  grün). Die ECDSA-Unterschrift ohne eigenen Fall (Review INFO-3, Verifikation V-2/V-5) ist kein Risiko dieses Slice:
+  dieselbe Zeile von `decode`, bei Länge 0 modulo 3 keine abweichende Form; die gespiegelte ECDSA-Unterschrift ist
+  kanonisch kodiert und weiter offen bei `wave-004-kern`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
