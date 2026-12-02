@@ -64,6 +64,12 @@ berechnete Attribut. Nicht ausführbar am Code: `SECURITY_HOLD` mit (a) in `PROV
 schreibt nie `DISABLED`, die Lebenszyklus-Sperre erreicht die Provisionierung nicht; der Test schreibt den Auftrag
 selbst.
 
+Abweichung `PROV-E2E-022` Fall 3: Nach `SPEC-137` Nr. 11 c) endet der Auftrag mit dem Grund der Abweisung erst, wenn der
+gleichzeitig gesendete Entzug durch Lesen verifiziert ist. `OrderProcessor` liest im zweiten Versuch einmal vor dem
+Senden und beendet den Auftrag bei `FAILED` ohne Lesen danach. Die Prüfung „letztes Lesen liegt nach dem letzten
+Entzug“ war an beiden Reihenfolgen rot (Lesen bei 1 Schreibaufruf, erwartet 2) und steht deshalb nicht im Test; der
+Fall belegt die Wirkung am Ziel, nicht das Lesen. Der Produktcode gehört nicht zu diesem Slice.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): frei.
