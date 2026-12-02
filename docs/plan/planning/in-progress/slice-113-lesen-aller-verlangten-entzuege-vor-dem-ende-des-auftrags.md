@@ -123,24 +123,28 @@ Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gesc
    Abweisung); Lesen scheitert dauerhaft (Ende mit dessen `reasonCode`); Lesen ohne Treffer (offen).
 
 **Mutationen** (Wegwerfkopie, `git worktree` außerhalb des Repos, `make test` je Mutation; rot heißt Exit 2 mit den
-genannten Fällen in `RevocationOutcomeTest`, beide JDKs). M-1 bis M-7 liefen vor einem Rebase auf einem Vorgänger von
-`d0e69a7`; zwischen ihm und `d0e69a7` auf dem Hauptzweig änderte sich keine Datei unter `iam/`. Die Reihen X-1 bis X-4
-laufen auf `d7b3c1f`.
+genannten Fällen in `RevocationOutcomeTest`, beide JDKs). Die Zahlen der Reihen M, X und N sind auf `d39b889` gezählt:
+jeder rote Fall einmal, Fälle von `slice-106` im Lesen eingeschlossen; M-7 ist nicht neu gefahren. Die Reihen M liefen
+zuerst auf einem Vorgänger von `d0e69a7` vor einem Rebase, der keine Datei unter `iam/` änderte, die Reihe X auf
+`d7b3c1f`, die Reihe N erstmals auf `d39b889`.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
-| M-1 | Lesen in der Verzweigung `FAILED` entfernt (`if (false && …)`) | rot, 8 Fälle: alle Fälle mit Lesen vor dem Ende, `PROV-E2E-022` Fall 3 in beiden Reihenfolgen, drei von `PROV-E2E-019`, die drei Ausgänge des Lesens |
-| M-2 | Lesen vor dem Aufruf von `apply` statt danach (Zustand aus dem früheren Lesen) | rot, dieselben 8 Fälle, Fall 3 in beiden Reihenfolgen |
-| M-3 | Vorübergehend gescheitertes Lesen wird als Ende mit dem Grund der Abweisung gewertet | rot, 1 Fall (vorübergehend) |
+| M-1 | Lesen in der Verzweigung `FAILED` entfernt (`if (false && …)`) | rot, 13 Fälle: alle Fälle mit Lesen vor dem Ende (`PROV-E2E-019` (b) und zwei Entzüge, `PROV-E2E-022` Fall 3 in beiden Reihenfolgen), die Ausgänge des Lesens und die Fälle von `slice-106` im Lesen |
+| M-2 | Lesen vor dem Aufruf von `apply` statt danach (Zustand aus dem früheren Lesen) | rot, 14 Fälle, Fall 3 in beiden Reihenfolgen |
+| M-3 | Vorübergehend gescheitertes Lesen wird als Ende mit dem Grund der Abweisung gewertet | rot, 2 Fälle (vorübergehend, `retryAfter` im Lesen von `slice-106`) |
 | M-3b | Lesen ohne Treffer wird als Ende gewertet | rot, 1 Fall (ohne Ergebnis) |
 | M-4 | Dauerhaft gescheitertes Lesen wird übergangen (Ende mit dem Grund der Abweisung) | rot, 1 Fall (dauerhaft) |
-| M-5 | Das zusätzliche Lesen zählt gegen `PROVISIONING_MAX_READ_RETRIES` (`readFailed` statt `applyFailed`) | rot, 2 Fälle (vorübergehend, ohne Ergebnis; `readRetries` 1 statt 0) |
+| M-5 | Das zusätzliche Lesen zählt gegen `PROVISIONING_MAX_READ_RETRIES` (`readFailed` statt `applyFailed`) | rot, 3 Fälle (vorübergehend, ohne Ergebnis, unbekannter Ausgang; `readRetries` 1 statt 0) |
 | M-6 | Das Lesen gilt für jeden Auftrag, auch ohne verlangten Entzug | rot, 1 Fall (ohne verlangten Entzug) |
 | M-7 | Reihenfolge der Entzüge im Ziel-Double vertauscht (`revokes.reversed()`) | grün, wie gewollt: die Fälle halten in beiden Reihenfolgen, die Mutation prüft die Unabhängigkeit der Fälle von der Reihenfolge, nicht den Wächter |
-| X-1 | Eintritt ohne die Bedingung `PERMANENT` | rot, 1 Fall (vorübergehender Fehler liest nicht zusätzlich) |
+| X-1 | Eintritt ohne die Bedingung `PERMANENT` | rot, 2 Fälle (vorübergehender Fehler liest nicht zusätzlich; `retryAfter` von `slice-106`) |
 | X-2 | Eintritt ohne die Bedingung `writeSent` | rot, 1 Fall (Abweisung vor jedem Schreiben liest nicht) |
 | X-3 | Zweig „mehrere Treffer“ des zusätzlichen Lesens entfernt | rot, 1 Fall (`MATCH_AMBIGUOUS`) |
-| X-4 | Umwandlung `OUTCOME_UNKNOWN` nach `RETRYABLE` des Lesens entfernt | rot, 1 Fall (unbekannter Ausgang bleibt `RETRYABLE`) |
+| X-4 | Umwandlung `OUTCOME_UNKNOWN` nach `RETRYABLE` des Lesens entfernt | rot, 2 Fälle (unbekannter Ausgang bleibt `RETRYABLE`; `slice-106`) |
+| N-1 | `if (lost) return` nach `apply` in `execute` entfernt (Lease verloren) | grün, Grenze: kein Fall stellt die Lease innerhalb eines Laufs ab; benannte Grenze „Lease-Ablauf“ unten, ungetestet |
+| N-2 | Vorgabe bei `FAILED` ohne Fehler `PERMANENT` statt `OUTCOME_UNKNOWN` | rot, 1 Fall (`FAILED` ohne Fehler bleibt `RECONCILING`, kein Lesen) |
+| N-3 | `settleFailed` übergibt dem Lesen `goal` ohne `externalId` des Treffers | rot, 1 Fall (Konto ohne Kennung im Auftrag, Ziel antwortet nach `apply` allein über die Kennung) |
 
 **Benannte Grenzen dieses Slice.**
 
