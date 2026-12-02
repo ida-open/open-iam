@@ -94,6 +94,9 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-api` · `IdentityDirectory.kt` | neu | Vertrag im Umfang des Sollzustands: Zustand, Grund, Personen |
 | `open-iam-api` · `Provisioning.kt` | update | `correlationId` in `changed`; `creation`, `marker`, `recordCreation`; `matchValue` nullbar |
+| `blf-api` · `Persistence.kt`; `blf-persistence-postgresql` · `PostgresStores.kt` | update | `RelationStore.bySource` |
+| `open-iam-access` · `AssignmentGate.kt` | update | reicht die `correlationId` an `changed` |
+| `harness/README.md` | update | Zeile von `make durchstich-keycloak` |
 | `open-iam-identity`, `open-iam-domain` · Lebenszyklus | neu, update | `RecordIdentityDirectory`; der Datensatz führt `reason` |
 | `open-iam-provisioning` · `DesiredStateRecorder.kt` | update | Ableitung nach Zustand und Grund, Felder des Auftrags, `permissions` |
 | `open-iam-provisioning` · `ProvisioningOrder.kt`, `OrderStateMachine.kt` | update | neue Felder, `everManaged`, Wartezeit im Fenster |
@@ -260,6 +263,25 @@ Mutationen, Wegwerfkopie des Stands vor dem Rebase (M41 bis M43 `d262252`, M44 b
   - M44: `personIds` ignoriert `identity_responsible`; rot: `die Person einer Dienstidentität …` (F-3).
   - M45: `personIds` liefert leer; rot: drei Fälle von `RecordIdentityDirectoryTest` zu `personIds`.
   - M46: der Auftrag trägt `emptyList()`; rot: `die Person im Auftrag …` und `der Auftrag trägt causes …`.
+
+**Nachtrag nach der Verifikation (`docs/reviews/2026-12-02-slice-060-verifikation.md`).**
+
+- V-3: Fall `KontoTest` · `je Ziel ein Konto, die Kennung des einen Ziels gilt nicht für das andere`: Eine Identität,
+  zwei Ziele; je Ziel ein Konto mit der Kennung seines Ziels.
+- V-4: Fall `EigentumsnachweisTest` · `ein späterer Auftrag zu einem bestehenden Konto prüft das Kennzeichen nicht …`:
+  `SPEC-365` Nr. 3 c) verlangt das Kennzeichen nach einer beantworteten Anlage; ein späterer Auftrag zu einem Konto,
+  dessen Kennzeichen im Ziel wechselt, wird `VERIFIED`.
+- V-6: `RelationStore.bySource` führt wie `byTarget` den Cursor `after?` der Signatur in der Spezifikation nicht; der
+  Weg liest höchstens eine Verantwortliche und höchstens `MAX_ASSIGNMENTS` Zuweisungen mit `limit`, kein Blättern. Offen
+  für den Architect: `after?` angleichen oder streichen. Die Dateitabelle oben führt die geänderten Dateien.
+- V-8, benannt: Der Fall „Identität in `DISABLED`, deren Konto deaktiviert wird“ läuft gegen das Doppel des Ziels, nicht
+  gegen Keycloak; `open-iam-identity` führt keinen Übergang aus `ACTIVE`, den ein Durchstich auslösen könnte.
+
+Mutationen, Wegwerfkopie des Stands `17d123f` (vor dem Push; derselbe Inhalt wie sein Nachfolger auf `main`), jeder Fall
+rot:
+  - M51: die Kennung des Kontos ohne `targetId`; rot: `je Ziel ein Konto …` (V-3).
+  - M52: die Prüfung des Kennzeichens ohne die Bedingung, dass der Auftrag die Kennung selbst erhielt; rot: `ein
+    späterer Auftrag zu einem bestehenden Konto …` (V-4).
 
 ## 4. Trigger
 
