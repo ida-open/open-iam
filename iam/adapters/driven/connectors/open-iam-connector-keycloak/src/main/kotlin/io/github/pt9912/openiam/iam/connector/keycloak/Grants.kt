@@ -34,8 +34,8 @@ internal class Held(val grant: TargetGrant, val role: Map<*, *>?, val targetId: 
 /** Zuordnungen des Benutzers und die genannten Clients, die das Ziel nicht führt. */
 internal class Snapshot(val held: List<Held>, val missingClients: List<String>)
 
-/** Ein schreibender Aufruf der Admin-API. */
-internal class Write(val method: String, val path: String, val body: String?)
+/** Ein schreibender Aufruf der Admin-API; [revokes] sind die Entzüge, die er deckt (SPEC-450 Nr. 2 h)), leer bei einem anderen Aufruf. */
+internal class Write(val method: String, val path: String, val body: String?, val revokes: List<Difference> = emptyList())
 
 /**
  * Differenz der Zuordnungen nach SPEC-138 Nr. 7. [blocked] ist der Grund, aus dem der Teil ohne Entzüge nicht gelingt
@@ -95,10 +95,12 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         val realm = revokes.filter { it.grant.kind == KeycloakTarget.REALM_ROLE }
         val byClient = revokes.filter { it.grant.kind == KeycloakTarget.CLIENT_ROLE }.groupBy { it.targetId }
         val groups = revokes.filter { it.grant.kind == KeycloakTarget.GROUP }
-        return listOfNotNull(realm.takeIf { it.isNotEmpty() }?.let { Write("DELETE", "$user/role-mappings/realm", roles(it.map(::pair))) }) +
-            byClient.map { (uuid, held) -> Write("DELETE", "$user/role-mappings/clients/$uuid", roles(held.map(::pair))) } +
-            groups.map { Write("DELETE", "$user/groups/${it.targetId}", null) }
+        return listOfNotNull(realm.takeIf { it.isNotEmpty() }?.let { Write("DELETE", "$user/role-mappings/realm", roles(it.map(::pair)), revoked(it)) }) +
+            byClient.map { (uuid, held) -> Write("DELETE", "$user/role-mappings/clients/$uuid", roles(held.map(::pair)), revoked(held)) } +
+            groups.map { Write("DELETE", "$user/groups/${it.targetId}", null, revoked(listOf(it))) }
     }
+
+    private fun revoked(held: List<Held>): List<Difference> = held.map { Difference(DifferenceKind.REVOKE, it.grant.name) }
 
     /** Zuordnungen: löst Rollen und Gruppen im Ziel auf (lesend); eine, die das Ziel nicht führt, ist `TARGET_DEFINITION_MISSING`. */
     fun assignWrites(assigns: List<TargetGrant>): List<Write> {

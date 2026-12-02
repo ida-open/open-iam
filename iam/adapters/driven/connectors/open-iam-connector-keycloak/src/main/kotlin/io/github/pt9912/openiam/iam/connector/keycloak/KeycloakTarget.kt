@@ -103,22 +103,30 @@ class KeycloakTarget(
         TargetState(emptyList(), failure.failure)
     }
 
-    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = try {
-        val call = Call(command.target)
-        val obj = command.obj
-        val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
-            is Created.Id -> created.id
-            Created.Present -> return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT)
-            Created.Stopped -> return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+        val failures = Collected()
+        return try {
+            val call = Call(command.target)
+            val obj = command.obj
+            val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
+                is Created.Id -> created.id
+                Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
+                Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
+            }
+            val outcome = if (change(call, command.target, obj, externalId, session, failures)) {
+                ProvisioningResult.Outcome.ACCEPTED
+            } else {
+                ProvisioningResult.Outcome.STOPPED
+            }
+            result(outcome, failures, externalId)
+        } catch (failure: Failed) {
+            result(ProvisioningResult.Outcome.FAILED, failures, failure = failure.failure)
         }
-        if (change(call, command.target, obj, externalId, session)) {
-            ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, externalId)
-        } else {
-            ProvisioningResult(ProvisioningResult.Outcome.STOPPED, externalId)
-        }
-    } catch (failure: Failed) {
-        ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = failure.failure)
     }
+
+    /** Das Ergebnis von `apply` mit den abgewiesenen Entzügen aus [failures] (SPEC-450 Nr. 2 h)). */
+    private fun result(outcome: ProvisioningResult.Outcome, failures: Collected, externalId: String? = null, failure: ConnectorFailure? = null) =
+        ProvisioningResult(outcome, externalId, failure, failures.rejected())
 
     /** Sucht über die externe Kennung, ohne Treffer über das Abgleichsmerkmal `username` (SPEC-220 Nr. 3, SPEC-450 Nr. 5). */
     private fun find(call: Call, obj: TargetObject): Found? {
@@ -218,16 +226,16 @@ class KeycloakTarget(
      * zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach vorübergehend, endet er mit
      * diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das
      * Lesen danach zeigt die Entzüge und scheitert dann mit diesem Grund.
+     * Das Ergebnis nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge, je mit `reasonCode` (SPEC-450 Nr. 2 h)).
      * Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle
-     * bestehen. Hat ein Entzug unbekannten Ausgang, liest erst der nächste Versuch.
+     * bestehen, und jeder Entzug des Aufrufs steht in der Liste. Hat ein Entzug unbekannten Ausgang, liest erst der nächste Versuch.
      */
-    private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession): Boolean {
+    private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession, failures: Collected): Boolean {
         val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
-        val failures = Collected()
         var state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         if (obj.state == TargetObjectState.DISABLED && state == TargetObjectState.ACTIVE) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            failures.attempt { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
+            failures.attempt(listOf(Difference(DifferenceKind.DEACTIVATE, "enabled"))) { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
             state = TargetObjectState.DISABLED
         }
         val grants = UserGrants(call, id)
@@ -239,7 +247,7 @@ class KeycloakTarget(
         }
         for (revoke in grants.revokeWrites(plan.revokes)) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            failures.attempt { call.send(revoke.method, revoke.path, body = revoke.body, write = true) }
+            failures.attempt(revoke.revokes) { call.send(revoke.method, revoke.path, body = revoke.body, write = true) }
         }
         failures.outcome()?.let { throw it }
         return plan.blocked != null || grow(call, grants, plan, id, obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE, session)
@@ -256,34 +264,6 @@ class KeycloakTarget(
             call.send(assign.method, assign.path, body = assign.body, write = true)
         }
         return true
-    }
-
-    /**
-     * Fehler der Entzüge eines Aufrufs. Eine dauerhafte Abweisung durch das Ziel und ein unbekannter Ausgang werden
-     * gesammelt; jeder andere Fehler bricht ab.
-     */
-    private class Collected {
-        private val items = mutableListOf<Failed>()
-
-        inline fun attempt(write: () -> Unit) {
-            try {
-                write()
-            } catch (failure: Failed) {
-                val error = failure.failure
-                val rejected = error.errorClass == ErrorClass.PERMANENT && error.reasonCode !in NOT_REJECTIONS
-                if (!rejected && error.errorClass !in TEMPORARY) throw failure
-                items += failure
-            }
-        }
-
-        /** Der erste Fehler, der nicht dauerhaft war (der Auftrag wiederholt), sonst die erste Abweisung. */
-        fun outcome(): Failed? = items.firstOrNull { it.failure.errorClass != ErrorClass.PERMANENT } ?: items.firstOrNull()
-
-        /** Wie [outcome], mit [read], dem Fehler des Lesens vor den Entzügen als letztem Eintrag: Er hält einen Auftrag offen. */
-        fun outcome(read: Failed): Failed {
-            items += read
-            return checkNotNull(outcome())
-        }
     }
 
     private fun enabled(value: Boolean): String = CanonicalJson.write(mapOf("enabled" to value))
@@ -435,12 +415,6 @@ class KeycloakTarget(
         const val CLIENT_ROLE = "CLIENT_ROLE"
         const val GROUP = "GROUP"
         private const val INSUFFICIENT_RIGHTS = "INSUFFICIENT_RIGHTS"
-
-        /** Dauerhafte Fehler, die keine Abweisung eines Entzugs durch das Ziel sind (SPEC-137 Nr. 11 d)). */
-        private val NOT_REJECTIONS = setOf("CREDENTIALS_INVALID", "TRANSPORT_NOT_SECURED")
-
-        /** Fehlerklassen eines schreibenden Aufrufs, nach denen die übrigen Entzüge dennoch gesendet werden (SPEC-137 Nr. 11 c) (2)). */
-        private val TEMPORARY = setOf(ErrorClass.OUTCOME_UNKNOWN, ErrorClass.RETRYABLE)
 
         /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
         const val PAGE_SIZE = 100

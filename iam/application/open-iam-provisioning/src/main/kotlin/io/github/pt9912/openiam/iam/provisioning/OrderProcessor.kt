@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
+import io.github.pt9912.openiam.iam.api.RejectedRevocation
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetState
@@ -213,17 +214,17 @@ class OrderProcessor(
             when (result.outcome) {
                 ProvisioningResult.Outcome.STOPPED -> finish { OrderStateMachine.stopped(it, clock.now()) }
                 ProvisioningResult.Outcome.ALREADY_PRESENT -> alreadyPresent(goal)
-                ProvisioningResult.Outcome.FAILED -> settleFailed(goal, match, result.failure, revoking)
+                ProvisioningResult.Outcome.FAILED -> settleFailed(goal, match, result, revoking)
                 ProvisioningResult.Outcome.ACCEPTED ->
                     verify(goal.copy(externalId = result.externalId ?: current.externalId ?: match?.externalId, creation = creations), blocked)
             }
         }
 
-        /** `apply` endete mit `FAILED`; [revoking] sagt, ob der Auftrag einen Entzug verlangt. */
-        private fun settleFailed(goal: TargetObject, match: ObservedObject?, reported: ConnectorFailure?, revoking: Boolean) {
-            val failure = reported ?: ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN)
+        /** `apply` endete mit `FAILED` ([result]); [revoking] sagt, ob der Auftrag einen Entzug verlangt. */
+        private fun settleFailed(goal: TargetObject, match: ObservedObject?, result: ProvisioningResult, revoking: Boolean) {
+            val failure = result.failure ?: ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN)
             if (revoking && writeSent && failure.errorClass == ErrorClass.PERMANENT) {
-                readBeforeEnd(goal.copy(externalId = current.externalId ?: match?.externalId, creation = creations), failure)
+                readBeforeEnd(goal.copy(externalId = current.externalId ?: match?.externalId, creation = creations), failure, result.rejectedRevocations)
             } else {
                 finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now(), random) }
             }
@@ -231,22 +232,43 @@ class OrderProcessor(
 
         /**
          * Ein dauerhaft abgewiesener Teil eines `apply`, das Entzüge sendete, beendet den Auftrag erst nach einem Lesen
-         * (SPEC-137 Nr. 11 c)): Ein Lesen mit Treffer beendet ihn mit dem Grund der Abweisung [rejection]; ein dauerhaft
-         * gescheitertes Lesen beendet ihn mit dessen Grund, ein vorübergehend gescheitertes oder ohne Treffer hält ihn
-         * offen. Das Lesen zählt als Versuch des Auftrags, nicht gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210).
+         * (SPEC-137 Nr. 11 c)): Ein dauerhaft gescheitertes Lesen beendet ihn mit dessen Grund, ein vorübergehend gescheitertes
+         * oder ohne Treffer hält ihn offen; ein Lesen mit einem Treffer wertet [afterRead] nach der Liste [rejected] der
+         * abgewiesenen Entzüge. Das Lesen zählt als Versuch des Auftrags, nicht gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210).
          */
-        private fun readBeforeEnd(goal: TargetObject, rejection: ConnectorFailure) {
+        private fun readBeforeEnd(goal: TargetObject, rejection: ConnectorFailure, rejected: List<RejectedRevocation>?) {
             val state = read(goal)
             val failure = state.failure
-            val readOutcome = when {
-                failure != null && failure.errorClass == ErrorClass.OUTCOME_UNKNOWN -> failure.copy(errorClass = ErrorClass.RETRYABLE)
-                failure != null -> failure
-                state.matches.isEmpty() -> ConnectorFailure(ErrorClass.RETRYABLE)
-                state.matches.size > 1 -> ConnectorFailure(ErrorClass.AMBIGUOUS)
-                else -> rejection
+            val match = state.matches.singleOrNull()
+            finish { order ->
+                when {
+                    failure != null && failure.errorClass == ErrorClass.OUTCOME_UNKNOWN -> unsettled(order, failure.copy(errorClass = ErrorClass.RETRYABLE))
+                    failure != null -> unsettled(order, failure)
+                    state.matches.isEmpty() -> unsettled(order, ConnectorFailure(ErrorClass.RETRYABLE))
+                    match == null -> unsettled(order, ConnectorFailure(ErrorClass.AMBIGUOUS))
+                    else -> afterRead(order, match, rejection, rejected)
+                }
             }
-            finish { OrderStateMachine.applyFailed(it, readOutcome, writeSent = true, clock.now(), random) }
         }
+
+        /** Übergang nach `apply` mit gesendetem schreibendem Aufruf und dem Fehler [failure]. */
+        private fun unsettled(order: ProvisioningOrder, failure: ConnectorFailure): ProvisioningOrder =
+            OrderStateMachine.applyFailed(order, failure, writeSent = true, clock.now(), random)
+
+        /**
+         * Das Lesen zeigt genau ein Objekt (SPEC-137 Nr. 11 c) (3)). Ohne Angabe des Ziels ([rejected] ist `null`) endet der
+         * Auftrag mit dem Grund [rejection]. Mit Angabe hält ein Entzug, den das Lesen noch zeigt und der nicht abgewiesen ist,
+         * den Auftrag offen: im laufenden Sichtbarkeitsfenster ohne neuen Versuch bis zu dessen Ende, sonst als Versuch
+         * `RETRYABLE`. Sonst endet er mit dem `reasonCode` der ersten Abweisung, bei leerer Liste mit dem von [rejection].
+         */
+        private fun afterRead(order: ProvisioningOrder, match: ObservedObject, rejection: ConnectorFailure, rejected: List<RejectedRevocation>?): ProvisioningOrder =
+            when {
+                rejected == null -> unsettled(order, rejection)
+                Revocations.outstanding(match, rejected).isEmpty() ->
+                    unsettled(order, rejection.copy(reasonCode = rejected.firstOrNull()?.reasonCode ?: rejection.reasonCode))
+                waitsForVisibility() -> OrderStateMachine.visibilityWait(order, clock.now(), random)
+                else -> unsettled(order, ConnectorFailure(ErrorClass.RETRYABLE))
+            }
 
         /**
          * Das Ziel meldet, ein Objekt bestehe schon (SPEC-139): Ist es nachweislich vom Paar angelegt, liest der nächste

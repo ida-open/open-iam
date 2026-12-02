@@ -143,7 +143,20 @@ interface ApplySession {
 
 enum class WriteDecision { PROCEED, STOP }
 
-data class ProvisioningResult(val outcome: Outcome, val externalId: String? = null, val failure: ConnectorFailure? = null) {
+/** Ein Entzug des Aufrufs, den das Ziel dauerhaft abwies: `kind` und `name` wie in `differences`, dazu der `reasonCode` der Abweisung. */
+data class RejectedRevocation(val kind: DifferenceKind, val name: String, val reasonCode: String)
+
+/**
+ * Ergebnis von `apply` (SPEC-450 Nr. 2). `rejectedRevocations` nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge
+ * im `apply`, angegeben auch leer; `null` heißt: Das Ziel liefert die Angabe nicht, oder es kann den `reasonCode` eines
+ * abgewiesenen Entzugs nicht nennen (SPEC-450 Nr. 2 h)).
+ */
+data class ProvisioningResult(
+    val outcome: Outcome,
+    val externalId: String? = null,
+    val failure: ConnectorFailure? = null,
+    val rejectedRevocations: List<RejectedRevocation>? = null,
+) {
     enum class Outcome { ACCEPTED, ALREADY_PRESENT, STOPPED, FAILED }
 }
 
