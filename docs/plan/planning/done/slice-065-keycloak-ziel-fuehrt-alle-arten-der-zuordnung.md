@@ -247,7 +247,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - `BEO-ALL/plan-tabelle-neben-dem-code` (V-2)
   - `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` trifft nicht: Fehlerwahl und Reihenfolge sind kein Parameter.
   - Keine Klasse trifft: F-1 (Fehlerwahl bei Lesefehler nach Abweisung) und der Spec-Commit ohne Code im Review (F-7).
-- **Folge-Slices:** [`slice-106`](../in-progress/slice-106-retryafter-der-zielantwort-wird-gelesen.md) (`retryAfter` wird
+- **Folge-Slices:** [`slice-106`](../in-progress/slice-106-retryafter-der-zielantwort-wird-gelesen.md)
+  (`retryAfter` wird
   gelesen, N-1) und
   [`slice-107`](../done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md)
   (Pflichtfälle als Code, N-3).
