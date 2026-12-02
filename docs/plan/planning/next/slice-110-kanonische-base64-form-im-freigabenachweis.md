@@ -10,7 +10,7 @@
 **Berührte Spec-Stellen:** `SPEC-463` Nr. 6 c) · `SPEC-041` e), g) (2) · `SPEC-185` (Schlüssel der Allowlist) ·
 `SPEC-336` Nr. 1 (Form der Einträge; die Übernahme bleibt ausgeschlossen)
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-110`)
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
