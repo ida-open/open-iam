@@ -1,10 +1,11 @@
 # Messbericht slice-036: Latenzen von Autorisierung und Audit im Lastprofil
 
-Beleg zu [`slice-036`](../../../planning/done/slice-036-latenzmessung-million-objekte.md). Gemessen ist ein
-Wegwerf-Prototyp in Kotlin mit eigenen HTTP-Ports und einem im Code ausgewerteten Berechtigungsmodell, nicht das
-Framework. Er weist keine Zusage für das spätere Produkt nach; er zeigt, ob die Arbeit, die die Spezifikation je Anfrage
-verlangt, im Lastprofil Platz hat. Reviewt ist der Stand des Hauptlaufs (`docs/reviews/2026-12-01-slice-036.md`); die
-Befunde sind eingearbeitet, die Werte in §1 und §5 bis §7 stammen aus der Nachmessung danach.
+Beleg zu [`slice-036`](../../../planning/done/wave-001-geruest-und-gates/slice-036-latenzmessung-million-objekte.md).
+Gemessen ist ein Wegwerf-Prototyp in Kotlin mit eigenen HTTP-Ports und einem im Code ausgewerteten
+Berechtigungsmodell, nicht das Framework. Er weist keine Zusage für das spätere Produkt nach; er zeigt, ob die Arbeit,
+die die Spezifikation je Anfrage verlangt, im Lastprofil Platz hat. Reviewt ist der Stand des Hauptlaufs (Review
+`2026-12-01-slice-036.md`, Archiv `docs/plan/planning/done/wave-001-geruest-und-gates/archive.zip`); die Befunde sind
+eingearbeitet, die Werte in §1 und §5 bis §7 stammen aus der Nachmessung danach.
 
 **Datum:** 2026-12-01.
 **Beleg:** [`docs/plan/adr/belege/0023/`](README.md), Unterverzeichnis `latenz-kotlin-pg19/`.

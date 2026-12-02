@@ -1,8 +1,9 @@
 # Messbericht slice-001: Neuberechnung mit einem und zwei Workern
 
-Beleg zu [`slice-001`](../../../planning/done/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
-Wegwerf-Prototyp in Kotlin ohne Ports und ohne Policy-Modell des Frameworks. Er weist keine Zusage für das spätere
-Produkt nach. Reviewt ist der Stand vor der Nachmessung (`docs/reviews/2026-12-01-slice-001-stufe-2.md`); die Befunde
+Beleg zu [`slice-001`](../../../planning/done/wave-001-geruest-und-gates/slice-001-prototyp-leistung-autorisierung.md),
+Stufe 2. Gemessen ist ein Wegwerf-Prototyp in Kotlin ohne Ports und ohne Policy-Modell des Frameworks. Er weist keine
+Zusage für das spätere Produkt nach. Reviewt ist der Stand vor der Nachmessung (Review
+`2026-12-01-slice-001-stufe-2.md`, Archiv `docs/plan/planning/done/wave-001-geruest-und-gates/archive.zip`); die Befunde
 sind eingearbeitet. Zur Berichtigung und zur Nachmessung siehe den Nachtrag.
 
 **Datum:** 2026-12-01.
@@ -344,5 +345,6 @@ Diese Punkte gehen den Aussagen weiter oben vor; nachgemessen wird nicht.
   Anteil 0,92), nicht erst bei vier oder acht Fäden.
 - Die gebündelten Reihen führen je Auftrag eine zusätzliche Prüfabfrage innerhalb der gemessenen Dauer aus.
 - Den Stand, mit dem Hauptreihe, Stufen und Nachtrag liefen, hält allein Commit `1762d32`.
-- Berichtigung und Nachmessung sind reviewt in `docs/reviews/2026-12-01-slice-001-nachschau.md`.
+- Berichtigung und Nachmessung sind reviewt in `2026-12-01-slice-001-nachschau.md` (Archiv
+  `docs/plan/planning/done/wave-001-geruest-und-gates/archive.zip`).
 

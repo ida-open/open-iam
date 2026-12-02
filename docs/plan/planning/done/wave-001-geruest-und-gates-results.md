@@ -256,6 +256,14 @@ Anker (Hash, Lauf, Zahl).
   0 `FAIL`, je mit `AUS-001` bis `AUS-007`; `fixtures-architecture-check` und `fixtures-solid-check` übernommen `PASS`;
   24 von 26 Einheiten übernommen, Stichprobe `test-blf-api-jdk25` und `test-blf-persistence-postgresql-jdk21` `PASS`;
   `stempel-check` gültig. Danach `git status` in beiden leer.
+- Archiv: `make archive-welle` (mit einer `LH`-Kennung; der `commit-msg`-Hook nimmt `wave-*` nicht an) nahm die acht
+  Slices der Welle, den Plan und 19 Review-Reports nach `done/wave-001-geruest-und-gates/archive.zip`; wellenlose Slices
+  seit der letzten Closure gab es keine. Danach von Hand: Kurzfassungen der Reports und die zwei Umzugs-Stubs für
+  `slice-001` und `slice-036` entfernt; die Verweise aus den Messberichten unter `docs/plan/adr/belege/0023/` zeigen auf
+  die Kurzfassungen der Slices bzw. auf das Archiv, der Verweis in
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) auf das Archiv
+  (Referenz-Nachzug); `Hervorgegangen:` der Kurzfassungen gegen das Register abgeglichen, dazu `slice-067` und
+  `slice-068`.
 - Drei Paarungen: (a) Anker — jeder Zielort mit `liegt in` trägt `seit wave-001-geruest-und-gates`; (b) Folge-Slice —
   `slice-049`, `slice-064`, `slice-067`, `slice-068` liegen als Dateien in `open/`; (c) Register — jede genannte
   Kennung ist ein Verzeichnis unter `observations/BEO-ALL/`, und jedes Verzeichnis dort trägt ein nicht leeres

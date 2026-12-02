@@ -1,9 +1,10 @@
 # Messbericht slice-001, Stufe 1: Serialisierung am Kettenkopf des Audits (vorläufig)
 
 **Vorläufig.** Dieser Bericht erfüllt keinen Punkt der Definition of Done von
-[`slice-001`](../../../planning/done/slice-001-prototyp-leistung-autorisierung.md) und weist keine Zusage
-nach. Reviewt ist er in `docs/reviews/2026-11-30-slice-001-stufe-1.md`; die Befunde sind eingearbeitet. Er misst
-einen Wegwerf-Prototyp aus reinem SQL ohne Driving Ports.
+[`slice-001`](../../../planning/done/wave-001-geruest-und-gates/slice-001-prototyp-leistung-autorisierung.md) und
+weist keine Zusage nach. Reviewt ist er im Review `2026-11-30-slice-001-stufe-1.md` (Archiv
+`docs/plan/planning/done/wave-001-geruest-und-gates/archive.zip`); die Befunde sind eingearbeitet. Er misst einen
+Wegwerf-Prototyp aus reinem SQL ohne Driving Ports.
 
 **Datum:** 2026-11-30.
 **Beleg:** [`docs/plan/adr/belege/0023/`](README.md), mit Skripten und Aufruf.
