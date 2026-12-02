@@ -6630,8 +6630,9 @@ nicht.
   außerhalb der Sperrliste, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ
   bleiben unentdeckt.
 - e) `open-iam-access` hängt nicht von `open-iam-governance` ab, weder direkt noch transitiv; nur
-  `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309). Kein Modul der Governance importiert eine
-  Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels (`ARCH-NEG-18`).
+  `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309); diesen Satz hält das Review, kein Import trägt ihn.
+  Kein Modul der Governance importiert eine Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels
+  (`ARCH-NEG-18`).
 - f) Kein Modul hängt von `blf-policy` ab, außer Testkit und Testaufbauten; die Umsetzung der Policy bleibt eine
   optionale Abhängigkeit ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b)).
 - g) `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab (SPEC-279 Nr. 2 e)); jede weitere Projektkante
@@ -18309,3 +18310,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Logik im Typmodul weist `architecture-check` nicht ab; sie prüft ein Test, bis dahin das Review (SPEC-076 d)) |
 | 2026-12-02 | Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf in einem Typmodul prüft ein Test, bis dahin das Review, nicht `architecture-check` (SPEC-253 Nr. 1 b)) |
 | 2026-12-02 | Negative Fixtures: `ARCH-NEG-07` und der Teil Logik von `ARCH-NEG-12` haben kein Beispiel im Gate (SPEC-082); Verweis auf das Logik-Verbot für Adapter nur bei `ARCH-NEG-07` (SPEC-076 d), SPEC-253 Nr. 1 b)) |
+| 2026-12-02 | Dass nur `open-iam-access` Zuweisungen und Ausnahmen schreibt, hält das Review (SPEC-076 e)) |

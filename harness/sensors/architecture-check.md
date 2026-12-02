@@ -124,4 +124,5 @@ Die akzeptierten Negative aus
    nur einen Diff neben `.a-check.yml`. Rollen und Port-Namen gleicht kein Lauf gegen die Spezifikation ab.
 6. **Ausnahmen:** Geprüft werden nur die Schlüssel `allow` (oberste Ebene) und `markers.ignore_symbols`; ein `exclude`,
    eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
-7. **Nicht geprüft:** `HEX-06` und `SPEC-279` Nr. 2 d).
+7. **Nicht geprüft:** `HEX-06` und `SPEC-279` Nr. 2 d); dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
+   schreibt (`SPEC-076` e)): Das hält das Review.
