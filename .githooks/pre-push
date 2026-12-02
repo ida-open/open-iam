@@ -15,8 +15,8 @@
 # Commit im Repo, weist der Hook auf beiden Wegen ab, wenn `git diff --raw` zwischen ihm und HEAD einen Gitlink
 # (160000), einen Symlink (120000) oder einen Wechsel zwischen zwei Modi nennt.
 #
-# SAUBERER BAUM. `git status` laeuft mit `--untracked-files=all` und `--ignore-submodules=none`, damit eine
-# Einstellung des Aufrufers (`status.showUntrackedFiles`) nichts verdeckt; ein Index-Eintrag mit assume-unchanged oder
+# SAUBERER BAUM. `git status` laeuft mit `--untracked-files=all`, damit eine Einstellung des Aufrufers
+# (`status.showUntrackedFiles`) nichts verdeckt; ein Index-Eintrag mit assume-unchanged oder
 # skip-worktree (`git ls-files -v`: Kleinbuchstabe oder S) weist den Push ab.
 #
 # ZWEITER WEG (Doku). Deckt der Nachweis den Inhalt nicht, geht der Push durch, wenn sich seit dem gestempelten HEAD
@@ -132,7 +132,7 @@ main_pruefen() {
   head="$(git rev-parse --verify -q HEAD)"
   [ "$gepusht" = "$head" ] \
     || abweisen "gepusht wird '$gepusht', nicht HEAD ($head)." "HEAD auschecken und von dort pushen (git push origin HEAD:main), nachdem make gates gruen lief."
-  status="$(git status --porcelain --untracked-files=all --ignore-submodules=none)"
+  status="$(git status --porcelain --untracked-files=all)"
   [ -z "$status" ] \
     || abweisen "der Arbeitsbaum ist nicht sauber; der Nachweis gilt dem Baum, gepusht wird HEAD." "committen oder verwerfen, make gates fahren, danach erneut pushen."
   index="$(git ls-files -v)"
