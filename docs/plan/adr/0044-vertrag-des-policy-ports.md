@@ -151,6 +151,7 @@ Zu den Systemrollen:
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-19` gegen jede Umsetzung ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)); `POL-CT-19` prüft `proposedProtected` aus Nr. 8: Ein Verbot, das den Wert eines Attributs braucht, trifft bei einer Anfrage `NEW` zu | `make contract-test` |
+| Test des Autorisierungsschritts | Soll, nicht gebaut: Ein Adapter, der ein `java.lang.Error` wirft, bricht die Operation samt Transaktion ab, ohne Wirkung und ohne Audit-Ereignis, und der Fehler erreicht den Aufrufer unverändert (Nr. 1); kein `POL-CT` trägt den Fall, die Spezifikation führt ihn noch nicht | `make test` |
 | Port-Contract-Fixtures | `PDS-CT-01` bis `PDS-CT-05` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
 | Autorisierungs-E2E | `POL-E2E-004`, `POL-E2E-019`, `POL-E2E-021`, `POL-E2E-023` bis `POL-E2E-028` und `POL-E2E-036` ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Security-Negativtests | `SEC-47`, `SEC-48` und `SEC-49` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -175,3 +176,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19`, `POL-CT-19` prüft `proposedProtected` aus Nr. 8; Nr. 1 auf „Ausnahme des Adapters“ gefasst und der Abbruch bei einem Fehler der Laufzeit genannt, wie die Spezifikation ihn führt; Trigger zu Nr. 4 und Nr. 8 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Fitness Function nennt den Prüffall zum Abbruch bei einem Fehler der Laufzeit (Soll, nicht gebaut) | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
