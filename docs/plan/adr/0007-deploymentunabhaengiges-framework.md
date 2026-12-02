@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -14,7 +14,7 @@
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
-[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0021](0021-workflow-engine.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -82,9 +82,10 @@ Integration ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md
 ist bevorzugt ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)). Ist kein Messaging-Adapter gebunden, legt das
 Framework die Neuberechnungsaufträge im selben Commit an und verarbeitet sie mit lokalen Workern aus einer persistenten
 Queue; ist ein Messaging-Adapter gebunden, legt ein Consumer sie aus den Ereignissen an und dedupliziert sie. Ohne
-Prozess-Adapter führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus, mit Prozess-Adapter die
-Workflow-Engine. Kubernetes ist die Deployment-Variante des verteilten Betriebs mit mehreren Services und für das
-Framework nicht erforderlich ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche
+Prozess-Adapter führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus; mit Prozess-Adapter weckt die
+Engine, das Framework führt jeden Schritt ([ADR-0021](0021-workflow-engine.md) Nr. 2). Kubernetes ist die
+Deployment-Variante des verteilten Betriebs mit mehreren Services und für das Framework nicht erforderlich
+([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche
 Gleichheit der Kompositionen wird mit denselben Fixtures nachgewiesen
 ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture)); eine Abweichung blockiert die
 Veröffentlichung des betroffenen Releases
@@ -145,15 +146,20 @@ Kerns von IAM-Wissen [`SPEC-061`](../../../spec/specification.md#spec-061--modul
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make conformance-check` zwischen der Basiskomposition und einer weiteren Komposition einen
-fachlichen Diff meldet,
-dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt, an das ein
-Adapter bindet, ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports jeder Komposition
-abbilden lässt (Messgröße: ein Port-Contract-Fixture,
-[`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture), besteht nicht).
+Erneut prüfen, wenn
+
+- `make conformance-check` zwischen der Basiskomposition und einer weiteren Komposition einen fachlichen Diff meldet,
+  dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt;
+- ein Produkt, an das ein Adapter bindet, ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben
+  Ports jeder Komposition abbilden lässt (Messgröße: ein Port-Contract-Fixture,
+  [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture), besteht nicht);
+- `make conformance-check` einen fachlichen Diff meldet, dessen Ursache in der Verdrahtung einer Anwendung liegt und
+  nicht in Engine, Adapter oder Fixture (Messgröße: ein Fall); dann prüft diese ADR, ob das Framework eine Komposition
+  liefert, statt sie der Anwendung zu überlassen.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Prozessausführung mit Prozess-Adapter wie in [ADR-0021](0021-workflow-engine.md) Nr. 2 (die Engine weckt, das Framework führt jeden Schritt); Trigger für die Entscheidung „keine Komposition“; Kopf-Datum angeglichen | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
