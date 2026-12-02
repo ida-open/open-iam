@@ -194,7 +194,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Textprüfung für Java meldet Fundstellen in Kommentaren oder generiertem Code. — **Ausgang:** bei Closure.
+- Die Textprüfung für Java meldet Fundstellen in Kommentaren oder generiertem Code. — **Ausgang:** bei Closure. Stand:
+  Ein Vorlauf entfernt Kommentare, Zeichenketten und Textblöcke (Review F-3, Fall `J02`); Unicode-Escapes kennt er
+  nicht.
 - Die Schwellen sind für öffentliche Ports zu eng (`SPEC-181`); jede Lockerung braucht eine ADR (`AGENTS.md` §3.6). —
   **Ausgang:** bei Closure.
 - Die Folge-Entscheidung zu [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) über den Prüfer von

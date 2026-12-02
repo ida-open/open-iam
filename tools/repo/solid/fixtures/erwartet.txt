@@ -9,6 +9,11 @@ H04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/H04_Interface.kt
 J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:9: SOLID-SUP-01 FAIL
 J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:12: SOLID-SUP-01 FAIL
 J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:15: SOLID-SUP-01 FAIL
+J02 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J02_Raender.java:4: SOLID-SUP-01 FAIL
+J02 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J02_Raender.java:9: SOLID-SUP-01 FAIL
+J02 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J02_Raender.java:12: SOLID-SUP-01 FAIL
+J02 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J02_Raender.java:16: SOLID-SUP-01 FAIL
+J02 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J02_Raender.java:19: SOLID-SUP-01 FAIL
 S01 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S01_Suppress.kt:4: SOLID-SUP-01 FAIL
 S02 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S02_DateiSuppress.kt:1: SOLID-SUP-01 FAIL
 S03 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S03_VollQualifiziert.kt:6: SOLID-SUP-01 FAIL

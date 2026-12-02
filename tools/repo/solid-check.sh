@@ -6,7 +6,8 @@
 # .harness/; mit --quellen allein die unter <verz> (relativ zur Wurzel). Vorgaben: Ausnahmen tools/repo/solid/ausnahmen.txt,
 # Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC.
 # Regeln: SOLID-SUP-01 (Kotlin: Konsist, tools/repo/solid/pruefer; Java: Textmuster @SuppressWarnings ausserhalb von
-# Kommentarzeilen) und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt); die Regel-ID einer Schwelle ist ihr Name.
+# Kommentaren, Zeichenketten und Textbloecken) und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt); die Regel-ID
+# einer Schwelle ist ihr Name.
 # Ausnahmen (SPEC-080): je Zeile exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue, Zeilen mit #
 # und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen, scope eine Datei der Pruefmenge, expiresAt ein Tag
 # JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
@@ -176,11 +177,41 @@ while IFS= read -r ort; do
 	[[ "$ort" =~ ^(.+):([0-9]+)$ ]] || die "Konsist meldet eine fremde Zeile: $ort"
 	printf 'SOLID-SUP-01|%s|%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >>"$arbeit/roh"
 done <"$bericht/suppression.txt"
-# Java: @SuppressWarnings, auch voll qualifiziert, ausserhalb von Kommentarzeilen und hinter //.
+# Java: @SuppressWarnings, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen. Ein Vorlauf
+# ersetzt Kommentare, Zeichenketten, Zeichen und Textbloecke durch Leerzeichen und laesst die Zeilenumbrueche stehen;
+# gemeldet wird die Zeile des @.
 while IFS= read -r datei; do
 	awk -v d="$datei" '
-		{ z = $0; t = z; sub(/^[ \t]+/, "", t); if (t ~ /^(\/\/|\/\*|\*)/) next; sub(/\/\/.*$/, "", z) }
-		z ~ /@[ \t]*(java[ \t]*\.[ \t]*lang[ \t]*\.[ \t]*)?SuppressWarnings([^A-Za-z0-9_$]|$)/ { print "SOLID-SUP-01|" d "|" FNR }
+		{ text = text $0 "\n" }
+		END {
+			n = length(text); st = 0; i = 1; rein = ""
+			# st: 0 Code, 1 Zeilenkommentar, 2 Blockkommentar, 3 Zeichenkette, 4 Zeichen, 5 Textblock
+			while (i <= n) {
+				c = substr(text, i, 1); c2 = substr(text, i, 2); c3 = substr(text, i, 3)
+				if (st == 0) {
+					if (c2 == "//") { st = 1; rein = rein "  "; i += 2; continue }
+					if (c2 == "/*") { st = 2; rein = rein "  "; i += 2; continue }
+					if (c3 == "\"\"\"") { st = 5; rein = rein "   "; i += 3; continue }
+					if (c == "\"") { st = 3; rein = rein " "; i++; continue }
+					if (c == "'"'"'") { st = 4; rein = rein " "; i++; continue }
+					rein = rein c; i++; continue
+				}
+				if (c == "\n") { rein = rein "\n"; if (st == 1) st = 0; i++; continue }
+				if (st == 2 && c2 == "*/") { st = 0; rein = rein "  "; i += 2; continue }
+				if (st >= 3 && c == "\\" && substr(text, i + 1, 1) != "\n") { rein = rein "  "; i += 2; continue }
+				if ((st == 3 && c == "\"") || (st == 4 && c == "'"'"'")) st = 0
+				if (st == 5 && c3 == "\"\"\"") { st = 0; rein = rein "   "; i += 3; continue }
+				rein = rein " "; i++
+			}
+			zeile = 1
+			for (i = 1; i <= n; i++) {
+				c = substr(rein, i, 1)
+				if (c == "\n") zeile++
+				if (c != "@") continue
+				rest = substr(rein, i + 1, 200); gsub(/[ \t\r\n]+/, "", rest)
+				if (rest ~ /^(java\.lang\.)?SuppressWarnings([^A-Za-z0-9_$]|$)/) print "SOLID-SUP-01|" d "|" zeile
+			}
+		}
 	' "$root/$datei" >>"$arbeit/roh" || die "awk scheitert an $datei"
 done <"$arbeit/java"
 

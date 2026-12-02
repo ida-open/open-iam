@@ -38,7 +38,7 @@ Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-sta
 | Regel-ID | Prüft | Werkzeug und Ort |
 |---|---|---|
 | `SOLID-SUP-01` | jede Annotation `Suppress` oder `SuppressWarnings` in Kotlin, auch voll qualifiziert, über einen Import-Alias oder einen `typealias` (auch in Ketten), an jeder Stelle des Syntaxbaums: Datei, Deklaration, Accessor, Parameter, Ausdruck | Konsist liest und parst, geprüft wird sein Syntaxbaum; `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
-| `SOLID-SUP-01` | `@SuppressWarnings`, auch voll qualifiziert und mit Leerraum nach `@`, in Java außerhalb von Kommentarzeilen und hinter `//` | Textmuster in `tools/repo/solid-check.sh` |
+| `SOLID-SUP-01` | `@SuppressWarnings` in Java, auch voll qualifiziert und mit Leerraum oder Zeilenumbruch zwischen den Teilen; Kommentare, Zeichenketten, Zeichen und Textblöcke entfernt ein Vorlauf | Textmuster in `tools/repo/solid-check.sh` |
 | `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
 | `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines` | Detekt `LongMethod` |
 | `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines` | Detekt `LargeClass` |
@@ -77,6 +77,7 @@ Dateinamens. Dazu läuft jede ungültige Ausnahme und jede Konfiguration mit Aus
 | `S05` | Kommentar und Zeichenkette ohne Befund |
 | `S06` | Getter, Parameter eines Setters, Kette von `typealias`, annotiertes `object` als Ausdruck (Detekt schweigt dort), annotierter Ausdruck |
 | `J01` | Java: einfach, voll qualifiziert, mit Leerraum nach `@`; Kommentarzeilen und Text hinter `//` ohne Befund |
+| `J02` | Java: hinter einem Blockkommentar auf derselben Zeile und nach `*/`, `@` und Name über zwei Zeilen, hinter einer Zeichenkette mit `//`, hinter einem Zeichen `'"'`; in Zeichenkette und Textblock ohne Befund |
 | `H01` bis `H04` | je Schwelle ein Fall darüber (rot) und einer genau auf ihr (ohne Befund); `H04` dazu eine Klasse mit 30 Funktionen ohne Befund |
 | `A01` | gültige Ausnahme, `expiresAt` ist der Tag des Laufs: `PASS` mit `exceptionId` |
 | `A02` | abgelaufene Ausnahme (`ARCH-NEG-06`, [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures)): `FAIL` mit `exceptionId` |
@@ -92,8 +93,8 @@ es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.pr
 - Ein `typealias` auf `Suppress`, der außerhalb der Prüfmenge steht, ist unbekannt.
 - Kotlin-Skripte (`*.kts`) liest Konsist nicht; Build-Dateien der Module hält die Allowlist von
   `make architecture-check` (`shapes`), die Build-Logik und die Wurzel-Build-Datei hält niemand.
-- Das Java-Textmuster meldet `@SuppressWarnings` in einer Zeichenkette und in einer Zeile innerhalb eines
-  Blockkommentars, die nicht mit `*` beginnt.
+- Das Java-Textmuster kennt keine Unicode-Escapes im Quelltext (`\u0040` für `@`); eine Annotation, die erst ein
+  Prozessor erzeugt, sieht es nicht.
 - Ein Ausschluss über eine andere Stelle von Detekt als die genannten Schlüssel, etwa eine geänderte Messweise
   (`ignoreSimpleWhenEntries`, `nestingFunctions`), erkennt die Prüfung der Konfiguration nicht; sie ist eine Änderung
   der Toolkonfiguration und läuft durchs Review.
