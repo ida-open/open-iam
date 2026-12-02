@@ -16,8 +16,8 @@ Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-
 [`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix); Entscheidung
 [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md).
 
-`make solid-check` steht nicht in `make gates`. Der Bestand überschreitet die Schwellen an acht Stellen (sieben
-Funktionen in sechs Dateien), und keine genehmigte Ausnahme deckt sie; ein Lauf endet heute mit Exit 1.
+`make solid-check` steht in `make gates`, nach den Prüfungen von Umgebung und Versionen. Überschreitungen im Bestand
+decken befristete Ausnahmen in `tools/repo/solid/ausnahmen.txt`.
 
 Bericht unter `build/reports/solid-check/`
 ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Befund eine Zeile

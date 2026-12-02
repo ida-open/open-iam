@@ -102,10 +102,10 @@ Begründung, nie am Code.
 **Richtig:** Ausnahme mit Begründung in der Linter-Konfiguration, oder den
 Befund beheben.
 
-**Durchsetzung:** `make solid-check` bricht Inline-Suppression (`SOLID-SUP-01`;
-Grenzen in [`harness/sensors/solid-check.md`](harness/sensors/solid-check.md)).
-Solange `make gates` es nicht fährt, hält der Reviewer die Regel. Die Regel
-gilt permanent.
+**Durchsetzung:** `make solid-check` in `make gates` bricht Inline-Suppression
+(`SOLID-SUP-01`); was es nicht sieht, steht in
+[`harness/sensors/solid-check.md`](harness/sensors/solid-check.md) §Grenze, dort
+hält der Reviewer die Regel. Die Regel gilt permanent.
 
 ### 3.3 git mv + Inhaltsänderung = zwei Commits
 
