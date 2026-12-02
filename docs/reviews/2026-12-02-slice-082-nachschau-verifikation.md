@@ -49,8 +49,8 @@ nennt nicht, dass ein von Hand geschriebener Nachweis durchkommt (README und Hoo
 | ID | Kategorie | Befund | Pfad |
 |---|---|---|---|
 | N-1 | LOW | `harness/README.md` sagt weiter unbedingt, der Hook weise ab, „bei dem sich seit der Basis ein Dateimodus, ein Symlink oder ein Gitlink geändert hat“. Hook-Kopf, Spec und DoD nennen die Bedingung (Commit des Stempels im Repo); die README nur das Ausführbit. Der Auftrag nannte die README auch für V-5, das Diff berührt dort allein den Ausführbit-Satz. DoD Punkt 3 („nennt den Hook mit seinen Grenzen“) | `harness/README.md` §Sensors, Absatz „Der Hook ist ein Stolperdraht“ |
-| N-2 | INFO | Der Plan nennt Commits, die auf `origin/main` nicht auflösen: `e017ed4`, `0e2f47a`, `52ebaa9`, `37d1097`, `93beb5c` (Stand der Durchstich-Läufe, Spec-Commit, frühere Läufe). Auf main heißt der Spec-Commit `83c2734`, der Code-Commit `a311b45`. Die Läufe selbst habe ich hier wiederholt (V-1) | `docs/plan/planning/in-progress/slice-082-pre-push-hook-fuer-main.md` §3, §6 |
-| N-3 | INFO | Plan §3 zitiert den Spec-Satz als „lautet seit `6cb8415`“; der Satz in `spec/specification.md` ist seit `83c2734` ein anderer (Bedingung der Modusprüfung, Ausführbit). Das Zitat ist veraltet | `docs/plan/planning/in-progress/slice-082-pre-push-hook-fuer-main.md` §3 |
+| N-2 | INFO | Der Plan nennt Commits, die auf `origin/main` nicht auflösen: `e017ed4`, `0e2f47a`, `52ebaa9`, `37d1097`, `93beb5c` (Stand der Durchstich-Läufe, Spec-Commit, frühere Läufe). Auf main heißt der Spec-Commit `83c2734`, der Code-Commit `a311b45`. Die Läufe selbst habe ich hier wiederholt (V-1) | `docs/plan/planning/done/slice-082-pre-push-hook-fuer-main.md` §3, §6 |
+| N-3 | INFO | Plan §3 zitiert den Spec-Satz als „lautet seit `6cb8415`“; der Satz in `spec/specification.md` ist seit `83c2734` ein anderer (Bedingung der Modusprüfung, Ausführbit). Das Zitat ist veraltet | `docs/plan/planning/done/slice-082-pre-push-hook-fuer-main.md` §3 |
 
 ## Nicht geprüft
 
