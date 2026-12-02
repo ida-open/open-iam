@@ -5777,7 +5777,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 9. **Zugang:** `ProcessStepPort` nimmt keinen Sicherheitskontext und den Mandanten aus `ProcessExecutionRef` (SPEC-300
    Nr. 3 f)); den `SystemContext` erzeugt allein das Framework (SPEC-382 Nr. 4, SPEC-401 Nr. 3 a)). Weder ein Adapter
    noch die Referenzanwendung bietet die Operation über das Netz an. Dazu importiert kein Driving Adapter
-   `ProcessStepPort` außer den Paketen `adapter.driving` von `blf-process` und eines Prozess-Adapters, auch kein REST-
+   `ProcessStepPort` außer den Paketen eines Prozess-Adapters, auch kein REST-
    oder gRPC-Adapter einer Komposition; Prüffall `ARCH-NEG-20` (SPEC-082). Gegen Code im selben Prozess ist sie nicht
    geschützt; er bewirkt allein, was nach dem Zustand der Instanz fällig ist.
 10. **Restore:** Maßgeblich ist die Instanz (SPEC-124). Eine Ausführung zu einer Instanz, die es nicht mehr gibt, endet
@@ -6769,7 +6769,7 @@ SPEC-076 e).
 `ARCH-NEG-19` Ein Modul einer registrierten Activity importiert einen Driving Port; Regel nach SPEC-401
 Nr. 3 d).
 
-`ARCH-NEG-20` Ein Driving Adapter außer dem Worker in `blf-process` und dem eines Prozess-Adapters, etwa der
+`ARCH-NEG-20` Ein Driving Adapter außer dem eines Prozess-Adapters, etwa der
 REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Regel `HEX-03` (SPEC-454 Nr. 9).
 
 `ARCH-NEG-21` `open-iam-domain` hängt von einem Modul außer `blf-model` und `blf-api` ab, etwa von `blf-engine`;
@@ -18314,3 +18314,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Negative Fixtures: `ARCH-NEG-07` und der Teil Logik von `ARCH-NEG-12` haben kein Beispiel im Gate (SPEC-082); Verweis auf das Logik-Verbot für Adapter nur bei `ARCH-NEG-07` (SPEC-076 d), SPEC-253 Nr. 1 b)) |
 | 2026-12-02 | Dass nur `open-iam-access` Zuweisungen und Ausnahmen schreibt, hält das Review (SPEC-076 e)) |
 | 2026-12-02 | Negative Fixtures: Welche Fälle `architecture-check` nicht abweist, steht vollständig in SPEC-082 |
+| 2026-12-02 | `ProcessStepPort`: Den Port ruft allein der Worker eines Prozess-Adapters; die Ausnahme für den Worker in `blf-process` entfällt, der Kern löst über `BackgroundWorkPort` aus (SPEC-454 Nr. 9, SPEC-082) |
