@@ -1,0 +1,3 @@
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt:119: NestedBlockDepth
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Pruefung.kt:92: NestedBlockDepth
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:252: NestedBlockDepth

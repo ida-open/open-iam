@@ -1,0 +1,2 @@
+blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt:176: ComplexInterface
+blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt:95: ComplexInterface

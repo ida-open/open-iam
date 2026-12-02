@@ -1,0 +1,4 @@
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt:87: TooManyFunctions
+iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt:33: TooManyFunctions
+iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt:84: TooManyFunctions
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:41: TooManyFunctions

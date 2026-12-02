@@ -1,0 +1,1 @@
+blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/PackageJson.kt:32: ComplexCondition

@@ -1,0 +1,2 @@
+Run failed with 1 invalid config property.
+	- Property 'style>NotImplementedDeclaration' is misspelled or does not exist. Allowed properties: [...]. This error may also indicate a detekt plugin is necessary to handle the 'style>NotImplementedDeclaration' key.

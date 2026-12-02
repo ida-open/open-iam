@@ -1,0 +1,5 @@
+config:
+  validation: true
+style:
+  NotImplementedDeclaration:
+    active: true

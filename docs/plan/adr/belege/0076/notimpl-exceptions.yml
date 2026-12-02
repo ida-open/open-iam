@@ -1,0 +1,5 @@
+config:
+  validation: true
+exceptions:
+  NotImplementedDeclaration:
+    active: true

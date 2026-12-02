@@ -1,0 +1,3 @@
+iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningTest.kt:40: LargeClass
+referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/NeuberechnungTest.kt:54: LargeClass
+referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt:41: LargeClass

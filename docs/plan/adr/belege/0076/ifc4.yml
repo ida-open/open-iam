@@ -1,0 +1,7 @@
+config:
+  validation: true
+complexity:
+  active: true
+  ComplexInterface:
+    active: true
+    allowedDefinitions: 4

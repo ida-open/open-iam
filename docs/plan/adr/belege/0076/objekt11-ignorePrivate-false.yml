@@ -1,0 +1,12 @@
+config:
+  validation: true
+complexity:
+  active: true
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 2147483647
+    allowedFunctionsPerClass: 2147483647
+    allowedFunctionsPerInterface: 2147483647
+    allowedFunctionsPerObject: 11
+    allowedFunctionsPerEnum: 2147483647
+    ignorePrivate: false
