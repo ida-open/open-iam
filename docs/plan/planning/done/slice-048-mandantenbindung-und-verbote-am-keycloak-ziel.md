@@ -99,8 +99,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) auf dem Stand der
       Verifikation (`0988f9a`): `make durchstich`, `make durchstich-keycloak` (zweimal), `make durchstich-ganzer-weg`,
       je Exit 0 (Verifikation, Läufe 1 bis 5).
-- [x] R-30 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) aufgelöst; [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md)
-      für das Gebaute aufgelöst, bleibt `Aktiv` mit der Zeile „Gegenstelle“ (§7).
+- [x] R-30 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) aufgelöst;
+      [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) für das Gebaute aufgelöst,
+      bleibt `Aktiv` mit der Zeile „Gegenstelle“ (§7).
 - [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen, siehe §7 — im Repo **mit** Wellen von der
       nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -157,7 +158,9 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Die Zahlen unter „Rot“ nennen den Stand des Bauers; der Verifier fuhr 18 eigene Mutationen (alle rot, Verifikation V1 bis V16 mit V4b und V5b), nicht alle der Tabelle. Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test` bzw. bei D
+Die Zahlen unter „Rot“ nennen den Stand des Bauers; der Verifier fuhr 18 eigene Mutationen (alle rot, Verifikation
+V1 bis V16 mit V4b und V5b), nicht alle der Tabelle. Jede Mutation lief allein in einer Wegwerfkopie des committeten
+Stands (eigener Arbeitsbaum, `make test` bzw. bei D
 `make durchstich-keycloak`), eine je Lauf, danach zurückgesetzt. „Rot“ zählt die verschiedenen roten Fälle.
 M12 bis M14 gelten dem Stand vor dem Review; ihre Zusagen halten N15 bis N17 am neuen `redirectReason`. Eine Mutation
 (Prüfung auf Rückwärtsschrägstrich entfernt) blieb grün, weil die Userinfo-Grenze den Fall deckt; die Prüfung ist
@@ -212,7 +215,8 @@ gestrichen.
   gleich ist. Die Schärfung der Spezifikation trägt `slice-108`.
 - „Vor jedem Aufruf“ (`SPEC-220` Nr. 8 c)) gilt für die Aufrufe von `apply`: Der Vorab-Abgleich (`readState`) liest
   ohne Treffer, danach endet `apply` ohne Aufruf; die Spezifikation nennt ihn selbst als Voraussetzung. Der Fall
-  „wird in apply vor jedem Aufruf abgewiesen“ prüft daher allein `apply` (`calls.isEmpty()` nach `apply`); den Lesezugriff
+  „wird in apply vor jedem Aufruf abgewiesen“ prüft daher allein `apply` (`calls.isEmpty()` nach `apply`); den
+  Lesezugriff
   des Vorab-Abgleichs hält ein zweiter Fall (Verifikation V-2). Ein Benutzer mit bekannter Kennung und Namen
   `service-account-…` geht an `change`, nicht an `create`, und ist von der Abweisung nicht betroffen.
 - `SPEC-220` Nr. 8 übrige Buchstaben (Erkennen als `serviceAccount`, Finden, Schreiben ohne Attribute, eigener
@@ -220,7 +224,8 @@ gestrichen.
 - Zugangsdaten hinter einer Referenz ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)):
   `SecretProvider.resolve` bekommt allein die Referenz; trägt die Bindung eines zweiten Mandanten dieselbe Referenz,
   löst der Connector sie für beide auf. Gebaut ist, dass ein Mandant die Referenz eines anderen im Aufruf nicht nutzen
-  kann. Zwei Träger laut [Roadmap](roadmap.md): die Belegung der Zugangsdaten je Mandant (`SPEC-357` Nr. 2 a))
+  kann. Zwei Träger laut [Roadmap](../in-progress/roadmap.md): die Belegung der Zugangsdaten je Mandant (`SPEC-357` Nr.
+  2 a))
   trägt `wave-003-persistenz`, die Bindung an die Gegenstelle („nur gegenüber dieser Gegenstelle“, letzter Satz von
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)) `wave-005-iam` bei
   `open-iam-provisioning`; `slice-056` bleibt bei den vier Arten und `PORT_NOT_CONFIGURED`. Die Closure
@@ -293,7 +298,8 @@ dasteht.
   — **Ausgang:** weiter offen, als Zeile in
   [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md); Träger sind die Zeilen
   `wave-003-persistenz` (Belegung der Zugangsdaten je Mandant, `SPEC-357` Nr. 2 a)) und `wave-005-iam` bei
-  `open-iam-provisioning` (Bindung an die Gegenstelle) in [roadmap.md](roadmap.md). Kein Slice, wie die Verifikation V-4
+  `open-iam-provisioning` (Bindung an die Gegenstelle) in [roadmap.md](../in-progress/roadmap.md). Kein Slice, wie die
+  Verifikation V-4
   vermerkt: Die Träger sind Wellen-Umfang, nicht ein schneidbarer Slice dieser Zeit.
 - Die Closure von `wave-010-durchstich` entscheidet V-2, V-3 oder V-5 anders als mit diesem Slice (Spezifikation
   geändert statt Code) — **Ausgang:** entfallen. Die Spezifikation blieb; V-2, V-3 (für das Gebaute) und V-5 sind mit
@@ -315,7 +321,8 @@ dasteht.
 - Ein Mandant mit sehr vielen Aufträgen ohne Bindung belegt die Gruppe von `runDue` bis zur Erschöpfung —
   **Ausgang:** benannte Grenze (§3), ohne Träger; die Quarantäne begrenzt es nach `SPEC-210`.
 - `KontoTest` prüft jetzt `lastFailure` statt des Weiterwerfens: der Worker wirft die Ausnahme eines Mandanten nicht
-  mehr — **Ausgang:** eingetreten, Verhaltensänderung benannt. [slice-114](../open/slice-114-nacharbeit-zu-konto-und-sollzustand.md)
+  mehr — **Ausgang:** eingetreten, Verhaltensänderung benannt.
+  [slice-114](../open/slice-114-nacharbeit-zu-konto-und-sollzustand.md)
   Gruppe 1 (F-11) führt das Fangen der Ausnahme im Konto-Pfad noch als offen; der Planner von `slice-114` liest es bei
   Start nach (Aufnahme durch w1, nicht hier geändert).
 - Ein `Error` bricht den Worker weiter ab (Verifikation V-3) — **Ausgang:** benannte Grenze, bewusst: fail-closed,
@@ -367,7 +374,8 @@ gelesen.
 - **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Plan, der
   schreibt „die Spezifikation legt X nicht fest“, nennt die gelesene Stelle mit Nummer und Satz; eine Aussage über
   die Spezifikation ohne Zitat ist die Quelle von F-3 und F-6 gewesen (zwei Fälle in diesem Slice, in beiden stand der
-  Satz in der Spezifikation). Der Fall übernimmt sonst die falsche Lesart (`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`).
+  Satz in der Spezifikation). Der Fall übernimmt sonst die falsche Lesart
+  (`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`).
   **Benannte Spec-Lücken:** Vorrang bei „anderer Server“ und niedrigerer Transportsicherheit zugleich
   (`SPEC-141` Nr. 5) und Ausgang der Standard-Rolle in der Vorgabe (`SPEC-220` Nr. 6 a)); beide stehen in
   [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) Punkt 2. Es wurde nichts verkörpert,
@@ -382,7 +390,8 @@ gelesen.
   - `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (F-4)
   - `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (F-7; benannte Grenze)
   - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-6)
-  - Keine Klasse trifft: F-3 (Fehlerweg des Workers, kein Fall in der Reihenfolge; die Klasse `tragende-stelle-ohne-fall`
+  - Keine Klasse trifft: F-3 (Fehlerweg des Workers, kein Fall in der Reihenfolge; die Klasse
+    `tragende-stelle-ohne-fall`
     meint eine Sicherung im Code, hier fehlte eine Sicherung), F-8 bis F-10, F-12 (Nachzug), V-3.
     `flackernder-fall-unter-last` und `randwert-ohne-fall` fanden Review und Verifikation nicht.
 - **Folge-Slices:** keine. Der Rest von V-3 steht als Zeile in CO-002 mit Trägern der Roadmap (`wave-003-persistenz`,

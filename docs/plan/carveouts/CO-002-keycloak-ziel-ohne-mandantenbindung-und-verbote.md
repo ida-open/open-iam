@@ -12,7 +12,8 @@ Voreinstellung der Basiskomposition. Mandantenbindung, Verbote und Weiterleitung
 Testinstanz mit `slice-058`.
 
 **Folge-Slice:** [`slice-048`](../planning/done/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) für
-das Gebaute; für `manage-users` [`slice-058`](../planning/done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
+das Gebaute; für `manage-users`
+[`slice-058`](../planning/done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
 Träger ohne Slice für den Rest sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md): `wave-003-persistenz`
 und `wave-005-iam`.
 
@@ -64,7 +65,8 @@ Drei Bedingungen, die ersten zwei sind eingetreten:
    Rollen nach `SPEC-095` b), ohne `manage-users` und ohne `view-clients`, und `make durchstich-keycloak` und
    `make durchstich-ganzer-weg` laufen damit grün; Träger ist `slice-058`.
 3. Der Rest von V-3 ist gebaut: Die Zugangsdaten gelten allein im Mandanten, dessen Bindung sie belegt (`SPEC-357`
-   Nr. 2 a), `wave-003-persistenz`), und gegenüber dieser Gegenstelle ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung)
+   Nr. 2 a), `wave-003-persistenz`), und gegenüber dieser Gegenstelle
+   ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung)
    i) letzter Satz, `wave-005-iam`); die Voreinstellung `secret` der Basiskomposition entfällt oder hält die
    Eindeutigkeit.
 
@@ -82,7 +84,8 @@ KDoc-Zeile die Abweichung an der Stelle nennt.
 
 ## Verifikation (nach Auflösung)
 
-- [x] Fälle zu V-2, V-3 (Mandantenbindung) und V-5 liegen vor und werden unter Mutation rot (Verifikation von `slice-048`).
+- [x] Fälle zu V-2, V-3 (Mandantenbindung) und V-5 liegen vor und werden unter Mutation rot (Verifikation von
+      `slice-048`).
 - [x] Die Testinstanz trägt kein `manage-users` und kein `view-clients`; `make durchstich-keycloak` und
       `make durchstich-ganzer-weg` grün.
 - [x] `slice-048` und `slice-058` liegen in `done/`.
