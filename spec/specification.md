@@ -10018,8 +10018,25 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
     - b) **Beim Aufruf:** `apply` sendet die Entzüge vor jeder anderen Änderung (SPEC-450 Nr. 6 f)).
     - c) **Ausgang:** Der Auftrag ist nie `VERIFIED`, solange ein Teil nicht gelungen ist. Dauerhaft endet er erst, wenn
       jeder verlangte Entzug durch Lesen verifiziert oder selbst dauerhaft abgewiesen ist oder die Versuche erschöpft
-      sind; bis dahin wird er wiederholt (SPEC-119 Nr. 3). Ist ein Entzug dauerhaft abgewiesen, trägt er dessen
-      `reasonCode`, sonst den des anderen Teils.
+      sind; bis dahin wird er wiederholt (SPEC-119 Nr. 3).
+      - (1) **Grund:** Ist ein Entzug dauerhaft abgewiesen, trägt der Auftrag den `reasonCode` des ersten abgewiesenen
+        Entzugs. Solange ein Entzug aussteht, also weder durch Lesen verifiziert noch dauerhaft abgewiesen ist, trägt
+        der Auftrag nie den `reasonCode` eines anderen Teils (etwa `PRIVILEGE_EXCEEDED`, `MAPPING_VIOLATION` oder
+        `TARGET_DEFINITION_MISSING`); der andere Teil beendet den Auftrag erst, wenn kein Entzug mehr aussteht.
+        Scheitert das Lesen nach den Entzügen dauerhaft, trägt er dessen `reasonCode` (SPEC-139).
+      - (2) **Entzug nach einem Fehler:** Geht das Deaktivieren oder ein Entzug eines `apply` vorübergehend oder mit
+        unbekanntem Ausgang aus (5xx, Zeitüberschreitung, Verbindungsabbruch), sendet der Connector die übrigen Entzüge
+        desselben `apply` dennoch, statt auf den nächsten Versuch zu warten; neue Rechte folgen nie (Nr. 11 e)). Jeder
+        dieser Aufrufe geht über `beforeWrite` (SPEC-450 Nr. 6 b)) und bleibt damit im Schreibbudget (SPEC-119 Nr. 3);
+        liefert es `STOP`, endet `apply` mit `STOPPED`. Bei 429 hört der Connector auf (SPEC-166); ohne Verbindung oder
+        Anmeldung gilt Nr. 11 d).
+      - (3) **Ergebnis des Aufrufs:** Gingen mehrere Entzüge eines `apply` verschieden aus, ist es der erste Fehler, der
+        nicht dauerhaft war, sonst die erste Abweisung. So bleibt der Auftrag offen, solange ein Entzug aussteht, und
+        trägt am Ende den `reasonCode` der ersten Abweisung.
+      - (4) **Wiederholung:** Ein Entzug ist wirkungsgleich wiederholbar. Hat ein Aufruf mit unbekanntem Ausgang
+        gewirkt, etwa das Deaktivieren nach einer Zeitüberschreitung, sendet der nächste Versuch ihn nicht erneut: Er
+        liest zuerst und sendet allein, was noch fehlt. `VERIFIED` entscheidet das Lesen, nicht die Antwort eines
+        Aufrufs.
     - d) **Nicht erfasst:** ein nicht verwaltetes Zielobjekt (auch vor der Bestätigung einer Zuordnung, SPEC-365 Nr. 5
       d)); ein Objekt außerhalb des Geltungsbereichs oder der Abbildung; die technische Identität als Subjekt; ein
       Verzeichnis ohne `entryUUID` (SPEC-144 Nr. 3); keine Verbindung oder Anmeldung (`CREDENTIALS_INVALID`,
@@ -18334,3 +18351,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | `ProcessStepPort`: Den Port ruft allein der Worker eines Prozess-Adapters; die Ausnahme für den Worker in `blf-process` entfällt, der Kern löst über `BackgroundWorkPort` aus (SPEC-454 Nr. 9, SPEC-082) |
 | 2026-12-02 | Negative Fixtures: `-11`, `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht (SPEC-082) |
 | 2026-12-02 | Typmodul: Importe gegen eine geschlossene Liste (die Typen nach SPEC-254, die ein Import voraussetzt, `java.util.List` in Java, keine Standardbibliothek), ausgeschriebene Namen über die Sperrliste und, in Kotlin, die Muster der Technik (SPEC-076 d)) |
+| 2026-12-02 | Ausgang eines Auftrags mit Entzügen: Grund bei ausstehendem Entzug, Entzug im selben `apply` nach vorübergehendem oder unbekanntem Ausgang innerhalb des Schreibbudgets, Wiederholung (SPEC-137 Nr. 11 c)) |
