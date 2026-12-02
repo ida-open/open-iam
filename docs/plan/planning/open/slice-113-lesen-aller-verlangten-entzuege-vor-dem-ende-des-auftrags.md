@@ -35,6 +35,17 @@ bestimmt, ist der Weg zu diesem Wissen. Der dritte Fall von `PROV-E2E-022` (ein 
 vorübergehend ausgefallen) endet damit im zweiten Versuch mit dem `reasonCode` der ersten Abweisung, sobald der andere
 Entzug gelesen und verifiziert ist.
 
+Ausgänge des zusätzlichen Lesens in der Verzweigung `FAILED` (Festlegung des Architects,
+`SPEC-137` Nr. 11 c) (1) und (3)):
+
+- Das Lesen zeigt alle verlangten Entzüge verifiziert oder dauerhaft abgewiesen: Der Auftrag endet mit dem `reasonCode`
+  der ersten Abweisung.
+- Das Lesen scheitert vorübergehend oder liefert kein Ergebnis: Der Auftrag bleibt offen und wird wiederholt
+  (`RETRYABLE`), mit dem Grund des Lesens, nicht mit der früheren Abweisung; er zählt als Versuch des Auftrags.
+- Das Lesen scheitert dauerhaft: Der Auftrag endet mit dessen `reasonCode`.
+- Das zusätzliche Lesen nach geschriebenen Entzügen ist kein schreibender Versuch (`SPEC-210`) und zählt nicht gegen
+  `PROVISIONING_MAX_READ_RETRIES`, weil schon geschrieben wurde.
+
 Heute belegt `RevocationOutcomeTest` (`open-iam-provisioning/src/test`) nur den Endzustand dieses Falls, nicht das
 Lesen vor dem Ende. Die Prüfung „letztes Lesen liegt nach dem letzten Entzug“ mit einem Zähler im `FakeTarget` war in
 beiden Reihenfolgen rot (Lesen bei einem Schreibaufruf, erwartet zwei) und steht wegen `make gates` nicht im Test.
@@ -88,6 +99,8 @@ Drei Liefer-Punkte:
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Punkt 2: Zähler der Aufrufe im `FakeTarget` |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/RevocationOutcomeTest.kt` | update | Punkt 2 und 3: Prüfung des Lesens in `PROV-E2E-022` Fall 3 |
 | `docs/reviews/<datum>-slice-113-….md` | neu | Review-Report |
+
+Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gescheitert, dauerhaft gescheitert.
 
 Test: engster Sensor ist `RevocationOutcomeTest`, dann `make test`, `make gates`; die drei Durchstiche laufen an der
 Closure. Die Abweichung ist in §3 von `slice-107` beschrieben; deren Test bleibt gültig.
