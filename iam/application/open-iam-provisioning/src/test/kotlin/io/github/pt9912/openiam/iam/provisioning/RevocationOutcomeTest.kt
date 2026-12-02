@@ -1,12 +1,16 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -104,8 +108,8 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils, nachdem der
-     * Auftrag die Entzüge durch Lesen verifiziert hat (SPEC-137 Nr. 11 c)).
+     * PROV-E2E-019, Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils; der Auftrag liest
+     * nach dem letzten Schreiben, bevor er endet. Dass das Lesen die Entzüge als wirksam zeigt, prüft der Test nicht.
      */
     @Test
     fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag liest vor dem Ende und ist nie verifiziert`() {
@@ -435,5 +439,45 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         assertEquals(OrderState.RETRYABLE, open.state)
         assertFalse(open.outcomeUnknown)
         assertEquals(0, open.readRetries)
+    }
+
+    /**
+     * Ein Aufruf, der nach seinen schreibenden Aufrufen mit `FAILED` ohne Fehler endet, gilt als unbekannter Ausgang: Der Auftrag
+     * liest nicht zusätzlich und bleibt `RECONCILING`, nicht beendet.
+     */
+    @Test
+    fun `PROV-E2E-022 endet apply nach den Entzügen mit FAILED ohne Fehler, bleibt der Ausgang unbekannt und der Auftrag offen`() {
+        pendingRevocations()
+        target.failsWithoutError = true
+
+        worker.runOnce()
+
+        val open = orders().single()
+        assertEquals(OrderState.RECONCILING, open.state)
+        assertTrue(open.outcomeUnknown)
+        assertFalse(target.lastCallIsRead(), "kein Lesen nach einem Aufruf ohne Fehler: ${target.calls}")
+    }
+
+    /**
+     * Das Konto hat im Auftrag keine Kennung (kein `account`, allein der Nachweis der Anlage): Das zusätzliche Lesen geht mit der
+     * Kennung des Treffers und findet das Konto, auch wenn das Ziel nach dem Aufruf allein über die Kennung antwortet.
+     */
+    @Test
+    fun `PROV-E2E-022 liest der Auftrag nach einem abgewiesenen Entzug mit der Kennung des Treffers, endet er mit dem Grund der Abweisung`() {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, held.toMutableSet(), marker = "m-1")
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, null, 1, everManaged = true)))
+        uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).recordCreation(it, tenant, "kc", identity, CreationProof("m-1")) }
+        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.DISABLED, assignments = listOf(adminGrant))
+        records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.readsByIdAfterApply = true
+
+        worker.runOnce()
+
+        endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
+        assertReadAfterLastWrite()
     }
 }

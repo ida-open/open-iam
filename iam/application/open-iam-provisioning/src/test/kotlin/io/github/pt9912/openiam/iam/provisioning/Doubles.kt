@@ -272,6 +272,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     /** Lesen nach dem ersten `apply` liefert den Treffer zweimal (zwei Zielobjekte tragen das Abgleichsmerkmal). */
     var duplicateMatchAfterApply = false
 
+    /** Nach dem ersten `apply` findet das Lesen das Konto allein über die Kennung, nicht über das Abgleichsmerkmal. */
+    var readsByIdAfterApply = false
+
+    /** `apply` endet nach seinen Aufrufen mit `FAILED` ohne Fehler statt mit `ACCEPTED`. */
+    var failsWithoutError = false
+
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
@@ -304,7 +310,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         if (username == null && byId == null) {
             return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "MAPPING_VIOLATION"))
         }
-        val user = byId ?: username?.let(::user) ?: return TargetState(emptyList())
+        val user = byId ?: lookupByName(username) ?: return TargetState(emptyList())
         val (revokes, enable, assigns) = plan(target, obj, user)
         val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
@@ -320,6 +326,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         )
         return TargetState(matchesOf(observed))
     }
+
+    private fun lookupByName(username: String?): User? =
+        username?.takeUnless { readsByIdAfterApply && applied.isNotEmpty() }?.let(::user)
+
+    private fun answer(user: User) =
+        ProvisioningResult(if (failsWithoutError) ProvisioningResult.Outcome.FAILED else ProvisioningResult.Outcome.ACCEPTED, user.id)
 
     private fun matchesOf(observed: ObservedObject): List<ObservedObject> =
         if (duplicateMatchAfterApply && applied.isNotEmpty()) listOf(observed, observed) else listOf(observed)
@@ -366,7 +378,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             write(key, change, session, user, failures)?.let { return it }
             if (failures.isNotEmpty()) return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, failures.first())
         }
-        return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
+        return answer(user)
     }
 
     /** Legt das Konto an; ein Ergebnis statt des Kontos, wenn der Aufruf dort endet. */
