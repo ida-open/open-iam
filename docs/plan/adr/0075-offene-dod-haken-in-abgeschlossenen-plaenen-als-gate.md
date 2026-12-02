@@ -81,10 +81,11 @@ färbt den Zustand rot, der heute nur beim Zählen auffällt.
    sie ausnimmt (`repo-rekursiv-ohne`, `repo-rekursiv-mit`); `.d-check.yml` behandelt `exempt-paths` im
    Block `structure` als Senkung.
 5. **Das Kästchen der drei Paarungen ist ein Haken wie jeder andere.** `tasks-ignore-pattern` wirkt nur mit `max-tasks`
-   und ist hier nicht zu haben (Exit 2). Der Plan trägt das Kästchen deshalb gesetzt, wenn er nach `done/` geht — als
-   Übergabe an die Welle-Closure, wie es sein Text sagt und wie es die Pläne unter `done/` heute tragen —; die
-   Welle-Closure prüft die Paarungen danach in der Sache. Die Vorlage sieht das Kästchen als letzten Commit der Closure
-   nach dem Move vor.
+   und ist hier nicht zu haben (Exit 2). Der Plan trägt das Kästchen deshalb gesetzt, bevor er nach `done/` geht:
+   Der Inhalt-Commit der Closure setzt es zusammen mit der Closure-Notiz, danach folgt der reine `git mv`
+   (`AGENTS.md` §3.3, Inhalt vor Move bei dem Übergang nach `done/`). Die Welle-Closure prüft die Paarungen danach in
+   der Sache. Nach dem Move ist damit kein Commit mehr nötig; ein Kästchen, das die Vorlage als letzten Commit nach dem
+   Move setzt, ließe das Gate zwischen den Commits rot.
 6. **Der Rot-Fall hat keinen Dauerträger, und das ist gewollt.** Der Prüfer ist d-check, gepinnt nach
    [ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md); sein Verhalten ändert sich nur mit dem Pin. Den Rot-Fall
    hält die Probe `belege/0075/lauf.sh` (Mutationen rot, Fälle grün und die Blindheit des Zauns gesehen); sie ist
@@ -159,6 +160,10 @@ Erneut prüfen, wenn
   ihre Bedeutung behalten haben;
 - eine der Grenzen in §Konsequenzen eintritt (ein Kästchen im Zitat oder Zaun, eine Zeile ohne übernommenen
   Gegenstand, ein Plan mit offenem Kästchen im Archiv, eine flache Kurzfassung);
+- `docs-check-host` mit dem Eintrag um mehr als eine Sekunde länger läuft als ohne (Messgröße: `belege/0075/zeit.txt`,
+  wiederholt nach Nr. 3);
+- ein Plan nach `done/` geht und das Gate zwischen den Commits der Closure rot ist, weil das Kästchen der Paarungen
+  noch offen steht (Messgröße: ein Fall; Nr. 5);
 - `spans` verlässt `modules:` in `.d-check.yml`;
 - die Baseline ändert die Ausnahme des Plans, dessen Gegenstand ein anderer übernimmt (Wechsel des vendored Tags).
 
