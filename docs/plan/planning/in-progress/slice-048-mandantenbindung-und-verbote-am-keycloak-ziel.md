@@ -106,10 +106,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-provisioning` (`DesiredStateRecorder`, `OrderProcessor`, Bindung des Ziels) | update | Bindung und Zugang je Mandant (`SPEC-453` Nr. 1), V-3 |
-| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
-| Komposition der Referenzanwendung | update | Zielkonfiguration je Mandant übergeben |
-| Tests | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
+| `open-iam-provisioning` (`ProvisioningTargetBinding`, `DesiredStateRecorder`, `OrderProcessor`) | update | Die Bindung trägt ihren Mandanten; Sollzustand und Auftrag nutzen nur die Bindungen des eigenen Mandanten (`SPEC-453` Nr. 1); V-3 |
+| `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Standard-Rolle nie zugeordnet (`SPEC-220` Nr. 6 a)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
+| Komposition der Referenzanwendung (`Basiskomposition.keycloak`) | update | Der Mandant ist der erste Parameter der Zielkonfiguration; ein Ziel eines Mandanten gilt nur dort |
+| Tests der drei Module | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
+| Tests und Fixture der Durchstiche (`src/durchstich`) | update | Die Komposition bekommt ihre Mandanten beim Bau; die Fälle ziehen sie aus einem im Voraus gebundenen Vorrat |
 
 Ansatz:
 
@@ -117,6 +118,50 @@ Ansatz:
   Fall, der unter seinem Bruch rot wird, oder die Zeile in „benannt statt gebaut“ (Lerneintrag aus `slice-041`).
 - Liegen die Fälle allein in `make durchstich-keycloak`, gilt die Entscheidung der Closure von `wave-010-durchstich`,
   welches Target in `make gates` kommt.
+- Die Bindung trägt `tenantId` als erstes Feld; `ref()` bildet `TargetRef` mit ihm. `DesiredStateRecorder` gruppiert die
+  Bindungen nach Mandant, `OrderProcessor` führt sie unter (Mandant, `targetId`). Die Typen in `open-iam-api` und
+  `blf-api` bleiben unverändert (Rückführung nach `next` entfällt).
+- `KeycloakTarget.create` weist `service-account-` (ohne Groß-/Kleinschreibung, am Anfang) ab, bevor Kennzeichen, Token
+  oder Aufruf entstehen; `UserGrants.plan` bekommt den Realm und nimmt `default-roles-<realm>` nie in die Zuordnung auf.
+- `Call.check` leitet eine 3xx-Antwort an `redirect` weiter: anderer Server (Host oder Port) `SCOPE_VIOLATION`, Schema
+  ohne `https` `TRANSPORT_NOT_SECURED`, sonst wie bisher `OPERATION_REJECTED`. Der Connector folgt nie.
+
+### Fälle je Zusage (jeder wird unter dem Bruch rot)
+
+| Zusage | Fall | Weitergabe, die er beobachtet |
+|---|---|---|
+| Ziel nur im Mandanten ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)) | `MandantenbindungTest`: Bindung allein für `t-1`; die Meldung für `t-2` ergibt weder Paar noch Auftrag, das Ziel bleibt unberührt | — |
+| Auftrag erreicht nur die Ziele seines Mandanten | `MandantenbindungTest`: zwei Mandanten, gleiche `targetId`, gleiche Geheimnis-Referenz, zwei Ziel-Doubles; jeder Auftrag erreicht allein das Ziel seines Mandanten | `TargetRef.tenantId` und `access` kommen mit dem Wert des Auftrags beim Ziel an |
+| Auftrag ohne Bindung seines Mandanten | `MandantenbindungTest`: ein gespeicherter Auftrag von `t-2` zu einem Ziel, das nur `t-1` bindet; das Ziel sieht keinen Aufruf | — |
+| Zielkonfiguration der Komposition je Mandant | `BasiskompositionTest`: `keycloak(tenant, …)` trägt den Mandanten in Bindung und `ref()`; `KeycloakDurchstichTest`: Mandant ohne Bindung bekommt keinen Auftrag | `tenantId` von `keycloak` in die Bindung |
+| `service-account-` nie anlegen (`SPEC-220` Nr. 8 c)) | `KeycloakTargetVerbotTest`: `apply` ohne Kennung endet `MAPPING_VIOLATION`, kein Aufruf, kein Token, kein `beforeWrite`; Schreibweisen; Grenzfälle `service-accounts`, Namensanfang nicht am Anfang legen an; `KeycloakDurchstichTest`: in Keycloak entsteht kein Benutzer | — |
+| Standard-Rolle nie zuordnen (`SPEC-220` Nr. 6 a)) | `KeycloakTargetVerbotTest`: Vorgabe mit `default-roles-ziel` in und außerhalb der Positivliste, auch in anderer Schreibweise: kein Schreiben, Lesen endet `MAPPING_VIOLATION` | `realm` von `Call` in `plan` |
+| Weiterleitung (`SPEC-141` Nr. 5) | `KeycloakTargetVerbotTest`: anderer Host, anderer Port, relativer und protokollrelativer Ort, `http` am selben Host; lesend, schreibend und beim Token; ein Aufruf, nie ein zweiter | Ort aus dem Header gegen `base` |
+
+### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
+
+Wird mit dem Ergebnis des Laufs ausgefüllt.
+
+### Benannt statt gebaut
+
+- Folgen einer Weiterleitung innerhalb des Zielservers: der Connector folgt nie; ein Ort am selben Server endet wie
+  bisher mit `OPERATION_REJECTED` (`SPEC-141` Nr. 5 erster Satz, `wave-006-adapter`).
+- Weiterleitung auf einen anderen Server **und** niedrigere Transportsicherheit zugleich: die Spezifikation legt den
+  Vorrang der beiden Codes nicht fest; gewählt ist `SCOPE_VIOLATION`, ohne Fall.
+- `SPEC-220` Nr. 8 übrige Buchstaben (Erkennen als `serviceAccount`, Finden, Schreiben ohne Attribute, eigener
+  Account, Verwaltungsrechte): ein vorhandener Benutzer mit diesem Namensanfang wird wie jeder Benutzer gelesen.
+- Verwendung eines Verweises „nur gegenüber dieser Gegenstelle“
+  ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), letzter Satz): Endpunkte und Verweise
+  stehen gemeinsam in `TargetAccess` einer Bindung; eine Prüfung gegen die Betreiberbindung (`SPEC-357`) und ein
+  `SecretProvider`, der Mandant oder Gegenstelle kennt, fehlen (`slice-056`, `wave-005-iam`).
+- Die Bindung ist die Liste der Komposition; Bindung durch den Betreiber, Doppelte je (Mandant, `targetId`),
+  `CONNECTOR_CONFIGURATION_INVALID` und `PORT_NOT_CONFIGURED` (`SPEC-453` Nr. 2 und 3) bleiben ungebaut. Ob eine
+  `targetId` in zwei Mandanten stehen darf („je Installation eindeutig“), legt die Spezifikation nicht fest; der Weg
+  erlaubt es.
+- Ein fälliger Auftrag, dessen Mandant das Ziel nicht bindet, bricht `runDue` des Mandanten mit `IllegalStateException`
+  ab, statt übersprungen zu werden (wie bisher bei einem ungebundenen Ziel).
+- Die Standard-Rolle in der Positivliste einer Abbildung weist `checkMapping` ab (`SPEC-220` Nr. 6 a)); den Port gibt es
+  nicht, der Connector endet erst beim Lesen mit `MAPPING_VIOLATION`.
 
 ## 4. Trigger
 
