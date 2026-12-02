@@ -99,10 +99,11 @@ Zeilennummern.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `open-iam-api` (`Provisioning.kt`) | update | `TargetTimeouts` mit `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` (`SPEC-162`, `SPEC-163`) an einer Stelle; das Schreibbudget ist ihre Summe |
-| `open-iam-provisioning` (`OrderProcessor`) | update | Zielvorgabe allein der Entzüge (`SPEC-137` Nr. 11 a)) als eigene Funktion; Aufruf, sobald ein Entzug aussteht, auch allein ein Deaktivieren; `beforeWrite` liest das Budget aus `TargetTimeouts` und verlängert die Lease; Gruppengröße nach `SPEC-531` Nr. 1 |
+| `open-iam-provisioning` (`Revocations`) | neu | Zielvorgabe allein der Entzüge (`SPEC-137` Nr. 11 a)) und die Frage, ob ein Entzug aussteht |
+| `open-iam-provisioning` (`OrderProcessor`) | update | Aufruf mit der Zielvorgabe aus `Revocations`, sobald ein Entzug aussteht, auch allein ein Deaktivieren; `beforeWrite` liest das Budget aus `TargetTimeouts` und verlängert die Lease; Gruppengröße nach `SPEC-531` Nr. 1 |
 | `open-iam-provisioning` (`OrderStateMachine`) | update | `WRITE_BUDGET` entfällt; Übergang, der die Lease verlängert |
 | `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Konstruktor mit Vertrauensankern (`KeyStore`, ohne Angabe die der Plattform) und `TargetTimeouts`; Trust-Manager `PKIX` aus den Ankern, Servername über `HTTPS` |
-| Tests der drei Module, `Doubles.kt` | update | Fälle unten; das Testdouble des Ziels kennt Aktivieren und Deaktivieren und hält jede Zielvorgabe fest |
+| Tests: `ProvisioningTest`, `RevocationsTest` (neu), `Doubles.kt`, `KeycloakTargetTest` | update | Fälle unten; das Testdouble des Ziels kennt Aktivieren und Deaktivieren und hält jede Zielvorgabe fest |
 | Referenzanwendung: `Basiskomposition`, `KeycloakDurchstichTest`, `GanzerWegTest` | update | eine `TargetTimeouts` an Komposition und Connector, Vertrauensanker statt `SSLContext` |
 
 Fälle, je rot unter der genannten Mutation:
@@ -126,6 +127,9 @@ Fälle, je rot unter der genannten Mutation:
    c) Kein Konstruktor nimmt `SSLContext`, `TrustManager`, `SSLParameters`, `SSLSocketFactory` oder `HostnameVerifier`.
    Mutation: Parameter `SSLContext` zurück.
    d) `apply` mit `DISABLED` ohne Zuordnung deaktiviert und ordnet nichts zu (Gegenstück zu 1 a) am Connector).
+   Mutation: `DISABLED` ohne Differenz.
+   e) Im eigenen Prozess mit `jdk.internal.httpclient.disableHostnameVerification`: anderer Servername bleibt
+   `TRANSPORT_NOT_SECURED` (im Lauf ergänzt, Nr. 10 unten).
 3. Zeitgrenzen und Lease:
    a) `KeycloakTargetTest`: Zeitgrenze je Aufruf 300 ms, Antwort nach 5 s: `RETRYABLE` in unter 2,5 s. Mutation: 30 s
    fest.
@@ -171,6 +175,14 @@ Benannt statt gebaut, vor dem ersten Code:
    Entzug, gegen `SPEC-450` Nr. 6 f).
 9. Die Lease verlängert allein `beforeWrite`; ein Versuch, dessen Lesen länger dauert als die Lease, verliert sie, und
    sein nächster Compare-and-Set scheitert.
+
+Im Lauf ergänzt (5→4):
+
+10. Fall 2 e): Die Kennung `HTTPS` am Connector bleibt unter Mutation grün, weil der HTTP-Client der JDK sie selbst
+    setzt; sie trägt allein gegen die Eigenschaft `jdk.internal.httpclient.disableHostnameVerification`. Die JDK liest
+    sie einmal je Prozess, deshalb prüft der Fall sie in einem eigenen Prozess. Mutation: Kennung entfernt.
+11. Fall 2 d) entzieht neben dem Deaktivieren eine Rolle der Positivliste; der Connector sendet den Entzug vor dem
+    Zustand.
 
 ## 4. Trigger
 
