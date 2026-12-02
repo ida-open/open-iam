@@ -47,6 +47,8 @@ Dazu N-M-8 der Nachschau zu `slice-031` (Rest von H-4 des Reviews zu `slice-015`
 - Manuelle Entscheidung über einen quarantänierten Auftrag, Neustellen, Änderung der Abbildung, Erstübernahme und Drift
   (`SPEC-123` e) bis g), soweit manuell) — der Weg hat dafür keine Operation; `wave-005-iam` baut
   `open-iam-provisioning` vollständig.
+- Die Umsetzung der Meldung `ACCOUNT_MISSING` für ein Quellobjekt ohne Identität im Code — sie gehört zum Drift
+  (`SPEC-123` e) bis g)) und liegt bei `wave-005-iam`; dieser Slice legt nur den Satz in der Spezifikation fest.
 - Feldmenge und Form des Hashes eines Audit-Ereignisses — ein anderer Vorgang: Die Spezifikation legt sie fest, dieser
   Slice schreibt in der Form, die dort gilt.
 
@@ -92,6 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-provisioning` (`OrderProcessor`, `OrderStateMachine`) | update | Ereignis je Ausgang in der Transaktion des Zustands; Nachweis gefiltert |
 | Basiskomposition der Referenzanwendung | update | `AuditWriter` an die Provisionierung |
 | `GanzerWegTest`, Tests der Provisionierung | update | Fälle je Ausgang und zum Nachweis |
+| `spec/specification.md` | update | `SPEC-123` g): Inhalt der Meldung `ACCOUNT_MISSING` ohne Identität (eigener Commit) |
 
 ## 4. Trigger
 
