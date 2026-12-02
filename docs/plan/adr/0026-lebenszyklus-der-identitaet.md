@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -108,8 +108,9 @@ Compare-and-Set**
    Sicherheitssperre beendet allein der Security Officer, als entscheidende Handlung und weder als Auslöser der Sperre
    noch als dieselbe Person noch für eine Identität der eigenen Person. Ein bei bestehender Sperre fälliger Austritt
    wird nicht selbsttätig vollzogen. Zulässig sind drei Wechsel des Grundes; jeder andere verlangt zuerst die
-   Reaktivierung, damit zwischen einer Sperre und dem Austritt kein Konto aktiv wird. Ein Austritt oder Austrittsdatum,
-   das gegen eine Identität der handelnden Person ein Verbot entfallen ließe, wird nach
+   Reaktivierung. Der Wechsel von `SECURITY_HOLD` nach `LEFT` geschieht nur unter den Bedingungen des Aufhebens der
+   Sperre und ohne Reaktivierung dazwischen, damit zwischen Sperre und Austritt kein Konto aktiv wird. Ein Austritt
+   oder Austrittsdatum, das gegen eine Identität der handelnden Person ein Verbot entfallen ließe, wird nach
    [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md) abgewiesen.
 3. **Mitwirkung in der Transaktion.** Die abhängigen Module wirken über Verträge in der Transaktion des Übergangs mit
    ([ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)), ohne dass
@@ -258,6 +259,15 @@ Erneut prüfen, wenn
 - ein Zielsystem den Grund für eine korrekte Umsetzung braucht (Messgröße: ein Port-Contract-Fixture, das nur mit einem
   Grund im Auftrag besteht);
 - ein Löschvorgang durch die Zeitsteuerung als unbeabsichtigt bewertet wird oder `SEC-22` fehlschlägt;
+- zu Nr. 3 (Mitwirkung in der Transaktion): nach einem Austritt besteht eine Zuweisung, eine Ausnahme, eine offene
+  Zugriffsanfrage, ein über Anfragen entstandener Zugriff oder eine Vertretung der Identität fort, ein Austritt ist
+  wegen der Menge der mitwirkenden Änderungen in einer Transaktion nicht abschließbar, oder `open-iam-identity` braucht
+  eine Abhängigkeit auf ein mitwirkendes Modul (Messgröße: ein Fall);
+- zu Nr. 8 (Löschen mit verwalteten Konten) über den Restore-Fall der Tabelle hinaus: eine Identität wird gelöscht,
+  obwohl ein verwaltetes Konto in einem Ziel besteht, das weder gelöscht oder deaktiviert noch ausdrücklich freigegeben
+  ist; eine Freigabe nennt ein Ziel, in dem ein verwaltetes Konto der Identität bestand; oder eine ausgetretene
+  Identität bleibt über die Löschfrist hinaus gespeichert, weil ein Ziel weder erreichbar noch entfernt ist
+  (Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
@@ -265,3 +275,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-22 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zweck „kein Konto aktiv zwischen Sperre und Austritt“ beim Wechsel von `SECURITY_HOLD` nach `LEFT` statt bei der Reaktivierung (Nr. 2); Re-Evaluierungs-Trigger zu Nr. 3 und zu Nr. 8 über den Restore-Fall hinaus | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
