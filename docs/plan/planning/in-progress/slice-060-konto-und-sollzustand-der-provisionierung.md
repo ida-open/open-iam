@@ -144,12 +144,67 @@ Aussagen-Berührung steht hier gar nicht.
      ein Nachweis. Dasselbe gilt für `ALREADY_PRESENT`.
    - Keycloak: Benutzerattribut, im User Profile des Realms deklariert (Betreiberpflicht, `SPEC-365` Nr. 3).
 
-* *Mutationen (Schritt 5), je Zusage.** Jede Mutation läuft in einer Wegwerfkopie des committeten Stands; die Tabelle
-unten nennt Bruch, Fall, Ergebnis.
+**Mutationen (Schritt 5), je Zusage.** Jeder Bruch lief in einer Wegwerfkopie des committeten Stands (`54d72a3`), im
+Modul allein (`:open-iam-provisioning:test`, `:open-iam-connector-keycloak:test`, `:open-iam-identity:test`); jeder
+genannte Fall war unter dem Bruch rot, danach setzte der Lauf die Kopie zurück. Die Nummern sind die der Läufe.
 
-| Nr. | Zusage | Bruch in der Wegwerfkopie | Fall | Ergebnis |
-|---|---|---|---|---|
-| — | wird mit den Fällen gefüllt | — | — | — |
+- **Punkt 1, Zustand und Grund.**
+  - M1: `DISABLED` und `DELETED` ergeben `ACTIVE`; rot: `SollzustandTest` · `eine Identität in DISABLED mit LEFT
+    deaktiviert …`, `bei SECURITY_HOLD …`, `bei TEMPORARY_ABSENCE …`, `eine gelöschte Identität …`, `die Rückkehr nach
+    ACTIVE …`.
+  - M2: `LEFT` behält die Zuordnungen; rot: `… DISABLED mit LEFT deaktiviert das Konto und entzieht die Zuordnungen`.
+  - M3: jeder Grund entzieht die Zuordnungen; rot: `bei SECURITY_HOLD …` und `bei TEMPORARY_ABSENCE …`.
+  - M32: `DELETED` behält die Zuordnungen; rot: `eine gelöschte Identität ergibt DISABLED ohne Zuordnung …`.
+  - M4: `PLANNED` ergibt einen Auftrag; rot: `für eine Identität in PLANNED entsteht kein Auftrag und kein Paar`.
+  - M5: Kontobedarf ohne den Sollzustand `ACTIVE`; rot: `eine Identität, die nicht ACTIVE ist, bekommt … keinen
+    anlegenden Auftrag`, `ein Auftrag mit Sollzustand DISABLED legt nichts an …`.
+  - M33: Identität ohne Datensatz wird übersprungen; rot: `eine Identität ohne Datensatz des Lebenszyklus bricht die
+    Meldung ab …`.
+  - M28: `reason` des Datensatzes nicht gelesen; rot: `RecordIdentityDirectoryTest` · `Zustand und Grund kommen aus dem
+    Datensatz`.
+- **Punkt 1, Abgleichsmerkmal ohne Wert.**
+  - M6: kein Auftrag ohne Wert (Stand vor dem Slice); rot: `ohne Wert des Abgleichsmerkmals …`, `ohne Abgleichswert
+    führt …`, `… läuft ein Auftrag mit DISABLED …`.
+  - M7: kein `MAPPING_VIOLATION` mit Sollzustand `ACTIVE`; rot: `ohne Abgleichswert führt ein Auftrag mit ACTIVE allein
+    die Entzüge aus und endet MAPPING_VIOLATION`.
+- **Punkt 1, Felder des Auftrags.**
+  - M8, M10, M11, M12: `causes` fremd, `bindingId` die Zielkennung, `subjectPersonIds` leer, `subjectTypeId` falsch;
+    rot: `der Auftrag trägt causes, bindingId, subjectTypeId, subjectPersonIds und die correlationId der Meldung`.
+  - M9: neue statt übernommene `correlationId`; rot: dieser Fall und `jede Meldung gibt dem Auftrag die correlationId
+    ihrer Änderung`.
+- **Punkt 1, M-6 (unbekannter Ausgang bei verzögerter Sichtbarkeit).**
+  - M13: `waitsForVisibility` ist immer falsch; rot: `bei verzögerter Sichtbarkeit gilt der entziehende Auftrag … nicht
+    als verifiziert`, `im Sichtbarkeitsfenster liest ein Auftrag ohne erneutes apply …`.
+  - M14: ein überholter Auftrag geht ohne Klärung nach `DISCARDED`; rot: `bei verzögerter Sichtbarkeit gilt der
+    entziehende Auftrag … nicht als verifiziert` (die Rolle bleibt, der jüngere ruft nichts).
+  - M15: `mismatch` kennt das Fenster nicht; rot: beide Fälle zum Fenster.
+- **Punkt 2, Konto.**
+  - M16: `VERIFIED` schreibt kein Konto; rot: `KontoTest` · `mit VERIFIED entsteht das Konto mit der Relation
+    account_of, vorher nicht`, `höchstens ein Konto …`, `ProvisioningTest` · erster Fall.
+  - M17: `everManaged` bleibt falsch; rot: `Zuweisung legt Konto und Recht an …`, `mit VERIFIED entsteht das Konto …`.
+  - M18: die Kennung kommt nicht aus `account`; rot: jeder Fall mit verwaltetem Konto (`managed()`), etwa `ein späterer
+    Auftrag liest die Kennung aus dem Konto …`.
+  - M29: `Verification.state` fehlt, der `state` des Kontos folgt nicht; rot: `eine Identität in DISABLED mit LEFT
+    deaktiviert das Konto …` (`account.state` `DISABLED`).
+  - M19: `permissions` der Rolle werden nicht gelesen; rot: `KontoTest` · `die Zuordnungen kommen aus permissions der
+    Rolle` und alle Fälle mit Zuweisung.
+- **Punkt 3, Eigentumsnachweis.**
+  - M20: das Kennzeichen zählt nicht; rot: `EigentumsnachweisTest` · `eine Anlage mit verlorener Antwort erkennt der
+    nächste Versuch als eigene`.
+  - M21: jedes gefundene Objekt ist verwaltet; rot: `… anderem Kennzeichen … nicht verwaltet`, `ohne gemeldetes
+    Kennzeichen …`, `ein vorhandener, nicht verwalteter Benutzer …`.
+  - M22: der Nachweis wird nicht gespeichert; rot: `eine Anlage mit verlorener Antwort erkennt der nächste Versuch als
+    eigene`.
+  - M23: `ALREADY_PRESENT` endet immer `SCOPE_VIOLATION`; rot: `meldet das Ziel bereits erreicht, führt der Nachweis den
+    Auftrag weiter …`.
+  - M24: ein anderer Nachweis ersetzt den gespeicherten; rot: `der Nachweis der Anlage bleibt je Paar, ein anderer wird
+    nie ersetzt`.
+  - M25: `recordCreation` nach `beforeWrite`; rot: `KeycloakTargetOwnershipTest` · `die Anlage meldet ein Kennzeichen
+    mit 128 Bit vor dem Senden …`.
+  - M26: das Attribut fehlt im Rumpf der Anlage; rot: dieser Fall und `mit gespeichertem Nachweis schreibt die Anlage
+    dasselbe Kennzeichen …`.
+  - M27: `observe` meldet das Kennzeichen nicht; rot: `das Lesen meldet das Kennzeichen des gefundenen Benutzers`, `ein
+    Benutzer ohne das Attribut …`.
 
 **Benannt statt gebaut** (was `spec/` nicht oder anders festlegt, ohne dass dieser Slice es ändert):
 
@@ -165,8 +220,19 @@ unten nennt Bruch, Fall, Ergebnis.
 - `account.activationPending` (nur Active Directory) und `serviceAccount` aus dem Lesen fehlen; `serviceAccount` ist
   `false`.
 - `IdentityDirectory.personIds` liefert leer: `PrincipalLink` (`SPEC-349`) ist nicht gebaut.
-- Die Sicherheitslage des Kennzeichens im Ziel: Nur die Keycloak-Testinstanz hat das Attribut im User Profile; die
-  Anwenderdokumentation (`SPEC-101`) nennt es nicht.
+- Das Sichtbarkeitsfenster beginnt am Ende von `apply`, nicht mit der Antwort jedes schreibenden Aufrufs (`SPEC-138` Nr.
+  5); das Lesen im Fenster folgt dem festen Abstand `backoff(1)`, nicht dem wachsenden Backoff.
+- `CreationProof` führt allein `marker`, nicht `grant` und `preselectedId` (`SPEC-450` Nr. 2); `ownershipMarker = NONE`
+  und `checkMapping` fehlen: Ein Keycloak-Ziel ohne das Feld legt zur Laufzeit nichts an (`MAPPING_VIOLATION`) statt
+  beim Vorlegen abgewiesen zu werden (`CONNECTOR_CONFIGURATION_INVALID`).
+- Der Keycloak-Connector sucht ohne `matchValue` und ohne Kennung nicht, er endet mit `MAPPING_VIOLATION`, auch bei
+  Sollzustand `DISABLED`; `SPEC-340` Nr. 7 d) verlangt dort einen Lauf ohne das Feld.
+- Kein Konto entsteht oder ändert sich bei `VERIFIED` ohne Zielobjekt; ein verschwundenes Konto (`SPEC-450` Nr. 2 g))
+  und das Entfernen von `account` (`SPEC-225` Nr. 6) sind nicht gebaut.
+- Das Schema `durchstich.sql` ist von Hand geschrieben, `ever_managed` und die neuen Spalten haben keine Migration
+  (`SPEC-282`).
+- Die Ausnahme `AUS-005` in `tools/repo/solid/ausnahmen.txt` (Komplexität von `OrderProcessor.kt`) deckt nach dem
+  Zuschnitt von `run()` keinen Befund mehr; ihr Eintrag bleibt für `slice-064`.
 
 ## 4. Trigger
 
