@@ -51,7 +51,9 @@ von `architecture-check` (Proposed) das einzige Gate mit Ausnahmen.
   sie beim Start auf `main`, nutzt dieser Slice sie; er baut sie nicht.
 - Änderungen an `spec/` — die Nachzüge der Folge-Entscheidung (`ARCH-NEG-06` an `solid-check` in `SPEC-080`,
   `SPEC-082` und `SPEC-111`) gehen ihrer Umsetzung voraus und sind ein anderer Vorgang; dieser Slice setzt die Fassung
-  auf `main` um (§4).
+  auf `main` um (§4). Ausgenommen ist die Nennung des Fixture-Satzes `fixtures-solid-check` in `SPEC-513` Nr. 1 und 3:
+  Ein Fixture-Satz wird erst mit ihr Einheit
+  ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c)); sie steht in einem eigenen Commit.
 
 ## 2. Definition of Done
 
@@ -88,14 +90,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Detekt-Konfiguration mit genau den vier Schwellen | neu | einzige Stelle der wirksamen Schwellwerte (`SPEC-077`) |
-| Suppression-Prüfung: Konsist (Kotlin), Textmuster (Java) | neu | `SOLID-SUP-01`; Werkzeuge nach [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) |
+| `tools/repo/solid/detekt.yml` | neu | einzige Stelle der wirksamen Schwellwerte (`SPEC-077`) |
+| `tools/repo/solid/pruefer/` (eigener Gradle-Build: Konsist als Programm `solid.Suppression`, Detekt-CLI im Projekt `detekt`, beide als `JavaExec`, mit `--parallel` gleichzeitig) | neu | `SOLID-SUP-01` für Kotlin und die Schwellen; Werkzeuge nach [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md); ein Projekt statt 50 hält Konfiguration und Eingang des Fixture-Satzes klein |
+| `tools/repo/solid/pruefer/gradle/verification-metadata.xml` | neu | Prüfsummen des eigenen Builds; `make build-checksums` schreibt sie |
 | `tools/repo/solid/ausnahmen.txt` | neu | Ausnahmen nach `SPEC-080`, allein für `solid-check` |
-| `tools/repo/solid-check.sh` | neu | prüft Ausnahmen, fährt die Werkzeuge, wendet Ausnahmen an, schreibt den Bericht |
-| `tools/repo/solid-fixtures.sh` und Fixtures unter `tools/repo/solid/fixtures/` | neu | ein Lauf für alle Fälle |
-| Pins von Detekt und Konsist (`gradle/`) | update | `AGENTS.md` §3.1; Prüfsummen über `make build-checksums` |
-| `repo.mk`, `harness/README.md`, `harness/sensors/solid-check.md` | update / neu | Targets, `GATE_CHECKS`, Zeile in §Sensors, Sensor-Beschreibung <!-- d-check:ignore (Sensor-Datei entsteht im Slice) --> |
-| `AGENTS.md` §3.2 | update | der Satz zur Durchsetzung nennt dann das Gate |
+| `tools/repo/solid-check.sh` | neu | prüft Konfiguration und Ausnahmen, fährt die Werkzeuge, prüft Java per Textmuster, wendet Ausnahmen an, schreibt den Bericht |
+| `tools/repo/solid-fixtures.sh` und Fixtures unter `tools/repo/solid/fixtures/` | neu | ein Lauf für alle Fälle, fester Tag 2030-06-15 |
+| `tools/repo/stempel.sh` | update | Fixture-Satz `fixtures-solid-check` mit geschlossener Eingangsliste |
+| `tools/repo/gradle.sh` | update | Aufruf `solid`; `fetch` und `checksums` behandeln den Build des Prüfers mit |
+| Pins von Detekt und Konsist (`gradle/libs.versions.toml`) | update | `AGENTS.md` §3.1; Prüfsummen über `make build-checksums` |
+| `tools/repo/environment-inventory.txt` | update | `date` für `solid-check.sh` |
+| `spec/specification.md` `SPEC-513` | update | Nennung des Fixture-Satzes (§1), eigener Commit |
+| `repo.mk`, `harness/README.md`, `harness/sensors/solid-check.md` | update / neu | Targets, `GATE_CHECKS`, Zeilen in §Sensors, Sensor-Beschreibung |
+| `AGENTS.md` §3.2 | update | der Satz zur Durchsetzung nennt das Target |
+
+**Abweichungen vom Plan, beim Abgleich vor dem Code (Implementer, 2026-12-02):**
+
+- Der Bestand überschreitet die Schwellen an acht Stellen (sieben Funktionen in sechs Dateien:
+  sechsmal `MAX_CYCLOMATIC_COMPLEXITY`, zweimal `MAX_LINES_PER_FUNCTION`), und keine genehmigte Ausnahme deckt sie.
+  `make solid-check` endet heute mit Exit 1. Es hängt deshalb **nicht** an `GATE_CHECKS`, sonst wäre `make gates` rot;
+  `solid-fixtures` hängt daran. Wie die acht Stellen aufgelöst werden — Umbau im Code, Ausnahmen mit Genehmigung durch
+  einen Menschen oder ein Carveout —, entscheidet nicht dieser Lauf (§6).
+- Konsist läuft als Programm über `JavaExec`, nicht als JUnit-Test; Detekt als CLI, nicht als Gradle-Plugin. Beide in
+  einem eigenen Gradle-Build mit eigenen Prüfsummen, nicht im Build der Artefakte.
+- Versionen: Detekt `2.0.0-alpha.6` (Parser Kotlin 2.4.10, Schwellen als `allowed…` mit Semantik „höchstens“, gleich
+  den Namen `MAX_…`; die letzte stabile Version 1.23.8 parst mit Kotlin 2.0.21), Konsist `0.18.1` (Kotlin 2.4.21).
+- `solid-check` über die Projektquellen ist keine gestempelte Einheit: Die Menge der Einheiten ist geschlossen
+  ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2, `SPEC-513` Nr. 1); eine weitere Art
+  braucht eine Folge-Entscheidung (§6).
 
 Ansatz, in der einfachsten Form; nichts davon stützt sich auf den Gradle-Teil von `architecture-check`:
 
@@ -187,7 +209,13 @@ dasteht.
 - Eine Ausnahme außerhalb des Vertrags über die Detekt-Konfiguration (globale Ausschlüsse statt `excludes` je Regel)
   erkennt die Exit-2-Prüfung nicht. — **Ausgang:** bei Closure.
 - Die Module sind fast leer; Schwellen und Suppression-Prüfung sehen nur die Fixtures
-  (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** bei Closure.
+  (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** bei Closure. Stand beim Bau: Der Bestand trägt acht Befunde der
+  Schwellen und keinen der Suppression (§3).
+- `solid-check` läuft ungestempelt in jedem Lauf. Gemessen warm: Skript 8,2 s bis 8,5 s, `make solid-check` 9,3 s bis
+  9,6 s (davon Gradle ohne Daemon 4,5 s); `make solid-fixtures` gefahren 9,6 s bis 10,7 s, übernommen unter 1 s. Eine
+  Einheit über Projektquellen und Prüfer verlangt eine Folge-Entscheidung zu
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2. — **Ausgang:** bei Closure.
+- Konsist sieht keine Annotation an einem Ausdruck und liest keine `*.kts`. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
