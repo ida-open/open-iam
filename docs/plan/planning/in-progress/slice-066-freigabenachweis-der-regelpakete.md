@@ -161,6 +161,12 @@ dasteht.
   **Ausgang:** bei Closure.
 - Schlüssel der Unterschriften gelangen ins Repository (`AGENTS.md` §3.1, keine Schlüssel im Repo) — **Ausgang:** bei
   Closure.
+- Das Laden eines Standes prüft zwei Unterschriften je Aufruf ohne Zwischenspeicher (`RuleStands.of` ruft die
+  Prüfung vor dem Lookup); bei 10.000 Aufträgen ist die Zusatzlast nicht gemessen — **Ausgang:** bei Closure; die
+  Messung nach `slice-049` zeigt sie, und ein Zwischenspeicher je Stand kommt nur dazu, wenn die Quote darunter fällt.
+- Das Laden eines geänderten Standes endet mit Fehlercode, ohne Audit-Ereignis (`SPEC-041` i)); die Negative von
+  [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ist dort nur
+  zum Teil gehalten — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
