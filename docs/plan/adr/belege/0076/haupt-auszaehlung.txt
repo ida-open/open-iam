@@ -1,0 +1,74 @@
+# Klassen der Rohdaten (Pfad nach Messbericht): Test = /src/test/, /src/durchstich/, /testing/, Name auf Test.kt
+    504 Haupt (blf/ und iam/, src/main)
+    138 Messwerkzeug
+     18 Referenzanwendung main
+    453 Test
+# Haupt je Regel (Standardwerte, Rohdaten)
+    324 MaxLineLength
+     90 MagicNumber
+     24 SwallowedException
+     23 ThrowsCount
+     11 TooGenericExceptionCaught
+      9 ReturnCount
+      8 CyclomaticComplexMethod
+      8 CognitiveComplexMethod
+      5 TooManyFunctions
+      1 LongMethod
+      1 ComplexCondition
+# SOLID-nah (Cognitive, Cyclomatic, LongMethod, ComplexCondition, TooManyFunctions) nach Klasse
+^(blf|iam)/.*/src/main/: 23
+^referenzanwendung/src/messung/: 5
+/src/(test|durchstich)/: 5
+# MaxLineLength Haupt: Befunde, Dateien (haupt-werte.txt, Baum des Laufs)
+325
+37
+     35 RulePackageCatalog.kt
+     30 PostgresStores.kt
+     28 KeycloakTarget.kt
+     25 PackageApprovals.kt
+     23 OrderProcessor.kt
+     20 RulePackage.kt
+# MaxLineLength Messwerkzeug (Rohdaten)
+53
+# Werte je Regel in Haupt: Anzahl Funde ueber der Schwelle (haupt-werte.txt, Wert aus der Meldung)
+CyclomaticComplexMethod > 10: 25
+CyclomaticComplexMethod > 11: 14
+CyclomaticComplexMethod > 14: 8
+CyclomaticComplexMethod > 15: 5
+CyclomaticComplexMethod > 16: 4
+CognitiveComplexMethod > 15: 8
+CognitiveComplexMethod > 16: 7
+CognitiveComplexMethod > 17: 4
+CognitiveComplexMethod > 19: 3
+LongMethod > 40: 6
+LongMethod > 44: 5
+LongMethod > 45: 4
+LongMethod > 50: 3
+LongMethod > 60: 1
+TooManyFunctions je Klasse > 10 (private gezaehlt): 5
+TooManyFunctions je Klasse > 11 (private gezaehlt): 3
+TooManyFunctions je Klasse > 12 (private gezaehlt): 2
+TooManyFunctions je Objekt > 11 (private gezaehlt): 3
+ReturnCount > 2: 9
+ReturnCount > 3: 3
+ReturnCount > 4: 2
+# Proben (Haupt)
+nest3: 1
+nest4: 0
+cond3: 1
+cond4: 0
+ifc4: 2
+ifc5: 0
+largeclass300: 0
+largeclass350: 0
+objekt11-ignorePrivate-true: 0
+objekt11-ignorePrivate-false: 3
+# Parameter (Funktion: LongParameterList mit Typaufloesung, Messbericht; Konstruktor: Konsist-Messung, KTOR)
+Funktion > 6: Persistence.kt:179 (7)
+Funktion > 6: AssignmentGate.kt:149 (7)
+Funktionen > 6 in Haupt: 2
+Konstruktor > 9: ObjectComponent (12)
+Konstruktor > 9: RecalculationRunner (12)
+Konstruktor > 9: ProcessKernel (11)
+Konstruktor > 9: RulePackageCatalog (10)
+Konstruktoren > 9 in Haupt (Dienstklassen): 4

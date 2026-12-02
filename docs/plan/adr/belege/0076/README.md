@@ -50,3 +50,16 @@ unter `exceptions:`) und `ForbiddenImport` je Schicht.
 Messberichts führt Standardkonfiguration plus die drei Stellvertreter, ohne ktlint, ohne `ForbiddenImport` und ohne
 `warningsAsErrors`. Die Zahlen der Reihe (1113 Befunde, 164 Ausnahmen, Zeiten) gelten für diese Nachbildung, nicht für
 die abgelegte Konfiguration der Referenz.
+
+## Hauptquellen als Geltungsbereich
+
+Zur Änderung des Geltungsbereichs (SOLID-Menge: Dateien mit `/src/main/` unter `blf/` und `iam/`, 47 Dateien):
+
+| Datei | Inhalt |
+|---|---|
+| `haupt-werte.yml`, `haupt-werte.txt` | ein Detekt-Lauf (`tools/repo/gradle.sh solid <liste> haupt-werte.yml <bericht>`) über die SOLID-Menge mit niedrigen Schwellen und `MaxLineLength` 120; je Zeile `pfad:zeile: regel \| Meldung` mit dem Wert; Baum des Laufs |
+| `haupt-auszaehlung.sh`, `haupt-auszaehlung.txt` | rechnet aus den Rohdaten des Messberichts, `haupt-werte.txt` und den Proben dieses Verzeichnisses; kein Werkzeuglauf |
+
+Die 660 Befunde „Haupt“ der Reihe „tdswire-Linie“ im Messbericht (Testquelle nach seiner Festlegung) sind 504 in `blf/`
+und `iam/`, 18 in `referenzanwendung/src/main/` und 138 im Messwerkzeug; Test sind 453. Die 325 `MaxLineLength`
+dieses Laufs gegen 324 der Rohdaten: Der Baum hat seitdem eine Zeile (`PackageApprovals.kt`) gewonnen.

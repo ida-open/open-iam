@@ -1,0 +1,43 @@
+config:
+  validation: true
+complexity:
+  active: true
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 1
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 1
+  LongMethod:
+    active: true
+    allowedLines: 5
+  LargeClass:
+    active: true
+    allowedLines: 20
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 1
+  ComplexCondition:
+    active: true
+    allowedConditions: 1
+  ComplexInterface:
+    active: true
+    allowedDefinitions: 1
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 1
+    allowedFunctionsPerClass: 1
+    allowedFunctionsPerInterface: 1
+    allowedFunctionsPerObject: 1
+    allowedFunctionsPerEnum: 1
+    ignorePrivate: false
+style:
+  ThrowsCount:
+    active: true
+    max: 1
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+  ReturnCount:
+    active: true
+    max: 1
