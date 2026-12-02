@@ -30,6 +30,7 @@
 [ADR-0053](0053-genehmigungsstufen-und-vertretung.md),
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0066](0066-sap-successfactors-quelle-und-ziel.md),
 [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
 
 **Schärft:** [`ARC-059`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -83,6 +84,12 @@ Kubernetes, Broker oder Scheduler-Dienst laufen
 Outbox-Eintrag und Aufträgen entstehen ([ADR-0006](0006-transaktionale-outbox.md)). Das Audit hält Zustand und Grund
 codiert fest ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)), und die Vier-Augen-Regel braucht
 den Auslöser der Sperre als Wert, nicht als Konvention.
+
+Die Ausnahmen für das Ziel `successfactors`, das allein ändert, legt
+[ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) fest; diese ADR trifft sie nicht. Sie berühren hier Nr. 2 und
+Nr. 4 (die Gründe wirken im Ziel nicht) und Nr. 8 (die Konten des Ziels hindern das Löschen nicht,
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) i) (4)). Wird diese ADR vor ADR-0066
+angenommen, ist die Qualifikation dieser Nummern nur noch durch eine Folge-ADR möglich.
 
 Entscheidungsdruck: Ohne eigenes Modell müsste entweder jeder Connector den Grund kennen (Verstoß gegen
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) und
@@ -265,7 +272,9 @@ Erneut prüfen, wenn
   eine Abhängigkeit auf ein mitwirkendes Modul (Messgröße: ein Fall);
 - zu Nr. 8 (Löschen mit verwalteten Konten) über den Restore-Fall der Tabelle hinaus: eine Identität wird gelöscht,
   obwohl ein verwaltetes Konto in einem Ziel besteht, das weder gelöscht oder deaktiviert noch ausdrücklich freigegeben
-  ist; eine Freigabe nennt ein Ziel, in dem ein verwaltetes Konto der Identität bestand; oder eine ausgetretene
+  ist, in einem Ziel, dessen Konten das Löschen hindern (das Ziel `successfactors` hindert nach
+  [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) i) (4) in keinem Fall und zählt hier
+  nicht); eine Freigabe nennt ein Ziel, in dem ein verwaltetes Konto der Identität bestand; oder eine ausgetretene
   Identität bleibt über die Löschfrist hinaus gespeichert, weil ein Ziel weder erreichbar noch entfernt ist
   (Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
@@ -276,3 +285,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-22 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zweck „kein Konto aktiv zwischen Sperre und Austritt“ beim Wechsel von `SECURITY_HOLD` nach `LEFT` statt bei der Reaktivierung (Nr. 2); Re-Evaluierungs-Trigger zu Nr. 3 und zu Nr. 8 über den Restore-Fall hinaus | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zu Nr. 8 nimmt das Ziel `successfactors` aus, dessen Konten das Löschen nie hindern; Hinweis, welche Nummern [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) berührt (Nr. 2, 4 und 8) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
