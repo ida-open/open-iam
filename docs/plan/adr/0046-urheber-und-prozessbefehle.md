@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -192,12 +192,17 @@ Zu den Schritten einer Definition:
   gepflegten Attribut zusammen mit der Rolle folgt, sieht die Genehmigung nicht.
 - Negativ: Ein Befehlswechsel (Beenden, dann Zuweisen) sind zwei Transaktionen; scheitert die zweite, bleibt die
   Identität ohne beide Rollen.
+- Grenze: Eine Prozessinstanz prüft ihre Wirkung gegen die Urheber, die ihr Auslöser mitbringt (Nr. 1). Objekte und
+  Beziehungen, die ein Schritt oder eine Regel über Relationen liest, tragen ihre Urheber nicht bei, gleich ob die
+  Instanz aus `ObjectChanged.v2`, `RelationChanged.v2` oder einem deklarierten Ereignis entstand: Ändert eine Person
+  ein so gelesenes Objekt oder eine solche Beziehung zu ihren Gunsten, nachdem die Instanz entstanden ist, zählt sie
+  bei deren Wirkung nicht als Urheberin. Diese Bedrohung ist nicht hingenommen; ihr Ausgang ist offen.
 
 **Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
 
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel vorsieht; Verbote mit Weg oder `permission` treffen Prozesse nicht, und ein freigegebener Prozess entzieht ohne Erlaubnis (`THR-046`, `THR-051`) | `ARC-087` | Grundlage der Wirkung ist die Freigabe des Regelpakets durch zwei Personen; Änderungen zu Gunsten der auslösenden Personen bleiben abgewiesen | eine Anforderung die Berechtigung der auslösenden Person für Wirkungen eines Prozesses verlangt |
+| Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel vorsieht; Verbote mit Weg oder `permission` treffen Prozesse nicht, und ein freigegebener Prozess entzieht ohne Erlaubnis (`THR-046`, `THR-051`) | `ARC-087` | Grundlage der Wirkung ist die Freigabe des Regelpakets durch zwei Personen; Änderungen zu Gunsten der auslösenden Personen bleiben abgewiesen, solange die ausgelieferte Policy die Rechte prüft. Grenze: Mit einer eigenen Umsetzung der Policy entfällt diese Prüfung ([`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) §Konsequenzen); die Urheber bleiben getragen | eine Anforderung die Berechtigung der auslösenden Person für Wirkungen eines Prozesses verlangt |
 | Ohne Angabe in `processAborts` wirkt eine wartende Instanz nach dem ersetzten Stand weiter (`THR-051`) | `ARC-004` | Eine Instanz bleibt an den Stand gebunden, mit dem sie begann; ein neuer Stand bricht sie ausdrücklich ab | eine Instanz eines ersetzten Stands eine Wirkung hat, die der neue Stand verhindern sollte, und der Abbruch dafür nicht reicht (Messgröße: ein Fall) |
 | Code im selben Prozess kann die Fortsetzung einer Prozessinstanz aufrufen | `ARC-004` | Er bewirkt allein, was nach dem Zustand der Instanz fällig ist; [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) sagt keinen Schutz zu, und eine Isolation innerhalb der JVM gibt es nicht | eine Anforderung eine Isolation innerhalb des Prozesses verlangt |
 
@@ -207,7 +212,7 @@ Zu den Schritten einer Definition:
 |---|---|---|
 | Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port | `make architecture-check` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port. a-check drückt das als Import aus; das Beispiel kommt mit dem Slice, der die Regel baut ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1) | `make architecture-check`, `make architecture-fixtures` |
 | E2E | `REG-E2E-015`: erwartetes Ereignis in beiden Zustellfolgen ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -224,6 +229,12 @@ Erneut prüfen, wenn
   erkennt;
 - ein Mandant braucht, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst gepflegten Attribut
   zusammen mit der genehmigten Rolle folgt;
+- zu Nr. 6: eine Anwendung einen Ereignistyp braucht, der erst zur Laufzeit feststeht, ein Ereignis kurz vor der
+  Aktivierung einer Definition ohne eine Wirkung bleibt, die das Lastenheft verlangt, oder abweichende Uhren ein
+  Ereignis auf die falsche Seite des Wirkbeginns stellen (Messgröße je: ein Fall);
+- zu Nr. 7: ein Prozess, den das Lastenheft verlangt, eine Schleife, eine Verzweigung über mehr als das Zutreffen einer
+  Regel oder ein Ergebnis einer Activity braucht, oder die Wiederholung eines Schritts mit geänderten Werten anders
+  wirkt als der erste Versuch, wo das Lastenheft dieselbe Wirkung verlangt (Messgröße je: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
@@ -231,3 +242,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Grenze der eigenen Policy in der Bedrohungszeile zu `THR-046` und `THR-051`; `ARCH-NEG-19` als Beispiel, das mit dem Slice der Regel kommt ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1); Re-Evaluierungs-Trigger zu Nr. 6 und Nr. 7; Grenze zu Urhebern gelesener Objekte über Relationen und zu anderen Auslösern | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
