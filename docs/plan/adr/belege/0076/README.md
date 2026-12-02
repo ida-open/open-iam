@@ -34,6 +34,10 @@ Ein Aufruf liegt dafür nicht bei; die Jars liegen im Gradle-Cache des Repos.
 dreimal, `ObjectComponent`, `RecalculationScheduler`) und 8 aus drei Wertklassen (`CauseSet` sechsmal, `BlfException`,
 `Failed`). Der Messbericht schreibt „drei Fehltreffer (Wertklassen …)“ und meint drei Typen.
 
+**Laufzeit.** [`laufzeit.txt`](laufzeit.txt) führt die Wandzeiten von `make solid-check` auf drei Rechnern bzw. Läufen:
+die zwei Läufe des Messberichts (Rechner nicht genannt), sieben Läufe der Nachschau (Median 7,04 s) und fünf Läufe der
+Einarbeitung (Median 8,31 s), je mit Kernzahl und Last, soweit bekannt. Sie tragen die Bezugsgröße der 10 s in der ADR.
+
 ## Konfiguration der Referenz (`tdswire-detekt.yml`)
 
 Abgelegt, wie abgerufen: `config/detekt/detekt.yml` aus dem Repository `pt9912/tdswire` (ein Repository des

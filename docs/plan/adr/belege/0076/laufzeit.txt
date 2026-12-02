@@ -1,0 +1,15 @@
+Laufzeit von `make solid-check` (warm, Gradle-Daemon und Cache vorhanden, ohne Netz), Wandzeit in Sekunden.
+
+Messung 1 - Messbericht zu ADR-0014 (docs/plan/adr/belege/0014/solid-messung/README.md, Abschnitt 1):
+  9,7 bis 10,0 s, zwei Laeufe; Rechner und Kernzahl nicht genannt.
+
+Messung 2 - Nachschau zu ADR-0076 (docs/reviews/2026-12-02-adr-0076-nachschau.md, Abschnitt Beleg-Ergebnisse):
+  Rechner: acht Kerne, Last 2,5 durch andere Laeufe; Stand b43263c im eigenen Arbeitsbaum.
+  Skript direkt (bash tools/repo/solid-check.sh): 7,22  7,04  7,08  6,92
+  ueber make (Werkzeugpruefungen mit -o uebersprungen, weil d-check im Arbeitsbaum nicht liegt): 7,00  6,75  7,08
+  sieben Laeufe, Median 7,04 s, Bereich 6,75 bis 7,22 s.
+
+Messung 3 - Einarbeitung der Nachschau (Architect), Stand 406dd8e im Arbeitsbaum adr0076d:
+  Rechner: acht Kerne (nproc), Last 1,4 vor und 2,9 nach den Laeufen (uptime).
+  Skript direkt (bash tools/repo/solid-check.sh, 8 Befunde, 0 FAIL, Exit 0): 8,43  8,25  8,60  8,17  8,31
+  fuenf Laeufe, Median 8,31 s, Bereich 8,17 bis 8,60 s.
