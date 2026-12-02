@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -20,7 +20,9 @@
 [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
-[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md),
+[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
 
 **Schärft:** [`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation),
 [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -174,12 +176,21 @@ Zum Schlüsselbestand der Prüfpunkte:
   Restore
   ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)
   Nr. 1). Die Sperre dauert bis zum Commit; die Obergrenze der Append-Rate je Mandant ist der Kehrwert der
-  Commit-Latenz (Annahme zum Prüfen: bei 2 bis 10 ms rund 100 bis 500 Appends je Sekunde). Das Lastprofil von
+  Dauer der Sperre, also der Commit-Latenz und der Anweisungen unter ihr. Gemessen
+  ([Belege](belege/0023/README.md)): Auf einem Speicher mit 4,9 ms je Schreibvorgang liegen die Appends eines Mandanten
+  bei rund 120 bis 250 je Sekunde (Prototyp aus reinem SQL, vorläufig). Mit dem Code des Frameworks, Audit-Kette aktiv,
+  auf einem Speicher mit einem Commit von 0,6 ms im Median hielt der Auftrag die Sperre im Mittel 1,04 bis 1,14 ms; das
+  ergibt eine Obergrenze von rund 880 bis 960 Zurückschreibungen je Sekunde. Diese Messung läuft ohne Prüfpunkte und
+  Signaturen, ohne Rechtezähler und ohne Prüfung auf eigene Vorteile, auf einem anderen Rechner als dem Runner nach
+  [`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten); mit dem Code des Frameworks ist ein
+  langsamerer Speicher nicht gemessen. Das Lastprofil von
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) liegt mit rund zehn Mutationen je Sekunde plus den
   Ausgängen der Provisionierung darunter; der engere Fall ist die Skalierungsmessung von
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): 10.000 Recalculation-Jobs
-  erzeugen je ein Ereignis, die serielle Append-Zeit (bei 5 ms 50 s je Lauf) verkürzt kein zusätzlicher Worker und
-  begrenzt damit die erreichbare Beschleunigung. Die Lastmessung mit aktiver Kette
+  erzeugen je ein Ereignis, und die serielle Append-Zeit verkürzt kein zusätzlicher Worker. Die Quote von
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) hielt in der Messung mit dem
+  Code des Frameworks für parallelisierbare Aufträge (1,91 bis 2,04 bei zwei Replikaten); die Kette band dabei nicht,
+  das Warten am Kettenkopf lag im Median bei 0,09 ms. Die Lastmessung mit aktiver Kette
   ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) weist
   den Einfluss aus.
 - Negativ: Zwischen zwei Prüfpunkten ist ein Eingriff erst mit dem nächsten nachweisbar; das Intervall ist
@@ -195,6 +206,19 @@ Zum Schlüsselbestand der Prüfpunkte:
 - Negativ: Die Schlüsselhaltung wächst mit der Zahl der Mandanten: Jeder Mandant braucht einen Signaturschlüssel, bevor
   sein erster Prüfpunkt entsteht, und ein gelöschter Mandant hält seine Schlüssel bis zum Ablauf der Aufbewahrung seiner
   Ereignisse, nach dem Löschen seiner Daten also noch weiter.
+- Negativ: Dass schreibende Anwendungsfälle allein `AuditLog` nutzen und allein das Aufbewahrungsverfahren archiviert
+  und entfernt, weist `architecture-check` nicht ab. `.a-check.yml` führt zu `AuditLog` und `AuditChainStore` allein die
+  Zeile, die ihre Schnittstellen auf die Port-Module beschränkt, keine, die ihre Nutzung beschränkt; ob a-check 0.25.0
+  die Regel als Zeile unter `constructs` ausdrückt, ist nicht geprüft, deshalb gibt es kein Beispiel
+  ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3). Akzeptiert: `AuditLog` führt nur
+  `append`
+  ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 7), ein schreibender
+  Anwendungsfall ändert und entfernt über ihn nichts, und jede Entfernung außerhalb des Verfahrens hat keinen Prüfpunkt
+  und fällt in `SEC-13` auf (Nr. 2); verhindert wird sie nicht. Träger (Folgepflicht, bei Annahme): Der Reviewer-Skill
+  (`.harness/skills/reviewer.md`) führt die Regel als Zeile. Trigger: ein Verstoß, den das Review übersehen hat
+  (Messgröße: ein Fall), oder a-check drückt die Regel aus (Messgröße: Release-Notes beim Wechsel des Pins); dann wird
+  sie ein Beispiel nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1, und die Hinnahme
+  entfällt.
 - Folgepflicht: Der Schlüssel gehört einem Mandanten und liegt außerhalb des Frameworks und der Audit-Datenhaltung;
   Besetzung, Rotation, Widerruf und Kompromittierungsmeldung verantwortet der Betreiber der Installation, nicht der
   Security Owner des Repositories ([`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben) Nr. 6).
@@ -209,13 +233,15 @@ Zum Schlüsselbestand der Prüfpunkte:
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Ein kompromittierter Signaturschlüssel eines Mandanten erlaubt im Fenster ab `compromisedFrom`, in dessen Kette unerkannt einzugreifen (`THR-003`) | `ARC-056` | Die Wirkung bleibt auf diesen Mandanten begrenzt, und die Kompromittierungsmeldung benennt das Fenster | eine Anforderung die Erkennung auch bei kompromittiertem Schlüssel verlangt |
+| Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nicht auf, solange die Prüfung `lastKnownSequence` nicht aus der Telemetrie des Betreibers kennt (`THR-003`) | `ARC-056` | Die Nummer muss von außerhalb der Datenhaltung kommen: Ereignisse und Prüfpunkte liegen in derselben Datenhaltung (Nr. 6), die der Eingriff trifft. Die Prüfung nimmt sie als Eingabe, und mit ihr meldet sie `CHECKPOINT_NEWEST_MISSING` ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 4) | eine Anforderung die Erkennung ohne Angabe des Betreibers verlangt, oder ein Löschen bleibt unerkannt, weil die Angabe fehlte (Messgröße: ein Fall) |
+| Wer Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht, etwa der Betreiber einer Installation ohne getrennte Schlüsselverwaltung, berechnet dessen Kette und Prüfpunkte neu und signiert sie (`THR-003`) | `ARC-056` | Die Erkennbarkeit gilt nur, wenn Schlüssel und Verifikation dem Administrator der Datenhaltung entzogen sind (Nr. 4); diese Trennung führt der Betreiber, und die Wirkung bleibt auf den Mandanten begrenzt, dessen Schlüssel er beherrscht ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 7) | eine Anforderung die Erkennung auch gegen einen Betreiber verlangt, der beides beherrscht (dann Option E bewerten), oder ein solcher Eingriff wird festgestellt (Messgröße: ein Fall) |
 | Wer `audit.read` hat, schließt aus dem Code einer Abweisung und aus `lifecycle.trigger` auf Grund und Daten, die ihm als Felder verborgen sind | `ARC-056` | `audit.read` ist ein mandantenweites Recht, das die Policy ausdrücklich zuteilt; ohne Code und Auslöser ließe sich ein Ereignis nicht nachvollziehen | eine Anforderung den Grund auch vor Lesern des Audits verbirgt |
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Schreibende Anwendungsfälle können allein anfügen (`AuditLog`); Archivieren und Entfernen nutzt allein das Aufbewahrungsverfahren (`AuditChainStore`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)) ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)) | `make architecture-check` |
+| Architekturtest mit a-check nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) (Soll, nicht gebaut) | Schreibende Anwendungsfälle können allein anfügen (`AuditLog`); Archivieren und Entfernen nutzt allein das Aufbewahrungsverfahren (`AuditChainStore`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)) ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)); `.a-check.yml` führt dazu keine Zeile, bis dahin hält das Review die Regel (Konsequenzen) | `make architecture-check` |
 | Security-Negativtest | `SEC-13`: Änderung und Löschung über den Anwendungspfad abgelehnt; ein geänderter, entfernter oder eingefügter Eintrag, ein gefälschter oder fehlender Prüfpunkt und eine `sequence`-Lücke ohne Ausweis werden gemeldet, ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden; ein mit dem Schlüssel eines anderen Mandanten signierter Prüfpunkt wird gemeldet; nach dem Aufbewahrungsverfahren besteht die Prüfung, auch für die Kette eines gelöschten Mandanten bis zum Ablauf ihrer Aufbewahrung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | E2E | `E2E-028`: Befunde nach einem Restore im Bericht der Initialisierung, ohne dass sie scheitert ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)); `LIB-E2E-005`: Lesen mit und ohne `audit.read` ([`SPEC-105`](../../../spec/specification.md#spec-105--library-first-e2e-oracle)) | `make e2e-embedded`, `make e2e-distributed`, `make library-first-e2e` |
 | Konfigurationsprüfung | Der Abstand der Prüfpunkte ist höchstens 24 h; der Wert wird sonst mit `AUDIT_CONFIGURATION_INVALID` abgewiesen ([`SPEC-193`](../../../spec/specification.md#3-defaults-und-konstanten)) | `make test` |
@@ -235,6 +261,13 @@ Erneut prüfen, wenn
 - die regulatorische Frist eines Auftraggebers einen Speicher mit Sperrfrist (WORM) verlangt;
 - eine Anforderung Filter, das Lesen des Audits der Installation durch Principals, ein Audit des Lesens oder das
   Anhalten des Betriebs bei einem Befund verlangt;
+- eine Anforderung verlangt, dass das Framework Prüfung oder Aufbewahrung selbst plant oder den Aufruf von
+  `AuditVerifier` und `AuditRetention` berechtigt (Nr. 10), oder ein Auslöser, den der Betreiber nicht abgesichert hat,
+  wird missbraucht (Messgröße: ein Fall);
+- a-check drückt die Regel zu `AuditLog` und `AuditChainStore` aus (Messgröße: Release-Notes beim Wechsel des Pins),
+  dann wird sie gebaut und ein Beispiel nach
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; oder das Review übersieht einen
+  Verstoß gegen sie (Messgröße: ein Fall);
 - die Prüfung der Kette eines gelöschten Mandanten vor Ablauf der Aufbewahrung seiner Ereignisse scheitert, weil sein
   Signatur- oder Verifikationsschlüssel nicht mehr verfügbar ist;
 - ein Betreiber ausweist, dass die Schlüsselhaltung je Mandant bei der Zahl seiner Mandanten nicht betreibbar ist (dann
@@ -243,11 +276,18 @@ Erneut prüfen, wenn
 
 ## Belege
 
-[`belege/0023/`](belege/0023/README.md): vorläufige Messung der Serialisierung der Appends am Kettenkopf mit reinem SQL.
-Die Entscheidung stützt sich noch nicht darauf.
+[`belege/0023/`](belege/0023/README.md): vier Messungen, je mit Messbericht: die Serialisierung der Appends am
+Kettenkopf mit reinem SQL (vorläufig), zwei Wegwerf-Prototypen in Kotlin (Neuberechnung mit einem und zwei Workern;
+Latenzen im Lastprofil mit 1.000.000 Objekten) und die Skalierung der Neuberechnung mit dem Code des Frameworks,
+Audit-Kette aktiv. Die Entscheidung stützt sich nicht darauf; die Messungen weisen aus, was die Serialisierung am
+Kettenkopf kostet, und bilden den Stand der Zahlen unter Konsequenzen. Die Zusagen von
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) und
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) misst die Lastmessung nach
+[`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-22 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Konsequenzen und Belege auf den Messstand gebracht (rund 880 bis 960 Zurückschreibungen je Sekunde mit dem Code des Frameworks, 120 bis 250 Appends je Sekunde im Prototyp); Zeilen zu `lastKnownSequence` und zum Betreiber mit Datenhaltung und Schlüssel unter den hingenommenen Bedrohungen; Trigger zu Nr. 10; die Regel zu `AuditLog` und `AuditChainStore` als Soll und akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 mit Trigger | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
