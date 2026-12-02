@@ -25,12 +25,13 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-066`](../planning/in-progress/slice-066-freigabenachweis-der-regelpakete.md),
 [`slice-071`](../planning/open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md),
 [`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md),
-[`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+[`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
+[`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md).
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
 ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
 als R-25 bis R-30. [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahme-wave-002.md) §5 als R-31 bis
-R-33.
+R-33. [Review von `slice-054`](../../reviews/2026-12-02-slice-054.md) F-2 als R-34.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -57,7 +58,9 @@ in Quarantäne statt in der Erstübernahme). R-4 ist im Durchstich nicht erreich
 `VERIFIED`, das Recht bleibt im Ziel) und R-26 (ein Paket ohne Unterschriften wird aktiviert, gegen `THR-006` und
 `THR-051`). R-25 ist im Durchstich nicht erreichbar, die Positivliste der Referenzanwendung führt allein `REALM_ROLE`;
 R-26 läuft in jedem Durchstich, dort gegen eine Testinstanz ohne fremde Daten. Ihre Folge-Slices stehen deshalb früh in
-der Reihenfolge der Roadmap.
+der Reihenfolge der Roadmap. R-34 ist ein Schutz, der still ausfällt: Der Connector nimmt ein zurückgerufenes
+Zertifikat an und sendet ihm seine Zugangsdaten (`THR-022`); im Durchstich läuft das gegen eine Testinstanz mit
+selbstsigniertem Zertifikat ohne fremde Daten. `slice-083` folgt deshalb auf `slice-065`.
 
 R-23 ist eine Abweichung erst, wenn [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) angenommen
 und die Spezifikation nachgezogen ist; bis dahin ist der Punkt ein bedingter Teil dieses Carveouts.
@@ -78,8 +81,9 @@ aufgelöst ist er mit `slice-057` in `done/`. Wird
 ## Geltungs-Konfiguration
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
-Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an
-der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
+Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`. „Grenze im Code“ sagt, ob eine
+KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für die Closure
+von `wave-010-durchstich`.
 
 | Punkt | Quelle/Befund | Code-Stelle | Abweichung | Spec-Stelle | Folge-Slice | Grenze im Code |
 |---|---|---|---|---|---|---|
@@ -114,6 +118,7 @@ der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für 
 | R-31 | Vorlage zur ADR-Annahme §5 | `open-iam-access` · `AssignmentGate.kt` Z. 174 `outbox.append` (Feld Z. 53) | hängt `RoleAssignmentChanged.v1` über `OutboxStore.append` an statt über `EventWriter`; dieselbe Stelle ruft keinen `ProcessStarter`, das Ereignis legt keine Instanz an. Lesen, Zustellen und Löschen sind nicht betroffen | [ADR-0021](../adr/0021-workflow-engine.md) Nr. 5 und 5 a), `SPEC-440` Nr. 6 h) | [`slice-071`](../planning/open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) | nein |
 | R-32 | Vorlage zur ADR-Annahme §5; Results F-14 | `blf-policy` · `GrantPolicy.kt` Z. 18; Referenzanwendung · `Basiskomposition.kt` Z. 90 | feste Zuteilung ohne Berechtigungsmodell, deny-by-default | [ADR-0043](../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4, [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) Nr. 1, `SPEC-384` | [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | ja, Z. 15 |
 | R-33 | Vorlage zur ADR-Annahme §5 | `open-iam-api` · `Provisioning.kt` Z. 143 `ProvisioningWorkPort`; `ProvisioningWorker.kt` Z. 12 | Worker hängt an einem Port je Modul statt an `IamBackgroundWorkPort` | [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7, `SPEC-531` | [`slice-072`](../planning/open/slice-072-hintergrundarbeit-der-iam-module.md) | nein |
+| R-34 | Review von `slice-054` F-2; `slice-054` §3 Nr. 1 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 384 bis 386 `tls`: `TrustManagerFactory` `PKIX` ohne `PKIXRevocationChecker` | prüft den Rückrufstatus nicht und nimmt ein zurückgerufenes Zertifikat und einen nicht ermittelbaren Status an, ohne Abweichung `OFF` nach Nr. 11; verlangt ist `REQUIRE` | `SPEC-267` Nr. 7 a), `SPEC-293` | [`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | teilweise: Z. 50 nennt den Rückrufstatus als Grenze, nicht die Annahme und `REQUIRE` |
 
 Zwei Punkte sind bedingt: R-10b gilt ab `SPEC-531` auf `main`, R-23 ab
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted mit nachgezogener Spezifikation. R-15
@@ -136,3 +141,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-02 | R-10b gilt: `SPEC-531` liegt auf `main` | Spezifikation `1fc5039` |
 | 2026-12-02 | R-25 bis R-30 aufgenommen, `slice-065` und `slice-066` neu; Ausweg für R-15, falls die ADR nicht angenommen wird | [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1, F-2, F-12 |
 | 2026-12-02 | R-31 bis R-33 aufgenommen, `slice-071` bis `slice-073` neu | [Vorlage zur ADR-Annahme](../../reviews/2026-12-02-adr-annahme-wave-002.md) §5 |
+| 2026-12-02 | R-34 aufgenommen, `slice-083` neu: Nach der Auflösung von [CO-006](CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) trägt allein der Name `wave-006-adapter` die Rückrufprüfung; der gebaute Connector handelt anders als `SPEC-267` Nr. 7 a) | [Review von `slice-054`](../../reviews/2026-12-02-slice-054.md) F-2 |
