@@ -97,6 +97,24 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
 - Die Verlinkung läuft erst, wenn die Diagramme von `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`
   stehen: Der Lauf erfasst sie samt ihren Verweisen. Kennungen in Diagrammen tragen keine Links; die Folge-Slices
   `slice-088` bis `slice-093` ändern Diagramme und ändern die Verlinkung damit nicht.
+- Gebaut (Stand des Laufs, Abweichungen vom Plan fett):
+  - Form: Inline-Links `[SPEC-054](specification.md#…)` und `[`ARC-103`](#arc-103)`; Referenz-Links sind nicht nötig,
+    weil `linelength` ein Wort über der Grenze ausnimmt und längere Zeilen an Leerzeichen außerhalb von Linktext und
+    Inline-Code umbrochen sind (632 Umbrüche, Text unverändert; zwei Zeilen tragen ein Wort über 120 Zeichen).
+    Inline-Links prüft `anchors` mit, Referenz-Definitionen nicht.
+  - Anker der Spezifikation: Überschrift-Anker der `### SPEC-<NNN> — …`; 13 Kennungen führt die Spezifikation nur als
+    Tabellenzeile, ihr Link zeigt auf den Abschnitt, der die Zeile trägt (Anker: `#3-defaults-und-konstanten`,
+    `#4-fehler-codes-und-logging-felder`, `#6-externe-verträge`, `#7-festlegungen-der-harness-werkzeuge`).
+  - Sprungmarken: `<a id="arc-<NNN>"></a>` in der ID-Zelle der Tabellen mit Kopf „ID“ (99) und als eigene Zeile samt
+    Leerzeile vor `### ARC-041` bis `### ARC-048` und `### ARC-069` (9), die keine Tabellenzeile führen; vor der
+    Überschrift, weil ein Anker in der Überschrift deren Slug für `d-check` ändert und die Links der ADRs bräche.
+  - **Abweichung:** Inline-Code, das mehr als die Kennung trägt (zwei Pfeilketten, vier Nennungen), bleibt ohne Link;
+    `ARC-020`, `ARC-021`, `ARC-065`, `ARC-068` sind laut Sicht nicht vergeben und bleiben ohne Link.
+  - **Abweichung:** Unter einem Diagramm, dessen folgender Text keinen `SPEC-*`-Link trägt, steht eine Zeile
+    „Spezifikation zum Diagramm:“ mit den `SPEC-*` des Textes davor im selben Abschnitt (15 Diagramme; 24 tragen die
+    Links im Text darunter). Sechs Diagramme (775, 1085, 1740, 1868, 1889, 2507 im Stand vor dem Lauf) nennen in ihrem
+    Abschnitt keinen Abschnitt der Spezifikation; eine Zuordnung ist nicht erfunden.
+  - Einmal-Lauf: Skripte (Verlinkung, Prüfung) liegen im Scratchpad des Laufs, nicht im Repo.
 
 ## 4. Trigger
 
@@ -150,7 +168,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure. Zahlen des Einmal-Laufs: 1266 neue Links (1201 im Text, 65
+  unter Diagrammen) auf 296 verschiedene Kennungen, 108 Sprungmarken, 0 Befunde; Abweichungen siehe §3.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
 - **Folge-Slices:** offen bis zur Closure; muss die Entscheidung über eine Prüfung der Auflösung im Doku-Gate nennen.
