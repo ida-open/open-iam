@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-455`, `SPEC-486`, `SPEC-491`, `SPEC-492`; `ARC-003`, `ARC-004`, `ARC-043`, `ARC-057`, `ARC-058`, die Stellen der
 Sicht zur Pseudonymisierung und die Sequenzdiagramme der Sicht.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-076`)
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
