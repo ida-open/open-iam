@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -23,7 +23,9 @@
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md),
-[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md),
+[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
 
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-062`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -186,8 +188,10 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    ([`SPEC-240`](../../../spec/specification.md#spec-240--löschen-vernichten-und-restore),
    [`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)).
 8. **Gleichheitsauswahl als eigenes Recht.** Über ein pseudonymisiertes Attribut wählt nur aus, wem die Policy
-   `pseudonym.query` ausdrücklich erlaubt; Leserechte genügen nicht. Jeder Aufruf, auch jede Folgeseite und jede
-   Abweisung, ist ein Audit-Ereignis ohne Wert, Form und Treffer, und ohne dessen Commit gibt es keine Treffer
+   `pseudonym.query` ausdrücklich erlaubt; Leserechte genügen nicht. Jeder Aufruf, auch jede Folgeseite, und jede
+   Abweisung ist ein Audit-Ereignis ohne Wert, Form und Treffer; ausgenommen sind die Abweisungen ohne Wirkung vor
+   jedem Datenzugriff (`NOT_INITIALIZED`, die Form der `correlationId`) und der Ausfall der Datenhaltung. Ohne den
+   Commit des Ereignisses gibt es keine Treffer
    ([`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3
    e)). Den Suchwert nimmt eine Schnittstelle allein im Anfragerumpf an, weil Adressen in Protokollen liegen, die das
    Framework nicht führt. Dasselbe gilt, wenn ein Aufrufer `validate` oder `evaluate` selbst einen Wert eines
@@ -249,7 +253,7 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
 | C — Hash des Werts ohne Schlüssel (SHA-256) | Einfach, ohne Schlüsselverwaltung, SHA-256 steht in Tabelle 4.1 der TR-02102-1 | Bei kleinem Wertebereich oder bekanntem Format durch Wörterbuch oder Durchprobieren umkehrbar: Es gibt kein Zusatzwissen, also kein Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO; dieselbe Berechnung in jedem System erlaubt Verkettung über Systeme |
 | D — Aufgabe der Anwendung ohne Unterstützung des Frameworks | Kein Code im Framework | Der Kern schreibt Objektzustand, Versionshistorie und Aufträge selbst; von außen ist dort nichts ersetzbar. In jeder Anwendung entstünde eine andere Lösung, ohne gemeinsame Orakel, ohne Parität zwischen den Kompositionen und ohne prüfbare Rückführung |
 | E — Datenbank- oder Plattformverschlüsselung allein (Datenträger, Tablespace, Spalte durch die Datenbank) | Transparent für die Anwendung; Art. 32 Abs. 1 lit. a nennt die Verschlüsselung | Schützt gegen den Verlust von Datenträgern, nicht gegen Zugriff mit Datenbankrechten und nicht gegen Anwendungspfade; Versionen, Aufträge und Exporte tragen den Klartext; kein Zusatzwissen im Sinn der Pseudonymisierung; sie ergänzt die Entscheidung als Maßnahme des Betriebs, ersetzt sie nicht |
-| F — Rückführung im Connector (der Connector hält Schlüssel und Tresorzugriff) | Der Klartext entsteht erst am Ziel | Jedes Connector-Artefakt bekäme Schlüssel und Tresor und damit eine breite Angriffsfläche; der Connector-Vertrag und das Modulgraph-Gate ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) sperren Abhängigkeiten des Connectors auf Fachmodule und Schlüssel; die Rechtegrenze der Abbildung wäre nicht an einer Stelle durchgesetzt |
+| F — Rückführung im Connector (der Connector hält Schlüssel und Tresorzugriff) | Der Klartext entsteht erst am Ziel | Jedes Connector-Artefakt bekäme Schlüssel und Tresor und damit eine breite Angriffsfläche; der Connector-Vertrag ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1) und die Allowlists der Build-Dateien unter [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) sperren Kanten des Connectors auf Fachmodule, den Zugriff auf Schlüssel und Tresor über einen veröffentlichten Port hält kein Gate (Konsequenzen); die Rechtegrenze der Abbildung wäre nicht an einer Stelle durchgesetzt |
 
 Teilentscheidung: Wer vernichtet die Schlüssel eines gelöschten Mandanten, und woran sieht das Framework das?
 
@@ -286,6 +290,21 @@ Teilentscheidung: Wer vernichtet die Schlüssel eines gelöschten Mandanten, und
   (Häufigkeitsanalyse, Korrelation zwischen Objekten); wer Datenhaltung und Schlüssel zugleich beherrscht, kann
   Kandidatenwerte bestätigen und rückführbare Werte öffnen; die Bedrohungen führen `THR-028` und `THR-029`
   ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)).
+- Negativ: Dass kein Connector-Artefakt, kein IAM-Modul der Anwendungsschicht und kein Lesepfad außerhalb von `ARC-061`
+  auf `PseudonymKeyProvider` oder `PseudonymVault` zugreift (`ARCH-NEG-11`), weist `architecture-check` nicht ab: Die
+  Kante auf die Port-Module erlaubt `.a-check.yml`, und eine Zeile unter `constructs`, die beide Namen auf die Module
+  des Frameworks beschränkt, führt sie nicht; ob a-check 0.25.0 die Regel ausdrückt, ist nicht geprüft, deshalb läuft
+  kein Beispiel ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4,
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3). Akzeptiert: Ein Connector hängt nach
+  [`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)
+  Nr. 1 allein auf `ProvisioningTarget` und veröffentlichte Ports, den Klartext erhält er allein im Auftrag
+  ([`SPEC-239`](../../../spec/specification.md#spec-239--rückführung) Nr. 2), und jede Änderung eines
+  Connector-Artefakts oder eines IAM-Moduls läuft durch das Code-Review; ungeprüft bleibt ein Zugriff auf Provider oder
+  Tresor über den veröffentlichten Port. Träger (Folgepflicht, bei Annahme): Der Reviewer-Skill
+  (`.harness/skills/reviewer.md`) führt die Regel als Zeile. Trigger: ein Verstoß, den das Review übersehen hat
+  (Messgröße: ein Fall), oder a-check drückt die Regel aus (Messgröße: Release-Notes beim Wechsel des Pins); dann wird
+  sie ein Beispiel nach
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1, und die Hinnahme entfällt.
 - Negativ: Regeln können einen pseudonymisierten Wert nur auf Existenz und Gleichheit prüfen; ein berechnetes Attribut
   (etwa ein Anzeigename aus Vor- und Nachname) kann kein pseudonymisiertes Attribut verwenden, und eine Invariante auf
   dem Klartext ist als Wertebereich zu formulieren.
@@ -330,7 +349,8 @@ Teilentscheidung: Wer vernichtet die Schlüssel eines gelöschten Mandanten, und
 | Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | Alle Szenarien `PSEUDO-E2E` laufen in beiden Kompositionen des Nachweises; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Komposition und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
 | Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung), `SEC-25` (Ausfall, Kompromittierung, Vernichtung) und `SEC-73` (Raten über die Gleichheitsauswahl) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; der Kern bleibt IAM-frei ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), `ARCH-NEG-09`) | `make architecture-check` |
+| Architekturtest (a-check nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)) | Der Kern bleibt IAM-frei (`ARCH-NEG-09`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check`, `make architecture-fixtures` |
+| Architekturtest mit a-check (Soll, nicht gebaut) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; kein Beispiel läuft ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4), bis dahin hält das Review die Regel (Konsequenzen) | `make architecture-check` |
 | Port-Contract-Fixtures | Provider und Tresor-Adapter bestehen die Fehlerfälle `PSEUDONYMIZATION_UNAVAILABLE`, die Siegelungsgrenze, die Schlüssellänge und `PKP-CT` (Bestand, Mandant, Vernichtung) ([`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [`SPEC-244`](../../../spec/specification.md#3-defaults-und-konstanten)) | `make conformance-check` |
 | Review des Abgleichs | Jedes im System festgelegte kryptographische Verfahren trägt eine Zeile in [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), jede Zeile die gelesene Fassung der TR; die Prüfung ist ein Review im Security-Review-Prozess ([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess)), kein eigenes Gate | — |
 
@@ -355,6 +375,19 @@ Erneut prüfen, wenn
   der Mutation);
 - ein Anwender mit seinen Messwerten meldet, dass ein Mandant bei ihm die Siegelungsgrenze von 2^32 je Schlüssel zu mehr
   als der Hälfte ausgeschöpft hat;
+- eine Anforderung die Rückführung ohne Freigabe durch eine zweite Person, über mehrere Objekte je Freigabe oder mit
+  einem Zweck als Freitext verlangt, oder ein Betreiber weist aus, dass die Frist der Freigabe für den Auftrag nicht
+  reicht (Nr. 6; Messgröße: ein Fall);
+- eine Anwendung verlangt, dass die Ausführung der Rückführung nach einer verlorenen Antwort ohne neue Anforderung
+  wiederholbar ist, oder dass die Wiederaufnahme eines Laufs aus der Quarantäne eine entscheidende Handlung ist
+  (Nr. 9; Messgröße: ein Fall);
+- ein Wechsel des Siegelschlüssels lässt die Ablage rückführbarer Werte auf einer Instanz mit abweichender Sicht länger
+  scheitern, als ein Betreiber hinnimmt, oder ein Mandant bleibt in der Löschung, weil die Bestätigung der Vernichtung
+  fehlt (Nr. 10; Messgröße: ein Fall);
+- a-check drückt die Regel zu `PseudonymKeyProvider` und `PseudonymVault` aus (Messgröße: Release-Notes beim Wechsel des
+  Pins), dann wird sie gebaut und ein Beispiel nach
+  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; oder das Review übersieht einen
+  Verstoß gegen sie (Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
@@ -362,3 +395,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-23 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `ARCH-NEG-11` als Soll und akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3, die Fitness Function nennt allein `ARCH-NEG-09` als laufende Regel; Alternative F auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) statt auf das abgelöste Modulgraph-Gate gestellt; Nr. 8 an die Ausnahmen von [`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 e) angeglichen (Abweisung ohne Wirkung vor dem Datenzugriff, Ausfall der Datenhaltung); Trigger zu Nr. 6, Nr. 9 und Nr. 10 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
