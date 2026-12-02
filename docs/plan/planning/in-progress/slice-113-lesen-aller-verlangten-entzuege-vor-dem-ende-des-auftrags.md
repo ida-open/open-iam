@@ -103,6 +103,30 @@ Drei Liefer-Punkte:
 
 Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gescheitert, dauerhaft gescheitert.
 
+**Plan (Schritt 4), je Liefer-Punkt.**
+
+1. **Lesen vor dem Ende** (`SPEC-137` Nr. 11 c) (1) bis (4)). `OrderProcessor.Attempt.execute` nimmt vor dem
+   Aufruf auf, ob der Auftrag einen Entzug verlangt (`Revocations.pending` über `Revocations.goal` des
+   Treffers). Endet `apply` mit `FAILED` dauerhaft (`PERMANENT`), ist ein schreibender Aufruf gesendet und ein
+   Entzug verlangt, liest der Versuch einmal (`readBeforeEnd`) und entscheidet nach dem Ausgang des Lesens:
+   Treffer ohne Fehler → Ende wie bisher mit dem `reasonCode` der Abweisung (`applyFailed`); Lesefehler
+   `PERMANENT` oder `AMBIGUOUS` → Ende mit dessen Grund; Lesefehler vorübergehend, unbekannter Ausgang oder kein
+   Treffer → `RETRYABLE` über `applyFailed` mit gesendetem Schreiben (der Versuch zählt, `readRetries` bleibt);
+   mehrere Treffer → `MATCH_AMBIGUOUS` wie in `run`. Alle übrigen Ausgänge von `apply` und jeder Fehler ohne
+   verlangten Entzug laufen unverändert. `OrderStateMachine` bleibt ungeändert.
+2. **Zähler im Zieldouble.** `FakeTarget.calls` führt jeden Lese- (`read`) und jeden gesendeten Schreibaufruf
+   (`write:<Schlüssel>`, `create`) in der Reihenfolge; `RevocationOutcomeTest` prüft mit ihm, dass der letzte Aufruf
+   des zweiten Versuchs ein Lesen ist und nach dem letzten Schreiben liegt. Die fünf Tests „Teilfall ohne Lesen vor dem
+   Ende“ heißen danach nicht mehr so, soweit der Fall nun ganz gedeckt ist.
+3. **Fälle je Ausgang** (`RevocationOutcomeTest`): `PROV-E2E-022` Fall 3 in beiden Reihenfolgen (verifiziert); Lesen
+   scheitert vorübergehend (`RETRYABLE`, `readRetries` 0, `attempts` zählt, kein Ende; danach Ende mit dem Grund der
+   Abweisung); Lesen scheitert dauerhaft (Ende mit dessen `reasonCode`); Lesen ohne Treffer (offen).
+
+**Mutationen** (Wegwerfkopie des committeten Stands, Ergebnis in der Closure-Notiz): M-1 Lesen in der Verzweigung
+`FAILED` entfernt; M-2 Reihenfolge der Entzüge vertauscht (beide Reihenfolgen im Fall); M-3 vorübergehend gescheitertes
+Lesen wird als Ende gewertet; M-4 dauerhaft gescheitertes Lesen wird übergangen; M-5 das zusätzliche Lesen zählt gegen
+`PROVISIONING_MAX_READ_RETRIES`.
+
 Test: engster Sensor ist `RevocationOutcomeTest`, dann `make test`, `make gates`; die drei Durchstiche laufen an der
 Closure. Die Abweichung ist in §3 von `slice-107` beschrieben; deren Test bleibt gültig.
 
