@@ -111,8 +111,9 @@ Zeile.
 
 ## Traceability rules
 
-- PRs/Commits **müssen** mindestens eine `LH-*`-, `ADR-*`-, `MR-*`- oder `slice-*`-Kennung nennen (der
-  `commit-msg`-Hook prüft das nach `make hooks-install`).
+- PRs/Commits **müssen** mindestens eine `LH-*`-, `ADR-*`-, `MR-*`- oder `slice-*`-Kennung nennen und **dürfen**
+  keine Struktur-ID (`SPEC-*`, `ARC-*`) nennen; der `commit-msg`-Hook (`.githooks/commit-msg`) prüft beides nach
+  `make hooks-install`, ausgenommen die Betreffzeilen, die git für Merge und Revert bildet.
 - Neue oder geänderte Anforderungen brauchen einen Beleg: Test, Gate, Demo oder ADR.
 - Neue ADRs müssen im ADR-Index ergänzt werden.
 - Änderungen an Planning-Dokumenten müssen die Lifecycle-Regeln beachten (open → next → in-progress → done; reine `git

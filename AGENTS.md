@@ -204,7 +204,7 @@ Werkzeugs, den §Sensors verlinkt. Diese Datei führt die Liste nicht.
 Kein Target nennen, das im Makefile nicht existiert — auch nicht in Prosa.
 
 Ändert ein Lauf, was ein Target fährt (neue Fälle, neue Testumgebung, neue Bindung), zieht er dessen Zeile in
-`harness/README.md` §Sensors im selben Commit nach. · seit wave-010-durchstich
+`harness/README.md` §Sensors im selben Commit nach. · seit wave-010-durchstich — Durchsetzung: Review; permanent.
 
 ## 5. Dokumentations-Regeln
 
@@ -212,7 +212,7 @@ Kein Target nennen, das im Makefile nicht existiert — auch nicht in Prosa.
 
 | # | Regel | Datei |
 |---|---|---|
-| 1 | **Anforderungs-IDs und ADR-Nummern** müssen in PRs/Commits referenziert sein — sie sagen, welche Zusage oder Entscheidung berührt ist. Struktur-IDs (`SPEC-<NNN>`, `ARC-<NNN>`) adressieren *innerhalb* der Spec und gehören nicht in die Commit-Message. | — |
+| 1 | **Anforderungs-IDs und ADR-Nummern** müssen in PRs/Commits referenziert sein — sie sagen, welche Zusage oder Entscheidung berührt ist. Struktur-IDs (`SPEC-<NNN>`, `ARC-<NNN>`) adressieren *innerhalb* der Spec und gehören nicht in die Commit-Message. | `.githooks/commit-msg` weist beides ab, nach `make hooks-install` |
 | 2 | Vergeben werden IDs beim Spec-/ADR-Schreiben nach dem in `harness/conventions.md` deklarierten ID-Schema (Default: `<PREFIX>-FA-<NN>` / `<PREFIX>-QA-<NN>` / `<PREFIX>-RB-<NN>` aus dem Lastenheft, `SPEC-<NNN>` in der Spezifikation, `ARC-<NNN>` in der Sicht, ADR-Nummern über den ADR-Index) — nie ad hoc im PR. | — |
 | 3 | Neue ADRs müssen den ADR-Index aktualisieren. | — |
 | 4 | Roadmap/Status-Geschichte lebt in `docs/plan/planning/`, nicht in `spec/architecture.md`. | — |
@@ -246,7 +246,11 @@ gehört einem Implementer-Lauf (Baseline-Regelwerk
 
 Dasselbe gilt innerhalb eines Laufs: Eine Mutationsprobe, ein Review oder ein Messlauf auf festem Stand läuft in einer
 Wegwerfkopie des committeten Stands oder in einem eigenen Arbeitsbaum, nie in der Arbeitskopie, in der zugleich
-geändert wird. · seit wave-010-durchstich
+geändert wird. · seit wave-010-durchstich — Durchsetzung: Review; permanent.
+
+Ein Beleg mit Commit nennt einen Commit, der auf dem Hauptzweig liegt. Lief er vor einem Rebase, nennt er den
+Vorgänger auf dem Hauptzweig und die Dateien, die sich bis zum belegten Stand ändern, oder er läuft neu.
+· seit wave-010-durchstich — Durchsetzung: Review und Verifikation; permanent.
 
 Dieser Workflow deckt ausschließlich die Implementer-Rolle ab. Schritt 8
 ist der Rollenwechsel, kein Abschluss: Bericht → Handoff an Reviewer
