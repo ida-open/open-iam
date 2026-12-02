@@ -125,3 +125,7 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   derselbe Diff Wert, Beispiel und `erwartet.txt`, bleiben beide grün; dann hält allein das Review die Regel, dass
   jede Lockerung eine ADR braucht.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
+- Die Regel `SOLID-ISP-01` (Breite einer Schnittstelle) steht in der Fitness Function von
+  [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist; der Lauf zählt sie mit
+  Detekt, weil Detekt die Schwelle je Datei misst. Das ist Umsetzung, die Regel und ihre Schwelle gelten unverändert;
+  der Wortlaut der ADR nennt das Werkzeug.

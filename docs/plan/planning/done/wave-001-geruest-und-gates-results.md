@@ -44,7 +44,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Die Frage des Operators, ob ein Gate über das Ziel hinausschießt, und die Antwort als ADR
   ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md)): Der Lauf der Beispiele fiel von rund
-  zehn Minuten auf rund eine Sekunde, ohne verlorene Prüfschärfe (`slice-047` §7, Zuordnung der 48 Fixtures).
+  zehn Minuten auf rund eine Sekunde; die Prüfung der Typmodule ist dabei herabgestuft, mit angenommenen Negativen
+  ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 7; `slice-047` §7, Zuordnung der 48
+  Fixtures).
 - Je Gate ein Satz negativer Beispiele mit erwarteter Befundmenge, gestempelt, und daneben ein ungestempelter Lauf
   seines Werkzeugs (`slice-005`, Antwort des Architects zu F-4).
 - Billiger Risikotest vor dem Prototyp, jede Stufe reviewt (`slice-001`).
@@ -86,13 +88,13 @@ liegt beim Operator (Punkte an den Operator, Nr. 1).
 ## Trigger-Audit
 
 - **Carveouts:** `CO-002` bis `CO-008` — kein Auflösungs-Trigger eingetreten; jeder hängt an einem Folge-Slice in
-  `open/` (`slice-048`, `slice-052`, `slice-053`, `slice-051`, `slice-054`, `slice-056`, `slice-058` und die
-  Folge-Slices in `CO-008`). Keiner nimmt ein Gate aus. `CO-001` ist mit `slice-047` aufgelöst.
+  `open/` bzw. `in-progress/` (`slice-048`, `slice-052`, `slice-053`, `slice-051`, `slice-054`, `slice-056`,
+  `slice-058` und die Folge-Slices in `CO-008`). Keiner nimmt ein Gate aus. `CO-001` ist mit `slice-047` aufgelöst.
 - **Gates mit Reifestufen:** keine. Eine Frist trägt `make solid-check`: Die Ausnahmen `AUS-001` bis `AUS-007` laufen
   am 2027-03-31 ab, danach ist das Gate rot; Träger `slice-064`, dessen Start spätestens davor liegt.
 - **Hard Rules:** `AGENTS.md` §3.1 nannte für die Versionen der Build-Werkzeuge kein Gate („bis dahin hält der
   Reviewer“); `make build-tools-verify` steht seit `slice-003` in `make gates`. Die Bedingung ist eingetreten, die
-  Durchsetzung nennt jetzt das Gate (`2750bdc`). §3.2 nennt `make solid-check` schon. §3.8: Auflösungs-Trigger nicht
+  Durchsetzung nennt jetzt das Gate (`4d16612`). §3.2 nennt `make solid-check` schon. §3.8: Auflösungs-Trigger nicht
   eingetreten ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Accepted). Die übrigen tragen
   „permanent“.
 - **ADRs** — Auswahl wie in `wave-010-durchstich`: jede ADR, die in `Bezug` oder `Schärft` eine `LH-*` der Slices
@@ -268,3 +270,25 @@ Anker (Hash, Lauf, Zahl).
   `slice-049`, `slice-064`, `slice-069`, `slice-070` liegen als Dateien in `open/`; (c) Register — jede genannte
   Kennung ist ein Verzeichnis unter `observations/BEO-ALL/`, und jedes Verzeichnis dort trägt ein nicht leeres
   `evidence/`.
+
+## Nachtrag
+
+Nach dem Gegenlesen (`docs/reviews/2026-12-02-wave-001-results.md`; der Verweis verfällt mit dem Bericht):
+
+- **Viertes Closure-Kriterium (F-1):** Die Lesart ist dem Operator vorgelegt (Punkt 1) und noch nicht bestätigt. Bis
+  dahin steht die Welle in `done/` unter dem Vorbehalt dieser Lesart; lehnt der Operator sie ab, öffnet ein Carveout
+  oder eine Folge-ADR den Ausgang, und die Welle bleibt geschlossen, weil an ihrem Code nichts verfehlt ist.
+- **`THR-031` (F-2):** Die Neubewertung hat einen Träger mit Kennung: `slice-074` (`open/`, wellenlos), Start spätestens
+  vor `wave-008-release`. Die Empfehlung an den Operator (Punkt 2) bleibt: jetzt nicht herabsetzen, keine
+  Risikoakzeptanz.
+- **Antwort zu F-13 aus dem Review von `slice-005` (F-3):** Sie steht in `harness/sensors/solid-check.md`, Abschnitt
+  „Grenze“, mit dem Satz, dass die Regel `SOLID-ISP-01` in der Fassung von
+  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist steht und der Lauf sie mit Detekt
+  zählt.
+- **Beleg-Hash (F-4), Ortsangabe der Carveouts (F-5) und „ohne verlorene Prüfschärfe“ (F-7):** im Text berichtigt.
+- **Netz (F-6):** bleibt als Grenze: Die Kriterien belegt der Aufruf (`--offline`, Image unter dem Digest), kein Lauf
+  ohne Netz.
+- **Vermerke A-1 bis A-3 aus `slice-045` (F-8):** Sie gelten für die nächste ADR, die
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) berührt; sie stehen im Archiv der Welle unter
+  `slice-045-stempel-der-test-tasks.md` §7.
+- **F-9 bis F-12:** ohne Änderung; die Befunde sind INFO bzw. gelten für das Register und die Auswahlregel.
