@@ -58,12 +58,12 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-039](done/slice-039-identitaet-bis-zur-datenbank.md) | Identität anlegen und ändern bis zur Datenbank | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
-| [slice-040](done/slice-040-eigene-regel-weist-rolle-zu.md) | Eigene Regel berechnet ein Attribut; dauerhafte Neuberechnung | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
-| [slice-041](done/slice-041-rolle-in-keycloak.md) | Rolle in Keycloak anlegen und entziehen | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
-| [slice-042](done/slice-042-prozess-weist-rolle-zu-und-entzieht.md) | Ein Prozess der Anwendung weist die Rolle zu und entzieht sie | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
-| [slice-043](done/slice-043-skalierungsmessung-der-neuberechnung.md) | Skalierungsmessung der Neuberechnung | [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) |
-| [slice-044](done/slice-044-ganzer-weg-als-ein-target.md) | Der ganze Weg der Referenzanwendung als ein Target | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
+| [slice-039](slice-039-identitaet-bis-zur-datenbank.md) | Identität anlegen und ändern bis zur Datenbank | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-040](slice-040-eigene-regel-weist-rolle-zu.md) | Eigene Regel berechnet ein Attribut; dauerhafte Neuberechnung | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| [slice-041](slice-041-rolle-in-keycloak.md) | Rolle in Keycloak anlegen und entziehen | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| [slice-042](slice-042-prozess-weist-rolle-zu-und-entzieht.md) | Ein Prozess der Anwendung weist die Rolle zu und entzieht sie | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
+| [slice-043](slice-043-skalierungsmessung-der-neuberechnung.md) | Skalierungsmessung der Neuberechnung | [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) |
+| [slice-044](slice-044-ganzer-weg-als-ein-target.md) | Der ganze Weg der Referenzanwendung als ein Target | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
 
 Reihenfolge und Nebeneinander:
 
@@ -102,7 +102,7 @@ der Closure-Trigger unerreichbar wird.
   nicht: Eine Zuweisung aus dem Regelkatalog entsteht nach der Spezifikation allein über einen Prozess (`SPEC-225`
   Nr. 7 a), `SPEC-309` Nr. 4, `SPEC-401`), und eine Regel führt keine Folgeaktion aus (`SPEC-186` Nr. 4). Engine und
   Broker braucht er nicht: Ohne Prozess-Adapter führt das Framework Prozesse selbst aus
-  ([ADR-0021](../adr/0021-workflow-engine.md) Nr. 1), und ohne Messaging-Adapter entsteht die Instanz im Commit der
+  ([ADR-0021](../../adr/0021-workflow-engine.md) Nr. 1), und ohne Messaging-Adapter entsteht die Instanz im Commit der
   Mutation (`SPEC-454` Nr. 7, `SPEC-492` Nr. 3).
 - Weitere Kompositionen; gefahren wird allein die Basiskomposition.
 - Vollständige Ports: Es entsteht, was der Weg aufruft; `wave-002-ports` vervollständigt sie.
@@ -116,5 +116,5 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: [wave-010-durchstich-results.md](done/wave-010-durchstich-results.md).
-Zähler: [Beobachtungs-Register](observations/README.md).
+Ergebnis: [wave-010-durchstich-results.md](wave-010-durchstich-results.md).
+Zähler: [Beobachtungs-Register](../observations/README.md).
