@@ -106,6 +106,36 @@ im Sichtbarkeitsfenster entfällt · M5 `visibleUntil` nicht als Deckel · M6 Ba
 Jede Mutation lief einzeln in einer Wegwerfkopie des Stands mit `make test` und endete mit Exit 2 an Testfehlern; die
 Übersetzung gelang (M9 nach einer ersten Fassung, die nicht übersetzte und deshalb nicht zählt).
 
+**Nachbesserung nach dem Review ([F-1](../../../reviews/2026-12-02-slice-117.md), F-2, F-3).** Acht Weitergaben der
+Quelle hielten keinen Fall. Die Fälle in `JitterQuelleTest` und ein Fall in `OrderStateMachineTest` zählen die
+Ziehungen (`FixedRandom.draws`): Ein Übergang zieht genau einmal aus der Quelle des Prozessors, und die Frist ist die
+des unteren Rands (1,6 s). Eine andere Quelle, auch `Random.Default`, zieht nicht aus ihr; der Fall ist damit
+deterministisch rot, nicht nur in einem Teil der Läufe.
+
+| P | Weitergabe, die `Random.Default` statt `random` nimmt | Rot an (`JitterQuelleTest`, wo nicht anders genannt) |
+|---|---|---|
+| P1 | `plan`: Warten im Fenster, Zweig ohne Sperre | Abweichung und Warten im Fenster |
+| P2 | `plan`: Warten im Fenster, Zweig mit Sperre | Warten im Fenster neben einem verbotenen Teil |
+| P3 | `alreadyPresent`: `mismatch` | bestehendes Objekt im Sichtbarkeitsfenster |
+| P4 | `verify`: `mismatch` bei lesbarem Istzustand | Abweichung und Warten im Fenster |
+| P5 | `verify`: `mismatch` bei nicht lesbarem Istzustand | nicht lesbarer Istzustand nach `ACCEPTED` |
+| P6 | `readBeforeEnd`: `applyFailed` | Lesen nach einem abgewiesenen Entzug |
+| P7 | `settleSuperseded`: `visibilityWait` | überholter Auftrag im Sichtbarkeitsfenster |
+| P8 | `OrderStateMachine.mismatch`: `visibilityWait` | Fall in `OrderStateMachineTest` und zwei Fälle in `JitterQuelleTest` |
+
+Jede Mutation lief einzeln in einer Wegwerfkopie mit `make test`, Exit 2 an Testfehlern. Der Fall zu P3 setzt einen
+Auftrag mit offenem Fenster und ohne unbekannten Ausgang selbst ein: Ohne ihn erreicht kein Lauf `alreadyPresent` im
+Fenster.
+
+**F-2:** `KeycloakDurchstichTest` · „nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach“ schiebt die Uhr
+um 3 s statt 2 s; die Frist liegt zwischen 1,6 s und 2,4 s. `Basiskomposition` bleibt unverändert (`Random.Default`);
+die Komposition trägt keine Quelle für einen Test.
+
+**Grenzen:** `FixedRandom` mit dem Anteil 1 liefert `0,19999999999999998` statt `0,2` (die Standard-Umsetzung von
+`Random.nextDouble(from, until)` ist halboffen); die Fälle am oberen Rand belegen die Grenze 1,2 · Basis und die
+Kappung, keinen Wert, den eine echte Quelle trifft. Die Rundung auf Millisekunden (`roundToLong`) weicht vom Kürzen in
+`blf` um höchstens 1 ms ab; kein Fall hält sie, und keine Zusage hängt an ihr.
+
 **Offen für die Wahl des Implementers:** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
 `SPEC-166` nennt Jitter für „Wiederholungen“, das Fenster gehört zu `SPEC-161`. Der Plan führt den Jitter auch dort
 durch (gleiche Funktion), die Grenze am Fensterende (`visibleUntil`) bleibt der äußere Deckel.
