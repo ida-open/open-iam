@@ -16,7 +16,8 @@
 [`LH-QA-40`](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0044](0044-vertrag-des-policy-ports.md),
-[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0027](0027-pseudonymisierung-im-framework.md)
+[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-027`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -138,3 +139,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19` wie in der Spezifikation; Trigger zu Nr. 4 („ohne Modell verweigert“) und zur hingenommenen Folge der Liste der Freigeberschlüssel | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Bezug nennt [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), auf dessen Nr. 7 die Zeile zur Liste der Freigeberschlüssel verweist | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
