@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -66,8 +66,9 @@ Datentyp und Pflichtfeld folgen aus dem Kotlin-Typ (nicht nullbar ist Pflicht; i
 Attribut und Pseudonymisierung sind optionale Annotationen
 ([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung)). Ein Typmodul enthält nur
-Typdeklarationen, Annotationen und reine Datenklassen, was `architecture-check` erzwingt. Validierungsregeln, berechnete
-Attribute und Prozesse bleiben deklarativ in Regelpaketen
+Typdeklarationen, Annotationen und reine Datenklassen; `architecture-check` erzwingt davon die Abhängigkeiten, über die
+Allowlist der Build-Datei und eine Sperrliste im Quelltext, Logik im Typmodul hält das Review. Validierungsregeln,
+berechnete Attribute und Prozesse bleiben deklarativ in Regelpaketen
 ([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)).
 Der Snapshot ist eine reine Funktion der Deklaration; seine Versionskennung ist der Digest der kanonischen Form
 ([`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)). Ein
@@ -103,15 +104,16 @@ und die Teilentscheidung zur Erweiterung.
 
 ## Teilentscheidung: Eigene Felder an Framework-Typen
 
-Eigene Felder an den Typen, die das Framework liefert (Identität, Rolle, Konto), sollen im Typmodul der Anwendung
-deklarierbar sein, ohne das Framework zu ändern
+Eigene Felder an den Typen, die das Framework liefert (Identität, Rolle, Konto, Zugriffsangebot), sollen im Typmodul
+der Anwendung deklarierbar sein, ohne das Framework zu ändern
 ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Typerweiterung). Wir wählen
 **`@ExtendsType` mit Zusammenführung**: Das Typmodul der Anwendung deklariert eine Datenklasse mit der Annotation
 `@ExtendsType(typeId = "identity")`, deren Konstruktorfelder zusätzliche Attribute des freigegebenen Typs sind; die
 Ableitung führt sie mit den Feldern des Frameworks deterministisch zu einem Snapshot und einer Tabelle zusammen.
 Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, sind nullbar (ein Pflichtattribut ist
 `TYPE_REGISTRATION_INVALID`), und die Felder des Frameworks bleiben unveränderlich. Erweiterbar ist nur ein Typ mit
-`@Extensible`: `identity`, `role` und `account`, nicht die internen Datensätze des Frameworks.
+`@Extensible`: genau `identity`, `role`, `account` und `access_offer` (geschlossene Menge), nicht die internen
+Datensätze des Frameworks.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -135,8 +137,8 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
 - Negativ: Typfehler zeigen sich bei der Registrierung (`TYPE_REGISTRATION_INVALID`) und bei Instanzen als
   `SCHEMA_VALIDATION_FAILED` ([`SPEC-010`](../../../spec/specification.md#4-fehler-codes-und-logging-felder)); die
   Eigenschaften bleiben zur Laufzeit gegen den Snapshot geprüft (`Map<String, TypedValue>`).
-- Positiv: Identität, Rolle und Konto sind im Typmodul der Anwendung um eigene Felder erweiterbar, ohne das Framework
-  zu ändern; das Feld gilt mit dem Start des Release.
+- Positiv: Identität, Rolle, Konto und Zugriffsangebot sind im Typmodul der Anwendung um eigene Felder erweiterbar,
+  ohne das Framework zu ändern; das Feld gilt mit dem Start des Release.
 - Negativ: Die Erweiterung koppelt das Typmodul der Anwendung an die Freigabe (`@Extensible`) und den Namensraum der
   Typen des Frameworks;
   wer ein Feld des Frameworks ändern oder entfernen will, kann das nicht, es ist nicht Gegenstand der Erweiterung.
@@ -152,7 +154,8 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
 |---|---|---|
 | E2E | `E2E-001`: Typ registrieren, Snapshot ableiten, Instanz anlegen, gegen den Snapshot validieren ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Unit- und Integrationstests | Ableitung zweimal byte-gleich, Vergleich zweier Snapshots (kompatibel, inkompatibel, gleiche Version), Registrierung ohne Teilzustand bei einem ungültigen Typ, Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-024`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung), [`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) | `make test` |
-| Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Architekturtest | `ARCH-NEG-12`, Teil Abhängigkeit: nicht zulässige Abhängigkeit in einem Typmodul, geprüft über die Allowlist der Build-Datei und die Sperrliste im Quelltext ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) d)) | `make architecture-check`, `make architecture-fixtures` |
+| Review ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3) | `ARCH-NEG-12`, Teil Logik: Logik in einem Typmodul. a-check drückt Logik nicht aus, deshalb kein Beispiel; die Grenze steht in der Sensor-Beschreibung von `architecture-check`, und bis ein Test in `make test` sie hält, hält sie das Review | — |
 
 ## Re-Evaluierungs-Trigger
 
@@ -174,3 +177,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-22 | Proposed | — |
 | 2026-11-30 | Re-Evaluierung: Wortlaut von [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) geändert, keine der genannten Richtungen; Entscheidung bestätigt | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: geschlossene Menge der erweiterbaren Typen mit `access_offer` wie in der Spezifikation; „was `architecture-check` erzwingt“ und Fitness Function auf das Geprüfte eingeschränkt (Allowlist und Sperrliste), Teil Logik von `ARCH-NEG-12` als Review nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
