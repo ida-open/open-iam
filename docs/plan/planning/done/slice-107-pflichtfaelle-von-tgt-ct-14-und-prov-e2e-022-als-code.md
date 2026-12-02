@@ -99,7 +99,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 
 - Ein Fall der Spec deckt sich nicht mit dem gebauten Verhalten — **Ausgang:** eingetreten: `OrderProcessor` liest vor
   dem dauerhaften Ende nicht (`PROV-E2E-022` Fall 3, `PROV-E2E-019` (b), zwei Entzüge mit abgewiesenem ersten);
-  Träger [slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) und die Zeile R-41
+  Träger
+  [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) und die Zeile R-41
   in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md); siehe §7.
 - Die Zeitgrenzen von 500 ms in `KeycloakTargetKindsTest` flackern auf einer belasteten Maschine — **Ausgang:**
   entfallen im gemessenen Umfang: drei ruhige Läufe und ein Lauf unter Last grün, langsamster Fall 1,44 s
@@ -128,10 +129,10 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 - **Teilfälle (nicht gedeckt, benannt):** `PROV-E2E-022` Fall 3 (beide Reihenfolgen), `PROV-E2E-019` (b) (Deaktivieren
   und Entzug einer Zuordnung) und die zwei Entzüge mit abgewiesenem ersten tragen „Teilfall ohne Lesen vor dem Ende“ im
   Namen; sie belegen Wirkung am Ziel und Endzustand, nicht das Lesen. Sie bleiben Teilfälle bis
-  [slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) (Produktabweichung in
-  `OrderProcessor`; R-41 in CO-008 führt slice-107 und slice-113). `notApplicable` (Keycloak ohne Attribute) steht im
-  Kommentar, kein Test erzeugt es; die Regel für den „abgewiesenen Wert“ in `TGT-CT-12` Fall 1 fehlt in der Spec
-  (Review 5).
+  [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
+  (Produktabweichung in `OrderProcessor`; R-41 in CO-008 führt slice-107 und slice-113). `notApplicable` (Keycloak ohne
+  Attribute) steht im Kommentar, kein Test erzeugt es; die Regel für den „abgewiesenen Wert“ in `TGT-CT-12` Fall 1
+  fehlt in der Spec (Review 5).
 - **Restrisiko:** Flackern der Zeitgrenzen von 500 ms nur im gemessenen Umfang ausgeschlossen (§6).
 - **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Wer einen Fall der
   Spec im Plan „nicht ausführbar“ nennt, führt vorher eine Probe am Code aus und nennt sie; V-1 behauptete es ohne
@@ -146,7 +147,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   - `BEO-ALL/tragende-stelle-ohne-fall` (F-2: Zeitgrenze, Mutation M5 grün)
   - `BEO-ALL/auslassung-ohne-benennung` (F-1: Teilfall nur im Plan, im Code als gedeckt lesbar)
   - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-3: Abweichung ohne CO-008-Zeile und ohne Folge-Slice-Verweis)
-- **Folge-Slices:** [slice-113](../open/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
+- **Folge-Slices:** [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
   (Lesen vor dem dauerhaften Ende; schließt die Teilfälle);
   [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Spec-Lücke zu `TGT-CT-12`, Punkt (4)).
 - **Carveouts:** keiner neu; R-41 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) bleibt
