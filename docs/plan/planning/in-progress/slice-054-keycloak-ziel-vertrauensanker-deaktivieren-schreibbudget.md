@@ -100,11 +100,13 @@ Zeilennummern.
 |---|---|---|
 | `open-iam-api` (`Provisioning.kt`) | update | `TargetTimeouts` mit `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` (`SPEC-162`, `SPEC-163`) an einer Stelle; das Schreibbudget ist ihre Summe |
 | `open-iam-provisioning` (`Revocations`) | neu | Zielvorgabe allein der Entzüge (`SPEC-137` Nr. 11 a)) und die Frage, ob ein Entzug aussteht |
-| `open-iam-provisioning` (`OrderProcessor`) | update | Aufruf mit der Zielvorgabe aus `Revocations`, sobald ein Entzug aussteht, auch allein ein Deaktivieren; `beforeWrite` liest das Budget aus `TargetTimeouts` und verlängert die Lease; Gruppengröße nach `SPEC-531` Nr. 1 |
+| `open-iam-provisioning` (`OrderProcessor`) | update | Aufruf mit der Zielvorgabe aus `Revocations`, sobald ein Entzug aussteht, auch allein ein Deaktivieren; `beforeWrite` liest das Budget aus den Zeitgrenzen der Bindung und verlängert die Lease; Gruppengröße nach `SPEC-531` Nr. 1 |
+| `open-iam-provisioning` (`ProvisioningTargetBinding` in `DesiredStateRecorder.kt`) | update | Pflichtfeld `timeouts`: die Zeitgrenzen, mit denen der Connector gebaut ist (nach dem Review, F-6) |
 | `open-iam-provisioning` (`OrderStateMachine`) | update | `WRITE_BUDGET` entfällt; Übergang, der die Lease verlängert |
-| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Konstruktor mit Vertrauensankern (`KeyStore`, ohne Angabe die der Plattform) und `TargetTimeouts`; Trust-Manager `PKIX` aus den Ankern, Servername über `HTTPS` |
+| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Konstruktor mit Vertrauensankern (`KeyStore`, ohne Angabe die der Plattform) und `TargetTimeouts`, diese lesbar; Trust-Manager `PKIX` aus den Ankern, Servername über `HTTPS`; Deaktivieren vor den Entzügen, 403 hält das andere nicht auf (`SPEC-220` Nr. 5, nach dem Review, F-1) |
 | Tests: `ProvisioningTest`, `RevocationsTest` (neu), `Doubles.kt`, `KeycloakTargetTest` | update | Fälle unten; das Testdouble des Ziels kennt Aktivieren und Deaktivieren und hält jede Zielvorgabe fest |
-| Referenzanwendung: `Basiskomposition`, `KeycloakDurchstichTest`, `GanzerWegTest` | update | eine `TargetTimeouts` an Komposition und Connector, Vertrauensanker statt `SSLContext` |
+| Referenzanwendung: `Basiskomposition`, `KeycloakDurchstichTest`, `GanzerWegTest`, `ProzessTest` | update | Die Bindung `keycloak` nimmt einen `KeycloakTarget` und übernimmt seine Zeitgrenzen; Vertrauensanker statt `SSLContext` |
+| Referenzanwendung: `BasiskompositionTest` | neu | Fall 3 f); erste Testquelle des Projekts, damit eine Einheit von `make test` |
 
 Fälle, je rot unter der genannten Mutation:
 
@@ -126,21 +128,32 @@ Fälle, je rot unter der genannten Mutation:
    b) Zertifikat vom Anker, Servername passt nicht: `TRANSPORT_NOT_SECURED`. Mutation: Kette ohne Servername prüfen.
    c) Kein Konstruktor nimmt `SSLContext`, `TrustManager`, `SSLParameters`, `SSLSocketFactory` oder `HostnameVerifier`.
    Mutation: Parameter `SSLContext` zurück.
-   d) `apply` mit `DISABLED` ohne Zuordnung deaktiviert und ordnet nichts zu (Gegenstück zu 1 a) am Connector).
-   Mutation: `DISABLED` ohne Differenz.
+   d) `apply` mit `DISABLED`: zuerst das Deaktivieren, dann der Entzug, dann die Zuordnung (`SPEC-220` Nr. 5). Mutation:
+   Reihenfolge wie vor dem Review (Entzug vor dem Deaktivieren).
    e) Im eigenen Prozess mit `jdk.internal.httpclient.disableHostnameVerification`: anderer Servername bleibt
    `TRANSPORT_NOT_SECURED` (im Lauf ergänzt, Nr. 10 unten).
+   f) Entzug der Rollen mit 403: das Deaktivieren ist gesendet, kein neues Recht, `INSUFFICIENT_RIGHTS`. Mutation: wie
+   d).
+   g) Deaktivieren mit 403: der Entzug geht dennoch, kein neues Recht, `INSUFFICIENT_RIGHTS` (`SPEC-220` Nr. 5 a)).
+   Mutationen: 403 bricht sofort ab; nach einer Abweisung geht es weiter.
 3. Zeitgrenzen und Lease:
-   a) `KeycloakTargetTest`: Zeitgrenze je Aufruf 300 ms, Antwort nach 5 s: `RETRYABLE` in unter 2,5 s. Mutation: 30 s
-   fest.
+   a) `KeycloakTargetTest`: Zeitgrenze je Aufruf 300 ms, jede Antwort nach 10 s: `RETRYABLE` in unter 4 s. Mutation:
+   30 s fest beim Token-Aufruf. Dazu, nach dem Review (F-4): Token sofort, Schreibaufruf nach 10 s: `OUTCOME_UNKNOWN`
+   in unter 4 s. Mutation: 30 s fest beim Aufruf der Admin-API.
    b) `KeycloakTargetTest`: Zeitgrenze des Verbindungsaufbaus 300 ms, Gegenstelle ohne Handshake: `RETRYABLE` in unter
-   2,5 s. Mutation: 5 s fest. Die Probe vor dem Code zeigt auf JDK 21 und 25: `connectTimeout` umfasst den Handshake.
+   4 s. Mutation: 5 s fest. Die Probe vor dem Code zeigt auf JDK 21 und 25: `connectTimeout` umfasst den Handshake.
    c) `ProvisioningTest`: Budget aus 1 s und 2 s; bei 3,5 s Rest schreibt der Versuch, bei 2,5 s nicht. Mutationen:
    35 s fest; allein die Zeitgrenze je Aufruf.
    d) `ProvisioningTest`: Zwei Schreibaufrufe mit mehr als einer Lease Abstand; der zweite geht, die Lease reicht nach
    jedem Schreiben `ORDER_LEASE_DURATION` weit. Mutation: keine Verlängerung.
-   e) `ProvisioningTest`: 51 fällige Aufträge, ein `runDue` bearbeitet alle; mit Gruppengröße 2 zwei und `more`.
-   Mutation: 50 fest.
+   e) `ProvisioningTest`: 501 fällige Aufträge, ein `runDue` bearbeitet 500 und meldet `more`, der nächste einen; mit
+   Gruppengröße 2 zwei und `more`. Mutationen: 50 fest; Voreinstellung 1000 (F-5).
+   f) `BasiskompositionTest`: Die Bindung `keycloak` trägt dieselbe Instanz `TargetTimeouts` wie ihr Connector.
+   Mutation: Bindung mit `TargetTimeouts()` (F-6).
+4. Nach dem Review: `ProvisioningTest` „kein Entzug steht aus“: deaktiviertes Konto ohne Rolle der Positivliste, eine
+   verbotene Zuordnung: kein Aufruf, `PRIVILEGE_EXCEEDED` (F-3). Mutation: die Prüfung `Revocations.pending` entfernt.
+   `RevocationsTest`: Die Vorgabe übernimmt die vier übrigen Felder, `TargetObject` hat sechs (F-7). Mutation: ein
+   siebtes Feld an `TargetObject`.
 
 Boundary- und Negative-Kriterien im Bezug gegen den Weg: „Entzug neben gescheitertem Teil“ von
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) mit der Variante „Zuordnung außerhalb der
@@ -153,14 +166,19 @@ Transportabsicherung wird nicht aufgebaut“ halten Fälle 2 a) und b) neben den
 Benannt statt gebaut, vor dem ersten Code:
 
 1. Rückrufprüfung (`SPEC-267` Nr. 7 a), `SPEC-293`): Der Trust-Manager prüft Pfad bis zum Anker, Gültigkeit,
-   Verwendungszweck und Servernamen, keinen Rückrufstatus; die Voreinstellung `REQUIRE` hält der Weg nicht (§1).
+   Verwendungszweck und Servernamen, keinen Rückrufstatus; die Voreinstellung `REQUIRE` hält der Weg nicht (§1). Ein
+   zurückgerufenes Zertifikat nimmt der Connector an. Nach der Auflösung von
+   [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) trägt diese Lücke keine
+   Kennung mehr; den Träger legt der Planner als Eintrag in
+   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) an (Review F-2), der Eintrag folgt.
 2. Herkunft der Anker: Die Komposition übergibt einen `KeyStore`, ohne ihn gelten die Anker der Plattform. Einstellungen
    je Zielsystem (`transport.tls.*`, `TransportSecurityPolicy`, `SPEC-267` Nr. 11 b) und c)) und der schreibgeschützte
    Trust Store des Betreibers (Nr. 7 d)) fehlen.
 3. „Konfigurierbar“ heißt hier Parameter der Komposition, wie `claimSize` und `leaseDuration` der Neuberechnung; einen
    Schlüssel einer Konfiguration und die Abweisung nach `SPEC-127` Nr. 1 gibt es nicht, ein Wert ohne Dauer endet mit
-   `IllegalArgumentException`. Dass Connector und Schreibbudget dieselbe Instanz erhalten, hält die Komposition; kein
-   Wächter prüft es.
+   `IllegalArgumentException`. Das Schreibbudget liest `OrderProcessor` aus der Bindung; die Bindung `keycloak` der
+   Basiskomposition übernimmt die Zeitgrenzen ihres Connectors (Fall 3 f)). Eine andere Bindung nennt sie selbst; dass
+   sie zu ihrem Connector passen, prüft dort nichts.
 4. `ORDER_LEASE_DURATION` (`SPEC-164`) bleibt ein fester Wert des Moduls. Die Gruppengröße folgt
    `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (`SPEC-420`, 500) als Konstante des Moduls neben der gleichnamigen in
    `blf-process`; einstellbar am Konstruktor, nicht über die Komposition (§1, weitere Defaults).
@@ -172,7 +190,7 @@ Benannt statt gebaut, vor dem ersten Code:
 7. `lockShared` (`SPEC-450` Nr. 6 g)) mit dem Warten bis `TARGET_REQUEST_TIMEOUT` fehlt (`slice-041` Nr. 8).
 8. Boundary „abgewiesener Entzug“ von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Der
    Connector sendet alle Entzüge von Realm-Rollen in einem Aufruf; weist Keycloak ihn ab, unterbleibt auch der zweite
-   Entzug, gegen `SPEC-450` Nr. 6 f).
+   Entzug, gegen `SPEC-450` Nr. 6 f). Das Deaktivieren geht davor und unabhängig davon (Fälle 2 d), f) und g)).
 9. Die Lease verlängert allein `beforeWrite`; ein Versuch, dessen Lesen länger dauert als die Lease, verliert sie, und
    sein nächster Compare-and-Set scheitert.
 
@@ -181,8 +199,24 @@ Im Lauf ergänzt (5→4):
 10. Fall 2 e): Die Kennung `HTTPS` am Connector bleibt unter Mutation grün, weil der HTTP-Client der JDK sie selbst
     setzt; sie trägt allein gegen die Eigenschaft `jdk.internal.httpclient.disableHostnameVerification`. Die JDK liest
     sie einmal je Prozess, deshalb prüft der Fall sie in einem eigenen Prozess. Mutation: Kennung entfernt.
-11. Fall 2 d) entzieht neben dem Deaktivieren eine Rolle der Positivliste; der Connector sendet den Entzug vor dem
-    Zustand.
+11. Fall 2 d) entzieht neben dem Deaktivieren eine Rolle der Positivliste. Nach dem Review (F-1) sendet der Connector
+    das Deaktivieren vor dem Entzug, wie `SPEC-220` Nr. 5 verlangt; die Fassung davor legte die umgekehrte Folge fest.
+
+Nach dem Review ergänzt:
+
+12. `TargetTimeouts` ist ein Werttyp in `open-iam-api`, keine Port-Deklaration. In den Signaturstand nimmt ihn
+    `wave-002-ports` auf oder nicht; wie ein Connector seine Zeitgrenzen erhält, regelt die Spezifikation nicht (F-8,
+    an den Architect).
+13. Ist das Zertifikat der Gegenstelle selbst der Anker, wie in allen Fällen und Durchstichen, nimmt der Trust-Manager
+    es auch abgelaufen oder ohne `serverAuth` an; Gültigkeit und Verwendungszweck greifen erst unter einer CA. Kein
+    Fall deckt beides (F-9).
+14. `Revocations` vergleicht Zuordnungen nach Gleichheit von `TargetGrant`, der Connector ohne Groß- und
+    Kleinschreibung: Weicht die Schreibweise der getragenen Rolle ab, entzieht der Connector sie, obwohl der Sollzustand
+    sie behält (F-11; dieselbe Regel wie `CO-008` R-9 an der Positivliste).
+15. Die Verlängerung der Lease hat keine Obergrenze je Auftrag; sie hängt an jeder Schreibzusage, Keycloak stellt
+    höchstens vier. Eine Obergrenze nennt die Spezifikation nicht, der Weg erfindet keine (F-12).
+16. Die Testserver von `KeycloakTargetTest` laufen mit eigenem Thread-Pool; mit dem Dispatcher allein hing ein Fall in
+    einem von neun Läufen 30 s.
 
 ## 4. Trigger
 

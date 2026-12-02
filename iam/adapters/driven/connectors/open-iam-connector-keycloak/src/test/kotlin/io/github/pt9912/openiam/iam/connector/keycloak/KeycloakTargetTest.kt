@@ -37,7 +37,9 @@ import java.net.ServerSocket
 import java.nio.file.Files
 import java.security.KeyStore
 import java.time.Duration
+import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HostnameVerifier
@@ -54,21 +56,28 @@ import javax.net.ssl.TrustManager
  * der Fall fest; der Server zeichnet die Aufrufe auf.
  */
 class KeycloakTargetTest {
-    private val calls = mutableListOf<String>()
-    private val bodies = mutableListOf<String>()
-    private val answers = mutableMapOf<String, ArrayDeque<Pair<Int, String>>>()
+    private val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val bodies: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val answers = ConcurrentHashMap<String, ArrayDeque<Pair<Int, String>>>()
+    @Volatile
     private var tokens = 0
     private var plainCalls = 0
+    /** Threads der Testserver; ein Austausch, der hängt, hält die übrigen nicht auf. */
+    private val workers = Executors.newCachedThreadPool()
     private val server = https(LOCAL)
 
     private fun https(keys: KeyStore): HttpsServer = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         httpsConfigurator = HttpsConfigurator(serverTls(keys))
+        executor = workers
         createContext("/") { exchange -> handle(exchange) }
         start()
     }
 
     @AfterEach
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+        workers.shutdownNow()
+    }
 
     private fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
@@ -284,8 +293,10 @@ class KeycloakTargetTest {
             "${System.getProperty("java.home")}/bin/java", "-Djdk.internal.httpclient.disableHostnameVerification=true",
             "-cp", System.getProperty("java.class.path"), ServernameProbe::class.java.name,
         ).redirectErrorStream(true).start()
+        val finished = probe.waitFor(120, TimeUnit.SECONDS)
+        if (!finished) probe.destroyForcibly()
         val output = probe.inputStream.bufferedReader().use { it.readText() }
-        assertTrue(probe.waitFor(120, TimeUnit.SECONDS), output)
+        assertTrue(finished, output)
         assertEquals("TRANSPORT_NOT_SECURED", output.trim().lines().last(), output)
     }
 
@@ -326,25 +337,50 @@ class KeycloakTargetTest {
         return Duration.ofNanos(System.nanoTime() - start)
     }
 
-    @Test
-    fun `die Zeitgrenze je Aufruf folgt TargetTimeouts`() {
+    /** Server, der jede Antwort der Admin-API um 10 s verzögert, mit [slowToken] auch die des Token-Aufrufs. */
+    private fun <T> slow(slowToken: Boolean, work: (Endpoint) -> T): T {
         val workers = Executors.newCachedThreadPool()
         val slow = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             httpsConfigurator = HttpsConfigurator(serverTls(LOCAL))
             executor = workers
-            createContext("/") { exchange -> Thread.sleep(5000); exchange.sendResponseHeaders(200, -1); exchange.close() }
+            createContext("/") { exchange ->
+                val token = exchange.requestURI.rawPath.endsWith("/openid-connect/token")
+                if (!token || slowToken) Thread.sleep(10_000)
+                val body = if (token) """{"access_token":"t"}""".toByteArray() else "[]".toByteArray()
+                exchange.sendResponseHeaders(if (token) 200 else 201, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
             start()
         }
         try {
-            val short = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(300)))
-            val target = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("https", "127.0.0.1", slow.address.port))))
-            var failure: ConnectorFailure? = null
-            val took = elapsed { failure = short.readState(target, obj()).failure }
-            assertEquals(ErrorClass.RETRYABLE, failure!!.errorClass)
-            assertTrue(took < Duration.ofMillis(2500), "nach $took")
+            return work(Endpoint("https", "127.0.0.1", slow.address.port))
         } finally {
             slow.stop(0)
             workers.shutdownNow()
+        }
+    }
+
+    private val shortRequest = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(300)))
+
+    @Test
+    fun `die Zeitgrenze je Aufruf folgt TargetTimeouts, auch beim Token`() {
+        slow(slowToken = true) { endpoint ->
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(endpoint)))
+            var failure: ConnectorFailure? = null
+            val took = elapsed { failure = shortRequest.readState(target, obj()).failure }
+            assertEquals(ErrorClass.RETRYABLE, failure!!.errorClass)
+            assertTrue(took < Duration.ofSeconds(4), "nach $took")
+        }
+    }
+
+    @Test
+    fun `die Zeitgrenze des Schreibaufrufs folgt TargetTimeouts, der Ausgang ist unbekannt`() {
+        slow(slowToken = false) { endpoint ->
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(endpoint)))
+            var failure: ConnectorFailure? = null
+            val took = elapsed { failure = shortRequest.apply(ProvisioningCommand("cmd", "corr", target, obj()), Session()).failure }
+            assertEquals(ErrorClass.OUTCOME_UNKNOWN, failure!!.errorClass)
+            assertTrue(took < Duration.ofSeconds(4), "nach $took")
         }
     }
 
@@ -360,7 +396,7 @@ class KeycloakTargetTest {
             var failure: ConnectorFailure? = null
             val took = elapsed { failure = short.readState(target, obj()).failure }
             assertEquals(ErrorClass.RETRYABLE, failure!!.errorClass)
-            assertTrue(took < Duration.ofMillis(2500), "nach $took")
+            assertTrue(took < Duration.ofSeconds(4), "nach $took")
         }
     }
 
@@ -375,26 +411,53 @@ class KeycloakTargetTest {
         assertTrue(parameters.none { type -> forbidden.any { it.isAssignableFrom(type) } }, parameters.toString())
     }
 
-    @Test
-    fun `allein die Entzüge mit DISABLED entziehen, deaktivieren und ordnen nichts zu`() {
+    private fun disableRevocations(put: Int, delete: Int): Pair<Outcome, String?> {
         answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
         answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm", 200, """[{"id":"r-e","name":"editor"}]""")
-        answer("DELETE /admin/realms/ziel/users/u-1/role-mappings/realm", 204)
-        answer("PUT /admin/realms/ziel/users/u-1", 204)
-        val revocations = obj(externalId = "u-1", roles = emptyList()).copy(state = TargetObjectState.DISABLED)
+        answer("PUT /admin/realms/ziel/users/u-1", put)
+        answer("DELETE /admin/realms/ziel/users/u-1/role-mappings/realm", delete)
+        val revocations = obj(externalId = "u-1", roles = listOf("viewer")).copy(state = TargetObjectState.DISABLED)
+        val result = connector.apply(command(revocations), Session())
+        return result.outcome to result.failure?.reasonCode
+    }
 
-        assertEquals(Outcome.ACCEPTED, connector.apply(command(revocations), Session()).outcome)
+    @Test
+    fun `bei DISABLED deaktiviert der Connector zuerst, dann entzieht er, dann ordnet er zu`() {
+        answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm/available", 200, """[{"id":"r-v","name":"viewer"}]""")
+        answer("POST /admin/realms/ziel/users/u-1/role-mappings/realm", 204)
+
+        assertEquals(Outcome.ACCEPTED to null, disableRevocations(put = 204, delete = 204))
 
         assertEquals(
             listOf(
                 "GET /admin/realms/ziel/users/u-1",
+                "PUT /admin/realms/ziel/users/u-1",
                 "GET /admin/realms/ziel/users/u-1/role-mappings/realm",
                 "DELETE /admin/realms/ziel/users/u-1/role-mappings/realm",
-                "PUT /admin/realms/ziel/users/u-1",
+                "GET /admin/realms/ziel/users/u-1/role-mappings/realm/available",
+                "POST /admin/realms/ziel/users/u-1/role-mappings/realm",
             ),
             calls,
         )
-        assertEquals("""{"enabled":false}""", bodies.last())
+        assertEquals("""{"enabled":false}""", bodies[1])
+    }
+
+    @Test
+    fun `weist Keycloak den Entzug der Rollen mit 403 ab, ist das Konto dennoch deaktiviert und kein Recht vergeben`() {
+        assertEquals(Outcome.FAILED to "INSUFFICIENT_RIGHTS", disableRevocations(put = 204, delete = 403))
+
+        assertTrue("PUT /admin/realms/ziel/users/u-1" in calls, calls.toString())
+        assertEquals("""{"enabled":false}""", bodies[calls.indexOf("PUT /admin/realms/ziel/users/u-1")])
+        assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
+    }
+
+    @Test
+    fun `weist Keycloak das Deaktivieren mit 403 ab, gehen die Entzüge dennoch und kein Recht danach`() {
+        assertEquals(Outcome.FAILED to "INSUFFICIENT_RIGHTS", disableRevocations(put = 403, delete = 204))
+
+        assertTrue("DELETE /admin/realms/ziel/users/u-1/role-mappings/realm" in calls, calls.toString())
+        assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
+        assertEquals(1, calls.count { it.startsWith("PUT") }, "kein zweites Deaktivieren und kein Aktivieren")
     }
 
     @Test

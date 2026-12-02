@@ -59,6 +59,15 @@ class RevocationsTest {
     }
 
     @Test
+    fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sechs Felder`() {
+        val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
+        val goal = Revocations.goal(desired, held, mapping)
+        assertEquals(listOf(desired.subjectId, desired.objectClass, desired.matchValue, desired.externalId), listOf(goal.subjectId, goal.objectClass, goal.matchValue, goal.externalId))
+        val fields = TargetObject::class.java.methods.map { it.name }.filter { Regex("component[0-9]+").matches(it) }
+        assertEquals(6, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
+    }
+
+    @Test
     fun `ein Entzug steht aus bei einer zu entziehenden Zuordnung oder einem anderen Zustand`() {
         val revoke = held.copy(differences = listOf(Difference(DifferenceKind.REVOKE, "viewer")))
         assertTrue(Revocations.pending(desired(null), revoke))

@@ -9,11 +9,16 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
 /**
  * Zielvorgabe allein der Entzüge (SPEC-137 Nr. 11 a)), wenn ein anderer Teil des Auftrags vor dem Aufruf abgewiesen ist:
  * `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` allein `DISABLED` oder, wenn die
- * Abbildung Löschen zulässt, `DELETED`. Ein Aktivieren und eine neue Zuordnung enthält sie nie (Nr. 11 e)).
+ * Abbildung Löschen zulässt, `DELETED`. Ein Aktivieren und eine neue Zuordnung enthält sie nie (Nr. 11 e)). Sie nennt
+ * jedes Feld einzeln; ein Feld, das `TargetObject` dazubekommt, fehlt in ihr, bis diese Stelle es zulässt.
  * Kopplung: Zuordnungen vergleicht sie nach Gleichheit von `TargetGrant`, wie die Prüfung der Positivliste im Aufrufer.
  */
 internal object Revocations {
-    fun goal(desired: TargetObject, observed: ObservedObject, mapping: TargetMapping): TargetObject = desired.copy(
+    fun goal(desired: TargetObject, observed: ObservedObject, mapping: TargetMapping): TargetObject = TargetObject(
+        subjectId = desired.subjectId,
+        objectClass = desired.objectClass,
+        matchValue = desired.matchValue,
+        externalId = desired.externalId,
         state = desired.state?.takeIf { it == TargetObjectState.DISABLED || it == TargetObjectState.DELETED && mapping.allowDelete },
         assignments = desired.assignments?.filter { it in observed.assignments },
     )

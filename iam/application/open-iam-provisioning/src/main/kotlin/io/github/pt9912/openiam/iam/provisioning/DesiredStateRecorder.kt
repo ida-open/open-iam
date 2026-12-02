@@ -19,15 +19,20 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import java.util.UUID
 
-/** Ein gebundenes Ziel: Abbildung mit Version, Zugang und Connector; die Komposition nennt sie. */
+/**
+ * Ein gebundenes Ziel: Abbildung mit Version, Zugang, Connector und die Zeitgrenzen, mit denen der Connector gebaut ist;
+ * die Komposition nennt sie. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels (SPEC-119 Nr. 3).
+ */
 data class ProvisioningTargetBinding(
     val targetId: String,
     val mappingVersion: Long,
     val mapping: TargetMapping,
     val access: TargetAccess,
     val target: ProvisioningTarget,
+    val timeouts: TargetTimeouts,
 ) {
     fun ref(tenantId: TenantId) = TargetRef(tenantId, targetId, mappingVersion, mapping, access)
 }

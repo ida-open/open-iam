@@ -152,9 +152,9 @@ class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = 
 
 /**
  * Ziel als Testdouble mit Benutzern, ihrem Zustand und Realm-Rollen; dieselbe Differenzregel und Reihenfolge wie der
- * Keycloak-Connector: Entzüge, dann Zustand, dann neue Zuordnungen, ohne `assignments` keine Änderung der Rollen. Fehler
- * lassen sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält die
- * Zielvorgabe jedes `apply`.
+ * Keycloak-Connector: Deaktivieren, Entzüge, Aktivieren, neue Zuordnungen; ohne `assignments` keine Änderung der Rollen.
+ * Fehler lassen sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält
+ * die Zielvorgabe jedes `apply`.
  */
 class FakeTarget : ProvisioningTarget {
     data class User(val id: String, val username: String, var enabled: Boolean, val roles: MutableSet<String>)
@@ -230,9 +230,9 @@ class FakeTarget : ProvisioningTarget {
             created
         }
         val (revokes, enable, assigns) = plan(command.target, obj, user)
-        val changes = revokes.map { role -> { user.roles -= role } } +
-            listOfNotNull(enable?.let { value -> { user.enabled = value } }) +
-            assigns.map { role -> { user.roles += role } }
+        val disable = listOfNotNull(enable?.takeIf { !it }?.let { { user.enabled = false } })
+        val activate = listOfNotNull(enable?.takeIf { it }?.let { { user.enabled = true } })
+        val changes = disable + revokes.map { role -> { user.roles -= role } } + activate + assigns.map { role -> { user.roles += role } }
         for (change in changes) {
             if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
             if (acceptWithoutEffect) continue

@@ -81,7 +81,7 @@ class GanzerWegTest {
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
         SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
     }
-    /** Zeitgrenze je Aufruf 5 s; Connector und Komposition teilen sie. */
+    /** Zeitgrenze je Aufruf 5 s; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val app = Basiskomposition(
         connections,
@@ -93,7 +93,6 @@ class GanzerWegTest {
         ),
         rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
         allowlist = freigabe.allowlist,
-        targetTimeouts = timeouts,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
     private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))

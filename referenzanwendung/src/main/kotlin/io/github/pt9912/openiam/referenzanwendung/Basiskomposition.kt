@@ -43,12 +43,11 @@ import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.ObjectMapping
-import io.github.pt9912.openiam.iam.api.ProvisioningTarget
 import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
-import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
@@ -71,8 +70,6 @@ import java.util.UUID
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
- * Kopplung: [targetTimeouts] bestimmt das Schreibbudget der Provisionierung; die Anwendung übergibt dieselbe Instanz den
- * Connectoren in [targets].
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -86,7 +83,6 @@ class Basiskomposition(
     assignmentParticipant: DesiredStateParticipant? = null,
     installationId: String = INSTALLATION_ID,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
-    targetTimeouts: TargetTimeouts = TargetTimeouts(),
 ) {
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connections)
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -141,7 +137,7 @@ class Basiskomposition(
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
-    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock, targetTimeouts)
+    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock)
 
     /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
@@ -186,9 +182,10 @@ class Basiskomposition(
 
         /**
          * Ziel `keycloak` der Referenzanwendung: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
-         * allein mit Zuordnung (`ENTITLED`), Positivliste `viewer`. Die Zugangsdaten nennt die Bindung als Referenz.
+         * allein mit Zuordnung (`ENTITLED`), Positivliste `viewer`. Die Zugangsdaten nennt die Bindung als Referenz; die
+         * Zeitgrenzen des Schreibbudgets sind die des Connectors.
          */
-        fun keycloak(endpoint: Endpoint, target: ProvisioningTarget, secret: SecretRef = KEYCLOAK_SECRET) = ProvisioningTargetBinding(
+        fun keycloak(endpoint: Endpoint, target: KeycloakTarget, secret: SecretRef = KEYCLOAK_SECRET) = ProvisioningTargetBinding(
             targetId = "keycloak-ziel",
             mappingVersion = 1,
             mapping = TargetMapping(
@@ -201,6 +198,7 @@ class Basiskomposition(
             ),
             access = TargetAccess("keycloak-ziel", listOf(endpoint), listOf(secret)),
             target = target,
+            timeouts = target.timeouts,
         )
 
         /** Referenz der Zugangsdaten des Ziels `keycloak`; den Wert liefert der `SecretProvider` der Anwendung. */

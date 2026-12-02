@@ -59,6 +59,7 @@ class ProvisioningTest {
         mapping,
         TargetAccess("b-1", listOf(Endpoint("http", "localhost", 1)), listOf(SecretRef("test", "kc"))),
         target,
+        TargetTimeouts(),
     )
     private val recorder = DesiredStateRecorder(objects, relations, records, { _, id -> if (id == role) setOf("reports.read") else emptySet() }, listOf(binding), clock)
     private val processor = OrderProcessor(uow, records, listOf(binding), clock)
@@ -410,6 +411,17 @@ class ProvisioningTest {
     }
 
     @Test
+    fun `steht neben einer verbotenen Zuordnung kein Entzug aus, endet der Auftrag ohne Aufruf`() {
+        managedOrder(enabled = false, roles = setOf("fremd"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
+
+        worker.runOnce()
+
+        assertTrue(target.applied.isEmpty(), "kein Aufruf des Ziels")
+        assertEquals(0, target.writes)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
+    }
+
+    @Test
     fun `Deaktivieren und Entzug neben einer verbotenen Zuordnung, der Auftrag gilt nicht als erfolgreich`() {
         managedOrder(enabled = true, roles = setOf("editor"), state = TargetObjectState.DISABLED, wanted = listOf("admin"))
 
@@ -436,7 +448,7 @@ class ProvisioningTest {
     private fun writeWithRest(rest: Duration): Int {
         managed()
         val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(binding), clock, timeouts), { listOf(tenant) })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(binding.copy(timeouts = timeouts)), clock), { listOf(tenant) })
         target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(rest)) }
         assign()
         worker.runOnce()
@@ -491,17 +503,19 @@ class ProvisioningTest {
     }
 
     @Test
-    fun `ein Aufruf bearbeitet eine Gruppe nach EVENT_CAUSES_CLEANUP_BATCH_SIZE`() {
-        dueOrders(51)
-        val all = processor.runDue(tenant)
-        assertEquals(51, all.processed, "über 50 hinaus in einem Aufruf")
-        assertFalse(all.more)
+    fun `ein Aufruf bearbeitet eine Gruppe von höchstens EVENT_CAUSES_CLEANUP_BATCH_SIZE, 500`() {
+        dueOrders(501)
+        val first = processor.runDue(tenant)
+        assertEquals(500, first.processed)
+        assertTrue(first.more)
+        val rest = processor.runDue(tenant)
+        assertEquals(1, rest.processed)
+        assertFalse(rest.more)
 
         dueOrders(3)
         val group = OrderProcessor(uow, records, listOf(binding), clock, groupSize = 2).runDue(tenant)
         assertEquals(2, group.processed)
         assertTrue(group.more)
-        assertEquals(500, OrderProcessor.EVENT_CAUSES_CLEANUP_BATCH_SIZE)
         assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, listOf(binding), clock, groupSize = 0) }
     }
 

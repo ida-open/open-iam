@@ -7,7 +7,7 @@ import java.time.Instant
 
 /**
  * Grenzen der Auftragsbearbeitung mit den Werten der Spezifikation; die Tests nennen dieselben Werte. Das Schreibbudget
- * folgt den Zeitgrenzen des Ziels (`TargetTimeouts`), die `OrderProcessor` erhält.
+ * folgt den Zeitgrenzen der Bindung (`ProvisioningTargetBinding.timeouts`).
  */
 object ProvisioningLimits {
     /** `ORDER_LEASE_DURATION` (SPEC-164). */

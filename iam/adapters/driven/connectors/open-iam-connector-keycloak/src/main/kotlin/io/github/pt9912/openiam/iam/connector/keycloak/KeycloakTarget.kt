@@ -46,6 +46,7 @@ import javax.net.ssl.TrustManagerFactory
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
  * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
+ * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
  * prüft bzw. stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
@@ -57,7 +58,7 @@ import javax.net.ssl.TrustManagerFactory
 class KeycloakTarget(
     private val secrets: SecretProvider,
     trustAnchors: KeyStore? = null,
-    private val timeouts: TargetTimeouts = TargetTimeouts(),
+    val timeouts: TargetTimeouts = TargetTimeouts(),
 ) : ProvisioningTarget {
     override val targetType: String = "keycloak"
 
@@ -172,22 +173,32 @@ class KeycloakTarget(
         return Created.Id(id)
     }
 
-    /** Entzüge zuerst, dann Zustand, dann neue Zuordnungen (SPEC-450 Nr. 6 f)); `false` nach `STOP`. */
+    /**
+     * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
+     * `false` nach `STOP`. Weist das Ziel das Deaktivieren oder den Entzug der Rollen mit 403 ab, sendet er das andere
+     * dennoch, danach kein neues Recht, und `apply` endet mit `INSUFFICIENT_RIGHTS` (SPEC-220 Nr. 5 a)).
+     * Grenze: Die Entzüge von Realm-Rollen gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle bestehen.
+     */
     private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession): Boolean {
         val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
+        val refused = mutableListOf<Failed>()
+        var state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
+        if (obj.state == TargetObjectState.DISABLED && state == TargetObjectState.ACTIVE) {
+            if (session.beforeWrite() == WriteDecision.STOP) return false
+            refusable(refused) { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
+            state = TargetObjectState.DISABLED
+        }
         val mapped = realmRoles(call, id)
-        val state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         val differences = differences(target, obj, state, mapped.keys.map { TargetGrant(REALM_ROLE, it) })
         val revokes = differences.filter { it.kind == DifferenceKind.REVOKE }.map { name -> mapped.entries.first { it.key.lowercase() == name.name } }
         if (revokes.isNotEmpty()) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            call.send("DELETE", "/users/${segment(id)}/role-mappings/realm", body = roles(revokes), write = true)
+            refusable(refused) { call.send("DELETE", "/users/${segment(id)}/role-mappings/realm", body = roles(revokes), write = true) }
         }
-        val enable = differences.firstOrNull { it.kind == DifferenceKind.ACTIVATE || it.kind == DifferenceKind.DEACTIVATE }
-        if (enable != null) {
+        refused.firstOrNull()?.let { throw it }
+        if (differences.any { it.kind == DifferenceKind.ACTIVATE }) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            val body = CanonicalJson.write(mapOf("enabled" to (enable.kind == DifferenceKind.ACTIVATE)))
-            call.send("PUT", "/users/${segment(id)}", body = body, write = true)
+            call.send("PUT", "/users/${segment(id)}", body = enabled(true), write = true)
         }
         val assigns = differences.filter { it.kind == DifferenceKind.ASSIGN }.map { it.name }
         if (assigns.isNotEmpty()) {
@@ -200,6 +211,18 @@ class KeycloakTarget(
         }
         return true
     }
+
+    /** Ein Entzug, dessen Abweisung mit 403 ([INSUFFICIENT_RIGHTS]) in [refused] landet; jeder andere Fehler bricht ab. */
+    private inline fun refusable(refused: MutableList<Failed>, write: () -> Unit) {
+        try {
+            write()
+        } catch (failure: Failed) {
+            if (failure.failure.reasonCode != INSUFFICIENT_RIGHTS) throw failure
+            refused += failure
+        }
+    }
+
+    private fun enabled(value: Boolean): String = CanonicalJson.write(mapOf("enabled" to value))
 
     /** Unmittelbare Realm-Rollen des Benutzers ohne die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)). */
     private fun realmRoles(call: Call, id: String): Map<String, Map<*, *>> {
@@ -250,7 +273,7 @@ class KeycloakTarget(
                     status == TOO_MANY_REQUESTS -> ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
                     status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
                     status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
-                    status == FORBIDDEN -> permanent("INSUFFICIENT_RIGHTS")
+                    status == FORBIDDEN -> permanent(INSUFFICIENT_RIGHTS)
                     status == NOT_FOUND -> permanent("TARGET_DEFINITION_MISSING")
                     else -> permanent("OPERATION_REJECTED")
                 },
@@ -337,6 +360,7 @@ class KeycloakTarget(
 
     companion object {
         const val REALM_ROLE = "REALM_ROLE"
+        private const val INSUFFICIENT_RIGHTS = "INSUFFICIENT_RIGHTS"
 
         /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
         const val PAGE_SIZE = 100

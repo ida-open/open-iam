@@ -16,15 +16,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
-import io.github.pt9912.openiam.iam.api.ProvisioningCommand
-import io.github.pt9912.openiam.iam.api.ProvisioningResult
-import io.github.pt9912.openiam.iam.api.ProvisioningTarget
-import io.github.pt9912.openiam.iam.api.TargetObject
-import io.github.pt9912.openiam.iam.api.TargetRef
-import io.github.pt9912.openiam.iam.api.TargetState
+import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
@@ -54,13 +48,7 @@ class ProzessTest {
     private val clock = Clock { Instant.now().plus(offset) }
 
     /** Ziel, das kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
-    private val unused = object : ProvisioningTarget {
-        override val targetType = "keycloak"
-
-        override fun readState(target: TargetRef, obj: TargetObject): TargetState = error("nicht aufgerufen")
-
-        override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = error("nicht aufgerufen")
-    }
+    private val unused = KeycloakTarget({ _ -> error("nicht aufgerufen") })
 
     private fun app(participant: DesiredStateParticipant? = null) = Basiskomposition(
         connections,
