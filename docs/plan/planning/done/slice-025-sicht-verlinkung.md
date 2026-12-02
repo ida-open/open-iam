@@ -105,7 +105,7 @@ dasteht.
 
 - Das Zeilenlängen-Gate zählt Linkziele mit; das ist vor dem Umbau zu prüfen.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht gleichlautend in §6 von
-  `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`.
+  `slice-077-sicht-verlinkung-der-kennungen`.
 
 ## 7. Closure-Notiz
 
@@ -121,7 +121,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Gegenstand:** übernommen von `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`.
+- **Gegenstand:** übernommen von `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`, von dort weiter an
+  `slice-077-sicht-verlinkung-der-kennungen`.
 - **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; die Zusammenlegung ist
   Entscheidung 4 des Operators bei der Closure von `wave-001-geruest-und-gates`, kein Befund.
 
