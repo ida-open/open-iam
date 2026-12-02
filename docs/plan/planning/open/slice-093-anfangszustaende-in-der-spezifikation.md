@@ -13,9 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
 
-**Berührte Spec-Stellen:** `SPEC-004` · `SPEC-124` · `SPEC-239` Nr. 3 · `ARC-003` · `ARC-004` · `ARC-061`
+**Berührte Spec-Stellen:** `SPEC-004` · `SPEC-124` · `SPEC-239` Nr. 3 · `SPEC-454` Nr. 3 und Nr. 7 ·
+`SPEC-462` Nr. 6 · `ARC-003` · `ARC-004` · `ARC-061`
 
 **Verantwortlich:** —
 
@@ -33,11 +35,15 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Spezifikation nennt den Zustand, mit dem ein Neuberechnungsauftrag, eine Prozessinstanz und die Freigabe
-einer Rückführung entstehen; die Zustandsdiagramme der Sicht tragen danach die Kante vom Anfang zu diesem Zustand.
+einer Rückführung entstehen und ob ein vorgemerktes Ereignis eine wartende Instanz ohne Prozess-Adapter vor `nextRunAt`
+fällig macht; die Zustandsdiagramme der Sicht tragen danach die Kante vom Anfang zu diesem Zustand, und der Hinweis der
+Sicht zur offenen Frage entfällt.
 
 **Herkunft:** Der Abgleich in §3 von `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie` fand die
 Lücke: `SPEC-004`, `SPEC-124` und `SPEC-239` Nr. 3 legen Zustandsmenge und Übergänge fest, aber nicht den Zustand, in
-dem das Objekt entsteht. Die Diagramme tragen deshalb keine Anfangskante.
+dem das Objekt entsteht. Die Diagramme tragen deshalb keine Anfangskante. Das Review des Slice fand außerdem: `SPEC-454`
+Nr. 3 d), Nr. 7 und `SPEC-462` Nr. 6 sagen nicht, ob ein vorgemerktes Ereignis die Instanz ohne Prozess-Adapter früher
+fällig macht als `nextRunAt`; die Sicht nennt die Frage als offen (`docs/reviews/2026-12-02-slice-076.md`, F-2).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,6 +62,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Spezifikation.** `SPEC-004`, `SPEC-124` und `SPEC-239` Nr. 3 nennen je den Zustand, in dem Auftrag, Instanz
   bzw. Freigabe entstehen, mit der Stelle des Abschnitts, die ihn setzt.
+- [ ] **Wartende Instanz.** `SPEC-454` Nr. 7 oder `SPEC-462` Nr. 6 legen fest, ob ein vorgemerktes Ereignis die
+  Instanz ohne Prozess-Adapter vor `nextRunAt` fällig macht; die Sequenz an `ARC-004` zeigt die Festlegung statt des
+  Hinweises auf die offene Frage.
 - [ ] **Sicht.** Die drei Zustandsdiagramme der Sicht (`ARC-003`, `ARC-004`, `ARC-061`) tragen die Kante vom Anfang zu
   diesem Zustand.
 - [ ] `make gates` grün.
@@ -80,8 +89,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | Anfangszustand in drei Abschnitten |
-| `spec/architecture.md` | update | Anfangskante in drei Diagrammen |
+| `spec/specification.md` | update | Anfangszustand in drei Abschnitten; Fälligkeit bei vorgemerktem Ereignis |
+| `spec/architecture.md` | update | Anfangskante in drei Diagrammen; Hinweis zur offenen Frage ersetzt |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
