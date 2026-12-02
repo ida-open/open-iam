@@ -89,6 +89,13 @@ ihre Zeile in `harness/README.md` §Sensors.
 `make gates`. Die Versionen der Build-Werkzeuge prüft `.viper.sh` beim Einrichten; ein Gate dafür gibt es noch
 nicht, bis dahin hält der Reviewer die Regel.
 
+Kommt eine Abhängigkeit neu in eine `verification-metadata.xml` (`make build-checksums` schreibt allein die
+Prüfsumme des geladenen Artefakts), nennt der Slice-Plan je Komponente Version, Repository und ob eine Signatur geprüft
+ist; eine Vorabversion oder eine Komponente ohne geprüfte Herkunft legt er dem Menschen vor, bevor die Prüfsumme
+committet wird. Grenze: Die Prüfsumme hält das Artefakt gegen spätere Änderung, nicht gegen eine falsche Herkunft beim
+ersten Laden. · seit wave-001-geruest-und-gates — Durchsetzung: Review; Auflösungs-Trigger: Ein Lauf prüft beim
+Schreiben der Prüfsummen die Signaturen.
+
 ### 3.2 Suppression-Verbot
 
 
@@ -205,6 +212,10 @@ Kein Target nennen, das im Makefile nicht existiert — auch nicht in Prosa.
 
 Ändert ein Lauf, was ein Target fährt (neue Fälle, neue Testumgebung, neue Bindung), zieht er dessen Zeile in
 `harness/README.md` §Sensors im selben Commit nach. · seit wave-010-durchstich — Durchsetzung: Review; permanent.
+
+Eine Target-Zeile oder Sensor-Beschreibung nennt eine Zahl aus dem Bestand (Beispiele, Fixtures, Befunde, Dateien) nur,
+wenn ein Lauf sie gegen den Bestand hält, etwa eine Konstante, die das Skript prüft; sonst nennt sie keine Zahl.
+· seit wave-001-geruest-und-gates — Durchsetzung: Review; permanent.
 
 ## 5. Dokumentations-Regeln
 
