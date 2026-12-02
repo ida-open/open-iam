@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/pre-push-probe.sh` | neu | die Fälle unten gegen ein temporäres Repo; kein Muster des Repos für Hooks (kein Bats-Test, `selbstpruefung` prüft allein `commit-msg`) |
 | `repo.mk` | update | `pre-push-probe` (kein Gate); `pre-push-traeger` als Voraussetzung von `hooks-install`: das Fragment setzt das Ausführbit allein für `commit-msg`, und git verwirft einen nicht ausführbaren Hook still |
 | `harness/README.md` | update | „Nicht behauptet“ und zwei Zeilen in §Sensors |
-| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2), `e4c83c3` (nur Markdown, Modus) und `9edc722` (Basis des Remote), Review ausstehend; der Satz steht unten |
+| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2), `0a291c2` (nur Markdown, Modus) und `6cb8415` (Basis des Remote), Review ausstehend; der Satz steht unten |
 | `stempel/*` (24 Dateien) | update, eigener Commit | `repo.mk` ist Rahmen jeder Test-Einheit (`tools/repo/stempel.sh`): `make test` schrieb alle Stempel neu, der Commit nimmt sie auf (`AGENTS.md` §3.8) |
 
 Aktivierung: `core.hooksPath` gilt für das ganze Verzeichnis, `make hooks-install` setzt es schon; der Hook braucht
@@ -275,8 +275,8 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
 11. Ein Submodul mit geändertem Arbeitsbaum meldet `git status` nach der Konfiguration des Aufrufers; der Hook liest
     es nicht gesondert. Gitlinks seit dem Lauf weist die Modusprüfung ab.
 
-Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `9edc722` (Review ausstehend;
-`8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure, `e4c83c3` beschränkte ihn auf Markdown und
+Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `6cb8415` (Review ausstehend;
+`8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure, `0a291c2` beschränkte ihn auf Markdown und
 nannte Modus und Gitlink):
 
 > Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach
