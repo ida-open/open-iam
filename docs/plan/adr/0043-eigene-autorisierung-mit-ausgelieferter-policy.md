@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -107,13 +107,15 @@ Installation auswertet**.
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Eine eigene Umsetzung des Policy-Ports außerhalb des Prozesses ist so verfügbar, wie sie betrieben wird (`THR-049`) | `ARC-082` | Bei einem Ausfall verweigert das Framework; die Wahl einer eigenen Umsetzung trifft die Anwendung | eine Anforderung eine Verfügbarkeit der Autorisierung zusagt |
+| Ein Mandant ohne aktives Modell darf nichts, worüber die Policy entscheidet; einen Startweg, der Rechte zuteilt, gibt es nicht (Nr. 4) | `ARC-083` | Deny-by-default ist die verlangte Eigenschaft; das Aktivieren eines freigegebenen Stands braucht keine Erlaubnis der Policy, sodass sich niemand aussperrt, und das erste Modell knüpft Rechte allein an Berechtigungen des Sicherheitskontexts | ein Mandant ohne Modell erreicht ein Recht, worüber die Policy entscheidet (Messgröße: ein Fall), oder ein Betreiber verlangt einen Startweg, der Rechte zuteilt |
+| Wer die Liste der zugelassenen Freigeberschlüssel ändert, bestimmt, wer aktivierbare Modellstände erzeugt | `ARC-083` | Die Liste verantwortet der Security Officer des Mandanten ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md) Nr. 7), das Framework erfasst jede Änderung im Audit, bevor sie gilt, und ein Modellstand braucht zwei Unterschriften (Nr. 3) | ein Modellstand wird mit einem Schlüssel aktiviert, den eine Person ohne Befugnis in die Liste aufgenommen hat (Messgröße: ein Fall), oder das Lastenheft verlangt für das Ändern der Liste eine zweite Person |
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `blf-policy` hängt von keinem IAM-Modul und keinem Adapter ab; kein Modul hat eine Pflichtabhängigkeit auf `blf-policy` ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
-| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen `blf-policy` ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
+| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-19` gegen `blf-policy` ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
 | Autorisierungs-E2E | `POL-E2E-001` bis `POL-E2E-009`, `POL-E2E-012`, `POL-E2E-013`, `POL-E2E-018` und `POL-E2E-019`; eine Komposition mit `blf-policy` ohne Pflichtvertrag, die startet, lässt das Gate fehlschlagen ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Security-Negativtests | `SEC-47` und `SEC-49` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
@@ -135,3 +137,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19` wie in der Spezifikation; Trigger zu Nr. 4 („ohne Modell verweigert“) und zur hingenommenen Folge der Liste der Freigeberschlüssel | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
