@@ -939,9 +939,12 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
        Verleihen prüft der Adapter die Verbindung; eine, die die Prüfung nicht besteht, deren letzte Verwendung mit
        einem Fehler der Verbindung endete oder die älter ist als `PERSISTENCE_CONNECTION_MAX_LIFETIME` (SPEC-530),
        schließt er und verleiht eine neu geöffnete. Eine neue Verbindung entsteht wie jede nach SPEC-095 f) und
-       SPEC-267 Nr. 7.
+       SPEC-267 Nr. 7. Die Prüfung vor dem Verleihen hat eine feste Frist von 5 Sekunden; scheitert sie an der Frist,
+       gilt die Verbindung als unbrauchbar. Das Öffnen einer neuen Verbindung hat die Frist der Verbindungsquelle
+       (Treiber).
      - (3) Ist keine frei, wartet `execute` höchstens `PERSISTENCE_CONNECTION_WAIT` (SPEC-515); danach ist das
-       `UNAVAILABLE`.
+       `UNAVAILABLE`. Die Wartegrenze gilt für das Warten auf einen freien Platz; Prüfung und Öffnen nach (2) zählen
+       nicht in sie, sie haben ihre eigenen Fristen.
 3. **Mandantensatz, Sperren und Zähler:**
 
    ```text
@@ -18376,3 +18379,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |
 | 2026-12-02 | `DesiredStateParticipant.changed` trägt die `correlationId` der Änderung, die der Auftrag übernimmt |
 | 2026-12-02 | `IdentityDirectory`: Zustand mit Grund und Person der Identität, die die Provisionierung liest; `subjectPersonIds` |
+| 2026-12-02 | Vorrat der Verbindungen: Frist der Prüfung vor dem Verleihen (5 s) und Geltung der Wartegrenze (SPEC-441 Nr. 2 h) |
