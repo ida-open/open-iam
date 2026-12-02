@@ -1,0 +1,22 @@
+# Erwartete Befunde der Beispiele unter beispiel/: je Zeile <Fall> pfad:zeile: regel ergebnis [exceptionId];
+# <Fall> - steht fuer ein Beispiel ohne Befund. Der Fall ist der Anfang des Dateinamens.
+A01 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A01_Gedeckt.kt:4: MAX_LINES_PER_FUNCTION PASS A-GUELTIG
+A02 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A02_Abgelaufen.kt:4: MAX_LINES_PER_FUNCTION FAIL A-ABGELAUFEN
+H01 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/H01_Komplexitaet.kt:4: MAX_CYCLOMATIC_COMPLEXITY FAIL
+H02 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/H02_Funktionslaenge.kt:4: MAX_LINES_PER_FUNCTION FAIL
+H03 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/H03_Klassenlaenge.kt:3: MAX_LINES_PER_CLASS FAIL
+H04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/H04_Interface.kt:3: MAX_FUNCTIONS_PER_INTERFACE FAIL
+J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:9: SOLID-SUP-01 FAIL
+J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:12: SOLID-SUP-01 FAIL
+J01 tools/repo/solid/fixtures/beispiel/src/main/java/beispiel/J01_SuppressWarnings.java:15: SOLID-SUP-01 FAIL
+S01 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S01_Suppress.kt:4: SOLID-SUP-01 FAIL
+S02 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S02_DateiSuppress.kt:1: SOLID-SUP-01 FAIL
+S03 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S03_VollQualifiziert.kt:6: SOLID-SUP-01 FAIL
+S03 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S03_VollQualifiziert.kt:9: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:3: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:4: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:7: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:10: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:11: SOLID-SUP-01 FAIL
+S04 tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/S04_Orte.kt:14: SOLID-SUP-01 FAIL
+S05 -

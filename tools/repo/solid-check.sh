@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# solid-check.sh — das Gate `make solid-check` (SPEC-077, SPEC-080, SPEC-081, SPEC-111; ADR-0014).
+# Aufruf: solid-check.sh [--quellen <verz>] [--ausnahmen <datei>] [--konfig <datei>] [--bericht <verz>]
+#                        [--heute <JJJJ-MM-TT>]
+# Pruefmenge: die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-standard` ausser unter docs/, tools/ und
+# .harness/; mit --quellen allein die unter <verz> (relativ zur Wurzel). Vorgaben: Ausnahmen tools/repo/solid/ausnahmen.txt,
+# Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC.
+# Regeln: SOLID-SUP-01 (Kotlin: Konsist, tools/repo/solid/pruefer; Java: Textmuster @SuppressWarnings ausserhalb von
+# Kommentarzeilen) und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt); die Regel-ID einer Schwelle ist ihr Name.
+# Ausnahmen (SPEC-080): je Zeile exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue, Zeilen mit #
+# und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen, scope eine Datei der Pruefmenge, expiresAt ein Tag
+# JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
+# (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId).
+# Zusage: Exit 0, wenn kein Befund FAIL ist; Exit 1 sonst; Exit 2 (SPEC-121 Nr. 4) vor dem Start der Werkzeuge, wenn eine
+# Ausnahme ein leeres Feld, nicht acht Felder, eine fremde Regel, eine Datei ausserhalb der Pruefmenge, einen ungueltigen
+# Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, eine
+# der vier Regeln nicht active: true ist oder TooManyFunctions ausser Interfaces etwas begrenzt, wenn die Pruefmenge keine
+# Kotlin-Datei oder einen Pfad mit ':' fuehrt; danach, wenn ein Werkzeug scheitert, keinen Bericht schreibt oder eine
+# unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
+# Bericht: je Befund eine Zeile `pfad:zeile: regel ergebnis [exceptionId]` auf stdout; unter <bericht> befunde.txt
+# (regel|modul|datei|zeile|ergebnis|exceptionId), solid-check.json und solid-check.xml (JUnit), dazu die Rohberichte
+# detekt.xml und suppression.txt. Modul ist das Verzeichnis vor /src/ im Pfad, sonst das erste.
+# Kopplung: tools/repo/gradle.sh solid faehrt die Werkzeuge; tools/repo/solid-fixtures.sh prueft dieses Skript.
+set -euo pipefail
+
+root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+quellen=""
+ausnahmen="$root/tools/repo/solid/ausnahmen.txt"
+konfig="$root/tools/repo/solid/detekt.yml"
+bericht="$root/build/reports/solid-check"
+heute=""
+schwellen=(MAX_CYCLOMATIC_COMPLEXITY MAX_LINES_PER_FUNCTION MAX_LINES_PER_CLASS MAX_FUNCTIONS_PER_INTERFACE)
+regeln=(CyclomaticComplexMethod LongMethod LargeClass TooManyFunctions)
+
+die() {
+	echo "solid-check: $*" >&2
+	if [ -d "$bericht" ]; then
+		printf '{"gate":"solid-check","status":"ERROR","befunde":[]}\n' >"$bericht/solid-check.json"
+	fi
+	exit 2
+}
+
+while [ $# -gt 0 ]; do
+	[ $# -ge 2 ] || die "Option $1 ohne Wert"
+	case "$1" in
+	--quellen) quellen="$2" ;;
+	--ausnahmen) ausnahmen="$2" ;;
+	--konfig) konfig="$2" ;;
+	--bericht) bericht="$2" ;;
+	--heute) heute="$2" ;;
+	*) die "unbekannte Option $1" ;;
+	esac
+	shift 2
+done
+for name in ausnahmen konfig bericht; do
+	[[ "${!name}" == /* ]] || printf -v "$name" '%s/%s' "$PWD" "${!name}"
+done
+
+# tag_gueltig <wert>: Exit 0, wenn <wert> ein Tag JJJJ-MM-TT des gregorianischen Kalenders ist.
+tag_gueltig() {
+	[[ "$1" =~ ^([0-9]{4})-([0-9]{2})-([0-9]{2})$ ]] || return 1
+	local j=$((10#${BASH_REMATCH[1]})) m=$((10#${BASH_REMATCH[2]})) t=$((10#${BASH_REMATCH[3]})) max=31
+	[ "$m" -ge 1 ] && [ "$m" -le 12 ] && [ "$t" -ge 1 ] || return 1
+	case "$m" in
+	4 | 6 | 9 | 11) max=30 ;;
+	2) if [ $((j % 4)) -eq 0 ] && { [ $((j % 100)) -ne 0 ] || [ $((j % 400)) -eq 0 ]; }; then max=29; else max=28; fi ;;
+	esac
+	[ "$t" -le "$max" ]
+}
+
+[ -n "$heute" ] || heute="$(date -u +%Y-%m-%d)" || die "date scheitert"
+tag_gueltig "$heute" || die "--heute $heute ist kein Tag JJJJ-MM-TT"
+rm -rf "$bericht"
+mkdir -p "$bericht" || die "mkdir $bericht scheitert"
+arbeit="$(mktemp -d)" || die "mktemp scheitert"
+trap 'rm -rf "$arbeit"' EXIT
+
+# (1) die Pruefmenge
+if [ -n "$quellen" ]; then
+	[ -d "$root/$quellen" ] || die "--quellen $quellen ist kein Verzeichnis unter $root"
+	git -C "$root" ls-files -co --exclude-standard -z -- "$quellen" >"$arbeit/alle" || die "git ls-files scheitert"
+else
+	git -C "$root" ls-files -co --exclude-standard -z -- . ':(exclude)docs' ':(exclude)tools' ':(exclude).harness' \
+		>"$arbeit/alle" || die "git ls-files scheitert"
+fi
+: >"$arbeit/kotlin"
+: >"$arbeit/java"
+while IFS= read -r -d '' pfad; do
+	[ -f "$root/$pfad" ] || continue
+	case "$pfad" in
+	*:* | *$'\n'*) die "Pfad mit ':' oder Zeilenumbruch: $pfad" ;;
+	*.kt) printf '%s\n' "$pfad" >>"$arbeit/kotlin" ;;
+	*.java) printf '%s\n' "$pfad" >>"$arbeit/java" ;;
+	esac
+done <"$arbeit/alle"
+[ -s "$arbeit/kotlin" ] || die "die Pruefmenge fuehrt keine Kotlin-Datei"
+sort -o "$arbeit/kotlin" "$arbeit/kotlin"
+sort -o "$arbeit/java" "$arbeit/java"
+cat "$arbeit/kotlin" "$arbeit/java" >"$arbeit/menge"
+
+# (2) die Detekt-Konfiguration: Eine Ueberschreitung geht allein ueber eine Ausnahme durch, nie ueber den Linter.
+[ -r "$konfig" ] || die "$konfig fehlt"
+if grep -Ev '^[[:space:]]*(#|$)' "$konfig" | grep -Eq '(^|[[:space:]{,])["'"'"']?(excludes|includes|ignoreAnnotated[A-Za-z]*)["'"'"']?[[:space:]]*:'; then
+	die "$konfig nennt excludes, includes oder ignoreAnnotated — eine Ausnahme steht allein in $ausnahmen"
+fi
+# block <regel>: die Zeilen des Blocks `  <regel>:` unter complexity, ohne Kommentare.
+block() {
+	awk -v r="  $1:" '
+		/^[^ #]/ { in_c = ($0 == "complexity:") ; in_r = 0; next }
+		in_c && /^  [^ #]/ { in_r = ($0 == r); next }
+		in_r && /^    [^ #]/ { print }
+	' "$konfig"
+}
+for regel in "${regeln[@]}"; do
+	[ "$(block "$regel" | grep '^    active:' || true)" = '    active: true' ] ||
+		die "$konfig: $regel ist nicht genau einmal active: true"
+done
+for art in File Class Object Enum; do
+	block TooManyFunctions | grep -qx "    allowedFunctionsPer$art: 2147483647" ||
+		die "$konfig: TooManyFunctions begrenzt allowedFunctionsPer$art; die Regel zaehlt allein Interfaces (SPEC-181)"
+done
+
+# (3) die Ausnahmen, vor dem ersten Werkzeug
+[ -r "$ausnahmen" ] || die "$ausnahmen fehlt"
+: >"$arbeit/ausnahmen"
+declare -A GESEHEN=()
+nr=0
+while IFS= read -r zeile || [ -n "$zeile" ]; do
+	nr=$((nr + 1))
+	[[ "$zeile" =~ ^[[:space:]]*(#|$) ]] && continue
+	IFS='|' read -r -a feld <<<"$zeile|"
+	[ "${#feld[@]}" -eq 8 ] || die "$ausnahmen:$nr: ${#feld[@]} Felder, erwartet 8 (SPEC-080)"
+	for i in "${!feld[@]}"; do
+		feld[i]="$(printf '%s' "${feld[i]}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+		[ -n "${feld[i]}" ] || die "$ausnahmen:$nr: Feld $((i + 1)) ist leer — die Ausnahme ist unvollstaendig (SPEC-080)"
+	done
+	id="${feld[0]}" regel="${feld[1]}" scope="${feld[2]}" ablauf="${feld[6]}"
+	[ -z "${GESEHEN[$id]+x}" ] || die "$ausnahmen:$nr: exceptionId $id steht doppelt"
+	GESEHEN[$id]=1
+	case " ${schwellen[*]} " in
+	*" $regel "*) ;;
+	*) die "$ausnahmen:$nr: Regel $regel ist keine Schwelle von solid-check; SOLID-SUP-01 kennt keine Ausnahme (SPEC-111)" ;;
+	esac
+	grep -qxF -- "$scope" "$arbeit/menge" || die "$ausnahmen:$nr: $scope ist keine Datei der Pruefmenge (scope-fremd)"
+	tag_gueltig "$ablauf" || die "$ausnahmen:$nr: expiresAt $ablauf ist kein Tag JJJJ-MM-TT"
+	printf '%s|%s|%s|%s\n' "$id" "$regel" "$scope" "$ablauf" >>"$arbeit/ausnahmen"
+done <"$ausnahmen"
+
+# (4) die Werkzeuge
+echo "solid-check: Werkzeuge starten ($(wc -l <"$arbeit/kotlin" | tr -d ' ') Kotlin-, $(wc -l <"$arbeit/java" |
+	tr -d ' ') Java-Dateien)" >&2
+bash "$root/tools/repo/gradle.sh" solid "$arbeit/kotlin" "$konfig" "$bericht" >"$arbeit/gradle.log" 2>&1 || {
+	cat "$arbeit/gradle.log" >&2
+	die "der Lauf von Detekt und Konsist scheiterte"
+}
+[ -f "$bericht/detekt.xml" ] || die "Detekt schrieb keinen Bericht"
+[ -f "$bericht/suppression.txt" ] || die "Konsist schrieb keinen Bericht"
+
+# Befunde als regel|datei|zeile
+: >"$arbeit/roh"
+awk '
+	function wert(s, k,    m) { if (match(s, k "=\"[^\"]*\"")) { m = substr(s, RSTART + length(k) + 2, RLENGTH - length(k) - 3); gsub(/&quot;/, "\"", m); gsub(/&apos;/, "'"'"'", m); gsub(/&lt;/, "<", m); gsub(/&gt;/, ">", m); gsub(/&amp;/, "\\&", m); return m } return "" }
+	/<file / { datei = wert($0, "name") }
+	/<error / { print wert($0, "source") "|" datei "|" wert($0, "line") }
+' "$bericht/detekt.xml" >"$arbeit/detekt" || die "awk scheitert"
+while IFS='|' read -r quelle datei zeile; do
+	regel=""
+	for i in "${!regeln[@]}"; do
+		[ "$quelle" != "detekt.${regeln[i]}" ] || regel="${schwellen[i]}"
+	done
+	[ -n "$regel" ] || die "Detekt meldet die unbekannte Regel $quelle in $datei:$zeile"
+	grep -qxF -- "$datei" "$arbeit/kotlin" || die "Detekt meldet $datei ausserhalb der Pruefmenge"
+	printf '%s|%s|%s\n' "$regel" "$datei" "$zeile" >>"$arbeit/roh"
+done <"$arbeit/detekt"
+while IFS= read -r ort; do
+	[[ "$ort" =~ ^(.+):([0-9]+)$ ]] || die "Konsist meldet eine fremde Zeile: $ort"
+	printf 'SOLID-SUP-01|%s|%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >>"$arbeit/roh"
+done <"$bericht/suppression.txt"
+# Java: @SuppressWarnings, auch voll qualifiziert, ausserhalb von Kommentarzeilen und hinter //.
+while IFS= read -r datei; do
+	awk -v d="$datei" '
+		{ z = $0; t = z; sub(/^[ \t]+/, "", t); if (t ~ /^(\/\/|\/\*|\*)/) next; sub(/\/\/.*$/, "", z) }
+		z ~ /@[ \t]*(java[ \t]*\.[ \t]*lang[ \t]*\.[ \t]*)?SuppressWarnings([^A-Za-z0-9_$]|$)/ { print "SOLID-SUP-01|" d "|" FNR }
+	' "$root/$datei" >>"$arbeit/roh" || die "awk scheitert an $datei"
+done <"$arbeit/java"
+
+# (5) Ausnahmen anwenden: gueltig deckt (PASS), abgelaufen laesst stehen (FAIL mit exceptionId).
+: >"$bericht/befunde.txt"
+fail=0
+while IFS='|' read -r regel datei zeile; do
+	ergebnis=FAIL ausnahme=""
+	while IFS='|' read -r id a_regel a_scope ablauf; do
+		[ "$a_regel" = "$regel" ] && [ "$a_scope" = "$datei" ] || continue
+		if [[ ! "$ablauf" < "$heute" ]]; then
+			ergebnis=PASS ausnahme="$id"
+			break
+		fi
+		ausnahme="$id"
+	done <"$arbeit/ausnahmen"
+	[ "$ergebnis" = PASS ] || fail=1
+	modul="${datei%%/src/*}"
+	if [ "$modul" = "$datei" ]; then modul="${datei%%/*}"; else modul="${modul##*/}"; fi
+	printf '%s|%s|%s|%s|%s|%s\n' "$regel" "$modul" "$datei" "$zeile" "$ergebnis" "$ausnahme" >>"$bericht/befunde.txt"
+done < <(sort -t'|' -k2,2 -k3,3n -k1,1 -u "$arbeit/roh")
+
+# (6) Bericht
+json() {
+	local s="$1"
+	s="${s//\\/\\\\}"
+	s="${s//\"/\\\"}"
+	printf '"%s"' "$s"
+}
+xml() {
+	local s="$1"
+	s="${s//&/&amp;}"
+	s="${s//</&lt;}"
+	s="${s//>/&gt;}"
+	s="${s//\"/&quot;}"
+	printf '%s' "$s"
+}
+status=PASS
+[ "$fail" -eq 0 ] || status=FAIL
+anzahl=0 fehler=0
+{
+	printf '{"gate":"solid-check","status":"%s","befunde":[' "$status"
+	trenner=""
+	while IFS='|' read -r regel modul datei zeile ergebnis ausnahme; do
+		printf '%s{"ruleId":%s,"modul":%s,"datei":%s,"zeile":%s,"ergebnis":"%s","exceptionId":%s}' "$trenner" \
+			"$(json "$regel")" "$(json "$modul")" "$(json "$datei")" "$zeile" "$ergebnis" \
+			"$([ -n "$ausnahme" ] && json "$ausnahme" || printf null)"
+		trenner=","
+	done <"$bericht/befunde.txt"
+	printf ']}\n'
+} >"$bericht/solid-check.json"
+{
+	while IFS='|' read -r regel modul datei zeile ergebnis ausnahme; do
+		anzahl=$((anzahl + 1))
+		printf '  <testcase classname="%s" name="%s %s:%s">' "$(xml "$modul")" "$(xml "$regel")" "$(xml "$datei")" "$zeile"
+		[ -z "$ausnahme" ] || printf '<properties><property name="exceptionId" value="%s"/></properties>' "$(xml "$ausnahme")"
+		if [ "$ergebnis" = FAIL ]; then
+			fehler=$((fehler + 1))
+			printf '<failure message="%s"/>' "$(xml "$regel in $datei:$zeile${ausnahme:+, Ausnahme $ausnahme abgelaufen}")"
+		fi
+		printf '</testcase>\n'
+	done <"$bericht/befunde.txt"
+	printf '%s\n' "$anzahl $fehler" >"$arbeit/zahlen"
+} >"$arbeit/faelle"
+read -r anzahl fehler <"$arbeit/zahlen"
+{
+	printf '<?xml version="1.0" encoding="UTF-8"?>\n'
+	printf '<testsuite name="solid-check" tests="%s" failures="%s" errors="0">\n' "$anzahl" "$fehler"
+	cat "$arbeit/faelle"
+	printf '</testsuite>\n'
+} >"$bericht/solid-check.xml"
+
+while IFS='|' read -r regel modul datei zeile ergebnis ausnahme; do
+	printf '%s:%s: %s %s%s\n' "$datei" "$zeile" "$regel" "$ergebnis" "${ausnahme:+ $ausnahme}"
+done <"$bericht/befunde.txt"
+echo "solid-check: $anzahl Befund(e), davon $fehler FAIL; Bericht unter ${bericht#"$root"/}" >&2
+[ "$fail" -eq 0 ] || exit 1

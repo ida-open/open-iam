@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
 # Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung
+#         gradle.sh solid <liste> <konfig> <bericht>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -16,8 +17,11 @@
 # den Test mit dem Tag ganzer-weg.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
-# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg` und `messung` holen nichts aus dem Netz: HTTP und HTTPS des
-# Wrappers zeigen auf einen geschlossenen Port.
+# `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
+# Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
+# tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
+# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung` und `solid` holen nichts aus dem Netz: HTTP und
+# HTTPS des Wrappers zeigen auf einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
@@ -31,6 +35,7 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 targets="$root/gradle/jvm-targets.properties"
 wrapper="$root/gradle/wrapper"
+pruefer="$root/tools/repo/solid/pruefer"
 
 die() {
 	echo "gradle.sh: $*" >&2
@@ -40,7 +45,8 @@ die() {
 command="${1:-}"
 case "$command" in
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung" ;;
+solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|solid" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -90,7 +96,7 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ]; then
+	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] || [ "$command" = solid ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -126,6 +132,10 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+solid)
+	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
+		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")
+	;;
 fetch)
 	args+=(--dependency-verification strict test --test-dry-run)
 	# testJdk<n> gibt es fuer jede JDK ueber dem Uebersetzungsziel.
@@ -136,6 +146,19 @@ fetch)
 	args+=(jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run)
 	;;
 checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run) ;;
+esac
+# Der Build des Pruefers von make solid-check hat eigene Pruefsummen; fetch und checksums holen ihn nach dem Build der
+# Artefakte.
+pruefer_args=(-p "$pruefer" --no-daemon --console=plain --dependency-verification strict aufloesen)
+case "$command" in
+fetch)
+	"$root/gradlew" "${args[@]}"
+	exec "$root/gradlew" "${pruefer_args[@]}"
+	;;
+checksums)
+	"$root/gradlew" "${args[@]}"
+	exec "$root/gradlew" "${pruefer_args[@]}" --write-verification-metadata sha256
+	;;
 esac
 # `test` (ADR-0070): Gradle mit fester Umgebung und --continue, Laufverzeichnis ausserhalb des Arbeitsbaums; Hash,
 # Uebernahme und Stichprobe entscheidet tools/repo/stempel.sh plan im Lauf, Stempel und Bericht stempel.sh abschluss.

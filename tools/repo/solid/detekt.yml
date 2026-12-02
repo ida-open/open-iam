@@ -1,0 +1,21 @@
+config:
+  validation: true
+complexity:
+  active: true
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 15
+  LongMethod:
+    active: true
+    allowedLines: 60
+  LargeClass:
+    active: true
+    allowedLines: 600
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerInterface: 11
+    allowedFunctionsPerFile: 2147483647
+    allowedFunctionsPerClass: 2147483647
+    allowedFunctionsPerObject: 2147483647
+    allowedFunctionsPerEnum: 2147483647
+    ignorePrivate: true

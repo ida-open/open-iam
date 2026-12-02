@@ -83,12 +83,23 @@ architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem
 architecture-check architecture-fixtures: | a-check-verify
 GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
 
+# SOLID-Gate (SPEC-077, SPEC-080, SPEC-111; ADR-0014). Detekt und Konsist laufen im Build tools/repo/solid/pruefer.
+.PHONY: solid-check solid-fixtures
+
+solid-check: ## Inline-Suppression, Komplexitaet, Laengen und Interface-Breite mit Detekt und Konsist, Ausnahmen nach SPEC-080; Bericht in build/reports — KEIN Gate, Befunde im Bestand
+	@bash tools/repo/solid-check.sh
+
+solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 2 je fuer sich; passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-solid-check
+
+GATE_CHECKS += solid-fixtures
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
 TOOL_CHECKS := environment-check environment-check-repo d-check-verify build-tools-verify
 d-check-verify build-tools-verify: | environment-check-repo
-$(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)): | $(TOOL_CHECKS)
+$(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)) solid-check: | $(TOOL_CHECKS)
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
 # stempel-check laeuft nach test, dessen Liste der Einheiten es liest, und nach den Werkzeugpruefungen, auch mit make -j
@@ -103,8 +114,8 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | test architecture-fixtures $(TOOL_CHECKS)
-architecture-fixtures: | test
+stempel-check: | test architecture-fixtures solid-fixtures $(TOOL_CHECKS)
+architecture-fixtures solid-fixtures: | test
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 

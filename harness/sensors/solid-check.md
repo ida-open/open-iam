@@ -1,0 +1,100 @@
+# `make solid-check` — weist Inline-Suppression und überschrittene Schwellen mit Datei, Zeile und Regel ab
+
+## Vertrag
+
+Rot heißt: Eine Kotlin- oder Java-Datei trägt Inline-Suppression (`SOLID-SUP-01`), oder eine Funktion, Klasse oder
+Schnittstelle überschreitet eine Schwelle aus `tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt
+(Exit 1). Exit 2 heißt Werkzeugfehler oder ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der
+Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht Felder, mit fremder Regel, mit einer Datei außerhalb der
+Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`; eine Konfiguration, die `excludes`, `includes` oder
+`ignoreAnnotated` nennt, eine der vier Regeln nicht genau einmal mit `active: true` führt oder mit `TooManyFunctions`
+mehr als Schnittstellen begrenzt; eine Prüfmenge ohne Kotlin-Datei. Danach ist Exit 2, wenn Gradle, Detekt oder Konsist
+scheitert, ein Bericht fehlt, Konsist nicht genau die genannten Dateien liest oder Detekt eine unbekannte Regel meldet.
+Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4;
+`make` selbst meldet jeden Fehlschlag eines Rezepts mit 2. Regeln nach
+[`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
+[`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix); Entscheidung
+[ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md).
+
+`make solid-check` steht nicht in `make gates`. Der Bestand überschreitet die Schwellen an acht Stellen (sieben
+Funktionen in sechs Dateien), und keine genehmigte Ausnahme deckt sie; ein Lauf endet heute mit Exit 1.
+
+Bericht unter `build/reports/solid-check/`
+([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Befund eine Zeile
+`pfad:zeile: regel ergebnis [exceptionId]` auf stdout, `befunde.txt` (`regel|modul|datei|zeile|ergebnis|exceptionId`),
+`solid-check.json` mit `status` und je Befund `ruleId`, `modul`, `datei`, `zeile`, `ergebnis` und `exceptionId`,
+`solid-check.xml` als JUnit XML, dazu die Rohberichte `detekt.xml` und `suppression.txt`. Modul ist das Verzeichnis vor
+`/src/` im Pfad. Ein Befund mit gültiger Ausnahme trägt `PASS` und deren `exceptionId`, einer mit abgelaufener `FAIL`
+und deren `exceptionId`.
+
+## Prüfer, Prüfmenge und Regeln
+
+Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-standard` außer unter `docs/`, `tools/` und
+`.harness/`, Test- und Hauptquellen gleichermaßen. Detekt und Konsist laufen in einem eigenen Gradle-Build,
+`tools/repo/solid/pruefer`, gestartet über `tools/repo/gradle.sh solid`, netzlos; die Versionen stehen im Katalog
+`gradle/libs.versions.toml`, die Prüfsummen in `tools/repo/solid/pruefer/gradle/verification-metadata.xml`
+(`make build-checksums`, `make build-fetch`).
+
+| Regel-ID | Prüft | Werkzeug und Ort |
+|---|---|---|
+| `SOLID-SUP-01` | `Suppress` und `SuppressWarnings` nach Name oder aufgelöstem Namen (auch über einen Import-Alias) an Datei, Deklaration, lokaler Deklaration, Parameter und Konstruktorparameter in Kotlin | Konsist, `tools/repo/solid/pruefer/src/main/java/solid/Suppression.java` |
+| `SOLID-SUP-01` | `@SuppressWarnings`, auch voll qualifiziert und mit Leerraum nach `@`, in Java außerhalb von Kommentarzeilen und hinter `//` | Textmuster in `tools/repo/solid-check.sh` |
+| `MAX_CYCLOMATIC_COMPLEXITY` | zyklomatische Komplexität einer Funktion über `allowedComplexity` | Detekt `CyclomaticComplexMethod` |
+| `MAX_LINES_PER_FUNCTION` | Zeilen einer Funktion über `allowedLines` | Detekt `LongMethod` |
+| `MAX_LINES_PER_CLASS` | Zeilen einer Klasse über `allowedLines` | Detekt `LargeClass` |
+| `MAX_FUNCTIONS_PER_INTERFACE` | nicht private Funktionen einer Schnittstelle über `allowedFunctionsPerInterface` | Detekt `TooManyFunctions` |
+
+Die wirksamen Schwellen stehen allein in `tools/repo/solid/detekt.yml`; ihre Anfangswerte sind
+[`SPEC-178`](../../spec/specification.md#3-defaults-und-konstanten) bis
+[`SPEC-181`](../../spec/specification.md#3-defaults-und-konstanten), und jede Lockerung braucht eine ADR (`AGENTS.md`
+§3.6). Detekt fährt nur diese vier Regeln; jede andere ist aus, und meldet Detekt eine, endet das Gate mit Exit 2.
+
+## Ausnahmen
+
+`tools/repo/solid/ausnahmen.txt`, je Zeile eine Ausnahme mit den acht Feldern aus
+[`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag):
+`exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue`. `ruleId` ist eine der vier Schwellen,
+`scope` eine Datei der Prüfmenge, `expiresAt` ein Tag `JJJJ-MM-TT`, gültig bis einschließlich (UTC). Eine Ausnahme deckt
+jeden Befund ihrer Regel in ihrer Datei. Für `SOLID-SUP-01` gibt es keine: Eine Ausnahme von einer Linter-Regel steht in
+dessen zentraler Konfiguration, und eine Inline-Suppression bleibt ein Befund
+([`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix)). Ein Ausschluss über die Konfiguration von
+Detekt ist Exit 2, keine Ausnahme.
+
+## Beispiele
+
+`make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
+mit `tools/repo/solid/fixtures/ausnahmen.txt` und dem festen Tag 2030-06-15, und vergleicht die Befundzeilen als
+Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
+Dateinamens. Dazu läuft jede ungültige Ausnahme und jede Konfiguration mit Ausschluss aus
+`tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden.
+
+| Fall | Belegt |
+|---|---|
+| `S01` | `@Suppress` an einer Funktion, die ohne ihn `LongMethod` träfe: der Befund ist `SOLID-SUP-01`, Detekt schweigt |
+| `S02` | `@file:Suppress` |
+| `S03` | `@kotlin.Suppress` und ein Import-Alias von `Suppress` |
+| `S04` | `@SuppressWarnings` und `@java.lang.SuppressWarnings` in Kotlin, an Konstruktorparameter, Parameter, lokaler Variable und Variable einer lokalen Funktion |
+| `S05` | Kommentar und Zeichenkette ohne Befund |
+| `J01` | Java: einfach, voll qualifiziert, mit Leerraum nach `@`; Kommentarzeilen und Text hinter `//` ohne Befund |
+| `H01` bis `H04` | je Schwelle ein Fall darüber (rot) und einer genau auf ihr (ohne Befund); `H04` dazu eine Klasse mit 30 Funktionen ohne Befund |
+| `A01` | gültige Ausnahme, `expiresAt` ist der Tag des Laufs: `PASS` mit `exceptionId` |
+| `A02` | abgelaufene Ausnahme (`ARCH-NEG-06`, [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures)): `FAIL` mit `exceptionId` |
+
+Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
+([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,
+`tools/repo/solid/pruefer/`, `tools/repo/solid/fixtures/`, den beiden Skripten, `tools/repo/gradle.sh` und den Pins, die
+es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
+`tools/repo/tool-pins.txt`), sowie an `tools/repo/stempel.sh`.
+
+## Grenze — was das Grün nicht abdeckt
+
+- Eine Annotation an einem Ausdruck (`@Suppress("X") (a as T)`) sieht Konsist nicht.
+- Kotlin-Skripte (`*.kts`) liest Konsist nicht; Build-Dateien der Module hält die Allowlist von
+  `make architecture-check` (`shapes`), die Build-Logik und die Wurzel-Build-Datei hält niemand.
+- Das Java-Textmuster meldet `@SuppressWarnings` in einer Zeichenkette und in einer Zeile innerhalb eines
+  Blockkommentars, die nicht mit `*` beginnt.
+- Ein Ausschluss über eine andere Stelle von Detekt als die genannten Schlüssel, etwa eine geänderte Messweise
+  (`ignoreSimpleWhenEntries`, `nestingFunctions`), erkennt die Prüfung der Konfiguration nicht; sie ist eine Änderung
+  der Toolkonfiguration und läuft durchs Review.
+- Konsist lässt Dateien unter dem Build-Verzeichnis der Wurzel aus; ein Paket `build` unter `src/` liest es. Liest
+  Konsist nicht genau die genannten Dateien, endet das Gate mit Exit 2, statt still weniger zu prüfen.

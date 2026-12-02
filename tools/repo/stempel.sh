@@ -37,10 +37,16 @@ SELBSTPROBE_HASH=7295fb9bbf3afd81b8521f0fecf76d9d4834e10164a61680c0ae4a47e13e705
 STICHPROBE_ZAHL=2
 # Fixture-Saetze (ADR-0070 Nr. 2 b) und c)): je Kennung das Skript des Laufs (Exit 0 PASS, 1 FAIL, sonst ERROR), die
 # Eingaenge (Pathspecs relativ zur Wurzel, durch Leerraum getrennt) und die Namen der Werte aus der Umgebung.
-declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh)
+declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh
+	[fixtures-solid-check]=tools/repo/solid-fixtures.sh)
+# fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
+# mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
 	tools/repo/architecture-check.sh tools/repo/architecture-fixtures.sh tools/repo/architecture/beispiele
-	tools/repo/stempel.sh")
+	tools/repo/stempel.sh"
+	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures
+	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh gradle/libs.versions.toml
+	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Werte der Einheit, die einheit_hash gerade rechnet, je Eintrag name=wert; leer bei Test-Einheiten.
 WERTE=()

@@ -1,0 +1,2 @@
+# Ausnahmen von make solid-check nach SPEC-080; Form und Pruefung in tools/repo/solid-check.sh.
+# exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue

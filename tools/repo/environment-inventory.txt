@@ -6,7 +6,7 @@ grep|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Ge
 awk|Anwesenheit|pflicht|manifest:anwesend|Befehls-Waechter und Gate-Skripte, tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 find|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness|Jede Version genuegt
 sort|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness und make help|Jede Version genuegt
-cmp|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness|Jede Version genuegt
+cmp|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/solid-fixtures.sh|Jede Version genuegt
 mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh, tools/repo/skalierungsmessung.sh|Jede Version genuegt
 curl|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, make traeger-fetch, .viper.sh|Die Pruefsumme sichert den Abruf, nicht die Version von curl
 tar|Anwesenheit|pflicht|manifest:anwesend|make dcheck-fetch, .viper.sh, tools/repo/architecture-fixtures.sh|GNU tar und bsdtar kennen --null und -T, jede Version genuegt
@@ -28,3 +28,4 @@ diff|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|V
 cut|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Genutzt wird POSIX-Verhalten mit -d und -f, jede Version genuegt
 wc|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Genutzt wird POSIX-Verhalten mit -l, jede Version genuegt
 tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten mit -n, jede Version genuegt
+date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, jede Version genuegt
