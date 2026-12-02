@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
+import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.DifferenceKind
@@ -8,9 +9,11 @@ import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.util.UUID
 
 /** Arten der Zuordnung nach SPEC-452 Nr. 3 und der Entzug nach einem Fehler (SPEC-137 Nr. 11 c)); der Server steht in [TargetTestBase]. */
@@ -362,5 +365,271 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertEquals(Outcome.ACCEPTED, result.outcome)
         assertEquals(0, session.writes)
         assertTrue(calls.none { it.startsWith("PUT") || it.startsWith("DELETE") }, calls.toString())
+    }
+
+    private val editorRow = """[{"id":"r-e","name":"editor"}]"""
+    private val deactivate = "PUT $u1"
+    private val revokeRealm = "DELETE $u1/role-mappings/realm"
+    private val revokeGroup = "DELETE $u1/groups/g-1"
+    private val definition = "GET $u1/role-mappings/realm/available"
+    private val assignRealm = "POST $u1/role-mappings/realm"
+    private val withTimeout = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(500)))
+
+    /** Konto mit der Realm-Rolle `editor` und der Gruppe `/team/a`; [enabled] sagt, ob es aktiv ist. */
+    private fun holding(enabled: Boolean = true) = stage(realm = editorRow, groups = teamARow, enabled = enabled)
+
+    private fun viewerDefined() = answer(definition, 200, """[{"id":"r-v","name":"viewer"}]""")
+
+    private fun writes() = calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") || it.startsWith("POST") }
+
+    /**
+     * `apply` mit dem Deaktivieren, zwei weiteren Entzügen (Realm-Rolle `editor`, Gruppe `/team/a`) und der neuen Zuordnung
+     * der Realm-Rolle `viewer` (TGT-CT-14).
+     */
+    private fun disablingAll(target: KeycloakTarget = connector, session: Session = Session()) =
+        target.apply(kindsCommand(want(realmViewer, state = TargetObjectState.DISABLED)), session)
+
+    /** Der Aufruf, der die Antworten der Wiederholung stellt: das Ziel zeigt [enabled], [realm] und [groups]. */
+    private fun again(enabled: Boolean, realm: String = "[]", groups: String = "[]") {
+        calls.clear()
+        stage(realm = realm, groups = groups, enabled = enabled)
+    }
+
+    /**
+     * TGT-CT-14, erster Fall: Das Deaktivieren geht vorübergehend aus (429, ohne Zielwirkung). Beide Entzüge gehen dennoch
+     * raus, keine neue Zuordnung; die Wiederholung sendet das Deaktivieren und, weil nun alle Entzüge stehen, die Zuordnung,
+     * keinen Entzug ein zweites Mal.
+     */
+    @Test
+    fun `TGT-CT-14 geht das Deaktivieren vorübergehend aus, gehen beide Entzüge raus, die Wiederholung sendet keinen zweimal`() {
+        holding()
+        answer(deactivate, 429)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+
+        val first = disablingAll()
+
+        assertEquals(Outcome.FAILED, first.outcome)
+        assertEquals(ErrorClass.RETRYABLE, first.failure!!.errorClass)
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "keine neue Zuordnung")
+
+        again(enabled = true)
+        viewerDefined()
+        answer(deactivate, 204)
+        answer(assignRealm, 204)
+
+        assertEquals(Outcome.ACCEPTED, disablingAll().outcome)
+        assertEquals(listOf(deactivate, assignRealm), writes(), "allein, was noch fehlt")
+    }
+
+    /**
+     * TGT-CT-14, zweiter Fall: Das Deaktivieren geht mit unbekanntem Ausgang und Zielwirkung aus (Antwort verloren, die
+     * Zeitgrenze läuft ab). Beide Entzüge gehen raus; die Wiederholung liest zuerst, sendet das Deaktivieren nicht noch
+     * einmal und keinen der Entzüge.
+     */
+    @Test
+    fun `TGT-CT-14 ging das Deaktivieren mit Wirkung in die Zeitgrenze, gehen beide Entzüge raus, die Wiederholung sendet es nicht noch einmal`() {
+        holding()
+        hang(deactivate)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+
+        val first = disablingAll(withTimeout)
+
+        assertEquals(Outcome.FAILED, first.outcome)
+        assertEquals(ErrorClass.OUTCOME_UNKNOWN, first.failure!!.errorClass)
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "keine neue Zuordnung")
+
+        again(enabled = false)
+        viewerDefined()
+        answer(assignRealm, 204)
+
+        assertEquals(Outcome.ACCEPTED, disablingAll().outcome)
+        assertEquals(listOf(assignRealm), writes(), "weder Deaktivieren noch ein Entzug ein zweites Mal")
+    }
+
+    private fun transientAndRejected(realm: Int, group: Int, again: Pair<Int, Int>, retried: String) {
+        holding()
+        answer(deactivate, 204)
+        answer(revokeRealm, realm)
+        answer(revokeGroup, group)
+
+        val first = disablingAll()
+
+        assertEquals(Outcome.FAILED, first.outcome)
+        assertEquals(ErrorClass.RETRYABLE, first.failure!!.errorClass, "der Fehler, der nicht dauerhaft war, vor der Abweisung")
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "beide Entzüge gesendet, keine neue Zuordnung")
+
+        again(enabled = false, realm = editorRow, groups = teamARow)
+        answer(revokeRealm, again.first)
+        answer(revokeGroup, again.second)
+
+        val second = disablingAll()
+
+        assertEquals(retried, second.failure!!.reasonCode, "ohne vorübergehenden Fehler die Abweisung")
+        assertEquals(listOf(revokeRealm, revokeGroup), writes(), "kein Deaktivieren, keine neue Zuordnung")
+    }
+
+    /** TGT-CT-14, dritter Fall, erste Reihenfolge: Der Entzug der Rolle geht vorübergehend aus, der der Gruppe wird abgewiesen. */
+    @Test
+    fun `TGT-CT-14 geht erst ein Entzug vorübergehend aus und wird danach einer abgewiesen, ist das Ergebnis der vorübergehende Fehler`() {
+        transientAndRejected(realm = 429, group = 403, again = 204 to 403, retried = "INSUFFICIENT_RIGHTS")
+    }
+
+    /** TGT-CT-14, dritter Fall, zweite Reihenfolge: Der Entzug der Rolle wird abgewiesen, der der Gruppe geht vorübergehend aus. */
+    @Test
+    fun `TGT-CT-14 wird erst ein Entzug abgewiesen und geht danach einer vorübergehend aus, ist das Ergebnis der vorübergehende Fehler`() {
+        transientAndRejected(realm = 403, group = 429, again = 403 to 204, retried = "INSUFFICIENT_RIGHTS")
+    }
+
+    /** TGT-CT-14, dritter Fall, ohne vorübergehenden Fehler: Das Ergebnis ist die erste Abweisung, in beiden Reihenfolgen. */
+    @Test
+    fun `TGT-CT-14 ohne vorübergehenden Fehler ist das Ergebnis die erste Abweisung`() {
+        holding()
+        answer(deactivate, 204)
+        answer(revokeRealm, 403)
+        answer(revokeGroup, 400)
+        assertEquals("INSUFFICIENT_RIGHTS", disablingAll().failure!!.reasonCode)
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes())
+
+        again(enabled = false, realm = editorRow, groups = teamARow)
+        answer(revokeRealm, 400)
+        answer(revokeGroup, 403)
+        assertEquals("OPERATION_REJECTED", disablingAll().failure!!.reasonCode)
+        assertEquals(listOf(revokeRealm, revokeGroup), writes())
+    }
+
+    /**
+     * TGT-CT-14, vierter Fall: Nach dem Fehler liefert `beforeWrite` `STOP`; kein schreibender Aufruf folgt, `apply` endet
+     * mit `STOPPED`. Die Wiederholung sendet, was fehlt: die Entzüge und die Zuordnung, das wirksame Deaktivieren nicht.
+     */
+    @Test
+    fun `TGT-CT-14 liefert beforeWrite nach dem Fehler STOP, folgt kein schreibender Aufruf, die Wiederholung sendet den Rest`() {
+        holding()
+        answer(deactivate, 500)
+
+        val stopped = disablingAll(session = Session(stopAt = 1))
+
+        assertEquals(Outcome.STOPPED, stopped.outcome)
+        assertEquals(listOf(deactivate), writes(), "nach STOP kein weiterer schreibender Aufruf")
+
+        again(enabled = false, realm = editorRow, groups = teamARow)
+        viewerDefined()
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        answer(assignRealm, 204)
+
+        assertEquals(Outcome.ACCEPTED, disablingAll().outcome)
+        assertEquals(listOf(revokeRealm, revokeGroup, assignRealm), writes())
+    }
+
+    /**
+     * TGT-CT-14, fünfter Fall: Das Deaktivieren ist abgewiesen, danach scheitert das Lesen der Zuordnungen vorübergehend.
+     * Das Ergebnis ist der vorübergehende Fehler, kein Entzug ist gesendet; die Wiederholung sendet beide Entzüge und endet
+     * mit der Abweisung des Deaktivierens.
+     */
+    @Test
+    fun `TGT-CT-14 scheitert das Lesen nach dem abgewiesenen Deaktivieren vorübergehend, ist das der Fehler, die Wiederholung sendet die Entzüge`() {
+        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer(deactivate, 403)
+        answer("GET $u1/role-mappings/realm", 503)
+
+        val first = disablingAll()
+
+        assertEquals(ErrorClass.RETRYABLE, first.failure!!.errorClass)
+        assertEquals(listOf(deactivate), writes(), "kein Entzug, keine neue Zuordnung")
+
+        again(enabled = true, realm = editorRow, groups = teamARow)
+        answer(deactivate, 403)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+
+        val second = disablingAll()
+
+        assertEquals("INSUFFICIENT_RIGHTS", second.failure!!.reasonCode)
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "kein Entzug fehlt nach der Wiederholung, keine neue Zuordnung")
+    }
+
+    /** Beide Entzüge (Realm-Rolle `editor`, Gruppe `/team/a`) stehen vor jedem Aufruf der Zuordnung. */
+    private fun assertRevocationsBeforeAssignment() {
+        val firstAssignment = calls.indexOfFirst { it == definition || it == assignRealm }
+        assertTrue(calls.indexOf(revokeRealm) in 0 until firstAssignment, calls.toString())
+        assertTrue(calls.indexOf(revokeGroup) in 0 until firstAssignment, calls.toString())
+    }
+
+    /**
+     * TGT-CT-12, erster Fall, nicht vorhandene Definition: `apply` mit zwei Entzügen und der Zuordnung einer Rolle, die das
+     * Ziel nicht führt. Beide Entzüge gehen vor jedem Aufruf der Zuordnung raus und das Ziel nimmt sie an, die Zuordnung wird
+     * nie gesendet. Abgewiesener Wert: `notApplicable`, das Ziel führt keine Attribute (`KeycloakTarget`, Grenze).
+     */
+    @Test
+    fun `TGT-CT-12 geht neben zwei Entzügen eine Zuordnung ohne Definition raus, stehen beide Entzüge davor`() {
+        holding()
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        answer(definition, 200, "[]")
+
+        val result = connector.apply(kindsCommand(want(realmViewer)), Session())
+
+        assertEquals("TARGET_DEFINITION_MISSING", result.failure!!.reasonCode)
+        assertRevocationsBeforeAssignment()
+        assertEquals(listOf(revokeRealm, revokeGroup), writes())
+    }
+
+    /**
+     * TGT-CT-12, erster Fall, fehlende Fähigkeit: neben zwei Entzügen eine Zuordnung in einer Art, die das Ziel nicht kennt.
+     * Beide Entzüge gehen raus, kein Aufruf der Zuordnung; das Lesen danach scheitert mit `MAPPING_VIOLATION`.
+     */
+    @Test
+    fun `TGT-CT-12 geht neben zwei Entzügen eine Zuordnung in unbekannter Art raus, stehen beide Entzüge davor, nie verifiziert`() {
+        holding()
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+
+        val result = connector.apply(ProvisioningCommand("cmd", "corr", withUnknown, want(realmViewer, unknownKind)), Session())
+
+        assertEquals(Outcome.ACCEPTED, result.outcome)
+        assertEquals(listOf(revokeRealm, revokeGroup), writes(), "kein Aufruf der Zuordnung")
+        assertTrue(calls.none { it == definition })
+
+        stage()
+        assertEquals("MAPPING_VIOLATION", connector.readState(withUnknown, want(realmViewer, unknownKind)).failure!!.reasonCode)
+    }
+
+    /**
+     * TGT-CT-12, erster Fall, Timeout: Der Aufruf der Zuordnung läuft in die Zeitgrenze. Beide Entzüge gingen vorher raus; der
+     * Ausgang ist unbekannt.
+     */
+    @Test
+    fun `TGT-CT-12 läuft neben zwei Entzügen die Zuordnung in die Zeitgrenze, standen beide Entzüge davor`() {
+        holding()
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        viewerDefined()
+        hang(assignRealm)
+
+        val result = withTimeout.apply(kindsCommand(want(realmViewer)), Session())
+
+        assertEquals(ErrorClass.OUTCOME_UNKNOWN, result.failure!!.errorClass)
+        assertRevocationsBeforeAssignment()
+        assertEquals(listOf(revokeRealm, revokeGroup, assignRealm), writes())
+    }
+
+    /**
+     * TGT-CT-12, zweiter Fall: Das Ziel weist den ersten Entzug ab, die Vorgabe verlangt zugleich eine neue Zuordnung und das
+     * Aktivieren. Der zweite Entzug geht trotzdem raus; keine neue Zuordnung, kein Aktivieren, `failure` trägt die
+     * Abweisung. Dritter bis achter Fall: `notApplicable`, das Ziel führt kein freischaltbares Feld.
+     */
+    @Test
+    fun `TGT-CT-12 weist das Ziel den ersten Entzug ab, geht der zweite raus, ohne neue Zuordnung und ohne Aktivieren`() {
+        holding(enabled = false)
+        answer(revokeRealm, 403)
+        answer(revokeGroup, 204)
+
+        val result = connector.apply(kindsCommand(want(realmViewer, state = TargetObjectState.ACTIVE)), Session())
+
+        assertEquals(Outcome.FAILED, result.outcome)
+        assertEquals("INSUFFICIENT_RIGHTS", result.failure!!.reasonCode)
+        assertEquals(listOf(revokeRealm, revokeGroup), writes(), "kein Aktivieren, keine neue Zuordnung")
     }
 }

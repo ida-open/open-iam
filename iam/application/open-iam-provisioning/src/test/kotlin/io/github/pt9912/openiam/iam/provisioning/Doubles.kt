@@ -230,7 +230,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     var acceptWithoutEffect = false
 
     /**
-     * Schreibende Aufrufe des Entzugs, die scheitern: `disable` oder `revoke:<kind>:<name>`. Mit [failedWritesTakeEffect]
+     * Schreibende Aufrufe, die scheitern: `disable`, `revoke:<kind>:<name>`, `enable` oder `assign:<kind>:<name>`; eine
+     * scheiternde neue Zuordnung beendet den Aufruf, ein scheiternder Entzug nicht. Mit [failedWritesTakeEffect]
      * hat der Aufruf trotz des Fehlers gewirkt (die Antwort ging verloren).
      */
     val failOn = mutableMapOf<String, ConnectorFailure>()
@@ -316,14 +317,18 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val (revokes, enable, assigns) = plan(command.target, obj, user)
         val removals = listOfNotNull(enable?.takeIf { !it }?.let { "disable" to { user.enabled = false } }) +
             revokes.map { grant -> "revoke:${grant.kind}:${grant.name}" to { remove(user, grant) } }
-        val additions = listOfNotNull(enable?.takeIf { it }?.let { { user.enabled = true } }) + assigns.map { grant -> { add(user, grant) } }
+        val additions = listOfNotNull(enable?.takeIf { it }?.let { "enable" to { user.enabled = true } }) +
+            assigns.map { grant -> "assign:${grant.kind}:${grant.name}" to { add(user, grant) } }
         val failures = mutableListOf<ConnectorFailure>()
         for ((key, change) in removals) write(key, change, session, user, failures)?.let { return it }
         if (failures.isNotEmpty()) {
             val first = failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
             return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, first)
         }
-        for (change in additions) write(null, change, session, user, failures)?.let { return it }
+        for ((key, change) in additions) {
+            write(key, change, session, user, failures)?.let { return it }
+            if (failures.isNotEmpty()) return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, failures.first())
+        }
         return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
     }
 

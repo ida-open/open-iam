@@ -70,7 +70,7 @@ abstract class TargetTestBase {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
-        val (status, body) = if (path.endsWith("/openid-connect/token")) {
+        val (answered, body) = if (path.endsWith("/openid-connect/token")) {
             tokens++
             200 to """{"access_token":"t$tokens"}"""
         } else {
@@ -78,12 +78,21 @@ abstract class TargetTestBase {
             bodies += request
             answers[key]?.removeFirstOrNull() ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
         }
+        val status = if (answered == HANG) {
+            Thread.sleep(HANG_MILLIS)
+            500
+        } else {
+            answered
+        }
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
         val bytes = body.toByteArray()
         exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
         if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
         exchange.close()
     }
+
+    /** Der Server antwortet auf [key] erst nach zehn Sekunden; der Client erreicht vorher seine Zeitgrenze. */
+    protected fun hang(key: String) = answer(key, HANG)
 
     protected fun answer(key: String, status: Int, body: String = "") {
         answers.getOrPut(key) { ArrayDeque() }.add(status to body)
@@ -118,6 +127,9 @@ abstract class TargetTestBase {
 
     protected fun command(obj: TargetObject) = ProvisioningCommand("cmd", "corr", ref, obj)
 }
+
+private const val HANG = -1
+private const val HANG_MILLIS = 10_000L
 
 internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
     var writes = 0
