@@ -6622,7 +6622,7 @@ nicht.
 - d) Ein Typmodul (SPEC-253 Nr. 1) darf nur von den Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den
   JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; eine
   weitere Abhängigkeit weist `architecture-check` ab (`ARCH-NEG-12`); Logik im Typmodul prüft ein Test (SPEC-253
-  Nr. 1), bis dahin das Review (SPEC-035). Die Abhängigkeiten prüft `architecture-check` über
+  Nr. 1), bis dahin das Review. Die Abhängigkeiten prüft `architecture-check` über
   die Allowlist der Build-Datei, die allein die Kante zu `blf-api` kennt, und über eine Sperrliste im Quelltext: die
   Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`, `java.lang.invoke`,
   `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und die Namen `Thread`,
@@ -6741,7 +6741,9 @@ generischen Kern; `ARCH-NEG-10` Abhängigkeit auf eine Client-Bibliothek eines P
 Cloud-SDK, JDBC-Treiber), als Import oder Koordinate in der Build-Datei, im generischen Kern oder in einem IAM-Modul der
 Anwendungsschicht; `ARCH-NEG-11` Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem Connector-Artefakt,
 einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-061`; `ARCH-NEG-12` Logik oder eine nicht
-zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
+zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen;
+ausgenommen sind `ARCH-NEG-07` (SPEC-035, `HEX-06`: fachliches Review) und der Teil Logik von `ARCH-NEG-12` (Test, bis
+dahin Review), die `architecture-check` nicht ausdrückt.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -17388,7 +17390,7 @@ Gegenstand der Abschnitte dieses Kapitels:
      IAM- oder Kernmodule, auch auf ein anderes Typmodul, verletzen die Regel `ARCH-NEG-12` (SPEC-082);
      `architecture-check` weist die Zugriffe über die Sperrliste nach SPEC-076 d) und die Abhängigkeiten über die
      Allowlist der Build-Datei ab (SPEC-076); Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf prüft ein Test,
-     bis dahin das Review (SPEC-076 d)).
+     bis dahin das Review.
    - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls; gelesen wird es per Reflection von der
      Typregistratur (Nr. 4).
    - d) Ein Typmodul enthält keine Regel, keinen Ausdruck und keinen Prozess: Das sind Regelpakete und
@@ -18306,3 +18308,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Ausnahme ohne Code am REST-Driving-Adapter: 500 mit Korrelations-ID, ohne Text, Typ oder Stapel (SPEC-129) |
 | 2026-12-02 | Logik im Typmodul weist `architecture-check` nicht ab; sie prüft ein Test, bis dahin das Review (SPEC-076 d)) |
 | 2026-12-02 | Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf in einem Typmodul prüft ein Test, bis dahin das Review, nicht `architecture-check` (SPEC-253 Nr. 1 b)) |
+| 2026-12-02 | Negative Fixtures: `ARCH-NEG-07` und der Teil Logik von `ARCH-NEG-12` haben kein Beispiel im Gate (SPEC-082); Verweis auf das Logik-Verbot für Adapter nur bei `ARCH-NEG-07` (SPEC-076 d), SPEC-253 Nr. 1 b)) |
