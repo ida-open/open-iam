@@ -1532,7 +1532,8 @@ Pakets wird nicht ausgewertet.
   übernommene Allowlist dieses `scope` (SPEC-185, SPEC-336 Nr. 4) und die Bedingungen nach c).
 - e) **Fehlercodes:** Eine andere `installationId` oder ein anderer `scope` ist `RULE_PACKAGE_SCOPE_MISMATCH`. Ein
   falscher `digest`, eine ungültige Unterschrift und ein Schlüssel, der nicht zur Allowlist gehört, abgelaufen oder
-  widerrufen ist, sind `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-044). Bei der Aktivierung ist ein Schlüssel abgelaufen,
+  widerrufen ist, sind `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-044), ebenso `activate` mit `packageId` und `version`, zu
+  denen kein Stand entgegengenommen ist. Bei der Aktivierung ist ein Schlüssel abgelaufen,
   wenn der Zeitpunkt der Aktivierung (Port `Clock`) nicht in `validFrom` bis `validUntil` liegt, auch wenn das
   `signedAt` der Unterschrift darin liegt (SPEC-185). Eine fehlende Unterschrift, ein Schlüssel ohne
   Principal, derselbe Schlüssel oder derselbe Principal für beide Rollen und dieselbe Person sind
@@ -14614,7 +14615,8 @@ Zugriffe aus Anfragen entfernt der Austritt vor diesen Einträgen, sodass für s
      in ihm verlangten Entzüge aus (SPEC-137 Nr. 11 a)), schreibt sonst nichts und endet dauerhaft mit
      `MAPPING_VIOLATION` (SPEC-139). Aufträge mit Sollzustand `DISABLED` oder `DELETED` laufen ohne die davon abhängigen
      Felder, sodass nichts erteilt und kein Entzug aufgehalten wird; die Drift-Prüfung vergleicht und korrigiert diese
-     Felder nicht.
+     Felder nicht. Für ein Abgleichsmerkmal ohne Wert gilt dasselbe: Der Auftrag entsteht, und seine Bearbeitung folgt
+     diesem Punkt wie bei einem unbestimmten Wert.
    - e) **Abfragen und typisierter Zugriff:** Das Lesen liefert den `UndeterminedValue` (REST:
      `{ "undetermined": true }`), nie ein fehlendes Feld oder `null`; die Sichtbarkeit folgt SPEC-126. Eine
      Gleichheitsauswahl (SPEC-287, SPEC-496) über das Attribut scheitert mit `EVALUATION_BASIS_DORMANT`, wenn ein für
@@ -18193,3 +18195,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Kanonischer Inhalt eines Audit-Ereignisses vollständig: Feld `chainMaintenance` für Aufbewahrung, Entfernen der Kette und Restore, jeder Inhalt in einem Feld, Wertformen von Paketversionen, Zahlen, UUIDs und Zeitpunkten (SPEC-123, SPEC-249); Ordnung von `TenantRegistry.list` nach Bytefolge (SPEC-441 Nr. 3 e)); Einleitung der Neuberechnung an den Auslöse-Maßstab angeglichen ([LH-FA-03.a](#lh-fa-03a--recalculation)) |
 | 2026-12-02 | Felder des Audit-Ereignisses für bisher feldlose Inhalte: `targetChange`, `confirmation`, `pseudonymizationRun`; Form von `chainMaintenance` mit optionalen Teilen; `lastRemovedHash` als Hex; Art der Änderung eines Pseudonymschlüssels in `reasonCode` (SPEC-123) |
 | 2026-12-02 | Fixture-Satz `fixtures-solid-check`: die Beispiele von `make solid-fixtures` als Einheit, Eingang allein der Prüfer (SPEC-513 Nr. 1 und 3) |
+| 2026-12-02 | `activate` eines nicht entgegengenommenen Stands ist `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-041 e)); ein Abgleichsmerkmal ohne Wert verhält sich in der Auftragsbearbeitung wie ein unbestimmter Wert (SPEC-340 Nr. 7 d)) |
