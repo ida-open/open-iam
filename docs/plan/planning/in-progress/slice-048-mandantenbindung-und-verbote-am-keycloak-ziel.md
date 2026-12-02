@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Zielkonfiguration und ihre Bindung gelten allein im Mandanten, für den sie übergeben sind (`SPEC-453`
+- [x] Eine Zielkonfiguration und ihre Bindung gelten allein im Mandanten, für den sie übergeben sind (`SPEC-453`
       Nr. 1): Ein Auftrag eines Mandanten erreicht nur dessen Ziele, und ein Mandant kann die Referenz eines anderen
       im Aufruf nicht nutzen (`TargetRef.tenantId` und `access` kommen aus seiner Bindung)
       ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i),
@@ -78,26 +78,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mandanten und derselben Referenz, rot unter Mutation. Ein Auftrag, dessen Mandant das Ziel nicht bindet, ist ohne
       Zielwirkung `RETRYABLE`, und der Worker läuft für die übrigen Mandanten weiter. Was hinter einer Referenz an
       Zugangsdaten steht und deren Bindung an die Gegenstelle, ist „Benannt statt gebaut“ (§3).
-- [ ] Ein Abgleichswert mit dem Präfix `service-account-` wird in `apply` vor jedem Aufruf mit
+- [x] Ein Abgleichswert mit dem Präfix `service-account-` wird in `apply` vor jedem Aufruf mit
       `MAPPING_VIOLATION` abgewiesen (der Vorab-Abgleich liest zuvor), und in Keycloak entsteht kein Benutzer
       ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), `SPEC-220` Nr. 8 c));
       durch Test belegt, rot unter Mutation. Eine Vorgabe mit der Standard-Rolle `default-roles-<realm>` ordnet sie
       nie zu (`SPEC-220` Nr. 6 a)); Fall.
-- [ ] Eine Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf
+- [x] Eine Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf
       niedrigere Transportsicherheit mit `TRANSPORT_NOT_SECURED` (`SPEC-141` Nr. 5); durch Test belegt, rot unter
       Mutation.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
-      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) auf dem Stand der
+      Verifikation (`0988f9a`): `make durchstich`, `make durchstich-keycloak` (zweimal), `make durchstich-ganzer-weg`,
+      je Exit 0 (Verifikation, Läufe 1 bis 5).
+- [x] R-30 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) aufgelöst; [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md)
+      für das Gebaute aufgelöst, bleibt `Aktiv` mit der Zeile „Gegenstelle“ (§7).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen, siehe §7 — im Repo **mit** Wellen von der
+      nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
 
@@ -108,10 +113,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-provisioning` (`ProvisioningTargetBinding`, `DesiredStateRecorder`, `OrderProcessor`) | update | Die Bindung trägt ihren Mandanten; Sollzustand und Auftrag nutzen nur die Bindungen des eigenen Mandanten (`SPEC-453` Nr. 1); V-3 |
-| `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Standard-Rolle nie zugeordnet (`SPEC-220` Nr. 6 a)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
+| `open-iam-provisioning` (`ProvisioningTargetBinding`, `DesiredStateRecorder`, `OrderProcessor`, `ProvisioningWorker`) | update | Die Bindung trägt ihren Mandanten; Sollzustand und Auftrag nutzen nur die Bindungen des eigenen Mandanten (`SPEC-453` Nr. 1); V-3. `ProvisioningWorker` fängt die Ausnahme eines Mandanten und führt `lastFailure` (Verifikation V-1: die Zeile fehlte im Plan, der Diff trägt die Datei) |
+| `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants` in `Grants.kt`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Standard-Rolle nie zugeordnet (`SPEC-220` Nr. 6 a)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
 | Komposition der Referenzanwendung (`Basiskomposition.keycloak`) | update | Der Mandant ist der erste Parameter der Zielkonfiguration; ein Ziel eines Mandanten gilt nur dort |
 | Tests der drei Module | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
+| `stempel/` (sechs Einheiten der drei Module) | update | Stempel allein aus dem Lauf der Einheit (`AGENTS.md` §3.8), eigener Commit |
 | `harness/README.md` §Sensors | update | Die Zeile von `make durchstich-keycloak` nennt die neuen Fälle und [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | Tests und Fixture der Durchstiche (`src/durchstich`) | update | Die Komposition bekommt ihre Mandanten beim Bau; die Fälle ziehen sie aus einem im Voraus gebundenen Vorrat |
 
@@ -151,7 +157,7 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test` bzw. bei D
+Die Zahlen unter „Rot“ nennen den Stand des Bauers; der Verifier fuhr 18 eigene Mutationen (alle rot, Verifikation V1 bis V16 mit V4b und V5b), nicht alle der Tabelle. Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test` bzw. bei D
 `make durchstich-keycloak`), eine je Lauf, danach zurückgesetzt. „Rot“ zählt die verschiedenen roten Fälle.
 M12 bis M14 gelten dem Stand vor dem Review; ihre Zusagen halten N15 bis N17 am neuen `redirectReason`. Eine Mutation
 (Prüfung auf Rückwärtsschrägstrich entfernt) blieb grün, weil die Userinfo-Grenze den Fall deckt; die Prüfung ist
@@ -162,7 +168,7 @@ gestrichen.
 | M1 | `DesiredStateRecorder`: Bindungen aller Mandanten statt `bindings[tenantId]` | Ziel nur im Mandanten | 1: `MandantenbindungTest` (Meldung ohne Bindung) |
 | D1 | wie M1, gegen Keycloak | Ziel nur im Mandanten | 1: `KeycloakDurchstichTest` (Mandant ohne Zielkonfiguration) |
 | M2 | `OrderProcessor`: Bindungen allein unter `targetId` | Auftrag erreicht nur die Ziele seines Mandanten | 2: `MandantenbindungTest` (zwei Mandanten; gespeicherter Auftrag ohne Bindung) |
-| M3 | `ProvisioningTargetBinding.ref()`: falscher Mandant im `TargetRef` | Weitergabe des Mandanten | 2: `MandantenbindungTest` (zwei Mandanten), `BasiskompositionTest` |
+| M3 | `ProvisioningTargetBinding.ref()`: falscher Mandant im `TargetRef` | Weitergabe des Mandanten | 1: `MandantenbindungTest` (zwei Mandanten; Verifikation V3, allein das Modul `open-iam-provisioning` gefahren). `BasiskompositionTest` (Modul `referenzanwendung`) prüft `ref().tenantId` und ist dem Plan nach ebenfalls rot; der Verifier fuhr ihn nicht, ein roter Lauf ist nicht belegt (V-5) |
 | M3b | `ref()`: anderer Zugang (`bindingId`) im `TargetRef` | Weitergabe des Zugangs | 1: `MandantenbindungTest` (zwei Mandanten) |
 | M4 | `Basiskomposition.keycloak`: fester Mandant statt des übergebenen | Weitergabe von `tenantId` | 1: `BasiskompositionTest` |
 | M5 | `KeycloakTarget.create`: Prüfung auf `service-account-` entfernt | Nie anlegen | 2: `KeycloakTargetVerbotTest` (vor jedem Aufruf; Vorab-Abgleich ohne Treffer) |
@@ -205,7 +211,10 @@ gestrichen.
   Der Architect entscheidet: `SCOPE_VIOLATION` gewinnt (Fall); ein Ort ohne `https` gilt am selben Server, wenn der Host
   gleich ist. Die Schärfung der Spezifikation trägt `slice-108`.
 - „Vor jedem Aufruf“ (`SPEC-220` Nr. 8 c)) gilt für die Aufrufe von `apply`: Der Vorab-Abgleich (`readState`) liest
-  ohne Treffer, danach endet `apply` ohne Aufruf; die Spezifikation nennt ihn selbst als Voraussetzung.
+  ohne Treffer, danach endet `apply` ohne Aufruf; die Spezifikation nennt ihn selbst als Voraussetzung. Der Fall
+  „wird in apply vor jedem Aufruf abgewiesen“ prüft daher allein `apply` (`calls.isEmpty()` nach `apply`); den Lesezugriff
+  des Vorab-Abgleichs hält ein zweiter Fall (Verifikation V-2). Ein Benutzer mit bekannter Kennung und Namen
+  `service-account-…` geht an `change`, nicht an `create`, und ist von der Abweisung nicht betroffen.
 - `SPEC-220` Nr. 8 übrige Buchstaben (Erkennen als `serviceAccount`, Finden, Schreiben ohne Attribute, eigener
   Account, Verwaltungsrechte): ein vorhandener Benutzer mit diesem Namensanfang wird wie jeder Benutzer gelesen.
 - Zugangsdaten hinter einer Referenz ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)):
@@ -214,8 +223,9 @@ gestrichen.
   kann. Zwei Träger laut [Roadmap](roadmap.md): die Belegung der Zugangsdaten je Mandant (`SPEC-357` Nr. 2 a))
   trägt `wave-003-persistenz`, die Bindung an die Gegenstelle („nur gegenüber dieser Gegenstelle“, letzter Satz von
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)) `wave-005-iam` bei
-  `open-iam-provisioning`; `slice-056` bleibt bei den vier Arten und `PORT_NOT_CONFIGURED`. Ob dafür ein
-  Folge-Slice oder eine Zeile in `CO-002` entsteht, entscheidet der Planner in der Closure.
+  `open-iam-provisioning`; `slice-056` bleibt bei den vier Arten und `PORT_NOT_CONFIGURED`. Die Closure
+  führt beides als Zeile in [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md), mit
+  der Roadmap als Träger; ein Slice entsteht nicht (Entscheidung des Architects, Verifikation V-4).
 - Die Bindung ist die Liste der Komposition. `SPEC-453` Nr. 2 verlangt je Installation eine `targetId`; die Prüfung der
   Liste (doppelte `targetId`, Ziel ohne Eintrag, `CONNECTOR_CONFIGURATION_INVALID`, `PORT_NOT_CONFIGURED`, Nr. 2 und 3)
   trägt `wave-005-iam`. `MandantenbindungTest` nutzt dieselbe `targetId` in zwei Mandanten als Tiefenverteidigung und
@@ -231,6 +241,13 @@ gestrichen.
 - Ein Auftrag ohne Bindung seines Mandanten bleibt fällig, bis die Bindung kommt oder `RETRIES_EXHAUSTED` ihn nach
   `SPEC-210` in die Quarantäne führt (Wiederaufnahme zulässig); ein Mandant mit sehr vielen solcher Aufträge belegt die
   Gruppe von `runDue` mit ihnen.
+- Fehler der Laufzeit (`java.lang.Error`): `ProvisioningWorker` fängt `RuntimeException` je Mandant, keinen `Error`;
+  ein `Error` beendet den Lauf weiter. Bewusst, fail-closed: Er erreicht den Aufrufer unverändert
+  (`SPEC-382` Nr. 1 b)), der Prozess endet, der Betrieb startet neu; Richtung in
+  [slice-062](../open/slice-062-pruefungen-von-kern-und-regelpaket.md) §6. Keine Lücke, kein Träger.
+- `CONNECTOR_RETRYABLE` (`SPEC-139`) ist die Abbildung der Fehlerklasse; der Auftrag speichert den Code nicht
+  (`readFailed` schreibt keinen `reasonCode`), kein Fall prüft ihn. Gehalten sind Zustand `RETRYABLE`, Backoff und
+  Zähler (Verifikation V-3).
 - Der Vergleich des Hosts einer Weiterleitung ist textlich: Ein Ort mit Unicode-Host gilt als anderer Server, auch wenn
   seine Punycode-Form der Host der Bindung wäre.
 
@@ -266,13 +283,46 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Was der Weg von Bindung und Connector weiter auslässt, fehlt in der Liste (`BEO-ALL/auslassung-ohne-benennung`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Review und Verifikation fanden keine Festlegung auf dem Weg, die weder Code noch Liste
+  trägt; die zwei Lücken der Spezifikation (Vorrang und „anderer Server“, Standard-Rolle) stehen in der Liste und in
+  `slice-108`.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten und behoben. Review F-5: vier Stellen von `redirectReason` ohne Fall (X1, X3, X5, X6 grün);
+  Fälle N7 bis N17 in §3, Verifikation V11 bis V14 rot.
 - Der Rest von V-3 („Zugangsdaten je Mandant“, „Gegenstelle“) hat Träger in der Roadmap, aber keinen Slice in `open/`
-  — **Ausgang:** bei Closure (Planner: Folge-Slice oder Zeile in `CO-002`).
+  — **Ausgang:** weiter offen, als Zeile in
+  [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md); Träger sind die Zeilen
+  `wave-003-persistenz` (Belegung der Zugangsdaten je Mandant, `SPEC-357` Nr. 2 a)) und `wave-005-iam` bei
+  `open-iam-provisioning` (Bindung an die Gegenstelle) in [roadmap.md](roadmap.md). Kein Slice, wie die Verifikation V-4
+  vermerkt: Die Träger sind Wellen-Umfang, nicht ein schneidbarer Slice dieser Zeit.
 - Die Closure von `wave-010-durchstich` entscheidet V-2, V-3 oder V-5 anders als mit diesem Slice (Spezifikation
-  geändert statt Code) — **Ausgang:** bei Closure; dann trägt §7 die Zeile `Gegenstand:`.
+  geändert statt Code) — **Ausgang:** entfallen. Die Spezifikation blieb; V-2, V-3 (für das Gebaute) und V-5 sind mit
+  Code gelöst, die zwei Lücken tragen die Schärfung in `slice-108`; §7 trägt keine Zeile `Gegenstand:`.
+- Der Auftrag eines Mandanten ohne Bindung bricht den Worker für die übrigen Mandanten ab (Review F-3, Giftauftrag) —
+  **Ausgang:** eingetreten und behoben. Der Auftrag endet über `readFailed` `RETRYABLE` ohne Zielwirkung
+  (`SPEC-357` Nr. 5, `SPEC-139`), `ProvisioningWorker` fängt die Ausnahme je Mandant; Fälle in beiden Reihenfolgen,
+  Verifikation V6, V7, V15, V16 rot.
+- Ein Auftrag ohne Bindung läuft nach acht lesenden Wiederholungen in die Quarantäne (`RETRIES_EXHAUSTED`) —
+  **Ausgang:** entschieden. `SPEC-210` gilt; ein Fall hält neun Läufe, Wiederaufnahme ist zulässig.
+- Keine Metrik für Aufträge ohne Bindung (nur Log mit Mandant und Ziel) — **Ausgang:** benannte Grenze, kein Träger
+  nötig; das Log genügt, Metriken gehören der Observability-Welle.
+- `Basiskomposition.keycloak` nimmt `secret = KEYCLOAK_SECRET` als Voreinstellung (Review F-7) — **Ausgang:** benannte
+  Grenze, im KDoc der Funktion genannt, keine Prüfung hält sie; Träger `wave-003-persistenz` (`SPEC-357` Nr. 2 a)) und
+  `wave-005-iam`, beide in der Zeile von CO-002.
+- Ein Ort mit Unicode-Host gilt immer als anderer Server, auch wenn seine Punycode-Form der Host der Bindung wäre —
+  **Ausgang:** benannte Grenze (§3), ohne Träger; die Folge ist `SCOPE_VIOLATION` statt `OPERATION_REJECTED`, der
+  Connector folgt nie.
+- Ein Mandant mit sehr vielen Aufträgen ohne Bindung belegt die Gruppe von `runDue` bis zur Erschöpfung —
+  **Ausgang:** benannte Grenze (§3), ohne Träger; die Quarantäne begrenzt es nach `SPEC-210`.
+- `KontoTest` prüft jetzt `lastFailure` statt des Weiterwerfens: der Worker wirft die Ausnahme eines Mandanten nicht
+  mehr — **Ausgang:** eingetreten, Verhaltensänderung benannt. [slice-114](../open/slice-114-nacharbeit-zu-konto-und-sollzustand.md)
+  Gruppe 1 (F-11) führt das Fangen der Ausnahme im Konto-Pfad noch als offen; der Planner von `slice-114` liest es bei
+  Start nach (Aufnahme durch w1, nicht hier geändert).
+- Ein `Error` bricht den Worker weiter ab (Verifikation V-3) — **Ausgang:** benannte Grenze, bewusst: fail-closed,
+  der Prozess endet (`SPEC-382` Nr. 1 b), [slice-062](../open/slice-062-pruefungen-von-kern-und-regelpaket.md) §6);
+  kein Träger.
+- `CONNECTOR_RETRYABLE` wird nicht gespeichert und von keinem Fall geprüft (Verifikation V-3) — **Ausgang:** benannte
+  Grenze (§3); Zustand, Backoff und Zähler sind rot unter Mutation.
 
 ## 7. Closure-Notiz
 
@@ -288,12 +338,63 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen.
+
+- **Ergebnis:** Das Keycloak-Ziel hält die Mandantenbindung (Bindung trägt `tenantId`, Sollzustand und Auftrag nutzen
+  allein die Bindungen des eigenen Mandanten), das Verbot von `service-account-` in `apply` und der Standard-Rolle in
+  der Vorgabe, und eine Weiterleitung endet vor dem Folgen mit `SCOPE_VIOLATION` oder `TRANSPORT_NOT_SECURED`. Ein
+  Auftrag ohne Bindung seines Mandanten ist `RETRYABLE` ohne Zielwirkung. Review (w2) auf `181ad78`/`60c785f`: 0 HIGH,
+  7 MEDIUM, 5 INFO; Verifikation (w1) auf `0988f9a`: 0 HIGH, 0 MEDIUM, 2 LOW, 3 INFO, 18 eigene Mutationen alle rot,
+  `make gates` und die drei Durchstich-Targets Exit 0 (Pflichtläufe nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)).
+- **Was hat funktioniert:** Die Fälle je Zusage mit zwei Mandanten, gleicher `targetId` und gleicher Referenz zeigen
+  die Trennung durch die Bindung selbst. Das Review las gegen die Spezifikation und fand den Giftauftrag, den Rand
+  der Weiterleitung und zwei DoD-Zeilen, die mehr zusagten als der Plan; die Einarbeitung kam vor der Verifikation.
+- **Was ging anders als geplant:**
+  - Der Plan führte den Ausgang des Giftauftrags als „nicht festgelegt“; `SPEC-357` Nr. 5 letzter Satz legt ihn fest
+    (`readFailed`, `RETRYABLE`), und der erste Bau brach stattdessen den Worker ab (F-3).
+  - Der Plan las `SPEC-453` Nr. 2 falsch: „je Installation eindeutig“ stand dort, der Plan sagte, die Spezifikation
+    lege es nicht fest (F-6). Berichtigt; die Prüfung der Liste ist `wave-005-iam`.
+  - Das Quarantäne-Ende der Aufträge ohne Bindung entschied der Architect erst anders und nach der Spezifikation
+    (`SPEC-210`: acht lesende Wiederholungen, dann `RETRIES_EXHAUSTED`) richtig.
+  - Die Weiterleitung las die erste Fassung am Feld `host` von `java.net.URI`; Unterstrich, IDN und `\@` ergaben
+    `OPERATION_REJECTED` (F-4). Die Autorität wird jetzt im Text gelesen.
+  - DoD (1) und (2) sagten „auch bei gleichem Wert“ und „vor jedem Aufruf“ zu, wo der Plan es als benannt führte
+    (F-1, F-2); die DoD sagt jetzt nur, was gebaut ist.
+  - Verifikation V-1, V-2, V-5: Datei-Tabelle ohne `ProvisioningWorker`, Fallname enger als der Satz der DoD, Zahl der
+    roten Fälle von M3; in §3 nachgezogen.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Plan, der
+  schreibt „die Spezifikation legt X nicht fest“, nennt die gelesene Stelle mit Nummer und Satz; eine Aussage über
+  die Spezifikation ohne Zitat ist die Quelle von F-3 und F-6 gewesen (zwei Fälle in diesem Slice, in beiden stand der
+  Satz in der Spezifikation). Der Fall übernimmt sonst die falsche Lesart (`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`).
+  **Benannte Spec-Lücken:** Vorrang bei „anderer Server“ und niedrigerer Transportsicherheit zugleich
+  (`SPEC-141` Nr. 5) und Ausgang der Standard-Rolle in der Vorgabe (`SPEC-220` Nr. 6 a)); beide stehen in
+  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) Punkt 2. Es wurde nichts verkörpert,
+  deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-048.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-5: vier Stellen der Weiterleitung; behoben)
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (F-1, F-2; die DoD berichtigt)
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-1 KDoc zu `access`, F-4 KDoc zu `redirectReason`; berichtigt)
+  - `BEO-ALL/plan-tabelle-neben-dem-code` (V-1, V-5, F-12; nachgezogen)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-1: der benannte Träger `slice-056` trug den Rest von V-3 nicht;
+    Zeile in CO-002)
+  - `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (F-4)
+  - `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (F-7; benannte Grenze)
+  - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-6)
+  - Keine Klasse trifft: F-3 (Fehlerweg des Workers, kein Fall in der Reihenfolge; die Klasse `tragende-stelle-ohne-fall`
+    meint eine Sicherung im Code, hier fehlte eine Sicherung), F-8 bis F-10, F-12 (Nachzug), V-3.
+    `flackernder-fall-unter-last` und `randwert-ohne-fall` fanden Review und Verifikation nicht.
+- **Folge-Slices:** keine. Der Rest von V-3 steht als Zeile in CO-002 mit Trägern der Roadmap (`wave-003-persistenz`,
+  `wave-005-iam`); die zwei Spec-Lücken in `slice-108`.
+- **Carveouts:** [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) für das Gebaute
+  aufgelöst, bleibt `Aktiv` mit der Zeile „Gegenstelle“ und „Belegung je Mandant“;
+  [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-30 aufgelöst mit diesem Slice.
+- **Risiken aus §6:** alle mit Ausgang (siehe §6): zwei entfallen, drei eingetreten und behoben oder benannt (F-5,
+  F-3, `KontoTest`), eines entschieden (Quarantäne), eines weiter offen mit Träger (Gegenstelle), sechs benannte
+  Grenzen.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner nötig, siehe oben.
+  Register: die acht Dateien oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
