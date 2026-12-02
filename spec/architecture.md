@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-01.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-02.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -665,6 +665,32 @@ Zeile, und ein später zugestelltes Ereignis wird ohne Wirkung abgewiesen (SPEC-
 nicht: Der Worker legt ihre Aufgaben aus den offenen Urhebern an, die die Mutation festgehalten hat
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 5).
 
+### ARC-003 — Zustandsmaschine des Neuberechnungsauftrags
+
+Ein Auftrag der Neuberechnung (`ARC-003`) trägt genau einen Zustand aus `PENDING`, `IN_PROGRESS`, `COMPLETED` und
+`QUARANTINED`; Übergänge, Lease, Backoff und Wiederaufnahme legt SPEC-004 fest.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    PENDING --> IN_PROGRESS : Worker übernimmt den fälligen Auftrag mit Lease
+    IN_PROGRESS --> COMPLETED : Werte zurückgeschrieben
+    IN_PROGRESS --> PENDING : Fehler mit Backoff, oder Lease nach Worker-Absturz abgelaufen
+    PENDING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
+    IN_PROGRESS --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
+    QUARANTINED --> PENDING : ResumeRecalculationJob, auditiert
+  }
+```
+
+Die Übernahme erhöht `leaseVersion` und `attempts`; `attempts` wird vor der Verarbeitung festgeschrieben, sodass auch
+ein Absturz oder ein Lease-Ablauf einen Versuch zählt (SPEC-004 b)). `COMPLETED` setzt eine eigene Transaktion je
+Auftrag per Compare-and-Set auf die `leaseVersion` der Übernahme (SPEC-004 j), SPEC-213). Die Wiederaufnahme aus
+`QUARANTINED` verlangt die Berechtigung `recalculation.resume`, wird als `RECALCULATION_DECISION` auditiert und setzt
+den Versuchszähler zurück; der Driving Port `RecalculationJobPort` führt sie aus (SPEC-004 f), SPEC-489). Einen
+Auftrag verwirft keine Operation. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-004
+h)).
+
 ### Use-Case: LH-FA-09 / LH-FA-10 — Betrieb in einer JVM
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -1247,6 +1273,45 @@ transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
 
 Die Provisioning-Komponente (`ARC-005`) führt Zustände, Übergänge und persistierte Felder nach SPEC-119 Nr. 3 für alle
 Zielfamilien gleichermaßen.
+
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Auftrag angelegt
+    PENDING --> IN_PROGRESS : Worker übernimmt den Auftrag mit Lease
+    IN_PROGRESS --> VERIFIED : Istzustand entspricht dem Sollzustand
+    IN_PROGRESS --> RETRYABLE : temporärer Fehler ohne Zielwirkung
+    IN_PROGRESS --> RECONCILING : Ausgang unbekannt, Istzustand weicht ab oder Lease abgelaufen
+    RETRYABLE --> IN_PROGRESS : Backoff abgelaufen
+    RETRYABLE --> RECONCILING : überholter Auftrag mit unbekanntem Ausgang
+    RECONCILING --> VERIFIED : Istzustand entspricht dem Sollzustand
+    RECONCILING --> IN_PROGRESS : Istzustand weicht ab, erneutes apply mit derselben Command-ID
+    RECONCILING --> RECONCILING : Sichtbarkeitsfenster läuft oder Lease des Lesenden abgelaufen
+    RECONCILING --> RETRYABLE : Istzustand wegen eines temporären Fehlers nicht lesbar
+    IN_PROGRESS --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
+    RETRYABLE --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
+    RECONCILING --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
+    QUARANTINED --> RECONCILING : Wiederaufnahme durch manuelle Entscheidung
+    QUARANTINED --> DISCARDED : Verwerfen durch manuelle Entscheidung
+    PENDING --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
+    RETRYABLE --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
+    IN_PROGRESS --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
+    RECONCILING --> DISCARDED : Auftrag überholt, Quellobjekt gelöscht oder Ziel entfernt
+    VERIFIED --> [*]
+    DISCARDED --> [*]
+  }
+```
+
+Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den Auftrag mit einer Lease der Dauer
+`ORDER_LEASE_DURATION`; Zustand, Versuchszähler und Ergebnis schreibt er allein per Compare-and-Set auf die
+`leaseVersion` (Fencing). Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus der Quarantäne läuft
+über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand abweicht, nie direkt aus dem
+unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie nach `RECONCILING`. Wird ein Auftrag
+`QUARANTINED`, entscheidet die Policy-Komponente `ARC-006` über Wiederaufnahme oder Verwerfen, auditiert; `VERIFIED`
+und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt SPEC-239 Nr. 2 c). Zustände, Übergänge, Fencing und
+Versuche: SPEC-119 Nr. 3.
 
 ### ARC-044 — Testgrenzen und Parität der Kompositionen
 
