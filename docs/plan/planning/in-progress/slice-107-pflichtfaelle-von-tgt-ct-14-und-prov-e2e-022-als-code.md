@@ -52,13 +52,15 @@ Slice legt je Fall die Kennung an einen Test, der ihn führt, und ergänzt, was 
 
 **Ist-Stand (Implementer):** Keycloak, `TGT-CT-14`: alle fünf Fälle je mit Wiederholung, der dritte in beiden
 Reihenfolgen und ohne vorübergehenden Fehler (erste Abweisung); `TGT-CT-12`: erster Fall mit nicht vorhandener
-Definition, unbekannter Art und Zeitgrenze, zweiter Fall. Provisionierung, `PROV-E2E-019`: (a), (b), (d) je für
-Deaktivieren und Entzug einer Zuordnung, dazu die zwei Entzüge mit Abweisung des ersten; `PROV-E2E-022`: alle drei Fälle,
-der dritte in beiden Reihenfolgen. Als `notApplicable` geführt, weil weder Connector noch Zieldouble Attribute führen:
-`TGT-CT-12` Fall 3 bis 8 und der abgewiesene Wert in Fall 1, in `PROV-E2E-019` (c), die freischaltbaren und
-einschränkenden Felder und das unbestimmte berechnete Attribut. Nicht ausführbar am Code: `SECURITY_HOLD` mit (a) in
-`PROV-E2E-019` — `DesiredStateRecorder` schreibt nie `DISABLED`, die Lebenszyklus-Sperre erreicht die Provisionierung nicht;
-der Test schreibt den Auftrag selbst.
+Definition, unbekannter Art und Zeitgrenze, zweiter Fall. Provisionierung, `PROV-E2E-019`: (a) und (b) je für
+Deaktivieren und Entzug einer Zuordnung, (d) für das Deaktivieren, dazu die zwei Entzüge mit Abweisung des ersten;
+`PROV-E2E-022`: alle drei Fälle, der dritte in beiden Reihenfolgen.
+
+Als `notApplicable` geführt, weil weder Connector noch Zieldouble Attribute führen: `TGT-CT-12` Fall 3 bis 8 und der
+abgewiesene Wert in Fall 1, in `PROV-E2E-019` (c), die freischaltbaren und einschränkenden Felder und das unbestimmte
+berechnete Attribut. Nicht ausführbar am Code: `SECURITY_HOLD` mit (a) in `PROV-E2E-019` — `DesiredStateRecorder`
+schreibt nie `DISABLED`, die Lebenszyklus-Sperre erreicht die Provisionierung nicht; der Test schreibt den Auftrag
+selbst.
 
 ## 4. Trigger
 
