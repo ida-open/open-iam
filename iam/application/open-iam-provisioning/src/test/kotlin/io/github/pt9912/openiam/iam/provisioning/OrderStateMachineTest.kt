@@ -307,4 +307,12 @@ class OrderStateMachineTest {
         val viaMismatch = OrderStateMachine.mismatch(closing.copy(attempts = 1), readable = true, now, upper)
         assertEquals(now.plusSeconds(2), viaMismatch.nextRunAt, "dasselbe über die Abweichung im Fenster")
     }
+
+    @Test
+    fun `die Abweichung im Sichtbarkeitsfenster wartet mit der gezogenen Frist aus der übergebenen Quelle`() {
+        val source = FixedRandom(0.0)
+        val waiting = OrderStateMachine.mismatch(order.copy(attempts = 1, visibleUntil = now.plusSeconds(300)), readable = true, now, source)
+        assertEquals(now.plusMillis(1_600), waiting.nextRunAt)
+        assertEquals(1, source.draws, "eine Ziehung aus der übergebenen Quelle, keine aus einer anderen")
+    }
 }

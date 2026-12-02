@@ -45,9 +45,16 @@ import kotlin.random.Random
  * Rand, 0,5 Mitte, 1 oberer Rand); gelesen wird allein `nextDouble()`.
  */
 class FixedRandom(private val fraction: Double) : Random() {
+    /** Anzahl der Ziehungen; ein Übergang, der den Jitter rechnet, zieht genau einmal aus der übergebenen Quelle. */
+    var draws = 0
+        private set
+
     override fun nextBits(bitCount: Int): Int = 0
 
-    override fun nextDouble(): Double = fraction
+    override fun nextDouble(): Double {
+        draws++
+        return fraction
+    }
 }
 
 /** Quelle in der Mitte des Bands: der Jitter ist 0, die Wartezeit der Basiswert. */
