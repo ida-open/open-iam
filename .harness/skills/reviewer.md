@@ -88,7 +88,7 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   benannte Grenze. · seit wave-010-durchstich
 - **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: Logik in einem
   Typmodul (`iam/types/`, `SPEC-076` d)), eine kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein
-  Schreiben von Rollen und Zuweisungen außerhalb von `open-iam-access` (`SPEC-076` e)) und, ab der Annahme von
+  Schreiben von Zuweisungen und Ausnahmen außerhalb von `open-iam-access` (`SPEC-076` e)) und, ab der Annahme von
   ADR-0073, eine neue verbietende Zeile in `.a-check.yml` (`tech`, `constructs`, Allowlist unter
   `shapes`) für einen Fall ohne Beispiel in `SPEC-082`. Der Reviewer sucht sie im Diff; ein Verstoß ist HIGH
   (ADR-Verstoß), fehlt nur das Beispiel, MEDIUM.
