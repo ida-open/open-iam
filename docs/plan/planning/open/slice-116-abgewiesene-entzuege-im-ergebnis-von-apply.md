@@ -49,7 +49,7 @@ Sichtbarkeitsfenster (`TARGET_VISIBILITY_WINDOW`) wird nicht befragt.
 - **Neue Fehlerklasse oder neuer `reasonCode`** — der offene Auftrag trägt den Grund des Lesens, das Ende den
   `reasonCode` der Abweisung; beide gibt es. Eine neue Klasse wäre eine Änderung von `SPEC-139`.
 - **Das Lesen selbst** (wann gelesen wird, die Verzweigung `FAILED`) — Gegenstand von
-  [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); dieser Slice
+  [slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); dieser Slice
   setzt auf dessen Stand auf.
 - **Das Lastenheft** — [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) sagt das Verhalten
   schon („verifiziert oder abgewiesen“); es schärft die Spezifikation, nicht die Zusage.
@@ -73,7 +73,7 @@ Drei Liefer-Punkte:
       zum Ende des Fensters) als Tests; je ein Wächter, rot unter der Mutation: „abgewiesen“ wird mit „ausstehend“
       gleichgesetzt, und umgekehrt. Je Mutation rot, mit Stand und Commit auf dem Hauptzweig.
       Die Fälle aus F-2 und F-3 des Reviews (X-1 bis X-4) trägt
-      [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md).
+      [slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md).
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
       Verifikation ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) nennt Produktcode
@@ -101,7 +101,7 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):
-[slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
+[slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
 liegt in `done/`, und kein anderer Slice in `in-progress/` ändert `OrderProcessor.kt` oder
 `Provisioning.kt`. Alle Punkte sind festgelegt.
 
