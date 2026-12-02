@@ -36,10 +36,10 @@ dreimal, `ObjectComponent`, `RecalculationScheduler`) und 8 aus drei Wertklassen
 
 ## Konfiguration der Referenz (`tdswire-detekt.yml`)
 
-Abgelegt, wie abgerufen: `config/detekt/detekt.yml` aus dem Repository `pt9912/tdswire` (ein Repository des Auftraggebers
-dieses Repos, kein fremder Quelltext), Abrufdatum 2026-12-02, ohne Commit-Kennung. Ein Abrufskript liegt nicht bei
-(nicht abgelegt). Sie trägt `warningsAsErrors: true`, den ktlint-Regelsatz des Wrappers mit je einem `active`, die
-drei Stellvertreter (`CognitiveComplexMethod`, `ComplexInterface` unter `complexity:`, `NotImplementedDeclaration`
+Abgelegt, wie abgerufen: `config/detekt/detekt.yml` aus dem Repository `pt9912/tdswire` (ein Repository des
+Auftraggebers dieses Repos, kein fremder Quelltext), Abrufdatum 2026-12-02, ohne Commit-Kennung. Ein Abrufskript liegt
+nicht bei (nicht abgelegt). Sie trägt `warningsAsErrors: true`, den ktlint-Regelsatz des Wrappers mit je einem `active`,
+die drei Stellvertreter (`CognitiveComplexMethod`, `ComplexInterface` unter `complexity:`, `NotImplementedDeclaration`
 unter `exceptions:`) und `ForbiddenImport` je Schicht.
 
 **Die Reihe „tdswire-Linie“ des Messberichts ist eine Nachbildung.** `konfig-tdswire-linie.yml` im Verzeichnis des
