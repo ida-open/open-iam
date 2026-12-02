@@ -83,8 +83,8 @@ Drei Liefer-Punkte:
       `PERMANENT`, `AMBIGUOUS` und mehrere Treffer enden mit ihrem Grund. **Nicht gebaut, nicht erfüllt:** Das Lesen
       wertet allein „Treffer ohne Fehler“, nicht, ob `differences` noch einen `REVOKE` zeigen; ein stehender, nicht
       abgewiesener Entzug beendet den Auftrag mit der Abweisung (Probe P-1 der Verifikation). Träger dieses Rests ist
-      [slice-116](../in-progress/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md). „`SPEC-137` Nr. 11 c) (1) erfüllt“
-      sagt dieser Slice nicht.
+      [slice-116](../in-progress/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md).
+      „`SPEC-137` Nr. 11 c) (1) erfüllt“ sagt dieser Slice nicht.
 - [x] **(2) Zähler im Zieldouble:** `FakeTarget` führt dauerhaft die Reihenfolge von Schreib- und Leseaufrufen (Zähler);
       `PROV-E2E-022` Fall 3 prüft in beiden Reihenfolgen, dass das letzte Lesen nach dem letzten Entzug liegt und der
       Auftrag mit dem `reasonCode` der Abweisung endet, nie `VERIFIED`.

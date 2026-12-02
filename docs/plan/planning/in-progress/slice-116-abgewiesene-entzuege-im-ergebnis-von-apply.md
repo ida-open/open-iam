@@ -14,7 +14,7 @@ Abweichungen).
 **Berührte Spec-Stellen:** `SPEC-450` Nr. 2 (Ergebnis von `apply`) · `SPEC-137` Nr. 11 c) (3) — beide werden
 geschärft (Punkt 1); `SPEC-138` (Ergebnis, Verifikation) · `SPEC-139` · `SPEC-210` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w3 (Agent), Zweig slice-116.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
