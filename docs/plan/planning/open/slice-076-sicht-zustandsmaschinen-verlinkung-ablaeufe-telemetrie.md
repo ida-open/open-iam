@@ -210,7 +210,7 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** Treffer `BEO-ALL/umschnitt-verliert-entschiedenes` (1×): Dieser
 Slice entsteht durch einen Umschnitt und gibt einen Teil davon weiter. Die Tabelle *Herkunft der Liefer-Punkte* in §3
 führt je übernommene Zeile der Definition of Done ihren Platz, auch den Weg an `slice-077`; ein Verlust zeigt sich dort.
-Das Review des Umschnitts fand einen Verweis, den er nicht nachzog (F-3 in `docs/reviews/2026-12-02-slice-076.md`). Die
-Closure trägt das Ergebnis ins Register ein.
+Das Review des Umschnitts fand einen Verweis, den er nicht nachzog (F-3 in
+`docs/reviews/2026-12-02-umschnitt-sicht-slices.md`). Die Closure trägt das Ergebnis ins Register ein.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
