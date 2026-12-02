@@ -110,9 +110,10 @@ keiner vor (ein Worktree ohne eigenen Gate-Lauf), geht der Push durch, wenn seit
 ersatzweise seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` und `spec/` und Markdown-Dateien der
 Wurzel geändert sind und `make docs-check-host` grün ist; jede andere Datei dort, etwa eine Compose-Datei unter
 `docs/`, liest ein Gate aus `make gates`. Code aus einem Worktree ohne eigenen Gate-Lauf bleibt abgewiesen. `git push
---no-verify` umgeht den Hook, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Commit oder Merge auf dem
-lokalen `main` bleibt möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; wer die
-Nachweis-Dateien unter `.harness/state/` schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
+--no-verify` umgeht den Hook, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Hook ohne Ausführbit im
+Arbeitsbaum läuft nicht (git meldet nur einen Hinweis), ein Commit oder Merge auf dem lokalen `main` bleibt möglich,
+und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; wer die Nachweis-Dateien unter `.harness/state/`
+schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 

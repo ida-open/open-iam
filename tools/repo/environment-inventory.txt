@@ -1,6 +1,6 @@
 # Werkzeuge, die Skripte dieses Repos aufrufen und die das Basis-Inventar tools/harness/environment-inventory.txt
 # nicht fuehrt. Form wie dort: werkzeug|pruefform|pflichtgrad|soll|kontext|grund
-bash|Mindestversion|pflicht|manifest:4.0|Interpreter des Pruefskripts|Untergrenze wie im Basis-Inventar
+bash|Mindestversion|pflicht|manifest:4.4|Interpreter des Pruefskripts|mapfile -d in .githooks/pre-push und tools/repo/stempel.sh verlangt 4.4; das Basis-Inventar nennt 4.0 fuer tools/harness
 sed|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten, jede Version genuegt
 grep|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten mit -E, -F, -x, jede Version genuegt
 awk|Anwesenheit|pflicht|manifest:anwesend|Befehls-Waechter und Gate-Skripte, tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
@@ -29,3 +29,5 @@ cut|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Ge
 wc|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Genutzt wird POSIX-Verhalten mit -l, jede Version genuegt
 tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten mit -n, jede Version genuegt
 date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, jede Version genuegt
+readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, aufgerufen vom Hook .githooks/pre-push|Genutzt wird POSIX-Verhalten, jede Version genuegt
+dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt

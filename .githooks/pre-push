@@ -11,10 +11,13 @@
 # Kopplung: DIFFSHA und HEADSTEMPEL unten nennen dieselben zwei Dateien wie record-gates.sh; beide Fassungen gleich
 # halten.
 #
+# AUSFUEHRBIT. Git ruft einen Hook ohne Ausfuehrbit im Arbeitsbaum nicht; es meldet allein einen Hinweis, und der Push
+# geht ungeprueft durch. `make hooks-install` setzt das Bit.
+#
 # MODUS UND GITLINK. Der Hash sieht Dateiinhalte, nicht den Dateimodus und nicht den Gitlink. Der Hook weist auf jedem
 # Weg ab, wenn `git diff --raw` zwischen der Basis des Weges und HEAD einen Gitlink (160000), einen Symlink (120000)
-# oder einen Wechsel zwischen zwei Modi nennt; Basis des ersten Weges ist der gestempelte Commit, sofern er im Repo
-# liegt.
+# oder einen Wechsel zwischen zwei Modi nennt; Basis des ersten Weges ist der gestempelte Commit, und nur wenn er
+# im Repo liegt, laeuft die Pruefung dort (ohne ihn entscheidet der Hash allein).
 #
 # SAUBERER BAUM. `git status` laeuft mit `--untracked-files=all`, damit eine Einstellung des Aufrufers
 # (`status.showUntrackedFiles`) nichts verdeckt; ein Index-Eintrag mit assume-unchanged oder skip-worktree
@@ -71,6 +74,9 @@ abweisen() {
   {
     echo "pre-push: Push auf main abgewiesen — $1"
     echo "pre-push: ${2:-make gates fahren, danach erneut pushen.}"
+    if [ ! -d .harness/state ]; then
+      echo "pre-push: In diesem Arbeitsbaum fehlt .harness/state (frischer Worktree oder Klon): ./.viper.sh legt die Werkzeuge und das d-check an, danach make gates."
+    fi
     echo "pre-push: Umgehung: git push --no-verify; der Hook ist ein Stolperdraht, keine Sandbox."
   } >&2
   exit 1
