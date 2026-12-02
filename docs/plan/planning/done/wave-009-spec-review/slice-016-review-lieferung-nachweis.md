@@ -11,5 +11,5 @@
 [`BEO-ALL/regel-verweist-auf-fehlende-zuordnung`](../../observations/BEO-ALL/regel-verweist-auf-fehlende-zuordnung/observation.md)
 · [`BEO-ALL/zugesagte-grenze-als-verstellbarer-default`](../../observations/BEO-ALL/zugesagte-grenze-als-verstellbarer-default/observation.md) ·
 [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
-[slice-005](../../done/slice-005-solid-check.md) ·
+[slice-005](../../done/wave-001-geruest-und-gates/slice-005-solid-check.md) ·
 [slice-031](slice-031-korrekturen-spec-review.md)
