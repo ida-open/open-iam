@@ -628,7 +628,8 @@ Der Mandantenkontext wird vor jedem Zugriff geprüft; ein Objekt eines anderen M
 nicht vorhanden. Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen
 Versionskonflikt (SPEC-009, SPEC-126). Die Identität folgt aus der Zuordnung (SPEC-346 Nr. 3), Wächter und Prüfung auf
 Vorteile laufen vor dem Commit (SPEC-366 Nr. 1, SPEC-386, SPEC-404). Der Anwendungsfall führt die Transaktion; der
-Adapter hinter `UnitOfWork` entscheidet nichts (SPEC-440, SPEC-441). Wiederholung und Abweisung: SPEC-443, SPEC-442.
+Adapter hinter `UnitOfWork` entscheidet nichts (SPEC-440, SPEC-441). Objekt, Outbox, Aufträge und Audit entstehen in
+einer Transaktion (SPEC-026). Wiederholung und Abweisung: SPEC-443, SPEC-442.
 
 ### Use-Case: LH-FA-03 — Berechnung (mit Messaging-Adapter: Auftrag aus dem Ereignis)
 ```mermaid
@@ -718,6 +719,57 @@ sequenceDiagram
     Q-->>U: later: recalculate via same engine
   end
 ```
+
+Mutation, Outbox, Auftrag der Neuberechnung und Audit entstehen in einem lokalen Commit (SPEC-026).
+
+### Use-Case: LH-FA-10 — Zustellung ohne Messaging-Adapter
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant O as ARC-002 Object-Komponente
+  participant D as ARC-013 Datenhaltung (Outbox)
+  participant R as ARC-057 Outbox-Relay (Worker ARC-101)
+  participant P as ARC-004 wartende Instanzen
+  participant C as Verbraucher der Komposition (LocalEventConsumer)
+  rect rgb(241,245,255)
+    O->>D: im Commit der Mutation: Zeile der Outbox, Aufträge der Neuberechnung, neue Instanzen
+    Note over R,D: nach dem Commit, nach der Initialisierung und nach dem Backoff eines Versuchs
+    alt Datensatz der Installation mit Broker besteht (blf_installation_messaging)
+      Note over R,D: EVENT_PROCESSING und EVENT_DELIVERY ohne Wirkung, die Zeilen bleiben für den Broker
+    else Installation ohne Broker
+      par EVENT_PROCESSING für wartende Instanzen
+        R->>D: Zeilen ohne handledAt und sentAt lesen
+        R->>P: Zeile verarbeiten
+        P->>D: handledAt setzen, dieselbe Transaktion
+      and EVENT_DELIVERY für Verbraucher
+        R->>D: Zeilen ohne sentAt gruppenweise lesen
+        R->>C: receive an jeden Verbraucher des Typs
+        alt ACKNOWLEDGE
+          C-->>R: ACKNOWLEDGE
+        else RETRY, Ausnahme oder Abbruch
+          C-->>R: RETRY
+          Note over R,C: Zähler und WARN-Eintrag, erneut mit Backoff, ohne Höchstzahl
+        end
+      end
+      R->>D: sentAt setzen und Inhalt entfernen, wenn handledAt gesetzt und alle Verbraucher quittiert haben
+    end
+  end
+```
+
+Ohne Messaging-Adapter stellt `ARC-057` die Ereignisse nach dem Commit im Prozess zu, in zwei voneinander unabhängigen
+Teilen (SPEC-492 Nr. 3). Aufträge der Neuberechnung und neue Instanzen entstehen weiter im Commit der Mutation
+(SPEC-026, SPEC-454 Nr. 7). `EVENT_PROCESSING` verarbeitet jede Zeile ohne `handledAt` und `sentAt` für die wartenden
+Instanzen; `EVENT_DELIVERY` stellt jede Zeile ohne `sentAt` jedem Verbraucher ihres Typs zu. `sentAt` entsteht, und
+der Inhalt entfällt, erst wenn `handledAt` gesetzt ist und jeder Verbraucher des Typs `ACKNOWLEDGE` geliefert hat;
+ohne Verbraucher des Typs genügt `handledAt`. Zugestellt wird mindestens einmal und ohne zugesagte Reihenfolge; bei
+`RETRY`, einer Ausnahme und einem Abbruch wiederholt der Worker mit dem Backoff nach SPEC-166 ohne Höchstzahl, und
+nichts wird verworfen. Eine dauerhaft scheiternde Zustellung hält höchstens spätere an denselben Verbraucher auf,
+weder andere Verbraucher noch die wartenden Instanzen. Jeder gescheiterte Versuch zählt in
+`blf.events.delivery.failed` und erzeugt einen Logeintrag der Stufe `WARN` (SPEC-492 Nr. 3 e)).
+
+Nutzt die Installation einen Broker, hält sie das fest: Beide Arbeiten sind dann ohne Wirkung, und es gibt keinen Weg
+zurück zur Zustellung im Prozess (SPEC-492 Nr. 7). Beide Teile sind Hintergrundarbeit über `BackgroundWorkPort`
+(SPEC-492 Nr. 6, SPEC-486).
 
 ### Use-Case: LH-FA-11 / LH-FA-12 — Gleiche Semantik
 ```mermaid
@@ -1514,6 +1566,8 @@ sequenceDiagram
     end
   end
 ```
+
+Die Zeile der Outbox, die `ARC-057` versendet, entsteht im Commit der Mutation (SPEC-026).
 
 ## Integrationen — ARC-107 und ARC-108
 
