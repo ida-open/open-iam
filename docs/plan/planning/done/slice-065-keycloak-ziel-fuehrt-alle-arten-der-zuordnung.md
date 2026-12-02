@@ -251,7 +251,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   gelesen, N-1) und
   [`slice-107`](../open/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md)
   (Pflichtfälle als Code, N-3).
-  Bei [`slice-058`](../next/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
+  Bei [`slice-058`](../in-progress/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
   Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
   (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist
   [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
