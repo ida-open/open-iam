@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
 (Scope), [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
 
-**Berührte Spec-Stellen:** `SPEC-203` · `SPEC-386` · `SPEC-188` · `SPEC-190`
+**Berührte Spec-Stellen:** `SPEC-203` · `SPEC-386` · `SPEC-188` · `SPEC-190` · `SPEC-463`
 
 **Verantwortlich:** —
 
@@ -67,7 +67,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SCALING_MIN_SPEEDUP` (`SPEC-190`), für den zweiten den Durchsatz mit einem und zwei Replikaten ohne Zielwert
       (Nr. 2 a)), den seriellen Anteil an Rechtezähler und Kette, Ergebnisgleichheit, doppelte wirksame Änderungen und
       den Restbestand ([LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)).
-      Jede abgeleitete Zahl nennt ihre Grundlage, Feld des Protokolls und Rechnung.
+      Jede abgeleitete Zahl nennt ihre Grundlage, Feld des Protokolls und Rechnung. Der Bericht nennt außerdem die
+      Zeit der Prüfung eines Regelpakets beim Laden (Freigabenachweis, Signatur und Digest, `SPEC-463`), je Lauf
+      gemessen und mit dem Median ausgewiesen (Risiko „Prüfung beim Laden ungemessen“ aus der Closure von
+      `slice-066`).
 - [ ] Der Messbericht liegt unter `docs/plan/adr/belege/0023/` (MR-001) neben dem von `slice-043`, vergleicht mit
       dessen erstem Bestand und schlägt die Folge für den Trigger von
       [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) und, falls die Kette bindet, für den von
