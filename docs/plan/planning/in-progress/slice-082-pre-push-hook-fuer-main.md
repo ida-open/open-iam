@@ -65,7 +65,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `.githooks/pre-push` ist ausführbar und lässt einen Push auf `refs/heads/main` nur durch, wenn gilt: gepusht
+- [x] `.githooks/pre-push` ist ausführbar und lässt einen Push auf `refs/heads/main` nur durch, wenn gilt: gepusht
       wird HEAD, der Arbeitsbaum ist sauber, und der Inhalts-Hash gleicht `gates-passed.diffsha`; oder die Änderungen
       seit dem Stand von `main` auf dem Remote (ersatzweise seit `gates-passed.head`) berühren allein Markdown-Dateien
       unter `docs/`, `spec/` und der Wurzel und `make docs-check-host` ist grün; auf beiden Wegen weist der Hook einen
@@ -73,23 +73,23 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Commit von `gates-passed.head` im Repo liegt; sonst entscheidet allein der Hash). Andere Refs und das
       Löschen von `main` passieren ohne Prüfung; jeder Fehler des Hooks auf `main` ist Exit 1. Je Prüfung ein Fall,
       der unter ihrer Entfernung rot wird.
-- [ ] `make pre-push-probe` fährt die Fälle gegen ein echtes temporäres Repo, ohne Netz und Docker, mit dem Nachweis
+- [x] `make pre-push-probe` fährt die Fälle gegen ein echtes temporäres Repo, ohne Netz und Docker, mit dem Nachweis
       des echten `record-gates.sh` und mit einem echten `git push`; `make hooks-install` stellt die Ausführbarkeit
       des Hooks her.
 - [ ] `harness/README.md` nennt den Hook mit seinen Grenzen. Der Satz zur Spezifikation (§3) liegt als eigener Commit
       vor, sein Review steht aus.
-- [ ] `make gates` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` mit Exit 0
+- [x] `make gates` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` mit Exit 0
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): der Diff berührt
       `.githooks/`, `tools/` und `harness/`).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -240,8 +240,8 @@ Anforderung nennt keinen Fall für diesen Weg; die Fälle 1 bis 8, 20 bis 22 und
 Ablaufdatum und die Aussage zu SOLID-Heuristiken berührt der Diff nicht.
 
 Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): Der Code des
-Slice steht seit `a311b45` auf `main`; seither ändern allein Pläne, Berichte und die Spezifikation. Der Verifier fuhr die
-Läufe auf `ee0bdb0` (`origin/main`, kein Unterschied an `.githooks/`, `tools/` und `repo.mk` zu `a311b45`):
+Slice steht seit `a311b45` auf `main`; seither ändern allein Pläne, Berichte und die Spezifikation. Der Verifier
+fuhr die Läufe auf `ee0bdb0` (`origin/main`, kein Unterschied an `.githooks/`, `tools/` und `repo.mk` zu `a311b45`):
 `make durchstich` Exit 0 in 33 s, `make durchstich-keycloak` Exit 0 in 45 s, `make durchstich-ganzer-weg` Exit 0 in
 38 s, `make gates` Exit 0 in 74,7 s, `make pre-push-probe`: 144 Prüfungen, 0 rot. Das sind die Belege dieses Plans
 ([Nachschau der Verifikation](../../../reviews/2026-12-02-slice-082-nachschau-verifikation.md), V-1). Die Läufe des
@@ -364,7 +364,7 @@ dasteht.
   rot (Nachschau N-1; zu F-1 gehört dieser Rand).
 - Ein Hook ohne Ausführbit im Baum läuft nicht; git meldet nur einen Hinweis (Fälle 27a, 27b) — **Ausgang:** weiter
   offen → Beobachtung im Register bei der Closure; Hook-Kopf, `harness/README.md` und die Spezifikation nennen es,
-  `make hooks-install` setzt das Bit (Nachschau N-2, V-3).
+  `make hooks-install` setzt das Bit (Nachschau N-2, V-3). Träger: `BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung`.
 - Die Prüfung von Modus, Symlink und Gitlink auf dem ersten Weg läuft nur, wenn der Commit von `gates-passed.head` im
   Repo liegt (V-5) — **Ausgang:** weiter offen: benannte Grenze, kein Fix. DoD, §3, `harness/README.md`, Hook-Kopf und
   Spezifikation nennen die Bedingung; ein `chmod +x` bei gelöschtem `gates-passed.head` geht durch. Gegen den Stand des
@@ -377,13 +377,16 @@ dasteht.
   behoben: Die Meldung nennt es (Fall 28).
 - Der Doku-Weg vertraut dem gestempelten HEAD als dem geprüften Stand; lief `make gates` auf einem unsauberen Baum,
   trägt der Stempel den Baum, nicht den Commit — **Ausgang:** weiter offen → Beobachtung im Register bei der
-  Closure; tritt ein Fall ein, stempelt `record-gates.sh` nur auf sauberem Baum.
+  Closure; tritt ein Fall ein, stempelt `record-gates.sh` nur auf sauberem Baum. Träger:
+  `BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit`.
 - Ein Klon ohne `make hooks-install` und jedes `git push --no-verify` bleiben ungeschützt; das Lastenheft bestimmt
   „Hauptzweig“ nicht (`docs/reviews/2026-12-02-pr-stufe.md` F-1) — **Ausgang:** weiter offen → Beobachtung im
-  Register bei der Closure; ein Server-Hook oder CI wäre ein eigener Slice mit ADR.
+  Register bei der Closure; ein Server-Hook oder CI wäre ein eigener Slice mit ADR. Träger:
+  `BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung`.
 - Fund: `.claude/commands/implement-slice.md` und der Kopf von `.claude/hooks/stop-require-gates.sh` nennen „CI auf
-  dem Push“ als Netz; das Repo führt keine CI. Der Slice fasst beide Dateien nicht an — **Ausgang:** Folge:
-  Wortlaut nachziehen (die Closure legt den Slice in `open/` an).
+  dem Push“ als Netz; das Repo führt keine CI. Der Slice fasst beide Dateien nicht an — **Ausgang:** weiter
+  offen: Wortlaut nachziehen. Träger: keiner; kein Slice in `open/`, `next/` oder `in-progress/` nennt ihn, und die
+  Closure legte keinen an. Dem Operator gemeldet (§7).
 
 ## 7. Closure-Notiz
 
@@ -399,12 +402,72 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Diese Notiz schrieb der Planner (w3 baute, w1 reviewte, w2 verifizierte); er ist kein Reviewer seiner
+eigenen Notiz, und ein anderer Kontext hat sie nicht gelesen.
+
+- **Ergebnis:** `.githooks/pre-push` lässt einen Push auf `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum
+  sauber ist, seit der Basis kein Modus, Symlink und Gitlink wechselte und der Inhalt dem Nachweis des letzten grünen
+  `make gates` entspricht; allein Markdown unter `docs/`, `spec/` und der Wurzel geht über `make docs-check-host`. 144
+  Prüfungen in `make pre-push-probe` mit echtem `git push`; `make hooks-install` setzt das Ausführbit. Bestätigt von
+  Review, Nachschau, Verifikation und deren Nachschau
+  ([Review](../../../reviews/2026-12-02-slice-082.md),
+  [Nachschau](../../../reviews/2026-12-02-slice-082-nachschau.md),
+  [Verifikation](../../../reviews/2026-12-02-slice-082-verifikation.md),
+  [Nachschau der Verifikation](../../../reviews/2026-12-02-slice-082-nachschau-verifikation.md)): DoD Punkte 1, 2 und 4
+  bestätigt, Durchstich-Läufe vom Verifier auf `ee0bdb0` wiederholt (V-1).
+- **DoD, was offen bleibt:** Punkt 3 (README und Spezifikation). Die Nachschau der Verifikation bestätigte ihn
+  teilweise: Die README nannte die Bedingung der Modusprüfung auf dem ersten Weg nicht (N-1). Der Planner trug sie nach
+  (eigener Commit, Betreff „README nennt die Bedingung der Modusprüfung“); ein anderer Kontext hat das nicht gelesen.
+  Dazu steht das Review des Spec-Satzes aus: Review und Verifikation lasen ihn gegen den Hook, ein Spec-Review nach
+  `harness/conventions/MR-005-spec-review.md` hat er nicht. Der Plan §5 verlangt „die Spec-Änderung ist
+  reviewt“; das ist nicht erfüllt, und die Closure geht auf Anweisung des Operators trotzdem nach `done/` (siehe
+  „Abweichung von §5“ unten). Offen bleibt außerdem das Kästchen der drei Paarungen (Folge-Slice: für den Wortlaut „CI
+  auf dem Push“ fehlt ein Träger).
+- **Was hat funktioniert:** Der Schnitt in zwei Wege hielt; die Fallliste in §3 trug Mutationen je Prüfung, und das
+  Review färbte vier Stellen rot (F-3), ohne dass der Hook seine Zusage änderte. Die Probe mit echtem `git push`
+  gegen ein Bare-Repo fand den Weg über git selbst (Format von stdin, Ausführbit), den ein Aufruf mit `bash` nicht
+  sieht. Vier Läufe getrennter Kontexte (Bau, Review, Verifikation, Nachschau) schlossen je eine Lücke, die der
+  vorige nicht sah.
+- **Was ging anders als geplant:** (1) Die Pfadmenge des Doku-Wegs entschied zuerst nach Ort, nicht nach Leser; erst
+  das Review (F-1) maß, welches Gate welche Datei liest (`compose-pin-check`, `architecture-check`), die Menge
+  schrumpfte auf Markdown. (2) Die Lücke in der Probe am Rand der Endung (`.md.yaml`, `.mdx`, `.MD`) fand erst die
+  Nachschau (N-1), nicht das Review: Die Korrektur von F-1 trug selbst einen Rand ohne Fall. (3) Der Doku-Weg war im
+  frischen Worktree rot, weil `.harness/state`, d-check und die gepinnten Werkzeuge fehlen; die Meldung nannte den
+  Grund nicht (V-4), seither nennt sie `.viper.sh`. (4) Der Plan nannte Commits, die der Rebase ersetzte (F-5, N-2,
+  N-3), und zitierte einen Spec-Satz, der nach der Korrektur anders lautete. (5) Zeiten: Die Probe braucht je nach
+  Last 3 bis 13 s, nicht 2 s; die Hash-Funktion allein 7 s am echten Baum (F-6, INFO-2, V-9).
+- **Steering-Loop-Eintrag:** Der Lese-Schritt des Registers fand zwei Klassen ab 3×, beide jetzt verkörpert in
+  `.harness/skills/reviewer.md`: `liegt in` `.harness/skills/reviewer.md` §Klassifikation, MEDIUM „Werkzeug ohne
+  Inventar“ · seit slice-082 (`BEO-ALL/werkzeug-eines-skripts-ohne-inventar`, 4×), und `liegt in`
+  `.harness/skills/reviewer.md` §Klassifikation, LOW „Commit löst auf `main` nicht auf“ · seit slice-082
+  (`BEO-ALL/review-zitiert-stand-vor-dem-rebase`, 3×). Beide haben kein Gate; das Review hält sie. Benannte Lücke, kein
+  Sensor: Dass eine Probe ihre tragenden Stellen hält, zeigt allein eine Mutation von Hand
+  (`BEO-ALL/tragende-stelle-ohne-fall`, zuvor verkörpert, mit diesem Slice 10×); die Regel stand im Skill und griff
+  erst im zweiten Durchgang (N-1), nicht im Plan.
+- **Beobachtungs-Register (`../observations/`):** neue Verzeichnisse
+  [`BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung`](../observations/BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung/observation.md)
+  und
+  [`BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit`](../observations/BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit/observation.md);
+  weitere `evidence/slice-082.md` in
+  [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/observation.md),
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md),
+  [`BEO-ALL/werkzeug-eines-skripts-ohne-inventar`](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/observation.md),
+  [`BEO-ALL/review-zitiert-stand-vor-dem-rebase`](../observations/BEO-ALL/review-zitiert-stand-vor-dem-rebase/observation.md)
+  und
+  [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md).
+  Kein Zähler gesetzt. Die Ausgänge der beiden gelesenen Klassen stehen in ihren `state.md`.
+- **Folge-Slices:** keine angelegt. Offener Punkt ohne Träger: Der Wortlaut „CI auf dem Push“ in
+  `.claude/commands/implement-slice.md` und im Kopf von `.claude/hooks/stop-require-gates.sh` nennt ein Netz, das das
+  Repo nicht führt; kein Slice in `open/` trägt ihn, die Entscheidung über einen Träger liegt beim Operator.
+- **Risiken aus §6:** keine ADR: entfallen. Doku-Weg nach Ort statt Leser, Hash ohne Modus, Tragende Stellen ohne Fall,
+  Rand der Endung, Inventar, Hinweis auf `.viper.sh`: eingetreten, behoben. Ausführbit, Modusprüfung ohne gestempelten
+  Commit (V-5, benannte Grenze), Stempel auf unsauberem Baum, Klon ohne `make hooks-install` und `--no-verify`: weiter
+  offen, Träger in den beiden neuen Verzeichnissen des Registers. „CI auf dem Push“: weiter offen, ohne Träger. Nicht
+  in §6 und unverändert: INFO V-8 (Force-Push über die zweite Basis, von Hand geschriebener Nachweis; beide benannt),
+  V-9 und V-10 (Messwerte, aneinandergehängte Gründe der Abweisung).
+- **Abweichung von §5:** Der Closure-Trigger verlangt eine reviewte Spec-Änderung; sie steht aus (DoD Punkt 3 trug
+  „Review steht aus“). Der Operator hat die Closure angewiesen; die Lücke ist hier benannt, damit sie nicht als erfüllt
+  gelesen wird.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

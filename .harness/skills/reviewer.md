@@ -86,6 +86,9 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Wächter-Rand** — ein Gate, eine Sperre oder ein Abschluss sagt eine Prüfung allgemein zu und erkennt den
   Gegenstand an einer engeren Form (Name, Muster, Quoting, Feld); die zulässigen Randformen fehlen als Fall oder als
   benannte Grenze. · seit wave-010-durchstich
+- **Werkzeug ohne Inventar** — ein Skript, ein Hook oder eine Probe ruft ein Werkzeug oder eine Option, die weder
+  gepinnt ist noch in einem Inventar steht (`mapfile -d`, `readlink`, `tail`); `make environment-check-repo` bleibt
+  grün, das Skript scheitert auf einem eingerichteten Rechner (AGENTS.md §3.1). · seit slice-082
 - **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: Logik in einem
   Typmodul (`iam/types/`, `SPEC-076` d)), eine kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein
   Schreiben von Zuweisungen und Ausnahmen außerhalb von `open-iam-access` (`SPEC-076` e)), ein Aufruf von
@@ -101,6 +104,10 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige
 Tippfehler, unbenutzte Imports.
+
+- **Commit löst auf `main` nicht auf** — ein Plan, eine Notiz oder ein Report nennt einen Commit, den der Rebase
+  ersetzte oder der nur lokal lag (`git merge-base --is-ancestor <hash> origin/main` scheitert); genannt wird ein Hash
+  auf `main` oder ein Pfad (AGENTS.md §3.7, „ein auflösbares Feld“). · seit slice-082
 
 **INFO** — Hinweis ohne erwartete Aktion (z. B. „diese Stelle hat ein passendes
 ArchUnit-Pendant, das du nicht kennst").
