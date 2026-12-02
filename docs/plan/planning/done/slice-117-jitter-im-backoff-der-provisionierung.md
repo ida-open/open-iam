@@ -62,9 +62,9 @@ Drei Liefer-Punkte:
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [x] Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) auf dem Stand der
-      Verifikation (`aebeba6`): `make durchstich`, `make durchstich-keycloak` (fünf Läufe), `make durchstich-ganzer-weg`,
-      alle Exit 0. Sie belegen den Ablauf mit zufälligem Jitter, nicht das Band; das halten allein die Fälle mit fester
-      Quelle.
+      Verifikation (`aebeba6`): `make durchstich`, `make durchstich-keycloak` (fünf Läufe),
+      `make durchstich-ganzer-weg`, alle Exit 0. Sie belegen den Ablauf mit zufälligem Jitter, nicht das Band; das
+      halten allein die Fälle mit fester Quelle.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, kein Zähler gesetzt.
 - [x] R-43 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) aufgelöst.
 - [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen, siehe §7.
@@ -173,25 +173,26 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   (`visibilityWait`) mit, denn das Lesen dort ist eine Wiederholung mit Backoff; `visibleUntil` bleibt der äußere
   Deckel, das Ergebnis liegt nie über dem Ende des Fensters. Ein Fall mit gesehener Mutation hält beides. —
   **Ausgang:** entschieden, eingelöst mit dem Fall.
-- Review F-1: acht Weitergaben der Quelle (`Random.Default` statt `random`) hatten keinen Fall — **Ausgang:** eingetreten
-  und behoben mit `34c9f07`; `JitterQuelleTest` und ein Fall in `OrderStateMachineTest` zählen die Ziehungen, P1 bis P8
-  sind rot und deterministisch (Review, Verifikation V5a, V5b).
+- Review F-1: acht Weitergaben der Quelle (`Random.Default` statt `random`) hatten keinen Fall —
+  **Ausgang:** eingetreten und behoben mit `34c9f07`; `JitterQuelleTest` und ein Fall in `OrderStateMachineTest`
+  zählen die Ziehungen, P1 bis P8 sind rot und deterministisch (Review, Verifikation V5a, V5b).
 - Review F-2: `KeycloakDurchstichTest` · „nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach“ erwartete die
   feste Frist 2 s — **Ausgang:** behoben mit `d2f9d18` (Uhr um 3 s; die Frist liegt zwischen 1,6 s und 2,4 s, Abstand
   0,6 s); fünf Läufe der Verifikation grün. **Stichprobe, kein Beweis:** ein Rest an Zeitabhängigkeit bleibt (Rand und
   Uhr der Referenzanwendung); weiter offen ohne Träger, weil kein Befund vorliegt.
-- Review F-3: `FixedRandom` mit Anteil 1 liefert `0,19999999999999998`, die Fälle am oberen Rand treffen keinen Wert, den
-  eine echte Quelle liefert — **Ausgang:** benannte Grenze (§3).
+- Review F-3: `FixedRandom` mit Anteil 1 liefert `0,19999999999999998`, die Fälle am oberen Rand treffen
+  keinen Wert, den eine echte Quelle liefert — **Ausgang:** benannte Grenze (§3).
 - Review F-4, Verifikation V-3: `roundToLong` statt `toLong` wie in `blf`, höchstens 1 ms; die Mutation ist grün —
   **Ausgang:** benannte Grenze (§3), keine Zusage hängt an ihr.
-- Review F-5: bei Backoff 300 s wirkt der Jitter einseitig (Kappung wie in `blf`) — **Ausgang:** benannte Grenze; Festlegung
-  von `SPEC-166`, die Fälle halten beide Seiten.
+- Review F-5: bei Backoff 300 s wirkt der Jitter einseitig (Kappung wie in `blf`) — **Ausgang:** benannte
+  Grenze; Festlegung von `SPEC-166`, die Fälle halten beide Seiten.
 - `alreadyPresent` im Sichtbarkeitsfenster erreicht der echte Ablauf wohl nie; der Fall zu P3 setzt den Auftrag selbst
   ein — **Ausgang:** benannte Grenze: er hält die Zusage der Weitergabe, keinen beobachteten Betriebsweg.
 - Verifikation V-2: die Durchstiche laufen mit zufälligem Jitter und belegen das Band nicht — **Ausgang:** benannte
   Grenze; das Band halten allein die Fälle mit fester Quelle, ein Jitter im Betrieb gegen ein echtes Ziel ist nicht
   belegt.
-- `make gates` übernahm 28 von 30 Einheiten aus Stempeln — **Ausgang:** benannte Grenze (ADR-0070); gefahren hat die
+- `make gates` übernahm 28 von 30 Einheiten aus Stempeln — **Ausgang:** benannte Grenze
+  ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); gefahren hat die
   Suite die Mutationsläufe der Verifikation, einen unmutierten Lauf der Provisionierung ohne Stempel gab es nicht.
 - Review F-6, Verifikation V-1: R-43 und §1 trugen den Zustand vor dem Slice — **Ausgang:** eingetreten und mit dieser
   Closure behoben (R-43 aufgelöst, §1 mit Zeitbezug).
@@ -213,8 +214,8 @@ gelesen.
   statt einer Zufallsquelle: `FixedRandom.draws` zählt die Ziehungen, ein Aufruf mit `Random.Default` zieht nicht aus
   ihr, der Fall ist damit deterministisch rot, nicht nur in einem Teil der Läufe.
 - **Was ging anders als geplant:**
-  - Der Jitter wurde erst im Review von `slice-106` entdeckt (F-1), nicht im Plan von `slice-041` oder `slice-060`, obwohl
-    `SPEC-166` ihn verlangt.
+  - Der Jitter wurde erst im Review von `slice-106` entdeckt (F-1), nicht im Plan von `slice-041` oder `slice-060`,
+    obwohl `SPEC-166` ihn verlangt.
   - F-1: Die Mutationen der ersten Fassung (M1 bis M9) trafen die acht Weitergaben nicht; P1 bis P8 kamen nach dem
     Review. Der Plan führte die Weitergabe als Umsetzung, nicht als tragende Stelle mit eigenem Fall.
   - F-2: Ein Durchstich-Test hielt die Frist 2 s fest und flackerte mit dem Jitter; behoben, ein Rest an
@@ -233,9 +234,10 @@ gelesen.
     unter Last), F-3 (kein Randwert der Spezifikation, eine Grenze des Test-Doubles), F-4 bis F-7, V-1 (Nachzug der
     Closure, kein Befund an der DoD) und V-2 (Absicht des Plans). `dod-sagt-ungebautes-zu` und
     `kommentar-beschreibt-nicht-den-code` fanden Review und Verifikation nicht.
-- **Folge-Slices:** keine. R-43 ist aufgelöst; die benannten Grenzen (F-3, F-4, F-5, V-2, Stempel) tragen keine Zusage und
-  bekommen keinen Slice.
-- **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-43 aufgelöst mit diesem Slice.
+- **Folge-Slices:** keine. R-43 ist aufgelöst; die benannten Grenzen (F-3, F-4, F-5, V-2, Stempel) tragen keine
+  Zusage und bekommen keinen Slice.
+- **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-43 aufgelöst mit diesem
+  Slice.
 - **Risiken aus §6:** alle mit Ausgang (siehe §6): zwei entschieden und eingelöst, drei eingetreten und behoben (F-1,
   F-2, F-6), sieben benannte Grenzen oder eine Stichprobe.
 - **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner nötig, siehe oben. Register:
