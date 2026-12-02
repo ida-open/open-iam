@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-081` · `SPEC-111` · `SPEC-074` · `SPEC-079`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-069`)
 
 **Autor:** Claude Code (Planner, Closure von wave-001-geruest-und-gates). **Datum:** 2026-12-02.
 
