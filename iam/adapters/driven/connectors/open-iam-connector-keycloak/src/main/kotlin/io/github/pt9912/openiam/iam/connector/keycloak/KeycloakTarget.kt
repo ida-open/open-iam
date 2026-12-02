@@ -175,8 +175,11 @@ class KeycloakTarget(
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`. Weist das Ziel das Deaktivieren oder den Entzug der Rollen mit 403 ab, sendet er das andere
-     * dennoch, danach kein neues Recht, und `apply` endet mit `INSUFFICIENT_RIGHTS` (SPEC-220 Nr. 5 a)).
+     * `false` nach `STOP`. Weist das Ziel das Deaktivieren oder den Entzug der Rollen dauerhaft ab (SPEC-135: 403, 404
+     * auf eine Definition, übrige 4xx), sendet er das andere dennoch, danach kein neues Recht, und `apply` endet mit dem
+     * `reasonCode` der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a),
+     * SPEC-137 Nr. 11 c)). Ohne Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137
+     * Nr. 11 d)) und bei temporärem oder unbekanntem Ausgang bricht er ab.
      * Grenze: Die Entzüge von Realm-Rollen gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle bestehen.
      */
     private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession): Boolean {
@@ -212,12 +215,12 @@ class KeycloakTarget(
         return true
     }
 
-    /** Ein Entzug, dessen Abweisung mit 403 ([INSUFFICIENT_RIGHTS]) in [refused] landet; jeder andere Fehler bricht ab. */
+    /** Ein Entzug, dessen dauerhafte Abweisung durch das Ziel in [refused] landet; jeder andere Fehler bricht ab. */
     private inline fun refusable(refused: MutableList<Failed>, write: () -> Unit) {
         try {
             write()
         } catch (failure: Failed) {
-            if (failure.failure.reasonCode != INSUFFICIENT_RIGHTS) throw failure
+            if (failure.failure.errorClass != ErrorClass.PERMANENT || failure.failure.reasonCode in NOT_REJECTIONS) throw failure
             refused += failure
         }
     }
@@ -361,6 +364,9 @@ class KeycloakTarget(
     companion object {
         const val REALM_ROLE = "REALM_ROLE"
         private const val INSUFFICIENT_RIGHTS = "INSUFFICIENT_RIGHTS"
+
+        /** Dauerhafte Fehler, die keine Abweisung eines Entzugs durch das Ziel sind (SPEC-137 Nr. 11 d)). */
+        private val NOT_REJECTIONS = setOf("CREDENTIALS_INVALID", "TRANSPORT_NOT_SECURED")
 
         /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
         const val PAGE_SIZE = 100

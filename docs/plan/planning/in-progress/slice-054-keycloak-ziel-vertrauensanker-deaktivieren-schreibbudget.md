@@ -136,6 +136,10 @@ Fälle, je rot unter der genannten Mutation:
    d).
    g) Deaktivieren mit 403: der Entzug geht dennoch, kein neues Recht, `INSUFFICIENT_RIGHTS` (`SPEC-220` Nr. 5 a)).
    Mutationen: 403 bricht sofort ab; nach einer Abweisung geht es weiter.
+   h) Nach der Nachschau (N-2): Deaktivieren mit 400: der Entzug geht dennoch, `OPERATION_REJECTED`. Mutation: allein
+   403 gilt als Abweisung.
+   i) Deaktivieren mit zweimal 401: keine Abweisung, kein Entzug, `CREDENTIALS_INVALID`. Mutation: jeder dauerhafte
+   Fehler gilt als Abweisung.
 3. Zeitgrenzen und Lease:
    a) `KeycloakTargetTest`: Zeitgrenze je Aufruf 300 ms, jede Antwort nach 10 s: `RETRYABLE` in unter 4 s. Mutation:
    30 s fest beim Token-Aufruf. Dazu, nach dem Review (F-4): Token sofort, Schreibaufruf nach 10 s: `OUTCOME_UNKNOWN`
@@ -167,10 +171,9 @@ Benannt statt gebaut, vor dem ersten Code:
 
 1. Rückrufprüfung (`SPEC-267` Nr. 7 a), `SPEC-293`): Der Trust-Manager prüft Pfad bis zum Anker, Gültigkeit,
    Verwendungszweck und Servernamen, keinen Rückrufstatus; die Voreinstellung `REQUIRE` hält der Weg nicht (§1). Ein
-   zurückgerufenes Zertifikat nimmt der Connector an. Nach der Auflösung von
-   [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) trägt diese Lücke keine
-   Kennung mehr; den Träger legt der Planner als Eintrag in
-   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) an (Review F-2), der Eintrag folgt.
+   zurückgerufenes Zertifikat nimmt der Connector an. Träger ist R-34 in
+   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) mit dem Folge-Slice
+   [`slice-083`](../open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Review F-2).
 2. Herkunft der Anker: Die Komposition übergibt einen `KeyStore`, ohne ihn gelten die Anker der Plattform. Einstellungen
    je Zielsystem (`transport.tls.*`, `TransportSecurityPolicy`, `SPEC-267` Nr. 11 b) und c)) und der schreibgeschützte
    Trust Store des Betreibers (Nr. 7 d)) fehlen.
@@ -215,8 +218,21 @@ Nach dem Review ergänzt:
     sie behält (F-11; dieselbe Regel wie `CO-008` R-9 an der Positivliste).
 15. Die Verlängerung der Lease hat keine Obergrenze je Auftrag; sie hängt an jeder Schreibzusage, Keycloak stellt
     höchstens vier. Eine Obergrenze nennt die Spezifikation nicht, der Weg erfindet keine (F-12).
-16. Die Testserver von `KeycloakTargetTest` laufen mit eigenem Thread-Pool; mit dem Dispatcher allein hing ein Fall in
-    einem von neun Läufen 30 s.
+16. Die Testserver von `KeycloakTargetTest` lesen jede Anfrage ganz, bevor sie antworten (N-1). Antwortete der
+    Handler vor dem Lesen des Rumpfs, schickte der HTTP-Client der JDK den Rumpf danach und die nächste Anfrage
+    unmittelbar dahinter; holte der HTTPS-Server der JDK beide TLS-Sätze mit einem Lesen vom Socket, lag die zweite
+    in `SSLStreams` (`u_remaining`), die der Dispatcher nicht sieht, und der Fall wartete bis zur Zeitgrenze. Die
+    Testserver haben dazu einen eigenen Thread-Pool, den der Fall mit der Antwort nach 10 s braucht.
+
+Nach der Nachschau ergänzt:
+
+17. Als Abweisung eines Entzugs gilt jede dauerhafte Antwort des Ziels nach `SPEC-135` (403, 404 auf eine Definition,
+    übrige 4xx), nicht `CREDENTIALS_INVALID` und `TRANSPORT_NOT_SECURED` (`SPEC-137` Nr. 11 d)). Ein temporärer oder
+    unbekannter Ausgang des Deaktivierens bricht den Versuch ab; der Entzug geht erst im nächsten Versuch, nach dem
+    Lesen über `RECONCILING`. Ob `SPEC-137` Nr. 11 („kein Scheitern eines anderen Teils verhindert einen Entzug“) auch
+    das Senden im selben Versuch verlangt, sagt die Spezifikation nicht.
+18. Die Kopplung der Zeitgrenzen hält allein `Basiskomposition.keycloak`: `ProvisioningTargetBinding` und `copy`
+    nehmen jeden Wert, und ein Connector über `ProvisioningTarget` gibt seine Zeitgrenzen nicht heraus (N-3).
 
 ## 4. Trigger
 

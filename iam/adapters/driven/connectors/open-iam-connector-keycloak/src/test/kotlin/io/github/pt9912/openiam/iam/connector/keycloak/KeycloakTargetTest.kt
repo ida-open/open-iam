@@ -62,7 +62,7 @@ class KeycloakTargetTest {
     @Volatile
     private var tokens = 0
     private var plainCalls = 0
-    /** Threads der Testserver; ein Austausch, der hängt, hält die übrigen nicht auf. */
+    /** Threads der Testserver; ein Handler, der wartet, hält die übrigen nicht auf. */
     private val workers = Executors.newCachedThreadPool()
     private val server = https(LOCAL)
 
@@ -79,15 +79,22 @@ class KeycloakTargetTest {
         workers.shutdownNow()
     }
 
+    /**
+     * Liest die Anfrage ganz, bevor er antwortet.
+     * Grenze: Der HTTPS-Server der JDK übersieht eine Anfrage, deren TLS-Satz er beim Lesen des Rests der vorigen schon
+     * vom Socket geholt hat (`SSLStreams`, `isDataBuffered`); sie bliebe bis zur Zeitgrenze des Clients liegen. Antwortet
+     * ein Handler vor dem Lesen, sendet der Client den Rest erst danach, unmittelbar vor der nächsten Anfrage.
+     */
     private fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
+        val request = exchange.requestBody.use { String(it.readAllBytes()) }
         val (status, body) = if (path.endsWith("/openid-connect/token")) {
             tokens++
             200 to """{"access_token":"t$tokens"}"""
         } else {
             calls += key
-            bodies += exchange.requestBody.use { String(it.readAllBytes()) }
+            bodies += request
             answers[key]?.removeFirstOrNull() ?: (404 to "")
         }
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
@@ -310,6 +317,7 @@ class KeycloakTargetTest {
             val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
                 httpsConfigurator = HttpsConfigurator(serverTls(OTHER))
                 createContext("/") { exchange ->
+                    exchange.requestBody.use { it.readAllBytes() }
                     val body = """{"access_token":"t"}""".toByteArray()
                     exchange.sendResponseHeaders(200, body.size.toLong())
                     exchange.responseBody.use { it.write(body) }
@@ -345,6 +353,7 @@ class KeycloakTargetTest {
             executor = workers
             createContext("/") { exchange ->
                 val token = exchange.requestURI.rawPath.endsWith("/openid-connect/token")
+                exchange.requestBody.use { it.readAllBytes() }
                 if (!token || slowToken) Thread.sleep(10_000)
                 val body = if (token) """{"access_token":"t"}""".toByteArray() else "[]".toByteArray()
                 exchange.sendResponseHeaders(if (token) 200 else 201, body.size.toLong())
@@ -449,6 +458,22 @@ class KeycloakTargetTest {
         assertTrue("PUT /admin/realms/ziel/users/u-1" in calls, calls.toString())
         assertEquals("""{"enabled":false}""", bodies[calls.indexOf("PUT /admin/realms/ziel/users/u-1")])
         assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
+    }
+
+    @Test
+    fun `jede dauerhafte Abweisung des Deaktivierens hält den Entzug nicht auf, hier 400`() {
+        assertEquals(Outcome.FAILED to "OPERATION_REJECTED", disableRevocations(put = 400, delete = 204))
+
+        assertTrue("DELETE /admin/realms/ziel/users/u-1/role-mappings/realm" in calls, calls.toString())
+        assertTrue(calls.none { it.startsWith("POST") || it.endsWith("/available") }, calls.toString())
+    }
+
+    @Test
+    fun `ohne Anmeldung ist das Deaktivieren nicht abgewiesen, und kein Entzug folgt`() {
+        answer("PUT /admin/realms/ziel/users/u-1", 401)
+        assertEquals(Outcome.FAILED to "CREDENTIALS_INVALID", disableRevocations(put = 401, delete = 204))
+
+        assertTrue(calls.none { it.startsWith("DELETE") }, calls.toString())
     }
 
     @Test
