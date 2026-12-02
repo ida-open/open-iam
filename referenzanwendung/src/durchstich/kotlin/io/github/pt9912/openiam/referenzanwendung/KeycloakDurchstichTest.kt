@@ -68,14 +68,16 @@ class KeycloakDurchstichTest {
         check(it.isNotBlank()) { "OPENIAM_KEYCLOAK_CLIENT_SECRET fehlt" }
     }
 
-    /** Vertraut allein dem je Lauf erzeugten Zertifikat der Testinstanz. */
-    private val tls: SSLContext = SSLContext.getInstance("TLS").apply {
-        val anchors = KeyStore.getInstance("PKCS12").apply {
-            load(null, null)
-            File(property("openiam.keycloak.caFile")).inputStream().use { input ->
-                setCertificateEntry("keycloak", CertificateFactory.getInstance("X.509").generateCertificate(input))
-            }
+    /** Vertrauensanker des Connectors und der Kontrolle: allein das je Lauf erzeugte Zertifikat der Testinstanz. */
+    private val anchors: KeyStore = KeyStore.getInstance("PKCS12").apply {
+        load(null, null)
+        File(property("openiam.keycloak.caFile")).inputStream().use { input ->
+            setCertificateEntry("keycloak", CertificateFactory.getInstance("X.509").generateCertificate(input))
         }
+    }
+
+    /** Kontext der Kontrolle, die Keycloak unabhängig vom Connector liest. */
+    private val tls: SSLContext = SSLContext.getInstance("TLS").apply {
         init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
@@ -84,7 +86,7 @@ class KeycloakDurchstichTest {
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
         SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
     }
-    private val connector = KeycloakTarget(secrets, tls, requestTimeout = Duration.ofSeconds(5))
+    private val connector = KeycloakTarget(secrets, anchors, requestTimeout = Duration.ofSeconds(5))
     private val binding = Basiskomposition.keycloak(Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }

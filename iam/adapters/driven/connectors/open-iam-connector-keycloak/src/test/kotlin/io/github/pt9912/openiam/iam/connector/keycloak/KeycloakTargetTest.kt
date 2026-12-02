@@ -34,23 +34,29 @@ import java.nio.file.Files
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.SSLParameters
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManager
 
 /**
  * Klassifikation der Antworten nach SPEC-135, Reihenfolge der Aufrufe nach SPEC-450 Nr. 6 und Transport nach SPEC-141
- * Nr. 3, gegen einen lokalen HTTPS-Server, der die Admin-API nachstellt. Sein Zertifikat erzeugt `keytool` der
- * Test-JDK je Lauf; der Connector vertraut allein ihm. Jede Antwort legt der Fall fest; der Server zeichnet die Aufrufe
- * auf.
+ * Nr. 3 und SPEC-267 Nr. 7, gegen einen lokalen HTTPS-Server, der die Admin-API nachstellt. Seine Zertifikate erzeugt
+ * `keytool` der Test-JDK je Lauf; der Connector erhält allein das für `127.0.0.1` als Vertrauensanker. Jede Antwort legt
+ * der Fall fest; der Server zeichnet die Aufrufe auf.
  */
 class KeycloakTargetTest {
     private val calls = mutableListOf<String>()
+    private val bodies = mutableListOf<String>()
     private val answers = mutableMapOf<String, ArrayDeque<Pair<Int, String>>>()
     private var tokens = 0
     private var plainCalls = 0
-    private val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-        httpsConfigurator = HttpsConfigurator(SERVER_TLS)
+    private val server = https(LOCAL)
+
+    private fun https(keys: KeyStore): HttpsServer = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        httpsConfigurator = HttpsConfigurator(serverTls(keys))
         createContext("/") { exchange -> handle(exchange) }
         start()
     }
@@ -66,6 +72,7 @@ class KeycloakTargetTest {
             200 to """{"access_token":"t$tokens"}"""
         } else {
             calls += key
+            bodies += exchange.requestBody.use { String(it.readAllBytes()) }
             answers[key]?.removeFirstOrNull() ?: (404 to "")
         }
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
@@ -79,7 +86,7 @@ class KeycloakTargetTest {
         answers.getOrPut(key) { ArrayDeque() }.add(status to body)
     }
 
-    private val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, CLIENT_TLS)
+    private val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL))
     private val ref = TargetRef(
         TenantId("t-1"),
         "kc",
@@ -234,11 +241,68 @@ class KeycloakTargetTest {
     }
 
     @Test
-    fun `ein nicht vertrautes Zertifikat ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
-        val untrusting = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, SSLContext.getDefault())
-        val failure = untrusting.readState(ref, obj()).failure!!
+    fun `ohne Anker gelten die der Plattform, ein selbst signiertes Zertifikat ist TRANSPORT_NOT_SECURED`() {
+        val platform = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") })
+        val failure = platform.readState(ref, obj()).failure!!
         assertEquals("TRANSPORT_NOT_SECURED", failure.reasonCode)
         assertEquals(0, tokens)
+    }
+
+    @Test
+    fun `ein Zertifikat, das nicht zum Anker führt, ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
+        val foreign = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(OTHER))
+        val read = foreign.readState(ref, obj()).failure!!
+        assertEquals(ErrorClass.PERMANENT, read.errorClass)
+        assertEquals("TRANSPORT_NOT_SECURED", read.reasonCode)
+        assertEquals("TRANSPORT_NOT_SECURED", foreign.apply(command(obj()), Session()).failure!!.reasonCode)
+        assertEquals(0, tokens)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `ein Zertifikat vom Anker mit anderem Servernamen ist TRANSPORT_NOT_SECURED`() {
+        val named = https(OTHER)
+        try {
+            val trusting = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(OTHER))
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("https", "127.0.0.1", named.address.port))))
+            assertEquals("TRANSPORT_NOT_SECURED", trusting.readState(target, obj()).failure!!.reasonCode)
+            assertEquals(0, tokens)
+        } finally {
+            named.stop(0)
+        }
+    }
+
+    @Test
+    fun `die Zertifikatsprüfung ist nicht einstellbar, kein Konstruktor nimmt Kontext, Trust-Manager oder Fabrik`() {
+        val forbidden = listOf(
+            SSLContext::class.java, TrustManager::class.java, SSLParameters::class.java, SSLSocketFactory::class.java,
+            HostnameVerifier::class.java,
+        )
+        val parameters = KeycloakTarget::class.java.constructors.flatMap { it.parameterTypes.toList() }
+        assertTrue(parameters.isNotEmpty())
+        assertTrue(parameters.none { type -> forbidden.any { it.isAssignableFrom(type) } }, parameters.toString())
+    }
+
+    @Test
+    fun `allein die Entzüge mit DISABLED entziehen, deaktivieren und ordnen nichts zu`() {
+        answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm", 200, """[{"id":"r-e","name":"editor"}]""")
+        answer("DELETE /admin/realms/ziel/users/u-1/role-mappings/realm", 204)
+        answer("PUT /admin/realms/ziel/users/u-1", 204)
+        val revocations = obj(externalId = "u-1", roles = emptyList()).copy(state = TargetObjectState.DISABLED)
+
+        assertEquals(Outcome.ACCEPTED, connector.apply(command(revocations), Session()).outcome)
+
+        assertEquals(
+            listOf(
+                "GET /admin/realms/ziel/users/u-1",
+                "GET /admin/realms/ziel/users/u-1/role-mappings/realm",
+                "DELETE /admin/realms/ziel/users/u-1/role-mappings/realm",
+                "PUT /admin/realms/ziel/users/u-1",
+            ),
+            calls,
+        )
+        assertEquals("""{"enabled":false}""", bodies.last())
     }
 
     @Test
@@ -263,32 +327,36 @@ class KeycloakTargetTest {
     private companion object {
         val PASSWORD: String = UUID.randomUUID().toString()
 
-        /** Schlüssel und selbstsigniertes Zertifikat für `127.0.0.1`, je Lauf mit `keytool` der laufenden JDK erzeugt. */
-        val KEYSTORE: KeyStore = run {
+        /** Schlüssel und selbstsigniertes Zertifikat mit dem Namen [san], je Lauf mit `keytool` der laufenden JDK erzeugt. */
+        fun keystore(san: String): KeyStore {
             val dir = Files.createTempDirectory("keycloak-target-test")
             val file = dir.resolve("server.p12")
             val keytool = ProcessBuilder(
                 "${System.getProperty("java.home")}/bin/keytool", "-genkeypair", "-alias", "server", "-keyalg", "EC",
                 "-groupname", "secp256r1", "-sigalg", "SHA256withECDSA", "-dname", "CN=localhost",
-                "-ext", "SAN=ip:127.0.0.1", "-validity", "1", "-storetype", "PKCS12", "-keystore", file.toString(),
+                "-ext", "SAN=$san", "-validity", "1", "-storetype", "PKCS12", "-keystore", file.toString(),
                 "-storepass", PASSWORD, "-keypass", PASSWORD,
             ).redirectErrorStream(true).start()
             check(keytool.waitFor(60, TimeUnit.SECONDS) && keytool.exitValue() == 0) { "keytool scheiterte" }
-            KeyStore.getInstance("PKCS12").apply { Files.newInputStream(file).use { load(it, PASSWORD.toCharArray()) } }
+            return KeyStore.getInstance("PKCS12").apply { Files.newInputStream(file).use { load(it, PASSWORD.toCharArray()) } }
                 .also { Files.delete(file); Files.delete(dir) }
         }
 
-        val SERVER_TLS: SSLContext = SSLContext.getInstance("TLS").apply {
-            val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(KEYSTORE, PASSWORD.toCharArray()) }
-            init(keys.keyManagers, null, null)
+        /** Für `127.0.0.1`. */
+        val LOCAL: KeyStore = keystore("ip:127.0.0.1")
+
+        /** Für einen anderen Namen. */
+        val OTHER: KeyStore = keystore("dns:anders.example")
+
+        fun serverTls(keys: KeyStore): SSLContext = SSLContext.getInstance("TLS").apply {
+            val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, PASSWORD.toCharArray()) }
+            init(managers.keyManagers, null, null)
         }
 
-        val CLIENT_TLS: SSLContext = SSLContext.getInstance("TLS").apply {
-            val anchors = KeyStore.getInstance("PKCS12").apply {
-                load(null, null)
-                setCertificateEntry("server", KEYSTORE.getCertificate("server"))
-            }
-            init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
+        /** Vertrauensanker: allein das Zertifikat aus [keys]. */
+        fun anchors(keys: KeyStore): KeyStore = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            setCertificateEntry("server", keys.getCertificate("server"))
         }
     }
 }

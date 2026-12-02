@@ -27,20 +27,25 @@ import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.security.KeyStore
 import java.time.Duration
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
+import javax.net.ssl.TrustManagerFactory
 
 /**
  * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
  * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen eines Benutzers lesen, zuordnen und entziehen. Die
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
- * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2 und Prüfung von Zertifikatskette und Servernamen über
- * den übergebenen `SSLContext`; ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne
- * TLS) enden dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
- * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 7) stellt er nicht ein.
+ * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette und Servernamen prüft der Trust-Manager `PKIX`,
+ * den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen nach RFC 6125 über
+ * die Kennung `HTTPS` (SPEC-267 Nr. 7). Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
+ * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
+ * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
+ * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
+ * prüft bzw. stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`.
@@ -49,7 +54,7 @@ import javax.net.ssl.SSLParameters
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
-    sslContext: SSLContext = SSLContext.getDefault(),
+    trustAnchors: KeyStore? = null,
     private val connectTimeout: Duration = Duration.ofSeconds(5),
     private val requestTimeout: Duration = Duration.ofSeconds(30),
 ) : ProvisioningTarget {
@@ -59,8 +64,13 @@ class KeycloakTarget(
         .connectTimeout(connectTimeout)
         .followRedirects(HttpClient.Redirect.NEVER)
         .version(HttpClient.Version.HTTP_1_1)
-        .sslContext(sslContext)
-        .sslParameters(SSLParameters().apply { protocols = TLS_PROTOCOLS })
+        .sslContext(tls(trustAnchors))
+        .sslParameters(
+            SSLParameters().apply {
+                protocols = TLS_PROTOCOLS
+                endpointIdentificationAlgorithm = "HTTPS"
+            },
+        )
         .build()
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
@@ -344,5 +354,11 @@ class KeycloakTarget(
         private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
 
         private fun permanent(reasonCode: String) = ConnectorFailure(ErrorClass.PERMANENT, reasonCode)
+
+        /** TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors]; ohne Anker die der Plattform. */
+        private fun tls(anchors: KeyStore?): SSLContext {
+            val trust = TrustManagerFactory.getInstance("PKIX").apply { init(anchors) }
+            return SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, null) }
+        }
     }
 }
