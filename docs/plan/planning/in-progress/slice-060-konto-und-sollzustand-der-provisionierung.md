@@ -144,9 +144,11 @@ Aussagen-Berührung steht hier gar nicht.
      ein Nachweis. Dasselbe gilt für `ALREADY_PRESENT`.
    - Keycloak: Benutzerattribut, im User Profile des Realms deklariert (Betreiberpflicht, `SPEC-365` Nr. 3).
 
-**Mutationen (Schritt 5), je Zusage.** Jeder Bruch lief in einer Wegwerfkopie des committeten Stands (`54d72a3`), im
-Modul allein (`:open-iam-provisioning:test`, `:open-iam-connector-keycloak:test`, `:open-iam-identity:test`); jeder
-genannte Fall war unter dem Bruch rot, danach setzte der Lauf die Kopie zurück. Die Nummern sind die der Läufe.
+**Mutationen (Schritt 5), je Zusage.** Jeder Bruch lief in einer Wegwerfkopie des Stands `54d72a3`, im Modul allein
+(`:open-iam-provisioning:test`, `:open-iam-connector-keycloak:test`, `:open-iam-identity:test`); jeder genannte Fall war
+unter dem Bruch rot, danach setzte der Lauf die Kopie zurück. `54d72a3` lief vor dem Rebase auf `ebea43c`; sein
+Nachfolger auf dem Hauptzweig ist `8c48f70`, und zwischen den Basen `8da65af` und `ebea43c` änderte sich unter `iam/`
+keine Datei. Die Nummern sind die der Läufe.
 
 - **Punkt 1, Zustand und Grund.**
   - M1: `DISABLED` und `DELETED` ergeben `ACTIVE`; rot: `SollzustandTest` · `eine Identität in DISABLED mit LEFT
