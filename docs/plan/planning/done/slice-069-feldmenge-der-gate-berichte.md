@@ -148,10 +148,11 @@ dasteht.
   `api-compatibility-check` baut: `approvedBy?` und `approvals?` führen dieselbe Aussage; `approvalMode?`,
   `approvalAnchorDigest?` und `approvals?` sind optional, ab wann sie Pflicht sind, sagt die Spezifikation nicht; wie
   ein `artifactDigest` über mehrere Artefakte eines Release entsteht, sagt sie nicht. — **Ausgang:** weiter offen,
-  Träger [`wave-008-release`](roadmap.md) (die Zeile der Roadmap nennt die drei Fragen).
+  Träger [`wave-008-release`](../in-progress/roadmap.md) (die Zeile der Roadmap nennt die drei Fragen).
 - Der Bericht von `solid-check` trägt `commit` und `artifactDigest` nicht (Verifikation V-1); heute folgenlos, weil kein
-  Release-Nachweis `solid-check` ausweist. — **Ausgang:** weiter offen, Träger [`wave-008-release`](roadmap.md): Der
-  Nachweis entscheidet, ob er `solid-check` ausweist; dann trägt der Bericht beide Felder.
+  Release-Nachweis `solid-check` ausweist. — **Ausgang:** weiter offen, Träger
+  [`wave-008-release`](../in-progress/roadmap.md): Der Nachweis entscheidet, ob er
+  `solid-check` ausweist; dann trägt der Bericht beide Felder.
 - `make solid-fixtures` liest allein den Bericht des Falls `FAIL`; ein Bericht mit Status `PASS` oder `ERROR` hat keinen
   Fall. — **Ausgang:** entfallen als Risiko der Lieferung; die Grenze mit ihrem Trigger steht in
   `harness/sensors/solid-check.md` §Grenze.
@@ -198,7 +199,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`slice-065`](../done/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md), F-7). **Benannte Spec-Lücken:**
   `approvedBy?` gegen `approvals?`, Pflicht der Genehmigungsfelder und der `artifactDigest` über mehrere Artefakte
   (F-5, `SPEC-079`, `SPEC-074`), dazu ob der Release-Nachweis `solid-check` ausweist (V-1, `SPEC-081`), Träger
-  [`wave-008-release`](roadmap.md). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+  [`wave-008-release`](../in-progress/roadmap.md). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-069.md`, kein Zähler gesetzt:
   - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-3: „je Befund einmal“ trägt die Zählung nicht)
   - `BEO-ALL/auslassung-ohne-benennung` (V-1: `commit` und `artifactDigest` fehlten im Bericht, ohne benannt zu sein)
@@ -209,7 +210,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Die vier vorhandenen Klassen standen schon bei 3× oder mehr und sind `verkörpert`; die zwei neuen liegen bei
     2× und 1×, keine erreicht 3× mit diesem Slice.
 - **Folge-Slices:** keine; Träger der offenen Punkte ist die Welle
-  [`wave-008-release`](roadmap.md) (Zeile in der Roadmap). Die Berichte von `contract-test` bauen
+  [`wave-008-release`](../in-progress/roadmap.md) (Zeile in der Roadmap). Die Berichte von `contract-test` bauen
   `wave-002-ports`, von `api-compatibility-check` `wave-008-release` auf der Feldmenge dieses Slice.
 - **Carveouts:** keine.
 - **Risiken aus §6:** alle fünf mit Ausgang (siehe §6): zwei entfallen, zwei weiter offen mit Träger
