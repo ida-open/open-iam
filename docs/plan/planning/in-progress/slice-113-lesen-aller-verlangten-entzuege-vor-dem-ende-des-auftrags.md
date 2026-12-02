@@ -122,9 +122,10 @@ Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gesc
    scheitert vorübergehend (`RETRYABLE`, `readRetries` 0, `attempts` zählt, kein Ende; danach Ende mit dem Grund der
    Abweisung); Lesen scheitert dauerhaft (Ende mit dessen `reasonCode`); Lesen ohne Treffer (offen).
 
-**Mutationen** (Wegwerfkopie des Stands `c849b9e`, vor dem Rebase auf `17de5c4` gelaufen; der Rebase änderte keine
-Datei unter `iam/`, der Quellbestand gleicht `d0e69a7` auf dem Hauptzweig. `git worktree` außerhalb des Repos,
-`make test` je Mutation; rot heißt Exit 2 mit den genannten Fällen in `RevocationOutcomeTest`, beide JDKs):
+**Mutationen** (Wegwerfkopie, `git worktree` außerhalb des Repos, `make test` je Mutation; rot heißt Exit 2 mit den
+genannten Fällen in `RevocationOutcomeTest`, beide JDKs). M-1 bis M-7 liefen vor einem Rebase auf einem Vorgänger von
+`d0e69a7`; zwischen ihm und `d0e69a7` auf dem Hauptzweig änderte sich keine Datei unter `iam/`. Die Reihen X-1 bis X-4
+laufen auf `2a4288b`.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
@@ -136,6 +137,26 @@ Datei unter `iam/`, der Quellbestand gleicht `d0e69a7` auf dem Hauptzweig. `git 
 | M-5 | Das zusätzliche Lesen zählt gegen `PROVISIONING_MAX_READ_RETRIES` (`readFailed` statt `applyFailed`) | rot, 2 Fälle (vorübergehend, ohne Ergebnis; `readRetries` 1 statt 0) |
 | M-6 | Das Lesen gilt für jeden Auftrag, auch ohne verlangten Entzug | rot, 1 Fall (ohne verlangten Entzug) |
 | M-7 | Reihenfolge der Entzüge im Ziel-Double vertauscht (`revokes.reversed()`) | grün, wie gewollt: die Fälle halten in beiden Reihenfolgen, die Mutation prüft die Unabhängigkeit der Fälle von der Reihenfolge, nicht den Wächter |
+| X-1 | Eintritt ohne die Bedingung `PERMANENT` | rot, 1 Fall (vorübergehender Fehler liest nicht zusätzlich) |
+| X-2 | Eintritt ohne die Bedingung `writeSent` | rot, 1 Fall (Abweisung vor jedem Schreiben liest nicht) |
+| X-3 | Zweig „mehrere Treffer“ des zusätzlichen Lesens entfernt | rot, 1 Fall (`MATCH_AMBIGUOUS`) |
+| X-4 | Umwandlung `OUTCOME_UNKNOWN` nach `RETRYABLE` des Lesens entfernt | rot, 1 Fall (unbekannter Ausgang bleibt `RETRYABLE`) |
+
+**Benannte Grenzen dieses Slice.**
+
+- **Abgewiesen oder ausstehend (Träger `slice-116`).** `readBeforeEnd` wertet allein „Treffer ohne Fehler“, nicht, ob
+  `differences` noch einen `REVOKE` zeigen; ein abgewiesener Entzug ist von einem angenommenen, aber wirkungslosen oder
+  noch nicht sichtbaren nicht zu unterscheiden. Das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` befragt das Lesen
+  nicht. Der Architect legt fest: `ProvisioningResult` nennt künftig die abgewiesenen Entzüge des Aufrufs, und
+  `readBeforeEnd` wertet damit; das ist ein Port-Vertrag mit eigenem Slice `slice-116`, der nach der Closure dieses
+  Slice beginnt. Dieser Slice ändert dafür den Produktcode nicht.
+- **Lease-Ablauf.** Das Lesen nach `apply` hat kein eigenes Lease-Budget; fällt die Lease aus und übernimmt ein
+  anderer Worker, scheitert der Compare-and-Set in `finish` und der Versuch schreibt nichts. Das ist zulässig, aber in
+  keinem Fall belegt; ein Lease-Ablauf kommt im Fall 3 nicht vor.
+- **Grund des Lesens.** `retryAfterWrite` persistiert keinen `reasonCode`; „mit dem Grund des Lesens“ heißt für den
+  offenen Auftrag allein die Fehlerklasse des Lesens (`RETRYABLE`).
+- **Benennung.** `Attempt.settleFailed` heißt anders als `OrderStateMachine.applyFailed`, ruft es aber für den Ausgang;
+  dessen KDoc („`apply` endete mit einem Fehler“) deckt damit auch den Lesefehler aus `readBeforeEnd`.
 
 ## 4. Trigger
 
@@ -160,6 +181,8 @@ der Mutationsbeleg steht in der Notiz, und die Closure-Notiz nennt den Lerneintr
 - Das zusätzliche Lesen verlängert den Auftrag um Zeit, in der Lease und `TARGET_VISIBILITY_WINDOW` laufen —
   **Ausgang:** bei Closure; die Prüfung nennt, ob ein Lease-Ablauf im Fall 3 vorkommt.
 - Die Durchstiche brauchen Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.
+- Abgewiesen oder ausstehend, Sichtbarkeitsfenster und Lease-Ablauf (Grenzen in §3) — **Ausgang:** `slice-116` trägt den
+  ersten Teil; der Lease-Ablauf bleibt bei Closure als benannte Grenze.
 
 ## 7. Closure-Notiz
 
