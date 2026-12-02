@@ -153,9 +153,15 @@ Erneut prüfen, wenn
 - ein Produkt, an das ein Adapter bindet, ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben
   Ports jeder Komposition abbilden lässt (Messgröße: ein Port-Contract-Fixture,
   [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture), besteht nicht);
-- `make conformance-check` einen fachlichen Diff meldet, dessen Ursache in der Verdrahtung einer Anwendung liegt und
-  nicht in Engine, Adapter oder Fixture (Messgröße: ein Fall); dann prüft diese ADR, ob das Framework eine Komposition
-  liefert, statt sie der Anwendung zu überlassen.
+- ein fachlicher Diff zwischen der Basiskomposition und einer weiteren Komposition seine Ursache in der Verdrahtung
+  einer Anwendung hat und nicht in Engine, Adapter oder Fixture (Messgröße: ein Fall, den eine Anwendung meldet oder
+  `make conformance-check` findet); dann prüft diese ADR, ob das Framework eine Komposition liefert, statt sie der
+  Anwendung zu überlassen.
+
+`make conformance-check` ist das Soll-Target nach
+[`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge); das Repo führt es noch nicht. Bis es
+besteht, gilt für die beiden Trigger zum fachlichen Diff die Meldung eines Falls aus dem Lauf einer Anwendung; sie
+melden nichts, solange niemand einen Fall nennt.
 
 ## Geschichte
 
@@ -163,3 +169,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-20 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Prozessausführung mit Prozess-Adapter wie in [ADR-0021](0021-workflow-engine.md) Nr. 2 (die Engine weckt, das Framework führt jeden Schritt); Trigger für die Entscheidung „keine Komposition“; Kopf-Datum angeglichen | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger zur Verdrahtung einer Anwendung hängt nicht mehr allein am Target `make conformance-check`; es ist als Soll benannt, bis das Repo es führt, und ein gemeldeter Fall gilt als Messgröße | Review-Report [`2026-12-02-adr-paket-adapter.md`](../../reviews/2026-12-02-adr-paket-adapter.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
