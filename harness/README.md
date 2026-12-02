@@ -103,13 +103,15 @@ braucht `make gates` allein für a-check (`docker run --network none`), dazu wed
 Änderung erst nach grünem `make gates` in den Hauptzweig kommt
 ([LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)), halten der
 Stop-Hook am Ende eines Agentenlaufs, nach `make hooks-install` der Hook `.githooks/pre-push` und die Definition of
-Done jedes Slice. Der Hook ist ein Stolperdraht: Er weist einen Push auf `main` ab, dessen Stand nicht HEAD ist, dessen
-Arbeitsbaum nicht sauber ist, bei dem sich seit dem Lauf ein Dateimodus, ein Symlink oder ein Gitlink geändert hat oder
-dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt; deckt er ihn nicht, geht der Push durch, wenn seit dem
-gestempelten HEAD allein Markdown-Dateien unter `docs/` und `spec/` und Markdown-Dateien der Wurzel geändert sind und
-`make docs-check-host` grün ist (jede andere Datei dort, etwa eine Compose-Datei unter `docs/`, liest ein Gate aus `make
-gates`). `git push --no-verify` umgeht ihn, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Commit oder Merge
-auf dem lokalen `main` bleibt möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; wer die
+Done jedes Slice. Der Hook ist ein Stolperdraht: Er weist einen Push auf `main` ab, dessen Stand nicht HEAD ist,
+dessen Arbeitsbaum nicht sauber ist, bei dem sich seit der Basis ein Dateimodus, ein Symlink oder ein Gitlink geändert
+hat oder dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt. Deckt der Nachweis ihn nicht oder liegt
+keiner vor (ein Worktree ohne eigenen Gate-Lauf), geht der Push durch, wenn seit dem Stand von `main` auf dem Remote,
+ersatzweise seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` und `spec/` und Markdown-Dateien der
+Wurzel geändert sind und `make docs-check-host` grün ist; jede andere Datei dort, etwa eine Compose-Datei unter
+`docs/`, liest ein Gate aus `make gates`. Code aus einem Worktree ohne eigenen Gate-Lauf bleibt abgewiesen. `git push
+--no-verify` umgeht den Hook, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Commit oder Merge auf dem
+lokalen `main` bleibt möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; wer die
 Nachweis-Dateien unter `.harness/state/` schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
