@@ -1,0 +1,114 @@
+# Slice slice-117: Jitter im Backoff der Provisionierung
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`.
+
+**Welle:** ohne Welle — es gibt keine Closure-Bedingung, die von der DoD verschieden ist.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Scope),
+[ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) (Bezug wie `slice-060`, der den Auftrag der Provisionierung
+einführt).
+
+**Berührte Spec-Stellen:** `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) · `SPEC-210` (nur gelesen: der
+Lesezähler ändert sich nicht).
+
+**Verantwortlich:** —
+
+**Autor:** Planner. **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** `SPEC-166` verlangt Jitter ±20 % auf das Backoff und die Höchstwartezeit (300 s) nach dem Jitter.
+`ProvisioningLimits.backoff` in `open-iam-provisioning` rechnet ohne Jitter; `RecalculationRunner` und `ProcessKernel`
+in `blf` haben ihn. Der Slice führt den Jitter in der Provisionierung ein, mit einer Zufallsquelle als Parameter, sodass
+die Zustandsmaschine rein bleibt. Die Lücke ist eine gebaute Abweichung, die schon vor `slice-106` bestand: Er löst die
+Zeile R-43 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf, die der Planner von
+`slice-106` mit dessen Closure schreibt; dieser Slice legt sie nicht an.
+
+**Muster im Bestand:** `RecalculationRunner.backoff` und `ProcessKernel.backoff` (`blf`) nehmen
+`min(Basis, 300 s) · (1 + random.nextDouble(-0,2; 0,2))` und kappen das Ergebnis erneut auf 300 s; `random` ist ein
+Konstruktor-Parameter `kotlin.random.Random = Random.Default`.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- **`retryAfter`** — `slice-106` baut `ProvisioningLimits.wait(retry, retryAfter)`; dieser Slice setzt auf dessen
+  Stand auf und ändert nicht, wie `r` gelesen wird. `SPEC-166` legt fest, dass auf `r` kein Jitter liegt.
+- **Versuchs- und Lesezählung, Werte von Anfangswartezeit, Faktor und Höchstwartezeit** — der Slice ändert, wann
+  innerhalb des Backoffs ein Versuch beginnt, nicht wie viele es gibt.
+- **`blf`** — der Jitter ist dort gebaut; er dient nur als Muster.
+- **Spezifikation und Lastenheft** — `SPEC-166` sagt das Verhalten schon; der Code zieht nach.
+
+## 2. Definition of Done
+
+Drei Liefer-Punkte:
+
+- [ ] **(1) Jitter:** Das Backoff der Provisionierung trägt Jitter ±20 % nach `SPEC-166`; die Zufallsquelle ist ein
+      Parameter von `ProvisioningLimits.backoff`/`wait` und der Funktionen der Zustandsmaschine, die sie rufen, und
+      kommt aus dem `OrderProcessor`; bei gesetzter Quelle bleiben die Funktionen rein.
+- [ ] **(2) Höchstwartezeit nach dem Jitter:** Das Ergebnis liegt nie über 300 s, auch nicht mit der Quelle am oberen
+      Rand (Höchstwartezeit als letzte Operation, anders als ein Deckel allein vor dem Jitter).
+- [ ] **(3) Beleg:** Fälle mit gesetzter Quelle (deterministisch): unterer Rand, oberer Rand, Mitte, Höchstwartezeit
+      nach dem Jitter, Zusammenspiel mit `r` aus `slice-106` (`r` ohne Jitter); die Mutation „Höchstwartezeit vor dem
+      Jitter“ ist rot.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `OrderStateMachine.kt` · `ProvisioningLimits.backoff`, `wait` | update | Parameter `random: Random`; Jitter auf das Backoff, dann Höchstwartezeit als äußerste Operation (`SPEC-166`) |
+| `OrderStateMachine.kt` · `readFailed`, `applyFailed`, `mismatch`, `retryAfterWrite`, `visibilityWait` | update | reichen die Quelle durch; reine Funktionen bei gesetzter Quelle |
+| `OrderProcessor.kt` | update | Konstruktor-Parameter `random: Random = Random.Default` wie in `blf`; reicht ihn an die Funktionen |
+| `OrderStateMachineTest.kt` | update | Fälle nach `SPEC-166` mit fester Quelle (siehe DoD 3); die Fälle von `slice-106` laufen mit Quelle, die den Jitter 0 liefert |
+| `ProvisioningTest.kt` | update | ein Fall durch den `OrderProcessor` mit gesetzter Quelle: `nextRunAt` liegt im Band |
+
+**Mutationen**, je einzeln in einer Wegwerfkopie, mit `make test`: M1 Höchstwartezeit vor dem Jitter · M2 Jitter
+entfällt · M3 Band ±40 % statt ±20 % · M4 Jitter auf `r`. Jede rot an einem Testfehler, nicht an der Übersetzung.
+
+**Offen für die Wahl des Implementers:** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
+`SPEC-166` nennt Jitter für „Wiederholungen“, das Fenster gehört zu `SPEC-161`. Der Plan führt den Jitter auch dort
+durch (gleiche Funktion), die Grenze am Fensterende (`visibleUntil`) bleibt der äußere Deckel.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): `slice-106` und `slice-113` sind `done/`; beide ändern `OrderStateMachine.kt` und
+`OrderProcessor.kt` und laufen nacheinander, nicht neben diesem Slice.
+
+**Rückführungen:**
+
+- `in-progress` → `open`: Die Zufallsquelle verlangt eine Änderung des Ports `iam/ports` (ein Parameter am
+  `OrderProcessor` wie in `blf` genügt nach Plan); das ist eine Spec-Lücke für den Architect.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- **Frage an den Architect:** Der Wortlaut von `SPEC-166` nennt Jitter auf das Backoff und kein Jitter auf `r`; der
+  Plan liest ihn als `min(max(jitter(Backoff), r), 300 s)`. Offen ist, ob `max` auf das gejitterte oder das
+  ungejitterte Backoff wirkt; sie unterscheiden sich, wenn `r` im Band liegt. — **Ausgang:** bei Closure.
+- Der Jitter im Sichtbarkeitsfenster (`visibilityWait`, siehe §3) ist von `SPEC-166` nicht ausdrücklich verlangt —
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** keine, die diesen Gegenstand treffen.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
