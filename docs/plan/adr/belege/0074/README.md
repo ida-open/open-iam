@@ -9,23 +9,31 @@ Aufruf: `bash docs/plan/adr/belege/0074/lauf.sh`; braucht Docker, git, python3 u
 Baum nur lesend eingehängt). Jede Probe läuft über eine Kopie des eingecheckten Baums (`git archive HEAD`), die
 `.a-check.yml` des Repositories bleibt unverändert; `<probe>.out`, `.err` und `.exit` liegen neben dem Skript. „Neue
 Konfiguration“ heißt die bestehende mit `strings: ignore` an jedem Eintrag unter `constructs`, `qualified_names:
-[kotlin]` ohne die vier `constructs`-Einträge für `java.sql`, `javax.sql`, `javax.naming` und `com.sun.jndi` und
-`allowed_imports` für die Schicht `iam-types` mit genau den JDK-Datentypen aus SPEC-254. Die Ableitung je Probe steht im
-Kopf der Funktion `konfig` in `lauf.sh`.
+[kotlin]` zusätzlich zu den Einträgen, die sie schon hat (darunter die vier für `java.sql`, `javax.sql`,
+`javax.naming` und `com.sun.jndi`), `allowed_imports` für die Schicht `iam-types` mit den Typen aus SPEC-254, die ein
+Import voraussetzt, und `coverage: fail` ohne `build_edges`. Die Ableitung je Probe steht im Kopf der Funktion `konfig`
+in `lauf.sh`.
 
 | Probe | Der Baum zeigt | Ergebnis |
 |---|---|---|
 | `repo-alt`, `repo-neu` | der Baum ohne Beispiele, bestehende und neue Konfiguration | je Exit 0, 0 Befunde |
-| `beispiele-alt`, `beispiele-neu` | die neunzehn Beispiele; neu dazu `B20Import.kt` (Import außerhalb der Liste) | 21 und 22 Befunde; B17 `construct-leak` wird `app-impurity`, B20 ist `import-unlisted` |
+| `beispiele-alt`, `beispiele-neu` | die Beispiele 1 bis 19; neu dazu `B20Import.kt` (Import außerhalb der Liste) und `B21OhneSchicht.kt` (Quelldatei in keiner Schicht) | B17 trägt zusätzlich zum `construct-leak` einen `app-impurity` an derselben Zeile; B20 ist `import-unlisted`, B21 `layer-unassigned` |
 | `typmodul-alt`, `typmodul-neu`, `typmodul-sperr` | ein Typmodul mit fünf Dateien: erlaubte Importe, ein Import außerhalb der Liste, gesperrte Importe, ausgeschriebene Namen, eine Zeichenkette; `sperr` mit den Paketen der Sperrliste als `forbidden_constructs` | `Erlaubt.kt` ohne Befund; `Unlisted.kt` allein `import-unlisted`; `Gesperrt.kt` `import-unlisted` und `construct-leak`; `Fqn.kt`: `java.util.concurrent.Executor` ohne Befund; `Zeichen.kt` nur in `alt` und `sperr` ein Befund |
+| `typmodul-liste` | ein Typmodul in Kotlin und eines in Java mit allen Typen aus SPEC-254 (Kotlin: `List`, `Long`, `enum` ohne Import; Java: dazu `java.util.List`); ein Kotlin-Typmodul mit Importen aus der Standardbibliothek und mit Wildcard; eine Java-Datei mit `java.util.Map` | `Spec254.kt` und `Spec254Java.java` ohne Befund; `kotlin.collections.List`, `kotlin.jvm.JvmInline`, `java.util.*` und `java.util.Map` je `import-unlisted` |
 | `zeichenkette-alt`, `zeichenkette-neu` | im Kern `Class.forName("java.sql.Driver")` und ein Fehlertext mit `java.sql.Connection` | alt zwei `construct-leak`, neu keiner |
+| `java-alt`, `java-ohne-eintraege`, `java-doppelt`, `java-zone` | im Kern `java.sql.Connection` und `javax.naming.Context` ausgeschrieben ohne Import, in Kotlin als Typ (`K.kt` Zeile 3) und in einem Vorlagen-Ausdruck (`K.kt` Zeile 4), in Java als Feld (`J.java`), dazu Kafka im Vorlagen-Ausdruck (`V.kt`); bestehende Konfiguration, `qualified_names` ohne die vier Einträge, `qualified_names` mit den vier Einträgen unverändert (neue Konfiguration), `qualified_names` mit den vier Einträgen und der Zone `/src/main/kotlin/` | alt: Kotlin und Java `construct-leak`; ohne Einträge: Kotlin Zeile 3 `app-impurity`, Zeile 4 und Java ohne Befund; doppelt: Kotlin Zeile 3 je Name `app-impurity` und `construct-leak`, Zeile 4 `construct-leak`, Java `construct-leak`; zone: Kotlin Zeile 3 allein `app-impurity`, Zeile 4 ohne Befund, Java `construct-leak`; `V.kt` in keiner Konfiguration |
+| `qualified-names-java` | `qualified_names: [kotlin, java]` | Exit 2: Sprache „java“ nicht unterstützt |
+| `eigenschaftskette-neu`, `eigenschaftskette-eng` | im Kern ein Import aus `datadog.trace` und drei Ausdrücke, deren Teil ein `tech`-Muster trifft (`settings.datadog.datadog`, `x.org.h2`, `mydatadogClient.size`); mit dem Muster `datadog` als `^datadog\.` | neu vier `app-impurity`, jeder Ausdruck „importiert“; eng: der Import und `x.org.h2` |
 | `processstepport-forbidden`, `processstepport-constructs` | `ProcessStepPort` in einem Driving Adapter, in der Referenzanwendung (`composition_root`) und im Worker des Prozess-Adapters | `forbidden_constructs` trifft allein den Driving Adapter; `constructs` mit Zone und `composition_root: forbid` trifft beide |
-| `zyklen-repo`, `zyklen-beispiele` | `cycles: fail` über den Baum und über die Beispiele | Baum Exit 0; Beispiele zwei zusätzliche Zeilen `cycle` |
-| `abdeckung-repo`, `abdeckung-beispiele`, `abdeckung-ohne-schicht`, `ohne-schicht-ohne-schalter` | `coverage: fail` ohne `build_edges` über den Baum, die Beispiele und eine Quelldatei in einem Modul ohne Schicht (ohne den Schalter dazu) | Baum und Beispiele ohne `layer-unassigned`; die Quelldatei ist mit dem Schalter ein Befund, ohne ihn ein Hinweis auf stderr und Exit 0 |
-| `zeit.txt` | zwölf Läufe über den Baum, alt und neu | gleiche Größenordnung, kein Unterschied über dem Rauschen des Rechners |
+| `zyklen-repo`, `zyklen-beispiele` | `cycles: fail` über den Baum und über die Beispiele 1 bis 19 | Baum Exit 0; Beispiele zwei zusätzliche Zeilen `cycle` |
+| `abdeckung-ohne-schicht`, `ohne-schicht-ohne-schalter` | eine Quelldatei in einem Verzeichnis ohne Schicht, mit `coverage: fail` und ohne den Schalter | mit dem Schalter ein Befund `layer-unassigned`, ohne ihn ein Hinweis auf stderr und Exit 0 |
+| `schluessel-ignore-ohne`, `schluessel-ignore-mit`, `schluessel-ignore-oben` | `build_edges` über alle Build-Dateien mit einer Kante aus `testImplementation` von `blf-rules` zu `open-iam-identity`; mit `ignore_configurations: ["test*"]` unter `build_edges`; derselbe Schlüssel auf oberster Ebene | ohne den Schlüssel `wrong-direction` an der Kante; mit ihm kein `wrong-direction`; oben Exit 2 (Feld unbekannt) |
+| `schluessel-ack-port`, `schluessel-ack-app`, `schluessel-ack-oben` | `acknowledge: {port-scope: …}` an der Schicht `kern-port` (Rolle `port`), an der Schicht `kern` (Rolle `app`) und auf oberster Ebene | an der Port-Schicht angenommen (Exit 0, Hinweis „Quittierung ohne Anlass“, weil diese Schicht die Meldung nicht auslöst); an der App-Schicht und oben Exit 2 |
+| `zeit.txt` | zwölf Läufe über den Baum, alt und neu, abwechselnd | gleiche Größenordnung; die neue Konfiguration liegt um Zehntelsekunden über der bestehenden, weit unter der Grenze von 3 s |
 
 **Was die Probe nicht belegt.** Die Typmodule haben heute keinen Quelltext; die Dateien unter `iam/types/` legt die
-Probe in der Kopie an. Die Liste von `allowed_imports` ist die der Probe; die Liste der Umsetzung nennt die
-Spezifikation (SPEC-254) und, soweit Importe aus der Kotlin-Standardbibliothek nötig sind, die Umsetzung. Die Zeiten
-in `zeit.txt` stammen von einem Rechner mit anderer Last als die Messung in der Probe zu v0.25.0; verglichen werden
-nur die Läufe in dieser Datei.
+Probe in der Kopie an. Die Liste von `allowed_imports` ist die der Probe; die Spezifikation führt sie in SPEC-076 d).
+Den Anlass der Port-Scope-Meldung, die `acknowledge` quittiert („Port-Glob(s) erreichen den App-Baum nicht“), erzeugt
+dieser Baum nicht; die Wirkung von `acknowledge` folgt dem Meldungstext von a-check, der Fundort und die Form sind
+geprobt. Die Zeiten in `zeit.txt` stammen von einem Rechner mit anderer Last als die Messung in der Probe zu v0.25.0;
+verglichen werden nur die Läufe in dieser Datei.

@@ -1,0 +1,4 @@
+iam/types/open-iam-access-types/src/main/java/io/github/pt9912/openiam/probe/JavaUnlisted.java:3: import-unlisted: Schicht iam-types erlaubt java.util.Map nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Stdlib.kt:3: import-unlisted: Schicht iam-types erlaubt java.util. nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Stdlib.kt:4: import-unlisted: Schicht iam-types erlaubt kotlin.collections.List nicht (allowed_imports)
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Stdlib.kt:5: import-unlisted: Schicht iam-types erlaubt kotlin.jvm.JvmInline nicht (allowed_imports)

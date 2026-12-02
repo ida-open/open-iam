@@ -1,7 +1,8 @@
 app-impurity: 8
-construct-leak: 5
+construct-leak: 6
 import-unlisted: 1
 lateral-adapter: 2
+layer-unassigned: 1
 shape-unlisted: 3
 wrong-direction: 3
-gesamt: 22 Befund(e)
+gesamt: 24 Befund(e)

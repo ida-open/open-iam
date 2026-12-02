@@ -1,0 +1,2 @@
+a-check: /src/.a-check.yml: yaml: unmarshal errors:
+  line 33: field ignore_configurations not found in type config.yamlConfig

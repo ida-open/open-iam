@@ -1,0 +1,4 @@
+blf/bom/blf-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht
+blf/core/blf-rules/build.gradle.kts:9: shape-unlisted: dependencies{testImplementation(project(":open-iam-identity"))}
+blf/core/blf-rules/build.gradle.kts:9: wrong-direction: kern -> iam-app (project(":open-iam-identity"))
+iam/bom/open-iam-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht

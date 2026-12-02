@@ -1,0 +1,4 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Kette.kt:3: app-impurity: Application importiert datadog.trace.api.Tracer
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Kette.kt:11: app-impurity: Application importiert settings.datadog.datadog
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Kette.kt:12: app-impurity: Application importiert x.org.h2
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Kette.kt:13: app-impurity: Application importiert mydatadogClient.size
