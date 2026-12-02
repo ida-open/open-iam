@@ -3191,8 +3191,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      nicht erreichbar) oder `POLICY_LIMIT_EXCEEDED` (Grenze). Eine Ausnahme des Adapters, eine Zeitüberschreitung und
      eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ein Fehler der Laufzeit
      selbst (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters: Er bricht die
-     Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer unverändert; die
-     Grenzen nach SPEC-385 Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
+     Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer unverändert; das Log
+     nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt (SPEC-128). Die Grenzen nach SPEC-385
+     Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
      die Angabe entsteht dafür kein Audit-Ereignis.
    - c) `identity.active` ist wahr, wenn die zugeordnete Identität im Mandanten vorhanden, `ACTIVE` und ohne fälligen
