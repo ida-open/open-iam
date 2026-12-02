@@ -84,6 +84,8 @@ Diese Datei dupliziert sie nicht.
 | `make durchstich` | Identität anlegen, ändern, neu rechnen, per Prozess Rolle zuweisen und entziehen, Aufträge speichern; PostgreSQL aus Compose ([Skript](../tools/repo/durchstich.sh)); Docker, erster Lauf Netz | [LH-FA-02](../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-03](../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-06](../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-38](../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
 | `make stempel-treiber` | Merge-Treiber für `stempel/` einrichten, ein Konflikt behält die eigene Seite; läuft mit `make hooks-install` | [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | `make durchstich-keycloak` | Rolle in Keycloak anlegen und entziehen, mit Wiederholung und Ausfall, gegen PostgreSQL und Keycloak ([Skript](../tools/repo/durchstich-keycloak.sh)); braucht Docker, beim ersten Lauf Netz | [LH-FA-05](../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-QA-24](../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
+| `make pre-push-probe` | Proben des pre-push-Hooks gegen temporäre git-Repos, mit echtem `git push`, ohne Netz und Docker ([Skript](../tools/repo/pre-push-probe.sh)) | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| `make pre-push-traeger` | `.githooks/pre-push` liegt und ist ausführbar; läuft mit `make hooks-install` | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | `make skalierungsmessung` | Neuberechnung mit einem und zwei Worker-Replikaten nach `SPEC-203` Nr. 2; Protokoll nach `PROTOKOLL` ([Skript](../tools/repo/skalierungsmessung.sh)); braucht Docker, beim ersten Lauf Netz | [LH-QA-06](../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
 | `make durchstich-ganzer-weg` | Anlegen, Regel, Rolle über Prozess und Schranke, in Keycloak provisionieren und entziehen; PostgreSQL und Keycloak ([Skript](../tools/repo/durchstich-keycloak.sh)); Docker, erster Lauf Netz | [LH-FA-05](../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-QA-24](../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [ADR-0071](../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) |
 
@@ -100,8 +102,14 @@ Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Abl
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
 Änderung erst nach grünem `make gates` in den Hauptzweig kommt
 ([LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)), halten der
-Stop-Hook am Ende eines Agentenlaufs und die Definition of Done jedes Slice; ein Push ohne grünen Lauf ist möglich,
-kein Hook prüft ihn.
+Stop-Hook am Ende eines Agentenlaufs, nach `make hooks-install` der Hook `.githooks/pre-push` und die Definition of
+Done jedes Slice. Der Hook ist ein Stolperdraht: Er weist einen Push auf `main` ab, dessen Stand nicht HEAD ist, dessen
+Arbeitsbaum nicht sauber ist oder dessen Inhalt der Nachweis des letzten grünen Laufs nicht deckt; deckt er ihn nicht,
+geht der Push durch, wenn seit dem gestempelten HEAD allein Doku (`docs/`, `spec/`, Markdown außer unter `stempel/`,
+`.claude/`, `.harness/`, `harness/mk/`) geändert ist und `make docs-check-host` grün ist. `git push --no-verify`
+umgeht ihn, ein Klon ohne `make hooks-install` trägt ihn nicht, ein Commit oder Merge auf dem lokalen `main` bleibt
+möglich, und er prüft Inhalt und HEAD, nicht, welche Gates liefen; wer die Nachweis-Dateien unter `.harness/state/`
+schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 

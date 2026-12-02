@@ -119,6 +119,20 @@ architecture-fixtures solid-fixtures: | test
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 
+# Push-Schutz fuer main (LH-QA-19). Der Hook liegt unter .githooks/pre-push; die Probe faehrt ihn gegen temporaere
+# git-Repos. hooks-install setzt das Ausfuehrbit allein fuer commit-msg, git verwirft einen nicht ausfuehrbaren Hook
+# still: pre-push-traeger haelt es fuer pre-push.
+.PHONY: pre-push-probe pre-push-traeger
+
+pre-push-probe: ## Proben des pre-push-Hooks gegen temporaere git-Repos, ohne Netz und Docker — KEIN Gate
+	@bash tools/repo/pre-push-probe.sh
+
+pre-push-traeger: ## den pre-push-Traeger im Klon ausfuehrbar halten; Teil von make hooks-install — KEIN Gate
+	@test -f .githooks/pre-push || { echo "pre-push-traeger: .githooks/pre-push liegt nicht — ohne den Hook schuetzt hooks-install den Push nicht."; exit 2; }
+	@test -x .githooks/pre-push || chmod +x .githooks/pre-push
+
+hooks-install: pre-push-traeger
+
 # Skalierungsmessung der Neuberechnung (SPEC-203 Nr. 2, LH-QA-06). Ein Werkzeug, kein Gate; Protokoll nach PROTOKOLL.
 .PHONY: skalierungsmessung
 

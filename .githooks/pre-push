@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# pre-push — haelt einen Push auf refs/heads/main auf, solange der Gate-Nachweis den gepushten Inhalt nicht deckt
+# (LH-QA-19). git ruft den Hook mit `<remote-name> <url>` und liefert je Ref eine Zeile auf stdin:
+# `<local ref> <local sha> <remote ref> <remote sha>`; Exit ungleich 0 bricht den Push ab.
+#
+# ZUSAGE. Ein Push mit Ziel refs/heads/main geht nur durch, wenn der gepushte Stand HEAD ist, der Arbeitsbaum sauber
+# ist und der Inhalts-Hash des Baums gleich .harness/state/gates-passed.diffsha ist — dem Nachweis, den
+# tools/harness/record-gates.sh nach einem gruenen `make gates` schreibt und den der Stop-Hook liest; die Hash-Funktion
+# ist tools/harness/working-tree-hash.sh. Andere Refs, Tags und das Loeschen von main passieren ohne Pruefung.
+#
+# ZWEITER WEG (Doku). Deckt der Nachweis den Inhalt nicht, geht der Push durch, wenn sich seit dem gestempelten HEAD
+# (.harness/state/gates-passed.head) allein Dateien unter docs/ oder spec/ und Markdown-Dateien geaendert haben und
+# `make docs-check-host`, das Doku-Gate aus `make gates`, gruen ist. Unter stempel/, .claude/, .harness/ und
+# harness/mk/ gilt auch eine Markdown-Datei nicht als Doku: der Ausschluss steht vor `*.md`. Der Vergleich ist ein
+# Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase, solange der
+# gestempelte Commit im Repo liegt. Ein leerer Unterschied bei abweichendem Hash weist der Hook ab: der Lauf deckte
+# dann einen Inhalt, den HEAD nicht traegt.
+#
+# FAIL-CLOSED. Jeder Fehler auf einem Push nach main endet mit Exit 1: `set -e` und der EXIT-Trap unten.
+#
+# GRENZEN. Ein Stolperdraht, keine Sandbox: `git push --no-verify` umgeht ihn, ein Klon ohne `make hooks-install`
+# traegt ihn nicht, und ein Commit oder Merge auf dem lokalen main bleibt moeglich. Er prueft Inhalt und HEAD, nicht,
+# welche Gates liefen; den Nachweis schreibt jeder, der die zwei Dateien unter .harness/state/ schreiben kann. Der Doku-Weg
+# nimmt den gestempelten HEAD als den geprueften Stand und liest keine Pfade ausser den Mengen oben.
+#
+# ABHAENGIGKEIT. git, bash, sha256sum und tools/harness/*.sh; der Doku-Weg ruft `make docs-check-host`, das ohne
+# Docker laeuft, sobald das d-check aus `make dcheck-fetch` liegt. Kein Netz. Aktiviert ueber `make hooks-install`
+# (core.hooksPath); die Probe ist `make pre-push-probe`.
+set -euo pipefail
+
+DIFFSHA=.harness/state/gates-passed.diffsha
+HEADSTEMPEL=.harness/state/gates-passed.head
+
+# gemeldet ist 1, sobald abweisen() den Grund genannt hat; bei_ende nennt sonst den Fehler des Hooks selbst.
+gemeldet=0
+bei_ende() {
+  local rc=$?
+  if [ "$rc" -ne 0 ] && [ "$gemeldet" -eq 0 ]; then
+    echo "pre-push: Fehler im Hook (Exit $rc) — Push abgewiesen. make gates fahren und erneut pushen; Umgehung: git push --no-verify." >&2
+  fi
+  [ "$rc" -eq 0 ] || exit 1
+}
+trap bei_ende EXIT
+
+# abweisen <Grund> [<Handlung>] — nennt, was fehlt und was zu tun ist, und endet mit Exit 1.
+abweisen() {
+  gemeldet=1
+  {
+    echo "pre-push: Push auf main abgewiesen — $1"
+    echo "pre-push: ${2:-make gates fahren, danach erneut pushen.}"
+    echo "pre-push: Umgehung: git push --no-verify; der Hook ist ein Stolperdraht, keine Sandbox."
+  } >&2
+  exit 1
+}
+
+# doku_weg — der zweite Weg; kehrt nur bei Erfolg zurueck.
+doku_weg() {
+  local gestempelt pfad
+  local pfade=() fremd=()
+  [ -f "$HEADSTEMPEL" ] || abweisen "der Nachweis deckt den Inhalt nicht, und $HEADSTEMPEL fehlt (kein Doku-Weg ohne gestempelten HEAD)."
+  gestempelt="$(cat "$HEADSTEMPEL")"
+  git rev-parse --verify -q "${gestempelt}^{commit}" >/dev/null \
+    || abweisen "der Nachweis deckt den Inhalt nicht, und der gestempelte HEAD '$gestempelt' liegt nicht im Repo (kein Doku-Weg)."
+  mapfile -d '' -t pfade < <(git diff --name-only -z --no-renames "$gestempelt" HEAD --)
+  [ "${#pfade[@]}" -gt 0 ] \
+    || abweisen "der Nachweis deckt einen Inhalt, den HEAD nicht traegt: seit dem gestempelten HEAD ${gestempelt:0:12} hat sich nichts geaendert, und der Hash weicht doch ab."
+  for pfad in "${pfade[@]}"; do
+    case "$pfad" in
+      stempel/*|.claude/*|.harness/*|harness/mk/*) fremd+=("$pfad") ;;
+      docs/*|spec/*|*.md) ;;
+      *) fremd+=("$pfad") ;;
+    esac
+  done
+  [ "${#fremd[@]}" -eq 0 ] \
+    || abweisen "seit dem gestempelten HEAD ${gestempelt:0:12} hat sich ausserhalb des Doku-Wegs etwas geaendert (${#fremd[@]} Pfad(e), zuerst ${fremd[0]})."
+  echo "pre-push: Nachweis deckt den Inhalt nicht; seit ${gestempelt:0:12} allein Doku geaendert — make docs-check-host laeuft (Doku-Weg)." >&2
+  if ! make docs-check-host </dev/null >&2; then
+    abweisen "make docs-check-host ist rot." "die Befunde oben beheben oder make gates fahren, danach erneut pushen."
+  fi
+  echo "pre-push: Push auf main ueber den Doku-Weg durchgelassen: seit ${gestempelt:0:12} allein Doku geaendert, make docs-check-host gruen; kein neuer make gates-Lauf." >&2
+}
+
+# main_pruefen <lokale SHA> — Pruefung einer Zeile mit Ziel refs/heads/main.
+main_pruefen() {
+  local gepusht="$1" head status hash nachweis
+  cd "$(git rev-parse --show-toplevel)"
+  head="$(git rev-parse --verify -q HEAD)"
+  [ "$gepusht" = "$head" ] \
+    || abweisen "gepusht wird '$gepusht', nicht HEAD ($head)." "HEAD auschecken und von dort pushen (git push origin HEAD:main), nachdem make gates gruen lief."
+  status="$(git status --porcelain)"
+  [ -z "$status" ] \
+    || abweisen "der Arbeitsbaum ist nicht sauber; der Nachweis gilt dem Baum, gepusht wird HEAD." "committen oder verwerfen, make gates fahren, danach erneut pushen."
+  [ -f "$DIFFSHA" ] || abweisen "der Nachweis fehlt ($DIFFSHA)."
+  hash="$(bash tools/harness/working-tree-hash.sh)"
+  nachweis="$(cat "$DIFFSHA")"
+  if [ "$hash" = "$nachweis" ]; then
+    echo "pre-push: Push auf main: der Nachweis von make gates deckt den Inhalt von HEAD." >&2
+    return 0
+  fi
+  doku_weg
+}
+
+# Alle Zeilen werden gelesen, bevor ein Kommando laeuft: kein Kommando liest danach stdin.
+zeilen=()
+while IFS= read -r zeile || [ -n "$zeile" ]; do
+  zeilen+=("$zeile")
+done
+
+for zeile in "${zeilen[@]+"${zeilen[@]}"}"; do
+  lokal=""
+  ziel=""
+  read -r _ lokal ziel _ <<<"$zeile" || true
+  [ "$ziel" = refs/heads/main ] || continue
+  # Nur Nullen als lokaler Stand heisst Loeschen; eine leere oder fehlerhafte Zeile ist kein Loeschen.
+  if [[ "$lokal" =~ ^0+$ ]]; then continue; fi
+  main_pruefen "$lokal"
+done
