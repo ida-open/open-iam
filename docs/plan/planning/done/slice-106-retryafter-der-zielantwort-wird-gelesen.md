@@ -111,7 +111,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 - `r` über der Höchstwartezeit: `SPEC-166` entscheidet es (gedeckelt auf die Höchstwartezeit); der Fall steht unter M4
   in §3 und ist rot unter Mutation (Verifikation B, drei Fälle) — **Ausgang:** entfallen.
 - Der Jitter der Provisionierungs-Wartezeit fehlt seit `slice-041` (Review F-1, Verifikation V-7) — **Ausgang:** offen,
-  Träger [`slice-117`](../in-progress/slice-117-jitter-im-backoff-der-provisionierung.md)
+  Träger [`slice-117`](../done/slice-117-jitter-im-backoff-der-provisionierung.md)
   die Abweichung führt die Zeile R-43
   in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md).
 - Das Lesen des Headers `Retry-After` im Connector (HTTP-Datum; Wert über `Long.MAX_VALUE` ergibt im Keycloak-Connector
@@ -160,7 +160,7 @@ gelesen.
   - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-6: F-4 und F-6 ohne Träger; jetzt `slice-108` und `wave-006-adapter`)
   - `BEO-ALL/plan-tabelle-neben-dem-code` (V-3: Datei-Tabelle in §3)
   - Keine Klasse trifft: F-5 (Pflichtlauf auf dem Stand der Verifikation, gehört ihr) und F-7.
-- **Folge-Slices:** [`slice-117`](../in-progress/slice-117-jitter-im-backoff-der-provisionierung.md) (Jitter, R-43);
+- **Folge-Slices:** [`slice-117`](../done/slice-117-jitter-im-backoff-der-provisionierung.md) (Jitter, R-43);
   [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz zur Auslegung von
   `retryAfter`); die Zeile `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md) (Lesen des `Retry-After` je
   Connector).

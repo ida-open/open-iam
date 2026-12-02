@@ -263,7 +263,7 @@ gelesen.
   - Keine Klasse trifft: F-5 (Zeilenverweis von R-41, gehört der Closure), F-6 und F-7, V-5 bis V-7 (benannte Grenzen).
 - **Folge-Slices:** [`slice-116`](../open/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md) (abgewiesene
   Entzüge im Ergebnis, Sichtbarkeitsfenster, Fall zum Lease-Ablauf als Kandidat);
-  [`slice-117`](../in-progress/slice-117-jitter-im-backoff-der-provisionierung.md) startet erst nach dieser Closure
+  [`slice-117`](../done/slice-117-jitter-im-backoff-der-provisionierung.md) startet erst nach dieser Closure
   (beide ändern `OrderStateMachine.kt`); `slice-064` bekommt den Hinweis zu `AUS-005` (V-6, Ursache nicht geklärt).
 - **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-41 geteilt: das
   Lesen aufgelöst, der Rest (abgewiesen oder ausstehend, Sichtbarkeitsfenster) offen mit Träger `slice-116`.
