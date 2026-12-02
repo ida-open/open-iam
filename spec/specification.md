@@ -6621,7 +6621,8 @@ nicht.
   ([`LH-RB-03`](lastenheft.md#lh-rb-03--telemetrie-über-otlp)).
 - d) Ein Typmodul (SPEC-253 Nr. 1) darf nur von den Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den
   JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; eine
-  weitere Abhängigkeit und jede Logik weist `architecture-check` ab (`ARCH-NEG-12`). Die Abhängigkeiten prüft es über
+  weitere Abhängigkeit weist `architecture-check` ab (`ARCH-NEG-12`); Logik im Typmodul prüft ein Test (SPEC-253
+  Nr. 1), bis dahin das Review (SPEC-035). Die Abhängigkeiten prüft `architecture-check` über
   die Allowlist der Build-Datei, die allein die Kante zu `blf-api` kennt, und über eine Sperrliste im Quelltext: die
   Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`, `java.lang.invoke`,
   `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und die Namen `Thread`,
@@ -18302,3 +18303,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Stufen Gate-Lauf und Closure bestimmt, Grenze der Übernahme in den Hauptzweig, Ort der Reviewpflicht bei neuen Ports, Modulen und Ausnahmen (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
 | 2026-12-02 | Ein Fehler der Laufzeit aus der Policy ist keine Ausnahme des Adapters; er bricht die Operation ohne Wirkung und ohne Audit ab (SPEC-382 Nr. 1 b)) |
 | 2026-12-02 | Ausnahme ohne Code am REST-Driving-Adapter: 500 mit Korrelations-ID, ohne Text, Typ oder Stapel (SPEC-129) |
+| 2026-12-02 | Logik im Typmodul weist `architecture-check` nicht ab; sie prüft ein Test, bis dahin das Review (SPEC-076 d)) |
