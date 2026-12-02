@@ -7353,7 +7353,7 @@ echten Adapter aus;
 
 | Stufe | Verbindliche Prüfung | Ergebnis bei Fehler |
 |---|---|---|
-| Gate-Lauf (`make gates`) | Threat-Model-Referenzen, Security-Impact-Record, Fixture-Schema, statische Regelpaketprüfung | Blockiert die Übernahme in den Hauptzweig |
+| Gate-Lauf (`make gates`) | Threat-Model-Referenzen, Security-Impact-Record, Fixture-Schema, statische Regelpaketprüfung | Blockiert die Übernahme in den Hauptzweig (Stolperdraht, siehe Grenze) |
 | Closure | Schnelle Negativtests der Basiskomposition | Blockiert die Closure |
 | Main / Integration | Vollständige Security-Negativtests der Basiskomposition und jeder weiteren Komposition der Referenzanwendung (SPEC-121 Nr. 3) inklusive Replay, Broker-AuthN, Persistenz und Redaction | Blockiert Release-Kandidat |
 | Release | Alle Pflichtprüfungen aus Main, Risikoregister/Owner/Review aktuell, Artefakt-Provenienz mit gültiger Signatur und Attestation nach SPEC-072 (Verfahren SPEC-168, Vertrauensanker SPEC-198), Nachweise archiviert | Blockiert Freigabe |
@@ -7366,7 +7366,8 @@ in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `mak
 `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf `main` nur durch, wenn HEAD
 gepusht wird, der Arbeitsbaum sauber ist und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; deckt
 der Nachweis ihn nicht, genügt, dass sich seit dem gestempelten HEAD allein Dateien unter `docs/` oder `spec/` und
-Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün ist. Der Hook ist ein
+Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger
+als die Ausnahme der Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest. Der Hook ist ein
 Stolperdraht: `git push --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft
 Inhalt und HEAD, nicht, welche Gates liefen. Ein Commit ohne Slice erreicht die Prüfungen mit Testumgebung erst an der
 nächsten Closure.
