@@ -125,7 +125,7 @@ Je Ausgang des Lesens (§1) gibt es einen Fall: verifiziert, vorübergehend gesc
 **Mutationen** (Wegwerfkopie, `git worktree` außerhalb des Repos, `make test` je Mutation; rot heißt Exit 2 mit den
 genannten Fällen in `RevocationOutcomeTest`, beide JDKs). M-1 bis M-7 liefen vor einem Rebase auf einem Vorgänger von
 `d0e69a7`; zwischen ihm und `d0e69a7` auf dem Hauptzweig änderte sich keine Datei unter `iam/`. Die Reihen X-1 bis X-4
-laufen auf `2a4288b`.
+laufen auf `cfcdc81`.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
