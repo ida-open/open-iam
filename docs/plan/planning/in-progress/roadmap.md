@@ -18,8 +18,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-001-geruest-und-gates](../wave-001-geruest-und-gates.md)
 
-Nichts in Arbeit.
-
 ## Nächste Wellen
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
