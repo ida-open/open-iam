@@ -18,7 +18,7 @@ Lauf (`slice-044`) mit Docker und Gradle; jede Zeit aus den Proben unten ist des
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-043-skalierungsmessung-der-neuberechnung.md` (§1, §2, §3 mit
+- Slice-Plan `docs/plan/planning/done/slice-043-skalierungsmessung-der-neuberechnung.md` (§1, §2, §3 mit
   „Fortgeschrieben vor dem Code“ und „nach der Messung“, §4, §6)
 - [Messbericht](../plan/adr/belege/0023/messbericht-slice-043.md), Protokolle unter
   `docs/plan/adr/belege/0023/skalierung-slice-043/protokoll/`, [README der Belege](../plan/adr/belege/0023/README.md)
