@@ -40,7 +40,7 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
     }
 
     @Test
-    fun `ein Abgleichswert mit service-account- wird vor jedem Aufruf abgewiesen, in beliebiger Schreibweise`() {
+    fun `ein Abgleichswert mit service-account- wird in apply vor jedem Aufruf abgewiesen, in beliebiger Schreibweise`() {
         listOf("service-account-robot", "Service-Account-Robot", "SERVICE-ACCOUNT-x").forEach { username ->
             val session = Session()
 
@@ -130,16 +130,52 @@ class KeycloakTargetVerbotTest : TargetTestBase() {
     }
 
     @Test
+    fun `ein Ort, den URI nicht als Server liest, ist ein anderer Server`() {
+        listOf(
+            "https://other_host.invalid:$port/x",
+            "https://exämple.invalid/x",
+            "https://127.0.0.1:$port\\@other.invalid/x",
+            "https://127.0.0.1:abc/x",
+            "https://[::1]:$port/x",
+        ).forEach { assertPermanent("SCOPE_VIOLATION", readRedirect(302, it)) }
+    }
+
+    @Test
+    fun `ein anderer Server hat Vorrang vor der niedrigeren Transportsicherheit`() {
+        assertPermanent("SCOPE_VIOLATION", readRedirect(302, "http://other.invalid:$port/x"))
+        assertPermanent("SCOPE_VIOLATION", readRedirect(302, "ftp://other.invalid/x"))
+    }
+
+    @Test
+    fun `https ohne Port meint den Standardport, der nicht der Port der Bindung ist`() {
+        assertPermanent("SCOPE_VIOLATION", readRedirect(302, "https://127.0.0.1/x"))
+        assertPermanent("SCOPE_VIOLATION", readRedirect(302, "https://127.0.0.1:/x"))
+    }
+
+    @Test
     fun `eine Weiterleitung auf niedrigere Transportsicherheit endet dauerhaft mit TRANSPORT_NOT_SECURED`() {
         assertPermanent("TRANSPORT_NOT_SECURED", readRedirect(302, "http://127.0.0.1:$port/admin"))
         assertPermanent("TRANSPORT_NOT_SECURED", readRedirect(302, "http://127.0.0.1/admin"))
     }
 
     @Test
-    fun `eine Weiterleitung am selben Server wird nicht verfolgt`() {
-        assertEquals(ErrorClass.PERMANENT, readRedirect(302, "https://127.0.0.1:$port/admin/andere").errorClass)
-        assertEquals(ErrorClass.PERMANENT, readRedirect(302, "/admin/andere").errorClass)
-        assertEquals(ErrorClass.PERMANENT, readRedirect(302, "").errorClass)
+    fun `eine Weiterleitung am selben Server wird nicht verfolgt und endet mit OPERATION_REJECTED`() {
+        listOf(
+            "https://127.0.0.1:$port/admin/andere",
+            "HTTPS://127.0.0.1:$port/admin/andere",
+            "https://user@127.0.0.1:$port/x",
+            "https://127.0.0.1.:$port/x",
+            "/admin/andere",
+            "",
+        ).forEach { assertPermanent("OPERATION_REJECTED", readRedirect(302, it)) }
+    }
+
+    @Test
+    fun `ein Ort ohne Autorität und eine Antwort ohne Location enden mit OPERATION_REJECTED`() {
+        listOf("ht!tp://127.0.0.1/x", "https:///x", "javascript:alert(1)").forEach { assertPermanent("OPERATION_REJECTED", readRedirect(302, it)) }
+        answer(users, 302)
+
+        assertPermanent("OPERATION_REJECTED", connector.readState(ref, obj()).failure)
     }
 
     @Test
