@@ -321,7 +321,7 @@ Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Ver
   vorübergehendem oder unbekanntem Ausgang (5xx, Zeitgrenze): Der Connector bricht den Versuch ab, der Entzug geht im
   nächsten Versuch nach dem Lesen über `RECONCILING`; ob Nr. 11 („kein Scheitern eines anderen Teils verhindert einen
   Entzug“) das Senden im selben Versuch verlangt, ist offen (§3 Nr. 17). Träger:
-  [`slice-065`](../in-progress/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md), dritter Liefer-Punkt
+  [`slice-065`](../done/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md), dritter Liefer-Punkt
   (`SPEC-137` Nr. 11, neben N-M-1). Dazu die Beobachtungen unten: Ein Test, der die Anfrage nicht liest, hängt unter
   Last; ein Pflichtfeld ohne Fall bleibt Absicht, keine Zusage; ein Fall, der die Folge aus dem Plan übernimmt, hält
   einen Verstoß grün. Eine Regel ist mit diesem Slice nicht verkörpert worden, deshalb steht kein Feld `liegt in`.
@@ -331,7 +331,7 @@ Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Ver
   - `BEO-ALL/korrektur-erzeugt-neue-luecke` (N-1 bis N-3)
   - `BEO-ALL/flackernder-fall-unter-last` (neu; N-1, Ursache im Testserver)
   - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (neu; F-1)
-- **Folge-Slices:** [`slice-065`](../in-progress/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) (Spec-Lücke
+- **Folge-Slices:** [`slice-065`](../done/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) (Spec-Lücke
   Deaktivieren, wartet auf `done/` dieses Slice) und
   [`slice-083`](../open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rückruf, R-34). Die Befunde F-8 bis F-12 sind
   in §3 Nr. 12 bis 16 benannt, sie bleiben INFO. Ohne Kennung: Wer die Zeitgrenzen eines weiteren Connectors an die
