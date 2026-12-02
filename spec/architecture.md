@@ -20,20 +20,21 @@ dem Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und D
 Testkit als Werkzeug. Kern und Anwendungsschicht bilden das Hexagon und enthalten kein Produkt; jedes Produkt steht in
 einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet, bildet die Anwendung; die
 Anwenderdokumentation beschreibt, wie. Komposition und Referenzanwendung gehören nicht zum Framework. Die Bibliotheken
-starten nicht selbst: Eine Komposition ruft die Initialisierung ausdrücklich auf (`ARC-103`). Das Framework ist ohne
-Broker, Workflow-Server und Kubernetes in einer JVM betreibbar und lässt sich auf mehrere Services verteilen. Ohne
-Netzwerk nutzbar ist der Kern; dauerhafte Speicherung braucht eine Persistenzumsetzung, der mitgelieferte Adapter eine
-Datenbank. Das Verhalten hängt an den gebundenen Adaptern, die fachliche Semantik ist in jeder Bindung dieselbe. Jedes
-Release liefert alle Adapter, Connectoren und das Testkit des Frameworks; die Einbindung ist optional, ein Anwender
-bindet nur ein, was seine Anwendung nutzt. Die Referenzanwendung bildet in jedem Release die Basiskomposition und die
-weitere Komposition. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist
-zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services implementiert.
+starten nicht selbst: Eine Komposition ruft die Initialisierung ausdrücklich auf ([`ARC-103`](#arc-103)). Das Framework
+ist ohne Broker, Workflow-Server und Kubernetes in einer JVM betreibbar und lässt sich auf mehrere Services verteilen.
+Ohne Netzwerk nutzbar ist der Kern; dauerhafte Speicherung braucht eine Persistenzumsetzung, der mitgelieferte Adapter
+eine Datenbank. Das Verhalten hängt an den gebundenen Adaptern, die fachliche Semantik ist in jeder Bindung dieselbe.
+Jedes Release liefert alle Adapter, Connectoren und das Testkit des Frameworks; die Einbindung ist optional, ein
+Anwender bindet nur ein, was seine Anwendung nutzt. Die Referenzanwendung bildet in jedem Release die Basiskomposition
+und die weitere Komposition. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
+Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services
+implementiert.
 
 Eine **Installation** (Datenhaltung und Prozesse einer Anwendung) hält **mehrere Mandanten** in einer gemeinsamen
 Datenbank mit gemeinsamen Tabellen; jede mandantengebundene Zeile trägt die Mandantenkennung `tenantId`. Aufrufe der
 Ports tragen den **Mandantenkontext**
-([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)), mit den Ausnahmen nach SPEC-300
-Nr. 3 f); der Persistenzadapter erzwingt ihn in
+([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)), mit den Ausnahmen nach
+[SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 f); der Persistenzadapter erzwingt ihn in
 jeder Abfrage und jeder Mutation. Die Mandanten einer Installation teilen sich den Typbestand und unterscheiden sich in
 Daten, Regelpaketen, Konfiguration, Policies und Provisionierungszielen. Anlegen, Sperren, Aufheben und Löschen eines
 Mandanten ist ein Anwendungsfall der IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); das
@@ -45,14 +46,17 @@ Zugriffsanfragen mit Genehmigung, Funktionstrennung, Rezertifizierung und Berech
 ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) bis
 [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte); Abschnitt „Governance“), dazu Zugriffsangebote auf einzelne
 Objekte ([`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)), Bestellkatalog und
-Vertretung (`ARC-109` bis `ARC-111`). Eine eigene Anmeldung hat das Framework nicht: Aufrufer authentisiert ein Identity
-Provider außerhalb (`ARC-016`). Die Autorisierung gehört dagegen zum Framework: Über Zugriffe entscheidet der
-Policy-Port (`ARC-082`; [`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell)), mit den Ausnahmen nach SPEC-382 Nr.
-5, und welche Identität ein Principal ist, bestimmt allein die Zuordnung des Frameworks (`ARC-089`;
+Vertretung ([`ARC-109`](#arc-109) bis [`ARC-111`](#arc-111)). Eine eigene Anmeldung hat das Framework nicht: Aufrufer
+authentisiert ein Identity Provider außerhalb ([`ARC-016`](#arc-016)). Die Autorisierung gehört dagegen zum Framework:
+Über Zugriffe entscheidet der Policy-Port ([`ARC-082`](#arc-082);
+[`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell)), mit den Ausnahmen nach
+[SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5, und welche Identität ein Principal
+ist, bestimmt allein die Zuordnung des Frameworks ([`ARC-089`](#arc-089);
 [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung)).
 
-Weiter gehören zu den IAM-/IGA-Modulen Organisation, Dienstidentitäten und ruhende Beziehungen (`ARC-091`, `ARC-092`),
-die Übernahme aus führenden Quellen (`ARC-093`) sowie Bestandsaufnahme und Zielkonfiguration (`ARC-095`, `ARC-096`).
+Weiter gehören zu den IAM-/IGA-Modulen Organisation, Dienstidentitäten und ruhende Beziehungen ([`ARC-091`](#arc-091),
+[`ARC-092`](#arc-092)), die Übernahme aus führenden Quellen ([`ARC-093`](#arc-093)) sowie Bestandsaufnahme und
+Zielkonfiguration ([`ARC-095`](#arc-095), [`ARC-096`](#arc-096)).
 
 ## 1. Komponenten-Übersicht
 
@@ -173,155 +177,162 @@ flowchart TB
 
 | ID        | Komponente                                                      | Rolle                                                     |
 | --------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule in der Initialisierung (`ARC-103`), Ableitung unveränderlicher Snapshots mit ihrer Versionskennung, Vergleich zweier Snapshots, lesende Introspection; ein gemeinsamer Typbestand und ein Snapshot je Installation, für alle Mandanten; Introspection über den Driving Port `SchemaQueryPort`, Vergleich als Funktion `SnapshotComparator` (SPEC-255) |
-| `ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox; Driving Ports `ObjectCommandPort` und `ObjectQueryPort`, führt das Transaktionsskript (SPEC-440); Objekte und Relationen gehören genau einem Mandanten, eine Relation verbindet nur Objekte desselben Mandanten; ruft in der Transaktion die Verträge der IAM-Module auf (§2, „Verträge zwischen den Modulen“) |
-| `ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs; jeder Auftrag gehört einem Mandanten und läuft in dessen Kontext; Driving Port `RecalculationJobPort` zum Lesen und Wiederaufnehmen (SPEC-489); kann das Ereignis einer Änderung nicht mehr wirken, entstehen die Aufgaben aus den offenen Urhebern |
-| `ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung; Definitionen sind Inhalt freigegebener Regelpakete, eine Instanz bindet ihren Stand, Befehle nur über `ARC-087`; das Framework führt jeden Schritt, ein Prozess-Adapter weckt nur: Driving Port `ProcessStepPort` (Umsetzung `blf-process`) und Driven Port `ProcessExecution` (SPEC-454); Ausdrücke wertet die Engine über einen Vertrag aus (SPEC-457); die Ereignistypen sind geschlossen, und keine Instanz beginnt für ein Ereignis von vor dem Wirkbeginn ihrer Definition (SPEC-005); jedes verarbeitete Ereignis wird für die Dauer der Aufbewahrungsfrist festgehalten, sodass eine später angelegte Instanz es vorfindet (SPEC-462 Nr. 6); Status über den Driving Port `ProcessInstanceQueryPort` (SPEC-491) |
-| `ARC-005` | Provisioning-Komponente                                         | Soll-/Ist-Abgleich, Connector-Steuerung und Zustandsmaschine; IAM-Modul `open-iam-provisioning` (SPEC-110); der Sollzustand folgt aus den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (`ARC-076`), auch denen aus dem Regelkatalog, den berechneten Attributen, die die Abbildung liest, Lebenszyklus (`ARC-059`) und freigegebener Zielkonfiguration (`ARC-096`); Ziele, Abbildungen und Aufträge gehören einem Mandanten; Aufträge lesen und entscheiden über den Driving Port `ProvisioningOrderPort` (SPEC-483), über ihn auch die Freigabe zum Löschen einer Identität bei entferntem Ziel (SPEC-125 i)) |
-| `ARC-006` | Policy-Komponente                                               | Logische Komponente der Autorisierung im Mandantenkontext: Autorisierungsschritt und Policy-Port (`ARC-082`) mit der ausgelieferten (`ARC-083`) oder einer eigenen Umsetzung; die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten |
-| `ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf und legt den Mandantenkontext des Aufrufs fest (Token-Claim, Pfad, Header, Auftrag: Sache des Adapters; ohne verifizierten Claim allein für einen dafür ausgewiesenen Principal, SPEC-300 Nr. 2 c)); zu jedem Driving Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
-| `ARC-008` | Application/Domain                                              | Use Cases, Invarianten und fachliche Modelle              |
-| `ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports; der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL, ein anderes Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender selbst schreibt; jeder Persistenzadapter erzwingt die Mandantengrenze (`ARC-072`); zu jedem Driven Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
-| `ARC-010` | Bootstrap                                                       | Dependency Injection und technische Konfiguration; Teil der Komposition der Anwendung, das Framework liefert die Ports dafür; ruft nach der Verdrahtung die Initialisierung auf; fehlt ein Pflichtport oder Pflichtvertrag, scheitert sie (`ARC-103`; SPEC-101, SPEC-428) |
-| `ARC-018` | BLF-Kern (Business Logic Framework Core) | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies; kennt kein Produkt |
-| `ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots; Regelpakete gehören genau einem Mandanten; dazu zählen Funktionstrennungsregeln (`ARC-078`), Prozessdefinitionen (`ARC-004`) und das Berechtigungsmodell (`ARC-083`), das es je Mandant und für die Installation gibt (SPEC-027, SPEC-384) |
-| `ARC-022` | Conformance Suite | Gemeinsame Fixtures und Vergleich kanonischer fachlicher Ergebnisse je Komposition der Referenzanwendung |
-| `ARC-023` | Business Logic Explorer | Simulation, Entscheidungsbegründung und Abhängigkeitsanalyse (`analyzeDependencies`, SPEC-456) |
-| `ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
-| `ARC-025` | Rule Package Approval Boundary | Entgegennahme, Prüfung und Aktivierung eines Stands über den Driving Port `RuleCatalogPort`: zwei Unterschriften verschiedener Personen, gebunden an Installation und Mandant, Reihenfolge der Stände durch das Framework, übernommene Allowlist, Audit je Mandant bzw. Installation (SPEC-041, SPEC-336) |
-| `ARC-026` | Security Enforcement | Principal-Kontext (mit dem Mandantenkontext `ARC-071` und der Identität aus der Zuordnung `ARC-089`), Autorisierungsschritt (`ARC-082`), Ressourcenlimits und Secret-Redaction |
-| `ARC-027` | Maven Module Boundary | Module des Frameworks (Kern einschließlich des optionalen `blf-policy`, Anwendungsschicht, Ports, einzeln einzubindende Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
-| `ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
-| `ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
-| `ARC-030` | SBOM Generator / Release Manifest | Erzeugt Artefakt-SBOMs und aggregierte Release-SBOM auf Basis aufgelöster Build-Abhängigkeiten |
-| `ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen mit ihren Unterschriften, Herkunft und Unversehrtheit des Advisory-Snapshots und Provenance |
-| `ARC-032` | Attestation / Publication Boundary | Verknüpft Build-Identität, Artefakte und SBOMs kryptografisch und blockiert unsichere Publikation |
-| `ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Spring-/Ktor- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
-| `ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung; die Fixtures aller Ports prüfen die Mandantentrennung, und jeder Adapter besteht sie ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
-| `ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
-| `ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
-| `ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
-| `ARC-038` | E2E-Kompositions-Harness | Läufe der Basiskomposition mit lokaler Transaktion/Outbox und lokalem Worker; Läufe der weiteren Komposition mit Services, Broker, Workflow-Engine und Worker; beide in jedem Release |
-| `ARC-039` | Kanonisches fachliches Orakel | Objektzustand, Regelentscheidung, Audit, Outbox, Prozessstatus, Snapshot und externe Effekte |
-| `ARC-040` | E2E-Gate | JUnit-/JSON-Nachweise, Paritätsvergleich der Kompositionen, Fail-Closed bei fehlender Abdeckung |
-| `ARC-049` | Provisionierungs-Port | `ProvisioningTarget` mit `checkMapping`, `readState`, `apply` und dem rein lesenden `listAccounts`; das Framework bildet die Zielvorgabe aus Sollzustand und Abbildung, der Connector vergleicht und schreibt sie (SPEC-450): gemeinsamer Vertrag aller Connectoren (Driven Port im Port-Modul `open-iam-api`, genutzt von `open-iam-provisioning`) |
-| `ARC-050` | Keycloak-Connector | Connector für Keycloak (Driven Adapter), Einbindung optional; verwaltet Benutzer und gibt Rollen und Gruppen auch an vorhandene Service-Accounts, schreibt nie an Clients, legt keine Schlüssel an, arbeitet mit den Rechten der Pflichteinrichtung und prüft vor seiner Arbeit seine eigenen Verwaltungsrollen (SPEC-212, SPEC-220; [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) |
-| `ARC-051` | SCIM-Connector | Connector für SCIM-2.0-Zielsysteme, nur Client (Driven Adapter), Einbindung optional |
-| `ARC-052` | LDAP-Connector | Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter), Einbindung optional |
-| `ARC-053` | Cloud-/Infrastruktur-Connector | Connectoren für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter), Einbindung optional |
-| `ARC-054` | JDBC-Connector | Connector für relationale Datenbanken über JDBC (Driven Adapter), Einbindung optional |
-| `ARC-055` | OIDC-Adapter | Generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite), Einbindung optional; kann den Mandanten aus einem konfigurierten Claim lesen und einen Identitätsclaim höchstens als Angabe weitergeben, maßgeblich ist die Zuordnung `ARC-089` (SPEC-092); `permissions` stammen allein aus einem konfigurierten Claim (SPEC-480); je Aussteller sind die Mandanten, für die er gilt, ausdrücklich konfiguriert, und für einen anderen weist er ab, bevor Daten berührt werden; für RSA-Signaturschlüssel gilt eine Mindestlänge, je Aussteller ausdrücklich einstellbar; bis die Initialisierung eine Abweichung erfasst hat, nimmt er kein Token dieses Ausstellers an (SPEC-480 Nr. 6); eine Abweisung am Aussteller erfasst er über `IssuerRejectionPort` |
-| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel und eine Kette der Installation, die keinem Mandanten gehört, Prüfpunkte mit je eigenem Signaturschlüssel, Prüfoperation mit dem zugehörigen Verifikationsschlüssel, Restore-Erfassung und Löschprotokoll je Mandant; die Kette der Installation führt auch globale und verbindungsbezogene Abweichungen der Transportabsicherung, abweichende Mindestlängen der Token-Schlüssel, Abweisungen am Aussteller und das Entfernen der Kette eines gelöschten Mandanten (SPEC-123, SPEC-267 Nr. 11 i)); die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung hinter dem Driven Port `AuditKeyProvider` (SPEC-458); Append in der Transaktion des Schreibers (SPEC-123, SPEC-222, SPEC-352); Driving Ports `AuditQueryPort` zum Lesen mit Berechtigung (SPEC-481) sowie `AuditVerifier` und `AuditRetention` für den Betreiber (SPEC-482) |
-| `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal, mit Messaging-Adapter über `MessagePublisher` (`ARC-104`); die Zeile führt die Nachricht, wie sie versandt wird, und ihren Prüfwert; `sentAt` entsteht erst mit der ersten Bestätigung, danach bleiben Kennung, Zeitpunkt des Entstehens, Urheber und Prüfwert bis zum Ende der Aufbewahrungsfrist (SPEC-402 Nr. 3); jedes Ereignis (`ObjectChanged.v2`, `RelationChanged.v2`) trägt die Mandantenkennung als Pflichtfeld und keine Attributwerte (SPEC-465), der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094); ohne Messaging-Adapter stellt er im Prozess an angemeldete Verbraucher und, davon unabhängig, an wartende Prozessinstanzen zu, nicht in einer Installation, die einen Broker nutzt (SPEC-492) |
-| `ARC-058` | Observability-Port | `ObservabilityPort`, Telemetrie-Port des Kerns, ohne Wirkung auf fachliche Ergebnisse (SPEC-455); der OTLP-Adapter zum Collector wird nach Bedarf eingebunden (SPEC-132) |
-| `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung, Daten für Eintritt, Rückkehr, Austritt und Wiedereintritt und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225, SPEC-339) |
-| `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Daten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten; führt auch den Löschlauf der Mandanten aus (SPEC-226, SPEC-301) |
-| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (`blf-api`, Umsetzung `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Freigabe durch eine zweite Person, `ARC-089`, und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port und erkennt Änderungen am Schlüsselbestand, den der Port der Schlüssel nennt, in einem Stand, der nur wächst, und siegelt allein unter dem darin erfassten Siegelschlüssel (SPEC-236 Nr. 7); Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241); Rückführung und Läufe über die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484) |
-| `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und in der Initialisierung registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; die Tabellen der übrigen Datensätze liefern die Module als Ressourcen (SPEC-446); eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe der Driving Ports und Teil des Sicherheitskontexts, an die Driven Ports mit mandantengebundenen Daten weitergegeben; ausgenommen sind Betreiber-Eingänge (Mandant als Parameter, ohne Sicherheitskontext), die Fortsetzung eines Prozesses (`ProcessStepPort`, Mandant der Instanz), Mandantenverwaltung und Operationen der Installation (SPEC-300 Nr. 3 f); ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten, auch für das Aufheben durch einen Principal des Mandanten; die Verwaltung der Installation läuft in einem Kontext ohne Mandant (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
-| `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
-| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandantensatz liegt hinter dem Driven Port `TenantRegistry` im Grundschema, kein Typ eines Typmoduls, und führt die Zeiträume der Sperren; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; die Liste der Mandanten nennt allein die, für die der Aussteller des Principals gilt; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
-| `ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector (`ARC-052`), Einbindung optional; legt Konten deaktiviert an, setzt kein Passwort und aktiviert kein Konto ohne Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
-| `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, bis zu drei Genehmigungsstufen, zulässigen Identitätsarten und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, der nicht dieselbe Person wie der Vorschlagende ist und dessen Person die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
-| `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion die Genehmigungspflicht (Genehmigungskennzeichen, Rechte in einem Ziel mit Identitäten auf einer Mehrnutzerklasse oder an einen Service-Account der Identität), Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus `ARC-091` ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), SPEC-309) |
-| `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage auf eine Rolle oder auf den Zugriff auf ein einzelnes Objekt, Sammelanfragen als gemeinsam geprüfte und eingereichte Einzelanfragen (SPEC-436), Entscheidung in Stufen durch Verantwortliche, benannte Genehmigende, die Vorgesetzte des Begünstigten (`ARC-091`) oder eine Vertretung (`ARC-111`) mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Entfall von Zustimmungen, Ausführung über `ARC-076` bzw. `ARC-109`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten und beim Löschen des Zielobjekts ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
-| `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung je Person selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
-| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; mit automatischem Entzug gestartet erst mit Zustimmung einer zweiten Person zu einem vorher gezeigten Umfang mit Prüfsumme und nur, wenn über jede Position ein Prüfender entscheiden darf; kein automatischer Entzug, wenn die Frist in einer Mandantensperre lag oder die Kampagne im Stand eines angegebenen Restores bestand; auch über Zugriffe aus Zugriffsangeboten; Bestätigen und Entziehen über `ARC-076` bzw. `ARC-109`, Entscheidung auch in Vertretung (`ARC-111`), Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
-| `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität, Rolle und Zugriffsangebot mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
-| `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen und Zugriffen, Antragsfrist und Ausführung genehmigter Anfragen, Ablauf von Ausnahmen und Vertretungen, Fristende von Kampagnen und Verfall ihrer nicht zugestimmten Starts, je Mandant in dessen Kontext, idempotent und nachholend (SPEC-315) |
-| `ARC-082` | Autorisierungsschritt und Policy-Port | Kern: Der Schritt (`blf-security`) prüft vor jedem Zugriff Mandant, Identität und Systemrolle (Port `SystemRoleProvider`) und fragt den Driven Port `PolicyPort` (`blf-api`); Bedingungen des Frameworks gelten neben jeder Erlaubnis; bei einer Entscheidung in Vertretung fragt der Use Case den Port auch über die vertretene Person (SPEC-382, SPEC-383) |
-| `ARC-083` | Ausgelieferte Policy | Kern, optionales Modul `blf-policy`: Umsetzung des `PolicyPort` im Prozess ohne eigenen Datenbestand, wertet das aktivierte Berechtigungsmodell mit Prüffällen über `PolicyDataSource` aus (SPEC-384, SPEC-385) |
-| `ARC-084` | Berechtigungsabfragen | Driving Port `PolicyQueryPort` (`blf-api`, Umsetzung `blf-policy`): Prüfen, Erklären, Auflisten, Modell prüfen und simulieren ([`LH-FA-51`](lastenheft.md#lh-fa-51--berechtigungsabfragen), SPEC-387) |
-| `ARC-085` | Prüfung auf eigene Vorteile | Verträge `RightsChangeGuard` (`blf-policy`), `DerivedEffectGuard` (`open-iam-provisioning`) und `CalculatedValuePreview` (`blf-engine`) mit dem Rechtezähler je Mandant und der eng begrenzten Ausnahme für Zustimmende und Vertretene bei Zugriffen (SPEC-386, SPEC-404, SPEC-425 Nr. 3 f)) |
-| `ARC-086` | Urheberführung | Kern: Jeder Outbox-Eintrag und Auftrag führt die Urheber (`causes`) und gibt sie über alle Verarbeitungsschritte weiter (SPEC-402) |
-| `ARC-087` | Befehle eines Prozesses | Abschließende Menge von Befehlen; `ProcessCommands` für die Activity, intern `ProcessCommandHandler`, gestellt von Objektkomponente, `open-iam-access` und `open-iam-governance` (SPEC-401) |
-| `ARC-088` | Bestätigen unbestimmter Werte | Driving Port `UndeterminedValuePort` (`blf-api`, Umsetzung `blf-engine`): unbestimmte berechnete Werte auflisten, Vorschau, Bestätigen (SPEC-403) |
-| `ARC-089` | Principal-Zuordnung und entscheidende Handlungen | `open-iam-identity`: Zuordnung Principal zu Identität mit zweiter Person und Startzustand (`PrincipalLinkPort`), Vertrag `PrincipalIdentity` für Auflösung und Vergleich der Person, Port `LookupKeyProvider` (SPEC-346 bis SPEC-349) |
-| `ARC-090` | Betreiber-Eingänge | Driving Ports ohne Sicherheitskontext: `PrincipalBootstrapPort` (Startzustand öffnen und schließen) und `OperatorBindingPort` (Bindungen von Quellen und Zielen, mit den Erklärungen zur Eindeutigkeit); daneben `AllowlistPort` für die Freigeber-Schlüssel (SPEC-336, SPEC-347, SPEC-357); ebenso `AuditVerifier` und `AuditRetention` (SPEC-482) |
-| `ARC-091` | Organisation und Dienstidentitäten | `open-iam-identity`: Einheiten, Zugehörigkeit und Vorgesetzte (`OrganisationPort`), Identitätsart und Verantwortliche (`IdentityPort`) ([`LH-FA-47`](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [`LH-FA-49`](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten); SPEC-337, SPEC-338) |
-| `ARC-092` | Ruhende Beziehungen | `open-iam-identity` mit Meldungen aus `open-iam-access` und `open-iam-governance`: Ruheeinträge ab dem Austritt, Bestätigen (`DormancyPort`), Auswertung mit und ohne ruhende Relationen (SPEC-340) |
-| `ARC-093` | Führende Quellen | `open-iam-identity`: Konfiguration mit Freigabe, Lauf mit Schutzschwellen, Zurückhaltung für Beteiligte, Verknüpfungen und Sperren (`SourcePort`; [`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen); SPEC-356 bis SPEC-362) |
-| `ARC-094` | CSV-Adapter der führenden Quelle | Driven Adapter `open-iam-source-csv` zum Driven Port `IdentitySource`, Einbindung optional (SPEC-358) |
-| `ARC-095` | Bestandsaufnahme und Kontohandlungen | `open-iam-provisioning`: Konten je Ziel lesen und einstufen, Zuordnen, Ausnehmen, Erstübernahme, Eigentumsnachweis, Schutz des Abgleichsmerkmals (`InventoryPort`; [`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten); SPEC-363 bis SPEC-365) |
-| `ARC-096` | Zielkonfiguration mit Freigabe | `open-iam-provisioning`: Abbildung und automatische Erstübernahme (`TargetMappingPort`, `TargetAdoptionPort`), Freigabe durch eine zweite Person, abgewiesen bei Mehrnutzerrechten über nicht genehmigte Zuweisungen (SPEC-309 Nr. 8), Neuableitung des Sollzustands (SPEC-408); das Entfernen eines Ziels durch den Betreiber lässt die Abbildung entfallen (SPEC-357 Nr. 4) |
-| `ARC-097` | Dauerhafte Vermerke und Löschprotokoll | Driven Ports `DurableMarkArchive` und `DeletionLogArchive` zu einem Ablageort außerhalb der wiederherzustellenden Datenhaltung mit ausstehenden Einträgen in der Datenhaltung; mitgeliefert ist `ARC-102`, abschaltbar nur ausdrücklich mit Begründung (SPEC-125, SPEC-362, SPEC-411) |
-| `ARC-098` | Worker der Zuordnung, Quellen und Bestandsaufnahme | Driving Adapter im Paket `adapter.driving` von `open-iam-identity` und `open-iam-provisioning`: Verfall von Anforderungen, Quellenläufe, Bestandsaufnahmen, Ende von Ausnehmungen, Neuableitung nach einer Zielfreigabe (SPEC-279 Nr. 2) |
-| `ARC-101` | Worker des Kerns | Driving Adapter im Paket `adapter.driving` von `blf-engine` (Neuberechnung und ihr Nachholen, Aktivierungsauftrag, Zustellung ohne Messaging-Adapter an wartende Instanzen und an Verbraucher, Entfernen abgelaufener Zeilen versandter Ereignisse) und `blf-process` (Abbruch von Prozessinstanzen, Ausführen bzw. Wecken der Instanzen, Entfernen erwarteter Ereignisse), allein über `BackgroundWorkPort`, im Prozess der Anwendung, auch ohne Messaging- und Prozess-Adapter (SPEC-279 Nr. 2); ebenso von `blf-security` (Prüfpunkte der Audit-Ketten, Läufe der Pseudonymisierung) |
-| `ARC-102` | PostgreSQL-Adapter der Ablage | Driven Adapter `blf-archive-postgresql` zu `DeletionLogArchive` und `DurableMarkArchive`: eigene Datenbank, nicht die Datenhaltung der Installation, nur anhängend, mit eigener löschender Rolle für `purge`; gibt seine Schemadatei aus und führt kein DDL aus; Einbindung optional (SPEC-411; [`LH-FA-02`](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
-| `ARC-103` | Initialisierung und Abschalten | Driving Port `FrameworkLifecycle` (`blf-api`, Umsetzung `blf-engine`) mit dem Vertrag `InitializationParticipant` für Module und Adapter; vor `READY` weist jede andere Operation eines Driving Ports ab, und keine Hintergrundarbeit läuft (SPEC-428; [`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
-| `ARC-104` | Messaging-Port | Produktneutrale Ports in `blf-api`: Driven Port `MessagePublisher` und Driving Port `MessageIntakePort` (Umsetzung `blf-engine`) mit dem Vertrag zu Bestätigung, Quittieren, Abonnements und Aufbewahrung im Broker; der Empfang vergleicht jede Nachricht mit dem Prüfwert der Outbox-Zeile (SPEC-402 Nr. 3); mit der Dauerhaftigkeit im Broker (mindestens drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand), geprüft über die Prüfoperation des Ports, abweichbar allein ausdrücklich und mit Begründung (SPEC-429 Nr. 12 und Nr. 13); je Prozess höchstens ein Messaging-Adapter (SPEC-429; [`LH-FA-16`](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)) |
-| `ARC-105` | Messaging-Adapter für Apache Kafka | `blf-messaging-kafka`: Umsetzung von `ARC-104` für `ARC-014`, Consumer im Paket `adapter.driving`; prüft Kopien, Mindestzahl aktueller Kopien und Führungswahl je Topic; Einbindung optional (SPEC-430) |
-| `ARC-106` | Messaging-Adapter für NATS | `blf-messaging-nats`: Umsetzung von `ARC-104` für `ARC-014` mit JetStream, Consumer im Paket `adapter.driving`; prüft Kopien und Speicherart je Stream; Einbindung optional (SPEC-431) |
-| `ARC-107` | Integration für Spring Boot | `blf-spring-boot-starter`: bildet `FrameworkLifecycle` aus den Beans der Ports und ruft Initialisierung und Abschalten mit dem Container auf; Adapter ohne Fachlogik, keine Komposition; Einbindung optional (SPEC-432) |
-| `ARC-108` | Integration für Micronaut | `blf-micronaut`: wie `ARC-107`, mit Verdrahtung zur Übersetzungszeit; Einbindung optional (SPEC-432) |
-| `ARC-109` | Zugriffsangebote, Zugriffe und Zugriffsschranke | IAM-Modul `open-iam-access`: Angebote als verwaltete Objekte mit Freigabe durch eine zweite Person (`AccessOfferPort`), Zugriffe mit Gültigkeit und Herkunft (`AccessGrantPort`), Zugriffsschranke auf jedem Weg, Verantwortliche des Zielobjekts (SPEC-423, SPEC-424; [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
-| `ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag (SPEC-413; [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
-| `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst (SPEC-412) |
-| `ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, den Basen aus der Betreiberbindung und Audit; Driven Port `TargetReferences` (`open-iam-api`), den der LDAP-Connector (`ARC-052`) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig (SPEC-501) |
-| `ARC-113` | Quell-Adapter SAP SuccessFactors | Driven Adapter `open-iam-source-successfactors` zum Driven Port `IdentitySource`, nur lesend über die OData-Schnittstelle, Einbindung optional (SPEC-505, SPEC-506) |
-| `ARC-114` | SuccessFactors-Connector | Connector für SAP SuccessFactors (Driven Adapter), ändert allein Angaben vorhandener Personen und Benutzer, Einbindung optional (SPEC-507) |
+| <a id="arc-001"></a>`ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule in der Initialisierung ([`ARC-103`](#arc-103)), Ableitung unveränderlicher Snapshots mit ihrer Versionskennung, Vergleich zweier Snapshots, lesende Introspection; ein gemeinsamer Typbestand und ein Snapshot je Installation, für alle Mandanten; Introspection über den Driving Port `SchemaQueryPort`, Vergleich als Funktion `SnapshotComparator` ([SPEC-255](specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) |
+| <a id="arc-002"></a>`ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox; Driving Ports `ObjectCommandPort` und `ObjectQueryPort`, führt das Transaktionsskript ([SPEC-440](specification.md#spec-440--objekt--und-relationsports)); Objekte und Relationen gehören genau einem Mandanten, eine Relation verbindet nur Objekte desselben Mandanten; ruft in der Transaktion die Verträge der IAM-Module auf (§2, „Verträge zwischen den Modulen“) |
+| <a id="arc-003"></a>`ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs; jeder Auftrag gehört einem Mandanten und läuft in dessen Kontext; Driving Port `RecalculationJobPort` zum Lesen und Wiederaufnehmen ([SPEC-489](specification.md#spec-489--port-der-neuberechnungsaufträge)); kann das Ereignis einer Änderung nicht mehr wirken, entstehen die Aufgaben aus den offenen Urhebern |
+| <a id="arc-004"></a>`ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung; Definitionen sind Inhalt freigegebener Regelpakete, eine Instanz bindet ihren Stand, Befehle nur über [`ARC-087`](#arc-087); das Framework führt jeden Schritt, ein Prozess-Adapter weckt nur: Driving Port `ProcessStepPort` (Umsetzung `blf-process`) und Driven Port `ProcessExecution` ([SPEC-454](specification.md#spec-454--prozess-port)); Ausdrücke wertet die Engine über einen Vertrag aus ([SPEC-457](specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung)); die Ereignistypen sind geschlossen, und keine Instanz beginnt für ein Ereignis von vor dem Wirkbeginn ihrer Definition ([SPEC-005](specification.md#spec-005--prozessdefinition)); jedes verarbeitete Ereignis wird für die Dauer der Aufbewahrungsfrist festgehalten, sodass eine später angelegte Instanz es vorfindet ([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6); Status über den Driving Port `ProcessInstanceQueryPort` ([SPEC-491](specification.md#spec-491--port-zum-lesen-der-prozessinstanzen)) |
+| <a id="arc-005"></a>`ARC-005` | Provisioning-Komponente                                         | Soll-/Ist-Abgleich, Connector-Steuerung und Zustandsmaschine; IAM-Modul `open-iam-provisioning` ([SPEC-110](specification.md#spec-110--iam-artefaktmatrix)); der Sollzustand folgt aus den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen ([`ARC-076`](#arc-076)), auch denen aus dem Regelkatalog, den berechneten Attributen, die die Abbildung liest, Lebenszyklus ([`ARC-059`](#arc-059)) und freigegebener Zielkonfiguration ([`ARC-096`](#arc-096)); Ziele, Abbildungen und Aufträge gehören einem Mandanten; Aufträge lesen und entscheiden über den Driving Port `ProvisioningOrderPort` ([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge)), über ihn auch die Freigabe zum Löschen einer Identität bei entferntem Ziel ([SPEC-125](specification.md#spec-125--relationen-und-löschen) i)) |
+| <a id="arc-006"></a>`ARC-006` | Policy-Komponente                                               | Logische Komponente der Autorisierung im Mandantenkontext: Autorisierungsschritt und Policy-Port ([`ARC-082`](#arc-082)) mit der ausgelieferten ([`ARC-083`](#arc-083)) oder einer eigenen Umsetzung; die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten |
+| <a id="arc-007"></a>`ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf und legt den Mandantenkontext des Aufrufs fest (Token-Claim, Pfad, Header, Auftrag: Sache des Adapters; ohne verifizierten Claim allein für einen dafür ausgewiesenen Principal, [SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 2 c)); zu jedem Driving Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
+| <a id="arc-008"></a>`ARC-008` | Application/Domain                                              | Use Cases, Invarianten und fachliche Modelle              |
+| <a id="arc-009"></a>`ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports; der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL, ein anderes Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender selbst schreibt; jeder Persistenzadapter erzwingt die Mandantengrenze ([`ARC-072`](#arc-072)); zu jedem Driven Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
+| <a id="arc-010"></a>`ARC-010` | Bootstrap                                                       | Dependency Injection und technische Konfiguration; Teil der Komposition der Anwendung, das Framework liefert die Ports dafür; ruft nach der Verdrahtung die Initialisierung auf; fehlt ein Pflichtport oder Pflichtvertrag, scheitert sie ([`ARC-103`](#arc-103); [SPEC-101](specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung), [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten)) |
+| <a id="arc-018"></a>`ARC-018` | BLF-Kern (Business Logic Framework Core) | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies; kennt kein Produkt |
+| <a id="arc-019"></a>`ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots; Regelpakete gehören genau einem Mandanten; dazu zählen Funktionstrennungsregeln ([`ARC-078`](#arc-078)), Prozessdefinitionen ([`ARC-004`](#arc-004)) und das Berechtigungsmodell ([`ARC-083`](#arc-083)), das es je Mandant und für die Installation gibt ([SPEC-027](specification.md#spec-027--regelpaket), [SPEC-384](specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung)) |
+| <a id="arc-022"></a>`ARC-022` | Conformance Suite | Gemeinsame Fixtures und Vergleich kanonischer fachlicher Ergebnisse je Komposition der Referenzanwendung |
+| <a id="arc-023"></a>`ARC-023` | Business Logic Explorer | Simulation, Entscheidungsbegründung und Abhängigkeitsanalyse (`analyzeDependencies`, [SPEC-456](specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace)) |
+| <a id="arc-024"></a>`ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
+| <a id="arc-025"></a>`ARC-025` | Rule Package Approval Boundary | Entgegennahme, Prüfung und Aktivierung eines Stands über den Driving Port `RuleCatalogPort`: zwei Unterschriften verschiedener Personen, gebunden an Installation und Mandant, Reihenfolge der Stände durch das Framework, übernommene Allowlist, Audit je Mandant bzw. Installation ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis), [SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel)) |
+| <a id="arc-026"></a>`ARC-026` | Security Enforcement | Principal-Kontext (mit dem Mandantenkontext [`ARC-071`](#arc-071) und der Identität aus der Zuordnung [`ARC-089`](#arc-089)), Autorisierungsschritt ([`ARC-082`](#arc-082)), Ressourcenlimits und Secret-Redaction |
+| <a id="arc-027"></a>`ARC-027` | Maven Module Boundary | Module des Frameworks (Kern einschließlich des optionalen `blf-policy`, Anwendungsschicht, Ports, einzeln einzubindende Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
+| <a id="arc-028"></a>`ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
+| <a id="arc-029"></a>`ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
+| <a id="arc-030"></a>`ARC-030` | SBOM Generator / Release Manifest | Erzeugt Artefakt-SBOMs und aggregierte Release-SBOM auf Basis aufgelöster Build-Abhängigkeiten |
+| <a id="arc-031"></a>`ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen mit ihren Unterschriften, Herkunft und Unversehrtheit des Advisory-Snapshots und Provenance |
+| <a id="arc-032"></a>`ARC-032` | Attestation / Publication Boundary | Verknüpft Build-Identität, Artefakte und SBOMs kryptografisch und blockiert unsichere Publikation |
+| <a id="arc-033"></a>`ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Spring-/Ktor- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
+| <a id="arc-034"></a>`ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung; die Fixtures aller Ports prüfen die Mandantentrennung, und jeder Adapter besteht sie ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
+| <a id="arc-035"></a>`ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
+| <a id="arc-036"></a>`ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
+| <a id="arc-037"></a>`ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
+| <a id="arc-038"></a>`ARC-038` | E2E-Kompositions-Harness | Läufe der Basiskomposition mit lokaler Transaktion/Outbox und lokalem Worker; Läufe der weiteren Komposition mit Services, Broker, Workflow-Engine und Worker; beide in jedem Release |
+| <a id="arc-039"></a>`ARC-039` | Kanonisches fachliches Orakel | Objektzustand, Regelentscheidung, Audit, Outbox, Prozessstatus, Snapshot und externe Effekte |
+| <a id="arc-040"></a>`ARC-040` | E2E-Gate | JUnit-/JSON-Nachweise, Paritätsvergleich der Kompositionen, Fail-Closed bei fehlender Abdeckung |
+| <a id="arc-049"></a>`ARC-049` | Provisionierungs-Port | `ProvisioningTarget` mit `checkMapping`, `readState`, `apply` und dem rein lesenden `listAccounts`; das Framework bildet die Zielvorgabe aus Sollzustand und Abbildung, der Connector vergleicht und schreibt sie ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)): gemeinsamer Vertrag aller Connectoren (Driven Port im Port-Modul `open-iam-api`, genutzt von `open-iam-provisioning`) |
+| <a id="arc-050"></a>`ARC-050` | Keycloak-Connector | Connector für Keycloak (Driven Adapter), Einbindung optional; verwaltet Benutzer und gibt Rollen und Gruppen auch an vorhandene Service-Accounts, schreibt nie an Clients, legt keine Schlüssel an, arbeitet mit den Rechten der Pflichteinrichtung und prüft vor seiner Arbeit seine eigenen Verwaltungsrollen ([SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-220](specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich); [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) |
+| <a id="arc-051"></a>`ARC-051` | SCIM-Connector | Connector für SCIM-2.0-Zielsysteme, nur Client (Driven Adapter), Einbindung optional |
+| <a id="arc-052"></a>`ARC-052` | LDAP-Connector | Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter), Einbindung optional |
+| <a id="arc-053"></a>`ARC-053` | Cloud-/Infrastruktur-Connector | Connectoren für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter), Einbindung optional |
+| <a id="arc-054"></a>`ARC-054` | JDBC-Connector | Connector für relationale Datenbanken über JDBC (Driven Adapter), Einbindung optional |
+| <a id="arc-055"></a>`ARC-055` | OIDC-Adapter | Generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite), Einbindung optional; kann den Mandanten aus einem konfigurierten Claim lesen und einen Identitätsclaim höchstens als Angabe weitergeben, maßgeblich ist die Zuordnung [`ARC-089`](#arc-089) ([SPEC-092](specification.md#spec-092--providerneutraler-securitycontext)); `permissions` stammen allein aus einem konfigurierten Claim ([SPEC-480](specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)); je Aussteller sind die Mandanten, für die er gilt, ausdrücklich konfiguriert, und für einen anderen weist er ab, bevor Daten berührt werden; für RSA-Signaturschlüssel gilt eine Mindestlänge, je Aussteller ausdrücklich einstellbar; bis die Initialisierung eine Abweichung erfasst hat, nimmt er kein Token dieses Ausstellers an ([SPEC-480](specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) Nr. 6); eine Abweisung am Aussteller erfasst er über `IssuerRejectionPort` |
+| <a id="arc-056"></a>`ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel und eine Kette der Installation, die keinem Mandanten gehört, Prüfpunkte mit je eigenem Signaturschlüssel, Prüfoperation mit dem zugehörigen Verifikationsschlüssel, Restore-Erfassung und Löschprotokoll je Mandant; die Kette der Installation führt auch globale und verbindungsbezogene Abweichungen der Transportabsicherung, abweichende Mindestlängen der Token-Schlüssel, Abweisungen am Aussteller und das Entfernen der Kette eines gelöschten Mandanten ([SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-267](specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 i)); die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung hinter dem Driven Port `AuditKeyProvider` ([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte)); Append in der Transaktion des Schreibers ([SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-352](specification.md#spec-352--audit-der-installation)); Driving Ports `AuditQueryPort` zum Lesen mit Berechtigung ([SPEC-481](specification.md#spec-481--port-zum-lesen-der-audit-ereignisse)) sowie `AuditVerifier` und `AuditRetention` für den Betreiber ([SPEC-482](specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits)) |
+| <a id="arc-057"></a>`ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal, mit Messaging-Adapter über `MessagePublisher` ([`ARC-104`](#arc-104)); die Zeile führt die Nachricht, wie sie versandt wird, und ihren Prüfwert; `sentAt` entsteht erst mit der ersten Bestätigung, danach bleiben Kennung, Zeitpunkt des Entstehens, Urheber und Prüfwert bis zum Ende der Aufbewahrungsfrist ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3); jedes Ereignis (`ObjectChanged.v2`, `RelationChanged.v2`) trägt die Mandantenkennung als Pflichtfeld und keine Attributwerte ([SPEC-465](specification.md#spec-465--domain-events-umschlag-und-inhalt)), der Nachrichtenschlüssel bleibt die Objektkennung ([SPEC-026](specification.md#spec-026--unitofwork-und-outbox), [SPEC-094](specification.md#spec-094--outbox-wiederholung-und-konvergenz)); ohne Messaging-Adapter stellt er im Prozess an angemeldete Verbraucher und, davon unabhängig, an wartende Prozessinstanzen zu, nicht in einer Installation, die einen Broker nutzt ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter)) |
+| <a id="arc-058"></a>`ARC-058` | Observability-Port | `ObservabilityPort`, Telemetrie-Port des Kerns, ohne Wirkung auf fachliche Ergebnisse ([SPEC-455](specification.md#spec-455--observability-port)); der OTLP-Adapter zum Collector wird nach Bedarf eingebunden ([SPEC-132](specification.md#spec-132--telemetrie-export)) |
+| <a id="arc-059"></a>`ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung, Daten für Eintritt, Rückkehr, Austritt und Wiedereintritt und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung ([SPEC-224](specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-339](specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt)) |
+| <a id="arc-060"></a>`ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Daten und Löschfristen prüft und die zeitgesteuerten Übergänge von [`ARC-059`](#arc-059) im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten; führt auch den Löschlauf der Mandanten aus ([SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-301](specification.md#spec-301--mandantenverwaltung)) |
+| <a id="arc-061"></a>`ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (`blf-api`, Umsetzung `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Freigabe durch eine zweite Person, [`ARC-089`](#arc-089), und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port und erkennt Änderungen am Schlüsselbestand, den der Port der Schlüssel nennt, in einem Stand, der nur wächst, und siegelt allein unter dem darin erfassten Siegelschlüssel ([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 7); Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten ([SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) bis [SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)); Rückführung und Läufe über die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` ([SPEC-484](specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)) |
+| <a id="arc-063"></a>`ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und in der Initialisierung registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
+| <a id="arc-064"></a>`ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; die Tabellen der übrigen Datensätze liefern die Module als Ressourcen ([SPEC-446](specification.md#spec-446--datensätze-und-recordstore)); eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| <a id="arc-071"></a>`ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe der Driving Ports und Teil des Sicherheitskontexts, an die Driven Ports mit mandantengebundenen Daten weitergegeben; ausgenommen sind Betreiber-Eingänge (Mandant als Parameter, ohne Sicherheitskontext), die Fortsetzung eines Prozesses (`ProcessStepPort`, Mandant der Instanz), Mandantenverwaltung und Operationen der Installation ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 f); ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten, auch für das Aufheben durch einen Principal des Mandanten; die Verwaltung der Installation läuft in einem Kontext ohne Mandant ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation), [SPEC-302](specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung); [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| <a id="arc-072"></a>`ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation); [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| <a id="arc-073"></a>`ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandantensatz liegt hinter dem Driven Port `TenantRegistry` im Grundschema, kein Typ eines Typmoduls, und führt die Zeiträume der Sperren; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; die Liste der Mandanten nennt allein die, für die der Aussteller des Principals gilt; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren ([SPEC-301](specification.md#spec-301--mandantenverwaltung), [SPEC-302](specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung); [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
+| <a id="arc-074"></a>`ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector ([`ARC-052`](#arc-052)), Einbindung optional; legt Konten deaktiviert an, setzt kein Passwort und aktiviert kein Konto ohne Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
+| <a id="arc-075"></a>`ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, bis zu drei Genehmigungsstufen, zulässigen Identitätsarten und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, der nicht dieselbe Person wie der Vorschlagende ist und dessen Person die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
+| <a id="arc-076"></a>`ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über [`ARC-002`](#arc-002); prüft in der Transaktion die Genehmigungspflicht (Genehmigungskennzeichen, Rechte in einem Ziel mit Identitäten auf einer Mehrnutzerklasse oder an einen Service-Account der Identität), Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus [`ARC-091`](#arc-091) ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke)) |
+| <a id="arc-077"></a>`ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage auf eine Rolle oder auf den Zugriff auf ein einzelnes Objekt, Sammelanfragen als gemeinsam geprüfte und eingereichte Einzelanfragen ([SPEC-436](specification.md#spec-436--sammelanfrage)), Entscheidung in Stufen durch Verantwortliche, benannte Genehmigende, die Vorgesetzte des Begünstigten ([`ARC-091`](#arc-091)) oder eine Vertretung ([`ARC-111`](#arc-111)) mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Entfall von Zustimmungen, Ausführung über [`ARC-076`](#arc-076) bzw. [`ARC-109`](#arc-109), Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten und beim Löschen des Zielobjekts ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
+| <a id="arc-078"></a>`ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs ([`ARC-019`](#arc-019), Freigabe wie Regelpakete, [`ARC-025`](#arc-025)); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung je Person selbst liegt in [`ARC-076`](#arc-076) ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
+| <a id="arc-079"></a>`ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; mit automatischem Entzug gestartet erst mit Zustimmung einer zweiten Person zu einem vorher gezeigten Umfang mit Prüfsumme und nur, wenn über jede Position ein Prüfender entscheiden darf; kein automatischer Entzug, wenn die Frist in einer Mandantensperre lag oder die Kampagne im Stand eines angegebenen Restores bestand; auch über Zugriffe aus Zugriffsangeboten; Bestätigen und Entziehen über [`ARC-076`](#arc-076) bzw. [`ARC-109`](#arc-109), Entscheidung auch in Vertretung ([`ARC-111`](#arc-111)), Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
+| <a id="arc-080"></a>`ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität, Rolle und Zugriffsangebot mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
+| <a id="arc-081"></a>`ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen und Zugriffen, Antragsfrist und Ausführung genehmigter Anfragen, Ablauf von Ausnahmen und Vertretungen, Fristende von Kampagnen und Verfall ihrer nicht zugestimmten Starts, je Mandant in dessen Kontext, idempotent und nachholend ([SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung)) |
+| <a id="arc-082"></a>`ARC-082` | Autorisierungsschritt und Policy-Port | Kern: Der Schritt (`blf-security`) prüft vor jedem Zugriff Mandant, Identität und Systemrolle (Port `SystemRoleProvider`) und fragt den Driven Port `PolicyPort` (`blf-api`); Bedingungen des Frameworks gelten neben jeder Erlaubnis; bei einer Entscheidung in Vertretung fragt der Use Case den Port auch über die vertretene Person ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](specification.md#spec-383--aktionen)) |
+| <a id="arc-083"></a>`ARC-083` | Ausgelieferte Policy | Kern, optionales Modul `blf-policy`: Umsetzung des `PolicyPort` im Prozess ohne eigenen Datenbestand, wertet das aktivierte Berechtigungsmodell mit Prüffällen über `PolicyDataSource` aus ([SPEC-384](specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](specification.md#spec-385--auswertung-der-ausgelieferten-policy)) |
+| <a id="arc-084"></a>`ARC-084` | Berechtigungsabfragen | Driving Port `PolicyQueryPort` (`blf-api`, Umsetzung `blf-policy`): Prüfen, Erklären, Auflisten, Modell prüfen und simulieren ([`LH-FA-51`](lastenheft.md#lh-fa-51--berechtigungsabfragen), [SPEC-387](specification.md#spec-387--berechtigungsabfragen)) |
+| <a id="arc-085"></a>`ARC-085` | Prüfung auf eigene Vorteile | Verträge `RightsChangeGuard` (`blf-policy`), `DerivedEffectGuard` (`open-iam-provisioning`) und `CalculatedValuePreview` (`blf-engine`) mit dem Rechtezähler je Mandant und der eng begrenzten Ausnahme für Zustimmende und Vertretene bei Zugriffen ([SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3 f)) |
+| <a id="arc-086"></a>`ARC-086` | Urheberführung | Kern: Jeder Outbox-Eintrag und Auftrag führt die Urheber (`causes`) und gibt sie über alle Verarbeitungsschritte weiter ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger)) |
+| <a id="arc-087"></a>`ARC-087` | Befehle eines Prozesses | Abschließende Menge von Befehlen; `ProcessCommands` für die Activity, intern `ProcessCommandHandler`, gestellt von Objektkomponente, `open-iam-access` und `open-iam-governance` ([SPEC-401](specification.md#spec-401--befehle-eines-prozesses)) |
+| <a id="arc-088"></a>`ARC-088` | Bestätigen unbestimmter Werte | Driving Port `UndeterminedValuePort` (`blf-api`, Umsetzung `blf-engine`): unbestimmte berechnete Werte auflisten, Vorschau, Bestätigen ([SPEC-403](specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte)) |
+| <a id="arc-089"></a>`ARC-089` | Principal-Zuordnung und entscheidende Handlungen | `open-iam-identity`: Zuordnung Principal zu Identität mit zweiter Person und Startzustand (`PrincipalLinkPort`), Vertrag `PrincipalIdentity` für Auflösung und Vergleich der Person, Port `LookupKeyProvider` ([SPEC-346](specification.md#spec-346--zuordnung-der-principals) bis [SPEC-349](specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze)) |
+| <a id="arc-090"></a>`ARC-090` | Betreiber-Eingänge | Driving Ports ohne Sicherheitskontext: `PrincipalBootstrapPort` (Startzustand öffnen und schließen) und `OperatorBindingPort` (Bindungen von Quellen und Zielen, mit den Erklärungen zur Eindeutigkeit); daneben `AllowlistPort` für die Freigeber-Schlüssel ([SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel), [SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)); ebenso `AuditVerifier` und `AuditRetention` ([SPEC-482](specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits)) |
+| <a id="arc-091"></a>`ARC-091` | Organisation und Dienstidentitäten | `open-iam-identity`: Einheiten, Zugehörigkeit und Vorgesetzte (`OrganisationPort`), Identitätsart und Verantwortliche (`IdentityPort`) ([`LH-FA-47`](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [`LH-FA-49`](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten); [SPEC-337](specification.md#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-338](specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche)) |
+| <a id="arc-092"></a>`ARC-092` | Ruhende Beziehungen | `open-iam-identity` mit Meldungen aus `open-iam-access` und `open-iam-governance`: Ruheeinträge ab dem Austritt, Bestätigen (`DormancyPort`), Auswertung mit und ohne ruhende Relationen ([SPEC-340](specification.md#spec-340--ruhende-beziehungen)) |
+| <a id="arc-093"></a>`ARC-093` | Führende Quellen | `open-iam-identity`: Konfiguration mit Freigabe, Lauf mit Schutzschwellen, Zurückhaltung für Beteiligte, Verknüpfungen und Sperren (`SourcePort`; [`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen); [SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) bis [SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)) |
+| <a id="arc-094"></a>`ARC-094` | CSV-Adapter der führenden Quelle | Driven Adapter `open-iam-source-csv` zum Driven Port `IdentitySource`, Einbindung optional ([SPEC-358](specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter)) |
+| <a id="arc-095"></a>`ARC-095` | Bestandsaufnahme und Kontohandlungen | `open-iam-provisioning`: Konten je Ziel lesen und einstufen, Zuordnen, Ausnehmen, Erstübernahme, Eigentumsnachweis, Schutz des Abgleichsmerkmals (`InventoryPort`; [`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten); [SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) bis [SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)) |
+| <a id="arc-096"></a>`ARC-096` | Zielkonfiguration mit Freigabe | `open-iam-provisioning`: Abbildung und automatische Erstübernahme (`TargetMappingPort`, `TargetAdoptionPort`), Freigabe durch eine zweite Person, abgewiesen bei Mehrnutzerrechten über nicht genehmigte Zuweisungen ([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8), Neuableitung des Sollzustands ([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)); das Entfernen eines Ziels durch den Betreiber lässt die Abbildung entfallen ([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4) |
+| <a id="arc-097"></a>`ARC-097` | Dauerhafte Vermerke und Löschprotokoll | Driven Ports `DurableMarkArchive` und `DeletionLogArchive` zu einem Ablageort außerhalb der wiederherzustellenden Datenhaltung mit ausstehenden Einträgen in der Datenhaltung; mitgeliefert ist [`ARC-102`](#arc-102), abschaltbar nur ausdrücklich mit Begründung ([SPEC-125](specification.md#spec-125--relationen-und-löschen), [SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter)) |
+| <a id="arc-098"></a>`ARC-098` | Worker der Zuordnung, Quellen und Bestandsaufnahme | Driving Adapter im Paket `adapter.driving` von `open-iam-identity` und `open-iam-provisioning`: Verfall von Anforderungen, Quellenläufe, Bestandsaufnahmen, Ende von Ausnehmungen, Neuableitung nach einer Zielfreigabe ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2) |
+| <a id="arc-101"></a>`ARC-101` | Worker des Kerns | Driving Adapter im Paket `adapter.driving` von `blf-engine` (Neuberechnung und ihr Nachholen, Aktivierungsauftrag, Zustellung ohne Messaging-Adapter an wartende Instanzen und an Verbraucher, Entfernen abgelaufener Zeilen versandter Ereignisse) und `blf-process` (Abbruch von Prozessinstanzen, Ausführen bzw. Wecken der Instanzen, Entfernen erwarteter Ereignisse), allein über `BackgroundWorkPort`, im Prozess der Anwendung, auch ohne Messaging- und Prozess-Adapter ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2); ebenso von `blf-security` (Prüfpunkte der Audit-Ketten, Läufe der Pseudonymisierung) |
+| <a id="arc-102"></a>`ARC-102` | PostgreSQL-Adapter der Ablage | Driven Adapter `blf-archive-postgresql` zu `DeletionLogArchive` und `DurableMarkArchive`: eigene Datenbank, nicht die Datenhaltung der Installation, nur anhängend, mit eigener löschender Rolle für `purge`; gibt seine Schemadatei aus und führt kein DDL aus; Einbindung optional ([SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter); [`LH-FA-02`](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
+| <a id="arc-103"></a>`ARC-103` | Initialisierung und Abschalten | Driving Port `FrameworkLifecycle` (`blf-api`, Umsetzung `blf-engine`) mit dem Vertrag `InitializationParticipant` für Module und Adapter; vor `READY` weist jede andere Operation eines Driving Ports ab, und keine Hintergrundarbeit läuft ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten); [`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
+| <a id="arc-104"></a>`ARC-104` | Messaging-Port | Produktneutrale Ports in `blf-api`: Driven Port `MessagePublisher` und Driving Port `MessageIntakePort` (Umsetzung `blf-engine`) mit dem Vertrag zu Bestätigung, Quittieren, Abonnements und Aufbewahrung im Broker; der Empfang vergleicht jede Nachricht mit dem Prüfwert der Outbox-Zeile ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3); mit der Dauerhaftigkeit im Broker (mindestens drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand), geprüft über die Prüfoperation des Ports, abweichbar allein ausdrücklich und mit Begründung ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 12 und Nr. 13); je Prozess höchstens ein Messaging-Adapter ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter); [`LH-FA-16`](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)) |
+| <a id="arc-105"></a>`ARC-105` | Messaging-Adapter für Apache Kafka | `blf-messaging-kafka`: Umsetzung von [`ARC-104`](#arc-104) für [`ARC-014`](#arc-014), Consumer im Paket `adapter.driving`; prüft Kopien, Mindestzahl aktueller Kopien und Führungswahl je Topic; Einbindung optional ([SPEC-430](specification.md#spec-430--messaging-adapter-für-apache-kafka)) |
+| <a id="arc-106"></a>`ARC-106` | Messaging-Adapter für NATS | `blf-messaging-nats`: Umsetzung von [`ARC-104`](#arc-104) für [`ARC-014`](#arc-014) mit JetStream, Consumer im Paket `adapter.driving`; prüft Kopien und Speicherart je Stream; Einbindung optional ([SPEC-431](specification.md#spec-431--messaging-adapter-für-nats)) |
+| <a id="arc-107"></a>`ARC-107` | Integration für Spring Boot | `blf-spring-boot-starter`: bildet `FrameworkLifecycle` aus den Beans der Ports und ruft Initialisierung und Abschalten mit dem Container auf; Adapter ohne Fachlogik, keine Komposition; Einbindung optional ([SPEC-432](specification.md#spec-432--integrationen-für-spring-boot-und-micronaut)) |
+| <a id="arc-108"></a>`ARC-108` | Integration für Micronaut | `blf-micronaut`: wie [`ARC-107`](#arc-107), mit Verdrahtung zur Übersetzungszeit; Einbindung optional ([SPEC-432](specification.md#spec-432--integrationen-für-spring-boot-und-micronaut)) |
+| <a id="arc-109"></a>`ARC-109` | Zugriffsangebote, Zugriffe und Zugriffsschranke | IAM-Modul `open-iam-access`: Angebote als verwaltete Objekte mit Freigabe durch eine zweite Person (`AccessOfferPort`), Zugriffe mit Gültigkeit und Herkunft (`AccessGrantPort`), Zugriffsschranke auf jedem Weg, Verantwortliche des Zielobjekts ([SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung); [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
+| <a id="arc-110"></a>`ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag ([SPEC-413](specification.md#spec-413--auswahl-der-beantragbaren-rollen); [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
+| <a id="arc-111"></a>`ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst ([SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)) |
+| <a id="arc-112"></a>`ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, den Basen aus der Betreiberbindung und Audit; Driven Port `TargetReferences` (`open-iam-api`), den der LDAP-Connector ([`ARC-052`](#arc-052)) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig ([SPEC-501](specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)) |
+| <a id="arc-113"></a>`ARC-113` | Quell-Adapter SAP SuccessFactors | Driven Adapter `open-iam-source-successfactors` zum Driven Port `IdentitySource`, nur lesend über die OData-Schnittstelle, Einbindung optional ([SPEC-505](specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](specification.md#spec-506--quell-adapter-für-sap-successfactors)) |
+| <a id="arc-114"></a>`ARC-114` | SuccessFactors-Connector | Connector für SAP SuccessFactors (Driven Adapter), ändert allein Angaben vorhandener Personen und Benutzer, Einbindung optional ([SPEC-507](specification.md#spec-507--connector-für-sap-successfactors)) |
 
-`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
-Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
-stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und
-Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`; der Abschnitt „Mandantenfähigkeit“
-beschreibt `ARC-071` bis `ARC-073`, der Abschnitt „Governance“ `ARC-075` bis `ARC-081`, und der Abschnitt
-„Provisionierungsziele“ führt `ARC-074` und `ARC-114` mit den Connectoren, „Führende Quellen“ `ARC-113`. Die Abschnitte
-„Autorisierung“, „Identitäten“, „Führende Quellen“, „Bestandsaufnahme und Zielkonfiguration“ und „Dauerhafte Vermerke
-und Restore“ beschreiben `ARC-082` bis `ARC-097` und `ARC-102`; `ARC-099` und `ARC-100` stehen in §3. `ARC-103`
-beschreibt „Initialisierung und Abschalten“, „Messaging“ `ARC-104` bis `ARC-106`, „Integrationen“ `ARC-107` und
-`ARC-108`, „Zugriffsangebote, Bestellkatalog und Vertretung“ `ARC-109` bis `ARC-111`; `ARC-112` beschreibt der Abschnitt
-„Provisionierungsziele“. Die Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht vergeben.
+[`ARC-041`](#arc-041) bis [`ARC-044`](#arc-044) sind in „OIDC- und Keycloak-Integrationsarchitektur“,
+[`ARC-045`](#arc-045) bis [`ARC-048`](#arc-048) in „Open IAM Library-First“ und [`ARC-069`](#arc-069) in
+„Referenzanwendung“ definiert, jeweils an der Überschrift; [`ARC-062`](#arc-062) und [`ARC-070`](#arc-070) stehen in §3.
+Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und Persistenzschema“ beschreiben
+[`ARC-059`](#arc-059) bis [`ARC-062`](#arc-062) bzw. [`ARC-063`](#arc-063) und [`ARC-064`](#arc-064); der Abschnitt
+„Mandantenfähigkeit“ beschreibt [`ARC-071`](#arc-071) bis [`ARC-073`](#arc-073), der Abschnitt „Governance“
+[`ARC-075`](#arc-075) bis [`ARC-081`](#arc-081), und der Abschnitt „Provisionierungsziele“ führt [`ARC-074`](#arc-074)
+und [`ARC-114`](#arc-114) mit den Connectoren, „Führende Quellen“ [`ARC-113`](#arc-113). Die Abschnitte „Autorisierung“,
+„Identitäten“, „Führende Quellen“, „Bestandsaufnahme und Zielkonfiguration“ und „Dauerhafte Vermerke und Restore“
+beschreiben [`ARC-082`](#arc-082) bis [`ARC-097`](#arc-097) und [`ARC-102`](#arc-102); [`ARC-099`](#arc-099) und
+[`ARC-100`](#arc-100) stehen in §3. [`ARC-103`](#arc-103) beschreibt „Initialisierung und Abschalten“, „Messaging“
+[`ARC-104`](#arc-104) bis [`ARC-106`](#arc-106), „Integrationen“ [`ARC-107`](#arc-107) und [`ARC-108`](#arc-108),
+„Zugriffsangebote, Bestellkatalog und Vertretung“ [`ARC-109`](#arc-109) bis [`ARC-111`](#arc-111); [`ARC-112`](#arc-112)
+beschreibt der Abschnitt „Provisionierungsziele“. Die Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind
+nicht vergeben.
 
-`ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Ohne Aufteilung laufen sie im selben Prozess; die
+[`ARC-001`](#arc-001) bis [`ARC-006`](#arc-006) sind **logische** Komponenten
+([SPEC-122](specification.md#spec-122--logische-komponenten)): Ohne Aufteilung laufen sie im selben Prozess; die
 Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
 
 ## 2. Schichten und Constraints
 
 | Komponente(n) | Schicht     | Verantwortlichkeit          | Darf importieren                  | Darf NICHT importieren                |
 | ------------- | ----------- | --------------------------- | --------------------------------- | ------------------------------------- |
-| `ARC-008`     | Domain      | Reine Kotlin-Fachregeln     | Kotlin/JDK, eigene Domain-Typen   | Spring, Micronaut, Ktor, Datenbank, Transport, OTel |
-| `ARC-008`     | Application | Use Cases und Port-Verträge | Domain                            | Konkrete Adapter, Spring, Micronaut, Ktor |
-| `ARC-007`     | Driving     | Transport zu Use Case; mitgeliefert oder vom Anwender geschrieben | Driving Ports, DTO-Mapping | Persistenzadapter direkt |
-| `ARC-009`     | Driven      | Implementiert Driven Ports; mitgeliefert oder vom Anwender geschrieben | Ports, Domain, Technik | Driving Adapter |
-| `ARC-050` bis `ARC-054`, `ARC-074`, `ARC-114` | Driven (Connector) | Implementiert `ARC-049` für genau ein Ziel | `ARC-049`, veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien (SPEC-150) |
-| `ARC-010`     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
-| `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-060`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, SPEC-279 Nr. 2) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
-| `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
-| `ARC-071`     | Application (BLF-Kern) | Mandantenkontext als Eingabe der Driving Ports und Teil des Sicherheitskontexts; Prüfung vor jedem Zugriff | Domain, Principal-Kontext | Konkrete Adapter, Wahl der Quelle des Kontexts (Token, Pfad, Header: Sache des Driving Adapters) |
-| `ARC-072`     | Driven (Persistenzadapter) | Mandantengrenze in jeder Abfrage und Mutation der Persistenz | Driven Ports, Domain, Technik des Produkts | Zugriff ohne Mandantenkontext, mandantenübergreifende Abfrage, Driving Adapter |
-| `ARC-073`     | Application (IAM-Modul) | Use Cases der Mandantenverwaltung | Domain, Driven Ports (Persistenz, Audit, Outbox) | Zugriff auf Mandantendaten, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-075`, `ARC-076` | Application (IAM-Modul `open-iam-access`) | Rollenkatalog, Zuweisungen und Zuweisungsschranke | Domain, Driven Ports (Persistenz, Audit, Outbox), Snapshot des Regelkatalogs | `open-iam-governance`, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-077` bis `ARC-080` | Application (IAM-Modul `open-iam-governance`) | Anfragen, Ausnahmen, Rezertifizierung, Berichte | Domain, Use-Case-Verträge von `open-iam-access`, Driven Ports | Schreiben von Zuweisungen an `ARC-076` vorbei, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-081`     | Driving (Worker, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`) | Ruft `ARC-076`, `ARC-077` und `ARC-079` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
-| `ARC-082`     | Application (BLF-Kern: `blf-security`, Port in `blf-api`) | Autorisierungsschritt, einziger Aufrufer des Policy-Ports neben den Abfragen | Domain, `PolicyPort`, `SystemRoleProvider`, `PrincipalIdentity` | Konkrete Adapter, IAM-Module |
-| `ARC-083`, `ARC-084` | Application (BLF-Kern: `blf-policy`, optional) | Berechtigungsmodell auswerten, Berechtigungsabfragen | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM-Module, Adapter, eigener Datenbestand (SPEC-107) |
-| `ARC-085` bis `ARC-088` | Application (BLF-Kern; `DerivedEffectGuard` in `open-iam-provisioning`) | Prüfung auf eigene Vorteile, Urheber, Prozessbefehle, Bestätigen | Verträge in `blf-api`, Domain, Driven Ports | Kern-Kante zu IAM-Modulen (SPEC-401 Nr. 3 b), SPEC-061) |
-| `ARC-089`, `ARC-091` bis `ARC-093` | Application (IAM-Modul `open-iam-identity`) | Zuordnung, Organisation, Dienstidentitäten, ruhende Beziehungen, Quellen | Domain, Driven Ports, Verträge in `blf-api` und `open-iam-api` | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-090`     | Driving Ports (`blf-api` mit Umsetzung in `blf-security`; `open-iam-api` mit Umsetzung in `open-iam-identity`) | Übergaben des Betreibers entgegennehmen | Domain, Driven Ports | Sicherheitskontext oder Policy-Erlaubnis als Zugang (SPEC-347, SPEC-357) |
-| `ARC-095`, `ARC-096` | Application (IAM-Modul `open-iam-provisioning`) | Bestandsaufnahme, Kontohandlungen, Zielkonfiguration | Domain, `ARC-049`, Driven Ports, Verträge in `blf-api` und `open-iam-api` | Konkrete Connectoren |
-| `ARC-094`     | Driven (Adapter `open-iam-source-csv`) | Implementiert `IdentitySource` | IAM-API (Port), BLF-Ports (SPEC-110) | Driving Adapter, fachliche Prüfung der Werte (SPEC-358 Nr. 1) |
-| `ARC-113`     | Driven (Adapter `open-iam-source-successfactors`) | Implementiert `IdentitySource` | IAM-API (Port), BLF-Ports (SPEC-110) | Driving Adapter, schreibende Aufrufe, fachliche Prüfung der Werte |
-| `ARC-098`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity` und `open-iam-provisioning`) | Führt fällige Läufe und Fristen im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt |
-| `ARC-101`     | Driving (Worker, Paket `adapter.driving` in `blf-engine`, `blf-process` und `blf-security`) | Führt Aufträge des Kerns nach dem Commit und nach der Initialisierung im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt, IAM-Module |
-| `ARC-102`     | Driven (Adapter `blf-archive-postgresql`) | Implementiert `DeletionLogArchive` und `DurableMarkArchive` | Driven Ports, JDBC (SPEC-107) | `blf-persistence-postgresql`, DDL, Rückabhängigkeit des Kerns |
-| `ARC-103`     | Application (BLF-Kern: Port in `blf-api`, Umsetzung `blf-engine`) | Initialisierung und Abschalten in fester Reihenfolge | Verträge in `blf-api`, Driven Ports | IAM-Module (die Teilnahme läuft über `InitializationParticipant`), konkrete Adapter |
-| `ARC-104`     | Ports (`blf-api`; Umsetzung des Empfangs in `blf-engine`) | Produktneutraler Vertrag für Versand und Empfang | Domain | Broker-Client, produktspezifische Begriffe |
-| `ARC-105`, `ARC-106` | Driven (Adapter), Consumer als Driving Adapter im Paket `adapter.driving` | Setzen `ARC-104` für ein Broker-Produkt um | Messaging-Ports, Client des eigenen Brokers (SPEC-107) | Rückabhängigkeit des Kerns, Fachentscheidungen (`HEX-06`) |
-| `ARC-107`, `ARC-108` | Driving (Adapter, Paket `adapter.driving`, SPEC-279 Nr. 2) | Verbinden `ARC-103` mit dem Container | Publizierte BLF-API, ihr jeweiliges Framework | Andere Adapter-Module, Fachlogik, Rückabhängigkeit des Kerns |
-| `ARC-109`     | Application (IAM-Modul `open-iam-access`) | Zugriffsangebote, Zugriffe, Zugriffsschranke | Domain, Driven Ports, Verträge in `blf-api` und `open-iam-api` | `open-iam-governance`, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
-| `ARC-110`, `ARC-111` | Application (IAM-Modul `open-iam-governance`) | Bestellkatalog, Vertretung | Domain, Use-Case-Verträge von `open-iam-access`, Driven Ports | Schreiben von Zugriffen oder Zuweisungen an den Schranken vorbei |
-| `ARC-112` | Application (IAM-Modul `open-iam-provisioning`) | Verweise auf ehemalige Konten finden und entfernen | Domain, Driven Port `TargetReferences`, `ARC-090`, Audit-Port | Konkrete Connectoren, Aufträge, Worker |
-| `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM |
+| [`ARC-008`](#arc-008)     | Domain      | Reine Kotlin-Fachregeln     | Kotlin/JDK, eigene Domain-Typen   | Spring, Micronaut, Ktor, Datenbank, Transport, OTel |
+| [`ARC-008`](#arc-008)     | Application | Use Cases und Port-Verträge | Domain                            | Konkrete Adapter, Spring, Micronaut, Ktor |
+| [`ARC-007`](#arc-007)     | Driving     | Transport zu Use Case; mitgeliefert oder vom Anwender geschrieben | Driving Ports, DTO-Mapping | Persistenzadapter direkt |
+| [`ARC-009`](#arc-009)     | Driven      | Implementiert Driven Ports; mitgeliefert oder vom Anwender geschrieben | Ports, Domain, Technik | Driving Adapter |
+| [`ARC-050`](#arc-050) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074), [`ARC-114`](#arc-114) | Driven (Connector) | Implementiert [`ARC-049`](#arc-049) für genau ein Ziel | [`ARC-049`](#arc-049), veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-010`](#arc-010)     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
+| [`ARC-059`](#arc-059)     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-060`](#arc-060)     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, [SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2) | Ruft [`ARC-059`](#arc-059) im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
+| [`ARC-061`](#arc-061)     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module ([SPEC-107](specification.md#spec-107--blf-modulmatrix), `ARCH-NEG-09`) |
+| [`ARC-071`](#arc-071)     | Application (BLF-Kern) | Mandantenkontext als Eingabe der Driving Ports und Teil des Sicherheitskontexts; Prüfung vor jedem Zugriff | Domain, Principal-Kontext | Konkrete Adapter, Wahl der Quelle des Kontexts (Token, Pfad, Header: Sache des Driving Adapters) |
+| [`ARC-072`](#arc-072)     | Driven (Persistenzadapter) | Mandantengrenze in jeder Abfrage und Mutation der Persistenz | Driven Ports, Domain, Technik des Produkts | Zugriff ohne Mandantenkontext, mandantenübergreifende Abfrage, Driving Adapter |
+| [`ARC-073`](#arc-073)     | Application (IAM-Modul) | Use Cases der Mandantenverwaltung | Domain, Driven Ports (Persistenz, Audit, Outbox) | Zugriff auf Mandantendaten, Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-075`](#arc-075), [`ARC-076`](#arc-076) | Application (IAM-Modul `open-iam-access`) | Rollenkatalog, Zuweisungen und Zuweisungsschranke | Domain, Driven Ports (Persistenz, Audit, Outbox), Snapshot des Regelkatalogs | `open-iam-governance`, Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-077`](#arc-077) bis [`ARC-080`](#arc-080) | Application (IAM-Modul `open-iam-governance`) | Anfragen, Ausnahmen, Rezertifizierung, Berichte | Domain, Use-Case-Verträge von `open-iam-access`, Driven Ports | Schreiben von Zuweisungen an [`ARC-076`](#arc-076) vorbei, Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-081`](#arc-081)     | Driving (Worker, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`) | Ruft [`ARC-076`](#arc-076), [`ARC-077`](#arc-077) und [`ARC-079`](#arc-079) im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
+| [`ARC-082`](#arc-082)     | Application (BLF-Kern: `blf-security`, Port in `blf-api`) | Autorisierungsschritt, einziger Aufrufer des Policy-Ports neben den Abfragen | Domain, `PolicyPort`, `SystemRoleProvider`, `PrincipalIdentity` | Konkrete Adapter, IAM-Module |
+| [`ARC-083`](#arc-083), [`ARC-084`](#arc-084) | Application (BLF-Kern: `blf-policy`, optional) | Berechtigungsmodell auswerten, Berechtigungsabfragen | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM-Module, Adapter, eigener Datenbestand ([SPEC-107](specification.md#spec-107--blf-modulmatrix)) |
+| [`ARC-085`](#arc-085) bis [`ARC-088`](#arc-088) | Application (BLF-Kern; `DerivedEffectGuard` in `open-iam-provisioning`) | Prüfung auf eigene Vorteile, Urheber, Prozessbefehle, Bestätigen | Verträge in `blf-api`, Domain, Driven Ports | Kern-Kante zu IAM-Modulen ([SPEC-401](specification.md#spec-401--befehle-eines-prozesses) Nr. 3 b), [SPEC-061](specification.md#spec-061--modul-abhängigkeitsregeln)) |
+| [`ARC-089`](#arc-089), [`ARC-091`](#arc-091) bis [`ARC-093`](#arc-093) | Application (IAM-Modul `open-iam-identity`) | Zuordnung, Organisation, Dienstidentitäten, ruhende Beziehungen, Quellen | Domain, Driven Ports, Verträge in `blf-api` und `open-iam-api` | Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-090`](#arc-090)     | Driving Ports (`blf-api` mit Umsetzung in `blf-security`; `open-iam-api` mit Umsetzung in `open-iam-identity`) | Übergaben des Betreibers entgegennehmen | Domain, Driven Ports | Sicherheitskontext oder Policy-Erlaubnis als Zugang ([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)) |
+| [`ARC-095`](#arc-095), [`ARC-096`](#arc-096) | Application (IAM-Modul `open-iam-provisioning`) | Bestandsaufnahme, Kontohandlungen, Zielkonfiguration | Domain, [`ARC-049`](#arc-049), Driven Ports, Verträge in `blf-api` und `open-iam-api` | Konkrete Connectoren |
+| [`ARC-094`](#arc-094)     | Driven (Adapter `open-iam-source-csv`) | Implementiert `IdentitySource` | IAM-API (Port), BLF-Ports ([SPEC-110](specification.md#spec-110--iam-artefaktmatrix)) | Driving Adapter, fachliche Prüfung der Werte ([SPEC-358](specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) Nr. 1) |
+| [`ARC-113`](#arc-113)     | Driven (Adapter `open-iam-source-successfactors`) | Implementiert `IdentitySource` | IAM-API (Port), BLF-Ports ([SPEC-110](specification.md#spec-110--iam-artefaktmatrix)) | Driving Adapter, schreibende Aufrufe, fachliche Prüfung der Werte |
+| [`ARC-098`](#arc-098)     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity` und `open-iam-provisioning`) | Führt fällige Läufe und Fristen im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt |
+| [`ARC-101`](#arc-101)     | Driving (Worker, Paket `adapter.driving` in `blf-engine`, `blf-process` und `blf-security`) | Führt Aufträge des Kerns nach dem Commit und nach der Initialisierung im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt, IAM-Module |
+| [`ARC-102`](#arc-102)     | Driven (Adapter `blf-archive-postgresql`) | Implementiert `DeletionLogArchive` und `DurableMarkArchive` | Driven Ports, JDBC ([SPEC-107](specification.md#spec-107--blf-modulmatrix)) | `blf-persistence-postgresql`, DDL, Rückabhängigkeit des Kerns |
+| [`ARC-103`](#arc-103)     | Application (BLF-Kern: Port in `blf-api`, Umsetzung `blf-engine`) | Initialisierung und Abschalten in fester Reihenfolge | Verträge in `blf-api`, Driven Ports | IAM-Module (die Teilnahme läuft über `InitializationParticipant`), konkrete Adapter |
+| [`ARC-104`](#arc-104)     | Ports (`blf-api`; Umsetzung des Empfangs in `blf-engine`) | Produktneutraler Vertrag für Versand und Empfang | Domain | Broker-Client, produktspezifische Begriffe |
+| [`ARC-105`](#arc-105), [`ARC-106`](#arc-106) | Driven (Adapter), Consumer als Driving Adapter im Paket `adapter.driving` | Setzen [`ARC-104`](#arc-104) für ein Broker-Produkt um | Messaging-Ports, Client des eigenen Brokers ([SPEC-107](specification.md#spec-107--blf-modulmatrix)) | Rückabhängigkeit des Kerns, Fachentscheidungen (`HEX-06`) |
+| [`ARC-107`](#arc-107), [`ARC-108`](#arc-108) | Driving (Adapter, Paket `adapter.driving`, [SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2) | Verbinden [`ARC-103`](#arc-103) mit dem Container | Publizierte BLF-API, ihr jeweiliges Framework | Andere Adapter-Module, Fachlogik, Rückabhängigkeit des Kerns |
+| [`ARC-109`](#arc-109)     | Application (IAM-Modul `open-iam-access`) | Zugriffsangebote, Zugriffe, Zugriffsschranke | Domain, Driven Ports, Verträge in `blf-api` und `open-iam-api` | `open-iam-governance`, Connectoren und Client-Bibliotheken der Ziele ([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)) |
+| [`ARC-110`](#arc-110), [`ARC-111`](#arc-111) | Application (IAM-Modul `open-iam-governance`) | Bestellkatalog, Vertretung | Domain, Use-Case-Verträge von `open-iam-access`, Driven Ports | Schreiben von Zugriffen oder Zuweisungen an den Schranken vorbei |
+| [`ARC-112`](#arc-112) | Application (IAM-Modul `open-iam-provisioning`) | Verweise auf ehemalige Konten finden und entfernen | Domain, Driven Port `TargetReferences`, [`ARC-090`](#arc-090), Audit-Port | Konkrete Connectoren, Aufträge, Worker |
+| [`ARC-069`](#arc-069)     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung ([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)) | Fachregeln (`HEX-06`), Eintrag im BOM |
 
-`ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
-und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. Jede Komposition verdrahtet **dieselbe**
-fachliche Engine, es gibt nicht zwei Implementierungen der Geschäftsregeln; die Anwendung bildet die Komposition, das
-Framework liefert sie nicht. Zwischen den IAM-Modulen der Governance zeigt die Kante nur von `open-iam-governance` auf
-`open-iam-access`. Das optionale `blf-policy` gehört zum Kern, und kein anderes Modul hängt zwingend davon ab
-(SPEC-107).
+[`ARC-018`](#arc-018) importiert nur Kotlin/JDK und interne generische Domain-Module
+([SPEC-061](specification.md#spec-061--modul-abhängigkeitsregeln),
+[SPEC-107](specification.md#spec-107--blf-modulmatrix)). [`ARC-019`](#arc-019) definiert Ports und Snapshots, aber
+keinen verpflichtenden zentralen Remote-Service. Jede Komposition verdrahtet **dieselbe** fachliche Engine, es gibt
+nicht zwei Implementierungen der Geschäftsregeln; die Anwendung bildet die Komposition, das Framework liefert sie nicht.
+Zwischen den IAM-Modulen der Governance zeigt die Kante nur von `open-iam-governance` auf `open-iam-access`. Das
+optionale `blf-policy` gehört zum Kern, und kein anderes Modul hängt zwingend davon ab
+([SPEC-107](specification.md#spec-107--blf-modulmatrix)).
 
 Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist das eigene, einzeln einzubindende
 Adapter-Modul `blf-process-temporal` mit der Hauptrolle `adapter.driven` und seinem Worker als Driving Adapter, die
@@ -329,20 +340,22 @@ Messaging-Adapter `blf-messaging-kafka` und `blf-messaging-nats` ebenso mit ihre
 ist Driving Adapter, der Producer Driven Adapter, und der Worker ruft die Prozessausführung allein über ihren Driving
 Port auf. Der mitgelieferte Persistenzadapter ist das Adapter-Modul `blf-persistence-postgresql` mit derselben Rolle und
 bedient PostgreSQL; jedes weitere Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender nach „Eigene Adapter“
-selbst schreibt. Der Adapter der Ablage (`ARC-102`) hängt nicht vom Persistenzadapter ab. Die Object-Komponente ist der
-einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); in einer JVM besitzt sie die Mutation innerhalb
-einer lokalen UnitOfWork.
+selbst schreibt. Der Adapter der Ablage ([`ARC-102`](#arc-102)) hängt nicht vom Persistenzadapter ab. Die
+Object-Komponente ist der einzige autoritative Writer für Objekt- und Relationszustand
+([SPEC-034](specification.md#spec-034--externe-commands-über-driving-adapter)); in einer JVM besitzt sie die Mutation
+innerhalb einer lokalen UnitOfWork.
 
 ### Verträge zwischen den Modulen
 
 Braucht ein Modul, etwa die Object-Komponente oder `open-iam-identity`, eine Leistung eines Moduls, von dem es nicht
 abhängen darf, ruft es einen Vertrag auf, den jenes Modul implementiert; so bleibt die Compile-Richtung erhalten. Diese
-Verträge sind keine Driving Ports. Welche Pflicht sind, steht in SPEC-309 Nr. 8, SPEC-341 Nr. 1, SPEC-366 Nr. 1,
-SPEC-388 Nr. 1 und SPEC-440 Nr. 6.
+Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
+[SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
+[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1 und [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6.
 
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
-| `PrincipalIdentity` | `blf-api` | `open-iam-identity` | Driving Ports von Kern und IAM-Modulen, Rückführung (`ARC-061`) |
+| `PrincipalIdentity` | `blf-api` | `open-iam-identity` | Driving Ports von Kern und IAM-Modulen, Rückführung ([`ARC-061`](#arc-061)) |
 | `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | Object-Komponente |
 | `RestrictedRelationSource` | `blf-api` | `open-iam-identity` | Auswertung der Engine |
 | `RestrictionRecalculation` | `blf-api` | BLF-Kern | `open-iam-identity` |
@@ -350,11 +363,11 @@ SPEC-388 Nr. 1 und SPEC-440 Nr. 6.
 | `DerivedEffectGuard` | `blf-api` | `open-iam-provisioning` | Object-Komponente, Rollenänderung, Lebenszyklus, Bestätigen |
 | `ProcessCommandHandler` | `blf-api` | Object-Komponente, `open-iam-access`, `open-iam-governance` | Prozesskomponente |
 | `PolicyDataSource` | `blf-api` | Persistenzadapter | `blf-policy` |
-| `PlannedRelationSource` | `blf-api` | `open-iam-access` | Prüfung auf eigene Vorteile (`ARC-085`) |
-| `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter, auch `ARC-055` mit den Mindestlängen je Aussteller | Initialisierung (`ARC-103`) |
-| `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung (`ARC-082` bis `ARC-085`) |
+| `PlannedRelationSource` | `blf-api` | `open-iam-access` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
+| `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter, auch [`ARC-055`](#arc-055) mit den Mindestlängen je Aussteller | Initialisierung ([`ARC-103`](#arc-103)) |
+| `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung ([`ARC-082`](#arc-082) bis [`ARC-085`](#arc-085)) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
-| `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile (`ARC-085`) |
+| `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
 | `IdentityDirectory`, `AssignmentRevision`, `DormancyRecorder` | `open-iam-api` | `open-iam-identity` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` |
 | `IdentityLifecycleParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance` | `open-iam-identity` |
 | `IdentityRemovalParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | `open-iam-identity` |
@@ -374,7 +387,7 @@ SPEC-388 Nr. 1 und SPEC-440 Nr. 6.
 | `UnapprovedAssignments` | `open-iam-api` | `open-iam-access` | `open-iam-provisioning` |
 | `TargetRemovalParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei der Übernahme der Bindungen |
 | `OperatorDeclarations` | `blf-api` | `blf-security` | `open-iam-provisioning` |
-| `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung (`ARC-103`) |
+| `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung ([`ARC-103`](#arc-103)) |
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
 
@@ -383,7 +396,7 @@ Die Sicht bildet die Anforderung
 Architektur mit expliziten Driving und Driven Ports und Adaptern. Sie führt keinen eigenen Anspruch ein, sondern
 ordnet die Komponenten aus §1 und §2 den Rollen des Hexagons zu. Der Nachweis ist die Prüfung nach
 [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); die Regeln und ihre
-Prüfung stehen in SPEC-279.
+Prüfung stehen in [SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis).
 
 Das Framework umfasst das Hexagon (Kern und Anwendungsschicht), die Ports, die Adapter und die Werkzeuge. Kern und
 Anwendungsschicht liegen in der Mitte und enthalten kein Produkt. Ihre Grenze nach außen bilden Ports: Driving Ports
@@ -460,33 +473,36 @@ flowchart LR
 Legende: Ein durchgezogener Pfeil ist eine erlaubte Abhängigkeit (Aufruf eines Ports oder Implementierung eines Ports)
 bzw. ein Aufruf nach außen. Ein gestrichelter roter Pfeil mit der Beschriftung „verboten“ ist eine Kante, die der
 `architecture-check` abweist: Kern oder Anwendungsschicht zu einem Adapter, ein Driving Adapter zu einem Driven
-Adapter und ein Driven Adapter zu einem Driving Adapter (SPEC-279). Die Pfeile zwischen Adapter und Port zeigen die
-Abhängigkeit, nicht den Datenfluss.
+Adapter und ein Driven Adapter zu einem Driving Adapter
+([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis)). Die Pfeile zwischen Adapter und Port zeigen
+die Abhängigkeit, nicht den Datenfluss.
 
 | Rolle | Komponenten | Hinweis |
 | ----- | ----------- | ------- |
-| Kern (Domain) | `ARC-018`, `ARC-008` Domain; `blf-policy` (`ARC-083`) | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
-| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071`, `ARC-082` bis `ARC-088`, `ARC-090` (`OperatorBindingPort`, `AllowlistPort`), `ARC-103`, `ARC-104` im BLF; `ARC-005`, `ARC-059`, `ARC-073`, `ARC-075` bis `ARC-080`, `ARC-089`, `ARC-090` (`PrincipalBootstrapPort`), `ARC-091` bis `ARC-093`, `ARC-095`, `ARC-096`, `ARC-109` bis `ARC-112` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
-| Driving Ports | `ARC-008` Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` (`ARC-103`), `MessageIntakePort` (`ARC-104`), `RuleCatalogPort`, `AllowlistPort` (`ARC-090`), `BackgroundWorkPort` (SPEC-486), `RecalculationJobPort` (`ARC-003`), `ProcessInstanceQueryPort` (`ARC-004`), `SchemaQueryPort` (`ARC-001`), `PolicyQueryPort` (`ARC-084`), `UndeterminedValuePort` (`ARC-088`), `OperatorBindingPort` (`ARC-090`), `ProcessStepPort` (`ARC-004`), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` (`ARC-056`), `ReidentificationPort` und `PseudonymizationRunPort` (`ARC-061`), `IssuerRejectionPort` (`ARC-056`), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext (`ARC-071`), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen (SPEC-300 Nr. 3 f)); öffentlich und versioniert |
-| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im Port-Modul `open-iam-api` der IAM-Module, nicht im Kern), Audit-Port von `ARC-056`, `UnitOfWork`, die Speicher der Persistenz und `RecordStore` (SPEC-441, SPEC-446), `ARC-058`, Ports von `ARC-061`, `MessagePublisher` (`ARC-104`), `SecretProvider` zu `ARC-070`, `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `ProcessExecution` (`ARC-004`), `AuditKeyProvider` (`ARC-056`) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit (SPEC-279 Nr. 1) |
-| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060`, `ARC-081`, `ARC-098` und `ARC-101` (Worker), Consumer von `ARC-105` und `ARC-106`, der Worker von `blf-process-temporal`, Integrationen `ARC-107` und `ARC-108` | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
-| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), `ARC-102` (Ablage), `ARC-105` und `ARC-106` (Hauptrolle der Messaging-Adapter), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054`, `ARC-074` und `ARC-114` (Connectoren), `ARC-094` (CSV), `ARC-113` (SuccessFactors) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
-| Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-069` (Referenzanwendung: bildet die Basiskomposition und die weitere Komposition) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
-| Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
-| Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur in der Initialisierung |
-| Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070`, `ARC-099`, `ARC-100` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
-| Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
+| Kern (Domain) | [`ARC-018`](#arc-018), [`ARC-008`](#arc-008) Domain; `blf-policy` ([`ARC-083`](#arc-083)) | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
+| Anwendungsschicht | [`ARC-008`](#arc-008) Application, [`ARC-001`](#arc-001), [`ARC-002`](#arc-002) bis [`ARC-004`](#arc-004), [`ARC-006`](#arc-006), [`ARC-061`](#arc-061), [`ARC-071`](#arc-071), [`ARC-082`](#arc-082) bis [`ARC-088`](#arc-088), [`ARC-090`](#arc-090) (`OperatorBindingPort`, `AllowlistPort`), [`ARC-103`](#arc-103), [`ARC-104`](#arc-104) im BLF; [`ARC-005`](#arc-005), [`ARC-059`](#arc-059), [`ARC-073`](#arc-073), [`ARC-075`](#arc-075) bis [`ARC-080`](#arc-080), [`ARC-089`](#arc-089), [`ARC-090`](#arc-090) (`PrincipalBootstrapPort`), [`ARC-091`](#arc-091) bis [`ARC-093`](#arc-093), [`ARC-095`](#arc-095), [`ARC-096`](#arc-096), [`ARC-109`](#arc-109) bis [`ARC-112`](#arc-112) in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
+| Driving Ports | [`ARC-008`](#arc-008) Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` ([`ARC-103`](#arc-103)), `MessageIntakePort` ([`ARC-104`](#arc-104)), `RuleCatalogPort`, `AllowlistPort` ([`ARC-090`](#arc-090)), `BackgroundWorkPort` ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)), `RecalculationJobPort` ([`ARC-003`](#arc-003)), `ProcessInstanceQueryPort` ([`ARC-004`](#arc-004)), `SchemaQueryPort` ([`ARC-001`](#arc-001)), `PolicyQueryPort` ([`ARC-084`](#arc-084)), `UndeterminedValuePort` ([`ARC-088`](#arc-088)), `OperatorBindingPort` ([`ARC-090`](#arc-090)), `ProcessStepPort` ([`ARC-004`](#arc-004)), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` ([`ARC-056`](#arc-056)), `ReidentificationPort` und `PseudonymizationRunPort` ([`ARC-061`](#arc-061)), `IssuerRejectionPort` ([`ARC-056`](#arc-056)), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext ([`ARC-071`](#arc-071)), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 f)); öffentlich und versioniert |
+| Driven Ports | [`ARC-008`](#arc-008) Application, darunter [`ARC-049`](#arc-049) (im Port-Modul `open-iam-api` der IAM-Module, nicht im Kern), Audit-Port von [`ARC-056`](#arc-056), `UnitOfWork`, die Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), [`ARC-058`](#arc-058), Ports von [`ARC-061`](#arc-061), `MessagePublisher` ([`ARC-104`](#arc-104)), `SecretProvider` zu [`ARC-070`](#arc-070), `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `ProcessExecution` ([`ARC-004`](#arc-004)), `AuditKeyProvider` ([`ARC-056`](#arc-056)) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1) |
+| Driving Adapter | [`ARC-007`](#arc-007) (REST, Consumer, Worker), [`ARC-055`](#arc-055) (OIDC-Adapter), [`ARC-060`](#arc-060), [`ARC-081`](#arc-081), [`ARC-098`](#arc-098) und [`ARC-101`](#arc-101) (Worker), Consumer von [`ARC-105`](#arc-105) und [`ARC-106`](#arc-106), der Worker von `blf-process-temporal`, Integrationen [`ARC-107`](#arc-107) und [`ARC-108`](#arc-108) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
+| Driven Adapter | [`ARC-009`](#arc-009) (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), [`ARC-102`](#arc-102) (Ablage), [`ARC-105`](#arc-105) und [`ARC-106`](#arc-106) (Hauptrolle der Messaging-Adapter), [`ARC-064`](#arc-064) und [`ARC-072`](#arc-072) im Persistenzadapter, [`ARC-050`](#arc-050) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074) und [`ARC-114`](#arc-114) (Connectoren), [`ARC-094`](#arc-094) (CSV), [`ARC-113`](#arc-113) (SuccessFactors) | Implementieren Driven Ports; ein Connector implementiert [`ARC-049`](#arc-049) für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
+| Komposition (Sache der Anwendung) | [`ARC-010`](#arc-010) (Bootstrap), [`ARC-069`](#arc-069) (Referenzanwendung: bildet die Basiskomposition und die weitere Komposition) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
+| Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports ([`ARC-034`](#arc-034)) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
+| Deklaration ohne Rolle im Hexagon | [`ARC-063`](#arc-063) | Typmodule: Daten ohne Logik, Eingabe der Typregistratur in der Initialisierung |
+| Außenwelt | [`ARC-011`](#arc-011) bis [`ARC-017`](#arc-017), [`ARC-062`](#arc-062), [`ARC-070`](#arc-070), [`ARC-099`](#arc-099), [`ARC-100`](#arc-100) | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
+| Prüfung der Struktur | [`ARC-033`](#arc-033), [`ARC-034`](#arc-034), [`ARC-035`](#arc-035) | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
 
 Jede Komposition verdrahtet **dasselbe** Hexagon: Eine Anwendung hängt je nach Bedarf unterschiedliche Adapter an
 dieselben Ports, die fachliche Engine ist dieselbe. Der Consumer eines Brokers ist ein Driving Adapter, der Producer
 ein Driven Adapter; beim Temporal-Adapter (`blf-process-temporal`) ist die Ausführung Driven und der Worker Driving
 Adapter. Liegt ein Adapter in
-einem Modul mit einer anderen Hauptrolle, steht er dort in einem eigenen Paket der zweiten Rolle (SPEC-279 Nr. 2).
+einem Modul mit einer anderen Hauptrolle, steht er dort in einem eigenen Paket der zweiten Rolle
+([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2).
 
-Kern und Anwendungsschicht teilen sich je in Port-Modul, Domain-Modell und Anwendungsfälle (SPEC-279 Nr. 2 e)): Die
-Ports beider Seiten deklarieren `blf-api` und `open-iam-api` (Verzeichnisse `blf/ports/` und `iam/ports/`), die
-Domain-Modelle sind `blf-model` und `open-iam-domain` (Verzeichnisse `blf/domain/` und `iam/domain/`); die übrigen
-Module beider Rollen setzen die Anwendungsfälle um.
+Kern und Anwendungsschicht teilen sich je in Port-Modul, Domain-Modell und Anwendungsfälle
+([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2 e)): Die Ports beider Seiten deklarieren
+`blf-api` und `open-iam-api` (Verzeichnisse `blf/ports/` und `iam/ports/`), die Domain-Modelle sind `blf-model` und
+`open-iam-domain` (Verzeichnisse `blf/domain/` und `iam/domain/`); die übrigen Module beider Rollen setzen die
+Anwendungsfälle um.
 
 ### Eigene Adapter
 
@@ -527,33 +543,33 @@ flowchart LR
 
 | Port | Adapter des Frameworks | Platz für einen eigenen Adapter | Vertragsfälle im Testkit |
 | ---- | ---------------------- | ------------------------------- | ------------------------ |
-| Driving Ports: lokale API und Use-Case-Verträge (`ARC-008`), darunter `FrameworkLifecycle` und `MessageIntakePort` | OIDC-Adapter `ARC-055` (`blf-security-oidc`), Worker `ARC-060`, `ARC-081`, `ARC-098`, `ARC-101`, Integrationen `ARC-107` und `ARC-108` | Driving Adapter für einen weiteren Transport oder Aufrufer; er entscheidet selbst, woher er den Mandantenkontext nimmt, bindet einen nicht aus einem verifizierten Claim genommenen an die Authentisierung und jeden Aussteller an seine Mandanten | Vertragsfälle der Driving Ports, darunter die Abweisung bei fehlendem Kontext (außer `FrameworkLifecycle` und `MessageIntakePort`, die keinen nehmen) eines nicht ausgewiesenen Mandanten und eines Mandanten, für den der Aussteller nicht gilt |
-| Driven Ports `UnitOfWork`, Speicher der Persistenz und `RecordStore` (SPEC-441, SPEC-446), `TenantRegistry`, `PolicyDataSource` | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); er erzwingt die Mandantengrenze wie `ARC-072` | Port-Contract-Fixtures der Persistenz (`ARC-034`), darunter die Isolations-Fixtures: Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts |
-| Messaging-Port `ARC-104` | `blf-messaging-kafka` (`ARC-105`), `blf-messaging-nats` (`ARC-106`) | Adapter für einen anderen Broker nach demselben Vertrag | `MSG-CT` (SPEC-429 Nr. 11) |
-| Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
-| Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
-| Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054`, `ARC-074` und `ARC-114` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
-| Driven Port `TargetReferences` (`ARC-112`) | LDAP-Connector `ARC-052` | Umsetzung für ein weiteres Ziel, dessen Objekte einander per Name oder Kennung nennen | Vertragsfälle des Ports (SPEC-501) |
-| Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault`, `LookupKeyProvider`, `CursorKeyProvider`, `SystemRoleProvider`, `AuditKeyProvider` | Der Tresor der Pseudonyme liegt im Persistenzadapter, je Mandant getrennt; für die übrigen führt die Modulmatrix kein Adapter-Artefakt; die Schlüsselverwaltung führt je Mandant eigene Schlüssel | Adapter zur Secret- bzw. Schlüsselverwaltung der Plattform und zur Zuteilung der Systemrolle | Vertragsfälle des jeweiligen Ports |
-| Policy-Port (`ARC-082`) | Ausgelieferte Umsetzung `blf-policy` (`ARC-083`), Modul des Kerns, optional | Eigene Umsetzung, auch außerhalb des Prozesses; mit ihr sind die Berechtigungsabfragen (`ARC-084`) nicht angebunden | Fälle `POL-CT` (SPEC-382 Nr. 8) |
-| Port `IdentitySource` | `open-iam-source-csv` (`ARC-094`), `open-iam-source-successfactors` (`ARC-113`), je zu `ARC-099` | Adapter für eine andere führende Quelle | Port-Contract-Fixtures der Quelle |
-| Ports `DurableMarkArchive`, `DeletionLogArchive` (`ARC-097`) | `blf-archive-postgresql` (`ARC-102`) | Adapter zu einem anderen Ablageort außerhalb der wiederherzustellenden Datenhaltung (`ARC-100`) | Port-Contract-Fixtures beider Ports, darunter die Isolationsfälle |
+| Driving Ports: lokale API und Use-Case-Verträge ([`ARC-008`](#arc-008)), darunter `FrameworkLifecycle` und `MessageIntakePort` | OIDC-Adapter [`ARC-055`](#arc-055) (`blf-security-oidc`), Worker [`ARC-060`](#arc-060), [`ARC-081`](#arc-081), [`ARC-098`](#arc-098), [`ARC-101`](#arc-101), Integrationen [`ARC-107`](#arc-107) und [`ARC-108`](#arc-108) | Driving Adapter für einen weiteren Transport oder Aufrufer; er entscheidet selbst, woher er den Mandantenkontext nimmt, bindet einen nicht aus einem verifizierten Claim genommenen an die Authentisierung und jeden Aussteller an seine Mandanten | Vertragsfälle der Driving Ports, darunter die Abweisung bei fehlendem Kontext (außer `FrameworkLifecycle` und `MessageIntakePort`, die keinen nehmen) eines nicht ausgewiesenen Mandanten und eines Mandanten, für den der Aussteller nicht gilt |
+| Driven Ports `UnitOfWork`, Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), `TenantRegistry`, `PolicyDataSource` | Persistenzadapter `blf-persistence-postgresql` ([`ARC-009`](#arc-009), mit [`ARC-064`](#arc-064)) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); er erzwingt die Mandantengrenze wie [`ARC-072`](#arc-072) | Port-Contract-Fixtures der Persistenz ([`ARC-034`](#arc-034)), darunter die Isolations-Fixtures: Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts |
+| Messaging-Port [`ARC-104`](#arc-104) | `blf-messaging-kafka` ([`ARC-105`](#arc-105)), `blf-messaging-nats` ([`ARC-106`](#arc-106)) | Adapter für einen anderen Broker nach demselben Vertrag | `MSG-CT` ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 11) |
+| Driven Port Prozessausführung | `blf-process-temporal` ([`ARC-015`](#arc-015)) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
+| Driven Port Observability ([`ARC-058`](#arc-058)) | OTLP-Adapter `blf-observability-otel` ([`ARC-012`](#arc-012)) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
+| Provisionierungs-Port [`ARC-049`](#arc-049) | Connectoren [`ARC-050`](#arc-050) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074) und [`ARC-114`](#arc-114) ([`ARC-017`](#arc-017)) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
+| Driven Port `TargetReferences` ([`ARC-112`](#arc-112)) | LDAP-Connector [`ARC-052`](#arc-052) | Umsetzung für ein weiteres Ziel, dessen Objekte einander per Name oder Kennung nennen | Vertragsfälle des Ports ([SPEC-501](specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)) |
+| Ports `SecretProvider` ([`ARC-070`](#arc-070)), `PseudonymKeyProvider` ([`ARC-062`](#arc-062)), `PseudonymVault`, `LookupKeyProvider`, `CursorKeyProvider`, `SystemRoleProvider`, `AuditKeyProvider` | Der Tresor der Pseudonyme liegt im Persistenzadapter, je Mandant getrennt; für die übrigen führt die Modulmatrix kein Adapter-Artefakt; die Schlüsselverwaltung führt je Mandant eigene Schlüssel | Adapter zur Secret- bzw. Schlüsselverwaltung der Plattform und zur Zuteilung der Systemrolle | Vertragsfälle des jeweiligen Ports |
+| Policy-Port ([`ARC-082`](#arc-082)) | Ausgelieferte Umsetzung `blf-policy` ([`ARC-083`](#arc-083)), Modul des Kerns, optional | Eigene Umsetzung, auch außerhalb des Prozesses; mit ihr sind die Berechtigungsabfragen ([`ARC-084`](#arc-084)) nicht angebunden | Fälle `POL-CT` ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 8) |
+| Port `IdentitySource` | `open-iam-source-csv` ([`ARC-094`](#arc-094)), `open-iam-source-successfactors` ([`ARC-113`](#arc-113)), je zu [`ARC-099`](#arc-099) | Adapter für eine andere führende Quelle | Port-Contract-Fixtures der Quelle |
+| Ports `DurableMarkArchive`, `DeletionLogArchive` ([`ARC-097`](#arc-097)) | `blf-archive-postgresql` ([`ARC-102`](#arc-102)) | Adapter zu einem anderen Ablageort außerhalb der wiederherzustellenden Datenhaltung ([`ARC-100`](#arc-100)) | Port-Contract-Fixtures beider Ports, darunter die Isolationsfälle |
 
 ## 3. Externe Abhängigkeiten
 
 | ID        | System/Schnittstelle                         | Rolle                                                      | Substituierbarkeit                                       |
 | --------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| `ARC-011` | Kubernetes                                   | Deployment und Skalierung einer auf Services verteilten Anwendung | Nicht erforderlich: das Framework läuft in einer JVM ohne Kubernetes |
-| `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
-| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung in gemeinsamen Tabellen aller Mandanten einer Installation; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
-| `ARC-014` | Messaging-Broker (mit Adapter: Apache Kafka oder NATS) | Asynchrone Eventverteilung, wenn ein Messaging-Adapter gebunden ist; Ziele und Speicher legt der Betreiber an, in der Regel mit mindestens drei Knoten (SPEC-429 Nr. 12); den Schreibzeitpunkt und den Stand der Zustellung, den der Adapter nicht anlegt, verantwortet der Betreiber | Hinter `ARC-104` austauschbar; ohne Messaging-Adapter persistente lokale Queue; kein Brokerzwang |
-| `ARC-015` | Workflow Engine (Temporal)                   | Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal`; Einbindung optional | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
-| `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung außerhalb des Frameworks, mit Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on beim Identity Provider; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest; welche Identität der Principal ist, bestimmt dagegen allein die Zuordnung des Frameworks (`ARC-089`) | Standardprotokoll                                        |
-| `ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Active Directory, Cloud-/Infrastruktur-Ziele, relationale Datenbanken, SAP SuccessFactors) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`, `ARC-074`, `ARC-114`); welche eingebunden werden, entscheidet die Anwendung |
-| `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht. Sie nennt Bestand und Zustand der Schlüssel eines Mandanten und vernichtet sie beim Löschen des Mandanten, oder der Betreiber vernichtet und bestätigt. Auch die Schlüssel hinter `LookupKeyProvider` und `CursorKeyProvider` verantwortet der Betreiber (SPEC-202 Nr. 6) | Hinter den Ports austauschbar; ohne `PseudonymKeyProvider` keine Pseudonymisierung (fail-closed) |
-| `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz bezieht, bei Zielen und Quellen aus der Bindung des Betreibers (`ARC-090`; SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt eine Konfiguration eine Referenz und ist der Port nicht angebunden, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
-| `ARC-099` | Führende Quelle (CSV-Datei, SAP SuccessFactors oder anderes System eines Mandanten) | Liefert Datensätze zu Identitäten; die Daten sind unvertrauenswürdig | Hinter dem Port `IdentitySource`; ohne Quelle kein Lauf |
-| `ARC-100` | Ablageort außerhalb der wiederherzustellenden Datenhaltung (mit `ARC-102` eine eigene PostgreSQL-Datenbank) | Hält append-only Löschprotokoll und dauerhafte Vermerke, unabhängig vom Backup; Trennung, Sicherung und Rollen verantwortet der Betreiber | Hinter `DeletionLogArchive` und `DurableMarkArchive`; ist er bei der Initialisierung nicht lesbar, bedient die Instanz nichts; die Ablage ist nur ausdrücklich abschaltbar |
+| <a id="arc-011"></a>`ARC-011` | Kubernetes                                   | Deployment und Skalierung einer auf Services verteilten Anwendung | Nicht erforderlich: das Framework läuft in einer JVM ohne Kubernetes |
+| <a id="arc-012"></a>`ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
+| <a id="arc-013"></a>`ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung in gemeinsamen Tabellen aller Mandanten einer Installation; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
+| <a id="arc-014"></a>`ARC-014` | Messaging-Broker (mit Adapter: Apache Kafka oder NATS) | Asynchrone Eventverteilung, wenn ein Messaging-Adapter gebunden ist; Ziele und Speicher legt der Betreiber an, in der Regel mit mindestens drei Knoten ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 12); den Schreibzeitpunkt und den Stand der Zustellung, den der Adapter nicht anlegt, verantwortet der Betreiber | Hinter [`ARC-104`](#arc-104) austauschbar; ohne Messaging-Adapter persistente lokale Queue; kein Brokerzwang |
+| <a id="arc-015"></a>`ARC-015` | Workflow Engine (Temporal)                   | Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal`; Einbindung optional | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
+| <a id="arc-016"></a>`ARC-016` | Identity Provider (OIDC)                     | Authentifizierung außerhalb des Frameworks, mit Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on beim Identity Provider; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest; welche Identität der Principal ist, bestimmt dagegen allein die Zuordnung des Frameworks ([`ARC-089`](#arc-089)) | Standardprotokoll                                        |
+| <a id="arc-017"></a>`ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Active Directory, Cloud-/Infrastruktur-Ziele, relationale Datenbanken, SAP SuccessFactors) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert ([`ARC-050`](#arc-050) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074), [`ARC-114`](#arc-114)); welche eingebunden werden, entscheidet die Anwendung |
+| <a id="arc-062"></a>`ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht. Sie nennt Bestand und Zustand der Schlüssel eines Mandanten und vernichtet sie beim Löschen des Mandanten, oder der Betreiber vernichtet und bestätigt. Auch die Schlüssel hinter `LookupKeyProvider` und `CursorKeyProvider` verantwortet der Betreiber ([SPEC-202](specification.md#spec-202--rollen-und-freigaben) Nr. 6) | Hinter den Ports austauschbar; ohne `PseudonymKeyProvider` keine Pseudonymisierung (fail-closed) |
+| <a id="arc-070"></a>`ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz bezieht, bei Zielen und Quellen aus der Bindung des Betreibers ([`ARC-090`](#arc-090); [SPEC-095](specification.md#spec-095--berechtigungs--und-mandantengrenzen) f)) | Hinter dem Port `SecretProvider` austauschbar; nennt eine Konfiguration eine Referenz und ist der Port nicht angebunden, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
+| <a id="arc-099"></a>`ARC-099` | Führende Quelle (CSV-Datei, SAP SuccessFactors oder anderes System eines Mandanten) | Liefert Datensätze zu Identitäten; die Daten sind unvertrauenswürdig | Hinter dem Port `IdentitySource`; ohne Quelle kein Lauf |
+| <a id="arc-100"></a>`ARC-100` | Ablageort außerhalb der wiederherzustellenden Datenhaltung (mit [`ARC-102`](#arc-102) eine eigene PostgreSQL-Datenbank) | Hält append-only Löschprotokoll und dauerhafte Vermerke, unabhängig vom Backup; Trennung, Sicherung und Rollen verantwortet der Betreiber | Hinter `DeletionLogArchive` und `DurableMarkArchive`; ist er bei der Initialisierung nicht lesbar, bedient die Instanz nichts; die Ablage ist nur ausdrücklich abschaltbar |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -561,24 +577,24 @@ flowchart LR
 | --------------------- | ------------------------------------ | -------------------------------------------------------------------- |
 | Nachweis              | Die Basiskomposition der Referenzanwendung bildet diese Bindung in jedem Release | Die weitere Komposition der Referenzanwendung bildet diese Bindung in jedem Release, mit Kubernetes-Testbereitstellung ([`LH-RB-01`](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)) |
 | Framework             | JVM-Bibliothek in der Anwendung      | Dieselbe JVM-Bibliothek in den fachlichen Services der Anwendung     |
-| Initialisierung       | Ausdrücklich je Prozess vor der ersten Operation (`ARC-103`) | Jeder Prozess initialisiert seine Komposition; ein nicht erreichbarer Broker oder eine nicht erreichbare Workflow-Engine lässt sie nicht scheitern |
+| Initialisierung       | Ausdrücklich je Prozess vor der ersten Operation ([`ARC-103`](#arc-103)) | Jeder Prozess initialisiert seine Komposition; ein nicht erreichbarer Broker oder eine nicht erreichbare Workflow-Engine lässt sie nicht scheitern |
 | Driving               | In-Process-API; REST nach Wahl       | REST/gRPC/Consumer als Driving Adapter                               |
 | Driven                | Lokale UnitOfWork, persistente Queue, Prozessausführung des Frameworks | Transaktionale Outbox, Broker (Messaging-Adapter), Worker, auf Wunsch Workflow-Engine (Prozess-Adapter) |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
-| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v2` und `RelationChanged.v2`, dedupliziert (SPEC-026); kann ein Ereignis nicht mehr wirken, aus den offenen Urhebern |
-| Zustellung der Ereignisse | Nach dem Commit im Prozess an angemeldete Verbraucher und wartende Instanzen, nicht in einer Installation mit Broker (SPEC-492) | Über den Broker an die Verbraucherrollen und an Verbraucher außerhalb des Frameworks (SPEC-429) |
-| Policy und Urheber | `blf-policy` im Prozess; Aufträge führen ihre Urheber (`ARC-086`) | Dieselbe Umsetzung in jedem Service, aus derselben Datenhaltung ohne verzögerte Kopie; veröffentlichte Ereignisse tragen die Urheber nicht, die Zeile der Outbox führt sie (SPEC-382 Nr. 6, SPEC-402 Nr. 1) |
-| Mandanten             | Mehrere Mandanten in einer Installation, gemeinsame Tabellen mit `tenant_id`, Mandantenkontext in jedem Aufruf (`ARC-071`, `ARC-072`) | Dieselbe gemeinsame Datenbank für alle Mandanten; der Mandantenkontext reist mit Auftrag und Ereignis zu den Services |
-| Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`) in der Kette des Mandanten, Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append in der Kette des Mandanten, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
-| Ablage                | Dieselbe Pflicht in beiden Bindungen, außer ausdrücklich abgeschaltet (`ARC-097`) | Alle Instanzen führen dieselbe Einstellung; mehrere dürfen denselben Eintrag schreiben |
+| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v2` und `RelationChanged.v2`, dedupliziert ([SPEC-026](specification.md#spec-026--unitofwork-und-outbox)); kann ein Ereignis nicht mehr wirken, aus den offenen Urhebern |
+| Zustellung der Ereignisse | Nach dem Commit im Prozess an angemeldete Verbraucher und wartende Instanzen, nicht in einer Installation mit Broker ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter)) | Über den Broker an die Verbraucherrollen und an Verbraucher außerhalb des Frameworks ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter)) |
+| Policy und Urheber | `blf-policy` im Prozess; Aufträge führen ihre Urheber ([`ARC-086`](#arc-086)) | Dieselbe Umsetzung in jedem Service, aus derselben Datenhaltung ohne verzögerte Kopie; veröffentlichte Ereignisse tragen die Urheber nicht, die Zeile der Outbox führt sie ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 6, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 1) |
+| Mandanten             | Mehrere Mandanten in einer Installation, gemeinsame Tabellen mit `tenant_id`, Mandantenkontext in jedem Aufruf ([`ARC-071`](#arc-071), [`ARC-072`](#arc-072)) | Dieselbe gemeinsame Datenbank für alle Mandanten; der Mandantenkontext reist mit Auftrag und Ereignis zu den Services |
+| Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append ([`ARC-056`](#arc-056)) in der Kette des Mandanten, Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append in der Kette des Mandanten, Outbox und Auftragsanlage, auch bei aufgeteilten Services ([SPEC-122](specification.md#spec-122--logische-komponenten), [SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)); zwischen Services und zum Broker eventual consistency |
+| Ablage                | Dieselbe Pflicht in beiden Bindungen, außer ausdrücklich abgeschaltet ([`ARC-097`](#arc-097)) | Alle Instanzen führen dieselbe Einstellung; mehrere dürfen denselben Eintrag schreiben |
 | Deployment            | Eine JVM ohne Kubernetes             | Deployments der Services, etwa auf Kubernetes                        |
-| Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
+| Fachliche Konformität | [`ARC-022`](#arc-022)                            | [`ARC-022`](#arc-022)                                                            |
 
 Die Spalten beschreiben, was die gebundenen Adapter bewirken, und keine Produktvarianten des Frameworks: Eine Anwendung
 bindet Adapter nach Bedarf, die fachliche Semantik bleibt dieselbe.
 
 **Kein Verteilen fachlicher Entscheidungen:** Prozess- und Connector-Adapter setzen ausschließlich zentral entschiedene
-Effekte um. `ARC-023` erklärt Entscheidungen anhand derselben Regelversion; keine zweite Rule Engine.
+Effekte um. [`ARC-023`](#arc-023) erklärt Entscheidungen anhand derselben Regelversion; keine zweite Rule Engine.
 
 ## 4. Sequenz-Diagramme
 
@@ -626,10 +642,11 @@ sequenceDiagram
 
 Der Mandantenkontext wird vor jedem Zugriff geprüft; ein Objekt eines anderen Mandanten verhält sich beim Laden wie
 nicht vorhanden. Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen
-Versionskonflikt (SPEC-009, SPEC-126). Die Identität folgt aus der Zuordnung (SPEC-346 Nr. 3), Wächter und Prüfung auf
-Vorteile laufen vor dem Commit (SPEC-366 Nr. 1, SPEC-386, SPEC-404). Der Anwendungsfall führt die Transaktion; der
-Adapter hinter `UnitOfWork` entscheidet nichts (SPEC-440, SPEC-441). Objekt, Outbox, Aufträge und Audit entstehen in
-einer Transaktion (SPEC-026). Wiederholung und Abweisung: SPEC-443, SPEC-442.
+Versionskonflikt ([SPEC-009](specification.md#4-fehler-codes-und-logging-felder),
+[SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute)). Die Identität folgt aus der
+Zuordnung ([SPEC-346](specification.md#spec-346--zuordnung-der-principals) Nr. 3), Wächter und Prüfung auf Vorteile
+laufen vor dem Commit
+([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen)). Der Anwendungsfall führt die Transaktion; der Adapter hinter `UnitOfWork` entscheidet nichts ([SPEC-440](specification.md#spec-440--objekt--und-relationsports), [SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler)). Objekt, Outbox, Aufträge und Audit entstehen in einer Transaktion ([SPEC-026](specification.md#spec-026--unitofwork-und-outbox)). Wiederholung und Abweisung: [SPEC-443](specification.md#spec-443--idempotenz-über-commandid), [SPEC-442](specification.md#spec-442--audit-einer-abweisung).
 
 ### Use-Case: LH-FA-03 — Berechnung (mit Messaging-Adapter: Auftrag aus dem Ereignis)
 ```mermaid
@@ -651,25 +668,29 @@ sequenceDiagram
   end
 ```
 
-Ohne Messaging-Adapter entsteht der Auftrag im Commit der Mutation (nächste Sequenz); die Festlegung steht in SPEC-026.
-Ein Auftrag gehört dem Mandanten des Ereignisses und läuft nur in dessen Kontext. Er führt die Urheber (`ARC-086`);
-beim Zurückschreiben prüft `ARC-085`, und wirkt der Wert zu Gunsten eines Urhebers, bleibt er unbestimmt (`ARC-088`).
-Nach der Aktivierung eines Regelpakets mit neuen Regeln legt ein Aktivierungsauftrag die Aufgaben ohne Ereignis an
-(SPEC-402, [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)).
+Ohne Messaging-Adapter entsteht der Auftrag im Commit der Mutation (nächste Sequenz); die Festlegung steht in
+[SPEC-026](specification.md#spec-026--unitofwork-und-outbox). Ein Auftrag gehört dem Mandanten des Ereignisses und läuft
+nur in dessen Kontext. Er führt die Urheber ([`ARC-086`](#arc-086)); beim Zurückschreiben prüft [`ARC-085`](#arc-085),
+und wirkt der Wert zu Gunsten eines Urhebers, bleibt er unbestimmt ([`ARC-088`](#arc-088)). Nach der Aktivierung eines
+Regelpakets mit neuen Regeln legt ein Aktivierungsauftrag die Aufgaben ohne Ereignis an
+([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger),
+[LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)).
 
 Ein Ereignis trägt weder Attributwerte noch Urheber; die Verarbeitung liest die Urheber aus der Zeile der Outbox des
 Mandanten und weist eine Nachricht ab, deren Typ, Mandant, Ereigniskennung oder Inhalt nicht zum Prüfwert der Zeile
 passt. Von einer versandten Zeile bleiben nur Mandant, Ereigniskennung, Zeitpunkt des Entstehens, Urheber,
-Versandzeitpunkt und Prüfwert bis zum Ende der Aufbewahrungsfrist; dann entfernt ein Worker des Kerns (`ARC-101`) die
-Zeile, und ein später zugestelltes Ereignis wird ohne Wirkung abgewiesen (SPEC-402 Nr. 3;
-[`LH-FA-04`](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)). Die Neuberechnung unterbleibt dadurch
-nicht: Der Worker legt ihre Aufgaben aus den offenen Urhebern an, die die Mutation festgehalten hat
+Versandzeitpunkt und Prüfwert bis zum Ende der Aufbewahrungsfrist; dann entfernt ein Worker des Kerns
+([`ARC-101`](#arc-101)) die Zeile, und ein später zugestelltes Ereignis wird ohne Wirkung abgewiesen
+([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3;
+[`LH-FA-04`](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)). Die Neuberechnung unterbleibt dadurch nicht:
+Der Worker legt ihre Aufgaben aus den offenen Urhebern an, die die Mutation festgehalten hat
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 5).
 
-### ARC-003 — Zustandsmaschine des Neuberechnungsauftrags
+### [ARC-003](#arc-003) — Zustandsmaschine des Neuberechnungsauftrags
 
-Ein Auftrag der Neuberechnung (`ARC-003`) trägt genau einen Zustand aus `PENDING`, `IN_PROGRESS`, `COMPLETED` und
-`QUARANTINED`; Übergänge, Lease, Backoff und Wiederaufnahme legt SPEC-004 fest.
+Ein Auftrag der Neuberechnung ([`ARC-003`](#arc-003)) trägt genau einen Zustand aus `PENDING`, `IN_PROGRESS`,
+`COMPLETED` und `QUARANTINED`; Übergänge, Lease, Backoff und Wiederaufnahme legt
+[SPEC-004](specification.md#spec-004--recalculation-job) fest.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -685,12 +706,15 @@ stateDiagram-v2
 ```
 
 Die Übernahme erhöht `leaseVersion` und `attempts`; `attempts` wird vor der Verarbeitung festgeschrieben, sodass auch
-ein Absturz oder ein Lease-Ablauf einen Versuch zählt (SPEC-004 b)). `COMPLETED` setzt eine eigene Transaktion je
-Auftrag per Compare-and-Set auf die `leaseVersion` der Übernahme (SPEC-004 j), SPEC-213). Die Wiederaufnahme aus
-`QUARANTINED` verlangt die Berechtigung `recalculation.resume`, wird als `RECALCULATION_DECISION` auditiert und setzt
-den Versuchszähler zurück; der Driving Port `RecalculationJobPort` führt sie aus (SPEC-004 f), SPEC-489). Einen
-Auftrag verwirft keine Operation. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-004
-h)).
+ein Absturz oder ein Lease-Ablauf einen Versuch zählt ([SPEC-004](specification.md#spec-004--recalculation-job) b)).
+`COMPLETED` setzt eine eigene Transaktion je Auftrag per Compare-and-Set auf die `leaseVersion` der Übernahme
+([SPEC-004](specification.md#spec-004--recalculation-job) j), [SPEC-213](specification.md#3-defaults-und-konstanten)).
+Die Wiederaufnahme aus `QUARANTINED` verlangt die Berechtigung `recalculation.resume`, wird als `RECALCULATION_DECISION`
+auditiert und setzt den Versuchszähler zurück; der Driving Port `RecalculationJobPort` führt sie aus
+([SPEC-004](specification.md#spec-004--recalculation-job) f),
+[SPEC-489](specification.md#spec-489--port-der-neuberechnungsaufträge)). Einen Auftrag verwirft keine Operation.
+`POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht
+([SPEC-004](specification.md#spec-004--recalculation-job) h)).
 
 ### Use-Case: LH-FA-09 / LH-FA-10 — Betrieb in einer JVM
 ```mermaid
@@ -720,7 +744,8 @@ sequenceDiagram
   end
 ```
 
-Mutation, Outbox, Auftrag der Neuberechnung und Audit entstehen in einem lokalen Commit (SPEC-026).
+Mutation, Outbox, Auftrag der Neuberechnung und Audit entstehen in einem lokalen Commit
+([SPEC-026](specification.md#spec-026--unitofwork-und-outbox)).
 
 ### Use-Case: LH-FA-10 — Zustellung ohne Messaging-Adapter
 ```mermaid
@@ -756,20 +781,25 @@ sequenceDiagram
   end
 ```
 
-Ohne Messaging-Adapter stellt `ARC-057` die Ereignisse nach dem Commit im Prozess zu, in zwei voneinander unabhängigen
-Teilen (SPEC-492 Nr. 3). Aufträge der Neuberechnung und neue Instanzen entstehen weiter im Commit der Mutation
-(SPEC-026, SPEC-454 Nr. 7). `EVENT_PROCESSING` verarbeitet jede Zeile ohne `handledAt` und `sentAt` für die wartenden
-Instanzen; `EVENT_DELIVERY` stellt jede Zeile ohne `sentAt` jedem Verbraucher ihres Typs zu. `sentAt` entsteht, und
-der Inhalt entfällt, erst wenn `handledAt` gesetzt ist und jeder Verbraucher des Typs `ACKNOWLEDGE` geliefert hat;
-ohne Verbraucher des Typs genügt `handledAt`. Zugestellt wird mindestens einmal und ohne zugesagte Reihenfolge; bei
-`RETRY`, einer Ausnahme und einem Abbruch wiederholt der Worker mit dem Backoff nach SPEC-166 ohne Höchstzahl, und
-nichts wird verworfen. Eine dauerhaft scheiternde Zustellung hält höchstens spätere an denselben Verbraucher auf,
-weder andere Verbraucher noch die wartenden Instanzen. Jeder gescheiterte Versuch zählt in
-`blf.events.delivery.failed` und erzeugt einen Logeintrag der Stufe `WARN` (SPEC-492 Nr. 3 e)).
+Ohne Messaging-Adapter stellt [`ARC-057`](#arc-057) die Ereignisse nach dem Commit im Prozess zu, in zwei voneinander
+unabhängigen Teilen ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3). Aufträge der
+Neuberechnung und neue Instanzen entstehen weiter im Commit der Mutation
+([SPEC-026](specification.md#spec-026--unitofwork-und-outbox), [SPEC-454](specification.md#spec-454--prozess-port) Nr.
+7). `EVENT_PROCESSING` verarbeitet jede Zeile ohne `handledAt` und `sentAt` für die wartenden Instanzen;
+`EVENT_DELIVERY` stellt jede Zeile ohne `sentAt` jedem Verbraucher ihres Typs zu. `sentAt` entsteht, und der Inhalt
+entfällt, erst wenn `handledAt` gesetzt ist und jeder Verbraucher des Typs `ACKNOWLEDGE` geliefert hat; ohne Verbraucher
+des Typs genügt `handledAt`. Zugestellt wird mindestens einmal und ohne zugesagte Reihenfolge; bei `RETRY`, einer
+Ausnahme und einem Abbruch wiederholt der Worker mit dem Backoff nach
+[SPEC-166](specification.md#3-defaults-und-konstanten) ohne Höchstzahl, und nichts wird verworfen. Eine dauerhaft
+scheiternde Zustellung hält höchstens spätere an denselben Verbraucher auf, weder andere Verbraucher noch die wartenden
+Instanzen. Jeder gescheiterte Versuch zählt in `blf.events.delivery.failed` und erzeugt einen Logeintrag der Stufe
+`WARN` ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3 e)).
 
 Nutzt die Installation einen Broker, hält sie das fest: Beide Arbeiten sind dann ohne Wirkung, und es gibt keinen Weg
-zurück zur Zustellung im Prozess (SPEC-492 Nr. 7). Beide Teile sind Hintergrundarbeit über `BackgroundWorkPort`
-(SPEC-492 Nr. 6, SPEC-486).
+zurück zur Zustellung im Prozess ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 7). Beide
+Teile sind Hintergrundarbeit über `BackgroundWorkPort`
+([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 6,
+[SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
 ### Use-Case: LH-FA-11 / LH-FA-12 — Gleiche Semantik
 ```mermaid
@@ -831,21 +861,30 @@ sequenceDiagram
 Das Zielsystem gehört zum Mandanten des Auftrags; Ziele und Abbildungen eines anderen Mandanten sind nicht erreichbar.
 Entzüge laufen vor den übrigen Änderungen und hängen nicht an deren Gelingen; Änderungen an einem Zielobjekt, das
 Aufträge verschiedener Paare ändern, ordnet eine Sperre in der gemeinsamen Datenhaltung der Installation, auch über
-Prozesse und Mandanten hinweg (SPEC-137 Nr. 11 und Nr. 12).
-Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC-139. Die manuelle Entscheidung über einen
-quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) und das Neustellen eines verworfenen entscheidet die
-Policy-Komponente `ARC-006`; sie wird als Audit-Ereignis erfasst (SPEC-119 Nr. 3, SPEC-123). Eine Identität wird erst
-gelöscht, wenn je Ziel der jüngste Auftrag verifiziert und das Konto deaktiviert ist, sonst bei entferntem Ziel oder
-einem Ziel, in dem belegt nie ein verwaltetes Konto bestand, nach einer auditierten Freigabe (SPEC-125 i), SPEC-483
-Nr. 9 und Nr. 10). Vor jedem Verbindungsaufbau prüft das Framework die Bindung
-des Betreibers (`ARC-090`, SPEC-357). Ein gefundenes, nicht verwaltetes Objekt übernimmt ein Auftrag nur nach den Regeln
-von `ARC-095`; vor dem ersten anlegenden Aufruf hält er den Eigentumsnachweis fest (SPEC-365).
+Prozesse und Mandanten hinweg ([SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11 und Nr. 12).
+Zustände und Übergänge:
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3; Fehlerklassen
+und Ursachencodes: [SPEC-139](specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren). Die manuelle
+Entscheidung über einen quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) und das Neustellen eines verworfenen
+entscheidet die Policy-Komponente [`ARC-006`](#arc-006); sie wird als Audit-Ereignis erfasst
+([SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3,
+[SPEC-123](specification.md#spec-123--audit-ereignis)). Eine Identität wird erst gelöscht, wenn je Ziel der jüngste
+Auftrag verifiziert und das Konto deaktiviert ist, sonst bei entferntem Ziel oder einem Ziel, in dem belegt nie ein
+verwaltetes Konto bestand, nach einer auditierten Freigabe
+([SPEC-125](specification.md#spec-125--relationen-und-löschen) i),
+[SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 9 und Nr. 10). Vor jedem Verbindungsaufbau
+prüft das Framework die Bindung des Betreibers ([`ARC-090`](#arc-090),
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)). Ein gefundenes, nicht
+verwaltetes Objekt übernimmt ein Auftrag nur nach den Regeln von [`ARC-095`](#arc-095); vor dem ersten anlegenden Aufruf
+hält er den Eigentumsnachweis fest
+([SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)).
 
-### ARC-004 — Prozessinstanz: Zustände, Start, Warten und Wecken
+### [ARC-004](#arc-004) — Prozessinstanz: Zustände, Start, Warten und Wecken
 
-Eine Prozessinstanz (`ARC-004`) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und `ABORTED`;
-Wiederholungen und Timeouts nach Retry- und Timeout-Policy laufen innerhalb von `RUNNING` (SPEC-124). Sie entsteht aus
-dem Stand der Definition, der bei ihrer Anlage aktiv ist, und bindet ihn (SPEC-005 Nr. 3).
+Eine Prozessinstanz ([`ARC-004`](#arc-004)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und
+`ABORTED`; Wiederholungen und Timeouts nach Retry- und Timeout-Policy laufen innerhalb von `RUNNING`
+([SPEC-124](specification.md#spec-124--prozessinstanz)). Sie entsteht aus dem Stand der Definition, der bei ihrer Anlage
+aktiv ist, und bindet ihn ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -863,12 +902,14 @@ stateDiagram-v2
 
 Den Abbruch legt ein Stand des Pakets in `processAborts` fest; jede betroffene Instanz geht genau einmal nach
 `ABORTED`, und `PROCESS_INSTANCE_ABORT` hält es fest. Das geschieht durch einen Worker in `blf-process` oder spätestens
-durch den nächsten Schritt, Timer oder das nächste Ereignis, das die Instanz träfe (SPEC-005 Nr. 4). Je Mandant und
-`(definitionId, triggerEventId)` entsteht genau eine Instanz; nach einem Absturz läuft sie aus `currentStep` und dem
-persistierten Zustand weiter (SPEC-124).
+durch den nächsten Schritt, Timer oder das nächste Ereignis, das die Instanz träfe
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4). Je Mandant und `(definitionId, triggerEventId)`
+entsteht genau eine Instanz; nach einem Absturz läuft sie aus `currentStep` und dem persistierten Zustand weiter
+([SPEC-124](specification.md#spec-124--prozessinstanz)).
 
 Das Framework führt Auslöser, Anlage, jeden Schritt, Versuche, Fristen, Abbruch und Audit; ein Prozess-Adapter sorgt
-allein dafür, dass `advance` dauerhaft wieder aufgerufen wird (SPEC-454 Nr. 2):
+allein dafür, dass `advance` dauerhaft wieder aufgerufen wird ([SPEC-454](specification.md#spec-454--prozess-port) Nr.
+2):
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -914,18 +955,22 @@ sequenceDiagram
 Framework ruft es nach der Anlage, nach dem Eintreffen eines erwarteten Ereignisses und nach jeder Initialisierung für
 jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält den offenen Aufruf in
 `executionPending`, und ein Worker in `blf-process` wiederholt ihn über `BackgroundWorkPort` mit `PROCESS_WAKE`
-(SPEC-454 Nr. 3 und Nr. 4). Ohne Prozess-Adapter führt ein Worker in `blf-process` die fälligen Instanzen mit
-`PROCESS_STEP`; die Instanz mit `nextRunAt` ist der persistente Auftrag (SPEC-454 Nr. 7). Ein Ereignis, das eine
-Instanz erwartet, merkt die Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht (SPEC-462 Nr. 6). Ob ein
+([SPEC-454](specification.md#spec-454--prozess-port) Nr. 3 und Nr. 4). Ohne Prozess-Adapter führt ein Worker in
+`blf-process` die fälligen Instanzen mit `PROCESS_STEP`; die Instanz mit `nextRunAt` ist der persistente Auftrag
+([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7). Ein Ereignis, das eine Instanz erwartet, merkt die
+Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht
+([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6). Ob ein
 vorgemerktes Ereignis die Instanz ohne Prozess-Adapter vor `nextRunAt` fällig macht, legt die Spezifikation nicht fest.
-Den Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list` (SPEC-491).
+Den Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list`
+([SPEC-491](specification.md#spec-491--port-zum-lesen-der-prozessinstanzen)).
 
-### ARC-008 — Hintergrundarbeit der Worker
+### [ARC-008](#arc-008) — Hintergrundarbeit der Worker
 
 Die Worker des Kerns lösen ihre Arbeit allein über den Driving Port `BackgroundWorkPort` aus, die Worker der
 IAM-Module allein über `IamBackgroundWorkPort`; `ProcessStepPort` ruft allein der Worker eines Prozess-Adapters
-(SPEC-279 Nr. 2 d)). Welche Arbeit ein Worker auslöst, legen SPEC-486 für den Kern und SPEC-531 für die IAM-Module
-fest.
+([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2 d)). Welche Arbeit ein Worker auslöst,
+legen [SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) für den Kern und
+[SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) für die IAM-Module fest.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -965,14 +1010,18 @@ flowchart LR
 Ein Aufruf `runDue` führt allein aus, was fällig ist, höchstens eine Gruppe; der Bereich ist ein Mandant (`TENANT`)
 oder alle Mandanten (`ALL_TENANTS`), beim Prüfpunkt der Audit-Kette auch die Installation (`INSTALLATION`). Die Ports
 nehmen keinen Sicherheitskontext und fragen keine Policy; die Arbeit läuft im Systemkontext. Ein gesperrter Mandant
-ist kein Fehler (SPEC-486 Nr. 1 bis Nr. 3, SPEC-531 Nr. 1 bis Nr. 3). Jedes IAM-Modul setzt den Port für seine
-Arbeiten um und weist die Arbeit eines anderen Moduls ab (SPEC-531 Nr. 3). Die Worker der Zeitsteuerung und der Läufe
-gehören zu `ARC-060`, `ARC-081` und `ARC-098`.
+ist kein Fehler ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 bis Nr. 3,
+[SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 1 bis Nr. 3). Jedes
+IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines anderen Moduls ab
+([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 3). Die Worker der
+Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
 
-### ARC-058 — Weg der Telemetrie
+### [ARC-058](#arc-058) — Weg der Telemetrie
 
-Der Kern meldet Telemetrie allein über den Driven Port `ObservabilityPort` (`ARC-058`); der OTLP-Adapter
-`blf-observability-otel` setzt ihn um und exportiert zum Collector (SPEC-455 Nr. 1 und Nr. 6, SPEC-132).
+Der Kern meldet Telemetrie allein über den Driven Port `ObservabilityPort` ([`ARC-058`](#arc-058)); der OTLP-Adapter
+`blf-observability-otel` setzt ihn um und exportiert zum Collector
+([SPEC-455](specification.md#spec-455--observability-port) Nr. 1 und Nr. 6,
+[SPEC-132](specification.md#spec-132--telemetrie-export)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -992,22 +1041,26 @@ Der Port hat keine Wirkung auf fachliche Ergebnisse: Keine Operation wirft, wart
 ein Ergebnis; der Adapter puffert begrenzt und verwirft bei Überlauf, und das Framework verwirft auch eine Ausnahme
 eines eigenen Adapters. Ein nicht erreichbarer Collector blockiert deshalb keine fachliche Transaktion, und die
 Initialisierung prüft ihn nicht. Audit-Ereignisse laufen nie über diesen Port. Ohne gebundenen Adapter ist der Port
-nicht verlangt (SPEC-455 Nr. 4 und Nr. 5, SPEC-132). Namen und Attribute der Signale legt SPEC-455 Nr. 2 fest; weder
-Framework noch Adapter fügen Attributwerte, Tokens oder Secrets hinzu (SPEC-029). Ein Span entsteht je Command, je
+nicht verlangt ([SPEC-455](specification.md#spec-455--observability-port) Nr. 4 und Nr. 5,
+[SPEC-132](specification.md#spec-132--telemetrie-export)). Namen und Attribute der Signale legt
+[SPEC-455](specification.md#spec-455--observability-port) Nr. 2 fest; weder Framework noch Adapter fügen Attributwerte,
+Tokens oder Secrets hinzu ([SPEC-029](specification.md#spec-029--decision-trace)). Ein Span entsteht je Command, je
 Versand und Verarbeitung eines Ereignisses und je Durchlauf eines Worker-Auftrags bzw. Prozessschritts; Zeile der
-Outbox, Aufträge und Prozessinstanz führen `traceContext` mit, eine Nachricht trägt ihn im Header (SPEC-455 Nr. 3,
-SPEC-131).
+Outbox, Aufträge und Prozessinstanz führen `traceContext` mit, eine Nachricht trägt ihn im Header
+([SPEC-455](specification.md#spec-455--observability-port) Nr. 3,
+[SPEC-131](specification.md#spec-131--trace--und-span-felder)).
 
-## Initialisierung und Abschalten — ARC-103
+## Initialisierung und Abschalten — [ARC-103](#arc-103)
 
 Die Bibliotheken starten nicht selbst
 ([`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)).
 Die Komposition verdrahtet Ports, Typmodule und Konfiguration und ruft dann je Prozess `initialize` ausdrücklich auf;
-Konstruktion und Verdrahtung initialisieren nichts, eine Integration (`ARC-107`, `ARC-108`) ruft den Aufruf beim Start
-ihres Containers selbst. Vor `READY` weist jede Operation eines Driving Ports außer `FrameworkLifecycle` als erste
-Prüfung ab, der Empfang eines Ereignisses antwortet mit Wiederholung, und kein Worker, Consumer, Versand und kein
-Schreiben in die Ablage läuft. Module und Adapter nehmen über `InitializationParticipant` teil, sodass der Kern kein
-IAM-Modul kennt. Anfrage, Bericht, Fehlercodes und Fristen stehen in SPEC-428.
+Konstruktion und Verdrahtung initialisieren nichts, eine Integration ([`ARC-107`](#arc-107), [`ARC-108`](#arc-108)) ruft
+den Aufruf beim Start ihres Containers selbst. Vor `READY` weist jede Operation eines Driving Ports außer
+`FrameworkLifecycle` als erste Prüfung ab, der Empfang eines Ereignisses antwortet mit Wiederholung, und kein Worker,
+Consumer, Versand und kein Schreiben in die Ablage läuft. Module und Adapter nehmen über `InitializationParticipant`
+teil, sodass der Kern kein IAM-Modul kennt. Anfrage, Bericht, Fehlercodes und Fristen stehen in
+[SPEC-428](specification.md#spec-428--initialisierung-und-abschalten).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -1022,6 +1075,8 @@ stateDiagram-v2
     SHUTTING_DOWN --> CLOSED : laufende Aufrufe beendet oder Frist abgelaufen
   }
 ```
+
+Spezifikation zum Diagramm: [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten).
 
 Die Schritte laufen in fester Reihenfolge, und der erste Fehler beendet den Aufruf:
 
@@ -1059,10 +1114,13 @@ sequenceDiagram
 - a) **Fehlerfälle.** Fehlende Ports, ungültige Konfiguration, nicht erreichbare Datenhaltung oder Ablage und eine nicht
   absicherbare Verbindung lassen die Initialisierung scheitern. Bereits festgeschriebene, idempotente Schritte bleiben;
   das Framework wiederholt nicht selbst und beendet den Prozess nicht. Dieselbe Komposition darf erneut aufrufen. Ein
-  Befund der Restore-Prüfung ist kein Fehler; er steht im Bericht und im Log (SPEC-482 Nr. 5). Nennt die
-  Zielkonfiguration ein Ziel mit wirksamer Abbildung nicht, scheitert die Initialisierung (SPEC-453 Nr. 2). Der Bericht
-  nennt die wirksamen Abweichungen der Transportabsicherung, die abweichenden Mindestlängen der Token-Schlüssel und die
-  Mandanten, deren Löschung nach einem Restore noch aussteht (SPEC-428 Nr. 1).
+  Befund der Restore-Prüfung ist kein Fehler; er steht im Bericht und im Log
+  ([SPEC-482](specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) Nr. 5). Nennt die
+  Zielkonfiguration ein Ziel mit wirksamer Abbildung nicht, scheitert die Initialisierung
+  ([SPEC-453](specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 2). Der Bericht nennt die
+  wirksamen Abweichungen der Transportabsicherung, die abweichenden Mindestlängen der Token-Schlüssel und die Mandanten,
+  deren Löschung nach einem Restore noch aussteht ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten)
+  Nr. 1).
 - b) **Broker und Workflow-Engine.** Sind sie nicht erreichbar, wird die Initialisierung dennoch `READY`; Verbindung und
   Prüfung werden nachgeholt, die Outbox puffert, und Prozessinstanzen warten. Zielsysteme, führende Quellen, Aussteller
   und Telemetrie prüft die Initialisierung nicht. Erfüllt ein erreichbarer Broker die Dauerhaftigkeit nicht und ist
@@ -1070,15 +1128,18 @@ sequenceDiagram
   nichts versandt oder empfangen. Eine erklärte Abweichung wird bei jeder Initialisierung gemeldet und im Audit der
   Installation erfasst.
 - c) **Mehrere Prozesse und Instanzen.** Jeder Prozess wendet an, was seine registrierten Typen und Module verlangen;
-  gleichzeitige Initialisierungen wirken je Datensatz einmal (SPEC-428 Nr. 5 und Nr. 8).
+  gleichzeitige Initialisierungen wirken je Datensatz einmal
+  ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 5 und Nr. 8).
 - d) **Abschalten.** `shutdown` nimmt keine neuen Aufrufe und keine neue Arbeit an und lässt Laufendes bis zur Frist
   enden; Offenes wird später erneut aufgenommen. Erneut initialisiert wird nur eine neue Komposition.
 
 ## Security Architecture und Threat Modeling
 
-Assets (A-01 bis A-18), Trust Boundaries (TB-01 bis TB-15) und Datenflüsse (DF-01 bis DF-24) sind in SPEC-112 und
-SPEC-115 definiert; diese Sicht führt sie nicht ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der
-Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
+Assets (A-01 bis A-18), Trust Boundaries (TB-01 bis TB-15) und Datenflüsse (DF-01 bis DF-24) sind in
+[SPEC-112](specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries) und
+[SPEC-115](specification.md#spec-115--supply-chain-flüsse-und-risikoregister) definiert; diese Sicht führt sie nicht
+ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der Spezifikation. TB-07 ist keine Prozessisolierung
+([SPEC-112](specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries)).
 
 ### Data Flow Diagram — gemeinsamer fachlicher Datenfluss
 
@@ -1115,9 +1176,9 @@ flowchart LR
 
 Das Diagramm zeigt **logische** Flüsse; in einer JVM laufen B/C/E im selben Prozess, bei auf Services verteilter
 Anwendung kommt TB-06 für Netzwerk- und Brokergrenzen hinzu. Die Mandantengrenze ist keine Trust Boundary des Netzes,
-sondern eine Prüfung im Use Case (`ARC-071`) und eine Bedingung in jedem Zugriff der Persistenz (`ARC-072`); sie liegt
-innerhalb von TB-04. DF-21 trägt Personendaten, deren Werte das Framework als unvertraut prüft. TB-14 betrifft eine
-eigene Umsetzung der Policy, auch außerhalb des Prozesses.
+sondern eine Prüfung im Use Case ([`ARC-071`](#arc-071)) und eine Bedingung in jedem Zugriff der Persistenz
+([`ARC-072`](#arc-072)); sie liegt innerhalb von TB-04. DF-21 trägt Personendaten, deren Werte das Framework als
+unvertraut prüft. TB-14 betrifft eine eigene Umsetzung der Policy, auch außerhalb des Prozesses.
 
 ### Data Flow Diagram — Betrieb mit Messaging-Adapter
 
@@ -1142,8 +1203,9 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Der Empfang führt allein zu den beiden Verbraucherrollen `recalculation` und `process` (SPEC-429 Nr. 5 d)).
-Provisionierungsaufträge entstehen im Commit der Änderung, nicht aus einer Nachricht.
+Der Empfang führt allein zu den beiden Verbraucherrollen `recalculation` und `process`
+([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 5 d)). Provisionierungsaufträge entstehen
+im Commit der Änderung, nicht aus einer Nachricht.
 
 ### Security Invariants
 
@@ -1153,67 +1215,69 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 
 | Invariante | Komponente | Festlegung |
 | --- | --- | --- |
-| Aktivierung eines Regelpakets nur nach Digest-Prüfung und zwei Unterschriften verschiedener Personen, gebunden an Installation und Mandant; kein früherer Stand wird erneut aktiv | `ARC-025` | SPEC-041, SPEC-044, SPEC-045 |
-| Freigaben werden nur gegen einen im Audit erfassten Stand der Freigeberschlüssel geprüft | `ARC-025` | SPEC-336 |
-| Verifizierter Principal-Kontext; jeder Zugriff wird im Use Case über den Policy-Port entschieden, außer in den Ausnahmen nach SPEC-382 Nr. 5; sonst wird ohne Erlaubnis und bei nicht auswertbarer Policy verweigert | `ARC-026`, `ARC-082` | SPEC-042, SPEC-126, SPEC-382 |
-| Deklarative Regeln ohne Kundencode, unter Budget | `ARC-026` | SPEC-043, SPEC-119 Nr. 4 |
-| Connectoren mit minimalen Rechten, Zieldaten unvertraut; die technische Identität gilt als Administrator ihres Bereichs (SPEC-212) | `ARC-049` bis `ARC-054`, `ARC-074` | SPEC-119 Nr. 5, SPEC-137, SPEC-141, SPEC-212 |
-| Verweise auf ehemalige Konten werden allein auf ausdrücklichen, erlaubten Aufruf entfernt, mit Zugangsdaten, die von denen der Provisionierung getrennt sind, allein in den vom Betreiber festgelegten Basen und auditiert | `ARC-112`, `ARC-052` | SPEC-501 |
-| Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | `ARC-026`, `ARC-056`, `ARC-058` | SPEC-029, SPEC-123, SPEC-132 |
-| Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | `ARC-056` | SPEC-123, SPEC-207, SPEC-222 |
-| Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-026` | SPEC-053, SPEC-057 |
-| Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | `ARC-024` | SPEC-040, SPEC-056, SPEC-114 |
-| Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | `ARC-055` | SPEC-091, SPEC-112 |
-| Entscheidung über quarantänierte und verworfene Aufträge nur mit ausdrücklicher Berechtigung, auditiert | `ARC-005`, `ARC-006` | SPEC-119 Nr. 3, SPEC-123, SPEC-126 |
-| Eine Sicherheitssperre hebt nur der Security Officer auf, und weder der auslösende Principal noch dieselbe Person noch die gesperrte Identität selbst, auch nicht über eine verantwortete Dienstidentität | `ARC-059`, `ARC-006`, `ARC-089` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
-| Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | `ARC-059`, `ARC-049`, `ARC-058` | SPEC-225 Nr. 5, SPEC-227 Nr. 2 |
-| Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
-| Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person, im Auftrag nur für Attribute der Abbildung, im Migrationsauftrag eines Wechsels des Schlüssels, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123, SPEC-348 Nr. 3 |
-| Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
-| Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
-| Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | `ARC-064` | SPEC-256 |
-| Aufrufe der Ports tragen den Mandantenkontext, mit den Ausnahmen für Betreiber-Eingänge, Mandantenverwaltung, Installation, Initialisierung, die Fortsetzung eines Prozesses und den Empfang von Nachrichten; fehlt ein verlangter Kontext oder ist er mehrdeutig, wird der Aufruf vor jedem Zugriff abgewiesen; ein nicht aus einem verifizierten Claim genommener Mandant gilt allein für einen dafür ausgewiesenen Principal | `ARC-071`, `ARC-026` | SPEC-042, SPEC-126, SPEC-300 Nr. 3 |
-| Jede Abfrage und Mutation der Persistenz ist auf den Mandanten des Aufrufs beschränkt; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden, eine mandantenübergreifende Abfrage oder Relation gibt es nicht | `ARC-072`, `ARC-002` | SPEC-078 |
-| Audit-Kette, Prüfpunkte, Signaturschlüssel der Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | `ARC-056`, `ARC-061`, `ARC-062` | SPEC-123, SPEC-222, SPEC-235 Nr. 5 |
-| Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung vernichtet, bevor er als gelöscht gilt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | `ARC-056`, `ARC-062`, `ARC-073` | SPEC-222, SPEC-235 Nr. 5, SPEC-301 |
-| Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126, SPEC-301 |
-| Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
-| Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei genehmigungspflichtiger Rolle nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
-| Eine Rolle mit Rechten in einem Ziel mit Identitäten auf einer Mehrnutzerklasse (SPEC-452) oder an einen Service-Account der Identität ist genehmigungspflichtig; weder die Freigabe von Rollenänderung oder Abbildung noch das Zuordnen eines Service-Accounts lässt eine solche Rolle mit nicht genehmigter Zuweisung entstehen | `ARC-076`, `ARC-075`, `ARC-095`, `ARC-096` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-309 Nr. 8 |
-| Allein der Betreiber erklärt, dass an einem Ziel jeder Kubernetes-Benutzer bzw. jede Vault-Entity genau einer Person oder einem Programm gehört; ohne Erklärung gilt die Genehmigungspflicht | `ARC-090`, `ARC-096` | [`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung), SPEC-357 Nr. 7 |
-| Einem Konto eines Programms mit Verwaltungsrechten wird weder zugeordnet noch wird es aktiviert; Entzug und Deaktivieren wirken, soweit das Ziel sie nicht verweigert (SPEC-212) | `ARC-095`, `ARC-005` | [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), SPEC-450 Nr. 2 f) |
-| Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | `ARC-109` | SPEC-423, SPEC-424 |
-| Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | `ARC-110` | SPEC-413 |
-| Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
-| Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person; ohne Zustimmungen aller Stufen wird keine Anfrage ausgeführt | `ARC-077`, `ARC-089`, `ARC-111` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), SPEC-348 |
-| Benennung als Prüfender, Verantwortung für eine Rolle, Vorgesetztenverhältnis und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | `ARC-006`, `ARC-077` bis `ARC-079` | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
-| Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch eine zweite Person, deren Identitäten die Rolle weder tragen noch offen angefragt haben | `ARC-075`, `ARC-076`, `ARC-089` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
-| Eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person zu genau dem Umfang, dessen Prüfsumme sie aus der Vorschau nennt, nur wenn bei der Zustimmung über jede Position ein benannter Prüfender entscheiden darf, und eine angelegte Kampagne wird nicht geändert | `ARC-079`, `ARC-089` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), SPEC-312 Nr. 7 |
-| Eine Kampagne, deren Frist in einer Mandantensperre lag oder die im Stand eines angegebenen Restores bestand, entzieht nicht automatisch; danach angelegte entziehen, und eine gleichzeitig ohne Angabe gestartete Instanz kann vorher entziehen | `ARC-079`, `ARC-081`, `ARC-073` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), SPEC-312 Nr. 8 |
-| Funktionstrennung gilt je Person; gleichzeitige Zuweisungen unverträglicher Rollen und Benennungen umgehen die Prüfung nicht; eine Ausnahme ist befristet, nicht vom Begünstigten genehmigt, und wer sie genehmigt, weist die Rolle nicht zu | `ARC-076`, `ARC-078` | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
-| Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | `ARC-079`, `ARC-080`, `ARC-072`, `ARC-061` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
-| Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung, jeder Aufruf, auch ein abgewiesener, ist ohne den gesuchten Wert auditiert, und der Suchwert steht nie in der Adresse einer Anfrage | `ARC-006`, `ARC-061`, `ARC-056`, `ARC-007` | SPEC-238 Nr. 3 a) und e) |
-| Kein Abgleichsmerkmal, keine externe Kennung und kein Name eines Zielobjekts entsteht aus einem pseudonymisierten Attribut, und die Policy erhält vor dem Speichern weder dessen Klartext noch seine Form | `ARC-005`, `ARC-006`, `ARC-061` | [`LH-FA-33`](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-382 Nr. 1 h), SPEC-452 Nr. 2 j) |
-| Nach einem Restore ist ein wiedergekehrter gelöschter Mandant vor der ersten Anfrage gesperrt und bleibt es, bis er entfernt ist; die übrigen werden bedient | `ARC-073`, `ARC-097`, `ARC-103` | [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung), SPEC-301 Nr. 7 |
-| Über einen Auftrag zu einer Identität der eigenen Person entscheidet niemand selbst; eine offene Änderung Gesperrter oder Ausgetretener wird nicht freigegeben | `ARC-089` | SPEC-119 Nr. 3 e), SPEC-348 Nr. 12 |
-| Zum Active Directory nur Verbindungen mit Transportabsicherung; das Framework setzt dort kein Passwort | `ARC-074` | [`LH-RB-16`](lastenheft.md#lh-rb-16--active-directory-zugriff), [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
-| Welche Identität ein Principal ist, bestimmt allein die Zuordnung des Frameworks; mit eingebundener Identitätsverwaltung verlangen entscheidende Handlungen eine aktive Identität einer Person, ohne sie entfällt das bei Aufträgen, Rückführung und Zielkonfiguration | `ARC-089` | SPEC-346 Nr. 3, SPEC-348 Nr. 2 und Nr. 3 |
-| Änderungen zu Gunsten der eigenen Person werden abgewiesen, auch über die Urheber einer Verarbeitung, im Umfang der jeweiligen Umsetzung; Ausnahmen, darunter eine von anderen genehmigte Zuweisung und die Freigabe eines Regelpakets oder einer Zieländerung mit einer zweiten Person und für Zustimmende die Rechte allein an der begünstigten Identität und der beantragten Beziehung, lassen eine Begünstigung zu | `ARC-085`, `ARC-086`, `ARC-076` | [`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell), SPEC-309 Nr. 3, SPEC-386, SPEC-402, SPEC-404 Nr. 2 und Nr. 10, SPEC-408 Nr. 10, SPEC-425 Nr. 3 f) bis h) |
-| Ein Prozess wirkt nur mit der abschließenden Befehlsmenge eines freigegebenen Stands und handelt nicht als eigener Principal | `ARC-087`, `ARC-004` | SPEC-005, SPEC-401 |
-| Konfiguration und angehaltener Lauf einer führenden Quelle wirken erst mit Freigabe; Beteiligte erhalten keine Werte zu eigenen Gunsten | `ARC-093` | SPEC-356, SPEC-360, SPEC-361 |
-| Orte, Gegenstellen und Zugangsdaten legt allein der Betreiber fest; abweichende Gegenstellen erhalten weder Verbindung noch Zugangsdaten | `ARC-090`, `ARC-070` | SPEC-357 |
-| Abbildung und Einschalten der Erstübernahme wirken erst mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person | `ARC-096` | SPEC-408 Nr. 6 |
-| Ein nicht verwaltetes Zielobjekt ändert ein Auftrag nur nach Zuordnung, Erstübernahme oder Nachweis der eigenen Anlage | `ARC-095`, `ARC-005` | SPEC-364, SPEC-365 |
-| Aus ruhenden Beziehungen folgt nichts Gewährendes, Verbote wirken weiter | `ARC-092` | SPEC-340 |
-| Löschungen, Sperrvermerke und Ausnehmungen, die in der Ablage stehen, überstehen einen Restore, solange sie angebunden ist; ein Eintrag, der beim Zurücksetzen oder Verlust der Datenhaltung noch nicht darin steht, auch bei angebundener, aber nicht erreichbarer Ablage, wird danach nicht angewendet; abgeschaltet wird sie nur ausdrücklich, mit Meldung und Audit | `ARC-097`, `ARC-102`, `ARC-103` | SPEC-125, SPEC-362, SPEC-411 |
-| Die Ablage ist eine eigene, nur anhängende Datenbank mit getrennter löschender Rolle | `ARC-102` | SPEC-411 Nr. 3 und Nr. 6 |
-| Vor und während der Initialisierung wirkt kein Aufruf | `ARC-103` | SPEC-428 Nr. 2 |
-| Ein Ereignis wird erst nach dem Commit seiner Verarbeitung oder einer endgültigen Abweisung quittiert, vom Broker nicht unbestätigt verworfen und trägt keine Urheber; eine von der versandten abweichende Nachricht wirkt nicht; jeder Dienst hat am Broker eine eigene Identität mit begrenzten Rechten | `ARC-104` bis `ARC-106` | SPEC-429, SPEC-402 Nr. 3 |
-| Als versandt gilt ein Ereignis erst, wenn der Broker die Speicherung bestätigt hat; versandt wird nur über einen Broker, dessen Einstellungen die Dauerhaftigkeit erfüllen, oder mit ausdrücklicher, auditierter Abweichung | `ARC-104` bis `ARC-106` | SPEC-429 Nr. 2, Nr. 12 und Nr. 13 |
-| Die Übergaben zum Berechtigungsmodell der Installation stehen in einer eigenen Audit-Kette, die kein Mandant ändert oder liest | `ARC-056` | SPEC-352 |
-| Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | `ARC-069` | SPEC-283, SPEC-187 Nr. 5 |
+| Aktivierung eines Regelpakets nur nach Digest-Prüfung und zwei Unterschriften verschiedener Personen, gebunden an Installation und Mandant; kein früherer Stand wird erneut aktiv | [`ARC-025`](#arc-025) | [SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis), [SPEC-044](specification.md#4-fehler-codes-und-logging-felder), [SPEC-045](specification.md#4-fehler-codes-und-logging-felder) |
+| Freigaben werden nur gegen einen im Audit erfassten Stand der Freigeberschlüssel geprüft | [`ARC-025`](#arc-025) | [SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel) |
+| Verifizierter Principal-Kontext; jeder Zugriff wird im Use Case über den Policy-Port entschieden, außer in den Ausnahmen nach [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5; sonst wird ohne Erlaubnis und bei nicht auswertbarer Policy verweigert | [`ARC-026`](#arc-026), [`ARC-082`](#arc-082) | [SPEC-042](specification.md#spec-042--security-context), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) |
+| Deklarative Regeln ohne Kundencode, unter Budget | [`ARC-026`](#arc-026) | [SPEC-043](specification.md#spec-043--engine-limits), [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 4 |
+| Connectoren mit minimalen Rechten, Zieldaten unvertraut; die technische Identität gilt als Administrator ihres Bereichs ([SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)) | [`ARC-049`](#arc-049) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074) | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 5, [SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag), [SPEC-141](specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) |
+| Verweise auf ehemalige Konten werden allein auf ausdrücklichen, erlaubten Aufruf entfernt, mit Zugangsdaten, die von denen der Provisionierung getrennt sind, allein in den vom Betreiber festgelegten Basen und auditiert | [`ARC-112`](#arc-112), [`ARC-052`](#arc-052) | [SPEC-501](specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) |
+| Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | [`ARC-026`](#arc-026), [`ARC-056`](#arc-056), [`ARC-058`](#arc-058) | [SPEC-029](specification.md#spec-029--decision-trace), [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-132](specification.md#spec-132--telemetrie-export) |
+| Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | [`ARC-056`](#arc-056) | [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-207](specification.md#3-defaults-und-konstanten), [SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) |
+| Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | [`ARC-026`](#arc-026) | [SPEC-053](specification.md#spec-053--abdeckungsmatrix-der-kompositionen), [SPEC-057](specification.md#spec-057--security-testkatalog-und-erwartete-orakel) |
+| Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | [`ARC-024`](#arc-024) | [SPEC-040](specification.md#spec-040--security-impact-record), [SPEC-056](specification.md#spec-056--risikoakzeptanz-und-ausnahmeregel), [SPEC-114](specification.md#spec-114--security-review-prozess) |
+| Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | [`ARC-055`](#arc-055) | [SPEC-091](specification.md#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-112](specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries) |
+| Entscheidung über quarantänierte und verworfene Aufträge nur mit ausdrücklicher Berechtigung, auditiert | [`ARC-005`](#arc-005), [`ARC-006`](#arc-006) | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3, [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) |
+| Eine Sicherheitssperre hebt nur der Security Officer auf, und weder der auslösende Principal noch dieselbe Person noch die gesperrte Identität selbst, auch nicht über eine verantwortete Dienstidentität | [`ARC-059`](#arc-059), [`ARC-006`](#arc-006), [`ARC-089`](#arc-089) | [SPEC-202](specification.md#spec-202--rollen-und-freigaben) Nr. 8, [SPEC-224](specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) Nr. 4 |
+| Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | [`ARC-059`](#arc-059), [`ARC-049`](#arc-049), [`ARC-058`](#arc-058) | [SPEC-225](specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) Nr. 5, [SPEC-227](specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus) Nr. 2 |
+| Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | [`ARC-061`](#arc-061), [`ARC-056`](#arc-056), [`ARC-058`](#arc-058) | [SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) Nr. 5, [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-128](specification.md#spec-128--logfelder) |
+| Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person, im Auftrag nur für Attribute der Abbildung, im Migrationsauftrag eines Wechsels des Schlüssels, und ist immer auditiert | [`ARC-061`](#arc-061), [`ARC-006`](#arc-006), [`ARC-005`](#arc-005) | [SPEC-239](specification.md#spec-239--rückführung), [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 3 |
+| Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | [`ARC-061`](#arc-061), [`ARC-062`](#arc-062) | [SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 5 |
+| Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | [`ARC-063`](#arc-063), [`ARC-001`](#arc-001) | [SPEC-253](specification.md#spec-253--typdeklaration-und-registrierung) Nr. 1, Nr. 4 und Nr. 8, [SPEC-019](specification.md#6-externe-verträge) |
+| Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | [`ARC-064`](#arc-064) | [SPEC-256](specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) |
+| Aufrufe der Ports tragen den Mandantenkontext, mit den Ausnahmen für Betreiber-Eingänge, Mandantenverwaltung, Installation, Initialisierung, die Fortsetzung eines Prozesses und den Empfang von Nachrichten; fehlt ein verlangter Kontext oder ist er mehrdeutig, wird der Aufruf vor jedem Zugriff abgewiesen; ein nicht aus einem verifizierten Claim genommener Mandant gilt allein für einen dafür ausgewiesenen Principal | [`ARC-071`](#arc-071), [`ARC-026`](#arc-026) | [SPEC-042](specification.md#spec-042--security-context), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 |
+| Jede Abfrage und Mutation der Persistenz ist auf den Mandanten des Aufrufs beschränkt; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden, eine mandantenübergreifende Abfrage oder Relation gibt es nicht | [`ARC-072`](#arc-072), [`ARC-002`](#arc-002) | [SPEC-078](specification.md#spec-078--port-contract-fixture) |
+| Audit-Kette, Prüfpunkte, Signaturschlüssel der Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | [`ARC-056`](#arc-056), [`ARC-061`](#arc-061), [`ARC-062`](#arc-062) | [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) Nr. 5 |
+| Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung vernichtet, bevor er als gelöscht gilt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | [`ARC-056`](#arc-056), [`ARC-062`](#arc-062), [`ARC-073`](#arc-073) | [SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) Nr. 5, [SPEC-301](specification.md#spec-301--mandantenverwaltung) |
+| Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | [`ARC-073`](#arc-073), [`ARC-006`](#arc-006), [`ARC-056`](#arc-056) | [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-301](specification.md#spec-301--mandantenverwaltung) |
+| Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | [`ARC-073`](#arc-073), [`ARC-006`](#arc-006), [`ARC-071`](#arc-071) | [SPEC-301](specification.md#spec-301--mandantenverwaltung), [SPEC-302](specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) |
+| Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei genehmigungspflichtiger Rolle nur aus einer genehmigten Anfrage, auch für den Regelkatalog | [`ARC-076`](#arc-076) | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
+| Eine Rolle mit Rechten in einem Ziel mit Identitäten auf einer Mehrnutzerklasse ([SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema)) oder an einen Service-Account der Identität ist genehmigungspflichtig; weder die Freigabe von Rollenänderung oder Abbildung noch das Zuordnen eines Service-Accounts lässt eine solche Rolle mit nicht genehmigter Zuweisung entstehen | [`ARC-076`](#arc-076), [`ARC-075`](#arc-075), [`ARC-095`](#arc-095), [`ARC-096`](#arc-096) | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8 |
+| Allein der Betreiber erklärt, dass an einem Ziel jeder Kubernetes-Benutzer bzw. jede Vault-Entity genau einer Person oder einem Programm gehört; ohne Erklärung gilt die Genehmigungspflicht | [`ARC-090`](#arc-090), [`ARC-096`](#arc-096) | [`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung), [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7 |
+| Einem Konto eines Programms mit Verwaltungsrechten wird weder zugeordnet noch wird es aktiviert; Entzug und Deaktivieren wirken, soweit das Ziel sie nicht verweigert ([SPEC-212](specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)) | [`ARC-095`](#arc-095), [`ARC-005`](#arc-005) | [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2 f) |
+| Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | [`ARC-109`](#arc-109) | [SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) |
+| Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | [`ARC-110`](#arc-110) | [SPEC-413](specification.md#spec-413--auswahl-der-beantragbaren-rollen) |
+| Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | [`ARC-111`](#arc-111), [`ARC-077`](#arc-077) | [SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 4 c) |
+| Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person; ohne Zustimmungen aller Stufen wird keine Anfrage ausgeführt | [`ARC-077`](#arc-077), [`ARC-089`](#arc-089), [`ARC-111`](#arc-111) | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) |
+| Benennung als Prüfender, Verantwortung für eine Rolle, Vorgesetztenverhältnis und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | [`ARC-006`](#arc-006), [`ARC-077`](#arc-077) bis [`ARC-079`](#arc-079) | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
+| Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch eine zweite Person, deren Identitäten die Rolle weder tragen noch offen angefragt haben | [`ARC-075`](#arc-075), [`ARC-076`](#arc-076), [`ARC-089`](#arc-089) | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
+| Eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person zu genau dem Umfang, dessen Prüfsumme sie aus der Vorschau nennt, nur wenn bei der Zustimmung über jede Position ein benannter Prüfender entscheiden darf, und eine angelegte Kampagne wird nicht geändert | [`ARC-079`](#arc-079), [`ARC-089`](#arc-089) | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 |
+| Eine Kampagne, deren Frist in einer Mandantensperre lag oder die im Stand eines angegebenen Restores bestand, entzieht nicht automatisch; danach angelegte entziehen, und eine gleichzeitig ohne Angabe gestartete Instanz kann vorher entziehen | [`ARC-079`](#arc-079), [`ARC-081`](#arc-081), [`ARC-073`](#arc-073) | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 8 |
+| Funktionstrennung gilt je Person; gleichzeitige Zuweisungen unverträglicher Rollen und Benennungen umgehen die Prüfung nicht; eine Ausnahme ist befristet, nicht vom Begünstigten genehmigt, und wer sie genehmigt, weist die Rolle nicht zu | [`ARC-076`](#arc-076), [`ARC-078`](#arc-078) | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
+| Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | [`ARC-079`](#arc-079), [`ARC-080`](#arc-080), [`ARC-072`](#arc-072), [`ARC-061`](#arc-061) | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
+| Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung, jeder Aufruf, auch ein abgewiesener, ist ohne den gesuchten Wert auditiert, und der Suchwert steht nie in der Adresse einer Anfrage | [`ARC-006`](#arc-006), [`ARC-061`](#arc-061), [`ARC-056`](#arc-056), [`ARC-007`](#arc-007) | [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 a) und e) |
+| Kein Abgleichsmerkmal, keine externe Kennung und kein Name eines Zielobjekts entsteht aus einem pseudonymisierten Attribut, und die Policy erhält vor dem Speichern weder dessen Klartext noch seine Form | [`ARC-005`](#arc-005), [`ARC-006`](#arc-006), [`ARC-061`](#arc-061) | [`LH-FA-33`](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 h), [SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 2 j) |
+| Nach einem Restore ist ein wiedergekehrter gelöschter Mandant vor der ersten Anfrage gesperrt und bleibt es, bis er entfernt ist; die übrigen werden bedient | [`ARC-073`](#arc-073), [`ARC-097`](#arc-097), [`ARC-103`](#arc-103) | [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung), [SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 7 |
+| Über einen Auftrag zu einer Identität der eigenen Person entscheidet niemand selbst; eine offene Änderung Gesperrter oder Ausgetretener wird nicht freigegeben | [`ARC-089`](#arc-089) | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 e), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12 |
+| Zum Active Directory nur Verbindungen mit Transportabsicherung; das Framework setzt dort kein Passwort | [`ARC-074`](#arc-074) | [`LH-RB-16`](lastenheft.md#lh-rb-16--active-directory-zugriff), [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
+| Welche Identität ein Principal ist, bestimmt allein die Zuordnung des Frameworks; mit eingebundener Identitätsverwaltung verlangen entscheidende Handlungen eine aktive Identität einer Person, ohne sie entfällt das bei Aufträgen, Rückführung und Zielkonfiguration | [`ARC-089`](#arc-089) | [SPEC-346](specification.md#spec-346--zuordnung-der-principals) Nr. 3, [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 2 und Nr. 3 |
+| Änderungen zu Gunsten der eigenen Person werden abgewiesen, auch über die Urheber einer Verarbeitung, im Umfang der jeweiligen Umsetzung; Ausnahmen, darunter eine von anderen genehmigte Zuweisung und die Freigabe eines Regelpakets oder einer Zieländerung mit einer zweiten Person und für Zustimmende die Rechte allein an der begünstigten Identität und der beantragten Beziehung, lassen eine Begünstigung zu | [`ARC-085`](#arc-085), [`ARC-086`](#arc-086), [`ARC-076`](#arc-076) | [`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell), [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3, [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) Nr. 2 und Nr. 10, [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 10, [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3 f) bis h) |
+| Ein Prozess wirkt nur mit der abschließenden Befehlsmenge eines freigegebenen Stands und handelt nicht als eigener Principal | [`ARC-087`](#arc-087), [`ARC-004`](#arc-004) | [SPEC-005](specification.md#spec-005--prozessdefinition), [SPEC-401](specification.md#spec-401--befehle-eines-prozesses) |
+| Konfiguration und angehaltener Lauf einer führenden Quelle wirken erst mit Freigabe; Beteiligte erhalten keine Werte zu eigenen Gunsten | [`ARC-093`](#arc-093) | [SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-361](specification.md#spec-361--beteiligte-und-zurückgehaltene-werte) |
+| Orte, Gegenstellen und Zugangsdaten legt allein der Betreiber fest; abweichende Gegenstellen erhalten weder Verbindung noch Zugangsdaten | [`ARC-090`](#arc-090), [`ARC-070`](#arc-070) | [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) |
+| Abbildung und Einschalten der Erstübernahme wirken erst mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person | [`ARC-096`](#arc-096) | [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 6 |
+| Ein nicht verwaltetes Zielobjekt ändert ein Auftrag nur nach Zuordnung, Erstübernahme oder Nachweis der eigenen Anlage | [`ARC-095`](#arc-095), [`ARC-005`](#arc-005) | [SPEC-364](specification.md#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) |
+| Aus ruhenden Beziehungen folgt nichts Gewährendes, Verbote wirken weiter | [`ARC-092`](#arc-092) | [SPEC-340](specification.md#spec-340--ruhende-beziehungen) |
+| Löschungen, Sperrvermerke und Ausnehmungen, die in der Ablage stehen, überstehen einen Restore, solange sie angebunden ist; ein Eintrag, der beim Zurücksetzen oder Verlust der Datenhaltung noch nicht darin steht, auch bei angebundener, aber nicht erreichbarer Ablage, wird danach nicht angewendet; abgeschaltet wird sie nur ausdrücklich, mit Meldung und Audit | [`ARC-097`](#arc-097), [`ARC-102`](#arc-102), [`ARC-103`](#arc-103) | [SPEC-125](specification.md#spec-125--relationen-und-löschen), [SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) |
+| Die Ablage ist eine eigene, nur anhängende Datenbank mit getrennter löschender Rolle | [`ARC-102`](#arc-102) | [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) Nr. 3 und Nr. 6 |
+| Vor und während der Initialisierung wirkt kein Aufruf | [`ARC-103`](#arc-103) | [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 2 |
+| Ein Ereignis wird erst nach dem Commit seiner Verarbeitung oder einer endgültigen Abweisung quittiert, vom Broker nicht unbestätigt verworfen und trägt keine Urheber; eine von der versandten abweichende Nachricht wirkt nicht; jeder Dienst hat am Broker eine eigene Identität mit begrenzten Rechten | [`ARC-104`](#arc-104) bis [`ARC-106`](#arc-106) | [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter), [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 |
+| Als versandt gilt ein Ereignis erst, wenn der Broker die Speicherung bestätigt hat; versandt wird nur über einen Broker, dessen Einstellungen die Dauerhaftigkeit erfüllen, oder mit ausdrücklicher, auditierter Abweichung | [`ARC-104`](#arc-104) bis [`ARC-106`](#arc-106) | [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 2, Nr. 12 und Nr. 13 |
+| Die Übergaben zum Berechtigungsmodell der Installation stehen in einer eigenen Audit-Kette, die kein Mandant ändert oder liest | [`ARC-056`](#arc-056) | [SPEC-352](specification.md#spec-352--audit-der-installation) |
+| Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | [`ARC-069`](#arc-069) | [SPEC-283](specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung), [SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 5 |
 
-Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
+Risikokatalog: [SPEC-113](specification.md#spec-113--stride-risikoregister),
+[SPEC-115](specification.md#spec-115--supply-chain-flüsse-und-risikoregister) und
+[SPEC-156](specification.md#spec-156--bedrohungsregister-der-provisionierungsziele).
 
 ### Security-Verifikationsarchitektur
 
@@ -1228,16 +1292,23 @@ Threat Registry
 ```
 
 Der JSON-Report ist autoritativ und bindet Commit und Artefakt-Digest; bei fehlendem Runner oder fehlenden Ergebnissen
-wird nicht freigegeben. Verträge: SPEC-051 bis SPEC-058. Dazu kommen die Vertragsfälle des Policy-Ports im Testkit
-(SPEC-382 Nr. 8) und des Messaging-Ports (SPEC-429 Nr. 11), die Szenarien und Messungen der Autorisierung (SPEC-399)
-und die Nachweise zu Organisation, Datierung, Dienstidentitäten, Quellen, Bestandsaufnahme und Governance (SPEC-317,
-SPEC-344, SPEC-367). Zu Initialisierung, Ablage, Zugriffsangeboten, Vertretung und Messaging gehören eigene
-Sicherheitsfälle (SPEC-057).
+wird nicht freigegeben. Verträge: [SPEC-051](specification.md#spec-051--gemeinsamer-security-fixture-vertrag) bis
+[SPEC-058](specification.md#spec-058--abnahmekriterien-und-review-grenzen). Dazu kommen die Vertragsfälle des
+Policy-Ports im Testkit ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 8) und des
+Messaging-Ports ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 11), die Szenarien und
+Messungen der Autorisierung ([SPEC-399](specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) und
+die Nachweise zu Organisation, Datierung, Dienstidentitäten, Quellen, Bestandsaufnahme und Governance
+([SPEC-317](specification.md#spec-317--governance-e2e-szenarien-und-gates),
+[SPEC-344](specification.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates),
+[SPEC-367](specification.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates)). Zu Initialisierung,
+Ablage, Zugriffsangeboten, Vertretung und Messaging gehören eigene Sicherheitsfälle
+([SPEC-057](specification.md#spec-057--security-testkatalog-und-erwartete-orakel)).
 
 ## Maven-Modularisierung, BOM und Release-Architektur
 
-Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt SPEC-107 fest; jedes Release veröffentlicht alle
-Artefakte, und sein Release-Manifest weist sie aus (SPEC-059).
+Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt [SPEC-107](specification.md#spec-107--blf-modulmatrix)
+fest; jedes Release veröffentlicht alle Artefakte, und sein Release-Manifest weist sie aus
+([SPEC-059](specification.md#spec-059--maven-artefaktkatalog-und-publikationsstatus)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1286,41 +1357,63 @@ flowchart TD
 Modulabhängigkeiten.** Die Dependency-Richtung von Kern und Adaptern ist ausschließlich nach innen gerichtet. Die
 Kompositionen stehen oberhalb der Adapter und hängen von ihnen ab; kein Modul des Frameworks hängt von einer Komposition
 ab, und keine Komposition steht im BOM. Kein Messaging-Adapter und keine Integration ist Pflichtabhängigkeit eines
-anderen Moduls (SPEC-106, SPEC-107). Consumer-Smoke und API-Kompatibilität: SPEC-063, SPEC-064; das BOM steuert nur
-BLF-Artefakte (SPEC-060). Die Quell-Adapter (`ARC-094`, `ARC-113`) und die IAM-Module stehen in der
-IAM-Matrix und im `open-iam-bom` (SPEC-110).
+anderen Moduls ([SPEC-106](specification.md#spec-106--dependency--sbom--und-security-gates),
+[SPEC-107](specification.md#spec-107--blf-modulmatrix)). Consumer-Smoke und API-Kompatibilität:
+[SPEC-063](specification.md#spec-063--abi--und-versionierungsvertrag),
+[SPEC-064](specification.md#spec-064--isolierte-verbraucher--und-conformance-tests); das BOM steuert nur BLF-Artefakte
+([SPEC-060](specification.md#spec-060--bom-inhalt-und-auflösungsregeln)). Die Quell-Adapter ([`ARC-094`](#arc-094),
+[`ARC-113`](#arc-113)) und die IAM-Module stehen in der IAM-Matrix und im `open-iam-bom`
+([SPEC-110](specification.md#spec-110--iam-artefaktmatrix)).
 
 ## Software Supply Chain und Release-Vertrauensgrenze
 
 Der Release-Prozess ist **Build/CI → aufgelöste Dependencies → JAR/POM → SBOM und Release-Manifest →
-Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09` (SPEC-115)
-begrenzen ihn nach außen. Die Build-Pipeline gehört nicht zur Rule-Engine-Runtime; `ARC-030` bis `ARC-032` sind
+Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09`
+([SPEC-115](specification.md#spec-115--supply-chain-flüsse-und-risikoregister)) begrenzen ihn nach außen. Die
+Build-Pipeline gehört nicht zur Rule-Engine-Runtime; [`ARC-030`](#arc-030) bis [`ARC-032`](#arc-032) sind
 Build-/Release-Komponenten und koppeln den BLF-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
 
 In das Gate kreuzen drei Eingaben eine Vertrauensgrenze: der Advisory-Snapshot fremder Quellen (`TB-09`, mit
-attestiertem Manifest, SPEC-073), die Genehmigungen mit ihrem eigenen Vertrauensanker (`TB-08`, SPEC-498) und nach der
-Veröffentlichung die aus dem Repository bezogenen Dateien (`TB-08`, SPEC-064). Anker und Betriebsart der Genehmigungen
-kommen aus derselben geschützten Einstellung des Release-Prozesses, nicht aus dem geprüften Stand (SPEC-498 Nr. 7).
+attestiertem Manifest, [SPEC-073](specification.md#spec-073--sbom-supply-chain-gates)), die Genehmigungen mit ihrem
+eigenen Vertrauensanker (`TB-08`, [SPEC-498](specification.md#spec-498--nachweis-von-genehmigungen)) und nach der
+Veröffentlichung die aus dem Repository bezogenen Dateien (`TB-08`,
+[SPEC-064](specification.md#spec-064--isolierte-verbraucher--und-conformance-tests)). Anker und Betriebsart der
+Genehmigungen kommen aus derselben geschützten Einstellung des Release-Prozesses, nicht aus dem geprüften Stand
+([SPEC-498](specification.md#spec-498--nachweis-von-genehmigungen) Nr. 7).
 
-Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt
-SPEC-115. Orakel: SPEC-116.
+Das Gate ist fail-closed ([SPEC-073](specification.md#spec-073--sbom-supply-chain-gates)). Die Nachbewertung bereits
+veröffentlichter Releases nach späteren Advisories führt
+[SPEC-115](specification.md#spec-115--supply-chain-flüsse-und-risikoregister). Orakel:
+[SPEC-116](specification.md#spec-116--supply-chain-negativtestorakel).
 
 ## SOLID und Architecture Fitness Functions
 
-`ARC-033` bis `ARC-036` (§1) werden durch die Regelmatrix SPEC-111, die Modul-Abhängigkeitsregeln SPEC-061 und SPEC-076
-sowie die Negativfixtures SPEC-082 geprüft. Statische Metriken ersetzen kein fachliches Designreview. Kundenspezifische
-Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bilden keine zweite Regel-Engine.
+[`ARC-033`](#arc-033) bis [`ARC-036`](#arc-036) (§1) werden durch die Regelmatrix
+[SPEC-111](specification.md#spec-111--solid-regelmatrix), die Modul-Abhängigkeitsregeln
+[SPEC-061](specification.md#spec-061--modul-abhängigkeitsregeln) und
+[SPEC-076](specification.md#spec-076--modulgraph--und-dependency-inversion-check) sowie die Negativfixtures
+[SPEC-082](specification.md#spec-082--negative-architecture-fixtures) geprüft. Statische Metriken ersetzen kein
+fachliches Designreview. Kundenspezifische Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren
+bilden keine zweite Regel-Engine.
 
 ## E2E-Verifikationsarchitektur
 
-`ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei Harnesses
-(Basiskomposition, weitere Komposition), ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010
-prüft die Mandantentrennung zweier Mandanten einer Installation (SPEC-085). Die IAM-Szenarien zu Identitäten, Quellen,
-Bestandsaufnahme und Autorisierung laufen in denselben Kompositionen (SPEC-344, SPEC-367, SPEC-399). Beide Läufe führen
-für die Ablage eine zweite, getrennt zurücksetzbare Datenbank (SPEC-086). Gegen die weitere Komposition prüft `ARC-038`
-zusätzlich Ausfall und Wiederanlauf von Instanzen und Nachbardiensten (SPEC-488). Jeder Baustein hat seinen Nachweis
-(SPEC-307): Der NATS-Adapter (`ARC-106`) und die Integrationen (`ARC-107`, `ARC-108`) laufen an eigenen Testaufbauten
-außerhalb der Referenzanwendung.
+[`ARC-037`](#arc-037) bis [`ARC-040`](#arc-040) (§1) bilden die Verifikationskette: einmal definierte Szenarien
+(`tests/e2e/`), zwei Harnesses (Basiskomposition, weitere Komposition), ein kanonisches Orakel und das Gate. Verträge:
+[SPEC-083](specification.md#spec-083--e2e-szenarioformat) bis
+[SPEC-090](specification.md#spec-090--abgrenzung-und-abnahme); E2E-010 prüft die Mandantentrennung zweier Mandanten
+einer Installation ([SPEC-085](specification.md#spec-085--verbindlicher-framework-e2e-katalog)). Die IAM-Szenarien zu
+Identitäten, Quellen, Bestandsaufnahme und Autorisierung laufen in denselben Kompositionen
+([SPEC-344](specification.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates),
+[SPEC-367](specification.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates),
+[SPEC-399](specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)). Beide Läufe führen für die Ablage
+eine zweite, getrennt zurücksetzbare Datenbank
+([SPEC-086](specification.md#spec-086--testumgebung-und-kompositionsmatrix)). Gegen die weitere Komposition prüft
+[`ARC-038`](#arc-038) zusätzlich Ausfall und Wiederanlauf von Instanzen und Nachbardiensten
+([SPEC-488](specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen)). Jeder Baustein hat seinen
+Nachweis ([SPEC-307](specification.md#spec-307--nachweis-je-baustein)): Der NATS-Adapter ([`ARC-106`](#arc-106)) und die
+Integrationen ([`ARC-107`](#arc-107), [`ARC-108`](#arc-108)) laufen an eigenen Testaufbauten außerhalb der
+Referenzanwendung.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1337,10 +1430,22 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Referenzanwendung — ARC-069
+Spezifikation zum Diagramm: [SPEC-083](specification.md#spec-083--e2e-szenarioformat),
+[SPEC-090](specification.md#spec-090--abgrenzung-und-abnahme),
+[SPEC-085](specification.md#spec-085--verbindlicher-framework-e2e-katalog),
+[SPEC-344](specification.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates),
+[SPEC-367](specification.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates),
+[SPEC-399](specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates),
+[SPEC-086](specification.md#spec-086--testumgebung-und-kompositionsmatrix),
+[SPEC-488](specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen),
+[SPEC-307](specification.md#spec-307--nachweis-je-baustein).
+
+## Referenzanwendung — [ARC-069](#arc-069)
 
 Die Referenzanwendung ist Nachweisträger und nicht Teil des Frameworks; dieser Abschnitt zeigt ihre Komposition, die
 übrigen Abschnitte zeigen das Framework.
+
+<a id="arc-069"></a>
 
 ### ARC-069 — Referenzanwendung und Funktionsnachweis
 
@@ -1348,30 +1453,39 @@ Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet 
 **Basiskomposition** (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und die **weitere Komposition** (mit
 Broker, Workflow-Engine und mehreren Services, mit der Kubernetes-Testbereitstellung nach
 [`LH-RB-01`](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)): Sie komponiert Kern, IAM-Module,
-Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört ein Migrationsschritt, der ihr Schema
-aktuell hält, auch das der Ablage (SPEC-282). Sie ruft die Initialisierung selbst auf und bindet keine Integration
-(`ARC-103`). In beiden Kompositionen führt sie die Ablage mit `ARC-102` in einer eigenen PostgreSQL-Instanz; ihre
-weitere Komposition bindet als Messaging-Adapter `ARC-105`, den NATS-Adapter nicht (SPEC-187). In der
-Verifikationskette ist sie mit beiden Kompositionen der Prüfling (`ARC-038`); beide
-durchlaufen dieselben Szenarien in jedem Release, und ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf
-blockiert das Gate (SPEC-089). Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte
-„Referenzanwendung“ der Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab.
-Die Referenzanwendung ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt
-keine Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer
-Bestückung. Die Szenarien der Mandantentrennung laufen in der Referenzanwendung mit mindestens zwei Mandanten einer
-Installation.
+Typmodule und die Adapter der Bestückung
+([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)); zu ihrer Bestückung gehört ein
+Migrationsschritt, der ihr Schema aktuell hält, auch das der Ablage
+([SPEC-282](specification.md#spec-282--migrationsschritt-der-referenzanwendung)). Sie ruft die Initialisierung selbst
+auf und bindet keine Integration ([`ARC-103`](#arc-103)). In beiden Kompositionen führt sie die Ablage mit
+[`ARC-102`](#arc-102) in einer eigenen PostgreSQL-Instanz; ihre weitere Komposition bindet als Messaging-Adapter
+[`ARC-105`](#arc-105), den NATS-Adapter nicht
+([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)). In der Verifikationskette ist sie mit
+beiden Kompositionen der Prüfling ([`ARC-038`](#arc-038)); beide durchlaufen dieselben Szenarien in jedem Release, und
+ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert das Gate
+([SPEC-089](specification.md#spec-089--e2e-reportvertrag)). Welche Funktion des Frameworks durch welches Szenario belegt
+ist, steht in der Spalte „Referenzanwendung“ der Rückverfolgbarkeitstabelle
+([SPEC-280](specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation),
+[SPEC-283](specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung)); das Gate ([`ARC-040`](#arc-040))
+bildet sie im Bericht ab. Die Referenzanwendung ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie
+steht nicht im BOM und trägt keine Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das
+Framework kennt keine Wahl ihrer Bestückung. Die Szenarien der Mandantentrennung laufen in der Referenzanwendung mit
+mindestens zwei Mandanten einer Installation.
 
 Als Identity Provider setzt die Referenzanwendung Keycloak ein: Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on
-liegen dort, die Referenzanwendung nimmt die Tokens über den OIDC-Adapter (`ARC-055`) an, und aus deren Claims kommt
-der Mandant. Ein Identitätsclaim ist nicht konfiguriert: Die Zuordnung führt die Referenzanwendung über
-`PrincipalLinkPort` (`ARC-089`, SPEC-335). Realm-Rollen sind keine Berechtigungen; über Berechtigungen und die
-Systemrolle `security-officer` entscheidet ihre Policy. Der Realm der Anmeldung ist von den Realms getrennt, die der
-Keycloak-Connector (`ARC-050`) provisioniert (`ARC-041`). Das Framework bleibt providerneutral. Der Lauf zeigt damit den
-Einsatz des Frameworks: Anmeldung außerhalb, Governance und Provisionierung im Framework.
+liegen dort, die Referenzanwendung nimmt die Tokens über den OIDC-Adapter ([`ARC-055`](#arc-055)) an, und aus deren
+Claims kommt der Mandant. Ein Identitätsclaim ist nicht konfiguriert: Die Zuordnung führt die Referenzanwendung über
+`PrincipalLinkPort` ([`ARC-089`](#arc-089),
+[SPEC-335](specification.md#spec-335--identity-provider-der-referenzanwendung)). Realm-Rollen sind keine Berechtigungen;
+über Berechtigungen und die Systemrolle `security-officer` entscheidet ihre Policy. Der Realm der Anmeldung ist von den
+Realms getrennt, die der Keycloak-Connector ([`ARC-050`](#arc-050)) provisioniert ([`ARC-041`](#arc-041)). Das Framework
+bleibt providerneutral. Der Lauf zeigt damit den Einsatz des Frameworks: Anmeldung außerhalb, Governance und
+Provisionierung im Framework.
 
-Weiter nutzt sie die ausgelieferte Policy `blf-policy` (`ARC-083`) mit Berechtigungsmodellen aus den Fixtures und
-`open-iam-source-csv` (`ARC-094`) mit CSV-Dateien je Mandant. Systemrolle, Schlüssel der Cursor und Bindungen von
-Quellen und Zielen kommen aus ihrer Betriebskonfiguration, die kein Principal ihrer Schnittstellen ändert (SPEC-187).
+Weiter nutzt sie die ausgelieferte Policy `blf-policy` ([`ARC-083`](#arc-083)) mit Berechtigungsmodellen aus den
+Fixtures und `open-iam-source-csv` ([`ARC-094`](#arc-094)) mit CSV-Dateien je Mandant. Systemrolle, Schlüssel der Cursor
+und Bindungen von Quellen und Zielen kommen aus ihrer Betriebskonfiguration, die kein Principal ihrer Schnittstellen
+ändert ([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1407,80 +1521,97 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
+Spezifikation zum Diagramm: [SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung),
+[SPEC-282](specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[SPEC-089](specification.md#spec-089--e2e-reportvertrag),
+[SPEC-280](specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation),
+[SPEC-283](specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
+[SPEC-335](specification.md#spec-335--identity-provider-der-referenzanwendung).
+
 ## 5. Fehlermodelle und Resilienz
 
 | Fehlerquelle | Behandlung | Festlegung |
 | --- | --- | --- |
-| Mandantenkontext fehlt, ist mehrdeutig oder gehört einem gesperrten Mandanten | Abweisung mit eindeutigem Fehlercode vor jedem Zugriff, keine Mutation, kein Lesen | SPEC-126 |
-| Zugriff auf ein Objekt eines anderen Mandanten | Verhalten wie bei einem fehlenden Objekt, kein Hinweis auf dessen Existenz | SPEC-078 |
-| Nicht berechtigter Command | Ablehnung vor Versionsprüfung, keine Mutation | SPEC-009, SPEC-126 |
-| Konkurrierende Commands | Optimistic Locking, Konflikt statt Last-Write-Wins | SPEC-009 |
-| Fehlgeschlagener Commit | Rollback von Mutation, Audit, Outbox und Auftrag | SPEC-026 |
-| Datenhaltung nicht erreichbar, Konflikte erschöpft oder Ausgang des Commits unbekannt | Begrenzte Wiederholung bei Konflikt, sonst Fehler; die Wiederholung mit derselben `commandId` klärt den Ausgang | SPEC-441, SPEC-443 |
-| Audit einer Abweisung nicht schreibbar | Antwort ist ein Fehler der Datenhaltung statt des Codes der Abweisung, keine Wirkung | SPEC-442 |
-| Zustellung und Wiederanlauf | Mindestens einmal über den Outbox-Relay (`ARC-057`), ohne zugesagte Reihenfolge, idempotente Consumer, keine doppelte fachliche Wirkung | SPEC-094, SPEC-087, SPEC-429 Nr. 3 |
-| Aufruf vor oder während der Initialisierung oder nach dem Abschalten | Abweisung ohne jede Wirkung; der Empfang eines Ereignisses verlangt Wiederholung | SPEC-428 Nr. 2 |
-| Initialisierung scheitert (Port, Konfiguration, Datenhaltung, Ablage, Absicherung) | Nichts wird bedient, kein Worker läuft, Zustand wie vor dem Aufruf; Wiederholung durch die Komposition | SPEC-428 Nr. 3 bis Nr. 5 |
-| Broker oder Workflow-Engine bei der Initialisierung nicht erreichbar | Initialisierung gelingt; Outbox puffert, Instanzen warten, Verbindung wird nachgeholt | SPEC-428 Nr. 3 c) |
-| Broker nimmt eine Nachricht nicht an oder ist ungeeignet konfiguriert | Zeile der Outbox bleibt, Wiederholung; ungeeignete Konfiguration versendet und empfängt nichts | SPEC-429 Nr. 2 und Nr. 9 |
-| Verarbeitung einer Nachricht scheitert | Keine Quittung, erneute Zustellung; nichts wird verworfen oder verschoben | SPEC-429 Nr. 6 |
-| Ereignis nach der Aufbewahrungsfrist, ohne Urheber oder abweichend vom Prüfwert | Endgültige Abweisung ohne Wirkung, quittiert und gezählt; die Aufgaben der Neuberechnung eines abgelaufenen Ereignisses entstehen aus den offenen Urhebern | SPEC-402 Nr. 3 e) und h), [`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 5 |
-| Ablage im Betrieb nicht erreichbar | Anfragen laufen weiter, Einträge stehen aus und werden nachgeschrieben, Rückstand gemeldet | SPEC-411 Nr. 2 |
-| Ausfall einer Instanz oder eines Nachbardienstes der weiteren Komposition (Datenhaltung ausgenommen) | Nach der Rückkehr arbeitet die Komposition ohne Eingriff weiter; bestätigte Commands und Ereignisse bleiben, erschöpfte Wiederholungen bleiben stehen | [`LH-QA-08`](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), SPEC-488 |
-| Fehlender gepinnter Snapshot | Abbruch vor jeder Mutation, kein Wechsel auf die neueste Version | SPEC-027, SPEC-030 |
-| Regelveröffentlichung während Auswertung | Atomarer Snapshot, laufende Auswertung behält ihre Version | SPEC-119 Nr. 2 |
-| Ressourcenlimit der Regel-Engine | Sicherer Abbruch ohne Teilmutation | SPEC-043, SPEC-047 |
-| Erschöpfte Wiederholungen bzw. dauerhafter Fehler asynchroner Aufträge | Quarantäne nach Backoff, bei einem dauerhaften Fehler eines Provisionierungsauftrags ohne Wiederholung, manuelle Entscheidung: ein Provisionierungsauftrag wird wiederaufgenommen oder verworfen, ein Neuberechnungsauftrag wiederaufgenommen | SPEC-119 Nr. 1 und Nr. 3, SPEC-489 |
-| Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | SPEC-119 Nr. 3, SPEC-123, SPEC-135, SPEC-139 |
-| Begünstigter einer offenen Anfrage tritt aus oder wird gelöscht, oder ihr Zielobjekt wird gelöscht | Die offene Anfrage endet in derselben Transaktion im Zustand „gescheitert“ mit codiertem Grund, auditiert | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-425 Nr. 4 |
+| Mandantenkontext fehlt, ist mehrdeutig oder gehört einem gesperrten Mandanten | Abweisung mit eindeutigem Fehlercode vor jedem Zugriff, keine Mutation, kein Lesen | [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) |
+| Zugriff auf ein Objekt eines anderen Mandanten | Verhalten wie bei einem fehlenden Objekt, kein Hinweis auf dessen Existenz | [SPEC-078](specification.md#spec-078--port-contract-fixture) |
+| Nicht berechtigter Command | Ablehnung vor Versionsprüfung, keine Mutation | [SPEC-009](specification.md#4-fehler-codes-und-logging-felder), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) |
+| Konkurrierende Commands | Optimistic Locking, Konflikt statt Last-Write-Wins | [SPEC-009](specification.md#4-fehler-codes-und-logging-felder) |
+| Fehlgeschlagener Commit | Rollback von Mutation, Audit, Outbox und Auftrag | [SPEC-026](specification.md#spec-026--unitofwork-und-outbox) |
+| Datenhaltung nicht erreichbar, Konflikte erschöpft oder Ausgang des Commits unbekannt | Begrenzte Wiederholung bei Konflikt, sonst Fehler; die Wiederholung mit derselben `commandId` klärt den Ausgang | [SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](specification.md#spec-443--idempotenz-über-commandid) |
+| Audit einer Abweisung nicht schreibbar | Antwort ist ein Fehler der Datenhaltung statt des Codes der Abweisung, keine Wirkung | [SPEC-442](specification.md#spec-442--audit-einer-abweisung) |
+| Zustellung und Wiederanlauf | Mindestens einmal über den Outbox-Relay ([`ARC-057`](#arc-057)), ohne zugesagte Reihenfolge, idempotente Consumer, keine doppelte fachliche Wirkung | [SPEC-094](specification.md#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-087](specification.md#spec-087--asynchronität-fehler-und-recovery), [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 3 |
+| Aufruf vor oder während der Initialisierung oder nach dem Abschalten | Abweisung ohne jede Wirkung; der Empfang eines Ereignisses verlangt Wiederholung | [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 2 |
+| Initialisierung scheitert (Port, Konfiguration, Datenhaltung, Ablage, Absicherung) | Nichts wird bedient, kein Worker läuft, Zustand wie vor dem Aufruf; Wiederholung durch die Komposition | [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 bis Nr. 5 |
+| Broker oder Workflow-Engine bei der Initialisierung nicht erreichbar | Initialisierung gelingt; Outbox puffert, Instanzen warten, Verbindung wird nachgeholt | [SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 c) |
+| Broker nimmt eine Nachricht nicht an oder ist ungeeignet konfiguriert | Zeile der Outbox bleibt, Wiederholung; ungeeignete Konfiguration versendet und empfängt nichts | [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 2 und Nr. 9 |
+| Verarbeitung einer Nachricht scheitert | Keine Quittung, erneute Zustellung; nichts wird verworfen oder verschoben | [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 6 |
+| Ereignis nach der Aufbewahrungsfrist, ohne Urheber oder abweichend vom Prüfwert | Endgültige Abweisung ohne Wirkung, quittiert und gezählt; die Aufgaben der Neuberechnung eines abgelaufenen Ereignisses entstehen aus den offenen Urhebern | [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 e) und h), [`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 5 |
+| Ablage im Betrieb nicht erreichbar | Anfragen laufen weiter, Einträge stehen aus und werden nachgeschrieben, Rückstand gemeldet | [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) Nr. 2 |
+| Ausfall einer Instanz oder eines Nachbardienstes der weiteren Komposition (Datenhaltung ausgenommen) | Nach der Rückkehr arbeitet die Komposition ohne Eingriff weiter; bestätigte Commands und Ereignisse bleiben, erschöpfte Wiederholungen bleiben stehen | [`LH-QA-08`](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [SPEC-488](specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) |
+| Fehlender gepinnter Snapshot | Abbruch vor jeder Mutation, kein Wechsel auf die neueste Version | [SPEC-027](specification.md#spec-027--regelpaket), [SPEC-030](specification.md#4-fehler-codes-und-logging-felder) |
+| Regelveröffentlichung während Auswertung | Atomarer Snapshot, laufende Auswertung behält ihre Version | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 2 |
+| Ressourcenlimit der Regel-Engine | Sicherer Abbruch ohne Teilmutation | [SPEC-043](specification.md#spec-043--engine-limits), [SPEC-047](specification.md#4-fehler-codes-und-logging-felder) |
+| Erschöpfte Wiederholungen bzw. dauerhafter Fehler asynchroner Aufträge | Quarantäne nach Backoff, bei einem dauerhaften Fehler eines Provisionierungsauftrags ohne Wiederholung, manuelle Entscheidung: ein Provisionierungsauftrag wird wiederaufgenommen oder verworfen, ein Neuberechnungsauftrag wiederaufgenommen | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 1 und Nr. 3, [SPEC-489](specification.md#spec-489--port-der-neuberechnungsaufträge) |
+| Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3, [SPEC-123](specification.md#spec-123--audit-ereignis), [SPEC-135](specification.md#spec-135--fehlerklassen-der-keycloak-admin-api), [SPEC-139](specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) |
+| Begünstigter einer offenen Anfrage tritt aus oder wird gelöscht, oder ihr Zielobjekt wird gelöscht | Die offene Anfrage endet in derselben Transaktion im Zustand „gescheitert“ mit codiertem Grund, auditiert | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 4 |
 | Genehmigte Anfrage nicht ausführbar (Begünstigter nicht zuweisbar, Funktionstrennung, Rolle geändert, beantragtes Ende vergangen, Zuweisungsstand geändert, Zielobjekt gelöscht, Angebot geändert, Änderung zu eigenen Gunsten) | Anfrage endet im Zustand „gescheitert“ mit codiertem Grund, auditiert, keine Teilwirkung | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
-| Direktes Anlegen einer angebotenen Beziehung, wo es nicht zulässig ist | Abweisung durch die Zugriffsschranke ohne Änderung, auditiert | SPEC-424 Nr. 2 |
-| Vertretung beendet, abgelaufen oder durch eine Sperre beendet bzw. unwirksam | Danach zählt keine neue Entscheidung aus ihr; früher gegebene Zustimmungen bleiben, bei einer Sicherheitssperre der Identität der vertretenen oder festlegenden Person selbst entfallen noch nicht ausgeführte | SPEC-412 Nr. 5, Nr. 6 f) und Nr. 8 |
+| Direktes Anlegen einer angebotenen Beziehung, wo es nicht zulässig ist | Abweisung durch die Zugriffsschranke ohne Änderung, auditiert | [SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) Nr. 2 |
+| Vertretung beendet, abgelaufen oder durch eine Sperre beendet bzw. unwirksam | Danach zählt keine neue Entscheidung aus ihr; früher gegebene Zustimmungen bleiben, bei einer Sicherheitssperre der Identität der vertretenen oder festlegenden Person selbst entfallen noch nicht ausgeführte | [SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) Nr. 5, Nr. 6 f) und Nr. 8 |
 | Abbruch zwischen Genehmigung und Ausführung | Ausführung genau einmal nachgeholt | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-QA-02`](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | Konflikt der Funktionstrennung ohne gültige Ausnahme | Anfrage, Genehmigung, Ausführung, direkte Zuweisung, Bestätigung oder Benennung einer Verantwortlichen wird abgewiesen; bestehende Zuweisungen bleiben | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Ausfall der Zeitsteuerung der Governance | Fällige Übergänge werden nachgeholt, je genau einmal; sie ruhen bei gesperrtem Mandanten, und eine in der Sperre erreichte Kampagnenfrist entzieht nicht automatisch | [`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
-| Reaktivierung eines Active-Directory-Kontos ohne Passwort oder vom Verzeichnis abgelehnt | Ohne Passwort aktiviert der Connector nicht; Auftrag endet im dauerhaften Fehler, nie in stillschweigendem Erfolg | [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel), SPEC-319 Nr. 6 |
-| Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
-| Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler; wirksam allein Entzüge, die ohne Auflösung auskommen | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
-| Vernichtung der Schlüssel eines zu löschenden Mandanten nicht bestätigt oder gescheitert | Der Mandant bleibt zur Löschung vorgemerkt und gesperrt, der Löschlauf wiederholt, Metrik und Log melden es; übrige Mandanten unberührt | SPEC-301 Nr. 5 e) und f) |
-| Verteilte Services und Broker ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
-| Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |
-| Policy nicht auswertbar oder Grenze überschritten | Abweisung ohne Zustandsänderung; in der Verarbeitung Wiederholung ohne Versuchszählung | SPEC-382 Nr. 2 und Nr. 7 |
-| Änderung wirkt zu eigenen Gunsten | Abweisung und Audit; beim Zurückschreiben bleibt der Wert unbestimmt, ein Prozessschritt endet ohne Wirkung | SPEC-386 Nr. 5 und Nr. 9 |
-| Urheber fehlen | Ein Eintrag ohne gültige Urheber lässt sich nicht bilden, die Transaktion wird zurückgerollt; Entzüge und zeitgesteuerte Übergänge wirken mit dem Kennzeichen „unbekannt“ | SPEC-402 Nr. 5 und Nr. 8 |
-| Führende Quelle nicht lesbar oder fehlerhaft | Lauf endet ohne Änderung | SPEC-359 Nr. 5 a) |
-| Schutzschwelle einer Quelle überschritten | Lauf angehalten, nichts angewandt, Freigabe durch eine andere Person oder Verfall | SPEC-360 |
-| Bindung des Betreibers fehlt oder Gegenstelle weicht ab | Quellenlauf scheitert; Auftrag wartet bzw. endet dauerhaft, ohne Verbindung zur abweichenden Gegenstelle | SPEC-357 Nr. 5 |
-| Neuableitung nach einer Zielfreigabe scheitert für einzelne Subjekte | Fehleintrag mit Wiederholung und Quarantäne, andere Subjekte warten nicht, Wiederaufnahme möglich | SPEC-408 Nr. 7 |
-| Schlüssel der Principal-Zuordnung nicht verfügbar | Operationen, die ihn brauchen, scheitern fail-closed | SPEC-346 Nr. 2 |
-| Ablage bei der Initialisierung nicht lesbar | Initialisierung scheitert, die Instanz bedient nichts | SPEC-411 Nr. 8, SPEC-362 Nr. 6 |
-| Zustimmender unter Sicherheitssperre oder neue Vorgesetzte durch ihn | Zustimmung samt denen höherer Stufen entfällt, die Anfrage ist wieder beantragt | SPEC-310 Nr. 9 |
-| Ausfall der Worker für Zuordnung, Quellen und Bestandsaufnahme | Fällige Anforderungen und Ausnehmungen werden nachgeholt, versäumte Zeitpunkte eines Quellenzeitplans führen zu höchstens einem Lauf | SPEC-346 Nr. 5 f), SPEC-359 Nr. 4, SPEC-364 Nr. 6 |
-| OTel-Collector nicht erreichbar | Keine Blockade fachlicher Transaktionen (Observability-Port `ARC-058`) | SPEC-132 |
+| Reaktivierung eines Active-Directory-Kontos ohne Passwort oder vom Verzeichnis abgelehnt | Ohne Passwort aktiviert der Connector nicht; Auftrag endet im dauerhaften Fehler, nie in stillschweigendem Erfolg | [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel), [SPEC-319](specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) Nr. 6 |
+| Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | [SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist) |
+| Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler; wirksam allein Entzüge, die ohne Auflösung auskommen | [SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 5, [SPEC-239](specification.md#spec-239--rückführung) Nr. 2 |
+| Vernichtung der Schlüssel eines zu löschenden Mandanten nicht bestätigt oder gescheitert | Der Mandant bleibt zur Löschung vorgemerkt und gesperrt, der Löschlauf wiederholt, Metrik und Log melden es; übrige Mandanten unberührt | [SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 5 e) und f) |
+| Verteilte Services und Broker ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | [SPEC-034](specification.md#spec-034--externe-commands-über-driving-adapter) |
+| Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | [SPEC-031](specification.md#4-fehler-codes-und-logging-felder), [SPEC-036](specification.md#7-festlegungen-der-harness-werkzeuge) |
+| Policy nicht auswertbar oder Grenze überschritten | Abweisung ohne Zustandsänderung; in der Verarbeitung Wiederholung ohne Versuchszählung | [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 2 und Nr. 7 |
+| Änderung wirkt zu eigenen Gunsten | Abweisung und Audit; beim Zurückschreiben bleibt der Wert unbestimmt, ein Prozessschritt endet ohne Wirkung | [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 5 und Nr. 9 |
+| Urheber fehlen | Ein Eintrag ohne gültige Urheber lässt sich nicht bilden, die Transaktion wird zurückgerollt; Entzüge und zeitgesteuerte Übergänge wirken mit dem Kennzeichen „unbekannt“ | [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 5 und Nr. 8 |
+| Führende Quelle nicht lesbar oder fehlerhaft | Lauf endet ohne Änderung | [SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 5 a) |
+| Schutzschwelle einer Quelle überschritten | Lauf angehalten, nichts angewandt, Freigabe durch eine andere Person oder Verfall | [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) |
+| Bindung des Betreibers fehlt oder Gegenstelle weicht ab | Quellenlauf scheitert; Auftrag wartet bzw. endet dauerhaft, ohne Verbindung zur abweichenden Gegenstelle | [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 5 |
+| Neuableitung nach einer Zielfreigabe scheitert für einzelne Subjekte | Fehleintrag mit Wiederholung und Quarantäne, andere Subjekte warten nicht, Wiederaufnahme möglich | [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 |
+| Schlüssel der Principal-Zuordnung nicht verfügbar | Operationen, die ihn brauchen, scheitern fail-closed | [SPEC-346](specification.md#spec-346--zuordnung-der-principals) Nr. 2 |
+| Ablage bei der Initialisierung nicht lesbar | Initialisierung scheitert, die Instanz bedient nichts | [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) Nr. 8, [SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) Nr. 6 |
+| Zustimmender unter Sicherheitssperre oder neue Vorgesetzte durch ihn | Zustimmung samt denen höherer Stufen entfällt, die Anfrage ist wieder beantragt | [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 9 |
+| Ausfall der Worker für Zuordnung, Quellen und Bestandsaufnahme | Fällige Anforderungen und Ausnehmungen werden nachgeholt, versäumte Zeitpunkte eines Quellenzeitplans führen zu höchstens einem Lauf | [SPEC-346](specification.md#spec-346--zuordnung-der-principals) Nr. 5 f), [SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 4, [SPEC-364](specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) Nr. 6 |
+| OTel-Collector nicht erreichbar | Keine Blockade fachlicher Transaktionen (Observability-Port [`ARC-058`](#arc-058)) | [SPEC-132](specification.md#spec-132--telemetrie-export) |
 
 ## OIDC- und Keycloak-Integrationsarchitektur
+
+<a id="arc-041"></a>
 
 ### ARC-041 — Zwei unabhängige Trust Boundaries
 
 Inbound OIDC-Authentisierung
 (`Identity Provider → ARC-055 OIDC Adapter → SecurityContext → ARC-089 Zuordnung → ARC-082 Autorisierung`;
-der Abruf von Discovery und JWKS ist der Fluss DF-17 über TB-10, SPEC-091) und Outbound Provisionierung
+der Abruf von Discovery und JWKS ist der Fluss DF-17 über TB-10,
+[SPEC-091](specification.md#spec-091--inbound-oidc-vertrauensgrenze)) und Outbound Provisionierung
 (`BLF-Auftrag/Outbox → ARC-050 Keycloak-Connector → Keycloak Admin API`) sind getrennte Vertrauensgrenzen mit separaten
-Credentials, Ports und Verantwortlichkeiten. Die BLF-Engine kennt keine Keycloak-REST- oder Realm-Modelle. Ein
-Programm ist inbound ein Principal wie eine Person; outbound erhält sein Service-Account Rechte über eine
-Dienstidentität (`ARC-091`), allein aus genehmigten Anfragen (`ARC-076`), und `ARC-050`. Zugangsdaten stellt keine
-Komponente aus.
+Credentials, Ports und Verantwortlichkeiten. Die BLF-Engine kennt keine Keycloak-REST- oder Realm-Modelle. Ein Programm
+ist inbound ein Principal wie eine Person; outbound erhält sein Service-Account Rechte über eine Dienstidentität
+([`ARC-091`](#arc-091)), allein aus genehmigten Anfragen ([`ARC-076`](#arc-076)), und [`ARC-050`](#arc-050).
+Zugangsdaten stellt keine Komponente aus.
+
+<a id="arc-042"></a>
 
 ### ARC-042 — Modulgrenzen und Dependency Inversion
 
 `blf-security-oidc` ist das einzeln einzubindende Artefakt des generischen OIDC-Adapters; der Keycloak-Connector ist das
-Connector-Artefakt `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von
-generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als
-transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
+Connector-Artefakt `open-iam-connector-keycloak` ([SPEC-110](specification.md#spec-110--iam-artefaktmatrix)) und gehört
+nicht in den BLF-BOM. Adapter hängen von generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die
+Engine trägt kein Keycloak-SDK als transitive Pflichtabhängigkeit
+([SPEC-061](specification.md#spec-061--modul-abhängigkeitsregeln),
+[SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag)).
+
+<a id="arc-043"></a>
 
 ### ARC-043 — Provisionierungszustandsmaschine
 
-Die Provisioning-Komponente (`ARC-005`) führt Zustände, Übergänge und persistierte Felder nach SPEC-119 Nr. 3 für alle
+Die Provisioning-Komponente ([`ARC-005`](#arc-005)) führt Zustände, Übergänge und persistierte Felder nach
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 für alle
 Zielfamilien gleichermaßen.
 
 
@@ -1518,16 +1649,21 @@ Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den A
 `leaseVersion` (Fencing). Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus der Quarantäne läuft
 über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand abweicht, nie direkt aus dem
 unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie nach `RECONCILING`. Wird ein Auftrag
-`QUARANTINED`, entscheidet die Policy-Komponente `ARC-006` über Wiederaufnahme oder Verwerfen, auditiert; ein
-gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
-`VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt SPEC-239 Nr. 2 c). Zustände, Übergänge,
-Fencing und Versuche: SPEC-119 Nr. 3.
+`QUARANTINED`, entscheidet die Policy-Komponente [`ARC-006`](#arc-006) über Wiederaufnahme oder Verwerfen, auditiert;
+ein gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
+`VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt
+[SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c). Zustände, Übergänge, Fencing und Versuche:
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3.
+
+<a id="arc-044"></a>
 
 ### ARC-044 — Testgrenzen und Parität der Kompositionen
 
 Generische Framework-E2E bleiben von Keycloak und den übrigen Zielfamilien unabhängig. Die IAM-/IGA-E2E der Anwendung
-gegen echte Zielinstanzen (SPEC-117, SPEC-151 bis SPEC-154) prüfen jede Komposition der Referenzanwendung, Negativfälle
-und Recovery. Reale Secrets erscheinen weder in JUnit-XML noch in JSON-Evidenz.
+gegen echte Zielinstanzen ([SPEC-117](specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[SPEC-151](specification.md#spec-151--scim-integrations-e2e-szenarien) bis
+[SPEC-154](specification.md#spec-154--jdbc-integrations-e2e-szenarien)) prüfen jede Komposition der Referenzanwendung,
+Negativfälle und Recovery. Reale Secrets erscheinen weder in JUnit-XML noch in JSON-Evidenz.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1544,15 +1680,22 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Provisionierungsziele — Connector-Familien (ARC-049 bis ARC-054, ARC-074)
+Spezifikation zum Diagramm: [SPEC-117](specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[SPEC-151](specification.md#spec-151--scim-integrations-e2e-szenarien),
+[SPEC-154](specification.md#spec-154--jdbc-integrations-e2e-szenarien).
 
-Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4,
-Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als Driven Adapter, den
-jedes Release liefert und den nur einbindet, wer das Ziel nutzt, nach Zielfamilie gegliedert (Active Directory ist
-mit `ARC-074` ein eigenes Ziel neben LDAP; bei Cloud und Infrastruktur sechs Connectoren, je Ziel ein
-Connector-Artefakt, `ARC-053` bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines Ziels tragen, etwa
-`jdbc:<Produkt>`); das System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis
-SPEC-149, die Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
+## Provisionierungsziele — Connector-Familien ([ARC-049](#arc-049) bis [ARC-054](#arc-054), [ARC-074](#arc-074))
+
+Alle Connectoren erfüllen denselben Vertrag am Port [`ARC-049`](#arc-049)
+([SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag)) und durchlaufen dieselbe Sequenz (§4,
+Provisionierung) und dieselbe Zustandsmaschine ([`ARC-043`](#arc-043)). Je Ziel gibt es einen Connector als Driven
+Adapter, den jedes Release liefert und den nur einbindet, wer das Ziel nutzt, nach Zielfamilie gegliedert (Active
+Directory ist mit [`ARC-074`](#arc-074) ein eigenes Ziel neben LDAP; bei Cloud und Infrastruktur sechs Connectoren, je
+Ziel ein Connector-Artefakt, [`ARC-053`](#arc-053) bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines
+Ziels tragen, etwa `jdbc:<Produkt>`); das System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen
+in [SPEC-142](specification.md#spec-142--scim-operationen-abgleich-und-paginierung) bis
+[SPEC-149](specification.md#spec-149--jdbc-fehlerklassen), die Artefaktkandidaten und Abhängigkeitsregeln in
+[SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1577,51 +1720,62 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Der Active-Directory-Connector (`ARC-074`) legt Konten deaktiviert an und setzt kein Passwort; Passwort und erstes
-Aktivieren übernimmt der Betrieb des Verzeichnisses. Solange das System ein neu angelegtes Konto nicht selbst
+Der Active-Directory-Connector ([`ARC-074`](#arc-074)) legt Konten deaktiviert an und setzt kein Passwort; Passwort und
+erstes Aktivieren übernimmt der Betrieb des Verzeichnisses. Solange das System ein neu angelegtes Konto nicht selbst
 deaktiviert hat, verlangt sein Sollzustand weder aktiv noch deaktiviert. Späteres Deaktivieren und Reaktivieren folgt
 dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler.
 
 Kein Connector löscht eine Gruppe. Eine Abbildung, die Identitäten auf eine Gruppenklasse legt, weisen die Connectoren
 für SCIM, LDAP und Active Directory bei ihrer Prüfung ab; bei den Cloud- und Infrastruktur-Zielen ist sie zulässig, und
-Verlassen und Deaktivieren entziehen dort die Zuordnungen der Gruppe (SPEC-137). Jeder Connector meldet, ob die
-Abbildung Identitäten auf eine Mehrnutzerklasse legt, eine Klasse, deren Rechte mehrere nutzen können (SPEC-452); Rollen
-mit Rechten dort sind genehmigungspflichtig, außer eine Erklärung des Betreibers (`ARC-090`) nimmt das Ziel davon aus
-(SPEC-309 Nr. 8, SPEC-357 Nr. 7).
-Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
-liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
-Connector (SPEC-137).
+Verlassen und Deaktivieren entziehen dort die Zuordnungen der Gruppe
+([SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag)). Jeder Connector meldet, ob die Abbildung
+Identitäten auf eine Mehrnutzerklasse legt, eine Klasse, deren Rechte mehrere nutzen können
+([SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema)); Rollen mit Rechten dort sind
+genehmigungspflichtig, außer eine Erklärung des Betreibers ([`ARC-090`](#arc-090)) nimmt das Ziel davon aus
+([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7). Die Richtung ist nach
+innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele liegen allein im
+jeweiligen Connector-Artefakt
+([SPEC-150](specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)).
+Entscheidungslogik gehört in den Katalog, nicht in einen Connector
+([SPEC-137](specification.md#spec-137--gemeinsamer-connector-vertrag)).
 
-**Ziel, das allein ändert (`ARC-114`).** Der SuccessFactors-Connector ändert Angaben vorhandener Personen und
-Benutzer; er legt keine an, deaktiviert und löscht keine, und der Lebenszyklus bewirkt dort nichts. Welche Felder er
+**Ziel, das allein ändert ([`ARC-114`](#arc-114)).** Der SuccessFactors-Connector ändert Angaben vorhandener Personen
+und Benutzer; er legt keine an, deaktiviert und löscht keine, und der Lebenszyklus bewirkt dort nichts. Welche Felder er
 schreibt, nennt allein die freigegebene Abbildung; vor dem Schreiben prüft er sie gegen die Metadaten des Ziels. Er
-teilt eine Vertrauensgrenze mit `ARC-017` (TB-05): Antworten des Ziels sind unvertrauenswürdig, und das Zugriffstoken
-geht allein an die gebundenen Gegenstellen (SPEC-505, SPEC-507).
+teilt eine Vertrauensgrenze mit [`ARC-017`](#arc-017) (TB-05): Antworten des Ziels sind unvertrauenswürdig, und das
+Zugriffstoken geht allein an die gebundenen Gegenstellen
+([SPEC-505](specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen),
+[SPEC-507](specification.md#spec-507--connector-für-sap-successfactors)).
 
-**Verweise auf ehemalige Konten (`ARC-112`).** Neben den Aufträgen kann ein berechtigter Principal Verweise auf ein
-ehemaliges Konto finden und entfernen. Der Weg führt über einen eigenen Driving Port zur Anwendungsschicht und über
-einen eigenen Driven Port zum LDAP-Connector (`ARC-052`), mit Zugangsdaten, die die Betreiberbindung (`ARC-090`)
-getrennt von denen der Provisionierung führt; er ist damit eine weitere Vertrauensgrenze zum Zielsystem. In welchen
-Basen er je Mandant wirkt, führt allein die Betreiberbindung; ob eine Angabe des Aufrufers darin liegt, beantwortet der
-Driven Port, und die Anwendungsschicht prüft es vor jedem Aufruf. Kein Auftrag und kein Worker nutzt ihn (SPEC-501).
+**Verweise auf ehemalige Konten ([`ARC-112`](#arc-112)).** Neben den Aufträgen kann ein berechtigter Principal Verweise
+auf ein ehemaliges Konto finden und entfernen. Der Weg führt über einen eigenen Driving Port zur Anwendungsschicht und
+über einen eigenen Driven Port zum LDAP-Connector ([`ARC-052`](#arc-052)), mit Zugangsdaten, die die Betreiberbindung
+([`ARC-090`](#arc-090)) getrennt von denen der Provisionierung führt; er ist damit eine weitere Vertrauensgrenze zum
+Zielsystem. In welchen Basen er je Mandant wirkt, führt allein die Betreiberbindung; ob eine Angabe des Aufrufers darin
+liegt, beantwortet der Driven Port, und die Anwendungsschicht prüft es vor jedem Aufruf. Kein Auftrag und kein Worker
+nutzt ihn ([SPEC-501](specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)).
 
-## Messaging — ARC-104 bis ARC-106
+## Messaging — [ARC-104](#arc-104) bis [ARC-106](#arc-106)
 
 Der Messaging-Port ist produktneutral ([`LH-FA-16`](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom);
 [`LH-FA-04`](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)).
-`ARC-104` besteht aus dem Driven Port für den Versand und dem Driving Port für den Empfang; was ein Produkt braucht,
-steht allein bei seinem Adapter. `ARC-105` (Apache Kafka) und `ARC-106` (NATS) sind gleichrangig, und ein eigener
-Adapter erfüllt denselben Vertrag. Ein Prozess bindet höchstens einen, alle Prozesse einer Installation verwenden
-denselben Broker. Ohne Messaging-Adapter arbeitet die persistente lokale Queue, und `ARC-057` stellt die Ereignisse
-im Prozess zu, außer die Installation nutzt einen Broker (SPEC-492 Nr. 7).
+[`ARC-104`](#arc-104) besteht aus dem Driven Port für den Versand und dem Driving Port für den Empfang; was ein Produkt
+braucht, steht allein bei seinem Adapter. [`ARC-105`](#arc-105) (Apache Kafka) und [`ARC-106`](#arc-106) (NATS) sind
+gleichrangig, und ein eigener Adapter erfüllt denselben Vertrag. Ein Prozess bindet höchstens einen, alle Prozesse einer
+Installation verwenden denselben Broker. Ohne Messaging-Adapter arbeitet die persistente lokale Queue, und
+[`ARC-057`](#arc-057) stellt die Ereignisse im Prozess zu, außer die Installation nutzt einen Broker
+([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 7).
 
-- a) **Versand.** `ARC-057` versendet nach dem Commit; erst die Bestätigung des Brokers zur Nachricht der Zeile schließt
-  den Versand ab.
+- a) **Versand.** [`ARC-057`](#arc-057) versendet nach dem Commit; erst die Bestätigung des Brokers zur Nachricht der
+  Zeile schließt den Versand ab.
 - b) **Empfang.** Jede Verbraucherrolle hat ein dauerhaftes Abonnement, das ihre Instanzen teilen; sein Name besteht aus
-  der Kennung der Installation und der Rolle (SPEC-429 Nr. 5). Der Consumer quittiert erst nach der Antwort des
-  Empfangs-Ports; der Port vergleicht die Nachricht mit dem Prüfwert ihrer Zeile.
+  der Kennung der Installation und der Rolle ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter)
+  Nr. 5). Der Consumer quittiert erst nach der Antwort des Empfangs-Ports; der Port vergleicht die Nachricht mit dem
+  Prüfwert ihrer Zeile.
 - c) **Betrieb.** Ziele und Speicher legt der Betreiber an; der Adapter prüft sie und ändert sie nicht. Bestätigung,
-  Prüfung, Aufbewahrung und Zugang stehen in SPEC-429 bis SPEC-431.
+  Prüfung, Aufbewahrung und Zugang stehen in [SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter)
+  bis [SPEC-431](specification.md#spec-431--messaging-adapter-für-nats).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -1647,17 +1801,19 @@ sequenceDiagram
   end
 ```
 
-Die Zeile der Outbox, die `ARC-057` versendet, entsteht im Commit der Mutation (SPEC-026).
+Die Zeile der Outbox, die [`ARC-057`](#arc-057) versendet, entsteht im Commit der Mutation
+([SPEC-026](specification.md#spec-026--unitofwork-und-outbox)).
 
-## Integrationen — ARC-107 und ARC-108
+## Integrationen — [ARC-107](#arc-107) und [ARC-108](#arc-108)
 
-Die Integrationen für Spring Boot (`ARC-107`) und Micronaut (`ARC-108`) sind optionale Adapter, keine ist bevorzugt,
-und das Framework ist ohne jede nutzbar
+Die Integrationen für Spring Boot ([`ARC-107`](#arc-107)) und Micronaut ([`ARC-108`](#arc-108)) sind optionale Adapter,
+keine ist bevorzugt, und das Framework ist ohne jede nutzbar
 ([`LH-FA-16`](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)).
 Sie bilden `FrameworkLifecycle` aus den Ports, die als Beans bereitstehen, reichen Konfiguration und Restore-Angabe
 durch, binden von sich aus keinen anderen Adapter und enthalten keine Fachlogik. Die Initialisierung läuft beim Start
 des Containers, bevor er sich als bereit meldet; ein Fehler bricht den Start ab. Micronaut verdrahtet zur
-Übersetzungszeit. Versionen und die Nachweise vor der Umsetzung stehen in SPEC-432.
+Übersetzungszeit. Versionen und die Nachweise vor der Umsetzung stehen in
+[SPEC-432](specification.md#spec-432--integrationen-für-spring-boot-und-micronaut).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1671,31 +1827,38 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Lebenszyklus der Identität — ARC-059 und ARC-060
+Spezifikation zum Diagramm: [SPEC-432](specification.md#spec-432--integrationen-für-spring-boot-und-micronaut).
+
+## Lebenszyklus der Identität — [ARC-059](#arc-059) und [ARC-060](#arc-060)
 
 Eine Identität hat den Zustand `PLANNED` (Eintritt steht bevor), `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung)
-oder `DELETED`. `ARC-059` führt Zustand, Übergänge und die Daten für Eintritt, Rückkehr, Austritt und Wiedereintritt
-([`LH-FA-48`](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt)); `ARC-060` löst die fälligen Übergänge
-aus, je Mandant in dessen Kontext. Zustand und Grund bestimmen den Sollzustand der Konten in den Zielen; für `PLANNED`
-entsteht weder Konto noch Auftrag, und die Connectoren erhalten nur den Sollzustand, nie Zustand, Grund oder Datum
-(SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, Daten und Zeitzone in SPEC-339, die
-Zeitsteuerung in SPEC-226; eine Genehmigung für Übergänge des Lebenszyklus gibt es nicht.
+oder `DELETED`. [`ARC-059`](#arc-059) führt Zustand, Übergänge und die Daten für Eintritt, Rückkehr, Austritt und
+Wiedereintritt ([`LH-FA-48`](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt)); [`ARC-060`](#arc-060) löst
+die fälligen Übergänge aus, je Mandant in dessen Kontext. Zustand und Grund bestimmen den Sollzustand der Konten in den
+Zielen; für `PLANNED` entsteht weder Konto noch Auftrag, und die Connectoren erhalten nur den Sollzustand, nie Zustand,
+Grund oder Datum ([SPEC-225](specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)). Die Übergänge
+und ihre Berechtigungen stehen in
+[SPEC-224](specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) Nr. 3, Daten und
+Zeitzone in [SPEC-339](specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt), die Zeitsteuerung in
+[SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist); eine Genehmigung für Übergänge des
+Lebenszyklus gibt es nicht.
 
 In der Transaktion eines Übergangs melden sich die abhängigen Module über Verträge, ohne dass `open-iam-identity` von
-ihnen abhängt: Beim Austritt entzieht `ARC-076` die Zuweisungen, auch noch nicht begonnene, beendet gültige Ausnahmen
-und weist danach neue Zuweisungen ab; offene Zugriffsanfragen scheitern (`ARC-077`), auch beim Löschen; Ruheeinträge
-entstehen (`ARC-092`), und eine wirksame Verantwortung für Dienstidentitäten fällt weg (`ARC-091`). Beim Austritt
-beendet `ARC-109` außerdem die Zugriffe aus Anfragen, und die Vertretungen der Identität enden (`ARC-111`). Bei einer
-Sicherheitssperre entfallen Zustimmungen der Identität und ihre offenen Anforderungen der Principal-Zuordnung; bei der
-Sperre einer Identität der Art `PERSON`, nicht bei der einer verantworteten Dienstidentität, enden die von ihrer Person
-festgelegten Vertretungen (`ARC-111`). Das Entfernen von Beziehungen beim Austritt, zum
-Fristende, durch Widerruf und aus der Rezertifizierung prüft keine Validierungsregel, ebenso wenig das Zurückschreiben
-berechneter Werte (SPEC-461 Nr. 3 d) und e)); eine Regel kann danach verletzt sein.
+ihnen abhängt: Beim Austritt entzieht [`ARC-076`](#arc-076) die Zuweisungen, auch noch nicht begonnene, beendet gültige
+Ausnahmen und weist danach neue Zuweisungen ab; offene Zugriffsanfragen scheitern ([`ARC-077`](#arc-077)), auch beim
+Löschen; Ruheeinträge entstehen ([`ARC-092`](#arc-092)), und eine wirksame Verantwortung für Dienstidentitäten fällt weg
+([`ARC-091`](#arc-091)). Beim Austritt beendet [`ARC-109`](#arc-109) außerdem die Zugriffe aus Anfragen, und die
+Vertretungen der Identität enden ([`ARC-111`](#arc-111)). Bei einer Sicherheitssperre entfallen Zustimmungen der
+Identität und ihre offenen Anforderungen der Principal-Zuordnung; bei der Sperre einer Identität der Art `PERSON`, nicht
+bei der einer verantworteten Dienstidentität, enden die von ihrer Person festgelegten Vertretungen
+([`ARC-111`](#arc-111)). Das Entfernen von Beziehungen beim Austritt, zum Fristende, durch Widerruf und aus der
+Rezertifizierung prüft keine Validierungsregel, ebenso wenig das Zurückschreiben berechneter Werte
+([SPEC-461](specification.md#spec-461--regeln-und-wirkungen) Nr. 3 d) und e)); eine Regel kann danach verletzt sein.
 
 Gelöscht wird eine Identität mit Konten in Zielen erst in `DELETED`, wenn für jedes Ziel entweder der jüngste Auftrag
 verifiziert und das Konto deaktiviert ist oder eine auditierte Freigabe gilt: weil das Ziel entfernt ist oder dort
 belegt nie ein verwaltetes Konto bestand. `open-iam-provisioning` entfernt dann die Aufzeichnungen der Konten, ohne die
-Ziele aufzurufen (SPEC-125 i)).
+Ziele aufzurufen ([SPEC-125](specification.md#spec-125--relationen-und-löschen) i)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -1724,6 +1887,13 @@ stateDiagram-v2
   }
 ```
 
+Spezifikation zum Diagramm: [SPEC-225](specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[SPEC-224](specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
+[SPEC-339](specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt),
+[SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
+[SPEC-461](specification.md#spec-461--regeln-und-wirkungen),
+[SPEC-125](specification.md#spec-125--relationen-und-löschen).
+
 War eine Identität nie `ACTIVE` und ist ihr Eintritt noch künftig, führt das Reaktivieren oder Aufheben einer Sperre
 nach `PLANNED` statt nach `ACTIVE`.
 
@@ -1749,7 +1919,7 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Governance — ARC-075 bis ARC-081
+## Governance — [ARC-075](#arc-075) bis [ARC-081](#arc-081)
 
 Die Governance ist je Mandant geführt und liegt in zwei IAM-Modulen: `open-iam-access` hält, was eine Zuweisung oder
 einen Zugriff gültig macht (Rollenkatalog, Zuweisungen, Zugriffsangebote, Zugriffe, Schranken), `open-iam-governance`
@@ -1757,63 +1927,72 @@ die Verfahren darum (Anfragen, Bestellkatalog, Vertretungen, Ausnahmen, Rezertif
 `open-iam-governance` hängt von `open-iam-access` ab, nie umgekehrt. Die Übergänge, ihre Berechtigungen und Grenzwerte
 stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
 
-- a) **Rollenkatalog (`ARC-075`).** Eine Rolle ist ein Objekt eines Framework-Typs in genau einem Mandanten. Jede
-  Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur Freigabe durch eine zweite Person ein
+- a) **Rollenkatalog ([`ARC-075`](#arc-075)).** Eine Rolle ist ein Objekt eines Framework-Typs in genau einem Mandanten.
+  Jede Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur Freigabe durch eine zweite Person ein
   offener Vorschlag, höchstens einer je Rolle; erst die Freigabe ändert die Rolle und löst die Neuberechnung des
   Sollzustands aus. Nicht freigeben kann, wessen Person die Rolle trägt oder offen angefragt hat, und niemand benennt
-  sich selbst als verantwortlich (`ARC-089`). Das Audit nennt Kennungen, Berechtigungsnamen und Kennzeichen, keine
-  Namen und Beschreibungen. Eine Änderung braucht zwei Personen mit Identität, das Anlegen eine dritte als
-  verantwortliche; welche Principals das sind und wie ihre Berechtigungen entstehen, liegt bei der Anwendung (SPEC-308
-  Nr. 8). Rollen und Zuweisungen sind über die allgemeine Objekt- und Relationsverwaltung (`ARC-002`) nicht schreibbar,
-  nur über diese Use Cases.
-- b) **Zuweisungsschranke (`ARC-076`).** Jede Zuweisung entsteht auf diesem einen Weg, gleich ob aus einer genehmigten
-  Anfrage, direkt, aus einem Prozess des Regelkatalogs (`ARC-087`) oder als Verlängerung. Die Schranke prüft in der
-  Transaktion des Schreibens die Genehmigungspflicht aus Kennzeichen, Mehrnutzer- und Service-Account-Rechten,
-  Höchstdauer, Zustand und Art der Identität und Funktionstrennung je Person mit gültigen Ausnahmen; sie weist eine
-  direkte Zuweisung an die eigene Person und eine Zuweisung an auslösende Personen einer Verarbeitung ab (SPEC-309
-  Nr. 3). Zuweisungen an die Identitäten derselben Person und das Benennen ihrer Verantwortlichen werden dabei
-  gegeneinander serialisiert. Die Sollzustandsberechnung (`ARC-005`) liest nur wirksame Zuweisungen.
-- c) **Anfragen (`ARC-077`).** Eine Anfrage hat sieben Zustände (Diagramm). Rolle bzw. Zugriffsangebot legen bis zu drei
-  Genehmigungsstufen fest, die nacheinander entschieden werden: Vorgesetzte des Begünstigten (`ARC-091`),
-  Verantwortliche (der Rolle bzw. des Zielobjekts) oder benannte Genehmigende. Statt selbst bestimmt zu sein, kann
-  jemand eine bestimmte Person vertreten (`ARC-111`). Jede Zustimmung braucht die ausdrückliche Erlaubnis der Policy
-  (`ARC-006`) und folgt der Vier-Augen-Regel über Identität und Person aus der Zuordnung (`ARC-089`); die Zuordnung der
-  Zustimmungen zu den Stufen steht in SPEC-310 Nr. 4. Verantwortliche und Vorgesetzte lesen Anfragen, auch beendete, nur
-  mit dieser Erlaubnis, der Antragsteller seine eigene ohne weitere. Wer eine Anfrage in diesem Zeitpunkt entscheiden
-  darf, liest sie, solange er das darf; sonst geben Benennung und Vertretung kein Leserecht. Unter den Bedingungen von
-  SPEC-310 Nr. 9 und SPEC-425 Nr. 5 entfällt eine Zustimmung wieder, samt denen höherer Stufen. Genehmigung und
-  Ausführung sind getrennte Schritte; die Ausführung wird nach einem Abbruch genau einmal nachgeholt, und ein
-  vorübergehender technischer Fehler oder die Sperre des Mandanten lassen die Anfrage nicht scheitern.
-- d) **Funktionstrennung (`ARC-078`).** Geprüft wird je Person, auch beim Benennen einer Verantwortlichen. Die Regeln
-  gehören zum Regelkatalog (`ARC-019`) und werden wie Regelpakete freigegeben (`ARC-025`). Ausnahmen sind befristet, vom
-  Security Officer mit Erlaubnis der Policy genehmigt und nicht vom Begünstigten; wer die Ausnahme genehmigt, genehmigt
-  nicht die zugehörige Anfrage und weist die nur durch sie zulässige Rolle weder selbst noch durch eine Verarbeitung zu.
-  Eine Ausnahme deckt die Identitäten, an denen die Policy sie bei der Genehmigung erlaubt hat (SPEC-311 Nr. 4). Eine
-  neue Regel meldet Konflikte und entzieht nichts.
-- e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Eine Kampagne umfasst Rollen, Zugriffsangebote oder
-  Identitäten und entzieht über `ARC-076` bzw. `ARC-109`; Berichte führen auch Zugriffe; ohne ausdrückliche Festlegung
-  der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur, wenn die Policy (`ARC-006`) jedem benannten
-  Prüfenden das Entscheiden erlaubt und niemand sich selbst benennt. Eine angelegte Kampagne wird nicht geändert. Legt
-  sie den automatischen Entzug fest, wird ihr Start vorgelegt, und sie startet erst mit der Zustimmung einer zweiten
-  Person (`ARC-089`), nicht der anlegenden oder vorlegenden; ein Restore und das Fristende lassen eine offene Vorlage
-  verfallen. Die Zustimmende ruft vorher den Umfang ab, gefiltert auf das, was sie lesen darf, und nennt dessen
-  Prüfsumme, die auch das Verborgene erfasst; bei geändertem Umfang, fehlendem Leserecht oder einer Position, über die
-  kein benannter Prüfender entscheiden darf, wird abgewiesen (SPEC-312 Nr. 7). Liegt die Frist in einem Sperrzeitraum
-  des Mandanten (`ARC-073`) oder bestand die Kampagne im Stand eines angegebenen Restores, entzieht das Fristende
-  dauerhaft nicht, sondern eskaliert (SPEC-312 Nr. 8). Prüfende und der Security Officer entscheiden und lesen nur mit
-  ausdrücklicher Erlaubnis der Policy. Der Bericht liest den aktuellen Stand und löst keine Rückführung aus.
-- f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
-  nach dem Muster von `ARC-060`, darunter Beginn und Ende von Zugriffen und den Ablauf von Vertretungen.
+  sich selbst als verantwortlich ([`ARC-089`](#arc-089)). Das Audit nennt Kennungen, Berechtigungsnamen und Kennzeichen,
+  keine Namen und Beschreibungen. Eine Änderung braucht zwei Personen mit Identität, das Anlegen eine dritte als
+  verantwortliche; welche Principals das sind und wie ihre Berechtigungen entstehen, liegt bei der Anwendung
+  ([SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) Nr. 8). Rollen und Zuweisungen
+  sind über die allgemeine Objekt- und Relationsverwaltung ([`ARC-002`](#arc-002)) nicht schreibbar, nur über diese Use
+  Cases.
+- b) **Zuweisungsschranke ([`ARC-076`](#arc-076)).** Jede Zuweisung entsteht auf diesem einen Weg, gleich ob aus einer
+  genehmigten Anfrage, direkt, aus einem Prozess des Regelkatalogs ([`ARC-087`](#arc-087)) oder als Verlängerung. Die
+  Schranke prüft in der Transaktion des Schreibens die Genehmigungspflicht aus Kennzeichen, Mehrnutzer- und
+  Service-Account-Rechten, Höchstdauer, Zustand und Art der Identität und Funktionstrennung je Person mit gültigen
+  Ausnahmen; sie weist eine direkte Zuweisung an die eigene Person und eine Zuweisung an auslösende Personen einer
+  Verarbeitung ab ([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3). Zuweisungen an die
+  Identitäten derselben Person und das Benennen ihrer Verantwortlichen werden dabei gegeneinander serialisiert. Die
+  Sollzustandsberechnung ([`ARC-005`](#arc-005)) liest nur wirksame Zuweisungen.
+- c) **Anfragen ([`ARC-077`](#arc-077)).** Eine Anfrage hat sieben Zustände (Diagramm). Rolle bzw. Zugriffsangebot legen
+  bis zu drei Genehmigungsstufen fest, die nacheinander entschieden werden: Vorgesetzte des Begünstigten
+  ([`ARC-091`](#arc-091)), Verantwortliche (der Rolle bzw. des Zielobjekts) oder benannte Genehmigende. Statt selbst
+  bestimmt zu sein, kann jemand eine bestimmte Person vertreten ([`ARC-111`](#arc-111)). Jede Zustimmung braucht die
+  ausdrückliche Erlaubnis der Policy ([`ARC-006`](#arc-006)) und folgt der Vier-Augen-Regel über Identität und Person
+  aus der Zuordnung ([`ARC-089`](#arc-089)); die Zuordnung der Zustimmungen zu den Stufen steht in
+  [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 4. Verantwortliche und Vorgesetzte lesen
+  Anfragen, auch beendete, nur mit dieser Erlaubnis, der Antragsteller seine eigene ohne weitere. Wer eine Anfrage in
+  diesem Zeitpunkt entscheiden darf, liest sie, solange er das darf; sonst geben Benennung und Vertretung kein
+  Leserecht. Unter den Bedingungen von [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung) Nr. 9 und
+  [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 5 entfällt eine Zustimmung wieder,
+  samt denen höherer Stufen. Genehmigung und Ausführung sind getrennte Schritte; die Ausführung wird nach einem Abbruch
+  genau einmal nachgeholt, und ein vorübergehender technischer Fehler oder die Sperre des Mandanten lassen die Anfrage
+  nicht scheitern.
+- d) **Funktionstrennung ([`ARC-078`](#arc-078)).** Geprüft wird je Person, auch beim Benennen einer Verantwortlichen.
+  Die Regeln gehören zum Regelkatalog ([`ARC-019`](#arc-019)) und werden wie Regelpakete freigegeben
+  ([`ARC-025`](#arc-025)). Ausnahmen sind befristet, vom Security Officer mit Erlaubnis der Policy genehmigt und nicht
+  vom Begünstigten; wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage und weist die nur durch sie
+  zulässige Rolle weder selbst noch durch eine Verarbeitung zu. Eine Ausnahme deckt die Identitäten, an denen die Policy
+  sie bei der Genehmigung erlaubt hat ([SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen) Nr. 4).
+  Eine neue Regel meldet Konflikte und entzieht nichts.
+- e) **Rezertifizierung und Berichte ([`ARC-079`](#arc-079), [`ARC-080`](#arc-080)).** Eine Kampagne umfasst Rollen,
+  Zugriffsangebote oder Identitäten und entzieht über [`ARC-076`](#arc-076) bzw. [`ARC-109`](#arc-109); Berichte führen
+  auch Zugriffe; ohne ausdrückliche Festlegung der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur,
+  wenn die Policy ([`ARC-006`](#arc-006)) jedem benannten Prüfenden das Entscheiden erlaubt und niemand sich selbst
+  benennt. Eine angelegte Kampagne wird nicht geändert. Legt sie den automatischen Entzug fest, wird ihr Start
+  vorgelegt, und sie startet erst mit der Zustimmung einer zweiten Person ([`ARC-089`](#arc-089)), nicht der anlegenden
+  oder vorlegenden; ein Restore und das Fristende lassen eine offene Vorlage verfallen. Die Zustimmende ruft vorher den
+  Umfang ab, gefiltert auf das, was sie lesen darf, und nennt dessen Prüfsumme, die auch das Verborgene erfasst; bei
+  geändertem Umfang, fehlendem Leserecht oder einer Position, über die kein benannter Prüfender entscheiden darf, wird
+  abgewiesen ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7). Liegt die Frist in einem Sperrzeitraum des
+  Mandanten ([`ARC-073`](#arc-073)) oder bestand die Kampagne im Stand eines angegebenen Restores, entzieht das
+  Fristende dauerhaft nicht, sondern eskaliert ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 8). Prüfende
+  und der Security Officer entscheiden und lesen nur mit ausdrücklicher Erlaubnis der Policy. Der Bericht liest den
+  aktuellen Stand und löst keine Rückführung aus.
+- f) **Zeitsteuerung ([`ARC-081`](#arc-081)).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser
+  System aus, nach dem Muster von [`ARC-060`](#arc-060), darunter Beginn und Ende von Zugriffen und den Ablauf von
+  Vertretungen.
 
 Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
-entscheidet die Anwendung, und das Framework erfährt es über den Port `SystemRoleProvider` (`ARC-082`). Die Rolle
-allein berechtigt zu nichts, die Policy (`ARC-006`) teilt ihm jede Berechtigung ausdrücklich zu. Er verantwortet je
-Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der Keycloak-Anbindung (`ARC-050`). Für beides hat
-das Framework keine Berechtigung: Die Liste übernimmt `AllowlistPort` (`ARC-090`) ohne Sicherheitskontext; Weg und
-Zugriffsprüfung liegen bei der Anwendung. Eine geänderte Liste
-der Freigeberschlüssel erfasst `ARC-025` beim Übernehmen im Audit; ohne Erfassung gilt sie nicht. Er ist nicht der
-Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der Prozessausführung (`ARC-004`) und keines externen
-Workflow-Systems.
+entscheidet die Anwendung, und das Framework erfährt es über den Port `SystemRoleProvider` ([`ARC-082`](#arc-082)). Die
+Rolle allein berechtigt zu nichts, die Policy ([`ARC-006`](#arc-006)) teilt ihm jede Berechtigung ausdrücklich zu. Er
+verantwortet je Mandant, wer Regelpakete freigeben darf ([`ARC-025`](#arc-025)), und die Policy der Keycloak-Anbindung
+([`ARC-050`](#arc-050)). Für beides hat das Framework keine Berechtigung: Die Liste übernimmt `AllowlistPort`
+([`ARC-090`](#arc-090)) ohne Sicherheitskontext; Weg und Zugriffsprüfung liegen bei der Anwendung. Eine geänderte Liste
+der Freigeberschlüssel erfasst [`ARC-025`](#arc-025) beim Übernehmen im Audit; ohne Erfassung gilt sie nicht. Er ist
+nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der Prozessausführung ([`ARC-004`](#arc-004))
+und keines externen Workflow-Systems.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1854,6 +2033,13 @@ flowchart TD
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
+
+Spezifikation zum Diagramm: [SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
+[SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
+[SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung),
+[SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
+[SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen),
+[SPEC-312](specification.md#spec-312--rezertifizierung).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -1906,27 +2092,31 @@ sequenceDiagram
   end
 ```
 
-## Zugriffsangebote, Bestellkatalog und Vertretung — ARC-109 bis ARC-111
+## Zugriffsangebote, Bestellkatalog und Vertretung — [ARC-109](#arc-109) bis [ARC-111](#arc-111)
 
-- a) **Zugriffsangebote und Zugriffe (`ARC-109`).** Ein Angebot macht eine deklarierte Beziehungsart zwischen Identität
-  und Zielobjekt beantragbar und wirkt erst mit der Freigabe durch eine zweite Person
+- a) **Zugriffsangebote und Zugriffe ([`ARC-109`](#arc-109)).** Ein Angebot macht eine deklarierte Beziehungsart
+  zwischen Identität und Zielobjekt beantragbar und wirkt erst mit der Freigabe durch eine zweite Person
   ([`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)). Der Zugriff ist die Beziehung
   selbst; Herkunft, Gültigkeit und wer die Verantwortlichen eines Zielobjekts gesetzt hat, führt `open-iam-access`. Die
-  Zugriffsschranke hängt als `MutationGuard` an der Object-Komponente (`ARC-002`), sodass Relationsports,
+  Zugriffsschranke hängt als `MutationGuard` an der Object-Komponente ([`ARC-002`](#arc-002)), sodass Relationsports,
   Objektänderung, Prozess und Lauf dieselbe Prüfung treffen. `open-iam-governance` schreibt Zugriffe nur über
   `AccessGate`.
-- b) **Bestellkatalog (`ARC-110`).** Er prüft je Eintrag mit derselben Funktion wie der Antrag, ändert nichts und
-  verlangt keine Leseberechtigung auf Rolle, Angebot oder Zielobjekt; was er je Aufrufer zeigt, steht in SPEC-413.
-- c) **Vertretung (`ARC-111`).** Die vertretene Person oder ihre Vorgesetzte legt sie befristet fest, höchstens für
-  die konfigurierte Höchstdauer. Der Vertretende handelt im eigenen Namen, braucht eigene Erlaubnisse, und die
-  vertretene Person müsste selbst entscheiden dürfen; die Eskalation einer Kampagne vertritt niemand
-  ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-412).
+- b) **Bestellkatalog ([`ARC-110`](#arc-110)).** Er prüft je Eintrag mit derselben Funktion wie der Antrag, ändert
+  nichts und verlangt keine Leseberechtigung auf Rolle, Angebot oder Zielobjekt; was er je Aufrufer zeigt, steht in
+  [SPEC-413](specification.md#spec-413--auswahl-der-beantragbaren-rollen).
+- c) **Vertretung ([`ARC-111`](#arc-111)).** Die vertretene Person oder ihre Vorgesetzte legt sie befristet fest,
+  höchstens für die konfigurierte Höchstdauer. Der Vertretende handelt im eigenen Namen, braucht eigene Erlaubnisse, und
+  die vertretene Person müsste selbst entscheiden dürfen; die Eskalation einer Kampagne vertritt niemand
+  ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung),
+  [SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)).
 - d) **Ausnahme für Zustimmende.** Aus der Genehmigung eines Zugriffs darf Zustimmenden und Vertretenen allein eine
-  Erlaubnis an der begünstigten Identität selbst oder an genau dieser Beziehung zuwachsen. `ARC-085` prüft mit dieser
-  Ausnahme; die Urheber (`ARC-086`) tragen sie in die Verarbeitung weiter. Jeder andere Vorteil weist ab, und der
-  Antragsteller ist nicht ausgenommen; beim Antrag auf Entzug eines eigenen Zugriffs zählt er wie beim direkten
-  Entfernen (SPEC-425 Nr. 3 d) und f) bis h), SPEC-402 Nr. 9 j)). Jede Anfrage braucht die Zustimmungen aller Stufen,
-  auch auf ein Angebot ohne Genehmigungskennzeichen (SPEC-425 Nr. 3).
+  Erlaubnis an der begünstigten Identität selbst oder an genau dieser Beziehung zuwachsen. [`ARC-085`](#arc-085) prüft
+  mit dieser Ausnahme; die Urheber ([`ARC-086`](#arc-086)) tragen sie in die Verarbeitung weiter. Jeder andere Vorteil
+  weist ab, und der Antragsteller ist nicht ausgenommen; beim Antrag auf Entzug eines eigenen Zugriffs zählt er wie beim
+  direkten Entfernen ([SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3 d) und f) bis
+  h), [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 j)). Jede Anfrage braucht die
+  Zustimmungen aller Stufen, auch auf ein Angebot ohne Genehmigungskennzeichen
+  ([SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -1949,51 +2139,65 @@ sequenceDiagram
   end
 ```
 
-## Autorisierung — ARC-082 bis ARC-088
+Spezifikation zum Diagramm: [SPEC-413](specification.md#spec-413--auswahl-der-beantragbaren-rollen),
+[SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
+[SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
+[SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger).
+
+## Autorisierung — [ARC-082](#arc-082) bis [ARC-088](#arc-088)
 
 Die eigene Autorisierung folgt [`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell) und
 [`LH-FA-51`](lastenheft.md#lh-fa-51--berechtigungsabfragen). Die Sicht zeigt, wer wen fragt; Regeln, Aktionen,
-Grenzen und Fehlercodes stehen in SPEC-382 bis SPEC-404.
+Grenzen und Fehlercodes stehen in [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) bis
+[SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen).
 
-- a) **Schritt und Port (`ARC-082`).** Jeder Use Case, der den Zugriff eines Principals prüft, geht durch den
-  Autorisierungsschritt: Mandant, Identität (`ARC-089`) und ihr Zustand, Systemrolle, dann der `PolicyPort` mit der
-  Lesesicht der Operation. Außer ihm und den Abfragen ruft niemand den Port. Die Bedingungen des Frameworks
-  (Vier-Augen-Regeln, Zuweisungsschranke, Rechtegrenze, Mandantentrennung) gelten auch neben einer Erlaubnis. Worker,
-  Zeitsteuerung, Prozesse und Neuberechnung handeln in einem Systemkontext, den allein das Framework erzeugt; welche
-  Wege ohne Frage an den Port wirken, legt SPEC-382 Nr. 5 fest. Die Mandantenverwaltung fragt die Policy der
-  Installation, das Sperren des eigenen Mandanten die Policy des Mandanten (SPEC-301 Nr. 3). Zum Anlegen erhält der
-  Port für pseudonymisierte Attribute allein, dass ein Wert vorgeschlagen ist, weder Klartext noch Form (SPEC-382 Nr. 1
-  h)). Ein Principal mit nicht aktiver Identität wird vor dem Port abgewiesen, auch bei der Aktivierung eines
-  Berechtigungsmodells (SPEC-382 Nr. 2 c)).
-- b) **Ausgelieferte Policy (`ARC-083`).** `blf-policy` läuft im Prozess, ist kein Dienst und hat keinen eigenen
-  Datenbestand: Sie liest über `PolicyDataSource` aus der Datenhaltung der Installation, und eine Änderung wirkt ohne
-  verzögernden Zwischenspeicher. Das Berechtigungsmodell ist ein Regelpaket (`ARC-019`) mit Prüffällen, je Mandant und
-  für die Installation, freigegeben und geordnet wie andere Regelpakete (`ARC-025`). Eine eigene Umsetzung kann sie
-  hinter dem Port ersetzen; ohne angebundene Umsetzung scheitert die Initialisierung (`ARC-103`).
-- c) **Berechtigungsabfragen (`ARC-084`).** `PolicyQueryPort` wertet wie die Einzelentscheidung aus und simuliert
-  Modellstände, ohne sie wirksam zu machen; er gilt für die ausgelieferte Policy.
-- d) **Eigene Vorteile (`ARC-085`).** In der Transaktion einer Änderung vergleicht das Framework vorher und nachher für
-  die Handelnden: bei Rechten über `RightsChangeGuard` (ausgelieferte Policy), bei Konten und Zuordnungen in Zielen über
-  `DerivedEffectGuard`, mit vorab im Speicher bestimmten berechneten Werten (`CalculatedValuePreview`). Ein Rechtezähler
-  je Mandant im Grundschema serialisiert solche Änderungen und die Aktivierung. Mit einer eigenen Umsetzung entfällt die
-  Prüfung der Rechte; was dann gilt, steht in SPEC-386 und SPEC-404.
-  Nicht jede Begünstigung wird abgewiesen: Wer ein Regelpaket oder eine Zieländerung mit einer zweiten Person freigibt,
-  kann sich darin begünstigen, und beide stehen dafür ein ([`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell);
-  SPEC-404 Nr. 2 und Nr. 10, SPEC-408 Nr. 10). Zieländerungen prüft das Framework gar nicht auf eigene Vorteile; weitere
-  Ausnahmen, etwa für eine von anderen genehmigte Zuweisung, stehen in SPEC-402 Nr. 9, die für Zustimmende zu
-  Zugriffen in SPEC-425 Nr. 3 f).
-- e) **Urheber (`ARC-086`).** Jeder Outbox-Eintrag, Auftrag und jede Prozessinstanz führt, wer die Wirkung ausgelöst
-  hat; die Verarbeitung gibt die Urheber weiter, und Outbox- und Auftragsspeicher nehmen keinen Eintrag ohne sie an.
-  Prüfungen gegen Selbstbegünstigung greifen damit auch hinter asynchronen Schritten. Veröffentlichte Ereignisse tragen
-  die Urheber nicht; die Zeile der Outbox führt sie nach dem Versand bis zum Ende der Aufbewahrungsfrist (SPEC-402
-  Nr. 3).
-- f) **Befehle eines Prozesses (`ARC-087`).** Ein Prozess wirkt nur über die abschließende Befehlsmenge; die Activity
-  erhält `ProcessCommands` für die Dauer ihres Schritts. Die Handler stellen Object-Komponente, `open-iam-access` und
-  `open-iam-governance`; der Kern kennt von IAM nur Befehlsnamen und Feldwerte. Während einer Activity weisen die
-  Driving Ports ändernde Aufrufe aus ihrem Ausführungskontext ab.
-- g) **Unbestimmte Werte (`ARC-088`).** Wirkt eine Neuberechnung zu Gunsten eines Urhebers, bleibt der Wert unbestimmt;
-  aus ihm folgt keine Erlaubnis. Über `UndeterminedValuePort` bestätigt ihn eine unbeteiligte Person nach einer
-  Vorschau.
+- a) **Schritt und Port ([`ARC-082`](#arc-082)).** Jeder Use Case, der den Zugriff eines Principals prüft, geht durch
+  den Autorisierungsschritt: Mandant, Identität ([`ARC-089`](#arc-089)) und ihr Zustand, Systemrolle, dann der
+  `PolicyPort` mit der Lesesicht der Operation. Außer ihm und den Abfragen ruft niemand den Port. Die Bedingungen des
+  Frameworks (Vier-Augen-Regeln, Zuweisungsschranke, Rechtegrenze, Mandantentrennung) gelten auch neben einer Erlaubnis.
+  Worker, Zeitsteuerung, Prozesse und Neuberechnung handeln in einem Systemkontext, den allein das Framework erzeugt;
+  welche Wege ohne Frage an den Port wirken, legt
+  [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5 fest. Die Mandantenverwaltung fragt
+  die Policy der Installation, das Sperren des eigenen Mandanten die Policy des Mandanten
+  ([SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 3). Zum Anlegen erhält der Port für pseudonymisierte
+  Attribute allein, dass ein Wert vorgeschlagen ist, weder Klartext noch Form
+  ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 h)). Ein Principal mit nicht
+  aktiver Identität wird vor dem Port abgewiesen, auch bei der Aktivierung eines Berechtigungsmodells
+  ([SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 2 c)).
+- b) **Ausgelieferte Policy ([`ARC-083`](#arc-083)).** `blf-policy` läuft im Prozess, ist kein Dienst und hat keinen
+  eigenen Datenbestand: Sie liest über `PolicyDataSource` aus der Datenhaltung der Installation, und eine Änderung wirkt
+  ohne verzögernden Zwischenspeicher. Das Berechtigungsmodell ist ein Regelpaket ([`ARC-019`](#arc-019)) mit Prüffällen,
+  je Mandant und für die Installation, freigegeben und geordnet wie andere Regelpakete ([`ARC-025`](#arc-025)). Eine
+  eigene Umsetzung kann sie hinter dem Port ersetzen; ohne angebundene Umsetzung scheitert die Initialisierung
+  ([`ARC-103`](#arc-103)).
+- c) **Berechtigungsabfragen ([`ARC-084`](#arc-084)).** `PolicyQueryPort` wertet wie die Einzelentscheidung aus und
+  simuliert Modellstände, ohne sie wirksam zu machen; er gilt für die ausgelieferte Policy.
+- d) **Eigene Vorteile ([`ARC-085`](#arc-085)).** In der Transaktion einer Änderung vergleicht das Framework vorher und
+  nachher für die Handelnden: bei Rechten über `RightsChangeGuard` (ausgelieferte Policy), bei Konten und Zuordnungen in
+  Zielen über `DerivedEffectGuard`, mit vorab im Speicher bestimmten berechneten Werten (`CalculatedValuePreview`). Ein
+  Rechtezähler je Mandant im Grundschema serialisiert solche Änderungen und die Aktivierung. Mit einer eigenen Umsetzung
+  entfällt die Prüfung der Rechte; was dann gilt, steht in
+  [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) und
+  [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen). Nicht jede Begünstigung
+  wird abgewiesen: Wer ein Regelpaket oder eine Zieländerung mit einer zweiten Person freigibt, kann sich darin
+  begünstigen, und beide stehen dafür ein ([`LH-FA-50`](lastenheft.md#lh-fa-50--berechtigungsmodell);
+  [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) Nr. 2 und Nr. 10,
+  [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 10). Zieländerungen
+  prüft das Framework gar nicht auf eigene Vorteile; weitere Ausnahmen, etwa für eine von anderen genehmigte Zuweisung,
+  stehen in [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9, die für Zustimmende zu
+  Zugriffen in [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3 f).
+- e) **Urheber ([`ARC-086`](#arc-086)).** Jeder Outbox-Eintrag, Auftrag und jede Prozessinstanz führt, wer die Wirkung
+  ausgelöst hat; die Verarbeitung gibt die Urheber weiter, und Outbox- und Auftragsspeicher nehmen keinen Eintrag ohne
+  sie an. Prüfungen gegen Selbstbegünstigung greifen damit auch hinter asynchronen Schritten. Veröffentlichte Ereignisse
+  tragen die Urheber nicht; die Zeile der Outbox führt sie nach dem Versand bis zum Ende der Aufbewahrungsfrist
+  ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
+- f) **Befehle eines Prozesses ([`ARC-087`](#arc-087)).** Ein Prozess wirkt nur über die abschließende Befehlsmenge; die
+  Activity erhält `ProcessCommands` für die Dauer ihres Schritts. Die Handler stellen Object-Komponente,
+  `open-iam-access` und `open-iam-governance`; der Kern kennt von IAM nur Befehlsnamen und Feldwerte. Während einer
+  Activity weisen die Driving Ports ändernde Aufrufe aus ihrem Ausführungskontext ab.
+- g) **Unbestimmte Werte ([`ARC-088`](#arc-088)).** Wirkt eine Neuberechnung zu Gunsten eines Urhebers, bleibt der Wert
+  unbestimmt; aus ihm folgt keine Erlaubnis. Über `UndeterminedValuePort` bestätigt ihn eine unbeteiligte Person nach
+  einer Vorschau.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -2018,31 +2222,45 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Identitäten — ARC-089 bis ARC-092
+Spezifikation zum Diagramm: [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt),
+[SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
+[SPEC-301](specification.md#spec-301--mandantenverwaltung),
+[SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
+[SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
+[SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger),
+[SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte).
 
-- a) **Zuordnung der Principals (`ARC-089`).** Welche Identität ein Principal ist, bestimmt allein die Zuordnung des
-  Frameworks ([`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung)); sie wird bei jedem Aufruf vor
-  der Berechtigung bestimmt, und eine Angabe des Driving Adapters, die abweicht, wird abgewiesen. Ein neuer Mandant ist
-  im Startzustand, in dem ein berechtigter Principal direkt zuordnet; sobald zwei Personen eine Zuordnung haben oder
-  hatten, braucht jede Änderung die Zustimmung einer zweiten Person. Nach dem Löschen einer Identität hält die Zuordnung
-  den Principal nur noch als Suchschlüssel, den der Port `LookupKeyProvider` bildet. Der Vertrag `PrincipalIdentity`
-  liefert allen Modulen Identität, Person und den Vergleich „dieselbe Person“ für entscheidende Handlungen (SPEC-348).
-- b) **Betreiber-Eingänge (`ARC-090`).** Das Wiederöffnen des Startzustands (`PrincipalBootstrapPort`), die Bindungen
-  von Quellen und Zielen (`OperatorBindingPort`) und die Freigeber-Schlüssel erreichen das Framework über die
+## Identitäten — [ARC-089](#arc-089) bis [ARC-092](#arc-092)
+
+- a) **Zuordnung der Principals ([`ARC-089`](#arc-089)).** Welche Identität ein Principal ist, bestimmt allein die
+  Zuordnung des Frameworks ([`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung)); sie wird bei jedem
+  Aufruf vor der Berechtigung bestimmt, und eine Angabe des Driving Adapters, die abweicht, wird abgewiesen. Ein neuer
+  Mandant ist im Startzustand, in dem ein berechtigter Principal direkt zuordnet; sobald zwei Personen eine Zuordnung
+  haben oder hatten, braucht jede Änderung die Zustimmung einer zweiten Person. Nach dem Löschen einer Identität hält
+  die Zuordnung den Principal nur noch als Suchschlüssel, den der Port `LookupKeyProvider` bildet. Der Vertrag
+  `PrincipalIdentity` liefert allen Modulen Identität, Person und den Vergleich „dieselbe Person“ für entscheidende
+  Handlungen ([SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)).
+- b) **Betreiber-Eingänge ([`ARC-090`](#arc-090)).** Das Wiederöffnen des Startzustands (`PrincipalBootstrapPort`), die
+  Bindungen von Quellen und Zielen (`OperatorBindingPort`) und die Freigeber-Schlüssel erreichen das Framework über die
   Anwendung. Die beiden Ports nehmen keinen Sicherheitskontext; kein Principal und keine Konfiguration eines Mandanten
-  öffnet den Startzustand oder ändert Bindungen (SPEC-347, SPEC-357). Bei den Freigeber-Schlüsseln prüft das Framework
-  nicht, wer sie übergeben darf; im Mandanten verantwortet sie der Security Officer, Weg und Zugriffsprüfung liegen bei
-  der Anwendung (SPEC-336, SPEC-202 Nr. 12).
-- c) **Organisation und Dienstidentitäten (`ARC-091`).** Einheiten bilden Bäume; Zugehörigkeit und Vorgesetzte sind
-  verwaltete Relationen. Eine Identität ist Person oder Dienstidentität, die Dienstidentität mit verantwortlicher
-  Person; fällt sie weg, entstehen Ereignis und Eintrag, und neue Zuweisungen scheitern bis zur Benennung. Die
-  Vorgesetzte dient der Genehmigung (`ARC-077`)
+  öffnet den Startzustand oder ändert Bindungen
+  ([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+  [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)). Bei den
+  Freigeber-Schlüsseln prüft das Framework nicht, wer sie übergeben darf; im Mandanten verantwortet sie der Security
+  Officer, Weg und Zugriffsprüfung liegen bei der Anwendung
+  ([SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel),
+  [SPEC-202](specification.md#spec-202--rollen-und-freigaben) Nr. 12).
+- c) **Organisation und Dienstidentitäten ([`ARC-091`](#arc-091)).** Einheiten bilden Bäume; Zugehörigkeit und
+  Vorgesetzte sind verwaltete Relationen. Eine Identität ist Person oder Dienstidentität, die Dienstidentität mit
+  verantwortlicher Person; fällt sie weg, entstehen Ereignis und Eintrag, und neue Zuweisungen scheitern bis zur
+  Benennung. Die Vorgesetzte dient der Genehmigung ([`ARC-077`](#arc-077))
   ([`LH-FA-47`](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte),
   [`LH-FA-49`](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten)).
-- d) **Ruhende Beziehungen (`ARC-092`).** Beim Austritt ruhen Beziehungen und Stellungen einer Identität, bis eine
-  andere Person sie bestätigt ([`LH-FA-32`](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)). Die Auswertung
-  erfährt die ruhenden Relationen über `RestrictedRelationSource`, läuft mit und ohne sie und liefert bei Abweichung
-  einen unbestimmten Wert; Berechtigungsmodell und Zielabbildungen leiten daraus nichts Gewährendes ab (SPEC-340).
+- d) **Ruhende Beziehungen ([`ARC-092`](#arc-092)).** Beim Austritt ruhen Beziehungen und Stellungen einer Identität,
+  bis eine andere Person sie bestätigt ([`LH-FA-32`](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)). Die
+  Auswertung erfährt die ruhenden Relationen über `RestrictedRelationSource`, läuft mit und ohne sie und liefert bei
+  Abweichung einen unbestimmten Wert; Berechtigungsmodell und Zielabbildungen leiten daraus nichts Gewährendes ab
+  ([SPEC-340](specification.md#spec-340--ruhende-beziehungen)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2066,26 +2284,35 @@ sequenceDiagram
   end
 ```
 
-## Führende Quellen — ARC-093 und ARC-094
+Spezifikation zum Diagramm: [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel),
+[SPEC-202](specification.md#spec-202--rollen-und-freigaben), [SPEC-340](specification.md#spec-340--ruhende-beziehungen).
+
+## Führende Quellen — [ARC-093](#arc-093) und [ARC-094](#arc-094)
 
 Eine führende Quelle liefert Identitäten eines Mandanten
-([`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)). `ARC-093` besitzt den Port
-`IdentitySource`; `ARC-094` setzt ihn für CSV-Dateien und `ARC-113` für SAP SuccessFactors um, weitere Quellen sind
-eigene Adapter. `ARC-113` liest über ein Netz eines fremden Systems (TB-13): Seiten, Werte und Verweise auf Folgeseiten
-sind unvertrauenswürdig. Damit zwischen Quelle und Ziel kein Kreislauf entsteht, nennen Adapter und Connectoren die
-Angaben, die sie lesen bzw. schreiben, und `ARC-093` und `ARC-096` weisen eine Überschneidung bei Vorschlag und
-Freigabe ab (SPEC-509).
+([`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)). [`ARC-093`](#arc-093) besitzt
+den Port `IdentitySource`; [`ARC-094`](#arc-094) setzt ihn für CSV-Dateien und [`ARC-113`](#arc-113) für SAP
+SuccessFactors um, weitere Quellen sind eigene Adapter. [`ARC-113`](#arc-113) liest über ein Netz eines fremden Systems
+(TB-13): Seiten, Werte und Verweise auf Folgeseiten sind unvertrauenswürdig. Damit zwischen Quelle und Ziel kein
+Kreislauf entsteht, nennen Adapter und Connectoren die Angaben, die sie lesen bzw. schreiben, und [`ARC-093`](#arc-093)
+und [`ARC-096`](#arc-096) weisen eine Überschneidung bei Vorschlag und Freigabe ab
+([SPEC-509](specification.md#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel)).
 
-- a) Eine Konfiguration nennt für Ort und Zugang nur eine Bindung des Betreibers (`ARC-090`); sie trägt die
+- a) Eine Konfiguration nennt für Ort und Zugang nur eine Bindung des Betreibers ([`ARC-090`](#arc-090)); sie trägt die
   deklarative Abbildung, die Schutzschwellen, den Zeitplan und das Verhalten beim Verschwinden und wirkt erst mit der
-  Freigabe durch eine zweite Person (SPEC-356).
-- b) Ein Lauf, angefordert oder zeitgesteuert (`ARC-098`), liest die Quelle als Ganzes, bildet den Plan und prüft vor
-  der ersten Änderung die Schutzschwellen. Er wendet an oder hält an; den angehaltenen Lauf gibt eine andere Person
-  frei, oder er verfällt.
-- c) Angewandt wird je Identität in eigener Transaktion über die Use Cases (`ARC-002`, `ARC-059`, `ARC-091`); der Lauf
-  wirkt kraft der freigegebenen Konfiguration, ohne Erlaubnis je Änderung. Werte zu Gunsten Beteiligter hält er zurück.
+  Freigabe durch eine zweite Person
+  ([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe)).
+- b) Ein Lauf, angefordert oder zeitgesteuert ([`ARC-098`](#arc-098)), liest die Quelle als Ganzes, bildet den Plan und
+  prüft vor der ersten Änderung die Schutzschwellen. Er wendet an oder hält an; den angehaltenen Lauf gibt eine andere
+  Person frei, oder er verfällt.
+- c) Angewandt wird je Identität in eigener Transaktion über die Use Cases ([`ARC-002`](#arc-002),
+  [`ARC-059`](#arc-059), [`ARC-091`](#arc-091)); der Lauf wirkt kraft der freigegebenen Konfiguration, ohne Erlaubnis je
+  Änderung. Werte zu Gunsten Beteiligter hält er zurück.
 - d) Verknüpfte, geführte Attribute ändert sonst niemand (`MutationGuard`). Entknüpfte und gelöschte Identitäten
-  hinterlassen Sperren, die außerhalb der wiederherzustellenden Datenhaltung mitgeführt werden (`ARC-097`).
+  hinterlassen Sperren, die außerhalb der wiederherzustellenden Datenhaltung mitgeführt werden ([`ARC-097`](#arc-097)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2111,31 +2338,44 @@ sequenceDiagram
   end
 ```
 
-## Bestandsaufnahme und Zielkonfiguration — ARC-095 und ARC-096
+Spezifikation zum Diagramm: [SPEC-509](specification.md#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel),
+[SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe).
 
-- a) **Bestandsaufnahme (`ARC-095`).** Sie liest die Konten eines Ziels allein über `listAccounts` (`ARC-049`), stuft
-  sie ein und hält nur den jüngsten Bericht. Konten, die ein Ziel nicht aufzählt, etwa Service-Accounts bei Keycloak,
-  sucht der Connector zu den Abgleichswerten der Dienstidentitäten, die sie ihm nennt, verwaltete über ihre externe
-  Kennung (SPEC-450). Zuordnen bestätigt
-  genau die in der Vorschau gezeigten Änderungen, Ausnehmen verhindert die Übernahme; beides sind entscheidende
-  Handlungen ([`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)).
+## Bestandsaufnahme und Zielkonfiguration — [ARC-095](#arc-095) und [ARC-096](#arc-096)
+
+- a) **Bestandsaufnahme ([`ARC-095`](#arc-095)).** Sie liest die Konten eines Ziels allein über `listAccounts`
+  ([`ARC-049`](#arc-049)), stuft sie ein und hält nur den jüngsten Bericht. Konten, die ein Ziel nicht aufzählt, etwa
+  Service-Accounts bei Keycloak, sucht der Connector zu den Abgleichswerten der Dienstidentitäten, die sie ihm nennt,
+  verwaltete über ihre externe Kennung
+  ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)). Zuordnen bestätigt genau
+  die in der Vorschau gezeigten Änderungen, Ausnehmen verhindert die Übernahme; beides sind entscheidende Handlungen
+  ([`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)).
 - b) **Erstübernahme und Eigentum.** Ein gefundenes, nicht verwaltetes Objekt übernimmt ein Auftrag nur bei bestätigter
   Zuordnung, eingeschalteter Automatik oder Nachweis der eigenen Anlage. Die Attribute des Abgleichsmerkmals sind über
-  `MutationGuard` und `MatchAttributeDirectory` geschützt (SPEC-365). Das Konto eines Programms nimmt allein eine
-  Dienstidentität nach Bestätigung auf, nie die Automatik, und es wird nie gelöscht (SPEC-450). Mit
-  Verwaltungsrechten wird es nicht zugeordnet, und das Zuordnen wird abgewiesen, solange nicht genehmigte Zuweisungen
-  dadurch genehmigungspflichtig würden (SPEC-364). Findet ein Ziel ein verwaltetes Konto nicht mehr, gelten
-  Deaktivieren und Löschen als erreicht, und allein die bestätigte Zuordnung eines neuen löst die Aufzeichnung ab
-  (SPEC-450, SPEC-365).
-- c) **Zielkonfiguration (`ARC-096`).** Abbildung mit Geltungsbereich und Positivliste und das Einschalten der
-  Erstübernahme werden vorgelegt und erst mit der Freigabe durch eine zweite Person wirksam, ohne Identitätsverwaltung
-  durch einen anderen Principal; das Ausschalten wirkt sofort ([`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung)).
-  Ein Ziel ohne freigegebene Abbildung erhält keine Aufträge. Die Objektklasse der Identitäten wechselt nicht, solange
-  Konten oder offene Aufträge bestehen (SPEC-452). Entfernt der Betreiber ein Ziel, werden seine offenen
-  Aufträge verworfen und seine Abbildung entfällt; Konten und ihre Aufzeichnungen bleiben (SPEC-357 Nr. 4). Die Freigabe
-  legt eine Neuableitung an, die den Sollzustand aller betroffenen Identitäten in Gruppen nachzieht (SPEC-408).
-- d) **Übrige Connector-Konfiguration.** Sie und die Bindungen legt allein der Betreiber fest (`ARC-090`, SPEC-404
-  Nr. 10), in der Bindung auch die Erklärung zur Eindeutigkeit der Benutzer bzw. Entities eines Ziels (SPEC-357 Nr. 7).
+  `MutationGuard` und `MatchAttributeDirectory` geschützt
+  ([SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)). Das Konto eines Programms
+  nimmt allein eine Dienstidentität nach Bestätigung auf, nie die Automatik, und es wird nie gelöscht
+  ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)). Mit Verwaltungsrechten
+  wird es nicht zugeordnet, und das Zuordnen wird abgewiesen, solange nicht genehmigte Zuweisungen dadurch
+  genehmigungspflichtig würden ([SPEC-364](specification.md#spec-364--zuordnen-ausnehmen-und-aufheben)). Findet ein Ziel
+  ein verwaltetes Konto nicht mehr, gelten Deaktivieren und Löschen als erreicht, und allein die bestätigte Zuordnung
+  eines neuen löst die Aufzeichnung ab
+  ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen),
+  [SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)).
+- c) **Zielkonfiguration ([`ARC-096`](#arc-096)).** Abbildung mit Geltungsbereich und Positivliste und das Einschalten
+  der Erstübernahme werden vorgelegt und erst mit der Freigabe durch eine zweite Person wirksam, ohne
+  Identitätsverwaltung durch einen anderen Principal; das Ausschalten wirkt sofort
+  ([`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung)). Ein Ziel ohne freigegebene Abbildung erhält keine Aufträge.
+  Die Objektklasse der Identitäten wechselt nicht, solange Konten oder offene Aufträge bestehen
+  ([SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema)). Entfernt der Betreiber ein Ziel, werden seine
+  offenen Aufträge verworfen und seine Abbildung entfällt; Konten und ihre Aufzeichnungen bleiben
+  ([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4). Die Freigabe legt
+  eine Neuableitung an, die den Sollzustand aller betroffenen Identitäten in Gruppen nachzieht
+  ([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)).
+- d) **Übrige Connector-Konfiguration.** Sie und die Bindungen legt allein der Betreiber fest ([`ARC-090`](#arc-090),
+  [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) Nr. 10), in der Bindung
+  auch die Erklärung zur Eindeutigkeit der Benutzer bzw. Entities eines Ziels
+  ([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2157,33 +2397,50 @@ sequenceDiagram
   end
 ```
 
-## Dauerhafte Vermerke und Restore — ARC-097
+Spezifikation zum Diagramm: [SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen),
+[SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals),
+[SPEC-364](specification.md#spec-364--zuordnen-ausnehmen-und-aufheben),
+[SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema),
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
+[SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen).
+
+## Dauerhafte Vermerke und Restore — [ARC-097](#arc-097)
 
 Löschprotokoll (`DeletionLogArchive`) und dauerhafte Vermerke (`DurableMarkArchive`: Sperrvermerke und Sperren,
 Zurückhaltungen, Ausnehmungen) schreibt das Framework nach dem Commit an einen Ablageort außerhalb der
-wiederherzustellenden Datenhaltung (`ARC-100`), mindestens einmal und idempotent; was noch aussteht, steht ab der
-Transaktion der Änderung in der Datenhaltung. Die Einträge tragen keine Attributwerte (SPEC-125, SPEC-362). Der Anlass
-wartet nicht auf die Ablage und scheitert nicht an ihr.
+wiederherzustellenden Datenhaltung ([`ARC-100`](#arc-100)), mindestens einmal und idempotent; was noch aussteht, steht
+ab der Transaktion der Änderung in der Datenhaltung. Die Einträge tragen keine Attributwerte
+([SPEC-125](specification.md#spec-125--relationen-und-löschen),
+[SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung)). Der Anlass wartet
+nicht auf die Ablage und scheitert nicht an ihr.
 
-- a) **Adapter (`ARC-102`).** Mitgeliefert ist ein Adapter für eine eigene PostgreSQL-Datenbank
+- a) **Adapter ([`ARC-102`](#arc-102)).** Mitgeliefert ist ein Adapter für eine eigene PostgreSQL-Datenbank
   ([`LH-FA-02`](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)); er ist nur anhängend, führt kein DDL aus, und
   `purge` beim Löschen eines Mandanten entfernt dessen Vermerke, nicht sein Löschprotokoll. Ein anderer Ablageort ist
-  ein eigener Adapter. Konfiguration, Rollen und Absicherung stehen in SPEC-411.
+  ein eigener Adapter. Konfiguration, Rollen und Absicherung stehen in
+  [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter).
 - b) **Abschalten.** Die Ablage lässt sich nur ausdrücklich, mit Begründung und für die ganze Installation abschalten;
-  jede Initialisierung meldet und auditiert das (`ARC-056`, Kette der Installation). Löschprotokoll und Vermerke bleiben
-  als ausstehende Einträge in der Datenhaltung und werden nach dem Wiedereinschalten geschrieben. Während der
-  Abschaltung übersteht nichts davon sicher einen Restore (SPEC-411 Nr. 10).
-- c) **Anwenden.** Jede Initialisierung (`ARC-103`) wendet je Mandant erst das Löschprotokoll, dann die Vermerke an,
-  auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht, den der Stand noch führt, sperrt das
-  Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf (`ARC-073`); die übrigen werden bedient.
-  Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine Audit-Lücke, kein Verwerfen offener
-  Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster gesetzte Sicherheitssperre gilt in keinem
-  Fall; der Betreiber setzt sie erneut.
+  jede Initialisierung meldet und auditiert das ([`ARC-056`](#arc-056), Kette der Installation). Löschprotokoll und
+  Vermerke bleiben als ausstehende Einträge in der Datenhaltung und werden nach dem Wiedereinschalten geschrieben.
+  Während der Abschaltung übersteht nichts davon sicher einen Restore
+  ([SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) Nr. 10).
+- c) **Anwenden.** Jede Initialisierung ([`ARC-103`](#arc-103)) wendet je Mandant erst das Löschprotokoll, dann die
+  Vermerke an, auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht, den der Stand noch führt,
+  sperrt das Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf ([`ARC-073`](#arc-073)); die
+  übrigen werden bedient. Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine
+  Audit-Lücke, kein Verwerfen offener Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster
+  gesetzte Sicherheitssperre gilt in keinem Fall; der Betreiber setzt sie erneut.
 - d) **Die Löschung gewinnt.** Beziehungen und Zuweisungen, die der wiederhergestellte Stand noch auf ein gelöschtes
-  Objekt oder von ihm führt, entfernt bzw. beendet das Anwenden auditiert (SPEC-125 g)). Ein im Verlustfenster
-  entferntes Ziel entfernt der Betreiber ohne neue Bindung erneut (`ARC-090`, SPEC-357 Nr. 4 i)).
+  Objekt oder von ihm führt, entfernt bzw. beendet das Anwenden auditiert
+  ([SPEC-125](specification.md#spec-125--relationen-und-löschen) g)). Ein im Verlustfenster entferntes Ziel entfernt der
+  Betreiber ohne neue Bindung erneut ([`ARC-090`](#arc-090),
+  [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4 i)).
 
-Mit Restore-Angabe laufen die Schritte in dieser Reihenfolge (SPEC-428 Nr. 3 d) bis h), SPEC-222 Nr. 5, SPEC-366
+Mit Restore-Angabe laufen die Schritte in dieser Reihenfolge
+([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 d) bis h),
+[SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 5,
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
 Nr. 8):
 
 ```mermaid
@@ -2203,19 +2460,22 @@ flowchart TD
 ```
 
 Ist die Ablage bei der Initialisierung nicht lesbar, scheitert sie, und die Instanz bedient nichts (fail-closed).
-Aktivierende und löschende Übergänge des Lebenszyklus führt `ARC-060` erst nach einem Aufschub aus (SPEC-226 Nr. 6).
+Aktivierende und löschende Übergänge des Lebenszyklus führt [`ARC-060`](#arc-060) erst nach einem Aufschub aus
+([SPEC-226](specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist) Nr. 6).
 
-## Pseudonymisierung — ARC-061 und ARC-062
+## Pseudonymisierung — [ARC-061](#arc-061) und [ARC-062](#arc-062)
 
-Die Deklaration am Typ (`ARC-063`, auch in einer Erweiterung) legt fest, ob ein Textattribut pseudonymisiert wird
-(stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür
-die Schlüsselverwaltung (`ARC-062`, hinter dem Port `PseudonymKeyProvider`) und, bei rückführbaren Pseudonymen, den
-Tresor in derselben Datenhaltung auf, jeweils mit dem Schlüsselsatz und dem Tresor des Mandanten des Aufrufs. Die
-Schlüssel verlassen `ARC-062` nicht. Welche Schlüssel es gibt und in welchem Zustand, liest `ARC-061` über den Port und
-erfasst jede Änderung selbst; Gleichheitsformen und die Suchschlüssel des Tresors entstehen unter jedem lesbaren
-Schlüssel. Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in
-SPEC-238. Die Komponente gehört zum generischen Kern und
-kennt keine IAM-Module (SPEC-107).
+Die Deklaration am Typ ([`ARC-063`](#arc-063), auch in einer Erweiterung) legt fest, ob ein Textattribut pseudonymisiert
+wird (stabil oder rückführbar); [`ARC-061`](#arc-061) ersetzt den Klartext in der Transaktion der Mutation durch eine
+Form und ruft dafür die Schlüsselverwaltung ([`ARC-062`](#arc-062), hinter dem Port `PseudonymKeyProvider`) und, bei
+rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf, jeweils mit dem Schlüsselsatz und dem Tresor des
+Mandanten des Aufrufs. Die Schlüssel verlassen [`ARC-062`](#arc-062) nicht. Welche Schlüssel es gibt und in welchem
+Zustand, liest [`ARC-061`](#arc-061) über den Port und erfasst jede Änderung selbst; Gleichheitsformen und die
+Suchschlüssel des Tresors entstehen unter jedem lesbaren Schlüssel. Verfahren, Formen und Parameter stehen in
+[SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) bis
+[SPEC-237](specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), die Grenzen für Regeln und
+Abfragen in [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen). Die Komponente
+gehört zum generischen Kern und kennt keine IAM-Module ([SPEC-107](specification.md#spec-107--blf-modulmatrix)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -2231,9 +2491,9 @@ flowchart TD
 ```
 
 Die Rückführung auf Anforderung braucht zwei verschiedene Principals, mit Identitätsverwaltung zwei Personen
-(`ARC-089`); den Vergleich führt das Framework über `PrincipalIdentity`, nicht die Policy. Im Pfad des Auftrags löst die
-Provisioning-Komponente die Attribute der Abbildung im Speicher des Versuchs auf, der Connector erhält nur den Klartext
-des Aufrufs und hat weder Schlüssel noch Tresor (SPEC-239).
+([`ARC-089`](#arc-089)); den Vergleich führt das Framework über `PrincipalIdentity`, nicht die Policy. Im Pfad des
+Auftrags löst die Provisioning-Komponente die Attribute der Abbildung im Speicher des Versuchs auf, der Connector erhält
+nur den Klartext des Aufrufs und hat weder Schlüssel noch Tresor ([SPEC-239](specification.md#spec-239--rückführung)).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2260,7 +2520,8 @@ sequenceDiagram
 ```
 
 Die Freigabe einer Rückführung (`ReidentificationGrant`) trägt genau einen Zustand aus `REQUESTED`, `APPROVED`,
-`REJECTED`, `USED` und `EXPIRED`; zulässig sind nur die Übergänge des Diagramms (SPEC-239 Nr. 3):
+`REJECTED`, `USED` und `EXPIRED`; zulässig sind nur die Übergänge des Diagramms
+([SPEC-239](specification.md#spec-239--rückführung) Nr. 3):
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -2275,64 +2536,71 @@ stateDiagram-v2
 ```
 
 `expiresAt` ist bei `REQUESTED` der Zeitpunkt der Anforderung plus `REIDENTIFICATION_GRANT_TTL`, nach der Freigabe der
-Zeitpunkt der Freigabe plus diese Dauer (SPEC-247). Die Ausführung setzt `USED` per Compare-and-Set auf `APPROVED` und
-liefert den Klartext genau einmal; eine Wiederholung ist `REIDENTIFICATION_GRANT_INVALID`. Jede Abweisung lässt
-Zustand und Freigabe unverändert, außer dem Übergang nach `EXPIRED` (SPEC-239 Nr. 3 d) und Nr. 4).
+Zeitpunkt der Freigabe plus diese Dauer ([SPEC-247](specification.md#3-defaults-und-konstanten)). Die Ausführung setzt
+`USED` per Compare-and-Set auf `APPROVED` und liefert den Klartext genau einmal; eine Wiederholung ist
+`REIDENTIFICATION_GRANT_INVALID`. Jede Abweisung lässt Zustand und Freigabe unverändert, außer dem Übergang nach
+`EXPIRED` ([SPEC-239](specification.md#spec-239--rückführung) Nr. 3 d) und Nr. 4).
 
-## Mandantenfähigkeit — ARC-071 bis ARC-073
+## Mandantenfähigkeit — [ARC-071](#arc-071) bis [ARC-073](#arc-073)
 
 Eine Installation hält mehrere Mandanten in einer gemeinsamen Datenbank; ein Mandant ist ein Datenraum darin
 ([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). Objekte, Relationen, Ereignisse,
 Aufträge, Audit, Löschprotokoll, Pseudonym-Tresor, Regelpakete mit Berechtigungsmodell und die Datensätze der
 IAM-Module gehören genau einem Mandanten; die Typen sind für alle Mandanten einer Installation dieselben, und allein
-die Mandantensätze und die Datensätze der Installation (Audit, Freigeber-Schlüssel, Modell) gehören keinem (SPEC-300
-Nr. 4). Die Sicht zeigt, wo der Mandant in der Struktur steckt:
+die Mandantensätze und die Datensätze der Installation (Audit, Freigeber-Schlüssel, Modell) gehören keinem
+([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 4). Die Sicht zeigt, wo der Mandant in der
+Struktur steckt:
 
-- a) **Mandantenkontext (`ARC-071`).** Ein Aufruf eines Driving Ports trägt den Mandanten als Eingabe und im
-  Sicherheitskontext (`ARC-026`); Driven Ports erhalten ihn mit. Ausgenommen sind die Mandantenverwaltung (Kontext ohne
-  Mandant, außer beim Sperren des eigenen Mandanten), Operationen der Installation, die Betreiber-Eingänge, die den
-  Mandanten ohne Sicherheitskontext als Parameter tragen, die Initialisierung (`ARC-103`), die Fortsetzung eines
-  Prozesses (`ARC-004`) mit dem Mandanten der Instanz, der Empfang einer Nachricht (`ARC-104`), der den Mandanten
-  der Nachricht verwendet, und die fällige Hintergrundarbeit des Kerns (`BackgroundWorkPort`, SPEC-486),
-  die den Mandanten, alle Mandanten oder die Installation betrifft (SPEC-300 Nr. 3 f)). Woher der Driving Adapter ihn
-  nimmt (Token-Claim, Pfad, Header, Auftrag), entscheidet der Adapter; der OIDC-Adapter (`ARC-055`) kann einen
-  konfigurierbaren Claim lesen. Ohne verifizierten Claim gilt der Mandant eines Principals allein, wenn die
-  Authentisierung ihn dafür ausweist. Jeder Aussteller gilt allein für die ausdrücklich genannten Mandanten oder, mit
-  Begründung, für alle (SPEC-300 Nr. 2 e)); die Liste der Mandanten nennt allein diese. Worker und Consumer setzen den
-  Kontext aus dem Auftrag oder dem Ereignis.
-  Der Use Case prüft ihn vor jedem Zugriff; fehlt er, ist er mehrdeutig oder gehört er einem gesperrten Mandanten, endet
-  der Aufruf mit einem eindeutigen Fehlercode.
-- b) **Isolation im Persistenzadapter (`ARC-072`).** Der Adapter beschränkt jede Abfrage und jede Mutation auf den
-  Mandanten des Aufrufs. Die abgeleitete Schemadatei (`ARC-064`) führt an jeder mandantengebundenen Tabelle die Spalte
-  `tenant_id`;
+- a) **Mandantenkontext ([`ARC-071`](#arc-071)).** Ein Aufruf eines Driving Ports trägt den Mandanten als Eingabe und im
+  Sicherheitskontext ([`ARC-026`](#arc-026)); Driven Ports erhalten ihn mit. Ausgenommen sind die Mandantenverwaltung
+  (Kontext ohne Mandant, außer beim Sperren des eigenen Mandanten), Operationen der Installation, die
+  Betreiber-Eingänge, die den Mandanten ohne Sicherheitskontext als Parameter tragen, die Initialisierung
+  ([`ARC-103`](#arc-103)), die Fortsetzung eines Prozesses ([`ARC-004`](#arc-004)) mit dem Mandanten der Instanz, der
+  Empfang einer Nachricht ([`ARC-104`](#arc-104)), der den Mandanten der Nachricht verwendet, und die fällige
+  Hintergrundarbeit des Kerns (`BackgroundWorkPort`,
+  [SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)), die den Mandanten, alle
+  Mandanten oder die Installation betrifft ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3
+  f)). Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad, Header, Auftrag), entscheidet der Adapter; der
+  OIDC-Adapter ([`ARC-055`](#arc-055)) kann einen konfigurierbaren Claim lesen. Ohne verifizierten Claim gilt der
+  Mandant eines Principals allein, wenn die Authentisierung ihn dafür ausweist. Jeder Aussteller gilt allein für die
+  ausdrücklich genannten Mandanten oder, mit Begründung, für alle
+  ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 2 e)); die Liste der Mandanten nennt allein
+  diese. Worker und Consumer setzen den Kontext aus dem Auftrag oder dem Ereignis. Der Use Case prüft ihn vor jedem
+  Zugriff; fehlt er, ist er mehrdeutig oder gehört er einem gesperrten Mandanten, endet der Aufruf mit einem eindeutigen
+  Fehlercode.
+- b) **Isolation im Persistenzadapter ([`ARC-072`](#arc-072)).** Der Adapter beschränkt jede Abfrage und jede Mutation
+  auf den Mandanten des Aufrufs. Die abgeleitete Schemadatei ([`ARC-064`](#arc-064)) führt an jeder mandantengebundenen
+  Tabelle die Spalte `tenant_id`;
   Primärschlüssel und Indizes berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant. Objektkennungen bleiben
   global eindeutig. Ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; eine mandantenübergreifende
   Abfrage, Auswertung oder Relation und das Verschieben eines Objekts zwischen Mandanten gibt es nicht. Die Fixtures der
-  Port-Contracts (`ARC-034`) prüfen das für jeden Adapter.
-- c) **Audit und Schlüssel je Mandant.** Die Audit-Komponente (`ARC-056`) führt eine Kette je Mandant; die Kettenwurzel
-  folgt aus der Mandantenkennung, Prüfpunkte, Restore-Erfassung und Löschprotokoll sind je Mandant, und Appends
-  serialisieren nur je Mandant. Die Pseudonymisierung (`ARC-061`) nutzt je Mandant einen Schlüsselsatz (MAC, VAULT) der
-  Schlüsselverwaltung (`ARC-062`) und einen Tresor; dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
-  Auch der Schlüssel, der die Prüfpunkte der Kette signiert, und der Verifikationsschlüssel gehören genau einem
-  Mandanten; ihre Haltung liegt außerhalb der Audit-Datenhaltung, die Prüfoperation eines Mandanten verwendet nur
-  dessen Verifikationsschlüssel. Beim Löschen eines Mandanten entfällt der Tresor, und der Schlüsselsatz der
-  Pseudonymisierung wird über den Port vernichtet; der Schlüssel zur Prüfung der Prüfpunkte bleibt bis zum Ablauf der
-  Audit-Aufbewahrung der Ereignisse des Mandanten erhalten, damit ihre Kette prüfbar bleibt.
-- d) **Mandantenverwaltung (`ARC-073`).** Mandant anlegen, sperren, aufheben und löschen mit Frist sind Use Cases der
-  IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); die Fristen folgen dem Muster der
-  Lebenszyklus-Fristen der Identität (`ARC-059`, `ARC-060`), und der Löschlauf ruft auch `PolicyPort.deleteTenant` und
-  entfernt die Vermerke des Mandanten aus der Ablage (`ARC-097`); sein Löschprotokoll bleibt dort und entsteht mit dem
-  Beginn des Laufs. Der Mandant gilt erst als gelöscht, wenn die Schlüssel der Pseudonymisierung vernichtet sind. Der
-  Mandantensatz liegt hinter dem Port `TenantRegistry` im Grundschema (`ARC-064`), kein Typ eines Typmoduls. Zwei
-  Berechtigungen stehen nebeneinander: Die Berechtigung des Installationsverwalters gilt in einem Kontext ohne Mandant
-  und umfasst alle Übergänge; die Berechtigung zum Sperren des eigenen Mandanten gilt im Mandantenkontext und umfasst
-  nur das Sperren dieses Mandanten. Beide geben keinen Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff
-  über Mandanten hinweg gibt es nicht. Ein gesperrter Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das
-  Aufheben durch einen Principal des Mandanten; aufheben kann nur der Installationsverwalter. Jede Operation ist
-  auditiert, die des Installationsverwalters und das Sperren in der Kette des betroffenen Mandanten; eine abgewiesene
-  Aktion gegen einen nicht vorhandenen Mandanten steht in der Kette der Installation. Das Anlegen nimmt nur die Kennung
-  des Mandanten und teilt keine Berechtigung zu: Mit der ausgelieferten Policy entstehen sie aus dem ersten
-  Berechtigungsmodell (`ARC-083`), die ersten Identitäten und Zuordnungen im Startzustand (`ARC-089`).
+  Port-Contracts ([`ARC-034`](#arc-034)) prüfen das für jeden Adapter.
+- c) **Audit und Schlüssel je Mandant.** Die Audit-Komponente ([`ARC-056`](#arc-056)) führt eine Kette je Mandant; die
+  Kettenwurzel folgt aus der Mandantenkennung, Prüfpunkte, Restore-Erfassung und Löschprotokoll sind je Mandant, und
+  Appends serialisieren nur je Mandant. Die Pseudonymisierung ([`ARC-061`](#arc-061)) nutzt je Mandant einen
+  Schlüsselsatz (MAC, VAULT) der Schlüsselverwaltung ([`ARC-062`](#arc-062)) und einen Tresor; dasselbe
+  Klartext-Pseudonym unterscheidet sich zwischen Mandanten. Auch der Schlüssel, der die Prüfpunkte der Kette signiert,
+  und der Verifikationsschlüssel gehören genau einem Mandanten; ihre Haltung liegt außerhalb der Audit-Datenhaltung, die
+  Prüfoperation eines Mandanten verwendet nur dessen Verifikationsschlüssel. Beim Löschen eines Mandanten entfällt der
+  Tresor, und der Schlüsselsatz der Pseudonymisierung wird über den Port vernichtet; der Schlüssel zur Prüfung der
+  Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung der Ereignisse des Mandanten erhalten, damit ihre Kette
+  prüfbar bleibt.
+- d) **Mandantenverwaltung ([`ARC-073`](#arc-073)).** Mandant anlegen, sperren, aufheben und löschen mit Frist sind Use
+  Cases der IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); die Fristen folgen dem Muster der
+  Lebenszyklus-Fristen der Identität ([`ARC-059`](#arc-059), [`ARC-060`](#arc-060)), und der Löschlauf ruft auch
+  `PolicyPort.deleteTenant` und entfernt die Vermerke des Mandanten aus der Ablage ([`ARC-097`](#arc-097)); sein
+  Löschprotokoll bleibt dort und entsteht mit dem Beginn des Laufs. Der Mandant gilt erst als gelöscht, wenn die
+  Schlüssel der Pseudonymisierung vernichtet sind. Der Mandantensatz liegt hinter dem Port `TenantRegistry` im
+  Grundschema ([`ARC-064`](#arc-064)), kein Typ eines Typmoduls. Zwei Berechtigungen stehen nebeneinander: Die
+  Berechtigung des Installationsverwalters gilt in einem Kontext ohne Mandant und umfasst alle Übergänge; die
+  Berechtigung zum Sperren des eigenen Mandanten gilt im Mandantenkontext und umfasst nur das Sperren dieses Mandanten.
+  Beide geben keinen Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff über Mandanten hinweg gibt es
+  nicht. Ein gesperrter Mandant weist alle Aufrufe in ihm ab ([`ARC-071`](#arc-071)), auch das Aufheben durch einen
+  Principal des Mandanten; aufheben kann nur der Installationsverwalter. Jede Operation ist auditiert, die des
+  Installationsverwalters und das Sperren in der Kette des betroffenen Mandanten; eine abgewiesene Aktion gegen einen
+  nicht vorhandenen Mandanten steht in der Kette der Installation. Das Anlegen nimmt nur die Kennung des Mandanten und
+  teilt keine Berechtigung zu: Mit der ausgelieferten Policy entstehen sie aus dem ersten Berechtigungsmodell
+  ([`ARC-083`](#arc-083)), die ersten Identitäten und Zuordnungen im Startzustand ([`ARC-089`](#arc-089)).
 - e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
   Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
 
@@ -2356,6 +2624,9 @@ flowchart TD
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
+
+Spezifikation zum Diagramm: [SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation),
+[SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns).
 
 Die Zustände eines Mandanten (aktiv, gesperrt, zur Löschung vorgemerkt, gelöscht) und ihre Übergänge sind in der
 Spezifikation festgelegt; die Sicht zeigt nur die Reihenfolge der Aufrufe der Mandantenverwaltung.
@@ -2393,7 +2664,8 @@ sequenceDiagram
   end
 ```
 
-Der Löschlauf eines fälligen Mandanten läuft ohne Aufrufer (SPEC-301 Nr. 5):
+Der Löschlauf eines fälligen Mandanten läuft ohne Aufrufer ([SPEC-301](specification.md#spec-301--mandantenverwaltung)
+Nr. 5):
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2417,27 +2689,31 @@ sequenceDiagram
   end
 ```
 
-## Typregistrierung und Persistenzschema — ARC-063 und ARC-064
+Spezifikation zum Diagramm: [SPEC-301](specification.md#spec-301--mandantenverwaltung).
 
-Typen werden im Typmodul der Anwendung und in den Typmodulen der IAM-Module deklariert (`ARC-063`), je einer eigenen
-Bibliothek.
+## Typregistrierung und Persistenzschema — [ARC-063](#arc-063) und [ARC-064](#arc-064)
+
+Typen werden im Typmodul der Anwendung und in den Typmodulen der IAM-Module deklariert ([`ARC-063`](#arc-063)), je einer
+eigenen Bibliothek.
 
 - a) Einen freigegebenen IAM-Typ, etwa die Identität, kann das Typmodul der Anwendung um eigene Felder erweitern; die
   Ableitung führt die Felder des Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen.
-- b) Das Framework registriert die Typmodule in der Initialisierung (`ARC-103`, `ARC-001`) und leitet daraus Validierung
-  und einen unveränderlichen Snapshot ab, dessen Versionskennung aus dem Inhalt folgt; gleiche Typen ergeben dieselbe
-  Versionskennung. Der Typbestand ist je Installation einer und gilt für alle Mandanten; ein Mandant hat keine eigenen
-  Typen. Eine Änderung der Typen ist ein neues Release der Anwendung und gilt ab der Initialisierung mit diesem Release.
-  Der Vergleich zweier Snapshots ist eine Funktion des Frameworks; was die Anwendung mit dem Ergebnis tut, ist ihre
-  Sache.
-- c) Der Persistenzadapter (`ARC-064`) leitet aus den registrierten Typen die neutrale Schemadatei ab; gleiche Typen
-  ergeben dieselbe Datei und denselben Digest; jede mandantengebundene Tabelle trägt `tenant_id` (`ARC-072`). Er führt
-  nie DDL aus und braucht keine DDL-Rechte. Die Datei liegt als Artefakt vor, ihre Verwendung ist Hilfe, kein Zwang:
-  Wie die Anwendung ihr Schema aktuell hält, ist ihre Sache.
+- b) Das Framework registriert die Typmodule in der Initialisierung ([`ARC-103`](#arc-103), [`ARC-001`](#arc-001)) und
+  leitet daraus Validierung und einen unveränderlichen Snapshot ab, dessen Versionskennung aus dem Inhalt folgt; gleiche
+  Typen ergeben dieselbe Versionskennung. Der Typbestand ist je Installation einer und gilt für alle Mandanten; ein
+  Mandant hat keine eigenen Typen. Eine Änderung der Typen ist ein neues Release der Anwendung und gilt ab der
+  Initialisierung mit diesem Release. Der Vergleich zweier Snapshots ist eine Funktion des Frameworks; was die Anwendung
+  mit dem Ergebnis tut, ist ihre Sache.
+- c) Der Persistenzadapter ([`ARC-064`](#arc-064)) leitet aus den registrierten Typen die neutrale Schemadatei ab;
+  gleiche Typen ergeben dieselbe Datei und denselben Digest; jede mandantengebundene Tabelle trägt `tenant_id`
+  ([`ARC-072`](#arc-072)). Er führt nie DDL aus und braucht keine DDL-Rechte. Die Datei liegt als Artefakt vor, ihre
+  Verwendung ist Hilfe, kein Zwang: Wie die Anwendung ihr Schema aktuell hält, ist ihre Sache.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
-  (SPEC-019).
-- e) Verfahren, Typabbildung, Snapshot und Vergleich, Schemadatei und Digest stehen in SPEC-253 bis SPEC-256 und
-  SPEC-259.
+  ([SPEC-019](specification.md#6-externe-verträge)).
+- e) Verfahren, Typabbildung, Snapshot und Vergleich, Schemadatei und Digest stehen in
+  [SPEC-253](specification.md#spec-253--typdeklaration-und-registrierung) bis
+  [SPEC-256](specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) und
+  [SPEC-259](specification.md#3-defaults-und-konstanten).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -2456,28 +2732,50 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-## Open IAM Library-First — ARC-045 bis ARC-048
+Spezifikation zum Diagramm: [SPEC-019](specification.md#6-externe-verträge),
+[SPEC-253](specification.md#spec-253--typdeklaration-und-registrierung),
+[SPEC-256](specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[SPEC-259](specification.md#3-defaults-und-konstanten).
+
+## Open IAM Library-First — [ARC-045](#arc-045) bis [ARC-048](#arc-048)
+
+<a id="arc-045"></a>
 
 ### ARC-045 — Produkt- und Modulgrenze
 
 `open-iam` ist das **einbettbare IAM-/IGA-Framework** als Hauptprodukt. Der generische BLF-Kern ist eine
 wiederverwendbare interne Architekturschicht mit eigenständig veröffentlichbaren Artefakten; IAM-/IGA-Libraries sind
-ebenfalls eigenständig konsumierbar. Eine Rückabhängigkeit von BLF auf IAM gibt es nicht (SPEC-061, SPEC-106).
+ebenfalls eigenständig konsumierbar. Eine Rückabhängigkeit von BLF auf IAM gibt es nicht
+([SPEC-061](specification.md#spec-061--modul-abhängigkeitsregeln),
+[SPEC-106](specification.md#spec-106--dependency--sbom--und-security-gates)).
+
+<a id="arc-046"></a>
 
 ### ARC-046 — Einbettung des Frameworks in der Anwendung
 
 Die Komposition bildet die Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie
 man sie bildet. Prozess, Lebenszyklus und technische Adapter liegen außerhalb der Libraries; Bootstrap, Lebenszyklus und
-Transaktion (UoW) beziehen sie über dokumentierte Ports (SPEC-099, SPEC-026). Ohne Umsetzung des Policy-Ports oder eines
-Pflichtvertrags scheitert die Initialisierung (`ARC-103`; SPEC-101, SPEC-388). IAM-Libraries exponieren typisierte Ports
-und Use Cases. Die Einbettung setzt weder einen zentralen IAM-Dienst noch HTTP-Loopback, Spring, Micronaut, einen
-Messaging-Broker, Kubernetes, Temporal oder Keycloak voraus (SPEC-101).
+Transaktion (UoW) beziehen sie über dokumentierte Ports
+([SPEC-099](specification.md#spec-099--primärer-consumer-vertrag),
+[SPEC-026](specification.md#spec-026--unitofwork-und-outbox)). Ohne Umsetzung des Policy-Ports oder eines
+Pflichtvertrags scheitert die Initialisierung ([`ARC-103`](#arc-103);
+[SPEC-101](specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
+[SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz)). IAM-Libraries
+exponieren typisierte Ports und Use Cases. Die Einbettung setzt weder einen zentralen IAM-Dienst noch HTTP-Loopback,
+Spring, Micronaut, einen Messaging-Broker, Kubernetes, Temporal oder Keycloak voraus
+([SPEC-101](specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung)).
+
+<a id="arc-047"></a>
 
 ### ARC-047 — Weitere Komposition der Referenzanwendung
 
 Die weitere Komposition der Referenzanwendung exponiert dieselben IAM-Use-Cases, etwa über REST und Messaging. Sie setzt
-die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Kompositionen teilen die Rule-/Process-Engine
-und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur Bausteine.
+die Use-Cases um; die Geschäftslogik liegt im Katalog
+([SPEC-102](specification.md#spec-102--weitere-komposition-und-remote-api)). Konforme Kompositionen teilen die
+Rule-/Process-Engine und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur
+Bausteine.
+
+<a id="arc-048"></a>
 
 ### ARC-048 — Publikations- und Testgrenze
 
