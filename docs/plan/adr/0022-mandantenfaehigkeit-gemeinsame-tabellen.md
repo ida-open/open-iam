@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -199,6 +199,7 @@ Zur Bindung eines Ausstellers an Mandanten:
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Während der Sperre eines Mandanten ruhen auch Entzüge: Konten Ausgetretener bleiben in den Zielen aktiv, auch bei erreichtem Austrittsdatum (`THR-039`) | `ARC-071` | Die Sperre hält jeden Zielaufruf des Mandanten an; [`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) sagt das auch für Entzüge | das Lastenheft Entzüge während der Sperre verlangt oder ein während der Sperre aktives Konto eines Ausgetretenen genutzt wird (Messgröße: ein Fall) |
+| Ein Aufruf, der keinen Mandanten nennt, unterliegt der Bindung der Aussteller nicht; allein die Liste der Mandanten bekommt vom Adapter die zulässigen Mandanten und nennt nur die, für die der Aussteller gilt (Konsequenzen, vierter Punkt) | `ARC-071` | Die Liste der Mandanten nennt allein die, für die der Aussteller gilt (Nr. 2); `ISO-09` belegt das je Driving Adapter | ein Lauf von `SEC-80` oder `ISO-09` bei ordnungsgemäß ausgeführtem Lauf einen Aufruf ohne Mandanten zulässt, der Kennung oder Zustand eines Mandanten liefert, für den der Aussteller nicht gilt, oder ein Driving Adapter einen weiteren Aufruf ohne Mandanten mit Daten mehrerer Mandanten anbietet (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -209,7 +210,7 @@ Zur Bindung eines Ausstellers an Mandanten:
 | Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; das Anlegen erzeugt ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest und Vertragsfall | `SEC-74` am Testaufbau mit einem Driving Adapter, der den Mandanten aus einem Header nimmt, samt Gegenprobe ohne Bindung, und `ISO-08` je Driving Adapter, der ihn nicht aus einem Claim nimmt: ein nicht ausgewiesener Mandant wird vor jedem Datenzugriff abgewiesen ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
 | Security-Negativtest und Vertragsfall | `SEC-80` am OIDC-Adapter und `ISO-09` je Driving Adapter, der Principals eines Ausstellers annimmt: Ein Mandant, für den der Aussteller nicht gilt, wird vor jedem Datenzugriff abgewiesen, und eine Konfiguration ohne oder mit beiden Angaben ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
-| Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make conformance-check` |
+| Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 
 ## Re-Evaluierungs-Trigger
@@ -223,6 +224,12 @@ Erneut prüfen, wenn
   Mandantengrenze melden, dessen Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten
   Regelpaket-Speicher oder Schlüsselbund);
 - ein Auftraggeber oder eine Rechtsvorschrift für einen Mandanten eine eigene Datenhaltung verlangt;
+- zu Nr. 2 (Bindung an die Authentisierung und an den Aussteller): `SEC-74`, `SEC-80`, `ISO-08` oder `ISO-09`
+  ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+  [`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis)) bei ordnungsgemäß ausgeführtem
+  Lauf rot sind, weil ein Aufruf einen Mandanten erreicht, den die Angaben der Authentisierung nicht ausweisen oder für
+  den der Aussteller nicht gilt, und die Ursache in der Pflicht des Adapters liegt statt in einem einzelnen Adapter
+  (etwa weil ein Adapter den Mandanten nicht selbst ausweisen kann; Messgröße: ein Fall);
 - ein Auftraggeber verlangt, dass ein Mandant weitere Übergänge der Mandantenverwaltung (Aufheben, Löschvormerkung)
   selbst auslöst, oder ein Fall zeigt, dass das Sperren des eigenen Mandanten missbraucht wurde, um ihn abzuschalten;
 - die Lastmessung
@@ -236,3 +243,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-26 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Make-Target der Port-Contract-Fixtures `make contract-test`; Re-Evaluierungs-Trigger zu Nr. 2; Grenze zu Aufrufen ohne Mandanten als hingenommene Folge mit Trigger | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
