@@ -17,7 +17,6 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-001-geruest-und-gates](../wave-001-geruest-und-gates.md)
-- [wave-010-durchstich](../wave-010-durchstich.md)
 
 ## Nächste Wellen
 
@@ -50,7 +49,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 |---|---|---|---|
 | M1 Bauboden und Messentscheidung | wave-001 | `wave-001-geruest-und-gates` liegt in `done/` | offen |
 | M2 Port-Stand für parallele Adapter-Sessions | wave-002 | `make contract-test` (das Target entsteht in wave-002) ist grün gegen Testdoubles, und der Signaturstand der Ports liegt auf `main` | offen |
-| M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | offen |
+| M3 Durchstich | wave-010 | Ein `make`-Target fährt in der Referenzanwendung gegen PostgreSQL und Keycloak: Identität anlegen, eigene Regel weist eine Rolle zu, Rolle anlegen und entziehen | erreicht: `make durchstich-ganzer-weg`, [Closure-Notiz](../done/wave-010-durchstich-results.md) |
 | M4 Funktionsumfang | wave-004 bis wave-007 | E2E und Parität beider Kompositionen sind grün | offen |
 | M5 Erstes Release | wave-008 | Alle Artefakte sind veröffentlicht und per Consumer-Lauf aufgelöst (`SPEC-064`); die Abnahme verlangt dazu die Quickstart-Läufe externer Entwickler (`SPEC-204`, bei Major- und Minor-Releases) und die bestandenen Ausfall- und Wiederanlauffälle (`SPEC-488`) | offen |
 
@@ -91,6 +90,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
 | wave-009-spec-review | 2026-11-30 | [Closure-Notiz](../done/wave-009-spec-review-results.md) |
+| wave-010-durchstich | 2026-12-02 | [Closure-Notiz](../done/wave-010-durchstich-results.md) |
 
 ## Historische Trigger-Verschiebungen
 

@@ -1,0 +1,224 @@
+# Welle wave-010-durchstich — Dünner Durchstich der Referenzanwendung — Closure-Notiz
+
+> **Zitier-Form** *(bleibt stehen — Norm, kein Ausfüll-Hinweis).* Dieses
+> Artefakt friert ein; was es zitiert, bewegt sich weiter. Deshalb: **Kennung,
+> nicht Adresse** — `slice-<Kennung>` statt seines Lifecycle-Pfads, `make <target>`
+> statt eines Links auf die Sensor-Datei, eine Baseline-Stelle als
+> `v<X.Y.Z>` · `regelwerk/<datei>.md` §<Abschnitt> statt als Link
+> (Baseline-Regelwerk `grundlagen-harness-dateien.md` §harness/README.md als
+> Einstiegspunkt — beim Ausfüllen mit dem adoptierten Tag schreiben).
+
+**Welle:** wave-010-durchstich
+**Abschluss:** 2026-12-02
+**Verantwortlich:** Claude Code (Planner, open-iam-w3), Entscheidungen beim Operator
+
+## Was wurde geliefert?
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 3 — *was gelernt wurde*: geliefert · was
+funktionierte · was anders lief. Mit ID-Bezug, wo es einen gibt.
+
+- Der ganze Weg läuft als ein Target: `make durchstich-ganzer-weg` legt gegen PostgreSQL und Keycloak eine Identität
+  an, eine eigene Regel entscheidet, ein Prozess weist die Rolle zu, sie wird in Keycloak angelegt und nach der
+  Änderung entzogen ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+  [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
+  [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)). Meilenstein M3 ist
+  erreicht.
+- Die Skalierungsquote von [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
+  hält auf dem Messrechner am Code des Wegs (`slice-043`); die Zusage bleibt unverändert.
+- Was der Weg an der Spezifikation zeigte, ist entschieden: sieben Spec-Commits, zwei neue ADRs, sieben Carveouts,
+  sechzehn Folge-Slices (Zuordnung unten).
+
+## Was hat funktioniert?
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 3.
+
+- Der dünne Weg als Prüfstein der Spezifikation: Er zeigte Spec-Lücken, die erst beim Bauen sichtbar werden
+  (Serialisierung der Instanzen, Inhalt des Audit-Hashes, Verbindungsquelle, fehlende Ports).
+- Je Slice ein Review in getrenntem Kontext, eine Verifikation mit Mutationsproben, eine zweite Runde nur bei HIGH.
+- Die Liste „benannt statt gebaut“ je Slice und ihre Übergabe an den Closure-Trigger: Kein Punkt ging verloren.
+
+## Was ging anders als geplant?
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 3 — jede Zeile moeglichst mit der Konsequenz,
+die daraus schon gezogen wurde (Folge-Slice, Spec-Version).
+
+- Der erste Schnitt war nicht baubar: Eine Regel weist keine Rolle zu, das tut ein Prozess. `slice-040` wurde
+  neu geschnitten, `slice-042` bis `slice-044` kamen dazu (Drift-Log der Roadmap).
+- Die Listen „benannt statt gebaut“ waren in fünf Slices unvollständig, und tragende Stellen hielten ohne Fall, der
+  unter ihrem Bruch rot wurde. Konsequenz: Steering-Loop-Einträge unten.
+- Der erste Closure-Durchgang hielt an: Der dritte Closure-Punkt war nicht erfüllt. Die Entscheidung brauchte ein Maß:
+  Je Punkt wird am Code entschieden; handelt der Code anders als die Spezifikation, ist das eine Abweichung, fehlt er,
+  ohne anders zu handeln, ist es keine, und die Welle, deren Roadmap-Zeile den Gegenstand führt, trägt ihn.
+- Die dritte Prozess-Instanz aus dem Zurückschreiben der Neuberechnung zeigte erst der ganze Weg (`slice-044` F-4).
+
+## Entscheidungen der Closure: übergebene Punkte
+
+Je Punkt aus den Listen „Offene Abweichungen … übergeben an den Closure-Trigger“ in §7 von `slice-039` bis
+`slice-044`, dazu die Übergaben von `slice-043`. Was im Code anders handelt als die Spezifikation und keinen eigenen
+Carveout hat, trägt [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) mit Code-Stelle,
+Spec-Stelle und Folge-Slice je Punkt (R-1 bis R-23); die Tabelle hier nennt die R-Nummer statt der Zeile.
+„Nicht gebaut“ heißt: keine Abweichung, die genannte Welle trägt den Gegenstand. Die Prüfung je Punkt am Code steht
+in der Restliste des Reviews der Carveouts vom 2026-12-02 (Nachtrag); diese Notiz übernimmt sie.
+
+| Punkt | Quelle | Ausgang |
+|---|---|---|
+| Nr. 1 `CommandLedger`; F-13 Schemaressource | `slice-039` | Carveout `CO-004` Teile 1 und 3, `slice-053` |
+| Nr. 2 Rechtezähler und Sperren, 3 Relationen, 6 Eindeutigkeit, 7 Schemadatei, 8 Migrationsschritt | `slice-039` | nicht gebaut; `wave-003-persistenz` (`slice-053` §1) |
+| Nr. 4 Regeln | `slice-039` | gebaut in `slice-040`; Abweichungen dort R-19 bis R-21 |
+| Nr. 5 Pseudonymisierung | `slice-039` | nicht gebaut; `wave-005-iam` |
+| Nr. 9 Modelle der Policy | `slice-039` | nicht gebaut; `wave-004-kern` |
+| Nr. 10 Typdeklaration per Annotation | `slice-039` | nicht gebaut; `wave-002-ports` (Typregistratur) |
+| Nr. 11 Zuordnung der Identität und Systemrollen | `slice-039` | nicht gebaut; `wave-005-iam` (Zuordnung), `wave-003-persistenz` (Autorisierungsschritt mit Systemrollen) |
+| Nr. 12 Log der Ablehnungen | `slice-039` | nicht gebaut; `slice-063` |
+| Nr. 13 Form der Korrelationskennung; Nr. 14 `CauseSet` | `slice-039` | `CO-008` R-1, R-3; Spalte ohne Länge R-2 |
+| F-10 kanonischer Inhalt des Audit-Ereignisses | `slice-039` | Spec `cb50d6b`, `926f20a`, `fd8c14c`; Code weicht ab → `CO-004` Teil 4, `slice-055` |
+| Punkt 1, Liste §3 | `slice-040` | `CO-008` R-19 bis R-21; R-22 Spec `4d83c2e`; Relationspfade nicht gebaut, `wave-004-kern` |
+| Punkt 2: F-5 `TenantRegistry.list`; F-8, V-1 Zurückschreiben ohne Ledger | `slice-040` | `CO-003`, `slice-052`; `CO-004` Teil 1, `slice-053` |
+| Punkt 3: F-7 zwei Auslöse-Maßstäbe | `slice-040` | Spec `cb50d6b` |
+| Punkt 4: N-2 `RecordViolation` | `slice-040` | `CO-004` Teil 2, `slice-053` |
+| Punkt 1, §3 Nr. 1, 3, 8, 10 (Werte), 13, 14, 15 | `slice-041` | `CO-008` R-4 bis R-10; R-10b gilt seit Spec `1fc5039` |
+| Punkt 1, §3 Nr. 6; Nr. 9 (Audit); Nr. 10 (`find`); Nr. 18; Nr. 19 | `slice-041` | `CO-002`; `CO-005`; `CO-003`; `CO-007`; `CO-006` |
+| Punkt 1, §3 Nr. 2, 5, 7, 12, übriges von 9 und 13 | `slice-041` | nicht gebaut; `wave-005-iam` (IAM-Module) |
+| Punkt 1, §3 Nr. 11; Nr. 16; Nr. 17 | `slice-041` | nicht gebaut; `wave-004-kern`; `wave-002-ports` (`TGT-CT-*`) und `wave-006-adapter` (`KC-E2E-*`); `wave-002-ports` |
+| Punkt 2: V-1; V-2, V-3, V-5 | `slice-041` | `CO-005`, `slice-051`; `CO-002`, `slice-048` |
+| Punkt 3: F-6 Zwischenform von `RecordStore` | `slice-041` | `CO-003`, `slice-052` |
+| Punkt 4: `ProvisioningWorkPort` | `slice-041` | Spec `cb50d6b`, `1fc5039`; [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7 Proposed |
+| Punkt 5: `SecretProvider` | `slice-041` | Spec `1fc5039`; [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 Proposed; Code → `CO-007`, `slice-056` |
+| Punkte 6, 7: N-2, N-3 | `slice-041` | keine Spec-Lücke, die Spezifikation trägt beides; Code weicht ab → `CO-006`, `slice-054` |
+| Punkt 8: `manage-users` | `slice-041` | `CO-002`, `slice-058` |
+| Punkt 9: Kopplung von `WRITE_BUDGET` | `slice-041` | `CO-006`, `slice-054` |
+| Punkt 1, Liste §3 | `slice-042` | `CO-008` R-12 bis R-18; übrige nicht gebaut, `wave-004-kern` bzw. `wave-005-iam` |
+| Punkt 2: F-1 Serialisierung; mit `slice-044` Punkt 1, F-4 | `slice-042` | Spec-Lücke mit Bedrohung, s. unten |
+| Punkt 3: `ProcessStarter` | `slice-042` | Spec `1fc5039`; [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5 Proposed |
+| Punkte 4, 5: `decisionId`, Handelnder im Audit | `slice-042` | Spec `cb50d6b`; der Code folgt |
+| Punkt 6: Form von `governance` | `slice-042` | Spec `cb50d6b`, `926f20a`; Code weicht ab → `CO-004` Teil 4, `slice-055` |
+| Übergaben 1 bis 4 | `slice-043` | Entscheidung `589974b`; Spec `d8d3603`, `4a70ca2`, Folge `slice-050`; Trigger-Audit und Lese-Schritt unten |
+| Punkt 2: V-7 Provisionierung ohne Audit | `slice-044` | `CO-005`, `slice-051` |
+| Punkte 3, 4: F-5, F-6 Gate-Frage und Widerspruch zu [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3 | `slice-044` | [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Accepted |
+| Punkt 5: F-2 Hash mit derselben Funktion | `slice-044` | Hinweis, keine Abweichung; Träger `wave-003-persistenz` (`slice-042` V-1) |
+
+**Serialisierung (`slice-042` F-1, `slice-044` F-4).** Der Code folgt `SPEC-462` Nr. 2 c); die Lücke liegt in der
+Spezifikation, und an ihr hängt eine Bedrohung: Eine Zuweisung bleibt, obwohl ihre Regel nicht mehr zutrifft.
+Ausgang: [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Proposed, in Überarbeitung: Die
+Nachschau der zweiten Fassung fand 3 HIGH, die dritte Fassung (`b9d3b67`) ist noch nicht nachgeprüft. Die Bedrohung
+ist offen in `slice-057` und in `slice-061` (Relationspfade und Instanzen aus anderen Auslösern). Wird die ADR
+angenommen und die Spezifikation nachgezogen, gilt R-23 in `CO-008`.
+
+## Trigger-Audit
+
+- **Carveouts:** `CO-001` aufgelöst mit `slice-047`. `CO-002` bis `CO-008` neu, je mit Trigger und Folge-Slice, keiner
+  fällig. Keiner nimmt ein Gate aus.
+- **Gates mit Reifestufen:** keine. Die Gate-Frage zu `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` (Trigger aus `slice-040` F-9, `slice-041` V-4, `slice-042` F-6) entscheidet
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): kein Gate, Pflichtlauf an der
+  Closure; Beleg unter Verifikation.
+- **ADRs:**
+  - [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md): Nr. 3 teilweise abgelöst durch
+    [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md); Re-Evaluierungs-Trigger nicht
+    eingetreten (`make gates` 27 s, 24 von 26 Einheiten übernommen, Stichprobe ohne Fund).
+  - [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): kein Trigger eingetreten. Offen ist
+    eine Frage an den Operator: wo die Stufe „Pull Request“ läuft; legt die Spezifikation sie fest, ist der dritte
+    Trigger eingetreten.
+  - [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md): Trigger für die Messung von
+    `slice-043` bestätigt, für das Release-Gate weiter scharf (`589974b`).
+  - [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md): Trigger offen bis `slice-049`.
+  - [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md),
+    [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
+    [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7,
+    [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9: Proposed; die Spezifikation ist für die drei
+    letzten nachgezogen (`1fc5039`), die Annahme steht aus.
+- **Außerhalb dieser Welle benannt:** Die Neubewertung von `THR-031` und die Entscheidung zum SOLID-Gate (`slice-005`)
+  gehören zur Closure von `wave-001-geruest-und-gates`. Die Messumgebung weicht von `SPEC-188` ab (`slice-043`
+  Risiko 5); Träger ist die Messung des Release-Gates in der Roadmap-Zeile von `wave-008-release`.
+
+## Steering-Loop-Einträge
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 3 (hier stehen **nur** Beobachtungen, die im
+Register 3× erreicht haben; jeder Eintrag nennt seine `BEO-<KUERZEL>/<slug>`) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (Feld
+und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der Backticks; die
+**Spec-Lücke** trägt statt `liegt in` ihre `LH-*`-ID — das ist kein Versehen).
+
+- **Implementer-Ablauf** geschärft: DoD gegen „benannt statt gebaut“, Boundary und Negative je ein Fall oder eine Zeile.
+  — liegt in `.claude/commands/implement-slice.md Schritt 13`.
+  Auslöser: `BEO-ALL/auslassung-ohne-benennung` (6×).
+- **Implementer-Ablauf** ergänzt: Datei-Tabelle in §3 folgt dem gebauten Stand.
+  — liegt in `.claude/commands/implement-slice.md Schritt 17`.
+  Auslöser: `BEO-ALL/plan-tabelle-neben-dem-code` (3×).
+- **Reviewer-Leitfaden** ergänzt (Version 7): MEDIUM „Tragende Stelle ohne Fall“.
+  — liegt in `.harness/skills/reviewer.md §Klassifikation`.
+  Auslöser: `BEO-ALL/tragende-stelle-ohne-fall` (7×).
+- **Reviewer-Leitfaden** ergänzt: MEDIUM „Handlung ohne Port“.
+  — liegt in `.harness/skills/reviewer.md §Klassifikation`.
+  Auslöser: `BEO-ALL/zugesagte-handlung-ohne-port` (4×).
+- **Reviewer-Leitfaden** ergänzt: MEDIUM „Zugesagte Grenze als Default“.
+  — liegt in `.harness/skills/reviewer.md §Klassifikation`.
+  Auslöser: `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (3×).
+- **Reviewer-Leitfaden** ergänzt: MEDIUM „Wächter-Rand“.
+  — liegt in `.harness/skills/reviewer.md §Klassifikation`.
+  Auslöser: `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (6×, fünf Belege aus `wave-001-geruest-und-gates`).
+- **AGENTS.md** ergänzt: Die Zeile eines Targets folgt im selben Commit dem, was es fährt.
+  — liegt in `AGENTS.md §4 Quality Gates`.
+  Auslöser: `BEO-ALL/target-zeile-hinter-dem-inhalt` (3×).
+- **AGENTS.md** ergänzt: Proben auf festem Stand in einer Wegwerfkopie oder eigenem Arbeitsbaum.
+  — liegt in `AGENTS.md §6 Minimal Agent Workflow`.
+  Auslöser: `BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie` (3×).
+- **Ablage der Belege** ergänzt: Ein Messbericht leitet keine messbare Zahl ab und urteilt nicht über den Aufbau hinaus.
+  — liegt in `docs/plan/adr/belege/README.md Regeln der Ablage`.
+  Auslöser: `BEO-ALL/aussage-ueber-den-messumfang-hinaus` (3×).
+- **Sensor** neu: Der `commit-msg`-Hook weist `SPEC-*` und `ARC-*` in der Commit-Message ab.
+  — liegt in `.githooks/commit-msg STRUKTUR-IDS`.
+  Auslöser: `BEO-ALL/struktur-id-in-commit-message` (3×). Rot unter Probe: eine Message mit `SPEC-203` oder `ARC-012`
+  endet mit Exit 1; Kommentarzeilen, der Teil nach der Schnittlinie von `git commit -v` und Merge/Revert gehen durch.
+  Grenze: umschriebene Nennungen; ohne `make hooks-install` wirkt der Hook nicht.
+
+## Beobachtungs-Register (Zeiger)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register — der Zähler wird **nicht** hier gepflegt; diese
+Sektion ist ein Zeiger und trägt keine Daten.
+
+Der Zähler steht in [`../observations/`](../observations/).
+Was in dieser Welle **3×** erreicht hat, steht oben unter
+*Steering-Loop-Einträge*. Danach führt kein Eintrag mit drei oder mehr Belegen den Stand `offen`.
+
+**Werkzeug-Kandidat, ohne Slice:** `make slice-mv` zieht Verweise aus `docs/plan/adr/belege/` nicht nach
+(`slice-043`). Er liegt beim Werkzeug, nicht in diesem Repo.
+
+## Folge-Slices
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 3 — **derivativ**: Diese Liste zeigt nur,
+das Original ist die Slice-Datei. Jeder genannte Folge-Slice muss als Datei im
+Planning-Lifecycle existieren; genannt ohne angelegt ist dieselbe Klasse wie
+ein halluziniertes Gate.
+
+- Wellenlos, Reihenfolge nach dem Drift-Log der Roadmap: `slice-054`, `slice-060`, `slice-048`, `slice-058`, danach
+  `slice-051` und `slice-056`; daneben `slice-050`.
+- Im Umfang späterer Wellen: `slice-052`, `slice-055` (`wave-002-ports`), `slice-053`, `slice-059`
+  (`wave-003-persistenz`), `slice-062` (`wave-004-kern`).
+- Mit Startbedingung: `slice-049` (Rechtezähler gebaut), `slice-057` (Annahme von
+  [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md)), danach `slice-061`; `slice-063`
+  (`wave-002-ports` in `done/`).
+
+## Verifikation
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Schritt 1 — keine Behauptung ohne nachprüfbaren
+Anker (Hash, Lauf, Zahl).
+
+- `slice-039` bis `slice-044` liegen in `done/`.
+- Pflichtlauf nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b), je
+  einmal auf einem frischen Klon von `8e4911d` auf `main` mit dem Commit des Lese-Schritts dieser Closure darauf;
+  dieser Commit und alles danach ändern allein Markdown und `.githooks/commit-msg`: `make durchstich` Exit 0 in 42 s,
+  `make durchstich-keycloak` Exit 0 in 37 s, `make durchstich-ganzer-weg` Exit 0 in 30 s.
+- `make gates` auf demselben Klon: Exit 0 in 27 s, `d-check` 0 Befunde, 24 von 26 Einheiten übernommen, Stempel
+  gültig.
+- Der dritte Closure-Punkt: Zuordnung oben; der vierte: `589974b`.
