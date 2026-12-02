@@ -6588,11 +6588,13 @@ retrievedAt, files[] { name, sha256 }, recordCount } }`.
 ```text
 SupplyChainGateResult {
   releaseId, gateId, status, artifact, findingIds, exceptionIds, evidencePaths, policyVersion, toolVersions,
-  snapshotId?, approvalAnchorDigest?, approvalMode?, approvalJustification?, approvals?, timestamp
+  commit, artifactDigest, snapshotId?, approvalAnchorDigest?, approvalMode?, approvalJustification?, approvals?,
+  timestamp
 }
 ```
 
-Die Angaben zu Genehmigungen folgen SPEC-498 Nr. 5. Status `PASS|FAIL|ERROR`. Negativtests: fehlende SBOM, falscher
+Die Angaben zu Genehmigungen folgen SPEC-498 Nr. 5; `commit` und `artifactDigest` nennen den Stand des Release, den der
+Bericht prüft (SPEC-090). Status `PASS|FAIL|ERROR`. Negativtests: fehlende SBOM, falscher
 JAR-Digest, ungültiges CycloneDX-Schema, fehlende transitive Dependency, abgelaufene Ausnahme, Lizenzkonflikt, Advisory
 ohne Entscheidung, manipulierte Attestation, falsch zugeordnete SBOM, nicht publizierter Adapter im Aggregat. Der
 maschinenlesbare JSON-Bericht ist autoritativ; eine JUnit-XML-Ansicht wird aus dem JSON-Ergebnis erzeugt und trägt keine
@@ -6695,7 +6697,8 @@ und ABI-Stabilität): den ABI-Vergleich regelt SPEC-079, die isolierten Consumer
 ```text
 ApiCompatibilityReport {
   artifact, previousVersion, candidateVersion, breakingChanges, requiredBump, actualBump, migrationNote?,
-  versionDecisionId?, approvedBy?, status
+  versionDecisionId?, approvedBy?, commit, artifactDigest, approvalAnchorDigest?, approvalMode?,
+  approvalJustification?, approvals?, status
 }
 VersionDecision {
   versionDecisionId, entries[] { artifact, previousVersion, candidateVersion, breakingChangesDigest }, migrationNote,
@@ -6712,6 +6715,9 @@ ab 1.0. Er verlangt, sonst `FAIL`:
   ist;
 - c) deren gültige Unterschriften für die Rollen Release-Manager und Security Owner (SPEC-498, SPEC-202), im
   Zwei-Personen-Betrieb von zwei `principal` (SPEC-498 Nr. 7); `approvedBy` nennt die `principal` beider Unterschriften.
+
+Die Angaben zu Genehmigungen folgen SPEC-498 Nr. 5; `commit` und `artifactDigest` nennen den Stand des Release, den der
+Bericht prüft (SPEC-090). Der JSON-Report von `make api-compatibility-check` führt die Feldmenge von SPEC-081.
 
 Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Noch nicht freigegebene Erstversionen besitzen keine
 fiktive Referenzversion.
@@ -6733,10 +6739,14 @@ abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 ### SPEC-081 — CI-Gates und Reports
 
 `make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check` liefern
-deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie maschinenlesbaren JSON-Report mit
-Regel-/Fixture-ID, betroffener Komponente, Ergebnis und Ausnahme-ID; der Bericht von `make architecture-check` ist die
-Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
-`build/reports/architecture-check/`. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
+deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie einen maschinenlesbaren
+JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`
+(`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
+Fixture-ID des Falls; `modul` ist die betroffene Komponente. Ein Befund im Quelltext (`make solid-check`) führt
+zusätzlich `datei` und `zeile`. Eine Artefaktversion trägt die Menge nicht: Die Versionen eines Artefakts stehen im
+Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make architecture-check` ist die Textausgabe von
+a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter `build/reports/architecture-check/`.
+Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
 SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
 `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht
 ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
@@ -9255,8 +9265,8 @@ Testumgebung. Neue Ports, Module und Architektur-Ausnahmen prüft das Review des
 Commit ohne Slice durchläuft kein Review. Release: vollständige Contracts, die Konformitätsläufe der Basiskomposition
 und jeder weiteren Komposition, `api-compatibility-check` sowie die Security-, SBOM- und Supply-Chain-Gates. Ein
 fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein nicht ausführbarer Pflicht-Test
-blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit Rule-ID, Fixture-ID, Modul, Status,
-Ausnahme und Artefaktversion; der Bericht von `architecture-check` ist Text (SPEC-081).
+blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit der Feldmenge von SPEC-081; der
+Bericht von `architecture-check` ist Text (SPEC-081).
 
 SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die
 Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden
@@ -18380,3 +18390,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | `DesiredStateParticipant.changed` trägt die `correlationId` der Änderung, die der Auftrag übernimmt |
 | 2026-12-02 | `IdentityDirectory`: Zustand mit Grund und Person der Identität, die die Provisionierung liest; `subjectPersonIds` |
 | 2026-12-02 | Vorrat der Verbindungen: Frist der Prüfung vor dem Verleihen (5 s) und Geltung der Wartegrenze (SPEC-441 Nr. 2 h) |
+| 2026-12-02 | Eine Feldmenge für die JSON-Berichte von `solid-check`, `contract-test` und `api-compatibility-check`, ohne Artefaktversion (SPEC-081, SPEC-111); `ApiCompatibilityReport` und `SupplyChainGateResult` führen `commit`, `artifactDigest` und die Angaben zu Genehmigungen (SPEC-079, SPEC-074) |
