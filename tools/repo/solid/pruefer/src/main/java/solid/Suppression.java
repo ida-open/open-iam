@@ -86,7 +86,8 @@ public final class Suppression {
         Files.write(Path.of(args[2]), funde);
     }
 
-    // Suppress, SuppressWarnings und jeder typealias der Dateien, der auf einen dieser Namen zeigt, bis nichts mehr hinzukommt.
+    // Suppress, SuppressWarnings und jeder typealias der Dateien, der auf einen dieser Namen zeigt, bis nichts mehr
+    // hinzukommt.
     private static Set<String> aliasse(List<KtFile> dateien) {
         Set<String> namen = new HashSet<>(Set.of("Suppress", "SuppressWarnings"));
         boolean neu = true;
