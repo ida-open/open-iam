@@ -128,4 +128,27 @@ abstract class ProvisioningFixture {
         account("u-1")
         return tx
     }
+
+    /** Ein verwaltetes Konto `u-1` mit Zuordnungen beliebiger Art und ein Auftrag in `PENDING`: [other] trägt das Konto, [wanted] verlangt die Zielvorgabe. */
+    protected fun managedGrants(enabled: Boolean, roles: Set<String>, other: Set<TargetGrant>, state: TargetObjectState?, wanted: List<TargetGrant>) {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet(), other.toMutableSet())
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, null, 1, everManaged = true)))
+        account("u-1", if (enabled) "ACTIVE" else "DISABLED")
+        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted)
+        records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
+    }
+
+    protected fun pendingOrder(subject: UUID, desired: TargetObject): ProvisioningOrder {
+        val commandId = ProvisioningOrder.commandId("kc", subject, 1)
+        return ProvisioningOrder(
+            tenant, ProvisioningOrder.orderId(commandId), commandId, "kc", "b-1", "identity", subject, emptyList(), 1, 1, desired,
+            causes, OrderState.PENDING,
+            attempts = 0, readRetries = 0, nextRunAt = clock.now, leaseVersion = 0, leaseUntil = null, outcomeUnknown = false,
+            visibleUntil = null, externalId = null, lastErrorCode = null, lastReasonCode = null, verification = null,
+            correlationId = "c", createdAt = clock.now, version = 1,
+        )
+    }
 }

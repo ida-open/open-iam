@@ -47,7 +47,9 @@ Slice legt je Fall die Kennung an einen Test, der ihn führt, und ergänzt, was 
 |---|---|---|
 | `open-iam-connector-keycloak` · `KeycloakTargetKindsTest.kt` | update | Kennung `TGT-CT-12`, `TGT-CT-14`; zweite Reihenfolge |
 | `open-iam-connector-keycloak` · `TargetTestBase.kt` | update | Antwort, die bis zur Zeitgrenze hängt (Timeout als Fall) |
-| `open-iam-provisioning` · `ProvisioningTest.kt` | update | Kennung `PROV-E2E-019`, `PROV-E2E-022` |
+| `open-iam-provisioning` · `RevocationOutcomeTest.kt` | neu | Kennung `PROV-E2E-019`, `PROV-E2E-022` |
+| `open-iam-provisioning` · `ProvisioningFixture.kt` | update | `managedGrants` und `pendingOrder` aus `ProvisioningTest.kt`, damit die Fälle in einer eigenen Klasse stehen; `solid-check` begrenzt die Klasse auf 600 Zeilen |
+| `open-iam-provisioning` · `ProvisioningTest.kt` | update | die beiden Hilfen wandern in die Fixture, Fälle unverändert |
 | `open-iam-provisioning` · `Doubles.kt` | update | Das Zieldouble lässt eine neue Zuordnung scheitern (Fehlerschlüssel `assign:<Art>:<Name>`) |
 
 **Ist-Stand (Implementer):** Keycloak, `TGT-CT-14`: alle fünf Fälle je mit Wiederholung, der dritte in beiden
