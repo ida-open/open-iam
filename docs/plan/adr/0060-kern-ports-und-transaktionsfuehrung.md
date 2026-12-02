@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -31,6 +31,7 @@
 [`SPEC-445`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
+[`SPEC-531`](../../../spec/specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module),
 [`SPEC-457`](../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
 [`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox),
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)
@@ -202,7 +203,10 @@ Erneut prüfen, wenn
 - ein Lauf eine Doppelwirkung innerhalb der Aufbewahrungsfrist einer `commandId` zeigt (Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt;
 - eine Arbeit eines IAM-Moduls nicht in die Form nach Nr. 7 passt, etwa weil sie einen Sicherheitskontext braucht oder
-  nicht in Gruppen je Mandant läuft (Messgröße: ein Fall).
+  nicht in Gruppen je Mandant läuft (Messgröße: ein Fall);
+- zu Nr. 6: ein Worker des Kerns eine Arbeit braucht, die nicht zur geschlossenen Menge von `BackgroundWorkPort` gehört,
+  der Port einen Sicherheitskontext oder eine Policy-Prüfung braucht, oder ein Aufruf von außen mehr auslöst als
+  ohnehin Fälliges früher (Messgröße: ein Fall).
 
 ## Geschichte
 
@@ -211,3 +215,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: fällige Arbeit der IAM-Module (Nr. 7) | — |
 | 2026-12-02 | Nr. 7 nach Durchsicht in getrenntem Kontext, weiter Proposed: Folgepflichten, Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `SPEC-531` in `Schärft:`; Re-Evaluierungs-Trigger zu Nr. 6 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
