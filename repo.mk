@@ -120,8 +120,8 @@ hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 
 # Push-Schutz fuer main (LH-QA-19). Der Hook liegt unter .githooks/pre-push; die Probe faehrt ihn gegen temporaere
-# git-Repos. hooks-install setzt das Ausfuehrbit allein fuer commit-msg, git verwirft einen nicht ausfuehrbaren Hook
-# still: pre-push-traeger haelt es fuer pre-push.
+# git-Repos. hooks-install setzt das Ausfuehrbit allein fuer commit-msg, und git ruft einen nicht ausfuehrbaren Hook
+# nicht (es meldet das allein als Hinweis): pre-push-traeger haelt das Bit fuer pre-push.
 .PHONY: pre-push-probe pre-push-traeger
 
 pre-push-probe: ## Proben des pre-push-Hooks gegen temporaere git-Repos, ohne Netz und Docker — KEIN Gate

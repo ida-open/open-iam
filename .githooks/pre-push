@@ -1,32 +1,46 @@
 #!/usr/bin/env bash
 # pre-push — haelt einen Push auf refs/heads/main auf, solange der Gate-Nachweis den gepushten Inhalt nicht deckt
 # (LH-QA-19). git ruft den Hook mit `<remote-name> <url>` und liefert je Ref eine Zeile auf stdin:
-# `<local ref> <local sha> <remote ref> <remote sha>`; Exit ungleich 0 bricht den Push ab.
+# `<local ref> <local sha> <remote ref> <remote sha>`, durch je ein Leerzeichen getrennt; Exit ungleich 0 bricht den
+# Push ab.
 #
 # ZUSAGE. Ein Push mit Ziel refs/heads/main geht nur durch, wenn der gepushte Stand HEAD ist, der Arbeitsbaum sauber
 # ist und der Inhalts-Hash des Baums gleich .harness/state/gates-passed.diffsha ist — dem Nachweis, den
 # tools/harness/record-gates.sh nach einem gruenen `make gates` schreibt und den der Stop-Hook liest; die Hash-Funktion
 # ist tools/harness/working-tree-hash.sh. Andere Refs, Tags und das Loeschen von main passieren ohne Pruefung.
+# Kopplung: DIFFSHA und HEADSTEMPEL unten nennen dieselben zwei Dateien wie record-gates.sh; beide Fassungen gleich
+# halten.
+#
+# MODUS UND GITLINK. Der Hash sieht Dateiinhalte, nicht den Dateimodus und nicht den Gitlink. Liegt der gestempelte
+# Commit im Repo, weist der Hook auf beiden Wegen ab, wenn `git diff --raw` zwischen ihm und HEAD einen Gitlink
+# (160000), einen Symlink (120000) oder einen Wechsel zwischen zwei Modi nennt.
+#
+# SAUBERER BAUM. `git status` laeuft mit `--untracked-files=all` und `--ignore-submodules=none`, damit eine
+# Einstellung des Aufrufers (`status.showUntrackedFiles`) nichts verdeckt; ein Index-Eintrag mit assume-unchanged oder
+# skip-worktree (`git ls-files -v`: Kleinbuchstabe oder S) weist den Push ab.
 #
 # ZWEITER WEG (Doku). Deckt der Nachweis den Inhalt nicht, geht der Push durch, wenn sich seit dem gestempelten HEAD
-# (.harness/state/gates-passed.head) allein Dateien unter docs/ oder spec/ und Markdown-Dateien der Wurzel (README.md,
-# AGENTS.md) geaendert haben und `make docs-check-host`, das Doku-Gate aus `make gates`, gruen ist. Eine Markdown-Datei
-# in einem Unterverzeichnis ausser docs/ und spec/ (harness/, tools/, ein Projektverzeichnis, stempel/, .claude/,
-# .harness/) gilt nicht als Doku: ein Test oder ein Stempel kann sie lesen, `make gates` laeuft dann. Der Vergleich
-# ist ein Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase, solange der
-# gestempelte Commit im Repo liegt. Ein leerer Unterschied bei abweichendem Hash weist der Hook ab: der Lauf deckte
-# dann einen Inhalt, den HEAD nicht traegt.
+# (.harness/state/gates-passed.head) allein Markdown-Dateien (Endung .md) unter docs/ oder spec/ und Markdown-Dateien
+# der Wurzel (README.md, AGENTS.md) geaendert haben und `make docs-check-host`, das Doku-Gate aus `make gates`, gruen
+# ist. Jede andere Datei unter docs/ oder spec/ (eine compose-Datei, ein Beleg-Skript, eine .kt) liest ein Gate aus
+# `make gates`; ebenso eine Markdown-Datei in einem anderen Verzeichnis (harness/, tools/, stempel/, .claude/,
+# .harness/, ein Projektverzeichnis): ein Test oder ein Stempel kann sie lesen. Der Vergleich ist ein Baumvergleich
+# (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase, solange der gestempelte Commit
+# im Repo liegt. Ein leerer Unterschied bei abweichendem Hash weist der Hook ab: der Lauf deckte dann einen Inhalt,
+# den HEAD nicht traegt.
 #
-# FAIL-CLOSED. Jeder Fehler auf einem Push nach main endet mit Exit 1: `set -e` und der EXIT-Trap unten.
+# FAIL-CLOSED. Jeder Fehler auf einem Push nach main endet mit Exit 1: `set -e` und der EXIT-Trap unten. Eine Zeile
+# von stdin wird an einzelnen Leerzeichen geteilt; eine Zeile mit Ziel main und leerem lokalem Stand ist kein Loeschen.
 #
 # GRENZEN. Ein Stolperdraht, keine Sandbox: `git push --no-verify` umgeht ihn, ein Klon ohne `make hooks-install`
-# traegt ihn nicht, und ein Commit oder Merge auf dem lokalen main bleibt moeglich. Er prueft Inhalt und HEAD, nicht,
-# welche Gates liefen; den Nachweis schreibt jeder, der die zwei Dateien unter .harness/state/ schreiben kann. Der Doku-Weg
-# nimmt den gestempelten HEAD als den geprueften Stand und liest keine Pfade ausser den Mengen oben.
+# traegt ihn nicht, und ein Commit oder Merge auf dem lokalen main bleibt moeglich. Er prueft Inhalt, Modus und HEAD,
+# nicht, welche Gates liefen; den Nachweis schreibt jeder, der die zwei Dateien unter .harness/state/ schreiben kann.
+# Der Doku-Weg nimmt den gestempelten HEAD als den geprueften Stand. Eine .md unter docs/, die ein Skript liest, behandelt
+# er als Doku; docs-check liest sie ohnehin, und den fuehrt der Hook selbst.
 #
-# ABHAENGIGKEIT. git, bash, sha256sum und tools/harness/*.sh; der Doku-Weg ruft `make docs-check-host`, das ohne
-# Docker laeuft, sobald das d-check aus `make dcheck-fetch` liegt. Kein Netz. Aktiviert ueber `make hooks-install`
-# (core.hooksPath); die Probe ist `make pre-push-probe`.
+# ABHAENGIGKEIT. git, bash (mapfile -d: ab 4.4), grep, sha256sum und tools/harness/*.sh; der Doku-Weg ruft
+# `make docs-check-host`, das ohne Docker laeuft, sobald das d-check aus `make dcheck-fetch` liegt. Kein Netz.
+# Aktiviert ueber `make hooks-install` (core.hooksPath); die Probe ist `make pre-push-probe`.
 set -euo pipefail
 
 DIFFSHA=.harness/state/gates-passed.diffsha
@@ -54,6 +68,35 @@ abweisen() {
   exit 1
 }
 
+# gestempelter_commit — gibt den gestempelten HEAD aus, wenn die Datei liegt und der Commit im Repo liegt; sonst
+# Exit 1 ohne Ausgabe.
+gestempelter_commit() {
+  local gestempelt
+  [ -f "$HEADSTEMPEL" ] || return 1
+  gestempelt="$(cat "$HEADSTEMPEL")"
+  git rev-parse --verify -q "${gestempelt}^{commit}" >/dev/null || return 1
+  printf '%s\n' "$gestempelt"
+}
+
+# modus_pruefen — Modus- und Gitlink-Wechsel seit dem gestempelten HEAD; ohne den Commit im Repo gibt es nichts zu
+# vergleichen.
+modus_pruefen() {
+  local gestempelt raw alt neu rest
+  gestempelt="$(gestempelter_commit)" || return 0
+  raw="$(git diff --raw --no-renames --no-abbrev "$gestempelt" HEAD --)"
+  while read -r alt neu rest; do
+    alt="${alt#:}"
+    case "$alt $neu" in
+      "160000 "*|*" 160000"|"120000 "*|*" 120000")
+        abweisen "seit dem gestempelten HEAD ${gestempelt:0:12} ist ein Gitlink oder Symlink hinzugekommen, entfallen oder geaendert (${rest#*$'\t'}); der Hash sieht ihn nicht." ;;
+      "000000 "*|*" 000000") ;;
+      *)
+        [ "$alt" = "$neu" ] \
+          || abweisen "seit dem gestempelten HEAD ${gestempelt:0:12} hat sich ein Dateimodus geaendert ($alt nach $neu: ${rest#*$'\t'}); der Hash sieht ihn nicht." ;;
+    esac
+  done <<<"$raw"
+}
+
 # doku_weg — der zweite Weg; kehrt nur bei Erfolg zurueck.
 doku_weg() {
   local gestempelt pfad
@@ -67,7 +110,7 @@ doku_weg() {
     || abweisen "der Nachweis deckt einen Inhalt, den HEAD nicht traegt: seit dem gestempelten HEAD ${gestempelt:0:12} hat sich nichts geaendert, und der Hash weicht doch ab."
   for pfad in "${pfade[@]}"; do
     case "$pfad" in
-      docs/*|spec/*) ;;
+      docs/*.md|spec/*.md) ;;
       */*) fremd+=("$pfad") ;;
       *.md) ;;
       *) fremd+=("$pfad") ;;
@@ -84,15 +127,20 @@ doku_weg() {
 
 # main_pruefen <lokale SHA> — Pruefung einer Zeile mit Ziel refs/heads/main.
 main_pruefen() {
-  local gepusht="$1" head status hash nachweis
+  local gepusht="$1" head status index verdeckt hash nachweis
   cd "$(git rev-parse --show-toplevel)"
   head="$(git rev-parse --verify -q HEAD)"
   [ "$gepusht" = "$head" ] \
     || abweisen "gepusht wird '$gepusht', nicht HEAD ($head)." "HEAD auschecken und von dort pushen (git push origin HEAD:main), nachdem make gates gruen lief."
-  status="$(git status --porcelain)"
+  status="$(git status --porcelain --untracked-files=all --ignore-submodules=none)"
   [ -z "$status" ] \
     || abweisen "der Arbeitsbaum ist nicht sauber; der Nachweis gilt dem Baum, gepusht wird HEAD." "committen oder verwerfen, make gates fahren, danach erneut pushen."
+  index="$(git ls-files -v)"
+  verdeckt="$(grep -m1 -E '^[a-zS] ' <<<"$index" || true)"
+  [ -z "$verdeckt" ] \
+    || abweisen "der Index verdeckt Aenderungen (assume-unchanged oder skip-worktree): ${verdeckt:2}" "das Flag aufheben (git update-index --no-assume-unchanged, --no-skip-worktree), make gates fahren, danach erneut pushen."
   [ -f "$DIFFSHA" ] || abweisen "der Nachweis fehlt ($DIFFSHA)."
+  modus_pruefen
   hash="$(bash tools/harness/working-tree-hash.sh)"
   nachweis="$(cat "$DIFFSHA")"
   if [ "$hash" = "$nachweis" ]; then
@@ -109,11 +157,12 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 done
 
 for zeile in "${zeilen[@]+"${zeilen[@]}"}"; do
-  lokal=""
-  ziel=""
-  read -r _ lokal ziel _ <<<"$zeile" || true
-  [ "$ziel" = refs/heads/main ] || continue
-  # Nur Nullen als lokaler Stand heisst Loeschen; eine leere oder fehlerhafte Zeile ist kein Loeschen.
+  # An einzelnen Leerzeichen geteilt: zwei Leerzeichen hintereinander ergeben ein leeres Feld.
+  feld=()
+  mapfile -t feld <<<"${zeile// /$'\n'}"
+  [ "${feld[2]:-}" = refs/heads/main ] || continue
+  lokal="${feld[1]:-}"
+  # Nur Nullen als lokaler Stand heisst Loeschen; ein leerer lokaler Stand ist kein Loeschen.
   if [[ "$lokal" =~ ^0+$ ]]; then continue; fi
   main_pruefen "$lokal"
 done

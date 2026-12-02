@@ -3,12 +3,12 @@
 # Zusage: Je Fall ein frisches Repo mit dem Hook dieses Baums, der Hash-Funktion und dem Nachweis-Schreiber
 # (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh) dieses Baums; der Nachweis kommt aus dem echten
 # record-gates.sh. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
-# oder rot ist. Die Faelle 1 bis 16 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 pushen mit einem echten
+# oder rot ist. Die Faelle 1 bis 16 und 20 bis 23 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 pushen mit einem echten
 # `git push` in ein Bare-Repo. Der Doku-Weg ruft `make docs-check-host`; ein `make`-Stub im PATH des Hooks haelt die
 # Aufrufe fest und endet mit dem Exit aus STUB_MAKE_EXIT.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau eines Falls scheitert.
 # Grenze: Die Probe belegt den Hook an den Faellen unten, nicht jeden Pfad; die Ausfuehrbarkeit von `pre-push-traeger`
-# gehoert nicht dazu. Kein Netz, kein Docker; die Laufzeit liegt unter zwei Sekunden.
+# gehoert nicht dazu. Kein Netz, kein Docker; eine Probe dauert einige Sekunden, je nach Rechner.
 set -euo pipefail
 
 fehler=0
@@ -72,7 +72,7 @@ basis_bauen() {
 # neues_repo — frische Kopie der Basis in $tmp/r, Nachweis vorhanden und HEAD = A.
 neues_repo() {
   rm -rf "$tmp/r"
-  cp -a "$tmp/basis" "$tmp/r"
+  cp -R "$tmp/basis" "$tmp/r"
   cd "$tmp/r"
 }
 
@@ -94,7 +94,7 @@ lauf() {
   : > "$tmp/make.log"
   local zusatz="${2:-$tmp/stub}"
   set +e
-  aus="$(PATH="$zusatz:$PATH" STUB_LOG="$tmp/make.log" ./.githooks/pre-push origin file:///entfernt 2>&1 <<<"$1")"
+  aus="$(PATH="$zusatz:$PATH" STUB_LOG="$tmp/make.log" bash .githooks/pre-push origin file:///entfernt 2>&1 <<<"$1")"
   rc=$?
   set -e
 }
@@ -243,13 +243,25 @@ lauf "$(main_zeile)"
 pruefe "9c Markdown der Wurzel (README.md, AGENTS.md) seit dem Lauf, make gruen: 0" 0 "Doku-Weg"
 pruefe_make "9c make genau einmal mit docs-check-host" "docs-check-host"
 
+# 9d Markdown unter docs/ in beliebiger Tiefe, auch mit Umlaut, Leerzeichen und Zeilenumbruch im Pfad
+neues_repo
+sonderpfad=$'docs/zeile\nzwei.md'
+mkdir -p docs/plan/adr/belege/0023 "docs/Übersicht"
+echo neu > docs/plan/adr/belege/0023/notiz.md
+echo neu > "docs/Übersicht/neue Seite.md"
+echo neu > "$sonderpfad"
+commit_alle doku-sonderpfade
+lauf "$(main_zeile)"
+pruefe "9d Markdown unter docs/ (Tiefe, Umlaut, Leerzeichen, Zeilenumbruch), make gruen: 0" 0 "Doku-Weg"
+pruefe_make "9d make genau einmal mit docs-check-host" "docs-check-host"
+
 # 10 Doku-Weg rot
 for code in 1 2; do
   neues_repo
   doku_commit
   : > "$tmp/make.log"
   set +e
-  aus="$(PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/make.log" STUB_MAKE_EXIT=$code ./.githooks/pre-push origin file:///entfernt 2>&1 <<<"$(main_zeile)")"
+  aus="$(PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/make.log" STUB_MAKE_EXIT=$code bash .githooks/pre-push origin file:///entfernt 2>&1 <<<"$(main_zeile)")"
   rc=$?
   set -e
   pruefe "10 Doku seit dem Lauf, make Exit $code: 1" 1 "docs-check-host ist rot"
@@ -276,6 +288,18 @@ commit_alle wurzel-datei
 lauf "$(main_zeile)"
 pruefe "11c Datei der Wurzel, kein Markdown (build.gradle.kts): 1" 1 "ausserhalb des Doku-Wegs"
 pruefe_make "11c make nicht gerufen" ""
+
+# 11d Dateien unter docs/ und spec/, die kein Markdown sind oder deren Verzeichnis nur so beginnt
+for pfad in docs/plan/adr/belege/0023/compose.yaml spec/x.kt docs/q.sql docs/l.log docs/plan/adr/belege/s.sh \
+  docs-site/x.md specs/y.md; do
+  neues_repo
+  mkdir -p "$(dirname "$pfad")"
+  echo neu > "$pfad"
+  commit_alle pfad
+  lauf "$(main_zeile)"
+  pruefe "11d allein $pfad seit dem Lauf: 1" 1 "ausserhalb des Doku-Wegs"
+  pruefe_make "11d $pfad: make nicht gerufen" ""
+done
 
 # 12 Pfade, die make gates liest
 for pfad in stempel/s .claude/c.md .harness/h.md harness/mk/m.md harness/README.md tools/t.md iam/i.md blf/b.md \
@@ -315,6 +339,75 @@ pruefe "15 Hash weicht ab, head-Stempel fehlt: 1" 1 "Nachweis deckt den Inhalt n
 neues_repo
 lauf "$(main_zeile)" "$tmp/stub-sha"
 pruefe "16 sha256sum scheitert mit Exit 3: genau 1" 1 "Fehler im Hook"
+
+# 20 Dateimodus, Gitlink und Symlink: der Hash sieht sie nicht
+neues_repo
+chmod -x .githooks/pre-push
+commit_alle modus-hook
+lauf "$(main_zeile)"
+pruefe "20a Modus von .githooks/pre-push von 755 auf 644 seit dem Lauf: 1" 1 "Dateimodus"
+neues_repo
+chmod +x src/a.kt
+commit_alle modus-code
+lauf "$(main_zeile)"
+pruefe "20b chmod +x an einer Quelldatei seit dem Lauf: 1" 1 "Dateimodus"
+neues_repo
+mkdir modul
+git update-index --add --cacheinfo "160000,$(kopf),modul"
+git commit -q -m gitlink
+lauf "$(main_zeile)"
+pruefe "20c Gitlink seit dem Lauf: 1" 1 "Gitlink oder Symlink"
+neues_repo
+ln -s ../src/a.kt docs/l.md
+commit_alle symlink
+lauf "$(main_zeile)"
+pruefe "20d Symlink unter docs/ seit dem Lauf: 1" 1 "Gitlink oder Symlink"
+neues_repo
+echo "$null" > .harness/state/gates-passed.head
+lauf "$(main_zeile)"
+pruefe "20e Nachweis passt, gestempelter Commit fehlt im Repo (kein Vergleich moeglich): 0" 0 "deckt den Inhalt von HEAD"
+
+# 21 Sicht von git status und des Index
+neues_repo
+git config status.showUntrackedFiles no
+echo neu > unversioniert.txt
+gates
+lauf "$(main_zeile)"
+pruefe "21a status.showUntrackedFiles=no, unversionierte Datei unter dem Nachweis: 1" 1 "nicht sauber"
+neues_repo
+git update-index --assume-unchanged docs/a.md
+echo lokal >> docs/a.md
+gates
+lauf "$(main_zeile)"
+pruefe "21b assume-unchanged auf einer geaenderten Datei unter dem Nachweis: 1" 1 "Index verdeckt"
+neues_repo
+git update-index --skip-worktree docs/a.md
+echo lokal >> docs/a.md
+gates
+lauf "$(main_zeile)"
+pruefe "21c skip-worktree auf einer geaenderten Datei unter dem Nachweis: 1" 1 "Index verdeckt"
+
+# 22 Zeilen von stdin
+neues_repo_ohne_nachweis
+lauf ""
+pruefe "22a leere Zeile ohne Nachweis: 0" 0
+pruefe_still "22a stumm"
+lauf "$(zeile refs/heads/x "" refs/heads/main)"
+pruefe "22b Ziel main, lokaler Stand leer: 1" 1 "nicht HEAD"
+lauf "$(zeile refs/heads/x 0123456789012345678901234567890123456789 refs/heads/main)"
+pruefe "22c lokaler Stand mit fuehrender Null, kein Loeschen: 1" 1 "nicht HEAD"
+lauf "$(zeile refs/heads/x 0000000000000000000000000000000000000001 refs/heads/main)"
+pruefe "22d lokaler Stand aus Nullen und einer 1, kein Loeschen: 1" 1 "nicht HEAD"
+lauf "$(zeile refs/heads/x 000000000000000000000000000000000000000000 refs/heads/main)"
+pruefe "22e Loeschen mit mehr Nullen als eine SHA: 0" 0
+i=0
+while [[ "$(kopf)" != 0* ]]; do
+  i=$((i + 1))
+  [ "$i" -lt 500 ] || { echo "pre-push-probe: kein Commit mit fuehrender Null in 500 Versuchen" >&2; exit 2; }
+  git commit -q --allow-empty -m "n$i"
+done
+lauf "$(main_zeile)"
+pruefe "22f HEAD mit fuehrender Null als Ziel-SHA, kein Nachweis: 1" 1 "Nachweis fehlt"
 
 # 17 bis 19 mit echtem git push
 neues_repo_ohne_nachweis
@@ -392,6 +485,15 @@ if [ "$modus" = 100755 ]; then
 else
   fehler=$((fehler + 1))
   echo "ROT   19 .githooks/pre-push hat im Index den Modus '$modus'"
+fi
+
+# 24 Das Ziel, das der Stub im Doku-Weg vertritt, gibt es.
+faelle=$((faelle + 1))
+if make -C "$wurzel" -n docs-check-host >/dev/null 2>&1; then
+  echo "ok    24 make docs-check-host ist ein Ziel dieses Baums"
+else
+  fehler=$((fehler + 1))
+  echo "ROT   24 make docs-check-host ist kein Ziel dieses Baums"
 fi
 
 echo "pre-push-probe: $faelle Pruefungen, $fehler rot"
