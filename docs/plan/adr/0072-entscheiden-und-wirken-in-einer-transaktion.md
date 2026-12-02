@@ -1,4 +1,4 @@
-# ADR-0072: Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft
+# ADR-0072: Wirken auf dem neuesten Stand, außer er betrifft einen hinzugekommenen Urheber
 
 **Status:** Proposed
 
@@ -62,34 +62,40 @@ Zeitpunkt; kein Verbot gängiger Definitionen.
 
 ## Entscheidung
 
-Wir wählen **Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft** (Option G). Für
-eine Instanz, die `ObjectChanged.v2` ausgelöst hat, und für jeden `APPLY_COMMAND`:
+Wir wählen **Wirken auf dem neuesten Stand, außer er betrifft einen hinzugekommenen Urheber** (Option G). Für eine
+Instanz, die `ObjectChanged.v2` ausgelöst hat, und für jeden `APPLY_COMMAND`:
 
 1. **Zwei Kandidaten.** In der Transaktion des Befehls sperrt der Schritt das auslösende Objekt an der Stelle
    „Objektzeilen“ der Reihenfolge nach `SPEC-386` Nr. 6 und bildet:
-   - *O*, die **Wirkung des Ereignisses**: der Weg und die Befehlsfelder auf der Version, die das Ereignis nennt
-     (`aggregateVersion`), mit den Urhebern des Ereignisses C0;
+   - *O*, die **Wirkung des Ereignisses**: der Weg und die Befehlsfelder auf der Version V0, mit den Urhebern C0. Am
+     Anfang ist V0 die Version, die das Ereignis nennt (`aggregateVersion`), C0 die Urheber des Ereignisses;
    - *N*, die **Wirkung des neuesten Stands**: der Weg — jeder `EVALUATE_RULE`, auf den sich ein `BRANCH` vor dem
      Befehl stützt — und die Befehlsfelder auf dem gesperrten Stand, mit den Urhebern C1. C1 ist C0 vereinigt mit den
-     `causes` jeder späteren Version, die etwas ändert, das die Definition liest: ein Feld ihres Auslösers, ein
-     Attribut, das ein `EVALUATE_RULE` nach dem `dependencyGraph` liest, oder ein Attribut, das ein Befehlsfeld liest.
-2. **Wahl.** Gleichen sich O und N in Weg und Befehlsfeldern, wirkt O mit C0. Sonst wirkt N mit C1, außer N verschafft
-   einer Identität aus C1 ohne C0 gegenüber O einen Vorteil nach `SPEC-386` Nr. 4 und Nr. 7; dann wirkt O mit C0. Es
-   wirkt immer genau einer; eine Instanz endet nie ohne Wirkung, weil ein Urheber hinzukam.
-3. **Weg.** Weicht der Weg des gewählten Kandidaten von dem ab, den die Instanz gegangen ist, führt der Schritt keinen
-   Befehl aus und setzt die Instanz am anderen Ziel des `BRANCH` fort, auf den die Abweichung zurückgeht; Ergebnisse
-   und `decisionId` ersetzt er nach dem gewählten Kandidaten. `EVALUATE_RULE` liest weiter den Stand beim Schritt;
-   entschieden wird beim Befehl.
-4. **Versionen tragen ihre Urheber.** Jede Version eines Objekts hält die `causes` ihrer Mutation in der
+     `causes` jeder Version nach V0, die das Objekt löscht oder ein Attribut ändert, das die Definition liest: nach
+     dem `dependencyGraph` eines `EVALUATE_RULE` oder in einem Befehlsfeld.
+2. **Wahl.** Gleichen sich O und N in Weg und Befehlsfeldern, wirkt O mit C0. Sonst wirkt N mit C1, außer ein Befehl
+   von O oder von N betrifft eine Identität aus C1 ohne C0 — als `identityId` oder als Objekt des Befehls —; dann
+   wirkt O mit C0. Die Regel braucht keinen Vergleich zweier Wirkungen und kein Berechtigungsmodell; sie gilt auch für
+   einen Befehl, den N gegenüber O auslässt.
+3. **Fortschreiben.** Wirkt N, werden V0 der gesperrte Stand und C0 zu C1; wirkt O, bleiben beide.
+4. **Weg.** Weicht der Weg des gewählten Kandidaten von dem ab, den die Instanz gegangen ist, führt der Schritt keinen
+   Befehl aus und setzt die Instanz am anderen Ziel des `BRANCH` fort, auf den die Abweichung zurückgeht — auch wenn
+   dieses Ziel vor dem Schritt liegt; nach `SPEC-462` Nr. 1 liegt es nach seinem `BRANCH`. Ergebnisse und
+   `decisionId` ersetzt er nach dem gewählten Kandidaten; ein Befehl danach erhält eine neue `commandId`. Je Version
+   des Objekts wechselt eine Instanz höchstens einmal den Weg; so endet jede Instanz.
+5. **Prüfung vor dem Ergebnis.** Wirkt N, prüft der Befehl die eigene Gunst mit C1 (etwa `SPEC-309` Nr. 3 h)) vor der
+   Prüfung auf `NO_EFFECT` (Nr. 3 e)); weist sie ab, wirkt O mit C0. Kein `NO_EFFECT` verdeckt so eine Abweisung.
+6. **Versionen tragen ihre Urheber.** Jede Version eines Objekts hält die `causes` ihrer Mutation in der
    Versionshistorie, damit C1 nach dem Aufräumen der Outbox bestimmbar ist; sie entfallen und werden pseudonymisiert
    wie die übrige Historie.
-5. **Nachweis.** Wirkt N statt O, wirkt O statt N, oder wechselt der Weg, erzeugt der Schritt ein Audit-Ereignis mit
-   den Versionen beider Kandidaten, dem gewählten und dem Grund, ohne Werte. Name und Felder legt die Spezifikation
-   fest.
-6. **Reihenfolge.** Eine ältere Instanz wirkt auf dem neuesten Stand, außer ein hinzugekommener Urheber gewönne
-   dadurch; dann wirkt sie, was ihr Ereignis verlangte, und die Instanz des späteren Ereignisses prüft dessen Urheber
+7. **Nachweis.** Wirkt N statt O, wirkt O statt N, oder wechselt der Weg, erzeugt der Schritt ein Audit-Ereignis mit
+   V0, dem gesperrten Stand, dem gewählten Kandidaten und dem Grund, ohne Werte. Name und Felder legt die
+   Spezifikation fest.
+8. **Reihenfolge.** Eine ältere Instanz wirkt auf dem neuesten Stand, außer der Befehl betrifft einen hinzugekommenen
+   Urheber; dann wirkt sie, was ihr Ereignis verlangte, und die Instanz des späteren Ereignisses prüft dessen Urheber
    selbst. So hängt das Ergebnis nicht davon ab, welche Instanz zuerst läuft.
 
+Ein gelöschtes Objekt, dessen Version V0 nicht mehr lesbar ist, lässt den Schritt nach `SPEC-462` Nr. 2 c) scheitern.
 Für andere Auslöser als `ObjectChanged.v2` und für Objekte, die eine Regel oder ein Befehlsfeld über Relationen liest,
 gilt das nicht; die Bedrohung bleibt dort offen (Grenze unten). Die Spezifikation zieht die Entscheidung in den unter
 **Schärft** genannten Stellen nach; der Code folgt mit einem Folge-Slice.
@@ -105,7 +111,8 @@ gilt das nicht; die Bedrohung bleibt dort offen (Grenze unten). Die Spezifikatio
 | E — Nichts tun | Kein Code | Rechte-Rest und umgangene Prüfung sind sicherheitsrelevant |
 | F — Entscheiden auf dem Stand des Ereignisses, Verdrängung durch neuere Versionen | Stand und Urheber gehören zusammen | Instanzen, die gar nicht wirken; Befehlsfelder ungeschützt; Verbot von `change` bricht Definitionen (zweites Review) |
 | H — B mit allen Urhebern seit dem Ereignis | Lebendig, sieht P2 | Unbeteiligte Selbstpflege blockiert legitime Zuweisungen; eine Abweisung lässt die Instanz scheitern |
-| **G — Wirken auf dem neuesten Stand, wo es den hinzugekommenen Urhebern nichts verschafft (gewählt)** | Immer genau eine Wirkung; Urheber nur, wo sie Gelesenes ändern; fällt bei Eigennutz auf die Wirkung des Ereignisses zurück; kein Verbot von Definitionen | Zwei Auswertungen je Befehl; Urheber je Version in der Historie; Weg kann wechseln |
+| G1 — G, Vorteil gemessen nach `SPEC-386` Nr. 4 und Nr. 7 | Misst genau den Vorteil | Braucht ein aktives Berechtigungsmodell; vergleicht vorher und nachher, nicht zwei Wirkungen, und ist für verschiedene Wege unentscheidbar (dritte Nachschau) |
+| **G — Wirken auf dem neuesten Stand, außer er betrifft einen hinzugekommenen Urheber (gewählt)** | Entscheidbar ohne Berechtigungsmodell; Urheber nur, wo sie Gelesenes ändern; fällt bei Betroffenheit auf die Wirkung des Ereignisses zurück; kein Verbot von Definitionen | Zwei Auswertungen je Befehl; Urheber je Version in der Historie; Weg kann wechseln; fällt auch zurück, wenn der Betroffene nichts gewinnt |
 
 ## Konsequenzen
 
@@ -118,7 +125,10 @@ gilt das nicht; die Bedrohung bleibt dort offen (Grenze unten). Die Spezifikatio
   Versionen.
 - Negativ: Die Versionshistorie wächst um die `causes` je Version.
 - Grenze: Die weiteren Objekte des Befehls sperrt der Schritt nach der Auswertung der Felder; ein Deadlock daraus endet
-  als `CONFLICT` mit Wiederholung (`SPEC-441` Nr. 2 d) und e)).
+  als `CONFLICT` mit Wiederholung (`SPEC-441` Nr. 2 d) und e)). Die Spezifikation nimmt diese Sperre ausdrücklich von
+  der Zusage „kein Deadlock“ in `SPEC-386` Nr. 6 aus.
+- Grenze: Ändert der Betroffene selbst etwas, das der Prozess liest, wirkt die ältere Instanz das, was ihr Ereignis
+  verlangte, auch wenn er dadurch nichts gewönne; seine eigene Instanz folgt.
 - Grenze: Ein Wegwechsel lässt Schritte stehen, die zwischen `BRANCH` und Befehl schon gewirkt haben; das ist eine
   Eigenschaft der Definition.
 - Grenze: Über Relationen gelesene Objekte und andere Auslöser als `ObjectChanged.v2` sind nicht erfasst; die
@@ -140,6 +150,8 @@ Jeder Fall erzwingt die Reihenfolge über direkte Aufrufe von `advance`.
 | Durchstich-Test | Folge 2: Fehlversuch von `assign`, danach Wechsel; zwei Instanzen in beiden Reihenfolgen: Stand der jüngsten Version | `make durchstich` |
 | Durchstich-Test | Dritte Instanz aus dem Zurückschreiben der Neuberechnung nach einem Entzug weist nicht wieder zu | `make durchstich-ganzer-weg` |
 | Durchstich-Test | Jede Wahl von N statt O, O statt N und jeder Wegwechsel erzeugt genau ein Audit-Ereignis | `make durchstich` |
+| Durchstich-Test | Folge 1 ohne aktives Berechtigungsmodell, wie in der Referenz: dasselbe Ergebnis wie mit Modell | `make durchstich` |
+| Durchstich-Test | Eigener `UPDATE_OBJECT` der Instanz ändert Gelesenes: die Instanz wirkt weiter, ohne Wegwechsel durch sich selbst | `make durchstich` |
 | Durchstich-Test | Mutation desselben Objekts nebenläufig zum Befehl: beide enden, kein Deadlock ohne Wiederholung | `make durchstich` |
 
 Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
@@ -161,6 +173,7 @@ Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
 | 2026-12-02 | Proposed | Closure von `wave-010-durchstich`, Übergabe Spec-Lücke Serialisierung je auslösendem Objekt |
 | 2026-12-02 | Überarbeitet, weiter Proposed: Option B verworfen, Option F gewählt | `docs/reviews/2026-12-02-adr-0072.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
 | 2026-12-02 | Überarbeitet, weiter Proposed: Option F verworfen, Option G gewählt | `docs/reviews/2026-12-02-adr-0072-nachschau.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
+| 2026-12-02 | Überarbeitet, weiter Proposed: Maß des Vorteils durch Betroffenheit ersetzt, Fortschreiben, Prüfung vor `NO_EFFECT`, Wegwechsel geregelt | `docs/reviews/2026-12-02-adr-0072-nachschau-2.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
