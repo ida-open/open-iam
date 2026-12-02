@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -616,6 +616,17 @@ Erneut prüfen, wenn
   Service-Accounts erst außerhalb der Bestandsaufnahme auffallen (Messgröße: ein Fall);
 - eine Verwaltung des Realms `master` verlangt wird oder eine gepinnte Version ihm einen Client `realm-management`
   gibt;
+- zu Nr. 6 (Zuschnitt der Artefakte): ein aufgelöster Abhängigkeitsbaum eines Pflichtmoduls der IAM-Libraries eine
+  Keycloak- oder JWT-Bibliothek trägt, obwohl `make architecture-check` grün ist, oder eine Anwendung den
+  OIDC-Adapter oder den Keycloak-Connector nur zusammen mit dem jeweils anderen oder mit einem Keycloak-SDK einbinden
+  kann ([`SPEC-106`](../../../spec/specification.md#spec-106--dependency--sbom--und-security-gates),
+  [`SPEC-109`](../../../spec/specification.md#spec-109--oidc--und-keycloak-artefakte); Messgröße: ein Fall);
+- zu Nr. 8 (Testinstanz, Proxy, testeigener Issuer): ein Token, das `make oidc-security-check` am testeigenen Issuer
+  abweist oder annimmt und das `KC-E2E-001` oder `KC-E2E-002` am echten Keycloak anders behandeln, der
+  fehlerinjizierende Proxy eine der genannten Störungen im Container-Verbund nicht erzeugen kann oder das Gate-Target
+  die Instanz nicht aus dem per Digest fixierten Image startet
+  ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness);
+  Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
@@ -640,3 +651,4 @@ Pflichteinrichtung nicht erprobten Aufgaben.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Re-Evaluierungs-Trigger zu Nr. 6 (Zuschnitt der Artefakte) und Nr. 8 (Testinstanz, Proxy, testeigener Issuer) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
