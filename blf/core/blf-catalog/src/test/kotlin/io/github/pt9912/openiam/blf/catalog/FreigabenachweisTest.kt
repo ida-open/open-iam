@@ -367,6 +367,9 @@ class FreigabenachweisTest {
         "Restbits im letzten Zeichen" to Kodierung::mitRestbits,
     )
 
+    /** Fälle, deren Abweisung ausblieb; jeder Fall läuft für sich, auch nach einem Fehlschlag des vorigen. */
+    private val missed = mutableListOf<String>()
+
     private fun PackageApproval.withSignature(role: ApprovalRole, form: (String) -> String): PackageApproval = when (role) {
         ApprovalRole.AUTHOR -> copy(author = author!!.copy(signature = form(author!!.signature)))
         ApprovalRole.APPROVER -> copy(approver = approver!!.copy(signature = form(approver!!.signature)))
@@ -383,10 +386,23 @@ class FreigabenachweisTest {
         fixture.allowlist = fixture.allowlist.map { if (it.keyId == keyId) it.copy(publicKey = form(it.publicKey)) else it }
     }
 
-    private fun assertRejectedAsIntegrity(label: String, block: () -> Unit) {
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code(block), label)
-        assertEquals("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", lastAudit(), label)
+    /** [call] endet als `RULE_PACKAGE_INTEGRITY_FAILED` mit erfasster Abweisung und [effect]; sonst steht [label] in [missed]. */
+    private fun expectIntegrity(label: String, effect: () -> Unit = {}, call: () -> Unit) {
+        val rows = fixture.records.rows
+        val audit = fixture.audit
+        try {
+            assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code(call))
+            assertEquals("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", lastAudit())
+            effect()
+        } catch (failure: AssertionError) {
+            missed += label
+        } finally {
+            fixture.records.rows = rows
+            fixture.audit = audit
+        }
     }
+
+    private fun assertAllRejected() = assertEquals(emptyList<String>(), missed)
 
     @Test
     fun `kanonisch kodierte Unterschriften und Schluessel mit Auffuellzeichen werden entgegengenommen, aktiviert und geladen`() {
@@ -407,10 +423,12 @@ class FreigabenachweisTest {
         for (role in ApprovalRole.entries) {
             for ((name, form) in abweichungen) {
                 val approval = fixture.approval(file).withSignature(role, form)
-                assertRejectedAsIntegrity("$role, $name") { catalog.submit(fixture.context(), file, approval) }
-                assertEquals(0, fixture.stored(), "$role, $name")
+                expectIntegrity("$role, $name", effect = { assertEquals(0, fixture.stored()) }) {
+                    catalog.submit(fixture.context(), file, approval)
+                }
             }
         }
+        assertAllRejected()
     }
 
     @Test
@@ -427,11 +445,13 @@ class FreigabenachweisTest {
             for ((name, form) in abweichungen) {
                 val allowlist = fixture.allowlist
                 keyWith(keyId, form)
-                assertRejectedAsIntegrity("$keyId, $name") { catalog.submit(fixture.context(), file, approval) }
-                assertEquals(0, fixture.stored(), "$keyId, $name")
+                expectIntegrity("$keyId, $name", effect = { assertEquals(0, fixture.stored()) }) {
+                    catalog.submit(fixture.context(), file, approval)
+                }
                 fixture.allowlist = allowlist
             }
         }
+        assertAllRejected()
     }
 
     @Test
@@ -444,9 +464,9 @@ class FreigabenachweisTest {
         val before = held()
         for ((name, form) in abweichungen) {
             val again = fixture.approval(file, by = null).withSignature(ApprovalRole.APPROVER, form)
-            assertRejectedAsIntegrity(name) { catalog.submit(fixture.context(), file, again) }
-            assertEquals(before, held(), name)
+            expectIntegrity(name, effect = { assertEquals(before, held()) }) { catalog.submit(fixture.context(), file, again) }
         }
+        assertAllRejected()
         activate(stand)
         assertEquals(listOf(stand), active())
     }
@@ -458,11 +478,11 @@ class FreigabenachweisTest {
         for (role in ApprovalRole.entries) {
             for ((name, form) in abweichungen) {
                 tamperEncoding(role, form)
-                assertRejectedAsIntegrity("$role, $name") { activate(stand) }
-                assertEquals(emptyList<RuleStand>(), active(), "$role, $name")
+                expectIntegrity("$role, $name", effect = { assertEquals(emptyList<RuleStand>(), active()) }) { activate(stand) }
                 fixture.records.rows = saved
             }
         }
+        assertAllRejected()
         activate(stand)
         assertEquals(listOf(stand), active())
     }
@@ -474,13 +494,22 @@ class FreigabenachweisTest {
         for (keyId in listOf("k-author", "k-approver")) {
             for ((name, form) in abweichungen) {
                 keyWith(keyId, form)
-                assertRejectedAsIntegrity("$keyId, $name") { activate(stand) }
-                assertEquals(emptyList<RuleStand>(), active(), "$keyId, $name")
+                expectIntegrity("$keyId, $name", effect = { assertEquals(emptyList<RuleStand>(), active()) }) { activate(stand) }
                 fixture.allowlist = allowlist
             }
         }
+        assertAllRejected()
         activate(stand)
         assertEquals(listOf(stand), active())
+    }
+
+    /** Beim Laden gibt es keine erfasste Abweisung; der Fehlercode allein zählt. */
+    private fun expectLoadRejected(label: String, stand: RuleStand) {
+        try {
+            assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+        } catch (failure: AssertionError) {
+            missed += label
+        }
     }
 
     @Test
@@ -491,10 +520,11 @@ class FreigabenachweisTest {
         for (role in ApprovalRole.entries) {
             for ((name, form) in abweichungen) {
                 tamperEncoding(role, form)
-                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "$role, $name")
+                expectLoadRejected("$role, $name", stand)
                 fixture.records.rows = saved
             }
         }
+        assertAllRejected()
         assertEquals(stand, load(stand)!!.stand)
     }
 
@@ -506,10 +536,11 @@ class FreigabenachweisTest {
         for (keyId in listOf("k-author", "k-approver")) {
             for ((name, form) in abweichungen) {
                 keyWith(keyId, form)
-                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "$keyId, $name")
+                expectLoadRejected("$keyId, $name", stand)
                 fixture.allowlist = allowlist
             }
         }
+        assertAllRejected()
         assertEquals(stand, load(stand)!!.stand)
     }
 }
