@@ -214,9 +214,11 @@ Mit echtem `git push` gegen ein Bare-Repo (`core.hooksPath=.githooks`; bestätig
     SHA (22e): 0; HEAD, dessen SHA mit `0` beginnt, ohne Nachweis (22f): 1, „Nachweis fehlt“. Mutationen: Nullen-Regel
     als `^0*$` und als `^0` ohne Ende-Anker; Teilung der Zeile ohne leeres Feld (`read -a`).
 23. Fälle 9d und 11d: Markdown unter `docs/` in Tiefe und mit Umlaut, Leerzeichen und Zeilenumbruch im Pfad: 0 über
-    den Doku-Weg (Mutation: ohne `-z`); `compose.yaml`, `.sh` unter `docs/plan/adr/belege/`, `.kt` unter `spec/`,
-    `.sql` und `.log` unter `docs/`, `docs-site/x.md` und `specs/y.md`: je 1, „ausserhalb des Doku-Wegs“ (Mutationen:
-    Pfadmenge nach Ort statt nach Endung; Muster `docs*` ohne Schrägstrich).
+    den Doku-Weg (Mutation: ohne `-z`). Je 1, „ausserhalb des Doku-Wegs“: `compose.yaml`, `.sh` unter
+    `docs/plan/adr/belege/`, `.kt` unter `spec/`, `.sql` und `.log` unter `docs/`, `docs-site/x.md`, `specs/y.md` und
+    Namen, die wie Markdown enden oder beginnen (`compose.md.yaml`, `x.mdx`, ein Name `md` unter `docs/`, `docsmd`,
+    `x.markdown`, `README.md.bak`, `x.MD`). Mutationen: Pfadmenge nach Ort statt nach Endung; Muster `docs*` ohne
+    Schrägstrich; Endung `.md*`, `md` und `.MD` erlaubt.
 24. `make -n docs-check-host` im Baum gelingt: das Ziel, das der Stub vertritt, gibt es.
 
 25. Basis ist der Stand des Remote (Fälle 25a bis 25j): Doku seit dem Stand des Remote ohne Nachweis, `make` grün: 0,
@@ -259,8 +261,13 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
    Hook fragt das Remote nicht; ein Stand ohne `git fetch` oder ein Push gegen ein Remote, das sich nach dem Fetch
    bewegt hat, wird von git selbst als Nicht-Fast-Forward abgewiesen. Code aus einem Worktree ohne eigenen Gate-Lauf
    bleibt abgewiesen (richtig, nicht falsch rot): Der Nachweis liegt je Arbeitsbaum unter `.harness/state/`.
-6. Die Ausführbarkeit von `pre-push-traeger` belegt kein Fall der Probe, sondern ein Lauf im Wegwerf-Klon (Bericht).
-   Git ruft einen Hook ohne Ausführbit nicht und meldet das mit einem Hinweis; der Push geht dann ohne Prüfung durch.
+6. Ausführbit des Hooks: Git ruft einen Hook ohne Ausführbit nicht und meldet allein einen Hinweis; der Push geht
+   ungeprüft durch (Fall 27b). Der Moduswechsel von `.githooks/pre-push` auf 644 wird deshalb nur abgewiesen, wenn der
+   Baum das Bit behält, etwa mit `core.fileMode=false` (Fall 27a); mit der Standardkonfiguration trägt der Baum nach
+   dem Commit 644, und der Hook läuft nicht. Fall 20a ruft den Hook mit `bash` und belegt allein die Prüfung, nicht
+   den Weg über git. Gehalten wird das Bit von `make hooks-install` (über `pre-push-traeger`, geprüft in einem
+   Wegwerf-Klon, kein Fall der Probe) und vom Fall 19 der Probe; kein Gate führt eines von beiden. `pre-push-traeger`
+   genügt also nur, wo jemand `make hooks-install` fährt.
 7. Ein Rebase, der Code anderer Maschinen holt, fällt auf den vollen `make gates`-Lauf; nur Doku anderer Maschinen
    spart ihn, und für sie prüft allein `make docs-check-host`, nicht ein Review.
 8. Zeit, gemessen im Review am echten Baum (1978 Dateien): Die Hash-Funktion braucht 6,7 bis 7,5 s (ein
@@ -268,8 +275,12 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
    zahlt dieselbe Hash-Zeit je Turn-Ende. Die Probe dauert 3 bis 4 s, ist ein Aufruf von Hand, und kein Gate hält
    sie: Ein Hook, der sie nicht mehr besteht, wird erst beim nächsten Aufruf sichtbar.
 9. Inventar: `mapfile -d` verlangt bash 4.4, das Inventar nennt 4.0 (`tools/repo/stempel.sh` nutzt es ebenso);
-   `readlink` im Hash-Skript steht in keinem Inventar. `make hooks-install` bestätigt in seiner Zeile allein
-   `commit-msg`; das Fragment schreibt das Werkzeug.
+   `readlink` im Hash-Skript steht in keinem Inventar. Der Doku-Weg braucht mehr als d-check: `make docs-check-host`
+   zieht über Ordnungskanten in `repo.mk` `environment-check`, `environment-check-repo`, `d-check-verify` und
+   `build-tools-verify` mit (der Hook ruft das Target, nicht d-check, damit er dasselbe Gate fährt wie
+   `make gates`); ein frischer Worktree ohne `.harness/state` und ohne die gepinnten Werkzeuge scheitert dort rot,
+   die Meldung nennt den Grund. Ein Aufruf des Targets ohne diese Voraussetzungen gibt es nicht. `make
+   hooks-install` bestätigt in seiner Zeile allein `commit-msg`; das Fragment schreibt das Werkzeug.
 10. Ein Arbeitsbaum, dessen `.harness/state` ein Symlink ist, meldet `?? .harness/state`; der Hook wiese dort jeden
     Push als „nicht sauber“ ab. Jeder Lauf hat nach `AGENTS.md` §6 einen eigenen Arbeitsbaum.
 11. Ein Submodul mit geändertem Arbeitsbaum meldet `git status` nach der Konfiguration des Aufrufers; der Hook liest
