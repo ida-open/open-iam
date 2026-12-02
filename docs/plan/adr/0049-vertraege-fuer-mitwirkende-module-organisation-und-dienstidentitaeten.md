@@ -1,6 +1,6 @@
 # ADR-0049: Verträge des Kerns für mitwirkende Module, ruhende Beziehungen, Organisation und Dienstidentitäten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-28
 
@@ -176,3 +176,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
