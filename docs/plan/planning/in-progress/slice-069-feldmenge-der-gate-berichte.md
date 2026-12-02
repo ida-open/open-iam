@@ -84,7 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-081`, `SPEC-111`, `SPEC-074`, `SPEC-079`) | update | eine Feldmenge; Wahl der Menge legt der Plan dem Menschen vor (§6) |
+| `spec/specification.md` (`SPEC-081`, `SPEC-111`, `SPEC-074`, `SPEC-079`) | update | eine Feldmenge; die Wahl der Menge steht unter Entscheidung (§3) |
 | `tools/repo/solid-check.sh` | update | Kopfkommentar nennt die Felder des Berichts; der Bericht führt sie schon |
 | `tools/repo/solid-fixtures.sh` | update | Fall für ein fehlendes Feld: Vorkommen je Schlüssel in `solid-check.json` |
 | `harness/sensors/solid-check.md`, `harness/README.md` (§Sensors) | update | Felder des Berichts; Zeile von `solid-fixtures` |
@@ -95,8 +95,17 @@ Die Artefaktversion entfällt aus der Menge, `ApiCompatibilityReport` führt die
 trägt damit schon jedes Feld; der Code ändert sich nicht, die Prüfung kommt neu. `SPEC-079` und `SPEC-074` führen
 `commit`, `artifactDigest` und, bei `SPEC-079`, die Angaben nach `SPEC-498` Nr. 5.
 
-**Benannt statt gebaut:** Gleiche Typen und Werte der Felder prüft `make solid-fixtures` nicht (Schlüssel, keine Werte);
-die Berichte von `contract-test` und `api-compatibility-check` entstehen mit ihren Targets.
+**Entscheidung (Architect, 2026-12-02).** Die Menge der Plan-Ausgabe gilt, nicht mehr als Vorlage an den Menschen:
+Sie entspricht dem Bericht von `solid-check`, wie er ist; die Artefaktversion gehört nicht zur Menge, `SPEC-079` führt
+die Versionen. Aus dem Review: Berichte eines Gates, das der Release-Nachweis ausweist, tragen zusätzlich `commit` und
+`artifactDigest` (`SPEC-081`; `SPEC-090` nennt `SPEC-081` als Quelle), und `breakingChanges` heißt im JSON-Bericht
+`befunde[]` (`SPEC-079`), damit es je Frage eine Lesart gibt. Der Mensch kann die Entscheidung ändern: eigener
+Spec-Commit und die Liste `felder_befund` in `tools/repo/solid-fixtures.sh`.
+
+**Benannt statt gebaut:** `make solid-fixtures` zählt je Schlüssel die Vorkommen im ganzen Bericht des Falls `FAIL`; es
+ordnet keines einem Befund zu und prüft weder Werte, Typen noch den Aufbau des JSON (Grenze mit Trigger in
+`harness/sensors/solid-check.md`). Die Berichte von `contract-test` und `api-compatibility-check` entstehen mit ihren
+Targets.
 
 ## 4. Trigger
 
@@ -110,7 +119,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Artefaktversion braucht eine Quelle, die der Build noch
   nicht liefert; dann geht der Teil Bericht in einen eigenen Slice.
-- `in-progress` → `open` (blockiert): Der Mensch hat die Feldmenge nicht gewählt.
+- `in-progress` → `open` (blockiert): Der Mensch ändert die Feldmenge der Entscheidung in §3; sie braucht dann einen
+  neuen Spec-Commit.
 
 ## 5. Closure-Trigger
 
@@ -130,6 +140,12 @@ dasteht.
 - Die Artefaktversion aus `SPEC-111` hat für einen Lauf am Arbeitsbaum keinen Wert (kein Release). Die Wahl zwischen
   „Feld entfällt“ und „Feld mit dem Stand des Arbeitsbaums“ ist eine Festlegung der Spezifikation, keine des Codes.
   — **Ausgang:** bei Closure.
+- Offen nach dem Review, in der Spezifikation zu klären, bevor `wave-008-release` den Bericht von
+  `api-compatibility-check` baut: `approvedBy?` und `approvals?` führen dieselbe Aussage; `approvalMode?`,
+  `approvalAnchorDigest?` und `approvals?` sind optional, ab wann sie Pflicht sind, sagt die Spezifikation nicht; wie
+  ein `artifactDigest` über mehrere Artefakte eines Release entsteht, sagt sie nicht. — **Ausgang:** bei Closure.
+- `make solid-fixtures` liest allein den Bericht des Falls `FAIL`; ein Bericht mit Status `PASS` oder `ERROR` hat keinen
+  Fall. — **Ausgang:** bei Closure.
 - Der Ein-Personen-Betrieb liest den Bericht heute nicht maschinell; ein Feld ohne Leser driftet. — **Ausgang:** bei
   Closure.
 
