@@ -1,0 +1,172 @@
+# Slice slice-114: Nacharbeit zu Konto und Sollzustand der Provisionierung
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
+Herkunft: Review und Verifikation von
+[slice-060](../done/slice-060-konto-und-sollzustand-der-provisionierung.md).
+
+**Berührte Spec-Stellen:** `SPEC-253` Nr. 10 · `SPEC-365` Nr. 3 · `SPEC-138` Nr. 5 · `SPEC-451` Nr. 6 ·
+`SPEC-450` Nr. 2 — alle gelesen, nicht geändert; Grenze der Bedrohung (Punkt 2): `ARC-095` und `ARC-049`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Befunde aus dem [Review](../../../reviews/2026-12-02-slice-060.md) und der
+[Verifikation](../../../reviews/2026-12-02-slice-060-verifikation.md) von `slice-060`, die die Closure als „ohne
+Träger“ oder „nur Wellenzeile“ führt, bekommen einen Träger mit Kennung: je ein Fall, der unter einer Mutation rot wird,
+oder eine benannte Grenze mit ihrem Verhalten. Es sind drei Gruppen.
+
+1. **Fehlerwege im Schreiben von Konto und Zuweisung** — F-8: Die Bedingung `readable &&` in
+   `OrderStateMachine.mismatch` hält kein Fall (Mutation N-10 grün). F-11: Eine andere Ausnahme als `TransactionFailed`
+   beim Schreiben des Kontos verlässt `process` und `runDue`; der Auftrag bleibt `IN_PROGRESS` und läuft nach der Lease
+   erneut, bei `outcomeUnknown` zählt keine lesende Wiederholung, und ein dauerhafter Fehler endet nie in der
+   Quarantäne; `ProvisioningWorker` fängt die Ausnahme nicht. F-12: `recordCreation` prüft nur `lost`, nicht die Lease;
+   ein überholter Lauf kann ein Kennzeichen speichern, sein `beforeWrite` scheitert danach am Compare-and-Set. F-15:
+   `permissions`, das kein JSON-Array aus Texten ist, und mehr als `MAX_ASSIGNMENTS` Zuweisungen brechen `changed` mit
+   einer Ausnahme in der Transaktion der Zuweisung — fail-closed, die Form wird beim Schreiben der Rolle nicht geprüft.
+2. **Bedrohung F-14 (Ausgang „offen“, hier zum Träger gemacht).** Bedrohung, im Wortlaut: *Ein `account`-Objekt mit
+   einer fremden `external_id` — geschrieben von einem Weg, der `account` schreiben darf — würde der Auftrag als
+   verwaltet führen (Fund über `EXTERNAL_ID`, ohne Kennzeichen); er läse, deaktivierte oder entzöge dann ein Konto, das
+   dem System nicht gehört.* Die Grenze ist die Stelle, an der der Auftrag Objekte der Typen `account` und `account_of`
+   als Vertrauensanker liest (`ARC-095` Eigentumsnachweis, `ARC-049` Provisionierungs-Port). Heute ist sie nicht
+   erreichbar: Die Referenzanwendung gibt allein `identity` frei (`GRANTS`), und `MANAGED_TYPE_WRITE_REJECTED`
+   (`SPEC-253` Nr. 10 d)) ist nirgends gebaut. Eigenschaft, die gelten soll
+   ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k), Eigentumsnachweis): Verwaltet ist, was das
+   System angelegt hat und nachweist.
+3. **Zweite Realm-Instanz und Cursor** — Der Test-Realm deklariert `openiam_owner`; F-2 (Kennzeichen nach der Anlage)
+   hält allein ein Fall gegen das Doppel, ein Realm ohne das Attribut ist gegen Keycloak nicht gefahren. Dazu
+   `RelationStore.bySource` ohne den Cursor `after?`, den die Signatur der Spezifikation führt (V-6; `byTarget` ist im
+   selben Zustand).
+
+**Produktcode ändert dieser Slice nur dort, wo ein Fall rot zeigt, dass die Zusage nicht gilt.** Der Regelfall sind
+Tests und, wo der Fall eine Grenze beschreibt, ein benannter Satz in §3 mit dem Verhalten. Eine Korrektur ist dann
+klein (eine Prüfung, ein Fangen, ein Parameter); wächst sie darüber, geht der Punkt als eigener Slice nach `open/`.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- **`MANAGED_TYPE_WRITE_REJECTED` bauen und die Schreibrechte auf `account`** — das ist die Mindestmaßnahme der
+  Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) (Schreibschutz verwalteter Typen); der Slice zeigt per
+  Fall, was heute den Schutz hält, und baut den Schutz nicht vor.
+- **F-3, F-4, V-1 bis V-5 von `slice-060`** — behoben oder in CO-008 (R-36 bis R-42, R-6b) geführt; kein Befund dieses
+  Slice.
+- **`TargetObject.matchValue` nullbar und `subjectPersonIds` ohne Person** — Träger
+  [slice-108](slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42); Spezifikation, nicht Code.
+- **Die Festlegung in der Spezifikation** zu F-8 (Verhalten bei nicht lesbarem Istzustand im Fenster) und zu `after?`
+  (angleichen oder streichen) — Architect; dieser Slice hält das gebaute Verhalten fest und folgt der Festlegung.
+- **Lesen aller Entzüge vor dem Ende des Auftrags** (R-41) — Träger
+  [slice-113](slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); **`Retry-After`** — Träger
+  [slice-106](slice-106-retryafter-der-zielantwort-wird-gelesen.md).
+- **Migration und `lockShared`** — `wave-003-persistenz` bzw. `wave-006-adapter` (F-13, R-6b).
+
+## 2. Definition of Done
+
+Drei Liefer-Punkte:
+
+- [ ] **(1) Fälle und Grenzen zu Fehlerwegen (F-8, F-11, F-12, F-15):** F-8: Ein Fall hält, was ein nicht lesbarer
+      Istzustand im Sichtbarkeitsfenster tut (er zählt als lesende Wiederholung; der Fall wird unter N-10 rot). F-11:
+      Ein Fall mit einer anderen Ausnahme als `TransactionFailed` beim Schreiben des Kontos hält, was mit dem Auftrag
+      geschieht; zeigt er, dass `outcomeUnknown` ohne Zählung dauerhaft läuft, fängt der Lauf die Ausnahme und zählt
+      oder quarantänisiert — sonst steht die Grenze mit ihrem Verhalten in der KDoc der Stelle. F-12: Ein
+      Fall mit überholtem Lauf zwischen `recordCreation` und Senden hält, dass höchstens ein Nachweis ohne Objekt
+      entsteht und kein fremdes Objekt verwaltet wird; prüft `recordCreation` die Lease nicht, gilt der Fall als
+      Beleg der Grenze. F-15: Je ein Fall zu einem `permissions`-Text ohne JSON-Array und zu mehr als `MAX_ASSIGNMENTS`
+      Zuweisungen hält, dass die Zuweisung scheitert und nichts abgeschnitten wird. Je Fall eine Mutation, rot, mit
+      Stand und Commit auf dem Hauptzweig.
+- [ ] **(2) Bedrohung F-14:** Ein Fall gegen die Positivliste hält: Ein `account` mit fremder `external_id`, das kein
+      Weg des Systems schrieb, wird nicht als verwaltet geführt — oder, wo der Fall rot zeigt, dass es das wird, die
+      kleinste Minderung (der Fund über `EXTERNAL_ID` zählt nur mit `account_of` zu einer Identität des Mandanten und
+      dem Kennzeichen des Paars). Gilt die Eigenschaft heute nur, weil kein Weg `account` schreibt, steht das als
+      benannte Grenze mit dem Auflösungs-Trigger „`MANAGED_TYPE_WRITE_REJECTED` ist gebaut“ in §6 und im Fall.
+      Mutation: der Fund über `EXTERNAL_ID` ohne diese Prüfung, rot.
+- [ ] **(3) Zweite Realm-Instanz und `bySource`:** Ein Fall gegen Keycloak mit einem Realm ohne `openiam_owner`
+      (Test-Realm als zweite Instanz, `make durchstich-keycloak`): Das Lesen nach der Anlage zeigt das Kennzeichen
+      nicht, der Auftrag endet `QUARANTINED` mit `TARGET_DEFINITION_MISSING` (`SPEC-365` Nr. 3 c)); Mutation: die
+      Prüfung entfällt, rot. `RelationStore.bySource` führt `after?` oder streicht es aus der Spezifikation — je nach
+      der Festlegung des Architect; führt er es, hält ein Fall das Blättern (Port, Doppel, PostgreSQL) unter einer
+      Mutation, die den Cursor ignoriert.
+- [ ] Pro Punkt gilt: Produktcode ändert sich nur, wo ein Fall rot zeigte, dass die Zusage nicht gilt; der Slice-Plan
+      nennt in §3 je geänderter Datei den roten Fall.
+- [ ] `make gates` grün.
+- [ ] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
+      Verifikation ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `open-iam-provisioning/src/test/…` (Fälle zu `mismatch`, Konto-Schreiben, Lease, `permissions`) | update | Punkt 1 |
+| `open-iam-provisioning/src/main/…` (`OrderProcessor.kt`, `Accounts.kt`) | update, nur bei rotem Fall | Punkte 1 und 2 |
+| `open-iam-provisioning/src/test/…` (Fall zum Fund über `EXTERNAL_ID`) | update | Punkt 2 |
+| `referenzanwendung/src/durchstich/…` und Realm-Datei der zweiten Instanz | update | Punkt 3: Realm ohne Attribut |
+| `blf/ports/blf-api/…/Persistence.kt`, `PostgresStores.kt`, Doppel | update, nach Festlegung | Punkt 3: `after?` |
+| `harness/README.md` §Sensors | update, falls ein Target neue Fälle fährt | `AGENTS.md` §4 |
+| `docs/reviews/<datum>-slice-114-….md` | neu | Review-Report |
+
+Test: Der engste Sensor ist je Punkt die Testklasse der Stelle; dann `make gates` und die drei Durchstiche.
+
+**Benannt statt gebaut:** der Schreibschutz verwalteter Typen (`MANAGED_TYPE_WRITE_REJECTED`) bleibt bei
+`wave-005-iam`; die Prüfung der Form von `permissions` beim Schreiben der Rolle gehört in dieselbe Welle.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): `slice-060` liegt in `done/` (erfüllt) und kein anderer Slice in `in-progress/`
+ändert `OrderProcessor.kt`. [slice-113](slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) und
+[slice-106](slice-106-retryafter-der-zielantwort-wird-gelesen.md) ändern ihn: Start nach deren Closure oder nach
+Ansage des Menschen. Punkt 3 (`after?`) wartet zusätzlich auf die Festlegung des Architect; die übrigen Punkte nicht.
+
+**Rückführungen — vorab benennen:**
+
+- `in-progress` → `next` (zu groß): Eine Korrektur zu F-11 oder F-14 wächst über eine Prüfung oder ein Fangen hinaus
+  (etwa ein neuer Zustand des Auftrags) — der Punkt geht als eigener Slice nach `open/`.
+- `in-progress` → `open` (blockiert): Ein Fall zeigt, dass die Spezifikation das Verhalten nicht trägt (F-8) oder ein
+  Lastenheft-Satz berührt ist — Spec-Lücke zuerst, Change Request beim Menschen.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make gates` und die drei Durchstiche sind grün auf dem verifizierten Stand,
+und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Ein Fall pinnt Verhalten, das die Spezifikation nicht festlegt (F-8, F-11) — **Ausgang:** bei Closure; legt der
+  Architect anders fest, folgt der Fall der Festlegung, nicht umgekehrt.
+- Die Bedrohung F-14 bleibt nach dem Fall mit „gilt nur, weil niemand `account` schreibt“ stehen — **Ausgang:** bei
+  Closure; dann weiter offen als benannte Grenze mit Träger `wave-005-iam`, Trigger „`MANAGED_TYPE_WRITE_REJECTED`
+  gebaut“. Ob das Bedrohungsregister ([MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md)) sie unter
+  einer vorhandenen Kennung führt (Kontoübernahme), liest der Plan bei Start nach.
+- Eine Korrektur am Fangen der Ausnahme (F-11) ändert das Verhalten des Workers über den Konto-Pfad hinaus —
+  **Ausgang:** bei Closure; der Review liest den Diff auf Pfade außerhalb des Kontos.
+- Die zweite Realm-Instanz braucht Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.
+- Eine Sicherung hält ohne Fall (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` trifft den Gegenstand (F-8, F-12);
+der Zähler bleibt, der Slice setzt keinen.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
