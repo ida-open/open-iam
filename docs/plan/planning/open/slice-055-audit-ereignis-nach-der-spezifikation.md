@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Kette gibt es verlustfrei zurück (`SPEC-441` Nr. 7), und `eventHash` geht über den kanonischen Inhalt nach `SPEC-123`
 Manipulationserkennung a) (1) bis (3).
 
-Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) zusammen mit `slice-053` auf.
+Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinem Teil 4 auf.
 Befunde: Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2,
 Review von `slice-039` F-10.
 

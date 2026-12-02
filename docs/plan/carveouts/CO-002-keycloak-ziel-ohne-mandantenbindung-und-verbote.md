@@ -51,8 +51,8 @@ Beides ist eingetreten:
 
 1. `slice-048` liegt in `done/`, mit je einem Fall zu V-2, V-3 und V-5, der unter Mutation rot wird.
 2. `referenzanwendung/keycloak/realm-openiam-ziel.json` gibt dem Service-Account aus `realm-management` allein die
-   Rollen nach `SPEC-095` b), ohne `manage-users`, und `make durchstich-keycloak` läuft damit grün; Träger ist
-   `slice-006`.
+   Rollen nach `SPEC-095` b), ohne `manage-users`, und `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+   laufen damit grün; Träger ist `slice-006`.
 
 ## Geltungs-Konfiguration
 
@@ -61,7 +61,8 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datei | Zeile/Section | Wert |
 |---|---|---|
 | `open-iam-provisioning` · `DesiredStateRecorder.kt` | `ProvisioningTargetBinding`, `for (binding in bindings)` | Bindung ohne Mandant (V-3) |
-| `open-iam-provisioning` · `OrderProcessor.kt` | Zugang zum Ziel | dieselbe `SecretRef` in jedem Mandanten (V-3) |
+| `open-iam-provisioning` · `OrderProcessor.kt` | `bindings[current.targetId]` | Bindung ohne Mandant (V-3) |
+| Referenzanwendung · `Basiskomposition.kt` | `KEYCLOAK_SECRET` | dieselbe `SecretRef` in jedem Mandanten (V-3) |
 | Referenzanwendung · `Basiskomposition.kt` | `fun keycloak` | eine Bindung für alle Mandanten (V-3) |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | `create` | `service-account-` wird nicht abgewiesen (V-2) |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | `followRedirects(HttpClient.Redirect.NEVER)`, Abbildung der Statuscodes | Weiterleitung endet mit `OPERATION_REJECTED` (V-5) |
@@ -70,7 +71,7 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 ## Verifikation (nach Auflösung)
 
 - [ ] Fälle zu V-2, V-3 und V-5 liegen vor und werden unter Mutation rot (Review von `slice-048`).
-- [ ] Die Testinstanz trägt kein `manage-users`; `make durchstich-keycloak` grün.
+- [ ] Die Testinstanz trägt kein `manage-users`; `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
 - [ ] `slice-048` und `slice-006` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).

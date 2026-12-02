@@ -42,8 +42,10 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
-`slice-051` liegt in `done/`, und es gilt: `make durchstich-ganzer-weg` prüft je Ausgang des Wegs ein Ereignis der
-Provisionierung in der nachgerechneten Kette; `verification.assignments` führt keine Rolle außerhalb der Positivliste.
+`slice-051` liegt in `done/`, und es gilt: Je Ausgang eines Auftrags (`VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED`,
+Verwerfen als überholt) belegt ein Fall der Provisionierung das Ereignis; `make durchstich-ganzer-weg` prüft die
+Ereignisse `VERIFIED` von Zuweisung und Entzug in der nachgerechneten Kette; `verification.assignments` führt keine
+Rolle außerhalb der Positivliste.
 
 ## Geltungs-Konfiguration
 

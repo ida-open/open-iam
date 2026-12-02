@@ -36,15 +36,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Persistenzweg des Durchstichs hält drei Zusagen, die er auslässt: Anlage, Änderung und das Zurückschreiben
-der Neuberechnung laufen über `CommandLedger` als versionierte Commands (`SPEC-443`,
+**Ziel:** Der Persistenzweg des Durchstichs hält drei Zusagen, die er auslässt: Anlage, Änderung, das Zurückschreiben
+der Neuberechnung und die Prozessbefehle laufen über `CommandLedger` als versionierte Commands (`SPEC-443`,
 [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)); der Adapter wirft bei einer Verletzung
-`RecordViolation` (`SPEC-446` Nr. 3 g)); die Tabelle `iam_identity_lifecycle` kommt als Schemaressource aus
-`open-iam-identity` (`SPEC-446` Nr. 2). Der Slice gehört zum Umfang von `wave-003-persistenz`; die Welle nimmt ihn bei
-ihrer Eröffnung auf.
+`RecordViolation` (`SPEC-446` Nr. 3 g)); die vier Tabellen der IAM-Module im Schema der Referenzanwendung kommen als
+Schemaressourcen aus ihren Modulen (`SPEC-446` Nr. 2). Der Slice gehört zum Umfang von `wave-003-persistenz`; die
+Roadmap führt ihn dort.
 
-Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) auf. Befunde: `slice-039` §3 Nr.
-1 und Review F-13; Review von `slice-040` F-8, Verifikation V-1, Nachschau N-2.
+Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinen Teilen 1 bis 3 auf.
+Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F-8, Verifikation V-1, Nachschau N-2;
+`slice-041` §3 Nr. 10; `slice-042` §3 zu `SPEC-401` Nr. 3; Review der Carveouts F-3.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,13 +64,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Anlage, Änderung und Zurückschreiben (`RecalculateObject.v1`) laufen über `CommandLedger`; eine Wiederholung mit
-      gleicher Kennung wirkt nicht zweimal, eine mit abweichendem Inhalt wird abgewiesen (`SPEC-443`); je Fall rot
-      unter Mutation.
+- [ ] Anlage, Änderung, Zurückschreiben (`RecalculateObject.v1`) und die Prozessbefehle `ASSIGN_ROLE` und
+      `END_ASSIGNMENT` laufen über `CommandLedger`; eine Wiederholung mit gleicher Kennung wirkt nicht zweimal, eine mit
+      abweichendem Inhalt wird abgewiesen (`SPEC-443`); je Fall rot unter Mutation.
 - [ ] Eine Verletzung von Primärschlüssel, eindeutigem Index, Fremdschlüssel, `check` oder `required` endet mit
       `RecordViolation` und dem Namen des Constraints, nicht mit `CONFLICT` (`SPEC-446` Nr. 3 g)); `PERS-CT-09` grün.
-- [ ] `iam_identity_lifecycle` steht in der Schemaressource von `open-iam-identity`, nicht mehr in
-      `referenzanwendung/src/main/resources/schema/durchstich.sql`; `make durchstich` grün.
+- [ ] `iam_identity_lifecycle`, `iam_target_pair`, `iam_provisioning_order` und `iam_role_assignment` stehen in den
+      Schemaressourcen von `open-iam-identity`, `open-iam-provisioning` und `open-iam-access`, nicht mehr in
+      `referenzanwendung/src/main/resources/schema/durchstich.sql`; `make durchstich`, `make durchstich-keycloak` und
+      `make durchstich-ganzer-weg` grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -92,9 +95,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`) | neu / update | Commands über das Ledger |
+| `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`), `blf-process`, `open-iam-access` (`AssignmentGate`) | neu / update | Commands über das Ledger |
 | `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | `23505` und übrige Verletzungen als `RecordViolation` |
-| `open-iam-identity`, Schema der Referenzanwendung | update | Schemaressource des Moduls |
+| `open-iam-identity`, `open-iam-provisioning`, `open-iam-access`, Schema der Referenzanwendung | update | Schemaressourcen der Module |
 | Tests | neu / update | je Zusage ein Fall |
 
 ## 4. Trigger
@@ -102,12 +105,15 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste.
+**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste;
+damit liegt `wave-002-ports` mit der Deklaration von `CommandLedger` und `RecordViolation` in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der drei Zusagen verlangt eine Port-Deklaration, die der
-  Signaturstand von `wave-002-ports` nicht führt; sie gehört dann in einen eigenen Slice davor.
+  Signaturstand von `wave-002-ports` nicht führt, oder die Ableitung der Schemadatei (`SPEC-256`) liegt beim Start noch
+  nicht vor; die Zusage geht dann in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
+  [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) je Teil auflöst.
 - `in-progress` → `open` (blockiert — Carveout?): Eine der drei ADRs wird anders angenommen, als dieser Slice sie
   erprobt.
 

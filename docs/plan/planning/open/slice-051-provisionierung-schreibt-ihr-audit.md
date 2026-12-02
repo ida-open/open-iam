@@ -55,10 +55,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jeder Ausgang, den der Weg kennt — `VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED` und das Verwerfen als überholt
-      —, schreibt atomar mit der Zustandsänderung genau ein Ereignis nach `SPEC-123`, ohne Zugangsdaten, Attributwerte
-      und Zielantworttexte; je Ausgang ein Fall, rot unter Mutation, und `make durchstich-ganzer-weg` prüft die
-      Ereignisse in der nachgerechneten Kette.
+- [ ] Jeder Ausgang, den der Code kennt — `VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED` und das Verwerfen als
+      überholt —, schreibt atomar mit der Zustandsänderung genau ein Ereignis nach `SPEC-123`, ohne Zugangsdaten,
+      Attributwerte und Zielantworttexte. Jeden Ausgang belegt ein Fall der Provisionierung, rot unter Mutation; der
+      ganze Weg erreicht allein `VERIFIED`, und `make durchstich-ganzer-weg` prüft dessen Ereignisse für Zuweisung und
+      Entzug in der nachgerechneten Kette.
 - [ ] `verification.assignments` führt allein gelesene Zuordnungen innerhalb der Positivliste (`SPEC-451` Nr. 3); Fall
       mit einer Rolle außerhalb im Ziel.
 - [ ] `make gates` grün.

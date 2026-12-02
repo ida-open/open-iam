@@ -37,6 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 erreicht allein die Ziele seines Mandanten, ein Konto eines Programms entsteht nie, und eine Weiterleitung endet mit
 dem Grund-Code der Spezifikation.
 
+Löst [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) zusammen mit `slice-006` auf.
 Gegenstand sind drei Befunde aus `docs/reviews/2026-12-01-slice-041-verifikation.md`, die die Closure von `slice-041`
 (§7, Folge-Slices) als diesen Slice vorschlägt:
 
@@ -74,9 +75,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ein Abgleichswert mit dem Präfix `service-account-` wird vor jedem Aufruf mit `MAPPING_VIOLATION` abgewiesen, und
       in Keycloak entsteht kein Benutzer
       ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), `SPEC-220` Nr. 8 c));
-      durch Test belegt.
+      durch Test belegt, rot unter Mutation.
 - [ ] Eine Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf
-      niedrigere Transportsicherheit mit `TRANSPORT_NOT_SECURED` (`SPEC-141` Nr. 5); durch Test belegt.
+      niedrigere Transportsicherheit mit `TRANSPORT_NOT_SECURED` (`SPEC-141` Nr. 5); durch Test belegt, rot unter
+      Mutation.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
