@@ -182,8 +182,9 @@ Wie weit die Regel reicht (Nr. 5 a)):
   `make architecture-check` ohne Befund. Grund: Ein Aufruf von außen bewirkt allein, was nach dem Zustand der Instanz
   fällig ist, ein früher oder doppelter Aufruf wirkt nicht
   ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 3 b)), und jeder neue Driving Adapter läuft
-  durch das Code-Review. Das Muster samt Beispiel kommt mit dem Slice, der die Regel baut; mit ihm entfällt die
-  Hinnahme.
+  durch das Code-Review. Der Trigger „a-check drückt die Regel aus“ ist mit dem Pin v0.25.0 eingetreten
+  (`forbidden_constructs` gilt je Schicht). Ausgang: Die Regel kommt als Zeile in `.a-check.yml` mit Beispiel, ein
+  Slice in `open/` trägt sie, und mit dem Beispiel entfällt die Hinnahme; bis dahin hält das Review die Regel.
 - Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt der Modulmatrix
   ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)).
 - Negativ: `ProcessStarter` liest im Commit den Inhalt jedes Ereignisses, auch eines, auf das keine Definition passt.
@@ -208,7 +209,7 @@ Wie weit die Regel reicht (Nr. 5 a)):
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder `blf-process` noch Kern noch IAM-Domänenmodule importieren `io.temporal`; es steht nur in `blf-process-temporal` ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 | Architekturtest | Die Pakete eines Prozess-Adapters importieren einander nicht (`HEX-03`, `HEX-04`, [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `make architecture-check` |
-| Architekturtest (Soll, nicht gebaut) | Kein Driving Adapter außer dem Worker eines Prozess-Adapters importiert `ProcessStepPort` (Fall `ARCH-NEG-20`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)); `.a-check.yml` hat dafür kein Muster, der Lauf der Beispiele keines, und das Beispiel kommt mit dem Slice, der die Regel baut; bis dahin Negativ, akzeptiert (Konsequenzen) | `make architecture-check`, `make architecture-fixtures` |
+| Architekturtest (Soll, nicht gebaut) | Kein Driving Adapter außer dem Worker eines Prozess-Adapters importiert `ProcessStepPort` (Fall `ARCH-NEG-20`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)); a-check 0.25.0 drückt sie aus, `.a-check.yml` hat dafür noch kein Muster, der Lauf der Beispiele keines, und Zeile samt Beispiel baut ein Slice in `open/`; bis dahin hält das Review, Negativ akzeptiert (Konsequenzen) | `make architecture-check`, `make architecture-fixtures` |
 | Port-Contract-Fixtures | `PRC-CT` je Prozess-Adapter ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 12) | `make contract-test` |
 | E2E mit Prozess-Adapter | `PRC-E2E-001` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | Konformitätstest | Dieselben Fixtures liefern mit der eigenen Ausführung und mit dem Temporal-Adapter denselben Instanzstatus und dieselben Endzustände ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
@@ -236,8 +237,9 @@ Erneut prüfen, wenn
   Regel nach Nr. 5 a) eine Architekturregel;
 - ein Driving Adapter außer dem Worker eines Prozess-Adapters `ProcessStepPort` importiert und das Review es übersehen
   hat (Messgröße: ein Fall); dann prüft diese ADR, ob die Hinnahme bleibt;
-- a-check das Importverbot für `ProcessStepPort` ausdrückt (Messgröße: Release-Notes beim Wechsel des Pins); dann baut
-  der Slice die Regel samt Beispiel, und die Hinnahme entfällt.
+- die Zeile zum Importverbot für `ProcessStepPort` in `.a-check.yml` liegt vor und trifft legitimen Code (Messgröße: ein
+  Fall); dann prüft diese ADR den Schnitt der Regel. Der frühere Trigger „a-check drückt das Importverbot aus“ ist mit
+  dem Pin v0.25.0 eingetreten: Die Regel kommt als Zeile mit Beispiel, und die Hinnahme entfällt mit dem Beispiel.
 
 ## Geschichte
 
@@ -247,3 +249,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Ergänzt, weiter Proposed: Anlage der Instanz an einer Stelle (Nr. 5) | — |
 | 2026-12-02 | Nr. 5 nach Durchsicht in getrenntem Kontext, weiter Proposed: Regel allein für `append`, auslösendes Objekt aus dem Ereignis, Grenze der Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness-Zeile zum Importverbot für `ProcessStepPort` als Soll (nicht gebaut) und als akzeptiertes Negativ mit Warum und Trigger, `ARCH-NEG-20` hat kein Beispiel im Lauf; die Ausnahme „außer dem Worker in `blf-process`“ entfällt in Nr. 2 und in der Zeile, weil dieser Worker `ProcessStepPort` nicht ruft, sondern die Arbeit über `BackgroundWorkPort` auslöst | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger „a-check drückt das Importverbot für `ProcessStepPort` aus“ ist mit dem Pin v0.25.0 eingetreten, Ausgang ist die Regel als Zeile mit Beispiel, bis dahin hält das Review; der neue Trigger nennt eine Zeile, die legitimen Code trifft | Review-Report [`2026-12-02-adr-paket-adapter.md`](../../reviews/2026-12-02-adr-paket-adapter.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
