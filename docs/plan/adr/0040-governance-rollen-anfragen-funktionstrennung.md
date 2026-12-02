@@ -41,8 +41,7 @@
 [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
 [ADR-0053](0053-genehmigungsstufen-und-vertretung.md),
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
-[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md),
-[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)
 
 **Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-073`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -62,6 +61,7 @@
 [`ARC-109`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-111`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis),
+[`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
 [`SPEC-092`](../../../spec/specification.md#spec-092--providerneutraler-securitycontext),
 [`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen),
@@ -467,16 +467,16 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
   nicht von selbst.
 - Negativ: Nur der aktuelle Stand ist berichtbar; ein Bericht zu einem zurückliegenden Stichtag entsteht aus dem Audit
   und ist nicht Funktion des Frameworks.
-- Negativ: Dass allein `open-iam-access` Rollen und Zuweisungen schreibt, weist `architecture-check` nicht ab.
-  `open-iam-governance` darf von `open-iam-access` abhängen und dessen Verträge aufrufen; ob ein Aufruf schreibt,
-  steht in keinem Import, und a-check drückt es nicht aus, deshalb gibt es kein Beispiel
-  ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3). Akzeptiert: Über die Driving
-  Ports weisen die Port-Contract-Fixtures und `SEC-33` ein Schreiben an der Zuweisungsschranke vorbei ab (Tabelle),
-  und jede Änderung der Governance läuft durch das Code-Review; ungeprüft bleibt ein Schreiben aus einem Modul der
-  Governance an `ARC-076` vorbei über einen Driven Port. Träger: Der Reviewer-Skill (`.harness/skills/reviewer.md`)
-  führt die Regel als Zeile. Trigger: ein Verstoß, den das Review übersehen hat (Messgröße: ein Fall); drückt a-check
-  die Regel aus, wird sie ein Beispiel nach
-  [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1, und die Hinnahme entfällt.
+- Negativ: Dass allein `open-iam-access` Zuweisungen und Ausnahmen schreibt
+  ([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) e)), weist
+  `architecture-check` nicht ab. `open-iam-governance` darf von `open-iam-access` abhängen und dessen Verträge
+  aufrufen; ob ein Aufruf schreibt, steht in keinem Import, und a-check drückt es nicht aus, deshalb gibt es kein
+  Beispiel. Akzeptiert: Über die Driving Ports weisen die Port-Contract-Fixtures und `SEC-33` ein Schreiben an der
+  Zuweisungsschranke vorbei ab (Tabelle), und jede Änderung der Governance läuft durch das Code-Review; ungeprüft
+  bleibt ein Schreiben aus einem Modul der Governance an `ARC-076` vorbei über einen Driven Port. Träger: Der
+  Reviewer-Skill (`.harness/skills/reviewer.md`) führt die Regel als Zeile. Trigger: ein Verstoß, den das Review
+  übersehen hat (Messgröße: ein Fall); drückt a-check die Regel aus, wird sie ein Beispiel
+  ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)), und die Hinnahme entfällt.
 - Folgepflicht: Der Lebenszyklus der Identität ruft beim Austritt und beim Löschen einen Vertrag der IAM-API, den
   `open-iam-governance` implementiert; `open-iam-identity` hängt nicht von der Governance ab.
 - Folgepflicht: Die Zustände, Übergänge, Berechtigungen, Fehlercodes, Fristen und das Governance-Szenario legt die
@@ -494,7 +494,7 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 | Eine einzelne Person kann durch eine Sperre des Mandanten über den Fristzeitpunkt den mit zweiter Person gestarteten automatischen Entzug dauerhaft aufheben, auch zu eigenen Gunsten; gibt es keinen anderen Security Officer, entscheidet in der Kampagne niemand über ihre eigenen Positionen (`THR-032`) | `ARC-079` | Die Mandantensperre muss im Notfall sofort wirken und bleibt eine Handlung ohne zweite Person; Sperre und entfallener Entzug sind auditiert, und die Positionen werden überfällig | eine Mandantensperre erkennbar dazu dient, einen Entzug aufzuheben (Messgröße: ein Fall) |
 | Die Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst; wer geändert hat, steht im Ereignis nur, wenn die Anwendung es mitgibt, und ungeprüft | `ARC-025` | Das Framework erfasst jede Änderung der Liste selbst, bevor sie gilt; Weg und Zugriffsprüfung sind Sache der Anwendung (Nr. 7) | eine Änderung der Liste ohne den Nachweis des Frameworks gilt, oder ein Auftraggeber verlangt, dass das Framework den Änderer prüft oder den Weg liefert (Messgröße: ein Fall) |
 | Erfasst wird der Unterschied zum letzten übernommenen Stand: Eine zwischen zwei Übernahmen zurückgenommene Änderung sieht niemand; Instanzen mit abweichenden Listen überschreiben einander abwechselnd, und ein entfernter Schlüssel kann zurückkehren | `ARC-025` | Die Liste gehört dem Betreiber je Mandant; jede Übernahme ist ein Ereignis, und eine Instanz, deren Übernahme scheitert, aktiviert nichts | ein zurückgenommener oder zurückgekehrter Schlüssel zu einer Freigabe führt, die der Security Officer nicht wollte, oder eine Komposition mit mehreren Instanzen abweichende Listen verlangt (Messgröße: ein Fall) |
-| Fällt die Zeitsteuerung aus, enden befristete Rechte verspätet (nachgeholt), nicht von selbst | `ARC-081` | Berichte, Zuweisungsschranke und Sollzustand behandeln eine Zuweisung mit abgelaufenem Ende als beendet, auch vor dem Lauf ([`SPEC-315`](../../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 6); der Rückstand ist als Metrik sichtbar | ein Recht über sein Ende hinaus wirkt, weil die Zeitsteuerung ausfiel, oder der Rückstand die Alarmschwelle überschreitet, ohne dass ein Lauf ihn abbaut (Messgröße: ein Fall) |
+| Fällt die Zeitsteuerung aus, enden befristete Rechte verspätet (nachgeholt), nicht von selbst | `ARC-081` | Berichte, Zuweisungsschranke und Sollzustand behandeln eine Zuweisung oder einen Zugriff mit abgelaufenem Ende als beendet, auch vor dem Lauf ([`SPEC-315`](../../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 6); die Beziehung eines Zugriffs wirkt bis zum Lauf, höchstens um den Rückstand ([`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) Nr. 4); der Rückstand ist als Metrik sichtbar | ein Recht wirkt über sein Ende hinaus um mehr als den Rückstand der Zeitsteuerung oder nach einem erfolgreichen Lauf, oder der Rückstand überschreitet die Alarmschwelle, ohne dass ein Lauf ihn abbaut (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -507,7 +507,7 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 | Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart), `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) und `GOV-E2E-042` (Mehrnutzer- und Service-Account-Rechte) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
-Die Regel „nur `open-iam-access` schreibt Rollen und Zuweisungen“ steht nicht in der Tabelle: Keine Regel von a-check
+Die Regel „nur `open-iam-access` schreibt Zuweisungen und Ausnahmen“ steht nicht in der Tabelle: Keine Regel von a-check
 hält sie (Konsequenzen, Negativ), und Review ist keine Fitness Function.
 
 ## Re-Evaluierungs-Trigger
@@ -534,3 +534,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-26 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf a-check nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) gestellt und auf die Regeln begrenzt, die a-check hält; „nur `open-iam-access` schreibt Rollen und Zuweisungen“ als akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3; Trigger zu den hingenommenen Folgen des `AllowlistPort` und zur Zeitsteuerung | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zur Zeitsteuerung an eine Bedingung gebunden, die nicht schon durch den Rückstand erfüllt ist, Warum tragbar nennt die Zugriffe; Regel zu Schreibern auf „Zuweisungen und Ausnahmen“ nach `SPEC-076` e), `SPEC-076` in `Schärft:`; akzeptiertes Negativ ohne Voraussetzung aus [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md), der Bezug entfällt | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
