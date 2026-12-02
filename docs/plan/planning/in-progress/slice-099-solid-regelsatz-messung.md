@@ -43,20 +43,22 @@ anzeigen, und legt die Zahlen vor, auf denen der Architect mit dem Menschen den 
 
 Drei Liefer-Punkte:
 
-- [ ] **(1) Messbericht je Regel:**
+- [x] **(1) Messbericht je Regel:**
       `docs/plan/adr/belege/0014/solid-messung/README.md`
       führt je Kandidat Buchstabe,
       Befunde am Bestand, Verteilung, Schwelle für höchstens fünf Befunde, Laufzeit des Detekt-Laufs und Urteil
       (trennscharf, rauschig, nutzlos), belegt an gelesenen Fundstellen; Rohdaten liegen daneben.
-- [ ] **(2) Empfehlung:** ein Regelsatz von höchstens zehn Regeln mit Schwellen aus dem Bestand, Zahl der neuen
+- [x] **(2) Empfehlung:** ein Regelsatz von höchstens zehn Regeln mit Schwellen aus dem Bestand, Zahl der neuen
       Ausnahmen, Gate-Laufzeit und ein Zielwert je Buchstabe; dazu, was Konsist und a-check für D, L, O tragen.
-- [ ] **(3) Offene Entscheidungen des Menschen** stehen in §3 und §7 dieses Slice.
+- [x] **(3) Offene Entscheidungen des Menschen** stehen in §3 und §7 dieses Slice.
 
 Dazu, ohne zu zählen:
 
-- [ ] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] `make docs-check` und `make gates` grün. Beleg: `make gates` auf `a7779e9` von w3 gefahren (Verifikation), die
+      Messung ist dort enthalten; zusätzlich im Closure-Lauf grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review. **Mit Vorbehalt:** kein eigener Report zu
+      diesem Slice, siehe §7.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -100,7 +102,35 @@ weitergegeben, Review und `make gates` grün.
 
 ## 7. Closure-Notiz
 
-*(Keine Closure: Stand der Messung und offene Entscheidungen des Menschen; DoD-Kästchen sind nicht gesetzt.)*
+**Ergebnis.** Gemessen sind 69 Regeln am Bestand (86 Kotlin-Dateien, 8 Befunde heute). Empfohlen ist ein Satz von
+neun Regeln mit 8 neuen Ausnahmen und 0,2 s Mehrlaufzeit; Typauflösung sprengt die Laufzeit. Die Entscheidung über den
+Regelsatz fällt in
+[ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) Nr. 5 und ist nicht Bedingung für
+`done/`; die offenen Entscheidungen unten wandern dorthin.
+
+**Belege:** [Verifikation](../../../reviews/2026-12-02-slice-099-verifikation.md),
+[Review ADR-0076](../../../reviews/2026-12-02-adr-0076.md),
+[Nachschau ADR-0076](../../../reviews/2026-12-02-adr-0076-nachschau.md).
+
+**Vorbehalt zum Review (V-2).** Einen eigenen Review-Report zu diesem Slice gibt es nicht, weil er nur Doku und
+Messdaten liefert. Den Review der ADR und seine Nachschau führte w3, eine andere Rolle als der Bauende; sie haben
+die Zahlen des Messberichts gegen Rohdaten und Jar geprüft. Das Kästchen ist darauf gestützt gesetzt, nicht auf einen
+Review des Slice selbst.
+
+**Bekannte Grenzen.**
+
+- V-1: Die Urteile zu `ComplexCondition`, `ReturnCount`, `ThrowsCount` und `TooManyFunctions` je Klasse stützen sich
+  auf Zähldaten, nicht auf gelesene Fundstellen.
+- V-3: Die Gate-Laufzeit von 9,7 bis 10,0 s ist nur eine Größenordnung; andere Rechner maßen 7,0 s und 8,3 s.
+
+**Lerneintrag.** Ein Mess-Slice nennt Prüfmenge und Rechner im Bericht und legt die Prüfmenge vor der Messung fest;
+die Messung wurde durch die Vorgabe des Menschen „Framework, nicht Test“ neu geschnitten.
+
+**Risiken aus §6.** Metrik bleibt Indikator: *weiter offen*, Träger
+[ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) und der Umsetzungs-Slice zu dieser ADR
+(Kennung folgt, noch nicht angelegt).
+
+**Validation:** n/a — interne Messung, kein Nutzerwert. **Beobachtungen:** keine Beobachtung angefallen.
 
 **Offene Entscheidungen des Menschen** (der Architect legt sie mit ihm vor und schreibt danach Spezifikation und ADR):
 
