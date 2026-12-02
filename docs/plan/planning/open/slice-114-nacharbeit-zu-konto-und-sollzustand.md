@@ -68,7 +68,7 @@ klein (eine Prüfung, ein Fangen, ein Parameter); wächst sie darüber, geht der
 - **Lesen aller Entzüge vor dem Ende des Auftrags** (R-41) — Träger
   [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md);
   **`Retry-After`** — Träger
-  [slice-106](../in-progress/slice-106-retryafter-der-zielantwort-wird-gelesen.md).
+  [slice-106](../done/slice-106-retryafter-der-zielantwort-wird-gelesen.md).
 - **Migration und `lockShared`** — `wave-003-persistenz` bzw. `wave-006-adapter` (F-13, R-6b).
 
 ## 2. Definition of Done
@@ -127,7 +127,7 @@ Test: Der engste Sensor ist je Punkt die Testklasse der Stelle; dann `make gates
 **Start** (`next` → `in-progress`): `slice-060` liegt in `done/` (erfüllt) und kein anderer Slice in `in-progress/`
 ändert `OrderProcessor.kt`.
 [slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) und
-[slice-106](../in-progress/slice-106-retryafter-der-zielantwort-wird-gelesen.md) ändern ihn: Start nach deren Closure
+[slice-106](../done/slice-106-retryafter-der-zielantwort-wird-gelesen.md) ändern ihn: Start nach deren Closure
 oder nach Ansage des Menschen. Alle Punkte sind festgelegt.
 
 **Rückführungen — vorab benennen:**
