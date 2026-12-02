@@ -85,9 +85,9 @@ ihre Zeile in `harness/README.md` §Sensors.
 
 **Begründung:** Toolchain-Reproduzierbarkeit — der Pin legt fest, die Prüfung belegt.
 
-**Durchsetzung:** `make environment-check`, `make environment-check-repo` und `make d-check-verify` stehen in
-`make gates`. Die Versionen der Build-Werkzeuge prüft `.viper.sh` beim Einrichten; ein Gate dafür gibt es noch
-nicht, bis dahin hält der Reviewer die Regel.
+**Durchsetzung:** `make environment-check`, `make environment-check-repo`, `make d-check-verify` und
+`make build-tools-verify` stehen in `make gates`; das letzte prüft die Versionen der Build-Werkzeuge aus
+`tools/repo/tool-pins.txt` und von Gradle.
 
 Kommt eine Abhängigkeit neu in eine `verification-metadata.xml` (`make build-checksums` schreibt allein die
 Prüfsumme des geladenen Artefakts), nennt der Slice-Plan je Komponente Version, Repository und ob eine Signatur geprüft
