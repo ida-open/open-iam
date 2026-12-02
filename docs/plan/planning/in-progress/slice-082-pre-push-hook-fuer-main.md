@@ -106,7 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/pre-push-probe.sh` | neu | die Fälle unten gegen ein temporäres Repo; kein Muster des Repos für Hooks (kein Bats-Test, `selbstpruefung` prüft allein `commit-msg`) |
 | `repo.mk` | update | `pre-push-probe` (kein Gate); `pre-push-traeger` als Voraussetzung von `hooks-install`: das Fragment setzt das Ausführbit allein für `commit-msg`, und git verwirft einen nicht ausführbaren Hook still |
 | `harness/README.md` | update | „Nicht behauptet“ und zwei Zeilen in §Sensors |
-| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2), `0a291c2` (nur Markdown, Modus) `6cb8415` (Basis des Remote) und `0e2f47a` (Bedingung der Modusprüfung, Hook ohne Ausführbit), Review ausstehend; der Satz steht unten |
+| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2), `0a291c2` (nur Markdown, Modus), `6cb8415` (Basis des Remote) und `83c2734` (Bedingung der Modusprüfung, Hook ohne Ausführbit), alle auf `main`; ein eigenes Spec-Review steht aus; der Satz steht unten |
 | `stempel/*` (24 Dateien) | update, eigener Commit | `repo.mk` ist Rahmen jeder Test-Einheit (`tools/repo/stempel.sh`): `make test` schrieb alle Stempel neu, der Commit nimmt sie auf (`AGENTS.md` §3.8) |
 
 Aktivierung: `core.hooksPath` gilt für das ganze Verzeichnis, `make hooks-install` setzt es schon; der Hook braucht
@@ -239,11 +239,14 @@ Der Diff berührt allein den ersten Teil der Anforderung (die Übernahme in den 
 Anforderung nennt keinen Fall für diesen Weg; die Fälle 1 bis 8, 20 bis 22 und 25 sind seine. Ausnahmen mit Regel-ID und
 Ablaufdatum und die Aussage zu SOLID-Heuristiken berührt der Diff nicht.
 
-Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) auf dem
-Commit `e017ed4` (nach dem Rebase, sauberer Baum, `make gates` davor, Exit 0 in 35 s): `make durchstich` Exit 0 in 23
-s, `make durchstich-keycloak` Exit 0 in 40 s, `make durchstich-ganzer-weg` Exit 0 in 35 s; `make pre-push-probe`: 144
-Prüfungen, 0 rot, 6 s. Der Stand ist der Code des Slice; spätere Commits ändern allein Pläne und Reviews. Frühere
-Läufe auf `52ebaa9`, `37d1097` und `93beb5c` sind in den Berichten der Läufe genannt.
+Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): Der Code des
+Slice steht seit `a311b45` auf `main`; seither ändern allein Pläne, Berichte und die Spezifikation. Der Verifier fuhr die
+Läufe auf `ee0bdb0` (`origin/main`, kein Unterschied an `.githooks/`, `tools/` und `repo.mk` zu `a311b45`):
+`make durchstich` Exit 0 in 33 s, `make durchstich-keycloak` Exit 0 in 45 s, `make durchstich-ganzer-weg` Exit 0 in
+38 s, `make gates` Exit 0 in 74,7 s, `make pre-push-probe`: 144 Prüfungen, 0 rot. Das sind die Belege dieses Plans
+([Nachschau der Verifikation](../../../reviews/2026-12-02-slice-082-nachschau-verifikation.md), V-1). Die Läufe des
+Implementers auf lokalen Ständen, die der Rebase ersetzte, nennt der Plan nicht: Ein Hash, der nach dem Rebase nicht
+mehr auflöst, belegt nichts.
 
 Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs/reviews/2026-12-02-slice-082.md`):
 
@@ -293,22 +296,24 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
 11. Ein Submodul mit geändertem Arbeitsbaum meldet `git status` nach der Konfiguration des Aufrufers; der Hook liest
     es nicht gesondert. Gitlinks seit dem Lauf weist die Modusprüfung ab.
 
-Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `6cb8415` (Review ausstehend;
-`8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure, `0a291c2` beschränkte ihn auf Markdown und
-nannte Modus und Gitlink):
+Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `83c2734` (ein eigenes Spec-Review
+steht aus; `8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure, `0a291c2` beschränkte ihn auf
+Markdown und nannte Modus und Gitlink, `6cb8415` nannte die Basis des Remote):
 
 > Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach
 > `make hooks-install` der Hook `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push
 > auf `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum sauber ist, sich seit der Basis kein Dateimodus,
-> Symlink oder Gitlink geändert hat und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; deckt der
-> Nachweis ihn nicht oder liegt keiner vor, genügt, dass sich seit dem Stand von `main` auf dem Remote, ersatzweise
-> seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` oder `spec/` und Markdown-Dateien der Wurzel
-> geändert haben und das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger als die Ausnahme der
-> Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien unter `docs/` und
-> `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. Der Hook ist ein Stolperdraht: `git push
-> --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und
-> HEAD, nicht, welche Gates liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit
-> ohne Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure.
+> Symlink oder Gitlink geändert hat und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; auf dem
+> ersten Weg ist die Basis der gestempelte HEAD, und die Prüfung auf Modus, Symlink und Gitlink läuft nur, wenn dessen
+> Commit im Repo liegt. Deckt der Nachweis den Inhalt nicht oder liegt keiner vor, genügt, dass sich seit dem Stand von
+> `main` auf dem Remote, ersatzweise seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` oder `spec/` und
+> Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger
+> als die Ausnahme der Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien
+> unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. Der Hook ist ein Stolperdraht: `git
+> push --no-verify` umgeht ihn, ein Hook ohne Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis), ein
+> Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates
+> liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die
+> Prüfungen mit Testumgebung erst an der nächsten Closure.
 
 ## 4. Trigger
 
@@ -361,9 +366,10 @@ dasteht.
   offen → Beobachtung im Register bei der Closure; Hook-Kopf, `harness/README.md` und die Spezifikation nennen es,
   `make hooks-install` setzt das Bit (Nachschau N-2, V-3).
 - Die Prüfung von Modus, Symlink und Gitlink auf dem ersten Weg läuft nur, wenn der Commit von `gates-passed.head` im
-  Repo liegt (V-5) — **Ausgang:** eingetreten, behoben als Bedingung: DoD, §3 und die Spezifikation nennen sie. Eine
-  Prüfung gegen den Stand des Remote ersetzt sie nicht billig: Sie träfe jeden gate-gedeckten Moduswechsel eigener
-  Commits.
+  Repo liegt (V-5) — **Ausgang:** weiter offen: benannte Grenze, kein Fix. DoD, §3, `harness/README.md`, Hook-Kopf und
+  Spezifikation nennen die Bedingung; ein `chmod +x` bei gelöschtem `gates-passed.head` geht durch. Gegen den Stand des
+  Remote verglichen, wiese der Hook auch einen Moduswechsel ab, den ein grüner `make gates` über den eigenen Commit
+  gedeckt hat. Träger: `BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung` (§7).
 - Das Inventar nannte bash 4.0, der Hook und `tools/repo/stempel.sh` brauchen `mapfile -d` (4.4); `readlink` und
   `dirname` fehlten (V-6) — **Ausgang:** eingetreten, behoben: `tools/repo/environment-inventory.txt` führt bash 4.4,
   `readlink` und `dirname`.
