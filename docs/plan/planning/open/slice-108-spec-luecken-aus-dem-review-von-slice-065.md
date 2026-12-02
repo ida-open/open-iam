@@ -44,7 +44,7 @@ mitführt. Ohne sie sind zwei `REVOKE viewer` (Realm-Rolle, Client-Rolle) in ein
 
 ## 2. Definition of Done
 
-Drei Liefer-Punkte:
+Vier Liefer-Punkte:
 
 - [ ] **(1) Halbsatz in `SPEC-137` Nr. 11 c) (2) (N-2):** Der Halbsatz „statt auf den nächsten Versuch zu warten, wo
       das Ziel dafür getrennte Aufrufe oder Transaktionen kennt, mit ihnen“ ist in zwei lesbare Sätze gefasst: was
@@ -64,6 +64,9 @@ Drei Liefer-Punkte:
       trägt es nullbar: R-42 in CO-008). Dazu legt sie fest, was `subjectPersonIds` trägt, wenn keine
       Person gesetzt ist (eine Dienstidentität ohne Ziel von `identity_responsible`; Lücke aus dem Review von
       `slice-110`/`slice-060`: die Spezifikation sagt „nie leer“, nicht, was dann gilt).
+- [ ] **(4) `TGT-CT-12` Fall 1, „abgewiesener Wert“ (Review `slice-107` Nr. 5):** Die Zeile `TGT-CT-12` in
+      `SPEC-450` nennt für den abgewiesenen Wert im ersten Fall keine `notApplicable`-Regel; sie legt fest, ob ein
+      Ziel ohne Attribute (Keycloak) den Fall als `notApplicable` führt, und sagt, wie das Ziel das belegt.
 - [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag (benannte Spec-Lücke geschlossen).
