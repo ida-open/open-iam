@@ -87,7 +87,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `90da1c7`), Zeile im `README.md` der Belege mit Herkunft je Protokoll
       ([MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md)); Verifikation, Abschnitt Vorschläge.
       Vorgelegt am 2026-12-01 über den Gruppenkanal an den Operator, als Vorschläge 1 bis 5 in §7 (V-7).
-ENTSCHEIDUNG-OFFEN: Antwort des Operators zu den Vorschlägen 1 bis 5 aus §7 steht aus.
+      Entschieden am 2026-12-02: Der Operator hat keine Gegenentscheidung getroffen und das Weitermachen freigegeben,
+      nach seiner Vorgabe „mit euren Empfehlungen weitermachen“; damit gelten die Vorschläge 1 bis 5 aus §7.
 - [x] `make gates` grün. Beleg: Verifikation (Exit 0 zweimal auf `62f66fd`); Closure-Lauf (§7).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
       Beleg: `docs/reviews/2026-12-01-slice-043.md` (w1, Stand `f916b34`) und Nachschau
@@ -332,8 +333,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - V-8 (INFO) — **geschlossen:** Bericht §8 und `README.md` der Belege nennen den Stand jedes Protokolls; die
     Verifikation führt den Befund als Stand und Hinweis.
 - **Übergeben an die Closure von `wave-010-durchstich` — hier nicht entschieden:**
-  1. Die Entscheidung des Menschen zu den Vorschlägen 1 bis 5; die Welle verlangt sie in ihrem vierten
-     Closure-Punkt.
+  1. Die Entscheidung des Menschen zu den Vorschlägen 1 bis 5 liegt vor (§2, DoD-Punkt 3); die Welle übernimmt sie
+     in ihren vierten Closure-Punkt.
   2. Die Spec-Änderung zur Verbindungsquelle (Vorschlag 3), als eigener Commit an `spec/`.
   3. Trigger-Audit von [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
      [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nach den Vorschlägen 4 und 5.
