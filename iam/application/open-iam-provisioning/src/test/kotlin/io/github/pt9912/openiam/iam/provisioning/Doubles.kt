@@ -151,13 +151,23 @@ class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = 
 }
 
 /**
- * Ziel als Testdouble mit Benutzern, ihrem Zustand und Realm-Rollen; dieselbe Differenzregel und Reihenfolge wie der
- * Keycloak-Connector: Deaktivieren, Entzüge, Aktivieren, neue Zuordnungen; ohne `assignments` keine Änderung der Rollen.
- * Fehler lassen sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält
- * die Zielvorgabe jedes `apply`.
+ * Ziel als Testdouble mit Benutzern, ihrem Zustand, Realm-Rollen und Zuordnungen anderer Art (`other`); dieselbe
+ * Differenzregel und Reihenfolge wie der Keycloak-Connector: Deaktivieren, Entzüge, Aktivieren, neue Zuordnungen; ohne
+ * `assignments` keine Änderung der Zuordnungen; verglichen wird die Zuordnung, nicht ihr Name. Fehler lassen sich je Aufruf
+ * einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält die Zielvorgabe jedes `apply`.
+ * Ein Entzug, der fehlschlägt, hält die übrigen Entzüge nicht auf, neue Rechte folgen ihm nie; das Ergebnis trägt den ersten
+ * Fehler, der nicht dauerhaft war, sonst den ersten.
  */
 class FakeTarget : ProvisioningTarget {
-    data class User(val id: String, val username: String, var enabled: Boolean, val roles: MutableSet<String>)
+    data class User(
+        val id: String,
+        val username: String,
+        var enabled: Boolean,
+        val roles: MutableSet<String>,
+        val other: MutableSet<TargetGrant> = mutableSetOf(),
+    ) {
+        fun held(): List<TargetGrant> = roles.sorted().map { TargetGrant("REALM_ROLE", it) } + other.sortedBy { "${it.kind}/${it.qualifier}/${it.name}" }
+    }
 
     override val targetType = "fake"
     val users = mutableMapOf<String, User>()
@@ -171,6 +181,16 @@ class FakeTarget : ProvisioningTarget {
     /** `apply` meldet `ACCEPTED`, schreibt aber nichts. */
     var acceptWithoutEffect = false
 
+    /**
+     * Schreibende Aufrufe des Entzugs, die scheitern: `disable` oder `revoke:<kind>:<name>`. Mit [failedWritesTakeEffect]
+     * hat der Aufruf trotz des Fehlers gewirkt (die Antwort ging verloren).
+     */
+    val failOn = mutableMapOf<String, ConnectorFailure>()
+    var failedWritesTakeEffect = false
+
+    /** Fehler, mit dem `readState` nach dem ersten `apply` scheitert (etwa ein Grund, der erst das Lesen danach trifft). */
+    var readFailureAfterApply: ConnectorFailure? = null
+
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
@@ -181,13 +201,14 @@ class FakeTarget : ProvisioningTarget {
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
+        if (applied.isNotEmpty()) readFailureAfterApply?.let { return TargetState(emptyList(), it) }
         val username = (obj.matchValue as TypedValue.Text).value
         val byId = obj.externalId?.let { users[it] }
         val user = byId ?: user(username) ?: return TargetState(emptyList())
         val (revokes, enable, assigns) = plan(target, obj, user)
-        val differences = revokes.map { Difference(DifferenceKind.REVOKE, it) } +
+        val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
-            assigns.map { Difference(DifferenceKind.ASSIGN, it) }
+            assigns.map { Difference(DifferenceKind.ASSIGN, it.name) }
         return TargetState(
             listOf(
                 ObservedObject(
@@ -195,7 +216,7 @@ class FakeTarget : ProvisioningTarget {
                     matchValue = TypedValue.Text(user.username),
                     foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
                     state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
-                    assignments = user.roles.sorted().map { TargetGrant("REALM_ROLE", it) },
+                    assignments = user.held(),
                     differences = differences,
                 ),
             ),
@@ -203,15 +224,16 @@ class FakeTarget : ProvisioningTarget {
     }
 
     /** Entzüge, Ziel von `enabled` (ohne Änderung `null`) und neue Zuordnungen für [obj]. */
-    private fun plan(target: TargetRef, obj: TargetObject, user: User): Triple<List<String>, Boolean?, List<String>> {
+    private fun plan(target: TargetRef, obj: TargetObject, user: User): Triple<List<TargetGrant>, Boolean?, List<TargetGrant>> {
         val enable = when (obj.state) {
             TargetObjectState.ACTIVE -> true
             TargetObjectState.DISABLED -> false
             else -> null
         }?.takeIf { it != user.enabled }
-        val want = obj.assignments?.map { it.name }?.toSet() ?: return Triple(emptyList(), enable, emptyList())
-        val positive = target.mapping.positiveList.map { it.name }.toSet()
-        return Triple((user.roles intersect positive).filter { it !in want }.sorted(), enable, want.filter { it !in user.roles }.sorted())
+        val want = obj.assignments?.toSet() ?: return Triple(emptyList(), enable, emptyList())
+        val positive = target.mapping.positiveList.toSet()
+        val held = user.held()
+        return Triple(held.filter { it in positive && it !in want }, enable, want.filter { it !in held }.sortedBy { it.name })
     }
 
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
@@ -219,32 +241,64 @@ class FakeTarget : ProvisioningTarget {
         applied += command.obj
         if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
         val obj = command.obj
-        val user = obj.externalId?.let { users[it] } ?: run {
-            if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
-            val username = (obj.matchValue as TypedValue.Text).value
-            val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf())
-            if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
-            users[created.id] = created
-            writes++
-            session.recordDelivered(created.id)
-            created
+        val user = obj.externalId?.let { users[it] } ?: when (val created = create(obj, session)) {
+            is ProvisioningResult -> return created
+            else -> created as User
         }
         val (revokes, enable, assigns) = plan(command.target, obj, user)
-        val disable = listOfNotNull(enable?.takeIf { !it }?.let { { user.enabled = false } })
-        val activate = listOfNotNull(enable?.takeIf { it }?.let { { user.enabled = true } })
-        val changes = disable + revokes.map { role -> { user.roles -= role } } + activate + assigns.map { role -> { user.roles += role } }
-        for (change in changes) {
-            if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
-            if (acceptWithoutEffect) continue
+        val removals = listOfNotNull(enable?.takeIf { !it }?.let { "disable" to { user.enabled = false } }) +
+            revokes.map { grant -> "revoke:${grant.kind}:${grant.name}" to { remove(user, grant) } }
+        val additions = listOfNotNull(enable?.takeIf { it }?.let { { user.enabled = true } }) + assigns.map { grant -> { add(user, grant) } }
+        val failures = mutableListOf<ConnectorFailure>()
+        for ((key, change) in removals) write(key, change, session, user, failures)?.let { return it }
+        if (failures.isNotEmpty()) {
+            val first = failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
+            return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, first)
+        }
+        for (change in additions) write(null, change, session, user, failures)?.let { return it }
+        return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
+    }
+
+    /** Legt das Konto an; ein Ergebnis statt des Kontos, wenn der Aufruf dort endet. */
+    private fun create(obj: TargetObject, session: ApplySession): Any {
+        if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        val username = (obj.matchValue as TypedValue.Text).value
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf())
+        if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
+        users[created.id] = created
+        writes++
+        session.recordDelivered(created.id)
+        return created
+    }
+
+    /** Ein schreibender Aufruf; ein Ergebnis, wenn der Aufruf dort endet, sonst `null`. [key] nennt die Fehler, die er trifft. */
+    private fun write(
+        key: String?,
+        change: () -> Unit,
+        session: ApplySession,
+        user: User,
+        failures: MutableList<ConnectorFailure>,
+    ): ProvisioningResult? {
+        if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
+        if (acceptWithoutEffect) return null
+        val failure = key?.let { failOn[it] }
+        if (failure == null || failedWritesTakeEffect) {
             change()
             writes++
             afterWrite()
-            if (loseNextWriteResponse) {
-                loseNextWriteResponse = false
-                return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
-            }
         }
-        return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
+        if (failure != null) failures += failure
+        if (!loseNextWriteResponse) return null
+        loseNextWriteResponse = false
+        return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+    }
+
+    private fun remove(user: User, grant: TargetGrant) {
+        if (grant.kind == "REALM_ROLE") user.roles -= grant.name else user.other -= grant
+    }
+
+    private fun add(user: User, grant: TargetGrant) {
+        if (grant.kind == "REALM_ROLE") user.roles += grant.name else user.other += grant
     }
 
     private fun failed(errorClass: ConnectorFailure.ErrorClass) =

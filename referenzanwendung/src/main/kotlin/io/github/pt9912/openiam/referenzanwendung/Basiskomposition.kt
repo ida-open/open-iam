@@ -180,9 +180,13 @@ class Basiskomposition(
         /** Berechtigung, die die Abbildung des Ziels `keycloak` auf die Realm-Rolle `viewer` führt. */
         const val REPORTS_READ = "reports.read"
 
+        /** Berechtigung, die die Abbildung des Ziels `keycloak` auf die Client-Rolle `reader` von `reports-app` und die Gruppe `/berichte` führt. */
+        const val REPORTS_TEAM = "reports.team"
+
         /**
          * Ziel `keycloak` der Referenzanwendung: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
-         * allein mit Zuordnung (`ENTITLED`), Positivliste `viewer`. Die Zugangsdaten nennt die Bindung als Referenz; die
+         * allein mit Zuordnung (`ENTITLED`), Positivliste die Realm-Rolle `viewer`, die Client-Rolle `reader` des Clients
+         * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz; die
          * Zeitgrenzen des Schreibbudgets sind die des Connectors.
          */
         fun keycloak(endpoint: Endpoint, target: KeycloakTarget, secret: SecretRef = KEYCLOAK_SECRET) = ProvisioningTargetBinding(
@@ -193,8 +197,15 @@ class Basiskomposition(
                 objects = listOf(
                     ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email")),
                 ),
-                entitlements = listOf(EntitlementGrants(REPORTS_READ, listOf(TargetGrant("REALM_ROLE", "viewer")))),
-                positiveList = listOf(TargetGrant("REALM_ROLE", "viewer")),
+                entitlements = listOf(
+                    EntitlementGrants(REPORTS_READ, listOf(TargetGrant("REALM_ROLE", "viewer"))),
+                    EntitlementGrants(REPORTS_TEAM, listOf(TargetGrant("CLIENT_ROLE", "reader", "reports-app"), TargetGrant("GROUP", "/berichte"))),
+                ),
+                positiveList = listOf(
+                    TargetGrant("REALM_ROLE", "viewer"),
+                    TargetGrant("CLIENT_ROLE", "reader", "reports-app"),
+                    TargetGrant("GROUP", "/berichte"),
+                ),
             ),
             access = TargetAccess("keycloak-ziel", listOf(endpoint), listOf(secret)),
             target = target,

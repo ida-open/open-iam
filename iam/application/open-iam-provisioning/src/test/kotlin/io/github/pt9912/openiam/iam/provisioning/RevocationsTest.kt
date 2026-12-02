@@ -59,6 +59,15 @@ class RevocationsTest {
     }
 
     @Test
+    fun `Zuordnungen gleichen Namens in anderer Art oder für anderen Client sind andere`() {
+        val client = TargetGrant("CLIENT_ROLE", "viewer", "app")
+        val observed = held.copy(assignments = listOf(client, TargetGrant("GROUP", "/viewer")))
+        val goal = Revocations.goal(desired(null, "viewer").copy(assignments = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("CLIENT_ROLE", "viewer", "anderer"))), observed, mapping)
+        assertEquals(emptyList<TargetGrant>(), goal.assignments)
+        assertEquals(listOf(client), Revocations.goal(desired(null).copy(assignments = listOf(client)), observed, mapping).assignments)
+    }
+
+    @Test
     fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sechs Felder`() {
         val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
         val goal = Revocations.goal(desired, held, mapping)

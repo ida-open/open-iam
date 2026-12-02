@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
@@ -360,13 +361,17 @@ class ProvisioningTest {
      * Ein verwaltetes Konto `u-1` mit [enabled] und [roles] und ein Auftrag in `PENDING`, dessen Zielvorgabe [state] und
      * [wanted] verlangt; der Sollzustand des Wegs kennt `DISABLED` nicht, deshalb schreibt der Test den Auftrag selbst.
      */
-    private fun managedOrder(enabled: Boolean, roles: Set<String>, state: TargetObjectState, wanted: List<String>) {
-        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet())
+    private fun managedOrder(enabled: Boolean, roles: Set<String>, state: TargetObjectState, wanted: List<String>) =
+        managedGrants(enabled, roles, emptySet(), state, wanted.map { TargetGrant("REALM_ROLE", it) })
+
+    /** Wie [managedOrder], mit Zuordnungen beliebiger Art: [other] trägt das Konto, [wanted] verlangt die Zielvorgabe. */
+    private fun managedGrants(enabled: Boolean, roles: Set<String>, other: Set<TargetGrant>, state: TargetObjectState?, wanted: List<TargetGrant>) {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet(), other.toMutableSet())
         val tx = object : Transaction {
             override val scope = TransactionScope.Tenant(tenant)
         }
         records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, "u-1", 1)))
-        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted.map { TargetGrant("REALM_ROLE", it) })
+        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted)
         records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
     }
 
@@ -433,6 +438,166 @@ class ProvisioningTest {
         assertEquals(OrderState.QUARANTINED, order.state)
         assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
         assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+    }
+
+    private val clientRole = TargetGrant("CLIENT_ROLE", "viewer", "app")
+    private val group = TargetGrant("GROUP", "/team/a")
+    private val allKinds = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + clientRole + group))
+    private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, listOf(allKinds), clock), { listOf(tenant) })
+
+    @Test
+    fun `eine Zuordnung in anderer Art als die der Positivliste wird nie aufgerufen, auch bei gleichem Namen`() {
+        managedGrants(true, emptySet(), emptySet(), null, listOf(TargetGrant("CLIENT_ROLE", "viewer", "app")))
+
+        worker.runOnce()
+
+        assertTrue(target.applied.isEmpty(), "REALM_ROLE viewer in der Positivliste, CLIENT_ROLE viewer nie aufgerufen")
+        assertEquals(0, target.writes)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
+    }
+
+    @Test
+    fun `eine Client-Rolle eines anderen Clients als in der Positivliste wird nie aufgerufen`() {
+        managedGrants(true, emptySet(), emptySet(), null, listOf(TargetGrant("CLIENT_ROLE", "viewer", "anderer")))
+
+        kindsWorker.runOnce()
+
+        assertTrue(target.applied.isEmpty())
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
+    }
+
+    @Test
+    fun `Zuordnung und Entzug einer Client-Rolle und einer Gruppe sind erst nach dem Lesen verifiziert`() {
+        managedGrants(true, emptySet(), emptySet(), null, listOf(clientRole, group))
+        kindsWorker.runOnce()
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(setOf(clientRole, group), target.users.getValue("u-1").other)
+        assertEquals(listOf(clientRole, group), orders().single().verification!!.assignments)
+    }
+
+    @Test
+    fun `der Entzug einer Client-Rolle und einer Gruppe, deren Recht danach im Ziel fehlt, ist verifiziert`() {
+        managedGrants(true, emptySet(), setOf(clientRole, group), null, emptyList())
+        kindsWorker.runOnce()
+        val order = orders().single()
+        assertEquals(OrderState.VERIFIED, order.state)
+        assertTrue(target.users.getValue("u-1").other.isEmpty())
+        assertEquals(emptyList<TargetGrant>(), order.verification!!.assignments)
+    }
+
+    @Test
+    fun `ein Entzug, der nicht wirkt, ist nie verifiziert, gleich in welcher Art`() {
+        managedGrants(true, emptySet(), setOf(clientRole, group), null, emptyList())
+        target.acceptWithoutEffect = true
+
+        kindsWorker.runOnce()
+
+        assertEquals(OrderState.RECONCILING, orders().single().state)
+        assertEquals(setOf(clientRole, group), target.users.getValue("u-1").other)
+    }
+
+    @Test
+    fun `steht neben einer verbotenen Zuordnung ein Entzug aus, endet der Auftrag nicht mit PRIVILEGE_EXCEEDED`() {
+        managedGrants(true, emptySet(), setOf(clientRole), null, listOf(TargetGrant("REALM_ROLE", "admin")))
+        target.acceptWithoutEffect = true
+
+        kindsWorker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.RECONCILING, order.state, "der Entzug ist nicht verifiziert")
+        assertNull(order.lastReasonCode)
+    }
+
+    @Test
+    fun `neben einer verbotenen Zuordnung trägt der Auftrag den Grund des abgewiesenen Entzugs, nie PRIVILEGE_EXCEEDED`() {
+        managedGrants(true, emptySet(), setOf(clientRole), null, listOf(TargetGrant("REALM_ROLE", "admin")))
+        target.failOn["revoke:CLIENT_ROLE:viewer"] = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS")
+
+        kindsWorker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals("INSUFFICIENT_RIGHTS", order.lastReasonCode)
+        assertEquals(setOf(clientRole), target.users.getValue("u-1").other)
+    }
+
+    @Test
+    fun `scheitert das Lesen nach dem Entzug dauerhaft, endet der Auftrag mit dessen Grund, der Entzug ist verifiziert gelesen`() {
+        managedGrants(true, emptySet(), setOf(clientRole), null, emptyList())
+        target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING")
+
+        kindsWorker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals("TARGET_DEFINITION_MISSING", order.lastReasonCode)
+        assertTrue(target.users.getValue("u-1").other.isEmpty(), "der Entzug ging vorher raus")
+    }
+
+    @Test
+    fun `scheitert das Lesen nach dem Entzug vorübergehend, bleibt der Auftrag offen`() {
+        managedGrants(true, emptySet(), setOf(clientRole), null, emptyList())
+        target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
+
+        kindsWorker.runOnce()
+
+        assertEquals(OrderState.RECONCILING, orders().single().state)
+    }
+
+    /** Deaktivieren geht mit unbekanntem Ausgang aus, der Entzug einer Gruppe folgt im selben `apply`. */
+    private fun disableUnknown(takesEffect: Boolean) {
+        managedGrants(true, emptySet(), setOf(group), TargetObjectState.DISABLED, emptyList())
+        target.failOn["disable"] = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+        target.failedWritesTakeEffect = takesEffect
+        kindsWorker.runOnce()
+    }
+
+    @Test
+    fun `ging das Deaktivieren mit unbekanntem Ausgang aus, folgt der Entzug im selben Aufruf, die Wiederholung wirkt nicht doppelt`() {
+        disableUnknown(takesEffect = true)
+
+        assertTrue(target.users.getValue("u-1").other.isEmpty(), "der Entzug ging im selben Aufruf raus")
+        assertEquals(OrderState.RECONCILING, orders().single().state, "unbekannter Ausgang: erst lesen")
+        assertEquals(2, target.writes)
+
+        target.failOn.clear()
+        clock.advance(Duration.ofMinutes(10))
+        kindsWorker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(2, target.writes, "Deaktivieren und Entzug nicht ein zweites Mal gesendet")
+    }
+
+    @Test
+    fun `hat das Deaktivieren trotz unbekanntem Ausgang nicht gewirkt, holt die Wiederholung es nach, der Entzug bleibt einmalig`() {
+        disableUnknown(takesEffect = false)
+
+        assertTrue(target.users.getValue("u-1").other.isEmpty(), "der Entzug ging im selben Aufruf raus")
+        assertTrue(target.users.getValue("u-1").enabled)
+        assertEquals(1, target.writes)
+
+        target.failOn.clear()
+        clock.advance(Duration.ofMinutes(10))
+        kindsWorker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertFalse(target.users.getValue("u-1").enabled)
+        assertEquals(2, target.writes)
+    }
+
+    @Test
+    fun `nach einem fehlgeschlagenen Deaktivieren schreibt der Entzug nur im Schreibbudget`() {
+        managedGrants(true, emptySet(), setOf(group), TargetObjectState.DISABLED, emptyList())
+        target.failOn["disable"] = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+        target.failedWritesTakeEffect = true
+        val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
+        val budgeted = ProvisioningWorker(OrderProcessor(uow, records, listOf(allKinds.copy(timeouts = timeouts)), clock), { listOf(tenant) })
+        target.afterWrite = { clock.advance(ProvisioningLimits.LEASE) }
+
+        budgeted.runOnce()
+
+        assertEquals(setOf(group), target.users.getValue("u-1").other, "der Entzug nach dem Fehler fragt beforeWrite, die Lease ist abgelaufen")
+        assertEquals(1, target.writes, "allein das Deaktivieren")
     }
 
     @Test

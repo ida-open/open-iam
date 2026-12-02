@@ -9,9 +9,28 @@
       {
         "name": "editor"
       }
-    ]
+    ],
+    "client": {
+      "reports-app": [
+        {
+          "name": "reader"
+        }
+      ]
+    }
   },
+  "groups": [
+    {
+      "name": "berichte"
+    }
+  ],
   "clients": [
+    {
+      "clientId": "reports-app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
     {
       "clientId": "openiam-provisioning",
       "enabled": true,
@@ -38,7 +57,10 @@
         "realm-management": [
           "manage-users",
           "view-users",
-          "query-users"
+          "query-users",
+          "query-clients",
+          "view-clients",
+          "query-groups"
         ]
       }
     }

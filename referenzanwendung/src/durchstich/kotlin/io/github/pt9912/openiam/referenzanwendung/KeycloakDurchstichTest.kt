@@ -94,11 +94,20 @@ class KeycloakDurchstichTest {
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val role = UUID.randomUUID()
+
+    /** Rolle, deren Berechtigung die Client-Rolle `reader` von `reports-app` und die Gruppe `/berichte` führt. */
+    private val team = UUID.randomUUID()
     private val app = Basiskomposition(
         connections,
         clock = clock,
         targets = listOf(binding),
-        rolePermissions = { _, id -> if (id == role) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+        rolePermissions = { _, id ->
+            when (id) {
+                role -> setOf(Basiskomposition.REPORTS_READ)
+                team -> setOf(Basiskomposition.REPORTS_TEAM)
+                else -> emptySet()
+            }
+        },
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -115,10 +124,13 @@ class KeycloakDurchstichTest {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
-            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, 'berichte')").use {
-                it.setString(1, tenant.value)
-                it.setObject(2, role)
-                it.executeUpdate()
+            listOf(role to "berichte", team to "team").forEach { (id, name) ->
+                c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, ?)").use {
+                    it.setString(1, tenant.value)
+                    it.setObject(2, id)
+                    it.setString(3, name)
+                    it.executeUpdate()
+                }
             }
         }
         val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
@@ -133,8 +145,8 @@ class KeycloakDurchstichTest {
     }
 
     /** Double der Zuweisungsschranke: Relation setzen und Änderung melden, in einer Transaktion. */
-    private fun assign(scene: Scene): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-        val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1)
+    private fun assign(scene: Scene, roleId: UUID = role): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+        val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", roleId, scene.identity, 1)
         app.relations.insert(tx, scene.tenant, relation)
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
         relation
@@ -199,6 +211,18 @@ class KeycloakDurchstichTest {
             .filter { !it.startsWith("default-roles-") }.toSet()
     }
 
+    /** Rollen des Clients `reports-app`, die der Benutzer unmittelbar trägt. */
+    private fun clientRoles(username: String): Set<String> {
+        val id = users(username).single()["id"] as String
+        val client = (admin("/clients?clientId=reports-app") as List<*>).map { it as Map<*, *> }.single()["id"] as String
+        return (admin("/users/$id/role-mappings/clients/$client") as List<*>).map { (it as Map<*, *>)["name"] as String }.toSet()
+    }
+
+    private fun groupPaths(username: String): Set<String> {
+        val id = users(username).single()["id"] as String
+        return (admin("/users/$id/groups") as List<*>).map { (it as Map<*, *>)["path"] as String }.toSet()
+    }
+
     private fun compose(action: String) {
         val files = composeFiles.flatMap { listOf("-f", it) }
         val process = ProcessBuilder(listOf("docker", "compose", "-p", composeProject) + files + listOf(action, "keycloak"))
@@ -223,6 +247,32 @@ class KeycloakDurchstichTest {
         val id = users(scene.username).single()["id"]
         assertEquals(id, done.verification!!.externalId)
         assertEquals(listOf("viewer"), done.verification!!.assignments.map { it.name })
+    }
+
+    @Test
+    fun `Client-Rolle und Gruppe werden zugeordnet und entzogen, verifiziert erst nach dem Zurücklesen`() {
+        val scene = scene()
+        val relation = assign(scene, team)
+
+        assertEquals(1, worker(scene).runOnce())
+
+        val done = orders(scene).single()
+        assertEquals(OrderState.VERIFIED, done.state)
+        assertEquals(setOf("reader"), clientRoles(scene.username))
+        assertEquals(setOf("/berichte"), groupPaths(scene.username))
+        assertEquals(
+            setOf("reader" to "reports-app", "/berichte" to null),
+            done.verification!!.assignments.map { it.name to it.qualifier }.toSet(),
+        )
+
+        end(scene, relation)
+        worker(scene).runOnce()
+
+        val ended = orders(scene).last()
+        assertEquals(OrderState.VERIFIED, ended.state)
+        assertEquals(emptyList<Any>(), ended.verification!!.assignments)
+        assertEquals(emptySet<String>(), clientRoles(scene.username))
+        assertEquals(emptySet<String>(), groupPaths(scene.username))
     }
 
     @Test

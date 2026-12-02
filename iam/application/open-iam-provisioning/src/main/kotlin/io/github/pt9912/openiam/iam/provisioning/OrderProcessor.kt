@@ -168,12 +168,17 @@ class OrderProcessor(
             }
         }
 
-        /** Liest nach `ACCEPTED`; ohne Differenz `VERIFIED`, mit [complete] falsch statt dessen `PRIVILEGE_EXCEEDED`. */
+        /**
+         * Liest nach `ACCEPTED`; ohne Differenz `VERIFIED`, mit [complete] falsch statt dessen `PRIVILEGE_EXCEEDED`. Scheitert
+         * das Lesen dauerhaft, endet der Auftrag mit dessen `reasonCode` (SPEC-139), sonst gilt der Zustand als nicht lesbar.
+         */
         private fun verify(goal: TargetObject, complete: Boolean) {
             val state = read(goal)
             val match = state.matches.singleOrNull()
+            val failure = state.failure
             when {
-                state.failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now()) }
+                failure != null && failure.errorClass == ErrorClass.PERMANENT -> finish { OrderStateMachine.readFailed(it, failure, clock.now()) }
+                failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now()) }
                 match != null && match.foundBy == FoundBy.EXTERNAL_ID && match.differences.isEmpty() ->
                     finish { if (complete) verified(it, match.externalId, match.assignments) else privilegeExceeded(it) }
                 else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now()) }

@@ -37,7 +37,8 @@ import javax.net.ssl.TrustManagerFactory
 
 /**
  * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
- * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen eines Benutzers lesen, zuordnen und entziehen. Die
+ * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen, Client-Rollen und Gruppen eines Benutzers lesen, zuordnen und
+ * entziehen (Arten nach SPEC-452 Nr. 3; Aufrufe in [UserGrants]). Die
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
  * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette und Servernamen prüft der Trust-Manager `PKIX`,
@@ -51,9 +52,10 @@ import javax.net.ssl.TrustManagerFactory
  * prüft bzw. stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
- * der Aufrufer vor `apply`.
- * Grenze: Client-Rollen, Gruppen, Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der
- * Suche über die erste hinaus führt er nicht.
+ * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, ordnet er nie
+ * zu: Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
+ * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der Suche über die erste hinaus
+ * führt er nicht.
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
@@ -121,33 +123,34 @@ class KeycloakTarget(
 
     private fun observe(call: Call, target: TargetRef, obj: TargetObject, found: Found): ObservedObject {
         val id = found.user["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
-        val roles = realmRoles(call, id).keys.map { TargetGrant(REALM_ROLE, it) }
+        val snapshot = UserGrants(call, id).read(UserGrants.clients(target.mapping.positiveList))
         val enabled = found.user["enabled"] == true
         val state = if (enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
+        val differences = differences(obj, state, UserGrants.plan(target.mapping.positiveList, obj.assignments, snapshot))
         return ObservedObject(
             externalId = id,
             matchValue = (found.user["username"] as? String)?.let(TypedValue::Text),
             foundBy = found.by,
             state = state,
-            assignments = roles,
-            differences = differences(target, obj, state, roles),
+            assignments = snapshot.held.map { it.grant },
+            differences = differences,
         )
     }
 
-    /** Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste. */
-    private fun differences(target: TargetRef, obj: TargetObject, state: TargetObjectState, present: List<TargetGrant>): List<Difference> {
+    /**
+     * Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste. Gibt es
+     * einen Grund, aus dem der Teil ohne Entzüge nicht gelingt ([GrantPlan.blocked]), nennt sie allein die Entzüge, damit
+     * `apply` sie ausführt (SPEC-220 Nr. 5 b)); gibt es keinen, scheitert das Lesen mit diesem Grund.
+     */
+    private fun differences(obj: TargetObject, state: TargetObjectState, plan: GrantPlan): List<Difference> {
         val result = mutableListOf<Difference>()
         when (obj.state) {
-            TargetObjectState.ACTIVE -> if (state != TargetObjectState.ACTIVE) result += Difference(DifferenceKind.ACTIVATE, "enabled")
+            TargetObjectState.ACTIVE -> if (state != TargetObjectState.ACTIVE && plan.blocked == null) result += Difference(DifferenceKind.ACTIVATE, "enabled")
             TargetObjectState.DISABLED -> if (state != TargetObjectState.DISABLED) result += Difference(DifferenceKind.DEACTIVATE, "enabled")
             else -> Unit
         }
-        val desired = obj.assignments ?: return result
-        val positive = target.mapping.positiveList.filter { it.kind == REALM_ROLE }.map { it.name.lowercase() }.toSet()
-        val have = present.map { it.name.lowercase() }.toSet()
-        val want = desired.filter { it.kind == REALM_ROLE }.map { it.name.lowercase() }.toSet()
-        (have intersect positive).filter { it !in want }.sorted().forEach { result += Difference(DifferenceKind.REVOKE, it) }
-        want.filter { it !in have }.sorted().forEach { result += Difference(DifferenceKind.ASSIGN, it) }
+        result += plan.differences
+        if (plan.blocked != null && result.isEmpty()) throw plan.blocked
         return result
     }
 
@@ -175,83 +178,83 @@ class KeycloakTarget(
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`. Weist das Ziel das Deaktivieren oder den Entzug der Rollen dauerhaft ab (SPEC-135: 403, 404
-     * auf eine Definition, übrige 4xx), sendet er das andere dennoch, danach kein neues Recht, und `apply` endet mit dem
-     * `reasonCode` der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a),
-     * SPEC-137 Nr. 11 c)). Ohne Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137
-     * Nr. 11 d)) und bei temporärem oder unbekanntem Ausgang bricht er ab.
-     * Grenze: Die Entzüge von Realm-Rollen gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle bestehen.
+     * `false` nach `STOP`. Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das
+     * Ziel das Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx) oder geht
+     * er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach kein neues
+     * Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem `reasonCode`
+     * der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137 Nr. 11 c)). Ohne
+     * Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) und bei 429 bricht er
+     * ab. Hindert die Vorgabe ein Grund außer den Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das
+     * Lesen danach zeigt die Entzüge und scheitert dann mit diesem Grund.
+     * Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle
+     * bestehen. Hat ein Entzug unbekannten Ausgang, liest erst der nächste Versuch.
      */
     private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession): Boolean {
         val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
-        val refused = mutableListOf<Failed>()
+        val failures = Collected()
         var state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         if (obj.state == TargetObjectState.DISABLED && state == TargetObjectState.ACTIVE) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            refusable(refused) { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
+            failures.attempt { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
             state = TargetObjectState.DISABLED
         }
-        val mapped = realmRoles(call, id)
-        val differences = differences(target, obj, state, mapped.keys.map { TargetGrant(REALM_ROLE, it) })
-        val revokes = differences.filter { it.kind == DifferenceKind.REVOKE }.map { name -> mapped.entries.first { it.key.lowercase() == name.name } }
-        if (revokes.isNotEmpty()) {
-            if (session.beforeWrite() == WriteDecision.STOP) return false
-            refusable(refused) { call.send("DELETE", "/users/${segment(id)}/role-mappings/realm", body = roles(revokes), write = true) }
+        val grants = UserGrants(call, id)
+        val positive = target.mapping.positiveList
+        val plan = try {
+            UserGrants.plan(positive, obj.assignments, grants.read(UserGrants.clients(positive)))
+        } catch (failure: Failed) {
+            throw failures.outcome() ?: failure
         }
-        refused.firstOrNull()?.let { throw it }
-        if (differences.any { it.kind == DifferenceKind.ACTIVATE }) {
+        for (revoke in grants.revokeWrites(plan.revokes)) {
+            if (session.beforeWrite() == WriteDecision.STOP) return false
+            failures.attempt { call.send(revoke.method, revoke.path, body = revoke.body, write = true) }
+        }
+        failures.outcome()?.let { throw it }
+        return plan.blocked != null || grow(call, grants, plan, id, obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE, session)
+    }
+
+    /** Das Aktivieren und die neuen Zuordnungen, erst nach allen Entzügen (SPEC-137 Nr. 11 e)); `false` nach `STOP`. */
+    private fun grow(call: Call, grants: UserGrants, plan: GrantPlan, id: String, activate: Boolean, session: ApplySession): Boolean {
+        if (activate) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
             call.send("PUT", "/users/${segment(id)}", body = enabled(true), write = true)
         }
-        val assigns = differences.filter { it.kind == DifferenceKind.ASSIGN }.map { it.name }
-        if (assigns.isNotEmpty()) {
-            val available = (call.send("GET", "/users/${segment(id)}/role-mappings/realm/available", write = false) as List<*>)
-                .map { it as Map<*, *> }
-                .associateBy { (it["name"] as? String).orEmpty().lowercase() }
-            val wanted = assigns.map { name -> available[name] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING")) }
+        for (assign in grants.assignWrites(plan.assigns)) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            call.send("POST", "/users/${segment(id)}/role-mappings/realm", body = roles(wanted.map { (it["name"] as String) to it }), write = true)
+            call.send(assign.method, assign.path, body = assign.body, write = true)
         }
         return true
     }
 
-    /** Ein Entzug, dessen dauerhafte Abweisung durch das Ziel in [refused] landet; jeder andere Fehler bricht ab. */
-    private inline fun refusable(refused: MutableList<Failed>, write: () -> Unit) {
-        try {
-            write()
-        } catch (failure: Failed) {
-            if (failure.failure.errorClass != ErrorClass.PERMANENT || failure.failure.reasonCode in NOT_REJECTIONS) throw failure
-            refused += failure
+    /**
+     * Fehler der Entzüge eines Aufrufs. Eine dauerhafte Abweisung durch das Ziel und ein unbekannter Ausgang werden
+     * gesammelt; jeder andere Fehler bricht ab.
+     */
+    private class Collected {
+        private val items = mutableListOf<Failed>()
+
+        inline fun attempt(write: () -> Unit) {
+            try {
+                write()
+            } catch (failure: Failed) {
+                val error = failure.failure
+                val rejected = error.errorClass == ErrorClass.PERMANENT && error.reasonCode !in NOT_REJECTIONS
+                if (!rejected && error.errorClass != ErrorClass.OUTCOME_UNKNOWN) throw failure
+                items += failure
+            }
         }
+
+        /** Der erste Fehler, der nicht dauerhaft war (der Auftrag wiederholt), sonst die erste Abweisung. */
+        fun outcome(): Failed? = items.firstOrNull { it.failure.errorClass != ErrorClass.PERMANENT } ?: items.firstOrNull()
     }
 
     private fun enabled(value: Boolean): String = CanonicalJson.write(mapOf("enabled" to value))
 
-    /** Unmittelbare Realm-Rollen des Benutzers ohne die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)). */
-    private fun realmRoles(call: Call, id: String): Map<String, Map<*, *>> {
-        val standard = "default-roles-${call.realm}".lowercase()
-        return (call.send("GET", "/users/${segment(id)}/role-mappings/realm", write = false) as List<*>)
-            .map { it as Map<*, *> }
-            .filter { (it["name"] as? String)?.lowercase() != standard }
-            .associateBy { it["name"] as? String ?: throw Failed(permanent("OPERATION_REJECTED")) }
-    }
-
-    private fun roles(roles: List<Map.Entry<String, Map<*, *>>>): String = roles(roles.map { it.key to it.value })
-
-    @JvmName("rolePairs")
-    private fun roles(roles: List<Pair<String, Map<*, *>>>): String =
-        CanonicalJson.write(roles.map { (name, role) -> mapOf("id" to (role["id"] as? String), "name" to name) })
-
-    private fun segment(id: String): String {
-        if (!ID.matches(id)) throw Failed(permanent("OPERATION_REJECTED"))
-        return id
-    }
-
     private data class Found(val user: Map<*, *>, val by: FoundBy)
 
     /** Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. */
-    private inner class Call(target: TargetRef) {
-        val realm: String = target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
+    private inner class Call(target: TargetRef) : Admin {
+        override val realm: String = target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
             ?: throw Failed(permanent("MAPPING_VIOLATION"))
         private val endpoint = target.access.endpoints.singleOrNull()?.also {
             if (!it.scheme.equals("https", ignoreCase = true)) throw Failed(permanent("TRANSPORT_NOT_SECURED"))
@@ -261,7 +264,7 @@ class KeycloakTarget(
         private var token: String? = null
 
         /** Ruft auf und liest die Antwort als JSON; `missingIsNull` liefert bei 404 `null`. */
-        fun send(method: String, path: String, write: Boolean, body: String? = null, missingIsNull: Boolean = false): Any? {
+        override fun send(method: String, path: String, write: Boolean, body: String?, missingIsNull: Boolean): Any? {
             val response = raw(method, path, body, write)
             if (missingIsNull && response.status == NOT_FOUND) return null
             check(response, write)
@@ -358,11 +361,10 @@ class KeycloakTarget(
     /** Antwort des Ziels mit höchstens [MAX_BODY] Bytes Text. */
     private class Response(val status: Int, val body: String, val location: String?, val retryAfter: Duration?)
 
-    /** Fehler des Ziels als Wert; die Meldung nennt keinen Inhalt der Antwort. */
-    private class Failed(val failure: ConnectorFailure) : RuntimeException(failure.errorClass.name, null, false, false)
-
     companion object {
         const val REALM_ROLE = "REALM_ROLE"
+        const val CLIENT_ROLE = "CLIENT_ROLE"
+        const val GROUP = "GROUP"
         private const val INSUFFICIENT_RIGHTS = "INSUFFICIENT_RIGHTS"
 
         /** Dauerhafte Fehler, die keine Abweisung eines Entzugs durch das Ziel sind (SPEC-137 Nr. 11 d)). */
@@ -383,8 +385,6 @@ class KeycloakTarget(
         private const val TOO_MANY_REQUESTS = 429
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
         private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
-
-        private fun permanent(reasonCode: String) = ConnectorFailure(ErrorClass.PERMANENT, reasonCode)
 
         /** TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors]; ohne Anker die der Plattform. */
         private fun tls(anchors: KeyStore?): SSLContext {
