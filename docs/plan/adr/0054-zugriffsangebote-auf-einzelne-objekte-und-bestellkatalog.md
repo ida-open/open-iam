@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -101,7 +101,7 @@ Für die eigenen Vorteile der Zustimmenden:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Eng begrenzte Ausnahme für begünstigte Identität und diese Beziehung (gewählt)** | Eigentümer können genehmigen, obwohl sie dadurch das Mitglied lesen dürfen; Gewinne an anderen Objekten weisen ab | Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen |
+| **A — Eng begrenzte Ausnahme für begünstigte Identität und diese Beziehung (gewählt)** | Eigentümer können genehmigen, obwohl sie dadurch das Mitglied lesen dürfen; Gewinne an anderen Objekten weisen bei der ausgelieferten Policy ab | Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen |
 | B — Keine Ausnahme | Eine Regel für alle Änderungen | Jedes Modell, das Verantwortlichen Rechte an Mitgliedern gibt, machte die Genehmigung unmöglich, entgegen [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) c) |
 | C — Zugriffsanfragen nicht prüfen | Keine Auswertung beim Entscheiden | Eine Zustimmung könnte Rechte an anderen Objekten verschaffen, entgegen [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h) |
 
@@ -132,8 +132,9 @@ Für den Bestellkatalog:
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Zwei nicht als dieselbe Person erkennbare Identitäten eines Menschen und ein Antragsteller ohne zugeordnete Identität, den ein Zustimmender selbst bedient, erfüllen die Zwei-Personen-Regel eines Zugriffs (`THR-056`) | `ARC-109` | Personen erkennt das Framework allein über seine Zuordnung ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); jeder Zugriff steht mit Antragsteller und Zustimmenden im Audit | so ein Zugriff ohne zweiten Menschen entsteht (Messgröße: ein Fall) |
-| Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen (`THR-056`) | `ARC-109` | Ohne die Ausnahme machte jedes Modell, das Verantwortlichen Rechte an Mitgliedern gibt, die Genehmigung unmöglich; Gewinne an anderen Objekten werden abgewiesen | ein so gewonnenes Recht zu Lasten der begünstigten Identität genutzt wird (Messgröße: ein Fall) |
+| Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen (`THR-056`) | `ARC-109` | Ohne die Ausnahme machte jedes Modell, das Verantwortlichen Rechte an Mitgliedern gibt, die Genehmigung unmöglich; Gewinne an anderen Objekten werden bei der ausgelieferten Policy abgewiesen | ein so gewonnenes Recht zu Lasten der begünstigten Identität genutzt wird (Messgröße: ein Fall) |
 | Bei Beziehungen aus der Zeit vor dem Angebot ist unbekannt, wer die Verantwortlichen gesetzt hat; diese Person ist nicht ausgeschlossen (`THR-056`) | `ARC-109` | Für diese Beziehungen führt das System keine Herkunft; für Setzungen seit dem Angebot gilt der Ausschluss | eine so nicht ausgeschlossene Person zu eigenen Gunsten entscheidet (Messgröße: ein Fall) |
+| Offenlegung über den Bestellkatalog: Aus dem Fehlen eines Eintrags folgt, was ein Antrag ergäbe, und wer beantragen darf, sieht die Anzeigeangabe der Zielobjekte ohne Leserecht (`THR-054`) | `ARC-110` | Der Katalog nennt nur zulässige Einträge mit festen Feldern, den Stand einer anderen Person allein mit Leserecht, und nicht vorhandene Einträge gelten wie leere, ohne Hinweis auf unzulässige oder ihre Zahl; die Auskunft geht nicht über die des Antrags hinaus, den dieselbe Funktion prüft | ein Abruf nennt einer Person, was sie weder lesen noch beantragen darf (Messgröße: ein Fall), oder ein Auftraggeber verlangt, dass auch die Anzeigeangabe ohne Leserecht nicht erscheint |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -158,3 +159,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zeile „Offenlegung über den Bestellkatalog“ unter den hingenommenen Bedrohungen mit Trigger; die Abweisung von Gewinnen an anderen Objekten gilt „bei der ausgelieferten Policy“, denn mit eigener Policy entfällt die Rechteprüfung ([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 5) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
