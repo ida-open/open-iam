@@ -225,6 +225,11 @@ dasteht.
   9,6 s (davon Gradle ohne Daemon 4,5 s); `make solid-fixtures` gefahren 9,6 s bis 10,7 s, übernommen unter 1 s. Eine
   Einheit über Projektquellen und Prüfer verlangt eine Folge-Entscheidung zu
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2. — **Ausgang:** bei Closure.
+- Der Stempel von `fixtures-solid-check` wird übernommen, auch wenn Detekt oder Konsist nicht im Cache liegen (Review
+  F-4). `make gates` endet trotzdem mit Exit 2, weil `solid-check` dieselben Artefakte ungestempelt braucht (gesehen:
+  Konsist in einer nicht geholten Version, Exit 2). Ob der Satz vor der Übernahme den Zustand der Werkzeuge prüft, ist
+  eine Frage an den Architect ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) §Konsequenzen,
+  „Werkzeugzustand“); `tools/repo/stempel.sh` bleibt unverändert. — **Ausgang:** bei Closure.
 - Konsist liest keine `*.kts`; ein `typealias` auf `Suppress` außerhalb der Prüfmenge ist unbekannt. Annotationen an
   Accessor, Setter-Parameter und Ausdruck prüft der Syntaxbaum von Konsist (Review F-2, Fall `S06`). — **Ausgang:** bei
   Closure.

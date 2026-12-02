@@ -35,7 +35,10 @@ Prüfmenge sind die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-sta
 `.harness/`, Test- und Hauptquellen gleichermaßen. Detekt und Konsist laufen in einem eigenen Gradle-Build,
 `tools/repo/solid/pruefer`, gestartet über `tools/repo/gradle.sh solid`, netzlos; die Versionen stehen im Katalog
 `gradle/libs.versions.toml`, die Prüfsummen in `tools/repo/solid/pruefer/gradle/verification-metadata.xml`
-(`make build-checksums`, `make build-fetch`).
+(`make build-checksums`, `make build-fetch`). Fehlt eines der gepinnten Artefakte im Cache, endet `make solid-check`
+mit Exit 2 und damit `make gates`; der Stempel von `fixtures-solid-check` kann dabei übernommen sein, denn der Zustand
+der Werkzeuge ist kein Eingang eines Stempels
+([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) §Konsequenzen).
 
 | Regel-ID | Prüft | Werkzeug und Ort |
 |---|---|---|
