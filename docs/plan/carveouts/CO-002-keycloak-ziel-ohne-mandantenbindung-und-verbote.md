@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** Keycloak-Ziel des Durchstichs: Bindung des Ziels in `open-iam-provisioning`,
 `open-iam-connector-keycloak`, Basiskomposition und Keycloak-Testinstanz der Referenzanwendung.
 
-**Folge-Slice:** [`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md); für
+**Folge-Slice:** [`slice-048`](../planning/next/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md); für
 `manage-users` [`slice-058`](../planning/done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
 
 **Abgedeckte Befunde:** [Verifikation von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) V-2, V-3, V-5
