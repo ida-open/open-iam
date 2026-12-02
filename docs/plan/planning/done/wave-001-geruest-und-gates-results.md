@@ -61,7 +61,7 @@ die daraus schon gezogen wurde (Folge-Slice, Spec-Version).
 - Der Bestand war beim SOLID-Gate nicht leer (acht Befunde), und das Gate entstand zunächst außerhalb von
   `make gates`; die Entscheidung fiel mitten im Lauf. Konsequenz: Regel in der Slice-Planung (Lerneinträge unten).
 - Die Welle wuchs um `slice-036`, `slice-045`, `slice-046` und `slice-047` (Drift-Log der Roadmap).
-- Die Spec-Lücke aus `slice-036` blieb ohne Träger; erst diese Closure legte ihn an (`slice-068`, Steering-Loop unten).
+- Die Spec-Lücke aus `slice-036` blieb ohne Träger; erst diese Closure legte ihn an (`slice-070`, Steering-Loop unten).
 
 ## Closure-Kriterien der Welle (§3 der Welle-Datei)
 
@@ -176,10 +176,10 @@ und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der Backticks; die
   Auslöser: Lerneintrag von `slice-005`; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (1×) bleibt `offen`,
   ein weiteres Auftreten zeigt, dass die Regel nicht griff.
 - **Benannte Spec-Lücke** (`slice-005` F-12): `SPEC-081` und `SPEC-111` nennen für dieselben JSON-Berichte zwei
-  Feldmengen — offen, Träger `slice-067`;
+  Feldmengen — offen, Träger `slice-069`;
   [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung).
 - **Benannte Spec-Lücke** (`slice-036`): `SPEC-203` Nr. 1 führt den Rechtezähler nicht als serielle Grenze — offen,
-  Träger `slice-068`; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance).
+  Träger `slice-070`; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance).
 - Nicht übernommen, weil 1× und ohne Entscheidung: die Vorschläge von `slice-047` (Festlegung der Spezifikation gegen
   das Lastenheft halten; Mutationen einer Fitness Function vor der Annahme proben), `slice-045` (Selbstprobe mit den
   Formen beider Bäume) und `slice-046` (eine Funktion für die Dateimenge von Hash und Lauf). Sie stehen im Register
@@ -236,8 +236,8 @@ Planning-Lifecycle existieren; genannt ohne angelegt ist dieselbe Klasse wie
 ein halluziniertes Gate.
 
 - `slice-064` (Bestand unter die Schwellen von `make solid-check`) — wellenlos, vor dem 2027-03-31.
-- `slice-067` (Eine Feldmenge für die Berichte der Gates) — wellenlos, neu mit dieser Closure.
-- `slice-068` (Rechtezähler im Bericht der Lastmessung) — wellenlos, neu mit dieser Closure.
+- `slice-069` (Eine Feldmenge für die Berichte der Gates) — wellenlos, neu mit dieser Closure.
+- `slice-070` (Rechtezähler im Bericht der Lastmessung) — wellenlos, neu mit dieser Closure.
 - `slice-049` (Skalierungsmessung mit rechterelevanten Werten) — mit Startbedingung, aus `wave-010-durchstich`.
 
 ## Verifikation
@@ -262,9 +262,9 @@ Anker (Hash, Lauf, Zahl).
   `slice-001` und `slice-036` entfernt; die Verweise aus den Messberichten unter `docs/plan/adr/belege/0023/` zeigen auf
   die Kurzfassungen der Slices bzw. auf das Archiv, der Verweis in
   [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) auf das Archiv
-  (Referenz-Nachzug); `Hervorgegangen:` der Kurzfassungen gegen das Register abgeglichen, dazu `slice-067` und
-  `slice-068`.
+  (Referenz-Nachzug); `Hervorgegangen:` der Kurzfassungen gegen das Register abgeglichen, dazu `slice-069` und
+  `slice-070`.
 - Drei Paarungen: (a) Anker — jeder Zielort mit `liegt in` trägt `seit wave-001-geruest-und-gates`; (b) Folge-Slice —
-  `slice-049`, `slice-064`, `slice-067`, `slice-068` liegen als Dateien in `open/`; (c) Register — jede genannte
+  `slice-049`, `slice-064`, `slice-069`, `slice-070` liegen als Dateien in `open/`; (c) Register — jede genannte
   Kennung ist ein Verzeichnis unter `observations/BEO-ALL/`, und jedes Verzeichnis dort trägt ein nicht leeres
   `evidence/`.

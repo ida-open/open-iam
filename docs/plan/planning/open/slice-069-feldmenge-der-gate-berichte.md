@@ -1,4 +1,4 @@
-# Slice slice-067: Eine Feldmenge für die Berichte der Gates
+# Slice slice-069: Eine Feldmenge für die Berichte der Gates
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er

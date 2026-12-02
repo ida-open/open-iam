@@ -1,4 +1,4 @@
-# Slice slice-068: Rechtezähler im Bericht der Lastmessung
+# Slice slice-070: Rechtezähler im Bericht der Lastmessung
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
