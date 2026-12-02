@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -60,11 +60,15 @@ gezählte Grenzen gehören zur ausgelieferten Policy**.
 
 1. **Entscheidung.** Das Framework bestimmt Mandant, Identität, ihren Zustand, wirksame Rollen und Systemrollen und
    übergibt sie mit Aktion, Ressource und der Lesesicht der Operation. Die Antwort ist Erlauben, Verweigern, Ausblenden
-   (allein beim Lesen eines Attributs) oder Scheitern mit Code; eine Ausnahme, eine Zeitüberschreitung oder eine
-   unvollständige Antwort gilt als Scheitern. Die Ressourcenarten haben eine feste Bedeutung, auch für noch nicht
-   angelegte Objekte und für Fragen nach allen bzw. irgendeinem Objekt eines Typs. Ein Stapel gleicht den
-   Einzelentscheidungen. Berechtigungen des Sicherheitskontexts sind Eingabe und erlauben selbst nichts. Der Port
-   antwortet auch über einen benannten Principal ohne dessen Sicherheitskontext
+   (allein beim Lesen eines Attributs) oder Scheitern mit Code; eine Ausnahme des Adapters, eine
+   Zeitüberschreitung oder eine unvollständige Antwort gilt als Scheitern; ein Fehler der Laufzeit (`java.lang.Error`)
+   ist keine Ausnahme des Adapters: Die Operation bricht samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab, und
+   das Log nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt
+   ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 b)).
+   Die Ressourcenarten haben eine feste Bedeutung, auch für noch nicht angelegte Objekte und für Fragen nach allen
+   bzw. irgendeinem Objekt eines Typs. Ein Stapel gleicht den Einzelentscheidungen.
+   Berechtigungen des Sicherheitskontexts sind Eingabe und erlauben selbst nichts. Der Port antwortet auch über einen
+   benannten Principal ohne dessen Sicherheitskontext
    ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 e) und f)).
 2. **Aktionen.** Die Menge der Aktionen ist geschlossen; jede Berechtigung des Frameworks ist eine davon. Dazu gehören
    Aktionen, die neben den Leserechten verlangt werden, wie `pseudonym.query` für die Gleichheitsauswahl über
@@ -146,7 +150,7 @@ Zu den Systemrollen:
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen jede Umsetzung ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
+| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-19` gegen jede Umsetzung ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)); `POL-CT-19` prüft `proposedProtected` aus Nr. 8: Ein Verbot, das den Wert eines Attributs braucht, trifft bei einer Anfrage `NEW` zu | `make contract-test` |
 | Port-Contract-Fixtures | `PDS-CT-01` bis `PDS-CT-05` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
 | Autorisierungs-E2E | `POL-E2E-004`, `POL-E2E-019`, `POL-E2E-021`, `POL-E2E-023` bis `POL-E2E-028` und `POL-E2E-036` ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Security-Negativtests | `SEC-47`, `SEC-48` und `SEC-49` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -159,10 +163,15 @@ Erneut prüfen, wenn
   kann und das Lastenheft das zulässt;
 - eine Liste im Lauf nach [`LH-QA-40`](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) von den
   Einzelentscheidungen abweicht, oder ein Zeitwert festgelegt wird, den das Blättern verfehlt;
-- eine weitere Systemrolle oder eine Aktion verlangt wird, die keine der Ressourcenarten ausdrückt.
+- eine weitere Systemrolle oder eine Aktion verlangt wird, die keine der Ressourcenarten ausdrückt;
+- zu Nr. 4: dieselbe Anfrage fällt in zwei Kompositionen wegen der gezählten Grenze verschieden aus, oder eine
+  berechtigte Anfrage scheitert an der Grenze, die nur eine andere Zählweise zuließe (Messgröße: ein Fall);
+- zu Nr. 8: ein Verbot, das den Wert eines pseudonymisierten Attributs braucht, trifft bei einem noch nicht angelegten
+  Objekt nicht zu, oder ein Persistenzadapter bildet die Lesesicht anders als der Vertrag (Messgröße: ein Fall).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19`, `POL-CT-19` prüft `proposedProtected` aus Nr. 8; Nr. 1 auf „Ausnahme des Adapters“ gefasst und der Abbruch bei einem Fehler der Laufzeit genannt, wie die Spezifikation ihn führt; Trigger zu Nr. 4 und Nr. 8 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
