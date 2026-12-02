@@ -71,8 +71,25 @@ Drei Liefer-Punkte:
 | `OrderStateMachineTest.kt` | update | Fälle nach `SPEC-166` mit fester Quelle (siehe DoD 3); die Fälle von `slice-106` laufen mit Quelle, die den Jitter 0 liefert |
 | `ProvisioningTest.kt` | update | ein Fall durch den `OrderProcessor` mit gesetzter Quelle: `nextRunAt` liegt im Band |
 
-**Mutationen**, je einzeln in einer Wegwerfkopie, mit `make test`: M1 Höchstwartezeit vor dem Jitter · M2 Jitter
-entfällt · M3 Band ±40 % statt ±20 % · M4 Jitter auf `r`. Jede rot an einem Testfehler, nicht an der Übersetzung.
+**Verfeinerung des Implementers (Schritt 4):**
+
+- Signaturen: `ProvisioningLimits.backoff(retry, random)` und `wait(retry, retryAfter, random)`; `random: Random` ist an
+  `readFailed`, `applyFailed`, `visibilityWait` und `mismatch` (vor `retryAfter`) ein Pflichtparameter ohne Default,
+  damit ein Aufrufer ihn nicht vergisst; nur `OrderProcessor` trägt `random: Random = Random.Default`.
+- `backoff` rechnet `min(Basis, 300 s) · (1 + random.nextDouble(-0,2; 0,2))` in Millisekunden (gerundet) und kappt das
+  Ergebnis erneut auf 300 s wie das Muster in `blf`; `wait` nimmt `max` mit `r` und kappt zuletzt.
+- Test-Doubles: `Doubles.kt` führt `FixedRandom(fraction)` und `NO_JITTER` (Mitte, Jitter 0); jede Konstruktion des
+  `OrderProcessor` in Tests und jeder Aufruf der Zustandsmaschine nennt die Quelle, damit die Fälle von `slice-106` und
+  `slice-113` ohne Jitter unverändert laufen.
+- Fälle: `OrderStateMachineTest` (Band, Höchstwartezeit nach dem Jitter bei Backoff 256 s und 300 s, `r` ohne Jitter,
+  `r` im Band, Quelle je Funktion, Sichtbarkeitsfenster mit Deckel) und `ProvisioningTest` (ein Fall durch den
+  `OrderProcessor` mit der Quelle am unteren Rand, auf die Millisekunde).
+- Der Port in `iam/ports` bleibt unberührt; der Rückführungs-Trigger aus §4 tritt nicht ein.
+
+**Mutationen**, je einzeln in einer Wegwerfkopie, mit `make test`, jede rot an einem Testfehler, nicht an der
+Übersetzung: M1 Höchstwartezeit vor dem Jitter · M2 Jitter auf `r` · M3 `max` mit dem ungejitterten Backoff · M4 Jitter
+im Sichtbarkeitsfenster entfällt · M5 `visibleUntil` nicht als Deckel · M6 Band 0 bis +20 % statt ±20 % · M7 Band ±40 %
+· M8 Quelle ignoriert (immer Mitte). Die Tabelle mit dem gesehenen Test steht nach den Läufen hier.
 
 **Offen für die Wahl des Implementers:** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
 `SPEC-166` nennt Jitter für „Wiederholungen“, das Fenster gehört zu `SPEC-161`. Der Plan führt den Jitter auch dort
