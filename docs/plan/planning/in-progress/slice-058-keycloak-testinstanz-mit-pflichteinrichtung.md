@@ -109,9 +109,11 @@ Aussagen-Berührung steht hier gar nicht.
 2. **Fall zu den Rollen** (Kriterium: `SPEC-095` b) „genau diese vier“). `managementRoles()` liest mit dem Token des
    Service-Accounts sein Konto, den Client `realm-management` und
    `role-mappings/clients/{id}/composite` und vergleicht die Menge mit den vier Rollen; sie ist so die wirksame Menge,
-   nicht die des Imports. Die Zusagen, die allein der Weg trägt: Scope `kc-admin-api` (ohne ihn weist die Admin API ab), `adminPermissions`
-   und die vier Berechtigungen (ohne sie scheitert die Zuordnung).
-3. **Pflichtläufe** (`ADR-0071` Nr. 3 a)): `make durchstich-keycloak`, `make durchstich-ganzer-weg`, `make gates`.
+   nicht die des Imports. Die Zusagen, die allein der Weg trägt: Scope `kc-admin-api` (ohne ihn weist die Admin API
+   ab), `adminPermissionsEnabled` und die vier Berechtigungen (ohne sie scheitert die Zuordnung).
+3. **Pflichtläufe** nach
+   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a): `make durchstich-keycloak`,
+   `make durchstich-ganzer-weg`, `make gates`.
 
 **Mutationen (Wegwerfkopie des Arbeitsbaums, nie im Arbeitsbaum; je Lauf `make durchstich-keycloak`, rot gesehen):**
 
