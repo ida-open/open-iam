@@ -90,17 +90,40 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | Vorrat oder Quelle der Komposition, Prüfung vor dem Verleihen, Höchstalter, Wartegrenze (`SPEC-441` Nr. 2 h)) |
-| Basiskomposition der Referenzanwendung | update | Vorrat in der Grundeinstellung statt Lieferant je Transaktion |
-| `tools/repo/skalierungsmessung.sh` und Messaufbau | update | Grundeinstellung statt zweier Varianten; Größe im Protokoll |
-| Tests | neu / update | je Zusage aus `SPEC-441` Nr. 2 h) ein Fall |
+| `blf-persistence-postgresql`: `PostgresConnectionPool`, `PersistenceSettings` | neu | Vorrat im Adapter selbst, ohne neue Abhängigkeit: feste Zahl Verbindungen bei der Initialisierung, Prüfung und Höchstalter vor dem Verleihen, Wartegrenze; ungültige Werte als `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-441` Nr. 2 h)) |
+| `blf-persistence-postgresql`: `PostgresUnitOfWork` | update | nur der Kommentar: Verbindung aus dem Vorrat oder der Quelle der Komposition |
+| `blf-persistence-postgresql`: Tests (`PostgresConnectionPoolTest`, `PersistenceSettingsTest`, `PostgresUnitOfWorkTest`) | neu / update | je Zusage ein Fall, ohne Datenbank (Verbindungen als Attrappen) |
+| `referenzanwendung`: `Basiskomposition` | update | baut den Vorrat in der Grundeinstellung aus dem Öffner, bietet `close()` und lässt die Leihe umhüllen (Messung) |
+| `referenzanwendung`: Durchstich-Tests | update | schließen ihre Komposition, damit die Vorräte nicht über Testfälle anwachsen |
+| `referenzanwendung`: Messaufbau (`Replikat`, `Steuerung`, `Verbindungen`) | update | die Variante `JE_TRANSAKTION` und der Vorrat der Messung entfallen; die Messung umhüllt die Leihe des Adaptervorrats; das Protokoll nennt Vorrat, Wartegrenze, Höchstalter, Fäden und Übernahme (`SPEC-203` Nr. 2 e)) |
+| `tools/repo/skalierungsmessung.sh`, `repo.mk` | update | der Parameter der Varianten entfällt |
+
+Je Zusage aus `SPEC-441` Nr. 2 h) der Fall, der unter ihrem Bruch rot wird (`PostgresConnectionPoolTest`,
+`PersistenceSettingsTest`):
+
+| Zusage | Fall | Bruch |
+|---|---|---|
+| (1) feste Größe, bei der Initialisierung geöffnet | nach dem Bau sind genau `n` Verbindungen geöffnet; `n` Leihen gleichzeitig gelingen, die `n+1`-te endet nach der Wartegrenze | Vorrat öffnet eine mehr oder erst bei der ersten Leihe |
+| (1) Quelle der Komposition | `PostgresUnitOfWork` mit eigener Quelle nimmt die Verbindung aus ihr | Adapter öffnet eigene |
+| (2) Rückgabe nach Commit und Rollback | Vorrat der Größe 1 bedient zwei Transaktionen nacheinander, eine endet mit Rollback, ohne weiteres Öffnen | Verbindung kehrt nicht zurück |
+| (2) Prüfung vor dem Verleihen | `isValid` falsch: geschlossen, neu geöffnet | Prüfung entfällt |
+| (2) Fehler der Verbindung bei letzter Verwendung | Fehler `08006` an der Verbindung, `isValid` wahr: ersetzt | Merker entfällt |
+| (2) Höchstalter | Verbindung älter als der Höchstalter bei gültiger Prüfung: ersetzt, jüngere nicht | Altersprüfung entfällt oder `>=` statt `>` bei Gleichheit |
+| (3) Wartegrenze | keine frei: `UNAVAILABLE` frühestens nach der Wartegrenze, nicht unbegrenzt | `poll` ohne Frist |
+| Ungültige Werte | je Wert 0, negativ: `INSTALLATION_CONFIGURATION_INVALID` | Grenze `>= 1` / `> 0` verschoben |
 
 Ansatz:
 
-- Ob der Vorrat eine gepinnte Bibliothek braucht oder im Adapter selbst entsteht, entscheidet der Lauf vor dem ersten
-  Code; eine neue Abhängigkeit kommt mit Prüfsumme (`make build-checksums`) und in die Allowlist der Build-Datei.
-- Vor dem ersten Code hält der Lauf jede Zusage aus `SPEC-441` Nr. 2 h) gegen den Weg und nennt je Zusage den Fall, der
-  unter ihrem Bruch rot wird.
+- Der Vorrat entsteht im Adapter selbst (kein Hikari o. ä.): keine neue Abhängigkeit, keine Prüfsumme nötig. Gründe:
+  Die Zusagen sind klein, und die Prüfsumme einer Bibliothek würde keine der Zusagen belegen.
+- Quelle der Komposition: `PostgresUnitOfWork(connections)` nimmt weiter eine beliebige Quelle; Prüfung und Höchstalter
+  gelten im Vorrat des Adapters, Größe und Wartegrenze einer fremden Quelle legt die Komposition fest (`SPEC-441` Nr. 2
+  h) (1)).
+- Der Vorrat ist nicht threadgebunden und braucht keinen Hintergrundfaden; Prüfung und Ersatz geschehen beim Verleihen.
+
+Nicht in diesem Slice (Plan-Ausgabe, Schritt 4): Änderung an `UnitOfWork` oder einer Port-Deklaration in `blf-api`;
+Konfiguration der Werte aus Umgebung oder Datei (die Komposition reicht sie als Konstruktor-Parameter durch); Messung
+des Release-Gates und Lauf mit rechterelevanten Werten (§1).
 
 ## 4. Trigger
 
