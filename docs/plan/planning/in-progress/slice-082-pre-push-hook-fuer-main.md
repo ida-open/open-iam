@@ -103,6 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `repo.mk` | update | `pre-push-probe` (kein Gate); `pre-push-traeger` als Voraussetzung von `hooks-install`: das Fragment setzt das Ausführbit allein für `commit-msg`, und git verwirft einen nicht ausführbaren Hook still |
 | `harness/README.md` | update | „Nicht behauptet“ und zwei Zeilen in §Sensors |
 | `spec/specification.md` | update | Spec-Änderung in Commit `1ce6947`, Review ausstehend; der Satz steht unten |
+| `stempel/*` (24 Dateien) | update, eigener Commit | `repo.mk` ist Rahmen jeder Test-Einheit (`tools/repo/stempel.sh`): `make test` schrieb alle Stempel neu, der Commit nimmt sie auf (`AGENTS.md` §3.8) |
 
 Aktivierung: `core.hooksPath` gilt für das ganze Verzeichnis, `make hooks-install` setzt es schon; der Hook braucht
 keine zweite Einstellung. `harness/mk/` bleibt unberührt (das Werkzeug schreibt es neu).
