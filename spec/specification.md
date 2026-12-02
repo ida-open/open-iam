@@ -14775,9 +14775,14 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
    (SPEC-337) und `DormancyPort` (SPEC-340) sowie `IdentityLifecyclePort` (SPEC-224) liegen in `open-iam-api`, ihre
    Umsetzung in `open-iam-identity`; Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (SPEC-104). Keine Driving
    Ports sind die Verträge:
-   - a) `IdentityDirectory` (lesend: Art, Zustand, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame
-     Verantwortliche, Identitäten derselben Person, Ruheeinträge), implementiert von `open-iam-identity`, genutzt von
-     `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`;
+   - a) `IdentityDirectory` (lesend: Art, Zustand mit Grund, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame
+     Verantwortliche, Person einer Identität, Identitäten derselben Person, Ruheeinträge), implementiert von
+     `open-iam-identity`, genutzt von `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`.
+     `open-iam-provisioning` liest davon Zustand mit Grund (Eingabe nach SPEC-225 Nr. 1) und die Person der Identität;
+     die Person gilt nach SPEC-348 Nr. 5 und ist unabhängig vom Prinzipal-Link (SPEC-346), denn sie ist bei einer
+     Identität der Art `PERSON` sie selbst. `subjectPersonIds` eines Auftrags hält diese Person zur Entstehung des
+     Auftrags, bei einer Dienstidentität das Ziel von `identity_responsible`; sie ist nicht aus Zuordnungen von
+     Principals zusammengesetzt und nie leer. Die Operationen und Signaturen legt der Bau fest;
    - b) `IdentityLifecycleParticipant` mit den Anlässen erste Aktivierung, Austritt, Sicherheitssperre, Setzen, Ändern
      und Entfernen der Vorgesetzten, Benennen einer Verantwortlichen und Zuordnen eines Principals (SPEC-346 Nr. 9),
      implementiert von `open-iam-access` (Zuweisungen, Ausnahmen, Zugriffe, Meldung der Stellungen `ROLE_OWNER`,
@@ -18370,3 +18375,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Entzug nach einem Fehler zielneutral gefasst, Pflichtfälle, Art oder Form einer Zuordnung, die das Ziel nicht kennt, und Lesen bei fehlendem Client abgestimmt (SPEC-137 Nr. 11 c), SPEC-135, SPEC-220 Nr. 5 und Nr. 10, `TGT-CT-14`, `PROV-E2E-022`) |
 | 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |
 | 2026-12-02 | `DesiredStateParticipant.changed` trägt die `correlationId` der Änderung, die der Auftrag übernimmt |
+| 2026-12-02 | `IdentityDirectory`: Zustand mit Grund und Person der Identität, die die Provisionierung liest; `subjectPersonIds` |
