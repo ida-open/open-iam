@@ -968,6 +968,35 @@ ist kein Fehler (SPEC-486 Nr. 1 bis Nr. 3, SPEC-531 Nr. 1 bis Nr. 3). Jedes IAM-
 Arbeiten um und weist die Arbeit eines anderen Moduls ab (SPEC-531 Nr. 3). Die Worker der Zeitsteuerung und der Läufe
 gehören zu `ARC-060`, `ARC-081` und `ARC-098`.
 
+### ARC-058 — Weg der Telemetrie
+
+Der Kern meldet Telemetrie allein über den Driven Port `ObservabilityPort` (`ARC-058`); der OTLP-Adapter
+`blf-observability-otel` setzt ihn um und exportiert zum Collector (SPEC-455 Nr. 1 und Nr. 6, SPEC-132).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    K["Kern und IAM-Module:<br/>Command, Versand und Verarbeitung eines Ereignisses,<br/>Durchlauf eines Worker-Auftrags oder Prozessschritts"]
+    K -->|"startSpan, count, record, gauge, log"| OP["ARC-058 ObservabilityPort (Driven Port, blf-api)"]
+    K -->|"traceContext mitführen"| TC["Zeile der Outbox, Aufträge, Prozessinstanz<br/>Nachricht: Header"]
+    OP -->|"Adapter gebunden"| AD["blf-observability-otel (OTLP-Adapter)"]
+    AD -->|"OTLP: Traces, Metriken, Logs"| COL["ARC-012 OpenTelemetry Collector"]
+    OP -->|"kein Adapter"| LG["Logeinträge an System.Logger des JDK<br/>Metriken und Spans entfallen<br/>Trace-Kontext wird unverändert weitergegeben"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Der Port hat keine Wirkung auf fachliche Ergebnisse: Keine Operation wirft, wartet auf den Empfänger oder verändert
+ein Ergebnis; der Adapter puffert begrenzt und verwirft bei Überlauf, und das Framework verwirft auch eine Ausnahme
+eines eigenen Adapters. Ein nicht erreichbarer Collector blockiert deshalb keine fachliche Transaktion, und die
+Initialisierung prüft ihn nicht. Audit-Ereignisse laufen nie über diesen Port. Ohne gebundenen Adapter ist der Port
+nicht verlangt (SPEC-455 Nr. 4 und Nr. 5, SPEC-132). Namen und Attribute der Signale legt SPEC-455 Nr. 2 fest; weder
+Framework noch Adapter fügen Attributwerte, Tokens oder Secrets hinzu (SPEC-029). Ein Span entsteht je Command, je
+Versand und Verarbeitung eines Ereignisses und je Durchlauf eines Worker-Auftrags bzw. Prozessschritts; Zeile der
+Outbox, Aufträge und Prozessinstanz führen `traceContext` mit, eine Nachricht trägt ihn im Header (SPEC-455 Nr. 3,
+SPEC-131).
+
 ## Initialisierung und Abschalten — ARC-103
 
 Die Bibliotheken starten nicht selbst
