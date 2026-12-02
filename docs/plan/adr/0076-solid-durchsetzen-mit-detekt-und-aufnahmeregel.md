@@ -61,8 +61,9 @@ Vorgaben des Operators wie in [ADR-0069](0069-a-check-allein-als-architektur-pru
 Form, ein Framework statt Wissenschaft aus Gates; Lücken stehen als akzeptiertes Negativ da. Die Träger in Nr. 3 hängen
 an [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) und
 [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md);
-die Beispiel-Pflicht stammt aus [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md). Alle drei sind
-`Proposed`; ihre Annahme vor dieser ADR ändert keine Aussage der Tabellen.
+die Beispiel-Pflicht stammt aus [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
+ADR-0069 ist `Accepted`, ADR-0073 und ADR-0074 sind `Proposed`; ihre Annahme vor dieser ADR ändert keine
+Aussage der Tabellen.
 
 ## Entscheidung
 
@@ -77,7 +78,7 @@ und `MaxLineLength` als Lesbarkeit.** Kein neues Werkzeug und kein neuer Pin.
 |---|---|
 | `src/test/`, `src/durchstich/`, Dateien auf `Test.kt` und `TestBase.kt`, das Testkit `blf/testing/` | Testcode wird nicht ausgeliefert (Entscheidung des Operators) |
 | `referenzanwendung/src/main/` | [`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung): kein veröffentlichtes Artefakt, kein Eintrag im BOM; die Komposition gehört zur Anwendung, nicht zum Framework |
-| `referenzanwendung/src/messung/` | Messwerkzeug: weder Testcode noch ausgeliefert. Die Ausnahmen `AUS-006` und `AUS-007` für `Steuerung.kt` entfallen mit dem Pfad (Nr. 5, Punkt 8) |
+| `referenzanwendung/src/messung/` | Messwerkzeug: weder Testcode noch ausgeliefert. Vorbehaltlich Nr. 5, Punkt 8: Die Ausnahmen `AUS-006` und `AUS-007` für `Steuerung.kt` entfallen mit dem Pfad; bei der Option „mitprüfen“ ändern sich diese Zeile, Nr. 3, die Konsequenzen und die Folgepflicht Ausnahmen |
 | `docs/`, `tools/`, `.harness/` | wie heute |
 
 Das ist eine **Festlegung des Umfangs, keine Senkung einer Schwelle**; sie ist Gegenstand dieser ADR, weil eine Änderung
@@ -183,14 +184,15 @@ Antwort ist vor der Annahme in diese Datei einzuarbeiten, danach eine Folge-ADR.
 6. *Typauflösung und ktlint.* Empfehlung: nein, beides. Typauflösung kostet 38 s Übersetzen und 17,5 s Analyse; ktlint
    liegt weder im Cache noch in den Prüfsummen und prüft Format, kein SOLID.
 7. *Konsist-Steine.* Empfehlung: bauen (Konstruktor und Funktion). Die Regel „konkrete Klasse als Abhängigkeit“ nicht.
-8. *Prüfmenge.* Der Operator hat Testquellen am 2026-12-02 herausgenommen (Nr. 1, Option (c)); offen ist allein
-   `referenzanwendung/src/messung/`. Empfehlung: **heraus**, mit Streichung von `AUS-006` und `AUS-007`; das Werkzeug
-   wird nicht ausgeliefert und ist kein Framework, und eine Ausnahme für eine Datei außerhalb der Menge endet nach
-   [`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) mit Exit 2. Option: mitprüfen,
-   solange `AUS-006` und `AUS-007` dort liegen. Befunde (Standardwerte): Haupt 504, Messwerkzeug 138, Test 453, dazu
-   18 in `referenzanwendung/src/main/`; SOLID-nah 23 / 5 / 5; die 16 Befunde der Empfehlung des Messberichts: Haupt 11,
-   Messwerkzeug 5, Test 0; die 8 Befunde des Gates heute: Haupt 6, Messwerkzeug 2. Mitprüfen brächte die Regeln aus
-   Nr. 3 auf das Messwerkzeug: die fünf SOLID-nahen Befunde (`Steuerung`, `Pruefung`) und 53 `MaxLineLength`.
+8. *Prüfmenge.* Der Operator hat Testquellen am 2026-12-02 herausgenommen (Alternativen F und G, verworfen); offen
+   ist allein `referenzanwendung/src/messung/`. Empfehlung: **heraus**, mit Streichung von `AUS-006` und `AUS-007`;
+   das Werkzeug wird nicht ausgeliefert und ist kein Framework, und eine Ausnahme für eine Datei außerhalb der Menge
+   endet nach [`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) mit Exit 2. Option:
+   mitprüfen, solange `AUS-006` und `AUS-007` dort liegen. Befunde (Standardwerte): Haupt 504, Messwerkzeug 138, Test
+   453, dazu 18 in `referenzanwendung/src/main/`; SOLID-nah 23 / 5 / 5; die 16 Befunde der Empfehlung des
+   Messberichts: Haupt 11, Messwerkzeug 5, Test 0; die 8 Befunde des Gates heute: Haupt 6, Messwerkzeug 2. Mitprüfen
+   brächte die Regeln aus Nr. 3 auf das Messwerkzeug: die fünf SOLID-nahen Befunde (`Steuerung`, `Pruefung`) und 53
+   `MaxLineLength`.
 
 ## Verglichene Alternativen
 
