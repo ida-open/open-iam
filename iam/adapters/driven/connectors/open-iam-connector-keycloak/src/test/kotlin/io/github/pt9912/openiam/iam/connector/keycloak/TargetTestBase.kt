@@ -40,6 +40,13 @@ abstract class TargetTestBase {
     protected val calls: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected val bodies: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected val answers = ConcurrentHashMap<String, ArrayDeque<Pair<Int, String>>>()
+    /** Der Ort (`Location`), den die Antwort auf den Schlüssel einer Weiterleitung trägt. */
+    protected val locations = ConcurrentHashMap<String, String>()
+
+    /** Ist er gesetzt, antwortet der Token-Endpunkt mit 302 auf diesen Ort. */
+    @Volatile
+    protected var tokenRedirect: String? = null
+
     @Volatile
     protected var tokens = 0
     protected var plainCalls = 0
@@ -70,10 +77,13 @@ abstract class TargetTestBase {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
+        var location: String? = null
         val (answered, body) = if (path.endsWith("/openid-connect/token")) {
             tokens++
-            200 to """{"access_token":"t$tokens"}"""
+            location = tokenRedirect
+            if (location != null) 302 to "" else 200 to """{"access_token":"t$tokens"}"""
         } else {
+            location = locations[key]
             calls += key
             bodies += request
             answers[key]?.removeFirstOrNull() ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
@@ -85,6 +95,7 @@ abstract class TargetTestBase {
             answered
         }
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
+        if (status in 300..399) location?.let { exchange.responseHeaders.add("Location", it) }
         val bytes = body.toByteArray()
         exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
         if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
@@ -96,6 +107,12 @@ abstract class TargetTestBase {
      * des Clients unter diesen fünf Sekunden ergibt einen Fehler.
      */
     protected fun hang(key: String) = answer(key, HANG)
+
+    /** Der Server antwortet auf [key] einmal mit [status] und dem Ort [location]. */
+    protected fun redirect(key: String, status: Int, location: String) {
+        locations[key] = location
+        answer(key, status)
+    }
 
     protected fun answer(key: String, status: Int, body: String = "") {
         answers.getOrPut(key) { ArrayDeque() }.add(status to body)

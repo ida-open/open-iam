@@ -92,7 +92,10 @@ class KeycloakDurchstichTest {
     /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val connector = KeycloakTarget(secrets, anchors, timeouts)
-    private val binding = Basiskomposition.keycloak(Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
+    private val mandanten = Mandanten(24)
+    private val bindings = mandanten.all.associateWith {
+        Basiskomposition.keycloak(it, Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
+    }
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val role = UUID.randomUUID()
@@ -102,7 +105,7 @@ class KeycloakDurchstichTest {
     private val app = Basiskomposition(
         connections,
         clock = clock,
-        targets = listOf(binding),
+        targets = bindings.values.toList(),
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -119,9 +122,12 @@ class KeycloakDurchstichTest {
 
     private class Scene(val tenant: TenantId, val identity: UUID, val username: String)
 
-    /** Mandant mit Rolle und einer Identität, deren `email` der `username` in Keycloak wird. */
-    private fun scene(): Scene {
-        val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+    /**
+     * Mandant mit Rolle und einer Identität, deren `email` der `username` in Keycloak wird; mit [bound] gesetzt nennt die
+     * Komposition die Zielkonfiguration dieses Mandanten.
+     */
+    private fun scene(bound: Boolean = true, username: String = "ada-${UUID.randomUUID().toString().take(8)}@example.org"): Scene {
+        val tenant = if (bound) mandanten.next() else mandanten.unbound()
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
@@ -135,7 +141,6 @@ class KeycloakDurchstichTest {
                     }
                 }
         }
-        val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
         val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
         val properties = mapOf(
             "given_name" to TypedValue.Text("Ada"),
@@ -261,6 +266,31 @@ class KeycloakDurchstichTest {
         val process = ProcessBuilder(listOf("docker", "compose", "-p", composeProject) + files + listOf(action, "keycloak"))
             .redirectErrorStream(true).start()
         check(process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0) { "docker compose $action keycloak" }
+    }
+
+    @Test
+    fun `ein Mandant ohne Zielkonfiguration bekommt keinen Auftrag, und Keycloak bleibt unberührt`() {
+        val scene = scene(bound = false)
+
+        assign(scene)
+
+        assertEquals(emptyList<ProvisioningOrder>(), orders(scene))
+        assertEquals(0, worker(scene).runOnce())
+        assertEquals(emptyList<Any>(), users(scene.username), "die Referenz der Zugangsdaten gilt nur in den Mandanten der Bindungen")
+    }
+
+    @Test
+    fun `ein Abgleichswert mit service-account- endet mit MAPPING_VIOLATION, in Keycloak entsteht kein Benutzer`() {
+        val scene = scene(username = "Service-Account-" + UUID.randomUUID().toString().take(8))
+        assign(scene)
+
+        worker(scene).runOnce()
+
+        val order = orders(scene).single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals("MAPPING_VIOLATION", order.lastReasonCode)
+        assertEquals(emptyList<Any>(), users(scene.username))
+        assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) })
     }
 
     @Test
@@ -431,7 +461,7 @@ class KeycloakDurchstichTest {
 
             override fun recordCreation(proof: CreationProof) = Unit
         }
-        val target = binding.ref(scene.tenant)
+        val target = bindings.getValue(scene.tenant).ref()
         val again = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired.copy(externalId = order.externalId))
         repeat(2) { assertEquals(ProvisioningResult.Outcome.ACCEPTED, connector.apply(again, session).outcome) }
         val create = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired)

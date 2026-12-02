@@ -242,6 +242,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override val targetType = "fake"
     val users = mutableMapOf<String, User>()
     val applied = mutableListOf<TargetObject>()
+
+    /** Das `TargetRef` jedes Aufrufs von `readState` und `apply` in der Reihenfolge der Aufrufe. */
+    val refs = mutableListOf<TargetRef>()
     var writes = 0
     var unavailable = false
 
@@ -319,6 +322,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         calls += "read"
+        refs += target
         settle()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = unavailableRetryAfter))
         if (hideNextRead) {
@@ -377,6 +381,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         settle()
         onApply()
+        refs += command.target
         applied += command.obj
         earlyFailure()?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
         val obj = command.obj
