@@ -54,7 +54,7 @@ Dieser Slice liefert den Produktcode und stellt den Zähler dauerhaft in das Zie
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - **Die übrigen Produktabweichungen aus dem Review von
-  [slice-060](../in-progress/slice-060-konto-und-sollzustand-der-provisionierung.md)**
+  [slice-060](../done/slice-060-konto-und-sollzustand-der-provisionierung.md)**
   (Atomarität, Lesen des Markers, `subjectPersonIds`) — sie gehören zu `slice-060` selbst bzw. zu den Zeilen des
   Sammel-Carveouts [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md), die der Planner von
   `slice-060` mit dessen Closure schreibt; dieser Slice ist der Träger der CO-008-Zeile R-36 ff. des Nachtrags zu
