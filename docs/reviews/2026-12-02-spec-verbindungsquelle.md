@@ -8,7 +8,7 @@ gegen eine DoD.
 **Gegenstand:** Commit `d8d3603` (Änderung an `spec/specification.md`, geschrieben von w1): neuer Punkt `SPEC-441`
 Nr. 2 h), Defaults `SPEC-514` und `SPEC-515`, `SPEC-203` Nr. 1 und Nr. 2 e), eine Historie-Zeile. Geprüft im
 Arbeitsbaum `open-iam-review-spec-vq`, Zweig `review-spec-vq`, Stand `7dff87b` (mit dem Folge-Slice
-`docs/plan/planning/open/slice-050-vorrat-der-verbindungen.md`).
+`docs/plan/planning/next/slice-050-vorrat-der-verbindungen.md`).
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 6 · **Modell:** claude-opus-5-5 · **Datum:** 2026-12-02 · Rechner
 open-iam-w2.
