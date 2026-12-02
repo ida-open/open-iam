@@ -919,6 +919,55 @@ jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält 
 Instanz erwartet, merkt die Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht (SPEC-462 Nr. 6). Den
 Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list` (SPEC-491).
 
+### ARC-008 — Hintergrundarbeit der Worker
+
+Die Worker des Kerns lösen ihre Arbeit allein über den Driving Port `BackgroundWorkPort` aus, die Worker der
+IAM-Module allein über `IamBackgroundWorkPort`; `ProcessStepPort` ruft allein der Worker eines Prozess-Adapters
+(SPEC-279 Nr. 2 d)). Welche Arbeit ein Worker auslöst, legen SPEC-486 für den Kern und SPEC-531 für die IAM-Module
+fest.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    subgraph KW["Worker des Kerns, Paket adapter.driving (ARC-101)"]
+      WE["blf-engine"]
+      WP["blf-process"]
+      WS["blf-security"]
+    end
+    KP["ARC-008 BackgroundWorkPort: runDue(work, scope)"]
+    WE -->|"RECALCULATION, RECALCULATION_CATCHUP,<br/>RULE_ACTIVATION, CLEANUP"| KP
+    WE -->|"EVENT_PROCESSING, EVENT_DELIVERY:<br/>ohne Messaging-Adapter und Broker"| KP
+    WP -->|"PROCESS_STEP: ohne Prozess-Adapter<br/>PROCESS_WAKE: mit Prozess-Adapter<br/>PROCESS_ABORT, PROCESS_CLEANUP"| KP
+    WS -->|"AUDIT_CHECKPOINT,<br/>PSEUDONYMIZATION_RUN"| KP
+    KP -->|"Umsetzung im Modul des Workers"| KU["Arbeit im Systemkontext, je Mandant"]
+    subgraph IW["Worker der IAM-Module, Paket adapter.driving"]
+      WI["open-iam-identity (ARC-060, ARC-098)"]
+      WA["open-iam-access (ARC-081)"]
+      WG["open-iam-governance (ARC-081)"]
+      WV["open-iam-provisioning (ARC-098)"]
+    end
+    IP["IamBackgroundWorkPort (open-iam-api): runDue(work, scope)"]
+    WI -->|"LIFECYCLE_DUE, TENANT_ERASURE, PRINCIPAL_LINK_EXPIRY,<br/>SOURCE_RUN, SOURCE_HOLD_EXPIRY,<br/>SOURCE_REPORT_CLEANUP"| IP
+    WA -->|"ASSIGNMENT_DUE, ROLE_RECALCULATION"| IP
+    WG -->|"GOVERNANCE_DUE, REQUEST_EXECUTION"| IP
+    WV -->|"PROVISIONING_ORDER, TARGET_DERIVATION,<br/>INVENTORY_RUN, DRIFT_CHECK, EXEMPTION_EXPIRY"| IP
+    IP -->|"Umsetzung im Modul des Workers"| IU["Arbeit im Systemkontext, je Mandant"]
+    ENG["ARC-015 Workflow-Engine"] -->|"Aufruf"| PW["blf-process-temporal: Worker"]
+    PW -->|"advance"| PSP["ARC-004 ProcessStepPort"]
+    BRK["ARC-014 Broker"] -->|"Zustellung"| MC["blf-messaging-kafka, blf-messaging-nats: Consumer"]
+    MC -->|"receive"| MIP["ARC-104 MessageIntakePort"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Ein Aufruf `runDue` führt allein aus, was fällig ist, höchstens eine Gruppe; der Bereich ist ein Mandant (`TENANT`)
+oder alle Mandanten (`ALL_TENANTS`), beim Prüfpunkt der Audit-Kette auch die Installation (`INSTALLATION`). Die Ports
+nehmen keinen Sicherheitskontext und fragen keine Policy; die Arbeit läuft im Systemkontext. Ein gesperrter Mandant
+ist kein Fehler (SPEC-486 Nr. 1 bis Nr. 3, SPEC-531 Nr. 1 bis Nr. 3). Jedes IAM-Modul setzt den Port für seine
+Arbeiten um und weist die Arbeit eines anderen Moduls ab (SPEC-531 Nr. 3). Die Worker der Zeitsteuerung und der Läufe
+gehören zu `ARC-060`, `ARC-081` und `ARC-098`.
+
 ## Initialisierung und Abschalten — ARC-103
 
 Die Bibliotheken starten nicht selbst
