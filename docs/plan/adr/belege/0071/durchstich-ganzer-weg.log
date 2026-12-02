@@ -1,0 +1,134 @@
+ Container openiam-keycloak-1601541-4328-keycloak-1 Creating 
+ Volume openiam-keycloak-1601541-4328_daten Creating 
+ Volume openiam-keycloak-1601541-4328_daten Created 
+ Container openiam-keycloak-1601541-4328-postgres-1 Creating 
+ Container openiam-keycloak-1601541-4328-keycloak-1 Created 
+ Container openiam-keycloak-1601541-4328-postgres-1 Created 
+ Container openiam-keycloak-1601541-4328-postgres-1 Starting 
+ Container openiam-keycloak-1601541-4328-keycloak-1 Starting 
+ Container openiam-keycloak-1601541-4328-postgres-1 Started 
+ Container openiam-keycloak-1601541-4328-keycloak-1 Started 
+ Container openiam-keycloak-1601541-4328-postgres-1 Waiting 
+ Container openiam-keycloak-1601541-4328-keycloak-1 Waiting 
+ Container openiam-keycloak-1601541-4328-postgres-1 Healthy 
+ Container openiam-keycloak-1601541-4328-keycloak-1 Healthy 
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders
+> Task :build-logic:extractPrecompiledScriptPluginPlugins
+> Task :build-logic:generateScriptPluginAdapters
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compilePluginsBlocks
+> Task :build-logic:generatePrecompiledScriptPluginAccessors
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:processResources NO-SOURCE
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-catalog:processResources NO-SOURCE
+> Task :blf-persistence-postgresql:processResources NO-SOURCE
+> Task :blf-rules:processResources NO-SOURCE
+> Task :blf-security:processResources NO-SOURCE
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-process:processResources NO-SOURCE
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:processResources NO-SOURCE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-provisioning:processResources NO-SOURCE
+> Task :open-iam-access:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :referenzanwendung:processResources
+> Task :referenzanwendung:processDurchstichResources NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:compileKotlin
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar
+> Task :blf-persistence-postgresql:compileKotlin
+> Task :blf-model:compileKotlin
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:jar
+> Task :blf-model:jar
+> Task :open-iam-domain:compileKotlin
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :open-iam-domain:jar
+> Task :open-iam-api:compileKotlin
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-security:compileKotlin
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :open-iam-api:jar
+> Task :blf-security:jar
+> Task :blf-rules:compileKotlin
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-rules:jar
+> Task :open-iam-identity:compileKotlin
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-identity:jar
+> Task :blf-process:compileKotlin
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :blf-process:jar
+> Task :open-iam-access:compileKotlin
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-access:jar
+> Task :blf-catalog:compileKotlin
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-catalog:jar
+> Task :open-iam-connector-keycloak:compileKotlin
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar
+> Task :blf-engine:compileKotlin
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin
+> Task :blf-engine:jar
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar
+> Task :blf-policy:compileKotlin
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar
+> Task :referenzanwendung:compileKotlin
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes
+> Task :referenzanwendung:compileDurchstichKotlin
+> Task :referenzanwendung:compileDurchstichJava NO-SOURCE
+> Task :referenzanwendung:durchstichClasses UP-TO-DATE
+> Task :referenzanwendung:ganzerWegTest
+
+BUILD SUCCESSFUL in 34s
+44 actionable tasks: 44 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+EXIT=0 DAUER=57s
