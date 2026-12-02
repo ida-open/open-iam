@@ -92,6 +92,86 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-provisioning` (`OrderProcessor`, `OrderStateMachine`) | update | Zielvorgabe allein der Entzüge; Schreibbudget aus der Konfiguration |
 | Basiskomposition und Durchstich-Tests der Referenzanwendung | update | Vertrauensanker der Testinstanz statt eigenem `SSLContext` |
 
+Plan des Laufs (Schritt 4), gemessen gegen den Stand `5be7115`; die Zeilen der Geltungs-Konfiguration von
+[CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) stimmen bis auf die
+Zeilennummern.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `open-iam-api` (`Provisioning.kt`) | update | `TargetTimeouts` mit `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` (`SPEC-162`, `SPEC-163`) an einer Stelle; das Schreibbudget ist ihre Summe |
+| `open-iam-provisioning` (`OrderProcessor`) | update | Zielvorgabe allein der Entzüge (`SPEC-137` Nr. 11 a)) als eigene Funktion; Aufruf, sobald ein Entzug aussteht, auch allein ein Deaktivieren; `beforeWrite` liest das Budget aus `TargetTimeouts` und verlängert die Lease; Gruppengröße nach `SPEC-531` Nr. 1 |
+| `open-iam-provisioning` (`OrderStateMachine`) | update | `WRITE_BUDGET` entfällt; Übergang, der die Lease verlängert |
+| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Konstruktor mit Vertrauensankern (`KeyStore`, ohne Angabe die der Plattform) und `TargetTimeouts`; Trust-Manager `PKIX` aus den Ankern, Servername über `HTTPS` |
+| Tests der drei Module, `Doubles.kt` | update | Fälle unten; das Testdouble des Ziels kennt Aktivieren und Deaktivieren und hält jede Zielvorgabe fest |
+| Referenzanwendung: `Basiskomposition`, `KeycloakDurchstichTest`, `GanzerWegTest` | update | eine `TargetTimeouts` an Komposition und Connector, Vertrauensanker statt `SSLContext` |
+
+Fälle, je rot unter der genannten Mutation:
+
+1. Entzug allein (`ProvisioningTest` und ein Fall der Funktion):
+   a) Ein aktives Konto ohne Rolle der Positivliste, Sollzustand `DISABLED` mit einer Zuordnung außerhalb: Ein `apply`
+   mit `DISABLED` und ohne Zuordnung, das Konto ist deaktiviert, `PRIVILEGE_EXCEEDED`. Mutation: Bedingung allein
+   `REVOKE`.
+   b) Ein deaktiviertes Konto mit einer Rolle, Sollzustand `ACTIVE` mit einer erlaubten neuen und einer verbotenen
+   Zuordnung: Die Rolle ist entzogen, das Konto bleibt deaktiviert, die erlaubte ist nicht zugeordnet. Mutationen:
+   `state` bleibt in der Zielvorgabe; Zuordnungen aus der Positivliste statt der getragenen.
+   c) Boundary „Entzug neben gescheitertem Teil“ von
+   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): aktives Konto mit Rolle, Sollzustand
+   `DISABLED` mit verbotener Zuordnung: deaktiviert, entzogen, `PRIVILEGE_EXCEEDED`.
+   d) Die Funktion: `DELETED` allein bei `allowDelete`, `ACTIVE` fällt weg, ohne `state` bleibt es ohne. Mutation:
+   `DELETED` ohne Prüfung.
+2. Trust-Manager (`KeycloakTargetTest`):
+   a) Anker eines anderen Zertifikats: `TRANSPORT_NOT_SECURED`, kein Token. Mutation: ein Trust-Manager, der alles
+   annimmt.
+   b) Zertifikat vom Anker, Servername passt nicht: `TRANSPORT_NOT_SECURED`. Mutation: Kette ohne Servername prüfen.
+   c) Kein Konstruktor nimmt `SSLContext`, `TrustManager`, `SSLParameters`, `SSLSocketFactory` oder `HostnameVerifier`.
+   Mutation: Parameter `SSLContext` zurück.
+   d) `apply` mit `DISABLED` ohne Zuordnung deaktiviert und ordnet nichts zu (Gegenstück zu 1 a) am Connector).
+3. Zeitgrenzen und Lease:
+   a) `KeycloakTargetTest`: Zeitgrenze je Aufruf 300 ms, Antwort nach 5 s: `RETRYABLE` in unter 2,5 s. Mutation: 30 s
+   fest.
+   b) `KeycloakTargetTest`: Zeitgrenze des Verbindungsaufbaus 300 ms, Gegenstelle ohne Handshake: `RETRYABLE` in unter
+   2,5 s. Mutation: 5 s fest. Die Probe vor dem Code zeigt auf JDK 21 und 25: `connectTimeout` umfasst den Handshake.
+   c) `ProvisioningTest`: Budget aus 1 s und 2 s; bei 3,5 s Rest schreibt der Versuch, bei 2,5 s nicht. Mutationen:
+   35 s fest; allein die Zeitgrenze je Aufruf.
+   d) `ProvisioningTest`: Zwei Schreibaufrufe mit mehr als einer Lease Abstand; der zweite geht, die Lease reicht nach
+   jedem Schreiben `ORDER_LEASE_DURATION` weit. Mutation: keine Verlängerung.
+   e) `ProvisioningTest`: 51 fällige Aufträge, ein `runDue` bearbeitet alle; mit Gruppengröße 2 zwei und `more`.
+   Mutation: 50 fest.
+
+Boundary- und Negative-Kriterien im Bezug gegen den Weg: „Entzug neben gescheitertem Teil“ von
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) mit der Variante „Zuordnung außerhalb der
+Positivliste“ hält Fall 1 c); „abgewiesener Entzug“ derselben Anforderung steht unten (Nr. 8). Die Negative von
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) „Verbindung ohne
+Transportabsicherung wird nicht aufgebaut“ halten Fälle 2 a) und b) neben den Fällen ohne `https` und ohne TLS. Die
+übrigen Kriterien beider Anforderungen berührt der Diff nicht; ihr Stand steht in der Liste von `slice-041` (Nr. 1 bis
+19) und in `slice-048`.
+
+Benannt statt gebaut, vor dem ersten Code:
+
+1. Rückrufprüfung (`SPEC-267` Nr. 7 a), `SPEC-293`): Der Trust-Manager prüft Pfad bis zum Anker, Gültigkeit,
+   Verwendungszweck und Servernamen, keinen Rückrufstatus; die Voreinstellung `REQUIRE` hält der Weg nicht (§1).
+2. Herkunft der Anker: Die Komposition übergibt einen `KeyStore`, ohne ihn gelten die Anker der Plattform. Einstellungen
+   je Zielsystem (`transport.tls.*`, `TransportSecurityPolicy`, `SPEC-267` Nr. 11 b) und c)) und der schreibgeschützte
+   Trust Store des Betreibers (Nr. 7 d)) fehlen.
+3. „Konfigurierbar“ heißt hier Parameter der Komposition, wie `claimSize` und `leaseDuration` der Neuberechnung; einen
+   Schlüssel einer Konfiguration und die Abweisung nach `SPEC-127` Nr. 1 gibt es nicht, ein Wert ohne Dauer endet mit
+   `IllegalArgumentException`. Dass Connector und Schreibbudget dieselbe Instanz erhalten, hält die Komposition; kein
+   Wächter prüft es.
+4. `ORDER_LEASE_DURATION` (`SPEC-164`) bleibt ein fester Wert des Moduls. Die Gruppengröße folgt
+   `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (`SPEC-420`, 500) als Konstante des Moduls neben der gleichnamigen in
+   `blf-process`; einstellbar am Konstruktor, nicht über die Komposition (§1, weitere Defaults).
+5. Die Zielvorgabe der Entzüge trägt `DELETED` bei `allowDelete`; der Keycloak-Connector löscht nicht, und das Lesen
+   nach einem Löschen (kein Treffer, `SPEC-450` Nr. 6 e)) wertet der Weg nicht aus. Kein Sollzustand des Wegs verlangt
+   `DISABLED` oder `DELETED` (`slice-041` Nr. 1); den Entzug allein belegen deshalb das Testdouble und Fall 2 d), kein
+   Durchstich.
+6. `attributes` und `container` (`SPEC-137` Nr. 11 a) und f)): `TargetObject` des Wegs führt beide nicht.
+7. `lockShared` (`SPEC-450` Nr. 6 g)) mit dem Warten bis `TARGET_REQUEST_TIMEOUT` fehlt (`slice-041` Nr. 8).
+8. Boundary „abgewiesener Entzug“ von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Der
+   Connector sendet alle Entzüge von Realm-Rollen in einem Aufruf; weist Keycloak ihn ab, unterbleibt auch der zweite
+   Entzug, gegen `SPEC-450` Nr. 6 f).
+9. Die Lease verlängert allein `beforeWrite`; ein Versuch, dessen Lesen länger dauert als die Lease, verliert sie, und
+   sein nächster Compare-and-Set scheitert.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
