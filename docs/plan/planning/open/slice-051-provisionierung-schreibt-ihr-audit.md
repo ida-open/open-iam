@@ -39,6 +39,8 @@ Zuordnungen der Positivliste.
 
 Löst [CO-005](../../carveouts/CO-005-provisionierung-ohne-audit.md) auf. Befunde: Verifikation von `slice-044` V-7,
 Verifikation von `slice-041` V-1; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-9.
+Dazu N-M-8 der Nachschau zu `slice-031` (Rest von H-4 des Reviews zu `slice-015`): `SPEC-123` g) bindet die Meldung
+`ACCOUNT_MISSING` an eine Identität, und ein verschwundenes Konto kann zu einem Quellobjekt ohne Identität gehören.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,6 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `verification.assignments` führt allein gelesene Zuordnungen innerhalb der Positivliste (`SPEC-451` Nr. 3); Fall
       mit einer Rolle außerhalb im Ziel. Ob eine Zuordnung zur Positivliste gehört, entscheiden die Vergleichsregeln des
       Ziels (`SPEC-452` Nr. 2 e)), nicht die Gleichheit von `TargetGrant`, auch vor dem Aufruf.
+- [ ] `SPEC-123` g) nennt, was die Meldung `ACCOUNT_MISSING` für ein Quellobjekt ohne Identität trägt (N-M-8); eigener,
+      reviewter Commit an `spec/`. Die Umsetzung im Code gehört zum Drift und liegt bei `wave-005-iam`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

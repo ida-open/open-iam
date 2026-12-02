@@ -38,7 +38,9 @@ endet `VERIFIED`, ohne dass das Ziel geändert ist: Ein Recht bleibt in Keycloak
 Sicherheitsrelevant, deshalb früh in der Reihenfolge (Drift-Log der Roadmap).
 
 Löst R-25 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf. Befund: Review der Closure
-von `wave-010-durchstich` F-1 a); `slice-041` §3 Nr. 7.
+von `wave-010-durchstich` F-1 a); `slice-041` §3 Nr. 7. Dazu N-M-1 der Nachschau zu `slice-031`: `SPEC-137` Nr. 11 c)
+lässt einen Auftrag mit zwei Teilen den `reasonCode` des anderen Teils tragen, wenn der Entzug nicht dauerhaft
+abgewiesen ist; ein ausstehender Entzug ist dann am Code nicht erkennbar.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -59,7 +61,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Zuordnung und Entzug je Art werden geschrieben und zurückgelesen; `VERIFIED` erst, wenn das Zurücklesen den
       Sollzustand zeigt (`SPEC-138` Nr. 7). Fall: Entzug einer `CLIENT_ROLE`, deren Recht danach im Ziel fehlt.
 - [ ] Eine Art, die das Ziel nicht kennt, endet nie `VERIFIED`; die Rechtegrenze in `OrderProcessor` vergleicht die Art
-      (`SPEC-137` Nr. 8); `make durchstich-keycloak` mit einer Client-Rolle und einer Gruppe grün.
+      (`SPEC-137` Nr. 8); `SPEC-137` Nr. 11 c) legt fest, welchen `reasonCode` ein Auftrag mit zwei Teilen
+      trägt, solange ein Entzug aussteht (N-M-1); `make durchstich-keycloak` mit einer Client-Rolle und einer Gruppe
+      grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

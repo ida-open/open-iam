@@ -59,6 +59,11 @@ Aus der Closure von `wave-009-spec-review` (Re-Evaluierung von
 [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), Befund M-7 des Berichts zu `slice-017`):
 Workflow-Engine, Telemetrie-Export und Prüfpunkt-Schlüssel haben keinen eigenen Fluss bzw. keine eigene Bedrohung.
 
+Dazu der Befund M-16 des Berichts zu `slice-017`: Die Metriken der Prüfpunkte sind die Quelle der Meldung eines
+Signaturausfalls (`SPEC-222` Nr. 2 e)); ohne Observability-Adapter fällt das Signal aus, und kein Satz verlangt
+ersatzweise einen Logeintrag. Die Bedrohung „Ausfall des Signals“ steht im Register mit ihrem Ausgang (erster Punkt der
+DoD).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.

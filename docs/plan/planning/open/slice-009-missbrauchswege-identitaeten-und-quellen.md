@@ -20,8 +20,8 @@ bleiben leer.
 [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
 
-**Berührte Spec-Stellen:** `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-361`, `SPEC-362`, `SPEC-365`, `SPEC-408`;
-`ARC-059`, `ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
+**Berührte Spec-Stellen:** `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-356`, `SPEC-361`, `SPEC-362`, `SPEC-365`,
+`SPEC-408`; `ARC-059`, `ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
 
 **Verantwortlich:** —
 
@@ -50,6 +50,11 @@ Bedrohungen an den Grenzen der Driving Ports und der führenden Quelle:
   Sicherheitssperre aus und hebt sie auf (`THR-025`), oder legt eine Änderung eines Ziels vor und gibt sie frei
   (`THR-052`).
 - Eine Quelle mit anderem Korrelationsmerkmal erkennt gelöschte Identitäten nicht und legt sie neu an (`THR-043`).
+- Der Wechsel des Korrelationsmerkmals sperrt nach `SPEC-356` Nr. 3 f) bei „Verknüpfungen oder Sperren“; offen ist, ob
+  er bei Sperrvermerken sperrt und wie sich der Wechsel zu
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) („Kein Lauf
+  legt sie neu an“) verhält. Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu
+  `slice-031`.
 - Wer die eigene Identität mit `source.unlink` entknüpft, hält Austritt und Austrittsdatum der Quelle von ihr fern.
 - Wird ein Attribut erst durch eine geänderte Abbildung Abgleichsmerkmal, gilt ein zuvor selbst gesetzter Wert weiter.
 

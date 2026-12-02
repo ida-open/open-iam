@@ -40,6 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-4, R-5, R-6, R-8, R-28 und R-29 auf
 (R-28, R-29: Review der Closure von `wave-010-durchstich` F-2).
 
+Dazu M-6 des Berichts zu `slice-015`: `SPEC-451` Nr. 3 und `SPEC-225` Nr. 3 b) lesen „unbekannter Ausgang“ verschieden;
+bei verzögerter Sichtbarkeit kann der entziehende Auftrag die Zuordnung noch nicht sehen und ohne Aufruf als verifiziert
+gelten.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Übergänge des Lebenszyklus in `open-iam-identity` (Austritt, Sperre) — `wave-005-iam`; hier liest die Provisionierung
@@ -58,7 +62,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sollzustand nach `SPEC-225` Nr. 2 und 3 ab; Fall mit einer Identität in `DISABLED`, deren Konto deaktiviert wird,
       rot unter Mutation. Ein Abgleichsmerkmal ohne Wert erzeugt den Auftrag nach `SPEC-340` Nr. 7 d). Der Auftrag
       trägt `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds` und die `correlationId` der Mutation
-      (`SPEC-451`, `SPEC-119` Nr. 3).
+      (`SPEC-451`, `SPEC-119` Nr. 3). `SPEC-451` Nr. 3 und `SPEC-225` Nr. 3 b) lesen „unbekannter Ausgang“ gleich (M-6);
+      Fall mit verzögerter Sichtbarkeit: Ein entziehender Auftrag ohne gesendeten Aufruf gilt nicht als verifiziert.
 - [ ] Das Konto ist `account` nach `SPEC-253` Nr. 10 mit `everManaged`; das Paar führt die externe Kennung allein für
       Subjekte ohne `account` (`SPEC-451` Nr. 4). Die Zuordnungen des Sollzustands kommen aus `permissions` der
       Rolle (`SPEC-308` Nr. 1 a), `SPEC-253` Nr. 10 a)), nicht aus einer Funktion der Komposition.

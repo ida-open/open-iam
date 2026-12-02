@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) (Scope);
 [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md).
 
-**Berührte Spec-Stellen:** `SPEC-081` · `SPEC-111`
+**Berührte Spec-Stellen:** `SPEC-081` · `SPEC-111` · `SPEC-074` · `SPEC-079`
 
 **Verantwortlich:** —
 
@@ -38,6 +38,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und Ausnahme-ID, `SPEC-111` für dieselben Berichte Rule-ID, Fixture-ID, Modul, Status, Ausnahme und Artefaktversion
 (Review von `slice-005`, F-12). Der Bericht von `make solid-check` folgt der Feldmenge, die danach gilt.
 
+Dazu N-M-2 der Nachschau zu `slice-031`, dieselbe Lücke an zwei weiteren Berichten: `SPEC-498` Nr. 5 und `SPEC-090`
+verlangen von `api-compatibility-check` `approvalAnchorDigest`, `approvalMode`, `approvals[]`, `commit` und
+`artifactDigest`; `ApiCompatibilityReport` (`SPEC-079`) führt keines davon, `SupplyChainGateResult` (`SPEC-074`) hat die
+Genehmigungsfelder, aber weder `commit` noch `artifactDigest`.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Berichte von `make contract-test` und `make api-compatibility-check` — beide Targets gibt es noch nicht; sie
@@ -56,7 +61,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `SPEC-081` und `SPEC-111` nennen für die JSON-Berichte dieselbe Feldmenge, eine der beiden Stellen durch Verweis
-      auf die andere; eigener, reviewter Commit an `spec/`.
+      auf die andere; `SPEC-079` und `SPEC-074` führen die Felder, die `SPEC-498` Nr. 5 und `SPEC-090`
+      verlangen (N-M-2); eigener, reviewter Commit an `spec/`.
 - [ ] Der JSON-Bericht von `make solid-check` führt jedes Feld dieser Menge; ein Fall in `make solid-fixtures` wird
       rot, wenn ein Feld fehlt.
 - [ ] `make gates` grün.
@@ -78,7 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-081`, `SPEC-111`) | update | eine Feldmenge; Wahl der Menge legt der Plan dem Menschen vor (§6) |
+| `spec/specification.md` (`SPEC-081`, `SPEC-111`, `SPEC-074`, `SPEC-079`) | update | eine Feldmenge; Wahl der Menge legt der Plan dem Menschen vor (§6) |
 | `tools/repo/solid-check.sh` | update | Bericht führt die Felder |
 | `tools/repo/solid-fixtures.sh`, `tools/repo/solid/fixtures/` | update | Fall für ein fehlendes Feld |
 | `harness/sensors/solid-check.md` | update | Felder des Berichts |
