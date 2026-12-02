@@ -3189,7 +3189,10 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      gleicher Sicht.
    - b) `HIDE` gibt es allein bei `attribute.read`. `FAILED` trägt `code` `POLICY_UNAVAILABLE` (nicht auswertbar oder
      nicht erreichbar) oder `POLICY_LIMIT_EXCEEDED` (Grenze). Eine Ausnahme des Adapters, eine Zeitüberschreitung und
-     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. `rejectedStand` setzt
+     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ein Fehler der Laufzeit
+     selbst (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters: Er bricht die
+     Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer unverändert; die
+     Grenzen nach SPEC-385 Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
      die Angabe entsteht dafür kein Audit-Ereignis.
    - c) `identity.active` ist wahr, wenn die zugeordnete Identität im Mandanten vorhanden, `ACTIVE` und ohne fälligen
@@ -18294,3 +18297,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Arbeiten `DRIFT_CHECK` und `SOURCE_REPORT_CLEANUP` in der Menge des Ports der IAM-Module (SPEC-531); Neuableitung in der Zeile von `open-iam-provisioning` (SPEC-279 Nr. 2 b)); `SecretRef` ohne Pfad als Auslöser von `PORT_NOT_CONFIGURED` |
 | 2026-12-02 | Stufen der Prüfungen vor dem Release: Übergabe (`make gates`) für Prüfungen ohne Testumgebung, Closure eines Slice, dessen Diff Code ändert, für Prüfungen mit Testumgebung (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
 | 2026-12-02 | Stufen Gate-Lauf und Closure bestimmt, Grenze der Übernahme in den Hauptzweig, Ort der Reviewpflicht bei neuen Ports, Modulen und Ausnahmen (SPEC-054, SPEC-081, SPEC-088, SPEC-111, SPEC-113) |
+| 2026-12-02 | Ein Fehler der Laufzeit aus der Policy ist keine Ausnahme des Adapters; er bricht die Operation ohne Wirkung und ohne Audit ab (SPEC-382 Nr. 1 b)) |
