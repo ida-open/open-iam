@@ -48,7 +48,10 @@ nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht
   Berechtigungen ohne Ressource für `Roles` und `Groups`; Untergruppen und mehrere technische Identitäten; Credentials
   über die Änderung des Benutzers; ob die technische Identität sich selbst eine Rolle außerhalb der Positivliste geben
   oder die Konfiguration des Realms ändern kann; die Freigabe, die eine Client-Rolle streicht, bleibt abgewiesen,
-  solange für ein Konto kein Auftrag mehr erfolgreich wird, und ob es dafür einen Ausweg braucht.
+  solange für ein Konto kein Auftrag mehr erfolgreich wird, und ob es dafür einen Ausweg braucht. Die Testinstanz der
+  Referenzanwendung (`referenzanwendung/keycloak/realm-openiam-ziel.json`) gibt dem Service-Account `manage-users`
+  statt der Pflichteinrichtung (`SPEC-095` b)); ihr Umstellen ist die erste Erprobung, mit `make durchstich-keycloak`
+  grün ([CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md)).
 - Vault mit der engen Policy: ob eine Gruppe über einen einzeln benannten Namenspfad angelegt werden kann, ohne die
   Begrenzung zu öffnen (sonst legt das System keine Gruppen an,
   [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) führt
@@ -80,7 +83,8 @@ nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Connectoren.
+- Umsetzung in Code — die Wellen der Roadmap bringen Ports und Connectoren; die Konfiguration der Keycloak-Testinstanz
+  oben gehört nicht dazu.
 - Neue Zielsysteme — das Lastenheft legt den Umfang fest.
 - Was [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md) und
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) schon hinnehmen — es bleibt dort.
