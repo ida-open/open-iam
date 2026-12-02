@@ -11,7 +11,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 `open-iam-connector-keycloak`, Basiskomposition und Keycloak-Testinstanz der Referenzanwendung.
 
 **Folge-Slice:** [`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md); für
-`manage-users` [`slice-006`](../planning/open/slice-006-rechtebegrenzung-in-den-zielen.md).
+`manage-users` [`slice-058`](../planning/open/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
 
 **Abgedeckte Befunde:** [Verifikation von `slice-041`](../../reviews/2026-12-01-slice-041-verifikation.md) V-2, V-3, V-5
 und V-8 (mit Review F-7, Plan §3 Nr. 6).
@@ -38,8 +38,8 @@ begrenzt:
 - V-5: Eine Weiterleitung endet mit `OPERATION_REJECTED` statt mit dem Grund-Code nach `SPEC-141` Nr. 5. Der Connector
   folgt nie; Zugangsdaten verlassen den Zielserver nicht.
 - `manage-users` statt der Rollen nach `SPEC-095` b): Die Positivliste hält allein das System vor dem Aufruf, das Ziel
-  begrenzt die technische Identität nicht. Die Pflichteinrichtung ist an Keycloak nicht erprobt; das ist Gegenstand von
-  `slice-006`. Der Release-Nachweis nach
+  begrenzt die technische Identität nicht. Die Pflichteinrichtung ist an Keycloak nicht erprobt; die Testinstanz stellt
+  `slice-058` um. Der Release-Nachweis nach
   [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) verlangt sie.
 
 ## Auflösungs-Trigger
@@ -52,7 +52,7 @@ Beides ist eingetreten:
 1. `slice-048` liegt in `done/`, mit je einem Fall zu V-2, V-3 und V-5, der unter Mutation rot wird.
 2. `referenzanwendung/keycloak/realm-openiam-ziel.json` gibt dem Service-Account aus `realm-management` allein die
    Rollen nach `SPEC-095` b), ohne `manage-users`, und `make durchstich-keycloak` und `make durchstich-ganzer-weg`
-   laufen damit grün; Träger ist `slice-006`.
+   laufen damit grün; Träger ist `slice-058`.
 
 ## Geltungs-Konfiguration
 
@@ -72,7 +72,7 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 
 - [ ] Fälle zu V-2, V-3 und V-5 liegen vor und werden unter Mutation rot (Review von `slice-048`).
 - [ ] Die Testinstanz trägt kein `manage-users`; `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
-- [ ] `slice-048` und `slice-006` liegen in `done/`.
+- [ ] `slice-048` und `slice-058` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
 
@@ -81,3 +81,4 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7 |
+| 2026-12-02 | Träger für `manage-users` ist `slice-058` statt `slice-006` | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-4 |

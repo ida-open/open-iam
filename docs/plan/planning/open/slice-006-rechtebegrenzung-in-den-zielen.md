@@ -13,8 +13,7 @@ bleiben leer.
 [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
 [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
 [LH-FA-31](../../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
-[LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
-[LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e);
+[LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel);
 [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md),
@@ -50,10 +49,7 @@ nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht
   über die Änderung des Benutzers; ob die technische Identität sich selbst eine Rolle außerhalb der Positivliste geben
   oder die Konfiguration des Realms ändern kann; die Freigabe, die eine Client-Rolle streicht, bleibt abgewiesen,
   solange für ein Konto kein Auftrag mehr erfolgreich wird, und ob es dafür einen Ausweg braucht. Die Testinstanz der
-  Referenzanwendung (`referenzanwendung/keycloak/realm-openiam-ziel.json`) gibt dem Service-Account `manage-users` statt
-  der Pflichteinrichtung (`SPEC-095` b)); ihr Umstellen ist die erste Erprobung, mit `make durchstich-keycloak` und
-  `make durchstich-ganzer-weg` grün
-  ([CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md)).
+  Referenzanwendung stellt `slice-058` auf die Pflichteinrichtung um; was dort nicht gelingt, kommt hierher.
 - Vault mit der engen Policy: ob eine Gruppe über einen einzeln benannten Namenspfad angelegt werden kann, ohne die
   Begrenzung zu öffnen (sonst legt das System keine Gruppen an,
   [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) führt
@@ -85,8 +81,8 @@ nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Umsetzung in Code — die Wellen der Roadmap bringen Ports und Connectoren; die Konfiguration der Keycloak-Testinstanz
-  oben gehört nicht dazu.
+- Umsetzung in Code — die Wellen der Roadmap bringen Ports und Connectoren; die Keycloak-Testinstanz stellt `slice-058`
+  um.
 - Neue Zielsysteme — das Lastenheft legt den Umfang fest.
 - Was [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md) und
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) schon hinnehmen — es bleibt dort.
