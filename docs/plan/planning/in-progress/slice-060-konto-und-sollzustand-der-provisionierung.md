@@ -210,8 +210,6 @@ keine Datei. Die Nummern sind die der Läufe.
 
 **Benannt statt gebaut** (was `spec/` nicht oder anders festlegt, ohne dass dieser Slice es ändert):
 
-- `DesiredStateParticipant.changed` trägt in `SPEC-451` Nr. 6 keine `correlationId`; der Slice fügt sie als Parameter
-  hinzu. Offen für den Architect: Signatur oder anderer Weg.
 - `TypedValue` und `AttributeType` führen keinen `LIST`-Typ (`SPEC-254`); `permissions` steht als JSON-Text. Offen für
   den Architect.
 - `DELETED` ergibt `DISABLED`: Der Port hat kein `accountDelete` und der Connector kein Löschen (`SPEC-225` Nr. 2 und
@@ -221,7 +219,6 @@ keine Datei. Die Nummern sind die der Läufe.
   (`SPEC-365` Nr. 3 a)). Der Satz entfällt nicht mit dem Konto: Der `RecordStore` hat kein Löschen.
 - `account.activationPending` (nur Active Directory) und `serviceAccount` aus dem Lesen fehlen; `serviceAccount` ist
   `false`.
-- `IdentityDirectory.personIds` liefert leer: `PrincipalLink` (`SPEC-349`) ist nicht gebaut.
 - Das Sichtbarkeitsfenster beginnt am Ende von `apply`, nicht mit der Antwort jedes schreibenden Aufrufs (`SPEC-138` Nr.
   5); das Lesen im Fenster folgt dem festen Abstand `backoff(1)`, nicht dem wachsenden Backoff.
 - `CreationProof` führt allein `marker`, nicht `grant` und `preselectedId` (`SPEC-450` Nr. 2); `ownershipMarker = NONE`
@@ -235,6 +232,33 @@ keine Datei. Die Nummern sind die der Läufe.
   (`SPEC-282`).
 - Die Ausnahme `AUS-005` in `tools/repo/solid/ausnahmen.txt` (Komplexität von `OrderProcessor.kt`) deckt nach dem
   Zuschnitt von `run()` keinen Befund mehr; ihr Eintrag bleibt für `slice-064`.
+
+**Nachtrag nach dem Review (`docs/reviews/2026-12-02-slice-060.md`), Plan vor dem Code.**
+
+- F-1, F-11: Ein Fehler beim Schreiben des Kontos hebt die Transaktion von `VERIFIED` auf. Fall: `KontoTest` ·
+  `scheitert das Schreiben des Kontos …` (der Speicher wirft beim Anlegen des Kontos). Grenze, benannt: Die Ausnahme
+  verlässt `process` und `runDue`; der Auftrag bleibt `IN_PROGRESS` und läuft nach der Lease erneut, bei
+  `outcomeUnknown` ohne Zählung einer lesenden Wiederholung; ein dauerhafter Fehler dort endet nie in der Quarantäne.
+- F-2: Zeigt das Lesen nach der Anlage dieses Auftrags (die Kennung kam mit `recordDelivered`) das Kennzeichen nicht,
+  endet der Auftrag `QUARANTINED` mit `TARGET_DEFINITION_MISSING` (`SPEC-365` Nr. 3 c)). Fall: `EigentumsnachweisTest` ·
+  `zeigt das Lesen nach der Anlage das Kennzeichen nicht …` (das Doppel verwirft das Attribut). Gegen den Test-Realm
+  gibt es keinen Fall: Er deklariert das Attribut, ein Realm ohne bräuchte eine zweite Instanz.
+- F-3: `subjectPersonIds` hält die Person der Identität, bei `PERSON` sie selbst, bei einer Dienstidentität das Ziel von
+  `identity_responsible`, nie leer (`SPEC-348` Nr. 5). `RelationStore.bySource` liest die Relation; das Schema führt
+  `rel_identity_responsible`. Fälle: `RecordIdentityDirectoryTest`, `SollzustandTest` · `die Person im Auftrag …`,
+  `ProvisionierungsspeicherTest` · `bySource …`.
+- F-7: `visibilityWait` liest nie hinter dem Ende des Fensters. Fall: `OrderStateMachineTest` · `der nächste Lauf im
+  Sichtbarkeitsfenster …`.
+
+Mutationen, Wegwerfkopie des Stands (M41 bis M43 `d262252`, M44 bis M46 `9e7e7fc`), jeder genannte Fall war rot:
+  - M41: das Konto in einer zweiten Transaktion nach dem Übergang; rot: `scheitert das Schreiben des Kontos …` (F-1).
+  - M42: die Prüfung des Kennzeichens nach der Anlage entfällt; rot: `zeigt das Lesen nach der Anlage das Kennzeichen
+    nicht …` (F-2).
+  - M43: `visibilityWait` ohne `minOf` mit dem Ende des Fensters; rot: `der nächste Lauf im Sichtbarkeitsfenster …`
+    (F-7).
+  - M44: `personIds` ignoriert `identity_responsible`; rot: `die Person einer Dienstidentität …` (F-3).
+  - M45: `personIds` liefert leer; rot: drei Fälle von `RecordIdentityDirectoryTest` zu `personIds`.
+  - M46: der Auftrag trägt `emptyList()`; rot: `die Person im Auftrag …` und `der Auftrag trägt causes …`.
 
 ## 4. Trigger
 
