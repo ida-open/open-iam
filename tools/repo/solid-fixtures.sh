@@ -6,8 +6,10 @@
 #       tools/repo/solid/fixtures/ausnahmen.txt und heute = 2030-06-15, mit Exit 1 endet, seine Befundzeilen
 #       `pfad:zeile: regel ergebnis [exceptionId]` als Multimenge gleich denen in tools/repo/solid/fixtures/erwartet.txt
 #       sind, solid-check.json und solid-check.xml darunter Status FAIL bzw. so viele failures wie FAIL-Zeilen tragen und
-#       solid-check.json jedes Feld der Feldmenge fuehrt: gate, status und befunde einmal, je Befund ruleId, modul, datei,
-#       zeile, ergebnis und exceptionId,
+#       solid-check.json jeden Schluessel der Feldmenge im ganzen Bericht so oft traegt wie vorgesehen: gate, status und
+#       befunde einmal, ruleId, modul, datei, zeile, ergebnis und exceptionId je einmal je Befundzeile; die Zaehlung
+#       ordnet kein Vorkommen einem Befund zu und prueft weder Werte, Typen noch den Aufbau des JSON: ein Befund ohne und
+#       ein anderer mit doppeltem Schluessel gleichen sich aus, ein zusaetzlicher Schluessel faellt nicht auf,
 #   (2) jeder Fall in faelle_ausnahme (an die Ausnahmen der Beispiele gehaengt) und in faelle_konfig (Aenderung von
 #       tools/repo/solid/detekt.yml) fuer sich mit Exit 2 endet, ohne die Zeile `solid-check: Werkzeuge starten`, ebenso
 #       eine Pruefmenge allein aus Java, und eine Konfiguration mit fall_fremde_regel nach den Werkzeugen mit Exit 2 und
@@ -21,7 +23,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 pruefer="$root/tools/repo/solid-check.sh"
 satz=tools/repo/solid/fixtures
 heute=2030-06-15
-# Feldmenge des JSON-Berichts (SPEC-081): im Kopf einmal, je Befund einmal.
+# Schluessel der Feldmenge des JSON-Berichts (SPEC-081); gezaehlt wird je Schluessel im ganzen Bericht.
 felder_kopf=(gate status befunde)
 felder_befund=(ruleId modul datei zeile ergebnis exceptionId)
 beispiel="$root/tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel"

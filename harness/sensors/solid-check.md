@@ -72,13 +72,13 @@ Detekt ist Exit 2, keine Ausnahme.
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
 mit `tools/repo/solid/fixtures/ausnahmen.txt` und dem festen Tag 2030-06-15, und vergleicht die Befundzeilen als
 Multimenge mit `tools/repo/solid/fixtures/erwartet.txt`; jede Zeile nennt ihren Fall, der Fall ist der Anfang des
-Dateinamens. Derselbe Lauf zählt in `solid-check.json` jedes Feld der Feldmenge nach: `gate`, `status` und `befunde`
-einmal, die Felder eines Befunds je Befund einmal; fehlt eines, ist `make solid-fixtures` rot. Dazu läuft jede
-ungültige Ausnahme, jede Konfiguration mit Ausschluss oder abgeschalteter Regel und eine
-Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden;
-eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2. Ohne Fall bleiben ein
-Pfad mit `:` und eine Datei, die Konsist nicht liest; beide setzen eine Datei im Arbeitsbaum voraus, die der Lauf nicht
-anlegt.
+Dateinamens. Derselbe Lauf zählt in `solid-check.json` je Schlüssel der Feldmenge die Vorkommen im ganzen Bericht:
+`gate`, `status` und `befunde` einmal, die Schlüssel eines Befunds so oft wie der Lauf Befundzeilen hat; weicht eine
+Zahl ab, ist `make solid-fixtures` rot. Dazu läuft jede ungültige Ausnahme, jede Konfiguration mit Ausschluss oder
+abgeschalteter Regel und eine Prüfmenge allein aus Java aus `tools/repo/solid-fixtures.sh` für sich und muss vor den
+Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit
+Exit 2. Ohne Fall bleiben ein Pfad mit `:` und eine Datei, die Konsist nicht liest; beide setzen eine Datei im
+Arbeitsbaum voraus, die der Lauf nicht anlegt.
 
 | Fall | Belegt |
 |---|---|
@@ -127,8 +127,13 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   keinen Befund mehr trägt; rot wird `make solid-fixtures`, weil der rote Fall aus `H01` bis `H04` fehlt. Ändert
   derselbe Diff Wert, Beispiel und `erwartet.txt`, bleiben beide grün; dann hält allein das Review die Regel, dass
   jede Lockerung eine ADR braucht.
-- Die Prüfung der Feldmenge zählt Schlüssel im JSON, nicht Werte und nicht Typen; ein Feld mit falschem Wert oder
-  Typ bleibt unbemerkt, und `solid-check.xml` trägt die Menge nicht.
+- Die Prüfung der Feldmenge zählt je Schlüssel die Vorkommen im ganzen Bericht und ordnet keines einem Befund zu.
+  Sie prüft weder Werte, Typen noch den Aufbau des JSON: Ein Feld mit falschem Wert oder Typ, ein zusätzlicher
+  Schlüssel, ein JSON ohne schließende Klammer und ein Ausgleich (ein Befund ohne, ein anderer mit doppeltem
+  Schlüssel) bleiben unbemerkt; `solid-check.xml` trägt die Menge nicht. Sie liest allein den Bericht des Laufs der
+  Beispiele (Status `FAIL`); ein Bericht mit Status `PASS` oder `ERROR` hat keinen Fall. Die Zuordnung je Befund braucht
+  einen JSON-Parser, den das Inventar nicht führt. Trigger: ein Fehlbefund oder ein Schlüsselfehler, den die Zählung
+  durchließ.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
 - Die Regel `SOLID-ISP-01` (Breite einer Schnittstelle) steht in der Fitness Function von
   [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) bei Konsist; der Lauf zählt sie mit

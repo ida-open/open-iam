@@ -2,7 +2,7 @@
 # nicht fuehrt. Form wie dort: werkzeug|pruefform|pflichtgrad|soll|kontext|grund
 bash|Mindestversion|pflicht|manifest:4.4|Interpreter des Pruefskripts|mapfile -d in .githooks/pre-push und tools/repo/stempel.sh verlangt 4.4; das Basis-Inventar nennt 4.0 fuer tools/harness
 sed|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten, jede Version genuegt
-grep|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten mit -E, -F, -x, jede Version genuegt
+grep|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten mit -E, -F, -x, dazu -o (keine POSIX-Form; GNU und BSD kennen sie), jede Version genuegt
 awk|Anwesenheit|pflicht|manifest:anwesend|Befehls-Waechter und Gate-Skripte, tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 find|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness|Jede Version genuegt
 sort|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness und make help|Jede Version genuegt
