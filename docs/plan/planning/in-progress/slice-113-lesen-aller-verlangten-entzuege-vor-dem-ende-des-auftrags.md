@@ -10,7 +10,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 Herkunft: Abweichung in §3 von
-[slice-107](../in-progress/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md).
+[slice-107](../done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md).
 
 **Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) mit (3) und (4) · `SPEC-155` (`PROV-E2E-022`) — beide nur gelesen,
 nicht geändert.

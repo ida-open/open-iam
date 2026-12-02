@@ -249,7 +249,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Keine Klasse trifft: F-1 (Fehlerwahl bei Lesefehler nach Abweisung) und der Spec-Commit ohne Code im Review (F-7).
 - **Folge-Slices:** [`slice-106`](../open/slice-106-retryafter-der-zielantwort-wird-gelesen.md) (`retryAfter` wird
   gelesen, N-1) und
-  [`slice-107`](../in-progress/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md)
+  [`slice-107`](../done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md)
   (Pflichtfälle als Code, N-3).
   Bei [`slice-058`](../done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
   Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
