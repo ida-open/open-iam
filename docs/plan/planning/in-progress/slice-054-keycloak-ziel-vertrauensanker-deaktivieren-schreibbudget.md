@@ -57,26 +57,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ist ein Teil vor dem Aufruf abgewiesen, ruft `OrderProcessor` `apply` allein mit den Entzügen: `state` nur
+- [x] Ist ein Teil vor dem Aufruf abgewiesen, ruft `OrderProcessor` `apply` allein mit den Entzügen: `state` nur
       `DISABLED` oder `DELETED`, ohne `container`, kein Aktivieren; ein verlangtes Deaktivieren ohne Rollenentzug wird
       gesendet (`SPEC-137` Nr. 11 a), e)); je Fall rot unter Mutation.
-- [ ] Der Connector nimmt keinen `SSLContext` der Komposition, sondern Vertrauensanker; Kette und Servername prüft der
+- [x] Der Connector nimmt keinen `SSLContext` der Komposition, sondern Vertrauensanker; Kette und Servername prüft der
       Trust-Manager des Frameworks (`SPEC-267` Nr. 7, Nr. 11 e)); Fall mit einem Kontext, der alles annimmt, rot.
-- [ ] `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` sind konfigurierbar (`SPEC-127` Nr. 1), und Schreibbudget
+- [x] `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` sind konfigurierbar (`SPEC-127` Nr. 1), und Schreibbudget
       und Connector lesen dieselben Werte; keine feste Kopie in `OrderStateMachine.kt` oder `KeycloakTarget.kt`. Die
       Lease wird während der Bearbeitung verlängert (`SPEC-119` Nr. 3); liegt `SPEC-531` auf `main`, folgt die
       Gruppengröße eines Laufs ihr statt der festen 50.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -266,7 +266,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine zugesagte Grenze bleibt als verstellbarer Default stehen (`BEO-ALL/zugesagte-grenze-als-verstellbarer-default`)
-  — **Ausgang:** bei Closure.
+  — **Ausgang: weiter offen**, mit Register-Eintrag `evidence/slice-054.md` der Klasse. Entfallen ist, was der Slice
+  baute: Der Connector nimmt keinen `SSLContext` mehr (Verifikation C1 bis C5 rot), Schreibbudget, Zeitgrenzen, Lease
+  und Gruppengröße 500 folgen je einer Stelle (D1 bis D12 rot). Geblieben ist die Kopplung der Bindung an die
+  Zeitgrenzen ihres Connectors: Das Pflichtfeld `timeouts` von `ProvisioningTargetBinding` hält kein Fall, mit einer
+  Voreinstellung bleibt `make test` grün (Verifikation V-1, Mutation D13; §3 Nr. 3 und 18, Nachschau N-3). Das Risiko
+  ist dort nicht entfallen. Heute gibt es allein die Bindung `keycloak`, und sie ist durch `BasiskompositionTest`
+  gedeckt; die nächste Bindung (ein weiterer Connector) hat keinen Fall. Der Rückruf bleibt bei R-34 und `slice-083`.
 
 ## 7. Closure-Notiz
 
@@ -282,12 +288,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Diese Notiz schrieb der Planner; er ist kein Reviewer seiner eigenen Notiz, und kein anderer Kontext hat
+sie gelesen. Review (w2: [Report](../../../reviews/2026-12-02-slice-054.md),
+[Nachschau](../../../reviews/2026-12-02-slice-054-nachschau.md)) und Verifikation (w1:
+[Bericht](../../../reviews/2026-12-02-slice-054-verifikation.md), Stand `cecc254`) liegen vor.
+
+**Ergebnis:** Die drei Liefer-Punkte sind bestätigt. Nach einer Abweisung sendet der Weg allein die Entzüge, ein
+verlangtes Deaktivieren eingeschlossen; der Connector nimmt Vertrauensanker statt eines `SSLContext`; Schreibbudget,
+Zeitgrenzen, Lease und Gruppengröße (500) folgen je einer Stelle. `make gates` Exit 0, die drei Durchstiche
+(`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`) nach
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) auf `cecc254` gefahren, Exit 0.
+Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Verifikation: V-1 (Kopplung, §6) und V-3
+(„konfigurierbar“ heißt ein Parameter von Connector und Bindung, kein Schlüssel einer Konfiguration, §3 Nr. 3).
+
+- **Was hat funktioniert:** Die Mutationsproben der Verifikation (A1 bis D12, je rot) belegen jede Zusage
+  mit einem Fall.
+  Die Probe vor dem Code zeigte, dass `connectTimeout` den Handshake umfasst. Der Plan nannte die Grenzen vorab
+  (§3 „Benannt statt gebaut“); die Rückruf-Lücke bekam ihren Träger (R-34, `slice-083`) noch im Lauf.
+- **Was ging anders als geplant:**
+  - Die Reihenfolge Entzug vor Deaktivieren war falsch und fiel erst im Review auf (F-1, HIGH):
+    `SPEC-220` Nr. 5 verlangt das Deaktivieren zuerst. Fall und `FakeTarget` hatten die falsche Folge festgelegt,
+    §3 Nr. 11 führte sie als gegeben.
+  - Die Korrektur öffnete N-2: Als Abweisung galt allein 403. Nach `SPEC-135` gilt jede dauerhafte Antwort (403, 400,
+    übrige 4xx) außer `CREDENTIALS_INVALID` und `TRANSPORT_NOT_SECURED`; so steht es jetzt im Connector (§3 Nr. 17).
+  - Der Hänger N-1 (ein Fall wartete 30 s unter Last) lag am Test-Handler, nicht am Connector: Er antwortete vor dem
+    Lesen des Rumpfs, die nächste Anfrage lag in `SSLStreams` und blieb dem Dispatcher unsichtbar (§3 Nr. 16). Der
+    eigene Thread-Pool allein half nicht; nach dem Lesen jeder Anfrage blieben 13 Läufe ohne Stocken, 3 davon unter
+    Last (V-2). Das schließt ein seltenes Stocken nicht aus.
+  - Die Kopplung der Zeitgrenzen hält allein `Basiskomposition.keycloak` (F-6, N-3); der erste Entwurf hatte einen
+    Parameter `targetTimeouts` der Komposition, der entfiel.
+- **Steering-Loop-Eintrag:** **Benannte Spec-Lücke:** `SPEC-137` Nr. 11 sagt nichts zum Deaktivieren mit
+  vorübergehendem oder unbekanntem Ausgang (5xx, Zeitgrenze): Der Connector bricht den Versuch ab, der Entzug geht im
+  nächsten Versuch nach dem Lesen über `RECONCILING`; ob Nr. 11 („kein Scheitern eines anderen Teils verhindert einen
+  Entzug“) das Senden im selben Versuch verlangt, ist offen (§3 Nr. 17). Träger:
+  [`slice-065`](../open/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md), dritter Liefer-Punkt
+  (`SPEC-137` Nr. 11, neben N-M-1). Dazu die Beobachtungen unten: Ein Test, der die Anfrage nicht liest, hängt unter
+  Last; ein Pflichtfeld ohne Fall bleibt Absicht, keine Zusage; ein Fall, der die Folge aus dem Plan übernimmt, hält
+  einen Verstoß grün. Eine Regel ist mit diesem Slice nicht verkörpert worden, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-054.md`, kein Zähler gesetzt:
+  - `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (Kopplung der Bindung, V-1)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-3 bis F-6, V-1)
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (N-1 bis N-3)
+  - `BEO-ALL/flackernder-fall-unter-last` (neu; N-1, Ursache im Testserver)
+  - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (neu; F-1)
+- **Folge-Slices:** [`slice-065`](../open/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) (Spec-Lücke
+  Deaktivieren, wartet auf `done/` dieses Slice) und
+  [`slice-083`](../open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rückruf, R-34). Die Befunde F-8 bis F-12 sind
+  in §3 Nr. 12 bis 16 benannt, sie bleiben INFO. Ohne Kennung: Wer die Zeitgrenzen eines weiteren Connectors an die
+  Bindung koppelt (N-3, V-1), hat noch keinen Träger; die Aufnahme von `TargetTimeouts` in den Signaturstand (F-8) liegt
+  bei `wave-002-ports` und dem Architect.
+- **Carveouts:** [CO-006](../../carveouts/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) ist
+  aufgelöst (alle drei Teile, Belege dort); in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
+  sind R-10 und R-10b aufgelöst, R-34 bleibt.
+- **Risiken aus §6:** weiter offen, im Register (siehe §6).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

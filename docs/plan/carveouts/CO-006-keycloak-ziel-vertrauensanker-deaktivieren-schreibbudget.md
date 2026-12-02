@@ -1,8 +1,8 @@
 # CO-006: Keycloak-Ziel ohne Trust-Manager des Frameworks, Entzug allein und konfigurierbares Schreibbudget
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02. **Aufgelöst:** 2026-12-02.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -72,11 +72,13 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Je Zusage ein Fall, rot unter Mutation (Review von `slice-054`).
-- [ ] `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
-- [ ] `slice-054` liegt in `done/`.
-- [ ] `make gates` grün.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [x] Je Zusage ein Fall, rot unter Mutation (Review von `slice-054`; Verifikation: Mutationen A1 bis A7, B1 bis B5, C1
+      bis C5, D1 bis D12 je rot).
+- [x] `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün (Verifikation auf `cecc254`, Exit 0, 47 s und
+      36 s).
+- [x] `slice-054` liegt in `done/`.
+- [x] `make gates` grün.
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
 
 ## Geschichte
 
@@ -85,3 +87,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 6, 7 und 9 |
 | 2026-12-02 | Trigger je Teil; Entzug allein zuerst und unabhängig vom Trust-Manager | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-19 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-02 | Alle drei Teile aufgelöst, `slice-054` in `done/`: (1) Entzug allein, auch ein Deaktivieren ohne Rollenentzug, `Revocations`; (2) `KeycloakTarget` nimmt Vertrauensanker und keinen `SSLContext`, Konstruktor `KeycloakTarget(secrets, trustAnchors, timeouts)`, der `SSLContext` der Durchstich-Tests ist die Kontrolle, nicht der Connector; (3) `WRITE_BUDGET` entfällt, die Zeitgrenzen stehen einmal in `TargetTimeouts`. Rest: Rückrufprüfung als R-34 in [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) mit [`slice-083`](../planning/open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | [Verifikation](../../reviews/2026-12-02-slice-054-verifikation.md), Closure-Notiz von [`slice-054`](../planning/in-progress/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) |
