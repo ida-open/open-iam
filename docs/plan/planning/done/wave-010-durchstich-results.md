@@ -309,3 +309,65 @@ Gegengelesen von einem anderen Kontext: Review der Closure vom 2026-12-02 (`2026
   und den Diff, oder er läuft neu.
   — liegt in `AGENTS.md §6 Minimal Agent Workflow`.
   Auslöser: `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (`slice-001`, `slice-043`, `wave-010-durchstich` — 3×).
+
+## Nachtrag (Nachverifikation)
+
+Nachverifiziert am 2026-12-02 von einem anderen Kontext je Slice: `slice-034`, `slice-035`, `slice-037`, `slice-038`
+(Berichte `*-verifikation.md` unter `docs/reviews/`). Ausgang je Befund; HIGH und MEDIUM vollständig, LOW nur, wo er
+eine Lücke nennt. Kein Befund ist hier geschlossen; ein Slice in `open/` schließt erst mit seiner Closure. Code weicht
+in keinem Befund von der Spezifikation ab, ein Carveout entsteht nicht.
+
+**Träger: Slice in `open/`**
+
+- `slice-034` V-4 (N-L-1 bis N-L-4, N-I-2), V-5; `slice-038` L-4: `slice-100`.
+- `slice-035` MEDIUM-1 (Zähler bei nicht auswertbarer Policy), LOW-3, LOW-4: `slice-101`.
+- `slice-037` V-2 (Befunde M2 bis M7 und Rest ohne Träger), V-5, V-6: `slice-102`.
+- `slice-035` HIGH-1 und `slice-037` V-1 (HIGH; geschlossen ohne Review der Schlussfassung): `slice-103`. Dort auch
+  `slice-037` V-4 und `slice-038` V-2: Es fehlt je eine Datei `evidence/` im Register.
+
+**Akzeptiert mit Begründung — Entscheidung beim Operator**
+
+- `slice-034` V-1 (MEDIUM): Die Grenze „gemeinsame Gruppe zweier Mandanten“ steht in `SPEC-501` Nr. 9, in
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h und in der Anwenderdoku;
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) nennt sie als akzeptierte Grenze mit Trigger.
+  Offen ist allein, dass die ADR `Proposed` ist und keine Entscheidung des Operators dazu vorliegt. Trigger: Annahme der
+  ADR oder Abnahme des Lastenhefts (heute Draft); wer sie nicht trägt, schreibt eine Folge-Fassung.
+- `slice-035` MEDIUM-2: Die Ausnahme in
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) (Entzug, der den Klartext eines
+  pseudonymisierten Werts braucht) steht im Lastenheft (Draft) und ist an Wortlaut und Weite geprüft; die Entscheidung
+  des Operators vom 2026-12-01 deckt sie nicht. Trigger: Abnahme des Lastenhefts. Die Fassung von
+  `slice-101` Punkt 3 schreibt sie weder fort noch zurück.
+- `slice-037` V-3 (MEDIUM): Die Abschwächungen von
+  [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) sowie die Voraussetzung „Mandant mit
+  Employee Central“ sind Festlegungen der Session, widerrufbar. Trigger: Annahme von
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), Startbedingung von `wave-006-adapter`. Es
+  entscheiden Architect und Operator; vorher entsteht kein Bau auf ihnen.
+- `slice-038` L-5: Der Satz zu `blf-policy` in [ADR-0008](../../adr/0008-generischer-framework-kern.md) kam im
+  Annahme-Commit nach der Nachprüfung hinzu; die Hard Rule ist nicht verletzt, der geprüfte und der angenommene
+  Wortlaut unterscheiden sich um diesen Satz. Entscheidet der Architect, ob das einen Folge-Eintrag braucht.
+- `slice-038` L-1: Die Lücke in `AGENTS.md` §3.1 ist zum Teil geschlossen (Absatz zu `verification-metadata.xml`);
+  der erste Satz nennt die Build-Konfiguration weiterhin nicht. Rest klein, kein Träger; die nächste Änderung an
+  `AGENTS.md` §3.1 zieht ihn nach.
+
+**Beleg nachgetragen, kein Träger nötig**
+
+- `make gates` am Stand der Closure ohne Anker (`slice-034` V-3, `slice-035` LOW-1, `slice-037` V-7,
+  `slice-038` L-6): Der Lauf der Welle (Abschnitt Verifikation oben, frischer Klon von `8e4911d`: Exit 0) deckt den
+  Stand der vier Slices ab, die nur Markdown ändern; `make docs-check` ist auf den Ständen der Slices grün (eigene
+  Läufe der Verifikationen). Die Closure der Slices ist damit belegt, nicht der einzelne Zeitpunkt.
+- Kästchen „drei Paarungen“ ungesetzt (`slice-034` V-2, `slice-035` DoD 9, `slice-038` L-2): Die Verifikationen haben
+  sie geprüft; die Register-Glieder tragen, die Anker-Glieder sind teils leer wahr (kein `liegt in`). Die Archive sind
+  eingefroren, das Kästchen bleibt.
+- Plan-Tabelle neben dem Code (`slice-035` LOW-2, `slice-038` L-3): kein Träger, die Beobachtung
+  `BEO-ALL/plan-tabelle-neben-dem-code` zählt sie.
+- `slice-038` V-1 (MEDIUM): Der Ausgang „entfallen“ des Risikos trägt nicht. Berichtigt auf *eingetreten*:
+  [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) (Proposed) löst Stellen von
+  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
+  [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md) ab und ist der Träger. Hinweis an den Architect: Der Trigger
+  zu Detekt trat in `wave-001-geruest-und-gates` ein (gebaut ist Detekt, die ADR nennt Konsist); ob dafür eine
+  Folge-ADR nötig ist, entscheidet er.
+- `slice-038` I-4: [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) und
+  [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen in keinem Trigger-Audit; der nächste Audit einer
+  Welle-Closure nimmt sie auf.
