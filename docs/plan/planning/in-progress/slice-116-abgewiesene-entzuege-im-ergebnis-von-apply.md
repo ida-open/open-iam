@@ -98,6 +98,36 @@ Drei Liefer-Punkte:
 Test: Der engste Sensor ist `RevocationOutcomeTest`, dann die Tests von `KeycloakTarget`; dann `make gates` und die
 drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 
+**Plan der Umsetzung (Schritt 4, Code folgt der Spezifikation `SPEC-450` Nr. 2 h) und `SPEC-137` Nr. 11 c) (3)):**
+
+- `Provisioning.kt` (Port): neuer Typ `RejectedRevocation(kind: DifferenceKind, name, reasonCode)`;
+  `ProvisioningResult.rejectedRevocations: List<RejectedRevocation>? = null`. Ein Ziel, das die Angabe nicht liefert,
+  ändert sich nicht: der Vorgabewert ist `null`. Kein weiterer Port und kein weiteres Ziel ändert sich.
+- `Revocations.kt`: reine Funktion `outstanding(observed, rejected)`: die Einträge von `differences` der Arten
+  `REVOKE`, `DEACTIVATE`, `DELETE` (die Entzüge nach `SPEC-137` Nr. 11), die nicht in `rejected`
+  stehen (Vergleich nach `kind` und `name`).
+- `OrderProcessor.readBeforeEnd` wertet nach dem Lesen mit genau einem Treffer: Liste `null` → Ende mit dem Grund der
+  Abweisung aus `failure` (wie bisher); Liste angegeben und `outstanding` nicht leer → offen: im laufenden
+  Sichtbarkeitsfenster `visibilityWait` (kein neuer Versuch, kein `apply` bis zum Ende des Fensters), sonst `RETRYABLE`
+  als Versuch ohne eigenen `reasonCode`; `outstanding` leer → Ende mit dem `reasonCode` des ersten Eintrags der Liste,
+  bei leerer Liste mit dem aus `failure`. Die Zweige des Lesens (Fehler, kein Treffer, mehrere Treffer) bleiben.
+  `settleFailed` reicht die Liste weiter; `OrderProcessor` bleibt unter den Schwellen von `make solid-check`, die
+  Auswertung liegt in kleinen Funktionen.
+- `KeycloakTarget`: `Collected` zieht in eine eigene Datei (`Rejections.kt`, intern) und führt je Entzug `kind`/`name`
+  (`DEACTIVATE`/`enabled`, `REVOKE`/Name der Zuordnung) mit dem `reasonCode` der Abweisung, in der Reihenfolge der
+  Entzüge im `apply`; `Write` trägt die Entzüge, die ein Aufruf deckt (ein Aufruf für mehrere Realm-Rollen: jede
+  Rolle ist abgewiesen). Das Ergebnis jedes `apply` trägt die Liste (angegeben, ohne Abweisung leer); nennt ein
+  abgewiesener Entzug keinen `reasonCode`, ist die ganze Liste `null`.
+- Tests: `FakeTarget` bekommt eine Schalter-Eigenschaft für das Ziel ohne Angabe (`null`) und füllt sonst die Liste wie
+  Keycloak; `RevocationOutcomeTest` die Fälle P-1, P-2, leere Liste mit `PERMANENT`, `null`, Abgrenzung Versuch und
+  Fenster; `RevocationsTest` die reine Funktion (auch `DELETE`, Nicht-Entzüge); im Keycloak-Test `TGT-CT-14` Fall 6
+  (drei Ziele: abgewiesen und angenommen, ohne abgewiesenen Entzug, ohne Angabe) und ein Test von `Collected`.
+- Weitergaben der Liste, je ein Fall: Ziel → Ergebnis (Keycloak-Test; Fake-Ziel), Ergebnis → `readBeforeEnd`
+  (`settleFailed`, `RevocationOutcomeTest`), `readBeforeEnd` → Zustand des Auftrags (offen / Ende mit Code).
+- Mutationen in einer Wegwerfkopie des committeten Stands, Tabelle unten.
+- Ausdrücklich nicht in diesem Lauf: `spec/`, Backoff, Zahl der Versuche, ein Lease-Fall nach `apply` (V-5, N-1: die
+  Grenze bleibt benannt, §6), andere Ziele als Keycloak.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):
