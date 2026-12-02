@@ -1624,7 +1624,7 @@ Freigeber-Schlüssel (SPEC-185).
    (SPEC-202 Nr. 12), auch `changedBy` nicht. Für einen gesperrten oder gelöschten Mandanten wird nichts übernommen
    (SPEC-302). Vor der Übernahme wird die Liste geprüft: `keyId` ist eindeutig, und ein öffentlicher Schlüssel, auch
    unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder `publicKey` ist
-   in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c); der Wert
+   in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c, der Wert
    gleicht dem erneut kodierten dekodierten Wert). Sonst wird die Liste mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
    möglich.
@@ -18366,4 +18366,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Typmodul: Importe gegen eine geschlossene Liste (die Typen nach SPEC-254, die ein Import voraussetzt, `java.util.List` in Java, keine Standardbibliothek), ausgeschriebene Namen über die Sperrliste und, in Kotlin, die Muster der Technik (SPEC-076 d)) |
 | 2026-12-02 | Ausgang eines Auftrags mit Entzügen: Grund bei ausstehendem Entzug, Entzug im selben `apply` nach vorübergehendem oder unbekanntem Ausgang innerhalb des Schreibbudgets, Wiederholung (SPEC-137 Nr. 11 c)) |
 | 2026-12-02 | Entzug nach einem Fehler zielneutral gefasst, Pflichtfälle, Art oder Form einer Zuordnung, die das Ziel nicht kennt, und Lesen bei fehlendem Client abgestimmt (SPEC-137 Nr. 11 c), SPEC-135, SPEC-220 Nr. 5 und Nr. 10, `TGT-CT-14`, `PROV-E2E-022`) |
-| 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) | Änderung der Spezifikation, ohne Anforderung zu erweitern |
+| 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |
