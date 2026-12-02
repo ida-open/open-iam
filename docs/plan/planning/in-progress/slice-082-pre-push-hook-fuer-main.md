@@ -38,7 +38,8 @@ ein anderer Inhalt oder ein anderer Stand als HEAD weist den Push ab. Heute häl
 Agentenlaufs diesen Nachweis, ein Push von Hand nicht
 ([LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)).
 Ein zweiter Weg erspart den vollen Gate-Lauf, wenn ein Rebase nach einem verlorenen Wettlauf um `main` allein
-Dokumentation anderer Läufe dazuholt: Der Hook fährt dann `make docs-check-host` selbst.
+Dokumentation anderer Läufe dazuholt oder ein Worktree ohne eigenen Gate-Lauf Doku pusht: Der Hook fährt dann
+`make docs-check-host` selbst und liest für die Basis den Stand von `main` auf dem Remote.
 
 Der Hook ist ein Stolperdraht, keine Sandbox: `git push --no-verify` umgeht ihn, wie `git commit --no-verify` den
 `commit-msg`-Hook. Das sagen `harness/README.md` und der Hook selbst.
@@ -66,9 +67,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `.githooks/pre-push` ist ausführbar und lässt einen Push auf `refs/heads/main` nur durch, wenn gilt: gepusht
       wird HEAD, der Arbeitsbaum ist sauber, und der Inhalts-Hash gleicht `gates-passed.diffsha`; oder die Änderungen
-      seit `gates-passed.head` berühren allein Markdown-Dateien unter `docs/`, `spec/` und der Wurzel und
-      `make docs-check-host` ist grün; auf beiden Wegen weist der Hook einen Wechsel von Dateimodus, Symlink oder
-      Gitlink seit `gates-passed.head` ab. Andere Refs und das
+      seit dem Stand von `main` auf dem Remote (ersatzweise seit `gates-passed.head`) berühren allein Markdown-Dateien
+      unter `docs/`, `spec/` und der Wurzel und `make docs-check-host` ist grün; auf beiden Wegen weist der Hook einen
+      Wechsel von Dateimodus, Symlink oder Gitlink seit der Basis ab. Andere Refs und das
       Löschen von `main` passieren ohne Prüfung; jeder Fehler des Hooks auf `main` ist Exit 1. Je Prüfung ein Fall,
       der unter ihrer Entfernung rot wird.
 - [ ] `make pre-push-probe` fährt die Fälle gegen ein echtes temporäres Repo, ohne Netz und Docker, mit dem Nachweis
@@ -104,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/pre-push-probe.sh` | neu | die Fälle unten gegen ein temporäres Repo; kein Muster des Repos für Hooks (kein Bats-Test, `selbstpruefung` prüft allein `commit-msg`) |
 | `repo.mk` | update | `pre-push-probe` (kein Gate); `pre-push-traeger` als Voraussetzung von `hooks-install`: das Fragment setzt das Ausführbit allein für `commit-msg`, und git verwirft einen nicht ausführbaren Hook still |
 | `harness/README.md` | update | „Nicht behauptet“ und zwei Zeilen in §Sensors |
-| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2) und `e4c83c3` (nur Markdown, Modus), Review ausstehend; der Satz steht unten |
+| `spec/specification.md` | update | Spec-Änderung in `8a852ed` (Satz), `80bf83b` (Pfadmengen, von w2), `e4c83c3` (nur Markdown, Modus) und `9edc722` (Basis des Remote), Review ausstehend; der Satz steht unten |
 | `stempel/*` (24 Dateien) | update, eigener Commit | `repo.mk` ist Rahmen jeder Test-Einheit (`tools/repo/stempel.sh`): `make test` schrieb alle Stempel neu, der Commit nimmt sie auf (`AGENTS.md` §3.8) |
 
 Aktivierung: `core.hooksPath` gilt für das ganze Verzeichnis, `make hooks-install` setzt es schon; der Hook braucht
@@ -122,18 +123,28 @@ Grund und Handlung:
    Inhalts-Hash liest den Arbeitsbaum; ein Baum mit uncommitteter Änderung kann den Nachweis decken, während HEAD, das
    Gepushte, einen nie gelaufenen Inhalt trägt. Die beiden Aufrufe nehmen dem Aufrufer die Einstellung
    `status.showUntrackedFiles` und die Index-Flags aus der Hand.
-3. `gates-passed.diffsha` liegt. Liegt `gates-passed.head` und der Commit im Repo, dann nennt `git diff --raw
-   --no-renames` zwischen ihm und HEAD keinen Gitlink (160000), keinen Symlink (120000) und keinen Wechsel zwischen
-   zwei Modi: Der Hash sieht Inhalte, nicht Modi. Fehlt der Commit, gibt es nichts zu vergleichen (Fall 20e).
-4. `bash tools/harness/working-tree-hash.sh` gibt genau den Inhalt von `gates-passed.diffsha`: Exit 0.
-5. Sonst der Doku-Weg: `gates-passed.head` liegt und ist ein Commit im Repo (`git rev-parse --verify`); `git diff
-   --name-only -z --no-renames <gestempelter HEAD> HEAD` ist nicht leer (leer bei abweichendem Hash heißt: der Lauf
-   deckte einen Inhalt, den HEAD nicht trägt); jeder Pfad ist eine Markdown-Datei (`.md`) unter `docs/` oder `spec/`
-   oder eine Markdown-Datei der Wurzel (`README.md`, `AGENTS.md`; kein `/` im Pfad). Jede andere Datei verlangt
-   `make gates`: eine Compose-Datei, ein Beleg-Skript oder Quelltext unter `docs/` oder `spec/` (ein Gate liest sie),
-   `harness/README.md`, jede `.md` unter `harness/`, `tools/`, `stempel/`, `.claude/`, `.harness/` und den
+3. Erster Weg: `gates-passed.diffsha` und `gates-passed.head` liegen, der Commit des Stempels liegt im Repo, und
+   `git diff --raw --no-renames` zwischen ihm und HEAD nennt keinen Gitlink (160000), keinen Symlink (120000) und keinen
+   Wechsel zwischen zwei Modi (der Hash sieht Inhalte, nicht Modi); `bash tools/harness/working-tree-hash.sh` gibt genau
+   den Inhalt von `gates-passed.diffsha`: Exit 0. Liegt der Commit des Stempels nicht im Repo, gibt es nichts zu
+   vergleichen, und der Hash allein entscheidet (Fall 20e).
+4. Sonst der Doku-Weg, mit zwei Basen nacheinander; die erste, die trägt, genügt:
+   a) Basis ist der Stand von `main` auf dem Remote, die vierte Spalte von stdin. Er gilt, wenn er keine Null-SHA
+   ist und das Objekt lokal liegt (`git rev-parse --verify`); der Weg liest den Nachweis nicht und trägt darum
+   einen Push aus einem Worktree ohne eigenen Gate-Lauf. Ein leerer Unterschied heißt: HEAD trägt nichts Neues,
+   das gilt.
+   b) Basis ist der gestempelte HEAD, wenn beide Nachweis-Dateien liegen und der Commit im Repo liegt; hier ist
+   ein leerer Unterschied bei abweichendem Hash ein Block (der Lauf deckte einen Inhalt, den HEAD nicht trägt).
+   Die zweite Basis trägt, wenn der Remote mehr als Doku zeigt, weil zuvor Code gelaufen ist (erst `make gates`,
+   dann Doku).
+   Je Basis: kein Wechsel von Modus, Symlink oder Gitlink gegenüber ihr, und `git diff --name-only -z --no-renames
+   <Basis> HEAD` nennt allein Pfade, die eine Markdown-Datei (`.md`) unter `docs/` oder `spec/` oder eine
+   Markdown-Datei der Wurzel (`README.md`, `AGENTS.md`; kein `/` im Pfad) sind. Jede andere Datei verlangt
+   `make gates`: eine Compose-Datei, ein Beleg-Skript oder Quelltext unter `docs/` oder `spec/` (ein Gate liest
+   sie), `harness/README.md`, jede `.md` unter `harness/`, `tools/`, `stempel/`, `.claude/`, `.harness/` und den
    Projektverzeichnissen. Dann fährt der Hook `make docs-check-host` (das Gate in `make gates`, ohne Docker): grün
-   Exit 0 mit der Meldung „Doku-Weg“, rot Exit 1.
+   Exit 0 mit der Meldung „Doku-Weg“, rot Exit 1. Trägt keine Basis, nennt die Abweisung jeden Grund; liegt das
+   Objekt des Remote nicht lokal, nennt sie `git fetch`.
 
 Jeder unerwartete Fehler endet über `set -e` und einen `EXIT`-Trap mit Exit 1. `make docs-check-host` statt
 `make docs-check`: das Gate in `make gates` ist `docs-check-host`; `docs-check` fiele ohne abgelegtes d-check auf einen
@@ -208,10 +219,21 @@ Mit echtem `git push` gegen ein Bare-Repo (`core.hooksPath=.githooks`; bestätig
     Pfadmenge nach Ort statt nach Endung; Muster `docs*` ohne Schrägstrich).
 24. `make -n docs-check-host` im Baum gelingt: das Ziel, das der Stub vertritt, gibt es.
 
+25. Basis ist der Stand des Remote (Fälle 25a bis 25j): Doku seit dem Stand des Remote ohne Nachweis, `make` grün: 0,
+    „dem Stand von main auf dem Remote“ (25a); `make` rot: 1 (25b); Code seit dem Stand des Remote, kein Nachweis: 1,
+    „ausserhalb des Doku-Wegs“ (25c); Objekt des Remote liegt lokal nicht vor: 1, „git fetch“ (25d); neuer Ref ohne
+    Nachweis: 1, „Nachweis fehlt“ (25e); HEAD trägt nichts Neues: 0 (25f); Code seit dem Stand des Remote, aber allein
+    Doku seit dem gestempelten HEAD: 0, „dem gestempelten HEAD“ (25g); Modus (25h) und Gitlink (25i) gegenüber dem
+    Remote: 1; Nachweis passt, Remote unbekannt: 0 über den ersten Weg (25j). Mutationen: Basis des Remote ignoriert;
+    vierte Spalte nicht gereicht; Hinweis `git fetch` entfällt; leerer Unterschied nie gültig; gestempelter HEAD nicht
+    als zweite Basis; Modusprüfung in der Basis entfällt.
+26. Echter `git push` aus einem verknüpften Worktree (`git worktree add`) ohne eigenen Nachweis: Doku geht (26a, das
+    Remote trägt den Stand), Code scheitert, „ausserhalb des Doku-Wegs“ (26b).
+
 Boundary und Negative von
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung):
 Der Diff berührt allein den ersten Teil der Anforderung (die Übernahme in den Hauptzweig). Die Messmethode der
-Anforderung nennt keinen Fall für diesen Weg; die Fälle 1 bis 8 und 20 bis 22 sind seine. Ausnahmen mit Regel-ID und
+Anforderung nennt keinen Fall für diesen Weg; die Fälle 1 bis 8, 20 bis 22 und 25 sind seine. Ausnahmen mit Regel-ID und
 Ablaufdatum und die Aussage zu SOLID-Heuristiken berührt der Diff nicht.
 
 Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs/reviews/2026-12-02-slice-082.md`):
@@ -222,9 +244,9 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
    `.claude/hooks/pretooluse-command-guard.sh` kennt das Flag nicht, nichts hält einen Agenten danach auf.
 2. Der Nachweis ist eine Datei unter `.harness/state/`; wer sie mit dem Hash von Hand schreibt, kommt durch. Der Hook
    prüft Inhalt, Modus und HEAD, nicht, *welche* Gates liefen oder dass `make gates` lief.
-3. Doku-Weg, gestempelter HEAD: Er gilt als der Stand, der geprüft wurde. Lief `make gates` auf einem unsauberen
-   Baum, deckt der Stempel den Baum und nicht den Commit; der Hook erkennt allein den Fall ohne Unterschied zu HEAD
-   (Fall 2).
+3. Doku-Weg über den gestempelten HEAD (zweite Basis): Er gilt als der Stand, der geprüft wurde. Lief `make gates` auf
+   einem unsauberen Baum, deckt der Stempel den Baum und nicht den Commit; der Hook erkennt allein den Fall ohne
+   Unterschied zu HEAD (Fall 2).
 4. Doku-Weg, Pfadmenge: Entschieden wird nach Endung und Ort, nicht nach Leser. Eine `.md` unter `docs/` oder `spec/`
    kann ein Skript lesen; `docs-check` liest sie ohnehin, und den fährt der Hook selbst. Gemessen (nach dem Review):
    `make compose-pin-check` liest jede `compose*.yaml` des Repos, auch unter `docs/plan/adr/belege/`; `.a-check.yml`
@@ -233,8 +255,10 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
    zur Laufzeit liest oder ein Stempel als Eingang führt
    ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), Belege `testressource-md` und `projekt-md`),
    gehört ebenfalls nicht zur Menge.
-5. Ein Push, bei dem der Remote-Stand nicht der Vorgänger des gestempelten Stands ist, wird nicht erkannt; der
-   Baumvergleich fragt allein nach dem Unterschied seit dem Lauf, nicht nach dem Vorgänger auf `main`.
+5. Die Basis des Remote ist der Stand, den git beim Push kennt (vierte Spalte von stdin), nicht der aktuelle: Der
+   Hook fragt das Remote nicht; ein Stand ohne `git fetch` oder ein Push gegen ein Remote, das sich nach dem Fetch
+   bewegt hat, wird von git selbst als Nicht-Fast-Forward abgewiesen. Code aus einem Worktree ohne eigenen Gate-Lauf
+   bleibt abgewiesen (richtig, nicht falsch rot): Der Nachweis liegt je Arbeitsbaum unter `.harness/state/`.
 6. Die Ausführbarkeit von `pre-push-traeger` belegt kein Fall der Probe, sondern ein Lauf im Wegwerf-Klon (Bericht).
    Git ruft einen Hook ohne Ausführbit nicht und meldet das mit einem Hinweis; der Push geht dann ohne Prüfung durch.
 7. Ein Rebase, der Code anderer Maschinen holt, fällt auf den vollen `make gates`-Lauf; nur Doku anderer Maschinen
@@ -251,20 +275,22 @@ Benannt statt gebaut, vor dem ersten Code (fortgeschrieben nach dem Review `docs
 11. Ein Submodul mit geändertem Arbeitsbaum meldet `git status` nach der Konfiguration des Aufrufers; der Hook liest
     es nicht gesondert. Gitlinks seit dem Lauf weist die Modusprüfung ab.
 
-Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `e4c83c3` (Review ausstehend;
-`8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure):
+Der Satz zur Spezifikation (`SPEC-054`, Absatz „Stufen vor dem Release“) lautet seit `9edc722` (Review ausstehend;
+`8a852ed` setzte ihn, `80bf83b` trennte die Pfadmengen von Hook und Closure, `e4c83c3` beschränkte ihn auf Markdown und
+nannte Modus und Gitlink):
 
-> Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `make
-> hooks-install` der Hook `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf
-> `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum sauber ist, sich seit dem gestempelten HEAD kein
-> Dateimodus, Symlink oder Gitlink geändert hat und sein Inhalt dem Nachweis des letzten grünen `make gates`
-> entspricht; deckt der Nachweis ihn nicht, genügt, dass sich seit dem gestempelten HEAD allein Markdown-Dateien unter
-> `docs/` oder `spec/` und Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün
-> ist; diese Menge ist enger als die Ausnahme der Closure, weil `make gates` auch `stempel/`, `.claude/` und
-> `.harness/` liest und andere Dateien unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die Prüfungen
-> eingehen. Der Hook ist ein Stolperdraht: `git push --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt
-> technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen. Ein Commit ohne Slice erreicht
-> die Prüfungen mit Testumgebung erst an der nächsten Closure.
+> Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach
+> `make hooks-install` der Hook `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push
+> auf `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum sauber ist, sich seit der Basis kein Dateimodus,
+> Symlink oder Gitlink geändert hat und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; deckt der
+> Nachweis ihn nicht oder liegt keiner vor, genügt, dass sich seit dem Stand von `main` auf dem Remote, ersatzweise
+> seit dem gestempelten HEAD, allein Markdown-Dateien unter `docs/` oder `spec/` und Markdown-Dateien der Wurzel
+> geändert haben und das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger als die Ausnahme der
+> Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien unter `docs/` und
+> `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. Der Hook ist ein Stolperdraht: `git push
+> --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und
+> HEAD, nicht, welche Gates liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit
+> ohne Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure.
 
 ## 4. Trigger
 
