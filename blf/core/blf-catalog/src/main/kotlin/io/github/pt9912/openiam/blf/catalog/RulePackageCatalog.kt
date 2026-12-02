@@ -90,10 +90,10 @@ class RulePackageCatalog(
 
     override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
         val tenantId = checkForm(context)
-        approvals.checkForm(approval)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
+            approvals.checkForm(approval)
             val rejection = Rejection(caller, RulePackageReader.packageIdOf(packageFile), version = null)
             val read = try {
                 RulePackageReader.read(packageFile)

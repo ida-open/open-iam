@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
@@ -203,7 +204,7 @@ class FreigabenachweisTest {
     }
 
     @Test
-    fun `Form des Nachweises vor jedem Zugriff`() {
+    fun `Form des Nachweises nach der Berechtigung, vor jedem Inhalt`() {
         val file = fixture.pkg()
         val good = fixture.approval(file)
         val forms = listOf(
@@ -212,7 +213,18 @@ class FreigabenachweisTest {
             good.copy(approver = PackageSignature("k-approver", "2026-13-01T09:00:00.000Z", good.approver!!.signature)),
         )
         forms.forEach { assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { catalog.submit(fixture.context(), file, it) }) }
-        assertEquals(0, fixture.executions)
+        assertEquals(forms.size, fixture.executions)
+        assertEquals(0, fixture.stored())
+        assertEquals(emptyList<Any>(), fixture.audit)
+    }
+
+    @Test
+    fun `ohne Berechtigung ist ACCESS_DENIED, auch bei falscher Form des Nachweises`() {
+        val file = fixture.pkg()
+        val malformed = fixture.approval(file).copy(approvalPolicyVersion = "p 1")
+        val withoutSubmit = fixture.context("rulepackage.activate")
+        assertEquals(ErrorCode.ACCESS_DENIED, code { catalog.submit(withoutSubmit, file, malformed) })
+        assertEquals(0, fixture.stored())
     }
 
     private fun tamper(column: String, change: (String) -> String) {
@@ -251,5 +263,85 @@ class FreigabenachweisTest {
         fixture.records.rows = saved
         fixture.allowlist = fixture.allowlist.filter { it.keyId != "k-author" }
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+    }
+
+    private fun tamperSignature(role: ApprovalRole, earliest: Boolean) = tamper("signatures") {
+        val received = ReceivedApproval.parse(it)
+        val ofRole = received.signatures.filter { signature -> signature.role == role }
+        val target = if (earliest) ofRole.first() else ofRole.last()
+        received.copy(
+            signatures = received.signatures.map { signature ->
+                if (signature === target) signature.copy(signedAt = "2026-12-01T09:00:01.000Z") else signature
+            },
+        ).json()
+    }
+
+    @Test
+    fun `beim Laden zaehlt jede festgehaltene Unterschrift jeder Rolle, und beide Rollen muessen vorliegen`() {
+        val stand = submit()
+        val later = submit(
+            by = Signer(fixture.authorKey, "k-author", "2026-12-01T09:58:00.000Z"),
+            approvedBy = Signer(fixture.approverKey, "k-approver", "2026-12-01T09:59:00.000Z"),
+        )
+        assertEquals(stand, later)
+        activate(stand)
+        assertEquals(stand, load(stand)!!.stand)
+        val saved = fixture.records.rows
+        for (role in ApprovalRole.entries) {
+            for (earliest in listOf(true, false)) {
+                tamperSignature(role, earliest)
+                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "$role, früheste=$earliest")
+                fixture.records.rows = saved
+            }
+            tamper("signatures") { ReceivedApproval.parse(it).let { r -> r.copy(signatures = r.signatures.filter { s -> s.role != role }).json() } }
+            assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) }, "ohne $role")
+            fixture.records.rows = saved
+        }
+    }
+
+    @Test
+    fun `derselbe Schluessel in zwei Kodierungen unter zwei keyId und zwei Principals - nicht freigegeben`() {
+        val first = submit()
+        activate(first)
+        val other = fixture.authorKey.publicKeyWithNullParameters
+        assertNotEquals(fixture.authorKey.publicKey, other)
+        fixture.allowlist = fixture.allowlist + fixture.authorKey.entry("k-author-kodiert", Actor(ISSUER, "freigeber-2"), encoded = other)
+        val sameValue = submit(fixture.pkg(version = "2"), author, Signer(fixture.authorKey, "k-author-kodiert"))
+        rejected(first, sameValue, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+    }
+
+    /** Ersteller und Freigebender unterschreiben zum Zeitpunkt [edge], ihre Schlüssel gelten ab bzw. bis [edge]. */
+    private fun atEdge(edge: Instant, from: Boolean, file: ByteArray = fixture.pkg()): RuleStand {
+        fixture.now = edge
+        val at = edge.toString().replace("Z", ".000Z")
+        fixture.allowlist = listOf(
+            fixture.authorKey.entry(
+                "k-author", Actor(ISSUER, "autorin"), validFrom = if (from) edge else Instant.parse("2026-01-01T00:00:00Z"),
+                validUntil = if (from) Instant.parse("2027-01-01T00:00:00Z") else edge,
+            ),
+            fixture.approverKey.entry(
+                "k-approver", Actor(ISSUER, "freigeber"), validFrom = if (from) edge else Instant.parse("2026-01-01T00:00:00Z"),
+                validUntil = if (from) Instant.parse("2027-01-01T00:00:00Z") else edge,
+            ),
+        )
+        return submit(file, by = Signer(fixture.authorKey, "k-author", at), approvedBy = Signer(fixture.approverKey, "k-approver", at))
+    }
+
+    @Test
+    fun `validFrom gleich Zeitpunkt der Aktivierung und signedAt gilt als gueltig`() {
+        val stand = atEdge(Instant.parse("2026-12-01T10:00:00Z"), from = true)
+        activate(stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `validUntil gleich Zeitpunkt der Aktivierung und signedAt gilt als gueltig, eine Millisekunde danach nicht`() {
+        val edge = Instant.parse("2026-12-01T10:00:00Z")
+        val stand = atEdge(edge, from = false)
+        activate(stand)
+        assertEquals(listOf(stand), active())
+        val next = atEdge(edge, from = false, file = fixture.pkg(version = "2"))
+        fixture.now = edge.plusMillis(1)
+        rejected(stand, next, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
     }
 }

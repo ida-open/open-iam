@@ -21,6 +21,7 @@ import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.Signature
 import java.security.interfaces.ECPublicKey
+import java.security.interfaces.EdECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECParameterSpec
 import java.security.spec.X509EncodedKeySpec
@@ -90,7 +91,7 @@ internal class PackageApprovals(private val installationId: String, private val 
         require(INSTALLATION_ID.matches(installationId)) { "INSTALLATION_CONFIGURATION_INVALID: INSTALLATION_ID nach SPEC-354" }
     }
 
-    /** Form des Nachweises vor jedem Zugriff: `approvalPolicyVersion` und `signedAt` (SPEC-463 Nr. 6 b)). */
+    /** Form des Nachweises nach der Berechtigung, vor jedem Inhalt: `approvalPolicyVersion` und `signedAt` (SPEC-463 Nr. 6 b)). */
     fun checkForm(approval: PackageApproval) {
         val signedAt = listOfNotNull(approval.author, approval.approver).map { it.signedAt }
         if (!VERSION.matches(approval.approvalPolicyVersion) || !signedAt.all(::isSignedAt)) {
@@ -144,7 +145,7 @@ internal class PackageApprovals(private val installationId: String, private val 
             }
         }
         val (authorKey, approverKey) = entries
-        if (decode(authorKey.publicKey).contentEquals(decode(approverKey.publicKey))) {
+        if (keyValue(authorKey) == keyValue(approverKey)) {
             throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "derselbe Schlüssel für beide Rollen, auch unter zwei keyId")
         }
         fun principals(role: ApprovalRole, entry: AllowlistEntry) =
@@ -217,6 +218,13 @@ internal class PackageApprovals(private val installationId: String, private val 
                 if (it.params.curve != P256.curve || it.params.order != P256.order) throw GeneralSecurityException("keine Kurve P-256")
             }
         }
+    }
+
+    /** Der Schlüssel als Wert (Punkt der Kurve), unabhängig von der Kodierung, in der die Allowlist ihn führt. */
+    private fun keyValue(entry: AllowlistEntry): Any = when (val key = publicKey(entry)) {
+        is EdECPublicKey -> key.point.let { it.isXOdd to it.y }
+        is ECPublicKey -> key.w
+        else -> throw GeneralSecurityException("Schlüsselart nicht zugelassen")
     }
 
     private fun decode(base64: String): ByteArray = Base64.getDecoder().decode(base64)

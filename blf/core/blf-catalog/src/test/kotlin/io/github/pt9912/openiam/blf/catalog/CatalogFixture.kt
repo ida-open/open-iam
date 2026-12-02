@@ -81,8 +81,25 @@ internal class TestKey(val algorithm: KeyAlgorithm = KeyAlgorithm.ED25519, curve
     }
     val publicKey: String = Base64.getEncoder().encodeToString(pair.public.encoded)
 
-    fun entry(keyId: String, principal: Actor?, validUntil: Instant = Instant.parse("2027-01-01T00:00:00Z"), revokedAt: Instant? = null) =
-        AllowlistEntry(keyId, algorithm, publicKey, principal, Instant.parse("2026-01-01T00:00:00Z"), validUntil, revokedAt)
+    /**
+     * Derselbe Ed25519-Schlüssel als `SubjectPublicKeyInfo` mit zusätzlichen NULL-Parametern im Algorithmus: andere Bytes,
+     * von `KeyFactory` als derselbe Schlüssel gelesen.
+     */
+    val publicKeyWithNullParameters: String by lazy {
+        check(algorithm == KeyAlgorithm.ED25519)
+        val raw = pair.public.encoded.takeLast(32).toByteArray()
+        val header = byteArrayOf(0x30, 0x2c, 0x30, 0x07, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x05, 0x00, 0x03, 0x21, 0x00)
+        Base64.getEncoder().encodeToString(header + raw)
+    }
+
+    fun entry(
+        keyId: String,
+        principal: Actor?,
+        validUntil: Instant = Instant.parse("2027-01-01T00:00:00Z"),
+        revokedAt: Instant? = null,
+        encoded: String = publicKey,
+        validFrom: Instant = Instant.parse("2026-01-01T00:00:00Z"),
+    ) = AllowlistEntry(keyId, algorithm, encoded, principal, validFrom, validUntil, revokedAt)
 
     fun sign(bytes: ByteArray): String = Signature.getInstance(if (algorithm == KeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA").run {
         initSign(pair.private)
