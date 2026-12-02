@@ -6717,7 +6717,9 @@ ab 1.0. Er verlangt, sonst `FAIL`:
   Zwei-Personen-Betrieb von zwei `principal` (SPEC-498 Nr. 7); `approvedBy` nennt die `principal` beider Unterschriften.
 
 Die Angaben zu Genehmigungen folgen SPEC-498 Nr. 5; `commit` und `artifactDigest` nennen den Stand des Release, den der
-Bericht prüft (SPEC-090). Der JSON-Report von `make api-compatibility-check` führt die Feldmenge von SPEC-081.
+Bericht prüft (SPEC-090). Der JSON-Report von `make api-compatibility-check` führt die Feldmenge von SPEC-081; die
+Liste `breakingChanges` heißt darin `befunde[]` und trägt je Befund die Felder von SPEC-081 (`breakingChanges` ist die
+fachliche Bezeichnung im Typ, `befunde[]` der Name im Bericht).
 
 Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Noch nicht freigegebene Erstversionen besitzen keine
 fiktive Referenzversion.
@@ -6743,10 +6745,11 @@ deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML
 JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`
 (`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
 Fixture-ID des Falls; `modul` ist die betroffene Komponente. Ein Befund im Quelltext (`make solid-check`) führt
-zusätzlich `datei` und `zeile`. Eine Artefaktversion trägt die Menge nicht: Die Versionen eines Artefakts stehen im
-Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make architecture-check` ist die Textausgabe von
-a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter `build/reports/architecture-check/`.
-Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
+zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist (SPEC-090), trägt dazu
+`commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die Versionen eines Artefakts
+stehen im Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make architecture-check` ist die
+Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
+`build/reports/architecture-check/`. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
 SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
 `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht
 ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
@@ -18390,4 +18393,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | `DesiredStateParticipant.changed` trägt die `correlationId` der Änderung, die der Auftrag übernimmt |
 | 2026-12-02 | `IdentityDirectory`: Zustand mit Grund und Person der Identität, die die Provisionierung liest; `subjectPersonIds` |
 | 2026-12-02 | Vorrat der Verbindungen: Frist der Prüfung vor dem Verleihen (5 s) und Geltung der Wartegrenze (SPEC-441 Nr. 2 h) |
-| 2026-12-02 | Eine Feldmenge für die JSON-Berichte von `solid-check`, `contract-test` und `api-compatibility-check`, ohne Artefaktversion (SPEC-081, SPEC-111); `ApiCompatibilityReport` und `SupplyChainGateResult` führen `commit`, `artifactDigest` und die Angaben zu Genehmigungen (SPEC-079, SPEC-074) |
+| 2026-12-02 | Eine Feldmenge für die JSON-Berichte von `solid-check`, `contract-test` und `api-compatibility-check`, ohne Artefaktversion (SPEC-081, SPEC-111); `ApiCompatibilityReport` und `SupplyChainGateResult` führen `commit`, `artifactDigest` und die Angaben zu Genehmigungen (SPEC-079, SPEC-074); die Berichte der im Release-Nachweis ausgewiesenen Gates tragen `commit` und `artifactDigest` (SPEC-081); `breakingChanges` heißt im Bericht `befunde[]` (SPEC-079) |
