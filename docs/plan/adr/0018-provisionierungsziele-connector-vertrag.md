@@ -107,7 +107,10 @@
 [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-363`](../../../spec/specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
 [`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben),
-[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals),
+[`ARC-114`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-507`](../../../spec/specification.md#spec-507--connector-für-sap-successfactors),
+[`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)
 
 ## Kontext
 
@@ -126,7 +129,9 @@ Directory ([`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-a
 liefert alle Familien; keine ist Voraussetzung für die Nutzung des Frameworks, eine Anwendung bindet nur die Connectoren
 ihrer Ziele ein; das System ist jeweils nur Client. Die Ausnahmen in den Zusagen, die SAP SuccessFactors als Ziel
 braucht, das allein ändert, legt [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) fest; diese ADR trifft sie
-nicht. Die Kriterien aller Familien verlangen dieselben Eigenschaften
+nicht. Sie berühren hier Nr. 1 und Nr. 31, in [ADR-0026](0026-lebenszyklus-der-identitaet.md) Nr. 2, 4 und 8. Wird diese
+ADR oder ADR-0026 vor ADR-0066 angenommen, ist die Qualifikation ihrer Nummern nur noch durch eine Folge-ADR möglich.
+Die Kriterien aller Familien verlangen dieselben Eigenschaften
 (Verifikation des Zielzustands durch Lesen, keine doppelte Wirkung bei Wiederholung, Abgleich über den gesamten
 Zielbestand, nachvollziehbarer Fehler oder Quarantäne statt stillem Erfolg, keine Zugangsdaten in Meldungen,
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion));
@@ -210,8 +215,12 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    Sache des Verzeichnisbetriebs. Solange das System ein neu angelegtes Konto nicht selbst deaktiviert hat, verlangt
    sein Sollzustand weder aktiv noch deaktiviert, damit das erste Aktivieren keine Abweichung ist. Späteres Deaktivieren
    und Reaktivieren folgt dem Sollzustand; ein Konto ohne Passwort aktiviert der Connector nicht (Nr. 19), und lehnt das
-   Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler. Eine Familie legt nur fest, welche
-   Antwort ihres Ziels in welche Klasse fällt; Keycloak
+   Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler. SAP SuccessFactors hat als weitere
+   Familie einen eigenen Connector-Adapter `open-iam-connector-successfactors`
+   ([`ARC-114`](../../../spec/architecture.md#1-komponenten-übersicht),
+   [`SPEC-507`](../../../spec/specification.md#spec-507--connector-für-sap-successfactors)); seine Abbildung, die
+   Feldadressen und die Ausnahmen in den Zusagen legt [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) fest. Eine
+   Familie legt nur fest, welche Antwort ihres Ziels in welche Klasse fällt; Keycloak
    ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) erfüllt denselben Vertrag und behält seine
    Zuordnung in [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api). Jeder
    Connector ist ein Driven Adapter mit einer eigenen technischen Identität nach dem Prinzip der geringsten Rechte
@@ -452,9 +461,12 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0069](./0069-a-check-allein-als-arch
    ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
    [`SPEC-501`](../../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)):
    Entfernen braucht Rechte außerhalb des Geltungsbereichs der Abbildung; gäbe sie der Betreiber dem Servicekonto,
-   wüchsen dessen Rechte für jeden Auftrag. Der Port ist in `open-iam-api` deklariert und in `open-iam-provisioning`
-   umgesetzt ([ADR-0067](0067-port-module-und-domain-modelle.md) Nr. 1), also in der Anwendungsschicht und nicht im
-   Connector, weil Berechtigung und Audit Sache des Frameworks sind.
+   wüchsen dessen Rechte für jeden Auftrag. Der Driving Port `TargetReferencePort` ist in `open-iam-api` deklariert und
+   in `open-iam-provisioning` umgesetzt ([ADR-0067](0067-port-module-und-domain-modelle.md) Nr. 1), also in der
+   Anwendungsschicht und nicht im Connector, weil Berechtigung und Audit Sache des Frameworks sind. Der Driven Port
+   `TargetReferences` liegt ebenfalls in `open-iam-api`; ihn setzt der Connector um, hier der LDAP-Connector
+   ([`SPEC-501`](../../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)
+   Nr. 1).
 28. **Neue Rechte folgen erst auf ausgeführte Entzüge**
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11 e)), bei jedem Ziel,
    damit ein abgewiesener Entzug zusammen mit einer neuen Zuordnung nicht zu mehr Rechten führt, als vorher und nachher
@@ -828,7 +840,7 @@ Zum Aktivieren ohne Passwort:
 | Integrations-E2E Ziele | Grenzen im Ziel mit Gegenprobe (`CLOUD-E2E-014`, `LDAP-E2E-010`, `AD-E2E-013`, `JDBC-E2E-013`, `SCIM-E2E-009`); Datenbankkonten (`JDBC-E2E-014` bis `JDBC-E2E-016`), Aktivieren ohne Passwort (`AD-E2E-008`), Vault und Identity Center (`CLOUD-E2E-017`, `CLOUD-E2E-018`) | `make cloud-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make ad-e2e-embedded`, `make scim-e2e-embedded` |
 | Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit, `system:`-Namen ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Port-Contract-Fixtures und Integrations-E2E | Entzüge laufen neben einer scheiternden Änderung (`TGT-CT-12`, `PROV-E2E-019`); Änderungen an gemeinsamen Zielobjekten nacheinander (`TGT-CT-13`, `PROV-E2E-020`); gesperrte Felder abgewiesen und Freischaltungen wirksam (`TGT-CT-08`, `PROV-E2E-021`); Verweise finden und entfernen (`REF-CT`, `LDAP-E2E-013` bis `LDAP-E2E-015`, `SEC-83`); Entzug samt Wertrücknahme neben verweigerter Rückführung (`POL-E2E-034`); Verweise bei LDAP (`LDAP-E2E-012`); Präfix und eigene Entity bei Vault (`CLOUD-E2E-019`) | `make contract-test`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded` |
-| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
+| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises; für SAP SuccessFactors die Fälle `SF-E2E` ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)), die [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) in ihrer Fitness Function trägt | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed`, `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 | Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
 
@@ -842,8 +854,10 @@ Erneut prüfen, wenn
 
 - ein Pflichtfall der Integrations-E2E einer Familie
   ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis
-  [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien), alle familienübergreifenden
-  Fälle `PROV-E2E`, [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)
+  [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien),
+  [`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates), alle
+  familienübergreifenden Fälle `PROV-E2E`,
+  [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)
   Nr. 6) nur mit einer Abweichung vom gemeinsamen Ablauf bestehbar ist, die weder
   [`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) noch eine Deklaration der Familie
   trägt (Messgröße: ein solcher Fall genügt);
@@ -885,8 +899,10 @@ Erneut prüfen, wenn
     ein Auftraggeber verlangt, dass erwünschte Zuordnungen einem dauerhaft abgewiesenen Entzug folgen;
   - Nr. 30: ein Ereignis eines Entfernens trägt einen Namen oder Distinguished Name im Klartext, oder ein Entfernen
     geschieht ohne Schlüssel;
-  - Nr. 31: ein zurückgenommener Wert trägt im Ziel weiter eine Anmeldung oder ein Recht, ein als einschränkend
-    ausgenommenes Feld erweitert beim Entfernen Rechte, oder ein Pflichtattribut lässt sich nicht ändern;
+  - Nr. 31, an einem Ziel, dessen Connector Werte entfernt (SAP SuccessFactors entfernt nach
+    [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) keinen Wert und zählt hier nicht): ein
+    zurückgenommener Wert trägt im Ziel weiter eine Anmeldung oder ein Recht, ein als einschränkend ausgenommenes Feld
+    erweitert beim Entfernen Rechte, oder ein Pflichtattribut lässt sich nicht ändern;
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
@@ -927,3 +943,4 @@ Entscheidung 17.
 | 2026-11-30 | Nachträge Nr. 20 bis 31: Entzüge unabhängig vom Rest, Sperre je Zielobjekt, gesperrte Felder, Vault-Präfix, Verweise bei LDAP (Verzeichnis, Namen, Basen, Audit), eigene Anmeldung und eigener Port, neue Rechte erst nach Entzügen, Rücknahme eines Werts als Entzug | — |
 | 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nr. 27 auf Deklaration in `open-iam-api` und Umsetzung in `open-iam-provisioning`; SAP SuccessFactors als Ziel in Kontext und Familienzählung; Werkzeugverweis auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md); Sammeltrigger zu Nr. 8, 9, 11, 12, 22, 27, 28, 30 und 31; Geschichte der Nachträge | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zu Nr. 31 nimmt SAP SuccessFactors aus, dessen Connector keinen Wert entfernt; SAP SuccessFactors in Nr. 2, in der Fitness Function der Integrations-E2E und im ersten Trigger; Nr. 27 nennt den Driving Port `TargetReferencePort` und den Driven Port `TargetReferences`; Hinweis, welche Nummern [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) berührt (hier Nr. 1 und 31, in [ADR-0026](0026-lebenszyklus-der-identitaet.md) Nr. 2, 4 und 8) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
