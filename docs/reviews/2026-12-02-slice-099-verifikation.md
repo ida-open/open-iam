@@ -2,7 +2,7 @@
 
 **Rolle:** Verifier (Baseline-Regelwerk `modul-11-verification.md`), kurze Fassung auf Wunsch des Operators. Geprüft
 wird gegen DoD (§2) und Plan (§3, §6) des
-[Slice](../plan/planning/in-progress/slice-099-solid-regelsatz-messung.md), Bezug
+[Slice](../plan/planning/done/slice-099-solid-regelsatz-messung.md), Bezug
 [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), nicht gegen den Diff.
 
 **Vorbehalt:** Gebaut hat w2; Verifier ist ein frischer Kontext in Arbeitsbaum `/Development/open-iam-verif-099` (Stand
