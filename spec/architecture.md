@@ -789,6 +789,84 @@ Nr. 9 und Nr. 10). Vor jedem Verbindungsaufbau prüft das Framework die Bindung
 des Betreibers (`ARC-090`, SPEC-357). Ein gefundenes, nicht verwaltetes Objekt übernimmt ein Auftrag nur nach den Regeln
 von `ARC-095`; vor dem ersten anlegenden Aufruf hält er den Eigentumsnachweis fest (SPEC-365).
 
+### ARC-004 — Prozessinstanz: Zustände, Start, Warten und Wecken
+
+Eine Prozessinstanz (`ARC-004`) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und `ABORTED`;
+Wiederholungen und Timeouts nach Retry- und Timeout-Policy laufen innerhalb von `RUNNING` (SPEC-124). Sie entsteht aus
+dem Stand der Definition, der bei ihrer Anlage aktiv ist, und bindet ihn (SPEC-005 Nr. 3).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    RUNNING --> RUNNING : Schritt, Wiederholung nach Policy, Warten
+    RUNNING --> COMPLETED : END erreicht
+    RUNNING --> FAILED : Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers
+    RUNNING --> ABORTED : Abbruch durch einen Stand des Pakets
+    COMPLETED --> [*]
+    FAILED --> [*]
+    ABORTED --> [*]
+  }
+```
+
+Den Abbruch legt ein Stand des Pakets in `processAborts` fest; jede betroffene Instanz geht genau einmal nach
+`ABORTED`, und `PROCESS_INSTANCE_ABORT` hält es fest. Das geschieht durch einen Worker in `blf-process` oder spätestens
+durch den nächsten Schritt, Timer oder das nächste Ereignis, das die Instanz träfe (SPEC-005 Nr. 4). Je Mandant und
+`(definitionId, triggerEventId)` entsteht genau eine Instanz; nach einem Absturz läuft sie aus `currentStep` und dem
+persistierten Zustand weiter (SPEC-124).
+
+Das Framework führt Auslöser, Anlage, jeden Schritt, Versuche, Fristen, Abbruch und Audit; ein Prozess-Adapter sorgt
+allein dafür, dass `advance` dauerhaft wieder aufgerufen wird (SPEC-454 Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant S as Modul, das ein Ereignis schreibt (EventWriter)
+  participant P as ARC-004 Process-Komponente
+  participant D as ARC-013 Datenhaltung
+  participant X as Prozess-Adapter (ProcessExecution)
+  participant E as ARC-015 Workflow-Engine
+  participant V as Worker des Prozess-Adapters
+  participant W as ARC-101 Worker des Kerns
+  rect rgb(241,245,255)
+    Note over S,D: Start ohne Messaging-Adapter im Commit des Auslösers
+    S->>P: ProcessStarter mit der Zeile der Outbox
+    P->>D: Instanz anlegen, an den aktiven Stand gebunden
+    Note over S,P: mit Messaging-Adapter ruft ihn die Verarbeitung der Rolle process
+    Note over P,W: Ausführen
+    alt mit Prozess-Adapter
+      P->>X: wake nach dem Commit
+      X->>E: Ausführung dauerhaft annehmen
+      E->>V: Aufruf, bei Fehler ohne Höchstzahl wiederholt
+      V->>P: advance (ProcessStepPort)
+    else ohne Prozess-Adapter
+      W->>P: runDue PROCESS_STEP für fällige Instanzen
+    end
+    P->>D: Lease per Compare-and-Set, Versuch festhalten, höchstens ein Schritt
+    Note over P,W: CONTINUE ruft sofort wieder auf, WAIT nach delay oder früher nach wake, DONE beendet
+    Note over P,D: Warten und Wecken
+    P->>D: Warteschritt festhalten, nextRunAt und waitUntil setzen
+    S->>P: erwartetes Ereignis verarbeiten
+    P->>D: Ereignis an jeder laufenden Instanz vormerken, die darauf wartet
+    alt mit Prozess-Adapter
+      P->>X: wake nach dem Commit
+      X->>E: Aufruf ohne Verzögerung
+    else ohne Prozess-Adapter
+      W->>P: Instanz führen, sobald nextRunAt erreicht ist
+    end
+    Note over P,D: Ohne passendes Ereignis führt der Ablauf von timeoutSeconds nach FAILED
+  end
+```
+
+`advance` führt höchstens einen Schritt aus; `wake` sichert, dass zur Instanz eine Ausführung besteht, und das
+Framework ruft es nach der Anlage, nach dem Eintreffen eines erwarteten Ereignisses und nach jeder Initialisierung für
+jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält den offenen Aufruf in
+`executionPending`, und ein Worker in `blf-process` wiederholt ihn über `BackgroundWorkPort` mit `PROCESS_WAKE`
+(SPEC-454 Nr. 3 und Nr. 4). Ohne Prozess-Adapter führt ein Worker in `blf-process` die fälligen Instanzen mit
+`PROCESS_STEP`; die Instanz mit `nextRunAt` ist der persistente Auftrag (SPEC-454 Nr. 7). Ein Ereignis, das eine
+Instanz erwartet, merkt die Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht (SPEC-462 Nr. 6). Den
+Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list` (SPEC-491).
+
 ## Initialisierung und Abschalten — ARC-103
 
 Die Bibliotheken starten nicht selbst
