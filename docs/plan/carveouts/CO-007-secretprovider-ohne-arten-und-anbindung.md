@@ -13,7 +13,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Folge-Slice:** [`slice-056`](../planning/open/slice-056-secretprovider-in-der-komposition.md).
 
 **Abgedeckte Befunde:** [Review von `slice-041`](../../reviews/2026-12-01-slice-041.md) F-6 (`SecretValue`) und F-8
-(`SecretProvider`); Closure von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5.
+(`SecretProvider`); Closure von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -71,6 +71,6 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5; Spezifikation entschieden, Code folgt nicht |
+| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5; Spezifikation entschieden, Code folgt nicht |
 | 2026-12-02 | Bedingung des Starts ist [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 statt einer Ergänzung von [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-18 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

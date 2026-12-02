@@ -18,12 +18,12 @@ des Audit-Ereignisses in `blf-api` (`Audit.kt`), `blf-security` (`ChainedAuditWr
 `wave-003-persistenz`; für die Form des Audit-Ereignisses
 [`slice-055`](../planning/open/slice-055-audit-ereignis-nach-der-spezifikation.md).
 
-**Abgedeckte Befunde:** [`slice-039`](../planning/done/slice-039-identitaet-bis-zur-datenbank.md) §7, Liste Nr. 1, und
+**Abgedeckte Befunde:** [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md) §7, Liste Nr. 1, und
 [Review](../../reviews/2026-12-01-slice-039.md) F-13; [Review von `slice-040`](../../reviews/2026-12-01-slice-040.md)
 F-8, [Verifikation](../../reviews/2026-12-01-slice-040-verifikation.md) V-1,
 [Nachschau](../../reviews/2026-12-01-slice-040-nachschau.md) N-2;
-[`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §3 Nr. 10 (Schemaressource);
-[`slice-042`](../planning/done/slice-042-prozess-weist-rolle-zu-und-entzieht.md) §3 zu `SPEC-401` Nr. 3 (kein
+[`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §3 Nr. 10 (Schemaressource);
+[`slice-042`](../planning/done/wave-010-durchstich/slice-042-prozess-weist-rolle-zu-und-entzieht.md) §3 zu `SPEC-401` Nr. 3 (kein
 `CommandLedger`); [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3; Audit-Form: [Review von
 `slice-039`](../../reviews/2026-12-01-slice-039.md) F-10, [Verifikation von
 `slice-042`](../../reviews/2026-12-01-slice-042-verifikation.md) V-1 und V-2, [Verifikation von
@@ -119,7 +119,7 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-039`](../planning/done/slice-039-identitaet-bis-zur-datenbank.md) und [`slice-040`](../planning/done/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
+| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md) und [`slice-040`](../planning/done/wave-010-durchstich/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
 | 2026-12-02 | Erweitert um die Form des Audit-Ereignisses; Spezifikation entschieden, Code folgt nicht | Spezifikation `SPEC-123`, `SPEC-314`, `SPEC-441` |
 | 2026-12-02 | Geltungsbereich um drei Tabellen und die Prozessbefehle erweitert; Trigger je Teil | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3, F-5, F-9 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

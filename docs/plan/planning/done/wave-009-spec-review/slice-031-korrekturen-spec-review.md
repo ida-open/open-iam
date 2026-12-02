@@ -10,4 +10,4 @@
 [`BEO-ALL/empfehlung-auf-ungepruefter-annahme`](../../observations/BEO-ALL/empfehlung-auf-ungepruefter-annahme/observation.md)
 · [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md) ·
 [slice-032](../../open/slice-032-ldap-objektklassen.md) ·
-[slice-033](../../done/slice-033-rueckfuehrung-abbruch-neben-entzug.md)
+[slice-033](../../done/wave-010-durchstich/slice-033-rueckfuehrung-abbruch-neben-entzug.md)
