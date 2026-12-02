@@ -8,10 +8,11 @@
 Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
 **Geltungsbereich:** die Code-Stellen der Tabelle unten in `blf-api`, `blf-model`, `blf-engine`, `blf-process`,
-`blf-rules`, `blf-catalog`, `blf-persistence-postgresql`, `open-iam-provisioning`, `open-iam-access` und im Schema der
-Referenzanwendung.
+`blf-rules`, `blf-catalog`, `blf-persistence-postgresql`, `open-iam-provisioning`, `open-iam-access`,
+`open-iam-connector-keycloak` und in Schema und Basiskomposition der Referenzanwendung.
 
 **Folge-Slice:** je Punkt in der Tabelle:
+[`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md),
 [`slice-051`](../planning/open/slice-051-provisionierung-schreibt-ihr-audit.md),
 [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md),
 [`slice-054`](../planning/open/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md),
@@ -19,10 +20,13 @@ Referenzanwendung.
 [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md),
 [`slice-059`](../planning/open/slice-059-werte-und-typen-der-datenhaltung.md),
 [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md),
-[`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md).
+[`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md),
+[`slice-065`](../planning/open/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md),
+[`slice-066`](../planning/open/slice-066-freigabenachweis-der-regelpakete.md).
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
-ohne R-11, R-22 und R-24; F-16 und F-23.
+ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
+als R-25 bis R-30.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -45,7 +49,11 @@ deren Zeile in der Roadmap den Gegenstand führt.
 
 Wirkung über die Form hinaus haben R-4 (ein Konto bliebe nach dem Austritt aktiv) und R-6 (eine verlorene Anlage endet
 in Quarantäne statt in der Erstübernahme). R-4 ist im Durchstich nicht erreichbar: `open-iam-identity` führt keinen
-Übergang aus `ACTIVE`.
+Übergang aus `ACTIVE`. Ein Schutz fällt still aus bei R-25 (ein Entzug einer `CLIENT_ROLE` oder `GROUP` endet
+`VERIFIED`, das Recht bleibt im Ziel) und R-26 (ein Paket ohne Unterschriften wird aktiviert, gegen `THR-006` und
+`THR-051`). R-25 ist im Durchstich nicht erreichbar, die Positivliste der Referenzanwendung führt allein `REALM_ROLE`;
+R-26 läuft in jedem Durchstich, dort gegen eine Testinstanz ohne fremde Daten. Ihre Folge-Slices stehen deshalb früh in
+der Reihenfolge der Roadmap.
 
 R-23 ist eine Abweichung erst, wenn [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) angenommen
 und die Spezifikation nachgezogen ist; bis dahin ist der Punkt ein bedingter Teil dieses Carveouts.
@@ -59,13 +67,15 @@ Je Punkt der Tabelle: Er ist aufgelöst, wenn sein Folge-Slice in `done/` liegt 
 mit der Spec-Stelle belegt; die Geschichte vermerkt es. Für R-10b gilt der Punkt erst ab `SPEC-531` auf `main`,
 aufgelöst ist er mit `slice-054` in `done/`. Für R-23 gilt der Punkt erst ab
 „[ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted und Spezifikation nachgezogen“,
-aufgelöst ist er mit `slice-057` in `done/`. Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
+aufgelöst ist er mit `slice-057` in `done/`. Wird
+[ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) abgelehnt oder ersetzt, geht R-15 an
+`slice-059`, der `SPEC-454` Nr. 11 schon führt. Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
 ## Geltungs-Konfiguration
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
-Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle
-ist zugleich die Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
+Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an
+der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
 | Punkt | Quelle/Befund | Code-Stelle | Abweichung | Spec-Stelle | Folge-Slice | Grenze im Code |
 |---|---|---|---|---|---|---|
@@ -91,6 +101,12 @@ ist zugleich die Zuordnung Punkt → Ausgang für die Closure von `wave-010-durc
 | R-20 | `slice-040` §3 | `blf-catalog` · `RulePackageCatalog.kt` Z. 184 `standContent` | Laden scheitert ohne Ereignis | `SPEC-041` i) | [`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md) | nein |
 | R-21 | `slice-040` §3 | `blf-engine` · `RecalculationRunner.kt` Z. 67 | andere Arbeit endet mit `SCHEMA_VALIDATION_FAILED` | `SPEC-486` | [`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md) | nein |
 | R-23 | `slice-042` §7 Nr. 2, `slice-044` Nr. 1; Nachtrag F-23 | `blf-process` · `ProcessKernel.kt` Z. 214 `is Step.ApplyCommand` | wertet beim Befehl nicht unter Sperre neu aus; Abweichung erst ab Annahme | `SPEC-462` Nr. 2 c) | [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) (bedingt) | nein |
+| R-25 | Review der Closure F-1 a); `slice-041` §3 Nr. 7 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 134, 136 `filter { it.kind == REALM_ROLE }`; `open-iam-provisioning` · `OrderProcessor.kt` Z. 131, 133 | allein `REALM_ROLE` gelesen und verglichen; Entzug anderer Art endet `VERIFIED` | `SPEC-452` Nr. 3, `SPEC-137` Nr. 8 | [`slice-065`](../planning/open/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) | teilweise: Z. 47 nennt Client-Rollen und Gruppen, nicht `VERIFIED` |
+| R-26 | Review der Closure F-1 b); `slice-040` §3 | `blf-catalog` · `RulePackageCatalog.kt` Z. 76 `submit`, Z. 125 `activate` | aktiviert ein Paket ohne Freigabenachweis und Unterschriften | `SPEC-041` a) bis e) | [`slice-066`](../planning/open/slice-066-freigabenachweis-der-regelpakete.md) | ja, Z. 55 |
+| R-27 | Review der Closure F-2; `slice-039` Nr. 10 | Referenzanwendung · `Basiskomposition.kt` Z. 145 `AttributeDeclaration("given_name", …)`; `durchstich.sql`, `anzeigename.json` | Erweiterung von `identity` ohne Präfix `x_`, mit Pflichtattributen | `SPEC-253` Nr. 8 c) | [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md) | nein |
+| R-28 | Review der Closure F-2; `slice-041` §3 Nr. 2 | `open-iam-provisioning` · `DesiredStateRecorder.kt` Z. 39 `typealias RolePermissions` | Zuordnungen aus einer Funktion der Komposition statt aus `permissions` | `SPEC-308` Nr. 1 a), `SPEC-253` Nr. 10 a) | [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md) | nein |
+| R-29 | Review der Closure F-2; `slice-041` §3 Nr. 12 | `open-iam-provisioning` · `ProvisioningOrder.kt` Z. 35; `DesiredStateRecorder.kt` Z. 57 `causes`, Z. 139 `correlationId` | Auftrag ohne `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds`; neue `correlationId` | `SPEC-451`, `SPEC-119` Nr. 3 | [`slice-060`](../planning/open/slice-060-konto-und-sollzustand-der-provisionierung.md) | nein |
+| R-30 | Review der Closure F-2; `slice-041` §3 Nr. 5 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 181 bis 188 Zuordnung; Z. 195 blendet die Standard-Rolle allein beim Lesen aus | ordnet `default-roles-<realm>` zu, wenn die Vorgabe sie nennt | `SPEC-220` Nr. 6 a) | [`slice-048`](../planning/open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) | nein |
 
 Zwei Punkte sind bedingt: R-10b gilt ab `SPEC-531` auf `main`, R-23 ab
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Accepted mit nachgezogener Spezifikation. R-15
@@ -110,3 +126,5 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md), Restliste |
 | 2026-12-02 | Kennungen `slice-059`, `slice-060`, `slice-062` für die Gruppen A, B, D; Gruppe C an `slice-057`; R-8 aufgenommen, R-10b bedingt | Spezifikation `SPEC-340` Nr. 7 d) |
+| 2026-12-02 | R-10b gilt: `SPEC-531` liegt auf `main` | Spezifikation `1fc5039` |
+| 2026-12-02 | R-25 bis R-30 aufgenommen, `slice-065` und `slice-066` neu; Ausweg für R-15, falls die ADR nicht angenommen wird | [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1, F-2, F-12 |

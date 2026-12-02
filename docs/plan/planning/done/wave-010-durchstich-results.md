@@ -29,8 +29,9 @@ funktionierte · was anders lief. Mit ID-Bezug, wo es einen gibt.
   erreicht.
 - Die Skalierungsquote von [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
   hält auf dem Messrechner am Code des Wegs (`slice-043`); die Zusage bleibt unverändert.
-- Was der Weg an der Spezifikation zeigte, ist entschieden: sieben Spec-Commits, zwei neue ADRs, sieben Carveouts,
-  sechzehn Folge-Slices (Zuordnung unten).
+- Was der Weg an der Spezifikation zeigte, hat seinen Ausgang: sieben Spec-Commits, zwei neue ADRs, sieben Carveouts,
+  achtzehn Folge-Slices (Zuordnung unten). Nicht entschieden ist die Serialisierung, deren ADR ein offenes HIGH trägt
+  (Nachtrag).
 
 ## Was hat funktioniert?
 
@@ -61,7 +62,7 @@ die daraus schon gezogen wurde (Folge-Slice, Spec-Version).
 
 Je Punkt aus den Listen „Offene Abweichungen … übergeben an den Closure-Trigger“ in §7 von `slice-039` bis
 `slice-044`, dazu die Übergaben von `slice-043`. Was im Code anders handelt als die Spezifikation und keinen eigenen
-Carveout hat, trägt [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) mit Code-Stelle,
+Carveout hat, trägt `CO-008` mit Code-Stelle,
 Spec-Stelle und Folge-Slice je Punkt (R-1 bis R-23); die Tabelle hier nennt die R-Nummer statt der Zeile.
 „Nicht gebaut“ heißt: keine Abweichung, die genannte Welle trägt den Gegenstand. Die Prüfung je Punkt am Code steht
 in der Restliste des Reviews der Carveouts vom 2026-12-02 (Nachtrag); diese Notiz übernimmt sie.
@@ -73,19 +74,21 @@ in der Restliste des Reviews der Carveouts vom 2026-12-02 (Nachtrag); diese Noti
 | Nr. 4 Regeln | `slice-039` | gebaut in `slice-040`; Abweichungen dort R-19 bis R-21 |
 | Nr. 5 Pseudonymisierung | `slice-039` | nicht gebaut; `wave-005-iam` |
 | Nr. 9 Modelle der Policy | `slice-039` | nicht gebaut; `wave-004-kern` |
-| Nr. 10 Typdeklaration per Annotation | `slice-039` | nicht gebaut; `wave-002-ports` (Typregistratur) |
+| Nr. 10 Typdeklaration per Annotation | `slice-039` | als Literal gebaut, weicht ab: `CO-008` R-27, `slice-052` |
 | Nr. 11 Zuordnung der Identität und Systemrollen | `slice-039` | nicht gebaut; `wave-005-iam` (Zuordnung), `wave-003-persistenz` (Autorisierungsschritt mit Systemrollen) |
 | Nr. 12 Log der Ablehnungen | `slice-039` | nicht gebaut; `slice-063` |
 | Nr. 13 Form der Korrelationskennung; Nr. 14 `CauseSet` | `slice-039` | `CO-008` R-1, R-3; Spalte ohne Länge R-2 |
 | F-10 kanonischer Inhalt des Audit-Ereignisses | `slice-039` | Spec `cb50d6b`, `926f20a`, `fd8c14c`; Code weicht ab → `CO-004` Teil 4, `slice-055` |
-| Punkt 1, Liste §3 | `slice-040` | `CO-008` R-19 bis R-21; R-22 Spec `4d83c2e`; Relationspfade nicht gebaut, `wave-004-kern` |
+| Punkt 1, Liste §3 | `slice-040` | `CO-008` R-19 bis R-21, Freigabenachweis R-26 (`slice-066`); R-22 Spec `4d83c2e`; Relationspfade nicht gebaut, `wave-004-kern` |
 | Punkt 2: F-5 `TenantRegistry.list`; F-8, V-1 Zurückschreiben ohne Ledger | `slice-040` | `CO-003`, `slice-052`; `CO-004` Teil 1, `slice-053` |
 | Punkt 3: F-7 zwei Auslöse-Maßstäbe | `slice-040` | Spec `cb50d6b` |
 | Punkt 4: N-2 `RecordViolation` | `slice-040` | `CO-004` Teil 2, `slice-053` |
 | Punkt 1, §3 Nr. 1, 3, 8, 10 (Werte), 13, 14, 15 | `slice-041` | `CO-008` R-4 bis R-10; R-10b gilt seit Spec `1fc5039` |
 | Punkt 1, §3 Nr. 6; Nr. 9 (Audit); Nr. 10 (`find`); Nr. 18; Nr. 19 | `slice-041` | `CO-002`; `CO-005`; `CO-003`; `CO-007`; `CO-006` |
-| Punkt 1, §3 Nr. 2, 5, 7, 12, übriges von 9 und 13 | `slice-041` | nicht gebaut; `wave-005-iam` (IAM-Module) |
-| Punkt 1, §3 Nr. 11; Nr. 16; Nr. 17 | `slice-041` | nicht gebaut; `wave-004-kern`; `wave-002-ports` (`TGT-CT-*`) und `wave-006-adapter` (`KC-E2E-*`); `wave-002-ports` |
+| Punkt 1, §3 Nr. 2; Nr. 12; Nr. 7 Client-Rollen und Gruppen; Nr. 5 Standard-Rolle | `slice-041` | gebaut, weichen ab: `CO-008` R-28, R-29 (`slice-060`); R-25 (`slice-065`); R-30 (`slice-048`) |
+| Punkt 1, §3 Nr. 5 `checkMapping`, `listAccounts`; Selbsttest und Nr. 7 übrige | `slice-041` | nicht gebaut; `wave-002-ports` (`ProvisioningTarget`); `wave-006-adapter` (Connectoren) |
+| Punkt 1, §3 übriges von 9, Nr. 11 und 13 | `slice-041` | nicht gebaut; `wave-005-iam` (`open-iam-provisioning`) |
+| Punkt 1, §3 Nr. 16; Nr. 17 | `slice-041` | nicht gebaut; `wave-002-ports` (`TGT-CT-*`) und `wave-006-adapter` (`KC-E2E-*`); `wave-008-release` (ABI-Vergleich) |
 | Punkt 2: V-1; V-2, V-3, V-5 | `slice-041` | `CO-005`, `slice-051`; `CO-002`, `slice-048` |
 | Punkt 3: F-6 Zwischenform von `RecordStore` | `slice-041` | `CO-003`, `slice-052` |
 | Punkt 4: `ProvisioningWorkPort` | `slice-041` | Spec `cb50d6b`, `1fc5039`; [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7 Proposed |
@@ -105,10 +108,9 @@ in der Restliste des Reviews der Carveouts vom 2026-12-02 (Nachtrag); diese Noti
 
 **Serialisierung (`slice-042` F-1, `slice-044` F-4).** Der Code folgt `SPEC-462` Nr. 2 c); die Lücke liegt in der
 Spezifikation, und an ihr hängt eine Bedrohung: Eine Zuweisung bleibt, obwohl ihre Regel nicht mehr zutrifft.
-Ausgang: [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Proposed, in Überarbeitung: Die
-Nachschau der zweiten Fassung fand 3 HIGH, die dritte Fassung (`b9d3b67`) ist noch nicht nachgeprüft. Die Bedrohung
-ist offen in `slice-057` und in `slice-061` (Relationspfade und Instanzen aus anderen Auslösern). Wird die ADR
-angenommen und die Spezifikation nachgezogen, gilt R-23 in `CO-008`.
+Ausgang: [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Proposed, in Überarbeitung, nicht
+entschieden; Stand im Nachtrag. Die Bedrohung ist offen in `slice-057` und in `slice-061` (Relationspfade und
+Instanzen aus anderen Auslösern). Wird die ADR angenommen und die Spezifikation nachgezogen, gilt R-23 in `CO-008`.
 
 ## Trigger-Audit
 
@@ -201,8 +203,8 @@ das Original ist die Slice-Datei. Jeder genannte Folge-Slice muss als Datei im
 Planning-Lifecycle existieren; genannt ohne angelegt ist dieselbe Klasse wie
 ein halluziniertes Gate.
 
-- Wellenlos, Reihenfolge nach dem Drift-Log der Roadmap: `slice-054`, `slice-060`, `slice-048`, `slice-058`, danach
-  `slice-051` und `slice-056`; daneben `slice-050`.
+- Wellenlos, Reihenfolge nach dem Drift-Log der Roadmap: `slice-054`, `slice-065` und `slice-066`, `slice-060`,
+  `slice-048`, `slice-058`, danach `slice-051` und `slice-056`; daneben `slice-050`.
 - Im Umfang späterer Wellen: `slice-052`, `slice-055` (`wave-002-ports`), `slice-053`, `slice-059`
   (`wave-003-persistenz`), `slice-062` (`wave-004-kern`).
 - Mit Startbedingung: `slice-049` (Rechtezähler gebaut), `slice-057` (Annahme von
@@ -228,3 +230,80 @@ Anker (Hash, Lauf, Zahl).
   Hand: Kurzfassungen der Reports entfernt, Verweise darauf zeigen auf das Archiv; `Hervorgegangen:` der Kurzfassungen
   gegen das Register abgeglichen; der Umzugs-Stub für den Messbericht in `docs/plan/adr/belege/0023/` entfernt, der
   Verweis dort zeigt auf die Kurzfassung.
+
+## Nachtrag (Gegenlesen)
+
+Gegengelesen von einem anderen Kontext: Review der Closure vom 2026-12-02 (`2026-12-02-wave-010-results.md` unter
+`docs/reviews/`), 1 HIGH, 4 MEDIUM, 7 LOW, 2 INFO. Ausgang je Befund:
+
+- **F-1 (HIGH), F-2:** Die Zuordnung oben ist je Punkt am Code nachgezogen. Neu in `CO-008`: R-25 Keycloak-Ziel rechnet
+  allein `REALM_ROLE` (`slice-065`, neu), R-26 Pakete ohne Freigabenachweis (`slice-066`, neu), R-27 Typdeklaration
+  (`slice-052`), R-28 und R-29 Sollzustand und Auftrag (`slice-060`), R-30 Standard-Rolle (`slice-048`).
+  `slice-065` und `slice-066` stehen nach `slice-054` in der Reihenfolge der Roadmap. Die Bedrohung zu R-26 hat ihren
+  Ausgang schon: Das Register der Spezifikation führt sie als `THR-006` und `THR-051` mit dem Negativtest `SEC-52`,
+  offen bis zum bestandenen Test.
+- **F-3:** Träger-Wellen nach den Zeilen der Roadmap berichtigt (Zuordnung oben).
+- **F-4:** Stand von [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md): Proposed, vierte
+  Fassung `00001cc`; die dritte Nachschau (`e8829dc`) fand 2 HIGH, ihre Lesarten L-1 und L-2 liegen mit Empfehlung beim
+  Operator. Die Bedrohung ist offen in `slice-057` und `slice-061`. „Entschieden“ steht oben nicht mehr dort, wo dieses
+  HIGH offen ist.
+- **F-5:** Auswahlregel des Trigger-Audits: jede ADR, die in `Bezug` oder `Schärft` eine Kennung der Welle nennt (die
+  `LH-*` ihrer Slices, ihre Slices, die Welle) oder deren Trigger ein Ergebnis der Welle nennt. Das sind 36 ADRs, 34
+  davon `Proposed`; dazu auf Hinweis des Reviews [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
+  [ADR-0008](../../adr/0008-generischer-framework-kern.md) und
+  [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md). Feststellungen zu den Triggern, die ein Ergebnis der
+  Welle nennen:
+  - [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md): nicht eingetreten. Der Messbericht
+    von `slice-043` weist das Bestimmen betroffener Objekte nicht als Engpass aus, und die Gegenprobe fand in 30 Läufen
+    keinen Wert, der vom Neurechnen abweicht.
+  - [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
+    [ADR-0006](../../adr/0006-transaktionale-outbox.md),
+    [ADR-0020](../../adr/0020-persistenz-und-messagingprodukt.md),
+    [ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md),
+    [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md): nicht eingetreten. Die Quote hält, und
+    der
+    Bericht nennt die Verbindungsquelle als bestimmend, nicht Kettenkopf, Outbox oder Datenbank („Die Kette bindet noch
+    nicht“).
+  - [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md): nicht eingetreten. Der
+    Trigger meint ein Verhalten der gepinnten Keycloak-Version in `PROV-E2E-007`; R-25 ist eine Lücke des Connectors,
+    gefunden am Code, nicht in einem Lauf.
+  - [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md): nicht eingetreten. Die Welle lief auf drei
+    Rechnern mit denselben Pins, und kein Lauf meldet bei gleichem Stand ein anderes Gate-Ergebnis; ein CI-Runner kam
+    nicht hinzu.
+  - [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md): nicht eingetreten. `ProcessStarter` und
+    `ProvisioningWorkPort` sind neu in der Spezifikation; kein Review fand einen Port, den das Gate nicht erkennt.
+  - [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md): nicht eingetreten. PostgreSQL- und Keycloak-Adapter sind
+    angeschlossen, ohne dass ein Port einen Framework- oder Adaptertyp führt.
+  - [ADR-0008](../../adr/0008-generischer-framework-kern.md): nicht eingetreten; `make architecture-check` meldet keine
+    Kante vom Kern in ein IAM-Modul.
+  - [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md): Der Trigger zu Nr. 1 ist
+    eingetreten: Die Spezifikation führt keine Stufe „Pull Request“ mehr (`15c7f0f`, Lastenheft 0.93.0 in `80acba0`).
+    Die Entscheidung ist bestätigt; die Ausnahme in Nr. 1 ist leer.
+  - [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ist Accepted (`33a96bc`); damit ist die Startbedingung
+    von `slice-056` erfüllt.
+  - Die übrigen ADRs der Menge sind `Proposed`; ihre Trigger nennen kein Ergebnis dieser Welle. Ihre Annahme steht am
+    Start der Welle, die sie verlangt.
+- **F-6, F-7:** Der `commit-msg`-Hook nimmt allein die Betreffzeilen aus, die git bildet, entfernt Wagenrückläufe vor
+  der Schnittlinie und nennt den anderen `core.commentChar` als Grenze. Die Proben stehen in der `state.md` von
+  `BEO-ALL/struktur-id-in-commit-message`. `AGENTS.md` §5 Regel 1 und `harness/README.md` §Traceability rules nennen
+  den Hook als Durchsetzung; die zwei neuen Regeln in `AGENTS.md` tragen „permanent“ und ihre Durchsetzung.
+- **F-8:** Der Beleg bleibt auf `8e4911d`. Der Lauf trägt: Zwischen ihm und dem Closure-Stand ändern sich außer
+  Markdown allein `.githooks/commit-msg` und `archive.zip`, und keines davon lesen die drei Targets. Die Form ist als
+  Regel nachgezogen (Steering-Loop-Eintrag unten).
+- **F-9:** Der Werkzeug-Kandidat hat einen Träger:
+  `BEO-ALL/werkzeug-zieht-verweise-der-belege-nicht-nach`.
+- **F-10:** Die Notiz nennt `CO-008` als Kennung, nicht über seine Adresse.
+- **F-11:** N3 bleibt: [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) ist Accepted, die Begründung wird
+  nicht nachgebessert; die Entscheidung deckt Nr. 6. Der `Error` aus der Policy ist offen, als Frage an den Architect:
+  ob ein `Error` der Laufzeit als Ausnahme des Adapters nach `SPEC-382` Nr. 1 b) gilt. Heute bricht die Transaktion ab,
+  und es wird nichts geschrieben, auch kein Audit.
+- **F-12:** Wird [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) abgelehnt oder ersetzt, geht
+  R-15 an `slice-059` (`CO-008` §Auflösungs-Trigger).
+- **F-13, F-14 (INFO):** ohne Änderung.
+
+**Steering-Loop-Eintrag des Nachtrags:**
+
+- **AGENTS.md** ergänzt: Ein Beleg mit Commit nennt einen Commit auf dem Hauptzweig, nach einem Rebase den Vorgänger
+  und den Diff, oder er läuft neu.
+  — liegt in `AGENTS.md §6 Minimal Agent Workflow`.
+  Auslöser: `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (`slice-001`, `slice-043`, `wave-010-durchstich` — 3×).

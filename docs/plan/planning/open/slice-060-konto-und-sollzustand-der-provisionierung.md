@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `everManaged`, das Paar trägt die externe Kennung allein für Subjekte ohne `account` (`SPEC-451` Nr. 4, `SPEC-253` Nr.
 10), und eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene (`SPEC-365`).
 
-Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-4, R-5, R-6 und R-8 auf.
+Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-4, R-5, R-6, R-8, R-28 und R-29 auf
+(R-28, R-29: Review der Closure von `wave-010-durchstich` F-2).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -55,9 +56,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `DesiredStateRecorder` liest Zustand und Grund über `IdentityDirectory` (`SPEC-341` Nr. 1 a)) und leitet den
       Sollzustand nach `SPEC-225` Nr. 2 und 3 ab; Fall mit einer Identität in `DISABLED`, deren Konto deaktiviert wird,
-      rot unter Mutation. Ein Abgleichsmerkmal ohne Wert erzeugt den Auftrag nach `SPEC-340` Nr. 7 d).
+      rot unter Mutation. Ein Abgleichsmerkmal ohne Wert erzeugt den Auftrag nach `SPEC-340` Nr. 7 d). Der Auftrag
+      trägt `causes`, `bindingId`, `subjectTypeId`, `subjectPersonIds` und die `correlationId` der Mutation
+      (`SPEC-451`, `SPEC-119` Nr. 3).
 - [ ] Das Konto ist `account` nach `SPEC-253` Nr. 10 mit `everManaged`; das Paar führt die externe Kennung allein für
-      Subjekte ohne `account` (`SPEC-451` Nr. 4).
+      Subjekte ohne `account` (`SPEC-451` Nr. 4). Die Zuordnungen des Sollzustands kommen aus `permissions` der
+      Rolle (`SPEC-308` Nr. 1 a), `SPEC-253` Nr. 10 a)), nicht aus einer Funktion der Komposition.
 - [ ] Eine Anlage mit verlorener Antwort erkennt der nächste Versuch über den Eigentumsnachweis als eigene (`SPEC-365`)
       statt mit `SCOPE_VIOLATION` in Quarantäne; Fall mit verlorener Antwort; `make durchstich`, `make
       durchstich-keycloak` und `make durchstich-ganzer-weg` grün.

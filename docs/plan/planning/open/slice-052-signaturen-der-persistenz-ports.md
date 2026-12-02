@@ -37,8 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `wave-002-ports`; die Welle nimmt ihn bei ihrer Eröffnung auf, bevor sie den Signaturstand der Ports ablegt.
 
 Löst [CO-003](../../carveouts/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
-Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-12, R-13 und
-R-18.
+Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-12, R-13,
+R-18 und R-27 (Review der Closure von `wave-010-durchstich` F-2).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -59,7 +59,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `tenantId`; die Worker lassen selbst aus, was sie nicht brauchen; Fall je Form, rot unter Mutation.
 - [ ] Die übrigen Deklarationen des Wegs folgen der Spezifikation: `CauseSet` mit `origins` und `actors` (`SPEC-402`
       Nr. 1, 2), `CommandRejected` (`SPEC-401` Nr. 3), `StepEvaluation.evaluate` mit `correlationId` und die Felder der
-      Befehle aus `ProcessDeclarations` statt `RulePackage.COMMANDS` (`SPEC-457`).
+      Befehle aus `ProcessDeclarations` statt `RulePackage.COMMANDS` (`SPEC-457`). Die Typdeklaration der
+      Referenzanwendung besteht die Registratur nach `SPEC-253` Nr. 8 c): Erweiterungen von `identity` mit Präfix
+      `x_` und ohne Pflichtattribut; `durchstich.sql` und `anzeigename.json` ziehen nach.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
