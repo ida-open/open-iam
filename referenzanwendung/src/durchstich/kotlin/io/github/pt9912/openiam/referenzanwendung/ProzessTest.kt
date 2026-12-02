@@ -49,6 +49,7 @@ class ProzessTest {
         check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val freigabe = Freigabe()
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
 
@@ -67,6 +68,7 @@ class ProzessTest {
         targets = listOf(Basiskomposition.keycloak(Endpoint("https", "ziel.invalid", 443), unused)),
         rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
         assignmentParticipant = participant,
+        allowlist = freigabe.allowlist,
     )
 
     private val app = app()
@@ -93,7 +95,8 @@ class ProzessTest {
                 it.executeUpdate()
             }
         }
-        val stand = app.rules.submit(context(tenant), Basiskomposition.anzeigenameMitRolle()).stand
+        val file = Basiskomposition.anzeigenameMitRolle()
+        val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(tenant, file)).stand
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
         return tenant
     }

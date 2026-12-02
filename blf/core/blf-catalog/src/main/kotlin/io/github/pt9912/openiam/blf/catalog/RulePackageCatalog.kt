@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -11,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -29,31 +31,41 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
 
 /**
  * Katalog der Regelpakete eines Mandanten (SPEC-041 g) und h), SPEC-027, SPEC-463) über `RecordStore` in den Tabellen
- * nach SPEC-446 Nr. 5, zugleich `CatalogView` mit den Snapshots der Komposition.
+ * nach SPEC-446 Nr. 5, zugleich `CatalogView` mit den Snapshots der Komposition. Den Freigabenachweis (SPEC-041 a) bis e))
+ * prüft er gegen [installationId] und die Allowlist je Mandant, die [allowlist] liefert; sie ist zugleich die
+ * Schlüsselhistorie beim Laden.
  *
- * `submit`: Berechtigung `rulepackage.submit` (mandantenweit), dann Lesen (SPEC-463 Nr. 1 bis 4), Typ- und
- * Zyklusprüfung des Pakets samt Prozessdefinitionen (`PROCESS_DEFINITION_INVALID`, SPEC-457 Nr. 3); erst danach
- * vergibt dieselbe Transaktion `sequence` und speichert Entgegennahme mit kanonischer Form und Lifecycle `DRAFT`. Ein schon entgegengenommener Stand behält seine `sequence`; ein anderer Digest
- * zu einer je aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`, bei der Übergabe wie bei der
- * Aktivierung; zu `(packageId, version)` ist so höchstens ein Stand je aktiviert.
+ * `submit`: Form des Nachweises, Berechtigung `rulepackage.submit` (mandantenweit), dann Lesen (SPEC-463 Nr. 1 bis 4),
+ * Typ- und Zyklusprüfung des Pakets samt Prozessdefinitionen (`PROCESS_DEFINITION_INVALID`, SPEC-457 Nr. 3) und der
+ * Nachweis nach SPEC-463 Nr. 7 und SPEC-041 d) und g) (1); erst danach vergibt dieselbe Transaktion `sequence` und
+ * speichert Entgegennahme mit kanonischer Form und Unterschriften samt Principal und Lifecycle `DRAFT`. Ein schon
+ * entgegengenommener Stand behält seine `sequence`, neue Unterschriften kommen hinzu; ein anderer Digest zu einer je
+ * aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`, bei der Übergabe wie bei der Aktivierung; zu
+ * `(packageId, version)` ist so höchstens ein Stand je aktiviert.
  *
  * `activate`: Berechtigung `rulepackage.activate`, je Mandant serialisiert über die Sperre des Zählers. Ein unbekannter
  * Stand ist `RULE_PACKAGE_INTEGRITY_FAILED`, der schon aktive bleibt ohne Wirkung, eine `sequence` nicht über der
- * höchsten aktivierten ist `RULE_PACKAGE_SUPERSEDED`. Die Regeln aller aktiven Stände werden mit dem neuen zusammen
- * geprüft (SPEC-461 Nr. 2 a)); dann wird er `PUBLISHED`, der bisher aktive `RETIRED`.
+ * höchsten aktivierten ist `RULE_PACKAGE_SUPERSEDED`. Dann die Unterschriften (SPEC-041 c) bis e)), und die Regeln aller
+ * aktiven Stände werden mit dem neuen zusammen geprüft (SPEC-461 Nr. 2 a)); dann wird er `PUBLISHED`, der bisher aktive
+ * `RETIRED`.
+ *
+ * `standContent` ist das Laden: Digest der gespeicherten Form, Bindung und Unterschriften (SPEC-041 d)).
  *
  * Jede Abweisung nach der Berechtigung rollt zurück und erfasst danach `RULE_PACKAGE_CHANGE` mit `REJECTED` in eigener
  * Transaktion (SPEC-442); das Ereignis nennt `packageId` allein in der Form nach SPEC-463 Nr. 1 a), sonst keine Kennung.
  *
- * Grenze: ohne Freigabenachweis, Unterschriften und Allowlist (SPEC-041 a) bis f), g) (1) und (2)), ohne `ruleApproval`
- * im Ereignis, ohne Pakete der Installation und Berechtigungsmodelle, ohne Aktivierungsauftrag (LH-FA-03.a Nr. 4).
+ * Grenze: ohne Übernahme der Allowlist (SPEC-336) und dieselbe Person (SPEC-041 c)), ohne `ruleApproval` im Ereignis und
+ * ohne Ereignis beim Laden (SPEC-041 h), i)), ohne Pakete der Installation und Berechtigungsmodelle, ohne
+ * Aktivierungsauftrag (LH-FA-03.a Nr. 4).
  */
 class RulePackageCatalog(
     private val unitOfWork: UnitOfWork,
@@ -62,10 +74,13 @@ class RulePackageCatalog(
     private val audit: AuditWriter,
     snapshots: Collection<SchemaSnapshot>,
     private val clock: Clock,
+    installationId: String,
+    allowlist: (TenantId) -> List<AllowlistEntry>,
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : RuleCatalogPort, CatalogView {
     private val types = StaticCatalog(snapshots)
+    private val approvals = PackageApprovals(installationId, allowlist)
 
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -73,8 +88,9 @@ class RulePackageCatalog(
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)
 
-    override fun submit(context: SecurityContext, packageFile: ByteArray): SubmitResult {
+    override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
         val tenantId = checkForm(context)
+        approvals.checkForm(approval)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
@@ -85,41 +101,50 @@ class RulePackageCatalog(
                 val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID else ErrorCode.RULE_PACKAGE_REJECTED
                 throw rejection.of(code, failure.message)
             }
-            try {
-                RuleChecker.check(read.content, ::snapshot)
-            } catch (failure: BlfException) {
-                throw rejection.of(failure.code, failure.message)
-            }
-            val packageId = read.content.packageId
-            val version = read.content.version
-            val key = listOf(text(packageId), text(version), text(read.digest))
-            val known = records.get(tx, tenantId, RECEIPT, key, LockMode.NONE)
-            val stand = if (known != null) {
-                RuleStand(packageId, version, read.digest, long(known, "sequence"))
-            } else {
-                if (otherDigestActivated(tx, tenantId, packageId, version, read.digest)) {
-                    throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
-                }
-                val sequence = nextSequence(tx, tenantId)
-                records.insert(
-                    tx, tenantId, RECEIPT,
-                    Record(
-                        mapOf(
-                            "package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest),
-                            "sequence" to TypedValue.Integer(sequence), "received_at" to text(clock.now().toString()),
-                            "content" to text(read.canonical),
-                        ),
-                    ),
-                )
-                records.insert(
-                    tx, tenantId, LIFECYCLE,
-                    Record(mapOf("package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest), "status" to text(DRAFT))),
-                )
-                RuleStand(packageId, version, read.digest, sequence)
-            }
+            rejection.unless { RuleChecker.check(read.content, ::snapshot) }
+            val stand = receive(tx, tenantId, read, approval, rejection)
             audit.append(tx, TransactionScope.Tenant(tenantId), listOf(event(caller, stand.packageId, stand.sequence, "EXECUTED", null)))
             SubmitResult(stand)
         }
+    }
+
+    /** Hält den Nachweis fest; ein neuer Stand bekommt `sequence`, Inhalt und Lifecycle `DRAFT` (SPEC-041 g) (1), (2)). */
+    private fun receive(tx: Transaction, tenantId: TenantId, read: ReadPackage, approval: PackageApproval, rejection: Rejection): RuleStand {
+        val packageId = read.content.packageId
+        val version = read.content.version
+        val key = listOf(text(packageId), text(version), text(read.digest))
+        val known = records.get(tx, tenantId, RECEIPT, key, LockMode.NONE)
+        val signatures = rejection.unless {
+            approvals.receive(tenantId, read, approval, known?.let { ReceivedApproval.parse(text(it, "signatures")) }, clock.now()).json()
+        }
+        if (known != null) {
+            if (signatures != text(known, "signatures")) {
+                val expected = Record(mapOf("signatures" to known.fields.getValue("signatures")))
+                if (!records.update(tx, tenantId, RECEIPT, key, expected, Record(mapOf("signatures" to text(signatures))))) {
+                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                }
+            }
+            return RuleStand(packageId, version, read.digest, long(known, "sequence"))
+        }
+        if (otherDigestActivated(tx, tenantId, packageId, version, read.digest)) {
+            throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
+        }
+        val sequence = nextSequence(tx, tenantId)
+        records.insert(
+            tx, tenantId, RECEIPT,
+            Record(
+                mapOf(
+                    "package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest),
+                    "sequence" to TypedValue.Integer(sequence), "received_at" to text(clock.now().toString()),
+                    "content" to text(read.canonical), "signatures" to text(signatures),
+                ),
+            ),
+        )
+        records.insert(
+            tx, tenantId, LIFECYCLE,
+            Record(mapOf("package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest), "status" to text(DRAFT))),
+        )
+        return RuleStand(packageId, version, read.digest, sequence)
     }
 
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
@@ -141,19 +166,7 @@ class RulePackageCatalog(
             if (state != null && state.fields["active_digest"] == text(digest) && state.fields["active_version"] == text(version)) {
                 return@transaction stand
             }
-            val rejected = Rejection(caller, packageId, sequence)
-            if (otherDigestActivated(tx, tenantId, packageId, version, digest)) {
-                throw rejected.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
-            }
-            if (state != null && sequence <= long(state, "highest_sequence")) {
-                throw rejected.of(ErrorCode.RULE_PACKAGE_SUPERSEDED, "sequence nicht über der höchsten aktivierten")
-            }
-            try {
-                val others = activeStands(tx, tenantId).filter { it.packageId != packageId }.flatMap { graphOf(tx, tenantId, it) }
-                RuleChecker.checkTogether(others + graphOf(tx, tenantId, stand))
-            } catch (failure: BlfException) {
-                throw rejected.of(failure.code, failure.message)
-            }
+            checkActivation(tx, tenantId, stand, receipt, state, Rejection(caller, packageId, sequence))
             val changes = Record(
                 mapOf(
                     "package_id" to text(packageId), "active_version" to text(version), "active_digest" to text(digest),
@@ -174,20 +187,50 @@ class RulePackageCatalog(
         }
     }
 
+    /** Prüfungen vor der Aktivierung nach dem schon aktiven Stand (SPEC-041 c) bis f), g) (3), SPEC-461 Nr. 2 a)). */
+    private fun checkActivation(tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, state: Record?, rejected: Rejection) {
+        if (otherDigestActivated(tx, tenantId, stand.packageId, stand.version, stand.digest)) {
+            throw rejected.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
+        }
+        if (state != null && stand.sequence <= long(state, "highest_sequence")) {
+            throw rejected.of(ErrorCode.RULE_PACKAGE_SUPERSEDED, "sequence nicht über der höchsten aktivierten")
+        }
+        rejected.unless {
+            approvals.checkActivation(tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now())
+            val others = activeStands(tx, tenantId).filter { it.packageId != stand.packageId }.flatMap { graphOf(tx, tenantId, it) }
+            RuleChecker.checkTogether(others + graphOf(tx, tenantId, stand))
+        }
+    }
+
     override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> =
         records.find(tx, tenantId, STATE, emptyList(), LIMIT)
             .filter { it.fields["active_digest"] != null }
             .map { RuleStand(text(it, "package_id"), text(it, "active_version"), text(it, "active_digest"), long(it, "active_sequence")) }
             .sortedBy { it.packageId }
 
-    /** Allein ein je aktivierter Stand: zu `(packageId, version)` gibt es davon höchstens einen (SPEC-041 g) (3)). */
+    /**
+     * Allein ein je aktivierter Stand: zu `(packageId, version)` gibt es davon höchstens einen (SPEC-041 g) (3)). Geladen
+     * wird er nach der Prüfung von Digest, Bindung und Unterschriften (SPEC-041 d)); sonst `RULE_PACKAGE_INTEGRITY_FAILED`
+     * bzw. `RULE_PACKAGE_SCOPE_MISMATCH`.
+     */
     override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? {
         val digest = records.find(tx, tenantId, LIFECYCLE, listOf(text(packageId), text(version)), LIMIT)
             .singleOrNull { it.fields["status"] != text(DRAFT) }
             ?.let { text(it, "digest") } ?: return null
         val receipt = records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
             ?: return null
-        return RuleStandContent(RuleStand(packageId, version, digest, long(receipt, "sequence")), text(receipt, "content"))
+        val stand = RuleStand(packageId, version, digest, long(receipt, "sequence"))
+        return RuleStandContent(stand, loaded(tenantId, stand, receipt))
+    }
+
+    /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
+    private fun loaded(tenantId: TenantId, stand: RuleStand, receipt: Record): String {
+        val content = text(receipt, "content")
+        if ("sha256:" + Sha256.hex(content) != stand.digest) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
+        }
+        approvals.checkLoad(tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")))
+        return content
     }
 
     /** SPEC-041 g) (3): Zu `(packageId, version)` ist schon ein Stand mit anderem Digest aktiviert worden. */
@@ -199,7 +242,7 @@ class RulePackageCatalog(
         val receipt = records.get(tx, tenantId, RECEIPT, listOf(text(stand.packageId), text(stand.version), text(stand.digest)), LockMode.NONE)
             ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
         val read = try {
-            RulePackageReader.read(text(receipt, "content").toByteArray(Charsets.UTF_8))
+            RulePackageReader.read(loaded(tenantId, stand, receipt).toByteArray(Charsets.UTF_8))
         } catch (failure: PackageFormatException) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
         }
@@ -257,6 +300,13 @@ class RulePackageCatalog(
     private inner class Rejection(private val caller: Caller, private val packageId: String?, private val version: Long?) {
         fun of(code: ErrorCode, message: String?): RuntimeException =
             AuditedRejection(BlfException(code, message ?: code.name), event(caller, packageId, version, "REJECTED", code))
+
+        /** [work], eine [BlfException] daraus als Abweisung mit ihrem Code. */
+        fun <T> unless(work: () -> T): T = try {
+            work()
+        } catch (failure: BlfException) {
+            throw of(failure.code, failure.message)
+        }
     }
 
     private class AuditedRejection(val failure: BlfException, val event: AuditEventDraft) : RuntimeException(failure.code.name)

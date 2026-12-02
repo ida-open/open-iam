@@ -56,7 +56,8 @@ class NeuberechnungTest {
         check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
+    private val freigabe = Freigabe()
+    private val app = Basiskomposition(connections, allowlist = freigabe.allowlist)
 
     private val catalogTables = listOf(
         "blf_rule_package_receipt", "blf_rule_package_lifecycle", "blf_rule_package_state", "blf_rule_package_sequence",
@@ -81,8 +82,11 @@ class NeuberechnungTest {
     private fun names(given: String, family: String) =
         mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
 
+    private fun submit(app: Basiskomposition, tenant: String, file: ByteArray, approval: ByteArray = file) =
+        app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), approval)).stand
+
     private fun install(app: Basiskomposition, tenant: String) {
-        val stand = app.rules.submit(context(tenant), Basiskomposition.anzeigename()).stand
+        val stand = submit(app, tenant, Basiskomposition.anzeigename())
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
     }
 
@@ -177,7 +181,7 @@ class NeuberechnungTest {
         val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"given_name\"", "\"name\": \"display_name\"")
         val number = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
         val codes = listOf(cycle, number).map { file ->
-            assertThrows<BlfException> { app.rules.submit(context(tenant), file.toByteArray()) }.code
+            assertThrows<BlfException> { submit(app, tenant, file.toByteArray(), Basiskomposition.anzeigename()) }.code
         }
         assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_PACKAGE_REJECTED), codes)
         catalogTables.forEach { assertEquals(0, count(it, tenant), it) }
@@ -190,9 +194,26 @@ class NeuberechnungTest {
     }
 
     @Test
+    fun `ohne Freigabe und mit fremden Schluesseln wird kein Paket aktiv, die Abweisungen stehen in der Kette`() {
+        val tenant = tenant()
+        val file = Basiskomposition.anzeigename()
+        val foreign = Freigabe().nachweis(TenantId(tenant), file)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { app.rules.submit(context(tenant), file, foreign) }.code)
+        val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), file, freigabe = false)).stand
+        val code = assertThrows<BlfException> { app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest) }.code
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code)
+        assertEquals(
+            listOf("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", "EXECUTED" to null, "REJECTED" to "RULE_PACKAGE_NOT_APPROVED"),
+            chain(tenant).map { it.outcome to it.reasonCode },
+        )
+        create(app, tenant)
+        assertEquals(0, count("blf_recalculation_job", tenant))
+    }
+
+    @Test
     fun `zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben`() {
         val tenant = tenant()
-        val replicas = listOf(Basiskomposition(connections, claimSize = 4), Basiskomposition(connections, claimSize = 4))
+        val replicas = listOf(Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist), Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist))
         install(replicas[0], tenant)
         val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace") }
         replicas.map { it.worker(idleWait = Duration.ofMillis(10)).start() }.let { workers ->
@@ -216,8 +237,8 @@ class NeuberechnungTest {
     fun `nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock)
-        val second = Basiskomposition(connections, clock = clock)
+        val first = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
+        val second = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -242,8 +263,8 @@ class NeuberechnungTest {
     fun `wer die Lease verloren hat, schreibt nicht zurueck, auch bevor der neue Halter verarbeitet`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock)
-        val second = Basiskomposition(connections, clock = clock)
+        val first = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
+        val second = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -312,7 +333,7 @@ class NeuberechnungTest {
                 pool.submit(
                     Callable {
                         barrier.await()
-                        runCatching { app.rules.submit(context(tenant), file.toByteArray()).stand.sequence }
+                        runCatching { submit(app, tenant, file.toByteArray()).sequence }
                     },
                 )
             }.map { it.get() }
@@ -328,7 +349,7 @@ class NeuberechnungTest {
         val tenant = tenant()
         install(app, tenant)
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> -> error("Ausfall nach der Anlage") }
-        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing))
+        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing), allowlist = freigabe.allowlist)
         assertThrows<IllegalStateException> { create(broken, tenant) }
         assertEquals(0, count("obj_identity", tenant))
         assertEquals(0, count("blf_recalculation_job", tenant))

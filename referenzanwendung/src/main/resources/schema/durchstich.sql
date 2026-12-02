@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS blf_rule_package_receipt (
     sequence    bigint NOT NULL,
     received_at text   NOT NULL,
     content     text   NOT NULL,
+    signatures  text   NOT NULL,
     PRIMARY KEY (tenant_id, package_id, version, digest),
     UNIQUE (tenant_id, sequence)
 );

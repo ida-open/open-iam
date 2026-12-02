@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * hält ihn mit dem Erscheinen von `stopp` an und schreibt danach `ausleihen-<n>.csv` und zuletzt `fertig-<n>`
  * (Aufträge, die `runDue` als verarbeitet meldet, und den letzten Fehler des Workers).
  *
+ * Die Allowlist der Komposition liest es aus [Freigeber], abgelegt von `laden` der Steuerung.
+ *
  * Umgebung: `MESSUNG_JDBC_URL`, `MESSUNG_VARIANTE`, `MESSUNG_REPLIKAT` (Nummer), `MESSUNG_SIGNAL` (Verzeichnis).
  */
 object Replikat {
@@ -30,7 +32,8 @@ object Replikat {
 
         val vorrat = if (variante == Variante.VORRAT) Verbindungsvorrat(url, VORRAT_GROESSE) else null
         val verbindungen = MessendeVerbindungen(vorrat ?: { DriverManager.getConnection(url) })
-        val app = Basiskomposition(verbindungen)
+        val allowlist = Freigeber.lesen()
+        val app = Basiskomposition(verbindungen, allowlist = { allowlist })
         val verarbeitet = AtomicInteger()
         val port = BackgroundWorkPort { work, scope -> app.recalculation.runDue(work, scope).also { verarbeitet.addAndGet(it.processed) } }
         val worker = RecalculationWorker(port)

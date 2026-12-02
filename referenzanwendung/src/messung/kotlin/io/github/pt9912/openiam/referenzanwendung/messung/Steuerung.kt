@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
+import io.github.pt9912.openiam.referenzanwendung.Freigabe
 import java.io.File
 import java.sql.DriverManager
 import java.time.Instant
@@ -24,7 +25,8 @@ import kotlin.system.exitProcess
  *
  * - `umgebung`: Version und Einstellungen der Datenbank.
  * - `laden <db> <anzahl>`: legt die Datenbank an und den Bestand allein über die Ports der `Basiskomposition`
- *   (Regelpaket über `RuleCatalogPort`, Identitäten über `ObjectCommandPort`; den Mandanten, für den kein Driving Port
+ *   (Regelpaket über `RuleCatalogPort` mit dem Nachweis einer neuen `Freigabe`, deren öffentliche Schlüssel sie für die
+ *   Replikate in [Freigeber] ablegt; Identitäten über `ObjectCommandPort`; den Mandanten, für den kein Driving Port
  *   besteht, über `TenantRegistry` wie der Durchstich). Danach zählt sie die offenen Aufträge und die Kettenglieder;
  *   die Kette prüft erst [Pruefung] nach jedem Lauf.
  * - `vorbereiten <quelle> <db>`: legt `<db>` als Kopie von `<quelle>` neu an.
@@ -97,11 +99,14 @@ object Steuerung {
         val mandant = "t-messung"
         val beginn = System.nanoTime()
         Verbindungsvorrat(url(db), LADE_FAEDEN).use { vorrat ->
-            val app = Basiskomposition(vorrat)
+            val freigabe = Freigabe()
+            Freigeber.schreiben(freigabe.eintraege)
+            val app = Basiskomposition(vorrat, allowlist = freigabe.allowlist)
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(TenantId(mandant), TenantState.ACTIVE, 1))
             }
-            val stand = app.rules.submit(kontext(mandant), Basiskomposition.anzeigename()).stand
+            val paket = Basiskomposition.anzeigename()
+            val stand = app.rules.submit(kontext(mandant), paket, freigabe.nachweis(TenantId(mandant), paket)).stand
             app.rules.activate(kontext(mandant), stand.packageId, stand.version, stand.digest)
             val pool = Executors.newFixedThreadPool(LADE_FAEDEN)
             val aufgaben = (1..anzahl).map { i ->

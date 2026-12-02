@@ -147,7 +147,10 @@ führt ihn aber nicht aus.
 
 Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/regelpakete/` als Datei nach SPEC-463.
 Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
-Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer.
+Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer. Den Freigabenachweis unterschreibt eine
+`Freigabe` mit zwei Ed25519-Schlüsseln, die der Testlauf im Speicher erzeugt; die öffentlichen übergibt er der
+Komposition als Allowlist. Ein privater Schlüssel liegt nirgends im Repo. Die Skalierungsmessung legt die öffentlichen
+Schlüssel der Steuerung unter `MESSUNG_ARBEIT` für die Replikate ab.
 
 `make durchstich-keycloak` startet dazu Keycloak aus `referenzanwendung/compose-keycloak.yaml` (Realm-Import aus
 `referenzanwendung/keycloak/`) und fährt die Tests mit dem Tag `keycloak`. Ein Test hält Keycloak mit

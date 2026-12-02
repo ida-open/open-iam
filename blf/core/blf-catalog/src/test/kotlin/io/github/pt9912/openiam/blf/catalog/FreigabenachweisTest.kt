@@ -1,0 +1,255 @@
+package io.github.pt9912.openiam.blf.catalog
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.api.PackageSignature
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
+import io.github.pt9912.openiam.blf.model.ApprovalRole
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+
+/** Freigabenachweis nach SPEC-041 a) bis e) bei Entgegennahme, Aktivierung und Laden; Fälle aus SEC-06, SEC-41, SEC-52. */
+class FreigabenachweisTest {
+    private val fixture = CatalogFixture()
+    private val catalog = fixture.catalog()
+    private val tenant = fixture.tenant
+    private val author = fixture.author
+    private val approver = fixture.approver
+
+    private fun submit(file: ByteArray = fixture.pkg(), by: Signer? = author, approvedBy: Signer? = approver) =
+        catalog.submit(fixture.context(), file, fixture.approval(file, by, approvedBy)).stand
+
+    private fun activate(stand: RuleStand) = catalog.activate(fixture.context(), stand.packageId, stand.version, stand.digest)
+
+    private fun code(block: () -> Unit) = fixture.code(block)
+
+    private fun active() = fixture.read { tx -> catalog.activeStands(tx, tenant) }
+
+    private fun lastAudit() = fixture.audit.last().let { it.outcome to it.reasonCode }
+
+    /** Aktiver Stand `anzeige` 1 und ein entgegengenommener Stand 2, den [by] und [approvedBy] unterschrieben haben. */
+    private fun second(by: Signer? = author, approvedBy: Signer? = approver): Pair<RuleStand, RuleStand> {
+        val first = submit()
+        activate(first)
+        return first to submit(fixture.pkg(version = "2"), by, approvedBy)
+    }
+
+    /** Die Aktivierung von [stand] scheitert mit [expected], der aktive Stand bleibt [first], die Abweisung ist erfasst. */
+    private fun rejected(first: RuleStand, stand: RuleStand, expected: ErrorCode) {
+        assertEquals(expected, code { activate(stand) })
+        assertEquals(listOf(first), active())
+        assertEquals("REJECTED" to expected.name, lastAudit())
+    }
+
+    @Test
+    fun `Ersteller und Freigebender mit zwei Schluesseln - aktiviert, auch nach getrennter Uebergabe der Unterschriften`() {
+        val first = submit(by = author, approvedBy = null)
+        assertEquals(first, submit(by = null, approvedBy = approver))
+        activate(first)
+        assertEquals(listOf(first), active())
+        val ecdsa = TestKey(KeyAlgorithm.ECDSA_P256)
+        fixture.allowlist = fixture.allowlist + ecdsa.entry("k-ec", Actor(ISSUER, "dritte"))
+        val second = submit(fixture.pkg(version = "2"), author, Signer(ecdsa, "k-ec"))
+        activate(second)
+        assertEquals(listOf(second), active())
+    }
+
+    @Test
+    fun `je Rolle zaehlt die zuletzt entgegengenommene Unterschrift, keine wird ersetzt`() {
+        val earlier = TestKey()
+        fixture.allowlist = fixture.allowlist + earlier.entry("k-frueher", Actor(ISSUER, "frueher"))
+        val stand = submit(approvedBy = Signer(earlier, "k-frueher"))
+        assertEquals(stand, submit(by = null, approvedBy = approver))
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-frueher") it.copy(revokedAt = Instant.parse("2026-12-01T09:30:00Z")) else it }
+        activate(stand)
+        assertEquals(listOf(stand), active())
+        val held = ReceivedApproval.parse(
+            (fixture.records.rows.getValue(tenant to RulePackageCatalog.RECEIPT).values.single().fields.getValue("signatures") as TypedValue.Text).value,
+        )
+        assertEquals(listOf("k-author", "k-frueher", "k-approver"), held.signatures.map { it.keyId })
+    }
+
+    @Test
+    fun `eine INSTALLATION_ID ausserhalb der Form nimmt die Komposition nicht an`() {
+        listOf("", "a b", "x".repeat(65)).forEach { assertThrows<IllegalArgumentException> { fixture.catalog(it) } }
+        fixture.catalog("x".repeat(64))
+    }
+
+    @Test
+    fun `eine Unterschrift allein aktiviert nicht, ein neuer Stand braucht die des Erstellers`() {
+        val (first, onlyAuthor) = second(approvedBy = null)
+        rejected(first, onlyAuthor, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+        val before = fixture.stored()
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code { submit(fixture.pkg(version = "3"), by = null) })
+        assertEquals(before, fixture.stored())
+        assertEquals("REJECTED" to "RULE_PACKAGE_NOT_APPROVED", lastAudit())
+    }
+
+    @Test
+    fun `derselbe Schluessel, derselbe oeffentliche Schluessel oder derselbe Principal fuer beide Rollen - nicht freigegeben`() {
+        val (first, sameKey) = second(approvedBy = Signer(fixture.authorKey, "k-author"))
+        rejected(first, sameKey, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+
+        fixture.allowlist = fixture.allowlist + fixture.authorKey.entry("k-author-2", Actor(ISSUER, "freigeber-2"))
+        val samePublicKey = submit(fixture.pkg(version = "3"), author, Signer(fixture.authorKey, "k-author-2"))
+        rejected(first, samePublicKey, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+
+        val other = TestKey()
+        fixture.allowlist = fixture.allowlist + other.entry("k-autorin-2", Actor(ISSUER, "autorin"))
+        val samePrincipal = submit(fixture.pkg(version = "4"), author, Signer(other, "k-autorin-2"))
+        rejected(first, samePrincipal, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+    }
+
+    @Test
+    fun `der Ersteller gibt selbst frei, waehrend das Paket andere Personen nennt (SEC-06)`() {
+        val first = submit()
+        activate(first)
+        val named = fixture.pkg(version = "2").decodeToString()
+            .replace("\"schemaRefs\"", "\"metadata\": {\"author\": \"x\", \"approver\": \"y\"}, \"schemaRefs\"").toByteArray()
+        val own = submit(named, author, Signer(fixture.authorKey, "k-author"))
+        rejected(first, own, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+    }
+
+    @Test
+    fun `ein Schluessel ohne Principal traegt keine Unterschrift`() {
+        val anonymous = TestKey()
+        fixture.allowlist = fixture.allowlist + anonymous.entry("k-anonym", null)
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code { submit(by = Signer(anonymous, "k-anonym")) })
+        val (first, stand) = second()
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-approver") it.copy(principal = null) else it }
+        rejected(first, stand, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+    }
+
+    @Test
+    fun `der Principal zur Zeit der Entgegennahme zaehlt neben dem heutigen`() {
+        val (first, stand) = second()
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-approver") it.copy(principal = Actor(ISSUER, "autorin")) else it }
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-author") it.copy(principal = Actor(ISSUER, "neu")) else it }
+        rejected(first, stand, ErrorCode.RULE_PACKAGE_NOT_APPROVED)
+    }
+
+    @Test
+    fun `unbekannter Schluessel, falsche Unterschrift und fremde Kurve - nicht verifiziert`() {
+        val stranger = TestKey()
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { submit(by = Signer(stranger, "k-fremd")) })
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { submit(by = Signer(stranger, "k-author")) })
+        val p384 = TestKey(KeyAlgorithm.ECDSA_P256, "secp384r1")
+        fixture.allowlist = fixture.allowlist + p384.entry("k-p384", Actor(ISSUER, "dritte"))
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { submit(approvedBy = Signer(p384, "k-p384")) })
+        assertEquals(0, fixture.stored())
+        assertEquals(List(3) { "REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED" }, fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `abgelaufen zum Zeitpunkt der Aktivierung, signedAt ausserhalb der Gueltigkeit oder widerrufen`() {
+        val (first, stand) = second()
+        fixture.now = Instant.parse("2027-01-02T00:00:00Z")
+        rejected(first, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        fixture.now = Instant.parse("2026-12-01T10:00:00Z")
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-approver") it.copy(revokedAt = Instant.parse("2026-12-01T09:30:00Z")) else it }
+        rejected(first, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        fixture.allowlist = fixture.allowlist.map { if (it.keyId == "k-approver") it.copy(validFrom = Instant.parse("2026-12-01T09:30:00Z")) else it }
+        rejected(first, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        fixture.allowlist = fixture.allowlist.map { it.copy(revokedAt = null, validFrom = Instant.parse("2026-01-01T00:00:00Z")) }
+        val backdated = Signer(fixture.approverKey, "k-approver", "2025-06-01T00:00:00.000Z")
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { submit(fixture.pkg(version = "3"), approvedBy = backdated) })
+        activate(stand)
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `anderer Mandant, Installation statt Mandant und andere Installation - SCOPE_MISMATCH`() {
+        val file = fixture.pkg()
+        val foreign = listOf(
+            fixture.approval(file, scope = TransactionScope.Tenant(TenantId("b"))),
+            fixture.approval(file, scope = TransactionScope.Installation),
+            fixture.approval(file, installationId = "iam-zwei"),
+        )
+        foreign.forEach { assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, code { catalog.submit(fixture.context(), file, it) }) }
+        assertEquals(0, fixture.stored())
+        assertEquals(List(3) { "REJECTED" to "RULE_PACKAGE_SCOPE_MISMATCH" }, fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `der Nachweis nennt einen anderen Stand als die Datei - nach der Freigabe geaendert (SEC-52)`() {
+        val process = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [{"ruleId": "r",
+            "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+            "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+            "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]}]}"""
+        val approval = fixture.approval(process.toByteArray())
+        val changed = process.replace("\"decision\": \"D\"", "\"decision\": \"E\"").toByteArray()
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { catalog.submit(fixture.context(), changed, approval) })
+        val single = catalog.submit(fixture.context(), process.toByteArray(), fixture.approval(process.toByteArray(), approvedBy = null)).stand
+        assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code { activate(single) })
+        assertEquals(emptyList<RuleStand>(), active())
+    }
+
+    @Test
+    fun `ein frueherer Stand bleibt auch mit neu geleisteter Unterschrift abgeloest`() {
+        val (first, stand) = second()
+        activate(stand)
+        val fresh = Signer(fixture.approverKey, "k-approver", "2026-12-01T09:59:00.000Z")
+        assertEquals(first, submit(fixture.pkg(), by = null, approvedBy = fresh))
+        assertEquals(ErrorCode.RULE_PACKAGE_SUPERSEDED, code { activate(first) })
+        assertEquals(listOf(stand), active())
+    }
+
+    @Test
+    fun `Form des Nachweises vor jedem Zugriff`() {
+        val file = fixture.pkg()
+        val good = fixture.approval(file)
+        val forms = listOf(
+            good.copy(approvalPolicyVersion = "p 1"),
+            good.copy(author = good.author!!.copy(signedAt = "2026-12-01T09:00:00Z")),
+            good.copy(approver = PackageSignature("k-approver", "2026-13-01T09:00:00.000Z", good.approver!!.signature)),
+        )
+        forms.forEach { assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { catalog.submit(fixture.context(), file, it) }) }
+        assertEquals(0, fixture.executions)
+    }
+
+    private fun tamper(column: String, change: (String) -> String) {
+        val key = fixture.tenant to RulePackageCatalog.RECEIPT
+        fixture.records.rows = fixture.records.rows + (
+            key to fixture.records.rows.getValue(key).mapValues { (_, record) ->
+                Record(record.fields + (column to TypedValue.Text(change((record.fields.getValue(column) as TypedValue.Text).value))))
+            }
+            )
+    }
+
+    private fun load(stand: RuleStand, catalog: RulePackageCatalog = this.catalog) =
+        fixture.read { tx -> catalog.standContent(tx, tenant, stand.packageId, stand.version) }
+
+    @Test
+    fun `beim Laden zaehlen Digest, Bindung und Unterschriften gegen die Schluesselhistorie, nicht ihre Gueltigkeit`() {
+        val stand = submit()
+        activate(stand)
+        fixture.now = Instant.parse("2027-06-01T00:00:00Z")
+        fixture.allowlist = fixture.allowlist.map { it.copy(revokedAt = Instant.parse("2027-02-01T00:00:00Z")) }
+        assertEquals(stand, load(stand)!!.stand)
+
+        assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, code { load(stand, fixture.catalog("iam-zwei")) })
+        val saved = fixture.records.rows
+        tamper("signatures") { it.replace("\"tenantId\":\"a\"", "\"tenantId\":\"b\"") }
+        assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, code { load(stand) })
+        fixture.records.rows = saved
+        tamper("content") { it.replace("\"trim\"", "\"lower\"") }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+        fixture.records.rows = saved
+        tamper("signatures") { it.replace("\"signedAt\":\"2026-12-01T09:00:00.000Z\"", "\"signedAt\":\"2026-12-01T09:00:01.000Z\"") }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+        fixture.records.rows = saved
+        tamper("signatures") { ReceivedApproval.parse(it).let { r -> r.copy(signatures = r.signatures.filter { s -> s.role == ApprovalRole.AUTHOR }) }.json() }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+        fixture.records.rows = saved
+        fixture.allowlist = fixture.allowlist.filter { it.keyId != "k-author" }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+    }
+}

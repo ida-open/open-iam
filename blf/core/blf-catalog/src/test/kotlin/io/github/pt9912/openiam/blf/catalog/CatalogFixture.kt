@@ -1,0 +1,217 @@
+package io.github.pt9912.openiam.blf.catalog
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
+import io.github.pt9912.openiam.blf.api.AttributeDeclaration
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PackageApproval
+import io.github.pt9912.openiam.blf.api.PackageSignature
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ApprovalRole
+import io.github.pt9912.openiam.blf.model.ApprovalTuple
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import org.junit.jupiter.api.assertThrows
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.time.Instant
+import java.util.Base64
+import java.util.UUID
+
+/** Datensätze im Speicher je Mandant und Tabelle; eine Transaktion wird gemeinsam sichtbar oder gar nicht. */
+internal class MemoryRecords(private val keys: Map<String, List<String>>) : RecordStore {
+    var rows = mapOf<Pair<TenantId, String>, Map<List<TypedValue>, Record>>()
+
+    private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
+
+    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode) =
+        rows[tenantId to table]?.get(key)
+
+    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        val current = rows[tenantId to table].orEmpty()
+        check(keyOf(table, record) !in current) { "primary_key" }
+        rows = rows + ((tenantId to table) to current + (keyOf(table, record) to record))
+    }
+
+    override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        val current = rows[tenantId to table].orEmpty()
+        val stored = current[key] ?: return false
+        if (expected.fields.any { (column, value) -> stored.fields[column] != value }) return false
+        rows = rows + ((tenantId to table) to current + (key to Record(stored.fields + changes.fields)))
+        return true
+    }
+
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int) =
+        rows[tenantId to table].orEmpty().filterKeys { it.take(equals.size) == equals }.values.take(limit)
+
+    /** Der Katalog fragt über keinen Index; ein Aufruf ist ein Fehler des Tests. */
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
+        error("Abfrage über einen Index nutzt der Katalog nicht")
+}
+
+/** Schlüsselpaar, das der Testlauf erzeugt; der private Teil bleibt im Speicher. */
+internal class TestKey(val algorithm: KeyAlgorithm = KeyAlgorithm.ED25519, curve: String = "secp256r1") {
+    private val pair = when (algorithm) {
+        KeyAlgorithm.ED25519 -> KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+        KeyAlgorithm.ECDSA_P256 -> KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(curve)) }.generateKeyPair()
+    }
+    val publicKey: String = Base64.getEncoder().encodeToString(pair.public.encoded)
+
+    fun entry(keyId: String, principal: Actor?, validUntil: Instant = Instant.parse("2027-01-01T00:00:00Z"), revokedAt: Instant? = null) =
+        AllowlistEntry(keyId, algorithm, publicKey, principal, Instant.parse("2026-01-01T00:00:00Z"), validUntil, revokedAt)
+
+    fun sign(bytes: ByteArray): String = Signature.getInstance(if (algorithm == KeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA").run {
+        initSign(pair.private)
+        update(bytes)
+        Base64.getEncoder().encodeToString(sign())
+    }
+}
+
+/** Unterschrift einer Rolle mit [key] unter [keyId]. */
+internal class Signer(val key: TestKey, val keyId: String, val signedAt: String = "2026-12-01T09:00:00.000Z")
+
+/** Katalog eines Mandanten im Speicher mit Policy, Audit und Allowlist des Tests. */
+internal class CatalogFixture {
+    val tenant = TenantId("a")
+    val records = MemoryRecords(
+        mapOf(
+            RulePackageCatalog.RECEIPT to listOf("package_id", "version", "digest"),
+            RulePackageCatalog.LIFECYCLE to listOf("package_id", "version", "digest"),
+            RulePackageCatalog.STATE to listOf("state_key"),
+            RulePackageCatalog.SEQUENCE to listOf("counter_id"),
+        ),
+    )
+    var audit = listOf<AuditEventDraft>()
+    var now: Instant = Instant.parse("2026-12-01T10:00:00Z")
+
+    /** Zahl der nächsten Transaktionen, die mit `CONFLICT` scheitern, ohne `work` auszuführen. */
+    var conflicts = 0
+    var executions = 0
+
+    val authorKey = TestKey()
+    val approverKey = TestKey()
+    val author = Signer(authorKey, "k-author")
+    val approver = Signer(approverKey, "k-approver")
+    var allowlist = listOf(authorKey.entry("k-author", Actor(ISSUER, "autorin")), approverKey.entry("k-approver", Actor(ISSUER, "freigeber")))
+
+    val unitOfWork = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            executions++
+            if (conflicts > 0) {
+                conflicts--
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+            val (savedRows, savedAudit) = records.rows to audit
+            try {
+                return work(object : Transaction {
+                    override val scope = scope
+                })
+            } catch (failure: Throwable) {
+                records.rows = savedRows
+                audit = savedAudit
+                throw failure
+            }
+        }
+    }
+    private val authorization = object : AuthorizationStep {
+        override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) = Caller(
+            TenantId(context.tenantId!!),
+            Principal(context.issuer, context.principalId, context.principalType),
+            Call(Instant.EPOCH, context.permissions, context.correlationId),
+        )
+
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> = questions.map {
+            check(it.resource.kind == ResourceKind.TENANT)
+            if (it.action !in caller.call.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
+            PolicyDecision(PolicyDecision.Outcome.ALLOW)
+        }
+    }
+    private val writer = object : AuditWriter {
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            audit = audit + events
+        }
+    }
+
+    /** Katalog mit [installationId]; die Allowlist liest er bei jedem Zugriff aus [allowlist]. */
+    fun catalog(installationId: String = INSTALLATION) = RulePackageCatalog(
+        unitOfWork, records, authorization, writer, listOf(IDENTITY), { now }, installationId, { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() },
+    )
+
+    fun context(vararg permissions: String = arrayOf("rulepackage.submit", "rulepackage.activate")) = SecurityContext(
+        "p1", "USER", ISSUER, tenant.value, null, permissions.toSet(), Instant.EPOCH, UUID.randomUUID().toString(),
+    )
+
+    /**
+     * Nachweis zu [file] mit den Unterschriften von [by] und [approvedBy]; ist die Datei unlesbar, nennt er einen
+     * erfundenen Stand.
+     */
+    fun approval(
+        file: ByteArray,
+        by: Signer? = author,
+        approvedBy: Signer? = approver,
+        scope: TransactionScope = TransactionScope.Tenant(tenant),
+        installationId: String = INSTALLATION,
+    ): PackageApproval {
+        val read = runCatching { RulePackageReader.read(file) }.getOrNull()
+        val tuple = ApprovalTuple(
+            installationId, scope, read?.content?.packageId ?: "unlesbar", read?.content?.version ?: "1",
+            read?.digest ?: ("sha256:" + "0".repeat(64)), "p1",
+        )
+        fun sign(role: ApprovalRole, signer: Signer?) =
+            signer?.let { PackageSignature(it.keyId, it.signedAt, it.key.sign(tuple.bytes(role, it.signedAt))) }
+        return PackageApproval(
+            installationId, scope, tuple.packageId, tuple.version, tuple.digest, tuple.approvalPolicyVersion,
+            sign(ApprovalRole.AUTHOR, by), sign(ApprovalRole.APPROVER, approvedBy),
+        )
+    }
+
+    fun pkg(packageId: String = "anzeige", version: String = "1", target: String = "display_name", source: String = "given_name") =
+        """{"formatVersion": "1", "packageId": "$packageId", "version": "$version", "schemaRefs": ["identity"],
+           "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "SET_CALCULATED_ATTRIBUTE",
+             "attributeId": "$target", "value": {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "$source"}]}}}]}"""
+            .toByteArray()
+
+    fun code(block: () -> Unit) = assertThrows<BlfException> { block() }.code
+
+    fun stored() = records.rows.values.sumOf { it.size }
+
+    fun <T> read(work: (Transaction) -> T): T = unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+
+    companion object {
+        const val INSTALLATION = "iam-test"
+        const val ISSUER = "https://idp.example"
+
+        val IDENTITY = SchemaSnapshot(
+            "identity",
+            listOf(
+                AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
+                AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
+                AttributeDeclaration("sort_name", AttributeType.TEXT, required = false, calculated = true),
+            ).associateBy { it.attributeId },
+        )
+    }
+}

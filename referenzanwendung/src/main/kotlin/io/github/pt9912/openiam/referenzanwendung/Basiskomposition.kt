@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
@@ -66,6 +67,8 @@ import java.util.UUID
  * und Prozesse stehen in den Regelpaketen [anzeigename] und [anzeigenameMitRolle]. Jede Instanz ist ein Replikat: Ihre
  * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
+ * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
+ * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
  */
 class Basiskomposition(
@@ -78,6 +81,8 @@ class Basiskomposition(
     targets: List<ProvisioningTargetBinding> = emptyList(),
     rolePermissions: RolePermissions = { _, _ -> emptySet() },
     assignmentParticipant: DesiredStateParticipant? = null,
+    installationId: String = INSTALLATION_ID,
+    allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
 ) {
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connections)
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -89,7 +94,7 @@ class Basiskomposition(
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), clock)
     private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
-    private val catalog = RulePackageCatalog(unitOfWork, records, authorization, audit, listOf(IDENTITY), clock)
+    private val catalog = RulePackageCatalog(unitOfWork, records, authorization, audit, listOf(IDENTITY), clock, installationId, allowlist)
     private val stands = RuleStands(catalog)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
@@ -138,6 +143,9 @@ class Basiskomposition(
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
 
     companion object {
+        /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
+        const val INSTALLATION_ID = "referenzanwendung"
+
         /** Typ `identity` mit den Attributen, die die Referenzanwendung ergänzt (SPEC-253 Nr. 8). */
         val IDENTITY = SchemaSnapshot(
             "identity",

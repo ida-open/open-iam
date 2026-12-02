@@ -73,6 +73,7 @@ class GanzerWegTest {
         init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val freigabe = Freigabe()
     private val secrets = SecretProvider { ref ->
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
         SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
@@ -86,6 +87,7 @@ class GanzerWegTest {
             ),
         ),
         rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+        allowlist = freigabe.allowlist,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
     private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
@@ -105,7 +107,8 @@ class GanzerWegTest {
                 it.executeUpdate()
             }
         }
-        val stand = app.rules.submit(context, Basiskomposition.anzeigenameMitRolle()).stand
+        val file = Basiskomposition.anzeigenameMitRolle()
+        val stand = app.rules.submit(context, file, freigabe.nachweis(tenant, file)).stand
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
         var identity: UUID? = null
