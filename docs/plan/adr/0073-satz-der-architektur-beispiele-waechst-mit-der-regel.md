@@ -74,8 +74,8 @@ Wir wählen **den Satz, der mit der Regel wächst** (Option B):
    in der Sensor-Beschreibung von `architecture-check` und hat einen dieser Ausgänge, den die ADR nennt, die sie führt:
    - a) *gemindert:* ein Test in `make test`, der sie hält. Liest er Quelltext, hängt sein Stempel nach
      [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 a) am gelesenen Quelltext (ein eigener Test-Task,
-     dessen Eingang die gelesenen Quellen einschließt), oder er läuft ungestempelt; die Hülle des Projekts allein
-     genügt nicht, weil das geprüfte Modul nicht in ihr liegt.
+     dessen Eingang die gelesenen Quellen einschließt), oder er läuft ungestempelt (Form nach SPEC-513 Anm. 6 Nr. 9);
+     liegt das geprüfte Modul im Klassenpfad des Tests, gilt ADR-0070 Nr. 4 a) unverändert.
    - b) *akzeptiert:* die ADR nennt das Warum und einen Re-Evaluierungs-Trigger, wie
      [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) §Konsequenzen. Hält das Review die Regel, lautet der
      Trigger „ein Verstoß, den das Review übersehen hat (ein Fall)“, der Reviewer-Skill führt die Regel als Zeile, und
@@ -161,6 +161,7 @@ Beispiele 1 bis 19 als heutiger Bestand sowie ein Lauf und kein Beispiel für da
 |---|---|---|
 | 2026-12-02 | Proposed | Querbefund 1 der Durchsicht der ADRs vor der Annahme-Runde |
 | 2026-12-02 | Überarbeitet nach Durchsicht, weiter Proposed: Nr. 1 gilt für verbietende Zeilen ab der Annahme, ein Beispiel je Fall statt je Variante, Träger im Reviewer-Skill; Nr. 3 mit den Ausgängen gemindert, akzeptiert, offen und dem Stempel eines Tests, der Quelltext liest; Nr. 4 entfällt (folgt aus [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 b)); Folgepflichten zu Zahl, Spezifikation und Index; Review kein Eintrag der Fitness Function | Review-Report [`2026-12-02-adr-0073.md`](../../reviews/2026-12-02-adr-0073.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Wortlaut zu Nr. 3 a) angeglichen, weiter Proposed | Review-Report [`2026-12-02-adr-0073-nachschau.md`](../../reviews/2026-12-02-adr-0073-nachschau.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

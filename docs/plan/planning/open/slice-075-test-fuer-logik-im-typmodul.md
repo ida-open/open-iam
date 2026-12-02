@@ -56,6 +56,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Test liest Quelltext: Sein Stempel hängt am Quelltext der Typmodule und nicht allein an der Classpath-Hülle
       ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)), oder er läuft ungestempelt; ein Fall
       belegt, dass eine Änderung am Typmodul ihn fahren lässt.
+- [ ] Mit dem Test entfällt das „bis dahin das Review“ in `SPEC-076` d) und `SPEC-253` Nr. 1 b) und die Zeile für die
+      Logik im Typmodul im Reviewer-Skill; die Zusage von
+      [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) („lässt den Build
+      fehlschlagen“) ist damit gehalten.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
