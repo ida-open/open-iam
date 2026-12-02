@@ -1,0 +1,31 @@
+erwartet.txt gegen beispiele-alt (Befund-Zeilen als Multimenge); leer heisst gleich:
+
+beispiele-alt gegen beispiele-build-edges (< nur alt, > nur mit build_edges):
+13a14
+> blf/ports/blf-api/build.gradle.kts:6: wrong-direction
+17a19
+> iam/application/open-iam-provisioning/build.gradle.kts:8: app-impurity
+
+beispiele-build-edges gegen beispiele-build-edges-ohne-shapes (< nur mit shapes, > nur ohne):
+13d12
+< blf/ports/blf-api/build.gradle.kts:5: shape-unlisted
+16d14
+< iam/application/open-iam-access/build.gradle.kts:5: shape-unlisted
+18d15
+< iam/application/open-iam-provisioning/build.gradle.kts:5: shape-unlisted
+
+beispiele-build-edges gegen beispiele-sperrliste (< nur mit constructs, > nur mit forbidden_constructs):
+21,23c21,23
+< iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/iam/access/types/beispiel/B18Netz.kt:3: construct-leak
+< iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/iam/identity/types/beispiel/B18Datei.kt:3: construct-leak
+< iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/types/beispiel/B18Prozess.kt:4: construct-leak
+---
+> iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/iam/access/types/beispiel/B18Netz.kt:3: forbidden-construct
+> iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/iam/identity/types/beispiel/B18Datei.kt:3: forbidden-construct
+> iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/types/beispiel/B18Prozess.kt:4: forbidden-construct
+
+beispiele-build-edges gegen beispiele-ohne-jdk-constructs (< nur mit constructs, > nur mit qualified_names):
+5c5
+< blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/B17JdbcOhneImport.kt:3: construct-leak
+---
+> blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/B17JdbcOhneImport.kt:3: app-impurity

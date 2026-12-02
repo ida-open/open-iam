@@ -1,0 +1,2 @@
+adapters/persistence/src/main/kotlin/dev/example/adapters/persistence/Peek.kt:3: wrong-direction: persistence -> app-internal (dev.example.app.internal.Secret)
+app/src/main/kotlin/dev/example/app/Leak.kt:3: app-impurity: Application importiert dev.example.adapters.persistence.JdbcOrderRepository

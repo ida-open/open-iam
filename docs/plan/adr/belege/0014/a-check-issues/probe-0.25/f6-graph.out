@@ -1,0 +1,23 @@
+flowchart TB
+    L0["app<br/>app/**"]:::app
+    L1["billing<br/>billing/**"]:::app
+    L2["domain<br/>domain/**"]:::domain
+    L4["ports<br/>ports/**"]:::port
+    subgraph dir_driven["driven"]
+    L3["persistence<br/>adapters/persistence/**"]:::adapter
+    end
+    L0 --> L1
+    L0 --> L2
+    L0 --> L4
+    L1 --> L0
+    L3 --> L2
+    L3 --> L4
+    L4 --> L2
+    LEGEND["<div style='text-align:left'>Legende — implizite Regeln<br/>(nie als Kante gezeichnet):<br/>core-impurity<br/>lateral-adapter<br/>lateral-slice<br/>port-direction-mismatch<br/>port-locality<br/>construct-leak<br/><br/>durchgezogen = edges<br/>gestrichelt = allow<br/>Farbe = effektive Rolle</div>"]:::legend
+    classDef domain fill:#fff4d6,stroke:#d4a017,color:#000
+    classDef app fill:#e6e0ff,stroke:#6a4bbf,color:#000
+    classDef port fill:#e0f0e0,stroke:#3a8a3a,color:#000
+    classDef adapter fill:#e0ecff,stroke:#2a6ad4,color:#000
+    classDef exempt fill:#f0f0f0,stroke:#999999,stroke-dasharray:4 3,color:#000
+    classDef dangling fill:#ffe0e0,stroke:#cc3333,stroke-dasharray:2 2,color:#000
+    classDef legend fill:#fafafa,stroke:#bbbbbb,color:#000

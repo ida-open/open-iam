@@ -1,0 +1,30 @@
+.a-check.yml:331: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driving/blf-security-oidc/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:332: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driving/blf-spring-boot-starter/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:333: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driving/blf-micronaut/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:335: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:336: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driven/blf-messaging-kafka/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:337: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driven/blf-messaging-nats/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:338: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driven/blf-process-temporal/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:339: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/adapters/driven/blf-observability-otel/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:340: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:341: root-unmatched: resolution.kotlin: unter dem roots-Eintrag blf/bom/blf-bom/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:346: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/application/open-iam-governance/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:348: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:349: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:350: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:352: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-scim/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:353: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-ldap/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:354: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-active-directory/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:355: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-aws-iam/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:356: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-aws-identity-center/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:357: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-kubernetes/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:358: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-vault/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:359: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-azure/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:360: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-google/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:361: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-jdbc/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:362: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/connectors/open-iam-connector-successfactors/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:363: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/sources/open-iam-source-csv/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:364: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/adapters/driven/sources/open-iam-source-successfactors/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+.a-check.yml:365: root-unmatched: resolution.kotlin: unter dem roots-Eintrag iam/bom/open-iam-bom/src/main/kotlin/io/github/pt9912/openiam liegt keine gescannte Datei
+blf/bom/blf-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht
+iam/bom/open-iam-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht

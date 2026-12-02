@@ -1,0 +1,72 @@
+Module mit Zeile unter shapes (ohne BOM): 41; Paare (Quelle, Ziel): 1640
+beide erlauben: 118
+beide verbieten: 1175
+nur Allowlist verbietet: 347
+Luecke nach Art:
+  gleiche Schicht: 177
+  andere Schicht, Kante erlaubt: 170
+  iam-driven -> iam-driven: 134
+  iam-driven -> iam-types: 42
+  kern -> kern: 26
+  iam-app -> kern: 24
+  driven -> iam-types: 18
+  iam-driven -> iam-domain: 14
+  driving -> iam-app: 12
+  iam-app -> iam-types: 12
+  iam-app -> iam-app: 11
+  driving -> iam-types: 9
+  driving -> kern: 8
+  driven -> iam-domain: 6
+  driven -> iam-port: 6
+  iam-types -> iam-types: 6
+  driving -> iam-domain: 3
+  driving -> iam-port: 3
+  iam-domain -> iam-types: 3
+  iam-port -> iam-types: 3
+  werkzeug -> iam-types: 3
+  driven -> kern-domain: 1
+  iam-domain -> iam-port: 1
+  iam-port -> iam-domain: 1
+  kern-port -> kern-domain: 1
+Module ohne Luecke (Allowlist und build_edges verbieten dieselben Ziele): 1: blf-model
+Luecke je Modul (Ziele, die nur die Allowlist verbietet):
+  blf-api (kern-port): 1
+  blf-rules (kern): 5
+  blf-engine (kern): 4
+  blf-process (kern): 5
+  blf-catalog (kern): 4
+  blf-security (kern): 5
+  blf-policy (kern): 3
+  blf-security-oidc (driving): 15
+  blf-spring-boot-starter (driving): 10
+  blf-micronaut (driving): 10
+  blf-persistence-postgresql (driven): 5
+  blf-archive-postgresql (driven): 5
+  blf-messaging-kafka (driven): 5
+  blf-messaging-nats (driven): 5
+  blf-process-temporal (driven): 5
+  blf-observability-otel (driven): 6
+  blf-testing (werkzeug): 3
+  open-iam-api (iam-port): 4
+  open-iam-domain (iam-domain): 4
+  open-iam-identity (iam-app): 12
+  open-iam-access (iam-app): 12
+  open-iam-governance (iam-app): 11
+  open-iam-provisioning (iam-app): 12
+  open-iam-identity-types (iam-types): 2
+  open-iam-access-types (iam-types): 2
+  open-iam-provisioning-types (iam-types): 2
+  open-iam-connector-keycloak (iam-driven): 15
+  open-iam-connector-scim (iam-driven): 15
+  open-iam-connector-ldap (iam-driven): 15
+  open-iam-connector-active-directory (iam-driven): 15
+  open-iam-connector-aws-iam (iam-driven): 15
+  open-iam-connector-aws-identity-center (iam-driven): 15
+  open-iam-connector-kubernetes (iam-driven): 15
+  open-iam-connector-vault (iam-driven): 15
+  open-iam-connector-azure (iam-driven): 15
+  open-iam-connector-google (iam-driven): 15
+  open-iam-connector-jdbc (iam-driven): 15
+  open-iam-connector-successfactors (iam-driven): 15
+  open-iam-source-csv (iam-driven): 5
+  open-iam-source-successfactors (iam-driven): 5

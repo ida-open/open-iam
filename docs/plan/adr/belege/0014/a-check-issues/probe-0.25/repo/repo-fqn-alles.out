@@ -1,0 +1,3 @@
+blf/bom/blf-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/FqnOhneImport.kt:4: wrong-direction: kern -> iam-app (io.github.pt9912.openiam.iam.identity.beispiel.B07Ziel)
+iam/bom/open-iam-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht

@@ -1,0 +1,19 @@
+gesamt: 0 Befund(e)
+Hinweis: 3 gescannte Datei(en) liegen in keiner Schicht und bleiben ungeprüft:
+  blf/bom/blf-bom/build.gradle.kts
+  build.gradle.kts
+  iam/bom/open-iam-bom/build.gradle.kts
+  Abhilfe: Schicht in layers deklarieren oder Datei in exclude aufnehmen.
+Hinweis: 30 Build-Abhängigkeit(en) bleiben unbeurteilt:
+  blf/adapters/driven/blf-archive-postgresql/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driven/blf-messaging-kafka/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driven/blf-messaging-nats/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driven/blf-observability-otel/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:7: Versionskatalog (libs.…)
+  blf/adapters/driven/blf-process-temporal/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driving/blf-micronaut/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driving/blf-security-oidc/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  blf/adapters/driving/blf-spring-boot-starter/build.gradle.kts:6: Projektkante ohne Modulverzeichnis (:blf-api)
+  … und 20 weitere
+  Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.

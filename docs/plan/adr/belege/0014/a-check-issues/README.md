@@ -33,6 +33,7 @@ bleibt unverändert; sie beschreiben allgemein sinnvolle Funktionen von a-check.
 | Probe | Verzeichnis | Image |
 |---|---|---|
 | Ist-Ausgaben der Entwürfe | `probe/` | `ghcr.io/pt9912/a-check@sha256:188ae45c307b1fe56e4c5373c0f103eb7088ce062aa9eee8bce3625bc18777d7` (v0.24.0) |
+| Stand v0.25.0: dieselben Mini-Bäume mit den neuen Schaltern, dazu der Baum dieses Repositories ([Ergebnis](probe-0.25/ergebnis.md)) | `probe-0.25/` | `ghcr.io/pt9912/a-check@sha256:c7a81ebad61c6a9d134bc215288660a44334f22f908a2877867ade701231d776` (v0.25.0) |
 
 Aufruf: `bash docs/plan/adr/belege/0014/a-check-issues/probe/lauf.sh`; braucht Docker und das Image lokal, kein Netz.
 Je Verzeichnis ein Mini-Baum (`basis` ohne Befund, `f1` bis `f12` mit je einer Änderung, `f4b`, `f7b`, `f8b` als

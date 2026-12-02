@@ -1,0 +1,2 @@
+a-check: /src/.a-check.yml: yaml: unmarshal errors:
+  line 25: field rule_ids not found in type config.yamlConfig

@@ -1,0 +1,23 @@
+flag provided but not defined: -format
+a-check — prueft einen Quellbaum gegen die in .a-check.yml
+deklarierte Hexagon-Architektur (netzlos, read-only).
+
+Aufruf:
+  a-check [optionen] [pfad]
+
+  [pfad]   Scan-Wurzel (Default: /src im Container).
+
+Optionen:
+  -print-config
+    	kommentiertes .a-check.yml-Gerüst ausgeben (read-only)
+  -print-graph
+    	Architektur-Graph (Mermaid) aus .a-check.yml ausgeben (read-only, kein Scan)
+  -print-mk
+    	includebares a-check.mk ausgeben (read-only)
+
+Konfiguration (.a-check.yml in der Scan-Wurzel):
+  a-check --print-config             kommentiertes Start-Geruest ausgeben
+  a-check --print-mk                 includebares a-check.mk ausgeben
+
+Benutzerhandbuch (aufgabenorientiert, deutsch):
+  https://github.com/pt9912/a-check/blob/main/docs/user/benutzerhandbuch.md

@@ -1,0 +1,1 @@
+adapters/persistence/src/main/kotlin/dev/example/adapters/persistence/Peek.kt:3: wrong-direction: persistence -> app-internal (dev.example.app.internal.Secret)

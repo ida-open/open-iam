@@ -1,0 +1,1 @@
+domain/src/main/kotlin/dev/example/domain/Raw.kt:3: import-unlisted: Schicht domain erlaubt java.sql.Connection nicht (allowed_imports)

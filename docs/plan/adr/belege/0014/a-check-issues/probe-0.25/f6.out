@@ -1,0 +1,1 @@
+app/src/main/kotlin/dev/example/app/Pricing.kt:3: cycle: Zyklus app -> billing -> app (app -> billing: app/src/main/kotlin/dev/example/app/Pricing.kt:3; billing -> app: billing/src/main/kotlin/dev/example/billing/Invoice.kt:3)

@@ -1,0 +1,7 @@
+v0.25.0, leerer Baum (Start des Containers): Median 302.5 ms, kleinster 274 ms, groesster 375 ms
+v0.24.0, bestehende Konfiguration: Median 787 ms, kleinster 722 ms, groesster 884 ms
+v0.25.0, bestehende Konfiguration: Median 826 ms, kleinster 773 ms, groesster 906 ms
+v0.25.0, mit build_edges: Median 884 ms, kleinster 764 ms, groesster 948 ms
+v0.25.0, mit build_edges, Abdeckung, Zyklen: Median 1002 ms, kleinster 867 ms, groesster 1076 ms
+v0.25.0, alles zusammen: Median 1188 ms, kleinster 1064 ms, groesster 1291 ms
+gescannte Dateien: 59 Quelldateien, 45 Build-Dateien

@@ -1,0 +1,4 @@
+gesamt: 0 Befund(e)
+Hinweis: 1 gescannte Datei(en) liegen in keiner Schicht und bleiben ungeprüft:
+  tools/gen/src/main/kotlin/dev/example/tools/Gen.kt
+  Abhilfe: Schicht in layers deklarieren oder Datei in exclude aufnehmen.

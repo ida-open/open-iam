@@ -1,0 +1,1 @@
+domain/src/main/kotlin/dev/example/domain/Fqn.kt:4: core-impurity: Kern importiert dev.example.adapters.persistence.JdbcOrderRepository

@@ -1,0 +1,1 @@
+adapters/persistence/src/main/kotlin/dev/example/adapters/persistence/SystemClock.kt:5: implements: SystemClock implementiert dev.example.app.Clock aus app (persistence)

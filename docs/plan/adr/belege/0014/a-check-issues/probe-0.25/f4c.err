@@ -1,0 +1,4 @@
+gesamt: 0 Befund(e)
+Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:
+  domain/src/main/kotlin/dev/example/domain/Fqn.kt:4: voll qualifizierter Name über Zeilenumbruch
+  Abhilfe: Namen auf einer Zeile schreiben, Schnittstellen eindeutig benennen oder die Grenze bewusst hinnehmen.

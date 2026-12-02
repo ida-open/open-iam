@@ -1,0 +1,24 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  domain: {globs: ["domain/**"], role: domain}
+  ports: {globs: ["ports/**"], role: port}
+  app: {globs: ["app/**"], role: app}
+  persistence: {globs: ["adapters/persistence/**"], role: adapter, direction: driven}
+edges:
+  - {from: ports, to: domain}
+  - {from: app, to: domain}
+  - {from: app, to: ports}
+  - {from: persistence, to: ports}
+  - {from: persistence, to: domain}
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: dev.example
+    roots:
+      - domain/src/main/kotlin/dev/example
+      - ports/src/main/kotlin/dev/example
+      - app/src/main/kotlin/dev/example
+      - adapters/persistence/src/main/kotlin/dev/example
+qualified_names: [kotlin]
