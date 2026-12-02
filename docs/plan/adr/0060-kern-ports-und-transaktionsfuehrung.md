@@ -165,8 +165,11 @@ Wie wiederholte Aufrufe erkannt werden:
 - Negativ: Liefert ein neuer Versuch eines Systemaufrufers andere Werte oder Ziele, gilt die erste Wirkung.
 - Folgepflicht (Spezifikation): ein Abschnitt für den Port der IAM-Module nach Nr. 7; in
   [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1 die Liste der Driving
-  Ports und Nr. 2 d) die Worker der IAM-Module.
-- Folgepflicht (Code): Der Port der Provisionierungsaufträge wird eine Arbeit dieses Ports, mit „alle Mandanten“.
+  Ports, in Nr. 2 b) die Ausführung der Provisionierungsaufträge in der Zeile von `open-iam-provisioning` und in
+  Nr. 2 d) die Worker der IAM-Module.
+- Folgepflicht (Code): `ProvisioningWorkPort` in `open-iam-api`, den die Spezifikation nicht führt, wird eine Arbeit
+  des Ports nach Nr. 7, mit „alle Mandanten“; der Name des Ports kommt in die Liste der Port-Namen unter `constructs`
+  in `.a-check.yml`.
 
 **Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
 
@@ -182,6 +185,7 @@ Wie wiederholte Aufrufe erkannt werden:
 |---|---|---|
 | Port-Contract-Fixtures | `PERS-CT` je Persistenzadapter ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make contract-test` |
 | E2E | `E2E-031` bis `E2E-034` ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Architekturtest ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)) | Die Pakete `adapter.driving` der IAM-Module haben Kanten allein zu den Port-Modulen, Domain-Modellen und Typmodulen, nicht zur Anwendungsschicht (Nr. 7). Grenze: Dass ein Worker allein diesen Driving Port ruft und keinen anderen, prüft keine Regel | `make architecture-check` |
 | Driving-Port-Contract-Szenarien | Je Umsetzung des Ports der IAM-Module dieselben Szenarien wie [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 4 (Nr. 7) | `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Persistenzadapter importiert ein IAM-Modul; Kern und IAM-Module importieren keinen Datenbanktreiber ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 
@@ -196,7 +200,9 @@ Erneut prüfen, wenn
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zahl der Aufrufe je
   Mutation oder den Kettenkopf als Engpass ausweist;
 - ein Lauf eine Doppelwirkung innerhalb der Aufbewahrungsfrist einer `commandId` zeigt (Messgröße: ein Fall);
-- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt;
+- eine Arbeit eines IAM-Moduls nicht in die Form nach Nr. 7 passt, etwa weil sie einen Sicherheitskontext braucht oder
+  nicht in Gruppen je Mandant läuft (Messgröße: ein Fall).
 
 ## Geschichte
 
@@ -204,3 +210,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: fällige Arbeit der IAM-Module (Nr. 7) | — |
+| 2026-12-02 | Nr. 7 nach Durchsicht in getrenntem Kontext, weiter Proposed: Folgepflichten, Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |

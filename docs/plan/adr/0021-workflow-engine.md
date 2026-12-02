@@ -27,7 +27,8 @@
 [`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
 [`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
 [`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port),
-[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports)
+[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)
 
 ## Kontext
 
@@ -98,15 +99,29 @@ Nr. 4).
    [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst schreiben kann, mit
    den öffentlichen Ports und den Vertragsfällen des Testkits
    ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
-5. **Anlage der Instanz an einer Stelle.** Jedes Modul schreibt ein Ereignis über einen Vertrag in `blf-api` mit
-   Umsetzung in `blf-engine`, nach dem Muster von `AuditWriter`
-   ([`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6, „für alle Schreiber
-   einheitlich“). Er hängt die Zeile an die Outbox und ruft ohne Messaging-Adapter in derselben Transaktion den Vertrag
-   `ProcessStarter` (Umsetzung `blf-process`), der die Instanzen nach
+5. **Anlage der Instanz an einer Stelle.** Jedes Modul hängt ein Ereignis über einen Vertrag in `blf-api` mit Umsetzung
+   in `blf-engine` an die Outbox: ein Vertrag für alle Schreiber wie `AuditWriter`
+   ([`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6 d)), nicht an dessen Ort.
+   Ohne Messaging-Adapter ruft er in derselben Transaktion `ProcessStarter` (Umsetzung `blf-process`), der die
+   Instanzen nach
    [`SPEC-462`](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)
-   Nr. 2 anlegt; mit Messaging-Adapter ruft `ProcessStarter` allein die Verarbeitung der Rolle `process`. Außer dieser
-   Umsetzung und den Persistenz-Adaptern nutzt kein Modul `OutboxStore`. Ein Schreiber kennt den Prozesskern nicht und
-   kann die Anlage nicht auslassen. Namen und Signatur legt die Spezifikation fest.
+   Nr. 2 anlegt; mit Messaging-Adapter ruft ihn allein die Verarbeitung der Rolle `process`. Der Vertrag ist Pflicht
+   nach Nr. 6 g); ist kein Prozesskern gebunden, hängt er allein an. Wechselt der Adapter, hält die Eindeutigkeit je
+   `(definitionId, triggerEventId)` ([`SPEC-124`](../../../spec/specification.md#spec-124--prozessinstanz)) eine zweite
+   Anlage ab. Ein Schreiber kennt den Prozesskern nicht. Namen und Signatur legt die Spezifikation fest.
+   - a) **Geltungsbereich:** Allein das Anhängen (`append`) läuft über den Vertrag; im Hexagon — Kern, Anwendungsschicht
+     und ihre Driving Adapter — hängt allein `blf-engine` an `OutboxStore` an. Lesen, Zustellen und Löschen bleiben
+     bei den Nutzern, die die Spezifikation nennt, darunter der Löschlauf in `open-iam-identity`
+     ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 d)).
+     Persistenz-Adapter, Testkit
+     ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
+     Nr. 2) und Komposition sind nicht berührt.
+   - b) **Auslösendes Objekt:** `ProcessStarter` erhält das Ereignis, wie es in der Outbox steht — Typ, Umschlag und
+     Inhalt, dieselben Bytes wie die Nachricht
+     ([`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) Nr. 2) —, und bestimmt
+     das auslösende Objekt, `typeId`, `relationTypeId` und `change` selbst nach Nr. 4 dort. Beide Wege nutzen
+     dieselbe Ableitung über dieselben Bytes; der Schreiber übergibt das Objekt nicht
+     ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)).
 
 ## Verglichene Alternativen
 
@@ -135,9 +150,17 @@ Wer die Instanz im Commit anlegt:
 | Option | Pro | Contra |
 |---|---|---|
 | A — Vertrag `ProcessStarter`; jeder Anwendungsfall, der ein auslösbares Ereignis schreibt, ruft ihn selbst | So gebaut; kein weiterer Vertrag | Jeder Schreiber muss den Aufruf kennen, ein vergessener Weg startet still nichts; heute schon die IAM-Module, und die Zahl der Schreiber wächst mit jedem IAM-Ereignis; nur mit einem Test je Ereignistyp prüfbar |
-| **B — Ein Vertrag zum Schreiben eines Ereignisses (Umsetzung `blf-engine`), der `ProcessStarter` ruft; allein er nutzt `OutboxStore` (gewählt)** | Eine Stelle wie beim Audit; kein vergessener Weg; mit einer Importregel prüfbar; die Wahl mit oder ohne Messaging-Adapter fällt an einer Stelle | Ein Vertrag mehr; die heutigen zwei Schreiber stellen um |
+| **B — Ein Vertrag zum Schreiben eines Ereignisses (Umsetzung `blf-engine`), der `ProcessStarter` ruft; im Hexagon nennt allein `blf-engine` `OutboxStore` (gewählt)** | Eine Stelle wie beim Audit; kein vergessener Weg; mit einer Importregel prüfbar; die Wahl mit oder ohne Messaging-Adapter fällt an einer Stelle | Ein Vertrag mehr; die heutigen zwei Schreiber stellen um |
 | C — `ActivationParticipant` um die Auslösung erweitern | Kein neuer Vertrag | Vermischt Aktivierung und Auslösung; derselbe vergessene Weg wie A |
 | D — Anlage nach dem Commit aus der Outbox (`EVENT_PROCESSING`) | Ein Weg mit und ohne Messaging-Adapter | Gegen [`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 7 und [`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3; ein Fenster zwischen Commit und Instanz |
+
+Wie weit die Regel reicht (Nr. 5 a)):
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Allein `append`; Lesen, Zustellen und Löschen bleiben bei ihren Nutzern (gewählt)** | Folgt den Nutzern, die die Spezifikation nennt; kein Zusatz am Vertrag | a-check prüft sie nicht (§Konsequenzen) |
+| B — Der ganze Port; der Vertrag erhält das Löschen und reicht es durch | Eine Namensregel auf `OutboxStore` wäre möglich | Der Vertrag führt Schreiben und Löschen; in `blf-engine` bleibt der Zugriff trotzdem offen |
+| C — `append` in einen eigenen Persistenz-Port | Eine Namensregel träfe allein den neuen Port | Ändert den Port nach [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 5 und jeden Persistenz-Adapter für einen Aufrufer |
 
 ## Konsequenzen
 
@@ -155,12 +178,21 @@ Wer die Instanz im Commit anlegt:
   Aufruf aus Code im selben Prozess.
 - Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt der Modulmatrix
   ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)).
-- Negativ: Ein Ereignis braucht zum Schreiben die Angaben des auslösenden Objekts nach
-  [`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) Nr. 4 zusätzlich zum Inhalt,
-  damit der Vertrag die Instanz anlegen kann, ohne den Inhalt zu lesen.
-- Folgepflicht (Spezifikation): Vertrag zum Schreiben eines Ereignisses und `ProcessStarter` in
-  [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6, Schritt l) in Nr. 5.
-- Folgepflicht (Code): Object-Komponente und Zuweisungsschranke schreiben über den Vertrag; die Importregel unten.
+- Negativ: `ProcessStarter` liest im Commit den Inhalt jedes Ereignisses, auch eines, auf das keine Definition passt.
+- Negativ, akzeptiert: Nr. 5 a) hält keine Architekturregel. a-check kennt keine Typen; ein Muster auf `append(` trifft
+  jeden Empfänger, etwa `StringBuilder`. Ein Muster auf den Bau eines `OutboxEntry` ginge je Modul, trennt aber in
+  `blf-engine` die Umsetzung nicht von anderen Klassen — eine Zone für eine Klasse verbietet
+  [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f) —, und eine neue Regel bräuchte ihren Ort in
+  [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 3 und ein Beispiel über
+  die neunzehn von [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4 hinaus. Grund: Der Test der Anlage
+  je Ereignistyp fängt einen Schreiber am Vertrag vorbei; ein neuer Ereignistyp bringt seinen Test mit, das hält das
+  Review.
+- Folgepflicht (Spezifikation): der Vertrag in
+  [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6 samt g) und Schritt l) in
+  Nr. 5; `ProcessStarter` mit dem Ereignis statt abgeleiteter Felder; der Nutzerkreis von `append` in
+  [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 5.
+- Folgepflicht (Code): Object-Komponente und Zuweisungsschranke hängen über den Vertrag an; `ProcessStarter` bestimmt
+  das Objekt aus dem Inhalt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -172,8 +204,7 @@ Wer die Instanz im Commit anlegt:
 | E2E mit Prozess-Adapter | `PRC-E2E-001` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | Konformitätstest | Dieselben Fixtures liefern mit der eigenen Ausführung und mit dem Temporal-Adapter denselben Instanzstatus und dieselben Endzustände ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
 | E2E | `E2E-004` und `E2E-005`: Statusübergänge und Wiederanlauf ohne verlorene oder doppelte Wirkung in beiden Kompositionen des Nachweises ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Architekturtest | Außer der Umsetzung des Vertrags zum Schreiben eines Ereignisses in `blf-engine` und den Persistenz-Adaptern importiert kein Modul `OutboxStore` (Nr. 5) | `make architecture-check` |
-| Test der Anlage | Ein Ereignis eines IAM-Moduls, etwa `RoleAssignmentChanged.v1`, mit passender Definition legt im selben Commit eine Instanz an (Nr. 5) | `make test` |
+| Test der Anlage je Ereignistyp | Je Typ nach [`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) Nr. 4, den ein Modul schreibt: Mit passender Definition entsteht im selben Commit eine Instanz, deren Objekt die Spalte „Objekt“ aus der Nachricht ist; zuerst `RoleAssignmentChanged.v1` (Nr. 5) | `make test` |
 | Smoke der Basiskomposition | Das Framework startet ohne Temporal ([`SPEC-037`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 
 ## Re-Evaluierungs-Trigger
@@ -189,7 +220,11 @@ Erneut prüfen, wenn
   keinen messbaren Vorteil bringt (Messgröße: Vergleichslauf mit eigener Ausführung statt Temporal);
 - ein Release Prozessdefinitionen verlangt, die sich nicht mit den Step-Typen aus
   [`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
-  ausdrücken lassen und eine Erweiterung der geschlossenen Menge erfordern.
+  ausdrücken lassen und eine Erweiterung der geschlossenen Menge erfordern;
+- ein Ereignis ohne Instanz bleibt, obwohl eine wirksame Definition passt, oder zwei Kompositionen für dasselbe
+  Ereignis Instanzen mit verschiedenem Objekt anlegen (Messgröße: je ein Fall, Nr. 5);
+- a-check Typen auflöst oder die Regelmenge einen Ort für die Nutzer eines internen Vertrags bekommt — dann wird die
+  Regel nach Nr. 5 a) eine Architekturregel.
 
 ## Geschichte
 
@@ -197,3 +232,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-22 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: Anlage der Instanz an einer Stelle (Nr. 5) | — |
+| 2026-12-02 | Nr. 5 nach Durchsicht in getrenntem Kontext, weiter Proposed: Regel allein für `append`, auslösendes Objekt aus dem Ereignis, Grenze der Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |

@@ -54,6 +54,12 @@ die Parität der Kompositionen
 bewiese nur, dass zwei Verdrahtungen gleich sind. Der Aufbau ist zugleich das Beispiel, das die Anwender-Anleitung zur
 Komposition (`docs/user/komposition.md`) beschreibt.
 
+Zugangsdaten: [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) setzt
+einen `SecretProvider` der Referenzanwendung voraus, sagt aber nicht, woher er die Werte nimmt; Verwahrung und Rotation
+legt das Framework nicht fest ([ADR-0062](0062-zugangsdaten-ueber-secretprovider.md)). Was er liefert, darf in keiner
+Meldung, keinem Log und keiner Spur erscheinen
+([`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion)).
+
 ## Entscheidung
 
 Wir wählen **eine Referenzanwendung mit Kompositionen, die nur verdrahten: je Komposition eine
@@ -104,13 +110,25 @@ Framework**.
    [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
 9. **Zugangsdaten aus Dateien des Betriebs.** Der `SecretProvider` der Referenzanwendung
    ([ADR-0062](0062-zugangsdaten-ueber-secretprovider.md)) liest den Wert zu einer Referenz bei jedem `resolve` aus
-   einer Datei, wie Docker und Kubernetes ein Secret bereitstellen
-   ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f) (1)). Den Pfad je
-   Referenz nennt allein ihre Betriebskonfiguration, nie den Wert. Kein Wert und keine Datei mit Wert liegt im
-   Repository. In ihren Testumgebungen erzeugt das Skript des Laufs jeden Wert neu, legt die Datei in einem Verzeichnis
-   des Laufs außerhalb des Arbeitsbaums ab und entfernt sie am Ende, wie heute Geheimnis und Zertifikat
-   ([ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4). Das Format der Datei je Art legt die
-   Spezifikation fest.
+   einer Datei. Den Pfad je Referenz nennt allein ihre Betriebskonfiguration, nie den Wert. Kein Wert und keine Datei
+   mit Wert liegt im Repository.
+   - a) **Nur ein vollständiger Wert:** Jede Art steht als vollständige Struktur in der Datei, auch Passwort und
+     Bearer-Token. `resolve` nimmt sie nur an, wenn die ganze Datei dem Format ihrer Art entspricht und kein
+     Pflichtfeld leer ist; eine leere, abgeschnittene oder sonst ungültige Datei lässt `resolve` ohne Wert scheitern.
+     Ob das vorübergehend ist, entscheidet der Aufrufer
+     ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f) (2)). Das Format
+     je Art legt die Spezifikation fest.
+   - b) **Meldung ohne Inhalt:** Scheitert `resolve`, nennen Meldung und Ursachenkette Referenz und Pfad, nie einen
+     Teil des Inhalts; eine Ausnahme des Parsers hängt der Provider nicht als Ursache an.
+   - c) **Rotation:** Zugesagt ist die Wirkung ab dem nächsten Versuch
+     ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f) (1)) für eine
+     Einbindung, die einen Tausch der Datei durchreicht, etwa ein eingebundenes Verzeichnis, in dem der Betreiber die
+     Datei per Umbenennen tauscht. Eine einzeln eingebundene Datei sieht ein Umbenennen auf dem Host nicht
+     ([`belege/0037/`](belege/0037/README.md)); dort wirkt eine Rotation erst mit einem neuen Container. Wie
+     Compose-Secrets, Kubernetes und Swarm einbinden, ist Annahme ohne abgelegte Fundstelle.
+   - d) **Testumgebungen:** Das Skript des Laufs erzeugt jeden Wert neu, legt die Datei in einem Verzeichnis des Laufs
+     außerhalb des Arbeitsbaums ab und entfernt sie am Ende, wie heute das Zertifikat; den Pfad erhält der Test aus der
+     Umgebung ([ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4).
 
 ## Verglichene Alternativen
 
@@ -134,7 +152,7 @@ Woher der `SecretProvider` der Referenzanwendung die Werte nimmt:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Dateien des Betriebs, bei jedem `resolve` gelesen (gewählt)** | Rotation ohne Neustart; kein Produkt; gleich unter Compose und Kubernetes | Dateirechte und Einbindung sind Pflicht des Betreibers; je Art ein Format; jeder Versuch liest eine Datei |
+| **A — Dateien des Betriebs, bei jedem `resolve` gelesen (gewählt)** | Rotation ohne Neustart, wo die Einbindung den Tausch durchreicht; kein Produkt | Dateirechte und Einbindung sind Pflicht des Betreibers; eine einzeln eingebundene Datei sieht keinen Tausch; je Art ein Format; jeder Versuch liest eine Datei |
 | B — Umgebungsvariablen | Am einfachsten | Der Wert lebt mit dem Prozess in dessen Umgebung und in Abzügen; Rotation nur mit Neustart, gegen die Haltedauer von [ADR-0062](0062-zugangsdaten-ueber-secretprovider.md) Nr. 2 |
 | C — Adapter zu einer Geheimnisverwaltung (etwa Vault) | Betriebsnah, Rotation und Audit dort | Produkt und Client-Bibliothek in der Referenzanwendung; ein Dienst mehr in jeder Testumgebung |
 | D — Nur Testdoppel, die Anleitung verlangt eine eigene Umsetzung | Kein Code | [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) setzt einen Provider der Referenzanwendung voraus; der Nachweis liefe ohne Betriebsweg |
@@ -149,19 +167,24 @@ Woher der `SecretProvider` der Referenzanwendung die Werte nimmt:
   die zweite Komposition verdoppelt die Pflege der Wurzel und ihrer E2E-Läufe, und beide gehören zu jedem Release.
 - Negativ: Der REST-Adapter in der Anwendung ist kein Baustein des Frameworks; wer REST braucht, baut ihn nach dem
   REST-Vertrag selbst und kann sich am Aufbau der Referenzanwendung orientieren.
-- Negativ: Ersetzt eine Rotation die Datei nicht in einem Schritt, kann ein Versuch einen halben Wert lesen; er
-  scheitert vorübergehend und wiederholt (Nr. 9). Akzeptiert: Docker und Kubernetes tauschen die Datei in einem Schritt.
-- Folgepflicht (Spezifikation): Quelle des `SecretProvider` und Format der Datei je Art in
+- Negativ, akzeptiert: Überschreibt der Betreiber die Datei an Ort und Stelle, ohne sie zu kürzen, kann ein neuer
+  Anfang mit einem alten Rest eine gültige Struktur ergeben; das Ziel lehnt die Anmeldung dann ab, und der Auftrag
+  endet dauerhaft ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) d)). Grund: Eine leere oder
+  abgeschnittene Datei weist Nr. 9 a) ab, und die Anleitung verlangt den Tausch per Umbenennen (Nr. 9 c)).
+- Negativ, akzeptiert: Kein Gate sucht Zugangsdaten in versionierten Dateien. Dass keiner im Repository liegt, halten
+  die Skripte, die Werte außerhalb des Arbeitsbaums erzeugen, und das Review.
+- Folgepflicht (Spezifikation): Quelle des `SecretProvider` und Format je Art als vollständige Struktur in
   [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung).
 - Folgepflicht (Code): der `SecretProvider` der Referenzanwendung; die Skripte der Testumgebungen legen die Werte als
-  Datei des Laufs ab.
+  Datei des Laufs ab; die Anleitung zum Betrieb nennt den Tausch per Umbenennen in einem eingebundenen Verzeichnis.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Hexagon-Regeln über die Komposition ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` gelten für die Module der Referenzanwendung; eine Fachregel in einer Wurzel oder einem Adapter, eine Kante von Kern oder Anwendungsschicht nach außen und ein Aufruf eines Driven Adapters aus einem Driving Adapter lassen den Check fehlschlagen | `make architecture-check` |
-| Test des `SecretProvider` | Nach Austausch der Datei liefert `resolve` den neuen Wert ohne Neustart; eine fehlende Datei ist ein vorübergehender Fehler (Nr. 9) | `make test` |
+| Vertragsfälle `SPV-CT` ([`SPEC-500`](../../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports)) | Für den Provider der Referenzanwendung: je Art ein Wert, Wechsel des Werts, unbekannte Referenz ohne Wert in der Meldung | `make contract-test` |
+| Test des `SecretProvider` | Je Art: eine leere, eine abgeschnittene und eine ungültige Datei lassen `resolve` mit einer Ausnahme scheitern, deren Meldung und Ursachenkette keinen Teil des Inhalts tragen; nach dem Tausch per Umbenennen im eingebundenen Verzeichnis liefert `resolve` den neuen Wert ohne Neustart (Nr. 9 a) bis c)) | `make test` |
 | Konformitätssuite ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) | Dieselben fachlichen Fälle laufen in der Basiskomposition und in der weiteren Komposition mit gleichem Ergebnis | `make conformance-check` |
 
 ## Re-Evaluierungs-Trigger
@@ -184,3 +207,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-25 | Proposed | — |
 | 2026-12-02 | Ergänzt, weiter Proposed: Zugangsdaten aus Dateien des Betriebs (Nr. 9) | — |
+| 2026-12-02 | Nr. 9 nach Durchsicht in getrenntem Kontext, weiter Proposed: nur vollständige Werte, Meldung ohne Inhalt, Rotation je Einbindung mit Beleg, Kontext | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
