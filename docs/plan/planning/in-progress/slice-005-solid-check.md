@@ -93,7 +93,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/solid/detekt.yml` | neu | einzige Stelle der wirksamen Schwellwerte (`SPEC-077`) |
 | `tools/repo/solid/pruefer/` (eigener Gradle-Build: Konsist als Programm `solid.Suppression`, Detekt-CLI im Projekt `detekt`, beide als `JavaExec`, mit `--parallel` gleichzeitig) | neu | `SOLID-SUP-01` für Kotlin und die Schwellen; Werkzeuge nach [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md); ein Projekt statt 50 hält Konfiguration und Eingang des Fixture-Satzes klein |
 | `tools/repo/solid/pruefer/gradle/verification-metadata.xml` | neu | Prüfsummen des eigenen Builds; `make build-checksums` schreibt sie |
-| `tools/repo/solid/ausnahmen.txt` | neu | Ausnahmen nach `SPEC-080`, allein für `solid-check` |
+| `tools/repo/solid/ausnahmen.txt` | neu | Ausnahmen nach `SPEC-080`, allein für `solid-check`; die befristeten Ausnahmen des Bestands |
+| `docs/plan/planning/open/slice-064-bestand-unter-die-solid-schwellen.md` | neu | Folge-Slice: Umbau des Bestands, Entfernen der Ausnahmen |
 | `tools/repo/solid-check.sh` | neu | prüft Konfiguration und Ausnahmen, fährt die Werkzeuge, prüft Java per Textmuster, wendet Ausnahmen an, schreibt den Bericht |
 | `tools/repo/solid-fixtures.sh` und Fixtures unter `tools/repo/solid/fixtures/` | neu | ein Lauf für alle Fälle, fester Tag 2030-06-15 |
 | `tools/repo/stempel.sh` | update | Fixture-Satz `fixtures-solid-check` mit geschlossener Eingangsliste |
@@ -106,11 +107,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Abweichungen vom Plan, beim Abgleich vor dem Code (Implementer, 2026-12-02):**
 
-- Der Bestand überschreitet die Schwellen an acht Stellen (sieben Funktionen in sechs Dateien:
-  sechsmal `MAX_CYCLOMATIC_COMPLEXITY`, zweimal `MAX_LINES_PER_FUNCTION`), und keine genehmigte Ausnahme deckt sie.
-  `make solid-check` endet heute mit Exit 1. Es hängt deshalb **nicht** an `GATE_CHECKS`, sonst wäre `make gates` rot;
-  `solid-fixtures` hängt daran. Wie die acht Stellen aufgelöst werden — Umbau im Code, Ausnahmen mit Genehmigung durch
-  einen Menschen oder ein Carveout —, entscheidet nicht dieser Lauf (§6).
+- Der Bestand überschritt beim Bau die Schwellen an acht Stellen (sieben Funktionen in sechs Dateien:
+  sechsmal `MAX_CYCLOMATIC_COMPLEXITY`, zweimal `MAX_LINES_PER_FUNCTION`). **Entscheidung des Menschen (operator),
+  2026-12-02 05:22 UTC, Gruppenkanal, übermittelt vom Orchestrator w2:** Option A — befristete Ausnahmen nach `SPEC-080`
+  in `tools/repo/solid/ausnahmen.txt` (`AUS-001` bis `AUS-007`, je Datei und Regel, `approvedBy` `operator`, Ablauf
+  2027-03-31, `reviewIssue` `slice-064`), `solid-check` an `GATE_CHECKS`, Umbau im Folge-Slice `slice-064`; dazu Detekt
+  `2.0.0-alpha.6`.
 - Konsist läuft als Programm über `JavaExec`, nicht als JUnit-Test; Detekt als CLI, nicht als Gradle-Plugin. Beide in
   einem eigenen Gradle-Build mit eigenen Prüfsummen, nicht im Build der Artefakte.
 - Versionen: Detekt `2.0.0-alpha.6` (Parser Kotlin 2.4.10, Schwellen als `allowed…` mit Semantik „höchstens“, gleich
@@ -199,7 +201,8 @@ dasteht.
   `architecture-check` ist Proposed. Wird sie abgelehnt oder ändert sie die Lage von `ARCH-NEG-06`, tritt der Start
   nach §4 nicht ein, und der Plan geht an den Planner zurück: Dann bleibt der Ausnahmevertrag aus `slice-004` und §1
   bis §4 sind neu zu schneiden. Bis zur Annahme bleibt dieser Slice in `open/`. — **Ausgang:** bei Closure.
-- Konsist läuft als JUnit-Test über Gradle; damit tragen Gate und Fixture-Lauf einen Gradle-Lauf. Brauchen
+- Konsist läuft als Programm über `JavaExec` im Build des Prüfers; damit tragen Gate und Fixture-Lauf einen
+  Gradle-Lauf. Brauchen
   `make solid-check` warm mehr als 10 s oder der Fixture-Lauf mehr als 30 s, entscheidet der Architect, ob die
   Textmuster-Prüfung auch Kotlin trägt; das weicht von
   [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) ab und braucht eine Folge-ADR. —
@@ -209,8 +212,12 @@ dasteht.
 - Eine Ausnahme außerhalb des Vertrags über die Detekt-Konfiguration (globale Ausschlüsse statt `excludes` je Regel)
   erkennt die Exit-2-Prüfung nicht. — **Ausgang:** bei Closure.
 - Die Module sind fast leer; Schwellen und Suppression-Prüfung sehen nur die Fixtures
-  (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** bei Closure. Stand beim Bau: Der Bestand trägt acht Befunde der
-  Schwellen und keinen der Suppression (§3).
+  (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** eingetreten in der Gegenrichtung: Das Gate war im Bestand rot
+  (acht Befunde der Schwellen, keiner der Suppression). Getragen von den befristeten Ausnahmen `AUS-001` bis `AUS-007`
+  (Genehmigung operator, §3) und dem Folge-Slice `slice-064`; `make solid-check` endet mit Exit 0, und `solid-check`
+  hängt an `GATE_CHECKS`.
+- `make gates` warm, gemessen auf diesem Rechner: vorher (`origin/main` mit `solid-fixtures`, ohne `solid-check`)
+  34,6 s und 34,8 s; nachher (mit `solid-check` in der Kette) 40,3 s und 41,3 s. — **Ausgang:** bei Closure.
 - `solid-check` läuft ungestempelt in jedem Lauf. Gemessen warm: Skript 8,2 s bis 8,5 s, `make solid-check` 9,3 s bis
   9,6 s (davon Gradle ohne Daemon 4,5 s); `make solid-fixtures` gefahren 9,6 s bis 10,7 s, übernommen unter 1 s. Eine
   Einheit über Projektquellen und Prüfer verlangt eine Folge-Entscheidung zu
@@ -231,7 +238,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+Offen. Vorab festgehalten (Implementer): Die Entscheidung über den roten Bestand traf der Mensch (operator) am
+2026-12-02 um 05:22 UTC im Gruppenkanal, Option A (§3); Folge-Slice `slice-064` liegt in `open/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
