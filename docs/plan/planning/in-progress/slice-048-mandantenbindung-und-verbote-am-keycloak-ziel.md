@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Standard-Rolle nie zugeordnet (`SPEC-220` Nr. 6 a)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
 | Komposition der Referenzanwendung (`Basiskomposition.keycloak`) | update | Der Mandant ist der erste Parameter der Zielkonfiguration; ein Ziel eines Mandanten gilt nur dort |
 | Tests der drei Module | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
-| `harness/README.md` §Sensors | update | Die Zeile von `make durchstich-keycloak` nennt die neuen Fälle und `LH-FA-36` |
+| `harness/README.md` §Sensors | update | Die Zeile von `make durchstich-keycloak` nennt die neuen Fälle und [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | Tests und Fixture der Durchstiche (`src/durchstich`) | update | Die Komposition bekommt ihre Mandanten beim Bau; die Fälle ziehen sie aus einem im Voraus gebundenen Vorrat |
 
 Ansatz:
