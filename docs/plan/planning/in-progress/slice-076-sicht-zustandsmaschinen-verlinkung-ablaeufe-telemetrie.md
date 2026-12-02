@@ -13,14 +13,17 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
-[LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz).
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
+[LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp).
 
-**Berührte Spec-Stellen:** `SPEC-004`, `SPEC-005`, `SPEC-026`, `SPEC-119`, `SPEC-124`, `SPEC-239`, `SPEC-454`,
-`SPEC-455`, `SPEC-486`, `SPEC-491`, `SPEC-492`; `ARC-003`, `ARC-004`, `ARC-043`, `ARC-057`, `ARC-058`, die Stellen der
-Sicht zur Pseudonymisierung und die Sequenzdiagramme der Sicht.
+**Berührte Spec-Stellen:** `SPEC-004`, `SPEC-005`, `SPEC-026`, `SPEC-119`, `SPEC-124`, `SPEC-239`, `SPEC-279`,
+`SPEC-454`, `SPEC-455`, `SPEC-462`, `SPEC-486`, `SPEC-491`, `SPEC-492`, `SPEC-531`; `ARC-003`, `ARC-004`, `ARC-043`,
+`ARC-057`, `ARC-058`, die Stellen der Sicht zur Pseudonymisierung und die Sequenzdiagramme der Sicht.
 
 **Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-076`)
 
@@ -50,8 +53,8 @@ Kennungen, gibt dieser Slice an `slice-077-sicht-verlinkung-der-kennungen` weite
 - Das Verwerfen von Neuberechnungsaufträgen — Gegenstand von `slice-020`.
 - Zustandsmaschinen über die in §2 genannten hinaus — kein Träger; ein Review-Befund legt dafür einen eigenen Slice an.
 - Die Verlinkung der `SPEC-*`- und `ARC-*`-Nennungen der Sicht — Gegenstand von
-  `slice-077-sicht-verlinkung-der-kennungen`; sie läuft nach den Diagrammen, weil danach keines mehr Zeilen ändert.
-  Die Diagramme nennen ihre Abschnitte als Kennung.
+  `slice-077-sicht-verlinkung-der-kennungen`; sie läuft nach den Diagrammen dieses Slice. Die Diagramme nennen ihre
+  Abschnitte als Kennung ohne Link.
 - Inhaltliche Änderungen an der Sicht über die Diagramme dieses Slice hinaus — anderer Vorgang.
 
 ## 2. Definition of Done
@@ -102,8 +105,11 @@ Aussagen-Berührung steht hier gar nicht.
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
 - Reihenfolge: zuerst der Abgleich (Abläufe, Abgleich), dann die Diagramme. Die Verlinkung folgt als `slice-077`, erst
-  wenn dieser Slice in `done/` liegt: Sie erfasst die neuen Diagramme und ihre Verweise in einem Lauf, und nach ihr
-  ändert kein Diagramm mehr Zeilen.
+  wenn dieser Slice in `done/` liegt: Sie erfasst die neuen Diagramme und ihre Verweise in einem Lauf.
+  Kennungen in Diagrammen tragen keine Links; die Diagramme der Folge-Slices `slice-088` bis `slice-093` ändern diese
+  Verlinkung daher nicht.
+  `slice-088` bis `slice-092` starten nach `slice-077` und verlinken die Prosa unter ihren Diagrammen in der dort
+  gesetzten Form, `slice-093` ändert in der Sicht nur Diagrammzeilen.
 - Vor den Diagrammen steht in diesem Abschnitt ein vollständiger Abgleich: jede Zustandsmaschine der Spezifikation
   gegen die Diagramme der Sicht, auch die nicht in der Schreibweise `A → B` beschriebenen; dazu jeder Ablauf der
   Spezifikation gegen die Sequenzdiagramme der Sicht.
@@ -158,6 +164,11 @@ Abläufe:
 | A19 | Schlüsselwechsel der Pseudonymisierung | `SPEC-236` Nr. 4, `SPEC-241` | kein Diagramm | `slice-092` |
 | A20 | Lauf der Bestandsaufnahme | `SPEC-363` | die Sequenz an `ARC-096` zeigt die Zielkonfiguration | `slice-092` |
 | A21 | Rezertifizierung | `SPEC-312` | kein Diagramm | `slice-092` |
+| A22 | Drift-Behandlung mit `DRIFT_POLICY` | `SPEC-119` Nr. 3, `SPEC-182`, `SPEC-531` | nur die Kante `DRIFT_CHECK` im Worker-Bild | Lücke: Träger offen, `slice-092` ist mit drei Liefer-Punkten voll |
+| A23 | Entscheidung über quarantänierte Aufträge: Wiederaufnahme, Verwerfen, Neustellen | `SPEC-119` Nr. 3 e) und f), `SPEC-219` | Zustandsdiagramme und Prosa an `ARC-003` und `ARC-043`, keine Sequenz | Lücke: Träger offen, wie A22 |
+
+A22 und A23 haben noch keinen Slice in `open/`; die Nummern 088 bis 093 gehören den sechs Slices unten, und die Anlage
+weiterer Slices entscheidet der Planner.
 
 Die sechs neuen Slices tragen die Nummern 088 bis 093: `slice-088` Zustände von Installation und Katalog, `slice-089`
 Zustände der Freigaben, `slice-090` Zustände der Governance, `slice-091` Zustände der Läufe, `slice-092` Abläufe ohne

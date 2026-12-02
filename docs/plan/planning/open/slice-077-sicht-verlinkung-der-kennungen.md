@@ -94,8 +94,9 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen La
   der Überschrift oder Sprungmarke verglichen, auf die er zeigt. Für die Spezifikation geschieht das ohne Änderung an
   ihr und ohne Regel in `.d-check.yml`; die Zahlen stehen in der Closure-Notiz, das Skript nicht.
 - Vor dem Umbau wird gezählt, ob das Zeilenlängen-Gate Linkziele mitzählt (§6).
-- Die Verlinkung läuft erst, wenn die Diagramme stehen: Danach ändert kein Diagramm mehr Zeilen, und der Lauf erfasst
-  sie samt ihren Verweisen.
+- Die Verlinkung läuft erst, wenn die Diagramme von `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`
+  stehen: Der Lauf erfasst sie samt ihren Verweisen. Kennungen in Diagrammen tragen keine Links; die Folge-Slices
+  `slice-088` bis `slice-093` ändern Diagramme und ändern die Verlinkung damit nicht.
 
 ## 4. Trigger
 
