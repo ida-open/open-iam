@@ -64,31 +64,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Zustandsmaschinen.** Die Sicht führt
+- [x] **Zustandsmaschinen.** Die Sicht führt
   - a) **Auftragsarten:** Zustandsdiagramme beider Auftragsarten, an `ARC-003` nach `SPEC-004` und an `ARC-043` nach
     `SPEC-119` Nr. 3;
   - b) **Prozessinstanz:** an `ARC-004` ein Zustandsdiagramm der Prozessinstanz und ein Ablaufdiagramm für Start, Warten
     und Wecken, mit Verweis auf `SPEC-005`, `SPEC-124`, `SPEC-454` und `SPEC-491`;
   - c) **Rückführung:** ein Zustandsdiagramm der Rückführung, das mit `SPEC-239` übereinstimmt.
-- [ ] **Abläufe.** Die Sicht führt
+- [x] **Abläufe.** Die Sicht führt
   - a) **Zustellung:** ein Sequenzdiagramm der Zustellung ohne Messaging-Adapter nach `SPEC-492`, mit beiden
     Hintergrundarbeiten und dem Broker-Merkmal; die Diagramme zur Outbox nennen `SPEC-026`;
   - b) **Hintergrundarbeit:** ein Diagramm nach `SPEC-486`: welcher Worker oder Adapter welche Arbeit auslöst;
   - c) **Abgleich:** in §3 steht jede Zustandsmaschine und jeder Ablauf der Spezifikation gegen die Diagramme der
     Sicht; jede Lücke ist geschlossen oder führt einen Slice in `open/`.
-- [ ] **Telemetrie.** Ein Diagramm an `ARC-058` zeigt den Weg der Telemetrie vom Kern über den Observability-Port und
+- [x] **Telemetrie.** Ein Diagramm an `ARC-058` zeigt den Weg der Telemetrie vom Kern über den Observability-Port und
   den OTLP-Adapter zum Collector nach `SPEC-455`, auch ohne gebundenen Adapter.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — entfällt in der Sache: Die Sicht liegt in `spec/`, keine Anwenderdoku berührt (§3).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -255,12 +255,71 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der vollständige Abgleich vor den Diagrammen (§3, 13 Zustands- und 23 Ablauf-Zeilen) trug
+  den Bau: Jede Lücke bekam einen Träger in `open/`, bevor ein Diagramm entstand. Die Tabelle *Herkunft der
+  Liefer-Punkte* hielt die zehn Zeilen der vier Geber; die Verifikation fand keinen Verlust. Das Review (w3)
+  prüfte die Diagramme gegen die Spezifikation; die Verifikation (w2) zählte die Kanten in beiden Richtungen und fand
+  in den acht neuen Diagrammen weder eine erfundene noch eine fehlende Kante. `make gates` lief auf `18ebb30` grün.
+- **Was ging anders als geplant:** (1) Das Review fand zwei MEDIUM an der Grenze von Sicht und Spezifikation: die Kante
+  `QUARANTINED → DISCARDED` stand schmaler als `SPEC-119` Nr. 3 (F-1, in der Sicht geschlossen), und die Spezifikation
+  lässt offen, ob ein vorgemerktes Ereignis eine wartende Instanz ohne Prozess-Adapter früher fällig macht (F-2,
+  Träger `slice-093`). (2) Der Abgleich war nicht vollständig: Drift-Behandlung und Entscheidung über quarantänierte
+  Aufträge fehlten (F-3, A22 und A23, Träger `slice-105`). (3) Kopf des Plans und `slice-090` hinkten Diff und DoD
+  hinterher (F-4, F-5), und die Begründung der Reihenfolge galt nach dem Anlegen der Folge-Slices nicht mehr (F-6);
+  alle drei sind im Stand nachgezogen. (4) Der Umschnitt aus vier Gebern ließ einen Verweis auf `slice-015` stehen,
+  den kein Slice mehr trug (F-3 des Berichts zum Umschnitt). (5) Die Verifikation zählt 23 statt 21 Ablauf-Zeilen (V-4):
+  Das Review zählte vor dem Nachzug.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücken, ohne Sensor; jede trägt ihre `LH-*`-Kennung und, wo es ihn gibt,
+  ihren Träger.
+  1. Mermaid-Blöcke der Sicht rendert weder ein Gate noch ein Lauf; Review (I-2) und Verifikation (V-1) prüften die
+     Syntax von Hand auf Klammern, Anführungszeichen und `end`-Paare. Zusage (Architektur-Review und
+     Architektur-Gate):
+     [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln);
+     kein Träger, solange der Betrieb ohne Netz und ohne Renderer läuft.
+  2. Ob ein Diagramm der Sicht die Spezifikation deckt, hält allein das Review; kein Gate liest Zustände oder Kanten
+     (F-1). Zusage:
+     [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln);
+     Träger der Prüfung ist der Reviewer nach `MR-005`.
+  3. Offene Frage der Spezifikation: Ob ein vorgemerktes Ereignis die Instanz ohne Prozess-Adapter vor `nextRunAt`
+     fällig macht, legt sie nicht fest; die Sicht nennt die Frage in einem Satz unter dem Diagramm an `ARC-004` (V-2).
+     Zusage:
+     [LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
+     und
+     [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse);
+     Träger `slice-093`, dessen DoD den Satz nach der Festlegung entfernt.
+  4. `slice-088` bis `slice-093` und `slice-105` tragen die übrigen Lücken des Abgleichs (Z6, Z8 bis Z13, A17 bis
+     A23); ihre Zusagen stehen im Bezug dieser Slices.
+
+  Geschärfte Regel für künftige Pläne mit „jeder X der Spezifikation“: Der Abgleich nennt seine Suchform und wird nach
+  jedem Nachzug neu gezählt. Das Register führt sie, noch nicht verkörpert, als
+  [`BEO-ALL/abgleich-ohne-vollstaendigkeit`](../observations/BEO-ALL/abgleich-ohne-vollstaendigkeit/observation.md)
+  (1×).
+- **Beobachtungs-Register (`../observations/`):** weitere `evidence/slice-076.md` in
+  [`BEO-ALL/umschnitt-verliert-entschiedenes`](../observations/BEO-ALL/umschnitt-verliert-entschiedenes/observation.md)
+  (jetzt 2×; Ergebnis, das §8 ankündigt: keine Zeile der DoD ging verloren, aber ein Verweis auf `slice-015`
+  blieb ohne Träger). Neue Verzeichnisse
+  [`BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`](../observations/BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation/observation.md),
+  [`BEO-ALL/abgleich-ohne-vollstaendigkeit`](../observations/BEO-ALL/abgleich-ohne-vollstaendigkeit/observation.md),
+  [`BEO-ALL/kopf-des-plans-hinter-diff-und-dod`](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/observation.md)
+  und
+  [`BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt`](../observations/BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt/observation.md).
+  Kein Zähler gesetzt; keine Klasse erreicht mit diesem Slice 3×, ein Lese-Schritt entfällt.
+- **Folge-Slices:** `slice-077-sicht-verlinkung-der-kennungen` (Verlinkung, Gegenstand von `slice-025`),
+  `slice-088` bis `slice-093` und `slice-105-sicht-ablaeufe-drift-und-quarantaene`, alle in `open/`; jeder trägt
+  Zeilen der Spalte „Ergebnis“ in §3. Die vier Geber `slice-024` bis `slice-027` liegen in
+  `done/` und tragen ihre Zeile `Gegenstand:` mit Verweis auf diesen Slice; geprüft in der Verifikation.
+- **Risiken aus §6:** (1) Diagramme veralten mit den Zuständen: weiter offen, Träger
+  [`BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`](../observations/BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation/observation.md);
+  `slice-093` ändert drei Zustandsdiagramme nach der Festlegung der Anfangszustände.
+  (2) Diagramme veralten mit den Abläufen: weiter offen, dasselbe Verzeichnis.
+  (3) Das Diagramm der Telemetrie veraltet mit dem Port: weiter offen, dasselbe Verzeichnis.
+  (4) Der Abgleich übersieht Maschinen ohne Zustandsmenge, Tabelle oder `→`: eingetreten bei den Abläufen (F-3),
+  geschlossen mit A22 und A23, Folge-Slice `slice-105`; die Zustandsseite zeigte keinen Fall.
+  (5) Größe von sieben Zusagen und rund acht Diagrammen: entfallen — zwei getrennte Läufe (Review, Verifikation)
+  prüften jedes Diagramm gegen die Spezifikation, kein Befund betrifft die Größe, die Rückführung aus §4 trat nicht
+  ein.
+- **Abweichung von §5:** keine. Review konform nach Nachzug der Befunde F-1 bis F-6, Verifikation ohne HIGH, MEDIUM
+  und LOW, `make gates` grün; Befund V-2 gilt bis `slice-093`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
