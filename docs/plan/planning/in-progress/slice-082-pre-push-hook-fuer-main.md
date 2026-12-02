@@ -120,10 +120,11 @@ Reihenfolge, je Verstoß Exit 1 mit Grund und Handlung:
 3. `gates-passed.diffsha` liegt, und `bash tools/harness/working-tree-hash.sh` gibt genau ihren Inhalt: Exit 0.
 4. Sonst der Doku-Weg: `gates-passed.head` liegt und ist ein Commit im Repo (`git rev-parse --verify`); `git diff
    --name-only -z --no-renames <gestempelter HEAD> HEAD` ist nicht leer (leer bei abweichendem Hash heißt: der Lauf
-   deckte einen Inhalt, den HEAD nicht trägt); jeder Pfad liegt unter `docs/` oder `spec/` oder endet auf `.md` und
-   liegt weder unter `stempel/` noch `.claude/` noch `.harness/` noch `harness/mk/` (der Ausschluss gilt vor
-   `*.md`); dann fährt der Hook `make docs-check-host` (das Gate in `make gates`, ohne Docker): grün Exit 0 mit der
-   Meldung „Doku-Weg“, rot Exit 1.
+   deckte einen Inhalt, den HEAD nicht trägt); jeder Pfad liegt unter `docs/` oder `spec/` oder ist eine
+   Markdown-Datei der Wurzel (`README.md`, `AGENTS.md`; kein `/` im Pfad) — jede andere Datei, auch `harness/README.md`
+   und jede `.md` unter `harness/`, `tools/`, `stempel/`, `.claude/`, `.harness/` und den Projektverzeichnissen,
+      verlangt `make gates`; dann fährt der Hook `make docs-check-host` (das Gate in `make gates`, ohne Docker): grün
+   Exit 0 mit der Meldung „Doku-Weg“, rot Exit 1.
 
 Jeder unerwartete Fehler endet über `set -e` und einen `EXIT`-Trap mit Exit 1. `make docs-check-host` statt
 `make docs-check`: das Gate in `make gates` ist `docs-check-host`; `docs-check` fiele ohne abgelegtes d-check auf einen
@@ -159,10 +160,12 @@ Doku-Weg:
    einmal mit `docs-check-host` gerufen, Meldung „Doku-Weg“. 9b: derselbe Fall nach einem Rebase, bei dem der
    gestempelte Commit nicht Vorgänger von HEAD ist. Mutationen: Doku-Weg gestrichen; Hash-Vergleich entfällt.
 10. Wie 9, `make` rot (Exit 1 und Exit 2): je 1, „docs-check-host ist rot“. Mutation: Ergebnis von `make` ignoriert.
-11. Code allein (`src/a.kt`), Code neben `docs/`: je 1, „ausserhalb des Doku-Wegs“, `make` nicht gerufen. Mutation:
-    Pfadmenge erlaubt alles.
-12. Je allein eine Datei unter `stempel/` und je eine `.md` unter `.claude/`, `.harness/` und `harness/mk/`: je 1,
-    „ausserhalb des Doku-Wegs“. Mutation: der Ausschluss steht nach `*.md`.
+    9c: Markdown der Wurzel (`README.md`, `AGENTS.md`): 0 über den Doku-Weg. Mutation: Wurzel-Markdown abgewiesen.
+11. Code allein (`src/a.kt`), Code neben `docs/`, eine Datei der Wurzel, die kein Markdown ist
+    (`build.gradle.kts`): je 1, „ausserhalb des Doku-Wegs“, `make` nicht gerufen. Mutation: Pfadmenge erlaubt alles.
+12. Je allein eine Datei unter `stempel/` und je eine `.md` unter `.claude/`, `.harness/`, `harness/mk/`,
+    `harness/` (`README.md`), `tools/`, `iam/`, `blf/` und `referenzanwendung/`: je 1, „ausserhalb des Doku-Wegs“.
+    Mutationen: `*.md` gilt auch in Unterverzeichnissen; die Regel für Unterverzeichnisse entfällt.
 13. Der gestempelte HEAD liegt nicht im Repo: 1, „nicht im Repo“. Mutation: die Prüfung mit `git rev-parse --verify`
     entfällt (der leere Unterschied fängt den Fall mit anderer Meldung; die Meldung ist die Fundstelle).
 14. Eine Datei von `src/` nach `docs/` verschoben: 1, „ausserhalb des Doku-Wegs“. Mutation: `--no-renames` entfällt
@@ -195,11 +198,13 @@ Benannt statt gebaut, vor dem ersten Code:
 3. Doku-Weg, gestempelter HEAD: Er gilt als der Stand, der geprüft wurde. Lief `make gates` auf einem unsauberen
    Baum, deckt der Stempel den Baum und nicht den Commit; der Hook erkennt allein den Fall ohne Unterschied zu HEAD
    (Fall 2).
-4. Doku-Weg, Pfadmenge: Ein Pfad unter `docs/`, `spec/` oder ein `.md`, den ein anderes Gate als `docs-check-host`
-   liest, wird als Doku behandelt. Gemessen: `.a-check.yml` und `solid-check` nehmen `docs/` aus, und kein
-   Make-Fragment liest `spec/`. Offen bleibt eine `.md` in einem Projektverzeichnis, die ein Test zur Laufzeit liest
-   oder die ein Stempel als Eingang führt ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), Belege
-   `testressource-md` und `projekt-md`).
+4. Doku-Weg, Pfadmenge: Ein Pfad unter `docs/` oder `spec/` oder eine Markdown-Datei der Wurzel, die ein anderes Gate
+   als `docs-check-host` liest, wird als Doku behandelt. Gemessen: `.a-check.yml` und `solid-check` nehmen `docs/`
+   aus, und kein Make-Fragment liest `spec/`. Eine `.md` in einem Projekt- oder Werkzeugverzeichnis, die ein Test zur
+   Laufzeit liest oder die ein Stempel als Eingang führt
+   ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), Belege `testressource-md` und `projekt-md`),
+   gehört nicht zur Menge. Ob eine Wurzel-Datei oder ein Pfad unter `docs/` oder `spec/` von einem Test gelesen wird,
+   prüft kein Wächter.
 5. Ein Push, bei dem der Remote-Stand nicht der Vorgänger des gestempelten Stands ist, wird nicht erkannt; der
    Baumvergleich fragt allein nach dem Unterschied seit dem Lauf, nicht nach dem Vorgänger auf `main`.
 6. Die Ausführbarkeit von `pre-push-traeger` belegt kein Fall der Probe, sondern ein Lauf im Wegwerf-Klon (Bericht).
@@ -216,10 +221,9 @@ Hauptzweig halten heute …“ bis „kein Hook prüft ihn.“ durch (Commit `1c
 > `make hooks-install` der Hook `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push
 > auf `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum sauber ist und sein Inhalt dem Nachweis des letzten
 > grünen `make gates` entspricht; deckt der Nachweis ihn nicht, genügt, dass sich seit dem gestempelten HEAD allein
-> Dateien unter `docs/` oder `spec/` und Markdown-Dateien außerhalb von `stempel/`, `.claude/`, `.harness/` und
-> `harness/mk/` geändert haben und das Doku-Gate `make docs-check-host` grün ist. Der Hook ist ein Stolperdraht:
-> `git push --no-verify` umgeht ihn, ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt
-> und HEAD, nicht, welche Gates liefen.
+> Dateien unter `docs/` oder `spec/` und Markdown-Dateien der Wurzel geändert haben und das Doku-Gate
+> `make docs-check-host` grün ist. Der Hook ist ein Stolperdraht: `git push --no-verify` umgeht ihn, ein Commit ohne
+> grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt und HEAD, nicht, welche Gates liefen.
 
 ## 4. Trigger
 
@@ -250,19 +254,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Hook trägt keine ADR. Das Baseline-Regelwerk (`modul-04-adrs.md` §Kernidee, Gate-Erweiterung) sagt: Existiert
-  für den Wächter keine ADR, trägt schon seine Einführung eine; im Zweifel ADR. Der Operator hat den Bau freigegeben,
-  eine ADR steht nicht im Auftrag — **Ausgang:** bei Closure; Vorschlag: eingetreten → Folge-Slice in `open/`, der
-  die ADR schreibt (Alternativen: allein Stop-Hook, `pre-push`, Server-Hook).
-- Der Doku-Weg zählt eine `.md` in einem Projektverzeichnis als Doku, die ein Test zur Laufzeit liest oder die ein
+- Der Hook trägt keine ADR; das Baseline-Regelwerk (`modul-04-adrs.md` §Kernidee, Gate-Erweiterung) fragt im Zweifel
+  nach einer — **Ausgang:** entfallen: keine ADR. Der Hook ist ein Stolperdraht wie `.githooks/commit-msg`, den
+  der Operator am 2026-12-02 freigab („ok für b“), und er lockert kein Gate, sondern fügt eine Prüfung hinzu. Trigger
+  für eine ADR: Der Schutz wird ein Server-Hook oder CI (viertes Risiko).
+- Der Doku-Weg zählte eine `.md` in einem Projektverzeichnis als Doku, die ein Test zur Laufzeit liest oder die ein
   Stempel als Eingang führt ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) — **Ausgang:**
-  bei Closure; Vorschlag: eingetreten → die Menge enger fassen (allein `docs/`, `spec/` und `*.md` in der Wurzel).
+  entfallen: Die Menge ist enger gefasst (`docs/`, `spec/`, Markdown der Wurzel; Fälle 9c, 11c, 12).
 - Der Doku-Weg vertraut dem gestempelten HEAD als dem geprüften Stand; lief `make gates` auf einem unsauberen Baum,
-  trägt der Stempel den Baum, nicht den Commit — **Ausgang:** bei Closure; Vorschlag: weiter offen → Beobachtung im
-  Register, solange kein Fall eintritt; ein Fall → `record-gates.sh` stempelt nur auf sauberem Baum.
+  trägt der Stempel den Baum, nicht den Commit — **Ausgang:** weiter offen → Beobachtung im Register bei der
+  Closure; tritt ein Fall ein, stempelt `record-gates.sh` nur auf sauberem Baum.
 - Ein Klon ohne `make hooks-install` und jedes `git push --no-verify` bleiben ungeschützt; das Lastenheft bestimmt
-  „Hauptzweig“ nicht (`docs/reviews/2026-12-02-pr-stufe.md` F-1) — **Ausgang:** bei Closure; Vorschlag: weiter offen →
-  Beobachtung im Register; ein Server-Hook oder CI wäre ein eigener Slice mit ADR.
+  „Hauptzweig“ nicht (`docs/reviews/2026-12-02-pr-stufe.md` F-1) — **Ausgang:** weiter offen → Beobachtung im
+  Register bei der Closure; ein Server-Hook oder CI wäre ein eigener Slice mit ADR.
+- Fund: `.claude/commands/implement-slice.md` und der Kopf von `.claude/hooks/stop-require-gates.sh` nennen „CI auf
+  dem Push“ als Netz; das Repo führt keine CI. Der Slice fasst beide Dateien nicht an — **Ausgang:** Folge:
+  Wortlaut nachziehen (die Closure legt den Slice in `open/` an).
 
 ## 7. Closure-Notiz
 
