@@ -110,6 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Standard-Rolle nie zugeordnet (`SPEC-220` Nr. 6 a)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
 | Komposition der Referenzanwendung (`Basiskomposition.keycloak`) | update | Der Mandant ist der erste Parameter der Zielkonfiguration; ein Ziel eines Mandanten gilt nur dort |
 | Tests der drei Module | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
+| `harness/README.md` §Sensors | update | Die Zeile von `make durchstich-keycloak` nennt die neuen Fälle und `LH-FA-36` |
 | Tests und Fixture der Durchstiche (`src/durchstich`) | update | Die Komposition bekommt ihre Mandanten beim Bau; die Fälle ziehen sie aus einem im Voraus gebundenen Vorrat |
 
 Ansatz:
@@ -140,14 +141,45 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Wird mit dem Ergebnis des Laufs ausgefüllt.
+Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test` bzw. bei D
+`make durchstich-keycloak`), eine je Lauf, danach zurückgesetzt. „Rot“ zählt die verschiedenen roten Fälle.
+
+| Nr. | Mutation (Stelle) | Zusage | Rot |
+|---|---|---|---|
+| M1 | `DesiredStateRecorder`: Bindungen aller Mandanten statt `bindings[tenantId]` | Ziel nur im Mandanten | 1: `MandantenbindungTest` (Meldung ohne Bindung) |
+| D1 | wie M1, gegen Keycloak | Ziel nur im Mandanten | 1: `KeycloakDurchstichTest` (Mandant ohne Zielkonfiguration) |
+| M2 | `OrderProcessor`: Bindungen allein unter `targetId` | Auftrag erreicht nur die Ziele seines Mandanten | 2: `MandantenbindungTest` (zwei Mandanten; gespeicherter Auftrag ohne Bindung) |
+| M3 | `ProvisioningTargetBinding.ref()`: falscher Mandant im `TargetRef` | Weitergabe des Mandanten | 2: `MandantenbindungTest` (zwei Mandanten), `BasiskompositionTest` |
+| M3b | `ref()`: anderer Zugang (`bindingId`) im `TargetRef` | Weitergabe des Zugangs | 1: `MandantenbindungTest` (zwei Mandanten) |
+| M4 | `Basiskomposition.keycloak`: fester Mandant statt des übergebenen | Weitergabe von `tenantId` | 1: `BasiskompositionTest` |
+| M5 | `KeycloakTarget.create`: Prüfung auf `service-account-` entfernt | Nie anlegen | 2: `KeycloakTargetVerbotTest` (vor jedem Aufruf; Vorab-Abgleich ohne Treffer) |
+| D2 | wie M5, gegen Keycloak | Nie anlegen, kein Benutzer | 1: `KeycloakDurchstichTest` (service-account-) |
+| M6 | Präfix mit Groß-/Kleinschreibung verglichen | Nie anlegen | 1: `KeycloakTargetVerbotTest` (Schreibweisen) |
+| M7 | `contains` statt `startsWith` | Grenze: nur am Anfang | 1: `KeycloakTargetVerbotTest` (Grenzfälle) |
+| M8 | Präfix `service-account` ohne Bindestrich | Grenze: mit Bindestrich | 1: `KeycloakTargetVerbotTest` (Grenzfälle) |
+| M8b | Prüfung hinter Kennzeichen und `beforeWrite` | Vor jedem Aufruf | 1: `KeycloakTargetVerbotTest` (vor jedem Aufruf) |
+| M9 | `UserGrants.plan`: Standard-Rolle nicht blockiert | Standard-Rolle nie zuordnen | 2: `KeycloakTargetVerbotTest` (in und außerhalb der Positivliste) |
+| M10 | Standard-Rolle mit Groß-/Kleinschreibung verglichen | Standard-Rolle nie zuordnen | 1: `KeycloakTargetVerbotTest` (andere Schreibweise) |
+| M10b | Standard-Rolle nur bei Nennung in der Positivliste blockiert | Auch außerhalb der Positivliste | 1: `KeycloakTargetVerbotTest` |
+| M18 | `plan` im Lesen mit festem Realm `master` | Weitergabe von `call.realm` | 2: `KeycloakTargetVerbotTest` |
+| M19 | `plan` in `apply` mit festem Realm `master` | Weitergabe von `call.realm` | 2: `KeycloakTargetVerbotTest` |
+| M11 | `Call.check`: Zweig der Weiterleitung entfernt | Grund-Code | 4: `KeycloakTargetVerbotTest` (anderer Server, Transport, schreibend, Token) |
+| M12 | Host der Weiterleitung nicht verglichen | `SCOPE_VIOLATION` anderer Host | 1: `KeycloakTargetVerbotTest` (anderer Server) |
+| M13 | Port der Weiterleitung nicht verglichen | `SCOPE_VIOLATION` anderer Port | 1: `KeycloakTargetVerbotTest` (anderer Server) |
+| M14 | Schema der Weiterleitung nicht geprüft | `TRANSPORT_NOT_SECURED` | 1: `KeycloakTargetVerbotTest` (Transport) |
+| M15 | `HttpClient` folgt Weiterleitungen (`ALWAYS`) | Nie folgen | 5: `KeycloakTargetVerbotTest` (alle Weiterleitungsfälle) |
+| M16 | Token-Antwort ohne `check` (fester Code) | Grund-Code beim Token | 1: `KeycloakTargetVerbotTest` (Token-Endpunkt) |
+| M17 | Antwort der Anlage ohne `check` (fester Code) | Grund-Code beim Schreiben | 2: `KeycloakTargetVerbotTest` (schreibend), `KeycloakTargetTest` (409 bei der Anlage) |
 
 ### Benannt statt gebaut
 
 - Folgen einer Weiterleitung innerhalb des Zielservers: der Connector folgt nie; ein Ort am selben Server endet wie
   bisher mit `OPERATION_REJECTED` (`SPEC-141` Nr. 5 erster Satz, `wave-006-adapter`).
 - Weiterleitung auf einen anderen Server **und** niedrigere Transportsicherheit zugleich: die Spezifikation legt den
-  Vorrang der beiden Codes nicht fest; gewählt ist `SCOPE_VIOLATION`, ohne Fall.
+  Vorrang der beiden Codes nicht fest; gewählt ist `SCOPE_VIOLATION`, ohne Fall. Ein Ort ohne `https` gilt am selben
+  Server, wenn der Host gleich ist (der Port kann nicht gleich sein); die Spezifikation sagt es nicht.
+- „Vor jedem Aufruf“ (`SPEC-220` Nr. 8 c)) gilt für die Aufrufe von `apply`: Der Vorab-Abgleich (`readState`) liest
+  ohne Treffer, danach endet `apply` ohne Aufruf; die Spezifikation nennt ihn selbst als Voraussetzung.
 - `SPEC-220` Nr. 8 übrige Buchstaben (Erkennen als `serviceAccount`, Finden, Schreiben ohne Attribute, eigener
   Account, Verwaltungsrechte): ein vorhandener Benutzer mit diesem Namensanfang wird wie jeder Benutzer gelesen.
 - Verwendung eines Verweises „nur gegenüber dieser Gegenstelle“
