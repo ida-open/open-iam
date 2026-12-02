@@ -32,7 +32,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         assertEquals(1, target.users.size)
         assertEquals(creation(), target.users.values.single().marker, "das Kennzeichen steht vor dem Senden fest")
 
-        clock.advance(ProvisioningLimits.backoff(1))
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         worker.runOnce()
 
         val done = orders().single()
@@ -94,7 +94,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         worker.runOnce()
         assertEquals(null, creation(), "der Connector meldete keinen Nachweis")
 
-        clock.advance(ProvisioningLimits.backoff(1))
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         worker.runOnce()
 
         val order = orders().single()
@@ -108,13 +108,13 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         target.loseCreateAnswer = true
         assign()
         worker.runOnce()
-        clock.advance(ProvisioningLimits.backoff(1))
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         target.hideNextRead = true
 
         worker.runOnce()
 
         assertEquals(OrderState.RECONCILING, orders().single().state, "der Nachweis gilt, der nächste Lauf liest das Objekt")
-        clock.advance(ProvisioningLimits.backoff(1))
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         worker.runOnce()
         assertEquals(OrderState.VERIFIED, orders().single().state)
         assertEquals(1, target.users.size)

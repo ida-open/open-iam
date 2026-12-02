@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.api.WorkResult
 import io.github.pt9912.openiam.iam.api.WriteDecision
+import kotlin.random.Random
 
 /**
  * Bearbeitung fälliger Aufträge eines Mandanten (SPEC-119 Nr. 3, SPEC-094): übernehmen, Istzustand lesen, bei Abweichung
@@ -50,6 +51,7 @@ class OrderProcessor(
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
+    private val random: Random = Random.Default,
 ) : ProvisioningWorkPort {
     private val bindings = bindings.associateBy { it.targetId }
     private val accounts = Accounts(objects, relations, records, clock)
@@ -143,7 +145,7 @@ class OrderProcessor(
             val state = read(current.desired)
             if (lost) return
             val failure = state.failure
-            if (failure != null) return finish { OrderStateMachine.readFailed(it, failure, clock.now()) }
+            if (failure != null) return finish { OrderStateMachine.readFailed(it, failure, clock.now(), random) }
             val match = state.matches.singleOrNull()
             if (superseded()) return finish { settleSuperseded(it, match) }
             if (state.matches.size > 1) return finish { OrderStateMachine.quarantine(it, OrderStateMachine.MATCH_AMBIGUOUS, null) }
@@ -158,13 +160,13 @@ class OrderProcessor(
             if (blocked == null) {
                 if (match != null && match.differences.isEmpty()) return finish { verified(it, match) }
                 if (match == null && !DesiredStateRecorder.needsAccount(ref.mapping, current.desired)) return finish { verified(it, null) }
-                if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now()) }
+                if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now(), random) }
                 return execute(current.desired, match, blocked = null)
             }
             if (match == null) return finish { blockedBy(it, blocked) }
             val revocations = Revocations.goal(current.desired, match, ref.mapping)
             if (!Revocations.pending(revocations, match)) return finish { blockedBy(it, blocked) }
-            if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now()) }
+            if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now(), random) }
             execute(revocations, match, blocked)
         }
 
@@ -206,7 +208,7 @@ class OrderProcessor(
             if (revoking && writeSent && failure.errorClass == ErrorClass.PERMANENT) {
                 readBeforeEnd(goal.copy(externalId = current.externalId ?: match?.externalId, creation = creations), failure)
             } else {
-                finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now()) }
+                finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now(), random) }
             }
         }
 
@@ -226,7 +228,7 @@ class OrderProcessor(
                 state.matches.size > 1 -> ConnectorFailure(ErrorClass.AMBIGUOUS)
                 else -> rejection
             }
-            finish { OrderStateMachine.applyFailed(it, readOutcome, writeSent = true, clock.now()) }
+            finish { OrderStateMachine.applyFailed(it, readOutcome, writeSent = true, clock.now(), random) }
         }
 
         /**
@@ -236,7 +238,7 @@ class OrderProcessor(
         private fun alreadyPresent(goal: TargetObject) {
             val match = read(goal.copy(creation = creations)).matches.singleOrNull()
             if (match != null && managed(match)) {
-                finish { OrderStateMachine.mismatch(it, readable = true, clock.now()) }
+                finish { OrderStateMachine.mismatch(it, readable = true, clock.now(), random) }
             } else {
                 finish(::scopeViolation)
             }
@@ -252,14 +254,14 @@ class OrderProcessor(
             val match = state.matches.singleOrNull()
             val failure = state.failure
             when {
-                failure != null && failure.errorClass == ErrorClass.PERMANENT -> finish { OrderStateMachine.readFailed(it, failure, clock.now()) }
-                failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now(), failure.retryAfter) }
+                failure != null && failure.errorClass == ErrorClass.PERMANENT -> finish { OrderStateMachine.readFailed(it, failure, clock.now(), random) }
+                failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now(), random, failure.retryAfter) }
                 match != null && markerMissing(match) -> finish {
                     OrderStateMachine.quarantine(it, OrderStateMachine.TARGET_DEFINITION_MISSING, OrderStateMachine.CONNECTOR_PERMANENT_FAILURE)
                 }
                 match != null && match.foundBy == FoundBy.EXTERNAL_ID && match.differences.isEmpty() ->
                     finish { if (blocked == null) verified(it, match) else blockedBy(it, blocked) }
-                else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now()) }
+                else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now(), random) }
             }
         }
 
@@ -308,7 +310,7 @@ class OrderProcessor(
          */
         private fun settleSuperseded(order: ProvisioningOrder, match: ObservedObject?): ProvisioningOrder =
             if (waitsForVisibility() && !(match != null && match.differences.isEmpty())) {
-                OrderStateMachine.visibilityWait(order, clock.now())
+                OrderStateMachine.visibilityWait(order, clock.now(), random)
             } else {
                 OrderStateMachine.discard(order)
             }

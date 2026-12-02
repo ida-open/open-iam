@@ -241,7 +241,7 @@ class SollzustandTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
     private val delayed = binding.copy(visibilityWindow = window)
     private val delayedRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock)
-    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock), { listOf(tenant) })
+    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock, random = NO_JITTER), { listOf(tenant) })
 
     private fun delayedAssign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
@@ -268,7 +268,7 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(1, granting.attempts)
 
         delayedEnd()
-        clock.advance(ProvisioningLimits.backoff(1))
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         delayedWorker.runOnce()
         assertEquals(listOf(OrderState.RECONCILING, OrderState.PENDING), orders().map { it.state }, "der ältere ist nicht geklärt, der jüngere wartet")
         assertEquals(1, orders().first().attempts, "das Lesen im Fenster ist kein Versuch")
@@ -293,7 +293,7 @@ class SollzustandTest : ProvisioningFixture() {
         delayedWorker.runOnce()
 
         repeat(3) {
-            clock.advance(ProvisioningLimits.backoff(1))
+            clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
             delayedWorker.runOnce()
         }
         assertEquals(1, orders().single().attempts, "kein erneutes apply im Fenster")

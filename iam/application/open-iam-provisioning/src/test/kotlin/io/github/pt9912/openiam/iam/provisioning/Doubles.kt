@@ -38,6 +38,20 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import kotlin.random.Random
+
+/**
+ * Feste Zufallsquelle für den Jitter: [fraction] in [0, 1] legt fest, wo im Band ±20 % die Wartezeit liegt (0 unterer
+ * Rand, 0,5 Mitte, 1 oberer Rand); gelesen wird allein `nextDouble()`.
+ */
+class FixedRandom(private val fraction: Double) : Random() {
+    override fun nextBits(bitCount: Int): Int = 0
+
+    override fun nextDouble(): Double = fraction
+}
+
+/** Quelle in der Mitte des Bands: der Jitter ist 0, die Wartezeit der Basiswert. */
+val NO_JITTER = FixedRandom(0.5)
 
 class TestClock(var now: Instant = Instant.parse("2026-12-01T10:00:00Z")) : Clock {
     override fun now(): Instant = now

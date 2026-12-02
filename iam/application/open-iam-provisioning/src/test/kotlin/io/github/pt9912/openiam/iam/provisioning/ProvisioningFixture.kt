@@ -65,7 +65,7 @@ abstract class ProvisioningFixture {
     )
     protected val directory = FakeDirectory()
     protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock)
-    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock)
+    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, random = NO_JITTER)
     protected val worker = ProvisioningWorker(processor, { listOf(tenant) })
     protected val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
     protected var assignment: RelationInstance? = null

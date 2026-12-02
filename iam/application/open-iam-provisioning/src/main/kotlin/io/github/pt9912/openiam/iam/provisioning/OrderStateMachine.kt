@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.roundToLong
+import kotlin.random.Random
 
 /**
  * Grenzen der Auftragsbearbeitung mit den Werten der Spezifikation; die Tests nennen dieselben Werte. Das Schreibbudget
@@ -19,20 +21,28 @@ object ProvisioningLimits {
     /** `PROVISIONING_MAX_READ_RETRIES` (SPEC-210). */
     const val MAX_READ_RETRIES = 8
 
-    /** `PROVISIONING_BACKOFF` (SPEC-166) ohne Jitter: 2 s, Faktor 2, höchstens 300 s. */
-    fun backoff(retry: Int): Duration {
+    /**
+     * `PROVISIONING_BACKOFF` (SPEC-166): 2 s, Faktor 2, Jitter ±20 % aus [random], höchstens 300 s auch nach dem Jitter.
+     * Bei fester Quelle ist die Funktion rein.
+     */
+    fun backoff(retry: Int, random: Random): Duration {
         val seconds = 2L shl (retry - 1).coerceIn(0, 20)
-        return Duration.ofSeconds(seconds.coerceAtMost(HIGHEST_WAIT.seconds))
+        val base = seconds.coerceAtMost(HIGHEST_WAIT.seconds) * MILLIS_PER_SECOND
+        val jittered = base * (1.0 + random.nextDouble(-JITTER, JITTER))
+        return minOf(Duration.ofMillis(jittered.roundToLong()), HIGHEST_WAIT)
     }
 
     /**
-     * Wartezeit vor der nächsten Wiederholung (SPEC-166): `min(max(Backoff, r), Höchstwartezeit)` mit dem `Retry-After`
-     * `r` des Ziels. Ein `r` über der Höchstwartezeit ergibt genau sie; auf `r` liegt kein Jitter.
+     * Wartezeit vor der nächsten Wiederholung (SPEC-166): `min(max(jitter(Backoff), r), Höchstwartezeit)` mit dem
+     * `Retry-After` `r` des Ziels. Ein `r` über der Höchstwartezeit ergibt genau sie; auf `r` liegt kein Jitter.
      */
-    fun wait(retry: Int, retryAfter: Duration?): Duration {
-        val backoff = backoff(retry)
+    fun wait(retry: Int, retryAfter: Duration?, random: Random): Duration {
+        val backoff = backoff(retry, random)
         return minOf(if (retryAfter == null) backoff else maxOf(backoff, retryAfter), HIGHEST_WAIT)
     }
+
+    private const val JITTER = 0.2
+    private const val MILLIS_PER_SECOND = 1000.0
 
     private val HIGHEST_WAIT: Duration = Duration.ofSeconds(300)
 }
@@ -101,7 +111,7 @@ object OrderStateMachine {
     )
 
     /** Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs, beim Klären eines Ausgangs oder nach `ACCEPTED`. */
-    fun readFailed(order: ProvisioningOrder, failure: ConnectorFailure, now: Instant): ProvisioningOrder =
+    fun readFailed(order: ProvisioningOrder, failure: ConnectorFailure, now: Instant, random: Random): ProvisioningOrder =
         when (failure.errorClass) {
             ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
             ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
@@ -113,7 +123,7 @@ object OrderStateMachine {
                     order.copy(
                         state = OrderState.RETRYABLE,
                         readRetries = retries,
-                        nextRunAt = now.plus(ProvisioningLimits.wait(retries, failure.retryAfter)),
+                        nextRunAt = now.plus(ProvisioningLimits.wait(retries, failure.retryAfter, random)),
                         leaseUntil = null,
                         version = order.version + 1,
                     )
@@ -136,33 +146,39 @@ object OrderStateMachine {
     }
 
     /** `apply` endete mit einem Fehler; [writeSent] sagt, ob in diesem Versuch ein schreibender Aufruf gesendet wurde. */
-    fun applyFailed(order: ProvisioningOrder, failure: ConnectorFailure, writeSent: Boolean, now: Instant): ProvisioningOrder =
+    fun applyFailed(
+        order: ProvisioningOrder,
+        failure: ConnectorFailure,
+        writeSent: Boolean,
+        now: Instant,
+        random: Random,
+    ): ProvisioningOrder =
         when (failure.errorClass) {
             ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
             ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
             ErrorClass.RETRYABLE ->
                 if (!writeSent) {
-                    readFailed(order, failure, now)
+                    readFailed(order, failure, now, random)
                 } else {
-                    retryAfterWrite(order, OrderState.RETRYABLE, outcomeUnknown = false, failure.retryAfter, now)
+                    retryAfterWrite(order, OrderState.RETRYABLE, outcomeUnknown = false, failure.retryAfter, now, random)
                 }
             ErrorClass.OUTCOME_UNKNOWN ->
                 if (!writeSent) {
-                    readFailed(order, failure.copy(errorClass = ErrorClass.RETRYABLE), now)
+                    readFailed(order, failure.copy(errorClass = ErrorClass.RETRYABLE), now, random)
                 } else {
-                    retryAfterWrite(order, OrderState.RECONCILING, outcomeUnknown = true, failure.retryAfter, now)
+                    retryAfterWrite(order, OrderState.RECONCILING, outcomeUnknown = true, failure.retryAfter, now, random)
                 }
         }
 
     /**
      * Ein Ziel mit verzögerter Sichtbarkeit zeigt die Wirkung des gesendeten Aufrufs noch nicht, und das Fenster läuft
      * (SPEC-138 Nr. 5): `RECONCILING` nach `RECONCILING`, der Ausgang bleibt unbekannt, kein erneutes `apply`, kein Versuch.
-     * Der nächste Lauf liest nach dem Backoff, spätestens am Ende des Fensters.
+     * Der nächste Lauf liest nach dem gejitterten Backoff, spätestens am Ende des Fensters.
      */
-    fun visibilityWait(order: ProvisioningOrder, now: Instant): ProvisioningOrder = order.copy(
+    fun visibilityWait(order: ProvisioningOrder, now: Instant, random: Random): ProvisioningOrder = order.copy(
         state = OrderState.RECONCILING,
         outcomeUnknown = true,
-        nextRunAt = minOf(order.visibleUntil ?: now, now.plus(ProvisioningLimits.backoff(1))),
+        nextRunAt = minOf(order.visibleUntil ?: now, now.plus(ProvisioningLimits.backoff(1, random))),
         leaseUntil = null,
         version = order.version + 1,
     )
@@ -171,16 +187,22 @@ object OrderStateMachine {
      * Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). Läuft das
      * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]).
      */
-    fun mismatch(order: ProvisioningOrder, readable: Boolean, now: Instant, retryAfter: Duration? = null): ProvisioningOrder =
+    fun mismatch(
+        order: ProvisioningOrder,
+        readable: Boolean,
+        now: Instant,
+        random: Random,
+        retryAfter: Duration? = null,
+    ): ProvisioningOrder =
         if (readable && order.visibleUntil?.isAfter(now) == true) {
-            visibilityWait(order, now)
+            visibilityWait(order, now, random)
         } else if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
             quarantine(order, if (readable) VERIFICATION_MISMATCH else RETRIES_EXHAUSTED, null)
         } else {
             order.copy(
                 state = OrderState.RECONCILING,
                 outcomeUnknown = !readable,
-                nextRunAt = if (readable) now else now.plus(ProvisioningLimits.wait(order.attempts, retryAfter)),
+                nextRunAt = if (readable) now else now.plus(ProvisioningLimits.wait(order.attempts, retryAfter, random)),
                 leaseUntil = null,
                 version = order.version + 1,
             )
@@ -209,6 +231,7 @@ object OrderStateMachine {
         outcomeUnknown: Boolean,
         retryAfter: Duration?,
         now: Instant,
+        random: Random,
     ): ProvisioningOrder =
         if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
             quarantine(order, RETRIES_EXHAUSTED, null).copy(outcomeUnknown = outcomeUnknown)
@@ -216,7 +239,7 @@ object OrderStateMachine {
             order.copy(
                 state = state,
                 outcomeUnknown = outcomeUnknown,
-                nextRunAt = now.plus(ProvisioningLimits.wait(order.attempts, retryAfter)),
+                nextRunAt = now.plus(ProvisioningLimits.wait(order.attempts, retryAfter, random)),
                 leaseUntil = null,
                 version = order.version + 1,
             )
