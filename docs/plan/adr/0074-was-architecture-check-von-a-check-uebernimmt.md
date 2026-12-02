@@ -102,7 +102,8 @@ ignore`, `qualified_names`, `allowed_imports` und `coverage: fail` ohne `build_e
 Gates“: Die vier Schalter ersetzen Zeilen von `.a-check.yml`, schließen akzeptierte Negative oder machen einen stillen
 Ausfall zum Befund, ohne dass eine zweite Regelquelle oder eine Lockerung entsteht; sie kosten Rauschen (zwei
 Befundzeilen für denselben Verstoß, Nr. 2 b)) und ein Beispiel je Schalter mit eigener Zeile. Die übrigen Schalter
-kosten Pflege oder Beispiele und schließen kein Negativ, das heute trägt. Der Pin bleibt v0.25.0.
+kosten Pflege oder Beispiele und schließen kein Negativ, das heute trägt. Der Pin wechselt auf v0.26.0 (Entscheidung
+des Operators am 2026-12-02); gemessen ist mit v0.25.0, der Wechsel ändert auf dem Baum keinen Befund (Geschichte).
 
 1. **Antwort auf den Trigger von [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md), je Issue.** „Übernommen“
    heißt: Nr. 2; „nicht übernommen“: Nr. 3 mit Grund und Trigger; „offen“: Nr. 4.
@@ -225,7 +226,8 @@ kosten Pflege oder Beispiele und schließen kein Negativ, das heute trägt. Der 
      [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f) und der Aufruf weist sie ab (Nr. 5).
 4. **Weiter offen, weil nicht geliefert, und nicht gebraucht.** #13 (Ausnahmen), #17 (JSON/JUnit), #18 (Regel-ID je
    Kante), #22 (Treffer im `construct-leak`) und #24 (`**` in der Mitte eines Schicht-Globs) sind mit v0.25.0 nicht
-   geliefert; `architecture-check` braucht sie nicht, das Lastenheft verlangt sie nicht
+   geliefert und kommen mit v0.26.0; `architecture-check` braucht sie nicht (#24 ist ein nicht gesetzter Opt-in, #22
+   ändert den Wortlaut nur für Regex-`constructs`, die `.a-check.yml` nicht führt), das Lastenheft verlangt sie nicht
    ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f) und §Konsequenzen). **Keine Ausnahme** bleibt:
    [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f) gilt unverändert. #19 Teil 2 („ruft auf“,
    inferierte Typen) bleibt beim Review. Der Trigger ist je Issue die Lieferung (Release-Notes beim Wechsel des Pins).
@@ -558,6 +560,7 @@ Entwurf und am Baum). Image von a-check:
 |---|---|---|
 | 2026-12-02 | Proposed. Anlass: der erste Re-Evaluierungs-Trigger von [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) ist mit a-check v0.25.0 eingetreten. Architect-Lauf auf w1 | [`belege/0074/`](belege/0074/README.md) |
 | 2026-12-02 | Nachzug nach Review, weiter Proposed: die vier Einträge für die JDK-Technik bleiben (Java, Name im Vorlagen-Ausdruck); `coverage: fail` übernommen; die Liste von `allowed_imports` bestimmt; Ausgang von `THR-031` je Teil; Eigenschaftskette als akzeptierte Grenze; Grund von `cycles` und `implements`; Fundort der zwei Schlüssel; Folgepflichten | Review-Report [`2026-12-02-adr-0074.md`](../../reviews/2026-12-02-adr-0074.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Pin auf v0.26.0 nach Entscheidung des Operators; Probe auf dem Baum: 0 Befunde, 19 Beispiele wie erwartet, Schlüsselprobe Exit 2 | CHANGELOG von a-check §0.26.0 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
