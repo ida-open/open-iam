@@ -1,6 +1,6 @@
 # ADR-0046: Auslösende Personen über Verarbeitungsschritte und Befehle von Prozessen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -212,7 +212,7 @@ Zu den Schritten einer Definition:
 |---|---|---|
 | Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port. a-check drückt das als Import aus; das Beispiel kommt mit dem Slice, der die Regel baut ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1); der Lauf trifft allein Module dieses Repos, Anwendungen erreicht die Regel über das Testkit ([`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 3 d)), und die Abweisung zur Laufzeit hält den Weg unabhängig davon | `make architecture-check`, `make architecture-fixtures` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port. a-check drückt das als Import aus; das Beispiel kommt mit dem Slice, der die Regel baut; der Lauf trifft allein Module dieses Repos, Anwendungen erreicht die Regel über das Testkit ([`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 3 d)), und die Abweisung zur Laufzeit hält den Weg unabhängig davon | `make architecture-check`, `make architecture-fixtures` |
 | E2E | `REG-E2E-015`: erwartetes Ereignis in beiden Zustellfolgen ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -244,3 +244,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Grenze der eigenen Policy in der Bedrohungszeile zu `THR-046` und `THR-051`; `ARCH-NEG-19` als Beispiel, das mit dem Slice der Regel kommt ([ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1); Re-Evaluierungs-Trigger zu Nr. 6 und Nr. 7; Grenze zu Urhebern gelesener Objekte über Relationen und zu anderen Auslösern | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Grenze zu `ARCH-NEG-19` für Anwendungen ergänzt, weiter Proposed | Review-Report [`2026-12-02-adr-paket-kern.md`](../../reviews/2026-12-02-adr-paket-kern.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (kern) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

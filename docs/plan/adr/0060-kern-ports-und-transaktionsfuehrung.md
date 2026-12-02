@@ -1,6 +1,6 @@
 # ADR-0060: Kern-Ports: der Anwendungsfall führt die Transaktion
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -218,3 +218,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Nr. 7 nach Durchsicht in getrenntem Kontext, weiter Proposed: Folgepflichten, Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `SPEC-531` in `Schärft:`; Re-Evaluierungs-Trigger zu Nr. 6 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Folgepflicht (Spezifikation) auf den Stand der Spezifikation gebracht, der Abschnitt zu Nr. 7 besteht | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (persistenz) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

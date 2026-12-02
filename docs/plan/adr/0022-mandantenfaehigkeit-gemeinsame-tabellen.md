@@ -1,6 +1,6 @@
 # ADR-0022: Mandantenfähigkeit: gemeinsame Tabellen mit Mandantenkennung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -245,3 +245,4 @@ Erneut prüfen, wenn
 | 2026-11-26 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Make-Target der Port-Contract-Fixtures `make contract-test`; Re-Evaluierungs-Trigger zu Nr. 2; Grenze zu Aufrufen ohne Mandanten als hingenommene Folge mit Trigger | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Verweis der Zeile zu Aufrufen ohne Mandanten auf den Punkt statt auf die Zählung; Trigger und „Warum tragbar“ dieser Zeile im Wortlaut | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (persistenz) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

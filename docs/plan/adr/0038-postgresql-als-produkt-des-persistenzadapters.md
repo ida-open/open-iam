@@ -1,6 +1,6 @@
 # ADR-0038: PostgreSQL als Produkt des Persistenzadapters
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -164,3 +164,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-25 | Proposed | — |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Aufträge in der lokalen Transaktion nur ohne Messaging-Adapter, mit Adapter legt sie der Calculation-Consumer an | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (persistenz) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

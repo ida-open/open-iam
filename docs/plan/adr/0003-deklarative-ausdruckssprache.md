@@ -1,6 +1,6 @@
 # ADR-0003: Deklarative Ausdruckssprache
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -211,3 +211,4 @@ Erneut prüfen, wenn
 | 2026-10-23 | Proposed | — |
 | 2026-11-29 | Nachzug, weiter Proposed: Teilentscheidungen Form (Baum aus JSON-Knoten), fehlende Werte, Entzug ohne Validierung, Zurückschreiben ohne Validierung und keine berechneten Attribute in Validierungen | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: je Teilentscheidung ein Re-Evaluierungs-Trigger mit Messgröße; Kopf-Datum und Geschichte angeglichen (Zeile vom 2026-11-29 nachgetragen) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (kern) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

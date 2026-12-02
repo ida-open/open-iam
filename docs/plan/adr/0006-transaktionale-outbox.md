@@ -1,6 +1,6 @@
 # ADR-0006: Transaktionale Outbox
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -147,3 +147,4 @@ seiner Berechtigung ihn nicht liefert, oder wenn eine Anforderung Attributwerte 
 | 2026-10-23 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Recalculation-Aufträge in der Transaktion nur ohne Messaging-Adapter, mit Adapter legt sie der Calculation-Consumer an, [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) genannt; Re-Evaluierungs-Trigger zum Inhalt der Ereignisse | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Option D der Alternativen nennt die Aufträge in der Transaktion nur ohne Messaging-Adapter; Fitness Function zum Inhalt der Ereignisse (`E2E-011`, `REG-E2E-011`) als Soll | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (persistenz) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |

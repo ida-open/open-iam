@@ -1,6 +1,6 @@
 # ADR-0050: Regelpakete: zwei Unterschriften, Bindung, Reihenfolge der Stände und Audit der Installation
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -182,3 +182,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `ARC-025` in `Schärft:`, die Entscheidung legt deren Inhalt fest; Re-Evaluierungs-Trigger zu Nr. 5 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Re-Evaluierungs-Trigger zu Nr. 3 ergänzt, weiter Proposed | Review-Report [`2026-12-02-adr-paket-kern.md`](../../reviews/2026-12-02-adr-paket-kern.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach Durchsicht in getrenntem Kontext ohne HIGH und Freigabe des Operators | Review-Berichte [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) und des Pakets (kern) — die Verweise verfallen mit den Berichten, die Entscheidung bleibt gültig |
