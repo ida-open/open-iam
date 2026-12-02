@@ -318,8 +318,11 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             differences = differences,
             marker = user.marker,
         )
-        return TargetState(if (duplicateMatchAfterApply && applied.isNotEmpty()) listOf(observed, observed) else listOf(observed))
+        return TargetState(matchesOf(observed))
     }
+
+    private fun matchesOf(observed: ObservedObject): List<ObservedObject> =
+        if (duplicateMatchAfterApply && applied.isNotEmpty()) listOf(observed, observed) else listOf(observed)
 
     /** Entzüge, Ziel von `enabled` (ohne Änderung `null`) und neue Zuordnungen für [obj]. */
     private fun plan(target: TargetRef, obj: TargetObject, user: User): Triple<List<TargetGrant>, Boolean?, List<TargetGrant>> {
@@ -334,12 +337,15 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         return Triple(held.filter { it in positive && it !in want }, enable, want.filter { it !in held }.sortedBy { it.name })
     }
 
+    /** Der Fehler, mit dem `apply` vor jedem schreibenden Aufruf endet: [rejectApply] oder, ohne Verbindung, vorübergehend. */
+    private fun earlyFailure(): ConnectorFailure? =
+        rejectApply ?: ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE).takeIf { unavailable }
+
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         settle()
         onApply()
         applied += command.obj
-        rejectApply?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
-        if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
+        earlyFailure()?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
         val obj = command.obj
         val user = obj.externalId?.let { users[it] } ?: when (val created = create(obj, session)) {
             is ProvisioningResult -> return created
