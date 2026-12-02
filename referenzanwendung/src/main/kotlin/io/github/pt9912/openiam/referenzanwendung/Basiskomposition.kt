@@ -51,10 +51,10 @@ import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
-import io.github.pt9912.openiam.iam.provisioning.RolePermissions
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import java.sql.Connection
 import java.time.Duration
@@ -65,7 +65,8 @@ import java.util.UUID
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
  * Neuberechnung, Prozesskern ohne Prozess-Adapter, Persistenzadapter, `open-iam-identity`, die Zuweisungsschranke aus
  * `open-iam-access` und `open-iam-provisioning` mit den gebundenen Zielen (SPEC-101, SPEC-283). Sie enthält keine
- * Fachregel; Typ, Zuteilungen, Ziele mit ihrer Abbildung und die Berechtigungen der Rollen sind ihre Konfiguration, Regeln
+ * Fachregel; Typ, Zuteilungen und Ziele mit ihrer Abbildung sind ihre Konfiguration, die Berechtigungen der Rollen
+ * stehen im Attribut `permissions` des Objekts `role`, Regeln
  * und Prozesse stehen in den Regelpaketen [anzeigename] und [anzeigenameMitRolle]. Jede Instanz ist ein Replikat: Ihre
  * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
@@ -84,7 +85,6 @@ class Basiskomposition(
     claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
     leaseDuration: Duration = RecalculationRunner.ORDER_LEASE_DURATION,
     targets: List<ProvisioningTargetBinding> = emptyList(),
-    rolePermissions: RolePermissions = { _, _ -> emptySet() },
     assignmentParticipant: DesiredStateParticipant? = null,
     installationId: String = INSTALLATION_ID,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
@@ -106,7 +106,7 @@ class Basiskomposition(
     private val stands = RuleStands(catalog)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, rolePermissions, targets, clock)
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records), targets, clock)
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(objectStore, relations, records, outbox, audit, assignmentParticipant ?: desiredState, clock)
@@ -148,7 +148,7 @@ class Basiskomposition(
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
-    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock)
+    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, objectStore, relations, targets, clock)
 
     /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
@@ -188,6 +188,9 @@ class Basiskomposition(
         /** Kennung der Rolle, die das Paket [anzeigenameMitRolle] zuweist; die Anwendung legt sie je Mandant an. */
         val ROLLE_BERICHTE: UUID = UUID.fromString("3f6d2c1a-7b4e-4c2a-9e8f-1a2b3c4d5e6f")
 
+        /** Benutzerattribut des Ziels `keycloak`, das das Kennzeichen der Anlage trägt; das User Profile des Realms deklariert es. */
+        const val OWNERSHIP_MARKER = "openiam_owner"
+
         /** Berechtigung, die die Abbildung des Ziels `keycloak` auf die Realm-Rolle `viewer` führt. */
         const val REPORTS_READ = "reports.read"
 
@@ -206,7 +209,13 @@ class Basiskomposition(
             mapping = TargetMapping(
                 scope = mapOf("realm" to listOf("openiam-ziel")),
                 objects = listOf(
-                    ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email")),
+                    ObjectMapping(
+                        "identity",
+                        "user",
+                        AccountRule(AccountRule.Mode.ENTITLED),
+                        Correlation("username", "email"),
+                        ownershipMarker = OWNERSHIP_MARKER,
+                    ),
                 ),
                 entitlements = listOf(
                     EntitlementGrants(REPORTS_READ, listOf(TargetGrant("REALM_ROLE", "viewer"))),

@@ -24,11 +24,16 @@ data class TargetMapping(
     val allowDelete: Boolean = false,
 )
 
+/**
+ * `ownershipMarker` nennt das Feld des Ziels, das das Kennzeichen der Anlage trägt (SPEC-365 Nr. 3 c)); ohne Angabe
+ * schreibt ein Connector, der es braucht, nichts.
+ */
 data class ObjectMapping(
     val sourceTypeId: String,
     val objectClass: String,
     val accountRule: AccountRule,
     val correlation: Correlation,
+    val ownershipMarker: String? = null,
 )
 
 data class AccountRule(val mode: Mode) {
@@ -76,16 +81,26 @@ data class TargetRef(
 enum class TargetObjectState { ACTIVE, DISABLED, DELETED }
 
 /**
+ * Nachweis der Anlage eines Zielobjekts (SPEC-365 Nr. 3): ein Kennzeichen mit mindestens 128 Bit Zufall, das der
+ * Connector vor dem Senden wählt und mit der Anlage ins Ziel schreibt.
+ */
+data class CreationProof(val marker: String)
+
+/**
  * Zielvorgabe eines Zielobjekts (SPEC-450 Nr. 2 c)). Ein fehlendes `state` oder `assignments` heißt: nicht ändern und
- * nicht vergleichen; `assignments` ist sonst die vollständige Menge innerhalb der Positivliste.
+ * nicht vergleichen; `assignments` ist sonst die vollständige Menge innerhalb der Positivliste. Ein fehlendes
+ * `matchValue` heißt: Das Quellattribut des Abgleichsmerkmals hat keinen Wert (SPEC-340 Nr. 7 d)). `creation` setzt das
+ * Framework je Versuch aus dem gespeicherten Nachweis der Anlage; es ist nicht Teil der Zielvorgabe des Auftrags
+ * (SPEC-451 Nr. 1).
  */
 data class TargetObject(
     val subjectId: UUID,
     val objectClass: String,
-    val matchValue: TypedValue,
+    val matchValue: TypedValue?,
     val externalId: String? = null,
     val state: TargetObjectState? = null,
     val assignments: List<TargetGrant>? = null,
+    val creation: List<CreationProof> = emptyList(),
 )
 
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
@@ -94,6 +109,7 @@ enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DEL
 
 data class Difference(val kind: DifferenceKind, val name: String)
 
+/** `marker` ist das Kennzeichen der Anlage, das das Objekt im Ziel trägt (SPEC-365 Nr. 3 c)); ohne eines `null`. */
 data class ObservedObject(
     val externalId: String,
     val matchValue: TypedValue?,
@@ -101,6 +117,7 @@ data class ObservedObject(
     val state: TargetObjectState?,
     val assignments: List<TargetGrant>,
     val differences: List<Difference>,
+    val marker: String? = null,
 )
 
 /** Antwort des Ziels als Wert, nicht als Ausnahme (SPEC-450 Nr. 7). */
@@ -119,6 +136,9 @@ interface ApplySession {
 
     /** Meldet die vom Ziel gelieferte Kennung eines angelegten Objekts vor jedem weiteren Aufruf (SPEC-450 Nr. 6 c)). */
     fun recordDelivered(externalId: String)
+
+    /** Speichert den Nachweis der Anlage, bevor der anlegende Aufruf geht (SPEC-365 Nr. 3 c)); scheitert er, geht keiner. */
+    fun recordCreation(proof: CreationProof)
 }
 
 enum class WriteDecision { PROCEED, STOP }
@@ -142,10 +162,10 @@ interface ProvisioningTarget {
 
 /**
  * Meldung einer Änderung des Sollzustands, die kein Objekt schreibt (SPEC-451 Nr. 6), in der Transaktion des Aufrufers;
- * Umsetzung `open-iam-provisioning`.
+ * Umsetzung `open-iam-provisioning`. `correlationId` ist die der Änderung; die Aufträge tragen sie weiter.
  */
 fun interface DesiredStateParticipant {
-    fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet)
+    fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet, correlationId: String)
 }
 
 data class WorkResult(val processed: Int, val more: Boolean)

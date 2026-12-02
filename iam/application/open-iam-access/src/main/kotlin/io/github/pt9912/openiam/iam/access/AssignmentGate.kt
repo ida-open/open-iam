@@ -186,7 +186,7 @@ class AssignmentGate(
                 causes = context.causes,
             ),
         )
-        desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes)
+        desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
         val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
         val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString(), "assignmentId" to assignmentId.toString())
         audit.append(tx, TransactionScope.Tenant(context.tenantId), listOf(event(context, ref, governance, "EXECUTED", null)))

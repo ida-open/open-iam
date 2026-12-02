@@ -10,8 +10,13 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.ProvisioningTarget
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
@@ -20,11 +25,14 @@ import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import java.time.Duration
 import java.util.UUID
 
 /**
  * Ein gebundenes Ziel: Abbildung mit Version, Zugang, Connector und die Zeitgrenzen, mit denen der Connector gebaut ist;
  * die Komposition nennt sie. Aus [timeouts] folgt das Schreibbudget der Aufträge dieses Ziels (SPEC-119 Nr. 3).
+ * [visibilityWindow] ist `TARGET_VISIBILITY_WINDOW` (SPEC-161) für ein Ziel, dessen Änderungen verzögert sichtbar werden
+ * (SPEC-138 Nr. 5); ohne Angabe sind sie sofort sichtbar.
  */
 data class ProvisioningTargetBinding(
     val targetId: String,
@@ -33,103 +41,144 @@ data class ProvisioningTargetBinding(
     val access: TargetAccess,
     val target: ProvisioningTarget,
     val timeouts: TargetTimeouts,
+    val visibilityWindow: Duration? = null,
 ) {
     fun ref(tenantId: TenantId) = TargetRef(tenantId, targetId, mappingVersion, mapping, access)
 }
 
 /**
- * Berechtigungen einer Rolle (SPEC-308 Nr. 1 a)) je Mandant und Kennung der Rolle; die Komposition liefert sie.
- * Grenze: Das Attribut `permissions` des Objekts `role` liest dieses Modul nicht.
- */
-typealias RolePermissions = (TenantId, UUID) -> Set<String>
-
-/**
  * Sollzustand je Paar aus Ziel und Identität und das Entstehen der Aufträge (SPEC-225 Nr. 1 bis 3, SPEC-451 Nr. 6) in der
- * Transaktion des Aufrufers. Zuordnungen `E` sind die Berechtigungen der Rollen, die die Relation `role_assignment` der
- * Identität zuordnet (SPEC-309 Nr. 1 c)). Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein
- * Auftrag in `PENDING` entsteht; ein früherer in `PENDING` oder `RETRYABLE` ohne unbekannten Ausgang wird verworfen
- * (SPEC-225 Nr. 3 b) (1)). Grenze: Der Zustand des Lebenszyklus wird nicht gelesen; der Sollzustand des Kontos ist
- * `ACTIVE`.
+ * Transaktion des Aufrufers. Zustand und Grund liest er über [IdentityDirectory] (SPEC-341 Nr. 1 a)); die Zuordnungen `E`
+ * sind die `permissions` der Rollen, die die Relation `role_assignment` der Identität zuordnet (SPEC-253 Nr. 10 a),
+ * SPEC-309 Nr. 1 c)). Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein Auftrag in `PENDING`
+ * entsteht; ein früherer in `PENDING` oder `RETRYABLE` ohne unbekannten Ausgang wird verworfen (SPEC-225 Nr. 3 b) (1)).
+ * Der Auftrag trägt `causes` und `correlationId` der Meldung.
+ * Grenze: `DELETED` ergibt `DISABLED` ohne Zuordnung; ein Löschauftrag entsteht nie (SPEC-225 Nr. 4, der Port kennt kein
+ * `accountDelete`).
  */
 class DesiredStateRecorder(
     private val objects: ObjectStore,
     private val relations: RelationStore,
     private val records: RecordStore,
-    private val rolePermissions: RolePermissions,
+    private val directory: IdentityDirectory,
     private val bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
 ) : DesiredStateParticipant {
-    override fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet) {
+    /** Der Sollzustand des Kontos mit den Zuordnungen, die er verlangt (SPEC-225 Nr. 2). */
+    private data class Intent(val state: TargetObjectState, val entitlements: Set<String>)
+
+    /** Was eine Meldung für alle Aufträge ihrer Identität gemeinsam hat. */
+    private class Report(
+        val tenantId: TenantId,
+        val causes: CauseSet,
+        val correlationId: String,
+        val personIds: List<String>,
+    )
+
+    override fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet, correlationId: String) {
         for (identityId in identityIds.distinct().sorted()) {
             val identity = objects.find(tx, tenantId, IDENTITY_TYPE_ID, identityId, forUpdate = false) ?: continue
-            val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, MAX_ASSIGNMENTS)
-            check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
-            val entitlements = roles.flatMap { rolePermissions(tenantId, it.sourceId) }.toSet()
+            val lifecycle = checkNotNull(directory.lifecycle(tx, tenantId, identityId)) { "Identität $identityId ohne Lebenszyklus" }
+            val intent = intent(lifecycle, entitlements(tx, tenantId, identityId)) ?: continue
+            val report = Report(tenantId, causes, correlationId, directory.personIds(tx, tenantId, identityId))
             for (binding in bindings) {
-                val desired = desired(binding.mapping, identityId, identity.properties, entitlements) ?: continue
-                record(tx, tenantId, binding, desired)
+                val desired = desired(binding.mapping, identityId, identity.properties, intent) ?: continue
+                record(tx, report, binding, desired)
             }
         }
     }
 
-    private fun desired(
-        mapping: TargetMapping,
-        identityId: UUID,
-        properties: Map<String, TypedValue>,
-        entitlements: Set<String>,
-    ): Pair<TargetObject, Boolean>? {
+    /** `PLANNED`: kein Auftrag, die Identität hat in keinem Ziel ein Konto (SPEC-225 Nr. 2). */
+    private fun intent(lifecycle: DirectoryLifecycle, entitlements: Set<String>): Intent? = when (lifecycle.state) {
+        DirectoryState.PLANNED -> null
+        DirectoryState.ACTIVE -> Intent(TargetObjectState.ACTIVE, entitlements)
+        DirectoryState.DISABLED -> Intent(
+            TargetObjectState.DISABLED,
+            if (lifecycle.reason == DirectoryReason.LEFT) emptySet() else entitlements,
+        )
+        DirectoryState.DELETED -> Intent(TargetObjectState.DISABLED, emptySet())
+    }
+
+    private fun entitlements(tx: Transaction, tenantId: TenantId, identityId: UUID): Set<String> {
+        val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, MAX_ASSIGNMENTS)
+        check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
+        return roles.flatMap { permissions(tx, tenantId, it.sourceId) }.toSet()
+    }
+
+    /** `permissions` der Rolle (SPEC-308 Nr. 1 a)): ein JSON-Array von Texten im Textattribut; ohne Rolle oder Attribut leer. */
+    private fun permissions(tx: Transaction, tenantId: TenantId, roleId: UUID): List<String> {
+        val role = objects.find(tx, tenantId, ROLE_TYPE_ID, roleId, forUpdate = false)
+        val text = role?.properties?.get(PERMISSIONS) as TypedValue.Text? ?: return emptyList()
+        return (JsonReader.read(text.value) as List<*>).map { it as String }
+    }
+
+    private fun desired(mapping: TargetMapping, identityId: UUID, properties: Map<String, TypedValue>, intent: Intent): TargetObject? {
         val objectMapping = mapping.objects.firstOrNull { it.sourceTypeId == IDENTITY_TYPE_ID } ?: return null
-        val matchValue = properties[objectMapping.correlation.sourceAttributeId] ?: return null
         val grants = mapping.entitlements
-            .filter { it.entitlement in entitlements }
+            .filter { it.entitlement in intent.entitlements }
             .flatMap { it.grants }
             .distinct()
             .sortedWith(compareBy<TargetGrant>({ it.kind }, { it.name }, { it.qualifier.orEmpty() }))
-        val obj = TargetObject(identityId, objectMapping.objectClass, matchValue, state = TargetObjectState.ACTIVE, assignments = grants)
-        return obj to needsAccount(mapping, obj)
+        val matchValue = properties[objectMapping.correlation.sourceAttributeId]
+        return TargetObject(identityId, objectMapping.objectClass, matchValue, state = intent.state, assignments = grants)
     }
 
-    private fun record(tx: Transaction, tenantId: TenantId, binding: ProvisioningTargetBinding, desired: Pair<TargetObject, Boolean>) {
-        val (obj, needsAccount) = desired
+    private fun record(tx: Transaction, report: Report, binding: ProvisioningTargetBinding, obj: TargetObject) {
+        val tenantId = report.tenantId
         val key = ProvisioningRecords.pairKey(binding.targetId, obj.subjectId)
         val pair = records.get(tx, tenantId, ProvisioningRecords.PAIR_TABLE, key, LockMode.EXCLUSIVE)?.let(ProvisioningRecords::pair)
-        if (pair == null && !needsAccount) return
+        if (pair == null && !needsAccount(binding.mapping, obj)) return
         val latest = pair?.let { latestOrder(tx, tenantId, it) }
         if (latest != null && latest.desired == obj) return
-        val now = clock.now()
         val version = (pair?.desiredVersion ?: 0) + 1
-        if (pair == null) {
-            records.insert(
-                tx,
-                tenantId,
-                ProvisioningRecords.PAIR_TABLE,
-                ProvisioningRecords.record(TargetPair(binding.targetId, obj.subjectId, binding.target.targetType, version, null, 1)),
-            )
-        } else {
-            val updated = records.update(
-                tx,
-                tenantId,
-                ProvisioningRecords.PAIR_TABLE,
-                key,
-                Record(mapOf("version" to TypedValue.Integer(pair.version))),
-                Record(mapOf("desired_version" to TypedValue.Integer(version), "version" to TypedValue.Integer(pair.version + 1))),
-            )
-            check(updated) { "Paar änderte sich trotz Sperre" }
-        }
+        advancePair(tx, tenantId, binding, obj, pair, version)
         if (latest != null && latest.state in SUPERSEDE_NOW && !latest.outcomeUnknown) {
             val discarded = OrderStateMachine.discard(latest)
             check(write(tx, tenantId, latest, discarded)) { "Auftrag änderte sich trotz Sperre des Paars" }
         }
+        records.insert(tx, tenantId, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order(report, binding, obj, version)))
+    }
+
+    private fun advancePair(
+        tx: Transaction,
+        tenantId: TenantId,
+        binding: ProvisioningTargetBinding,
+        obj: TargetObject,
+        pair: TargetPair?,
+        version: Long,
+    ) {
+        if (pair == null) {
+            val created = TargetPair(binding.targetId, obj.subjectId, binding.target.targetType, version, null, 1)
+            records.insert(tx, tenantId, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(created))
+            return
+        }
+        val updated = records.update(
+            tx,
+            tenantId,
+            ProvisioningRecords.PAIR_TABLE,
+            ProvisioningRecords.pairKey(binding.targetId, obj.subjectId),
+            Record(mapOf("version" to TypedValue.Integer(pair.version))),
+            Record(mapOf("desired_version" to TypedValue.Integer(version), "version" to TypedValue.Integer(pair.version + 1))),
+        )
+        check(updated) { "Paar änderte sich trotz Sperre" }
+    }
+
+    private fun order(report: Report, binding: ProvisioningTargetBinding, obj: TargetObject, version: Long): ProvisioningOrder {
         val commandId = ProvisioningOrder.commandId(binding.targetId, obj.subjectId, version)
-        val order = ProvisioningOrder(
-            tenantId = tenantId,
+        val now = clock.now()
+        return ProvisioningOrder(
+            tenantId = report.tenantId,
             orderId = ProvisioningOrder.orderId(commandId),
             commandId = commandId,
             targetId = binding.targetId,
+            bindingId = binding.access.bindingId,
+            subjectTypeId = ProvisioningOrder.SUBJECT_TYPE_ID,
             subjectId = obj.subjectId,
+            subjectPersonIds = report.personIds,
             desiredVersion = version,
             mappingVersion = binding.mappingVersion,
             desired = obj,
+            causes = report.causes,
             state = OrderState.PENDING,
             attempts = 0,
             readRetries = 0,
@@ -137,15 +186,15 @@ class DesiredStateRecorder(
             leaseVersion = 0,
             leaseUntil = null,
             outcomeUnknown = false,
+            visibleUntil = null,
             externalId = null,
             lastErrorCode = null,
             lastReasonCode = null,
             verification = null,
-            correlationId = UUID.randomUUID().toString(),
+            correlationId = report.correlationId,
             createdAt = now,
             version = 1,
         )
-        records.insert(tx, tenantId, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order))
     }
 
     private fun latestOrder(tx: Transaction, tenantId: TenantId, pair: TargetPair): ProvisioningOrder? {
@@ -156,7 +205,11 @@ class DesiredStateRecorder(
 
     companion object {
         const val IDENTITY_TYPE_ID = "identity"
+        const val ROLE_TYPE_ID = "role"
         const val ROLE_ASSIGNMENT = "role_assignment"
+
+        /** Attribut der Rolle mit ihren Berechtigungen (SPEC-253 Nr. 10 a)), als JSON-Array von Texten. */
+        const val PERMISSIONS = "permissions"
 
         /** Höchstzahl der Zuweisungen einer Identität, die der Sollzustand liest; mehr ist ein Fehler, kein Abschneiden. */
         const val MAX_ASSIGNMENTS = 1000
@@ -164,10 +217,12 @@ class DesiredStateRecorder(
         private val SUPERSEDE_NOW = setOf(OrderState.PENDING, OrderState.RETRYABLE)
 
         /**
-         * Kontobedarf (SPEC-452 Nr. 2 f)): eine `ObjectMapping` des Typs und bei `ENTITLED` mindestens eine Zuordnung. Er
-         * entscheidet allein über das Anlegen; ein verwaltetes Konto bleibt.
+         * Kontobedarf (SPEC-452 Nr. 2 f)): Sollzustand `ACTIVE`, eine `ObjectMapping` des Typs und bei `ENTITLED`
+         * mindestens eine Zuordnung. Er entscheidet allein über das Anlegen; ein verwaltetes Konto bleibt, und ein Auftrag
+         * mit Sollzustand `DISABLED` legt nichts an (SPEC-225 Nr. 3).
          */
         fun needsAccount(mapping: TargetMapping, obj: TargetObject): Boolean {
+            if (obj.state != TargetObjectState.ACTIVE) return false
             val objectMapping = mapping.objects.firstOrNull { it.sourceTypeId == IDENTITY_TYPE_ID } ?: return false
             return objectMapping.accountRule.mode == AccountRule.Mode.ALL || !obj.assignments.isNullOrEmpty()
         }

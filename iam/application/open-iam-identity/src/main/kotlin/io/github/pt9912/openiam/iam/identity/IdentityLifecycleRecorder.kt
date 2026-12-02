@@ -34,6 +34,7 @@ class IdentityLifecycleRecorder(private val records: RecordStore, private val cl
                 "kind" to TypedValue.Text(lifecycle.kind.name),
                 "state" to TypedValue.Text(lifecycle.state.name),
                 "ever_active" to TypedValue.Bool(lifecycle.everActive),
+                "reason" to lifecycle.reason?.let { TypedValue.Text(it.name) },
                 "since" to TypedValue.Text(lifecycle.since.toString()),
                 "version" to TypedValue.Integer(lifecycle.version),
             ),

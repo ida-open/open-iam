@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
@@ -29,7 +30,9 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.KeyStore
+import java.security.SecureRandom
 import java.time.Duration
+import java.util.HexFormat
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
@@ -54,6 +57,10 @@ import javax.net.ssl.TrustManagerFactory
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, ordnet er nie
  * zu: Nach den Entzügen endet der Aufruf mit `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
+ * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
+ * `recordCreation`, schreibt es als Benutzerattribut in das Feld `ownershipMarker` der Abbildung und liest es in
+ * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht); ohne `ownershipMarker`
+ * legt er nichts an (`MAPPING_VIOLATION`).
  * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der Suche über die erste hinaus
  * führt er nicht.
  */
@@ -92,7 +99,7 @@ class KeycloakTarget(
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = try {
         val call = Call(command.target)
         val obj = command.obj
-        val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, obj, session)) {
+        val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
             is Created.Id -> created.id
             Created.Present -> return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT)
             Created.Stopped -> return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
@@ -118,7 +125,9 @@ class KeycloakTarget(
             .map { it as Map<*, *> }
             .filter { (it["username"] as? String).equals(username, ignoreCase = true) }
         if (hits.size > 1) throw Failed(ConnectorFailure(ErrorClass.AMBIGUOUS, "MATCH_AMBIGUOUS"))
-        return hits.singleOrNull()?.let { Found(it, FoundBy.MATCH_VALUE) }
+        val hit = hits.singleOrNull() ?: return null
+        val id = hit["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
+        return Found(call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>, FoundBy.MATCH_VALUE)
     }
 
     private fun observe(call: Call, target: TargetRef, obj: TargetObject, found: Found): ObservedObject {
@@ -134,8 +143,13 @@ class KeycloakTarget(
             state = state,
             assignments = snapshot.held.map { it.grant },
             differences = differences,
+            marker = markerField(target)?.let { field -> (found.user["attributes"] as? Map<*, *>)?.get(field) }
+                ?.let { (it as? List<*>)?.firstOrNull() as? String },
         )
     }
+
+    /** Das Feld des Kennzeichens aus der Abbildung (SPEC-452 Nr. 2 c)). */
+    private fun markerField(target: TargetRef): String? = target.mapping.objects.firstOrNull()?.ownershipMarker
 
     /**
      * Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste. Gibt es
@@ -162,11 +176,18 @@ class KeycloakTarget(
         data object Stopped : Created
     }
 
-    /** Legt den Benutzer an; 409 heißt, ein Benutzer mit diesem Abgleichsmerkmal besteht schon (SPEC-450 Nr. 6 a)). */
-    private fun create(call: Call, obj: TargetObject, session: ApplySession): Created {
+    /**
+     * Legt den Benutzer an; 409 heißt, ein Benutzer mit diesem Abgleichsmerkmal besteht schon (SPEC-450 Nr. 6 a)). Das
+     * Kennzeichen ist das des Nachweises, den das Framework aus einem früheren Versuch zurückgibt, sonst ein neues.
+     */
+    private fun create(call: Call, target: TargetRef, obj: TargetObject, session: ApplySession): Created {
         val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        val field = markerField(target) ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        val marker = obj.creation.firstOrNull()?.marker ?: newMarker().also { session.recordCreation(CreationProof(it)) }
         if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
-        val body = CanonicalJson.write(mapOf("username" to username, "enabled" to (obj.state != TargetObjectState.DISABLED)))
+        val body = CanonicalJson.write(
+            mapOf("username" to username, "enabled" to (obj.state != TargetObjectState.DISABLED), "attributes" to mapOf(field to listOf(marker))),
+        )
         val response = call.raw("POST", "/users", body, write = true)
         if (response.status == CONFLICT) return Created.Present
         call.check(response, write = true)
@@ -175,6 +196,8 @@ class KeycloakTarget(
         session.recordDelivered(id)
         return Created.Id(id)
     }
+
+    private fun newMarker(): String = HexFormat.of().formatHex(ByteArray(MARKER_BYTES).also(random::nextBytes))
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
@@ -384,6 +407,10 @@ class KeycloakTarget(
         const val PAGE_SIZE = 100
 
         private const val MAX_BODY = 4 * 1024 * 1024
+
+        /** 128 Bit Zufall für das Kennzeichen der Anlage (SPEC-365 Nr. 3 c)). */
+        private const val MARKER_BYTES = 16
+        private val random = SecureRandom()
 
         /** TLS 1.3 bevorzugt, TLS 1.2 als Untergrenze `TRANSPORT_TLS_MIN_VERSION` (SPEC-267 Nr. 2). */
         private val TLS_PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")

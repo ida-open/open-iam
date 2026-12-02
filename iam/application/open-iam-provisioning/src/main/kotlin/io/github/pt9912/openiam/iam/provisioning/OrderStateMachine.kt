@@ -37,6 +37,7 @@ object OrderStateMachine {
     const val MATCH_AMBIGUOUS = "MATCH_AMBIGUOUS"
     const val SCOPE_VIOLATION = "SCOPE_VIOLATION"
     const val PRIVILEGE_EXCEEDED = "PRIVILEGE_EXCEEDED"
+    const val MAPPING_VIOLATION = "MAPPING_VIOLATION"
     const val CONNECTOR_PERMANENT_FAILURE = "CONNECTOR_PERMANENT_FAILURE"
 
     /** Fällig ist ein Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now` (SPEC-451 Nr. 5). */
@@ -82,6 +83,7 @@ object OrderStateMachine {
         outcomeUnknown = false,
         externalId = verification.externalId ?: order.externalId,
         verification = verification,
+        visibleUntil = null,
         leaseUntil = null,
         version = order.version + 1,
     )
@@ -140,9 +142,27 @@ object OrderStateMachine {
                 }
         }
 
-    /** Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). */
+    /**
+     * Ein Ziel mit verzögerter Sichtbarkeit zeigt die Wirkung des gesendeten Aufrufs noch nicht, und das Fenster läuft
+     * (SPEC-138 Nr. 5): `RECONCILING` nach `RECONCILING`, der Ausgang bleibt unbekannt, kein erneutes `apply`, kein Versuch.
+     * Der nächste Lauf liest nach dem Backoff, spätestens am Ende des Fensters.
+     */
+    fun visibilityWait(order: ProvisioningOrder, now: Instant): ProvisioningOrder = order.copy(
+        state = OrderState.RECONCILING,
+        outcomeUnknown = true,
+        nextRunAt = minOf(order.visibleUntil ?: now, now.plus(ProvisioningLimits.backoff(1))),
+        leaseUntil = null,
+        version = order.version + 1,
+    )
+
+    /**
+     * Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). Läuft das
+     * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]).
+     */
     fun mismatch(order: ProvisioningOrder, readable: Boolean, now: Instant): ProvisioningOrder =
-        if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
+        if (readable && order.visibleUntil?.isAfter(now) == true) {
+            visibilityWait(order, now)
+        } else if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
             quarantine(order, if (readable) VERIFICATION_MISMATCH else RETRIES_EXHAUSTED, null)
         } else {
             order.copy(

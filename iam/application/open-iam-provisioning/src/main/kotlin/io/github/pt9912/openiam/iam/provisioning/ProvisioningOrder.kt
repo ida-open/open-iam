@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -25,22 +26,35 @@ enum class OrderState {
     val terminalForPair: Boolean get() = this == VERIFIED || this == DISCARDED || this == QUARANTINED
 }
 
-/** Nachweis des Zielzustands (SPEC-451 Nr. 3), ohne Attributwerte; ohne `externalId`, wenn kein Zielobjekt verlangt ist. */
-data class Verification(val verifiedAt: Instant, val externalId: String?, val assignments: List<TargetGrant>)
+/**
+ * Nachweis des Zielzustands (SPEC-451 Nr. 3), ohne Attributwerte; ohne `externalId`, wenn kein Zielobjekt verlangt ist.
+ * `state` ist der gelesene Zustand des Zielobjekts.
+ */
+data class Verification(
+    val verifiedAt: Instant,
+    val externalId: String?,
+    val assignments: List<TargetGrant>,
+    val state: TargetObjectState? = null,
+)
 
 /**
  * Provisionierungsauftrag (SPEC-451) in der Teilmenge des Wegs. `desired` ändert sich nach der Entstehung nicht;
- * `externalId` ist die Kennung, die ein Versuch dieses Auftrags vom Ziel erhalten hat.
+ * `externalId` ist die Kennung, die ein Versuch dieses Auftrags vom Ziel erhalten hat. `visibleUntil` ist das Ende des
+ * Sichtbarkeitsfensters seines letzten schreibenden Aufrufs (SPEC-138 Nr. 5); ohne Fenster `null`.
  */
 data class ProvisioningOrder(
     val tenantId: TenantId,
     val orderId: UUID,
     val commandId: String,
     val targetId: String,
+    val bindingId: String,
+    val subjectTypeId: String,
     val subjectId: UUID,
+    val subjectPersonIds: List<String>,
     val desiredVersion: Long,
     val mappingVersion: Long,
     val desired: TargetObject,
+    val causes: CauseSet,
     val state: OrderState,
     val attempts: Int,
     val readRetries: Int,
@@ -48,6 +62,7 @@ data class ProvisioningOrder(
     val leaseVersion: Long,
     val leaseUntil: Instant?,
     val outcomeUnknown: Boolean,
+    val visibleUntil: Instant?,
     val externalId: String?,
     val lastErrorCode: String?,
     val lastReasonCode: String?,
@@ -67,7 +82,10 @@ data class ProvisioningOrder(
     }
 }
 
-/** Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts. */
+/**
+ * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts, die das Paar allein
+ * für ein Subjekt ohne `account` führt. `everManaged` wird wahr, wenn für das Paar ein `account` entsteht.
+ */
 data class TargetPair(
     val targetId: String,
     val subjectId: UUID,
@@ -75,6 +93,7 @@ data class TargetPair(
     val desiredVersion: Long,
     val externalId: String?,
     val version: Long,
+    val everManaged: Boolean = false,
 )
 
 /**
@@ -84,6 +103,9 @@ data class TargetPair(
 object ProvisioningRecords {
     const val ORDER_TABLE = "iam_provisioning_order"
     const val PAIR_TABLE = "iam_target_pair"
+
+    /** Nachweis der Anlage je Paar (SPEC-365 Nr. 3, `AccountCreation`). */
+    const val CREATION_TABLE = "iam_account_creation"
 
     /** Index `(state, next_run_at)` der Aufträge (SPEC-451 Nr. 7). */
     const val DUE_INDEX = "iam_provisioning_order_state_next_run_at"
@@ -98,11 +120,14 @@ object ProvisioningRecords {
             "order_id" to text(order.orderId.toString()),
             "command_id" to text(order.commandId),
             "target_id" to text(order.targetId),
-            "subject_type_id" to text(ProvisioningOrder.SUBJECT_TYPE_ID),
+            "binding_id" to text(order.bindingId),
+            "subject_type_id" to text(order.subjectTypeId),
             "subject_id" to text(order.subjectId.toString()),
+            "subject_person_ids" to text(CanonicalJson.write(order.subjectPersonIds)),
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
             "desired" to text(TargetObjectJson.write(order.desired)),
+            "causes" to text(CanonicalJson.write(order.causes.causes.map { listOf(it.kind, it.id) })),
         ) + mutable(order),
     )
 
@@ -115,6 +140,7 @@ object ProvisioningRecords {
         "lease_version" to TypedValue.Integer(order.leaseVersion),
         "lease_until" to order.leaseUntil?.let(::millis),
         "outcome_unknown" to TypedValue.Bool(order.outcomeUnknown),
+        "visible_until" to order.visibleUntil?.let(::millis),
         "external_id" to order.externalId?.let(::text),
         "last_error_code" to order.lastErrorCode?.let(::text),
         "last_reason_code" to order.lastReasonCode?.let(::text),
@@ -131,10 +157,14 @@ object ProvisioningRecords {
             orderId = UUID.fromString(f.text("order_id")),
             commandId = f.text("command_id"),
             targetId = f.text("target_id"),
+            bindingId = f.text("binding_id"),
+            subjectTypeId = f.text("subject_type_id"),
             subjectId = UUID.fromString(f.text("subject_id")),
+            subjectPersonIds = (JsonReader.read(f.text("subject_person_ids")) as List<*>).map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
             desired = TargetObjectJson.read(f.text("desired")),
+            causes = causes(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),
             readRetries = f.long("read_retries").toInt(),
@@ -142,6 +172,7 @@ object ProvisioningRecords {
             leaseVersion = f.long("lease_version"),
             leaseUntil = f.longOrNull("lease_until")?.let(Instant::ofEpochMilli),
             outcomeUnknown = (f["outcome_unknown"] as TypedValue.Bool).value,
+            visibleUntil = f.longOrNull("visible_until")?.let(Instant::ofEpochMilli),
             externalId = f.textOrNull("external_id"),
             lastErrorCode = f.textOrNull("last_error_code"),
             lastReasonCode = f.textOrNull("last_reason_code"),
@@ -160,6 +191,7 @@ object ProvisioningRecords {
             "subject_type_id" to text(ProvisioningOrder.SUBJECT_TYPE_ID),
             "desired_version" to TypedValue.Integer(pair.desiredVersion),
             "external_id" to pair.externalId?.let(::text),
+            "ever_managed" to TypedValue.Bool(pair.everManaged),
             "version" to TypedValue.Integer(pair.version),
         ),
     )
@@ -173,13 +205,22 @@ object ProvisioningRecords {
             desiredVersion = f.long("desired_version"),
             externalId = f.textOrNull("external_id"),
             version = f.long("version"),
+            everManaged = (f["ever_managed"] as TypedValue.Bool).value,
         )
+    }
+
+    private fun causes(text: String): CauseSet {
+        val all = (JsonReader.read(text) as List<*>).map { entry ->
+            (entry as List<*>).let { CauseSet.Cause(it[0] as String, it[1] as String) }
+        }
+        return CauseSet.of(all.first(), *all.drop(1).toTypedArray())
     }
 
     private fun verificationJson(v: Verification): String = CanonicalJson.write(
         mapOf(
             "verifiedAt" to v.verifiedAt.toEpochMilli(),
             "externalId" to v.externalId,
+            "state" to v.state?.name,
             "assignments" to v.assignments.map(TargetObjectJson::grant),
         ),
     )
@@ -190,6 +231,7 @@ object ProvisioningRecords {
             Instant.ofEpochMilli(m["verifiedAt"] as Long),
             m["externalId"] as String?,
             (m["assignments"] as List<*>).map { TargetObjectJson.grant(it as Map<*, *>) },
+            (m["state"] as String?)?.let(TargetObjectState::valueOf),
         )
     }
 
@@ -212,7 +254,7 @@ object TargetObjectJson {
         mapOf(
             "subjectId" to obj.subjectId.toString(),
             "objectClass" to obj.objectClass,
-            "matchValue" to value(obj.matchValue),
+            "matchValue" to obj.matchValue?.let(::value),
             "externalId" to obj.externalId,
             "state" to obj.state?.name,
             "assignments" to obj.assignments?.map(::grant),
@@ -224,7 +266,7 @@ object TargetObjectJson {
         return TargetObject(
             subjectId = UUID.fromString(m["subjectId"] as String),
             objectClass = m["objectClass"] as String,
-            matchValue = value(m["matchValue"] as Map<*, *>),
+            matchValue = (m["matchValue"] as Map<*, *>?)?.let(::value),
             externalId = m["externalId"] as String?,
             state = (m["state"] as String?)?.let(TargetObjectState::valueOf),
             assignments = (m["assignments"] as List<*>?)?.map { grant(it as Map<*, *>) },

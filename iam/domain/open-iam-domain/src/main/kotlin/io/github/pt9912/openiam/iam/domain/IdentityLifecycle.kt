@@ -9,6 +9,9 @@ enum class IdentityKind { PERSON, SERVICE }
 /** Zustand des Lebenszyklus (SPEC-224 Nr. 1). */
 enum class LifecycleState { PLANNED, ACTIVE, DISABLED, DELETED }
 
+/** Grund des Lebenszyklus (SPEC-224 Nr. 1), geschlossene Menge. */
+enum class LifecycleReason { LEFT, TEMPORARY_ABSENCE, SECURITY_HOLD }
+
 /**
  * Datensatz des Lebenszyklus einer Identität (SPEC-224 Nr. 1), soweit die Anlage über die Objektports ihn setzt. Die
  * Attribute des Objekts `identity`, auch die eine Anwendung ergänzt, gehören nicht dazu und bleiben unberührt.
@@ -20,9 +23,13 @@ data class IdentityLifecycle(
     val everActive: Boolean,
     val since: Instant,
     val version: Long,
+    val reason: LifecycleReason? = null,
 ) {
     init {
         require(version >= 1) { "version beginnt bei 1" }
+        val carriesReason = state == LifecycleState.DISABLED || state == LifecycleState.DELETED
+        require((reason != null) == carriesReason) { "reason steht bei DISABLED und DELETED, sonst nicht" }
+        require(state != LifecycleState.DELETED || reason == LifecycleReason.LEFT) { "DELETED hat stets den Grund LEFT" }
         require(!(everActive && state == LifecycleState.PLANNED)) { "eine Identität mit everActive ist nie PLANNED" }
     }
 

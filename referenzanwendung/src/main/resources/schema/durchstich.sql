@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS iam_identity_lifecycle (
     identity_id text    NOT NULL,
     kind        text    NOT NULL,
     state       text    NOT NULL,
+    reason      text,
     ever_active boolean NOT NULL,
     since       text    NOT NULL,
     version     bigint  NOT NULL,
@@ -152,19 +153,22 @@ CREATE TABLE IF NOT EXISTS blf_recalculation_job (
 
 CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (tenant_id, status, next_run_at);
 
+-- permissions: Textliste der Berechtigungen (SPEC-253 Nr. 10 a)) als JSON-Array in text; der Attributtyp LIST (SPEC-254) fehlt.
 CREATE TABLE IF NOT EXISTS obj_role (
-    tenant_id text   NOT NULL,
-    id        uuid   NOT NULL,
-    version   bigint NOT NULL,
-    name      text,
+    tenant_id   text   NOT NULL,
+    id          uuid   NOT NULL,
+    version     bigint NOT NULL,
+    name        text,
+    permissions text,
     PRIMARY KEY (tenant_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS obj_role_history (
-    tenant_id text   NOT NULL,
-    id        uuid   NOT NULL,
-    version   bigint NOT NULL,
-    name      text,
+    tenant_id   text   NOT NULL,
+    id          uuid   NOT NULL,
+    version     bigint NOT NULL,
+    name        text,
+    permissions text,
     PRIMARY KEY (tenant_id, id, version)
 );
 
@@ -183,6 +187,46 @@ CREATE TABLE IF NOT EXISTS rel_role_assignment (
 CREATE INDEX IF NOT EXISTS rel_role_assignment_source ON rel_role_assignment (tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS rel_role_assignment_target ON rel_role_assignment (tenant_id, target_id);
 
+-- Konto einer Identitaet in einem Ziel (SPEC-253 Nr. 10 b)); die Relation account_of fuehrt es zur Identitaet.
+CREATE TABLE IF NOT EXISTS obj_account (
+    tenant_id       text    NOT NULL,
+    id              uuid    NOT NULL,
+    version         bigint  NOT NULL,
+    target_id       text,
+    external_id     text,
+    state           text,
+    service_account boolean,
+    stable_id       text,
+    PRIMARY KEY (tenant_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS obj_account_history (
+    tenant_id       text    NOT NULL,
+    id              uuid    NOT NULL,
+    version         bigint  NOT NULL,
+    target_id       text,
+    external_id     text,
+    state           text,
+    service_account boolean,
+    stable_id       text,
+    PRIMARY KEY (tenant_id, id, version)
+);
+
+CREATE TABLE IF NOT EXISTS rel_account_of (
+    tenant_id   text   NOT NULL,
+    relation_id uuid   NOT NULL,
+    source_id   uuid   NOT NULL,
+    target_id   uuid   NOT NULL,
+    version     bigint NOT NULL,
+    PRIMARY KEY (tenant_id, relation_id),
+    CONSTRAINT fk_rel_account_of_source FOREIGN KEY (tenant_id, source_id) REFERENCES obj_account (tenant_id, id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_rel_account_of_target FOREIGN KEY (tenant_id, target_id) REFERENCES obj_identity (tenant_id, id)
+        ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rel_account_of_source ON rel_account_of (tenant_id, source_id);
+CREATE INDEX IF NOT EXISTS rel_account_of_target ON rel_account_of (tenant_id, target_id);
+
 CREATE TABLE IF NOT EXISTS iam_target_pair (
     tenant_id       text   NOT NULL,
     target_id       text   NOT NULL,
@@ -191,21 +235,35 @@ CREATE TABLE IF NOT EXISTS iam_target_pair (
     subject_type_id text   NOT NULL,
     desired_version bigint NOT NULL,
     external_id     text,
+    ever_managed    boolean NOT NULL,
     version         bigint NOT NULL,
     PRIMARY KEY (tenant_id, target_id, subject_id)
 );
 CREATE INDEX IF NOT EXISTS iam_target_pair_subject_id ON iam_target_pair (tenant_id, subject_id);
+
+-- Nachweis der Anlage je Paar (AccountCreation, SPEC-365 Nr. 3): das Kennzeichen, das der Connector vor dem Senden meldet.
+CREATE TABLE IF NOT EXISTS iam_account_creation (
+    tenant_id  text   NOT NULL,
+    target_id  text   NOT NULL,
+    object_id  text   NOT NULL,
+    marker     text   NOT NULL,
+    created_at bigint NOT NULL,
+    PRIMARY KEY (tenant_id, target_id, object_id)
+);
 
 CREATE TABLE IF NOT EXISTS iam_provisioning_order (
     tenant_id        text    NOT NULL,
     order_id         text    NOT NULL,
     command_id       text    NOT NULL,
     target_id        text    NOT NULL,
+    binding_id       text    NOT NULL,
     subject_type_id  text    NOT NULL,
     subject_id       text    NOT NULL,
+    subject_person_ids text  NOT NULL,
     desired_version  bigint  NOT NULL,
     mapping_version  bigint  NOT NULL,
     desired          text    NOT NULL,
+    causes           text    NOT NULL,
     state            text    NOT NULL,
     attempts         bigint  NOT NULL,
     read_retries     bigint  NOT NULL,
@@ -213,6 +271,7 @@ CREATE TABLE IF NOT EXISTS iam_provisioning_order (
     lease_version    bigint  NOT NULL,
     lease_until      bigint,
     outcome_unknown  boolean NOT NULL,
+    visible_until    bigint,
     external_id      text,
     last_error_code  text,
     last_reason_code text,
