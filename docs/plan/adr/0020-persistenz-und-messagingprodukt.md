@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -64,7 +64,8 @@ produktfrei.
 
 1. **Persistenz.** Die Testdatenbank der Referenzanwendung ist PostgreSQL hinter dem Persistenzadapter
    `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); Objektzustand,
-   Audit, Outbox und Aufträge liegen in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)). Die
+   Audit und Outbox liegen in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)), ohne
+   Messaging-Adapter auch die Aufträge, mit Adapter legt der Calculation-Consumer sie aus den Ereignissen an. Die
    Ablage außerhalb der Datenhaltung
    ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)) läuft in beiden
    Kompositionen in einer eigenen PostgreSQL-Instanz mit eigenem Volume
@@ -140,3 +141,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-22 | Proposed | — |
+| 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Aufträge in der lokalen Transaktion nur ohne Messaging-Adapter, mit Adapter legt sie der Calculation-Consumer an | Review-Report [`2026-12-02-adr-paket-persistenz.md`](../../reviews/2026-12-02-adr-paket-persistenz.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
