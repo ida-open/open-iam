@@ -1,6 +1,6 @@
 # ADR-0071: Tests mit Testumgebung außerhalb von `make gates`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -121,7 +121,8 @@ gestempelt“ für jede in Nr. 3 genannte Prüfung, der Ort eines Tests mit Test
 - Negativ, akzeptiert: Ob eine Closure ihren Pflichtlauf belegt, prüft kein Gate. Am Slice bestätigt die Verifikation
   den Sensor-Beleg; an der Welle steht er als Beleg in Schritt 1 des Ablaufs, den der Planner führt. Ein Wächter wäre
   nur Kandidat (Baseline-Regelwerk `modul-13-quality-gates.md` §Guard-Härtung).
-- Folgepflicht (bei Annahme): In `.claude/commands/close-welle.md` Schritt 1 eine Zeile für Nr. 3 b). In
+- Folgepflicht (bei Annahme): In `.claude/commands/close-welle.md` Schritt 1 eine Zeile für Nr. 3 b), in
+  `.claude/commands/implement-slice.md` Schritt 18 und `.claude/agents/verifier.md` je eine für Nr. 3 a). In
   `harness/README.md` §Sensors tragen die Zeilen der drei Durchstich-Targets und von `make skalierungsmessung` die
   Bindung an diese ADR, und „Nicht behauptet“ nennt den Pflichtlauf an der Closure. Der ADR-Index vermerkt bei
   [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) die Teilablösung.
@@ -157,6 +158,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-02 | Proposed | — |
 | 2026-12-02 | Überarbeitet nach Durchsicht in getrenntem Kontext, weiter Proposed: Auslöser des Pflichtlaufs geschlossen, Stufe „Pull Request“ ausgenommen, Träger je Closure, Abgrenzung gegen Nr. 8 der 0070, Belege | Review-Report [`2026-12-02-adr-0071.md`](../../reviews/2026-12-02-adr-0071.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Accepted nach kurzer Nachschau in getrenntem Kontext, ohne Einwand; Folgepflichten nachgezogen | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

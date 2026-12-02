@@ -44,6 +44,9 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    Das ist die **beobachtbare** Bedingung, nicht der Kalendertag. Fehlt ein Beleg (ein Slice nicht
    `done`, ein Gate rot), **schließt die Welle nicht** — kein halbfertiges `done/`. Erzeuge die Belege
    **real** (Gate-Ausgabe, Smoke-Lauf), behaupte sie nicht.
+   **In diesem Repo:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen je einmal
+   auf einem frischen Klon des Closure-Stands; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
+   ([ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b)).
 3. **Schritt 2 — Trigger-Audit der Welle.** Drei Artefaktklassen tragen einen Trigger, alle drei
    werden geprüft: **Carveout** (Modul 7) → aufgelöst · verlängert (mit Folge-Slice) · permanent ·
    **bootstrap-aware Gate** (Modul 13) → Stufe hochschalten, oder Carveout eröffnen, wenn die neue
