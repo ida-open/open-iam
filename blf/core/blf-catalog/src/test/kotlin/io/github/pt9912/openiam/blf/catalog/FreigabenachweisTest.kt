@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.catalog
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -192,6 +193,21 @@ class FreigabenachweisTest {
         assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code { activate(single) })
         assertEquals(emptyList<RuleStand>(), active())
     }
+
+    /** Der Nachweis ist für sich gültig unterschrieben, nennt aber [approval] statt des Standes der Datei. */
+    private fun foreignStand(approval: (ByteArray) -> PackageApproval) {
+        val file = fixture.pkg()
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { catalog.submit(fixture.context(), file, approval(file)) })
+        assertEquals(0, fixture.stored())
+    }
+
+    @Test
+    fun `der Nachweis nennt eine andere packageId als die Datei - nichts wird festgehalten`() =
+        foreignStand { fixture.approval(it, packageId = "anderes") }
+
+    @Test
+    fun `der Nachweis nennt eine andere version als die Datei - nichts wird festgehalten`() =
+        foreignStand { fixture.approval(it, version = "2") }
 
     @Test
     fun `ein frueherer Stand bleibt auch mit neu geleisteter Unterschrift abgeloest`() {

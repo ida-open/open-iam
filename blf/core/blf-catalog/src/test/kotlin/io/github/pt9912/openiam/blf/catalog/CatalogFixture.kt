@@ -184,7 +184,7 @@ internal class CatalogFixture {
 
     /**
      * Nachweis zu [file] mit den Unterschriften von [by] und [approvedBy]; ist die Datei unlesbar, nennt er einen
-     * erfundenen Stand.
+     * erfundenen Stand. [packageId] und [version] ersetzen die der Datei, die Unterschriften gelten dann dem ersetzten Stand.
      */
     fun approval(
         file: ByteArray,
@@ -192,10 +192,12 @@ internal class CatalogFixture {
         approvedBy: Signer? = approver,
         scope: TransactionScope = TransactionScope.Tenant(tenant),
         installationId: String = INSTALLATION,
+        packageId: String? = null,
+        version: String? = null,
     ): PackageApproval {
         val read = runCatching { RulePackageReader.read(file) }.getOrNull()
         val tuple = ApprovalTuple(
-            installationId, scope, read?.content?.packageId ?: "unlesbar", read?.content?.version ?: "1",
+            installationId, scope, packageId ?: read?.content?.packageId ?: "unlesbar", version ?: read?.content?.version ?: "1",
             read?.digest ?: ("sha256:" + "0".repeat(64)), "p1",
         )
         fun sign(role: ApprovalRole, signer: Signer?) =
