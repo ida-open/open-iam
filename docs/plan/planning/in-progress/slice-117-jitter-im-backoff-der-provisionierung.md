@@ -21,11 +21,12 @@ Lesezähler ändert sich nicht).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** `SPEC-166` verlangt Jitter ±20 % auf das Backoff und die Höchstwartezeit (300 s) nach dem Jitter.
-`ProvisioningLimits.backoff` in `open-iam-provisioning` rechnet ohne Jitter; `RecalculationRunner` und `ProcessKernel`
-in `blf` haben ihn. Der Slice führt den Jitter in der Provisionierung ein, mit einer Zufallsquelle als Parameter, sodass
-die Zustandsmaschine rein bleibt. Die Lücke ist eine gebaute Abweichung, die schon vor `slice-106` bestand: Er löst die
-Zeile R-43 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf, die der Planner von
-`slice-106` mit dessen Closure schreibt; dieser Slice legt sie nicht an.
+**Ausgangslage vor dem Slice** (mit der Closure behoben, §7): `ProvisioningLimits.backoff` in `open-iam-provisioning`
+rechnete ohne Jitter; `RecalculationRunner` und `ProcessKernel` in `blf` haben ihn. Der Slice führt den Jitter in der
+Provisionierung ein, mit einer Zufallsquelle als Parameter, sodass die Zustandsmaschine rein bleibt. Die Lücke war eine
+gebaute Abweichung, die schon vor `slice-106` bestand: Der Slice löst die Zeile R-43 von
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) auf, die der Planner von `slice-106` mit
+dessen Closure angelegt hat; dieser Slice legt sie nicht an.
 
 In `min(max(Backoff, r), Höchstwartezeit)` meint „Backoff“ hier das gejitterte: `min(max(jitter(Backoff), r), 300 s)`,
 ohne Jitter auf `r` (Entscheidung des Architects, §6).
@@ -47,19 +48,26 @@ Konstruktor-Parameter `kotlin.random.Random = Random.Default`.
 
 Drei Liefer-Punkte:
 
-- [ ] **(1) Jitter:** Das Backoff der Provisionierung trägt Jitter ±20 % nach `SPEC-166`; die Zufallsquelle ist ein
+- [x] **(1) Jitter:** Das Backoff der Provisionierung trägt Jitter ±20 % nach `SPEC-166`; die Zufallsquelle ist ein
       Parameter von `ProvisioningLimits.backoff`/`wait` und der Funktionen der Zustandsmaschine, die sie rufen, und
       kommt aus dem `OrderProcessor`; bei gesetzter Quelle bleiben die Funktionen rein.
-- [ ] **(2) Höchstwartezeit nach dem Jitter:** Das Ergebnis liegt nie über 300 s, auch nicht mit der Quelle am oberen
+- [x] **(2) Höchstwartezeit nach dem Jitter:** Das Ergebnis liegt nie über 300 s, auch nicht mit der Quelle am oberen
       Rand (Höchstwartezeit als letzte Operation, anders als ein Deckel allein vor dem Jitter).
-- [ ] **(3) Beleg:** Fälle mit gesetzter Quelle (deterministisch): unterer Rand, oberer Rand, Mitte, Höchstwartezeit
+- [x] **(3) Beleg:** Fälle mit gesetzter Quelle (deterministisch): unterer Rand, oberer Rand, Mitte, Höchstwartezeit
       nach dem Jitter, Zusammenspiel mit `r` aus `slice-106` (`r` ohne Jitter; liegt `r` im Jitter-Band, ist das
       Ergebnis `max(jitter(Backoff), r)`), Jitter im Sichtbarkeitsfenster mit `visibleUntil` als äußerem Deckel; die
       Mutation „Höchstwartezeit vor dem Jitter“ und je eine Mutation zu den zwei Entscheidungen aus §6 sind rot.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) auf dem Stand der
+      Verifikation (`aebeba6`): `make durchstich`, `make durchstich-keycloak` (fünf Läufe), `make durchstich-ganzer-weg`,
+      alle Exit 0. Sie belegen den Ablauf mit zufälligem Jitter, nicht das Band; das halten allein die Fälle mit fester
+      Quelle.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, kein Zähler gesetzt.
+- [x] R-43 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) aufgelöst.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen, siehe §7.
 
 ## 3. Plan (vor Code)
 
@@ -136,7 +144,7 @@ die Komposition trägt keine Quelle für einen Test.
 Kappung, keinen Wert, den eine echte Quelle trifft. Die Rundung auf Millisekunden (`roundToLong`) weicht vom Kürzen in
 `blf` um höchstens 1 ms ab; kein Fall hält sie, und keine Zusage hängt an ihr.
 
-**Offen für die Wahl des Implementers:** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
+**Entschieden (§6, Architect):** `visibilityWait` nutzt `backoff(1)` für das Lesen im Sichtbarkeitsfenster;
 `SPEC-166` nennt Jitter für „Wiederholungen“, das Fenster gehört zu `SPEC-161`. Der Plan führt den Jitter auch dort
 durch (gleiche Funktion), die Grenze am Fensterende (`visibleUntil`) bleibt der äußere Deckel.
 
@@ -165,15 +173,73 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   (`visibilityWait`) mit, denn das Lesen dort ist eine Wiederholung mit Backoff; `visibleUntil` bleibt der äußere
   Deckel, das Ergebnis liegt nie über dem Ende des Fensters. Ein Fall mit gesehener Mutation hält beides. —
   **Ausgang:** entschieden, eingelöst mit dem Fall.
+- Review F-1: acht Weitergaben der Quelle (`Random.Default` statt `random`) hatten keinen Fall — **Ausgang:** eingetreten
+  und behoben mit `34c9f07`; `JitterQuelleTest` und ein Fall in `OrderStateMachineTest` zählen die Ziehungen, P1 bis P8
+  sind rot und deterministisch (Review, Verifikation V5a, V5b).
+- Review F-2: `KeycloakDurchstichTest` · „nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach“ erwartete die
+  feste Frist 2 s — **Ausgang:** behoben mit `d2f9d18` (Uhr um 3 s; die Frist liegt zwischen 1,6 s und 2,4 s, Abstand
+  0,6 s); fünf Läufe der Verifikation grün. **Stichprobe, kein Beweis:** ein Rest an Zeitabhängigkeit bleibt (Rand und
+  Uhr der Referenzanwendung); weiter offen ohne Träger, weil kein Befund vorliegt.
+- Review F-3: `FixedRandom` mit Anteil 1 liefert `0,19999999999999998`, die Fälle am oberen Rand treffen keinen Wert, den
+  eine echte Quelle liefert — **Ausgang:** benannte Grenze (§3).
+- Review F-4, Verifikation V-3: `roundToLong` statt `toLong` wie in `blf`, höchstens 1 ms; die Mutation ist grün —
+  **Ausgang:** benannte Grenze (§3), keine Zusage hängt an ihr.
+- Review F-5: bei Backoff 300 s wirkt der Jitter einseitig (Kappung wie in `blf`) — **Ausgang:** benannte Grenze; Festlegung
+  von `SPEC-166`, die Fälle halten beide Seiten.
+- `alreadyPresent` im Sichtbarkeitsfenster erreicht der echte Ablauf wohl nie; der Fall zu P3 setzt den Auftrag selbst
+  ein — **Ausgang:** benannte Grenze: er hält die Zusage der Weitergabe, keinen beobachteten Betriebsweg.
+- Verifikation V-2: die Durchstiche laufen mit zufälligem Jitter und belegen das Band nicht — **Ausgang:** benannte
+  Grenze; das Band halten allein die Fälle mit fester Quelle, ein Jitter im Betrieb gegen ein echtes Ziel ist nicht
+  belegt.
+- `make gates` übernahm 28 von 30 Einheiten aus Stempeln — **Ausgang:** benannte Grenze (ADR-0070); gefahren hat die
+  Suite die Mutationsläufe der Verifikation, einen unmutierten Lauf der Provisionierung ohne Stempel gab es nicht.
+- Review F-6, Verifikation V-1: R-43 und §1 trugen den Zustand vor dem Slice — **Ausgang:** eingetreten und mit dieser
+  Closure behoben (R-43 aufgelöst, §1 mit Zeitbezug).
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen.
+
+- **Ergebnis:** Das Backoff der Provisionierung trägt Jitter ±20 % nach `SPEC-166`, die Höchstwartezeit (300 s) ist die
+  letzte Operation, und die Zufallsquelle ist Parameter von `ProvisioningLimits.backoff`/`wait` und der Funktionen der
+  Zustandsmaschine; nur `OrderProcessor` trägt `Random.Default`. Verifikation auf `aebeba6`: 0 HIGH, 0 MEDIUM, 1 LOW
+  (V-1, mit dieser Closure behoben), 2 INFO; acht von neun Mutationen rot, die neunte (`roundToLong`) ist eine benannte
+  Grenze. `make gates` und die drei Durchstich-Targets enden mit Exit 0 (Pflichtlauf nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) auf dem Stand der Verifikation).
+- **Was hat funktioniert:** Die zwei Entscheidungen des Architects (gejittertes Backoff in `max` ohne Jitter auf `r`;
+  Jitter im Sichtbarkeitsfenster mit `visibleUntil` als Deckel) lagen vor dem Bau und sind mit Fällen und gesehenen
+  Mutationen eingelöst (M2, M3, M4, M5). Für die acht Weitergaben ohne Fall (F-1) fand der Implementer eine Zählquelle
+  statt einer Zufallsquelle: `FixedRandom.draws` zählt die Ziehungen, ein Aufruf mit `Random.Default` zieht nicht aus
+  ihr, der Fall ist damit deterministisch rot, nicht nur in einem Teil der Läufe.
+- **Was ging anders als geplant:**
+  - Der Jitter wurde erst im Review von `slice-106` entdeckt (F-1), nicht im Plan von `slice-041` oder `slice-060`, obwohl
+    `SPEC-166` ihn verlangt.
+  - F-1: Die Mutationen der ersten Fassung (M1 bis M9) trafen die acht Weitergaben nicht; P1 bis P8 kamen nach dem
+    Review. Der Plan führte die Weitergabe als Umsetzung, nicht als tragende Stelle mit eigenem Fall.
+  - F-2: Ein Durchstich-Test hielt die Frist 2 s fest und flackerte mit dem Jitter; behoben, ein Rest an
+    Zeitabhängigkeit bleibt (fünf Läufe sind eine Stichprobe).
+  - V-1: Plan §1 und R-43 trugen nach der Lieferung noch den Zustand vor dem Slice; die Closure zieht beides nach.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Parameter, den
+  eine Funktion nur durchreicht, ist eine tragende Stelle und bekommt einen Fall je Weitergabe; ein Fall braucht dafür
+  eine Quelle, deren Verwendung er beobachten kann (hier: Zählung der Ziehungen), nicht allein einen festen Wert. Der
+  Plan führt die Mutationen je Weitergabe schon in der ersten Fassung, nicht erst nach dem Review. Die Regel bestätigt
+  den Eintrag von `slice-106` (Formel an mehreren Stellen, ein Fall je Weitergabe), den das Register unter
+  `tragende-stelle-ohne-fall` hält; neu ist die Zählquelle als Mittel. **Benannte Spec-Lücke:** keine. Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Eine Datei `evidence/slice-117.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-1: acht Weitergaben; geschlossen)
+  - Keine Klasse trifft: F-2 (ein einzelner Test mit fester Frist; `flackernder-fall-unter-last` meint wartende Tests
+    unter Last), F-3 (kein Randwert der Spezifikation, eine Grenze des Test-Doubles), F-4 bis F-7, V-1 (Nachzug der
+    Closure, kein Befund an der DoD) und V-2 (Absicht des Plans). `dod-sagt-ungebautes-zu` und
+    `kommentar-beschreibt-nicht-den-code` fanden Review und Verifikation nicht.
+- **Folge-Slices:** keine. R-43 ist aufgelöst; die benannten Grenzen (F-3, F-4, F-5, V-2, Stempel) tragen keine Zusage und
+  bekommen keinen Slice.
+- **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-43 aufgelöst mit diesem Slice.
+- **Risiken aus §6:** alle mit Ausgang (siehe §6): zwei entschieden und eingelöst, drei eingetreten und behoben (F-1,
+  F-2, F-6), sieben benannte Grenzen oder eine Stichprobe.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner nötig, siehe oben. Register:
+  die Datei oben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
