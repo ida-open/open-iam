@@ -1,0 +1,174 @@
+# Slice slice-077-sicht-verlinkung-der-kennungen: Kennungen der Sicht verlinken
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle.
+
+**Bezug:** —
+
+**Berührte Spec-Stellen:** `spec/architecture.md` im Ganzen; die Abschnitte der Spezifikation, auf die ihre Nennungen
+zeigen; `SPEC-023` als Stand des Doku-Gates (nicht geändert).
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code. **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** In der Sicht führt jede `SPEC-*`- und `ARC-*`-Nennung außerhalb der Diagramme als Link zu ihrer
+Definition, und ein einmaliger Lauf belegt, dass jeder dieser Links auflöst.
+
+**Herkunft:** Gegenstand von `slice-025`. Er ging an `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie`
+und von dort weiter an diesen Slice (dort §3, Herkunft der Liefer-Punkte); der Vorgänger liefert die Diagramme.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Änderungen an `spec/specification.md` — die Sicht ist abgeleitet.
+- Die Verlinkung innerhalb von `spec/specification.md` — der Diff träfe jeden laufenden Review-Slice.
+- Kennungen in Mermaid-Diagrammen — sie tragen keine Links.
+- Inhaltliche Änderungen an der Sicht — anderer Vorgang.
+- Eine Prüfung der Auflösung im Doku-Gate, also eine neue Regel in `.d-check.yml` — `SPEC-023` legt fest, dass
+  `make docs-check` die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen nicht prüft; die Regel machte die Zeile falsch,
+  wäre eine neue Fehlerklasse des Gates und braucht eine eigene Entscheidung samt Änderung der Spezifikation. Die
+  Closure-Notiz legt dafür einen Slice an oder begründet, warum keinen (§7, Folge-Slices).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] **Spezifikations-Kennungen.** Jede `SPEC-*`-Nennung der Sicht außerhalb der Diagramme ist auf ihren Abschnitt
+  der Spezifikation verlinkt, und unter jedem Diagramm stehen die Abschnitte, die es zeigt, als Links.
+- [ ] **Sicht-Kennungen.** Jede `ARC-*`-Definition der Sicht hat eine Sprungmarke, und jede Nennung außerhalb der
+  Diagramme verlinkt sie.
+- [ ] **Auflösung der Links.** Ein einmaliger Lauf (§3) belegt, dass jeder neue Link auf eine vorhandene Datei und einen
+  vorhandenen Anker zeigt; die Closure-Notiz nennt Zahl der Links und Zahl der Befunde.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update in `docs/user/`.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+      geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/architecture.md` | update | Links der Nennungen und Sprungmarken der `ARC-*`-Definitionen |
+
+Kein Code, keine Testdatei; geprüft wird mit `make gates` und dem einmaligen Lauf.
+
+- Werkzeug: Ein Einmal-Skript des Laufs aus `bash`, `awk`, `grep` und `sed` setzt Links und Sprungmarken und prüft sie;
+  alle vier stehen in `tools/repo/environment-inventory.txt`. Es wird nicht eingecheckt, und `tools/repo/` bekommt keine
+  Datei; ein eingecheckter Helfer bekäme Pin oder Prüfform (`AGENTS.md` §3.1).
+- Prüfung der Auflösung (einmaliger Lauf, kein Gate): Zu jedem neuen Link wird die Zieldatei gelesen und der Anker mit
+  der Überschrift oder Sprungmarke verglichen, auf die er zeigt. Für die Spezifikation geschieht das ohne Änderung an
+  ihr und ohne Regel in `.d-check.yml`; die Zahlen stehen in der Closure-Notiz, das Skript nicht.
+- Vor dem Umbau wird gezählt, ob das Zeilenlängen-Gate Linkziele mitzählt (§6).
+- Die Verlinkung läuft erst, wenn die Diagramme stehen: Danach ändert kein Diagramm mehr Zeilen, und der Lauf erfasst
+  sie samt ihren Verweisen.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie` liegt in
+`done/`; die Reihenfolge unter den wellenlosen Folge-Slices steht im Drift-Log der Roadmap.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Zeilenlänge der Sicht lässt sich mit Links nicht
+  einhalten; der Diff ist nicht in *einer* Review-Sitzung prüfbar. Der Schnitt dann nach Abschnitten der Sicht.
+- `in-progress` → `open` (blockiert — Carveout?): Eine Nennung löst nicht auf, weil die Spezifikation ihre Kennung nicht
+  führt; das Gate verlangt eine Änderung, die eine Entscheidung braucht.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Definition of Done ist erfüllt, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag und unter
+Folge-Slices die Entscheidung über eine Prüfung der Auflösung im Doku-Gate.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Das Zeilenlängen-Gate zählt Linkziele mit; das ist vor dem Umbau zu prüfen. — **Ausgang:** bei Closure.
+- Die Verlinkung betrifft rund 590 Zeilen der Sicht; der Diff ist mechanisch, aber groß. — **Ausgang:** bei Closure; die
+  Rückführung in §4 benennt den Schnitt.
+- Ein Link zeigt auf einen Anker, den die Spezifikation später umbenennt; das Gate sieht es nicht (`SPEC-023`). —
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure; muss die Entscheidung über eine Prüfung der Auflösung im Doku-Gate nennen.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Treffer `BEO-ALL/umschnitt-verliert-entschiedenes` (1×): Dieser
+Slice entsteht durch den Abschnitt einer Übernahme. Die Tabelle *Herkunft der Liefer-Punkte* in §3 von
+`slice-076-sicht-zustandsmaschinen-verlinkung-ablaeufe-telemetrie` führt die drei Zeilen von `slice-025` hierher; ein
+Verlust zeigt sich dort. Die Closure trägt das Ergebnis ins Register ein.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
