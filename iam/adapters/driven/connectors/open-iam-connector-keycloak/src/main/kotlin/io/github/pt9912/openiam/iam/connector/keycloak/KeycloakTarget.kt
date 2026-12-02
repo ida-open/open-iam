@@ -328,7 +328,7 @@ class KeycloakTarget(
         /**
          * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt. Der Server des Ortes
          * ist die Autorität nach `//`, im Text gelesen: Ein Ort, dessen Autorität nicht als dieser Server feststeht (anderer
-         * Host, bei `https` anderer Port, Rückwärtsschrägstrich, Port ohne Zahl), ist `SCOPE_VIOLATION`; ein Ort ohne
+         * Host, bei `https` anderer Port, Port ohne Zahl; Userinfo bis zum letzten `@` zählt nicht zum Host), ist `SCOPE_VIOLATION`; ein Ort ohne
          * `https` auf demselben Host `TRANSPORT_NOT_SECURED`. Ein Ort ohne Autorität (relativ, ohne `Location`, ohne Host)
          * und ein Ort am selben Server ergeben `OPERATION_REJECTED`.
          */
@@ -346,7 +346,6 @@ class KeycloakTarget(
 
         /** Die Autorität [authority] nennt den Host dieses Aufrufs und, wenn [secure], dessen Port (`https` ohne Port: 443). */
         private fun sameServer(authority: String, secure: Boolean): Boolean {
-            if ('\\' in authority) return false
             val hostPort = authority.substringAfterLast('@')
             val closing = hostPort.indexOf(']')
             val split = if (hostPort.startsWith("[") && closing > 0) closing + 1 else hostPort.lastIndexOf(':').takeIf { it >= 0 } ?: hostPort.length

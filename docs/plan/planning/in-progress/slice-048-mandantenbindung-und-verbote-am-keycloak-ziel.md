@@ -127,8 +127,8 @@ Ansatz:
 - `KeycloakTarget.create` weist `service-account-` (ohne Groß-/Kleinschreibung, am Anfang) ab, bevor Kennzeichen, Token
   oder Aufruf entstehen; `UserGrants.plan` bekommt den Realm und nimmt `default-roles-<realm>` nie in die Zuordnung auf.
 - `Call.check` leitet eine 3xx-Antwort an `redirectReason` weiter: Die Autorität des Ortes wird im Text gelesen (nicht
-  über `java.net.URI`); steht sie nicht als dieser Server fest (Host, bei `https` Port, Rückwärtsschrägstrich, Port ohne
-  Zahl), ist es `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit; ein Ort ohne `https` auf demselben
+  über `java.net.URI`); steht sie nicht als dieser Server fest (Host, bei `https` Port, Port ohne Zahl;
+  die Userinfo bis zum letzten `@` zählt nicht zum Host), ist es `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit; ein Ort ohne `https` auf demselben
   Host `TRANSPORT_NOT_SECURED`, sonst `OPERATION_REJECTED`. Der Connector folgt nie.
 - Ohne Bindung des Mandanten gibt `OrderProcessor` einen übernommenen Auftrag über `readFailed` frei
   (`SPEC-357` Nr. 5 letzter Satz): `RETRYABLE`, Backoff `PROVISIONING_BACKOFF` (`SPEC-166`), `CONNECTOR_RETRYABLE`
