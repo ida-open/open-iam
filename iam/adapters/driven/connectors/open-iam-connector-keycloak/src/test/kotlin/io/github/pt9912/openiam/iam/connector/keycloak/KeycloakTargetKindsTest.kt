@@ -98,6 +98,17 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     }
 
     @Test
+    fun `der Gruppenpfad gilt genau, eine Gruppe, die sich nur in der Schreibweise unterscheidet, bleibt unberührt`() {
+        stage(groups = """[{"id":"g-7","path":"/Team/A"}]""")
+        val differences = connector.readState(kinds, want(teamA)).matches.single().differences
+
+        assertEquals(listOf(DifferenceKind.ASSIGN to "/team/a"), differences.map { it.kind to it.name }, "/Team/A wird nicht entzogen")
+
+        stage(groups = """[{"id":"g-7","path":"/Team/A"}]""")
+        assertTrue(connector.readState(kinds, want()).matches.single().differences.isEmpty(), "ohne Vorgabe bleibt die fremde Schreibweise")
+    }
+
+    @Test
     fun `die Zuordnung einer Client-Rolle sucht den Client, löst die Rolle auf und ordnet sie zu`() {
         stage()
         answer("GET $u1/role-mappings/clients/c-1/available", 200, appRole)

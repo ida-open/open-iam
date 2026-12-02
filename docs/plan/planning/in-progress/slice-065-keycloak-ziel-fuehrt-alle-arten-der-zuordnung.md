@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
 
-**Berührte Spec-Stellen:** `SPEC-452` · `SPEC-138` · `SPEC-137` · `SPEC-220`
+**Berührte Spec-Stellen:** `SPEC-452` · `SPEC-138` · `SPEC-137` · `SPEC-220` · `SPEC-135` · `SPEC-450` (`TGT-CT-14`) ·
+`SPEC-155` (`PROV-E2E-019`, `PROV-E2E-022`)
 
 **Verantwortlich:** Claude Code auf open-iam-w3 (Zweig `slice-065`)
 
@@ -90,11 +91,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-connector-keycloak` · `Grants.kt` | neu | Lesen, Differenz, Zuordnung und Entzug je Art (`UserGrants`), Plan der Differenz (`GrantPlan`) |
 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` | update | `observe`, `differences` und `change` rufen `UserGrants`; die Entzüge laufen über `Collected` |
-| `open-iam-provisioning` · `OrderProcessor.kt` | update | `verify`: ein dauerhaft gescheitertes Lesen nach dem Entzug endet mit seinem `reasonCode` |
+| `open-iam-provisioning` · `OrderProcessor.kt`, `OrderStateMachine.kt` | update | `verify`: ein dauerhaft gescheitertes Lesen nach dem Entzug endet mit seinem `reasonCode`; KDoc von `readFailed` |
 | `open-iam-provisioning` · Tests (`Doubles.kt`, `ProvisioningTest.kt`, `RevocationsTest.kt`) | update | `FakeTarget` führt Zuordnungen je Art und Entzüge, die scheitern; Fälle je Art |
-| `open-iam-connector-keycloak` · `KeycloakTargetTest.kt` | update | Fälle je Art gegen den HTTPS-Testserver |
+| `open-iam-connector-keycloak` · `KeycloakTargetKindsTest.kt` | neu | Fälle je Art und zum Entzug nach einem Fehler gegen den HTTPS-Testserver |
+| `open-iam-connector-keycloak` · `TargetTestBase.kt`, `TestTls.kt`, `KeycloakTargetTest.kt` | neu, update | Testserver und Zertifikate aus `KeycloakTargetTest` herausgelöst, damit beide Klassen unter der Schwelle von `solid-check` bleiben |
+| `docs/plan/carveouts/CO-002-*.md` | update | Zeile für `view-clients` der Testinstanz |
 | Referenzanwendung · `Basiskomposition.kt`, `realm-openiam-ziel.json`, `KeycloakDurchstichTest.kt` | update | Client-Rolle `reader` von `reports-app` und Gruppe `/berichte` in Positivliste, Realm und Durchstich |
-| `spec/specification.md` (`SPEC-137` Nr. 11 c)) | update | eigener Commit; Review folgt von anderer Maschine |
+| `spec/specification.md` (`SPEC-137` Nr. 11 c), `SPEC-135`, `SPEC-220` Nr. 5 und Nr. 10, `TGT-CT-14`, `PROV-E2E-019`, `PROV-E2E-022`) | update | eigene Commits; Review von anderer Maschine |
 | `harness/README.md` | update | Zeile `make durchstich-keycloak` nennt die drei Arten |
 
 **Plan (Schritt 4), je Liefer-Punkt und je Kriterium der Bezüge.** Reihenfolge der Arbeit: 1. Lesen und Differenz, 2.

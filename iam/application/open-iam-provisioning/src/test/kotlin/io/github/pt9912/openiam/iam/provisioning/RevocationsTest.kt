@@ -68,6 +68,13 @@ class RevocationsTest {
     }
 
     @Test
+    fun `ein Gruppenpfad in anderer Schreibweise ist eine andere Zuordnung`() {
+        val observed = held.copy(assignments = listOf(TargetGrant("GROUP", "/Team/A")))
+        val goal = Revocations.goal(desired(null).copy(assignments = listOf(TargetGrant("GROUP", "/team/a"))), observed, mapping)
+        assertEquals(emptyList<TargetGrant>(), goal.assignments)
+    }
+
+    @Test
     fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sechs Felder`() {
         val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
         val goal = Revocations.goal(desired, held, mapping)
