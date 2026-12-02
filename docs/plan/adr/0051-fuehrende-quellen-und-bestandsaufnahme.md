@@ -1,8 +1,8 @@
-# ADR-0051: Führende Quellen und Bestandsaufnahme: Port, CSV-Adapter und Übernahme in zwei Phasen
+# ADR-0051: Führende Quellen und Bestandsaufnahme: Port, CSV- und SAP-SuccessFactors-Adapter, Übernahme in zwei Phasen
 
 **Status:** Proposed
 
-**Datum:** 2026-11-29
+**Datum:** 2026-12-02
 
 **Autor:** Architekturentwurf
 
@@ -69,9 +69,9 @@ läuft ohne Broker und Workflow-Server.
 
 ## Entscheidung
 
-Wir wählen **einen Driven Port für führende Quellen mit einem ausgelieferten CSV-Adapter, die Übernahme als
-Planung ohne Wirkung und anschließendes Anwenden je Identität, und die Bestandsaufnahme als rein lesende Operation mit
-bestätigtem Zuordnen**.
+Wir wählen **einen Driven Port für führende Quellen mit ausgelieferten Adaptern für CSV und SAP SuccessFactors, die
+Übernahme als Planung ohne Wirkung und anschließendes Anwenden je Identität, und die Bestandsaufnahme als rein lesende
+Operation mit bestätigtem Zuordnen**.
 
 1. **Port.** `IdentitySource` liegt im Port-Modul `open-iam-api`, genutzt von `open-iam-identity`
    ([ADR-0067](0067-port-module-und-domain-modelle.md)), und liefert den Vollbestand als benannte Textfelder mit einem
@@ -114,7 +114,7 @@ Für die Anbindung der Quelle:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Driven Port für den Vollbestand, ein CSV-Adapter (gewählt)** | Das Framework steuert Zeitpunkt, Schwellen und Abgleich; CSV braucht kein weiteres System; weitere Quellen ohne Änderung des Kerns | Jede andere Quelle braucht einen eigenen Adapter oder einen Export als Datei; der Vollbestand wird bei jedem Lauf gelesen |
+| **A — Driven Port für den Vollbestand, Adapter für CSV und SAP SuccessFactors (gewählt)** | Das Framework steuert Zeitpunkt, Schwellen und Abgleich; CSV braucht kein weiteres System; weitere Quellen ohne Änderung des Kerns | Jede andere Quelle braucht einen eigenen Adapter oder einen Export als Datei; der Vollbestand wird bei jedem Lauf gelesen |
 | B — Das liefernde System schreibt über die Driving Ports der Identitäten | Kein Port und kein Lauf im Framework | Das Verschwinden eines Datensatzes und der Umfang eines Fehlers sind nicht erkennbar, Schutzschwellen entfallen; widerspricht [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) |
 | C — Port für Änderungsmeldungen statt Vollbestand | Weniger Datenvolumen; Änderungen kommen früher an | Eine verlorene oder umgeordnete Meldung bleibt unbemerkt; widerspricht dem Vollbestand, den [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) verlangt |
 | D — Mehrere ausgelieferte Adapter für weitere Quellsysteme | Weniger Arbeit für Anwender dieser Systeme | Weitere Abhängigkeiten, Testinstanzen und Pflege; [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) sagt allein die Adapter für CSV und SAP SuccessFactors zu |
@@ -140,7 +140,8 @@ Für verwaiste und nicht verwaltete Konten:
 
 - Positiv: Ohne Freigabe wirkt eine defekte, leere oder manipulierte Quelle höchstens im Rahmen der
   Schutzschwellen.
-- Positiv: Der Nachweis läuft mit Dateien, ohne externes Quellsystem.
+- Positiv: Der Nachweis läuft mit Dateien und mit einer Emulation der Schnittstelle von SAP SuccessFactors, ohne
+  externes Quellsystem.
 - Negativ: Jeder erste Lauf und jeder auffällige wartet auf eine zweite Person; solange die Gründe bestehen, werden auch
   Austritte aus der Quelle nicht wirksam.
 - Negativ: Freigabe und Wiederaufnahme lesen die Quelle erneut; eine geänderte Datei macht die Freigabe ungültig oder
@@ -171,13 +172,18 @@ Für verwaiste und nicht verwaltete Konten:
 
 Erneut prüfen, wenn
 
-- das Lastenheft einen weiteren ausgelieferten Adapter, Änderungsmeldungen statt Vollbestand oder einen atomaren Lauf
-  verlangt;
+- das Lastenheft einen dritten ausgelieferten Adapter neben CSV und SAP SuccessFactors, Änderungsmeldungen statt
+  Vollbestand oder einen atomaren Lauf verlangt;
 - die Messung von Quellenlauf oder Bestandsaufnahme
   ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) ihre
   Zeiten einen dann festgelegten Zeitwert verfehlen oder ein Bestand die Grenzwerte überschreitet;
 - ein Lauf ohne Freigabe trotz überschrittener Schwelle anwendet oder ein Konto ohne Zuordnung, Automatik oder Nachweis
   geändert wird (Messgröße: ein Fall);
+- zu Nr. 5 (Ausführung): zwei Läufe derselben Quelle laufen gleichzeitig, oder ein angeforderter oder zeitgesteuerter
+  Lauf startet nicht ohne einen Broker, einen Workflow-Server oder einen Scheduler-Dienst (Messgröße: ein Fall);
+- zu Nr. 6 (Bestandsaufnahme): sie ruft eine schreibende Operation eines Ziels auf, ordnet selbsttätig zu, eine
+  Zuordnung ändert mehr als die gezeigte Vorschau, oder ein Auftraggeber verlangt die Berichte früherer Läufe
+  (Messgröße: ein Fall);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
@@ -187,3 +193,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-01 | Zweiter ausgelieferter Quell-Adapter, Port erweitert | [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) |
 | 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |
+| 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Titel, Kernsatz, Option A und positive Konsequenz nennen die Adapter für CSV und SAP SuccessFactors, wie Nr. 1; erster Trigger auf einen dritten Adapter; Re-Evaluierungs-Trigger zu Nr. 5 und Nr. 6 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
