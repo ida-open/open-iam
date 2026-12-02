@@ -94,7 +94,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
-in `done/`).
+in `done/`), und `slice-054` liegt in `done/`; beide ändern `KeycloakDurchstichTest` und `GanzerWegTest`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

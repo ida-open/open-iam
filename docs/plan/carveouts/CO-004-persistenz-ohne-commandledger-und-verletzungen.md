@@ -90,19 +90,21 @@ aufgelöst sind.
 
 ## Geltungs-Konfiguration
 
-Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
+Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der
+Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt.
 
-| Datei | Zeile/Section | Wert |
-|---|---|---|
-| `blf-engine` · `ObjectComponent.kt` | `create`, `update`, `writeBack`; KDoc „Grenze: ohne `CommandLedger`“ | ohne Ledger, ohne `RecalculateObject.v1` |
-| `blf-persistence-postgresql` · `PostgresUnitOfWork.kt` | `CONFLICT_STATES` | `23505` als `CONFLICT` |
-| `referenzanwendung/src/main/resources/schema/durchstich.sql` | `CREATE TABLE IF NOT EXISTS` für `iam_identity_lifecycle`, `iam_target_pair`, `iam_provisioning_order`, `iam_role_assignment` | Tabellen von IAM-Modulen im Schema der Anwendung |
-| `blf-process` · `ProcessKernel.kt`; `open-iam-access` · `AssignmentGate.kt` | `context(instance, step)`; `assign`, `end` | Prozessbefehle ohne `CommandLedger` |
-| `blf-api` · `Audit.kt` | `val governance: Map<String, String>` | flache Map |
-| `blf-persistence-postgresql` · `PostgresStores.kt` | `PostgresAuditLog`: KDoc und `setString(20, …)` | `governance` als `Schlüssel=Wert` |
-| `open-iam-access` · `AssignmentGate.kt` | `governance = mapOf(...)` in Wirkung und Abweisung | ohne `transition` |
-| `blf-security` · `ChainedAuditWriter.kt` | `content` | `null`-Werte, `occurredAt.toString()` |
-| `blf-model` · `CanonicalJson.kt` | `appendString` | Steuerzeichen als `\u00xx` |
+| Datei | Zeile/Section | Wert | Grenze im Code |
+|---|---|---|---|
+| `blf-engine` · `ObjectComponent.kt` | Z. 80 `create`, Z. 95 `update`, Z. 184 `writeBack` | ohne Ledger, ohne `RecalculateObject.v1` (Teil 1) | ja, Z. 58 |
+| `blf-process` · `ProcessKernel.kt` | Z. 273 `context(instance, step)` | Prozessbefehle ohne Ledger (Teil 1) | nein |
+| `open-iam-access` · `AssignmentGate.kt` | Z. 74 `assign`, Z. 111 `end` | ohne Ledger (Teil 1) | nein; Z. 45 nennt andere Grenzen |
+| `blf-persistence-postgresql` · `PostgresUnitOfWork.kt` | Z. 76 `CONFLICT_STATES` | `23505` als `CONFLICT` (Teil 2) | ja, Z. 73 |
+| `referenzanwendung/src/main/resources/schema/durchstich.sql` | Z. 74, 185, 198, 239 `CREATE TABLE IF NOT EXISTS iam_…` | Tabellen von IAM-Modulen im Schema der Anwendung (Teil 3) | teilweise: `PostgresStores.kt` Z. 263 nennt Tabellen aus der Datenbank statt aus Schemaressourcen |
+| `blf-api` · `Audit.kt` | Z. 28 `val governance: Map<String, String>` | flache Map (Teil 4) | nein |
+| `blf-persistence-postgresql` · `PostgresStores.kt` | Z. 194 `PostgresAuditLog`, Z. 242 `setString(20, …)` | `governance` als `Schlüssel=Wert` (Teil 4) | nein; die KDoc beschreibt die Form, nicht die Abweichung |
+| `open-iam-access` · `AssignmentGate.kt` | Z. 191 und Z. 201 `val governance = mapOf(...)` | ohne `transition` (Teil 4) | ja, KDoc Z. 39 |
+| `blf-security` · `ChainedAuditWriter.kt` | Z. 33 `content` | `null`-Werte, `occurredAt.toString()` (Teil 4) | nein |
+| `blf-model` · `CanonicalJson.kt` | Z. 46 `appendString` | Steuerzeichen als `\u00xx` (Teil 4) | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -120,3 +122,4 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-039`](../planning/done/slice-039-identitaet-bis-zur-datenbank.md) und [`slice-040`](../planning/done/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
 | 2026-12-02 | Erweitert um die Form des Audit-Ereignisses; Spezifikation entschieden, Code folgt nicht | Spezifikation `SPEC-123`, `SPEC-314`, `SPEC-441` |
 | 2026-12-02 | Geltungsbereich um drei Tabellen und die Prozessbefehle erweitert; Trigger je Teil | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3, F-5, F-9 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

@@ -46,21 +46,28 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
-`slice-054` liegt in `done/`, und es gilt: `KeycloakTarget` nimmt keinen `SSLContext` mehr; nach einer Abweisung ruft
-`OrderProcessor` `apply` allein mit den Entzügen, ein verlangtes Deaktivieren eingeschlossen; `ProvisioningLimits` und
-`KeycloakTarget` führen keine feste Kopie von `SPEC-162` und `SPEC-163`.
+Drei Teile mit je eigenem Trigger, Träger `slice-054`. Ein Teil ist aufgelöst, wenn sein Trigger eingetreten und im
+Review belegt ist; die Geschichte vermerkt es. Nach `done/` geht der Carveout, wenn alle drei aufgelöst sind.
+
+1. **Entzug allein** (N-3): Nach einer Abweisung ruft `OrderProcessor` `apply` allein mit den Entzügen, ein verlangtes
+   Deaktivieren eingeschlossen.
+2. **Trust-Manager** (N-2): `KeycloakTarget` nimmt keinen `SSLContext` mehr. Geht der Punkt nach der Rückführung von
+   `slice-054` in einen eigenen Slice, trägt ihn dieser.
+3. **Schreibbudget** (F-10): `ProvisioningLimits` und `KeycloakTarget` führen keine feste Kopie von `SPEC-162` und
+   `SPEC-163`.
 
 ## Geltungs-Konfiguration
 
-Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
+Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der
+Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt.
 
-| Datei | Zeile/Section | Wert |
-|---|---|---|
-| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Konstruktor: `sslContext: SSLContext = SSLContext.getDefault()` | Trust-Manager der Komposition (N-2) |
-| `open-iam-provisioning` · `OrderProcessor.kt` | Zweig mit `forbidden` nicht leer: `goal = current.desired.copy(...)`, Bedingung `DifferenceKind.REVOKE` | `state`, `attributes`, `container` bleiben; Deaktivieren nicht als Entzug (N-3) |
-| `open-iam-provisioning` · `OrderStateMachine.kt` | `ProvisioningLimits.WRITE_BUDGET` | fest `5 + 30` s (F-10) |
-| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Konstruktor: `connectTimeout`, `requestTimeout` | feste Voreinstellungen 5 s und 30 s (F-10) |
-| Referenzanwendung · `GanzerWegTest.kt`, `KeycloakDurchstichTest.kt` | `private val tls: SSLContext` | eigener Kontext statt Vertrauensanker (N-2) |
+| Datei | Zeile/Section | Wert | Grenze im Code |
+|---|---|---|---|
+| `open-iam-provisioning` · `OrderProcessor.kt` | Z. 139 Bedingung `DifferenceKind.REVOKE`, Z. 140 `current.desired.copy(...)` | `state`, `attributes`, `container` bleiben; Deaktivieren nicht als Entzug (N-3, Teil 1) | nein |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 52 `sslContext: SSLContext = SSLContext.getDefault()` | Trust-Manager der Komposition (N-2, Teil 2) | nein; Z. 40 bis 42 beschreiben den übergebenen Kontext als Prüfweg |
+| Referenzanwendung · `GanzerWegTest.kt` Z. 66, `KeycloakDurchstichTest.kt` Z. 72 | `private val tls: SSLContext` | eigener Kontext statt Vertrauensanker (N-2, Teil 2) | nein |
+| `open-iam-provisioning` · `OrderStateMachine.kt` | Z. 14 `WRITE_BUDGET` | fest `5 + 30` s (F-10, Teil 3) | nein |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 53 `connectTimeout`, Z. 54 `requestTimeout` | feste Voreinstellungen 5 s und 30 s (F-10, Teil 3) | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -75,3 +82,5 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 6, 7 und 9 |
+| 2026-12-02 | Trigger je Teil; Entzug allein zuerst und unabhängig vom Trust-Manager | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-19 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

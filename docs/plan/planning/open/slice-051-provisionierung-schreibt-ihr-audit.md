@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Zuordnungen der Positivliste.
 
 Löst [CO-005](../../carveouts/CO-005-provisionierung-ohne-audit.md) auf. Befunde: Verifikation von `slice-044` V-7,
-Verifikation von `slice-041` V-1.
+Verifikation von `slice-041` V-1; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-9.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ganze Weg erreicht allein `VERIFIED`, und `make durchstich-ganzer-weg` prüft dessen Ereignisse für Zuweisung und
       Entzug in der nachgerechneten Kette.
 - [ ] `verification.assignments` führt allein gelesene Zuordnungen innerhalb der Positivliste (`SPEC-451` Nr. 3); Fall
-      mit einer Rolle außerhalb im Ziel.
+      mit einer Rolle außerhalb im Ziel. Ob eine Zuordnung zur Positivliste gehört, entscheiden die Vergleichsregeln des
+      Ziels (`SPEC-452` Nr. 2 e)), nicht die Gleichheit von `TargetGrant`, auch vor dem Aufruf.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -94,7 +95,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
-in `done/`).
+in `done/`), und `slice-048` liegt in `done/`; beide ändern `OrderProcessor.kt` und die Basiskomposition.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -1,4 +1,4 @@
-# Slice slice-052: Signaturen der Persistenz-Ports nach der Spezifikation
+# Slice slice-052: Signaturen der Persistenz- und Prozess-Ports nach der Spezifikation
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `wave-002-ports`; die Welle nimmt ihn bei ihrer Eröffnung auf, bevor sie den Signaturstand der Ports ablegt.
 
 Löst [CO-003](../../carveouts/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
-Review von `slice-040` F-5.
+Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-12, R-13 und
+R-18.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,6 +57,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Primärschlüssel (`SPEC-446` Nr. 3 f)); Aufrufer und `blf-persistence-postgresql` folgen; Fall je Form.
 - [ ] `TenantRegistry.list(tx, state?)` nach `SPEC-441` Nr. 3 und 3 e): ohne `state` alle, auch `DELETED`, aufsteigend
       nach `tenantId`; die Worker lassen selbst aus, was sie nicht brauchen; Fall je Form, rot unter Mutation.
+- [ ] Die übrigen Deklarationen des Wegs folgen der Spezifikation: `CauseSet` mit `origins` und `actors` (`SPEC-402`
+      Nr. 1, 2), `CommandRejected` (`SPEC-401` Nr. 3), `StepEvaluation.evaluate` mit `correlationId` und die Felder der
+      Befehle aus `ProcessDeclarations` statt `RulePackage.COMMANDS` (`SPEC-457`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -80,6 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`Persistence.kt`) | update | Signaturen von `RecordStore.find`, `RecordQuery`, `TenantRegistry.list` |
 | `blf-persistence-postgresql` (`PostgresStores`) | update | Umsetzung der Signaturen |
+| `blf-api` (`Persistence.kt`, `Process.kt`), `blf-model` (`RulePackage.kt`) | update | `CauseSet`, `CommandRejected`, `StepEvaluation`, Felder der Befehle |
 | Aufrufer in `blf-engine`, `blf-process`, `open-iam-provisioning`, `open-iam-identity` | update | folgen mechanisch |
 
 ## 4. Trigger

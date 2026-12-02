@@ -35,7 +35,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Audit-Ereignis führt `governance` in der Struktur von `SPEC-314` Nr. 4 b) und c) samt `transition`, die
 Kette gibt es verlustfrei zurück (`SPEC-441` Nr. 7), und `eventHash` geht über den kanonischen Inhalt nach `SPEC-123`
-Manipulationserkennung a) (1) bis (3).
+Manipulationserkennung a) (1) bis (3). Der Slice gehört zum Umfang von `wave-002-ports`, weil er `AuditEventDraft` in
+`blf-api` ändert; die Roadmap führt ihn dort. Er berührt `blf-api`, `blf-security`, `blf-model`, den Adapter und
+`open-iam-access`, weil Form, Speicherung und Hash eines Ereignisses nur zusammen nachrechenbar sind: Wer allein die
+Form ändert, bricht die Nachrechnung der Kette.
 
 Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinem Teil 4 auf.
 Befunde: Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2,
@@ -60,7 +63,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eingeschlossen; `PostgresAuditLog` speichert sie so, dass jedes Feld unverändert zurückkommt (`SPEC-441` Nr. 7);
       Fall mit geschachteltem Wert, Zeilenumbruch und `=` im Wert.
 - [ ] `AssignmentGate` setzt `transition` nach `SPEC-314` Nr. 4 b), auch bei einer Abweisung; `GanzerWegTest`
-      unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`.
+      unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`. `RoleAssignmentChanged.v1` trägt
+      `validFrom` (`SPEC-465` Nr. 4).
 - [ ] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3): kein
       Schlüssel ohne Wert, `occurredAt` nach `SPEC-268`, Maskierung nach RFC 8785; Fall mit festem Testvektor, rot
       unter Mutation.
@@ -96,15 +100,15 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
-in `done/`); die Änderung an `Audit.kt` landet vor dem
-Signaturstand von `wave-002-ports`.
+**Start** (`next` → `in-progress`): `wave-002-ports` ist eröffnet und führt diesen Slice in ihrer Slice-Liste; die
+Änderung an `Audit.kt` gehört zu deren Signaturstand.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die verlustfreie Speicherform verlangt eine Änderung am
   Schema des Audits über `blf_audit` hinaus; die gehört dann in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert — Carveout?): `wave-002-ports` hat den Signaturstand von `blf-api` schon abgelegt.
+- `in-progress` → `open` (blockiert — Carveout?): Ein anderer Slice von `wave-002-ports` legt `AuditEventDraft` anders
+  fest, als dieser Slice ihn braucht.
 
 ## 5. Closure-Trigger
 

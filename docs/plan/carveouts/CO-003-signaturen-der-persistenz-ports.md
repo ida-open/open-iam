@@ -47,14 +47,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 
 ## Geltungs-Konfiguration
 
-Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
+Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der
+Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt.
 
-| Datei | Zeile/Section | Wert |
-|---|---|---|
-| `blf-api` · `Persistence.kt` | `RecordStore`: zwei `fun find` | ein `find` nach `SPEC-446` Nr. 3 |
-| `blf-api` · `Persistence.kt` | `RecordQuery`: `val index: String` | Pflicht statt `index?` (`SPEC-446` Nr. 3 f)) |
-| `blf-api` · `Persistence.kt` | `TenantRegistry`: `fun list(tx: Transaction)` | ohne `state?` (`SPEC-441` Nr. 3) |
-| `blf-persistence-postgresql` · `PostgresStores.kt` | `override fun list` | `WHERE state <> 'DELETED'` fest |
+| Datei | Zeile/Section | Wert | Grenze im Code |
+|---|---|---|---|
+| `blf-api` · `Persistence.kt` | Z. 108 und Z. 114: zwei `fun find` in `RecordStore` | ein `find` nach `SPEC-446` Nr. 3 | nein; Z. 117 meint die Grenze einer Abfrage |
+| `blf-api` · `Persistence.kt` | Z. 122 `val index: String` | Pflicht statt `index?` (`SPEC-446` Nr. 3 f)) | nein |
+| `blf-api` · `Persistence.kt` | Z. 42 `fun list(tx: Transaction)` | ohne `state?` (`SPEC-441` Nr. 3 e)) | nein |
+| `blf-persistence-postgresql` · `PostgresStores.kt` | Z. 59 `override fun list` | `WHERE state <> 'DELETED'` fest | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -68,3 +69,4 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) und [`slice-040`](../planning/done/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

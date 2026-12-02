@@ -15,8 +15,9 @@ und Verifikation fangen.
 | [CO-003](CO-003-signaturen-der-persistenz-ports.md) | Signaturen von RecordStore und TenantRegistry | `slice-052` | in `done/`; Signaturen nach Spezifikation | 2026-12-02 |
 | [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | `slice-053`, `slice-055` | je Teil eigener Trigger; nach `done/`, wenn alle vier aufgelöst | 2026-12-02 |
 | [CO-005](CO-005-provisionierung-ohne-audit.md) | Provisionierung ohne Audit, Nachweis über die Positivliste hinaus | `slice-051` | in `done/`; Ereignisse in der Kette geprüft | 2026-12-02 |
-| [CO-006](CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) | Keycloak-Ziel ohne Trust-Manager des Frameworks, Entzug allein und konfigurierbares Schreibbudget | `slice-054` | in `done/`; drei Zusagen mit Fall | 2026-12-02 |
-| [CO-007](CO-007-secretprovider-ohne-arten-und-anbindung.md) | SecretProvider ohne alle Arten und ohne Anbindung in der Komposition | `slice-056` | in `done/`; Start setzt die Ergänzung von [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) voraus | 2026-12-02 |
+| [CO-006](CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) | Keycloak-Ziel ohne Trust-Manager des Frameworks, Entzug allein und konfigurierbares Schreibbudget | `slice-054` | je Teil eigener Trigger; Entzug allein zuerst | 2026-12-02 |
+| [CO-007](CO-007-secretprovider-ohne-arten-und-anbindung.md) | SecretProvider ohne alle Arten und ohne Anbindung in der Komposition | `slice-056` | in `done/`; Start setzt [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 voraus | 2026-12-02 |
+| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-051`, `slice-052`, `slice-054`, `slice-055`, bedingt `slice-057`; Gruppen A bis D ohne Kennung | je Punkt eigener Trigger | 2026-12-02 |
 
 ## Aufgelöste Carveouts
 

@@ -35,9 +35,10 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
   Konstruktor trägt. Eine Referenz ohne angebundenen Port kann so nicht auftreten, und `PORT_NOT_CONFIGURED` (`SPEC-095`
   f) (2)) hat keinen Ort.
 
-Woher der Provider im Betrieb kommt, entscheidet eine Ergänzung von
-[ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) (Proposed). Sie ist Bedingung für den Start des
-Folge-Slice, nicht Teil dieser Ausnahme: Wie die Komposition den Provider annimmt, hängt an ihr.
+Woher der Provider der Referenzanwendung die Werte nimmt, entscheidet
+[ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 (Proposed): aus Dateien des Betriebs. Ihre Annahme samt
+dem Format der Datei je Art in der Spezifikation ist Bedingung für den Start des Folge-Slice, nicht Teil dieser
+Ausnahme.
 
 ## Auflösungs-Trigger
 
@@ -46,17 +47,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 
 `slice-056` liegt in `done/`, und es gilt: `SecretValue` führt die vier Arten nach `SPEC-095` f); die Basiskomposition
 nimmt einen `SecretProvider` an, und eine Referenz ohne angebundenen Provider endet in der Initialisierung mit
-`PORT_NOT_CONFIGURED`. Voraussetzung des Starts ist [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) samt
-der Ergänzung zur Quelle auf `Accepted`.
+`PORT_NOT_CONFIGURED`. Voraussetzung des Starts ist [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) auf
+`Accepted`, mit Nr. 9 und dem Format der Datei je Art in der Spezifikation.
 
 ## Geltungs-Konfiguration
 
-Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
+Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der
+Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt.
 
-| Datei | Zeile/Section | Wert |
-|---|---|---|
-| `blf-api` · `Secrets.kt` | `sealed interface SecretValue` | allein `ClientCredentials` |
-| Referenzanwendung · `Basiskomposition.kt` | `fun keycloak`, `KEYCLOAK_SECRET` | Referenz ohne Provider in der Komposition |
+| Datei | Zeile/Section | Wert | Grenze im Code |
+|---|---|---|---|
+| `blf-api` · `Secrets.kt` | Z. 7 `sealed interface SecretValue` | allein `ClientCredentials` | ja, KDoc Z. 15 |
+| Referenzanwendung · `Basiskomposition.kt` | Z. 179 `fun keycloak`, Z. 195 `KEYCLOAK_SECRET` | Referenz ohne Provider in der Komposition | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -70,3 +72,5 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7, Liste Nr. 5; Spezifikation entschieden, Code folgt nicht |
+| 2026-12-02 | Bedingung des Starts ist [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 statt einer Ergänzung von [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-18 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

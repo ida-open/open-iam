@@ -12,7 +12,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** ohne Welle.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Scope);
-[ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md).
+[ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
+[ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md).
 
 **Berührte Spec-Stellen:** `SPEC-095` · `SPEC-141`
 
@@ -41,7 +42,8 @@ F-6 (`SecretValue`) und F-8 (`SecretProvider`), Closure von `slice-041` Liste Nr
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Verwahrung und Rotation der Secrets — `SPEC-095` f) legt sie nicht fest; woher der Provider im Betrieb kommt,
-  entscheidet die Ergänzung von [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md), dieser Slice folgt ihr.
+  entscheidet [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 (Dateien des Betriebs), dieser Slice
+  folgt ihr.
 - Verbindungen der Installation nach `SPEC-267` Nr. 1 und gegenseitige Authentisierung mit `KEY_AND_CERTIFICATE_CHAIN` —
   ihre Adapter bauen `wave-003-persistenz` und `wave-006-adapter`; hier entsteht allein die Art.
 
@@ -54,9 +56,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `SecretValue` führt `PASSWORD`, `BEARER_TOKEN`, `CLIENT_CREDENTIALS` und `KEY_AND_CERTIFICATE_CHAIN`; keine
       Textform nennt einen Wert (`SPEC-095` f) (3)); Fall je Art.
-- [ ] Die Basiskomposition nimmt den `SecretProvider` an und reicht ihn an die Connectoren; nennt die Konfiguration
-      eine Referenz und ist kein Provider angebunden, endet die Initialisierung mit `PORT_NOT_CONFIGURED`; Fall rot
-      unter Mutation.
+- [ ] Die Basiskomposition nimmt den `SecretProvider` an und reicht ihn an die Connectoren; nennt die Konfiguration eine
+      Referenz und ist kein Provider angebunden, endet die Initialisierung mit `PORT_NOT_CONFIGURED`; Fall rot unter
+      Mutation. Der Provider der Referenzanwendung liest nach [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md)
+      Nr. 9 aus Dateien des Betriebs.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -88,14 +91,16 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
-in `done/`), und [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md) steht samt der Ergänzung zur Quelle des
-`SecretProvider` auf `Accepted`.
+**Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md` in
+`done/`), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) steht mit Nr. 9 auf `Accepted`, die Spezifikation
+legt das Format der Datei je Art fest, und `slice-048` liegt in `done/` (beide ändern `KeycloakTarget.kt` und die
+Basiskomposition).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Quelle nach der Ergänzung verlangt einen eigenen Adapter;
-  der gehört dann in einen eigenen Slice davor.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Quelle nach
+  [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 verlangt einen eigenen Adapter; der gehört dann in
+  einen eigenen Slice davor.
 - `in-progress` → `open` (blockiert — Carveout?): `wave-002-ports` legt den Signaturstand von `SecretValue` anders fest.
 
 ## 5. Closure-Trigger
@@ -113,8 +118,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Ergänzung von [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md) legt die Quelle so fest, dass
-  die Komposition keinen Provider annimmt — **Ausgang:** bei Closure; dann ist DoD Punkt 2 neu zu schneiden.
+- [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) wird anders angenommen als mit Nr. 9, sodass die
+  Komposition keinen Provider annimmt — **Ausgang:** bei Closure; dann ist DoD Punkt 2 neu zu schneiden.
 
 ## 7. Closure-Notiz
 

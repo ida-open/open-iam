@@ -56,17 +56,17 @@ Beides ist eingetreten:
 
 ## Geltungs-Konfiguration
 
-Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
+Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der
+Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt.
 
-| Datei | Zeile/Section | Wert |
-|---|---|---|
-| `open-iam-provisioning` · `DesiredStateRecorder.kt` | `ProvisioningTargetBinding`, `for (binding in bindings)` | Bindung ohne Mandant (V-3) |
-| `open-iam-provisioning` · `OrderProcessor.kt` | `bindings[current.targetId]` | Bindung ohne Mandant (V-3) |
-| Referenzanwendung · `Basiskomposition.kt` | `KEYCLOAK_SECRET` | dieselbe `SecretRef` in jedem Mandanten (V-3) |
-| Referenzanwendung · `Basiskomposition.kt` | `fun keycloak` | eine Bindung für alle Mandanten (V-3) |
-| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | `create` | `service-account-` wird nicht abgewiesen (V-2) |
-| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | `followRedirects(HttpClient.Redirect.NEVER)`, Abbildung der Statuscodes | Weiterleitung endet mit `OPERATION_REJECTED` (V-5) |
-| `referenzanwendung/keycloak/realm-openiam-ziel.json` | Rollen des Service-Accounts | `manage-users` (V-8) |
+| Datei | Zeile/Section | Wert | Grenze im Code |
+|---|---|---|---|
+| `open-iam-provisioning` · `DesiredStateRecorder.kt` | Z. 25 `ProvisioningTargetBinding`, Z. 63 `for (binding in bindings)` | Bindung ohne Mandant (V-3) | nein |
+| `open-iam-provisioning` · `OrderProcessor.kt` | Z. 114 `bindings[current.targetId]` | Bindung ohne Mandant (V-3) | nein |
+| Referenzanwendung · `Basiskomposition.kt` | Z. 179 `fun keycloak`, Z. 195 `KEYCLOAK_SECRET` | eine Bindung und dieselbe `SecretRef` für alle Mandanten (V-3) | nein |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 151 `create` | `service-account-` wird nicht abgewiesen (V-2) | teilweise: Z. 47 nennt Konten von Programmen als nicht geführt, nicht das Verbot |
+| `open-iam-connector-keycloak` · `KeycloakTarget.kt` | Z. 60 `followRedirects(HttpClient.Redirect.NEVER)`, Z. 244 `else -> permanent("OPERATION_REJECTED")` | Weiterleitung endet mit `OPERATION_REJECTED` (V-5) | nein |
+| `referenzanwendung/keycloak/realm-openiam-ziel.json` | Z. 39 `"manage-users"` | Rolle außerhalb der Pflichteinrichtung (V-8) | nein; JSON trägt keinen Kommentar |
 
 ## Verifikation (nach Auflösung)
 
@@ -82,3 +82,4 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notiz von [`slice-041`](../planning/done/slice-041-rolle-in-keycloak.md) §7 |
 | 2026-12-02 | Träger für `manage-users` ist `slice-058` statt `slice-006` | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-4 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |

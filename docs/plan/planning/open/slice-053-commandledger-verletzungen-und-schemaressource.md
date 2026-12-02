@@ -41,7 +41,9 @@ der Neuberechnung und die Prozessbefehle laufen über `CommandLedger` als versio
 [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)); der Adapter wirft bei einer Verletzung
 `RecordViolation` (`SPEC-446` Nr. 3 g)); die vier Tabellen der IAM-Module im Schema der Referenzanwendung kommen als
 Schemaressourcen aus ihren Modulen (`SPEC-446` Nr. 2). Der Slice gehört zum Umfang von `wave-003-persistenz`; die
-Roadmap führt ihn dort.
+Roadmap führt ihn dort. Er berührt mehr als zwei Schichten, weil jede Zusage an allen ihren Aufrufern zugleich gilt; je
+Zusage bleibt er bei höchstens zwei (Ledger: Kern und Aufrufer; `RecordViolation`: Adapter; Schemaressourcen: Module
+und Komposition), und die Rückführung in §4 spaltet eine blockierte Zusage ab.
 
 Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinen Teilen 1 bis 3 auf.
 Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F-8, Verifikation V-1, Nachschau N-2;
