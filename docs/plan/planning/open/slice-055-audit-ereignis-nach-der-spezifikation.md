@@ -1,0 +1,163 @@
+# Slice slice-055: Audit-Ereignis nach der Spezifikation: governance, transition und kanonischer Inhalt
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
+(Scope);
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
+
+**Berührte Spec-Stellen:** `SPEC-314` · `SPEC-441` · `SPEC-123` · `SPEC-249` · `SPEC-268`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code. **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Audit-Ereignis führt `governance` in der Struktur von `SPEC-314` Nr. 4 b) und c) samt `transition`, die
+Kette gibt es verlustfrei zurück (`SPEC-441` Nr. 7), und `eventHash` geht über den kanonischen Inhalt nach `SPEC-123`
+Manipulationserkennung a) (1) bis (3).
+
+Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) zusammen mit `slice-053` auf.
+Befunde: Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2,
+Review von `slice-039` F-10.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `AuditChainStore.records` als Operation und die Prüfoperation (`SPEC-222`) — Umfang von `wave-002-ports` und
+  `wave-003-persistenz`; hier allein die Speicherform, die sie voraussetzen.
+- Werte von `approver`, `before` und `after` — sie entstehen erst mit Genehmigung und Rezertifizierung (`wave-005-iam`);
+  hier trägt der Typ sie, der Weg füllt sie nicht.
+- Umrechnen bestehender Ketten — außerhalb der Testinstanzen gibt es keine.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `AuditEventDraft.governance` trägt die Struktur nach `SPEC-314` Nr. 4 b) und c), geschachtelte Werte
+      eingeschlossen; `PostgresAuditLog` speichert sie so, dass jedes Feld unverändert zurückkommt (`SPEC-441` Nr. 7);
+      Fall mit geschachteltem Wert, Zeilenumbruch und `=` im Wert.
+- [ ] `AssignmentGate` setzt `transition` nach `SPEC-314` Nr. 4 b), auch bei einer Abweisung; `GanzerWegTest`
+      unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`.
+- [ ] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3): kein
+      Schlüssel ohne Wert, `occurredAt` nach `SPEC-268`, Maskierung nach RFC 8785; Fall mit festem Testvektor, rot
+      unter Mutation.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-api` (`Audit.kt`) | update | Struktur von `governance` |
+| `blf-persistence-postgresql` (`PostgresAuditLog`) | update | verlustfreie Speicherform statt `Schlüssel=Wert` |
+| `blf-security` (`ChainedAuditWriter`), `blf-model` (`CanonicalJson`) | update | kanonischer Inhalt |
+| `open-iam-access` (`AssignmentGate`), `GanzerWegTest` | update | `transition` setzen und prüfen |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
+in `done/`); die Änderung an `Audit.kt` landet vor dem
+Signaturstand von `wave-002-ports`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die verlustfreie Speicherform verlangt eine Änderung am
+  Schema des Audits über `blf_audit` hinaus; die gehört dann in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert — Carveout?): `wave-002-ports` hat den Signaturstand von `blf-api` schon abgelegt.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- `CanonicalJson` dient auch der Form nach `SPEC-255` Nr. 2; weicht die von RFC 8785 ab, braucht das Audit eine eigene
+  kanonische Form — **Ausgang:** bei Closure.
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` als Risiko in §6.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

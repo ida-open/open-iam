@@ -1,4 +1,4 @@
-# CO-004: Persistenzweg ohne CommandLedger, RecordViolation und Schemaressource
+# CO-004: Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form
 
 **Status:** Aktiv.
 
@@ -8,15 +8,22 @@
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
 **Geltungsbereich:** `blf-engine` (`ObjectComponent.kt`: `create`, `update`, `writeBack`); `blf-persistence-postgresql`
-(`PostgresUnitOfWork.kt`); Schema der Referenzanwendung (`iam_identity_lifecycle`).
+(`PostgresUnitOfWork.kt`, `PostgresAuditLog`); Schema der Referenzanwendung (`iam_identity_lifecycle`); Form des
+Audit-Ereignisses in `blf-api` (`Audit.kt`), `blf-security` (`ChainedAuditWriter.kt`), `blf-model` (`CanonicalJson.kt`)
+und `open-iam-access` (`AssignmentGate.kt`).
 
 **Folge-Slice:** [`slice-053`](../planning/open/slice-053-commandledger-verletzungen-und-schemaressource.md), Umfang von
-`wave-003-persistenz`.
+`wave-003-persistenz`; für die Form des Audit-Ereignisses
+[`slice-055`](../planning/open/slice-055-audit-ereignis-nach-der-spezifikation.md).
 
 **Abgedeckte Befunde:** [`slice-039`](../planning/done/slice-039-identitaet-bis-zur-datenbank.md) §3 Nr. 1 und
 [Review](../../reviews/2026-12-01-slice-039.md) F-13; [Review von `slice-040`](../../reviews/2026-12-01-slice-040.md)
 F-8, [Verifikation](../../reviews/2026-12-01-slice-040-verifikation.md) V-1,
-[Nachschau](../../reviews/2026-12-01-slice-040-nachschau.md) N-2.
+[Nachschau](../../reviews/2026-12-01-slice-040-nachschau.md) N-2; Audit-Form: [Review von
+`slice-039`](../../reviews/2026-12-01-slice-039.md) F-10, [Verifikation von
+`slice-042`](../../reviews/2026-12-01-slice-042-verifikation.md) V-1 und V-2, [Verifikation von
+`slice-044`](../../reviews/2026-12-01-slice-044-verifikation.md) V-1 und V-2, [Review von
+`slice-044`](../../reviews/2026-12-01-slice-044.md) F-2.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -45,6 +52,15 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
   (`SPEC-446` Nr. 2). [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 2 ist Proposed, und die
   Ableitung der Schemadatei (`SPEC-256`) baut erst `wave-003-persistenz`. Die Tabelle ist dieselbe, allein ihr Ort
   weicht ab.
+- `governance` ist in `blf-api` eine flache Map, `PostgresAuditLog` speichert sie als Zeilen `Schlüssel=Wert`, und
+  `transition` fehlt in jedem Ereignis, gegen `SPEC-314` Nr. 4 b) und c) und `SPEC-441` Nr. 7. Der Weg schreibt allein
+  flache Kennungen; ein geschachtelter Wert entsteht erst mit Genehmigung und Rezertifizierung. Zuweisung und Entzug
+  unterscheidet das Audit bis dahin allein an `objectRef.version`.
+- `ChainedAuditWriter.content` folgt nicht dem kanonischen Inhalt nach `SPEC-123` Manipulationserkennung a) (1) bis (3):
+  `objectRef.typeId`, `objectRef.version` und `reasonCode` gehen als `null` ein, `occurredAt` in der Form von
+  `Instant.toString()` statt nach `SPEC-268`, Steuerzeichen mit Kurzform nach RFC 8785 (`\t`, `\n` und weitere) als
+  `\u00xx`. Die Kette ist in sich stimmig, weil Schreiben und Nachrechnen dieselbe Funktion nutzen; eine Prüfoperation
+  nach der Spezifikation käme auf andere Hashes. Ketten außerhalb der Testinstanzen gibt es nicht.
 
 ## Auflösungs-Trigger
 
@@ -55,6 +71,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 `CommandLedger`; eine Verletzung eines eindeutigen Index endet mit `RecordViolation` (Fall nach `PERS-CT-09`);
 `referenzanwendung/src/main/resources/schema/durchstich.sql` führt `iam_identity_lifecycle` nicht mehr.
 
+Zudem liegt `slice-055` in `done/`: `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und kommt
+aus `blf_audit` verlustfrei zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung a) (1) bis
+(3).
+
 ## Geltungs-Konfiguration
 
 Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carveout.
@@ -64,11 +84,17 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | `blf-engine` · `ObjectComponent.kt` | `create`, `update`, `writeBack`; KDoc „Grenze: ohne `CommandLedger`“ | ohne Ledger, ohne `RecalculateObject.v1` |
 | `blf-persistence-postgresql` · `PostgresUnitOfWork.kt` | `CONFLICT_STATES` | `23505` als `CONFLICT` |
 | `referenzanwendung/src/main/resources/schema/durchstich.sql` | `CREATE TABLE IF NOT EXISTS iam_identity_lifecycle` | Tabelle eines IAM-Moduls im Schema der Anwendung |
+| `blf-api` · `Audit.kt` | `val governance: Map<String, String>` | flache Map |
+| `blf-persistence-postgresql` · `PostgresStores.kt` | `PostgresAuditLog`: KDoc und `setString(20, …)` | `governance` als `Schlüssel=Wert` |
+| `open-iam-access` · `AssignmentGate.kt` | `governance = mapOf(...)` in Wirkung und Abweisung | ohne `transition` |
+| `blf-security` · `ChainedAuditWriter.kt` | `content` | `null`-Werte, `occurredAt.toString()` |
+| `blf-model` · `CanonicalJson.kt` | `appendString` | Steuerzeichen als `\u00xx` |
 
 ## Verifikation (nach Auflösung)
 
 - [ ] Je Zusage ein Fall, rot unter Mutation (Review von `slice-053`).
-- [ ] `slice-053` liegt in `done/`.
+- [ ] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`).
+- [ ] `slice-053` und `slice-055` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
 
@@ -77,3 +103,4 @@ Kein Gate führt die Ausnahme; die Stellen tragen keinen Verweis auf diesen Carv
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-039`](../planning/done/slice-039-identitaet-bis-zur-datenbank.md) und [`slice-040`](../planning/done/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
+| 2026-12-02 | Erweitert um die Form des Audit-Ereignisses; Spezifikation entschieden, Code folgt nicht | Spezifikation `SPEC-123`, `SPEC-314`, `SPEC-441` |

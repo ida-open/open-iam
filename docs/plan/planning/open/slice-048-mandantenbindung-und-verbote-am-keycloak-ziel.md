@@ -55,8 +55,7 @@ Gegenstand sind drei Befunde aus `docs/reviews/2026-12-01-slice-041-verifikation
   `wave-005-iam` und `wave-006-adapter`; der Weg verwaltet allein Personen, und hier wird nur das Verbot gehalten.
 - Zielkonfiguration über die Bindung je Mandant hinaus (`SPEC-453` Nr. 2 und 3, Bindung durch den Betreiber nach
   `SPEC-357`) — `wave-005-iam`; der Weg führt eine Konfiguration je Mandant aus der Komposition.
-- `SecretProvider` für den Betrieb und `PORT_NOT_CONFIGURED` an seiner Stelle — ein anderer Vorgang: Die Spec-Lücke
-  steht in der Liste, die `slice-041` dem Closure-Trigger von `wave-010-durchstich` übergeben hat (Punkt 5).
+- `SecretProvider` für den Betrieb und `PORT_NOT_CONFIGURED` an seiner Stelle — `slice-056`.
 - Rechtebegrenzung im Ziel (`manage-users` statt feingranularer Rechte) — `slice-006`.
 
 ## 2. Definition of Done

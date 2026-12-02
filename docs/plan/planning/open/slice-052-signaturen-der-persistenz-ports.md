@@ -43,8 +43,7 @@ Review von `slice-040` F-5.
 
 - `from`, `after`, `descending` und Seiten von `RecordQuery` und alle übrigen Ports — übriger Umfang von
   `wave-002-ports`; hier allein die zwei Abweichungen, die der Durchstich gebaut hat.
-- `SecretValue` mit allen Arten nach `SPEC-095` f) — gehört zur Spec-Lücke `SecretProvider`, die die Closure von
-  `wave-010-durchstich` entscheidet.
+- `SecretValue` mit allen Arten nach `SPEC-095` f) — `slice-056`.
 
 ## 2. Definition of Done
 
@@ -55,8 +54,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `RecordStore` führt ein `find(tx, tenantId, table, query)` mit `RecordQuery.index?`, ohne Angabe gilt der
       Primärschlüssel (`SPEC-446` Nr. 3 f)); Aufrufer und `blf-persistence-postgresql` folgen; Fall je Form.
-- [ ] `TenantRegistry.list(tx, state?)` nach `SPEC-441` Nr. 3; die Worker, die heute `DELETED` fest auslassen, nennen
-      ihre Auswahl; Fall je Form, rot unter Mutation.
+- [ ] `TenantRegistry.list(tx, state?)` nach `SPEC-441` Nr. 3 und 3 e): ohne `state` alle, auch `DELETED`, aufsteigend
+      nach `tenantId`; die Worker lassen selbst aus, was sie nicht brauchen; Fall je Form, rot unter Mutation.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -111,8 +110,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Spezifikation sagt nicht ausdrücklich, was `list` ohne `state` liefert — **Ausgang:** bei Closure; ohne
-  Festlegung ist es eine Spec-Lücke vor dem Code, nicht eine Wahl des Laufs.
+- Ein Worker verlässt sich auf die heutige Auswahl ohne `DELETED` und übersieht sie beim Umstellen
+  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -146,6 +145,6 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** keine Treffer für die berührten Ports.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` als Risiko in §6.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
