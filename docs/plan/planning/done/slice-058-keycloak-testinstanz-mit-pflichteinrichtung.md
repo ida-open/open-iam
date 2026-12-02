@@ -240,7 +240,8 @@ sie nicht gelesen. Gebaut hat w3 (Implementer), reviewt w1
     `wave-006-adapter`)
   - Keine Klasse trifft: F-3 (Kopplung der Kennungen an den Pin; benannte Grenze oben) und F-5.
 - **Folge-Slices:** Keine neuen. Die Fälle `KC-E2E-007` (d), (f), (h) (Gegenprobe mit Überschussrechten,
-  Release-Nachweis) trägt die Zeile `wave-006-adapter` der [Roadmap](roadmap.md); w1 trägt dort „Nachweise
+  Release-Nachweis) trägt die Zeile `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md);
+  w1 trägt dort „Nachweise
   `KC-E2E-007` je Release-Version (Keycloak-Ziel)“ als eigenen Commit nach dieser Closure ein. Der Selbsttest des
   Connectors (`SPEC-220` Nr. 9) und der Bericht `serviceAccountRoles` liegen ebenfalls bei `wave-006-adapter`;
   Offene Fragen der Rechtebegrenzung bei [`slice-006`](../open/slice-006-rechtebegrenzung-in-den-zielen.md).
