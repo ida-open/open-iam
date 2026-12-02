@@ -14,6 +14,7 @@
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md),
 [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md),
+[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md),
 [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md),
 [ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md)
 
@@ -46,14 +47,16 @@ Regel als Exit 2 ab; `TooManyFunctions` zählt je Klasse, Objekt, Datei und Enum
 ([Sensor](../../../harness/sensors/solid-check.md)).
 Der Auftrag des Operators lautet: SOLID durchsetzen; Detekt kann mehr.
 
-Der gepinnte Detekt (`2.0.0-alpha.6`, `gradle/libs.versions.toml`) führt in den Regelsätzen `complexity`, `style` und
-`naming` mehr Regeln, als das Gate fährt; die Namen der Kandidaten dieser ADR stehen in den gepinnten Jars
-(`detekt-rules-complexity`, `detekt-rules-style`). Welche Regel am Bestand trennscharf ist, sagt eine Messung mit dem
-gepinnten Detekt: der [Messbericht](belege/0014/solid-messung/README.md) samt Rohdaten daneben (86 Kotlin-Dateien,
-14 091 Zeilen). Er füllt die Tabelle in Nr. 3; die Schwellen stammen aus ihm, die Ausgänge aus der Aufnahmeregel in
-Nr. 2. Eine Metrik bleibt ein Indikator: Ein Fund heißt „hier lohnt ein Blick“, nicht „hier ist SOLID verletzt“.
-**Die Entscheidungen, die ein Mensch trifft, trifft diese ADR nicht:** Sie stehen in Nr. 5 und gelten mit der Annahme
-durch den Operator. Bis dahin bleibt sie `Proposed`.
+Der gepinnte Detekt (`2.0.0-alpha.6`, `gradle/libs.versions.toml`) führt in den Regelsätzen `complexity`, `style`,
+`exceptions` und `naming` mehr Regeln, als das Gate fährt; die Namen und Gruppen der Kandidaten dieser ADR stehen in den
+gepinnten Jars (`detekt-rules-complexity`, `detekt-rules-exceptions`, `detekt-rules-style`; die
+[Proben](belege/0076/README.md) nennen die Klasse je Regel). Welche Regel am Bestand trennscharf ist, sagt eine Messung
+mit dem gepinnten Detekt: der [Messbericht](belege/0014/solid-messung/README.md) samt Rohdaten daneben (86
+Kotlin-Dateien, 14 091 Zeilen) und die Proben zu den Fundstellen, die diese ADR gelesen hat. Sie füllen die Tabelle in
+Nr. 3; die Schwellen stammen aus ihnen, die Ausgänge aus der Aufnahmeregel in Nr. 2. Eine Metrik bleibt ein Indikator:
+Ein Fund heißt „hier lohnt ein Blick“, nicht „hier ist SOLID verletzt“. **Die Entscheidungen, die ein Mensch trifft,
+trifft diese ADR nicht:** Sie stehen in Nr. 5 und gelten mit der Annahme durch den Operator. Bis dahin bleibt sie
+`Proposed`.
 
 Vorgaben des Operators wie in [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) und
 [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md): ein Gate ausreichend statt perfekt, die einfachste
@@ -62,9 +65,16 @@ Gate-Versprechen. Ein Gate, das „SOLID“ heißt, aber Größe und Verschachte
 [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix) hält fest, dass Größen- und Komplexitätsgrenzen
 Indikatoren sind und die fachliche Entscheidung im Review fällt.
 
+**Abhängigkeiten.** Die Zeile D in Nr. 1 nennt als Träger [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md)
+und trägt ohne [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md), das die Prüfform schärft; die
+Beispiel-Pflicht, auf die Nr. 4 verweist, stammt aus
+[ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md). Beide sind `Proposed`; die Annahme dieser
+ADR vor ihnen ändert keine Aussage der Tabelle.
+
 Die Kosten tragen drei Größen: Detekt läuft in einem Durchgang über die Prüfmenge (allein 2,85 s Grundlast, jede Regel
 darüber unter 0,3 s, nicht von der Streuung zu trennen); `make solid-check` läuft über die Projektquellen nie
-gestempelt und liegt warm bei 9,7 bis 10,0 s (Gradle-Lauf des Prüfers 8,0 s); der Fixture-Satz
+gestempelt und liegt warm bei 9,7 bis 10,0 s (Gradle-Lauf des Prüfers 8,0 s), also an der Grenze von 10 s, die für das
+Gate gilt (Nr. 2, Bedingung 5); der Fixture-Satz
 `fixtures-solid-check` liest allein den Prüfer (`detekt.yml`, `pruefer/`, Fixtures, Skripte) und fährt nach
 [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) nur bei dessen Änderung.
 
@@ -72,22 +82,25 @@ gestempelt und liegt warm bei 9,7 bis 10,0 s (Gradle-Lauf des Prüfers 8,0 s); d
 
 Wir wählen **Option B: weitere Detekt-Regeln nach einer festen Aufnahmeregel, mit Schwellen aus der Messung am
 Bestand, und die Träger-Tabelle als ehrliche Aussage, was `solid-check` hält und was nicht**. Kein neues Werkzeug und
-kein neuer Pin; Detekt, Konsist und a-check laufen bereits. Der Regelsatz wächst von vier auf acht Detekt-Regeln und
-einen Konsist-Stein; die Standardkonfiguration ohne Senkung (Alternative E) ist keine Grundlage dieser Stufe.
+kein neuer Pin; Detekt, Konsist und a-check laufen bereits. Von den Kandidaten der Messung besteht die Aufnahmeregel
+eine Detekt-Regel (`NotImplementedDeclaration`) und ein Konsist-Stein (Konstruktor-Parameter); der Regelsatz wächst von
+vier auf fünf Detekt-Regeln und den Stein. Die Standardkonfiguration ohne Senkung (Alternative E) ist keine Grundlage
+dieser Stufe.
 
 **1. Träger je Prinzip.** Die Spalte „Offen“ ist für O und L ein akzeptiertes Negativ (Nr. 4), für S, I und D
 Review-Gegenstand.
 
 | Prinzip | Träger heute und nach dieser ADR | Offen |
 |---|---|---|
-| S (SRP) | Detekt in `make solid-check`: Funktion (`CyclomaticComplexMethod`, `LongMethod`, `NestedBlockDepth`, `ComplexCondition`), Klasse (`LargeClass`); Konsist-Stein für Konstruktor-Parameter von Dienstklassen; Designreview nach [`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record) | Ob eine Klasse einen Grund zur Änderung hat: fachlich, Review. Größe ist Indikator; Parameterlisten von Funktionen (brauchen Typauflösung): Review |
+| S (SRP) | Detekt in `make solid-check`: Funktion (`CyclomaticComplexMethod`, `LongMethod`), Klasse (`LargeClass`); Konsist-Stein für Konstruktor-Parameter von Dienstklassen unter `blf/` und `iam/`; Designreview nach [`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record) | Ob eine Klasse einen Grund zur Änderung hat: fachlich, Review. Größe ist Indikator; Verschachtelung und zusammengesetzte Bedingungen (die Messung trug keine Regel, Nr. 3) und Parameterlisten von Funktionen (brauchen Typauflösung): Review; Konstruktoren unter `referenzanwendung/`: akzeptiertes Negativ, Nr. 4 |
 | O (OCP) | `make architecture-check`, soweit eine Regel es trägt (Kundenlogik nicht im Connector, `ARCH-NEG-07`); sonst Review | Erweiterung ohne Änderung: akzeptiertes Negativ, Nr. 4 |
 | L (LSP) | Port-Contract-Fixtures (`SOLID-LSP-01`; ein Target `contract-test` führt `make help` heute nicht, die Fixtures prüfen die Adapter mit ihren Tests); Detekt `NotImplementedDeclaration` für `TODO()` und `NotImplementedError` | Verhalten außerhalb der Vertragsfälle und jede andere Form der Verweigerung (etwa `UnsupportedOperationException`): akzeptiertes Negativ, Nr. 4 |
-| I (ISP) | Detekt `TooManyFunctions` je Interface (11) und `ComplexInterface` (6, zählt auch Eigenschaften); Review | Ob ein Port use-case-orientiert geschnitten ist: Review |
-| D (DIP) | `make architecture-check` mit a-check allein ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md), [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md)): Allowlists der Build-Dateien, Importe, Textmuster je Schicht | Abhängigkeiten, die kein Import und kein Name im Quelltext zeigt (Bytecode, Reflexion); Kopplung innerhalb einer Schicht an eine konkrete Klasse (kein Träger, Nr. 3): Review |
+| I (ISP) | Detekt `TooManyFunctions` je Interface (11); Review | Eigenschaften eines Ports (keine Regel trägt sie, Nr. 3) und ob ein Port use-case-orientiert geschnitten ist: Review |
+| D (DIP) | `make architecture-check` mit a-check allein ([ADR-0069](0069-a-check-allein-als-architektur-pruefer.md); die Prüfform schärft [ADR-0074](0074-was-architecture-check-von-a-check-uebernimmt.md)): Allowlists der Build-Dateien, Importe, Textmuster je Schicht | Abhängigkeiten, die kein Import und kein Name im Quelltext zeigt (Bytecode, Reflexion); Kopplung innerhalb einer Schicht an eine konkrete Klasse (kein Träger, Nr. 3): Review |
 
 ArchUnit und der Bytecode-Pfad aus [ADR-0014](0014-solid-und-architecture-fitness-functions.md) sind durch
-[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) abgelöst; die Zeile D nennt den Träger, der läuft.
+[ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) abgelöst; die Zeile D nennt den Träger, der läuft. Die Zeile
+L nennt `NotImplementedDeclaration` aus der Gruppe `exceptions` des Detekt-Satzes (nicht `style`).
 
 **2. Aufnahmeregel.** Eine Detekt-Regel kommt in `detekt.yml`, wenn die Messung am Bestand mit dem gepinnten Detekt
 alle fünf Bedingungen erfüllt:
@@ -97,64 +110,76 @@ alle fünf Bedingungen erfüllt:
 2. *Keine Doppelung.* Sie trifft Stellen, die keine aufgenommene Regel schon trifft; eine Regel, die nur Fundstellen
    einer bestehenden wiederholt, bleibt aus.
 3. *Trennschärfe.* Bei der gewählten Schwelle meldet sie am Bestand höchstens fünf Befunde. Die Schwelle ist die
-   kleinste Zahl, die diese Grenze hält; eine Regel ohne Schwelle, die mehr als fünf trifft, bleibt aus.
-4. *Echte Fundstellen.* Der Messbericht liest jeden Befund und nennt ihn eine echte Auffälligkeit (der Buchstabe ist an
-   der Stelle sichtbar) oder einen Fehlbefund; eine Regel mit einem Fehlbefund bekommt eine höhere Schwelle oder bleibt
-   aus, sie bekommt keine Ausnahme dafür.
-5. *Laufzeit.* Detekt mit allen aufgenommenen Regeln zusammen läuft über die Prüfmenge in unter 10 s (Wandzeit, warm,
-   Messung wie im Bericht beschrieben; Typauflösung liegt außerhalb); die Grenze gilt für die Summe, nicht je Regel.
+   kleinste Zahl, die diese Grenze hält und keinen Fehlbefund (Bedingung 4) trägt; eine Regel ohne Schwelle, die mehr
+   als fünf trifft, bleibt aus. Meldet sie bei der gewählten Schwelle keinen Befund, belegt der Bestand keine
+   Trennschärfe, und sie kostet Konfiguration, Prüfung und Fixture: Sie kommt nur auf, wenn ihr Buchstabe sonst keinen
+   Träger in `make gates` hat (Nr. 1).
+4. *Echte Fundstellen.* Die Tabelle in Nr. 3 liest jeden Befund und nennt ihn *echt*, wenn die Fundstelle den
+   Buchstaben zeigt (die Funktion oder Klasse trägt mehrere Aufgaben, die die Regel zählt), oder *Fehlbefund*, wenn der
+   Wert aus der Form eines zusammenhängenden Gegenstands stammt (ein Prädikat, ein Parser, eine Abbildung, ein Rahmen
+   aus Ressourcen- und Iterationsblöcken, private Hilfsfunktionen), aus Testcode oder aus einer Wertklasse. Das
+   Messwerkzeug unter `referenzanwendung/` ist Quelltext der Prüfmenge wie jeder andere; „kein Produktcode“ ist kein
+   Grund. Liegt der Fund in einer Funktion, die eine aufgenommene Regel schon trifft, ist er eine Doppelung
+   (Bedingung 2). Eine Regel mit einem Fehlbefund bekommt die nächsthöhere Schwelle, die ihn nicht mehr meldet, und
+   prüft Bedingung 3 neu; sie bekommt keine Ausnahme dafür.
+5. *Laufzeit.* Eine Regel erhöht die Wandzeit von `make solid-check` (warm, Median von drei) um höchstens 0,3 s; der
+   höchste Zuschlag je Regel am Bestand liegt bei 0,29 s (`zeiten-je-regel.txt` im Messbericht). Dazu gilt die Grenze
+   des Gates von 10 s weiter; liegt das Gate mit der Regel darüber, entscheidet der Operator (Nr. 5, Punkt 5), nicht der
+   Lauf. Typauflösung liegt außerhalb.
 
 Befunde, die eine aufgenommene Regel am Bestand trotzdem trägt (höchstens fünf je Regel), deckt eine Ausnahme nach
-[`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) mit Frist, Begründung und
-Genehmigung des Operators; **wie viele Ausnahmen insgesamt tragbar sind, entscheidet der Operator** bei der Annahme
-dieser ADR (Nr. 5), diese ADR setzt keine Zahl. Eine Regel, die die Bedingungen nicht erfüllt, steht in der Tabelle
-mit ihrem Grund als „nicht aufgenommen“; eine Stufe „melden, nicht blockieren“ gibt es nicht, weil `solid-check`
-keine führt und sie eine eigene Mechanik wäre. Eine spätere Anhebung einer aufgenommenen Schwelle ist eine
-Lockerung und braucht eine ADR (`AGENTS.md` §3.6); die Schwellen der Tabelle sind vor der Annahme noch keine.
+[`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) mit Frist, Begründung und Genehmigung
+des Operators; **wie viele Ausnahmen insgesamt tragbar sind, entscheidet der Operator** bei der Annahme dieser ADR (Nr.
+5, Punkt 3), diese ADR setzt keine Zahl. Eine Regel, die die Bedingungen nicht erfüllt, steht in der Tabelle mit ihrem
+Grund als „nicht aufgenommen“; eine Stufe „melden, nicht blockieren“ gibt es nicht, weil `solid-check` keine führt und
+sie eine eigene Mechanik wäre. Eine spätere Anhebung einer aufgenommenen Schwelle ist eine Lockerung und braucht eine
+ADR (`AGENTS.md` §3.6); die Schwellen der Tabelle sind vor der Annahme noch keine.
 
 **3. Kandidaten und Ausgang.** Die Tabelle trägt die Messung des
 [Berichts](belege/0014/solid-messung/README.md) (Detekt `2.0.0-alpha.6`, Modus `light`, Bestand: 8 Befunde der vier
-Gate-Regeln, 7 Ausnahmen). Schwelle ist die kleinste, die höchstens fünf Befunde hält und keinen Fehlbefund trägt; als
-Befund zählt ein Wert **über** der Schwelle. „Bedingung n“ nennt die Nummer aus Nr. 2, an der eine Regel scheitert.
+Gate-Regeln, 7 Ausnahmen) und die [Proben](belege/0076/README.md), mit denen diese ADR die Fundstellen gelesen und
+die Schwellen nachgemessen hat. Schwelle ist die kleinste, die höchstens fünf Befunde hält und keinen Fehlbefund trägt;
+als Befund zählt ein Wert **über** der Schwelle. „Bedingung n“ nennt die Nummer aus Nr. 2, an der eine Regel
+scheitert.
 
 | Regel (Satz) | Buchstabe und Grund | Schwelle | Befunde | Ausgang |
 |---|---|---|---|---|
 | `CyclomaticComplexMethod`, `LongMethod`, `LargeClass`, `TooManyFunctions` je Interface (`complexity`) | S, I: die vier Regeln des Gates | 15 / 60 / 600 / 11 | 6 / 2 / 0 / 0 | im Gate, unverändert ([`SPEC-178`](../../../spec/specification.md#3-defaults-und-konstanten) bis [`SPEC-181`](../../../spec/specification.md#3-defaults-und-konstanten)) |
-| `NestedBlockDepth` (`complexity`) | S: Verschachtelung zeigt mehrere Verantwortungen in einer Funktion | 3 (bei 2: 33) | 3: `RuleChecker.typeOf`, `Pruefung`, `Steuerung` | **aufgenommen**; `RuleChecker.typeOf` trifft auch die zyklomatische Regel, die zwei anderen Funktionen sind neu |
-| `ComplexCondition` (`complexity`) | S: Bedingung mit vielen Teilen zeigt eine Entscheidung, die eine eigene Stelle verdient | 3 (bei 2: 11) | 1: `PackageJson` | **aufgenommen** |
-| `ComplexInterface` (`complexity`) | I: breite Schnittstelle, zählt Funktionen und Eigenschaften; strenger als die 11 der Funktionsregel | 6 (bei 4: 2, bei 1: 13) | 0 | **aufgenommen**; die zwei Funde bei 4 sind kohärente Datensatz-Ports (Fehlbefund, Bedingung 4), darum 6 |
-| Konsist-Stein „Konstruktor-Parameter“ (Prüfer, neben `SOLID-SUP-01`) | S: ein Konstruktor mit vielen Kollaborateuren und Einstellwerten trägt mehrere Verantwortungen | mehr als 9 | 4: `ObjectComponent` 12, `RecalculationRunner` 12, `ProcessKernel` 11, `RulePackageCatalog` 10 | **aufgenommen**; echte Hinweise (Bericht §3); Datenklassen und die Kompositionswurzel (`Basiskomposition` 11) zählt er nicht |
-| `NotImplementedDeclaration` (`style`) | L: ein Adapter, der eine Operation des Ports mit `TODO()` oder `NotImplementedError` verweigert, ist nicht tauschbar | keine | 0 | **aufgenommen**, an Stelle der a-check-Regel (Nr. 4) |
-| `CognitiveComplexMethod` (`complexity`) | S: Funktion trägt mehr, als ein Leser auf einmal hält | 19 (bei 15: 10) | 4: `RuleChecker.typeOf`, `JsonReader`, `OrderProcessor.Attempt.run`, `Steuerung` | nicht aufgenommen, Bedingung 2: dieselben vier Funktionen trifft `CyclomaticComplexMethod`; dazu ein Fehlbefund (`JsonReader.number`, Bedingung 4) |
+| `NotImplementedDeclaration` (`exceptions`) | L: ein Adapter, der eine Operation des Ports mit `TODO()` oder `NotImplementedError` verweigert, ist nicht tauschbar | keine | 0 | **aufgenommen**, Bedingung 3: ohne Fund, aber L hat in `make gates` sonst keinen Träger (`contract-test` führt `make help` nicht); an Stelle der a-check-Regel (Nr. 4). Die Regel liegt im Jar `detekt-rules-exceptions`; unter `style:` bricht `validation: true` den Lauf ab |
+| Konsist-Stein „Konstruktor-Parameter“ (Prüfer, neben `SOLID-SUP-01`) | S: ein Konstruktor mit vielen Kollaborateuren und Einstellwerten trägt mehrere Verantwortungen | mehr als 9 | 4: `ObjectComponent` 12, `RecalculationRunner` 12, `ProcessKernel` 11, `RulePackageCatalog` 10 | **aufgenommen**; echte Hinweise (Bericht §3). Der Stein zählt den Primärkonstruktor einer Klasse ohne `data`, `enum`, `sealed`, `value` und `abstract` in Hauptquellen (`/src/main/`) unter `blf/` und `iam/`; die Kompositionswurzel `Basiskomposition` (11 Parameter, einfache `class`) liegt unter `referenzanwendung/` und fällt aus dem Pfad, nicht aus einer Marke im Code. Ohne diesen Pfad meldet der Stein fünf Funde |
+| `NestedBlockDepth` (`complexity`) | S: Verschachtelung zeigt mehrere Verantwortungen in einer Funktion | 3 (bei 4: 0) | 3: `RuleChecker.typeOf`, `Pruefung.kette`, `Steuerung.gegenprobe` | nicht aufgenommen, Bedingungen 2 und 4: `typeOf` trifft auch `CyclomaticComplexMethod` (Doppelung, Ausnahme der Datei vorhanden); `kette` und `gegenprobe` verschachteln `use`- und `forEach`-Blöcke um eine Schleife bzw. einen Lauf (Rahmen aus Ressourcen- und Iterationsblöcken, Fehlbefund); bei 4 null Befunde, und S hat Träger |
+| `ComplexCondition` (`complexity`) | S: eine Bedingung mit vielen Teilen zeigt eine Entscheidung, die eine eigene Stelle verdient | 3 (bei 4: 0) | 1: `PackageJson.parse` | nicht aufgenommen, Bedingung 4: der Fund ist die Präfixprüfung auf eine Byte-Order-Mark (`bytes.size >= 3` und drei Bytevergleiche), ein zusammenhängendes Prädikat (Fehlbefund); die nächsthöhere Schwelle 4 meldet nichts, und Bedingung 3 lässt sie aus, weil S Träger hat |
+| `ComplexInterface` (`complexity`) | I: breite Schnittstelle, zählt Funktionen und Eigenschaften | 5 (bei 4: 2, bei 1: 13) | 0 | nicht aufgenommen, Bedingungen 3 und 4: die zwei Funde bei 4 sind `RecordStore` und `RecalculationStore` mit je fünf Funktionen, kohärente Datensatz-Ports (Fehlbefund); bei 5 und 6 null Befunde, und I hat mit `TooManyFunctions` je Interface einen Träger |
+| `CognitiveComplexMethod` (`complexity`) | S: Funktion trägt mehr, als ein Leser auf einmal hält | 19 (bei 15: 10) | 4: `RuleChecker.typeOf`, `JsonReader.number`, `OrderProcessor.Attempt.run`, `Steuerung` | nicht aufgenommen, Bedingung 2: dieselben vier Funktionen trifft `CyclomaticComplexMethod` (die Ausnahmen der vier Dateien führen sie als Befund) |
 | `LongParameterList` (`complexity`) | S, D: viele Parameter | Konstruktor 9, Funktion 6 | 5 und 3 | nicht aufgenommen, Bedingung 5: nur mit Typauflösung (+17,5 s Analyse, 38 s Übersetzen), im Modus `light` ohne Befund; den Konstruktor-Teil trägt der Konsist-Stein, den Funktions-Teil trägt das Review |
 | `TooManyFunctions` je Klasse und Datei (`complexity`) | S: viele Funktionen einer Klasse | 25 (bei 11: 13) | 4 | nicht aufgenommen, Bedingung 4: die Treffer sind Testklassen mit vielen `@Test`; das Gate lehnt `excludes` ab |
-| `TooManyFunctions` je Objekt (`complexity`) | S: viele Funktionen eines Objekts | 11 | 4 (`RulePackageReader` 18) | nicht aufgenommen, Bedingung 4: der Bericht liest die Befunde nicht; Kandidat der Folgestufe (Alternative E) |
-| `TooManyFunctions` je Interface unter 11, `ComplexInterface` unter 6 | I: schmalere Schnittstelle | 3 / 4 | 2 / 2 | nicht aufgenommen, Bedingung 4: `RecordStore` und `RecalculationStore` sind kohärente Ports; die größte Schnittstelle hat 5 Funktionen |
-| `LargeClass` unter 600 | S: große Klasse | 300 | 3 | nicht aufgenommen, Bedingung 4: zwei Testklassen und ein Messwerkzeug, kein Produktcode |
+| `TooManyFunctions` je Objekt (`complexity`) | S: viele Funktionen eines Objekts | 11 | 0 mit `ignorePrivate: true` (Einstellung des Gates); 4 mit gezählten privaten Funktionen (Messung) | nicht aufgenommen, Bedingungen 3 und 4: gelesen sind die vier `RulePackageReader` 18 (Parser mit privaten Hilfsfunktionen), `ProvisioningRecords` 15 (Abbildung), `OrderStateMachine` 12 (Übergangsfunktionen einer Zustandsmaschine, 11 öffentliche) und `Steuerung` 15 (Ablauf des Messwerkzeugs, 2 öffentliche); alle vier zählen Funktionen, die das Gate nicht zählt (Fehlbefund) |
+| `TooManyFunctions` je Interface unter 11 (`complexity`) | I: schmalere Schnittstelle | 3 | 2 | nicht aufgenommen, Bedingung 4: `RecordStore` und `RecalculationStore` sind kohärente Ports; die größte Schnittstelle hat 5 Funktionen |
+| `LargeClass` unter 600 | S: große Klasse | 300 (bei 350: 1) | 3 | nicht aufgenommen, Bedingung 4: zwei Testklassen (Fehlbefund) und `Steuerung` des Messwerkzeugs (echt); keine Schwelle trennt `Steuerung` von `ProvisioningTest`, bei 350 bleibt allein diese |
 | `ForbiddenImport` mit `includes` (`style`) | D: Technik-Import im Kern | je Schicht | 21, davon 5 echt | nicht aufgenommen, Bedingung 2: a-check prüft Importe und ausgeschriebene Namen je Zone schon; das Gate lehnt `includes` ab |
-| Konsist: konkrete Klasse als Konstruktor-Parameter | D: Abhängigkeit von Konkretem statt vom Port | keine | 8, davon 3 Fehltreffer (Wertklassen) | nicht aufgenommen, Bedingung 4: braucht eine Wertklassen-Erkennung; Review, Trigger unten |
+| Konsist: konkrete Klasse als Konstruktor-Parameter | D: Abhängigkeit von Konkretem statt vom Port | keine | 13 in Hauptquellen: 5 echt (`RuleStands` dreimal, `ObjectComponent`, `RecalculationScheduler`), 8 Fehltreffer aus drei Wertklassen (`CauseSet` sechsmal, `BlfException`, `Failed`) | nicht aufgenommen, Bedingung 4: braucht eine Wertklassen-Erkennung; Review, Trigger unten |
 | `ElseCaseInsteadOfExhaustiveWhen`, `InstanceOfCheckForException` (typ) | O: Erweiterung ohne Änderung | – | 3 / 2 | nicht aufgenommen, Bedingungen 4 und 5: harmlose Muster, nur mit Typauflösung |
-| `UnsafeCast` (typ), `EqualsWithHashCodeExist`, `LateinitUsage` | L, D: Indizien | – | 0 | nicht aufgenommen: null Befunde belegen keine Trennschärfe, und jede Regel kostet Konfiguration, Prüfung und Fixture; `NotImplementedDeclaration` ist die Ausnahme, weil L sonst keinen Träger hat |
+| `UnsafeCast` (typ), `EqualsWithHashCodeExist`, `LateinitUsage` | L, D: Indizien | – | 0 | nicht aufgenommen, Bedingung 3: null Befunde belegen keine Trennschärfe, und jede Regel kostet Konfiguration, Prüfung und Fixture; `NotImplementedDeclaration` ist die Ausnahme, weil L sonst keinen Träger hat |
 
 Ohne Buchstaben bleiben aus: `ReturnCount`, `ThrowsCount`, `MagicNumber`, `StringLiteralDuplication`,
 `DataClassContainsFunctions`, `UtilityClassWithPublicConstructor`, `UseDataClass`, `UnnecessaryInheritance`,
 `AbstractClassCanBeInterface`, `MethodOverloading`, `NamedArguments` und die Regeln der Sätze `naming`,
-`potential-bugs`, `performance`, `exceptions`, `comments` und `empty-blocks`: Sie messen Stil, Lesbarkeit, Fehlerarten
-oder Laufzeit, keinen Grund zur Änderung und keine Abhängigkeitsrichtung. `ReturnCount` und `ThrowsCount` sind
+`potential-bugs`, `performance`, `comments` und `empty-blocks` sowie die übrigen der Gruppe `exceptions`: Sie messen
+Stil, Lesbarkeit, Fehlerarten oder Laufzeit, keinen Grund zur Änderung und keine Abhängigkeitsrichtung.
+`NotImplementedDeclaration` ist die eine Regel dieser Gruppe mit Buchstaben. `ReturnCount` und `ThrowsCount` sind
 zusätzlich rauschig (`ReturnCount` 17 Befunde bei 2, `ThrowsCount` 23 bei 2). `ForbiddenSuppress` wiederholt
 `SOLID-SUP-01` (Konsist) und bleibt aus. Die vier bestehenden Schwellen
 ([`SPEC-178`](../../../spec/specification.md#3-defaults-und-konstanten) bis
 [`SPEC-181`](../../../spec/specification.md#3-defaults-und-konstanten)) und ihre Ausnahmen bleiben, wie sie sind;
 die Ausnahmen laufen nach `tools/repo/solid/ausnahmen.txt` ab.
 
-**Neue Befunde am Bestand:** acht, je ein Paar (Regel, Datei) nach
-[`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag): `NestedBlockDepth` in drei Dateien,
-`ComplexCondition` in einer, der Stein in vier. Zwei der Detekt-Paare liegen in Dateien mit schon vorhandener Ausnahme
-(`RuleChecker`, `Steuerung`). Gemessen sind die Detekt-Regeln des Berichts (Gradle-Lauf 8,2 bis 8,4 s für neun Regeln
-gegen 8,0 s heute); der Satz dieser ADR ist eine Teilmenge davon, der Stein kommt hinzu und wird beim Bau gemessen
-(Nr. 5, Punkt 5).
+**Neue Befunde am Bestand:** vier, je ein Paar (Regel, Datei) nach
+[`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag), alle vom Stein, in vier Dateien
+ohne vorhandene Ausnahme; `NotImplementedDeclaration` meldet nichts. Damit stehen 11 Ausnahmen gegen 7 heute. Gemessen
+ist `NotImplementedDeclaration` mit einem Zuschlag von etwa 0,1 s Detekt allein; der Stein läuft im Prüfer neben
+`Suppression` und wird beim Bau gemessen (Nr. 5, Punkt 5).
 
-**4. Akzeptierte Negative (O und L).**
+**4. Akzeptierte Negative (O, L und der Rand des Steins).**
 
 - *O, Erweiterung ohne Änderung.* Ob eine Änderung eine Erweiterung ist, hängt davon ab, was der Entwurf als
   Erweiterungspunkt vorsieht; das sieht kein Detekt-, Konsist- oder a-check-Muster, ohne bei jeder `when`-Verzweigung
@@ -172,32 +197,52 @@ gegen 8,0 s heute); der Satz dieser ADR ist eine Teilmenge davon, der Stein komm
   nicht abdecken, ist das Review des neuen Adapters. Die a-check-Regel für `UnsupportedOperationException` bleibt aus:
   Sie bräuchte ein Beispiel nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) und Pflege
   für einen Fall, den der Bestand nicht zeigt.
+- *S, Konstruktoren unter `referenzanwendung/`.* Der Stein zählt dort nicht: Die Kompositionswurzel verdrahtet alle
+  Bausteine und trägt 11 Parameter, ohne dass sie mehrere Verantwortungen trüge; das Messwerkzeug und die
+  Durchstich-Tests liegen im selben Pfad. Warum tragbar: Eine Ausnahme je Wurzel müsste für einen Umbau stehen, den es
+  nicht gibt, und eine Marke im Code wäre eine Suppression (`AGENTS.md` §3.2); der Pfad ist die einfachste Erkennung.
+  Das Review hält Konstruktoren dort.
 
-Beide Negative gelten bis zu den Triggern unten; ein Review-Befund zu O oder L ist bisher nicht gemeldet (die Suche
+Die Negative gelten bis zu den Triggern unten; ein Review-Befund zu O oder L ist bisher nicht gemeldet (die Suche
 nach `OCP` und `LSP` unter `docs/plan/` außerhalb der ADRs findet keinen Treffer).
 
 **5. Entscheidungen des Operators bei der Annahme.** Diese ADR schlägt vor; sie trifft die folgenden Entscheidungen
 nicht. Jede Antwort ändert die Tabelle in Nr. 3 nicht, solange sie den Vorschlag bestätigt; eine abweichende Antwort ist
 vor der Annahme in diese Datei einzuarbeiten (sie ist `Proposed`), danach eine Folge-ADR.
 
-1. *Regelsatz.* Vorschlag: die vier Gate-Regeln, `NestedBlockDepth`, `ComplexCondition`, `ComplexInterface`,
-   `NotImplementedDeclaration` und der Konsist-Stein. Abweichung vom Bericht, der neun Regeln mit
-   `CognitiveComplexMethod` 19 empfiehlt: Sie wiederholt vier Funktionen der zyklomatischen Regel (Bedingung 2) und
-   brächte vier weitere Ausnahmen. Der Operator kann sie trotzdem aufnehmen; dann ändert er Bedingung 2 für diese Regel.
-2. *Schwellen.* Vorschlag: je Regel die kleinste Schwelle mit höchstens fünf Befunden (Nr. 3). Strenger heißt mehr
-   Ausnahmen (zyklomatisch 10: 31 Funde, `LongMethod` 40: 11 Funde); die Zielwerte je Buchstabe des Berichts (§6)
-   bleiben Beobachtung und sind keine Schwelle dieser ADR.
-3. *Acht neue Ausnahmen.* Vorschlag: befristet bis 2027-03-31 wie die sieben bestehenden, oder die Funktion bzw. Klasse
-   wird umgebaut und die Ausnahme entfällt (bei den vier Konstruktoren ist Umbau die eigentliche Antwort). Wie viele
-   Ausnahmen insgesamt tragbar sind (heute 7, danach 15), entscheidet der Operator.
+1. *Regelsatz.* Vorschlag: die vier Gate-Regeln, `NotImplementedDeclaration` und der Konsist-Stein. Optionen:
+   (a) der Vorschlag; (b) zusätzlich `NestedBlockDepth` 3, Folge: drei weitere Ausnahmen (14 insgesamt), dafür ist
+   Bedingung 4 für diese Regel gelockert, denn zwei der drei Funde sind Fehlbefunde und einer eine Doppelung;
+   (c) zusätzlich `CognitiveComplexMethod` 19, wie der Bericht es empfiehlt, Folge: vier weitere Paare (Bedingung 2
+   gelockert), keine neue Stelle. Der Operator kann (b) und (c) wählen; beide ändern die Aufnahmeregel für die eine
+   Regel.
+2. *Schwellen.* Vorschlag: je Regel die kleinste Schwelle mit höchstens fünf Befunden und ohne Fehlbefund (Nr. 3).
+   Strenger heißt mehr Ausnahmen (zyklomatisch 10: 31 Funde, `LongMethod` 40: 11 Funde); die Zielwerte je Buchstabe des
+   Berichts (§6) bleiben Beobachtung und sind keine Schwelle dieser ADR.
+3. *Vier neue Ausnahmen und ihre Zahl.* Vorschlag: die vier Paare des Steins, befristet bis 2027-03-31 wie die sieben
+   bestehenden, 11 insgesamt; Umbau der Konstruktoren ist die eigentliche Antwort. Optionen: (a) der Vorschlag;
+   (b) Schwelle des Steins „mehr als 10“, Folge: drei Funde und 10 Ausnahmen, `RulePackageCatalog` (10 Parameter)
+   bleibt unter der Schwelle und ohne Träger; (c) eine Obergrenze für die Zahl gleichzeitiger Ausnahmen, die der
+   Operator als Zahl setzt, Folge: ein Trigger mit dieser Zahl statt der fünf je Regel. Jede Ausnahme trägt ein
+   `reviewIssue`; ohne einen Plan, der die vier Umbauten nennt, ist die Zeile nach
+   [`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag) ungültig (Folgepflicht in den
+   Konsequenzen).
 4. *Typauflösung.* Vorschlag: nein. Sie kostet 38 s Übersetzen und 17,5 s Analyse, der Modus `light` des Gates liefert
-   mit ihr nichts. Ein eigenes Target außerhalb von `make gates` wäre eine eigene Entscheidung.
-5. *Spielraum der Laufzeit.* `make solid-check` liegt bei 9,7 bis 10,0 s warm, die neuen Regeln und der Stein setzen
-   sich obenauf; die Grenze aus Nr. 2, Bedingung 5, gilt für Detekt allein (3,3 s). Vorschlag: Das Gate bekommt keine
-   eigene Grenze; die Wandzeit des Gradle-Laufs wird beim Bau gemessen und im Sensor genannt. Anheben oder Spielraum
-   schaffen (etwa Gradle-Start einsparen) bleibt dem Operator.
-6. *Konsist-Stein.* Vorschlag: bauen (Parameter eines Dienst-Konstruktors, Schwelle mehr als 9, Datenklassen und
-   Kompositionswurzel ausgenommen); die Regel „konkrete Klasse als Abhängigkeit“ nicht.
+   mit ihr nichts. Option: ein eigenes Target außerhalb von `make gates`, Folge: eine eigene Entscheidung mit Pin und
+   Laufzeit.
+5. *Zielkonflikt: Grenze der Laufzeit.* Die Grenze von 10 s gilt für `make solid-check`; das Gate liegt bei 9,7 bis
+   10,0 s warm, und jede Regel samt Stein setzt sich obenauf (Detekt allein 3,3 s, der Rest ist Gradle-Start und
+   Konsist). Bedingung 5 aus Nr. 2 verlangt höchstens 0,3 s je Regel und die 10 s des Gates; beides zugleich hält der
+   Bestand nicht sicher. Optionen: (a) die Grenze bleibt, die Wandzeit wird beim Bau gemessen (Median von drei) und im
+   Sensor genannt; liegt das Gate darüber, entscheidet der Operator danach, Folge: kein Spielraum, ein Gate am Rand;
+   (b) die Grenze steigt auf eine vom Operator genannte Zahl, Folge: das Gate wächst mit jeder Regel, bis der Trigger
+   anschlägt; (c) Spielraum schaffen, etwa den Gradle-Start von etwa 4,8 s sparen und den Prüfer als gebautes Jar
+   starten, Folge: ein Umbau von `tools/repo/gradle.sh` und des Prüfers mit eigener Entscheidung zu den Pins
+   ([ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md)). Vorschlag: (a).
+6. *Konsist-Stein.* Vorschlag: bauen (Primärkonstruktor einer Klasse ohne `data`, `enum`, `sealed`, `value`, `abstract`
+   in `/src/main/` unter `blf/` und `iam/`, Schwelle mehr als 9); die Regel „konkrete Klasse als Abhängigkeit“ nicht.
+   Option: den Stein nicht bauen, Folge: 7 statt 11 Ausnahmen, S hat für Klassen keinen Träger außer `LargeClass` und
+   Review.
 7. *ktlint.* Vorschlag: verzichten. Das Plugin liegt weder im Gradle-Cache noch in den Prüfsummen des Prüfers; ein Pin
    braucht Netz und eine eigene ADR ([ADR-0063](0063-gepinnte-werkzeuge-und-testumgebungen.md)), und ktlint prüft
    Format und Stil, kein SOLID.
@@ -210,19 +255,20 @@ vor der Annahme in diese Datei einzuarbeiten (sie ist `Proposed`), danach eine F
 | **B — Weitere Detekt-Regeln nach Aufnahmeregel, Träger-Tabelle, O und L als akzeptiertes Negativ** | Kein neues Werkzeug; Detekt läuft ohnehin; jede Regel hat Buchstaben und Messung; wenige Ausnahmen; der Stempel hält die Fixtures billig | Pflege einer Regel je Schwelle in Konfiguration, Skript, Sensor-Doku und Fixture; Befunde sind Indikatoren, jeder Fehlbefund kostet Review oder Ausnahme |
 | C — Kopplungsmetrik als eigenes Skript (Fan-in/Fan-out je Paket, Zusammenhalt von Klassen) | Misst D und S näher am Prinzip als Zeilen und Zweige | Eigener Prüfer ohne Pin und ohne Gate-Geschichte; eigene Fixtures, eigene Schwellen, eigene Fehlbefunde; widerspricht „ein Gate ausreichend statt perfekt“; a-check deckt die Richtung bereits |
 | D — Alle Regeln der Sätze `complexity` und `style` einschalten | Kein Auswahlaufwand; maximale Abdeckung | Hunderte Befunde und Ausnahmen für Regeln ohne Buchstaben; die Ausnahmen verlieren ihre Aussage |
-| E — Standardkonfiguration ohne Senkung (tdswire-Linie: `--build-upon-default-config`, nichts abgeschaltet, dazu `CognitiveComplexMethod`, `ComplexInterface`, `NotImplementedDeclaration`) | Kein Auswahlaufwand; keine Schwelle ist je gelockert; erprobte Linie der Referenz; Modus `light` kostet 4,6 s Detekt allein | 1113 Befunde (660 Haupt, 453 Test) und 164 Ausnahmen gegen 7 heute, davon etwa 1000 ohne SOLID-Bezug (`MaxLineLength` 752, `MagicNumber` 212); die Standardkonfiguration trägt auf 16 Regeln eigene Pfadausschlüsse für Tests, die die Prüfung des Gates nicht sieht (sie liest allein `detekt.yml`; die Testzahlen sind eine Untergrenze), und das Gate lehnt `excludes` ab; mit Typauflösung 1168 Befunde, 200 Ausnahmen, 22,9 s Detekt plus 38 s Übersetzen |
+| E — Standardkonfiguration ohne Senkung (Nachbildung der Linie der Referenz tdswire: `--build-upon-default-config`, nichts abgeschaltet, dazu `CognitiveComplexMethod`, `ComplexInterface`, `NotImplementedDeclaration`; ohne deren ktlint und `ForbiddenImport`, die Konfiguration der Referenz liegt [bei](belege/0076/README.md)) | Kein Auswahlaufwand; keine Schwelle ist je gelockert; Modus `light` kostet 4,6 s Detekt allein | 1113 Befunde (660 Haupt, 453 Test) und 164 Ausnahmen gegen 7 heute, davon etwa 1000 ohne SOLID-Bezug (`MaxLineLength` 752, `MagicNumber` 212); die Standardkonfiguration trägt auf 16 Regeln eigene Pfadausschlüsse für Tests, die die Prüfung des Gates nicht sieht (sie liest allein `detekt.yml`; die Testzahlen sind eine Untergrenze), und das Gate lehnt `excludes` ab; mit Typauflösung 1168 Befunde, 200 Ausnahmen, 22,9 s Detekt plus 38 s Übersetzen |
 
 B gewinnt gegen A, weil Detekt die Regeln schon liefert und die Aufnahmeregel das Rauschen begrenzt; gegen C, weil die
 Richtung der Abhängigkeit bereits a-check prüft und ein Skript ohne Pin ein weiteres Gate begründete; gegen D, weil eine
 Regel ohne Buchstaben kein SOLID durchsetzt; gegen E, weil von 1113 Befunden nur 33 SOLID-nah sind
 (`CognitiveComplexMethod` 10, `CyclomaticComplexMethod` 9, `LongMethod` 2, `ComplexCondition` 1,
-`TooManyFunctions` 11) und 164 Ausnahmen ohne SOLID-Bezug jede Ausnahme entwerten, während B dieselbe Linie an den
-SOLID-nahen Stellen mit acht neuen Ausnahmen hält.
+`TooManyFunctions` 11) und 164 Ausnahmen ohne SOLID-Bezug jede Ausnahme entwerten, während B für den einen Stein vier
+neue Ausnahmen braucht. Die Zahlen von E gelten für die Nachbildung, nicht für die Konfiguration der Referenz.
 
-**E ist als Stufe nicht verworfen.** B trägt von den 33 SOLID-nahen Funden schon `CyclomaticComplexMethod` 15,
-`LongMethod` 60 und `ComplexCondition`; Standardwerte statt der Schwellen aus Nr. 3 (`CognitiveComplexMethod` mit zehn
-Befunden, `TooManyFunctions` je Klasse und Objekt mit sechs in Hauptquellen, `CyclomaticComplexMethod` 14 mit neun)
-kosten weitere Ausnahmen, und für `TooManyFunctions` je Klasse fehlt der Testpfad-Ausschluss. Einzelne Standard-Regeln
+**E ist als Stufe nicht verworfen.** B trägt von den 33 SOLID-nahen Funden schon `CyclomaticComplexMethod` 15 und
+`LongMethod` 60; Standardwerte statt der Schwellen aus Nr. 3 (`CognitiveComplexMethod` mit zehn Befunden,
+`TooManyFunctions` je Klasse und Objekt mit sechs in Hauptquellen, `CyclomaticComplexMethod` 14 mit neun,
+`ComplexCondition` mit einem Fehlbefund) kosten weitere Ausnahmen, und für `TooManyFunctions` je Klasse fehlt der
+Testpfad-Ausschluss. Einzelne Standard-Regeln
 nach den fünf Bedingungen aus Nr. 2 hinzuzunehmen, wo sie SOLID-nah sind, ist eine **Folgestufe** mit eigener ADR, nicht
 Teil dieser; ihr Auslöser steht in den Triggern.
 
@@ -232,14 +278,14 @@ Teil dieser; ihr Auslöser steht in den Triggern.
   Schwellen kommen aus einer Messung, nicht aus Gewohnheit.
 - Positiv: Kein neuer Pin, kein neues Target; der Detekt-Lauf bleibt ein Durchgang. Der Stempel von
   `fixtures-solid-check` hängt an `detekt.yml`: Die Fixtures laufen nur, wenn die Konfiguration oder der Prüfer sich
-  ändert; `make solid-check` selbst kostet je `make gates` die Wandzeit des Detekt-Laufs, unter 10 s
-  (Nr. 2, Bedingung 5).
+  ändert; `make solid-check` selbst kostet je `make gates` die Wandzeit des Gradle-Laufs, heute 9,7 bis 10,0 s, und
+  steht an der Grenze von 10 s (Nr. 2, Bedingung 5; Nr. 5, Punkt 5).
 - Negativ: Jede aufgenommene Regel ist ein Indikator; ein Fehlbefund kostet eine höhere Schwelle oder eine befristete
   Ausnahme. Befunde im Bestand brauchen Ausnahmen des Operators, bis der Code umgebaut ist.
 - Negativ: S und I bleiben an Zahlen gemessen; eine Klasse mit einem Grund zur Änderung und vielen Funktionen trifft die
   Regel, eine mit vielen Gründen und wenigen Funktionen nicht.
-- Folgepflicht: Die Spezifikation führt je aufgenommene Regel mit Schwelle (`NestedBlockDepth`, `ComplexCondition`,
-  `ComplexInterface`, Konsist-Stein) eine Kennung im Abschnitt Defaults, fortlaufend ab der nächsten freien nach
+- Folgepflicht: Die Spezifikation führt für den Konsist-Stein (Schwelle, Erkennung der Klassen, Pfade) eine Kennung im
+  Abschnitt Defaults, fortlaufend ab der nächsten freien nach
   [`SPEC-531`](../../../spec/specification.md#3-defaults-und-konstanten) (`SPEC-182` ist vergeben und gehört nicht
   dazu); `NotImplementedDeclaration` trägt keine Schwelle und steht allein in
   [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix). Diese Regelmatrix führt die Träger der
@@ -247,23 +293,30 @@ Teil dieser; ihr Auslöser steht in den Triggern.
   Regeln statt „Kandidaten“.
 - Folgepflicht: `tools/repo/solid-check.sh` bildet jede aufgenommene Regel auf ihre Regel-ID ab (heute verlangt es genau
   vier Regeln), prüft sie als `active: true` genau einmal und lässt sie in `ausnahmen.txt` als `ruleId` zu, der Stein
-  eingeschlossen; die Prüfung von `TooManyFunctions` („zählt allein Interfaces“) bleibt. Der Konsist-Stein kommt in den
-  Prüfer neben `Suppression`. Die Sensor-Beschreibung
+  eingeschlossen; die Prüfung von `TooManyFunctions` („zählt allein Interfaces“) bleibt. Das Skript liest heute allein
+  die Gruppe `complexity:` (`block()`); es liest auch `exceptions:`, damit `NotImplementedDeclaration` dort genau einmal
+  `active: true` ist, und weist die Regel unter `style:` mit Exit 2 ab (sonst bricht Detekt beim ersten Lauf ab). Der
+  Konsist-Stein kommt in den Prüfer neben `Suppression`. Die Sensor-Beschreibung
   [`harness/sensors/solid-check.md`](../../../harness/sensors/solid-check.md) (Vertrag, Regeln, Beispiele, Grenze;
   dazu die Tabelle Buchstabe → Träger → offen aus Nr. 1) und die Zeile in
   [`harness/README.md`](../../../harness/README.md#sensors-feedback-gates) §Sensors ziehen im selben Commit nach.
-- Folgepflicht: Je aufgenommene Regel mit Schwelle ein Beispiel über der Schwelle (rot) und eines genau auf ihr (ohne
-  Befund) in `tools/repo/solid/fixtures/beispiel/` mit Zeile in `erwartet.txt`; für `NotImplementedDeclaration` ein
-  rotes und ein grünes Beispiel. Die acht Ausnahmen kommen mit Frist in `ausnahmen.txt`, bevor die Regeln im Gate
-  stehen, sonst ist `make gates` rot.
+- Folgepflicht: Für den Stein ein Beispiel über der Schwelle (rot) und eines genau auf ihr (ohne Befund) in
+  `tools/repo/solid/fixtures/beispiel/` mit Zeile in `erwartet.txt`, dazu eines mit 10 Parametern unter `blf/` (rot) und
+  eines unter `referenzanwendung/` (ohne Befund); für `NotImplementedDeclaration` ein rotes und ein grünes Beispiel. Die
+  vier Ausnahmen kommen mit Frist in `ausnahmen.txt`, bevor der Stein im Gate steht, sonst ist `make gates` rot.
+- Folgepflicht: Jede der vier Zeilen trägt ein `reviewIssue` (Pflichtfeld nach
+  [`SPEC-080`](../../../spec/specification.md#spec-080--architektur-ausnahmevertrag)); das der sieben bestehenden zeigt
+  auf einen Plan, der allein diese sieben nennt. Ein Plan trägt die vier Umbauten der Konstruktoren: der vorhandene
+  Umbau-Plan wird erweitert, oder ein neuer entsteht (die Nummer vergibt der Planner). Ohne ihn bleibt das Feld leer,
+  das Gate endet mit Exit 2, und am 2027-03-31 werden die Zeilen FAIL.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Detekt `2.0.0-alpha.6` über `tools/repo/solid/detekt.yml` | Jede aufgenommene Regel aus Nr. 3 mit ihrer Schwelle; Überschreitung ohne gültige Ausnahme ist ein Befund (Exit 1) | `make solid-check` |
+| Detekt `2.0.0-alpha.6` über `tools/repo/solid/detekt.yml` | Jede aufgenommene Regel aus Nr. 3 mit ihrer Schwelle, `NotImplementedDeclaration` unter `exceptions:`; Überschreitung ohne gültige Ausnahme ist ein Befund (Exit 1) | `make solid-check` |
 | Fixture-Satz `fixtures-solid-check`, Stempel nach [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) | Je Regel ein Beispiel rot und eines auf der Schwelle; ungültige Konfiguration Exit 2 | `make solid-fixtures` |
-| Konsist-Stein im Prüfer (`tools/repo/solid/pruefer`) | Konstruktor einer Dienstklasse mit mehr als 9 Parametern ohne gültige Ausnahme ist ein Befund (Exit 1) | `make solid-check` |
+| Konsist-Stein im Prüfer (`tools/repo/solid/pruefer`) | Primärkonstruktor einer Klasse ohne `data`, `enum`, `sealed`, `value`, `abstract` in `/src/main/` unter `blf/` und `iam/` mit mehr als 9 Parametern ohne gültige Ausnahme ist ein Befund (Exit 1) | `make solid-check` |
 
 Die Schwellen der Detekt-Regeln stehen allein in `detekt.yml`, die des Steins im Prüfer; ihre Kennungen führt die
 Spezifikation. Eine Quelltextregel für O und die a-check-Regel für L entfallen (Nr. 4).
@@ -272,19 +325,25 @@ Spezifikation. Eine Quelltextregel für O und die a-check-Regel für L entfallen
 
 Erneut prüfen, wenn
 
-- ein Review-Report einen Befund zu OCP oder LSP nennt (Messgröße: Treffer der Suche nach `OCP` und `LSP` in den
-  Review-Reports; heute keiner): dann bekommt das Negativ in Nr. 4 eine Regel oder ein Verfahren; das gilt auch für
-  eine Verweigerung per `UnsupportedOperationException` in einem Adapter;
+- ein Review-Report einen Befund zu OCP oder LSP nennt (Messgröße: ein Finding in der Findings-Tabelle eines
+  Review-Reports, das Code als Verstoß gegen OCP oder LSP benennt; Regel-Kennungen wie `SOLID-OCP-01` und Findings über
+  eine ADR zählen nicht, der Trigger-Audit der Welle-Closure liest die Tabellen; heute keines): dann bekommt das Negativ
+  in Nr. 4 eine Regel oder ein Verfahren; das gilt auch für eine Verweigerung per `UnsupportedOperationException` in
+  einem Adapter;
 - eine aufgenommene Regel mehr als fünf gültige Ausnahmen gleichzeitig trägt (Messgröße: Zeilen je `ruleId` in
   `tools/repo/solid/ausnahmen.txt`);
-- der Detekt-Lauf des Gates 10 s überschreitet (Messgröße: Wandzeit, warm);
+- `make solid-check` 10 s überschreitet (Messgröße: Wandzeit, warm, Median von drei; heute 9,7 bis 10,0 s): dann
+  entscheidet der Operator nach den Optionen aus Nr. 5, Punkt 5;
 - ein Wechsel des Detekt-Pins eine aufgenommene Regel entfernt oder umbenennt (sichtbar als Exit 2 wegen unbekannter
   Regel);
-- die neuen Ausnahmen aus Nr. 3 aufgelöst sind (Messgröße: kein Paar von `NestedBlockDepth`, `ComplexCondition` oder
-  des Steins mehr in `tools/repo/solid/ausnahmen.txt`): dann ist die Folgestufe aus Alternative E zu prüfen, Standard-
+- die neuen Ausnahmen aus Nr. 3 aufgelöst sind (Messgröße: kein Paar des Steins mehr in
+  `tools/repo/solid/ausnahmen.txt`): dann ist die Folgestufe aus Alternative E zu prüfen, Standard-
   Regeln mit SOLID-Bezug einzeln nach Nr. 2 aufzunehmen;
 - ein Review einen Verstoß gegen DIP meldet, der eine konkrete Klasse als Konstruktor-Abhängigkeit zeigt (Messgröße:
   Review-Befund mit dieser Form): dann ist der Stein „konkrete Klasse“ mit Wertklassen-Erkennung zu bauen;
+- ein Review einen Befund zu einem Konstruktor unter `referenzanwendung/` nennt, dessen Parameterzahl die Schwelle des
+  Steins überschreitet (Messgröße: Review-Befund mit dieser Form): dann zählt der Stein den Pfad mit, und die
+  Kompositionswurzel bekommt eine Ausnahme;
 - zwei aufeinanderfolgende Reviews je einen SRP- oder ISP-Befund nennen, den keine aufgenommene Regel gemeldet hat:
   dann sind die Kandidaten der Tabelle um eine Regel mit Buchstaben zu erweitern.
 
@@ -294,6 +353,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-02 | Proposed: Rahmen und Aufnahmeregel; die Tabelle in Nr. 3 ist ungefüllt | — |
 | 2026-12-02 | Tabelle in Nr. 3 aus der Messung gefüllt, Alternative E und die Entscheidungen des Operators in Nr. 5 ergänzt | [Messbericht](belege/0014/solid-messung/README.md) |
+| 2026-12-02 | Befunde des Reviews eingearbeitet: Gruppe von `NotImplementedDeclaration`, Aufnahmeregel (Bedingungen 3 bis 5) einheitlich angewendet, Regelsatz auf `NotImplementedDeclaration` und den Stein verengt, Erkennung des Steins, Optionen in Nr. 5, Trigger, Beleg der Referenz | [Review-Report](../../reviews/2026-12-02-adr-0076.md), [Proben](belege/0076/README.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
