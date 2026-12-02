@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-514` · `SPEC-515` · `SPEC-203`
+**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-514` · `SPEC-515` · `SPEC-530` · `SPEC-203` · `SPEC-004`
 
 **Verantwortlich:** —
 
@@ -60,9 +60,10 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `PostgresUnitOfWork` leiht je Transaktion eine Verbindung aus einem Vorrat von `PERSISTENCE_CONNECTIONS`
-      (`SPEC-514`), gibt sie nach Commit oder Rollback zurück und ersetzt eine unbrauchbare; ohne freie Verbindung endet
-      `execute` nach `PERSISTENCE_CONNECTION_WAIT` (`SPEC-515`) mit `UNAVAILABLE` (`SPEC-441` Nr. 2 h)); je Zusage ein
-      Fall, rot unter Mutation.
+      (`SPEC-514`) oder aus der Verbindungsquelle der Komposition, prüft sie vor dem Verleihen, ersetzt eine
+      unbrauchbare oder eine über `PERSISTENCE_CONNECTION_MAX_LIFETIME` (`SPEC-530`) und endet ohne freie Verbindung
+      nach `PERSISTENCE_CONNECTION_WAIT` (`SPEC-515`) mit `UNAVAILABLE`; ein ungültiger Wert ist
+      `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-441` Nr. 2 h)); je Zusage ein Fall, rot unter Mutation.
 - [ ] Die Basiskomposition der Referenzanwendung verdrahtet den Vorrat in der Grundeinstellung; `make durchstich`,
       `make durchstich-keycloak` und `make durchstich-ganzer-weg` laufen grün.
 - [ ] `make skalierungsmessung` läuft auf der Grundeinstellung und nennt die Größe des Vorrats im Protokoll
@@ -89,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | Vorrat, Rückgabe, Ersatz, Wartegrenze (`SPEC-441` Nr. 2 h)) |
+| `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | Vorrat oder Quelle der Komposition, Prüfung vor dem Verleihen, Höchstalter, Wartegrenze (`SPEC-441` Nr. 2 h)) |
 | Basiskomposition der Referenzanwendung | update | Vorrat in der Grundeinstellung statt Lieferant je Transaktion |
 | `tools/repo/skalierungsmessung.sh` und Messaufbau | update | Grundeinstellung statt zweier Varianten; Größe im Protokoll |
 | Tests | neu / update | je Zusage aus `SPEC-441` Nr. 2 h) ein Fall |
