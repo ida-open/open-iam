@@ -69,8 +69,8 @@ erst, wenn der gleichzeitig gesendete Entzug durch Lesen verifiziert ist. `Order
 einmal vor dem Senden und beendet den Auftrag bei `FAILED` ohne Lesen danach. Die Tests tragen „Teilfall ohne Lesen
 vor dem Ende“ im Namen, belegen Wirkung am Ziel und Endzustand und legen `lastErrorCode` und den Zustand nach dem
 ersten Versuch (allein „offen“) nicht fest. Die Leseaufzeichnung im Zieldouble und der Produktcode gehören zu
-[slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md); dort hält der Fall dann
-das Lesen.
+[slice-113](../in-progress/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md);
+dort hält der Fall dann das Lesen.
 
 Die Zeitgrenze der Fälle von
 `TGT-CT-14` Fall 2 und `TGT-CT-12` Fall 1 prüft eine Antwort, die erst nach fünf Sekunden mit Erfolg kommt: Nur die
