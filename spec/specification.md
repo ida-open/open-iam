@@ -10763,8 +10763,10 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    Relationen, auch zurückgeschriebene berechnete Werte, erreichen `open-iam-provisioning` über `MutationParticipant`
    (SPEC-341 Nr. 1 c)). Was kein Objekt schreibt, melden die IAM-Module über den Vertrag `DesiredStateParticipant`
    (`open-iam-api`, Umsetzung `open-iam-provisioning`):
-   `changed(tx, tenantId, identityIds[], causes)`. Ihn rufen `open-iam-identity` (Übergänge des Lebenszyklus,
-   Bestätigen ruhender Beziehungen) und `open-iam-access` (Beginn, Ende, Zuweisen, Entziehen, Neuberechnung der Rolle).
+   `changed(tx, tenantId, identityIds[], causes, correlationId)`. Ihn rufen `open-iam-identity` (Übergänge des
+   Lebenszyklus, Bestätigen ruhender Beziehungen) und `open-iam-access` (Beginn, Ende, Zuweisen, Entziehen,
+   Neuberechnung der Rolle). `correlationId` ist die der Änderung; jeder dabei entstehende Auftrag trägt sie als seine
+   (Umschlag-Regel SPEC-003, `ProvisioningOrder.correlationId`).
    Ist der Typ `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`).
 7. **Persistenz** über `RecordStore` mit der Schemaressource von `open-iam-provisioning` (SPEC-446 Nr. 2), `tenant_id`
    an erster Stelle, außer in der Sperre gemeinsamer Zielobjekte, die keinem Mandanten gehört (SPEC-137 Nr. 12). Jede
@@ -18367,3 +18369,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Ausgang eines Auftrags mit Entzügen: Grund bei ausstehendem Entzug, Entzug im selben `apply` nach vorübergehendem oder unbekanntem Ausgang innerhalb des Schreibbudgets, Wiederholung (SPEC-137 Nr. 11 c)) |
 | 2026-12-02 | Entzug nach einem Fehler zielneutral gefasst, Pflichtfälle, Art oder Form einer Zuordnung, die das Ziel nicht kennt, und Lesen bei fehlendem Client abgestimmt (SPEC-137 Nr. 11 c), SPEC-135, SPEC-220 Nr. 5 und Nr. 10, `TGT-CT-14`, `PROV-E2E-022`) |
 | 2026-12-02 | Übernahme der Freigeberschlüssel: ein nicht kanonisch kodierter `publicKey` ist `ALLOWLIST_INVALID` (SPEC-336 Nr. 1) |
+| 2026-12-02 | `DesiredStateParticipant.changed` trägt die `correlationId` der Änderung, die der Auftrag übernimmt |
