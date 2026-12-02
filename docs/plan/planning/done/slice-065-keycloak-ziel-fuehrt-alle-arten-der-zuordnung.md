@@ -253,7 +253,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (Pflichtfälle als Code, N-3).
   Bei [`slice-058`](../open/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
   Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
-  (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist `slice-108-spec-luecken-aus-dem-review-von-slice-065`.
+  (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist
+  [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
 - **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-25 aufgelöst; R-26
   (Freigabenachweis, `slice-066`) und R-34 bleiben. In
   [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) bleibt die Zeile `view-clients`.
@@ -261,7 +262,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `view-clients`
   weiter offen, Träger CO-002 und `slice-058`.
 - **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-106` und `slice-107` liegen
-  als Dateien in `open/`, N-2 und F-12 haben `slice-108` als Träger (Datei legt die Maschine w1 an).
+  als Dateien in `open/`, N-2 und F-12 haben `slice-108` als Träger.
   Register: die Dateien
   oben.
 
