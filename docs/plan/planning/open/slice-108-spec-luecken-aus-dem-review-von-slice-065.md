@@ -59,7 +59,9 @@ Drei Liefer-Punkte:
       `REVOKE`) die Art des `TargetGrant` führt — ein Feld, das sich vom `kind` der Operation im Namen unterscheidet —
       und, wenn ja, in `SPEC-450` Nr. 2 und beim Vergleich (`SPEC-138` Nr. 7); wenn nein, mit Begründung, woher ein
       Leser der Auskunft die Art bezieht. Die Festlegung erweitert keinen Port-Vertrag über das hinaus, was die
-      Spezifikation für Differenz und Art schon trennt. Dazu legt sie fest, was `subjectPersonIds` trägt, wenn keine
+      Spezifikation für Differenz und Art schon trennt.
+      Ebenso legt sie fest, ob `TargetObject.matchValue` nullbar ist (`SPEC-450` Nr. 2 führt es als Wert; der Bau
+      trägt es nullbar: R-42 in CO-008). Dazu legt sie fest, was `subjectPersonIds` trägt, wenn keine
       Person gesetzt ist (eine Dienstidentität ohne Ziel von `identity_responsible`; Lücke aus dem Review von
       `slice-110`/`slice-060`: die Spezifikation sagt „nie leer“, nicht, was dann gilt).
 - [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
