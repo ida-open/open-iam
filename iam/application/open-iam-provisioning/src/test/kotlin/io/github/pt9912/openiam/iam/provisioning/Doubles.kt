@@ -224,6 +224,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     var writes = 0
     var unavailable = false
 
+    /** Jeder lesende Aufruf (`read`) und jeder gesendete schreibende (`write:<Schlüssel>`, `create`) in der Reihenfolge der Aufrufe. */
+    val calls = mutableListOf<String>()
+
+    /** Der letzte lesende Aufruf liegt nach dem letzten schreibenden, und es gab einen schreibenden. */
+    fun lastCallIsRead(): Boolean = calls.lastOrNull() == "read" && calls.any { it != "read" }
+
     /** Die nächste Antwort eines schreibenden Aufrufs geht verloren, nachdem er gewirkt hat. */
     var loseNextWriteResponse = false
 
@@ -276,6 +282,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     }
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
+        calls += "read"
         settle()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
         if (hideNextRead) {
@@ -354,6 +361,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val marker = if (ignoresMarker) null else obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
         if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
         if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
         val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker })
@@ -377,6 +385,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         failures: MutableList<ConnectorFailure>,
     ): ProvisioningResult? {
         if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
+        calls += "write:$key"
         if (acceptWithoutEffect) return null
         val failure = key?.let { failOn[it] }
         if (failure == null || failedWritesTakeEffect) {

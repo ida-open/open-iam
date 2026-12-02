@@ -37,6 +37,9 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         if (pinErrorCode) assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
     }
 
+    /** Der Auftrag liest nach seinem letzten schreibenden Aufruf, bevor er endet (SPEC-137 Nr. 11 c)). */
+    private fun assertReadAfterLastWrite() = assertTrue(target.lastCallIsRead(), "letztes Lesen nach dem letzten Schreiben: ${target.calls}")
+
     /**
      * PROV-E2E-019, Teil Deaktivieren neben (a) eine Zuordnung außerhalb der Positivliste: Das Konto mit zwei Zuordnungen ist
      * deaktiviert und beide sind entzogen, `admin` nie zugeordnet, der Auftrag endet mit `PRIVILEGE_EXCEEDED`, nie `VERIFIED`.
@@ -101,12 +104,11 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Teilfall Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils. Der Test
-     * belegt die Wirkung am Ziel und den Endzustand; dass der Auftrag vor dem Ende alle Entzüge durch Lesen verifiziert
-     * (SPEC-137 Nr. 11 c)), belegt er nicht: `OrderProcessor` liest nach `FAILED` nicht mehr (slice-113).
+     * PROV-E2E-019, Deaktivieren neben (b) eine nicht vorhandene Definition: `reasonCode` des anderen Teils, nachdem der
+     * Auftrag die Entzüge durch Lesen verifiziert hat (SPEC-137 Nr. 11 c)).
      */
     @Test
-    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag ist nie verifiziert`() {
+    fun `PROV-E2E-019 Deaktivieren und Entzüge neben einer nicht vorhandenen Definition wirken, der Auftrag liest vor dem Ende und ist nie verifiziert`() {
         managedGrants(true, held, emptySet(), TargetObjectState.DISABLED, listOf(auditor))
         target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
 
@@ -115,11 +117,12 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         assertFalse(target.users.getValue("u-1").enabled)
         assertTrue(roles().isEmpty(), "beide Zuordnungen entzogen, auditor nicht zugeordnet")
         endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
+        assertReadAfterLastWrite()
     }
 
-    /** PROV-E2E-019, Teilfall Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition; wie oben ohne Lesen vor dem Ende. */
+    /** PROV-E2E-019, Entzug einer Zuordnung neben (b) eine nicht vorhandene Definition; wie oben mit Lesen vor dem Ende. */
     @Test
-    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, der Entzug einer Zuordnung neben einer nicht vorhandenen Definition wirkt, die andere bleibt`() {
+    fun `PROV-E2E-019 der Entzug einer Zuordnung neben einer nicht vorhandenen Definition wirkt, der Auftrag liest vor dem Ende, die andere bleibt`() {
         managedGrants(true, held, emptySet(), TargetObjectState.ACTIVE, listOf(TargetGrant("REALM_ROLE", "viewer"), auditor))
         target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
 
@@ -127,6 +130,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         assertEquals(setOf("viewer"), roles(), "editor entzogen, auditor nicht zugeordnet")
         endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
+        assertReadAfterLastWrite()
     }
 
     /** Die Zuordnung `auditor` läuft in jedem Versuch in ein Timeout, bis der Auftrag endet; kein Versuch verifiziert. */
@@ -169,12 +173,12 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-019, Teilfall zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem
-     * Aktivieren: der zweite wirkt, die neue Zuordnung und das Aktivieren unterbleiben, der Auftrag trägt den Grund der
-     * Abweisung. Das Lesen des zweiten Entzugs vor dem Ende belegt der Test nicht (slice-113).
+     * PROV-E2E-019, zwei Entzüge, von denen das Ziel den ersten abweist, neben einer neuen Zuordnung und dem Aktivieren: der
+     * zweite wirkt, die neue Zuordnung und das Aktivieren unterbleiben, der Auftrag liest vor dem Ende und trägt den Grund der
+     * Abweisung.
      */
     @Test
-    fun `PROV-E2E-019 Teilfall ohne Lesen vor dem Ende, weist das Ziel den ersten von zwei Entzügen ab, wirkt der zweite, ohne neue Zuordnung und ohne Aktivieren`() {
+    fun `PROV-E2E-019 weist das Ziel den ersten von zwei Entzügen ab, wirkt der zweite, der Auftrag liest vor dem Ende, ohne neue Zuordnung und ohne Aktivieren`() {
         managedGrants(false, held, emptySet(), TargetObjectState.ACTIVE, listOf(auditor))
         target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
 
@@ -183,6 +187,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         assertFalse(target.users.getValue("u-1").enabled, "nicht aktiviert")
         assertEquals(setOf("editor"), roles(), "viewer entzogen, editor abgewiesen, auditor nicht zugeordnet")
         endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
+        assertReadAfterLastWrite()
     }
 
     /** Konto `u-1` mit zwei Zuordnungen, ein Auftrag `DISABLED` ohne beide und mit `admin` (PROV-E2E-022). */
@@ -247,11 +252,10 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     }
 
     /**
-     * PROV-E2E-022, dritter Fall, in beiden Reihenfolgen, als Teilfall: Ein Entzug wird dauerhaft abgewiesen, ein anderer
-     * geht vorübergehend aus. Belegt ist, dass der Auftrag im zweiten Versuch mit dem Grund der Abweisung endet und der andere
-     * Entzug am Ziel wirkt. Nicht belegt ist, dass der Auftrag den anderen Entzug vor dem Ende durch Lesen verifiziert
-     * (SPEC-137 Nr. 11 c)): `OrderProcessor` liest nach `FAILED` nicht mehr (slice-113). `lastErrorCode` und der Zustand nach
-     * dem ersten Versuch (offen, nicht `PRIVILEGE_EXCEEDED`) legt der Test nicht fest, den Zustand allein als offen.
+     * PROV-E2E-022, dritter Fall, in beiden Reihenfolgen: Ein Entzug wird dauerhaft abgewiesen, ein anderer geht vorübergehend
+     * aus. Der erste Versuch hält den Auftrag offen; der zweite sendet den anderen Entzug, liest danach und endet mit dem Grund
+     * der Abweisung. `lastErrorCode` und der Zustand nach dem ersten Versuch (offen, nicht `PRIVILEGE_EXCEEDED`) legt die
+     * Spezifikation nicht fest, den Zustand prüft der Test allein als offen.
      */
     private fun rejectedAndTransient(rejected: String, transient: String) {
         pendingRevocations()
@@ -270,15 +274,86 @@ class RevocationOutcomeTest : ProvisioningFixture() {
 
         endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
         assertEquals(setOf(rejected), roles(), "der andere Entzug wirkt, der abgewiesene bleibt")
+        assertReadAfterLastWrite()
     }
 
     @Test
-    fun `PROV-E2E-022 Teilfall ohne Lesen vor dem Ende, ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, erste Reihenfolge`() {
+    fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem Lesen des anderen Entzugs, erste Reihenfolge`() {
         rejectedAndTransient(rejected = "editor", transient = "viewer")
     }
 
     @Test
-    fun `PROV-E2E-022 Teilfall ohne Lesen vor dem Ende, ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem anderen Entzug, zweite Reihenfolge`() {
+    fun `PROV-E2E-022 ein abgewiesener Entzug und ein vorübergehend ausgegangener, der Grund der Abweisung erst nach dem Lesen des anderen Entzugs, zweite Reihenfolge`() {
         rejectedAndTransient(rejected = "viewer", transient = "editor")
+    }
+
+    /** Ein Entzug ist abgewiesen, ein anderer wirkt; das Lesen danach liefert [readFailure]; der Auftrag bleibt in der Hand des Lesens. */
+    private fun rejectedThenRead(readFailure: ConnectorFailure) {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.afterWrite = { target.readFailureAfterApply = readFailure }
+
+        worker.runOnce()
+    }
+
+    /**
+     * PROV-E2E-022, Ausgang des zusätzlichen Lesens, vorübergehend gescheitert: Der Auftrag bleibt offen und endet nicht mit
+     * dem Grund der Abweisung. Das Lesen zählt als Versuch, nicht gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210). Der
+     * nächste Versuch sendet und liest wieder und endet mit dem Grund der Abweisung.
+     */
+    @Test
+    fun `PROV-E2E-022 scheitert das Lesen nach einem abgewiesenen Entzug vorübergehend, bleibt der Auftrag offen und zählt nicht als lesende Wiederholung`() {
+        rejectedThenRead(ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, "TARGET_UNAVAILABLE"))
+
+        val open = orders().single()
+        assertNeverPrivilegeExceeded()
+        assertEquals(OrderState.RETRYABLE, open.state)
+        assertNotEquals("INSUFFICIENT_RIGHTS", open.lastReasonCode, "der Grund der Abweisung gilt erst nach dem Lesen")
+        assertEquals(1, open.attempts, "das Lesen gehört zum Versuch des Auftrags")
+        assertEquals(0, open.readRetries, "das zusätzliche Lesen zählt nicht gegen PROVISIONING_MAX_READ_RETRIES")
+
+        target.readFailureAfterApply = null
+        target.afterWrite = {}
+        later()
+        worker.runOnce()
+
+        endedWith("INSUFFICIENT_RIGHTS", pinErrorCode = false)
+        assertEquals(setOf("editor"), roles(), "viewer entzogen, editor abgewiesen")
+        assertReadAfterLastWrite()
+    }
+
+    /** PROV-E2E-022, Ausgang des zusätzlichen Lesens, ohne Ergebnis: Das Ziel zeigt das Konto nicht, der Auftrag bleibt offen. */
+    @Test
+    fun `PROV-E2E-022 liefert das Lesen nach einem abgewiesenen Entzug kein Ergebnis, bleibt der Auftrag offen`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.afterWrite = { target.hideNextRead = true }
+
+        worker.runOnce()
+
+        assertNeverPrivilegeExceeded()
+        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertEquals(0, orders().single().readRetries)
+    }
+
+    /** PROV-E2E-022, Ausgang des zusätzlichen Lesens, dauerhaft gescheitert: Der Auftrag endet mit dem `reasonCode` des Lesens. */
+    @Test
+    fun `PROV-E2E-022 scheitert das Lesen nach einem abgewiesenen Entzug dauerhaft, endet der Auftrag mit dessen Grund`() {
+        rejectedThenRead(reject("TARGET_DEFINITION_MISSING"))
+
+        endedWith("TARGET_DEFINITION_MISSING")
+        assertEquals(setOf("editor"), roles(), "viewer entzogen, editor abgewiesen")
+    }
+
+    /** Ein Fehler ohne verlangten Entzug endet ohne zusätzliches Lesen (SPEC-137 Nr. 11 c) gilt für Entzüge). */
+    @Test
+    fun `PROV-E2E-022 endet ein Auftrag ohne verlangten Entzug mit der Abweisung, liest er nach dem Schreiben nicht zusätzlich`() {
+        managedGrants(true, setOf("viewer"), emptySet(), TargetObjectState.ACTIVE, listOf(viewerGrant, auditor))
+        target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
+
+        auditorWorker.runOnce()
+
+        endedWith("TARGET_DEFINITION_MISSING", pinErrorCode = false)
+        assertEquals("write:assign:REALM_ROLE:auditor", target.calls.last(), "kein Lesen nach der Abweisung der Zuordnung")
     }
 }
