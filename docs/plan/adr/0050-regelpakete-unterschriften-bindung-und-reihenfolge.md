@@ -169,6 +169,8 @@ Erneut prüfen, wenn
 - Betreiber mehrere Installationen mit derselben Kennung führen müssen;
 - ein zugelassenes Signaturverfahren
   ([`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten)) nicht mehr als sicher gilt;
+- zu Nr. 3: ein Stand wird aktiv, dessen Entgegennahme die Unterschrift des Erstellers oder die Zuordnung eines
+  Schlüssels zu einer Person nicht festgehalten hat (Messgröße: ein Fall);
 - zu Nr. 5: ein Ereignis des Modells der Installation außerhalb der Kette der Installation steht oder deren Prüfung
   ([`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation) Nr. 4) eine Veränderung nicht meldet
   (Messgröße: ein Fall).
@@ -179,3 +181,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `ARC-025` in `Schärft:`, die Entscheidung legt deren Inhalt fest; Re-Evaluierungs-Trigger zu Nr. 5 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-02 | Re-Evaluierungs-Trigger zu Nr. 3 ergänzt, weiter Proposed | Review-Report [`2026-12-02-adr-paket-kern.md`](../../reviews/2026-12-02-adr-paket-kern.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
