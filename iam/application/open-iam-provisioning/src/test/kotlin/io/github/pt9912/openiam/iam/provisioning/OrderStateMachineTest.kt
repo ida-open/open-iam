@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
@@ -24,10 +25,14 @@ class OrderStateMachineTest {
         orderId = UUID.randomUUID(),
         commandId = "c",
         targetId = "kc",
+        bindingId = "b-1",
+        subjectTypeId = "identity",
         subjectId = UUID.randomUUID(),
+        subjectPersonIds = emptyList(),
         desiredVersion = 1,
         mappingVersion = 1,
         desired = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
+        causes = CauseSet.of(CauseSet.Cause("test", "schranke")),
         state = OrderState.PENDING,
         attempts = 0,
         readRetries = 0,
@@ -35,6 +40,7 @@ class OrderStateMachineTest {
         leaseVersion = 0,
         leaseUntil = null,
         outcomeUnknown = false,
+        visibleUntil = null,
         externalId = null,
         lastErrorCode = null,
         lastReasonCode = null,

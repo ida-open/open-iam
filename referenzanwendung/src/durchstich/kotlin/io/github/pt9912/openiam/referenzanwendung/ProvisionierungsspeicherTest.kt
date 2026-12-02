@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Bound
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -133,10 +134,14 @@ class ProvisionierungsspeicherTest {
             orderId = ProvisioningOrder.orderId(commandId),
             commandId = commandId,
             targetId = "ziel",
+            bindingId = "ziel",
+            subjectTypeId = "identity",
             subjectId = identity,
+            subjectPersonIds = emptyList(),
             desiredVersion = 1,
             mappingVersion = 1,
             desired = TargetObject(identity, "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
+            causes = CauseSet.of(CauseSet.Cause("test", "speicher")),
             state = OrderState.PENDING,
             attempts = 0,
             readRetries = 0,
@@ -144,6 +149,7 @@ class ProvisionierungsspeicherTest {
             leaseVersion = 0,
             leaseUntil = null,
             outcomeUnknown = false,
+            visibleUntil = null,
             externalId = null,
             lastErrorCode = null,
             lastReasonCode = null,

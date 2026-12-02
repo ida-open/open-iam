@@ -21,4 +21,15 @@ class IdentityLifecycleTest {
             IdentityLifecycle(UUID.randomUUID(), IdentityKind.PERSON, LifecycleState.PLANNED, true, Instant.EPOCH, 1)
         }
     }
+
+    @Test
+    fun `der Grund steht bei DISABLED, bei DELETED ist er LEFT, sonst fehlt er`() {
+        fun lifecycle(state: LifecycleState, reason: LifecycleReason?) =
+            IdentityLifecycle(UUID.randomUUID(), IdentityKind.PERSON, state, true, Instant.EPOCH, 1, reason)
+        assertEquals(LifecycleReason.SECURITY_HOLD, lifecycle(LifecycleState.DISABLED, LifecycleReason.SECURITY_HOLD).reason)
+        assertEquals(LifecycleReason.LEFT, lifecycle(LifecycleState.DELETED, LifecycleReason.LEFT).reason)
+        assertThrows<IllegalArgumentException> { lifecycle(LifecycleState.DISABLED, null) }
+        assertThrows<IllegalArgumentException> { lifecycle(LifecycleState.ACTIVE, LifecycleReason.LEFT) }
+        assertThrows<IllegalArgumentException> { lifecycle(LifecycleState.DELETED, LifecycleReason.SECURITY_HOLD) }
+    }
 }

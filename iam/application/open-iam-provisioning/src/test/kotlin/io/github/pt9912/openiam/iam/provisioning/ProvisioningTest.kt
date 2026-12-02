@@ -37,62 +37,7 @@ import java.util.UUID
  * (LH-FA-05). Die Meldung übernimmt hier der Test als Double der Zuweisungsschranke: Er setzt die Relation
  * `role_assignment` und ruft `changed` in derselben Transaktion.
  */
-class ProvisioningTest {
-    private val tenant = TenantId("t-1")
-    private val clock = TestClock()
-    private val records = MemoryRecordStore()
-    private val relations = MemoryRelationStore()
-    private val objects = MemoryObjectStore()
-    private val uow = MemoryUnitOfWork(listOf(records, relations))
-    private val target = FakeTarget()
-    private val role = UUID.fromString("00000000-0000-0000-0000-00000000000a")
-    private val identity = UUID.fromString("00000000-0000-0000-0000-000000000001")
-
-    private val mapping = TargetMapping(
-        scope = mapOf("realm" to listOf("ziel")),
-        objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
-        entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "viewer")))),
-        positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
-    )
-    private val binding = ProvisioningTargetBinding(
-        "kc",
-        1,
-        mapping,
-        TargetAccess("b-1", listOf(Endpoint("http", "localhost", 1)), listOf(SecretRef("test", "kc"))),
-        target,
-        TargetTimeouts(),
-    )
-    private val recorder = DesiredStateRecorder(objects, relations, records, { _, id -> if (id == role) setOf("reports.read") else emptySet() }, listOf(binding), clock)
-    private val processor = OrderProcessor(uow, records, listOf(binding), clock)
-    private val worker = ProvisioningWorker(processor, { listOf(tenant) })
-    private val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
-    private var assignment: RelationInstance? = null
-
-    init {
-        objects.put(ObjectInstance("identity", identity, 1, mapOf("email" to TypedValue.Text("ada@example.org"))))
-    }
-
-    private fun assign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-        val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
-        relations.insert(tx, tenant, relation)
-        assignment = relation
-        recorder.changed(tx, tenant, listOf(identity), causes)
-    }
-
-    private fun end() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-        val relation = checkNotNull(assignment)
-        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
-        assignment = null
-        recorder.changed(tx, tenant, listOf(identity), causes)
-    }
-
-    private fun orders() = records.all(tenant, ProvisioningRecords.ORDER_TABLE)
-        .map { ProvisioningRecords.order(tenant, it) }.sortedBy { it.desiredVersion }
-
-    private fun pair() = records.all(tenant, ProvisioningRecords.PAIR_TABLE).map(ProvisioningRecords::pair).single()
-
-    private fun roles() = target.user("ada@example.org")?.roles.orEmpty()
-
+class ProvisioningTest : ProvisioningFixture() {
     @Test
     fun `Zuweisung legt Konto und Recht an, verifiziert erst nach dem Lesen`() {
         assign()
@@ -108,7 +53,12 @@ class ProvisioningTest {
         assertEquals(OrderState.VERIFIED, done.state)
         assertEquals(setOf("viewer"), roles())
         assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), done.verification!!.assignments)
-        assertEquals(target.user("ada@example.org")!!.id, pair().externalId)
+        val account = checkNotNull(account())
+        assertEquals(TypedValue.Text(target.user("ada@example.org")!!.id), account.properties["external_id"])
+        assertEquals(TypedValue.Text("ACTIVE"), account.properties["state"])
+        assertEquals(TypedValue.Bool(false), account.properties["service_account"])
+        assertTrue(pair().everManaged, "everManaged wird mit dem Konto wahr")
+        assertNull(pair().externalId, "das Paar führt die Kennung allein für Subjekte ohne account")
         assertEquals(1, done.attempts)
     }
 
@@ -117,7 +67,7 @@ class ProvisioningTest {
         assertThrows<IllegalStateException> {
             uow.execute(TransactionScope.Tenant(tenant)) { tx ->
                 relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
-                recorder.changed(tx, tenant, listOf(identity), causes)
+                recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
                 error("Abbruch nach der Meldung")
             }
         }
@@ -145,7 +95,7 @@ class ProvisioningTest {
         worker.runOnce()
         val writes = target.writes
 
-        uow.execute(TransactionScope.Tenant(tenant)) { tx -> recorder.changed(tx, tenant, listOf(identity), causes) }
+        uow.execute(TransactionScope.Tenant(tenant)) { tx -> recorder.changed(tx, tenant, listOf(identity), causes, "corr-1") }
 
         assertEquals(1, orders().size)
         assertEquals(0, worker.runOnce())
@@ -182,8 +132,9 @@ class ProvisioningTest {
             },
             tenant,
             ProvisioningRecords.PAIR_TABLE,
-            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)),
+            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)),
         )
+        account("u-1")
         target.loseNextWriteResponse = true
         assign()
 
@@ -249,8 +200,9 @@ class ProvisioningTest {
             },
             tenant,
             ProvisioningRecords.PAIR_TABLE,
-            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)),
+            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)),
         )
+        account("u-1")
         target.loseNextWriteResponse = true
         assign()
         worker.runOnce()
@@ -268,15 +220,6 @@ class ProvisioningTest {
         worker.runOnce()
         assertEquals(OrderState.VERIFIED, orders().last().state)
         assertEquals(emptySet<String>(), roles())
-    }
-
-    private fun managed(): Transaction {
-        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
-        val tx = object : Transaction {
-            override val scope = TransactionScope.Tenant(tenant)
-        }
-        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)))
-        return tx
     }
 
     @Test
@@ -319,13 +262,13 @@ class ProvisioningTest {
                 entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin")))),
             ),
         )
-        val recorder = DesiredStateRecorder(objects, relations, records, { _, _ -> setOf("reports.read") }, listOf(outside), clock)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(outside), clock), { listOf(tenant) })
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock), { listOf(tenant) })
         managed().also { target.users.getValue("u-1").roles += setOf("editor", "fremd") }
 
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
-            recorder.changed(tx, tenant, listOf(identity), causes)
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
         worker.runOnce()
 
@@ -343,11 +286,11 @@ class ProvisioningTest {
                 entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin")))),
             ),
         )
-        val recorder = DesiredStateRecorder(objects, relations, records, { _, _ -> setOf("reports.read") }, listOf(outside), clock)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(outside), clock), { listOf(tenant) })
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock), { listOf(tenant) })
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
-            recorder.changed(tx, tenant, listOf(identity), causes)
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
 
         worker.runOnce()
@@ -370,7 +313,8 @@ class ProvisioningTest {
         val tx = object : Transaction {
             override val scope = TransactionScope.Tenant(tenant)
         }
-        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, "u-1", 1)))
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, null, 1, everManaged = true)))
+        account("u-1", if (enabled) "ACTIVE" else "DISABLED")
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted)
         records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
     }
@@ -378,10 +322,11 @@ class ProvisioningTest {
     private fun pendingOrder(subject: UUID, desired: TargetObject): ProvisioningOrder {
         val commandId = ProvisioningOrder.commandId("kc", subject, 1)
         return ProvisioningOrder(
-            tenant, ProvisioningOrder.orderId(commandId), commandId, "kc", subject, 1, 1, desired, OrderState.PENDING,
+            tenant, ProvisioningOrder.orderId(commandId), commandId, "kc", "b-1", "identity", subject, emptyList(), 1, 1, desired,
+            causes, OrderState.PENDING,
             attempts = 0, readRetries = 0, nextRunAt = clock.now, leaseVersion = 0, leaseUntil = null, outcomeUnknown = false,
-            externalId = null, lastErrorCode = null, lastReasonCode = null, verification = null, correlationId = "c",
-            createdAt = clock.now, version = 1,
+            visibleUntil = null, externalId = null, lastErrorCode = null, lastReasonCode = null, verification = null,
+            correlationId = "c", createdAt = clock.now, version = 1,
         )
     }
 
@@ -443,7 +388,7 @@ class ProvisioningTest {
     private val clientRole = TargetGrant("CLIENT_ROLE", "viewer", "app")
     private val group = TargetGrant("GROUP", "/team/a")
     private val allKinds = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + clientRole + group))
-    private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, listOf(allKinds), clock), { listOf(tenant) })
+    private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds), clock), { listOf(tenant) })
 
     @Test
     fun `eine Zuordnung in anderer Art als die der Positivliste wird nie aufgerufen, auch bei gleichem Namen`() {
@@ -591,7 +536,7 @@ class ProvisioningTest {
         target.failOn["disable"] = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
         target.failedWritesTakeEffect = true
         val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
-        val budgeted = ProvisioningWorker(OrderProcessor(uow, records, listOf(allKinds.copy(timeouts = timeouts)), clock), { listOf(tenant) })
+        val budgeted = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds.copy(timeouts = timeouts)), clock), { listOf(tenant) })
         target.afterWrite = { clock.advance(ProvisioningLimits.LEASE) }
 
         budgeted.runOnce()
@@ -613,7 +558,7 @@ class ProvisioningTest {
     private fun writeWithRest(rest: Duration): Int {
         managed()
         val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(binding.copy(timeouts = timeouts)), clock), { listOf(tenant) })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding.copy(timeouts = timeouts)), clock), { listOf(tenant) })
         target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(rest)) }
         assign()
         worker.runOnce()
@@ -644,7 +589,7 @@ class ProvisioningTest {
         }
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
-            recorder.changed(tx, tenant, listOf(identity), causes)
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
 
         worker.runOnce()
@@ -661,7 +606,7 @@ class ProvisioningTest {
         }
         repeat(count) { i ->
             val subject = UUID.randomUUID()
-            records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", subject, "fake", 1, null, 1)))
+            records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", subject, "fake", 1, null, 1, everManaged = true)))
             val desired = TargetObject(subject, "user", TypedValue.Text("$subject@example.org"), state = TargetObjectState.ACTIVE, assignments = emptyList())
             records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(subject, desired)))
         }
@@ -678,10 +623,10 @@ class ProvisioningTest {
         assertFalse(rest.more)
 
         dueOrders(3)
-        val group = OrderProcessor(uow, records, listOf(binding), clock, groupSize = 2).runDue(tenant)
+        val group = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, groupSize = 2).runDue(tenant)
         assertEquals(2, group.processed)
         assertTrue(group.more)
-        assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, listOf(binding), clock, groupSize = 0) }
+        assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, objects, relations, listOf(binding), clock, groupSize = 0) }
     }
 
     @Test

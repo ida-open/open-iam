@@ -47,6 +47,7 @@ class KeycloakTargetTest : TargetTestBase() {
         assertTrue(connector.readState(ref, obj()).matches.isEmpty())
 
         answer(users, 200, """[{"id":"u-1","username":"ADA@example.org","enabled":true},{"id":"u-2","username":"ada@example.org.x"}]""")
+        answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
         answer(
             "GET /admin/realms/ziel/users/u-1/role-mappings/realm",
             200,

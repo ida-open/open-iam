@@ -1,0 +1,131 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.EntitlementGrants
+import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.TargetAccess
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Gemeinsamer Aufbau der Fälle des Wegs von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel: Testdoubles
+ * von Speicher, Identitätsverwaltung und Ziel, ein Ziel `kc` mit Abbildung, Rolle `reports.read` und Identität
+ * `ada@example.org`. Die Meldung übernimmt der Test als Double der Zuweisungsschranke: Er setzt die Relation
+ * `role_assignment` und ruft `changed` in derselben Transaktion.
+ */
+abstract class ProvisioningFixture {
+    protected val tenant = TenantId("t-1")
+    protected val clock = TestClock()
+    protected val records = MemoryRecordStore()
+    protected val relations = MemoryRelationStore()
+    protected val objects = MemoryObjectStore()
+    protected val uow = MemoryUnitOfWork(listOf(records, relations, objects))
+    protected val target = FakeTarget { clock.now }
+    protected val role = UUID.fromString("00000000-0000-0000-0000-00000000000a")
+    protected val identity = UUID.fromString("00000000-0000-0000-0000-000000000001")
+
+    protected val mapping = TargetMapping(
+        scope = mapOf("realm" to listOf("ziel")),
+        objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
+        entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "viewer")))),
+        positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
+    )
+    protected val binding = ProvisioningTargetBinding(
+        "kc",
+        1,
+        mapping,
+        TargetAccess("b-1", listOf(Endpoint("http", "localhost", 1)), listOf(SecretRef("test", "kc"))),
+        target,
+        TargetTimeouts(),
+    )
+    protected val directory = FakeDirectory()
+    protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock)
+    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock)
+    protected val worker = ProvisioningWorker(processor, { listOf(tenant) })
+    protected val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
+    protected var assignment: RelationInstance? = null
+
+    init {
+        objects.put(ObjectInstance("identity", identity, 1, mapOf("email" to TypedValue.Text("ada@example.org"))))
+        objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text("[\"reports.read\"]"))))
+    }
+
+    /** Das verwaltete Konto der Identität im Ziel `kc` mit der Kennung [externalId] (SPEC-253 Nr. 10 b)). */
+    protected fun account(externalId: String, state: String = "ACTIVE") = objects.put(
+        ObjectInstance(
+            "account",
+            Accounts.accountId("kc", identity),
+            1,
+            mapOf(
+                "target_id" to TypedValue.Text("kc"),
+                "external_id" to TypedValue.Text(externalId),
+                "state" to TypedValue.Text(state),
+                "service_account" to TypedValue.Bool(false),
+            ),
+        ),
+    )
+
+    protected fun account() = objects.get("account", Accounts.accountId("kc", identity))
+
+    protected fun assign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
+        relations.insert(tx, tenant, relation)
+        assignment = relation
+        recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+    }
+
+    /** Die Identitätsverwaltung meldet eine Änderung ohne Zuweisung, etwa einen Übergang des Lebenszyklus. */
+    protected fun reportChange(correlationId: String = "corr-1") = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        recorder.changed(tx, tenant, listOf(identity), causes, correlationId)
+    }
+
+    protected fun end() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val relation = checkNotNull(assignment)
+        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+        assignment = null
+        recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+    }
+
+    protected fun orders() = records.all(tenant, ProvisioningRecords.ORDER_TABLE)
+        .map { ProvisioningRecords.order(tenant, it) }.sortedBy { it.desiredVersion }
+
+    protected fun pair() = records.all(tenant, ProvisioningRecords.PAIR_TABLE).map(ProvisioningRecords::pair).single()
+
+    protected fun roles() = target.user("ada@example.org")?.roles.orEmpty()
+
+    /** Ein verwaltetes Konto `u-1` im Ziel: Benutzer, Paar mit `everManaged` und `account`. */
+    protected fun managed(): Transaction {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)))
+        account("u-1")
+        return tx
+    }
+}

@@ -17,9 +17,14 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.CreationProof
+import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -67,6 +72,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     private val keys = mapOf(
         ProvisioningRecords.ORDER_TABLE to listOf("order_id"),
         ProvisioningRecords.PAIR_TABLE to listOf("target_id", "subject_id"),
+        ProvisioningRecords.CREATION_TABLE to listOf("target_id", "object_id"),
     )
     private val indexes = mapOf(ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"))
     private var rows = mutableMapOf<Triple<TenantId, String, List<TypedValue>>, Record>()
@@ -134,9 +140,16 @@ class MemoryRelationStore : RelationStore, Snapshottable {
             .sortedBy { it.relationId }.take(limit)
 }
 
-class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore {
+class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {
     fun put(instance: ObjectInstance) {
         objects[instance.objectId] = instance
+    }
+
+    fun get(typeId: String, objectId: UUID): ObjectInstance? = objects[objectId]?.takeIf { it.typeId == typeId }
+
+    override fun snapshot(): () -> Unit {
+        val copy = objects.toMap()
+        return { objects = copy.toMutableMap() }
     }
 
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? =
@@ -145,9 +158,30 @@ class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = 
     override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) = put(instance)
 
     override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+        if (objects[instance.objectId]?.version != expectedVersion) return false
         put(instance)
         return true
     }
+}
+
+/** Lesender Vertrag auf die Identitätsverwaltung (SPEC-341 Nr. 1 a)): Jede Identität ist `ACTIVE`, solange der Test es nicht ändert. */
+class FakeDirectory : IdentityDirectory {
+    private val lifecycles = mutableMapOf<UUID, DirectoryLifecycle?>()
+    val persons = mutableMapOf<UUID, List<String>>()
+
+    fun set(identityId: UUID, state: DirectoryState, reason: DirectoryReason? = null) {
+        lifecycles[identityId] = DirectoryLifecycle(state, reason)
+    }
+
+    /** Die Identität führt keinen Datensatz des Lebenszyklus. */
+    fun absent(identityId: UUID) {
+        lifecycles[identityId] = null
+    }
+
+    override fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle? =
+        if (identityId in lifecycles) lifecycles[identityId] else DirectoryLifecycle(DirectoryState.ACTIVE, null)
+
+    override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> = persons[identityId].orEmpty()
 }
 
 /**
@@ -158,13 +192,14 @@ class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = 
  * Ein Entzug, der fehlschlägt, hält die übrigen Entzüge nicht auf, neue Rechte folgen ihm nie; das Ergebnis trägt den ersten
  * Fehler, der nicht dauerhaft war, sonst den ersten.
  */
-class FakeTarget : ProvisioningTarget {
+class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : ProvisioningTarget {
     data class User(
         val id: String,
         val username: String,
         var enabled: Boolean,
         val roles: MutableSet<String>,
         val other: MutableSet<TargetGrant> = mutableSetOf(),
+        val marker: String? = null,
     ) {
         fun held(): List<TargetGrant> = roles.sorted().map { TargetGrant("REALM_ROLE", it) } + other.sortedBy { "${it.kind}/${it.qualifier}/${it.name}" }
     }
@@ -177,6 +212,19 @@ class FakeTarget : ProvisioningTarget {
 
     /** Die nächste Antwort eines schreibenden Aufrufs geht verloren, nachdem er gewirkt hat. */
     var loseNextWriteResponse = false
+
+    /** Die Antwort der nächsten Anlage geht verloren, nachdem der Benutzer entstanden ist: Die Kennung erreicht den Aufrufer nie. */
+    var loseCreateAnswer = false
+
+    /** Das nächste Lesen findet keinen Benutzer, obwohl er besteht (etwa weil er noch nicht sichtbar ist). */
+    var hideNextRead = false
+
+    /** Die Anlage meldet das Kennzeichen nicht und schreibt es nicht (ein Connector ohne Eigentumsnachweis). */
+    var ignoresMarker = false
+
+    /** Änderungen werden erst nach dieser Dauer lesbar (Ziel mit verzögerter Sichtbarkeit, SPEC-138 Nr. 5). */
+    var visibilityDelay: Duration = Duration.ZERO
+    private val pending = mutableListOf<Pair<Instant, () -> Unit>>()
 
     /** `apply` meldet `ACCEPTED`, schreibt aber nichts. */
     var acceptWithoutEffect = false
@@ -199,12 +247,30 @@ class FakeTarget : ProvisioningTarget {
 
     fun user(username: String): User? = users.values.firstOrNull { it.username == username }
 
+    private fun effect(action: () -> Unit) {
+        if (visibilityDelay.isZero) action() else pending += now().plus(visibilityDelay) to action
+    }
+
+    private fun settle() {
+        val due = pending.filter { !it.first.isAfter(now()) }
+        pending.removeAll(due)
+        due.forEach { it.second() }
+    }
+
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
+        settle()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
+        if (hideNextRead) {
+            hideNextRead = false
+            return TargetState(emptyList())
+        }
         if (applied.isNotEmpty()) readFailureAfterApply?.let { return TargetState(emptyList(), it) }
-        val username = (obj.matchValue as TypedValue.Text).value
         val byId = obj.externalId?.let { users[it] }
-        val user = byId ?: user(username) ?: return TargetState(emptyList())
+        val username = (obj.matchValue as TypedValue.Text?)?.value
+        if (username == null && byId == null) {
+            return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "MAPPING_VIOLATION"))
+        }
+        val user = byId ?: username?.let(::user) ?: return TargetState(emptyList())
         val (revokes, enable, assigns) = plan(target, obj, user)
         val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
@@ -218,6 +284,7 @@ class FakeTarget : ProvisioningTarget {
                     state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
                     assignments = user.held(),
                     differences = differences,
+                    marker = user.marker,
                 ),
             ),
         )
@@ -237,6 +304,7 @@ class FakeTarget : ProvisioningTarget {
     }
 
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+        settle()
         onApply()
         applied += command.obj
         if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
@@ -261,12 +329,19 @@ class FakeTarget : ProvisioningTarget {
 
     /** Legt das Konto an; ein Ergebnis statt des Kontos, wenn der Aufruf dort endet. */
     private fun create(obj: TargetObject, session: ApplySession): Any {
+        val marker = if (ignoresMarker) null else obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
+        if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
         if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
         val username = (obj.matchValue as TypedValue.Text).value
-        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf())
+        user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker)
         if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
-        users[created.id] = created
+        effect { users[created.id] = created }
         writes++
+        if (loseCreateAnswer) {
+            loseCreateAnswer = false
+            return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+        }
         session.recordDelivered(created.id)
         return created
     }
@@ -283,7 +358,7 @@ class FakeTarget : ProvisioningTarget {
         if (acceptWithoutEffect) return null
         val failure = key?.let { failOn[it] }
         if (failure == null || failedWritesTakeEffect) {
-            change()
+            effect(change)
             writes++
             afterWrite()
         }

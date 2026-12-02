@@ -55,7 +55,6 @@ class ProzessTest {
         connections,
         clock = clock,
         targets = listOf(Basiskomposition.keycloak(Endpoint("https", "ziel.invalid", 443), unused)),
-        rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
         assignmentParticipant = participant,
         allowlist = freigabe.allowlist,
     )
@@ -82,7 +81,7 @@ class ProzessTest {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
-            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required) VALUES (?, ?, 1, 'berichte', ?)").use {
+            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required, permissions) VALUES (?, ?, 1, 'berichte', ?, '[\"reports.read\"]')").use {
                 it.setString(1, tenant.value)
                 it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
                 it.setObject(3, approvalRequired)
@@ -174,7 +173,7 @@ class ProzessTest {
 
     @Test
     fun `ein scheiternder Teilnehmer hinterlaesst weder Zuweisung noch Relation, Audit, Outbox oder Auftrag`() {
-        val failing = app(DesiredStateParticipant { _, _, _, _ -> error("Teilnehmer scheitert") })
+        val failing = app(DesiredStateParticipant { _, _, _, _, _ -> error("Teilnehmer scheitert") })
         val tenant = tenant()
         create(tenant, "berichte")
         drain(tenant, failing)

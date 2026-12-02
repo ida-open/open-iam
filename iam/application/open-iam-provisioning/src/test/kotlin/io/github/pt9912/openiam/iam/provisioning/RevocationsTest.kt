@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
@@ -75,12 +76,13 @@ class RevocationsTest {
     }
 
     @Test
-    fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sechs Felder`() {
+    fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sieben Felder`() {
         val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
         val goal = Revocations.goal(desired, held, mapping)
         assertEquals(listOf(desired.subjectId, desired.objectClass, desired.matchValue, desired.externalId), listOf(goal.subjectId, goal.objectClass, goal.matchValue, goal.externalId))
         val fields = TargetObject::class.java.methods.map { it.name }.filter { Regex("component[0-9]+").matches(it) }
-        assertEquals(6, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
+        assertEquals(7, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
+        assertEquals(emptyList<CreationProof>(), goal.creation, "den Nachweis der Anlage setzt der Aufrufer je Versuch")
     }
 
     @Test

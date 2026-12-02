@@ -1,0 +1,93 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Das Konto als Objekt `account` mit `everManaged` am Paar (SPEC-253 Nr. 10 b) und c), SPEC-451 Nr. 4) und die
+ * Zuordnungen des Sollzustands aus `permissions` der Rolle (SPEC-308 Nr. 1 a)).
+ */
+class KontoTest : ProvisioningFixture() {
+    private fun accounts() = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "account_of", identity, 10) }
+
+    @Test
+    fun `mit VERIFIED entsteht das Konto mit der Relation account_of, vorher nicht`() {
+        assign()
+        assertNull(account(), "vor dem Worker kein Konto")
+        assertFalse(pair().everManaged)
+
+        worker.runOnce()
+
+        val account = checkNotNull(account())
+        assertEquals(1, account.version)
+        assertEquals(TypedValue.Text("kc"), account.properties["target_id"])
+        assertEquals(listOf(account.objectId), accounts().map { it.sourceId })
+        assertTrue(pair().everManaged)
+        assertNull(pair().externalId, "die Kennung führt das Konto, nicht das Paar")
+    }
+
+    @Test
+    fun `ein Auftrag ohne VERIFIED legt kein Konto an`() {
+        target.acceptWithoutEffect = true
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.RECONCILING, orders().single().state)
+        assertNull(account())
+        assertFalse(pair().everManaged)
+    }
+
+    @Test
+    fun `ein späterer Auftrag liest die Kennung aus dem Konto, auch wenn das Paar keine führt`() {
+        managed()
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.VERIFIED, order.state, "das Konto u-1 ist verwaltet, kein SCOPE_VIOLATION")
+        assertEquals("u-1", order.verification!!.externalId)
+        assertEquals(1, target.users.size)
+    }
+
+    @Test
+    fun `höchstens ein Konto je Identität und Ziel`() {
+        assign()
+        worker.runOnce()
+        val first = checkNotNull(account()).objectId
+        end()
+        worker.runOnce()
+
+        assertEquals(first, checkNotNull(account()).objectId)
+        assertEquals(1, accounts().size)
+    }
+
+    @Test
+    fun `die Zuordnungen kommen aus permissions der Rolle`() {
+        objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\", \"reports.read\"]"))))
+        assign()
+        worker.runOnce()
+        assertEquals(setOf("viewer"), roles())
+
+        objects.put(ObjectInstance("role", role, 2, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]"))))
+        reportChange("corr-2")
+        worker.runOnce()
+        assertEquals(emptySet<String>(), roles(), "ohne die Berechtigung kein Recht im Ziel")
+    }
+
+    @Test
+    fun `eine Rolle ohne permissions oder eine unbekannte Rolle liefert keine Zuordnung`() {
+        objects.put(ObjectInstance("role", role, 1, emptyMap()))
+        assign()
+
+        assertTrue(orders().isEmpty(), "ENTITLED verlangt ohne Zuordnung kein Konto")
+        assertTrue(target.users.isEmpty())
+    }
+}

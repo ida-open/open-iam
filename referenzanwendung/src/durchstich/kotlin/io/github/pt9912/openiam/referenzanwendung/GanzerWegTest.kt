@@ -92,7 +92,6 @@ class GanzerWegTest {
                 KeycloakTarget(secrets, anchors, timeouts),
             ),
         ),
-        rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
         allowlist = freigabe.allowlist,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -112,7 +111,7 @@ class GanzerWegTest {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
-            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required) VALUES (?, ?, 1, 'berichte', false)").use {
+            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required, permissions) VALUES (?, ?, 1, 'berichte', false, '[\"reports.read\"]')").use {
                 it.setString(1, tenant.value)
                 it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
                 it.executeUpdate()

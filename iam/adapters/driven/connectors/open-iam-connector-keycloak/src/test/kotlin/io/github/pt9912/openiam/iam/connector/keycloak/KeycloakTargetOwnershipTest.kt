@@ -1,0 +1,115 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.CreationProof
+import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Eigentumsnachweis der Anlage (SPEC-365 Nr. 3 c)): Der Connector wählt das Kennzeichen, meldet es vor dem Senden und
+ * schreibt es mit der Anlage als Benutzerattribut des Felds `ownershipMarker` der Abbildung; das Lesen meldet es zurück.
+ */
+class KeycloakTargetOwnershipTest : TargetTestBase() {
+    private val create = "POST /admin/realms/ziel/users"
+
+    private fun created() {
+        answer(create, 201)
+        answer("GET /admin/realms/ziel/users/u-neu", 200, """{"id":"u-neu","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, "[]")
+    }
+
+    private fun noGrants() = answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm", 200, "[]")
+
+    private fun attributes(body: String) = (JsonReader.read(body) as Map<*, *>)["attributes"] as Map<*, *>
+
+    @Test
+    fun `die Anlage meldet ein Kennzeichen mit 128 Bit vor dem Senden und schreibt es als Benutzerattribut`() {
+        created()
+        val session = Session()
+
+        connector.apply(command(obj(roles = emptyList())), session)
+
+        val proof = session.creations.single()
+        assertTrue(Regex("[0-9a-f]{32}").matches(proof.marker), proof.marker)
+        assertEquals(listOf("recordCreation", "beforeWrite"), session.order.take(2), "der Nachweis steht fest, bevor der Aufruf geht")
+        assertEquals(listOf(proof.marker), attributes(bodies.first())["openiam_owner"])
+    }
+
+    @Test
+    fun `jede Anlage wählt ein anderes Kennzeichen`() {
+        created()
+        val first = Session().also { connector.apply(command(obj(roles = emptyList())), it) }
+        created()
+        val second = Session().also { connector.apply(command(obj(roles = emptyList())), it) }
+
+        assertTrue(first.creations.single().marker != second.creations.single().marker)
+    }
+
+    @Test
+    fun `mit gespeichertem Nachweis schreibt die Anlage dasselbe Kennzeichen und meldet keinen neuen`() {
+        created()
+        val session = Session()
+
+        connector.apply(command(obj(roles = emptyList()).copy(creation = listOf(CreationProof("gespeichert")))), session)
+
+        assertTrue(session.creations.isEmpty())
+        assertEquals(listOf("gespeichert"), attributes(bodies.first())["openiam_owner"])
+    }
+
+    @Test
+    fun `ohne Feld für das Kennzeichen in der Abbildung legt der Connector nichts an`() {
+        val unmarked = ref.copy(mapping = ref.mapping.copy(objects = ref.mapping.objects.map { it.copy(ownershipMarker = null) }))
+        val session = Session()
+
+        val result = connector.apply(command(obj()).copy(target = unmarked), session)
+
+        assertEquals(Outcome.FAILED, result.outcome)
+        assertEquals(ErrorClass.PERMANENT, result.failure!!.errorClass)
+        assertEquals("MAPPING_VIOLATION", result.failure!!.reasonCode)
+        assertEquals(0, session.writes)
+        assertTrue(calls.none { it.startsWith("POST ") }, calls.toString())
+    }
+
+    @Test
+    fun `das Lesen meldet das Kennzeichen des gefundenen Benutzers`() {
+        answer(users, 200, """[{"id":"u-1","username":"ada@example.org"}]""")
+        noGrants()
+        answer(
+            "GET /admin/realms/ziel/users/u-1",
+            200,
+            """{"id":"u-1","username":"ada@example.org","enabled":true,"attributes":{"openiam_owner":["abc"],"anderes":["x"]}}""",
+        )
+
+        val match = connector.readState(ref, obj()).matches.single()
+
+        assertEquals("abc", match.marker)
+    }
+
+    @Test
+    fun `ein Benutzer ohne das Attribut hat kein Kennzeichen, auch über die Kennung gelesen`() {
+        answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        noGrants()
+        assertNull(connector.readState(ref, obj(externalId = "u-1")).matches.single().marker)
+        noGrants()
+        answer(
+            "GET /admin/realms/ziel/users/u-1",
+            200,
+            """{"id":"u-1","username":"ada@example.org","enabled":true,"attributes":{"openiam_owner":["xyz"]}}""",
+        )
+        assertEquals("xyz", connector.readState(ref, obj(externalId = "u-1")).matches.single().marker)
+    }
+
+    @Test
+    fun `die Zielvorgabe der Anlage trägt weiter den Sollzustand`() {
+        created()
+
+        connector.apply(command(obj(roles = emptyList()).copy(state = TargetObjectState.DISABLED)), Session())
+
+        assertEquals(false, (JsonReader.read(bodies.first()) as Map<*, *>)["enabled"])
+    }
+}

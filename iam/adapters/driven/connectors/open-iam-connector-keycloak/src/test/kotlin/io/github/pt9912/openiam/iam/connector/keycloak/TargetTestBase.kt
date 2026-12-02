@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
@@ -95,7 +96,9 @@ abstract class TargetTestBase {
         1,
         TargetMapping(
             scope = mapOf("realm" to listOf("ziel")),
-            objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
+            objects = listOf(
+                ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"), ownershipMarker = "openiam_owner"),
+            ),
             entitlements = emptyList(),
             positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
         ),
@@ -119,10 +122,20 @@ abstract class TargetTestBase {
 internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
     var writes = 0
     val delivered = mutableListOf<String>()
+    val creations = mutableListOf<CreationProof>()
+    val order = mutableListOf<String>()
 
-    override fun beforeWrite(): WriteDecision = if (++writes > stopAt) WriteDecision.STOP else WriteDecision.PROCEED
+    override fun beforeWrite(): WriteDecision {
+        order += "beforeWrite"
+        return if (++writes > stopAt) WriteDecision.STOP else WriteDecision.PROCEED
+    }
 
     override fun recordDelivered(externalId: String) {
         delivered += externalId
+    }
+
+    override fun recordCreation(proof: CreationProof) {
+        order += "recordCreation"
+        creations += proof
     }
 }

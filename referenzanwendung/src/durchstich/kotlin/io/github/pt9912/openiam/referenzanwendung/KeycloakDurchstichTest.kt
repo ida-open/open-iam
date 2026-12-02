@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -102,13 +103,6 @@ class KeycloakDurchstichTest {
         connections,
         clock = clock,
         targets = listOf(binding),
-        rolePermissions = { _, id ->
-            when (id) {
-                role -> setOf(Basiskomposition.REPORTS_READ)
-                team -> setOf(Basiskomposition.REPORTS_TEAM)
-                else -> emptySet()
-            }
-        },
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -130,14 +124,16 @@ class KeycloakDurchstichTest {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
-            listOf(role to "berichte", team to "team").forEach { (id, name) ->
-                c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, ?)").use {
-                    it.setString(1, tenant.value)
-                    it.setObject(2, id)
-                    it.setString(3, name)
-                    it.executeUpdate()
+            listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
+                .forEach { (id, name, permission) ->
+                    c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, permissions) VALUES (?, ?, 1, ?, ?)").use {
+                        it.setString(1, tenant.value)
+                        it.setObject(2, id)
+                        it.setString(3, name)
+                        it.setString(4, "[\"$permission\"]")
+                        it.executeUpdate()
+                    }
                 }
-            }
         }
         val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
         val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
@@ -154,13 +150,13 @@ class KeycloakDurchstichTest {
     private fun assign(scene: Scene, roleId: UUID = role): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
         val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", roleId, scene.identity, 1)
         app.relations.insert(tx, scene.tenant, relation)
-        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
         relation
     }
 
     private fun end(scene: Scene, relation: RelationInstance) = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
         check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version))
-        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+        app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
     }
 
     private fun worker(scene: Scene) = app.provisioningWorker { listOf(scene.tenant) }
@@ -237,6 +233,29 @@ class KeycloakDurchstichTest {
             .map { (it as Map<*, *>)["name"] as String }.toSet()
     }
 
+
+    private fun <T> query(sql: String, vararg args: Any, read: (java.sql.ResultSet) -> T): List<T> = connections().use { c ->
+        c.prepareStatement(sql).use { statement ->
+            args.forEachIndexed { index, value -> statement.setObject(index + 1, value) }
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    /** Legt einen Benutzer an der Admin-API an, wie ein Fremder oder ein Versuch, dessen Antwort verloren ging. */
+    private fun createUser(username: String, marker: String?): String {
+        val attributes = marker?.let { ""","attributes":{"${Basiskomposition.OWNERSHIP_MARKER}":["$it"]}""" }.orEmpty()
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/openiam-ziel/users"))
+            .header("Authorization", "Bearer ${token()}").header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("""{"username":"$username","enabled":true$attributes}""")).build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofString())
+        check(response.statusCode() == 201) { "Anlage ${response.statusCode()} ${response.body()}" }
+        return response.headers().firstValue("Location").orElseThrow().substringAfterLast('/')
+    }
+
+    private fun marker(username: String): List<*>? =
+        (users(username).single().let { admin("/users/${it["id"]}") } as Map<*, *>)["attributes"]
+            ?.let { ((it as Map<*, *>)[Basiskomposition.OWNERSHIP_MARKER]) as List<*>? }
+
     private fun compose(action: String) {
         val files = composeFiles.flatMap { listOf("-f", it) }
         val process = ProcessBuilder(listOf("docker", "compose", "-p", composeProject) + files + listOf(action, "keycloak"))
@@ -300,7 +319,7 @@ class KeycloakDurchstichTest {
         assertThrows<IllegalStateException> {
             app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
                 app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1))
-                app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+                app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
                 error("Abbruch nach der Meldung")
             }
         }
@@ -328,6 +347,71 @@ class KeycloakDurchstichTest {
     }
 
     @Test
+    fun `mit VERIFIED entsteht das Konto, und das Kennzeichen steht im Ziel wie im gespeicherten Nachweis`() {
+        val scene = scene()
+        assign(scene)
+        worker(scene).runOnce()
+
+        val id = users(scene.username).single()["id"]
+        val accounts = query("SELECT external_id, state, target_id FROM obj_account WHERE tenant_id = ?", scene.tenant.value) {
+            listOf(it.getString(1), it.getString(2), it.getString(3))
+        }
+        assertEquals(listOf(listOf(id, "ACTIVE", "keycloak-ziel")), accounts)
+        assertEquals(
+            listOf(1),
+            query("SELECT count(*) FROM rel_account_of WHERE tenant_id = ? AND target_id = ?", scene.tenant.value, scene.identity) { it.getInt(1) },
+        )
+        assertEquals(
+            listOf(true to null),
+            query("SELECT ever_managed, external_id FROM iam_target_pair WHERE tenant_id = ?", scene.tenant.value) { it.getBoolean(1) to it.getString(2) },
+        )
+        val stored = query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }
+        assertEquals(1, stored.size)
+        assertEquals(stored, marker(scene.username), "das Kennzeichen steht als Benutzerattribut im Ziel")
+    }
+
+    @Test
+    fun `eine Anlage mit verlorener Antwort erkennt der nächste Versuch als eigene`() {
+        val scene = scene()
+        val marker = UUID.randomUUID().toString().replace("-", "")
+        assign(scene)
+        connections().use { c ->
+            c.prepareStatement("INSERT INTO iam_account_creation (tenant_id, target_id, object_id, marker, created_at) VALUES (?, 'keycloak-ziel', ?, ?, 0)").use {
+                it.setString(1, scene.tenant.value)
+                it.setString(2, scene.identity.toString())
+                it.setString(3, marker)
+                it.executeUpdate()
+            }
+        }
+        val id = createUser(scene.username, marker)
+
+        worker(scene).runOnce()
+
+        val done = orders(scene).single()
+        assertEquals(OrderState.VERIFIED, done.state, done.lastReasonCode)
+        assertEquals(1, users(scene.username).size, "kein zweiter Benutzer")
+        assertEquals(setOf("viewer"), realmRoles(scene.username))
+        assertEquals(listOf(id), query("SELECT external_id FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) })
+    }
+
+    @Test
+    fun `ein Benutzer mit gleichem Abgleichsmerkmal ohne oder mit fremdem Kennzeichen wird nicht übernommen`() {
+        listOf(null, "fremd" + UUID.randomUUID().toString().replace("-", "")).forEach { foreign ->
+            val scene = scene()
+            createUser(scene.username, foreign)
+            assign(scene)
+
+            worker(scene).runOnce()
+
+            val order = orders(scene).single()
+            assertEquals(OrderState.QUARANTINED, order.state)
+            assertEquals("SCOPE_VIOLATION", order.lastReasonCode)
+            assertEquals(emptySet<String>(), realmRoles(scene.username), "nichts geschrieben")
+            assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) })
+        }
+    }
+
+    @Test
     fun `Wiederholung ist wirkungsgleich`() {
         val scene = scene()
         assign(scene)
@@ -335,7 +419,7 @@ class KeycloakDurchstichTest {
         val order = orders(scene).single()
 
         app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-            app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes)
+            app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
         }
         assertEquals(1, orders(scene).size, "gleiche Meldung ohne Änderung: kein zweiter Auftrag")
         assertEquals(0, worker(scene).runOnce())
@@ -344,6 +428,8 @@ class KeycloakDurchstichTest {
             override fun beforeWrite() = WriteDecision.PROCEED
 
             override fun recordDelivered(externalId: String) = Unit
+
+            override fun recordCreation(proof: CreationProof) = Unit
         }
         val target = binding.ref(scene.tenant)
         val again = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired.copy(externalId = order.externalId))
