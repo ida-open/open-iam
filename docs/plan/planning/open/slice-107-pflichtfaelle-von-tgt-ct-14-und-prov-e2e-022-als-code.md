@@ -1,0 +1,82 @@
+# Slice slice-107: Pflichtfälle von TGT-CT-14 und PROV-E2E-022 als Code
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`.
+
+**Welle:** ohne Welle — es gibt keine Closure-Bedingung, die von der DoD verschieden ist.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
+
+**Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) · `SPEC-450` (`TGT-CT-12`, `TGT-CT-14`) · `SPEC-155`
+(`PROV-E2E-019`, `PROV-E2E-022`).
+
+**Verantwortlich:** —
+
+**Autor:** Planner. **Datum:** 2026-12-02.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Die Pflichtfälle `TGT-CT-14` und `PROV-E2E-022` stehen allein in der Spezifikation; kein Test trägt die
+Kennung im Code, wie schon bei `TGT-CT-12` und `PROV-E2E-019` (Nachschau N-3, Verifikation V-3 von `slice-065`). Der
+Slice legt je Fall die Kennung an einen Test, der ihn führt, und ergänzt, was fehlt: bei `TGT-CT-14` die Reihenfolge
+„unbekannter Ausgang zuerst, Abweisung danach“.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Ein Rahmen für `TGT-CT` über alle Connectoren — gehört zu `wave-006-adapter`, die die Connectoren führt; hier laufen
+  die Fälle am Keycloak-Connector und in `ProvisioningTest`.
+- Der Fall von `TGT-CT-14` für JDBC mit Sitzung (`notApplicable`) — der JDBC-Connector kommt mit `wave-006-adapter`.
+- Änderungen an `spec/` — die Fälle stehen dort; wo der Code abweicht, ist das ein Befund, kein Teil dieses Slice.
+
+## 2. Definition of Done
+
+- [ ] **(1)** Je ein Test trägt die Kennung `TGT-CT-12`, `TGT-CT-14`, `PROV-E2E-019` und `PROV-E2E-022` und führt den
+      Fall nach der Spec; `TGT-CT-14` deckt beide Reihenfolgen von Abweisung und unbekanntem Ausgang; `grep` der
+      Kennungen in `*.kt` trifft je Kennung.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/`, kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `open-iam-connector-keycloak` · `KeycloakTargetKindsTest.kt` | update | Kennung `TGT-CT-12`, `TGT-CT-14`; zweite Reihenfolge |
+| `open-iam-provisioning` · `ProvisioningTest.kt` | update | Kennung `PROV-E2E-019`, `PROV-E2E-022` |
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): frei.
+
+**Rückführungen:**
+
+- `in-progress` → `open`: Ein Fall der Spec ist am Code nicht ausführbar und braucht erst eine Festlegung des Architect.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Ein Fall der Spec deckt sich nicht mit dem gebauten Verhalten — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/zusage-ohne-prueffall` — Pflichtfall ohne Träger im Code.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
