@@ -12824,6 +12824,10 @@ voraus.
      `grant_type=urn:ietf:params:oauth:grant-type:saml2-bearer` und `assertion`. Die SAML-2.0-Assertion erzeugt und
      signiert das Artefakt selbst mit dem privaten Schlüssel, mit den Elementen, die die Schnittstelle verlangt. Das
      Token wird allein im Speicher gehalten und vor Ablauf erneuert. Die Assertion nennt allein `technicalUserId`.
+   - b) **Abweichung:** Die Anwendung übergibt dem Adapter bzw. Connector bei der Konstruktion eine eigene Tokenquelle
+     (öffentlicher Typ `SuccessFactorsTokenSource` je Artefakt), etwa mit der Assertion eines Identity Providers oder
+     mit OpenID Connect. Was sie tut, belegt allein sie; die Bindung an `endpoints` gilt für die Aufrufe der
+     Schnittstelle weiter.
    - c) **Bindung des OAuth-Clients** (Pflichtkonfiguration „OAuth-Client an die technische Identität binden“, Quelle
      und Ziel): Die Option „Bind to Users“ ist eingeschaltet und nennt allein die Benutzerkennung der technischen
      Identität. Diese ist im Sinn des Handbuchs ein „business user“; ein „technical user“ (ein vom System für
@@ -12831,10 +12835,6 @@ voraus.
      Business-Benutzer Token, ebenso, wenn allein „technical users“ gebunden sind; wer den privaten Schlüssel hat,
      könnte sich sonst als anderer Benutzer ausweisen. Quelle und Ziel nutzen je einen eigenen Client und Schlüssel.
      Bei einer eigenen Tokenquelle gilt dasselbe für ihre Zugangsdaten. Das System prüft die Bindung nicht.
-   - b) **Abweichung:** Die Anwendung übergibt dem Adapter bzw. Connector bei der Konstruktion eine eigene Tokenquelle
-     (öffentlicher Typ `SuccessFactorsTokenSource` je Artefakt), etwa mit der Assertion eines Identity Providers oder
-     mit OpenID Connect. Was sie tut, belegt allein sie; die Bindung an `endpoints` gilt für die Aufrufe der
-     Schnittstelle weiter.
 3. **Feldadresse:** Objekte und Felder nennen Konfiguration und Abbildung allein als Feldadresse; feste Namen eines
    Mandanten kennt kein Artefakt.
 
@@ -12900,7 +12900,9 @@ Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors
    keine. Kein Geschäftsschlüssel und weder `userId` noch `personIdExternal` oder `assignmentIdExternal` ist ein Ziel in
    `attributes`; als Abgleichsmerkmal sind sie zulässig. `checkMapping` weist ab, was sich am Namen entscheidet, auch
    die gesperrten Felder nach SPEC-452 Nr. 2 l); was die Metadaten braucht, weist der Auftrag vor dem ersten Schreiben
-   ab (`MAPPING_VIOLATION`).
+   ab (`MAPPING_VIOLATION`). Eigene Objekte und Felder gehören dazu, soweit sie diese Regeln und die Prüfung nach Nr. 6
+   erfüllen; ein Objekt ohne `personIdExternal` im Geschäftsschlüssel gehört keiner Person und ist kein Gegenstand
+   ([LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) a)).
 3. **Meldungen von `checkMapping`:** `accountDisable`, `accountDelete`, `identityOnMultiUserClass` falsch,
    `delayedVisibility` wahr, `writtenFields` die Feldschlüssel aller `attributes`,
    `identifyingFields` leer.
@@ -12924,14 +12926,16 @@ Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors
 6. **Prüfung gegen die Metadaten** vor dem ersten Schreiben eines Auftrags, für jedes verlangte Feld: Entität oder
    Eigenschaft fehlt: `TARGET_DEFINITION_MISSING`; Entität nach Nr. 2 nicht schreibbar, Geschäftsschlüssel nicht
    gedeckt oder Eigenschaft ein Geschäftsschlüssel: `MAPPING_VIOLATION`; für `upsert` Entität oder Eigenschaft nicht
-   `upsertable`, für `MERGE` Eigenschaft nicht `updatable`: `OPERATION_UNSUPPORTED`; beim Anlegen eines Satzes eine
+   `upsertable`, für `MERGE` Eigenschaft nicht `updatable`: `OPERATION_UNSUPPORTED`; ein Benutzer, auf den ein Attribut
+   zielt und dessen `status` nicht `t` ist: `OPERATION_UNSUPPORTED`; beim Anlegen eines Satzes eine
    Eigenschaft mit `sap:required`, die weder Schlüssel noch Auswahl noch Attribut mit Wert bedient:
-   `MAPPING_VIOLATION`. Scheitert eine Prüfung, schreibt der Auftrag nichts.
+   `MAPPING_VIOLATION`. Scheitert eine Prüfung, schreibt der Auftrag nichts, auch nicht die Sätze, die sich schreiben
+   ließen.
 7. **Schreibwege:**
    - a) `User`: `POST /odata/v2/User('<userId>')` mit `X-HTTP-METHOD: MERGE` und allein den abgebildeten Eigenschaften.
      Nie
      `upsert` (es legte einen fehlenden Benutzer an) und nie `PUT` (es setzte ungenannte Eigenschaften zurück).
-     Geschrieben wird allein ein Benutzer mit `status` `t`; sonst ist das `OPERATION_UNSUPPORTED` ohne Schreiben, und
+     Geschrieben wird allein ein Benutzer mit `status` `t`; sonst ist das `OPERATION_UNSUPPORTED` nach Nr. 6, und
      weder `processInactiveEmployees` noch `apiOptionProfileID` wird gesendet.
    - b) Sonst: `POST /odata/v2/upsert` mit genau einem Satz, seinen Schlüsseln und allein den abgebildeten
      Eigenschaften. Nie `purgeType`, nie die Eigenschaft `operation`. Vorher liest der Connector die Person und den
@@ -12976,13 +12980,13 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 | `SF-E2E-006` | Abbildung ohne `correlation.target`; Auftrag mit E-Mail-Adresse einer Art (Satz fehlt), eigenem Feld und freigeschaltetem `User.username`; Wiederholung nach Timeout | Person über `PerPerson.personIdExternal` gefunden; Werte gesetzt und gelesen verifiziert; ein Satz, kein zweiter; kein anderer Satz und keine Zeitscheibe geändert; nie `purgeType`, `operation`, `PUT` oder `upsert` auf `User` |
 | `SF-E2E-007` | `upsert` meldet HTTP 200 mit Fehler für einen Satz; `401`, `403`, `429`, `5xx` beim Schreiben | Auftrag nicht erfolgreich, `reasonCode` nach SPEC-507 Nr. 7 und 8; Antworttext weder in Log noch Audit |
 | `SF-E2E-008` | Abgleichsmerkmal ohne Person, mit einer ohne Beschäftigungsverhältnis, mit allein einem Bewerber bzw. mit zwei Personen; Person ohne Zuordnung ohne Erstübernahme | Kein Schreiben; `TARGET_DEFINITION_MISSING`, `MATCH_AMBIGUOUS` bzw. `SCOPE_VIOLATION` (SPEC-365 Nr. 2 e)) |
-| `SF-E2E-009` | Metadaten: Feld fehlt, nicht änderbar, Pflichtfeld beim Anlegen unbedient, Entität zeitlich gestaffelt | Kein schreibender Aufruf; `reasonCode` nach SPEC-507 Nr. 6 |
+| `SF-E2E-009` | Metadaten: Feld fehlt, nicht änderbar, Pflichtfeld beim Anlegen unbedient, Entität zeitlich gestaffelt; eigenes Objekt mit `personIdExternal` im Schlüssel, eigenes ohne | Kein schreibender Aufruf; `reasonCode` nach SPEC-507 Nr. 6; das erste wird geschrieben, das zweite `MAPPING_VIOLATION` |
 | `SF-E2E-010` | Abbildungen auf `User.status`, `User.password`, `operation`, Schlüssel, `PerPerson`, `EmpJob`, `User.username` ohne Freischaltung | Je `CONNECTOR_CONFIGURATION_INVALID`, keine Änderung, kein Auftrag |
 | `SF-E2E-011` | Identität nacheinander `DISABLED` je Grund, `DELETED`, dann Löschen; Reconciliation bei `DISABLED`; Attribut ohne Wert bei Wert im Ziel, einmal allein und einmal neben einem Attribut mit neuem Wert | Kein schreibender Aufruf; Löschen gelingt, offene Aufträge verworfen; bei `DISABLED` kein Lesen, kein `DRIFT_DETECTED`, kein Auftrag; Wert bleibt, allein: `VERIFIED` ohne Schreiben; daneben: das andere Attribut geschrieben und gelesen, der Auftrag `VERIFIED`, nie abgewiesen oder in Quarantäne wegen des leeren |
 | `SF-E2E-012` | Kreislauf: je Vorlage und Freigabe auf beiden Seiten; Feld der Quelle `PerEmail` mit Art A, Ziel Art B; Quelle `isPrimary`, Ziel Art B; Quelle `User.email`; ein nicht geführtes Attribut der Quelle, das ein Lauf nur beim Anlegen setzt, auf demselben Feld wie ein Attribut des Ziels; gleichzeitige Freigabe beider Seiten | Abweisung mit Feldpfad; Art A und B angenommen; die beiden anderen abgewiesen; angenommen; höchstens eine Freigabe gelingt |
 | `SF-E2E-013` | Bestandsaufnahme mit zugeordneter, zuordenbarer und fremder Person; eigene `SuccessFactorsTokenSource` | Einstufung richtig, kein Schreiben; die eigene Tokenquelle wird genutzt |
 | `SF-E2E-014` | Eigener Connector mit eigenem `targetType`, der weder deaktiviert noch löscht und nichts anlegt, mit Zuordnung: Austritt, dann Löschen; derselbe Ablauf an `successfactors` | Beim eigenen verlangt der Auftrag den Entzug, und das Löschen folgt SPEC-125 i) (1) bis (3); allein an `successfactors` kein Schreiben und kein Hindern |
-| `SF-E2E-015` | Inaktiver Benutzer: Abgleich über `User` mit einem aktiven und einem inaktiven Benutzer verschiedener Personen; Schreiben auf `User` einer Person mit inaktivem Benutzer; Metadaten ohne `EmpEmployment` und leere Grundmenge: Auftrag und Bestandsaufnahme | `MATCH_AMBIGUOUS`; `OPERATION_UNSUPPORTED` ohne Schreiben und ohne die Parameter für Inaktive; `TARGET_DEFINITION_MISSING` bzw. gescheiterte Bestandsaufnahme |
+| `SF-E2E-015` | Inaktiver Benutzer: Abgleich über `User` mit einem aktiven und einem inaktiven Benutzer verschiedener Personen; Schreiben auf `User` und auf einen E-Mail-Satz einer Person mit inaktivem Benutzer; Metadaten ohne `EmpEmployment` und leere Grundmenge: Auftrag und Bestandsaufnahme | `MATCH_AMBIGUOUS`; `OPERATION_UNSUPPORTED`, kein Satz geschrieben, ohne die Parameter für Inaktive; `TARGET_DEFINITION_MISSING` bzw. gescheiterte Bestandsaufnahme |
 | `SF-E2E-016` | Drift und Fremdbestand: Nach `VERIFIED` ändert der Test am Ziel einen geschriebenen Wert einer verwalteten Person und legt bei einer nicht verwalteten Person einen anderen Wert in dasselbe Feld; Reconciliation mit `DRIFT_POLICY` `RECONCILE_MANAGED`, in einem zweiten Lauf mit `REPORT_ONLY` (SPEC-182); ein Auftrag auf die nicht verwaltete Person und ein Auftrag in Quarantäne durch erschöpfte Wiederholungen, je mit Wiederaufnahme und Verwerfen durch berechtigte Principals | `RECONCILE_MANAGED`: `DRIFT_DETECTED`, ein neuer Auftrag mit neuer Command-ID führt den Wert durch Schreiben des einen Satzes zurück, durch Lesen verifiziert; `REPORT_ONLY`: erkannt und gemeldet, kein Auftrag, kein schreibender Aufruf; die nicht verwaltete Person ist vor und nach den Läufen gleich, das Journal zeigt keinen schreibenden Aufruf auf sie; ihr Auftrag `QUARANTINED` mit `SCOPE_VIOLATION`, seine Wiederaufnahme `PROVISIONING_RESUME_REJECTED`; der andere Auftrag `PROVISIONING_DECISION` mit `RESUMED` bzw. `DISCARDED` (SPEC-123) |
 | `SF-E2E-017` | Eingaben und Protokoll bei Quelle und Connector: Abgleichs- und Auswahlwert mit `'`, `)`, `%27`, dem Bruchstück eines `$filter` und einem Steuerzeichen; Antwort auf die Metadaten mit DTD und externer Entität; zwei Aufträge zugleich für dieselbe Person; Log, Audit und Aufträge aller Läufe nach Token, Assertion und privatem Schlüssel durchsucht | Der Wert geht als Literal in Filter und Schlüssel (`'` verdoppelt) und trifft allein die gemeinte Person; ein Wert mit Steuerzeichen wird nicht gesendet, der Lauf bzw. der Auftrag scheitert ohne Änderung; die Entität der DTD wird nicht aufgelöst, die Antwort ist nicht auswertbar (`SOURCE_FORMAT_INVALID`, beim Connector endet der Auftrag ohne Schreiben dauerhaft); das Journal zeigt nie zwei zugleich laufende Schreibaufrufe für eine Person; keine Funde (SEC-84, SEC-85) |
 
@@ -19278,3 +19282,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors: Pflichtfälle `SF-E2E-016` (Drift, Fremdbestand, Quarantäne und manuelle Entscheidung statt `PROV-E2E-006`, `-007`, `-009`) und `SF-E2E-017` (OData-Literale, DTD, ein Schreiben je Person, Suche in Log und Audit) (SPEC-508, SEC-84, SEC-85) |
 | 2026-12-03 | SAP SuccessFactors: Attribut ohne Wert fehlt in der Zielvorgabe und ist kein Entzug, der Auftrag bleibt seinetwegen `VERIFIED`; `VERIFIED` bei `DISABLED` und `DELETED` heißt „nichts verlangt“, die Drift-Prüfung liest nicht; Prüffall `SF-E2E-011` (SPEC-507 Nr. 5, SPEC-225 Nr. 8) |
 | 2026-12-03 | Führende Quelle: Die Sperre gegen gelesene Angaben nennt die Angaben nach SPEC-509 Nr. 2; ein nicht geführtes, nur beim Anlegen gesetztes Attribut gehört nicht dazu; Prüffall `SF-E2E-012` (SPEC-356 Nr. 3 g)) |
+| 2026-12-03 | SAP SuccessFactors: Eigene Objekte gehören zum Gegenstand, soweit `personIdExternal` im Schlüssel steht; ein inaktiver Benutzer gehört zu den Prüfungen vor dem ersten Schreiben und nimmt den ganzen Auftrag aus; Prüffälle `SF-E2E-009`, `SF-E2E-015`; die Unterpunkte von Nr. 2 stehen in der Folge a), b), c) (SPEC-507 Nr. 2, Nr. 6, Nr. 7 a), SPEC-505 Nr. 2) |
