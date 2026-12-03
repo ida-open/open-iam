@@ -85,10 +85,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` | neu | vier neue Dateien: Schlüssel und Tresor, Rückführung und Läufe, Suchschlüssel, Ablagen; `ErrorCode` um die Codes aus `SPEC-484` Nr. 6 ergänzt |
-| `blf/testing/blf-testing/src/main` | neu | je Port eine Datei mit Einstieg und Fällen (`PKP-CT`, `VLT-CT`, `LKP-CT`, `DLA-CT`, `DMA-CT`, dazu `ISO-*`), zwei Dateien mit den Szenarien der Driving Ports |
-| `blf/testing/blf-testing/src/test` | neu | Testdoubles der sieben Ports samt `Defect`-Einträgen; Einträge in `MemoryContracts`, `ContractGateTest` und `ContractViolationTest` |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die neuen Ports nicht, falls sie eine Zahl trägt (`AGENTS.md` §4) |
+| `blf/ports/blf-api/src/main` | neu | fünf Dateien mit den Ports und Typen: Schlüssel, Tresor, Suchschlüssel, Ablagen, Rückführung und Läufe; `ErrorCode` um acht Codes aus `SPEC-484` Nr. 6 ergänzt |
+| `blf/testing/blf-testing/src/main` | neu | je Port eine Datei mit Einstieg und Fällen (`PKP-CT`, `VLT-CT`, `LKP-CT`, `DLA-CT`, `DMA-CT`, dazu `ISO-*`), zwei Dateien mit den Szenarien der Driving Ports, eine mit den Hilfen `expectFailure`, `expectNotFound`, `expectCode` |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles der sieben Ports (`memory/`), eigener Katalog `PseudonymDefect`, Einstieg `PseudonymContracts`, `PseudonymViolationTest`; `ContractGateTest` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die zwei Driving Ports (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 | `blf-model` | keine Änderung | kein Datensatz des Domain-Modells nötig: die Typen der Signaturen liegen in `blf-api` (`SPEC-279` Nr. 2 e)) |
 
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
   Aufgaben in Prosa; der Port wird nicht deklariert (Spec-Lücke G-1, Träger: Slice in `open/` bei der Closure).
 - Vom Port nicht gelesene Zusagen: `activeKeyId`, `keyState` und `randomBytes` von `PseudonymKeyProvider` führt keine
   Zeile von `PKP-CT`; `keyState` wird in `PKP-CT-01` gegen `keys` gehalten, `activeKeyId` und `randomBytes` ohne Fall.
-- Ereignisse `REIDENTIFICATION`, Scanner und `SEC-24` (`PSEUDO-E2E-006`): am Port nicht sichtbar, Teil-Vermerk im Bericht.
+- Ereignisse `REIDENTIFICATION`, Scanner und `SEC-24` (`PSEUDO-E2E-006`): am Port nicht sichtbar, Teil-Vermerk.
 - Szenarien ohne Port-Anteil: `PSEUDO-E2E-009` über 501 Objekte und `REKEY_VAULT` selbst (`wave-004-kern`).
 - Fälle gegen PostgreSQL und gegen `blf-archive-postgresql` — `wave-003-persistenz`.
 
@@ -129,7 +129,9 @@ G-5 Gleichheit bei `expiresAt` (kein Fall auf der Gleichheit; Fälle bei `expire
 dem ein stabiles Attribut `REIDENTIFICATION_NOT_POSSIBLE` ist (`request`, `decide` oder `execute`: das Szenario nimmt
 den ersten, der abweist); G-7 „Freigabe für ein anderes Objekt oder Attribut“ ist am Port nicht ausdrückbar, `execute`
 nimmt allein `grantId`; G-8 Seitengröße des Laufports (`SPEC-484` Nr. 3 verweist auf `SPEC-288`: Voreinstellung 100,
-Höchstwert 1000, außerhalb `SCHEMA_VALIDATION_FAILED`; gebaut nach dieser Lesart).
+Höchstwert 1000, außerhalb `SCHEMA_VALIDATION_FAILED`; gebaut nach dieser Lesart); G-9 Code der Abweisung von `execute`
+durch einen anderen Principal als den Anfordernden und von `execute` in `REQUESTED` und `REJECTED` (das Szenario nimmt
+jede Abweisung hin und prüft den Zustand).
 
 **Rollen der Fabrikmittel (Aufbau der Fälle, `SPEC-299` Nr. 2 d)):** Der Aufrufer reicht je Port ein Mittel, das den
 Zustand herstellt, den der Port nicht herstellt (`PseudonymKeyCustody`: Schlüssel einführen, ruhen, widerrufen,

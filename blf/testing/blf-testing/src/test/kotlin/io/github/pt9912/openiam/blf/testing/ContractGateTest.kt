@@ -20,7 +20,10 @@ import org.junit.jupiter.api.Test
 class ContractGateTest {
     private companion object {
         val report: ContractReport by lazy {
-            MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
+            (
+                MemoryContracts.ports.values.map { it(null, ContractTiming()) } +
+                    PseudonymContracts.ports.values.map { it(null, ContractTiming()) }
+                ).reduce(ContractReport::plus)
         }
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
@@ -38,7 +41,7 @@ class ContractGateTest {
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
-        )
+        ) + PseudonymContracts.expectedFixtures
     }
 
     @Test
