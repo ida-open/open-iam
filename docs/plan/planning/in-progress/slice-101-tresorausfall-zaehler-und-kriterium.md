@@ -62,27 +62,27 @@ Befunde: Verifikation `slice-035` MEDIUM-1, LOW-3, LOW-4. Ausgang je Befund: Nac
 
 ## 2. Definition of Done
 
-- [ ] `SPEC-119` Nr. 3, Versuche b), `SPEC-210` und `SPEC-382` Nr. 7: Ein ausgeführter Entzug bei nicht auswertbarer
+- [x] `SPEC-119` Nr. 3, Versuche b), `SPEC-210` und `SPEC-382` Nr. 7: Ein ausgeführter Entzug bei nicht auswertbarer
       Policy zählt als Versuch, der Fehler weder als Versuch noch gegen die lesenden Wiederholungen; Pflichtfall
       `PSEUDO-E2E-018` (g) bis (i), (i) als Gegenprobe ohne Entzug.
-- [ ] Alle Stellen, die `VERIFIED` aus „Istzustand entspricht dem Sollzustand“ erreichen, führen den Vorbehalt des
+- [x] Alle Stellen, die `VERIFIED` aus „Istzustand entspricht dem Sollzustand“ erreichen, führen den Vorbehalt des
       Tresorausfalls oder verweisen auf `SPEC-239` Nr. 2 d); Pflichtfall `PSEUDO-E2E-019` (g) für den Weg über
       `RECONCILING`; `SPEC-239` Nr. 2 d) bestimmt das Ergebnis jedes Auftrags bei nicht verfügbarem Tresor, ohne das
       Kriterium [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) zu ändern; Gegenprobe
       `PSEUDO-E2E-019` (f). Ob das Kriterium damit nicht erweitert ist, ist die Frage in §6.
-- [ ] `SPEC-239` Nr. 2 e) und `PSEUDO-E2E-022` (Entzug allein bei unverändertem Attribut, fehlender Tresoreintrag,
+- [x] `SPEC-239` Nr. 2 e) und `PSEUDO-E2E-022` (Entzug allein bei unverändertem Attribut, fehlender Tresoreintrag,
       Teilausfall); `PSEUDO-E2E-019` (h) bis (k).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -129,12 +129,85 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Bau, Review, Verifikation und diese Closure liefen als Subagenten derselben Maschine (w2) in getrennten
+Kontexten; kein unabhängiger Mensch hat gebaut, gelesen oder geprüft. **Review und Verifikation = gleiche Maschine,
+anderer Kontext** ([Review](../../../reviews/2026-12-03-slice-101.md),
+[Verifikation](../../../reviews/2026-12-03-slice-101-verifikation.md)); ein blinder Fleck des gemeinsamen Modells kann
+allen Läufen entgehen. **Die Nacharbeit nach der Verifikation hat keine Nachverifikation:** die Befunde V-1 bis V-8 und
+V-10 sind in den sieben Commits `2e4ff6b4` bis `3015de32` und im Plan eingearbeitet, und niemand hat diese Fassung
+nachgelesen — weder ein anderer Kontext noch ein Mensch. Die Haken der DoD zu `SPEC-239` Nr. 2 e) und zur Ausnahme für
+`successfactors` tragen den Stand der Verifikation, nicht den der Nacharbeit. Auch die Änderungen dieser Closure (Plan
+§2, §7, Register) hat kein Review nachgelesen.
+
+- **Ergebnis:** Der Zähler des Entzugs bei nicht auswertbarer Policy (`SPEC-119` Nr. 3, Versuche b), `SPEC-210`,
+  `SPEC-382` Nr. 7, `PSEUDO-E2E-018` (g) bis (i)), der Vorbehalt der Übergänge nach `VERIFIED` und das Ergebnis jedes
+  Auftrags bei nicht verfügbarem Tresor sowie bei verweigerter oder nicht rückführbarer Form (`SPEC-239` Nr. 2 d) und
+  e), `PSEUDO-E2E-019` (g) bis (k), `PSEUDO-E2E-022`) stehen in der Spezifikation; die Sicht (`ARC-043`, Sequenz unter
+  `ARC-005`) und `docs/user/ziele-und-quellen.md` folgen. Review: 0 HIGH, 3 MEDIUM, 5 LOW, 2 INFO; Verifikation:
+  0 HIGH, 1 MEDIUM, 6 LOW, 3 INFO; Nachschau Teil A: A-1 bis A-3 und A-5 sind hier getragen. Kein Produktcode, das
+  Lastenheft ist unberührt; Durchstiche entfallen
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). `make gates` fuhr die
+  Closure im eigenen Arbeitsbaum: Exit 0, ohne Pipe gelesen.
+- **Was hat funktioniert:** Die Lesart zu MEDIUM-1 (der ausgeführte Entzug zählt als Versuch, der Policy-Fehler nicht)
+  trug bis zum Ende; weder Review noch Verifikation stellten sie in Frage, `SPEC-239` Nr. 2 b) und
+  [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) (Proposed) widersprachen nicht. Die Verifikation las die
+  Nacharbeit gegen den Text und fand V-1, was Review und Nachschau, die vor ihr lasen, nicht sehen konnten.
+- **Was ging anders als geplant:**
+  - F-1 (Review): Die Neufassung widersprach zwei Gegenstellen (`SPEC-119` Versuche b), `SPEC-210`), obwohl §6 sie als
+    entfallen führte; beide nennen den Policy-Fehler jetzt als Ausnahme. Der Plan hatte „ohne Widerspruch“ zugesagt und
+    die Stellen nicht gesucht; erst `grep` nach dem Wortlaut („Fehler vor dem ersten schreibenden Aufruf“) fand sie.
+  - F-8 (Review): Die DoD-Zeilen 1 bis 3 standen vor Review und Verifikation abgehakt, Beleg war der Diff.
+    Fehlerklasse: **DoD vor Review abgehakt.** Die Haken sind zurückgenommen und stehen erst jetzt, mit Report und Lauf
+    als Beleg.
+  - V-1 (Verifikation): Die Nacharbeit nach Review und Nachschau führte selbst einen Widerspruch ein: `SPEC-239` Nr. 2
+    e) (1) nannte `DETERMINISTIC` als nicht rückführbare nötige Form, d) macht allein `TOKENIZED` nötig. Behoben
+    (nötig ist allein die Auflösung eines genannten `TOKENIZED`-Attributs; Beleg `SPEC-237` Nr. 5), V-2 bis V-7 in
+    derselben Nacharbeit. **Diese Fassung ist die ungeprüfte** (Vorbehalt oben).
+  - A-5 (Nachschau): Der Befund stand ohne Träger („neuer Slice, w1 vergibt“). Er ist `slice-101` zugeteilt und trägt
+    `SPEC-239` Nr. 2 e) und `PSEUDO-E2E-022`.
+- **Ausgang je Befund:** F-1 bis F-10, V-1 bis V-8, V-10 und A-1 bis A-3, A-5: am Text auf `main` eingearbeitet. V-9:
+  die Lesart-Frage trägt der Operator (unten). A-4: **weiter offen**, siehe unten. A-6 bis A-10 der Nachschau gehören
+  nicht zu diesem Slice (A-6 ist von der Verifikation „nicht neu geprüft“).
+- **Lesart-Frage an den Operator (A-4, §6):** **weiter offen.** Ob das Kriterium „Negative (Entzug ohne Zusatzwissen)“
+  in [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) das Ergebnis „nie `VERIFIED`“ bei einem
+  Auftrag mit `TOKENIZED`-Attribut und ausgeführten Entzügen trägt, oder ob es geschärft werden soll, entscheidet der
+  Operator. **Trigger:** die Antwort des Operators; sie steht dann in dieser Notiz oder als Änderung des Lastenhefts mit
+  Version-Bump. Es gibt dafür keinen Slice und keine ADR; bis dahin trägt die Spezifikation (`SPEC-239` Nr. 2 d) und
+  e)). Das ist ein Träger ohne Kennung, ausdrücklich so vom Operator vorgegeben und nicht nach der Regel von
+  `implement-slice` Schritt 24.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Ein Haken der DoD entsteht erst, wenn
+  Review und Verifikation den Stand lasen und ihr Report ihn trägt (F-8); eine Nacharbeit, die ein Befund auslöst, liest
+  die Stelle, die sie ändert, gegen jede Stelle, die denselben Gegenstand nennt, bevor sie als eingearbeitet gilt (V-1).
+  Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`. **Benannte Spec-Lücke:** die Lesart-Frage zu
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (oben); sonst keine.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-101.md`, kein Zähler gesetzt:
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-1, V-1, V-7)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-5)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-2, A-1 bis A-3, V-4)
+  - `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (F-1, V-2; die Stellen stehen in der Spezifikation, nicht
+    auf einer Anwenderseite)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-3, A-5)
+  - `BEO-ALL/dod-vor-review-abgehakt` (F-8; **neu**, keine vorhandene Klasse trifft: `dod-sagt-ungebautes-zu` meint
+    eine Zusage gegen eine „benannt statt gebaut“-Liste, nicht den Zeitpunkt des Hakens)
+  Nicht angefallen: `dod-sagt-ungebautes-zu` (die Verifikation fand keine Zeile, die zusagt, was §1 ausschließt).
+  Nicht gezählt: F-4 und F-5 (zwei Fälle der Klasse „Übergang nach `VERIFIED` ohne Vorbehalt“, keine Klasse führt sie;
+  sie stehen mit V-2 und V-7 in `korrektur-erzeugt-neue-luecke`), F-6, F-7, F-9, F-10, V-3, V-6, V-8 bis V-10.
+  **Keine Klasse erreicht mit diesem Slice neu 3×:** die fünf vorhandenen sind verkörpert, die neue steht bei 1×.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice: keiner;
+  `slice-103` wartet auf die Closure von `slice-101` und `slice-102` (Roadmap) und ist damit nicht Folge, sondern
+  Nachfolger, `slice-102` liegt noch in `in-progress/`; (c) Register: die sechs Verzeichnisse oben, jedes mit seiner
+  Datei `evidence/slice-101.md`.
+- **Folge-Slices:** keine. **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig, interne Spezifikation
+  ohne End-Nutzer-Wert.
+- **Risiken aus §6:**
+  1. Die Neufassung widerspricht `SPEC-382` Nr. 7 an anderer Stelle: **eingetreten**, im Slice behoben (F-1; später
+     V-1 durch die Nacharbeit, ebenfalls behoben).
+  2. Lesart-Frage [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): **weiter offen**, Träger der
+     Operator, Trigger seine Antwort (oben).
+  3. Letzter zulässiger Versuch nach ausgeführtem Entzug ohne eigenen Pflichtfall: **akzeptiert** mit der Begründung
+     aus §6 (dieselbe Regel über den Verweis auf `SPEC-239` Nr. 2 c) (2)); kein Träger nötig.
+  4. Kein Audit-Ereignis, keine neue Bedrohung: **entfallen**; das Review las `SPEC-123` und fand kein berührtes
+     Ereignis.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
