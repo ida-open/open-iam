@@ -70,7 +70,7 @@ einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwur
 | `spec/specification.md` · `SPEC-403` Nr. 2 a), Nr. 3, Nr. 4 und die Zeile `SPEC-405` | update | Seiten der Liste (Ordnung, `cursor`, `limit`, nichts Unlesbares), Vorschau ohne Vermerk, fehlender `previewDigest` als Formfehler, `Cache-Control: no-store` an jeder Antwort des REST-Driving-Adapters (`SPEC-129`) |
 | `spec/specification.md` · Register | update | `THR-082` (Hinnahme, `Hoch`), `THR-083` (gemindert, `Hoch`), `SEC-102`, `SEC-110`, `E2E-054`, Zeilen der Rückverfolgbarkeit zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Historie |
 | `spec/architecture.md` · Betriebsmodelle | update | Spalte „ohne Adapter“ nennt die Bedingung „Installation ohne Broker“ |
-| `docs/plan/adr/0086-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Proposed`) zu `THR-082` mit vier Alternativen, herstellbarem Aufbau und Trigger; Index |
+| `docs/plan/adr/0086-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Accepted`) zu `THR-082` mit vier Alternativen, herstellbarem Aufbau und Trigger; Index |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/autorisierung-einrichten.md` | update | Ist-Zustand: was die Vertragsfälle nicht prüfen; Seiten, Fehler und Köpfe der unbestimmten Werte |
 | `docs/reviews/<datum>-slice-123-….md` | neu | Report des Spec-Reviews (Reviewer, nicht der Planner) |
 | `docs/plan/planning/done/wave-009-spec-review-results.md` | update | Nachtrag zum Stand beider Abschnitte |
@@ -128,10 +128,10 @@ DoD vollständig und `make gates` ist grün.
   weder eine Prüfung noch einen Eintrag im Register. Die Stufe `Hoch` folgt aus der Folge: Ein Dienst, der aufgrund
   des Ereignisses Rechte entzieht, erhält es nie (wie `THR-079`, Hoch). — **Ausgang:** weiter offen; Träger: `THR-082`
   im Register mit dem Rest „Nicht verhindert“,
-  [ADR-0086](../../adr/0086-prozesse-einer-installation-mit-verschiedenen-brokern-hingenommen.md) (`Proposed`) und die
+  [ADR-0086](../../adr/0086-prozesse-einer-installation-mit-verschiedenen-brokern-hingenommen.md) (`Accepted`) und die
   Zeile `wave-008-release` der Roadmap (Entscheidung des Security Owners zu `residualRisk` bzw. befristete
   Risikoakzeptanz nach [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates),
-  Trigger: das Release-Gate); die Hinnahme gilt erst mit der Annahme der ADR, und die Closure wartet darauf.
+  Trigger: das Release-Gate); die ADR ist angenommen (Freigabe des Operators, 2026-12-03), die Hinnahme gilt.
 - Produktbindungen, die nur eine `Proposed`-ADR trägt: Ktor
   ([ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md)), im Lastenheft nicht genannt;
   Temporal ([ADR-0021](../../adr/0021-workflow-engine.md)), Kafka
