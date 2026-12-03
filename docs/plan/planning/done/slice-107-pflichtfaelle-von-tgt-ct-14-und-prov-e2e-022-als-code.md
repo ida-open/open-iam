@@ -139,7 +139,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   Probe, ein Probetest von einer Minute widerlegte es. Dazu: Ein Test einer Zeitgrenze wird rot, wenn man die Grenze
   verlängert (Mutation), sonst prüft ein 500 des Ziels dasselbe (F-2). **Benannte Spec-Lücke:** `TGT-CT-12` Fall 1,
   „abgewiesener Wert“, ohne `notApplicable`-Regel (Review 5);
-  Träger [slice-115](../next/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md).
+  Träger [slice-115](../in-progress/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md).
   Es wurde nichts verkörpert, deshalb steht kein Feld
   `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-107.md`, kein Zähler gesetzt:
@@ -149,7 +149,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-3: Abweichung ohne CO-008-Zeile und ohne Folge-Slice-Verweis)
 - **Folge-Slices:** [slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md)
   (Lesen vor dem dauerhaften Ende; schließt die Teilfälle);
-  [slice-115](../next/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md) (Spec-Lücke zu `TGT-CT-12`).
+  [slice-115](../in-progress/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md) (Spec-Lücke zu `TGT-CT-12`).
 - **Carveouts:** keiner neu; R-41 in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) bleibt
   offen und führt slice-107 als Träger der Teilfälle.
 - **Validation:** nicht nötig. Der Slice ändert Testcode; ein Wert für End-Nutzer entsteht nicht.
