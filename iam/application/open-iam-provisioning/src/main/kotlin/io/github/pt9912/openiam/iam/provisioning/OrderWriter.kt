@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -78,11 +79,7 @@ internal class OrderWriter(
             occurredAt = clock.now(),
             correlationId = order.correlationId,
             outcome = EXECUTED,
-            drift = mapOf(
-                "targetId" to order.targetId,
-                "finding" to ACCOUNT_REPLACED,
-                "identityId" to order.subjectId.toString(),
-            ),
+            drift = Drift(order.targetId, ACCOUNT_REPLACED, identityId = order.subjectId.toString()),
         )
         audit.append(tx, TransactionScope.Tenant(order.tenantId), listOf(event))
     }

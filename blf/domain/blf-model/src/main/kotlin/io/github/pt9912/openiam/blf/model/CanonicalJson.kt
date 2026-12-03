@@ -3,9 +3,10 @@ package io.github.pt9912.openiam.blf.model
 import java.security.MessageDigest
 
 /**
- * Kanonisches JSON (Form wie SPEC-255 Nr. 2): Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine Leerzeichen,
- * Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge. Werte: `String`, `Long`, `Int`, `Boolean`,
- * `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
+ * Kanonisches JSON nach RFC 8785 für die Werte unten: Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine
+ * Leerzeichen, Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
+ * `\` und die Zeichen unter U+0020 maskiert, diese als `\b`, `\t`, `\n`, `\f`, `\r` oder `\u00xx`. Werte: `String`,
+ * `Long`, `Int`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
  */
 object CanonicalJson {
     fun write(value: Any?): String = StringBuilder().also { append(it, value) }.toString()
@@ -49,6 +50,11 @@ object CanonicalJson {
             when {
                 char == '"' -> out.append("\\\"")
                 char == '\\' -> out.append("\\\\")
+                char == '\b' -> out.append("\\b")
+                char == '\t' -> out.append("\\t")
+                char == '\n' -> out.append("\\n")
+                char == '\u000C' -> out.append("\\f")
+                char == '\r' -> out.append("\\r")
                 char < ' ' -> out.append("\\u%04x".format(char.code))
                 else -> out.append(char)
             }

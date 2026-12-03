@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -17,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -281,8 +283,8 @@ class ProzessTest {
         val rejected = query(
             "SELECT DISTINCT object_kind, object_type_id, object_id, governance FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'",
             tenant.value,
-        ) { listOf(it.getString(1), it.getString(2), it.getString(3), it.getString(4)) }
-        val governance = "identityId=$identity\nroleId=${Basiskomposition.ROLLE_BERICHTE}"
+        ) { listOf(it.getString(1), it.getString(2), it.getString(3), AuditJson.readGovernance(it.getString(4))) }
+        val governance = Governance("CREATE", identityId = identity.toString(), roleId = Basiskomposition.ROLLE_BERICHTE.toString())
         assertEquals(listOf(listOf("OBJECT", "identity", identity.toString(), governance)), rejected, "begünstigte Identität und Rolle")
     }
 

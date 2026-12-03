@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.sql.Connection
@@ -107,8 +108,8 @@ object Pruefung {
                         TenantId(mandant), zeilen.getObject(1, UUID::class.java), Actor(zeilen.getString(2), zeilen.getString(3)),
                         zeilen.getString(4), ObjectRef(zeilen.getString(5), zeilen.getString(6), zeilen.getString(7), version),
                         Instant.parse(zeilen.getString(9)), zeilen.getString(10), zeilen.getString(11), zeilen.getString(12),
-                        zeilen.getString(13), zeilen.getString(14), felder(zeilen.getString(18)),
-                        felder(zeilen.getString(19)),
+                        zeilen.getString(13), zeilen.getString(14),
+                        AuditJson.readGovernance(zeilen.getString(18)), AuditJson.readDrift(zeilen.getString(19)),
                     )
                     val sequenz = zeilen.getLong(17)
                     if (sequenz != erwartet && befunde.size < 3) befunde += "kette_sequenz=$sequenz statt $erwartet"
@@ -127,10 +128,6 @@ object Pruefung {
         if (kopf != ((erwartet - 1) to vorgaenger)) befunde += "kettenkopf=${kopf.first}"
         return (erwartet - 1).toInt() to befunde
     }
-
-    /** `governance` und `drift` in der Form von `PostgresAuditLog`: je Zeile `schluessel=wert`, leer ohne Angabe. */
-    private fun felder(text: String?): Map<String, String> =
-        text.orEmpty().lines().filter { it.isNotEmpty() }.associate { it.substringBefore("=") to it.substringAfter("=") }
 
     private class Identitaet(val id: UUID, val vorname: String, val familienname: String, val anzeigename: String?, val version: Long)
 

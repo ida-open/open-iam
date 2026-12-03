@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -21,9 +22,11 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -36,8 +39,8 @@ import java.util.UUID
  * es besteht keine nicht beendete Zuweisung der Rolle (sonst `NO_EFFECT`). Eine Abweisung ist [CommandRejected] mit dem
  * Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`. Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft
  * `RULE` aus dem Paket des Prozesses (SPEC-401 Nr. 1 b)), sonst `NO_EFFECT`. Jedes Ereignis trägt in `governance`
- * Identität und Rolle, bei einer Wirkung die Zuweisung; `transition` und die übrigen Felder nach SPEC-314 Nr. 4 b)
- * fehlen.
+ * Identität und Rolle und `transition` (`CREATE` beim Zuweisen, auch bei einer Abweisung, `END` beim Beenden mit
+ * `endReason` `REVOKED`), bei einer Wirkung die Zuweisung; die übrigen Felder nach SPEC-314 Nr. 4 b) fehlen.
  *
  * Jede Wirkung schreibt gemeinsam die Zuweisung in `iam_role_assignment`, die Relation `role_assignment` (sie besteht,
  * solange die Zuweisung `ACTIVE` ist), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die Meldung an
@@ -116,7 +119,7 @@ class AssignmentGate(
             context.tenantId,
             RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
         )
-        changed(tx, context, assignmentId, identityId, roleId, ACTIVE, 1)
+        changed(tx, context, Change(assignmentId, identityId, roleId, ACTIVE, 1, now, CREATE))
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
 
@@ -146,7 +149,8 @@ class AssignmentGate(
         check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
             "Relation der Zuweisung fehlt"
         }
-        changed(tx, context, assignmentId, identityId, roleId, ENDED, version + 1)
+        val validFrom = Instant.parse((assignment.fields.getValue("valid_from") as TypedValue.Text).value)
+        changed(tx, context, Change(assignmentId, identityId, roleId, ENDED, version + 1, validFrom, END, REVOKED))
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
 
@@ -164,16 +168,21 @@ class AssignmentGate(
             ),
         ).records.singleOrNull()
 
+    /** Eine Änderung der Zuweisung: Stand danach, Gültigkeitsbeginn und Übergang nach SPEC-314 Nr. 4 b). */
+    private class Change(
+        val assignmentId: UUID,
+        val identityId: UUID,
+        val roleId: UUID,
+        val state: String,
+        val version: Long,
+        val validFrom: Instant,
+        val transition: String,
+        val endReason: String? = null,
+    )
+
     /** Audit, Outbox und Meldung des Sollzustands einer Änderung der Zuweisung. */
-    private fun changed(
-        tx: Transaction,
-        context: ProcessCommandContext,
-        assignmentId: UUID,
-        identityId: UUID,
-        roleId: UUID,
-        state: String,
-        version: Long,
-    ) {
+    private fun changed(tx: Transaction, context: ProcessCommandContext, change: Change) {
+        val (assignmentId, identityId, roleId) = Triple(change.assignmentId, change.identityId, change.roleId)
         val now = clock.now()
         val eventId = ids()
         val body = CanonicalJson.bytes(
@@ -184,8 +193,9 @@ class AssignmentGate(
                 "assignmentId" to assignmentId.toString(),
                 "identityId" to identityId.toString(),
                 "roleId" to roleId.toString(),
-                "state" to state,
-                "version" to version,
+                "state" to change.state,
+                "validFrom" to AuditJson.timestamp(change.validFrom),
+                "version" to change.version,
                 "occurredAt" to now.toString(),
                 "correlationId" to context.correlationId,
             ),
@@ -206,11 +216,13 @@ class AssignmentGate(
             ),
         )
         desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
-        val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
-        val governance = mapOf(
-            "identityId" to identityId.toString(),
-            "roleId" to roleId.toString(),
-            "assignmentId" to assignmentId.toString(),
+        val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), change.version)
+        val governance = Governance(
+            transition = change.transition,
+            identityId = identityId.toString(),
+            roleId = roleId.toString(),
+            assignmentId = assignmentId.toString(),
+            endReason = change.endReason,
         )
         audit.append(
             tx,
@@ -230,14 +242,14 @@ class AssignmentGate(
         reasonCode: String,
     ): CommandRejected {
         val ref = ObjectRef("OBJECT", IDENTITY, identityId.toString(), null)
-        val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString())
+        val governance = Governance(CREATE, identityId = identityId.toString(), roleId = roleId.toString())
         return CommandRejected(reasonCode, event(context, ref, governance, "REJECTED", reasonCode))
     }
 
     private fun event(
         context: ProcessCommandContext,
         ref: ObjectRef,
-        governance: Map<String, String>,
+        governance: Governance,
         outcome: String,
         reasonCode: String?,
     ) = AuditEventDraft(
@@ -276,6 +288,8 @@ class AssignmentGate(
 
         private const val ACTIVE = "ACTIVE"
         private const val ENDED = "ENDED"
+        private const val CREATE = "CREATE"
+        private const val END = "END"
         private const val RULE = "RULE"
         private const val REVOKED = "REVOKED"
     }

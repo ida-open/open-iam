@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
@@ -114,7 +115,7 @@ class DurchstichTest {
                 it.getString(10),
                 it.getString(11),
                 it.getString(12),
-                drift = driftFelder(it.getString(15)),
+                drift = AuditJson.readDrift(it.getString(15)),
             )
             Triple(draft, it.getString(13), it.getString(14))
         }

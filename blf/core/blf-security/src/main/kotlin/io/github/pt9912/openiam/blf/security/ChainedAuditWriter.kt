@@ -6,8 +6,10 @@ import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 
@@ -27,43 +29,35 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
 
     companion object {
         /**
-         * Kanonischer Inhalt eines Ereignisses mit `previousHash`, ohne `eventHash`; `rulePackageId` und
-         * `rulePackageVersion` gehen ein, wo das Ereignis sie führt (SPEC-123 a)), `governance` und `drift`, wo sie
-         * nicht leer sind.
+         * Kanonischer Inhalt eines Ereignisses mit `previousHash`, ohne `eventHash` (SPEC-123 Manipulationserkennung a)
+         * (1) bis (3)): ein Feld ohne Wert fehlt samt Schlüssel, `occurredAt` hat die Form nach SPEC-268, `governance`
+         * und `drift` gehen ein, wo das Ereignis sie führt, `rulePackageId` und `rulePackageVersion` gemeinsam.
          */
-        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any?> = rulePackage(draft) +
-            governance(draft) +
-            drift(draft) +
-            mapOf(
-                "tenantId" to draft.tenantId.value,
-                "auditId" to draft.auditId.toString(),
-                "actor" to mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId),
-                "action" to draft.action,
-                "objectRef" to mapOf(
-                    "kind" to draft.objectRef.kind,
-                    "typeId" to draft.objectRef.typeId,
-                    "id" to draft.objectRef.id,
-                    "version" to draft.objectRef.version,
-                ),
-                "occurredAt" to draft.occurredAt.toString(),
-                "correlationId" to draft.correlationId,
-                "outcome" to draft.outcome,
-                "reasonCode" to draft.reasonCode,
-                "previousHash" to previousHash,
-            )
-
-        private fun rulePackage(draft: AuditEventDraft): Map<String, Any?> =
-            if (draft.rulePackageId == null) {
-                emptyMap()
-            } else {
-                mapOf("rulePackageId" to draft.rulePackageId, "rulePackageVersion" to draft.rulePackageVersion)
+        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any> = buildMap {
+            put("tenantId", draft.tenantId.value)
+            put("auditId", draft.auditId.toString())
+            put("actor", mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId))
+            put("action", draft.action)
+            put("objectRef", objectRef(draft.objectRef))
+            put("occurredAt", AuditJson.timestamp(draft.occurredAt))
+            put("correlationId", draft.correlationId)
+            put("outcome", draft.outcome)
+            put("previousHash", previousHash)
+            draft.reasonCode?.let { put("reasonCode", it) }
+            draft.rulePackageId?.let {
+                put("rulePackageId", it)
+                put("rulePackageVersion", requireNotNull(draft.rulePackageVersion))
             }
+            draft.governance?.let { put("governance", AuditJson.governance(it)) }
+            draft.drift?.let { put("drift", AuditJson.drift(it)) }
+        }
 
-        private fun governance(draft: AuditEventDraft): Map<String, Any?> =
-            if (draft.governance.isEmpty()) emptyMap() else mapOf("governance" to draft.governance)
-
-        private fun drift(draft: AuditEventDraft): Map<String, Any?> =
-            if (draft.drift.isEmpty()) emptyMap() else mapOf("drift" to draft.drift)
+        private fun objectRef(ref: ObjectRef): Map<String, Any> = buildMap {
+            put("kind", ref.kind)
+            put("id", ref.id)
+            ref.typeId?.let { put("typeId", it) }
+            ref.version?.let { put("version", it) }
+        }
 
         fun eventHash(draft: AuditEventDraft, previousHash: String): String =
             Sha256.hex(CanonicalJson.bytes(content(draft, previousHash)))

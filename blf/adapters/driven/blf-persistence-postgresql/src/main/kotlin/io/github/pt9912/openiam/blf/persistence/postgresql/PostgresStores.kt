@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.AuditJson
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -206,7 +207,8 @@ class PostgresOutboxStore : OutboxStore {
 /**
  * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
  * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
- * `governance` und `drift` stehen als Zeilen `Schlüssel=Wert`, aufsteigend nach Schlüssel, ohne Felder ohne Wert.
+ * `governance` und `drift` stehen als kanonisches JSON ([AuditJson]) in ihren Spalten, ohne Felder ohne Wert; jedes Feld,
+ * auch ein geschachteltes, kommt unverändert zurück (SPEC-441 Nr. 7).
  */
 class PostgresAuditLog : AuditLog {
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
@@ -270,8 +272,8 @@ class PostgresAuditLog : AuditLog {
             it.setTimestamp(17, Timestamp.from(record.appendedAt))
             it.setString(18, draft.rulePackageId)
             it.setString(19, draft.rulePackageVersion)
-            it.setString(20, lines(draft.governance))
-            it.setString(21, lines(draft.drift))
+            it.setString(20, AuditJson.governanceText(draft.governance))
+            it.setString(21, AuditJson.driftText(draft.drift))
             it.executeUpdate()
         }
     }
@@ -287,9 +289,6 @@ class PostgresAuditLog : AuditLog {
             it.executeUpdate()
         }
     }
-
-    private fun lines(fields: Map<String, String>): String? =
-        fields.takeIf { it.isNotEmpty() }?.toSortedMap()?.entries?.joinToString("\n") { (key, value) -> "$key=$value" }
 }
 
 /**

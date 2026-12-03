@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
@@ -140,7 +141,7 @@ class NeuberechnungTest {
                 TenantId(tenant), it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
                 ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
                 it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14),
-                drift = driftFelder(it.getString(17)),
+                drift = AuditJson.readDrift(it.getString(17)),
             )
             Triple(draft, it.getString(15), it.getString(16))
         }

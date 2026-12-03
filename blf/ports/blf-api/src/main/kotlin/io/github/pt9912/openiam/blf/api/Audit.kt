@@ -7,12 +7,73 @@ data class Actor(val issuer: String, val principalId: String)
 
 data class ObjectRef(val kind: String, val typeId: String?, val id: String, val version: Long?)
 
+/** `approver` von `governance`: wessen Zustimmung entfiel (SPEC-314 Nr. 4 b)). */
+data class Approver(val issuer: String, val principalId: String, val identityId: String)
+
+/**
+ * `governance` eines Ereignisses der Governance (SPEC-314 Nr. 4 b)): `transition` steht immer, jedes andere Feld
+ * fehlt, wo es keinen Wert hat. `before` und `after` (SPEC-314 Nr. 4 c)) tragen Zeichenketten, ganze Zahlen (`Long`),
+ * Wahrheitswerte, Listen und Objekte daraus, kein `null`.
+ */
+data class Governance(
+    val transition: String,
+    val fromState: String? = null,
+    val toState: String? = null,
+    val identityId: String? = null,
+    val roleId: String? = null,
+    val requestId: String? = null,
+    val bundleId: String? = null,
+    val assignmentId: String? = null,
+    val packageId: String? = null,
+    val sodRuleId: String? = null,
+    val campaignId: String? = null,
+    val offerId: String? = null,
+    val targetId: String? = null,
+    val grantId: String? = null,
+    val stage: Long? = null,
+    val representedIdentityId: String? = null,
+    val deputyIdentityId: String? = null,
+    val deputyshipId: String? = null,
+    val validFrom: Instant? = null,
+    val validTo: Instant? = null,
+    val endReason: String? = null,
+    val failureReason: String? = null,
+    val blockCause: String? = null,
+    val approver: Approver? = null,
+    val before: Map<String, Any>? = null,
+    val after: Map<String, Any>? = null,
+) {
+    init {
+        listOfNotNull(before, after).forEach { require(isJsonValue(it)) { "before und after tragen nur JSON-Werte" } }
+    }
+
+    private fun isJsonValue(value: Any?): Boolean = when (value) {
+        is String, is Long, is Boolean -> true
+        is List<*> -> value.all(::isJsonValue)
+        is Map<*, *> -> value.all { (key, item) -> key is String && isJsonValue(item) }
+        else -> false
+    }
+}
+
+/**
+ * `drift` eines `DRIFT_REPORTED` (SPEC-123 g)): `targetId` und `finding` stehen immer, jedes andere Feld fehlt, wo es
+ * keinen Wert hat; `count` ist eine Zahl, `found` ein Wahrheitswert.
+ */
+data class Drift(
+    val targetId: String,
+    val finding: String,
+    val count: Long? = null,
+    val identityId: String? = null,
+    val accountRef: String? = null,
+    val found: Boolean? = null,
+    val foundAccountRef: String? = null,
+)
+
 /**
  * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
  * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen
- * beide; einzeln lässt sich keines der beiden bilden. `governance` trägt die Kennungen eines Ereignisses der Governance
- * (SPEC-314 Nr. 4 b)), sonst ist es leer. `drift` trägt die Felder eines `DRIFT_REPORTED` (SPEC-123 g)), sonst ist es
- * leer.
+ * beide; einzeln lässt sich keines der beiden bilden. `governance` trägt ein Ereignis der Governance
+ * (SPEC-314 Nr. 4 b)), `drift` ein `DRIFT_REPORTED` (SPEC-123 g)); sonst fehlen sie.
  */
 data class AuditEventDraft(
     val tenantId: TenantId,
@@ -26,8 +87,8 @@ data class AuditEventDraft(
     val reasonCode: String? = null,
     val rulePackageId: String? = null,
     val rulePackageVersion: String? = null,
-    val governance: Map<String, String> = emptyMap(),
-    val drift: Map<String, String> = emptyMap(),
+    val governance: Governance? = null,
+    val drift: Drift? = null,
 ) {
     init {
         require((rulePackageId == null) == (rulePackageVersion == null)) {

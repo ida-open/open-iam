@@ -1,13 +1,17 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.Approver
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.Drift
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.AuditJson
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -85,8 +89,8 @@ class PostgresAuditLogTest {
         appendAll(draft).single { it.sql.startsWith("INSERT INTO blf_audit (") }
 
     private fun draft(
-        governance: Map<String, String>,
-        drift: Map<String, String>,
+        governance: Governance? = null,
+        drift: Drift? = null,
         tenant: String = "a",
     ) = AuditEventDraft(
         TenantId(tenant), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
@@ -95,20 +99,40 @@ class PostgresAuditLogTest {
     )
 
     @Test
-    fun `drift steht als Zeilen Schluessel=Wert aufsteigend in der Spalte drift, ohne drift ohne Wert`() {
-        val with = append(draft(emptyMap(), mapOf("targetId" to "kc", "finding" to "ACCOUNT_REPLACED", "identityId" to "i")))
+    fun `drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert`() {
+        val with = append(draft(null, Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true)))
 
         assertTrue(with.sql.contains("governance, drift) VALUES"), with.sql)
-        assertEquals("finding=ACCOUNT_REPLACED\nidentityId=i\ntargetId=kc", with.parameters[21])
+        assertEquals(
+            """{"count":2,"finding":"ACCOUNT_REPLACED","found":true,"identityId":"i","targetId":"kc"}""",
+            with.parameters[21],
+        )
         assertNull(with.parameters[20])
-        val without = append(draft(mapOf("identityId" to "i"), emptyMap()))
+        val without = append(draft(Governance("CREATE", identityId = "i"), null))
         assertNull(without.parameters[21])
-        assertEquals("identityId=i", without.parameters[20])
+        assertEquals("""{"identityId":"i","transition":"CREATE"}""", without.parameters[20])
+    }
+
+    @Test
+    fun `governance kommt aus der Spalte unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheitszeichen`() {
+        val governance = Governance(
+            transition = "END",
+            endReason = "a=b\nc=d",
+            validFrom = Instant.parse("2026-12-03T10:00:00.123Z"),
+            approver = Approver("https://idp", "p=1\n2", "i"),
+            before = mapOf("owners" to listOf("x=y\nz", "\"q\""), "approvalRequired" to true, "maxAssignmentDays" to 30L),
+            after = mapOf("approvalStages" to listOf(mapOf("principals" to listOf("a\nb=c"), "stage" to 1L))),
+        )
+
+        val stored = append(draft(governance, null)).parameters[20] as String
+
+        assertEquals(governance, AuditJson.readGovernance(stored))
+        assertEquals(false, stored.contains('\n'), "der Zeilenumbruch im Wert steht maskiert in der Spalte")
     }
 
     @Test
     fun `die Kette entsteht in der Reihenfolge Kopf anlegen, Kopf sperren, einfuegen, Kopf fortschreiben`() {
-        val statements = appendAll(draft(emptyMap(), emptyMap()))
+        val statements = appendAll(draft())
 
         assertEquals(4, statements.size)
         assertTrue(statements[0].sql.startsWith("INSERT INTO blf_audit_head"), statements[0].sql)
@@ -121,7 +145,7 @@ class PostgresAuditLogTest {
     @Test
     fun `die Folgenummer des Eintrags und des Kopfs ist die des Kopfs plus eins, seal sieht den Kopf`() {
         var sealed: AuditHead? = null
-        val statements = appendAll(draft(emptyMap(), emptyMap()), sequence = 41L) { sealed = it }
+        val statements = appendAll(draft(), sequence = 41L) { sealed = it }
 
         assertEquals(42L, statements[2].parameters[2])
         assertEquals(42L, statements[3].parameters[1])
@@ -130,7 +154,7 @@ class PostgresAuditLogTest {
 
     @Test
     fun `der Kopf nimmt Audit-Id und Hash des Eintrags auf`() {
-        val update = appendAll(draft(emptyMap(), emptyMap())).last()
+        val update = appendAll(draft()).last()
 
         assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000001"), update.parameters[2])
         assertEquals("e", update.parameters[3])
@@ -140,7 +164,7 @@ class PostgresAuditLogTest {
     fun `ein Ereignis eines anderen Mandanten wird abgewiesen, ohne zu schreiben`() {
         val statements = mutableListOf<Statement>()
         val error = assertThrows(IllegalStateException::class.java) {
-            appendAll(draft(emptyMap(), emptyMap(), tenant = "b"), statements = statements)
+            appendAll(draft(tenant = "b"), statements = statements)
         }
 
         assertEquals("Ereignis eines anderen Mandanten", error.message)

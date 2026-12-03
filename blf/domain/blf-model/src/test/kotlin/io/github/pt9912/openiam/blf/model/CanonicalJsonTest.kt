@@ -8,7 +8,13 @@ class CanonicalJsonTest {
     @Test
     fun `Schluessel sortiert, ohne Leerzeichen, Steuerzeichen maskiert`() {
         val json = CanonicalJson.write(mapOf("b" to 1L, "a" to listOf("x\"y", null, true), "c" to "\n"))
-        assertEquals("""{"a":["x\"y",null,true],"b":1,"c":"\u000a"}""", json)
+        assertEquals("""{"a":["x\"y",null,true],"b":1,"c":"\n"}""", json)
+    }
+
+    @Test
+    fun `Maskierung nach RFC 8785, Kurzformen fuer b t n f r, sonst u00xx, DEL und Schraegstrich unmaskiert`() {
+        val text = "\b\t\n\u000C\r\u0001\u001f\u007f/\\\"é"
+        assertEquals("\"\\b\\t\\n\\f\\r\\u0001\\u001f\u007f/\\\\\\\"é\"", CanonicalJson.write(text))
     }
 
     @Test

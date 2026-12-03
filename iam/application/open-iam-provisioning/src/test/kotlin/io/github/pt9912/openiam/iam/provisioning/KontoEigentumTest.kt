@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.DirectoryReason
@@ -27,7 +28,7 @@ class KontoEigentumTest : ProvisioningFixture() {
     private val foreign = FakeTarget.User("fremd", "fremd@example.org", true, mutableSetOf("admin"))
 
     private fun replaced(): List<AuditEventDraft> =
-        audit.of("DRIFT_REPORTED").filter { it.drift["finding"] == "ACCOUNT_REPLACED" }
+        audit.of("DRIFT_REPORTED").filter { it.drift?.finding == "ACCOUNT_REPLACED" }
 
     private fun externalIdOf() = (account()!!.properties["external_id"] as TypedValue.Text).value
 
@@ -107,7 +108,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertLeadsOwnAccount(user)
         assertEquals(1, replaced().size)
         assertEquals(
-            mapOf("targetId" to "kc", "finding" to "ACCOUNT_REPLACED", "identityId" to identity.toString()),
+            Drift("kc", "ACCOUNT_REPLACED", identityId = identity.toString()),
             replaced().single().drift,
         )
     }

@@ -1,12 +1,15 @@
 package io.github.pt9912.openiam.blf.security
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.Approver
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -21,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -138,25 +142,88 @@ class SecurityTest {
         assertEquals(3, hashes.toSet().size)
     }
 
+    private fun draft(
+        occurredAt: Instant = Instant.EPOCH,
+        drift: Drift? = null,
+        governance: Governance? = null,
+        ref: ObjectRef = ObjectRef("MAPPING", null, "kc", 1),
+        outcome: String = "EXECUTED",
+        reasonCode: String? = null,
+        rulePackage: Pair<String, String>? = null,
+    ) = AuditEventDraft(
+        TenantId("a"), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
+        "DRIFT_REPORTED", ref, occurredAt, "corr", outcome, reasonCode, rulePackage?.first, rulePackage?.second,
+        governance, drift,
+    )
+
     @Test
-    fun `drift geht in den Hash ein, der Hash ohne drift gleicht dem festen Vektor`() {
-        fun draft(drift: Map<String, String>) = AuditEventDraft(
-            TenantId("a"), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
-            "DRIFT_REPORTED", ObjectRef("MAPPING", null, "kc", 1), Instant.EPOCH, "corr", "EXECUTED", drift = drift,
-        )
-        val without = draft(emptyMap())
-        val content = ChainedAuditWriter.content(without, "h")
-        assertEquals(false, "drift" in content, "ohne drift fehlt der Schluessel samt Wert")
-        assertEquals(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc"), ChainedAuditWriter.content(
-            draft(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc")), "h",
-        )["drift"])
-        assertEquals("b39b3cb08035b1096fc30c000266b1d28fea804724fc56a4371005e5b1584fd9", ChainedAuditWriter.eventHash(without, "h"))
+    fun `kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert`() {
+        val without = draft()
+        val canonical = "{\"action\":\"DRIFT_REPORTED\",\"actor\":{\"issuer\":\"system\"," +
+            "\"principalId\":\"provisioning-worker\"},\"auditId\":\"00000000-0000-0000-0000-000000000001\"," +
+            "\"correlationId\":\"corr\",\"objectRef\":{\"id\":\"kc\",\"kind\":\"MAPPING\",\"version\":1}," +
+            "\"occurredAt\":\"1970-01-01T00:00:00.000Z\",\"outcome\":\"EXECUTED\",\"previousHash\":\"h\"," +
+            "\"tenantId\":\"a\"}"
+        assertEquals(canonical, String(CanonicalJson.bytes(ChainedAuditWriter.content(without, "h")), Charsets.UTF_8))
         assertEquals(
-            "bfc177a1dd69ee367b282894a58c9a37508098eebe7f366a1560c0a6153fdf20",
-            ChainedAuditWriter.eventHash(draft(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc")), "h"),
+            "1269c091e2c81a60fa698957fead059c389a97f5f05e5f40a89ff0f167bab99d",
+            ChainedAuditWriter.eventHash(without, "h"),
         )
-        val hashes = listOf(without, draft(mapOf("finding" to "ACCOUNT_REPLACED")), draft(mapOf("finding" to "ACCOUNT_MISSING")))
-            .map { ChainedAuditWriter.eventHash(it, "h") }
-        assertEquals(3, hashes.toSet().size)
+    }
+
+    @Test
+    fun `kanonischer Inhalt mit allen Feldern gleicht dem festen Vektor, Zeit nach SPEC-268, Zahl und Kennzeichen typisiert`() {
+        val full = draft(
+            occurredAt = Instant.parse("2026-12-03T10:00:00.999999Z"),
+            drift = Drift("kc", "OUTSIDE_MAPPING", count = 3, found = false),
+            governance = Governance(
+                transition = "CREATE",
+                stage = 2,
+                validFrom = Instant.parse("2026-12-03T10:00:00.123456Z"),
+                approver = Approver("iss", "p", "i"),
+                before = mapOf("approvalRequired" to false, "owners" to listOf("a\nb")),
+                after = emptyMap(),
+            ),
+            ref = ObjectRef("MAPPING", "t", "kc", 1),
+            outcome = "REJECTED",
+            reasonCode = "X",
+            rulePackage = "anzeige" to "1.0.0",
+        )
+        val canonical = "{\"action\":\"DRIFT_REPORTED\",\"actor\":{\"issuer\":\"system\"," +
+            "\"principalId\":\"provisioning-worker\"},\"auditId\":\"00000000-0000-0000-0000-000000000001\"," +
+            "\"correlationId\":\"corr\",\"drift\":{\"count\":3,\"finding\":\"OUTSIDE_MAPPING\",\"found\":false," +
+            "\"targetId\":\"kc\"},\"governance\":{\"approver\":{\"identityId\":\"i\",\"issuer\":\"iss\"," +
+            "\"principalId\":\"p\"},\"before\":{\"approvalRequired\":false,\"owners\":[\"a\\nb\"]},\"stage\":2," +
+            "\"transition\":\"CREATE\",\"validFrom\":\"2026-12-03T10:00:00.123Z\"}," +
+            "\"objectRef\":{\"id\":\"kc\",\"kind\":\"MAPPING\",\"typeId\":\"t\",\"version\":1}," +
+            "\"occurredAt\":\"2026-12-03T10:00:00.999Z\",\"outcome\":\"REJECTED\",\"previousHash\":\"h\"," +
+            "\"reasonCode\":\"X\",\"rulePackageId\":\"anzeige\",\"rulePackageVersion\":\"1.0.0\",\"tenantId\":\"a\"}"
+        assertEquals(canonical, String(CanonicalJson.bytes(ChainedAuditWriter.content(full, "h")), Charsets.UTF_8))
+        assertEquals(
+            "657bdf65718cbebaa25fddbc9b6048e2ce5757c381773c913f7d88381cabc7b1",
+            ChainedAuditWriter.eventHash(full, "h"),
+        )
+    }
+
+    @Test
+    fun `drift und governance gehen in den Hash ein, jedes Feld aendert ihn`() {
+        val base = draft(drift = Drift("kc", "ACCOUNT_REPLACED"))
+        val variants = listOf(
+            draft(),
+            base,
+            draft(drift = Drift("kc", "ACCOUNT_MISSING")),
+            draft(drift = Drift("kc", "ACCOUNT_REPLACED", count = 1)),
+            draft(drift = Drift("kc", "ACCOUNT_REPLACED", found = true)),
+            draft(governance = Governance("CREATE")),
+            draft(governance = Governance("END")),
+            draft(governance = Governance("END", endReason = "REVOKED")),
+        )
+        assertEquals(variants.size, variants.map { ChainedAuditWriter.eventHash(it, "h") }.toSet().size)
+    }
+
+    @Test
+    fun `before und after tragen nur JSON-Werte`() {
+        assertThrows<IllegalArgumentException> { Governance("CREATE", before = mapOf("a" to 1.5)) }
+        assertThrows<IllegalArgumentException> { Governance("CREATE", after = mapOf("a" to listOf(Any()))) }
     }
 }

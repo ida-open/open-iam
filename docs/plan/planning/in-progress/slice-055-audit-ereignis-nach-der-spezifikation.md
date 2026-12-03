@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Scope);
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
 
-**Berührte Spec-Stellen:** `SPEC-314` · `SPEC-441` · `SPEC-123` · `SPEC-249` · `SPEC-268`
+**Berührte Spec-Stellen:** `SPEC-314` · `SPEC-441` · `SPEC-123` · `SPEC-249` · `SPEC-268` · `SPEC-465`
 
 **Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-055`)
 
@@ -97,10 +97,31 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Audit.kt`) | update | Struktur von `governance` |
-| `blf-persistence-postgresql` (`PostgresAuditLog`) | update | verlustfreie Speicherform statt `Schlüssel=Wert` |
-| `blf-security` (`ChainedAuditWriter`), `blf-model` (`CanonicalJson`) | update | kanonischer Inhalt |
-| `open-iam-access` (`AssignmentGate`), `GanzerWegTest` | update | `transition` setzen und prüfen |
+| `blf-api` (`Audit.kt`) | update | `Governance` (Struktur nach `SPEC-314` Nr. 4 b), `Approver`) und `Drift` (`count` Zahl, `found` Wahrheitswert) statt `Map<String, String>`; beide optional im `AuditEventDraft` |
+| `blf-model` (`AuditJson`, neu) | neu | JSON-Form von `governance` und `drift`: fehlender Wert fehlt samt Schlüssel, Zeitpunkt nach `SPEC-268`, Lesen aus der Spalte |
+| `blf-model` (`CanonicalJson`) | update | Maskierung nach RFC 8785 (`\b \t \n \f \r` statt `\u00xx`) |
+| `blf-security` (`ChainedAuditWriter`) | update | kanonischer Inhalt nach `SPEC-123` Manipulationserkennung a) (1) bis (3): kein `null`, `occurredAt` nach `SPEC-268` |
+| `blf-persistence-postgresql` (`PostgresAuditLog`, `build.gradle.kts`) | update | Spalten `governance` und `drift` als kanonisches JSON statt `Schlüssel=Wert`; Kante zu `blf-model` |
+| `open-iam-access` (`AssignmentGate`) | update | `transition` (`CREATE`, `END` mit `endReason`), auch bei Abweisung; `validFrom` im Ereignis `RoleAssignmentChanged.v1` |
+| `open-iam-provisioning` (`OrderWriter`) | update | `Drift` statt Map |
+| `referenzanwendung` (`GanzerWegTest`, `ProzessTest`, `DurchstichTest`, `NeuberechnungTest`, `KetteMitDriftTest`, `messung/Pruefung.kt`; `Kette.kt` entfällt) | update | die Leser der Kette lesen die Spalten über `AuditJson`; `GanzerWegTest` unterscheidet Zuweisung und Entzug an `transition` |
+| Tests `CanonicalJsonTest`, `AuditJsonTest`, `SecurityTest`, `PostgresAuditLogTest`, `KontoEigentumTest` | update bzw. neu | feste Vektoren, Round-Trip, Maskierung |
+
+**Gelesen wurden** (nicht geändert): `SPEC-463` Nr. 3 (`Jcs`, RFC 8785 für Paketdateien), `SPEC-255` Nr. 2,
+`SPEC-222` Nr. 4 und 5, `SPEC-481`, `PackageJson.kt`.
+
+**Benannt statt gebaut:**
+
+- Die Felder von `governance` außer `transition`, `identityId`, `roleId`, `assignmentId` und `endReason` setzt kein Weg;
+  der Typ trägt sie (siehe §1).
+- `fromState` und `toState` setzt `AssignmentGate` nicht; `SPEC-314` Nr. 4 b) führt beide als optional.
+- Eine ganze Zahl über 2^53 hat in `CanonicalJson` keine Form nach RFC 8785 (Doppelwert); es schreibt jede `Long` als
+  ganze Dezimalzahl und prüft die Grenze nicht.
+- Einzelne Surrogate in Zeichenketten weist `CanonicalJson` nicht ab (RFC 8785 verlangt Wohlgeformtheit); die Paketdatei
+  weist sie ab (`SPEC-463` Nr. 2).
+- Die Hüllform der Outbox-Nachricht nach `SPEC-465` Nr. 1 und 2 (`payload`, `aggregateVersion`, `occurredAt` nach
+  `SPEC-268`) ist nicht Gegenstand; `AssignmentGate` schreibt `validFrom` in der Form nach `SPEC-268` in den flachen
+  Body, den es schon führt.
 
 ## 4. Trigger
 
