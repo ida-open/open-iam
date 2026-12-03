@@ -75,7 +75,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-016` bis `LDAP-E2E-019` (`SPEC-152`), `SPEC-280`, Historie |
+| `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-016` bis `LDAP-E2E-020` (`SPEC-152`), `SPEC-280`, Historie |
 | `docs/user/ziele-und-quellen.md`, `docs/user/README.md` | update | Abschnitt zu den Hilfsklassen, Schema der Abbildung, Tabellen der Ziele und der freischaltbaren Felder, Index |
 
 Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; die
@@ -106,12 +106,13 @@ Slice nicht):
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Feld für Zustand oder Rechte), Negative (Kernfeld) für `objectClass` | `SEC-118`: `objectClass` als Attribut, Abgleichsmerkmal, Kennzeichen, mit und ohne Eintrag in `releasedFields` |
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Happy Path (Freischaltung) für eine Hilfsklasse | `SEC-120` (offene Änderung, Audit), `LDAP-E2E-016` (Eintrag im Verzeichnis) |
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (dauerhafter Validierungsfehler), [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Negative (Schemaverstoß) | `LDAP-E2E-017` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (dauerhafter Validierungsfehler) für eine Klasse, die die wirksame Abbildung nennt und eine neuere Fassung nicht mehr zulässt | `LDAP-E2E-020` (`MAPPING_VIOLATION` ohne Add) |
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Boundary (Fremdbestand), Boundary (Drift); [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Boundary (vorhandener Eintrag, Wiederholung) | `LDAP-E2E-018`, `LDAP-E2E-019`, `SEC-119` |
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Rechtegrenze) für den Wert eines freigeschalteten Felds | ungehalten: kein Fall, `THR-098` |
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
-- Code des Connectors und der Fälle: Die Pflichtfälle `SEC-118` bis `SEC-120` und `LDAP-E2E-016` bis `LDAP-E2E-019`
+- Code des Connectors und der Fälle: Die Pflichtfälle `SEC-118` bis `SEC-120` und `LDAP-E2E-016` bis `LDAP-E2E-020`
   sind Zeilen der Register; kein Fall ist gelaufen und keiner rot gesehen. Träger ist der LDAP-Connector in
   `wave-006-adapter` (`open-iam-connector-ldap`).
 - Hilfsklassen an Gruppen (`groupOfNames`) und weitere Klassen: Die Tabelle von `SPEC-452` Nr. 2 m) (1) führt zwei.
