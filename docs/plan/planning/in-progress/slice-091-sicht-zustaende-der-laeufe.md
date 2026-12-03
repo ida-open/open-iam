@@ -17,8 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
 
 **Berührte Spec-Stellen:** `SPEC-359` Nr. 2, Nr. 3 und Nr. 4 · `SPEC-360` · `SPEC-363` Nr. 2, Nr. 8 und Nr. 9 ·
-`SPEC-357` Nr. 4 · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 · `QUE-E2E-007` · `QUE-E2E-008` · `BES-E2E-004` ·
-`BES-E2E-009` · `POL-E2E-055` · `POL-E2E-056` · `PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` · `ARC-061`
+`SPEC-357` Nr. 4 · `SPEC-356` Nr. 6 · `SPEC-368` · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 · `QUE-E2E-007` ·
+`QUE-E2E-008` · `QUE-E2E-010` · `BES-E2E-004` · `BES-E2E-009` · `POL-E2E-055` · `POL-E2E-056` ·
+`PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` · `ARC-061`
 
 **Verantwortlich:** w1 (Zweig slice-091)
 
@@ -103,8 +104,9 @@ Zielkonfiguration (nach Punkt d, vor dem Ablauf der Zielkonfiguration), die Neua
 Abschnitt (nach dem Diagramm der Änderung der Zielkonfiguration) und der Lauf der Pseudonymisierung in Pseudonymisierung
 (nach dem Diagramm der Rückführung). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die Prosa unter jedem
 Diagramm verlinkt die Abschnitte in der Form von `slice-077`. Plan-Änderung gegenüber dem Stand beim Anspruch: Die
-Spezifikation trägt je einen Satz zu den Lücken 1 bis 7, und die Pflichtfälle tragen die Aussage im Aufbau und im Orakel
-(Lücke 6 in `BES-E2E-009`, Lücke 7 in `QUE-E2E-007` und `QUE-E2E-008`); ein Folge-Slice entfällt; die Beauftragung des
+Spezifikation trägt je einen Satz zu den Lücken 1 bis 8, und die Pflichtfälle tragen die Aussage im Aufbau und im Orakel
+(Lücke 6 in `BES-E2E-009`, Lücke 7 in `QUE-E2E-007`, `QUE-E2E-008` und
+`QUE-E2E-010`, Lücke 8 in `POL-E2E-055`); ein Folge-Slice entfällt; die Beauftragung des
 Operators nennt das Schließen dieser Lücken in der Spezifikation, und §1 ist entsprechend gefasst. Das Diagramm der
 Bestandsaufnahme trägt die Kante von `RUNNING` nach `FAILED` beim Entfernen des Ziels. Die Neuableitung und ihr
 Fehleintrag stehen als zwei Diagramme unter einer Überschrift, weil ein `[*]` je Rahmen nur eine Maschine trägt.
@@ -154,8 +156,12 @@ Lücken der Spezifikation (nicht Diagramminhalt):
    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) („ein
    Probelauf zählt nicht“) und f) („ohne Wirkung“) es sagen. Er blockiert weder einen angeforderten Lauf noch die
    Freigabe noch den Zeitplan und läuft ohne Wirkung neben einem Lauf; `SOURCE_RUN_ACTIVE` gilt nur für einen zweiten
-   `requestRun` neben einem Lauf, der kein Probelauf ist. Die frühere Entscheidung „Probelauf ist ein Lauf“ ist
+   `requestRun` und für das Entfernen der Quelle neben einem Lauf, der kein Probelauf ist (`SPEC-356` Nr. 6); ein
+   Probelauf in `RUNNING` endet beim Entfernen ohne Ergebnis und ohne Wirkung. Er führt keine Lease in
+   `iam_source_state` und sperrt den Quellenstand nicht. Die frühere Entscheidung „Probelauf ist ein Lauf“ ist
    zurückgenommen.
+8. In der Spezifikation geschlossen (`SPEC-408` Nr. 7 d) (4)): Das Ausschalten der Erstübernahme betrifft nur die
+   Neuableitung der Art `AUTO_ADOPT`; eine der Art `MAPPING` setzt es nicht ab. Pflichtfall: `POL-E2E-055`.
 
 Gelesen wurden `SPEC-359` Nr. 1 bis Nr. 10, `SPEC-360` Nr. 1 bis Nr. 10, `SPEC-356` Nr. 4 c) bis Nr. 7, `SPEC-357`
 Nr. 4, `SPEC-363` Nr. 1 bis Nr. 9, `SPEC-366` Nr. 8, `SPEC-408` Nr. 1 bis Nr. 9, `SPEC-241` Nr. 1 bis Nr. 3, `SPEC-484`
