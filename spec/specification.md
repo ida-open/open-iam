@@ -16816,6 +16816,7 @@ SPEC-101).
    | HashiCorp Vault | Entities | Gruppen, Policies |
    | Kubernetes RBAC | Subjekte der Bindungen | Rollen- und Cluster-Rollen-Bindungen |
    | Azure RBAC | Principals der Rollenzuweisungen | Rollenzuweisungen im Scope |
+   | SAP SuccessFactors | Personen der Grundmenge nach SPEC-506 Nr. 3 samt ihren Benutzern (SPEC-507 Nr. 9) | keine |
    | JDBC `APPLICATION_TABLES` | Zeilen der Kontentabelle | Rollenzuordnungszeilen |
    | JDBC `ACCOUNTS_AND_ROLES` | Rollen mit Anmeldung | Rollenmitgliedschaften |
 
@@ -19289,3 +19290,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Führende Quelle: Die Sperre gegen gelesene Angaben nennt die Angaben nach SPEC-509 Nr. 2; ein nicht geführtes, nur beim Anlegen gesetztes Attribut gehört nicht dazu; Prüffall `SF-E2E-012` (SPEC-356 Nr. 3 g)) |
 | 2026-12-03 | SAP SuccessFactors: Eigene Objekte gehören zum Gegenstand, soweit `personIdExternal` im Schlüssel steht; ein inaktiver Benutzer gehört zu den Prüfungen vor dem ersten Schreiben und nimmt den ganzen Auftrag aus; Prüffälle `SF-E2E-009`, `SF-E2E-015`; die Unterpunkte von Nr. 2 stehen in der Folge a), b), c) (SPEC-507 Nr. 2, Nr. 6, Nr. 7 a), SPEC-505 Nr. 2) |
 | 2026-12-03 | SAP SuccessFactors: Seitengröße ohne `customPageSize` bei der Quelle und höchstens 999 beim Connector, die Grenze von 300 000 Sätzen ist eine Schutzschwelle; ohne eindeutige `seqNumber` wählt der Adapter nicht; Prüffall `SF-E2E-003` (SPEC-505 Nr. 5 bis Nr. 8) |
+| 2026-12-03 | Bestandsaufnahme: Zeile SAP SuccessFactors in der Tabelle der Konten je Ziel (SPEC-363 Nr. 4) |
