@@ -654,12 +654,12 @@ haben sich zwei Personen abgesprochen, erkennt das Framework die Absprache nicht
 
 **Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach
 den Wert `UndeterminedValue`, soweit er noch aus dem verworfenen Stand stammt; hat ihn ein Auftrag desselben Objekts mit
-gleicher Ursache, nicht älterer Version der Ursache und nicht älterer Regelversion schon geschrieben, bleibt er. Auf
-einem unbestimmten Wert beruht weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das ihn liest, trifft
-zu. Das gilt, bis die nächste Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe) oder eine
-berechtigte Person den Wert bestätigt, wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht, wer zu
-den Urhebern gehört; sind die Urheber unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass nach dem
-Verwerfen eine Berechnung ansteht: Ohne Änderung einer Eingabe rechnet nichts.
+gleicher Ursache und nicht älterer Version der Ursache schon geschrieben, bleibt er. Auf einem unbestimmten Wert beruht
+weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Das gilt, bis die nächste
+Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe) oder eine berechtigte Person den Wert bestätigt,
+wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht, wer zu den Urhebern gehört; sind die Urheber
+unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass nach dem Verwerfen eine Berechnung ansteht:
+Ohne Änderung einer Eingabe rechnet nichts.
 
 **Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag; bei einem vorhandenen Auftrag
 erfasst das Audit die Ablehnung), `RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`, auch
