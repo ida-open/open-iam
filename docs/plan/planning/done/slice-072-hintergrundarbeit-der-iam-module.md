@@ -267,7 +267,7 @@ keine zweite Maschine.
   (F-2), die zweite der Plan (§6). **Kein neuer Sensor:** Kein Gate prüft, mit welchem Bereich ein Worker ruft
   (Review F-1: `verifizierbar` nein; [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) führt es als
   Grenze); Träger ist
-  [`slice-146`](../open/slice-146-architektur-fixtures-fuer-ports-und-typen.md) (Architektur-Fixtures,
+  [`slice-146`](../next/slice-146-architektur-fixtures-fuer-ports-und-typen.md) (Architektur-Fixtures,
   Worker-Bindung `SPEC-279` Nr. 2 d)), der `slice-072` voraussetzt.
 - **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-072.md`, kein Zähler gesetzt:
   - `BEO-ALL/tragende-stelle-ohne-fall` (F-4: M8, M11; F-6: M5)
