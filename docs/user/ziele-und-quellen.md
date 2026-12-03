@@ -278,7 +278,8 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 - Die automatische Erstübernahme ist aus, eine offene Änderung verfällt, eine laufende Neuableitung wird abgelöst.
 - Jeder nicht abgeschlossene Auftrag des Ziels, auch einer in der Quarantäne, wird verworfen (`PROVISIONING_DECISION`
   mit `DISCARDED` und `TARGET_REMOVED`); ein laufender sendet keinen schreibenden Aufruf mehr.
-- Der Bericht der Bestandsaufnahme und offene Zuordnungen entfallen.
+- Der Bericht der Bestandsaufnahme und offene Zuordnungen entfallen; eine laufende Bestandsaufnahme endet mit
+  `INVENTORY_FAILED` und schreibt keinen Bericht mehr.
 - Das Framework ruft das Ziel nicht auf. Die Aufzeichnungen über verwaltete Konten und die Eigentumsnachweise bleiben.
 - Für das Ziel entstehen keine Aufträge und keine Drift-Prüfung mehr, auch nicht aus dem Lebenszyklus.
 
@@ -312,7 +313,8 @@ Ein Konto eines entfernten Ziels, dessen Deaktivierung nicht bestätigt ist, hin
 1. Lesen Sie den Stand mit `readDerivation`:
    - **abgeschlossen:** alle Betroffenen verarbeitet,
    - **unvollständig:** für einzelne sind die Versuche erschöpft (`TARGET_DERIVATION_FAILED`),
-   - **abgelöst:** durch eine spätere Freigabe, das Entfernen des Ziels oder das Ausschalten.
+   - **abgelöst:** durch eine spätere Freigabe derselben Art, das Entfernen des Ziels oder, bei der Neuableitung der
+     Erstübernahme, das Ausschalten; eine Neuableitung nach der Freigabe einer Abbildung löst das Ausschalten nicht ab.
 2. Bei „unvollständig“ beheben Sie die Ursache und rufen `resumeDerivation` (Freigabeberechtigung).
 
 **Erfolg:** Der Stand ist „abgeschlossen“.
@@ -731,7 +733,8 @@ zugeordnete, aktive Identität.
 **Schritte (`SourcePort`):**
 
 1. Prüfen Sie mit einem **Probelauf** (`probe`); er ändert nichts und endet in `PROBED`. Sein Ergebnis steht im
-   **Bericht**.
+   **Bericht**. Er zählt nicht als Lauf: Er hindert weder einen angeforderten Lauf noch die Freigabe, den Zeitplan oder
+   das Entfernen der Quelle.
 2. Lesen Sie den Bericht (`report`; die Läufe nennt `runs`): je Datensatz `CREATED`, `CHANGED`, `UNCHANGED` oder
    `REJECTED` mit Grund, Identitäten ohne Datensatz (`MISSING`, `EXITED`, `EXIT_PENDING`) und die Gründe des Anhaltens
    mit Anzahl, Bezugsmenge und Anteil. [Gründe abgewiesener Datensätze](#nachschlagen-abgewiesene-datensätze).
@@ -764,7 +767,7 @@ andere. Berichtigen Sie die übrigen Werte im Quellsystem.
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
 | `SOURCE_NOT_APPROVED` | Keine freigegebene Konfiguration: freigeben lassen |
-| `SOURCE_RUN_ACTIVE` | Ein Lauf läuft schon: abwarten |
+| `SOURCE_RUN_ACTIVE` | Ein Lauf läuft schon (ein Probelauf zählt nicht): abwarten |
 | `SOURCE_RUN_STALE` | Quelle, Konfiguration, Bindung oder Identitäten seit dem Anhalten geändert oder erneut gelaufen: neu anfordern und neu prüfen |
 | `SOURCE_RUN_STATE_INVALID` | Lauf nicht angehalten oder Haltefrist abgelaufen |
 | `FOUR_EYES_VIOLATION` | Eine unbeteiligte Person gibt frei |
