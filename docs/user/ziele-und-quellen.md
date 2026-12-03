@@ -1070,9 +1070,10 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 **Erfolg:** Jeder Verweis ist `REMOVED` oder war es schon (`NOT_FOUND`); das Audit führt `REFERENCE_REMOVAL`.
 
 **Was das Audit nennt:** je Verweis den Eintrag (`entryRef`), den entfernten Wert (`valueRef`) und das Attribut, dazu
-das frühere Konto (`accountRef`), nie Namen, DN oder anderen eingegebenen Text im Klartext. Auch ein abgewiesenes
-Entfernen nennt sie; das Attribut nur, wenn der Verweis im Verzeichnis gefunden war. Ein unbekanntes Ziel erscheint
-als `-`. Die drei
+das frühere Konto (`accountRef`, nur wenn der Aufruf den früheren DN nennt; beim Entfernen allein nach Namen nennt
+`valueRef`, auf wessen Verweise es sich bezieht), nie Namen, DN oder anderen eingegebenen Text im Klartext. Auch ein
+abgewiesenes Entfernen nennt sie; das Attribut nur, wenn der Verweis im Verzeichnis gefunden war. Ein unbekanntes
+Ziel erscheint als `-`. Die drei
 Angaben sind Suchwerte: HMAC-SHA-256 unter dem Schlüssel `keyId` Ihrer Schlüsselverwaltung (Zweck `ACCOUNT_EXEMPTION`)
 über das kanonische JSON-Array `["account-exemption", Mandant, targetId, "ID", DN]` für einen DN und
 `["account-exemption", Mandant, targetId, "NAME", Name]` für einen Namen (nach NFC). Um zu klären, wessen Verweise
