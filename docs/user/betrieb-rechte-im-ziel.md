@@ -330,13 +330,17 @@ Bei OpenLDAP:
 2. Richten Sie auf jeder Datenbank mit solchen Gruppen das Overlay `refint` ein, mit `olcRefintAttribute` für `member`,
    `uniqueMember` und jedes weitere Attribut, über das Einträge per DN Rechte erhalten, **und**
    `olcRefintNothing: <Platzhalter-DN>`. Ohne `olcRefintNothing` bleibt beim Löschen des einzigen Mitglieds dessen DN
-   stehen.
+   stehen. **Gemessen** ist das Verhalten von `refint` an einem Verzeichnis mit **einer** Datenbank, in der Einträge und
+   Gruppen liegen. Liegen Gruppen in einer **anderen** Datenbank als der Eintrag, ist das **nicht gemessen**: Verlassen
+   Sie sich dort nicht auf das Overlay, sondern prüfen Sie es selbst wie unten beschrieben.
 3. Nennen Sie in der Abbildung denselben DN als `placeholderMemberDn`. Auch für ihn gilt Schritt 1.
 
 **Prüfen Sie:** Nehmen Sie einen Testeintrag in zwei Gruppen auf, in einer davon als einziges Mitglied; benennen,
 verschieben und löschen Sie ihn. Nach jedem Schritt darf keine Gruppe einen früheren DN nennen, und die Gruppe ohne
 weiteres Mitglied nennt den Platzhalter. Versuchen Sie mit dem Servicekonto, einen Eintrag am Platzhalter-DN anzulegen
-und einen eigenen dorthin umzubenennen: Beides muss scheitern.
+und einen eigenen dorthin umzubenennen: Beides muss scheitern. Liegen Gruppen in einer anderen Datenbank als der
+Eintrag, nehmen Sie den Testeintrag auch in eine Gruppe dort auf und wiederholen Sie das Benennen, Verschieben und
+Löschen; das ist Ihre Prüfung, das Framework und seine Messung decken sie nicht ab.
 
 **Verweise nach Namen räumen Sie selbst auf.** Attribute wie `memberUid` nennen ein Konto nach seinem Namen; `refint`
 erfasst sie nicht. Entfernen bzw. ändern Sie solche Verweise bei jedem Löschen und Umbenennen eines Kontos, auch
