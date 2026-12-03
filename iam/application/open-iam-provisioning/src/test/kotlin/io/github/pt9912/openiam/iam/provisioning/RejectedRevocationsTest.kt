@@ -114,9 +114,9 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * PROV-E2E-022, fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
      * bleibt offen (`RECONCILING`), ruft im Fenster nicht erneut, die Wiederholungen dort zählen nicht als Versuch; nach dem
-     * Fenster endet er mit dem `reasonCode` der Abweisung. `RECONCILING` im Fenster nach SPEC-138 Nr. 5 (`visibilityWait`):
-     * `RETRYABLE` riefe im nächsten Lauf sofort wieder `apply` und ginge über das Fenster hinweg. `CONNECTOR_RETRYABLE` ist die
-     * Klassifikation nach SPEC-139, kein gespeichertes Feld; `lastErrorCode` setzt allein `quarantine`.
+     * Fenster endet er mit dem `reasonCode` der Abweisung. Im Fenster setzt der Prozessor `RECONCILING` nach
+     * SPEC-138 Nr. 5 (`visibilityWait`). `CONNECTOR_RETRYABLE` ist die Klassifikation nach SPEC-139, kein gespeichertes Feld;
+     * `lastErrorCode` setzt allein `quarantine`.
      */
     @Test
     fun `PROV-E2E-022 zeigt das Ziel einen angenommenen Entzug im Fenster noch nicht, bleibt der Auftrag bis zum Ende des Fensters offen`() {
@@ -227,9 +227,8 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * Ein abgewiesener Entzug und ein angenommener, der nach jeder Annahme am Ziel wieder gesetzt wird: Jede Wiederholung sendet
      * beide Entzüge und liest; der Auftrag bleibt `RETRYABLE` und läuft nicht endlos, sondern bis zur Erschöpfung der Versuche
-     * (SPEC-165): `QUARANTINED` mit `RETRIES_EXHAUSTED`, nie `VERIFIED`, nie früher. Ob der `reasonCode` der Abweisung bei
-     * erschöpften Versuchen den Code `RETRIES_EXHAUSTED` ersetzt, legt die Spezifikation nicht fest; der Fall hält allein den
-     * Wortlaut von SPEC-165.
+     * (SPEC-165): `QUARANTINED` mit `RETRIES_EXHAUSTED`, nie `VERIFIED`, nie früher. Bei erschöpften Versuchen gilt
+     * `RETRIES_EXHAUSTED` (SPEC-165, SPEC-210); der Grund der Abweisung steht nicht im Auftrag.
      */
     @Test
     fun `PROV-E2E-022 bleibt der angenommene Entzug wirkungslos, läuft der Auftrag bis zur Erschöpfung der Versuche`() {
@@ -318,7 +317,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
 
     /**
      * Fällt aus einem mehrwertigen Feld ein Wert weg (und kommt ein anderer hinzu), steht der Entzug aus: Der Auftrag bleibt offen,
-     * bis das Lesen ihn nicht mehr zeigt. Das Ziel-Double führt die Differenz; kein Ziel im Repo liefert heute `ATTRIBUTE`.
+     * bis das Lesen ihn nicht mehr zeigt. Das Ziel-Double führt die Differenz; kein Ziel im Repo liefert `ATTRIBUTE`.
      */
     @Test
     fun `PROV-E2E-022 fällt aus einem mehrwertigen Feld ein Wert weg, bleibt der Auftrag offen, bis der Wegfall verifiziert ist`() {

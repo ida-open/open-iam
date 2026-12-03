@@ -185,8 +185,8 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
 
     /**
      * `apply` und `readState` nennen denselben Entzug unter demselben Namen: Das Deaktivieren, die Realm-Rolle, die Client-Rolle und
-     * die Gruppe, in der Schreibweise des Ziels. Das Ziel weist jeden Aufruf ab; was `apply` als abgewiesen nennt, ist das, was
-     * das Lesen als Entzug zeigt, sonst bliebe ein abgewiesener Entzug „ausstehend“.
+     * die Gruppe, in der Schreibweise des Ziels (Großbuchstaben). Das Ziel weist jeden Aufruf ab; was `apply` als abgewiesen nennt, ist das, was
+     * das Lesen als Entzug zeigt; nur dann gilt ein abgewiesener Entzug nicht als ausstehend.
      */
     @Test
     fun `TGT-CT-14 nennen apply und das Lesen jeden Entzug unter demselben Namen`() {
@@ -242,6 +242,22 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals("TRANSPORT_NOT_SECURED", result.failure!!.reasonCode)
         assertEquals(emptyList<RejectedRevocation>(), result.rejectedRevocations)
         assertEquals(listOf(deactivate), calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") }, "kein weiterer Entzug nach dem Abbruch")
+    }
+
+    /** `ASSIGN` einer Client-Rolle nennt `grant` mit dem Client als `qualifier` (SPEC-450 Nr. 5). */
+    @Test
+    fun `TGT-CT-14 nennt das Lesen bei ASSIGN einer Client-Rolle den Client im grant`() {
+        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET $u1/role-mappings/realm", 200, "[]")
+        answer("GET /admin/realms/ziel/clients?clientId=app&first=0&max=100", 200, """[{"id":"c-1","clientId":"app"}]""")
+        answer("GET $u1/role-mappings/clients/c-1", 200, "[]")
+        answer("GET $u1/groups", 200, "[]")
+        val goal = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = TargetObjectState.ACTIVE, assignments = listOf(opsClient))
+
+        val assign = connector.readState(naming, goal).matches.single().differences.single()
+
+        assertEquals(DifferenceKind.ASSIGN, assign.kind)
+        assertEquals(opsClient, assign.grant)
     }
 
     /** `readState` führt bei `ASSIGN` und `REVOKE` die Zuordnung in `grant`, bei `ACTIVATE` fehlt es (SPEC-450 Nr. 5). */

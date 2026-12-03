@@ -25,7 +25,11 @@ internal object Revocations {
         assignments = desired.assignments?.filter { it in observed.assignments },
     )
 
-    /** Ein Entzug steht aus: eine getragene Zuordnung, die die Vorgabe nicht verlangt, oder ein anderer Zustand als [goal]. */
+    /**
+     * Ein Entzug steht aus: eine getragene Zuordnung, die die Vorgabe nicht verlangt, oder ein anderer Zustand als [goal].
+     * Kopplung: `pending` zählt das Entfernen eines Werts aus einem Feld (`ATTRIBUTE`) nicht, [outstanding] zählt es; `goal`
+     * trägt keine Felder, und solange `TargetObject` keine kennt, stimmen beide überein.
+     */
     fun pending(goal: TargetObject, observed: ObservedObject): Boolean =
         observed.differences.any { it.kind == DifferenceKind.REVOKE } || goal.state != null && goal.state != observed.state
 
@@ -39,10 +43,10 @@ internal object Revocations {
             revokes(difference) && rejected.none { it.kind == difference.kind && it.name == difference.name && it.grant == difference.grant }
         }
 
-    /** `ATTRIBUTE` ist ein Entzug, wenn ein Wert aus `old` in `new` fehlt (ohne `new`: jeder Wert); allein Hinzufügen ist keiner. */
+    /** `ATTRIBUTE` ist ein Entzug, wenn ein Wert aus `old` in `new` fehlt (ohne `new`: jeder Wert, `new.orEmpty()` ist leer); allein Hinzufügen ist keiner. */
     private fun revokes(difference: Difference): Boolean = when (difference.kind) {
         DifferenceKind.REVOKE, DifferenceKind.DEACTIVATE, DifferenceKind.DELETE -> true
-        DifferenceKind.ATTRIBUTE -> difference.old.orEmpty().any { difference.new == null || it !in difference.new.orEmpty() }
+        DifferenceKind.ATTRIBUTE -> difference.old.orEmpty().any { it !in difference.new.orEmpty() }
         DifferenceKind.ASSIGN, DifferenceKind.ACTIVATE -> false
     }
 }
