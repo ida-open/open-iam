@@ -866,7 +866,7 @@ sequenceDiagram
     C->>T: Lesen
     C->>C: Istzustand mit Sollzustand der Abbildung vergleichen
     C-->>W: Ergebnis (Übereinstimmung, Abweichung oder Fehlerklasse)
-    alt Istzustand = Sollzustand
+    alt Istzustand = Sollzustand, keine nötige Auflösung offen
       W->>W: VERIFIED
     else Ausgang unbekannt oder Abweichung
       W->>W: RECONCILING
@@ -1687,7 +1687,7 @@ stateDiagram-v2
     [*] --> PENDING : Auftrag angelegt
     PENDING --> IN_PROGRESS : Worker übernimmt den Auftrag mit Lease
     IN_PROGRESS --> VERIFIED : Istzustand entspricht dem Sollzustand, keine nötige Auflösung offen
-    IN_PROGRESS --> RETRYABLE : temporärer Fehler ohne Zielwirkung
+    IN_PROGRESS --> RETRYABLE : temporärer Fehler, Zielwirkung allein ausgeführter Entzüge
     IN_PROGRESS --> RECONCILING : Ausgang unbekannt, Istzustand weicht ab oder Lease abgelaufen
     RETRYABLE --> IN_PROGRESS : Backoff abgelaufen
     RETRYABLE --> RECONCILING : überholter Auftrag mit unbekanntem Ausgang
