@@ -858,7 +858,7 @@ Sie es erwarten.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt, ein nicht lesbares `hiringNotCompleted`, kein einziges Beschäftigungsverhältnis oder ein Mandant ohne Employee Central |
+| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt, ein nicht lesbares oder leeres `hiringNotCompleted`, kein einziges Beschäftigungsverhältnis oder ein Mandant ohne Employee Central |
 | `SOURCE_COLUMN_MISSING` | Objekt oder Feld gibt es im Mandanten nicht; nach Änderungen am Datenmodell die Metadaten der Schnittstelle auffrischen (`refreshMetadata`) |
 | `SOURCE_LIMIT_EXCEEDED` | Zu große Menge; es wurde nichts geändert |
 | Datensatz `INVALID` | Die Angabe ist nicht eindeutig: mehrere passende Sätze oder mehrere laufende Beschäftigungsverhältnisse ohne vorrangiges |
@@ -925,8 +925,10 @@ das Ziel nicht; die zweite der beiden Konfigurationen wird abgewiesen. Zwei Arte
 | `INSUFFICIENT_RIGHTS` | Der technischen Identität fehlt das Recht am Feld |
 
 **Grenzen:** Zeitlich gestaffelte Angaben (etwa Namen oder Job-Daten) schreibt der Connector nicht. Für eine Identität,
-die noch nicht eingetreten ist, entsteht kein Auftrag. Hat die Identität keinen Wert, bleibt das Feld, wie es ist.
-Beim Löschen einer Identität bleiben die geschriebenen Angaben in SAP SuccessFactors.
+die noch nicht eingetreten ist, entsteht kein Auftrag. Hat die Identität keinen Wert, bleibt das Feld, wie es ist; die
+anderen Felder desselben Auftrags werden geschrieben, und der Auftrag ist `VERIFIED`. Bei Sperre und Austritt ist der
+Auftrag `VERIFIED`, ohne dass etwas geschrieben oder gelesen wurde; die Sperre wirkt im Ziel nicht. Beim Löschen einer
+Identität bleiben die geschriebenen Angaben in SAP SuccessFactors.
 
 ## Nachschlagen: Feldadressen in SAP SuccessFactors
 
@@ -1257,6 +1259,7 @@ Feld, das er nie geschrieben hat und das das Ziel beim Lesen nicht liefert, fehl
 | SCIM mit PATCH | Teiländerung; Mitgliedschaften per PATCH |
 | SCIM ohne PATCH | Hängt am Dienst: **prüfen**; Mitgliederlisten werden vollständig zurückgeschrieben |
 | Keycloak, AWS IAM, AWS IAM Identity Center, Google, HashiCorp Vault, JDBC | **Prüfen** |
+| SAP SuccessFactors | Nein: Der Connector entfernt nie einen Wert und sendet allein die genannten Felder |
 
 Wo „prüfen“ steht, prüfen Sie vor dem Einsatz an Ihrem Ziel, ob es ein fehlendes Feld leert; verlassen Sie sich nicht
 darauf, dass das Feld erhalten bleibt.
@@ -1366,6 +1369,7 @@ grant { kind, name, qualifier? }
 | `vault` | `namespace` bzw. `mount`; `groupNamePrefix` (Voreinstellung `iam-`, [Gruppen nur mit diesem Präfix](betrieb-rechte-im-ziel.md#hashicorp-vault-vault)) | `entity`, `group` | `GROUP`, `POLICY` | |
 | `jdbc:postgresql`, `APPLICATION_TABLES` | `mode`, `schema` | `row` | `ROLE` | `table`, `statusColumn` |
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `mode` | `login` | `ROLE` | `namePatterns` |
+| `successfactors` | `companyId` | `person` | keine Zuordnungen | [Feldadressen](#nachschlagen-feldadressen-in-sap-successfactors) |
 
 ## Nachschlagen: Gesperrte Felder je Ziel
 
