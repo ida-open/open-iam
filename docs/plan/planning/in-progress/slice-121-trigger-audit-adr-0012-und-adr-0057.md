@@ -43,18 +43,18 @@ Befunde: Nachverifikation `slice-038` I-4. Rolle: Architect.
 
 ## 2. Definition of Done
 
-- [ ] Je Trigger beider ADRs eine Zeile in der Closure-Notiz: Messgröße, gelesener Bestand, Ergebnis (bestätigt ·
+- [x] Je Trigger beider ADRs eine Zeile in der Closure-Notiz: Messgröße, gelesener Bestand, Ergebnis (bestätigt ·
       eingetreten · nicht prüfbar mit Bedingung).
-- [ ] Ist ein Trigger eingetreten, liegt die Folge-ADR vor; sonst nennt die Closure-Notiz „bestätigt, soweit prüfbar“;
+- [x] Ist ein Trigger eingetreten, liegt die Folge-ADR vor; sonst nennt die Closure-Notiz „bestätigt, soweit prüfbar“;
       nicht prüfbare Trigger tragen ihre Bedingung und einen Träger.
 - [x] Der Satz zu `slice-038` I-4 in `done/wave-010-durchstich-results.md` nennt `slice-121` statt „nächster Audit“.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -63,6 +63,8 @@ Befunde: Nachverifikation `slice-038` I-4. Rolle: Architect.
 | `docs/plan/planning/done/wave-010-durchstich-results.md` | update | Satz zu `slice-038` I-4 nennt den Träger |
 | `docs/plan/adr/NNNN-….md` | neu, nur bei eingetretenem Trigger | Folge-ADR mit `Supersedes`, Index nachziehen |
 | `docs/reviews/<datum>-slice-121-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Träger der offenen Messungen: Halbsätze in `wave-007-kompositionen`, `wave-008-release`; Closure: Release ohne Welle, Zeile im Drift-Log |
+| `docs/plan/planning/observations/BEO-ALL/<Klasse>/evidence/slice-121.md` | neu | Closure: fünf Belege, siehe §7 |
 
 ### Audit am Bestand vom 2026-12-03
 
@@ -119,22 +121,111 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
-- Ein Trigger ist eingetreten, und die Folge-ADR ändert eine Zusage — **Ausgang:** bei Closure; der Fall geht an
-  den Operator, die Folge-ADR bleibt `Proposed`.
-- Ein Trigger ist nur mit einem Release prüfbar — **Ausgang:** weiter offen; die Closure-Notiz nennt die Bedingung,
-  die Closure von `wave-008-release` liest ihn.
+- Ein Trigger ist eingetreten, und die Folge-ADR ändert eine Zusage — **Ausgang: entfallen.** Kein Trigger ist
+  eingetreten, keine Folge-ADR entstand; beide ADRs stehen unverändert auf `Accepted`.
+- Ein Trigger ist nur mit einem Release prüfbar — **Ausgang: weiter offen.** Träger sind die Zeilen
+  `wave-007-kompositionen` ([ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 3) und `wave-008-release`
+  (`consumer-smoke`; jede Release-Closure liest [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md)
+  Nr. 1 und 2 und [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 4) in der
+  [Roadmap](../in-progress/roadmap.md).
   Grenze: Die Messung von
   [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Trigger 1 hat kein Gate;
   sie ist ein Vergleich der Quellverzeichnisse von Hand.
+- Ein Release nach `wave-008-release` ohne Welle hat keine Closure, die das Trigger-Audit liest — **Ausgang: weiter
+  offen.** Grenze: Für dieses Release ist der Träger offen. Trigger: das erste Release nach `wave-008-release` ohne
+  Welle; dann braucht das Trigger-Audit einen Slice oder eine Zeile der Roadmap.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Das Lesen am Bestand mit einer Fundstelle je Trigger trug: Reviewer und Verifier öffneten
+  dieselben Stellen erneut und fanden keine, die vom Plan abweicht (Review Prüffrage 2; Verifikation Nr. 3). Die
+  Antwort „nicht prüfbar, Bedingung und Träger“ statt „bestätigt“ bei den Release-gebundenen Triggern hielt. Die Hard
+  Rule hielt: Beide ADRs sind unverändert (Verifikation Nr. 4).
+  **Ergebnis je Trigger** (Messgröße, Fundstellen und gelesener Bestand stehen in §3, Stand `20c0f9e6`):
+  - [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Nr. 1, Anteil unveränderter
+    Neuveröffentlichungen über der Hälfte in zwei aufeinanderfolgenden
+    Releases: **nicht prüfbar**; Bedingung: drei Releases, heute weder Tag noch Manifest; Träger: Zeile
+    `wave-008-release`.
+  - [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Nr. 2, `breakingChanges` für ein Artefakt in
+    zwei aufeinanderfolgenden Releases: **nicht
+    prüfbar**; Bedingung: das Gate `api-compatibility-check` und zwei Releases; Träger: Zeile `wave-008-release`.
+  - [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Nr. 3, Consumer-Konflikt nur durch Pinnen im
+    BOM lösbar: **nicht prüfbar**; Bedingung:
+    `consumer-smoke`; Träger: Zeile `wave-008-release`; das BOM pinnt heute nichts Fremdes.
+  - [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Nr. 4, ein Artefakt nicht im Release-Train:
+    **nicht eingetreten**
+    (`gradle/jvm-targets.properties:5-7`; auch die Ausnahme steht in der Supportmatrix).
+  - [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 1, die ältere JDK-LTS erreicht die Version der
+    Ausnahme: **nicht eingetreten** (21 gegen 25).
+  - [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 2, ein Artefakt außerhalb der Integrationen braucht
+    eine höhere Version: **nicht
+    eingetreten** (eine Ausnahmezeile, `blf-micronaut`, kein Artefakt hängt von ihm ab).
+  - [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 3, `blf-micronaut` verlangt Kotlin über der
+    vorherigen Minor: **nicht eingetreten für
+    Micronaut 5.2.26** (P2 mit Kotlin 2.3.21); die Prüfung vor der ersten Übersetzung steht aus, Träger: Zeile
+    `wave-007-kompositionen`.
+  - [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 4, Verbraucher-Nachweis mit dem älteren JDK: **nicht
+    prüfbar** für den Fall, es liegt keiner
+    vor; die Gradle-Hälfte ist nicht eingetreten (P2), die Maven-Hälfte braucht das erste Release mit
+    `blf-micronaut`; Träger: Zeile `wave-008-release`.
+  **Ausgang:** bestätigt, soweit prüfbar (vier von acht:
+  [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) Nr. 4,
+  [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 1 bis 3, Nr. 3
+  mit ausstehender Prüfung); nicht prüfbar vier ([ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md)
+  Nr. 1 bis 3, [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) Nr. 4). Eingetreten
+  ist keiner, eine Folge-ADR entsteht nicht. Belege: Review `e01aba8d`
+  ([Report](../../../reviews/2026-12-03-slice-121.md)), Nacharbeit `e3250472`, Verifikation `23d5b1d5`
+  ([Report](../../../reviews/2026-12-03-slice-121-verifikation.md)).
+- **Was ging anders als geplant:** Der Plan nannte als Träger der offenen Messungen „die Closure von
+  `wave-008-release`“, und die Roadmap trug keinen der drei (Review F-1 bis F-3): weder die Kotlin-Prüfung vor der
+  ersten Übersetzung noch `consumer-smoke` noch eine Lesung je Release. Die Nacharbeit schrieb Halbsätze in die Zeilen
+  `wave-007-kompositionen` und `wave-008-release`. Dazu F-4 (die DoD-Zeile verlangte „bestätigt“ ohne Einschränkung,
+  obwohl §1 die Messung mit Release ausschließt), F-5 (der Bezug nannte nicht die Anforderungen der Trigger von
+  [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md)), F-6 (der Nachtragssatz „trägt ihn“ nannte eine
+  Handlung statt des Stands); alle vier sind
+  eingearbeitet. Die Verifikation (kein HIGH, kein MEDIUM) fand V-1 (LOW): Die Zeile von `wave-008-release` sagt „jede
+  Release-Closure“, aber ein Release nach dem ersten hat ohne Welle keine Closure, die das Audit liest; die Closure
+  nennt das als Grenze mit Trigger (§6, Roadmap). V-2 (INFO): M5 nennt `consumer-smoke` nicht; die Roadmap behauptet
+  nicht, dass es gebaut wird, die Zeile bleibt. V-3 und V-4 sind ohne Befund. Die Dateitabelle §3 führte die Roadmap
+  nicht, die der Diff ändert; die Closure zieht sie nach. Review und Verifikation lasen den Stand vor der Closure; die
+  Zeilen der Roadmap und §3, §6 und §7 dieses Plans entstanden mit ihr und haben keinen dritten Leser.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Ein Trigger einer ADR, den ein Audit
+  „nicht prüfbar“ nennt, trägt als Träger eine Zeile der Roadmap, die seine Messung nennt, bevor das Audit schließt;
+  „die Closure der Welle liest ihn“ ist keiner, solange die Zeile ihn nicht nennt. Die Regel steht schon
+  (`implement-slice.md` Schritt 18, Folgepflicht einer ADR, „seit slice-047“); sie trug nicht, weil der Plan den Träger
+  als Welle nannte, nicht als Zeile, und dieser Lauf zählt einen weiteren Beleg
+  (`BEO-ALL/folgepflicht-einer-adr-ohne-traeger`). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+  **Benannte Lücke des Prozesses:** Das Trigger-Audit läuft in der Closure einer Welle (Modul 6); ein Release ohne Welle
+  hat keine. Sie steht als Grenze mit Trigger in §6 und in der Zeile `wave-008-release`; ein Träger entsteht erst mit
+  dem ersten solchen Release.
+  **Nicht gezählt:** Der Reviewer ordnete F-2 `trigger-nicht-beobachtbar` zu. Die Klasse meint eine Bedingung, die nie
+  eintreten kann; die Trigger der ADRs sind beobachtbar (Review Prüffrage 3), es fehlte ihr Träger. F-2 zählt deshalb
+  zu `folgepflicht-einer-adr-ohne-traeger`. Nach dem Label des Reviewers stünde `trigger-nicht-beobachtbar` bei drei;
+  die Zuordnung ist hier entschieden und gehört dem Architect, falls er anders liest.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-121.md`, kein Zähler gesetzt:
+  - `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` (F-1 bis F-3, V-1)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-5)
+  - `BEO-ALL/beleg-nennt-handlung-statt-stand` (F-6)
+  - `BEO-ALL/plan-tabelle-neben-dem-code` (Verifikation Nr. 5, die Roadmap fehlte in §3)
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (F-4, vor der Verifikation behoben)
+  Lese-Schritt: Die vier Klassen mit mindestens drei Belegen stehen schon auf `verkörpert`; keine Klasse erreicht mit
+  diesem Slice neu die Schwelle (`beleg-nennt-handlung-statt-stand` hat zwei, `trigger-nicht-beobachtbar` zwei).
+  F-7 und F-8 (INFO) haben keine eigene Klasse; es wird keine angelegt.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice: keiner
+  genannt, die Träger sind Zeilen der [Roadmap](../in-progress/roadmap.md), leer erfüllt; (c) Register: die fünf
+  Verzeichnisse oben, jedes mit `evidence/slice-121.md`.
+- **Folge-Slices:** keiner. **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig, interne
+  Dokumentation ohne End-Nutzer-Wert.
+- **Risiken aus §6:**
+  1. Folge-ADR ändert eine Zusage: **entfallen**, kein Trigger eingetreten.
+  2. Trigger nur mit Release prüfbar: **weiter offen**, Träger die Zeilen `wave-007-kompositionen` und
+     `wave-008-release`; Grenze: Trigger 1 von [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) hat
+     kein Gate.
+  3. Release ohne Welle: **weiter offen**; Trigger: das erste Release nach `wave-008-release` ohne Welle.
+- **Belege und Vorbehalte:** `make gates` lief im Closure-Arbeitsbaum auf dem Stand dieses Inhalts: grün. Durchstiche
+  entfallen (reiner Doku-Diff, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+  Review und Verifikation: gleiche Maschine, anderer Kontext (Bauer, Reviewer und Verifier waren w3-Subagenten, Modul
+  8); die Nacharbeit nach dem Review hat die Verifikation gelesen. Kein Reviewer dieser Notiz.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
