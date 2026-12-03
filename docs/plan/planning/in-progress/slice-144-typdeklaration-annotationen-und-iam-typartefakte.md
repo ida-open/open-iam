@@ -60,23 +60,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Annotationen und `TypeModuleProvider` stehen in `blf-api` in der Form von `SPEC-253` Nr. 12 (ohne
+- [x] Die Annotationen und `TypeModuleProvider` stehen in `blf-api` in der Form von `SPEC-253` Nr. 12 (ohne
       `@ExtendsType`, `slice-145`); die Ergänzungen sind die geschlossene Menge nach `SPEC-253` Nr. 3, die Datentypen
       die nach `SPEC-254`.
-- [ ] Die drei Typartefakte deklarieren die Typen und Attribute nach `SPEC-253` Nr. 10 mit den Kennzeichnungen nach
+- [x] Die drei Typartefakte deklarieren die Typen und Attribute nach `SPEC-253` Nr. 10 mit den Kennzeichnungen nach
       Nr. 12 d) und hängen allein von `blf-api` ab; `make architecture-check` grün, `make architecture-fixtures`
       unverändert grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -160,11 +160,47 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten und geschlossen bis auf eine. Die Kennzeichnungen nach `SPEC-253` Nr. 10 d)
+  (Review F-1), die Setzungen der Annotationen (F-4, F-5) und die Untergrenze von `maxAssignmentDays` (F-9) stehen in
+  `SPEC-253` Nr. 12 bzw. in §3 (Architect `cb2b77a1`, Einarbeitung `deafaed3`). **Weiter offen — Lücke, Träger:
+  Architect (Antwort in Closure-Notiz bzw. Spec-Nachzug):** `SPEC-253` Nr. 12 nennt für `managed`, `removedWithTarget`
+  und `readableViaObjectPorts` keine Voreinstellung und sagt „ein Element ohne Voreinstellung ist Pflicht“; der Code
+  setzt `false`, `false`, `true` (Verifikation V-2, Test hält sie). Der Architect nennt die Voreinstellungen in der
+  Spezifikation oder macht die Elemente zu Pflicht; dieser Slice ändert `spec/` nicht. Register:
+  `BEO-ALL/spec-setzung-wird-oeffentliche-api` (Datei `slice-144`); Trigger: die erste Veröffentlichung von `blf-api`
+  (`SPEC-079`), vorher klärt der Architect.
 - Logik rutscht in ein Typmodul, bevor `slice-075` den Test baut; bis dahin hält das Review die Regel (`SPEC-076` d)) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Review und Verifikation lasen alle Quelldateien unter `src/main` der drei Typartefakte und
+  `Types.kt`, kein Befund; der Trigger von [ADR-0002](../../adr/0002-code-first-objektmodell.md) (ein übersehener Fall)
+  ist nicht eingetreten. Der Test selbst bleibt bei `slice-075` (`open/`).
 - `DeclarationReader` steht dreimal gleichlautend; eine Änderung an einer Kopie lässt die anderen stehen — **Ausgang:**
-  bei Closure; Trigger der Zusammenführung ist `slice-145`.
+  weiter offen, akzeptiert; Träger: `slice-145` (Ziel und Risiko nennen den Leser seit dieser Closure; Verifikation
+  V-3), Trigger: Start von `slice-145`; Register `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (Datei `slice-144`).
+  Die Kopien sind in Wortlaut gleich (Verifikation: `diff` ohne Paketzeile leer).
+- Review F-2 (`@ExtendsType` ohne Träger): **Ausgang:** weiter offen mit Träger `slice-145` (Ziel, Tabelle und §3 nennen
+  es seit `984a22db`); Trigger: Start von `slice-145`;
+  [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) hängt an ihm.
+- Review F-1, F-3, F-8, F-9 und Verifikation V-1, V-3, V-5: **Ausgang:** entfallen. F-1: Form der Kennzeichnungen in
+  `SPEC-253` Nr. 12 d) und im Code, je Typ und Relation gehalten (18 Mutationen der Verifikation rot); F-3: der Leser
+  führt den Elementtyp, Mutation `List<Long>` rot; F-8: Konstante und KDoc geändert; F-9: §3 nennt die Lesart; V-1: die
+  Durchstiche sind gefahren (§7); V-3: Halbsatz in `slice-145`; V-5: der Nachweis wird durch den Lauf in §7 ersetzt.
+- Review F-4 und Verifikation V-4 (Java-Fall): `@Pseudonymized` trägt `value` (`SPEC-253` Nr. 12 c)), ein Fall in Java
+  fehlt (nur Kotlin-Probe) — **Ausgang:** weiter offen, akzeptiert als Grenze; Träger: Register
+  `BEO-ALL/spec-setzung-wird-oeffentliche-api`; Trigger: ein Typmodul in Java kommt in den Bestand oder ein Fall von
+  `slice-145` liest `@Pseudonymized` an einem Java-Typ. Die beiden Test-Zeilen über 120 Zeichen (V-4) sind kein
+  Verstoß: die Regel gilt für `src/main`.
+- Review F-5: Setzungen als öffentliche API von `blf-api`
+  ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität): `RELATION_UNBOUNDED`,
+  `@Range(String, String)`, Voreinstellungen von `@Size` und `@Relation`, `@Pseudonymized(value)`), kein Gate für den
+  API-Diff —
+  **Ausgang:** weiter offen, akzeptiert; Träger: `slice-147` (der Architect legt dort die Form des Signaturstands fest
+  und nennt, ob er die Annotationen trägt; Halbsatz in §1 seit dieser Closure); Trigger: die Festlegung des
+  Signaturstands bzw. die erste Veröffentlichung (`SPEC-079`).
+- Review F-6 (`Class<*>` statt `KClass`) und F-7 (Pflicht am Verhalten gelesen) — **Ausgang:** weiter offen, akzeptiert.
+  F-6: Lesart aus `SPEC-076` d), Trigger: `SPEC-253` Nr. 4 a) legt `KClass` fest oder die Importliste von `SPEC-076` d)
+  ändert sich. F-7: der Test wird rot, nicht still grün, wenn die Parameterprüfung des Compilers entfällt; Trigger:
+  `-Xno-param-assertions` in `build-logic` oder ein Java-Typmodul mit `@Required` (der Leser liest dort nur den Namen).
+  Träger beider: Register `BEO-ALL/spec-setzung-wird-oeffentliche-api` (Datei `slice-144`) und das Review.
 
 ## 7. Closure-Notiz
 
@@ -180,12 +216,89 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen. Bau, Review, Verifikation und Closure sind „gleiche Maschine, anderer Kontext“ (`modul-08-agentenrollen.md`):
+Bauer, Reviewer, Verifier und Planner sind Subagenten derselben Maschine `open-iam-w1`, kein zweiter Mensch und keine
+zweite Maschine.
+
+- **Ergebnis:** `blf-api` trägt die Annotationen der Typdeklaration (`Types.kt`: `@ObjectType`, `@Attribute`,
+  `@Relation`, `@Required`, die sieben Ergänzungen, `@Extensible`, `@Managed`, `@ParticipantRequired`) und
+  `TypeModuleProvider`; `open-iam-identity-types`, `open-iam-access-types` und `open-iam-provisioning-types`
+  deklarieren `identity`, `org_unit`, `role`, `access_offer` und `account` mit den Attributen nach `SPEC-253` Nr. 10 und
+  den Kennzeichnungen nach Nr. 12 d), je mit einem Test, der die Deklaration per Reflection gegen Nr. 10 hält. Bau
+  `f8ce5426`, `fdd6f875`, `a0d55bea` (zwei davon Stempel nach dem Rebase); Spec-Nachzug `cb2b77a1`; Träger der
+  Erweiterung in `slice-145` `984a22db`; Einarbeitung des Reviews `deafaed3`, Stempel `6d1a5720`. Review
+  [`docs/reviews/2026-12-03-slice-144.md`](../../../reviews/2026-12-03-slice-144.md) (`834e0a83`): 0 HIGH, 3 MEDIUM,
+  1 LOW, 5 INFO. Verifikation
+  [`docs/reviews/2026-12-03-slice-144-verifikation.md`](../../../reviews/2026-12-03-slice-144-verifikation.md)
+  (`8fc465db`): 0 HIGH, 1 MEDIUM, 2 LOW, 2 INFO; Zeilen 1 bis 5 der DoD bestätigt, 18 Mutationen rot.
+- **DoD, Stand der Closure:** Zeile 1 und 2 (Annotationen, Typartefakte) bestätigt durch die Verifikation,
+  Zeile 3 (`make gates`) durch den Lauf unten, Zeile 4 und 5 (Review, Doku) durch die beiden Reports und
+  `SPEC-253` Nr. 12; Zeile 6 bis 9 durch diese Notiz. Keine Zeile hängt an einer `Proposed`-ADR. Die Lücke der
+  Voreinstellungen (V-2) ändert keine Zeile: Sie betrifft die Spezifikation, nicht die Zusage der DoD.
+- **Beleg der Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3
+  (Verifikation V-1):**
+  - Gefahren in dieser Closure im Arbeitsbaum außerhalb des Repos (`git worktree`),
+    nacheinander: `make gates` (23:33 bis 23:38), `make durchstich` (23:38), `make durchstich-keycloak` (23:38 bis
+    23:39), `make durchstich-ganzer-weg` (23:39 bis 23:40), je **Exit 0**; Arbeitsbaum vor und nach jedem Lauf sauber
+    (`git status` leer); `docker ps` vor jedem Lauf und danach ohne Container, nichts Fremdes angefasst.
+  - Stand: `8fc465db` (Hauptzweig, gleich `origin/main` zur Zeit des Laufs; die Closure-Commits folgen ihm). Dateiliste
+    seit dem Beleg: allein Markdown unter `docs/` (diese Closure: Plan, Register, `slice-145`, `slice-147`) und
+    `stempel/`; kein Kotlin, keine Build-Datei.
+  - Zwischen dem Stand der Verifikation (`6d1a5720`) und `8fc465db` liegen Änderungen anderer Slices (`slice-138`,
+    Ports der Pseudonymisierung in `blf-api` und `blf-testing`); der Lauf deckt den Stand mit ihnen, das Urteil über sie
+    fällt der Review von `slice-138`.
+  - Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf dem Hauptzweig bis zur Übernahme nicht
+    weiter ändern.
+- **Was hat funktioniert:** Die Mutationstabellen von Review (15) und Verifikation (18) fuhren in Wegwerfkopien und
+  fanden, was „rot unter Mutation“ nur behauptet hätte: die einzige grüne Mutation (Elementtyp der Textlisten, F-3)
+  wurde behoben und von der Verifikation rot gesehen. Die Benennung der Lesarten vor dem Bau (`identity` ohne
+  Konstruktorfeld, `account.state` Pflicht, `Class<*>`) hielt: Review und Verifikation fanden keine, die der Plan nicht
+  nannte, außer F-9.
+- **Was ging anders als geplant:**
+  - **Review F-1, F-2:** Der Plan führte die Kennzeichnungen und `@ExtendsType` als Spec-Lücke ohne Ausgang;
+    die Kennzeichnungen schloss der Architect (`cb2b77a1`), `@ExtendsType` bekam seinen Träger in `slice-145`
+    (`984a22db`), und die Typartefakte setzen die Kennzeichnungen seit `deafaed3`.
+  - **Review F-3, F-4, F-5, F-8, F-9:** Elementtyp der Liste, Element `value`, `@Range` mit `String`, Konstante und
+    KDoc, Lesart in §3 — behoben (`cb2b77a1`, `deafaed3`).
+  - **Verifikation V-1, V-3, V-5:** Beleg gefahren (oben); Halbsatz in `slice-145` (Ziel und §6); V-5 durch den Lauf
+    ersetzt. **V-2:** Spec-Lücke, offen mit Träger Architect (§6). **V-4:** akzeptierte Grenze (§6).
+  - **Spec-Commits:** `cb2b77a1` liegt nach dem Review; die Verifikation las ihn. Ein zweiter Leser einer anderen
+    Maschine liegt nicht vor; die Frage geht an den Operator, bis dahin zählt die Closure ihn nicht als zweitgelesen
+    (`BEO-ALL/spec-commit-nach-dem-review`).
+- **Steering-Loop-Eintrag:** **Neuer Sensor:** die Tests der Typartefakte (`IdentityTypesTest`, `AccessTypesTest`,
+  `ProvisioningTypesTest` mit `DeclarationReader` je Artefakt) und `TypeDeclarationTest` in `blf-api` halten
+  Typ (mit Elementtyp), Feld, Pflicht, Ergänzung, Relation und die Kennzeichnungen je Typ und Relation gegen
+  `SPEC-253` Nr. 10 und Nr. 12 d) in `make test`; 18 Mutationen der Verifikation sind je rot. **Geschärfte Regel:**
+  keine neue; die Klasse `tragende-stelle-ohne-fall` (F-3) trat trotz der Zeile im Reviewer-Skill im Bau auf, Review
+  und Verifikation fanden sie, nicht der Bauer. **Benannte Spec-Lücke:** die Voreinstellungen von `managed`,
+  `removedWithTarget` und `readableViaObjectPorts` (V-2), Träger Architect (§6). **Gelernt:** Ein Wächter, der eine
+  Deklaration über Reflection liest, hält nur, was sein Leser ausgibt; ein Leser, der den Typ auf den Klassennamen
+  kürzt, lässt die Mutation des Elementtyps grün (F-3), und eine Setzung, die der Bau zur öffentlichen API macht,
+  braucht vor der ersten Veröffentlichung eine Zeile in der Spezifikation (F-4, F-5, V-2) — sonst bindet sie die
+  Binärkompatibilität ohne Entscheidung. Das Register zählt beide Seiten (unten).
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-144.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-3)
+  - `BEO-ALL/auslassung-ohne-benennung` (F-1, F-2, F-9)
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-8)
+  - `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-1, V-5)
+  - `BEO-ALL/spec-commit-nach-dem-review` (`cb2b77a1`)
+  - neu `BEO-ALL/spec-setzung-wird-oeffentliche-api` (F-4, F-5, F-6, V-2)
+  - neu `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (V-3)
+  - Keine Klasse trifft: F-7 (INFO, akzeptiert, trat einmal auf) und die Test-Zeilen über 120 Zeichen (V-4; die Regel
+    gilt für `src/main`, `BEO-ALL/kotlin-zeile-ueber-120-zeichen` zählt sie nicht).
+  - Schwelle 3: Die fünf vorhandenen Klassen tragen `verkörpert`; die zwei neuen liegen bei 1×. `wave-002-ports` läuft,
+    ein Lese-Schritt ist mit diesem Slice nicht fällig.
+- **Folge-Slices:** keiner neu. Träger der offenen Punkte: `slice-145` (`@ExtendsType`, Kennzeichnungen an fremden
+  Typen, Zusammenführung der drei Kopien des Lesers, Trigger: Start), `slice-147` (Signaturstand, ob er die Annotationen
+  von `blf-api` trägt), `slice-075` (Test auf Logik im Typmodul), der Architect (Voreinstellungen, V-2) und das
+  Register.
+- **Risiken aus §6:** alle mit Ausgang (§6): entfallen Logik im Typmodul, F-1, F-3, F-8, F-9, V-1, V-3, V-5; weiter
+  offen mit Träger und Trigger die Lücke V-2, `@ExtendsType`, die drei Kopien, die Setzungen als öffentliche API, der
+  Java-Fall, F-6 und F-7.
+- **Drei Paarungen:** Anker: keine neue Regel mit Anker `seit slice-144`; die Sensoren sind die Tests oben. Folge-Slice:
+  keiner angelegt; Träger sind `slice-145`, `slice-147`, der Architect (V-2) und das Register. Register: die sieben
+  Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
