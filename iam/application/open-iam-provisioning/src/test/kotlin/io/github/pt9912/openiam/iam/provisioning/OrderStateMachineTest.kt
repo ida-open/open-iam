@@ -167,6 +167,42 @@ class OrderStateMachineTest {
     }
 
     @Test
+    fun `ein nicht lesbarer Istzustand zählt als lesende Wiederholung, im Sichtbarkeitsfenster wie außerhalb`() {
+        val open = order.copy(attempts = 2, readRetries = 3, outcomeUnknown = true, visibleUntil = now.plusSeconds(300))
+        val unreadable = OrderStateMachine.mismatch(open, readable = false, now, NO_JITTER, secs(60))
+        assertEquals(OrderState.RECONCILING, unreadable.state)
+        assertTrue(unreadable.outcomeUnknown)
+        assertEquals(4, unreadable.readRetries)
+        assertEquals(2, unreadable.attempts)
+        assertEquals(now.plusSeconds(60), unreadable.nextRunAt, "r des Ziels, nicht der Backoff des Fensters")
+
+        val waiting = OrderStateMachine.mismatch(open, readable = true, now, NO_JITTER, secs(60))
+        assertEquals(3, waiting.readRetries, "das Lesen im Fenster zählt nicht (SPEC-138 Nr. 5)")
+        assertEquals(now.plusSeconds(2), waiting.nextRunAt)
+
+        val closed = OrderStateMachine.mismatch(open.copy(visibleUntil = null), readable = false, now, NO_JITTER, secs(60))
+        assertEquals(4, closed.readRetries)
+        assertEquals(now.plusSeconds(60), closed.nextRunAt)
+    }
+
+    @Test
+    fun `die lesenden Wiederholungen eines nicht lesbaren Istzustands enden nach der Grenze in der Quarantäne`() {
+        val before = order.copy(attempts = 1, outcomeUnknown = true, readRetries = ProvisioningLimits.MAX_READ_RETRIES - 1)
+        val last = OrderStateMachine.mismatch(before, readable = false, now, NO_JITTER)
+        assertEquals(OrderState.RECONCILING, last.state)
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES, last.readRetries)
+
+        val exhausted = OrderStateMachine.mismatch(before.copy(readRetries = ProvisioningLimits.MAX_READ_RETRIES), readable = false, now, NO_JITTER)
+        assertEquals(OrderState.QUARANTINED, exhausted.state)
+        assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, exhausted.lastReasonCode)
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES + 1, exhausted.readRetries)
+
+        val readable = OrderStateMachine.mismatch(before.copy(readRetries = ProvisioningLimits.MAX_READ_RETRIES), readable = true, now, NO_JITTER)
+        assertEquals(OrderState.RECONCILING, readable.state, "eine lesbare Abweichung zählt nicht gegen die lesenden Wiederholungen")
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES, readable.readRetries)
+    }
+
+    @Test
     fun `retryAfter ändert weder Versuchs- noch Lesezähler`() {
         val withR = OrderStateMachine.readFailed(order, retryable(secs(120)), now, NO_JITTER)
         val without = OrderStateMachine.readFailed(order, retryable(null), now, NO_JITTER)

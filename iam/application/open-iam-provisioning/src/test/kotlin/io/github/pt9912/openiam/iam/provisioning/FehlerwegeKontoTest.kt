@@ -1,0 +1,256 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.util.UUID
+
+/**
+ * Fehlerwege im Schreiben von Konto und Zuweisung: der nicht lesbare Istzustand im Sichtbarkeitsfenster (SPEC-138 Nr. 5,
+ * SPEC-210), das Konto, das nicht geschrieben werden kann (SPEC-253 Nr. 10 c)), der Lauf, den ein anderer überholt
+ * (SPEC-365 Nr. 3 a)), `permissions` und die Zahl der Zuweisungen der Meldung (SPEC-308 Nr. 1 a)) und der Entzug, den die
+ * Vorgabe nicht führen kann (SPEC-137 Nr. 11).
+ */
+class FehlerwegeKontoTest : ProvisioningFixture() {
+    private val window = Duration.ofSeconds(300)
+    private val delayedWorker = ProvisioningWorker(
+        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, random = NO_JITTER),
+        { listOf(tenant) },
+    )
+
+    /** Die schreibenden Aufrufe eines Auftrags, der das Konto anlegt und die Rolle zuordnet. */
+    private companion object {
+        const val CREATE_AND_ASSIGN = 2
+    }
+
+    private fun roleAssignments() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        relations.byTarget(tx, tenant, "role_assignment", identity, 2 * DesiredStateRecorder.MAX_ASSIGNMENTS)
+    }
+
+    // SPEC-210 zählt den nicht lesbaren Istzustand als lesende Wiederholung, SPEC-138 Nr. 5 das Lesen im Fenster nicht.
+
+    @Test
+    fun `ein nicht lesbarer Istzustand im Sichtbarkeitsfenster zählt als lesende Wiederholung und wartet auf das Retry-After des Ziels`() {
+        managed()
+        target.readFailureAfterApply = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = Duration.ofSeconds(60))
+        assign()
+        val start = clock.now
+
+        delayedWorker.runOnce()
+
+        val order = orders().single()
+        assertEquals(start.plus(window), order.visibleUntil, "das Fenster läuft")
+        assertEquals(OrderState.RECONCILING, order.state)
+        assertTrue(order.outcomeUnknown)
+        assertEquals(1, order.attempts)
+        assertEquals(1, order.readRetries, "der nicht lesbare Istzustand zählt gegen PROVISIONING_MAX_READ_RETRIES")
+        assertEquals(start.plusSeconds(60), order.nextRunAt, "Retry-After des Ziels, nicht der Backoff des Fensters")
+    }
+
+    // Ein Konto, das sich nicht schreiben lässt, lässt den Auftrag nicht in IN_PROGRESS stehen.
+
+    @Test
+    fun `eine andere Ausnahme als TransactionFailed beim Schreiben des Kontos zählt als lesende Wiederholung, der nächste Lauf holt das Konto nach`() {
+        assign()
+        objects.failNextInsert = IllegalStateException("Konto nicht schreibbar")
+
+        worker.runOnce()
+
+        assertNull(worker.lastFailure.get(), "der Lauf fängt die Ausnahme, sie erreicht den Worker nicht")
+        val failed = orders().single()
+        assertEquals(OrderState.RETRYABLE, failed.state)
+        assertEquals(1, failed.readRetries)
+        assertEquals(1, failed.attempts)
+        assertTrue(failed.outcomeUnknown, "der gesendete Aufruf ist bis zum Lesen nicht geklärt")
+        assertNull(account())
+        assertFalse(pair().everManaged)
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
+
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertNotNull(account())
+        assertTrue(pair().everManaged)
+        assertEquals(CREATE_AND_ASSIGN, target.writes, "kein zweites Schreiben im Ziel")
+        assertEquals(1, target.users.size)
+    }
+
+    @Test
+    fun `ein dauerhafter Fehler beim Schreiben des Kontos endet nach den lesenden Wiederholungen in der Quarantäne`() {
+        assign()
+        objects.failInserts = IllegalStateException("Konto nicht schreibbar")
+
+        repeat(ProvisioningLimits.MAX_READ_RETRIES) {
+            worker.runOnce()
+            assertEquals(OrderState.RETRYABLE, orders().single().state)
+            clock.advance(Duration.ofSeconds(300))
+        }
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES, orders().single().readRetries)
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, order.lastReasonCode)
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES + 1, order.readRetries)
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
+        assertNull(account())
+        clock.advance(Duration.ofSeconds(300))
+        assertEquals(0, worker.runOnce(), "ein Auftrag in der Quarantäne ist nicht fällig")
+    }
+
+    @Test
+    fun `Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück`() {
+        assign()
+        objects.failInserts = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+
+        repeat(3) {
+            worker.runOnce()
+            val stuck = orders().single()
+            assertEquals(0, stuck.readRetries, "kein Lesefehler zählt")
+            assertEquals(1, stuck.attempts)
+            assertTrue(stuck.outcomeUnknown)
+            assertTrue(stuck.state in listOf(OrderState.IN_PROGRESS, OrderState.RECONCILING), "nicht in der Quarantäne: ${stuck.state}")
+            clock.advance(ProvisioningLimits.LEASE.plusSeconds(1))
+        }
+
+        objects.failInserts = null
+        worker.runOnce()
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
+    }
+
+    // Ein überholter Lauf kann einen Nachweis speichern; er sendet nichts und macht kein fremdes Objekt verwaltet.
+
+    /** Ein anderer Worker übernimmt die Lease des laufenden Auftrags, einmal, zu Beginn des `apply`. */
+    private fun overtakeOnce() {
+        target.onApply = {
+            target.onApply = {}
+            val claimed = orders().single()
+            uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+                val takeover = mapOf(
+                    "lease_version" to TypedValue.Integer(claimed.leaseVersion + 1),
+                    "version" to TypedValue.Integer(claimed.version + 1),
+                )
+                check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(claimed.orderId), Record(emptyMap()), Record(takeover)))
+            }
+        }
+    }
+
+    private fun proofs() = records.all(tenant, ProvisioningRecords.CREATION_TABLE).map { (it.fields.getValue("marker") as TypedValue.Text).value }
+
+    @Test
+    fun `ein überholter Lauf speichert höchstens einen Nachweis ohne Objekt, der nächste Lauf legt das Objekt mit ihm an`() {
+        overtakeOnce()
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(0, target.writes, "ein überholter Lauf sendet nichts")
+        assertTrue(target.users.isEmpty())
+        val stored = proofs().single()
+        assertEquals(0, orders().single().attempts)
+        assertEquals(2, orders().single().leaseVersion, "der Stand des übernehmenden Workers bleibt")
+
+        clock.advance(ProvisioningLimits.LEASE.plusSeconds(1))
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(listOf(stored), proofs(), "es bleibt bei einem Nachweis")
+        assertEquals(stored, target.users.values.single().marker, "das Objekt trägt das Kennzeichen des Nachweises")
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
+    }
+
+    @Test
+    fun `nach einem überholten Lauf wird ein fremdes Objekt mit gleichem Abgleichsmerkmal nicht verwaltet`() {
+        overtakeOnce()
+        assign()
+        worker.runOnce()
+        target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf(), marker = "fremdes-kennzeichen")
+
+        clock.advance(ProvisioningLimits.LEASE.plusSeconds(1))
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.SCOPE_VIOLATION, order.lastReasonCode)
+        assertEquals(0, target.writes)
+        assertNull(account())
+        assertFalse(pair().everManaged)
+    }
+
+    // permissions und die Zahl der Zuweisungen brechen die Meldung, sie schneiden nichts ab.
+
+    @Test
+    fun `ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
+        listOf("kein json", "{}", "null", "[1]", "[\"reports.read\", 1]").forEach { text ->
+            objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text(text))))
+
+            assertThrows<RuntimeException>(text) { assign() }
+
+            assertTrue(orders().isEmpty(), text)
+            assertTrue(roleAssignments().isEmpty(), "die Zuweisung der Meldung bleibt nicht stehen: $text")
+            assertTrue(target.users.isEmpty(), text)
+        }
+    }
+
+    private fun assignOthers(count: Int) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        repeat(count) {
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1))
+        }
+    }
+
+    @Test
+    fun `eine Zuweisung unterhalb von MAX_ASSIGNMENTS gelingt`() {
+        assignOthers(DesiredStateRecorder.MAX_ASSIGNMENTS - 2)
+
+        assign()
+
+        assertEquals(1, orders().size)
+        assertEquals(DesiredStateRecorder.MAX_ASSIGNMENTS - 1, roleAssignments().size)
+    }
+
+    @Test
+    fun `ab MAX_ASSIGNMENTS Zuweisungen scheitert die Meldung, nichts wird abgeschnitten`() {
+        assignOthers(DesiredStateRecorder.MAX_ASSIGNMENTS - 1)
+
+        assertThrows<IllegalStateException> { assign() }
+
+        assertTrue(orders().isEmpty())
+        assertEquals(DesiredStateRecorder.MAX_ASSIGNMENTS - 1, roleAssignments().size, "die Zuweisung der Meldung bleibt nicht stehen")
+    }
+
+    // pending zählt das Entfernen eines Werts aus einem Feld nicht, outstanding zählt es.
+
+    @Test
+    fun `Grenze - ein Wert, der aus einem Feld fällt, hält den Auftrag nach einer verbotenen Zuordnung nicht offen`() {
+        managedGrants(true, emptySet(), emptySet(), TargetObjectState.ACTIVE, listOf(TargetGrant("REALM_ROLE", "admin")))
+        target.extraDifferences = listOf(
+            Difference(DifferenceKind.ATTRIBUTE, "groups", old = listOf("a", "b").map(TypedValue::Text), new = listOf(TypedValue.Text("a"))),
+        )
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
+        assertTrue(target.applied.isEmpty(), "kein apply: die Vorgabe der Entzüge trägt keine Felder")
+    }
+}

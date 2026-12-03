@@ -42,9 +42,7 @@ class KontoTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals("Konto nicht schreibbar", worker.lastFailure.get()?.message)
-
-        assertTrue(orders().single().state != OrderState.VERIFIED, "Übergang und Konto stehen in einer Transaktion")
+        assertEquals(OrderState.RETRYABLE, orders().single().state, "Übergang und Konto stehen in einer Transaktion")
         assertNull(account())
         assertFalse(pair().everManaged)
     }

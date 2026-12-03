@@ -184,7 +184,11 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
     /** Der nächste `insert` scheitert mit dieser Ausnahme. */
     var failNextInsert: RuntimeException? = null
 
+    /** Jeder `insert` scheitert mit dieser Ausnahme, bis sie `null` ist. */
+    var failInserts: RuntimeException? = null
+
     override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        failInserts?.let { throw it }
         failNextInsert?.let {
             failNextInsert = null
             throw it

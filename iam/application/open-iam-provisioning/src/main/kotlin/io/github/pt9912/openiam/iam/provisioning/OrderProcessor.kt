@@ -377,6 +377,11 @@ class OrderProcessor(
             store(current.copy(externalId = externalId, version = current.version + 1))
         }
 
+        /**
+         * Speichert den Nachweis der Anlage vor dem Senden (SPEC-365 Nr. 3 c)). Grenze: Die Methode prüft `lost`, nicht die
+         * Lease; ein überholter Lauf kann einen Nachweis speichern, sein `beforeWrite` endet danach mit `STOP`. Es entsteht
+         * höchstens ein Nachweis ohne Objekt; der nächste Lauf legt das Objekt mit ihm an.
+         */
         override fun recordCreation(proof: CreationProof) {
             check(!lost) { "Lease verloren" }
             unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
@@ -402,7 +407,12 @@ class OrderProcessor(
 
         /**
          * Compare-and-Set in eigener Transaktion; mit `VERIFIED` schreibt dieselbe Transaktion das Konto (SPEC-253 Nr. 10 c)).
-         * Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr.
+         * Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr. Eine andere Ausnahme als
+         * `TransactionFailed` beim Schreiben von `VERIFIED` (das Konto ist nicht schreibbar) lässt den Auftrag nicht in
+         * `IN_PROGRESS` stehen: Sie zählt als lesender Fehler ([OrderStateMachine.readFailed]) und endet nach
+         * `PROVISIONING_MAX_READ_RETRIES` in der Quarantäne. Ein `TransactionFailed` bleibt verlorene Lease: Der Auftrag
+         * bleibt liegen, und der Ablauf der Lease zählt bei unbekanntem Ausgang nicht (SPEC-119 Nr. 3 a)). Eine Ausnahme beim
+         * Schreiben eines anderen Übergangs verlässt `runDue`.
          */
         private fun store(next: ProvisioningOrder): Boolean {
             if (lost) return false
@@ -414,9 +424,19 @@ class OrderProcessor(
                 }
             } catch (failure: TransactionFailed) {
                 false
+            } catch (failure: RuntimeException) {
+                if (next.state != OrderState.VERIFIED) throw failure
+                return accountNotWritten(next, failure)
             }
             if (written) current = next else lost = true
             return written
+        }
+
+        /** Das Konto ließ sich nicht schreiben: Der Auftrag bleibt offen und zählt einen lesenden Fehler; das Log nennt Auftrag und Mandant. */
+        private fun accountNotWritten(next: ProvisioningOrder, failure: RuntimeException): Boolean {
+            log.log(System.Logger.Level.ERROR, "Auftrag ${next.orderId} im Mandanten ${next.tenantId.value}: Konto nicht geschrieben (${failure::class.java.name})", failure)
+            finish { OrderStateMachine.readFailed(it, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random) }
+            return false
         }
     }
 

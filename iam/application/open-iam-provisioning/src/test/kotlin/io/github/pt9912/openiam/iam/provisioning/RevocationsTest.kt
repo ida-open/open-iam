@@ -95,6 +95,13 @@ class RevocationsTest {
         assertFalse(Revocations.pending(desired(null), held.copy(differences = listOf(Difference(DifferenceKind.ASSIGN, "editor")))))
     }
 
+    @Test
+    fun `Grenze - ein Wert, der aus einem Feld fällt, ist ein Entzug nach outstanding, nicht nach pending`() {
+        val shown = showing(Difference(DifferenceKind.ATTRIBUTE, "groups", old = listOf(TypedValue.Text("a"), TypedValue.Text("b")), new = listOf(TypedValue.Text("a"))))
+        assertEquals(1, Revocations.outstanding(shown, emptyList()).size)
+        assertFalse(Revocations.pending(desired(null), shown), "die Vorgabe der Entzüge trägt keine Felder, ein apply könnte ihn nicht senden")
+    }
+
     private fun showing(vararg differences: Difference) = held.copy(differences = differences.toList())
 
     /** Die Entzüge, die das Lesen noch zeigt und das Ziel nicht abwies (SPEC-137 Nr. 11 c) (3)): Art und Name entscheiden. */

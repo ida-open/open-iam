@@ -27,8 +27,9 @@ internal object Revocations {
 
     /**
      * Ein Entzug steht aus: eine getragene Zuordnung, die die Vorgabe nicht verlangt, oder ein anderer Zustand als [goal].
-     * Kopplung: `pending` zählt das Entfernen eines Werts aus einem Feld (`ATTRIBUTE`) nicht, [outstanding] zählt es; `goal`
-     * trägt keine Felder, und solange `TargetObject` keine kennt, stimmen beide überein.
+     * Grenze: `pending` zählt das Entfernen eines Werts aus einem Feld (`ATTRIBUTE`) nicht, [outstanding] zählt es. `goal`
+     * trägt keine Felder, ein `apply` mit ihr sendet diesen Entzug nicht; ein Auftrag mit verbotener Zuordnung endet nach
+     * einem solchen Wert mit der Rechtegrenze, ohne `apply`. Solange `TargetObject` keine Felder kennt, stimmen beide überein.
      */
     fun pending(goal: TargetObject, observed: ObservedObject): Boolean =
         observed.differences.any { it.kind == DifferenceKind.REVOKE } || goal.state != null && goal.state != observed.state

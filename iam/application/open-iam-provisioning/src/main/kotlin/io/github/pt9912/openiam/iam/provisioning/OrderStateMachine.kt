@@ -185,7 +185,9 @@ object OrderStateMachine {
 
     /**
      * Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). Läuft das
-     * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]).
+     * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]). Ein nicht lesbarer Istzustand
+     * ist eine lesende Wiederholung (SPEC-210), auch im Fenster: Er zählt gegen `MAX_READ_RETRIES`, wartet das `Retry-After`
+     * des Ziels ab und endet danach mit `RETRIES_EXHAUSTED`.
      */
     fun mismatch(
         order: ProvisioningOrder,
@@ -193,20 +195,35 @@ object OrderStateMachine {
         now: Instant,
         random: Random,
         retryAfter: Duration? = null,
-    ): ProvisioningOrder =
-        if (readable && order.visibleUntil?.isAfter(now) == true) {
-            visibilityWait(order, now, random)
-        } else if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
+    ): ProvisioningOrder = when {
+        readable && order.visibleUntil?.isAfter(now) == true -> visibilityWait(order, now, random)
+        order.attempts >= ProvisioningLimits.MAX_ATTEMPTS ->
             quarantine(order, if (readable) VERIFICATION_MISMATCH else RETRIES_EXHAUSTED, null)
+        readable -> order.copy(
+            state = OrderState.RECONCILING,
+            outcomeUnknown = false,
+            nextRunAt = now,
+            leaseUntil = null,
+            version = order.version + 1,
+        )
+        else -> unreadable(order, now, random, retryAfter)
+    }
+
+    private fun unreadable(order: ProvisioningOrder, now: Instant, random: Random, retryAfter: Duration?): ProvisioningOrder {
+        val retries = order.readRetries + 1
+        return if (retries > ProvisioningLimits.MAX_READ_RETRIES) {
+            quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = retries)
         } else {
             order.copy(
                 state = OrderState.RECONCILING,
-                outcomeUnknown = !readable,
-                nextRunAt = if (readable) now else now.plus(ProvisioningLimits.wait(order.attempts, retryAfter, random)),
+                readRetries = retries,
+                outcomeUnknown = true,
+                nextRunAt = now.plus(ProvisioningLimits.wait(order.attempts, retryAfter, random)),
                 leaseUntil = null,
                 version = order.version + 1,
             )
         }
+    }
 
     /** `apply` endete mit `STOPPED`: Lease oder Überholung; der nächste Lauf liest zuerst. */
     fun stopped(order: ProvisioningOrder, now: Instant): ProvisioningOrder = order.copy(

@@ -106,13 +106,21 @@ class DesiredStateRecorder(
         DirectoryState.DELETED -> Intent(TargetObjectState.DISABLED, emptySet())
     }
 
+    /**
+     * Die Berechtigungen aller Rollen, die der Identität zugewiesen sind. Grenze: Ab [MAX_ASSIGNMENTS] Zuweisungen einer
+     * Identität bricht die Meldung mit `check`; die Zuweisung scheitert, der Sollzustand liest nie eine abgeschnittene Menge.
+     */
     private fun entitlements(tx: Transaction, tenantId: TenantId, identityId: UUID): Set<String> {
         val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, MAX_ASSIGNMENTS)
         check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
         return roles.flatMap { permissions(tx, tenantId, it.sourceId) }.toSet()
     }
 
-    /** `permissions` der Rolle (SPEC-308 Nr. 1 a)): ein JSON-Array von Texten im Textattribut; ohne Rolle oder Attribut leer. */
+    /**
+     * `permissions` der Rolle (SPEC-308 Nr. 1 a)): ein JSON-Array von Texten im Textattribut; ohne Rolle oder Attribut leer.
+     * Grenze: Ein Text, der kein JSON-Array aus Texten ist, bricht die Meldung mit einer Ausnahme in der Transaktion der
+     * Zuweisung; die Zuweisung scheitert, nichts wird abgeschnitten. Die Form prüft das Schreiben der Rolle noch nicht.
+     */
     private fun permissions(tx: Transaction, tenantId: TenantId, roleId: UUID): List<String> {
         val role = objects.find(tx, tenantId, ROLE_TYPE_ID, roleId, forUpdate = false)
         val text = role?.properties?.get(PERMISSIONS) as TypedValue.Text? ?: return emptyList()
