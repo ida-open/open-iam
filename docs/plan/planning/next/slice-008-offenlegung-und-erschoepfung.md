@@ -20,7 +20,7 @@ bleiben leer.
 
 **Berührte Spec-Stellen:** `SPEC-113`, `SPEC-126`, `SPEC-313`, `SPEC-352`, `SPEC-387`; `ARC-056`, `ARC-082`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-008`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
