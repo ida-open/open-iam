@@ -8901,8 +8901,7 @@ Endpunktkonfiguration.
     ist die Ursache `TRANSPORT_NOT_SECURED` (bei der Datenhaltung ein Fehler der Initialisierung, SPEC-129); fehlt ein
     anderes Secret, scheitert der Aufbau wie bei einer nicht erreichbaren Gegenstelle, und der nächste Aufbau ruft
     `resolve` erneut auf (1).
-  - (3) Kein geheimer Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht (SPEC-141 Nr. 1); die `clientId` ist
-    kein geheimer Wert; der Adapter besteht die
+  - (3) Kein Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht (SPEC-141 Nr. 1); der Adapter besteht die
     Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle.
 
 ### SPEC-096 — Authentisierungs- und Connector-Negativtests
@@ -19426,3 +19425,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Prüfpunkt der Audit-Kette: Die Sperre des Kettenkopfs gilt je Versuch, zwischen den Versuchen der Wiederholung hält die Erzeugung keine; Prüffall `SEC-97` fügt einen Append in der Pause ein (SPEC-222 Nr. 3) |
 | 2026-12-03 | Bestandsaufnahme: Der Datensatz des Laufs zählt keine Versuche, ein Lauf, der den Worker jedes Mal abstürzen lässt, endet erst mit Entfernen des Ziels oder Restore; die Lease nach SPEC-486 Nr. 1 gilt nicht für `InventoryRun` (SPEC-363 Nr. 2, SPEC-531 Nr. 1) |
 | 2026-12-03 | Aktivierungsaufträge: `E2E-053` baut ohne Zahl der Gruppengröße, trennt die zwei Läufe und nennt im Orakel den Auftrag des abgelösten Stands; `PERS-CT-12` prüft die Eindeutigkeit je `(packageId, sequence, typeId)`, `updateActivation` und `openActivations` (SPEC-441 Nr. 6) |
+| 2026-12-03 | Kein Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht, auch keine `clientId`: Sie gehört zu den Zugangsdaten eines Clients und steht nicht in einer Textform (SPEC-095 f) (3)) |
