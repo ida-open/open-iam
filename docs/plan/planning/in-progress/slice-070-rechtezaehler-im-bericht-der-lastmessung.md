@@ -32,11 +32,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-203` Nr. 1 verlangt im Bericht der Lastmessung für jede Transaktion, die den Rechtezähler erhöht, Haltezeit und
-Wartezeit am Rechtezähler (`SPEC-386` Nr. 6) neben Commit-Latenz und Wartezeit am Kettenkopf. Heute nennt Nr. 1 allein den
-Kettenkopf als serielle Grenze je Mandant; im Prototyp von `slice-036` band der Rechtezähler enger (Messbericht §5), und
-die Grenze je Mandant für rechterelevante Änderungen bliebe auch nach dem Release-Gate unbelegt (Steering-Loop-Eintrag
-von `slice-036`).
+**Ziel:** `SPEC-203` Nr. 1 verlangt im Bericht der Lastmessung für jede Transaktion, die den Rechtezähler erhöht,
+Haltezeit und Wartezeit am Rechtezähler (`SPEC-386` Nr. 6) neben Commit-Latenz und Wartezeit am Kettenkopf. Heute
+nennt Nr. 1 allein den Kettenkopf als serielle Grenze je Mandant; im Prototyp von `slice-036` band der Rechtezähler
+enger (Messbericht §5), und die Grenze je Mandant für rechterelevante Änderungen bliebe auch nach dem Release-Gate
+unbelegt (Steering-Loop-Eintrag von `slice-036`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
