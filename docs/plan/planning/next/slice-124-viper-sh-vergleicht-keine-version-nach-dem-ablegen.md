@@ -11,7 +11,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** `SPEC-487` Anm. 4 — nur gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** w1 (Zweig slice-124)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
