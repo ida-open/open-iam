@@ -20,7 +20,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-040`, `SPEC-057`, `SPEC-112`, `SPEC-113`, `SPEC-255`, `SPEC-383`, `SPEC-456`,
 `SPEC-222`, `SPEC-462`, `SPEC-489`, `SPEC-491`, `SPEC-492`; `ARC-004`, `ARC-057`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-018.
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.
 
