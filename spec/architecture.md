@@ -2870,6 +2870,7 @@ stateDiagram-v2
     RUNNING --> COMPLETED : alle Seiten gelesen, Bericht des Ziels ersetzt
     RUNNING --> FAILED : Seitenfehler, erschöpfte Wiederholungen oder mehr als INVENTORY_MAX_ACCOUNTS Konten
     RUNNING --> FAILED : Restore (RESTORE)
+    RUNNING --> FAILED : Entfernen des Ziels durch den Betreiber
   }
 ```
 
@@ -2878,10 +2879,11 @@ nur den jüngsten ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zi
 gesperrten Mandanten ruht der Lauf ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 2). Ein
 Restore setzt Läufe in `RUNNING` auf `FAILED`
 ([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
-Nr. 8). Aus `COMPLETED` und `FAILED` nennt die Spezifikation keinen Übergang; was mit einem Lauf in `RUNNING` geschieht,
-wenn der Betreiber sein Ziel entfernt
-([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4), legt sie nicht fest,
-und das Diagramm zeichnet dafür keine Kante.
+Nr. 8). Entfernt der Betreiber das Ziel, wird ein Lauf in `RUNNING` in derselben Transaktion `FAILED`
+([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4 d)); ein Lauf, der
+danach fertig wird, schreibt keinen Bericht
+([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 8). Aus `COMPLETED` und `FAILED` nennt die
+Spezifikation keinen Übergang.
 
 Spezifikation zum Diagramm: [SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
 [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),

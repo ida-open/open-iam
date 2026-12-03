@@ -16,9 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
 
-**Berührte Spec-Stellen:** `SPEC-359` Nr. 2 · `SPEC-360` · `SPEC-363` Nr. 2 · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 ·
-`QUE-E2E-007` · `BES-E2E-004` · `POL-E2E-055` · `POL-E2E-056` · `PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` ·
-`ARC-061`
+**Berührte Spec-Stellen:** `SPEC-359` Nr. 2 und Nr. 3 · `SPEC-360` · `SPEC-363` Nr. 2, Nr. 8 und Nr. 9 · `SPEC-357`
+Nr. 4 · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 · `QUE-E2E-007` · `BES-E2E-004` · `BES-E2E-009` · `POL-E2E-055` ·
+`POL-E2E-056` · `PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` · `ARC-061`
 
 **Verantwortlich:** w1 (Zweig slice-091)
 
@@ -44,7 +44,7 @@ Lücke; die Sicht führt für diesen Gegenstand kein Diagramm.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Änderungen an `spec/specification.md` über je einen Satz zum Anfangszustand einer Maschine samt Pflichtfall hinaus —
+- Änderungen an `spec/specification.md` über je einen Satz zu einer Lücke der Zustände samt Pflichtfall hinaus —
   die Sicht ist abgeleitet; wo die Spezifikation eine Verhaltensentscheidung offen lässt, steht das als Lücke im Plan
   und führt zu einem eigenen Slice, nicht in das Diagramm.
 - Die Verlinkung der `SPEC-*`- und `ARC-*`-Nennungen — Gegenstand von `slice-077-sicht-verlinkung-der-kennungen`; die
@@ -88,8 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Zustandsdiagramme der Läufe samt Verweisen auf die Abschnitte |
-| `spec/specification.md` | update | Anfangszustand der fünf Maschinen, je ein Satz, und fünf Pflichtfälle |
-| `docs/plan/planning/open/slice-130-spec-luecken-laeufe-ziel-entfernen-und-probelauf.md` | neu | Träger der Lücken 6 und 7 |
+| `spec/specification.md` | update | Anfangszustand der fünf Maschinen, Ziel entfernt während der Bestandsaufnahme, Probelauf als Lauf: je ein Satz, dazu Pflichtfälle |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -104,10 +103,11 @@ Zielkonfiguration (nach Punkt d, vor dem Ablauf der Zielkonfiguration), die Neua
 Abschnitt (nach dem Diagramm der Änderung der Zielkonfiguration) und der Lauf der Pseudonymisierung in
 Pseudonymisierung (nach dem Diagramm der Rückführung). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die
 Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von `slice-077`. Plan-Änderung gegenüber dem Stand
-beim Anspruch: Die Spezifikation trägt je einen Satz zum Anfangszustand der Maschinen (Lücken 1 bis 5) und fünf
-Pflichtfälle tragen die Aussage im Aufbau und im Orakel; die Beauftragung des Operators nennt das Schließen dieser
-Lücken in der Spezifikation, und §1 ist entsprechend gefasst. Die Neuableitung und ihr Fehleintrag stehen als zwei
-Diagramme unter einer Überschrift, weil ein `[*]` je Rahmen nur eine Maschine trägt.
+beim Anspruch: Die Spezifikation trägt je einen Satz zu den Lücken 1 bis 7, und die Pflichtfälle tragen die Aussage im
+Aufbau und im Orakel (Lücke 6 in `BES-E2E-009`, Lücke 7 in `QUE-E2E-007`); ein Folge-Slice entfällt; die Beauftragung
+des Operators nennt das Schließen dieser Lücken in der Spezifikation, und §1 ist entsprechend gefasst. Das Diagramm
+der Bestandsaufnahme trägt die Kante von `RUNNING` nach `FAILED` beim Entfernen des Ziels. Die Neuableitung und ihr
+Fehleintrag stehen als zwei Diagramme unter einer Überschrift, weil ein `[*]` je Rahmen nur eine Maschine trägt.
 
 Kanten und ihre Stütze in der Spezifikation:
 
@@ -138,23 +138,26 @@ Lücken der Spezifikation (nicht Diagramminhalt):
 
 1. `SPEC-359` nannte den Zustand nicht, in dem ein Lauf einer Quelle entsteht: in der Spezifikation geschlossen
    (Nr. 2, „in `RUNNING`, gleich welcher `kind`“). Folge: Ein Probelauf ist in der Planung `RUNNING`; ob er dann ein
-   Lauf im Sinn von Nr. 3 ist, ist die Frage 2 von `slice-130-spec-luecken-laeufe-ziel-entfernen-und-probelauf`.
+   Lauf im Sinn von Nr. 3 ist, ist Lücke 7.
 2. `SPEC-363` nannte den Zustand nicht, in dem eine Bestandsaufnahme entsteht: in der Spezifikation geschlossen (Nr. 2).
 3. `SPEC-408` Nr. 7 d) nannte den Zustand nicht, in dem eine Neuableitung entsteht: in der Spezifikation geschlossen.
 4. `SPEC-408` Nr. 7 d) (5) nannte den Zustand nicht, in dem ein Fehleintrag entsteht: in der Spezifikation geschlossen.
 5. `SPEC-241` Nr. 2 nannte den Zustand nicht, in dem ein Lauf der Pseudonymisierung entsteht, und nicht, wie sich
    `RUNNING` zu `IN_PROGRESS` der Übergänge verhält: in der Spezifikation geschlossen.
-6. Offen, Träger `slice-130-spec-luecken-laeufe-ziel-entfernen-und-probelauf`: Die Spezifikation nennt nicht, was ein
-   Lauf der Bestandsaufnahme in `RUNNING` wird, wenn der Betreiber das Ziel entfernt (`SPEC-357` Nr. 4, `SPEC-363`
-   Nr. 8, Nr. 9). Das Diagramm zeichnet keine Kante, die Sicht nennt die Lücke.
-7. Offen, Träger `slice-130-spec-luecken-laeufe-ziel-entfernen-und-probelauf`: Frage 2 aus Lücke 1.
+6. In der Spezifikation geschlossen (`SPEC-357` Nr. 4 d), `SPEC-363` Nr. 8 und Nr. 9): Entfernt der Betreiber das Ziel,
+   wird ein Lauf der Bestandsaufnahme in `RUNNING` in derselben Transaktion `FAILED` mit `INVENTORY_FAILED` und
+   `failureReason` `TARGET_REMOVED`; ein später fertig werdender Lauf schreibt keinen Bericht, weil der Übergang nach
+   `COMPLETED` nur aus `RUNNING` unter der `version` des Laufs geschieht. Das Diagramm zeichnet die Kante.
+7. In der Spezifikation geschlossen (`SPEC-359` Nr. 3): Ein Probelauf in `RUNNING` ist ein Lauf im Sinn der Nummer,
+   jeder Aufruf neben ihm ist `SOURCE_RUN_ACTIVE`. Das Lastenheft nennt je Quelle höchstens einen Lauf zugleich und
+   schweigt zum Probelauf daneben; gewählt ist die Lesart, die keinen zweiten Lauf zulässt.
 
 Gelesen wurden `SPEC-359` Nr. 1 bis Nr. 10, `SPEC-360` Nr. 1 bis Nr. 10, `SPEC-356` Nr. 4 c) bis Nr. 7, `SPEC-357`
 Nr. 4, `SPEC-363` Nr. 1 bis Nr. 9, `SPEC-366` Nr. 8, `SPEC-408` Nr. 1 bis Nr. 9, `SPEC-241` Nr. 1 bis Nr. 3, `SPEC-484`
 Nr. 1 bis Nr. 7, `SPEC-004` a) bis l), `SPEC-489` Nr. 3 und `SPEC-240` Nr. 1 bis Nr. 5. Nicht gelesen wurden
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) und
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) im Ganzen;
-gelesen sind allein die Fundstellen des Probelaufs.
+gelesen sind die Fundstellen des Probelaufs.
 
 ## 4. Trigger
 
