@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-279` · `SPEC-076` · `SPEC-082` · `SPEC-080` · `SPEC-486` · `SPEC-531`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-146`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
