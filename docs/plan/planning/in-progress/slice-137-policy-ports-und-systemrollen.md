@@ -56,9 +56,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `PolicyPort`, `PolicyReadView`, `AuthorizationStep` stimmen mit `SPEC-382` überein; `PolicyQueryPort`,
       `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` stehen mit ihren Typen.
-- [ ] `POL-CT`, `PDS-CT`, `SRP-CT-01` bis `-03`, `CKP-CT-01` bis `-03` laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble und rot gegen eines mit Verletzung (`POL-CT-05`: Erlaubnis für eine nicht aktive
-      Identität).
+- [ ] `POL-CT` (ohne `POL-CT-06`, siehe §3), `PDS-CT`, `SRP-CT-01` bis `-03`, `CKP-CT-01` bis `-03` laufen im Gerüst von
+      `slice-134` grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (`POL-CT-05`:
+      Erlaubnis für eine nicht aktive Identität).
 - [ ] Die Aufrufer des Durchstichs (`AuthorizationStep`, feste Zuteilung) sind nachgezogen, `make durchstich` grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -87,7 +87,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`main`) | neu | je Familie ein Einstieg mit Fällen (`PolicyContract`, `PolicyDataSourceContract`, `SystemRoleContract`, `CursorKeyContract`) |
 | `blf-testing` (`test`) | neu | Doubles im Speicher mit eigener Verletzungsliste `PolicyDefect` (nicht die gemeinsame `Defect`), eigene Einstiege `PolicyMemoryContracts`, eigener Test der Verletzungen |
 | `blf-testing` (`ContractGateTest`) | update | Bericht und Liste der Fixture-Kennungen führen die vier Ports mit; die einzige Stelle, die der gemeinsame Bericht verlangt |
-| Aufrufer in `blf-policy` (`GrantPolicy`), `blf-security` (`DefaultAuthorizationStep`), `referenzanwendung` (`Basiskomposition`) | update | Signaturänderung von `PolicyPort`, `PolicyReadView`, `Subject`: eine Ursache (Angleichung an `SPEC-382`) |
+| Aufrufer in `blf-policy` (`GrantPolicy`), `blf-security` (`DefaultAuthorizationStep`), `referenzanwendung` (`Basiskomposition`) | update | Signaturänderung von `PolicyPort`, `PolicyReadView`, `Subject`: eine Ursache (Angleichung an `SPEC-382`); `DefaultAuthorizationStep` bildet die Sicht über `PolicyDataSource` |
+| `blf-policy` (`EmptyPolicyData`) | neu | Sicht ohne Objekte und Beziehungen für die feste Zuteilung `GrantPolicy`, die nichts liest; bis der Persistenzadapter die Sicht liefert |
+| `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4) |
 | `blf-persistence-postgresql` (`PostgresStores`), `open-iam-provisioning` (`ProvisioningOrder`) | update | Die zwei neuen Arten von `TypedValue` machen die geschlossenen Auswertungen dort unvollständig; die Arme weisen den Wert ab, wo der Weg ihn nicht schreibt |
 
 **Gelesen wurden** (nicht geändert): `SPEC-385` Nr. 7 und Nr. 8 (Bedeutung von `explicit`, `ALL_OF_TYPE`,
