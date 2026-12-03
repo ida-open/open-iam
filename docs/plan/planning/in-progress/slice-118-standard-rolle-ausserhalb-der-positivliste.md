@@ -9,8 +9,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
 
-**Berührte Spec-Stellen:** `SPEC-220` Nr. 6 a) · `SPEC-137` Nr. 8 · `SPEC-452` Nr. 2 e) — alle nur gelesen, nicht
-geändert.
+**Berührte Spec-Stellen:** `SPEC-220` Nr. 6 a) · `SPEC-137` Nr. 8 und Nr. 11 a) · `SPEC-452` Nr. 2 e) — alle nur
+gelesen, nicht geändert.
 
 **Verantwortlich:** w3 (Zweig slice-118)
 
@@ -70,13 +70,14 @@ Ein Liefer-Punkt:
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` (`Attempt.read`, `Attempt.permitted`, die zwei Aufrufe von `Revocations.goal`) | update | Punkt 1: `permitted` führt die Vorgabe ohne die Zuordnungen außerhalb der Positivliste; `read` reicht dem Ziel nur sie, und das Ziel der Entzüge rechnet aus ihr. `plan` und `blockedReason` rechnen weiter mit `current.desired` |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/StandardRolleAusserhalbPositivlisteTest.kt` | neu | Punkt 1: vier Fälle auf Auftragsebene (ohne Treffer, Treffer ohne Entzug, Treffer mit Entzug, Treffer mit Deaktivieren) |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | `FakeTarget.violatingGrant` beantwortet `readState` und `apply` mit dieser Zuordnung wie der Connector mit `MAPPING_VIOLATION`; `FakeTarget.read` zeichnet die Vorgabe jedes Lesens auf |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/StandardRolleAusserhalbPositivlisteTest.kt` | neu | Punkt 1: fünf Fälle auf Auftragsebene (ohne Treffer, Treffer ohne Entzug, Treffer mit Entzug, Treffer mit Deaktivieren, Vorgabe ohne Angabe zu Zuordnungen) |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | `FakeTarget.violatingGrant` beantwortet `readState` mit dieser Zuordnung wie der Connector mit `MAPPING_VIOLATION`; `FakeTarget.read` zeichnet die Vorgabe jedes Lesens auf |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/Revocations.kt` | update (KDoc) | Das KDoc von `goal` nennt: Die Funktion rechnet aus der Vorgabe, die der Aufrufer reicht; die Positivliste greift im Aufrufer vor dem Aufruf. Das Verhalten bleibt |
 | `docs/reviews/<datum>-slice-118-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
-Nicht berührt: `Grants.kt` (`UserGrants.plan`), `KeycloakTarget.kt` (`readState`), `Revocations.kt` und
-`ProvisioningTest.kt` — gelesen, damit der Fall die Antwort des Ziels nachbildet; ihr Verhalten bei Aufruf mit der
-Standard-Rolle ist `SPEC-220` Nr. 6 a) und bleibt.
+Nicht berührt: `Grants.kt` (`UserGrants.plan`), `KeycloakTarget.kt` (`readState`) und `ProvisioningTest.kt` — gelesen,
+damit der Fall die Antwort des Ziels nachbildet; ihr Verhalten bei Aufruf mit der Standard-Rolle ist `SPEC-220` Nr. 6
+a) und bleibt.
 
 **Gelesen wurden:** `Revocations.kt` (`goal`, `pending`), `Grants.kt` (`UserGrants.plan`: `unknown` ist die
 Standard-Rolle oder eine Art der Positivliste, die der Connector nicht kennt), `KeycloakTarget.kt`,
@@ -85,11 +86,11 @@ Standard-Rolle oder eine Art der Positivliste, die der Connector nicht kennt), `
 
 **Schnitt (festgelegt, 5→4):** `read` kürzt die Vorgabe um die Zuordnungen, die `inPositiveList` nicht nennt, bevor es
 `readState` ruft; derselbe Filter steht in `permitted()`, und `plan` und `execute` rufen `Revocations.goal` mit
-`permitted()` statt mit `current.desired`. `Revocations.goal` ändert sich nicht: `RevocationsTest` legt fest, dass die
-Entzugsvorgabe getragene Client-Rollen und Gruppen behält, die die Positivliste nicht nennt. `Revocations.goal` behält
-verlangte Zuordnungen, die das Objekt trägt; trägt es die Standard-Rolle, steht sie ohne `permitted()` in der Vorgabe
-von `apply`. Die Differenzen eines Treffers ändern sich nicht, soweit sie die Positivliste betreffen: `REVOKE` nennt
-Zuordnungen der Positivliste, und die gekürzte Vorgabe lässt sie unberührt.
+`permitted()` statt mit `current.desired`. `Revocations.goal` ändert sein Verhalten nicht, allein sein KDoc:
+`RevocationsTest` legt fest, dass die Entzugsvorgabe getragene Client-Rollen und Gruppen behält, die die Positivliste
+nicht nennt. `Revocations.goal` behält verlangte Zuordnungen, die das Objekt trägt; trägt es die Standard-Rolle, steht
+sie ohne `permitted()` in der Vorgabe von `apply`. Die Differenzen eines Treffers ändern sich nicht, soweit sie die
+Positivliste betreffen: `REVOKE` nennt Zuordnungen der Positivliste, und die gekürzte Vorgabe lässt sie unberührt.
 
 **Test und engster Sensor:** `StandardRolleAusserhalbPositivlisteTest`, `ProvisioningTest` (Gradle-Test des Moduls
 `open-iam-provisioning`) und `KeycloakTargetVerbotTest`.
@@ -110,6 +111,9 @@ Zuordnungen der Positivliste, und die gekürzte Vorgabe lässt sie unberührt.
 | `read` reicht die Vorgabe ungekürzt | alle vier Fälle (`MAPPING_VIOLATION` statt `PRIVILEGE_EXCEEDED`) | gesehen |
 | `Revocations.goal` rechnet aus `current.desired` | die Fälle mit Entzug und mit Deaktivieren (`apply` sieht die Standard-Rolle) | gesehen |
 | Kürzung entfernt jede Zuordnung | die bestehenden Fälle in `ProvisioningTest` | gesehen |
+| `Revocations.goal` in `execute` (`revoking`) rechnet aus `current.desired` | keiner | äquivalent: `pending` liest nur `differences` und `state` |
+| `execute` im Pfad ohne Sperre erhält `permitted()` statt `current.desired` | keiner | äquivalent: ohne Sperre nennt die Vorgabe nichts außerhalb der Positivliste |
+| `permitted` rechnet mit `orEmpty()` statt `?.` | der Fall ohne Angabe zu Zuordnungen | gesehen |
 
 **Betroffene Arten (zu §6):** Der Connector lehnt vor der Positivliste allein die Standard-Rolle ab; die unbekannte
 Art prüft er nur für Zuordnungen der Positivliste. Die Kürzung trifft jede Zuordnung außerhalb der Positivliste, ihr
@@ -147,6 +151,16 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 - Die Reihenfolge trifft mehr als die Standard-Rolle (jede Art, die der Connector vor der Positivliste ablehnt) —
   **Ausgang:** bei Closure; der Lauf benennt, welche Arten das betrifft, und trägt eine weitere als `open/`-Slice ein.
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
+- Lesart von `SPEC-137` Nr. 11 a): Die Entzugsvorgabe nennt nur Zuordnungen der Positivliste. Lesart bestätigt durch die
+  Schärfung vom 2026-12-03 (bdddcc3d); der Schnitt im Aufrufer folgt ihr. — **Ausgang:** entfallen, die Lücke ist
+  entschieden.
+- Grenze: Löschen mit `allowDelete`, Wiederaufnahme und `verify`, `readBeforeEnd` und `alreadyPresent` mit der
+  Standard-Rolle haben keinen eigenen Fall; alle Pfade laufen über `Attempt.read` und `Attempt.execute`, und die
+  Mutation „`read` kürzt `current.desired` statt `obj`“ färbt bestehende Fälle. — **Ausgang:** bei Closure; Träger
+  nennt die Closure (Slice in `open/`, wenn der Pfad einen Fall verlangt).
+- Grenze: Ein weiterer Aufrufer von `Revocations.goal` hält die Positivliste nur, wenn er `permitted()` reicht; der
+  Fall „mit Entzug“ färbt sich bei einem Fehler in `plan`, nicht in einem künftigen Aufrufer. — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

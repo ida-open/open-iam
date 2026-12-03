@@ -73,6 +73,18 @@ class StandardRolleAusserhalbPositivlisteTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `ohne Angabe zu Zuordnungen vergleicht der Auftrag sie nicht und entzieht nichts`() {
+        target.violatingGrant = standard
+        managedGrants(true, setOf("editor"), emptySet(), TargetObjectState.ACTIVE, null)
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(setOf("editor"), roles(), "ohne Angabe bleibt die Zuordnung")
+        assertTrue(target.read.all { it.assignments == null }, "das Ziel erhielt keine Angabe zu Zuordnungen")
+    }
+
+    @Test
     fun `mit Treffer und verlangtem Deaktivieren wird deaktiviert, der Auftrag gilt nicht als erfolgreich`() {
         order(setOf("default-roles-ziel"), TargetObjectState.DISABLED)
 

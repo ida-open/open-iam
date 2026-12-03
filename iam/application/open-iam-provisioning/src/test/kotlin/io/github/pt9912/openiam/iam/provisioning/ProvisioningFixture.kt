@@ -132,7 +132,7 @@ abstract class ProvisioningFixture {
     }
 
     /** Ein verwaltetes Konto `u-1` mit Zuordnungen beliebiger Art und ein Auftrag in `PENDING`: [other] trägt das Konto, [wanted] verlangt die Zielvorgabe. */
-    protected fun managedGrants(enabled: Boolean, roles: Set<String>, other: Set<TargetGrant>, state: TargetObjectState?, wanted: List<TargetGrant>) {
+    protected fun managedGrants(enabled: Boolean, roles: Set<String>, other: Set<TargetGrant>, state: TargetObjectState?, wanted: List<TargetGrant>?) {
         target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet(), other.toMutableSet())
         val tx = object : Transaction {
             override val scope = TransactionScope.Tenant(tenant)

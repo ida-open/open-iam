@@ -17,7 +17,8 @@ internal typealias GrantEquality = (TargetGrant, TargetGrant) -> Boolean
  * `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` allein `DISABLED` oder, wenn die
  * Abbildung Löschen zulässt, `DELETED`. Ein Aktivieren und eine neue Zuordnung enthält sie nie (Nr. 11 e)). Sie nennt
  * jedes Feld einzeln; ein Feld, das `TargetObject` dazubekommt, fehlt in ihr, bis diese Stelle es zulässt.
- * Zuordnungen vergleicht sie allein über `same`, das `sameGrant` des Ziels (SPEC-138 Nr. 7).
+ * Zuordnungen vergleicht sie allein über `same`, das `sameGrant` des Ziels (SPEC-138 Nr. 7). Sie rechnet aus der Vorgabe, die
+ * der Aufrufer ihr reicht; die Positivliste greift im Aufrufer vor dem Aufruf (`OrderProcessor.Attempt.permitted`, SPEC-137 Nr. 8).
  */
 internal object Revocations {
     private fun sameOrAbsent(a: TargetGrant?, b: TargetGrant?, same: GrantEquality): Boolean = if (a == null || b == null) a == b else same(a, b)
