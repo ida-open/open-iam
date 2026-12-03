@@ -40,8 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Architekturprüfung deckt, was Ports und Typen brauchen, mit je einem Beispiel nach
 [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md): (1) die Worker in `blf-engine`,
-`blf-process` und `blf-security` lösen ihre Arbeit allein über `BackgroundWorkPort` aus, die der IAM-Module allein über
-`IamBackgroundWorkPort` (`SPEC-279` Nr. 2 d)); (2) die Port-Namen unter `constructs` in `.a-check.yml` sind die
+`blf-process` und `blf-security` und die der vier IAM-Fachmodule nennen keinen Driven Port (`SPEC-279` Nr. 2 d) und
+Nr. 4, `HEX-03`); ein Beispiel je Schicht, sieben; (2) die Port-Namen unter `constructs` in `.a-check.yml` sind die
 geschlossene Liste aus `SPEC-279` Nr. 1; (3) die Verbote aus
 [slice-016](../done/wave-009-spec-review/slice-016-review-lieferung-nachweis.md) M-3, die noch kein Beispiel haben:
 Kubernetes im Kern und die Abhängigkeit auf `blf-policy` (`SPEC-076` a) und f)); die Architektur-Ausnahme nach
@@ -58,8 +58,10 @@ Bestand bei der Planung: Der Port-Namen-Ausdruck führt acht Namen der geschloss
 - Zonenregeln für Audit, Pseudonym-Schlüssel und `ProcessStepPort` (`ARCH-NEG-11`, `ARCH-NEG-20`) — `slice-078` (ohne
   Welle; Zuordnung ist Entscheidung der Roadmap).
 - Der Test für Logik im Typmodul — `slice-075`; a-check drückt ihn nicht aus.
-- Ein Worker im Modul `blf-security` ohne Code — die Regel gilt dort, ein Beispiel entsteht mit dem Code
-  (`wave-004-kern`).
+- Die Lesart von `SPEC-279` Nr. 2 d) Satz 1 („allein über `BackgroundWorkPort`“):
+  [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+  verlangt sie nicht, die Spezifikation führt sie als Lesart, und `architecture-check` kennt keine Ausnahme; das Review
+  hält sie.
 
 ## 2. Definition of Done
 
@@ -113,13 +115,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-072` liegt in `done/` (Bindung der IAM-Worker), die Messung des Bestands
-steht im Plan, und die Spec-Lücke zu `SPEC-279` Nr. 2 d) ist beantwortet: `SPEC-279` Nr. 4 (Zeile „Nr. 2 d)“ mit
-Absatz) legt die Regel fest, `SPEC-082` die Fälle `ARCH-NEG-23` (Kern-Worker, Beispiel in `blf-engine`) und
-`ARCH-NEG-24` (IAM-Worker, Beispiel in `open-iam-provisioning`) mit Aufbau und Gegenprobe. Der Architect hat die Regel
-mit a-check v0.26.0 über eine Kopie des Arbeitsbaums durchgerechnet: Der Bestand (`RecalculationWorker`,
+steht im Plan, und die Spec-Lücke zu `SPEC-279` Nr. 2 d) ist beantwortet: `SPEC-279` Nr. 4 (Zeile `HEX-03` mit Absatz)
+legt die Regel fest, `SPEC-082` die Fälle `ARCH-NEG-23` (Kern-Worker) und `ARCH-NEG-24` (IAM-Worker) mit je einem
+Beispiel je Schicht (`blf-engine`, `blf-process`, `blf-security`; `open-iam-identity`, `-access`, `-governance`,
+`-provisioning`), Aufbau und Gegenprobe in derselben Datei. Der Architect hat die Regel (Eintrag `api.<Name>` je Driven
+Port) mit a-check v0.26.0 über eine Kopie des Arbeitsbaums durchgerechnet: Der Bestand (`RecalculationWorker`,
 `ProcessWorker`, `ProvisioningWorker`) trägt 0 Funde; je Beispiel genau ein Fund in Zeile 3 (`forbidden-construct`),
-und ohne die Zeile der Schicht entfällt er. Die Regel ist ein Eintrag je Schicht unter `forbidden_constructs`, ein
-Schlüssel, den `.a-check.yml` noch nicht führt; ist der Bestand dennoch rot, liegt die Entscheidung des Menschen vor:
+`java.time.Clock` und der Driving Port des Moduls treffen nicht, und ohne den Eintrag der Schicht entfällt der Fund. Die
+Regel ist ein Eintrag je Schicht unter `forbidden_constructs`, ein Schlüssel, den `.a-check.yml` noch nicht führt; ist
+der Bestand dennoch rot, liegt die Entscheidung des Menschen vor:
 Umbau im Slice, befristete Ausnahme mit Folge-Slice oder Carveout.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -144,16 +148,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Worker-Regel verbietet über die Klasse hinaus (`BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`, 2×); ein
-  dritter Fall in dieser Welle macht den Eintrag zur Lücke — **Ausgang:** bei Closure.
+- Die Worker-Regel verbietet über die Klasse hinaus (`BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`, 2×); sie
+  verbietet nach `SPEC-279` Nr. 4 allein den Driven Port, jeder Driving Port bleibt zulässig; ein dritter Fall in dieser
+  Welle macht den Eintrag zur Lücke — **Ausgang:** bei Closure.
 - Eine Mutation der neuen Zeile bleibt wirkungslos (`BEO-ALL/fitness-mutation-wirkungslos`); der Nachweis im Slice zeigt
   den roten Fall unter Mutation — **Ausgang:** bei Closure.
-- `forbidden_constructs` prüft einen Teilstring je Schicht: Ein Typ, dessen Name einen Port-Namen enthält, ist ein
-  Fehlbefund ohne Ausnahmeweg (`IamBackgroundWorkPort` enthält `BackgroundWorkPort`; die Listen der IAM-Module nennen
-  den Port des Kerns voll qualifiziert, `SPEC-279` Nr. 4) — **Ausgang:** bei Closure.
-- Die Verbotslisten der sieben Schichten führen die Namen der Zeile `HEX-05` ohne den erlaubten, und die geschlossene
-  Liste aus `SPEC-279` Nr. 1 (§1 Punkt 2) hat denselben Bestand: Wächst der Ausdruck der Port-Namen, wächst jede Liste
-  mit, sonst bleibt ein Name ungeprüft — **Ausgang:** bei Closure.
+- `forbidden_constructs` prüft einen Teilstring je Schicht: Der Eintrag ist `api.<Name>`, damit `java.time.Clock` nicht
+  trifft; ein Typ des Port-Pakets, dessen Name mit einem Driven-Port-Namen beginnt, ist ein Fehlbefund ohne Ausnahmeweg,
+  ein Sternimport des Port-Pakets bleibt unentdeckt (`SPEC-279` Nr. 4 c) und e)) — **Ausgang:** bei Closure.
+- Die Verbotslisten der sieben Schichten führen die Driven Ports aus `SPEC-279` Nr. 1 mit den dort benannten Speichern;
+  der Ausdruck der Port-Namen unter `constructs` und die Liste aus Nr. 1 (§1 Punkt 2) sind dieselbe Menge plus die
+  Driving Ports: Wächst Nr. 1 um einen Driven Port, wächst jede Liste mit, sonst bleibt ein Name ungeprüft —
+  **Ausgang:** bei Closure.
 - [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) steht auf `Proposed`; ohne Annahme
   ist ein weiteres Beispiel eine Änderung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
   (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.

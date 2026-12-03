@@ -6526,43 +6526,55 @@ Anm. 6: Stempel je Prüfeinheit.
    anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
-Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Technische Ausführung von
-[LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (jeder Port ist öffentlich, dokumentiert und
-versioniert, und ein Adapter baut gegen ihn) für die Zeit, in der der ABI-Vergleich nach SPEC-079 keine Referenz hat,
-weil keine Version freigegeben ist; sie fügt keine Anforderung hinzu. Lesart der Spezifikation zu
-[LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
-[LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität): „versioniert“ heißt vor dem ersten
-Release, dass jede Änderung an einem Port im Diff sichtbar ist und das Gate rot wird, wenn Quelltext und Stand
-auseinanderlaufen; der Vergleich „gegen die letzte freigegebene Version“ bleibt SPEC-079 vorbehalten, und der Stand ist
-keine fiktive Referenzversion.
-1. **Grenze:** Der Stand ist keine Kompatibilitätsaussage, kein Beleg einer Freigabe und kein Ersatz für
-   `make api-compatibility-check` (SPEC-081); ab dem ersten Release gilt dessen Vergleich, und der Stand ersetzt ihn
-   nie. Er hält keine Vor- und Nachbedingung eines Ports; die tragen die Vertragsfälle (SPEC-078).
-2. **Umfang:** Port-Module sind `blf-api` und `open-iam-api` (SPEC-279 Nr. 2 e)); ein weiteres Port-Modul ist eine
-   Änderung dieses Satzes. Der Stand führt jede Hauptquelldatei (`src/main`) beider Module, nicht nur die Schnittstellen
-   der Liste nach SPEC-279 Nr. 1: Auch die Typen ihrer Signaturen gehören zur Fläche, gegen die ein Adapter baut.
+Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
+gleicht, und macht so jede Änderung an einem Port im Diff sichtbar, solange der ABI-Vergleich nach SPEC-079 keine
+Referenz hat, weil keine Version freigegeben ist. Der Stand fügt keine Anforderung hinzu und ist kein Nachweis der
+Zusagen von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
+[LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität): Er sagt nichts über Versionierung
+oder Kompatibilität (Nr. 1).
+1. **Grenze:** Der Stand ist keine Kompatibilitätsaussage, kein Beleg einer Freigabe, keine Referenzversion und kein
+   Ersatz für `make api-compatibility-check` (SPEC-081); ab dem ersten Release gilt dessen Vergleich, und der Stand
+   ersetzt ihn nie. Er hält keine Vor- und Nachbedingung eines Ports; die tragen die Vertragsfälle (SPEC-078).
+2. **Umfang:** Port-Module sind `blf-api` (`blf/ports/blf-api`) und `open-iam-api` (`iam/ports/open-iam-api`,
+   SPEC-279 Nr. 2 e)); ein weiteres Port-Modul ist eine Änderung dieses Satzes. Hauptquelldatei ist jede Datei mit
+   Endung `.kt` unter `src/main/kotlin` des Moduls, auch eine Datei ohne Schnittstelle: Die Typen der Signaturen
+   gehören zur Fläche, gegen die ein Adapter baut. Jede andere Datei unter `src/main/java` ist Exit `2` (Nr. 5);
+   Ressourcen unter `src/main/resources` gehören nicht zum Stand.
 3. **Form:** Text in UTF-8 mit LF. Die erste Zeile ist `format 1`. Es folgt je Port-Modul in der Folge `blf-api`,
-   `open-iam-api` eine Zeile `modul <Name>` und je Hauptquelldatei in Byte-Ordnung ihres Pfads eine Zeile
-   `datei <Pfad ab der Wurzel>`, darunter der normalisierte Text der Datei. Normalisiert heißt:
-   - a) Kommentare, auch KDoc, entfallen; eine Zeichenkette bleibt, wie sie ist. `import`-Zeilen entfallen, die
-     `package`-Zeile bleibt.
-   - b) Eine Deklaration oder ein Member mit `private` oder `internal` entfällt samt ihrem Rumpf.
-   - c) Der Rumpf einer Funktion, eines `init`-Blocks und eines Accessors von Eigenschaften entfällt (`{}`); der Rumpf
-     einer Klasse, Schnittstelle, eines Objekts und eines Enums bleibt, mit seinen Enum-Konstanten und verschachtelten
-     Typen. Ein Ausdruck nach `=` (Funktion mit Ausdruck, Initialisierer, Standardwert eines Parameters) bleibt.
-   - d) Jede Folge von Leerraum ist ein Leerzeichen; eine Zeile je Deklaration, je Operation, je Eigenschaft und je
-     Enum-Konstante, in der Reihenfolge des Quelltexts.
+   `open-iam-api` eine Zeile `modul <Name>` und je Hauptquelldatei in Byte-Ordnung (`LC_ALL=C`) ihres Pfads eine Zeile
+   `datei <Pfad ab der Wurzel>`, darunter der normalisierte Text der Datei. Normalisiert heißt, in dieser Folge:
+   - a) **Lesen:** Ein CR vor LF fällt weg. Kommentare entfallen: `//` bis zum Zeilenende und `/* … */`, auch KDoc;
+     `/* */` verschachtelt wie in Kotlin. Eine Zeichenkette (`"…"` mit `\` als Maskierung, `"""…"""`) und ein Zeichen
+     (`'…'`) sind undurchsichtig: darin zählen weder `//`, `/*` noch eine Klammer. Eine Zeichenkette mit `${`, die
+     ein `"` enthält, bis zur schließenden `}` gelesen, ist nicht ableitbar (Exit `2`).
+   - b) **Zeilen:** Außerhalb von Zeichenketten ist jede Folge von Leerraum ein Leerzeichen, am Zeilenanfang und
+     -ende keines; leere Zeilen entfallen. Eine Zeile wird mit der folgenden durch ein Leerzeichen verbunden, solange
+     eine `(` oder `[` offen ist oder sie auf `=` endet; eine Zeile, die nur aus Annotationen besteht, wird mit der
+     folgenden verbunden. Sonst bleibt die Zeilengrenze des Quelltexts.
+   - c) **Sichtbarkeit:** Steht unter den führenden Modifikatoren und Annotationen einer Zeile `private` oder
+     `internal`, entfällt die Zeile samt dem Rumpf, der ihr folgt (d). `protected` und ein Modifikator hinter dem
+     Zeilenanfang (etwa im Konstruktor) bleiben.
+   - d) **Rümpfe:** Der Kopf einer Zeile ist ihr Text bis zum ersten `(`, `{`, `=` oder `:`. Trägt der Kopf eines der
+     Wörter `class`, `interface`, `object`, `enum`, bleibt der Rumpf, auch bei `fun interface`; ihre Zeilen folgen
+     dieser Nr. Trägt er sonst `fun`, `init`, `get`, `set` oder `constructor`, entfällt der Rumpf vom ersten `{` bis
+     zur ausgleichenden `}` (über Zeilengrenzen) und lässt `{}`, außer dem `{`, vor dem ein `=` außerhalb von Klammern
+     steht: ein Ausdruck nach `=` (Funktion mit Ausdruck, Initialisierer, Standardwert eines Parameters) bleibt mit
+     seinen Zeilen.
+   - e) **Reste:** `import`-Zeilen und die `package`-Zeile bleiben, ebenso Annotationen und Enum-Konstanten, je in
+     der Zeile des Quelltexts. Der Stand ändert sich also mit einem Import, einer Annotation und einem Umbruch.
 4. **Erzeugung:** Ein Skript des Repositories leitet den Stand aus dem Quelltext ab, ohne Compiler, Docker und Netz,
-   mit Werkzeugen der Inventare (Anm. 4); von Hand geschrieben wird er nie. Die Ableitung ist ein Textverfahren, kein
-   Parser von Kotlin.
+   mit Werkzeugen der Inventare (Anm. 4); von Hand geschrieben wird er nie. Die Ableitung ist ein Textverfahren nach
+   Nr. 3, kein Parser von Kotlin; wo Nr. 3 schweigt, ist der Text der Quelle maßgeblich, und eine Folge, die Nr. 3 nicht
+   liest, bleibt als Text stehen.
 5. **Prüfung:** `make port-signaturen-check` fährt vor jeder Prüfung die Selbstprobe nach Nr. 8, leitet den Stand neu
    ab und vergleicht ihn Byte für Byte mit der Datei. Gleich ist Exit `0`. Eine Abweichung ist Exit `1`; der Bericht ist
    der Unterschied beider Texte (`diff -u`, Datei, Zeilen) auf stdout, und seine letzte Zeile nennt
    `make port-signaturen-schreiben`. Exit `2` (SPEC-121 Nr. 4) sind: die Datei fehlt, ist nicht lesbar oder trägt ein
-   unbekanntes `format`; ein Port-Modul hat keine Hauptquelldatei; eine Quelle hat unausgewogene Klammern oder einen
-   nicht abgeschlossenen Kommentar; ein Werkzeug fehlt; die Selbstprobe schlägt fehl. Eine Ausnahme gibt es nicht; die
-   Abhilfe ist Nr. 6. Das Gate läuft in `make gates`, braucht keine Übersetzung und kennt keinen Stempel (Anm. 6
-   Nr. 1 führt es nicht als Einheit).
+   unbekanntes `format`; ein Port-Modul hat keine Hauptquelldatei oder eine Datei unter `src/main/java`; eine Quelle hat
+   unausgewogene Klammern, einen nicht abgeschlossenen Kommentar oder eine Zeichenkette nach Nr. 3 a); ein Werkzeug
+   fehlt; die Selbstprobe schlägt fehl. Eine Ausnahme gibt es nicht; die Abhilfe ist Nr. 6. Das Gate läuft in
+   `make gates`, braucht keine Übersetzung und keinen Stempel: Die Selbstprobe ist kein Fixture-Satz nach Anm. 6 Nr. 1,
+   sie läuft bei jedem Aufruf und kostet Millisekunden.
 6. **Nachziehen:** `make port-signaturen-schreiben` leitet den Stand neu ab und schreibt die Datei; scheitert die
    Ableitung (Exit `2`), bleibt die Datei unberührt. Zwei Läufe hintereinander schreiben byte-gleich. Ein Commit, der
    die Hauptquellen eines Port-Moduls so ändert, dass sich der Stand ändert, enthält die geänderte Datei; sonst ist
@@ -6570,24 +6582,108 @@ keine fiktive Referenzversion.
    Datei ist, was das Review an einem Port liest.
 7. **Erststand:** Der erste Stand entsteht mit dem ersten Lauf von `make port-signaturen-schreiben` und liegt mit dem
    Gate im Repository; ab dann gilt Nr. 6, und eine spätere Änderung eines Ports braucht keine weitere Festlegung.
-8. **Pflichtfälle** (Selbstprobe, gegen einen festen Mini-Baum im Skript: das Modul `blf-api` mit einer Datei, die
-   eine Schnittstelle `Port` mit den Operationen `runDue(work: Work, scope: Scope): Result` und `count(): Int` und ein
-   KDoc trägt):
+8. **Pflichtfälle** (Selbstprobe gegen einen festen Baum, den das Skript in einem Wegwerfverzeichnis anlegt; jeder
+   Fall ändert eine Kopie dieses Baums, und das Skript liest dort wie von der Wurzel eines Arbeitsbaums):
+
+   Der Baum führt beide Module. `blf/ports/blf-api/src/main/kotlin/p/Port.kt`:
+
+   ```text
+   package p
+
+   import q.Work
+
+   /** Ein Port. */
+   interface Port {
+       // zählt
+       fun runDue(work: Work, scope: Scope): Result
+
+       fun count(): Int {
+           return 0 // "//" im Rumpf
+       }
+   }
+   ```
+
+   und `iam/ports/open-iam-api/src/main/kotlin/p/Iam.kt`:
+
+   ```text
+   package p
+
+   fun interface IamPort {
+       fun go(): Int
+   }
+   ```
+
+   Der Soll-Text des Standes dazu ist, Zeile für Zeile:
+
+   ```text
+   format 1
+   modul blf-api
+   datei blf/ports/blf-api/src/main/kotlin/p/Port.kt
+   package p
+   import q.Work
+   interface Port {
+   fun runDue(work: Work, scope: Scope): Result
+   fun count(): Int {}
+   }
+   modul open-iam-api
+   datei iam/ports/open-iam-api/src/main/kotlin/p/Iam.kt
+   package p
+   fun interface IamPort {
+   fun go(): Int
+   }
+   ```
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
-   | `SIG-01` | Stand aus dem Mini-Baum abgeleitet und geschrieben | `make port-signaturen-check` Exit `0`; ein zweites Schreiben ist byte-gleich |
-   | `SIG-02` | Parameter `flag: Boolean` an `runDue` ergänzt, Stand nicht nachgezogen | Exit `1`; der Bericht nennt die Zeile `fun runDue(` |
-   | `SIG-03` | Rückgabetyp von `runDue` `Result` zu `Result?`, Stand nicht nachgezogen | Exit `1` |
-   | `SIG-04` | Operation `count` entfernt, oder eine öffentliche Schnittstelle hinzugefügt, oder ein Name umbenannt | je Exit `1` |
-   | `SIG-05` | nur KDoc geändert, ein `import` ergänzt, der Rumpf einer Operation mit Standardumsetzung geändert, eine `private` oder `internal` Funktion hinzugefügt | je Exit `0` |
-   | `SIG-06` | Datei des Stands fehlt; oder `format 2`; oder eine Quelle mit einer `{` ohne Gegenstück; oder das Modul ohne Hauptquelldatei | je Exit `2` |
-   | `SIG-07` | nach `SIG-02` `make port-signaturen-schreiben`; danach die Prüfung; dann das Schreiben mit einer Quelle nach `SIG-06` | Prüfung Exit `0`; das Schreiben Exit `2` und die Datei unverändert |
+   | `SIG-01` | Stand mit `make port-signaturen-schreiben` aus dem Baum geschrieben | die Datei gleicht dem Soll-Text Byte für Byte; `make port-signaturen-check` Exit `0`; ein zweites Schreiben ist byte-gleich |
+   | `SIG-02` | Parameter `flag: Boolean` an `runDue` ergänzt, Stand nicht nachgezogen | Exit `1`; der Bericht nennt `-fun runDue(work: Work, scope: Scope): Result` und `+fun runDue(work: Work, scope: Scope, flag: Boolean): Result`; die letzte Zeile nennt `make port-signaturen-schreiben` |
+   | `SIG-03` | Rückgabetyp von `runDue` `Result` zu `Result?` | Exit `1` |
+   | `SIG-04` | je einzeln: `count` entfernt; eine öffentliche Schnittstelle hinzugefügt; `Port` umbenannt; eine neue Hauptquelldatei; `Iam.kt` umbenannt; `count` vor `runDue`; `import q.Work` zu `import r.Work`; `@JvmName("x")` an `runDue`; eine Zeile der Datei des Standes von Hand geändert, Quellen unverändert | je Exit `1` |
+   | `SIG-05` | je einzeln: nur KDoc oder `//`-Kommentar geändert; Einrückung und Leerzeilen geändert; `return 0` im Rumpf von `count` zu `return 1`; eine `private` oder `internal` Funktion mit mehrzeiligem Rumpf hinzugefügt | je Exit `0` |
+   | `SIG-06` | je einzeln: Datei des Stands fehlt; nicht lesbar; `format 2`; eine Quelle mit einer `{` ohne Gegenstück; ein `/*` ohne Ende; `open-iam-api` ohne Hauptquelldatei; eine Datei unter `src/main/java` eines Port-Moduls; `diff` nicht im `PATH` | je Exit `2` |
+   | `SIG-07` | nach `SIG-02` `make port-signaturen-schreiben`; danach die Prüfung; dann das Schreiben mit einer Quelle nach `SIG-06` (`{` ohne Gegenstück) | Prüfung Exit `0`; das Schreiben Exit `2` und die Datei byte-gleich zu vorher |
+   | `SIG-08` | dem Baum die Datei `p/Rand.kt` unter `blf-api` hinzugefügt (unten); Stand geschrieben | der Stand trägt für sie genau den Text unten; Exit `0` |
 
-9. Grenze: Der Stand ist Text, kein Typmodell. Ein Fehlalarm (ein geänderter Ausdruck nach `=`, umgeordnete Operationen)
-   kostet einen Lauf von `make port-signaturen-schreiben`. Unbemerkt bleibt, was der Text der Port-Module nicht zeigt:
-   das Verhalten eines Typs aus einer Bibliothek oder dem JDK, die Binärform, Kotlin-Metadaten und `@JvmName`; Letztere
-   prüft ab dem ersten Release SPEC-079.
+   `Rand.kt` und der Text, den der Stand dafür trägt:
+
+   ```text
+   package p
+
+   @Marker
+   private fun hidden() {
+       val a = "{ // /*"
+   }
+
+   fun interface Edge {
+       fun call(
+           a: Int,
+           b: String,
+       ): Result
+   }
+
+   val limit = compute(
+       1,
+   ) + 2 // x
+   const val RAW = """ } // """
+   ```
+
+   ```text
+   datei blf/ports/blf-api/src/main/kotlin/p/Rand.kt
+   package p
+   fun interface Edge {
+   fun call( a: Int, b: String, ): Result
+   }
+   val limit = compute( 1, ) + 2
+   const val RAW = """ } // """
+   ```
+
+   Dass die Selbstprobe bei einer abweichenden Ableitung mit Exit `2` endet, belegt eine Mutation der Ableitung im
+   Review, kein Pflichtfall.
+9. **Grenze:** Der Stand ist Text, kein Typmodell. Ein Fehlalarm (ein Umbruch, ein neuer Import, ein geänderter
+   Ausdruck nach `=`, umgeordnete Operationen) kostet einen Lauf von `make port-signaturen-schreiben`. Unbemerkt
+   bleibt, was der Text der Port-Module nicht zeigt: wohin ein Name zeigt (ein Typ derselben Datei oder einer Bibliothek
+   mit anderem Inhalt, Verhalten eines Typs aus einer Bibliothek oder dem JDK; ein umgelenkter Import ist als Zeile
+   sichtbar), die Binärform und die Kotlin-Metadaten; sie prüft ab dem ersten Release SPEC-079.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -7216,12 +7312,12 @@ Regel nach SPEC-076 g).
 `open-iam-provisioning`, statt allein von den Port-Modulen; Regel `HEX-04`.
 
 `ARCH-NEG-23` Ein Worker eines Kern-Moduls (Paket `adapter.driving` von `blf-engine`, `blf-process` oder
-`blf-security`) nennt einen Port-Namen aus SPEC-279 Nr. 1 außer `BackgroundWorkPort`, etwa `ObjectCommandPort` oder
-`UnitOfWork`, statt seine Arbeit über `BackgroundWorkPort` auszulösen; Regel nach SPEC-279 Nr. 2 d) (`HEX-03`).
+`blf-security`) nennt einen Driven Port (SPEC-279 Nr. 1), etwa `UnitOfWork` oder `AuditLog`, statt einen Driving Port
+aufzurufen; Regel `HEX-03` (SPEC-279 Nr. 2 d)).
 
 `ARCH-NEG-24` Ein Worker eines IAM-Moduls (Paket `adapter.driving` von `open-iam-identity`, `open-iam-access`,
-`open-iam-governance` oder `open-iam-provisioning`) nennt einen Port-Namen aus SPEC-279 Nr. 1 außer
-`IamBackgroundWorkPort`, insbesondere `BackgroundWorkPort` des Kerns; Regel nach SPEC-279 Nr. 2 d) (`HEX-03`).
+`open-iam-governance` oder `open-iam-provisioning`) nennt einen Driven Port (SPEC-279 Nr. 1), etwa `UnitOfWork` des
+Kerns oder `ProvisioningTarget`, statt einen Driving Port aufzurufen; Regel `HEX-03` (SPEC-279 Nr. 2 d)).
 
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
@@ -7238,8 +7334,8 @@ Regel nach SPEC-076 g).
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
-| `ARCH-NEG-23` | Import von `ObjectCommandPort` in einer Klasse im Paket `adapter.driving` von `blf-engine` |
-| `ARCH-NEG-24` | Import von `BackgroundWorkPort` in einer Klasse im Paket `adapter.driving` von `open-iam-provisioning` |
+| `ARCH-NEG-23` | je Modul `blf-engine`, `blf-process`, `blf-security` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
+| `ARCH-NEG-24` | je Modul `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -7250,13 +7346,15 @@ ihn fehlschlagen. Im selben Lauf endet `architecture-check` mit einer Konfigurat
 oberster Ebene trägt, vor dem Prüfen mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an
 `solid-check`.
 
-**Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Die Datei des Beispiels liegt im Paket `adapter.driving`
-des Moduls, trägt in Zeile 1 die `package`-Zeile, in Zeile 3 den Import und danach eine Klasse ohne Aufruf; die Zeile 3
-ist der einzige Befund (Regel `forbidden-construct` von a-check), denn die Kante zum Port-Modul ist erlaubt (`HEX-03`),
-und die Klasse deklariert keine Schnittstelle (`HEX-05`). Ersetzt man den Import durch den des eigenen Ports des Moduls
-(`BackgroundWorkPort`, in `open-iam-provisioning` `IamBackgroundWorkPort`), entfällt der Befund; diese Gegenprobe ist
-der Bestand (die Worker der drei Module), kein eigenes Beispiel. Nimmt man die Verbotsliste der Schicht des Beispiels
-aus der Konfiguration, entfällt der Befund ebenfalls; das belegt, dass das Beispiel genau diese Zeile trifft.
+**Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Je Schicht ein Beispiel, weil jede Schicht ihre eigene
+Verbotsliste trägt und ein Eintrag, der entfällt oder nicht greift, sonst grün bliebe. Die Datei des Beispiels liegt im
+Paket `adapter.driving` des Moduls und trägt in Zeile 1 die `package`-Zeile, in Zeile 3 den Import von `UnitOfWork` aus
+dem Port-Paket des Kerns und in Zeile 4 den Import des Driving Ports des Moduls (`BackgroundWorkPort`, in den
+IAM-Modulen `IamBackgroundWorkPort`), danach eine Klasse ohne Aufruf. Die Zeile 3 ist der einzige Befund (Regel
+`forbidden-construct` von a-check); Zeile 4 ist die Gegenprobe und bleibt ohne Befund, die Kante zum Port-Modul ist
+erlaubt (`HEX-03`), und die Klasse deklariert keine Schnittstelle (`HEX-05`). Das Beispiel in `blf-engine` trägt in
+Zeile 5 zusätzlich `import java.time.Clock`, auch ohne Befund (SPEC-279 Nr. 4 c)). Nimmt man den Eintrag der Schicht des
+Beispiels aus der Konfiguration, entfällt der Befund ebenfalls; das belegt, dass das Beispiel genau diese Zeile trifft.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -7299,7 +7397,8 @@ Outbound Port.
      `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411), `TenantRegistry`, `LookupKeyProvider`, `SecretProvider`
      (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4), `ProvisioningTarget` und `TargetReferences`
      (SPEC-501); für jeden gelten die Port-Contract-Fixtures (SPEC-078). Zur Persistenz gehören `UnitOfWork`, die
-     Speicher nach SPEC-441 und `RecordStore` (SPEC-446), zum Audit `AuditLog` und `AuditChainStore`.
+     Speicher nach SPEC-441 (`CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
+     `CommandStore`) und `RecordStore` (SPEC-446), zum Audit `AuditLog` und `AuditChainStore`.
    - **Adapter:** Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet,
      als Driving Adapter oder Driven Adapter; der Anwender kann zu jedem Port einen eigenen Adapter schreiben
      (SPEC-299), und mitgeliefert wird je Technik ein Adapter, dessen Einbindung optional ist.
@@ -7416,26 +7515,36 @@ Outbound Port.
    |---|---|---|---|
    | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
    | `HEX-02` | Importverbote, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
-   | `HEX-03` | Importprüfung der Driving Adapter | `ARCH-NEG-15`, `ARCH-NEG-20` | `architecture-check` |
+   | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, im Quelltext außerhalb von Kommentaren | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
    | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module und Import- und Kantenprüfung; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
-   | Nr. 2 d) | Verbotsliste je Schicht der Pakete `adapter.driving` der Module aus Nr. 2 b), die Worker tragen: jeder Port-Name aus Nr. 1 außer dem Port des Moduls, im Quelltext außerhalb von Kommentaren, des `architecture-check` | `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
 
-   Zu Nr. 2 d): Geprüft wird der Name, nicht der Aufruf. Der Geltungsbereich sind die Pakete `adapter.driving` von
-   `blf-engine`, `blf-process` und `blf-security` (erlaubt ist allein `BackgroundWorkPort`) und von `open-iam-identity`,
-   `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (erlaubt ist allein `IamBackgroundWorkPort`);
-   sie enthalten nach Nr. 2 b) allein Worker. Die Menge der verbotenen Namen ist die Aufzählung der Zeile `HEX-05`,
-   ohne den erlaubten. `IamBackgroundWorkPort` enthält den Namen `BackgroundWorkPort`; die Liste der IAM-Module nennt
-   darum den Port des Kerns als voll qualifizierten Namen. Ein Typ, dessen Name einen verbotenen Namen enthält, und eine
-   Zeichenkette mit einem verbotenen Namen sind ein Befund, den keine Ausnahme deckt (Nr. 5, SPEC-080). Nicht geprüft
-   sind ein Worker, der einen Port ohne dessen Namen erreicht (inferierter Typ), der Worker eines Prozess-Adapters
-   (`blf-process-temporal`, `ProcessStepPort`) und der Consumer eines Messaging-Adapters, die nicht im Geltungsbereich
-   liegen. Lesart der Spezifikation zu
-   [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung): „Driving Adapters
-   rufen Inbound Ports auf“ heißt für einen Worker, dass er den einen Port seines Moduls nennt und keinen weiteren Port
-   (auch keinen Driven Port); die Beschränkung auf einen Port ist die Festlegung von Nr. 2 d), das Lastenheft verlangt
-   sie nicht.
+   Zu `HEX-03` und Nr. 2 d): Geprüft wird der Name, nicht der Aufruf, und allein, was
+   [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) trägt: Ein Driving
+   Adapter ruft Driving Ports auf und nennt keinen Driven Port.
+   - a) **Geltungsbereich:** die Pakete `adapter.driving` von `blf-engine`, `blf-process`, `blf-security`,
+     `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`; sie enthalten nach
+     Nr. 2 b) allein Worker. Eine Verbotsliste je Schicht, weil jede Schicht ihre eigene Zeile der Konfiguration trägt.
+   - b) **Verboten** ist jeder Driven Port aus Nr. 1: die dort unter „Driven Port“ genannten Namen samt den Speichern
+     nach SPEC-441, `UnitOfWork`, `RecordStore`, `AuditLog` und `AuditChainStore`. Jeder Driving Port ist zulässig,
+     auch ein anderer als der des Moduls. Wächst die Aufzählung der Driven Ports in Nr. 1, wächst jede Liste mit.
+   - c) **Form des Namens:** der Import, `api.<Name>` (das Port-Paket endet auf `api`, Nr. 2 f)). Der Name eines
+     JDK-Typs wie `java.time.Clock` trifft darum nicht, ein Alias (`import … as …`) und ein ausgeschriebener Name im
+     Quelltext treffen. Eine Zeichenkette mit dieser Form und ein Typ des Port-Pakets, dessen Name mit einem
+     verbotenen Namen beginnt, sind ein Befund; keine Ausnahme deckt ihn (Nr. 5, SPEC-080).
+   - d) **Weg statt Ausnahme:** Braucht ein Worker eine Wirkung, die ein Driven Port trägt, fehlt ihm ein Driving
+     Port; der Weg ist ein Anwendungsfall, den der Worker über einen Driving Port aufruft.
+   - e) **Nicht geprüft** sind ein Sternimport des Port-Pakets, ein Port, den ein Worker ohne Namen erreicht
+     (inferierter Typ), ein Port-Name in einem Unterpaket des Port-Moduls, der Worker eines Prozess-Adapters
+     (`blf-process-temporal`, `ProcessStepPort`) und der Consumer eines Messaging-Adapters; die beiden Adapter liegen
+     nicht im Geltungsbereich. Das hält das Review.
+   - f) **Lesart der Spezifikation:** Satz 1 von Nr. 2 d) („allein über `BackgroundWorkPort`“, „allein über
+     `IamBackgroundWorkPort`“) verlangt mehr als
+     [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); er hält die
+     Wege von SPEC-486 und SPEC-531. Kein Gate prüft ihn: `architecture-check` kennt keine Ausnahme (Nr. 5), und ein
+     Verbot ohne Ausnahmeweg trüge das Lastenheft nicht. Ein weiterer Driving Port wird nicht abgewiesen; das hält
+     das Review.
 
 5. **Randformen:** Eine Integration (SPEC-432) bildet `FrameworkLifecycle` über die öffentlichen Klassen der Verdrahtung
    des Kerns aus den Implementierungen, die die Anwendung als Beans bereitstellt; sie reicht diese weiter, ruft keinen
@@ -7644,7 +7753,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-24` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-14` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-14` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-497](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -7696,7 +7805,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) | [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-073](#spec-073--sbom-supply-chain-gates) | `make sbom-check` (SPEC-073), `SC`-Fälle (SPEC-116) | — |
 | [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) | [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen), [SPEC-499](#3-defaults-und-konstanten), [SPEC-502](#3-defaults-und-konstanten), [SPEC-194](#3-defaults-und-konstanten), [SPEC-195](#3-defaults-und-konstanten), [SPEC-196](#3-defaults-und-konstanten), [SPEC-197](#3-defaults-und-konstanten), [SPEC-198](#3-defaults-und-konstanten) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — |
 | [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) | [SPEC-080](#spec-080--architektur-ausnahmevertrag), [SPEC-081](#spec-081--ci-gates-und-reports), [SPEC-082](#spec-082--negative-architecture-fixtures) | `make architecture-check`, `make solid-check` mit `ARCH-NEG-06` (SPEC-082) | — |
-| [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) | [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make consumer-smoke` (SPEC-065), `make port-signaturen-check` (SPEC-532), `MSG-CT` (SPEC-429 Nr. 11) | — |
+| [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) | [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make consumer-smoke` (SPEC-065), `MSG-CT` (SPEC-429 Nr. 11) | — |
 | [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-089](#spec-089--e2e-reportvertrag), [SPEC-283](#spec-283--funktionsnachweis-durch-die-referenzanwendung), [SPEC-307](#spec-307--nachweis-je-baustein), [SPEC-317](#spec-317--governance-e2e-szenarien-und-gates), [SPEC-322](#spec-322--active-directory-integrations-e2e-szenarien), [SPEC-367](#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates), [SPEC-399](#spec-399--autorisierung-e2e-szenarien-messung-und-gates), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-432](#spec-432--integrationen-für-spring-boot-und-micronaut) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-report` (SPEC-088), Abdeckungsmatrix `functionCoverage` mit Gegenprobe (SPEC-283 Nr. 4), `componentCoverage` je Baustein (SPEC-307), `governanceCoverage` (SPEC-317), `identityCoverage` (SPEC-367), `policyCoverage` (SPEC-399), `MSG-E2E`, `START-E2E` (SPEC-307) | — |
 | [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery) | `make e2e-conformance` (SPEC-088), E2E-005 (SPEC-085) | — |
 | [LH-QA-23](lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion) | [SPEC-050](#spec-050--security-negativtests), [SPEC-096](#spec-096--authentisierungs--und-connector-negativtests), [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-128](#spec-128--logfelder) | `make security-negative-test` (SPEC-050), SEC-01, SEC-04, SEC-09, SEC-12, SEC-15, SEC-19, SEC-27 (SPEC-057), Authentisierungs-Negativtests (SPEC-096), `make oidc-security-check` (SPEC-098), KC-E2E-006 (SPEC-117) | — |
@@ -19839,3 +19948,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Befehle eines Prozesses: Typ der Abweisung `CommandRejected` als Ausnahme mit `reasonCode` und Ereignis `REJECTED`, Weg über Rollback und eigene Transaktion, keine Aufzeichnung der `commandId`, Folge für die Instanz je Wirkung zu Gunsten bzw. gescheiterter Versuch (SPEC-401 Nr. 3 e)); Pflichtfall `E2E-055` und Rückverfolgbarkeit zu [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | 2026-12-03 | Befehle eines Prozesses, Zweitlesen: Geltungsbereich der Abweisung auf jede Abweisung eines Befehls (Nr. 3 e)), `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` ohne Versuch, Zeiger in SPEC-462 Nr. 5 d), Pflichtfall `E2E-055` je Instanz unterscheidbar und Pflichtfall `E2E-059` zu Gunsten und bei nicht erfasstem Ereignis, Rückverfolgbarkeit von SPEC-401 zu [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | 2026-12-03 | Bindung der Worker an ihren Port: Verbotsliste je Schicht der Pakete `adapter.driving`, Fälle `ARCH-NEG-23` und `ARCH-NEG-24` mit Aufbau und Gegenprobe, Zeile in der Prüfmatrix von `HEX-03` (SPEC-279 Nr. 2 d) und Nr. 4, SPEC-082); Signaturstand der Ports mit Ort, Form, Ableitung, Prüfung, Nachziehen und Pflichtfällen `SIG-01` bis `SIG-07` (SPEC-532, SPEC-079) |
+| 2026-12-03 | Bindung der Worker, Zweitlesen: Die Verbotsliste der Pakete `adapter.driving` nennt jeden Driven Port aus SPEC-279 Nr. 1 statt aller Ports außer dem eigenen, Speicher in Nr. 1 benannt, Form `api.<Name>`, Grenzen und Lesart zu Nr. 2 d) Satz 1, je Schicht ein Beispiel zu `ARCH-NEG-23` und `ARCH-NEG-24`, Regel `HEX-03` statt eigener Zeile (SPEC-279 Nr. 4, SPEC-082); Signaturstand der Ports: Ableitung festgelegt (Lesen, Zeilen, Sichtbarkeit, Rümpfe), Importe und Annotationen im Stand, Baum mit beiden Modulen und Soll-Text, Pflichtfälle `SIG-01` bis `SIG-08` je Abweichungsklasse, Grenze ohne Lesart zu Versionierung, Rückverfolgbarkeit zu [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) zurückgenommen (SPEC-532) |

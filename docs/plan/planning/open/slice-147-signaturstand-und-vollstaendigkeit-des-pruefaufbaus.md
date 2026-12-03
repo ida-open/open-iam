@@ -104,7 +104,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-052`, `slice-055`, `slice-071` und
 `slice-072` liegen in `done/`, und die Spec-Lücke zum Signaturstand ist beantwortet: `SPEC-532` (Anm. 7 in §7
 der Spezifikation) legt Ort (`tools/repo/ports/signaturstand.txt`), Form, Ableitung aus dem Quelltext, Prüfung mit
-Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-07` fest;
+Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-08` fest;
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) trägt die Entscheidung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -134,8 +134,9 @@ dasteht.
   **Ausgang:** bei Closure.
 - [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) steht auf `Proposed`; ohne
   Annahme trägt der Bau das Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr` — **Ausgang:** bei Closure.
-- Der Textstand meldet einen Fehlalarm (geänderter Ausdruck nach `=`, umgeordnete Operationen) und sieht Binärform und
-  Kotlin-Metadaten nicht (`SPEC-532` Nr. 9); ein Parser ist nicht Teil des Slice — **Ausgang:** bei Closure.
+- Der Textstand meldet einen Fehlalarm (Umbruch, neuer Import, geänderter Ausdruck nach `=`, umgeordnete Operationen)
+  und sieht Binärform, Kotlin-Metadaten und den Inhalt eines Typs hinter einem Namen nicht (`SPEC-532` Nr. 9); ein
+  Parser ist nicht Teil des Slice — **Ausgang:** bei Closure.
 - Der Stand wird abgelegt, aber nie gegen den Quelltext gehalten (`BEO-ALL/tragende-stelle-ohne-fall`); die Prüfung
   steht in §2 — **Ausgang:** bei Closure.
 - Ein Port der Liste ohne Fall bleibt unentdeckt, weil die Liste im Testkit von Hand gepflegt wird
