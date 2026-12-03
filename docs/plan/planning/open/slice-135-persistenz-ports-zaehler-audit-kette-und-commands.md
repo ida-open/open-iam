@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-446` · `SPEC-440` · `SPEC-443` · `SPEC-222` · `SPEC-300` · `SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-446` · `SPEC-440` · `SPEC-443` · `SPEC-401` · `SPEC-222` · `SPEC-300` ·
+`SPEC-279`
 
 **Verantwortlich:** —
 
@@ -39,8 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Persistenz-Ports stehen vollständig nach `SPEC-441` und `SPEC-446` in `blf-api`: neu `CounterStore` (Nr.
 3), `AuditChainStore` (Nr. 7) und `CommandStore` (Nr. 8) mit ihren Typen, und die vorhandenen (`ObjectStore`,
 `RelationStore`, `OutboxStore`, `RecalculationStore`, `RecordStore`) tragen den Rest der Signaturen, darunter
-`RecordQuery` mit `from`, `after`, `descending` und Seiten. Die Fälle `PERS-CT` dieser Ports laufen im Gerüst von
-`slice-134` gegen Testdoubles. Adapter, die auf diesen Stand bauen, kommen mit `wave-003-persistenz`.
+`RecordQuery` mit `from`, `after`, `descending` und Seiten; dazu die Abweisung eines Befehls eines Prozesses als
+`CommandRejected` nach `SPEC-401` Nr. 3 e)
+([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-12). Die Fälle `PERS-CT` dieser Ports laufen
+im Gerüst von `slice-134` gegen Testdoubles. Adapter, die auf diesen Stand bauen, kommen mit `wave-003-persistenz`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -62,7 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `CounterStore`, `AuditChainStore` und `CommandStore` stehen mit den Typen der Spezifikation (`CounterKey`,
       `AuditHead`, `AuditRecord`, `AuditCheckpoint`, `CommandKey`, `CommandRecord`) in `blf-api`, Datensätze, die
-      `SPEC-279` Nr. 2 e) dem Domain-Modell zuweist, in `blf-model`.
+      `SPEC-279` Nr. 2 e) dem Domain-Modell zuweist, in `blf-model`;
+      `CommandRejected` trägt `reasonCode` und `event?` nach `SPEC-401` Nr. 3 e) (`CO-008` R-12).
 - [ ] Die vorhandenen Persistenz-Ports tragen die Signaturen von `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446`; die Aufrufer
       in `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
       durchstich` grün.
@@ -91,6 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api` (`Persistence.kt`, `Audit.kt`) | update | drei neue Ports, Rest der Signaturen |
+| `blf-api` (`Process.kt`), Handler und Prozesskern | update | `CommandRejected` nach `SPEC-401` Nr. 3 e): `event` optional, Folge je Wirkung zu Gunsten bzw. Versuch |
 | `blf-model` | update | Datensätze der Kette und der Aufzeichnungen, soweit Domain-Modell |
 | Aufrufer in Kern, IAM-Modulen, `referenzanwendung` | update | mechanisch, eine Ursache: Signaturänderung |
 | `blf-testing` | update | Doubles und Fälle dieser Ports im Gerüst von `slice-134` |
