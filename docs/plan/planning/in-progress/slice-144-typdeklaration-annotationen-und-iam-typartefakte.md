@@ -81,12 +81,37 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (neue Datei `Types.kt`) | neu | Annotationen, Provider |
-| `iam/types/*` (drei Typartefakte) | neu | Typdeklarationen, Provider-Eintrag; nur reine Datenklassen (`SPEC-253` Nr. 1) |
-| `tools/repo/architecture-settings.gradle.kts`, `.a-check.yml` | update | nur falls ein neuer Pfad eine Zeile braucht (Kopplung im Kopf von `.a-check.yml`) |
+| `blf-api` (neue Datei `Types.kt`) | neu | die Annotationen nach `SPEC-253` Nr. 2, 3 und `@Extensible` (Nr. 8), `TypeModuleProvider` |
+| `blf-api` (neue Testdatei `TypeDeclarationTest.kt`, Testressource `META-INF/services`) | neu | Retention, Werte und Wiederholbarkeit zur Laufzeit; Provider über `ServiceLoader` |
+| `open-iam-identity-types` (`IdentityTypes.kt`, `IdentityTypeModule.kt`, `META-INF/services`) | neu | `identity` (ohne Konstruktorfelder) und `org_unit` mit den Relationen nach `SPEC-253` Nr. 10 d), e) |
+| `open-iam-access-types` (`AccessTypes.kt`, `AccessTypeModule.kt`, `META-INF/services`) | neu | `role` nach Nr. 10 a), `access_offer` nach Nr. 10 f) |
+| `open-iam-provisioning-types` (`ProvisioningTypes.kt`, `ProvisioningTypeModule.kt`, `META-INF/services`) | neu | `account` nach Nr. 10 b) mit `AccountState` |
+| die drei Typartefakte (`DeclarationReader.kt` und je ein Test unter `src/test`) | neu | liest die Deklaration per Reflection und hält Typ, Feld, Pflicht, Ergänzung und Relation gegen Nr. 10 |
+| `stempel/` | update | schreibt `make test` |
+
+`tools/repo/architecture-settings.gradle.kts` und `.a-check.yml` bleiben unverändert: kein neuer Pfad, die Build-Dateien
+der Typartefakte tragen weiter allein `blf-api`.
 
 - Die Attributlisten stehen in `SPEC-253` Nr. 10 a) bis f) und `SPEC-308` Nr. 1; wo ein Attribut dort nicht steht, ist
   es eine Spec-Lücke.
+- **Gelesen wurden:** `SPEC-254` (Datentypen, zulässige Ergänzungen), `SPEC-337` Nr. 1, `SPEC-338` Nr. 3 (Relationen),
+  `SPEC-125` b), `SPEC-308` Nr. 1.
+
+**Benannt statt gebaut (Spec-Lücken, ohne Träger bis zur Closure):**
+
+- Die Form der Kennzeichnungen nach `SPEC-253` Nr. 10 d) (verwaltet, teilnehmerpflichtig, Entfernen beim Löschen des
+  Ziels, Ausschluss von `getRelation`/`listRelations`) steht in keiner Spezifikationsstelle; die Typartefakte tragen sie
+  nicht.
+- `identity` hat in Nr. 10 keine Attribute; die Klasse trägt keine Konstruktorfelder (keine `data class`, Kotlin
+  verlangt mindestens ein Feld).
+- Die Darstellung „ohne Obergrenze“ einer Relation (`role_assignment`) steht nicht fest; `RELATION_UNBOUNDED`
+  (`Int.MAX_VALUE`) ist eine Setzung dieses Slice.
+- Der Typ der Grenzen von `@Range` ist nicht festgelegt; `Long` kann Grenzen eines `DECIMAL` mit Nachkommastellen nicht
+  nennen. Die Voreinstellungen von `@Size` sind ebenfalls nicht festgelegt (`min` 0, `max` `Int.MAX_VALUE`).
+- Ob `account.state` Pflicht ist, sagt Nr. 10 b) nicht; `state` ist Pflicht, `activationPending` nullbar (Boolean, nur
+  Active Directory).
+- `@ExtendsType` (Nr. 8 b)) steht nicht in der Liste dieses Slice und ist nicht gebaut.
+- `TypeModuleProvider.types` ist `List<Class<*>>`; ob `KClass` oder `Class` gilt, legt `SPEC-253` Nr. 4 a) nicht fest.
 
 ## 4. Trigger
 
