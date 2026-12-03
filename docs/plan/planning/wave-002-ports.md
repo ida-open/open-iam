@@ -113,6 +113,9 @@ vergessen wird.
 | [slice-145](open/slice-145-typregistratur-snapshot-und-vergleich.md) | Typregistratur, Snapshot-Ableitung und Vergleich in `blf-catalog`, `SchemaQueryPort` | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
 | [slice-146](done/slice-146-architektur-fixtures-fuer-ports-und-typen.md) | Architektur-Fixtures und -Prüfungen für Ports und Typen: Worker-Bindung, Portliste, `slice-016` M-3 | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-147](open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) | Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
+| [slice-165](open/slice-165-signaturen-von-tresor-und-schluesselsatz-der-pseudonymisierung.md) | Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-166](open/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-167](open/slice-167-faelle-der-fehlercodes-und-der-command-id-der-pseudonymisierung.md) | Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 Die Slices `slice-134` bis `slice-147` schneiden den übrigen Umfang der Roadmap-Zeile (siehe §1) nach Familie: ein
 Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration, Testdoubles und Fälle (`slice-135` bis
@@ -122,9 +125,11 @@ Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration
 Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`), `slice-141` geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
-`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-147`
-folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`,
-`slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
+`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-165`
+bis `slice-167` (Lücken und Fälle aus `slice-138`; `slice-165` und `slice-166` starten erst, wenn die Spezifikation
+die Lücken geschlossen hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt;
+`slice-147` folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von
+`RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
 Nicht in der Welle, obwohl nah am Umfang: `slice-075` (Test für Logik im Typmodul) und `slice-078` (Zonenregeln für
 Audit, Pseudonym-Schlüssel und `ProcessStepPort`) liegen ohne Welle in `open/`; ob sie der Welle zugeordnet werden,
@@ -151,6 +156,8 @@ der Closure-Trigger unerreichbar wird.
 - Die Regelsprache, die Neuberechnung und die Policy mit ihrer Zuteilung — `wave-004-kern`
   (darunter `slice-073`, der `wave-004-kern` zugeordnet ist).
 - Die Werte und Typen der Datenhaltung (`slice-059`) und die Schemaressource (`slice-053`) — `wave-003-persistenz`.
+- Die Szenarien der Rückführung und der Läufe, die den Kern brauchen (Ereignisse, Scanner, 501 Objekte, `REKEY_VAULT`,
+  `SEC-24`; `slice-168`) — `wave-004-kern`.
 - Die Log-Operation von `ObservabilityPort` (`slice-063`) — sie startet erst nach `done/` dieser Welle.
 - Die IAM-Module selbst — `wave-005-iam`; hier allein ihre Ports.
 - Das Annehmen der `Proposed`-ADRs — eine Entscheidung des Menschen, kein Teil dieser Welle; die Welle baut, ohne sie
