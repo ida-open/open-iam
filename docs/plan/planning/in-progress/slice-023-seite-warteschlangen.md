@@ -24,6 +24,34 @@ ADRs sind `Proposed` und hier Constraint für das, was die Seiten sagen, nicht G
 `SPEC-119`, `SPEC-451`, `SPEC-483`, `SPEC-486`, `SPEC-489`, `SPEC-490`, `SPEC-491`, `SPEC-492`, `SPEC-493`,
 `SPEC-531`.
 
+Die Entwicklerseite verlinkt je Eintrag weitere Stellen, ebenfalls nur gelesen: `SPEC-140`, `SPEC-183`, `SPEC-222`,
+`SPEC-226`, `SPEC-236`, `SPEC-241`, `SPEC-301`, `SPEC-308`, `SPEC-310`, `SPEC-315`, `SPEC-346`, `SPEC-359`,
+`SPEC-360`, `SPEC-363`, `SPEC-364`, `SPEC-378`, `SPEC-402`, `SPEC-408`, `SPEC-424`, `SPEC-443`, `SPEC-454`,
+`SPEC-462`, und die Lastenheft-Kennungen
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
+[LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung),
+[LH-FA-40](../../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod),
+[LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen),
+[LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
+[LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt),
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität).
+
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-023`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.

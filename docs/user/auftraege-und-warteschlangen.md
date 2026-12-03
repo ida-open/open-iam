@@ -11,7 +11,10 @@ Hintergrund führt, in welchem Zustand sie stehen kann und wo steht, was bei Ges
 Auftragsart gehört. Die Handlung steht jeweils dort, wohin der Abschnitt verweist; dieser Wegweiser wiederholt sie
 nicht.
 
-Das Framework führt fünf Arten von Hintergrundarbeit mit eigenem Zustand.
+Das Framework führt fünf Arten von Hintergrundarbeit. Für drei benennt die Spezifikation Zustände: Neuberechnung,
+Provisionierung und Prozessinstanzen. Für die Aktivierung von Regelpaketen und die Zustellung der Ausgangsnachrichten
+benennt sie keine; die Abschnitte sagen, was sie führt. Die Kennungen der Spezifikation und des Lastenhefts je
+Hintergrundarbeit stehen auf der [Seite für Entwickler](../developer/auftraege-und-warteschlangen.md).
 
 ## Neuberechnung
 
@@ -53,8 +56,10 @@ Neuberechnungsaufträge, die er angelegt hat, folgen dem Abschnitt [Neuberechnun
 
 Ein Provisionierungsauftrag bringt ein Zielsystem auf den Sollzustand für ein Quellobjekt.
 
-**Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE` und `RECONCILING` laufen selbsttätig weiter; `QUARANTINED` wartet
-auf eine Entscheidung; `VERIFIED` und `DISCARDED` sind abgeschlossen.
+**Zustände:** Die Menge ist geschlossen: `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
+`QUARANTINED`, `DISCARDED`. Welche selbsttätig weiterlaufen und was sie bedeuten, steht im Absatz „Zustände“ von
+[Provisionierungsaufträge überwachen und
+entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
 
 **Wenn es scheitert:** [Provisionierungsaufträge überwachen und
 entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden); ein verworfener Auftrag lässt
@@ -89,9 +94,12 @@ Entscheidung. Der Port, über den Sie Instanzen lesen, ändert nichts.
 
 ## Zustellung der Ausgangsnachrichten
 
-Jedes Ereignis steht nach dem Commit der Änderung im Ausgang der Datenhaltung. Ohne Messaging-Adapter stellt das
-Framework es im Prozess zu, den wartenden Prozessinstanzen und den angemeldeten Verbrauchern, in zwei voneinander
-unabhängigen Teilen. Mit Adapter versendet dieser es über den Broker.
+Jedes Ereignis steht nach dem Commit der Änderung im Ausgang der Datenhaltung. In einer Installation ohne Broker
+stellt das Framework es im Prozess zu, den wartenden Prozessinstanzen und den angemeldeten Verbrauchern, in zwei
+voneinander unabhängigen Teilen. Nutzt die Installation einen Broker, stellt kein Prozess im Prozess zu, auch keiner
+ohne Messaging-Adapter: Die Zeilen bleiben für den Broker liegen. Ein Prozess mit Adapter versendet sie über den
+Broker; einen Verbraucher in der eigenen Anwendung ruft er nur, wenn Sie ihn [ausdrücklich
+erklären](komposition.md#verbraucher-neben-dem-broker-ausdrücklich-erklären).
 
 **Zustände:** Die Spezifikation benennt keine Zustände dieser Zeilen. Im Prozess ist eine Zeile offen, bis jede
 wartende Instanz sie verarbeitet und jeder Verbraucher ihres Typs sie angenommen hat; dann gilt sie als zugestellt.
@@ -99,8 +107,9 @@ Mit Adapter gilt sie als versandt, sobald der Broker die Speicherung bestätigt 
 
 **Wenn es scheitert:** Bei der Zustellung im Prozess wird nichts verworfen und nichts in Quarantäne gestellt: Sie wird
 mit wachsendem Abstand ohne Höchstzahl wiederholt, und ein dauerhaft scheiternder Verbraucher hält höchstens spätere
-Zustellungen an ihn auf. Jeder gescheiterte Versuch zählt in `blf.events.delivery.failed` und schreibt eine Warnung
-ins Protokoll.
+Zustellungen an ihn auf. Jeder gescheiterte Versuch, einen Verbraucher zu erreichen, zählt in
+`blf.events.delivery.failed` und schreibt eine Warnung ins Protokoll; die wartenden Instanzen zählt dieser Zähler
+nicht.
 
 - Zustellung im Prozess und das Überwachen der Verbraucher:
   [Alles in einem JVM-Prozess betreiben](komposition.md#alles-in-einem-jvm-prozess-betreiben).

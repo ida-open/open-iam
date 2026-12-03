@@ -30,6 +30,7 @@ Eintrag das Modul der Umsetzung.
   [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 d),
   [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) Nr. 7; Lastenheft
   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+  [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
   [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
   [LH-QA-02](../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
 - `EVENT_PROCESSING` (`blf-engine`): Spezifikation
