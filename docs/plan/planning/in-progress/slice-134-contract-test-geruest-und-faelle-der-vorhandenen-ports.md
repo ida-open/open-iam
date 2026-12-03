@@ -96,13 +96,74 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing` (Hauptquelle) | neu | Einstieg je Port, Berichtsform, Fehlerinjektion; öffentliche API des Testkits |
-| `blf/testing/blf-testing` (Tests) | neu | Testdoubles der vorhandenen Ports, vertragskonform und verletzend; Fälle nach `SPEC-441` Nr. 9, `SPEC-500` |
-| `repo.mk`, `harness/README.md` | update | Target `contract-test` in `make gates`; Zeile §Sensors im selben Commit (`AGENTS.md` §4) |
-| `stempel/` | update | Stempel der Prüfeinheit schreibt allein der Lauf (`AGENTS.md` §3.8, [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) |
+| `blf/testing/blf-testing/src/main` | neu | Berichtsform (`SPEC-081`), Fallform, Fehlerinjektion, Parallelläufer; je Port ein Einstieg mit Fällen (öffentliche API des Testkits, `SPEC-299` Nr. 2 d)) |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles der zehn Ports samt eingespielter Verletzungen; Lauf der Fälle gegen die vertragskonformen Doubles (Berichtsquelle von `make contract-test`) und je Verletzung gegen den Fall, der rot werden muss |
+| `tools/repo/contract-test.sh` | neu | Aufrufskript: ruft Gradle, liest den Bericht, bildet Exit 0, 1 oder 2 nach `SPEC-121` Nr. 4 |
+| `tools/repo/gradle.sh` | update | Aufruf `contract`: Test-Task des Testkits ohne Netz, Ablage des Berichts |
+| `repo.mk`, `harness/README.md` | update | Target `contract-test` in `make gates`; Zeile in §Sensors im selben Commit (`AGENTS.md` §4) |
+| `harness/sensors/` | keine Änderung | Eine Sensor-Beschreibung je Target ist keine Pflicht des Doku-Gates; die Zeile in §Sensors trägt den Vertrag |
+| `stempel/` | update | Stempel der neuen Prüfeinheiten `test-blf-testing-jdk21` und `-jdk25` schreibt allein der Lauf (`AGENTS.md` §3.8, [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); `repo.mk`, `gradle.sh` und die Sensor-Zeile sind Eingang des Rahmens, die übrigen Stempel ändern sich mit |
+| `blf/testing/blf-testing/build.gradle.kts` | keine Änderung | Die Allowlist nach `SPEC-061` nennt allein Projektkanten; JUnit kommt aus `openiam.library` |
 
-- Messung vor dem Code (Gate über vorhandenen Code): welche Ports der geschlossenen Liste heute deklariert sind und
-  welche Fälle `SPEC-441` Nr. 9 je Port nennt; das Ergebnis steht im Plan, bevor ein Fall entsteht.
+**Stufe nach `SPEC-054`:** `make contract-test` ist ein Gate-Lauf ohne Testumgebung (Testdoubles im Speicher, ohne
+Docker und ohne Netz); Closure und Release fahren dasselbe Target, die Fälle gegen PostgreSQL kommen mit
+`wave-003-persistenz` und laufen nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+außerhalb von `make gates`.
+
+**Gemessen vor dem Code (Bestand `blf-api`, `SPEC-441` Nr. 9, `SPEC-500`, `SPEC-304` Nr. 1):**
+
+| Port (`portId`) | Fälle laut Spezifikation | Mit dem Bestand der Signatur baubar | Nicht baubar, weil im Port nicht vorhanden |
+|---|---|---|---|
+| `UnitOfWork` (`unit-of-work`) | `PERS-CT-01`, `-03`, `ISO-07` | Abbruch, Fehlerinjektion beim Commit, Sperre des Mandanten (Zusammenspiel mit `TenantRegistry`) | Zustandswechsel `SUSPEND` von `ISO-07` (`TenantRegistry.update`) |
+| `ObjectStore` (`object-store`) | `PERS-CT-01`, `-04`, `ISO-01`, `-03` | Abbruch von `insert` und `update`, veraltete `expectedVersion`, Lesen und Ändern über die Mandantengrenze | Historie, Gleichheitsformen, `@Unique`, `delete`, `UNIQUENESS_VIOLATED`, `OBJECT_REFERENCED` (`PERS-CT-04`, `ISO-02`, `-04`) |
+| `RelationStore` (`relation-store`) | `PERS-CT-01`, `-04`, `ISO-01`, `-03` | Abbruch von `insert` und `delete`, veraltete `expectedVersion`, `bySource` und `byTarget` über die Mandantengrenze | `RELATION_INVALID` für fehlendes Ziel, `max` 1 und Ziel in B (`PERS-CT-04`, `ISO-05`), `after` von `byTarget` |
+| `OutboxStore` (`outbox-store`) | `PERS-CT-01`, `-05`, `-13`, `ISO-01`, `-06` | Abbruch von `append`, Werte unverändert, gleiche `eventId` in zwei Mandanten | `markSent`, `markHandled`, `unsent`, `unhandled`, `trace` (`PERS-CT-05`, `-13`) |
+| `RecalculationStore` (`recalculation-store`) | `PERS-CT-01`, `-06`, `-12`, `ISO-01` bis `-03`, `-06` | Abbruch, veraltete `leaseVersion`, `find`, `findByCause`, `due` je Mandant, Auswahl und Ordnung von `due` | Vereinigung der Urheber, `list`, `unattachedCauses`, `countQuarantined`, Aktivierungsaufträge (`PERS-CT-06`, `-12`) |
+| `RecordStore` (`record-store`) | `PERS-CT-01`, `-09`, `-10`, `-14`, `ISO-01` bis `-04` | Abbruch, `update` mit abweichendem `expected`, Sperren von `get` (Warten, Vorrang, Wiedereintritt), `find` über Primärschlüssel und Index mit `equals`, `to`, `limit`, Schreibweise von `TEXT`-Werten | `delete`, `insertIfAbsent`, `RecordViolation`, `count`, `from`, `after`, `descending`, Seiten, `eraseTenant`, Typ `uuid` (`PERS-CT-09`, `-10`, `-14`, `ISO-04`) |
+| `TenantRegistry` (`tenant-registry`) | `PERS-CT-01`, `-11`, `ISO-07` | Abbruch von `insert`, `find` nach `insert` unverändert, Sperren `SHARED` und `EXCLUSIVE` (Warten, Vorrang), Sperre eines Mandanten betrifft den anderen nicht | `update` samt `version`, Einträge von `locks` (`PERS-CT-11`), Zustandswechsel (`ISO-07`) |
+| `AuditLog` (`audit-log`) | `PERS-CT-01`, `-07`, `ISO-06` | Abbruch nach `append`, zwei gleichzeitige `append` ohne Verzweigung, Kopf nach Abbruch unverändert, Kette je Mandant und Installation, Kopf von A sperrt B nicht | `AuditChainStore` (`PERS-CT-07` für `lockHead` und `records`) |
+| `SecretProvider` (`secret`) | `SPV-CT-01` bis `-03` | alle drei | — |
+| `Clock` (`clock`) | `CLK-CT-01` | der Fall | — |
+
+Alles aus der Spalte „nicht baubar“ trägt `slice-135` (Signaturen nach `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446`,
+mit den Fällen im Gerüst dieses Slice); die Fälle der noch nicht deklarierten Ports tragen `slice-135` bis
+`slice-143`. Ein Fall, dessen Aufbau ein fehlender Teil verlangt, ist nicht abgeschwächt gebaut, sondern fehlt;
+sein Orakel steht in dieser Tabelle als nicht gebaut.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Die Teile der Fälle in der Spalte „nicht baubar“ — Träger `slice-135`.
+- `ISO-08`, `ISO-09` und die Contract-Szenarien der Driving Ports (`SPEC-299` Nr. 2 b)) — `slice-140` bis `slice-143`.
+- `ISO-04` für `ObjectStore` und `RecordStore` (zweiter Wert in A ist `UNIQUENESS_VIOLATED` bzw. `RecordViolation`) und
+  `ISO-05` — `slice-135`; der Teil „je Mandant einmal zulässig“ von `ISO-04` ist für `RecordStore` gebaut.
+- Prüfung der Vollständigkeit gegen `SPEC-279` Nr. 1 und `OWN-ADAPTER-01` bis `-05` — `slice-147`.
+- `ISO-06` für Löschprotokoll, Tresor und Schlüsselsatz sowie für den Kettenkopf des `AuditChainStore` — Ports ohne
+  Deklaration, `slice-135` und `slice-138`.
+- Fälle gegen PostgreSQL — `wave-003-persistenz`; `PersistenceSubject` und die Fabriken des Aufrufers sind dafür der
+  Zugang.
+
+**Entscheidungen dieses Laufs (Architect-Frage aus §6, zur Bestätigung im Review):**
+
+- Die Testdoubles stehen in der Test-Quelle von `blf-testing` (`SPEC-299` Nr. 5 nennt den Beispiel-Adapter dort); die
+  öffentliche API trägt allein Einstiege, Fallform, Bericht und Fehlerinjektion. Ein Anwender bekommt so keine zweite,
+  ungeprüfte Umsetzung der Ports als Vorbild.
+- Die Fälle liegen als Code vor: `PortContractFixture` (`SPEC-078`) ist je Fall die Folge Aufbau, Aufruf, Orakel im
+  Quelltext, nicht als Datensatz; `portId`, `adapterId` und die Fixture-Kennung stehen im Bericht.
+- Jeder Fall legt seine Mittel für `initialState` offen: Den Zustand stellt der Fall über die Operationen des Ports in
+  der Transaktion der `UnitOfWork` her; wo der Port nicht liest (`OutboxStore.append`, `AuditLog.append`), übergibt der
+  Aufrufer einen Leser (`OutboxReader`, `AuditReader`); für `RecordStore` nennt der Aufrufer die Tabelle, die er
+  deklariert hat (Spalten und Index stehen in der KDoc des Einstiegs).
+- Die Mandanten der Fälle heißen `contract-a` und `contract-b`; der Aufrufer legt sie in seiner Datenhaltung an.
+- Ein Fall „wartet“, wenn er nach `ContractTiming.waitWindow` nicht fertig ist; das Fenster ist die einzige Wartezeit
+  ohne Zustandsabfrage und für die negative Aussage nicht vermeidbar (`SPEC-087`); jede positive Aussage wartet auf
+  eine Frist (`deadline`), nie auf eine feste Zeit.
+- Exit nach `SPEC-121` Nr. 4: 0 bei Bericht `PASS`; 1 bei Bericht `FAIL` oder einem Test des Testkits, der rot ist,
+  obwohl der Bericht `PASS` trägt (ein Fall, der unter seiner Verletzung nicht rot wird); 2, wenn der Bericht fehlt oder
+  nicht lesbar ist, Gradle nicht startet oder kein Fall lief.
+
+**Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-081`, `SPEC-087`, `SPEC-121` Nr. 4, `SPEC-299` Nr. 2 und Nr. 5,
+`SPEC-304` Nr. 1, `SPEC-441` Nr. 2 bis Nr. 9, `SPEC-446` Nr. 3, `SPEC-500`. Der Diff ändert keine Stelle der
+Spezifikation.
 
 ## 4. Trigger
 
