@@ -15478,11 +15478,11 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
     Nach dem Aufheben der Sperre ist die Änderung wieder freigebbar.
 13. **Grenze** ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)): Dieselbe Person ist, was
     Zuordnung (SPEC-346) und Verantwortung (SPEC-338) als solche führen; einen Menschen darüber hinaus erkennt das
-    Framework nicht. Zwei Identitäten oder Principals eines Menschen, die die Anwendung nicht derselben Person
-    zugeordnet hat, bestehen jede Regel, die zwei Handelnde unterscheidet oder einen Betroffenen ausschließt, wie zwei
-    Personen: Sicherheitssperre auslösen und aufheben (SPEC-224 Nr. 4), Rückführung anfordern und freigeben (SPEC-239
-    Nr. 3 c)), Konfiguration und Lauf einer führenden Quelle vorlegen und freigeben (SPEC-356 Nr. 4, SPEC-360 Nr. 7),
-    Abbildung und Erstübernahme eines Ziels vorlegen und freigeben (SPEC-408 Nr. 6). Ohne eingebundene
+    Framework nicht. Zwei Identitäten der Art `PERSON` eines Menschen und Principals, die die Anwendung nicht derselben
+    Identität zugeordnet hat, bestehen jede Regel, die zwei Handelnde unterscheidet oder einen Betroffenen ausschließt,
+    wie zwei Personen: Sicherheitssperre auslösen und aufheben (SPEC-224 Nr. 4), Rückführung anfordern und freigeben
+    (SPEC-239 Nr. 3 c)), Konfiguration und Lauf einer führenden Quelle vorlegen und freigeben (SPEC-356 Nr. 4, SPEC-360
+    Nr. 7), Abbildung und Erstübernahme eines Ziels vorlegen und freigeben (SPEC-408 Nr. 6). Ohne eingebundene
     Identitätsverwaltung unterscheidet das Framework allein Principals (Nr. 3). Jede der Handlungen steht mit ihrem
     `actor` im Audit.
 
@@ -18588,3 +18588,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `THR-043`: Freigabe der Quellenkonfiguration über zwei nicht zugeordnete Identitäten als Grenze genannt; Wechsel des Korrelationsmerkmals bei Sperrvermerken und Neuanlage gelöschter Identitäten als offen |
 | 2026-12-03 | Löschen durch Berechtigte (SPEC-226 Nr. 8): der Betreiber liest die Übergänge im Audit statt in der Outbox |
 | 2026-12-03 | `SPEC-365` Nr. 4 f): die Prüfreihenfolge der Freigabe steht in `SPEC-408` Nr. 5 b) |
+| 2026-12-03 | `SPEC-348` Nr. 13: zwei Identitäten der Art `PERSON` und nicht zugeordnete Principals, keine Zuordnung zweier Identitäten |

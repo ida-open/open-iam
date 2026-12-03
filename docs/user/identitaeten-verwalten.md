@@ -111,8 +111,8 @@ keine Vertretung ihrer Verantwortlichen. Ist auch deren Zugang betroffen,
 benannten Vertretung zuteilt. Wer die Sperre ausgelöst hat, auch über einen zweiten Principal, und die gesperrte
 Person selbst heben sie nicht auf. Der Aufhebende hat eine zugeordnete, aktive Identität der Art `PERSON`. Das gilt
 für Identitäten und Principals, die Sie
-[derselben Person zugeordnet](autorisierung-einrichten.md#principals-identitäten-zuordnen) haben; zwei nicht
-zugeordnete eines Menschen unterscheidet das Framework nicht.
+[derselben Identität zugeordnet](autorisierung-einrichten.md#principals-identitäten-zuordnen) haben; zwei
+Identitäten oder nicht zugeordnete Principals eines Menschen unterscheidet das Framework nicht.
 
 **Schritte:**
 

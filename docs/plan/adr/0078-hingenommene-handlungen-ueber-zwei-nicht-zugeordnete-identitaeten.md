@@ -1,4 +1,4 @@
-# ADR-0078: Hingenommene Handlungen über zwei nicht zugeordnete Identitäten einer Person
+# ADR-0078: Hingenommene Handlungen über zwei Identitäten eines Menschen
 
 **Status:** Proposed
 
@@ -30,9 +30,9 @@
 
 ## Kontext
 
-Eine Person, die die Anwendung unter zwei Identitäten oder mit zwei Principals führt, ohne sie derselben Person
-zuzuordnen, ist für das Framework zwei Personen. Vier Bedrohungen folgen daraus; diese ADR nimmt sie hin. Grenze ist je
-Zeile die Komponente aus `Schärft:`.
+Ein Mensch, den die Anwendung unter zwei Identitäten der Art `PERSON` führt oder dessen Principals sie nicht derselben
+Identität zuordnet, ist für das Framework zwei Personen. Vier Bedrohungen folgen daraus; diese ADR nimmt sie hin. Grenze
+ist je Zeile die Komponente aus `Schärft:`.
 
 - **Sicherheitssperre (`THR-025`).** Wer unter einer Identität eine Sperre auslöst, hebt sie unter der anderen auf.
 - **Rückführung (`THR-029`).** Wer unter einem Principal die Rückführung eines pseudonymisierten Werts anfordert, gibt
@@ -46,7 +46,7 @@ Zeile die Komponente aus `Schärft:`.
 ist: eine Identität der Art `PERSON`, die Dienstidentitäten in ihrer Verantwortung und alle Principals dieser
 Identitäten. Einen Menschen darüber hinaus erkennt das Lastenheft nicht; die Spezifikation hält die Grenze fest
 ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 13). Kein
-Verfahren des Frameworks kann zwei nicht zugeordnete Identitäten als einen Menschen erkennen; der Fall ist von der
+Verfahren des Frameworks kann zwei Identitäten der Art `PERSON` als einen Menschen erkennen; der Fall ist von der
 erlaubten Handlung zweier Personen nicht zu unterscheiden. Jede der Handlungen steht mit ihrem `actor` im Audit.
 
 [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md) nimmt dieselbe Aussage allgemein hin (zwei Principals, die das
@@ -58,21 +58,22 @@ Sperrvermerken, der die Neuanlage gelöschter Identitäten durch eine Quelle mit
 Wechsel), und das Entknüpfen der eigenen Identität mit `source.unlink`. Beide berühren das Lastenheft; diese ADR
 entscheidet sie nicht und nimmt sie nicht hin.
 
-Annahmen, die die Entscheidung tragen: Die Anwendung ordnet Principals und Identitäten derselben Person zu, wo sie es
-weiß; wer zwei Identitäten führt, tut es mit Absicht oder die Anwendung hat die Zuordnung versäumt; der Betreiber
-verantwortet die Vergabe von Identitäten und Principals.
+Annahmen, die die Entscheidung tragen: Die Anwendung führt einen Menschen als genau eine Identität der Art `PERSON` und
+ordnet seine Principals dieser zu, wo sie es weiß; wer zwei Identitäten führt oder Principals nicht zuordnet, tut es mit
+Absicht, oder die Anwendung hat es versäumt; der Betreiber verantwortet die Vergabe von Identitäten und Principals.
 
 ## Entscheidung
 
 Wir wählen **hinzunehmen, dass das Framework dieselbe Person allein über Zuordnung und Verantwortung erkennt**. Die
-Handlungen über zwei nicht zugeordnete Identitäten bestehen jede Vier-Augen- und Selbstausschlussregel wie die zweier
-Personen; das Framework hält sie im Audit fest und führt die Zuordnung als Pflicht des Betreibers.
+Handlungen über zwei Identitäten oder nicht zugeordnete Principals eines Menschen bestehen jede Vier-Augen- und
+Selbstausschlussregel wie die zweier Personen; das Framework hält sie im Audit fest und führt die Zuordnung als Pflicht
+des Betreibers.
 
 **Hingenommene Bedrohungen.**
 
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| Sperre unter einer Identität auslösen, unter der anderen aufheben (`THR-025`) | `ARC-059` | Das Framework erkennt zwei nicht zugeordnete Identitäten nicht als dieselbe Person, und [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) verlangt es nicht; beide Handlungen brauchen die Berechtigung und stehen mit `actor` im Audit | ein Mensch über zwei nicht zugeordnete Identitäten ein Recht erreicht, das ihm mit Zuordnung verwehrt wäre (Messgröße: ein Fall) |
+| Sperre unter einer Identität auslösen, unter der anderen aufheben (`THR-025`) | `ARC-059` | Das Framework erkennt zwei Identitäten oder nicht zugeordnete Principals nicht als dieselbe Person, und [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) verlangt es nicht; beide Handlungen brauchen die Berechtigung und stehen mit `actor` im Audit | ein Mensch über zwei Identitäten oder nicht zugeordnete Principals ein Recht erreicht, das ihm als eine Person verwehrt wäre (Messgröße: ein Fall) |
 | Rückführung unter einem Principal anfordern, unter dem anderen freigeben (`THR-029`) | `ARC-061` | Wie oben; die Rückführung verlangt zudem die Berechtigung, ist befristet und einmalig und steht im Audit | wie oben |
 | Änderung der Zielkonfiguration unter einem Principal vorlegen, unter dem anderen freigeben (`THR-052`) | `ARC-096` | Wie oben; die Änderung wirkt erst mit Freigabe und steht beider Handelnden im Audit | wie oben |
 | Konfiguration einer führenden Quelle unter einer Identität vorlegen, unter der anderen freigeben (`THR-043`, Freigabe) | `ARC-093` | Wie oben | wie oben |
@@ -88,16 +89,16 @@ derselben Person erkennt, oder wenn ein Betreiber meldet, dass er einen Fall im 
 | B — Dieselbe Person aus Attributen erkennen (Name, Geburtsdatum, Mailadresse) | Fängt manche Fälle ohne Zuordnung | Fehltreffer weisen zwei Menschen ab, Nichttreffer bleiben; das Verfahren verarbeitet personenbezogene Daten zu einem Zweck, den [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) nicht trägt; ein Angreifer wählt Attribute, die nicht übereinstimmen |
 | C — Zuordnungszwang für jeden Principal | Schließt den Fall für zugeordnete Principals | Die Anwendung bestimmt ihre Principals, das Framework kennt nicht alle; Dienstkonten und Fremdsysteme haben keinen Menschen |
 | D — Dritte Person je Handlung | Zwei Identitäten reichen nicht mehr | Das Lastenheft verlangt es nicht; jede Handlung wartet auf eine weitere Person, ohne dass der Fall (zwei Personen, eine Absicht) damit gelöst wäre |
-| **E — Hinnehmen und festschreiben** | Folgt dem Lastenheft ohne Änderung; die Grenze steht in der Spezifikation, der erkannte Fall hat Pflichtfälle, beide Handlungen stehen im Audit | Ein Mensch mit zwei nicht zugeordneten Identitäten umgeht die Vier-Augen-Regel; die Zuordnung liegt beim Betreiber |
+| **E — Hinnehmen und festschreiben** | Folgt dem Lastenheft ohne Änderung; die Grenze steht in der Spezifikation, der erkannte Fall hat Pflichtfälle, beide Handlungen stehen im Audit | Ein Mensch mit zwei Identitäten oder nicht zugeordneten Principals umgeht die Vier-Augen-Regel; die Zuordnung liegt beim Betreiber |
 
 ## Konsequenzen
 
 - Positiv: Kein neuer Weg im Code; die Regeln vergleichen weiter allein Personen nach
   [`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 5.
-- Negativ: Wer zwei Identitäten ohne Zuordnung führt, bestätigt, genehmigt und gibt frei, was das Lastenheft für eine
-  Person verbietet; das Framework sieht es nicht und warnt nicht.
-- Folgepflicht: Die Anwenderdokumentation nennt dem Betreiber die Pflicht, die Principals und Identitäten eines
-  Menschen derselben Person zuzuordnen, und dass die Prüfung nur zugeordnete Personen kennt.
+- Negativ: Wer zwei Identitäten oder nicht zugeordnete Principals führt, bestätigt, genehmigt und gibt frei, was das
+  Lastenheft für eine Person verbietet; das Framework sieht es nicht und warnt nicht.
+- Folgepflicht: Die Anwenderdokumentation nennt dem Betreiber die Pflicht, jedem Menschen genau eine Identität der
+  Art `PERSON` zu geben und seine Principals dieser zuzuordnen, und dass die Prüfung nur zugeordnete Personen kennt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -109,18 +110,18 @@ nicht.
 | Security-Negativtests | `SEC-61` (Zielkonfiguration): Selbstfreigabe über denselben oder einen zweiten Principal derselben Person endet mit der Abweisung; `SEC-20` (a), (c) und `SEC-24` (b) führen den Fall desselben Principals bei Sperre und Rückführung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Governance-E2E | `GOV-E2E-021`: Person mit zwei Principals und Dienstidentität in ihrer Verantwortung; Sperre aufheben, Rückführung und Quellenkonfiguration über den zweiten Principal freigeben gelingt nicht als dieselbe Person | `make e2e-embedded`, `make e2e-distributed` |
 
-Die **nicht erkannte** Variante hat keine Prüfung: Zwei Identitäten oder Principals eines Menschen, die die Anwendung
-nicht derselben Person zugeordnet hat, sind für das Framework zwei Personen; ein Test dafür belegte nur, dass das
-Framework sie unterscheidet, nicht, dass die Absicht dahinter erkannt wird. `SEC-03` belegt, dass eine privilegierte
-Änderung ohne ihr Audit nicht besteht; beide Handlungen stehen mit ihrem `actor` darin.
+Die **nicht erkannte** Variante hat keine Prüfung: Zwei Identitäten der Art `PERSON` eines Menschen und Principals, die
+die Anwendung nicht derselben Identität zugeordnet hat, sind für das Framework zwei Personen; ein Test dafür belegte
+nur, dass das Framework sie unterscheidet, nicht, dass die Absicht dahinter erkannt wird. `SEC-03` belegt, dass eine
+privilegierte Änderung ohne ihr Audit nicht besteht; beide Handlungen stehen mit ihrem `actor` darin.
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
 - das Lastenheft ein Verfahren zusagt, das zwei Identitäten derselben Person erkennt;
-- ein Betreiber meldet, dass ein Mensch über zwei nicht zugeordnete Identitäten ein Recht erreicht hat, das ihm mit
-  Zuordnung verwehrt wäre (Messgröße: ein Fall);
+- ein Betreiber meldet, dass ein Mensch über zwei Identitäten oder nicht zugeordnete Principals ein Recht erreicht hat,
+  das ihm als eine Person verwehrt wäre (Messgröße: ein Fall);
 - das Lastenheft eine dritte Person für eine der Handlungen verlangt.
 
 ## Geschichte
@@ -128,3 +129,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
+| 2026-12-03 | Nachzug nach Review, weiter Proposed: Titel und Wortlaut nennen keine Zuordnung zweier Identitäten | — |

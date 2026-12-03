@@ -108,16 +108,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `THR-029` Rückführung über zwei Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `pseudonymisierung.md` |
 | `THR-052` Zieländerung über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `ziele-und-quellen.md` |
 | Wert vor der Abbildung des Abgleichsmerkmals | hingenommen, Vorschlag 3 | `SPEC-365` Nr. 4 f), Register `THR-044`, `ziele-und-quellen.md` |
-| `THR-043` Freigabe der Quellenkonfiguration über zwei nicht zugeordnete Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register `THR-043` („Nicht verhindert“), `autorisierung-einrichten.md` |
+| `THR-043` Freigabe der Quellenkonfiguration über zwei Identitäten oder nicht zugeordnete Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register `THR-043` („Nicht verhindert“), `autorisierung-einrichten.md` |
 | `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | **Entscheidung offen** (A) | Register `THR-043` („Offen“); sonst nichts geändert |
 | `source.unlink` der eigenen Identität | **Entscheidung offen** (B) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
 
-Kein Pflichtfall für die hingenommenen Punkte: Zwei nicht zugeordnete Identitäten eines Menschen sind für das Framework
-zwei Personen, der Fall ist von der erlaubten Handlung zweier Personen nicht zu unterscheiden. Was ein Pflichtfall
-belegen kann, belegen für den erkannten Fall `SEC-20` (a), (c) und `SEC-24` (b) (derselbe Principal), `SEC-61` und
-`GOV-E2E-021` (zweiter Principal derselben Person); zu `THR-027` gibt es keinen Fall zur berechtigten Deaktivierung mit
-`LEFT`. `SEC-03` belegt das Audit beider Handlungen. Kein Code, nichts rot gesehen; der engste Sensor ist `make
-docs-check-host`.
+Kein Pflichtfall für die hingenommenen Punkte: Zwei Identitäten oder nicht zugeordnete Principals eines Menschen sind
+für das Framework zwei Personen, der Fall ist von der erlaubten Handlung zweier Personen nicht zu unterscheiden. Was ein
+Pflichtfall belegen kann, belegen für den erkannten Fall `SEC-20` (a), (c) und `SEC-24` (b) (derselbe Principal),
+`SEC-61` und `GOV-E2E-021` (zweiter Principal derselben Person); zu `THR-027` gibt es keinen Fall zur berechtigten
+Deaktivierung mit `LEFT`. `SEC-03` belegt das Audit beider Handlungen. Kein Code, nichts rot gesehen; der engste Sensor
+ist `make docs-check-host`.
 
 **Vorschläge an den Architect** (je Vorschlag Grenze, Warum tragbar, Erneut prüfen, wenn):
 
@@ -138,8 +138,8 @@ docs-check-host`.
    Alternativen: Erkennen aus Attributen (Fehltreffer,
    [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); Zuordnungszwang für jeden
    Principal (die Anwendung bestimmt ihre Principals, das Framework kennt nicht alle); eine dritte Person je Handlung
-   (verlangt das Lastenheft nicht). Erneut prüfen, wenn ein Mensch über zwei nicht zugeordnete Identitäten ein Recht
-   erreicht, das ihm mit Zuordnung verwehrt wäre (Messgröße: ein Fall).
+   (verlangt das Lastenheft nicht). Erneut prüfen, wenn ein Mensch über zwei Identitäten oder nicht zugeordnete
+   Principals ein Recht erreicht, das ihm als eine Person verwehrt wäre (Messgröße: ein Fall).
 3. Zeile in [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) (Proposed), Grenze `ARC-095`: Ein Wert,
    den jemand vor der Abbildung an der eigenen Identität gesetzt hat, gilt nach ihr weiter. Die Zeile zu `THR-044`
    begründet mit „das Abgleichsmerkmal ist geschützt“; das gilt erst ab der Freigabe. Erneut prüfen, wenn ein Auftrag
