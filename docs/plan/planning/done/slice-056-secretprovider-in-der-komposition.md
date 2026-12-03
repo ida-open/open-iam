@@ -36,7 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 an, sodass eine Referenz ohne angebundenen Port die Initialisierung mit `PORT_NOT_CONFIGURED` abbricht (`SPEC-095` f)
 (2)).
 
-Löst [CO-007](../../carveouts/CO-007-secretprovider-ohne-arten-und-anbindung.md) auf. Befunde: Review von `slice-041`
+Löst
+[CO-007](../../carveouts/done/CO-007-secretprovider-ohne-arten-und-anbindung.md) auf. Befunde: Review von `slice-041`
 F-6 (`SecretValue`) und F-8 (`SecretProvider`), Closure von `slice-041` Liste Nr. 5.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -100,7 +101,8 @@ Aussagen-Berührung steht hier gar nicht.
 Gelesen wurden (kein Diff): `SPEC-120` (Zeile `PORT_NOT_CONFIGURED`, auch „in der Referenzanwendung eine `SecretRef`
 ohne Pfad“), `SPEC-141` Nr. 1, `SPEC-293` (Voreinstellung `REQUIRE` des Rückrufs; der Default von `RevocationCheck` und
 `KeycloakTarget` ist `REQUIRE`), [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
-[CO-007](../../carveouts/CO-007-secretprovider-ohne-arten-und-anbindung.md), `KeycloakTarget.kt` (nimmt den Provider im
+[CO-007](../../carveouts/done/CO-007-secretprovider-ohne-arten-und-anbindung.md),
+`KeycloakTarget.kt` (nimmt den Provider im
 Konstruktor; `resolve` ruft allein `fetchToken`), `JsonReader` in `blf-model` (liest die Datei; doppelter Schlüssel und
 Text nach dem Wert sind Fehler).
 

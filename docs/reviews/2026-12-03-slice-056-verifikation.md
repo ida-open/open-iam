@@ -15,7 +15,7 @@ nicht gefahren ist, steht unter „Nicht gefahren“.
 
 **Gegenstand:** Plan `docs/plan/planning/done/slice-056-secretprovider-in-der-komposition.md`, Review
 `docs/reviews/2026-12-03-slice-056.md` (`7112ee0b`, 0 HIGH, 3 MEDIUM, 2 LOW, 5 INFO), Carveout
-[CO-007](../plan/carveouts/CO-007-secretprovider-ohne-arten-und-anbindung.md).
+[CO-007](../plan/carveouts/done/CO-007-secretprovider-ohne-arten-und-anbindung.md).
 
 ## Gefahrene Läufe
 
