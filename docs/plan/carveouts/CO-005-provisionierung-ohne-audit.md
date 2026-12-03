@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** `open-iam-provisioning` (`OrderProcessor.kt`, `OrderStateMachine.kt`: die Ausgänge eines Auftrags);
 `GanzerWegTest` der Referenzanwendung.
 
-**Folge-Slice:** [`slice-051`](../planning/in-progress/slice-051-provisionierung-schreibt-ihr-audit.md).
+**Folge-Slice:** [`slice-051`](../planning/done/slice-051-provisionierung-schreibt-ihr-audit.md).
 
 **Abgedeckte Befunde:** [Verifikation von `slice-044`](../planning/done/wave-010-durchstich/archive.zip) V-7
 (`slice-041` Plan §3 Nr. 9); [Verifikation von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) V-1.
