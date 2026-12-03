@@ -50,9 +50,9 @@ import java.util.UUID
  *
  * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
  * unbekannte Attributkennung. Mit [recalculation] legt jede Änderung in ihrer Transaktion die Neuberechnungsaufträge an
- * (SPEC-026), auch das Zurückschreiben ([writeBack]). Jede Änderung hängt ihr Ereignis `ObjectChanged.v2` über [events] an
- * (SPEC-440 Nr. 6 h)); ruft der Schreiber einen Prozesskern, entstehen im selben Commit die Prozessinstanzen
- * (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
+ * (SPEC-026), auch das Zurückschreiben ([writeBack]). Jede Änderung hängt ihr Ereignis `ObjectChanged.v2` über
+ * [events] an (SPEC-440 Nr. 6 h)); ruft der Schreiber einen Prozesskern, entstehen im selben Commit die
+ * Prozessinstanzen (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
  *
  * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
  * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der

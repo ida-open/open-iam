@@ -20,6 +20,7 @@ internal object Events {
         correlationId: String,
         occurredAt: Instant,
         eventId: UUID = UUID.randomUUID(),
+        envelopeOccurredAt: Instant = occurredAt,
     ): OutboxEntry {
         val body = CanonicalJson.bytes(
             mapOf(
@@ -28,7 +29,7 @@ internal object Events {
                 "type" to type,
                 "aggregateId" to aggregateId.toString(),
                 "aggregateVersion" to 1,
-                "occurredAt" to occurredAt.toString(),
+                "occurredAt" to envelopeOccurredAt.toString(),
                 "correlationId" to correlationId,
                 "payload" to payload,
             ),

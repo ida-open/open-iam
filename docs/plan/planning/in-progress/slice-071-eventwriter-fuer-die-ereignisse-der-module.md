@@ -157,7 +157,8 @@ dasteht.
   entscheidet der Planner.
 - `ProcessKernel.start` verlässt sich auf `subjectId ?: return` für ein Ereignis ohne Objekt; die Mutation, die den
   Rückgabewert streicht, färbt keinen Fall rot (`ProcessKernelTest`): Heute liest der Weg allein
-  `ObjectChanged.v2`, das immer ein Objekt hat, und der Typfilter hält jeden anderen Typ vor dem Guard ab —
+  `ObjectChanged.v2`, das immer ein Objekt hat; der Typfilter steht nach dem Guard und hält `RoleAssignmentChanged.v1`
+  (Objekt `identity`, `change` nicht gesetzt) von einer Definition auf `ObjectChanged.v2` ab (`ProcessKernelTest`) —
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

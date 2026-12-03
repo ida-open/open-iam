@@ -13,8 +13,9 @@ import io.github.pt9912.openiam.blf.model.Sha256
 
 /**
  * Umsetzung von [EventWriter] (SPEC-440 Nr. 6 h)): bildet aus dem [EventDraft] den `DomainEvent` nach SPEC-003 als
- * kanonisches JSON, `occurredAt` in der Form nach SPEC-268, und hängt die Zeile über [outbox] an. Mit [processes] ruft er
- * danach in derselben Transaktion `ProcessStarter` mit der Zeile, die er angehängt hat; ohne hängt er allein an.
+ * kanonisches JSON, `occurredAt` in der Form nach SPEC-268, und hängt die Zeile über [outbox] an. Mit [processes]
+ * ruft er danach in derselben Transaktion `ProcessStarter` mit der Zeile, die er angehängt hat; ohne hängt er allein
+ * an.
  *
  * Grenze: ohne `schemaVersion` (SPEC-465 Nr. 1).
  */

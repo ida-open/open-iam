@@ -166,6 +166,31 @@ class ProcessKernelTest {
     }
 
     @Test
+    fun `ein RoleAssignmentChanged erreicht den Typfilter und legt keine Instanz einer ObjectChanged-Definition an`() {
+        val identityId = UUID.randomUUID()
+        val entry = Events.entry(
+            "RoleAssignmentChanged.v1", UUID.randomUUID(), mapOf("identityId" to identityId.toString()), "c", now,
+        )
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        assertEquals(emptyMap<String, Record>(), rows, "Objekt identity und kein change: allein der Typ hält es ab")
+    }
+
+    @Test
+    fun `trigger_occurred_at kommt unverkuerzt aus dem Feld der Zeile, nicht aus dem Umschlag`() {
+        val exact = Instant.parse("2026-12-01T10:00:00.123456Z")
+        val entry = Events.entry(
+            "ObjectChanged.v2", UUID.randomUUID(), mapOf("typeId" to "identity", "change" to "CREATED"), "c", exact,
+            envelopeOccurredAt = Instant.parse("2026-12-01T10:00:00.123Z"),
+        )
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        assertEquals(TypedValue.Text(exact.toString()), rows.values.single().fields["trigger_occurred_at"])
+    }
+
+    @Test
     fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
         kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
 

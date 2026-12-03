@@ -101,4 +101,27 @@ class OutboxEventWriterTest {
         assertThrows<IllegalArgumentException> { OutboxEventWriter(outbox).append(tx, tenant, draft(version = 0)) }
         assertEquals(1, appended.size, "die Null hinterlässt keine Zeile")
     }
+
+    @Test
+    fun `ein Fehler von ProcessStarter verlaesst den Schreiber, die Zeile geht mit der Transaktion zurueck`() {
+        val state = InMemoryState()
+        val failing = ProcessStarter { _, _, _ -> throw IllegalStateException("Instanz nicht angelegt") }
+        val writer = OutboxEventWriter(InMemoryOutbox(state), failing)
+
+        assertThrows<IllegalStateException> {
+            InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { writer.append(it, tenant, draft()) }
+        }
+        assertTrue(state.outbox.isEmpty(), "die angehängte Zeile steht nicht ohne Instanz in der Outbox")
+    }
+
+    @Test
+    fun `scheitert das Anhaengen, laeuft ProcessStarter nicht`() {
+        val failing = object : OutboxStore {
+            override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry): Unit =
+                throw IllegalStateException("kein Platz")
+        }
+
+        assertThrows<IllegalStateException> { OutboxEventWriter(failing, starter).append(tx, tenant, draft()) }
+        assertTrue(started.isEmpty(), "ohne Zeile keine Instanz")
+    }
 }

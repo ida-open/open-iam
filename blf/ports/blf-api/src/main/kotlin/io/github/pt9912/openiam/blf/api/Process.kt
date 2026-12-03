@@ -3,9 +3,9 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 
 /**
- * Legt in der Transaktion des Aufrufers die Instanzen an, die das Ereignis auslöst; Umsetzung `blf-process`. [entry] ist
- * die Zeile, wie sie in der Outbox steht: Das auslösende Objekt, `typeId` und `change` bestimmt die Umsetzung aus
- * Umschlag und Inhalt nach SPEC-465 Nr. 4 (SPEC-440 Nr. 6 h)).
+ * Legt in der Transaktion des Aufrufers die Instanzen an, die das Ereignis auslöst; Umsetzung `blf-process`.
+ * [entry] ist die Zeile, wie sie in der Outbox steht: Das auslösende Objekt, `typeId` und `change` bestimmt die
+ * Umsetzung aus Umschlag und Inhalt nach SPEC-465 Nr. 4 (SPEC-440 Nr. 6 h)).
  */
 fun interface ProcessStarter {
     fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
