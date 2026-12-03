@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [`LH-FA-04`](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [`LH-RB-12`](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
 
-**Berührte Spec-Stellen:** `SPEC-042` h), `SPEC-494`, Pflichtfälle `E2E-039` und `E2E-046`.
+**Berührte Spec-Stellen:** `SPEC-042` h), `SPEC-494`, Pflichtfälle `E2E-039` und `E2E-046`; gelesen `SPEC-460` Nr. 4,
+`SPEC-053`, `SEC-90`, `THR-067`.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-021`)
 
@@ -89,10 +90,31 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/` | update | Sätze zu beiden Findings samt Pflichtfall |
-| `docs/user/` | update | soweit sich beschriebenes Verhalten ändert |
+| `spec/specification.md` (`SPEC-042` h), `E2E-039`, `E2E-046`, Historie) | update | `T-3`: die Korrelationskennung ohne Festlegung ist eine UUID in jeder Schreibweise, ohne Umwandlung; Negativfälle in `E2E-039` (Form der UUID), Fall der zwei Schreibweisen als zwei Kennungen in `E2E-046` |
+| `docs/user/komposition.md` | update | Ist-Zustand: UUID in Klein- oder Großschreibung, keine Umwandlung |
+| `spec/lastenheft.md` | gelesen | [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e), [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten); **nicht geändert** (Draft 0.93.0, `T-2` s. §6) |
+| `spec/architecture.md` | gelesen | Die Sicht nennt weder Korrelationskennung noch ihre Form; nichts nachzuziehen |
+
+Keine ADR, kein neues `THR-*`, `SEC-*` oder `E2E-*`: `T-3` ist eine Festlegung der Spezifikation (fortschreibbar, sie
+präzisiert „eine UUID“ des Lastenhefts) ohne neue Fehlerklasse, ohne neue Bedrohung (§6) und ohne Wirkung auf die
+Architektur; die Bedrohung zur Form (`THR-067`, `SEC-90`) bleibt, wie sie ist. Das Ereignis „Anhängen des
+Audit-Ereignisses scheitert“ entfällt: Die Abweisung der Form schreibt kein Audit-Ereignis.
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+
+**Security-Impact-Bewertung** (Form `SPEC-040`; der Reviewer trägt `reviewer` und `reviewedAt` ein, der Lauf schreibt
+sie nicht selbst):
+
+| Feld | Wert |
+|---|---|
+| `changeId` | `slice-021` |
+| `changedFlows` | keine |
+| `changedBoundaries` | keine |
+| `changedPermissions` | keine |
+| `modelUpdateRequired` | nein |
+| `rationale` | Die Eingabeprüfung der Korrelationskennung (`THR-067`) nimmt ohne Festlegung zusätzlich die Großschreibung einer UUID an; Zeichenvorrat, Höchstlänge und Abweisung bleiben, und mit Festlegung war sie schon zulässig. Eine Schreibweise wird nie in die andere umgewandelt, sodass keine Kennung eines fremden Vorgangs erreichbar wird, die es vorher nicht war (`THR-068`). |
+| `reviewer` | offen |
+| `reviewedAt` | offen |
 
 ## 4. Trigger
 
@@ -122,8 +144,47 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung widersprechen sich die Sätze; eine Abnahme kann je nach Anforderung verschieden ausfallen. —
-  **Ausgang:** bei Closure.
+- `T-3`: Das Lastenheft nimmt ohne Festlegung „eine UUID“ an, die Spezifikation allein die Kleinschreibung. —
+  **Ausgang:** entfallen; Träger: `SPEC-042` h) (Klein- oder Großschreibung, auch gemischt, keine Umwandlung), geprüft
+  von `E2E-046` (drei Schreibweisen gelingen, Fall der zwei Schreibweisen als zwei Kennungen) und `E2E-039`
+  (Negativfälle: 32 Hexziffern ohne Bindestriche, Klammern, eine Ziffer `g`). Verdikt: Das Lastenheft gilt, die
+  Spezifikation hat mehr abgewiesen, als es zulässt; kein Change des Lastenhefts nötig.
+- Dieselbe UUID in zwei Schreibweisen ist zwei Kennungen: eine wartende Instanz erfüllt das Ereignis der anderen
+  Schreibweise nicht, der Aufrufer sieht das als ausbleibende Wirkung. — **Ausgang:** akzeptiert ohne Folge-Slice,
+  keine ADR: Es folgt aus dem geltenden Satz „gleich sind zwei Kennungen allein bei gleicher Zeichenfolge“ (`SPEC-042`
+  h)) und ist für die andere Form schon so festgelegt; es öffnet keinen Weg zu einer fremden Kennung (jede Kennung
+  braucht weiter ihre eigene Zeichenfolge), ist im Anwenderdokument genannt und von `E2E-046` geprüft. Ändert sich das,
+  ist es eine Folge-Festlegung der Spezifikation.
+- `T-2`: Die Grenze zur festgelegten Form der Korrelationskennung steht allein bei
+  [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung); unbedingt
+  bleiben „Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten“
+  ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)), „Kein Ereignis … trägt …
+  Namen“ ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) und das Löschen
+  nach [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten). Die Spezifikation kann
+  das nicht schließen: Sie darf das Lastenheft weder einschränken noch erweitern, und zwei Sätze des Lastenhefts
+  widersprechen sich hier. Verdikt des Architects: Die Entscheidung gilt (die Form ist ausdrücklich festlegbar, die
+  Verantwortung liegt beim Betreiber, `THR-067` führt den Rest als „Nicht verhindert“); die Lockerung ist legitim, steht
+  aber nicht an den eingeschränkten Zusagen und wird dort nachgezogen (dritte Möglichkeit des Konflikt-Pfads). —
+  **Ausgang:** weiter offen, Lastenheft-Bedarf; Träger: ein Slice in `open/`, dessen Kennung w1 vergibt
+  (Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Die Closure dieses Slice wartet
+  auf diese Freigabe oder die Rücknahme der Form. Bis dahin gilt `SPEC-042` h) wie entschieden, und beide Stellen
+  führen zum selben Verhalten der Umsetzung (Befund der Nachschau).
+  Wortlaut-Vorschlag als Eingabe des Trägers (empfohlen, T-2a): an
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e) und der Vorgabe von
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) „ausgenommen die
+  Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt
+  ([LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)); sie steht
+  in Ereignissen, Audit und Protokoll auch nach dem Löschen“, an dem Satz „Inhalt der Ereignisse“ von
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) dieselbe Ausnahme, und im
+  Nachweis von [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), dass der Scanner
+  diese Kennung nicht als Treffer wertet. Alternative T-2b: die Form auf UUIDs beschränken, sodass keine Grenze nötig
+  ist; das nimmt die Entscheidung zurück, die §1 ausschließt, und gehört dem Operator.
+- Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): Dieser Slice führt
+  keine neue. `THR-067` (Personendaten in der festgelegten Form) und `THR-068` (Wiederverwendung einer fremden Kennung)
+  bleiben mit ihren Ausgängen und Fällen (`SEC-90`), die Hinnahme steht in
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+  (`Proposed`; sie gilt erst mit der Annahme).
 
 ## 7. Closure-Notiz
 
