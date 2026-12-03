@@ -1019,7 +1019,8 @@ ein Entzug aussteht.
 
 **Policy nicht auswertbar:** Ein Auftrag führt seine Entzüge aus, auch wenn die Policy für eine Änderung oder das
 Anlegen nicht auswertbar ist, und wiederholt diesen Teil später. Der Fehler zählt nicht als Versuch; der Entzug, den
-derselbe Versuch ausgeführt hat, zählt als einer. Weitere Versuche, die nur an der Policy scheitern, zählen nichts.
+derselbe Versuch ausgeführt hat, zählt als einer. Weitere Wiederholungen, die nur an der Policy scheitern,
+zählen weder als Versuch noch als lesende Wiederholung.
 
 **Rückführung verweigert oder nicht möglich:** Verweigert die Policy die Rückführung für das Ziel, oder fehlt für ein
 Attribut der Tresoreintrag oder ist sein Schlüssel vernichtet, führt der Auftrag seine Entzüge aus, auch wenn er nur
