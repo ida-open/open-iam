@@ -152,7 +152,11 @@ an.
      einen neuen ein.
 3. Für **rückführbare** Pseudonyme stellt der Lauf `REKEY_VAULT` Siegelung und Suchschlüssel des Tresors um. Er
    arbeitet nur auf Instanzen, die die neuen Schlüssel als aktive führen. Warten Sie auf `COMPLETED`; die Formen am
-   Objekt ändern sich nicht.
+   Objekt ändern sich nicht. Übernimmt eine Instanz, die noch den früheren Schlüssel führt, eine Gruppe, meldet sie
+   `PSEUDONYMIZATION_UNAVAILABLE`, zählt das aber nicht als Fehlversuch: Der Lauf bleibt `PENDING` und kommt nicht in
+   `QUARANTINED`, bis eine umgestellte Instanz ihn fortsetzt. Steht `processed` eines Laufs still, stellen Sie die
+   übrigen Instanzen um. Fehlt der neue Schlüssel einer Instanz in `keys`, oder fällt der Tresor aus, zählt jeder
+   Versuch, und nach `MAX_RECALC_ATTEMPTS` (8) steht der Lauf in `QUARANTINED`.
 4. **Stabile** Pseudonyme unter einem neuen Schlüssel entstehen nur in Mutationen, die den Wert setzen; bestehende
    bleiben unter dem alten Schlüssel gültig, solange er lesbar ist.
 5. **Vernichten:** **Den alten Tresorschlüssel behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen Sie
