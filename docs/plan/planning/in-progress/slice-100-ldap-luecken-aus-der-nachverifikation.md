@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
 **Berührte Spec-Stellen:** `SPEC-501` Nr. 4, 7, 9 · `SEC-24` (e) · `SEC-83` · `LDAP-E2E-013` ·
-`docs/user/betrieb-rechte-im-ziel.md`
+`PSEUDO-E2E-007` · `docs/user/betrieb-rechte-im-ziel.md`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-100`)
 
@@ -64,9 +64,21 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-501`, `SEC-24`, `SEC-83`, `LDAP-E2E-013`) | update | Wortlaut und Pflichtfälle nach den drei Liefer-Punkten |
+| `spec/specification.md` (`SPEC-501`, `SEC-24`, `SEC-83`, `LDAP-E2E-013`, `PSEUDO-E2E-007`) | update | Wortlaut und Pflichtfälle nach den drei Liefer-Punkten |
 | `spec/lastenheft.md` ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) | update, nur wenn Punkt 1 es verlangt | eigene reviewte Änderung, nicht Nebenprodukt |
 | `docs/user/betrieb-rechte-im-ziel.md` | update | Schritt 3 |
+
+**Stand der Umsetzung (2026-12-03):**
+
+- Geschrieben und auf `main`: `SEC-24` (e) (`4b5a2acb`), `SEC-83` (`1e4a1c8c`), `SPEC-501` Nr. 7 a) mit
+  `LDAP-E2E-013` (`8e1afb97`), Anwenderdoku Schritt 3 (`328ca7e1`); `PSEUDO-E2E-007` mit demselben Wortlaut wie
+  `SEC-24` (e) in einem eigenen Commit nach diesem Stand.
+- Offen, Lastenheft-Änderung nötig: N-L-2 (Boundary „Entzug ohne Erlaubnis“ in
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) und N-L-3 (Audit über der Höchstzahl in
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)). Die Freigabe des Operators ist
+  bei w1 angefragt; `SPEC-501` Nr. 7 d) bleibt bis dahin unverändert.
+- N-I-2: entschieden, kein eigenes Kriterium; die Begründung steht in der Closure-Notiz (Bestätigung des Architects
+  w1, 2026-12-03).
 
 ## 4. Trigger
 
@@ -87,6 +99,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 - Eine Korrektur der Pflichtfälle öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei
   Closure.
+- Lastenheft-Freigabe: N-L-2 und N-L-3 brauchen eine Änderung des Lastenhefts — **Ausgang:** weiter offen, Träger:
+  Entscheidung des Operators (N-L-2/N-L-3), danach Lastenheft-Änderung als eigene reviewte Änderung.
 
 ## 7. Closure-Notiz
 
