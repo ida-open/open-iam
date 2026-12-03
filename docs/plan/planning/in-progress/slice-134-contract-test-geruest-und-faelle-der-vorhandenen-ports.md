@@ -73,7 +73,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `harness/README.md` §Sensors.
 - [ ] Die Fälle `PERS-CT` (`SPEC-441` Nr. 9) der vorhandenen Persistenz-Ports samt `ISO-01` bis `ISO-07`, `SPV-CT-01`
       bis `-03` und `CLK-CT-01` laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter
-      Verletzung, je Fall unter Mutation.
+      Verletzung, je Fall unter Mutation, soweit die Signaturen des Ports den Teil tragen; ein Fall, der nur zum Teil
+      gebaut ist, trägt im Bericht den Vermerk `teil`, der Rest steht in §3 mit Träger.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -134,7 +135,8 @@ sein Orakel steht in dieser Tabelle als nicht gebaut.
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
 - Die Teile der Fälle in der Spalte „nicht baubar“ — Träger `slice-135`.
-- `ISO-08`, `ISO-09` und die Contract-Szenarien der Driving Ports (`SPEC-299` Nr. 2 b)) — `slice-140` bis `slice-143`.
+- `ISO-08`, `ISO-09` (`slice-142`) und die Contract-Szenarien der Driving Ports (`SPEC-299` Nr. 2 b)) — `slice-140`
+  bis `slice-143`.
 - `ISO-04` für `ObjectStore` und `RecordStore` (zweiter Wert in A ist `UNIQUENESS_VIOLATED` bzw. `RecordViolation`) und
   `ISO-05` — `slice-135`; der Teil „je Mandant einmal zulässig“ von `ISO-04` ist für `RecordStore` gebaut.
 - Prüfung der Vollständigkeit gegen `SPEC-279` Nr. 1 und `OWN-ADAPTER-01` bis `-05` sowie die Anwenderdokumentation
@@ -156,10 +158,11 @@ sein Orakel steht in dieser Tabelle als nicht gebaut.
   Aufrufer einen Leser (`OutboxReader`, `AuditReader`); für `RecordStore` nennt der Aufrufer die Tabelle, die er
   deklariert hat (Spalten und Index stehen in der KDoc des Einstiegs).
 - Die Mandanten der Fälle heißen `contract-a` und `contract-b`; der Aufrufer legt sie in seiner Datenhaltung an.
-- Offene Lücke der Spezifikation ohne Träger (im Bericht der Implementierung gemeldet, der Planner legt den Slice an):
-  `SPEC-441` Nr. 2 g) nennt den Geltungsraum eines `insert` auf `TenantRegistry` nicht; die Fälle legen Mandantensätze
-  im Geltungsraum der Installation an und lesen und sperren im Geltungsraum des Mandanten. Ebenso nennt `SPEC-441`
-  Nr. 7 kein `tenantId` für das Ereignis der Kette der Installation; der Fall setzt im Entwurf den Mandanten A.
+- Der Geltungsraum von `TenantRegistry.find`, `insert`, `update` und `list` steht in `SPEC-441` Nr. 3 f); die Lücke aus
+  dem Bericht der Implementierung ist damit geschlossen. Das Ereignis der Kette der Installation trägt
+  `installationId` (`SPEC-123`, `slice-055` §3); die Fälle der Kette der Installation tragen den Mandanten nicht.
+- Die Fallform als Code ist nach `SPEC-078` zulässig; die Doubles folgen dem Vertrag (`insert` überschreibt nicht,
+  Prüfung des Geltungsraums bei `TENANT(t)`, `list` nach den UTF-8-Bytes der Kennung).
 - Ein Fall „wartet“, wenn er nach `ContractTiming.waitWindow` nicht fertig ist; das Fenster ist die einzige Wartezeit
   ohne Zustandsabfrage und für die negative Aussage nicht vermeidbar (`SPEC-087`); jede positive Aussage wartet auf
   eine Frist (`deadline`), nie auf eine feste Zeit.
@@ -203,9 +206,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Double, das den Vertrag nachbaut, liest ihn falsch, und die Fälle belegen dann nur das Double (Eine Sicherung hält
-  im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`)) — **Ausgang:** bei Closure.
-- Der Ort der Testdoubles (Test-Quelle von `blf-testing` nach `SPEC-299` Nr. 5 oder öffentliche API) ist nicht
-  festgelegt; der Architect entscheidet vor dem Code — **Ausgang:** bei Closure.
+  im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`)) — **Ausgang:** entfallen
+  für das Gebaute: Der Katalog der Verletzungen (`Defect`) deckt jeden Fall, die Mutationen am Double sind rot; der
+  Vertrag gegen eine Datenbank ist Sache von `wave-003-persistenz`.
+- Der Ort der Testdoubles (Test-Quelle von `blf-testing` nach `SPEC-299` Nr. 5 oder öffentliche API) war nicht
+  festgelegt — **Ausgang:** entfallen; Test-Quelle, bestätigt im Review (F-18).
+- `make contract-test` fährt vorab `make test` und danach Gradle auf `blf-testing`; das Gate wird um etwa eine Minute
+  länger (Review F-14). — **Ausgang:** weiter offen; Trigger: das Gate überschreitet die Laufzeit, die ein Slice
+  vorgibt, oder der Stempel der Einheit `test-blf-testing` deckt den Bericht.
+- Ein Timeout, den der Fall selbst hält (Sperre des Falls, Signal des Adapters), ist `FAIL` mit Exit 1 statt `ERROR`
+  mit Exit 2 (`SPEC-087`, `SPEC-121`); die Trennung von Blockade-Verletzung und Ausfall der Infrastruktur ist eine
+  Lesart. — **Ausgang:** weiter offen; Trigger: der Architect bestätigt die Lesart oder die Spezifikation legt sie fest.
+- Die Doubles prüfen den Geltungsraum bei `TENANT(t)` mit eigenen Fehlertypen (`ScopeMismatch`,
+  `MemoryUniquenessViolation`), weil `blf-api` keinen deklarierten Fehlertyp führt. — **Ausgang:** weiter offen;
+  Träger: `slice-135`; Trigger: Start des Slice, der den Fehlertyp deklariert.
+- Die Teile der Fälle, die die heutigen Signaturen nicht tragen (§3, Spalte „nicht baubar“), fehlen im Bericht. —
+  **Ausgang:** weiter offen; Träger: `slice-135` bis `slice-143`, Trigger: Start des jeweiligen Slice.
 
 ## 7. Closure-Notiz
 
