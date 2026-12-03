@@ -8900,7 +8900,8 @@ Endpunktkonfiguration.
     ist die Ursache `TRANSPORT_NOT_SECURED` (bei der Datenhaltung ein Fehler der Initialisierung, SPEC-129); fehlt ein
     anderes Secret, scheitert der Aufbau wie bei einer nicht erreichbaren Gegenstelle, und der nächste Aufbau ruft
     `resolve` erneut auf (1).
-  - (3) Kein Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht (SPEC-141 Nr. 1); der Adapter besteht die
+  - (3) Kein geheimer Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht (SPEC-141 Nr. 1); die `clientId` ist
+    kein geheimer Wert; der Adapter besteht die
     Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle.
 
 ### SPEC-096 — Authentisierungs- und Connector-Negativtests
@@ -19417,3 +19418,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Lebenszyklus: `LIFECYCLE_TIME_ZONE` ist der Wert der Installation für alle Mandanten, die je Mandant erfasste Zone weicht allein von einer Änderung bis zu ihrer Anpassung ab; der Tag des Laufs der Quelle folgt der Zone des Mandanten; Prüffall `SF-E2E-018` (SPEC-231, SPEC-508) |
 | 2026-12-03 | Port `ProvisioningTarget`: `TargetRef` trägt `runDate`, den das Framework je Aufruf in der Zeitzone des Mandanten aus `Clock` bildet; der Connector von SAP SuccessFactors liest keine eigene Uhr; Prüffall `SF-E2E-018` (SPEC-450 Nr. 2, SPEC-507 Nr. 4, SPEC-231) |
 | 2026-12-03 | SAP SuccessFactors, Quelle: Fehlt eine feste Eigenschaft, die zugleich eine Spalte nennt, gilt `SOURCE_UNAVAILABLE`; Prüffall `SF-E2E-003` mit Orakel für Sätze mit `seqNumber` (SPEC-506 Nr. 2, SPEC-508) |
+| 2026-12-03 | Kein geheimer Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht; die `clientId` ist kein geheimer Wert und darf in der Textform stehen (SPEC-095 f) (3)) |
