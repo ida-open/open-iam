@@ -14,7 +14,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** — (nur gelesen; `Schärft:` der ADR zeigt auf `SPEC-505` bis `SPEC-509`, `SPEC-358`,
 `SPEC-225`, `SPEC-452`, `SPEC-450`, `SPEC-359`,
-`SPEC-125`, `SPEC-137`, `SPEC-451`, `SPEC-212`)
+`SPEC-125`, `SPEC-137`, `SPEC-451`, `SPEC-212`, `ARC-113`, `ARC-114`)
 
 **Verantwortlich:** w3 (Zweig slice-120)
 
@@ -90,7 +90,7 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
 | SPEC-365 Nr. 3, gelesen, nicht aufgenommen | `ownershipMarker = NONE` für SuccessFactors folgt aus „keine Anlage“ (Nr. 4 der ADR); die ADR legt den Eigentumsnachweis nicht fest | — |
 | SPEC-363 Nr. 4, gelesen, nicht aufgenommen | Gegenstand der Bestandsaufnahme verweist auf SPEC-506 Nr. 3 (schon geschärft); die ADR nennt die Grundmenge nur für Lesen und Schreiben | — |
 | SPEC-239 Nr. 2 d), gelesen, nicht aufgenommen | verweist auf SPEC-225 Nr. 8 (schon geschärft); eigene Festlegung zum Tresor, nicht von der ADR | — |
-| SPEC-359 Nr. 7 a), gelesen, nicht aufgenommen | Austritt trotz Validierung bei einem Datensatz mit `defect` regelt den Lauf; die ADR legt nur das Feld `defect` fest (SPEC-358, schon geschärft) | — |
+| SPEC-359 Nr. 7 a), gelesen, nicht aufgenommen | Austritt trotz Validierung bei einem Datensatz mit `defect` regelt den Lauf; die ADR legt nur das Feld `defect` fest (SPEC-358, schon geschärft); Nr. 8 steht drin, weil dort der Tag des Laufs (`runDate`) gilt, den die ADR festlegt | — |
 
 **Gegenprobe zu §6 (grep „successfactors“, `SF-E2E`, `personIdExternal` in `spec/specification.md` und
 `spec/architecture.md`, jede Fundstelle einem Abschnitt zugeordnet).**
@@ -131,8 +131,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 - Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** bei Closure;
   der Nachzug sagt dann, dass keine Qualifikation nötig ist.
 - Weitere Stellen der Spezifikation tragen das Ziel `successfactors` — **Ausgang:** entfallen: Die Gegenprobe in §3
-  nennt jede Fundstelle; vier sind aufgenommen (SPEC-137, SPEC-451, SPEC-212 und die Nummern von SPEC-450), alle
-  übrigen mit Grund nicht; der Rest-Slice entfällt.
+  nennt jede Fundstelle; aufgenommen sind die Stellen in `Schärft:`, alle übrigen mit Grund nicht; der Rest-Slice entfällt.
 - Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** bei Closure; sie wird
   nicht aufgenommen.
 

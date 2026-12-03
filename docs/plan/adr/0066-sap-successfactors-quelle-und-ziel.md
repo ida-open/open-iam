@@ -135,10 +135,10 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 
   Beide ADRs nennen die Pflicht von ihrer Seite und treffen die Ausnahmen nicht. Wird ADR-0066 vor ihnen angenommen,
   trägt sie die Qualifikation. Ist eine von ihnen vorher angenommen, geschieht die Qualifikation ihrer Nummern durch
-  eine Folge-ADR, die die Vorgängerin mit diesen Nummern ausdrücklich nennt; sie löst die ADR nicht ab, `Supersedes`
-  trägt sie nur, wenn sie die ganze ADR ablöst. Eine angenommene ADR wird nicht überschrieben. Entfallen die
-  Ausnahmen aus Nr. 5, bleibt die Qualifikation von ADR-0018 Nr. 1 bestehen (sie beruht auf Nr. 4); die der übrigen
-  Nummern beruht auf Nr. 5 und entfällt mit ihr.
+  eine Folge-ADR mit `Supersedes` auf die Vorgängerin; sie führt die Nummern auf, die sie für das Ziel
+  `successfactors` qualifiziert. Eine angenommene ADR wird nicht überschrieben. Die Qualifikation von ADR-0018 Nr. 1
+  beruht auf Nr. 4, die von ADR-0018 Nr. 31 auf Nr. 4 und Nr. 5 und die der übrigen Nummern auf Nr. 5. Entfallen die
+  Ausnahmen aus Nr. 5, bleibt allein die Qualifikation von ADR-0018 Nr. 1 bestehen.
 
 ## Fitness Function (falls maschinell prüfbar)
 
