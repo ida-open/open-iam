@@ -138,24 +138,36 @@ object JsonReader {
         private fun number(): Any {
             val start = pos
             if (text[pos] == '-') pos++
-            require(!atEnd() && text[pos].isAsciiDigit(), "Zahl erwartet")
-            if (text[pos] == '0') pos++ else while (!atEnd() && text[pos].isAsciiDigit()) pos++
-            var integral = true
-            if (!atEnd() && text[pos] == '.') {
-                integral = false
-                pos++
-                require(!atEnd() && text[pos].isAsciiDigit(), "Ziffer nach '.' erwartet")
-                while (!atEnd() && text[pos].isAsciiDigit()) pos++
-            }
-            if (!atEnd() && (text[pos] == 'e' || text[pos] == 'E')) {
-                integral = false
-                pos++
-                if (!atEnd() && (text[pos] == '+' || text[pos] == '-')) pos++
-                require(!atEnd() && text[pos].isAsciiDigit(), "Ziffer im Exponenten erwartet")
-                while (!atEnd() && text[pos].isAsciiDigit()) pos++
-            }
+            require(digitAhead(), "Zahl erwartet")
+            if (text[pos] == '0') pos++ else skipDigits()
+            val fractional = fraction()
+            val exponential = exponent()
             val literal = text.substring(start, pos)
+            val integral = !fractional && !exponential
             return if (integral) literal.toLongOrNull() ?: BigDecimal(literal) else BigDecimal(literal)
+        }
+
+        private fun fraction(): Boolean {
+            if (atEnd() || text[pos] != '.') return false
+            pos++
+            require(digitAhead(), "Ziffer nach '.' erwartet")
+            skipDigits()
+            return true
+        }
+
+        private fun exponent(): Boolean {
+            if (atEnd() || (text[pos] != 'e' && text[pos] != 'E')) return false
+            pos++
+            if (!atEnd() && (text[pos] == '+' || text[pos] == '-')) pos++
+            require(digitAhead(), "Ziffer im Exponenten erwartet")
+            skipDigits()
+            return true
+        }
+
+        private fun digitAhead() = !atEnd() && text[pos].isAsciiDigit()
+
+        private fun skipDigits() {
+            while (digitAhead()) pos++
         }
 
         private fun Char.isAsciiDigit() = this in '0'..'9'
