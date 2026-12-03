@@ -287,18 +287,17 @@ Jedes Risiko hat genau einen Ausgang; die Bedrohung F-14 hat die Ausgänge nach 
   - **gemindert** für den Fund ohne verwaltetes Paar: `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit
     `everManaged`. Belege: Fall `ein account ohne verwaltetes Paar …` (rot vor der Prüfung), Mutation M11 (3 rote Fälle;
     Verifikation selbst gefahren, rot), `KontoEigentumTest`.
-  - **akzeptiert** für den Rest — (a) ein geänderter `external_id` bei einem Paar mit `everManaged` wird befolgt, der
+  - **offen** für den Rest — (a) ein geänderter `external_id` bei einem Paar mit `everManaged` wird befolgt, der
     Fund über `EXTERNAL_ID` gilt dann als verwaltet, ohne Kennzeichen; (b) nach einer Änderung des Abgleichsmerkmals
     legt der Auftrag bei einem vorhandenen `account` ein zweites Zielobjekt an, das erste bleibt aktiv und verwaist.
-    Warum: Kein Weg schreibt `account` (die Referenzanwendung gibt allein `identity` frei), und der Architect hat den
-    Zweig des vorhandenen `account` nicht auf Verwalten umgestellt (Entscheidung zu F-1). **Trigger:** ein Weg kann
-    `account` schreiben; bis dahin ist `MANAGED_TYPE_WRITE_REJECTED` gebaut. **Träger:** die Zeile `wave-005-iam` der
-    [Roadmap](../in-progress/roadmap.md) („Eigentumsnachweis bei einem vorhandenen `account`“); Fälle: `Grenze bis zum
-    Eigentumsnachweis bei vorhandenem account …` (R-4, R-4b rot) und `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`.
-    **Offen:** Baseline-Regelwerk `modul-04-adrs.md` verlangt für „akzeptiert“ eine ADR; keine liegt vor. Ob eine
-    geschrieben wird oder die Zeile der Roadmap als Ort genügt, entscheidet der Architect. Das Bedrohungsregister
+    Beides ist heute nicht erreichbar: Kein Weg schreibt `account` (die Referenzanwendung gibt allein `identity`
+    frei). **Träger:**
+    [slice-125](../open/slice-125-eigentumsnachweis-bei-vorhandenem-account.md) in `open/`; **Start-Trigger:** ein Weg
+    kann `account` schreiben. Fälle, die den heutigen Zustand pinnen: `Grenze bis zum Eigentumsnachweis bei vorhandenem
+    account …` (R-4, R-4b rot) und `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`. Das Bedrohungsregister
     ([MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md)) führt unter den Zeilen zu Konto,
-    Provisionierung und Eigentum keine Kennung für diesen Fall (`THR-007`, `THR-059`, `THR-060` nennen anderes).
+    Provisionierung und Eigentum keine Kennung für diesen Fall (`THR-007`, `THR-059`, `THR-060` nennen anderes);
+    `slice-125` trägt es als Punkt (3).
 - Die Rücknahme von F-1: Die erste Fassung des Zweigs des vorhandenen `account` (`f2e3e43`) machte ein fremd
   geschriebenes `account` durch den Auftrag selbst zum verwalteten; der Architect hat sie nicht bestätigt, `743a9dd`
   nimmt sie zurück — **Ausgang:** eingetreten und behoben; das heutige Verhalten pinnen R-4 und R-4b, die Grenzen
@@ -388,11 +387,11 @@ gelesen. Gebaut hat den Slice der Implementer-Subagent von `open-iam-w3`.
     berichtigt). Die Commits nach `36c790e5` hat kein zweiter Leser gesehen (§6).
 - **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** (1) Eine Korrektur zu einem Befund,
   die den Eigentumsnachweis ändert, braucht zuvor eine Festlegung des Architect; die Spezifikation legt ihn bei einem
-  vorhandenen `account` nicht fest (Träger: Roadmap `wave-005-iam`). Der Bau von F-1 hat sie nicht abgewartet und wurde
+  vorhandenen `account` nicht fest (Träger: `slice-125`). Der Bau von F-1 hat sie nicht abgewartet und wurde
   zurückgenommen. Der Sensor ist das Review, kein Gate. (2) Verkörperte Klassen hielten auch hier allein das
   Review: `kommentar-beschreibt-nicht-den-code` (F-1) und `dod-sagt-ungebautes-zu` (V-2) standen im Kontext des
   Laufs; `tragende-stelle-ohne-fall` fanden erst Mutationen an Stellen ohne Zeile. **Benannte Spec-Lücken:** (a)
-  Eigentumsnachweis bei vorhandenem `account` (Träger `wave-005-iam`; Spezifikation mit der Welle); (b) Verhalten des
+  Eigentumsnachweis bei vorhandenem `account` (Träger `slice-125`); (b) Verhalten des
   Entzugs bei defektem `permissions` einer anderen Rolle und Obergrenze der Zuweisungen (Trigger: ein Betreiber
   meldet einen blockierten Entzug); (c) Fangen und Zählen beim Schreiben von `VERIFIED` (F-11); (d) keine Kennung des
   Bedrohungsregisters für den `account` mit fremder `external_id`. Es wurde nichts verkörpert, deshalb steht kein Feld
@@ -407,7 +406,8 @@ gelesen. Gebaut hat den Slice der Implementer-Subagent von `open-iam-w3`.
     Träger)
   - Keine Klasse trifft: F-5, F-9, F-10, N-5, N-7 (INFO, Wortlaut oder Grenzen); `review-zitiert-stand-vor-dem-rebase`
     nicht, weil der Stand `4f48fd3` des Reviews im Repo auflöst.
-- **Folge-Slices:** keine neuen. Träger der Grenzen: die Zeilen `wave-005-iam` (Eigentumsnachweis, Form von
+- **Folge-Slices:** [slice-125](../open/slice-125-eigentumsnachweis-bei-vorhandenem-account.md) (Eigentumsnachweis bei
+  vorhandenem `account`, in `open/`). Träger der übrigen Grenzen: die Zeile `wave-005-iam` (Form von
   `permissions`), `wave-003-persistenz` (`byTarget` mit `after?`) und `wave-006-adapter` (`lockShared`, R-6b) der
   Roadmap; `slice-108` für R-42.
 - **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) nennt `slice-114` bisher
@@ -415,11 +415,17 @@ gelesen. Gebaut hat den Slice der Implementer-Subagent von `open-iam-w3`.
   (`permissions`, Form beim Schreiben). Beide Zeilen tragen jetzt den Rest als Grenze mit Träger; eine Geschichtszeile
   hält es fest.
 - **Risiken aus §6:** alle mit Ausgang (siehe §6): eines entschieden (F-8), die Bedrohung F-14 gemindert für den Fund
-  ohne verwaltetes Paar und akzeptiert für den Rest (ohne ADR, offen beim Architect), eines eingetreten und behoben
+  ohne verwaltetes Paar und offen für den Rest (Träger `slice-125`), eines eingetreten und behoben
   (Rücknahme von F-1), drei entfallen (Worker, späte Commits, Docker), eines eingetreten
   mit Fall (Sicherung ohne Fall), sechs weiter offen als benannte Grenze mit Trigger oder Träger (F-11/F-15-Spec-Lücke,
   F-3, N-4, `byTarget`, `recordCreation`, nur durch Mutation oder im Test belegt).
-- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner nötig; die Zeilen der
+- **Berichtigung (2026-12-03, nach der Closure):** Die Closure nannte den Rest der Bedrohung F-14 „akzeptiert“, mit der
+  Roadmap-Zeile `wave-005-iam` als Träger. Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang verlangt
+  für „akzeptiert“ eine ADR mit Warum und Trigger, und eine Roadmap-Zeile ist dafür kein Ort; der Architect hat es so
+  gelesen. Der Rest ist heute nicht erreichbar und trägt den dritten Ausgang: **offen**, Träger `slice-125` in `open/`.
+  §6 und diese Notiz sind danach berichtigt; ein ADR entsteht nicht.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: `slice-125` liegt als Datei in
+  `open/`; die Zeilen der
   Roadmap sind Träger, keine Slices. Register: die Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
