@@ -1,12 +1,18 @@
-# Review-Report: slice-131 — 2026-12-03
+# Review-Report: slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors — 2026-12-03
 
 **Review-Art:** Design (Lastenheft-Änderung, Wortlaut gegen Plan, Freigabe und Spec-Straten).
 
-**Gegenstand:** `git diff origin/main...slice-131` (Zweig `slice-131`, Commits 717df6e9 und eec028ae);
-[LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b), c), e), Lastenheft 0.96.0
-nach 0.97.0.
+**Gegenstand:** `git diff origin/main...slice-131` (Zweig `slice-131`, Commits 717df6e9 und eec028ae, nach dem Rebase
+auf `main` 0261acca und 6364ba71); [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle)
+b), c), e), Lastenheft 0.96.0 nach 0.97.0.
 
-**Skill:** `.harness/skills/reviewer.md` @ Version 9 · **Modell:** Sonnet 5.5 · **Datum:** 2026-12-03
+**Skill:** `.harness/skills/reviewer.md` @ Version 9
+**Modell:** Sonnet 5.5 · **Datum:** 2026-12-03
+
+> **Zitier-Form.** Dieser Report friert ein; was er zitiert, bewegt sich weiter. Deshalb: **Kennung, nicht Adresse** —
+> `slice-<Kennung>` statt seines Lifecycle-Pfads, `make <target>` statt eines Links auf die Sensor-Datei, eine
+> Baseline-Stelle als **Tag + Pfad in Inline-Code** statt als Link (`v7.0.0` · `regelwerk/<datei>.md` §<Abschnitt>). Ein
+> `pfad`-Feld auf den **geprüften Gegenstand** zitiert den Stand des Laufs und darf ihn festhalten.
 
 **Vorbehalt:** gleiche Maschine, anderer Kontext (Modul 8). Keine Einschätzung des Implementers ist ungeprüft
 übernommen: Der Wortlaut ist Zeichen für Zeichen gegen die Vorschläge in §1 des Plans gelesen, die Widerspruchssuche
@@ -29,9 +35,45 @@ Zeilenlänge der hinzugefügten Zeilen. Nicht gefahren: `make gates` (kein Code 
   `THR-061`, `SF-E2E-018`, `SF-E2E-019` (nur lesend, nicht geprüft, soweit sie nicht widersprechen)
 - `AGENTS.md` §3.3, §3.4, §3.5
 
-**Zählung:** 0 HIGH · 3 MEDIUM · 1 LOW · 4 INFO.
-
 ---
+
+## Findings
+
+Jedes Finding folgt dem **§Output-Schema des Reviewer-Skills**; Quelle der Form:
+`v7.0.0` · `regelwerk/modul-10-review-harness.md` §Ziel-Form: Reviewer-Skill.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-1 | MEDIUM | Der alte Satz sagte, ein verborgenes **abgebildetes** Feld wirke wie ein leeres, „begrenzt durch die Schutzschwellen“; das stimmt, denn ein leerer Wert entfernt das Attribut und zählt unter den Änderungen ([LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e)). Der neue Satz spricht von „Wert“ ohne Einschränkung auf das Enddatum, und „das“ bezieht sich auf den Austritt oder auf den ganzen Vorgang; in der zweiten Lesart sind verborgene abgebildete Felder und verborgene Auswahl-Eigenschaften (`isECRecord`, `assignmentClass`: die Person fiele aus der Grundmenge und zählte als verschwunden) ausdrücklich nicht mehr begrenzt, obwohl sie es sind. | [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e), [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) | `spec/lastenheft.md` · „ein ihr verborgener Wert kann wie ein leerer wirken und einen Austritt ausbleiben lassen, das zählen die Schutzschwellen nicht“ | nein (Lesart) | Ersatzsatz nimmt eine bestehende Begrenzung nicht mit und ist weiter gefasst als seine Begründung |
+| F-2 | MEDIUM | Die Aufzählung benennt die Eigenschaften der Auswahl; „Kennzeichen des Beschäftigungsverhältnisses“ ist `isECRecord`, das Kennzeichen des Bewerbers (`hiringNotCompleted`, [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) a) und das Kriterium „… das Kennzeichen des Bewerbers nicht lesen darf“) fehlt, obwohl die Spezifikation es mit denselben Rechten und derselben Folge (Lauf scheitert) führt. Das Wort „Kennzeichen“ trägt im selben Abschnitt zwei Gegenstände. | [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e), Akzeptanzkriterium „Negative (Bewerber und ohne Employee Central)“; `v7.0.0` · `regelwerk/modul-03-spec.md` §Ziel-Form: Akzeptanzkriterium (Listen vollständig, Prüffrage Vollständige Zuordnung des Skills) | `spec/lastenheft.md` · „(Kennzeichen und Klasse des Beschäftigungsverhältnisses, Enddatum, Kennzeichnung als vorrangig)“ | nein | Aufzählung unvollständig gegenüber der Gegenstelle im selben Abschnitt |
+| F-3 | MEDIUM | Keines der Akzeptanzkriterien (ab „Akzeptanzkriterien:“) prüft die Zone des Tags des Laufs, das Scheitern bei fehlender fester Eigenschaft (das Kriterium „Negative (Teilbestand)“ nennt nur ein abgebildetes Feld) oder den Eintritt vom vorrangigen Verhältnis bei zwei laufenden ohne vorrangiges (das Kriterium „Boundary (mehrere Beschäftigungsverhältnisse)“ nennt allgemein „ein abgebildetes Feld“, das Eintrittsdatum nicht ausdrücklich). `SF-E2E-018` und `SF-E2E-019` tragen die Fälle allein in der Spezifikation. | [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) (Akzeptanzkriterien), Skill §Spec-Review Prüffrage 4 | `spec/lastenheft.md` · „Der Tag des Laufs ist der Kalendertag in der Zeitzone der Installation.“ und „fehlt eine dieser Eigenschaften, scheitert der Lauf“ | nein | Neue Zusage ohne Kriterium im Lastenheft |
+| F-4 | LOW | Mit 0.97.0 nennt das Lastenheft die Zone; die Spezifikation führt weiter die Lesart („diese Spezifikation wählt sie“) und die Historienzeile „Lesart zu [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c)“. Die Spec-Folge in §1 nennt diese Stelle nicht (sie nennt `SPEC-506` Nr. 9 und `THR-061`). | Maintainability (Konfliktregel Lastenheft › Spezifikation) | `spec/specification.md` · SPEC-358 Nr. 1: „das Lastenheft nennt für den ‚Tag des Laufs‘ keine Zone, allein die der Installation“ | nein | Lesart-Satz überlebt die Entscheidung, die ihn überflüssig macht |
+| I-1 | INFO | `slice-129` trägt im Kopf ebenfalls 0.97.0; beim Merge kollidieren Kopf und letzte Historienzeile. Die Nummer legt der Koordinator fest (§4 des Slice); die Historienzeile ist dann neu zu ordnen, nicht inhaltlich zu ändern. | Maintainability | `spec/lastenheft.md` · „**Version:** 0.97.0“ | ja — `git merge-tree` | Versionszähler-Kollision zwischen Zweigen |
+| I-2 | INFO | Das Lastenheft sagt nicht, wann eine Änderung der Zone für den Tag des Laufs gilt; `SPEC-231` und §1 sagen „sofort“. [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) („noch nicht wirksame Daten“) regelt Kalendertage, nicht diesen Tag, kein Widerspruch. Rolle: Architect, nur falls der Operator es zusagen will. | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | `spec/lastenheft.md` · c) „Der Tag des Laufs …“ | nein | Zusage nur im Plan, nicht im Lastenheft |
+| I-3 | INFO | Trägt der vorrangige Satz einer bereits aktiven Person einen künftigen Beginn, ergibt sich nach [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) b) eine Abweisung des Datums (`LIFECYCLE_DATE_INVALID`); das ist der „Preis“ aus §1 und keine neue Wirkung. Rolle: keine. | [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) | `spec/lastenheft.md` · b) „das Eintrittsdatum kommt wie jede andere Angabe vom vorrangigen Beschäftigungsverhältnis“ | nein | Folge einer bestehenden Regel |
+| I-4 | INFO | Der Satz zur Zone steht in c) und gilt dem Lauf der Quelle; für den Connector ([LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel)) hängt der „Tag der Übernahme“ (`SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4) allein an der Spezifikation, die präzisiert. Rolle: Architect bei der Spec-Folge. | [LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | `spec/lastenheft.md` · c) „Der Tag des Laufs …“ | nein | Zusage der Quelle ohne Gegenstück beim Ziel |
+
+### Szenario, Deckung und Umfang je Finding
+
+- **F-1:** Ein Betreiber liest den Satz in der zweiten Lesart, verlässt sich bei einem verborgenen E-Mail-Feld nicht auf
+  die Schutzschwellen und richtet Rechte oder Überwachung falsch aus; oder ein Prüfer verlangt vom Adapter, dass das
+  Entfernen durch einen verborgenen Wert nicht gezählt wird. Deckung: Der Wortlaut folgt dem Vorschlag in §1; die
+  Begründung dort (nur `endDate`) trägt den Entfall der Begrenzung für abgebildete Felder nicht. Die Regeln von
+  [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) gelten über
+  [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) a) weiter, es entfällt also
+  keine Regel, wohl aber der ausdrückliche Hinweis, und der neue Satz kann ihm widersprechen.
+  `SPEC-506` Nr. 9 und `THR-061` schränken auf `endDate` und ausbleibende Austritte ein; das Lastenheft tut es nicht.
+  Entscheidung: Architect, mit Rückfrage beim Operator, da der Wortlaut freigegeben ist.
+- **F-2:** Ein Betreiber liest „Kennzeichen“ als Bewerber-Kennzeichen, vergibt das Recht auf `hiringNotCompleted` und
+  nicht auf `isECRecord`; der Lauf scheitert mit `SOURCE_UNAVAILABLE` (sichtbar, ohne stillen Schaden), die Anleitung
+  kann sich auf zwei verschiedene Listen berufen. Gegenfall: Liest er es als `isECRecord`, fehlt in seiner Liste das
+  Recht, dessen Fehlen [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) d) ohnehin
+  scheitern lässt.
+- **F-3:** Ein Adapter rechnet den Tag des Laufs in UTC statt in der Zone der Installation, eine Abnahme gegen das
+  Lastenheft allein wäre grün. Umfang: §1 schließt „Lastenheft-Umfang über die drei Punkte hinaus“ ohne Freigabe aus,
+  die Freigabe nennt keine Kriterien; ein Kriterium ist eine eigene Entscheidung des Operators. Die Lücke ist benannt,
+  nicht vom Slice zu schließen.
+- **F-4:** Benannt, nicht geändert.
 
 ## Antworten auf die Prüfaufträge
 
@@ -39,9 +81,8 @@ Zeilenlänge der hinzugefügten Zeilen. Nicht gefahren: `make gates` (kein Code 
 Person …“ eingefügt, ohne den Rest zu berühren. O-2 entspricht dem Vorschlag Zeichen für Zeichen (nur um den Umbruch
 verschoben). Der Entfall des Satzteils „begrenzt durch die Schutzschwellen
 ([LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e))“ ist vom Wortlaut
-des
-Vorschlags gedeckt, **nicht** von seiner Begründung: §1 O-2 nennt allein den Fall „verborgenes `endDate`“. Ob damit eine
-Zusage entfällt, ist F-1.
+des Vorschlags gedeckt, **nicht** von seiner Begründung: §1 O-2 nennt allein den Fall „verborgenes `endDate`“.
+Ob damit eine Zusage entfällt, ist F-1.
 
 **(2) Fragen des Implementers.**
 
@@ -67,103 +108,6 @@ Verweis nach unten. Der Zweig `slice-129` trägt ebenfalls 0.97.0 im Kopf (INFO 
 
 **(6) Zeilen und Gate.** Alle hinzugefügten Zeilen des Lastenhefts sind höchstens 120 Zeichen lang, bis auf die
 Historienzeile (Tabellenzeile, wie alle früheren). `.harness/state/bin/d-check`: 1218 Dateien, 0 Befunde.
-
----
-
-## Findings
-
-### MEDIUM
-
-**F-1** — Zusage der Schutzschwellen für abgebildete Felder entfällt dem Wortlaut nach oder wird mehrdeutig.
-- kategorie: MEDIUM · quelle: [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e),
-  [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e)
-- pfad: `spec/lastenheft.md` · „ein ihr verborgener Wert kann wie ein leerer wirken und einen Austritt ausbleiben
-  lassen, das zählen die Schutzschwellen nicht“
-- befund: Der alte Satz sagte, ein verborgenes **abgebildetes** Feld wirke wie ein leeres, „begrenzt durch die
-  Schutzschwellen“; das stimmt, denn ein leerer Wert entfernt das Attribut und zählt unter den Änderungen
-  ([LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e)). Der neue Satz
-  spricht von „Wert“ ohne Einschränkung auf das Enddatum, und „das“ bezieht sich auf den Austritt oder auf den ganzen
-  Vorgang; in der zweiten Lesart sind verborgene abgebildete Felder und verborgene Auswahl-Eigenschaften (`isECRecord`,
-  `assignmentClass`: die Person fiele aus der Grundmenge und zählte als verschwunden) ausdrücklich nicht mehr begrenzt,
-  obwohl sie es sind.
-- szenario: Ein Betreiber liest den Satz in der zweiten Lesart, verlässt sich bei einem verborgenen E-Mail-Feld nicht
-  auf die Schutzschwellen und richtet Rechte oder Überwachung falsch aus; oder ein Prüfer verlangt vom Adapter, dass das
-  Entfernen durch einen verborgenen Wert nicht gezählt wird.
-- Deckung: Der Wortlaut folgt dem Vorschlag in §1; die Begründung dort (nur `endDate`) trägt den Entfall der Begrenzung
-  für abgebildete Felder nicht. Die Regeln von
-  [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) gelten über
-  [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) a) weiter, es entfällt also
-  keine Regel, wohl aber der ausdrückliche Hinweis, und der neue Satz kann ihm widersprechen. `SPEC-506` Nr. 9 und
-  `THR-061` schränken auf `endDate` und ausbleibende Austritte ein; das Lastenheft tut es nicht.
-- verifizierbar: nein (Lesart) · klasse: „Ersatzsatz nimmt eine bestehende Begrenzung nicht mit und ist weiter gefasst
-  als seine Begründung“. Entscheidung: Architect, mit Rückfrage beim Operator, da der Wortlaut freigegeben ist.
-
-**F-2** — Aufzählung der Eigenschaften nennt das Kennzeichen des Bewerbers nicht und ist für „Kennzeichen“ doppeldeutig.
-- kategorie: MEDIUM · quelle: [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e),
-  Akzeptanzkriterium „Negative (Bewerber und ohne Employee Central)“; `v7.0.0` · `regelwerk/modul-03-spec.md`
-  §Ziel-Form: Akzeptanzkriterium (Listen vollständig, Prüffrage Vollständige Zuordnung des Skills)
-- pfad: `spec/lastenheft.md` · „(Kennzeichen und Klasse des Beschäftigungsverhältnisses, Enddatum, Kennzeichnung als
-  vorrangig)“
-- befund: Die Aufzählung benennt die Eigenschaften der Auswahl; „Kennzeichen des Beschäftigungsverhältnisses“ ist
-  `isECRecord`, das Kennzeichen des Bewerbers (`hiringNotCompleted`,
-  [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) a) und das Kriterium „… das
-  Kennzeichen des Bewerbers nicht lesen darf“) fehlt, obwohl die Spezifikation es mit denselben Rechten und derselben
-  Folge (Lauf scheitert) führt. Das Wort „Kennzeichen“ trägt im selben Abschnitt zwei Gegenstände.
-- szenario: Ein Betreiber liest „Kennzeichen“ als Bewerber-Kennzeichen, vergibt das Recht auf `hiringNotCompleted` und
-  nicht auf `isECRecord`; der Lauf scheitert mit `SOURCE_UNAVAILABLE` (sichtbar, ohne stillen Schaden), die Anleitung
-  kann sich auf zwei verschiedene Listen berufen. Gegenfall: Liest er es als `isECRecord`, fehlt in seiner Liste das
-  Recht, dessen Fehlen [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) d) ohnehin
-  scheitern lässt.
-- verifizierbar: nein · klasse: „Aufzählung unvollständig gegenüber der Gegenstelle im selben Abschnitt“.
-
-**F-3** — Neue Zusagen ohne Akzeptanzkriterium.
-- kategorie: MEDIUM · quelle: [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle)
-  (Akzeptanzkriterien), Skill §Spec-Review Prüffrage 4
-- pfad: `spec/lastenheft.md` · „Der Tag des Laufs ist der Kalendertag in der Zeitzone der Installation.“ und „fehlt eine
-  dieser Eigenschaften, scheitert der Lauf“
-- befund: Keines der Akzeptanzkriterien (ab „Akzeptanzkriterien:“) prüft die Zone des Tags des Laufs, das Scheitern bei
-  fehlender fester Eigenschaft (das Kriterium „Negative (Teilbestand)“ nennt nur ein abgebildetes Feld) oder den
-  Eintritt vom vorrangigen Verhältnis bei zwei laufenden ohne vorrangiges (das Kriterium „Boundary (mehrere
-  Beschäftigungsverhältnisse)“ nennt allgemein „ein abgebildetes Feld“, das Eintrittsdatum nicht ausdrücklich).
-  `SF-E2E-018` und `SF-E2E-019` tragen die Fälle allein in der Spezifikation.
-- szenario: Ein Adapter rechnet den Tag des Laufs in UTC statt in der Zone der Installation, eine Abnahme gegen das
-  Lastenheft allein wäre grün.
-- Umfang: §1 schließt „Lastenheft-Umfang über die drei Punkte hinaus“ ohne Freigabe aus, die Freigabe nennt keine
-  Kriterien; ein Kriterium ist eine eigene Entscheidung des Operators. Die Lücke ist benannt, nicht vom Slice zu
-  schließen.
-- verifizierbar: nein · klasse: „Neue Zusage ohne Kriterium im Lastenheft“.
-
-### LOW
-
-**F-4** — Spezifikation behauptet nach dem Merge etwas Falsches über das Lastenheft.
-- kategorie: LOW · quelle: Maintainability (Konfliktregel Lastenheft › Spezifikation)
-- pfad: `spec/specification.md` · SPEC-358 Nr. 1: „das Lastenheft nennt für den ‚Tag des Laufs‘ keine Zone, allein die
-  der Installation“
-- befund: Mit 0.97.0 nennt das Lastenheft die Zone; die Spezifikation führt weiter die Lesart („diese Spezifikation
-  wählt sie“) und die Historienzeile „Lesart zu
-  [LH-FA-53](../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c)“. Die Spec-Folge in §1 nennt
-  diese Stelle nicht (sie nennt `SPEC-506` Nr. 9 und `THR-061`).
-- verifizierbar: nein · klasse: „Lesart-Satz überlebt die Entscheidung, die ihn überflüssig macht“. Benannt, nicht
-  geändert.
-
-### INFO
-
-- **I-1** Versionsnummer: `slice-129` trägt im Kopf ebenfalls 0.97.0; beim Merge kollidieren Kopf und letzte
-  Historienzeile. Die Nummer legt der Koordinator fest (§4 des Slice); die Historienzeile ist dann neu zu ordnen, nicht
-  inhaltlich zu ändern. Rolle: Koordinator.
-- **I-2** Zonenwechsel: Das Lastenheft sagt nicht, wann eine Änderung der Zone für den Tag des Laufs gilt; `SPEC-231`
-  und §1 sagen „sofort“. [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) („noch nicht wirksame
-  Daten“) regelt Kalendertage, nicht diesen Tag, kein Widerspruch. Rolle: Architect, nur falls der Operator es zusagen
-  will.
-- **I-3** Eintritt vom vorrangigen Verhältnis: Trägt der vorrangige Satz einer bereits aktiven Person einen künftigen
-  Beginn, ergibt sich nach [LH-FA-48](../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) b) eine
-  Abweisung des Datums (`LIFECYCLE_DATE_INVALID`); das ist der „Preis“ aus §1 und keine neue Wirkung. Rolle: keine.
-- **I-4** Der Satz zur Zone steht in c) und gilt dem Lauf der Quelle; für den Connector
-  ([LH-FA-54](../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel)) hängt der „Tag der
-  Übernahme“ (`SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4) allein an der Spezifikation, die präzisiert. Rolle: Architect bei
-  der Spec-Folge.
-
----
 
 ## Widersprüche in Lastenheft und Spezifikation (benannt, nicht geändert)
 
@@ -194,7 +138,23 @@ Historienzeile (Tabellenzeile, wie alle früheren). `.harness/state/bin/d-check`
 
 ## Summary
 
-0 HIGH, 3 MEDIUM, 1 LOW, 4 INFO. O-1 und O-3 sind sauber. O-2 trägt den freigegebenen Wortlaut, aber sein Ersatzsatz
-ist weiter gefasst als seine Begründung (F-1), und seine Aufzählung ist unvollständig und doppeldeutig (F-2). Die
-fehlenden Akzeptanzkriterien (F-3) und die veraltete Lesart in `SPEC-358` (F-4) gehören in die Spec-Folge bzw. an den
-Operator.
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 0 |
+| MEDIUM | 3 |
+| LOW | 1 |
+| INFO | 4 |
+
+**Finding-Klassen dieses Laufs:** Ersatzsatz nimmt eine bestehende Begrenzung nicht mit und ist weiter gefasst als seine
+Begründung · Aufzählung unvollständig gegenüber der Gegenstelle im selben Abschnitt · Neue Zusage ohne Kriterium im
+Lastenheft · Lesart-Satz überlebt die Entscheidung, die ihn überflüssig macht
+
+## Verdikt
+
+**Merge-blockierend:** nein — der Wortlaut von O-1 bis O-3 ist freigegeben; die drei MEDIUM sind Lesart-Fragen an den
+Operator (`LF-131-1` bis `LF-131-3`) und das LOW der Nachzug der Spezifikation (`LF-131-4`), je mit Träger im Drift-Log
+der Roadmap und im Slice §6. Diese Begründung ist bei der Umsetzung auf die Vorlage ergänzt und vom Reviewer zu
+bestätigen.
+
+**Übergabe:** Findings gehen an den Implementer; die **Finding-Klassen** gehen zusätzlich in die Slice-Closure §7 und
+von dort in den Zähler. Dieser Report ist ein **Lauf-Beleg** und ersetzt keine Verifikation (Modul 11).

@@ -159,7 +159,8 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   Historienzeile. — **Ausgang:** entfallen mit Reihenfolge: Dieser Slice kommt zuerst als 0.97.0 in den Hauptzweig,
   `slice-129` bumpt danach neu; Träger ist der Koordinator beim Merge.
 - Lesart-Fragen an den Operator aus Review und Zweitlesen
-  (`docs/reviews/2026-12-03-slice-131.md`, `docs/reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md`); der Wortlaut
+  (`docs/reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md`,
+  `docs/reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md`); der Wortlaut
   des Lastenhefts bleibt bis zur Antwort unverändert. Jede ist **weiter offen**; Träger: Entscheidung des Operators und
   die Zeile gleicher Kennung im Drift-Log der Roadmap; Trigger: die Antwort des Operators, dann folgt ein Slice der
   Lastenheft-Änderung ab `slice-148`. Keine neue Slice-Datei.
