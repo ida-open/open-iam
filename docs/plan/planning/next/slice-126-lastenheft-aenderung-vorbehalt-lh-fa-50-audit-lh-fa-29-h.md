@@ -19,7 +19,7 @@ die Verweisfunktionen stehen).
 d)) ·
 `SPEC-503` (Abschnitt Defaults und Konstanten, `REFERENCE_REMOVAL_MAX_REFERENCES`)
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Zweig slice-126)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
