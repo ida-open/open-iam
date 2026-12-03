@@ -168,8 +168,8 @@ dasteht.
   aber nicht an den eingeschränkten Zusagen und wird dort nachgezogen (dritte Möglichkeit des Konflikt-Pfads). —
   **Ausgang:** weiter offen, Lastenheft-Bedarf; Träger:
   [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E
-  (Entscheid von w1; Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Der Wortlaut-Vorschlag (E-a,
-  empfohlen: Ausnahme an
+  (Entscheid von w1; Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Der
+  Wortlaut-Vorschlag (E-a, empfohlen: Ausnahme an
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
   [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) und die Option E-b (Form
