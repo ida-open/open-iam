@@ -13,11 +13,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung);
-[ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md).
+[ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md),
+[ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md).
 
 **Berührte Spec-Stellen:** `SPEC-480` Nr. 1 b) sowie Nr. 6 c), d) und f), `SPEC-497`, `SPEC-441` Nr. 7,
-`SPEC-300` Nr. 3 f), `SPEC-279`, `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-113` (`THR-090`), `SPEC-057` (`SEC-111`,
-neben `SEC-82`), `ARC-055`.
+`SPEC-300` Nr. 3 f), `SPEC-279`, `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-113` (`THR-090`, `THR-094`),
+`SPEC-057` (`SEC-111`, neben `SEC-82`), `ARC-055`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-030.
 
@@ -50,7 +51,8 @@ Bevorzugte Lösung: Eine abweichende Instanz nimmt Tokens eines Mandanten erst a
 - Die übrigen offenen Befunde zum Aussteller — Gegenstand von `slice-028`.
 - Die gleichartige Frage für die globalen und verbindungsbezogenen TLS-Abweichungen bei verschieden konfigurierten
   Prozessen (`SPEC-267` Nr. 11 i)): Der Bericht nennt sie als nicht geprüft (Grenzen), sie ist kein Befund dieses
-  Slice und kein Bedrohungsausgang: Das Modell behauptet keine Bedrohung, es führt einen **Prüfauftrag**. Träger: die
+  Slice und kein Bedrohungsausgang: Das Modell behauptet keine Bedrohung, es führt einen **Prüfauftrag**; bestätigt die
+  Prüfung eine Lücke, entsteht dafür ein Slice in `open/` (Modul 4). Träger: die
   Zeile `wave-006-adapter` der Roadmap mit der Kennung `slice-030` NS5-H-1 und dem Trigger „liest vor dem Bauen“ (wie
   bei `slice-083`; kein eigener Slice, die Frage wird dort gestellt, wo der Code der TLS-Einstellungen der Adapter
   entsteht).
@@ -100,10 +102,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`, Umsetzung in `blf-security`: `wave-003-persistenz`); die TLS-Frage und `NS5-L-1` als „liest vor dem Bauen“ in `wave-006-adapter` |
 | `spec/specification.md` — `SEC-82` (f), `SPEC-480` Nr. 1 b) und Nr. 6 d) | update | `NS5-L-2` und `NS5-I-1`, je ein Satz (Tabelle unten); (f) führt einen Aussteller mit ungültigem Wert |
 
-**Nummern:** `THR-090`, `SEC-111` und
+**Nummern:** `THR-090`, `THR-094`, `SEC-111` und
 [`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) gehören diesem
 Slice; `slice-129` (Wachstum der Kette) und die Spec-Änderung dazu nehmen später `THR-091`, `THR-092`, `SEC-112` bis
-`SEC-114`, `E2E-056` und ADR 0088; `slice-028` liegt in `done/` und bleibt unverändert.
+`SEC-114`, `E2E-056` und ADR 0088; `THR-093` und `SEC-115` (aus dem Block von `slice-028`) sind frei, nicht belegt;
+`slice-028` liegt in `done/` und bleibt unverändert.
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. Der Pflichtfall `SEC-111` läuft mit dem Code, den ein
 späterer Slice liefert; dieser Slice legt ihn fest. Das Lastenheft bleibt unverändert:
@@ -133,6 +136,12 @@ am OIDC-Adapter, DF-01/02):
 [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
 (`Proposed`). Die Hinnahme zu `THR-094` und die Lösung (A) gelten mit der Annahme; entscheidet der Operator anders,
 ist die Spezifikation nachzuziehen.
+
+**Nach der Verifikation** (`docs/reviews/2026-12-03-slice-030-verifikation.md`): V-1 (Trigger der Hinnahme ohne
+Messgröße der Leistungsmessung, `residualRisk` von `THR-094`), V-2 und V-6 (`SEC-111`: Zustand je Fall, Orakel für A
+an P2), V-5 (`acceptsTenant` bei nicht lesbarer Kette, `SEC-111` (h)), V-3 (Kopf und Nummern dieses Plans) und V-4
+(ADR-Index) sind eingearbeitet; N-3 (Historie-Zeile zu „ohne Mandanten gilt die Abweichung nie“) bleibt als
+Protokoll, die spätere Zeile ersetzt sie.
 
 **Gewählte Lösung (genau eine):** Prüfung je Mandant am Adapter (A). Der Adapter fragt vor der Annahme die Kette des
 Mandanten und legt das Ereignis nie an; es entsteht allein bei der Initialisierung eines Prozesses mit der Abweichung
@@ -236,7 +245,8 @@ dasteht.
   (`Proposed`). — **Ausgang:** weiter offen bis zur Annahme durch den Operator; die dritte DoD-Zeile bleibt bis
   dahin offen. Träger: die Entscheidung über die ADR.
 - Prüfauftrag, kein Bedrohungsausgang: Ob die TLS-Abweichungen bei verschieden konfigurierten Prozessen
-  (`SPEC-267` Nr. 11 i)) dieselbe Lücke tragen, ist nicht geprüft; eine Bedrohung wird nicht behauptet. — **Ausgang:**
+  (`SPEC-267` Nr. 11 i)) dieselbe Lücke tragen, ist nicht geprüft; eine Bedrohung wird nicht behauptet. Bestätigt die
+  Prüfung eine Lücke, entsteht dafür ein Slice in `open/` (Modul 4). — **Ausgang:**
   weiter offen; Träger: Zeile `wave-006-adapter` der Roadmap (Kennung `slice-030` NS5-H-1, Trigger „liest vor dem
   Bauen“).
 
