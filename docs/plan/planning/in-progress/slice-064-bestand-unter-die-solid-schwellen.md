@@ -51,19 +51,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Befunde der Ausnahmen `AUS-001` bis `AUS-007` sind behoben: `make solid-check` ohne diese Zeilen in
+- [x] Die Befunde der Ausnahmen `AUS-001` bis `AUS-007` sind behoben: `make solid-check` ohne diese Zeilen in
       `tools/repo/solid/ausnahmen.txt` endet mit Exit 0
       ([LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)).
-- [ ] `make test` grün mit gefahrenen Einheiten der umgebauten Module; kein Test geändert, der Verhalten festhält.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make test` grün mit gefahrenen Einheiten der umgebauten Module; kein Test geändert, der Verhalten festhält.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die nächste Welle-Closure.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die nächste Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -78,7 +78,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` (`typeOf`) | refactor | `AUS-002`, Komplexität 28 |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/JsonReader.kt` (`number`) | refactor | `AUS-003`, Komplexität 22 |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` (`rule`, `process`) | refactor | `AUS-004`, Komplexität 16 und 18 |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` (`run`) | refactor | `AUS-005`, Komplexität 24 |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt` (`run`) | unverändert | `AUS-005` deckte keinen Befund, Zeile entfernt |
 | `referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt` (`messen`) | refactor | `AUS-006` und `AUS-007`, Komplexität 17, Länge 89 |
 | `tools/repo/solid/ausnahmen.txt` | update | die sieben Zeilen entfallen |
 
@@ -116,16 +116,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Funktion lässt sich nicht sinnvoll teilen. Dann braucht sie eine neue Ausnahme mit neuer Genehmigung durch den
-  Menschen, keine Lockerung der Schwelle (`AGENTS.md` §3.6). — **Ausgang:** bei Closure.
-- Der Umbau ändert Verhalten, das kein Test hält. — **Ausgang:** bei Closure.
-- Der Slice liegt am 2027-03-31 nicht in `done/`; dann ist `make gates` rot. — **Ausgang:** bei Closure.
+  Menschen, keine Lockerung der Schwelle (`AGENTS.md` §3.6). — **Ausgang:** entfallen; jede der sechs Funktionen ließ sich teilen, keine neue Ausnahme.
+- Der Umbau ändert Verhalten, das kein Test hält. — **Ausgang:** weiter offen für `Steuerung.messen` (nur `make skalierungsmessung` fährt sie, kein Gate, kein Unit-Test); entfallen für `PostgresAuditLog.append`, `JsonReader.number` und `RuleChecker`, ihre neuen Fälle sind unter Mutation rot.
+- Der Slice liegt am 2027-03-31 nicht in `done/`; dann ist `make gates` rot. — **Ausgang:** entfallen; der Slice liegt vor dem 2027-03-31 in `done/`.
 - Bis die Ausnahmen entfallen, deckt jede die ganze Datei für ihre Regel: Ein neuer Befund derselben Regel in einer der
   sechs Dateien bleibt ohne Meldung (`PASS` mit `exceptionId`). Der Bericht nennt ihn mit Zeile; das Review des
-  ändernden Slice hält ihn. — **Ausgang:** bei Closure.
+  ändernden Slice hält ihn. — **Ausgang:** entfallen; `solid-check` meldet 0 Befunde ohne Ausnahme, auch keinen neuen in den sechs Dateien.
 - `AUS-005` (`OrderProcessor.kt`, Komplexität) erscheint im Bericht von `solid-check` auf dem Stand der Verifikation von
   `slice-113` nicht (`befunde.txt` nennt `AUS-001` bis `AUS-004`, `AUS-006`, `AUS-007`); `run` blieb dort unverändert,
   die Ursache ist nicht geklärt. Der Slice prüft vor dem Umbau, ob die Ausnahme noch einen Befund deckt. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; `run` liegt unter der Schwelle, `solid-check` meldet auch nach Änderungen anderer Slices keinen Befund; die Ursache der früheren Ausnahme blieb ungeklärt und trägt nichts.
 
 ## 7. Closure-Notiz
 
@@ -141,7 +141,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext. Die Fälle zu
+  `PostgresAuditLog.append`, `JsonReader` und `RuleChecker` sind unter Mutation rot (19 von 20; die 20. ist
+  äquivalent). Die drei Durchstich-Targets enden auf `main` (41a416fa) mit Exit 0, `make gates` mit Exit 0.
+- **Was ging anders als geplant:** `AUS-005` deckte keinen Befund; `OrderProcessor.run` blieb unverändert, die Zeile
+  entfiel in einem eigenen Commit. Der Review fand M-1 (kein Fall zu Reihenfolge und Folgenummer von `append`) und
+  L-2 (Lücken bei Exponent und Typprüfung); die Fälle stehen. M-2 (`Steuerung.messen` ohne Unit-Test) bleibt offen.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-064-review.md); die Verifikation (Subagent) fand als
+  MEDIUM den fehlenden Beleg der Durchstiche auf `main`, hier geliefert, und als LOW die §3-Zeile und die
+  DoD-Häkchen, hier nachgezogen.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Umbau ohne
+  Verhaltensänderung braucht vor dem Umbau je Funktion einen Fall, der unter Mutation der Reihenfolge rot wird; bei
+  `append` fehlte er und wurde erst vom Review verlangt. Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** keine neue Beobachtung; `BEO-ALL/tragende-stelle-ohne-fall` traf
+  M-1 und ist im Slice geschlossen.
+- **Folge-Slices:** keine; M-2 hat als Trigger „ein Slice ändert `Steuerung.messen`“ und trägt dann einen Fall.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
