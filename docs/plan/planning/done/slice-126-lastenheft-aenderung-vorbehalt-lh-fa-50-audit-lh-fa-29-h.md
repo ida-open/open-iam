@@ -193,8 +193,10 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
     `fbc0068b`, auf dem Zweig liegen sie als `887976a4`, `49caca19`, `50d6dc28` und `e1418f02` (Verifikation LOW-1).
     Die Reports sind Protokolle und bleiben stehen; diese Zuordnung ersetzt die Anpassung.
   - Nacharbeit: Die Fehlerkennung der Policy in
-    [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) kam in einem eigenen Lastenheft-Commit (`49caca19`) hinzu, die Historie-Zeile nannte zunächst den Grundsatz statt
-    der Ausnahme und wurde nachgezogen (`804c5901`); `LF-126-1` wurde erweitert, `LF-126-2` und `LF-126-3` kamen neu.
+    [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen)
+    g) kam in einem eigenen Lastenheft-Commit (`49caca19`) hinzu, die Historie-Zeile nannte zunächst den Grundsatz
+    statt der Ausnahme und wurde nachgezogen (`804c5901`); `LF-126-1` wurde erweitert, `LF-126-2` und `LF-126-3`
+    kamen neu.
   - Die Entscheidung zu Liefer-Punkt 3 ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g))
     ruht auf der Sammelfreigabe „126–129, 131“ des Operators (NATS, 2026-12-03), nicht auf einer Entscheidung zum
     Zusatz selbst; §4 nennt Datum und Wortlaut, die Nachricht trägt keine Kennung im Repo (Verifikation LOW-2).
