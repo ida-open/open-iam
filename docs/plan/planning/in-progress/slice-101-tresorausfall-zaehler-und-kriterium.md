@@ -10,8 +10,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-382` Nr. 7 · `SPEC-239` Nr. 2 c), d) · `PSEUDO-E2E-018`,
-`PSEUDO-E2E-019`
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-382` Nr. 7 · `SPEC-239` Nr. 2 d) · `PSEUDO-E2E-018`,
+`PSEUDO-E2E-019` · Sicht `ARC-043` und die Zeile zur nicht auswertbaren Policy · `docs/user/ziele-und-quellen.md`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-101`)
 
@@ -28,6 +28,19 @@ Kriterium des Lastenhefts bestimmt das Ergebnis jedes Auftrags.
 Befunde: Verifikation `slice-035` MEDIUM-1, LOW-3, LOW-4. Ausgang je Befund: Nachtrag in der Closure-Notiz von
 `wave-010-durchstich`.
 
+**Ausgang je Befund (Architect, vor dem Review):**
+
+- **MEDIUM-1:** Der Plan hat nichts Falsches behauptet; die Spezifikation war zu schärfen. Lesart: Der ausgeführte
+  Entzug ist ein schreibender Aufruf und zählt als Versuch (`SPEC-119` Nr. 3, Versuche a)), der Policy-Fehler selbst
+  nicht (`SPEC-382` Nr. 7); Zustand und letzter Versuch wie beim Tresorausfall (`SPEC-239` Nr. 2 c) (2)). Das ist eine
+  Festlegung der Technik, fortschreibbar ohne ADR; [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)
+  („ein Aufruf je Versuch“) trägt sie, [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) (Proposed) widerspricht
+  nicht.
+- **LOW-3:** Die Übergänge nach `VERIFIED` führen den Vorbehalt wieder (`SPEC-119` Nr. 3); die Sicht (`ARC-043`) folgt.
+- **LOW-4:** Das Ergebnis jedes Auftrags bestimmt `SPEC-239` Nr. 2 d): Ohne Wert eines `TOKENIZED`-Attributs ist der
+  Tresor wirkungslos, der Auftrag endet wie sonst; mit ihm nie `VERIFIED`. Das Lastenheft bleibt unverändert; ob sein
+  Kriterium das je Auftrag sagen soll, steht in §6.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Ausnahme in [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) (Entzug, der den Klartext
@@ -38,12 +51,13 @@ Befunde: Verifikation `slice-035` MEDIUM-1, LOW-3, LOW-4. Ausgang je Befund: Nac
 
 ## 2. Definition of Done
 
-- [ ] `SPEC-119` Nr. 3: Ein ausgeführter Entzug bei nicht auswertbarer Policy ist als schreibender Aufruf behandelt
-      oder die Ausnahme nennt ihn ausdrücklich; Pflichtfall dazu (unter `PSEUDO-E2E-018`/`-019` oder eigener).
-- [ ] `IN_PROGRESS → VERIFIED` und `RECONCILING → VERIFIED` verweisen wieder auf `SPEC-239` Nr. 2 d).
-- [ ] Das Akzeptanzkriterium „Negative (Entzug ohne Zusatzwissen)“ in
-      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) sagt je Auftrag, ob er als erfolgreich
-      gilt; Lastenheft-Änderung als eigene, reviewte Änderung.
+- [x] `SPEC-119` Nr. 3 und `SPEC-382` Nr. 7: Ein ausgeführter Entzug bei nicht auswertbarer Policy zählt als Versuch,
+      der Fehler nicht; Pflichtfall `PSEUDO-E2E-018` (g) bis (i), (i) als Gegenprobe ohne Entzug.
+- [x] `IN_PROGRESS → VERIFIED` und `RECONCILING → VERIFIED` verweisen wieder auf `SPEC-239` Nr. 2 d); Pflichtfall
+      `PSEUDO-E2E-019` (g) für den Weg über `RECONCILING`.
+- [x] `SPEC-239` Nr. 2 d) bestimmt das Ergebnis jedes Auftrags bei nicht verfügbarem Tresor, ohne das Kriterium
+      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) zu erweitern; Gegenprobe
+      `PSEUDO-E2E-019` (f). Das Lastenheft ändert der Slice nicht (§6).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -61,18 +75,18 @@ Befunde: Verifikation `slice-035` MEDIUM-1, LOW-3, LOW-4. Ausgang je Befund: Nac
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-119`, `SPEC-239`, Pflichtfälle) | update | Punkte 1 und 2 |
-| `spec/lastenheft.md` ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)) | update | Punkt 3, Draft, eigene Änderung |
+| `spec/specification.md` (`SPEC-119` Nr. 3, `SPEC-382` Nr. 7, `SPEC-239` Nr. 2 d), `PSEUDO-E2E-018`, `-019`, Historie) | update | Punkte 1 bis 3 |
+| `spec/architecture.md` (`ARC-043`, Zeile zur nicht auswertbaren Policy) | update | Sicht folgt Punkt 1 und 2 |
+| `docs/user/ziele-und-quellen.md` | update | Ist-Zustand zu Punkt 1 |
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): kein Hindernis; Punkt 3 setzt voraus, dass der Operator die Lastenheft-Änderung
-freigibt.
+**Start** (`next` → `in-progress`): kein Hindernis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Die Lesart zu Punkt 1 verlangt eine neue Zusage — der Punkt geht an den Operator.
-- `in-progress` → `open` (blockiert): Punkt 3 wartet auf die Freigabe zur Änderung am Lastenheft.
+- `in-progress` → `open` (blockiert): kein Grund bekannt; das Lastenheft ändert der Slice nicht.
 
 ## 5. Closure-Trigger
 
@@ -80,7 +94,20 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 ## 6. Risiken und offene Punkte
 
-- Die Neufassung widerspricht `SPEC-382` Nr. 7 an anderer Stelle — **Ausgang:** bei Closure.
+- Die Neufassung widerspricht `SPEC-382` Nr. 7 an anderer Stelle — **Ausgang:** entfallen; `SPEC-382` Nr. 7 trägt die
+  Ausnahme selbst, die übrigen Stellen zur Policy-Wiederholung (`SPEC-004` h), `SPEC-124`, `POL-E2E-009`, `-033`)
+  betreffen Aufträge ohne Entzug.
+- Das Kriterium „Negative (Entzug ohne Zusatzwissen)“ in
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nennt den Erfolg des ersten Auftrags nicht, und
+  „nicht erfolgreich“ bei einem Auftrag mit `TOKENIZED`-Attribut ist ein Schluss der Verifikation, kein Wortlaut des
+  Lastenhefts — **Ausgang:** weiter offen, Lastenheft-Bedarf (Schärfung: je Auftrag sagen, wann er als erfolgreich
+  gilt); Träger ist w1, kein neuer Slice. Bis dahin trägt die Spezifikation das Ergebnis (`SPEC-239` Nr. 2 d)).
+- Der letzte zulässige Versuch bei nicht auswertbarer Policy nach einem ausgeführten Entzug (`QUARANTINED`) folgt aus
+  dem Verweis auf `SPEC-239` Nr. 2 c) (2) und hat keinen eigenen Pflichtfall — **Ausgang:** akzeptiertes Negativ: der
+  Fall ist für den Tresor in `PSEUDO-E2E-018` (e) belegt, die Regel ist dieselbe, und ein Policy-Ausfall nach sieben
+  Versuchen mit Entzug ist ein einmaliger Randfall ohne eigene Wiederkehr.
+- Kein Audit-Ereignis ist berührt (weder neu noch geändert); der Fall „Anhängen scheitert“ entfällt. Keine neue
+  Bedrohung: kein `THR`, `SEC` und keine ADR vergeben.
 
 ## 7. Closure-Notiz
 
