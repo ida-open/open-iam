@@ -122,7 +122,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** bei Closure.
+- Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** weiter offen: Ob
+  [`LH-FA-51`](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) die Fehlerkennung der Policy meint,
+  entscheidet der Operator als Klarstellung (vorgelegt mit
+  [`slice-126`](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)). Bis dahin trägt
+  [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
+  die Gleichheit nur über die Mandantengrenze.
+- Ein Nachweis des Abrufs oder eine Kennzeichnung des Exports (`THR-035`) braucht eine Zusage im Lastenheft. —
+  **Ausgang:** weiter offen, Träger der Operator-Entscheid (vorgelegt mit
+  [`slice-126`](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md));
+  [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
+  trägt den Trigger.
 - Die Kette der Installation wächst durch abgewiesene Aufrufe gegen nicht vorhandene Mandanten (Klasse NS2-M-1). —
   **Ausgang:** weiter offen, Träger
   [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).

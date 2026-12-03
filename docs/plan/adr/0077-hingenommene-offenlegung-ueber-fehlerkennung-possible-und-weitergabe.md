@@ -34,8 +34,8 @@ Komponente aus `Schärft:`.
 - **Fehlerkennung der Policy (`THR-048`).** Kann die Policy für ein Objekt nicht entscheiden (`FAILED`), antwortet das
   Framework mit `POLICY_UNAVAILABLE` bzw. `POLICY_LIMIT_EXCEEDED`, auch wenn der Aufrufer das Objekt nicht lesen darf
   ([`SPEC-126`](../../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute)). Ein nicht
-  vorhandenes Objekt entscheidet die Policy auf Typebene. Bei diesen Codes unterscheiden Code und Antwortzeit ein
-  vorhandenes von einem nicht vorhandenen Objekt.
+  vorhandenes Objekt entscheidet die Policy auf Typebene. Bei diesen Codes unterscheidet der Code ein vorhandenes von
+  einem nicht vorhandenen Objekt; die Antwortzeit gleicht das Framework nicht an.
 - **`POSSIBLE` (`THR-048`).** Über eine andere Identität bleiben Regeln unberücksichtigt, die den Aufruf lesen; das
   Ergebnis ist `POSSIBLE` mit `complete` falsch und `unconsidered`, keine Erlaubnis
   ([`SPEC-387`](../../../spec/specification.md#spec-387--berechtigungsabfragen) Nr. 2). Ein Aufrufer, der `complete`
@@ -49,11 +49,17 @@ auswertbaren Policy „eine eigene Fehlerkennung“,
 Die Gleichheit mit einem nicht vorhandenen Objekt verlangt
 [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) für Objekte eines anderen Mandanten
 ([`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)); sie bleiben von
-dieser ADR unberührt.
+dieser ADR unberührt. Der letzte Satz von
+[`LH-FA-51`](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) lässt eine Abfrage zu einem nicht lesbaren
+Objekt wie eine zu einem nicht vorhandenen Ziel verhalten, ohne Mandantengrenze; ob er die Fehlerkennung der Policy
+meint, liegt als Klarstellung beim Operator. Bis zu seiner Antwort trägt diese ADR die Gleichheit nur über die
+Mandantengrenze.
 
-Annahmen, die die Entscheidung tragen: Der Aufrufer ist authentisiert und gehört dem Mandanten; die Ausfälle sind
-Betriebsstörungen oder Grenzen der Auswertung, kein Mittel, das der Aufrufer nach Belieben setzt; ein Bericht trägt
-weder Begründungen noch Klartext pseudonymisierter Attribute.
+Annahmen, die die Entscheidung tragen: Der Aufrufer ist authentisiert und gehört dem Mandanten; `FAILED` entsteht aus
+einem Ausfall oder aus einer Grenze der Auswertung (`POLICY_LIMIT_EXCEEDED` aus Tiefe und Aufwand,
+[`SPEC-385`](../../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) Nr. 5 und 6). Ein Principal
+mit Schreibrecht an einer Hierarchie kann die Grenze beeinflussen; die ADR nimmt das hin, solange er sie nicht gezielt
+an einem Objekt seiner Wahl auslöst. Ein Bericht trägt weder Begründungen noch Klartext pseudonymisierter Attribute.
 
 ## Entscheidung
 
@@ -65,7 +71,7 @@ Erlaubnis, und die Weitergabe nach berechtigtem Abruf prüft das Framework nicht
 
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und die Antwortzeit zeigen, dass ein Objekt vorhanden ist, auch eines, das der Aufrufer nicht lesen darf (`THR-048`) | `ARC-082` | Die Aussage ist ein Bit (vorhanden), ohne Wert, Kennung eines anderen oder Regel; das Lastenheft verlangt die eigene Fehlerkennung, und ohne sie ließe sich ein Ausfall nicht von einer Verweigerung trennen; Objekte anderer Mandanten bleiben ausgenommen | ein Aufrufer die Entscheidung `FAILED` für ein Objekt seiner Wahl erzwingen kann, ohne dass ein Ausfall vorliegt (Messgröße: ein Fall), oder das Lastenheft die Gleichheit auch im Mandanten verlangt |
+| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und die Antwortzeit zeigen, dass ein Objekt vorhanden ist, auch eines, das der Aufrufer nicht lesen darf (`THR-048`) | `ARC-082` | Die Aussage ist ein Bit (vorhanden), ohne Wert, Kennung eines anderen oder Regel; das Lastenheft verlangt die eigene Fehlerkennung, und ohne sie ließe sich ein Ausfall nicht von einer Verweigerung trennen; Objekte anderer Mandanten bleiben ausgenommen | ein Principal die Grenze gezielt für ein Objekt seiner Wahl auslösen kann, ohne dass ein Ausfall vorliegt (Messgröße: ein Fall), oder das Lastenheft die Gleichheit auch im Mandanten verlangt |
 | `POSSIBLE` wird als Erlaubnis gelesen, wenn ein Aufrufer `complete` übergeht (`THR-048`) | `ARC-084` | Das Ergebnis ist nie `ALLOW`, trägt `complete` falsch und nennt `unconsidered`; die Fehllesung liegt im Code des Aufrufers, den das Framework nicht prüft; die Anwenderdokumentation nennt die Pflicht | ein Fall im Bestand, in dem eine Erlaubnis aus `POSSIBLE` folgte (Messgröße: ein Fall), oder das Ergebnis einen zweiten Wert ohne Erlaubnis erhält |
 | Ein berechtigter Abrufer gibt einen Bericht oder Export weiter (`THR-035`) | `ARC-080` | Wer lesen darf, kann die Daten weitergeben; das Framework sieht nach dem Abruf nichts mehr. Es begrenzt, was weitergegeben werden kann: Daten des Mandanten, Pseudonyme statt Klartext, keine Begründungen | das Lastenheft einen Nachweis des Abrufs oder eine Kennzeichnung des Exports verlangt, oder ein Bericht ein Feld mit Begründung oder Klartext erhält |
 
@@ -75,7 +81,7 @@ Erlaubnis, und die Weitergabe nach berechtigtem Abruf prüft das Framework nicht
 |---|---|---|
 | A — Nichts festschreiben | Kein Aufwand | Der Ausgang bleibt offen, `SPEC-126` widerspricht sich (`nie ein anderer Code` und `unterscheidbar`), und der nächste Lauf liest die Lücke als neu |
 | B — Fehlerkennung der Policy wie `ACCESS_DENIED` beantworten; jeden Abruf eines Berichts im Audit festhalten | Schließt den Existenz-Kanal; macht die Weitergabe zurechenbar | Widerspricht [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und verdeckt Ausfälle; ein Audit je Lesen belastet die Kette (Lesen ist keine Änderung, `SPEC-313` Nr. 6) und bräuchte eine Änderung des Lastenhefts |
-| **C — Hinnehmen und festschreiben** | Folgt dem Lastenheft ohne Änderung; Ausfälle bleiben diagnostizierbar; jede Zeile hat Trigger und Pflichtfall | Ein Bit über das Vorhandensein bleibt; die Weitergabe bleibt Sache des Betreibers und der Berechtigten |
+| **C — Hinnehmen und festschreiben** | Keine Änderung des Lastenhefts; Ausfälle bleiben diagnostizierbar; jede Zeile hat Trigger und Pflichtfall | Ein Bit über das Vorhandensein bleibt; die Weitergabe bleibt Sache des Betreibers und der Berechtigten |
 
 ## Konsequenzen
 
