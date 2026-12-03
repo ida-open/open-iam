@@ -9,6 +9,9 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 
+/** Maß zweier Zuordnungen, `ProvisioningTarget.sameGrant`. */
+internal typealias GrantEquality = (TargetGrant, TargetGrant) -> Boolean
+
 /**
  * Zielvorgabe allein der Entzüge (SPEC-137 Nr. 11 a)), wenn ein anderer Teil des Auftrags vor dem Aufruf abgewiesen ist:
  * `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` allein `DISABLED` oder, wenn die
@@ -16,9 +19,6 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
  * jedes Feld einzeln; ein Feld, das `TargetObject` dazubekommt, fehlt in ihr, bis diese Stelle es zulässt.
  * Zuordnungen vergleicht sie allein über `same`, das `sameGrant` des Ziels (SPEC-138 Nr. 7).
  */
-/** Maß zweier Zuordnungen, `ProvisioningTarget.sameGrant`. */
-internal typealias GrantEquality = (TargetGrant, TargetGrant) -> Boolean
-
 internal object Revocations {
     private fun sameOrAbsent(a: TargetGrant?, b: TargetGrant?, same: GrantEquality): Boolean = if (a == null || b == null) a == b else same(a, b)
 

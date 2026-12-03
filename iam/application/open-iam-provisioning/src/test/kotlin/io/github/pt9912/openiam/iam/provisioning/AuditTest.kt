@@ -335,4 +335,53 @@ class AuditTest : ProvisioningFixture() {
         assertEquals("Zugriff verweigert fuer ada@example.org", order.lastReasonCode)
         assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_REJECTED")), events)
     }
+
+    @Test
+    fun `SCOPE_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("SCOPE_VIOLATION")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "SCOPE_VIOLATION")), events)
+    }
+
+    @Test
+    fun `INSUFFICIENT_RIGHTS endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("INSUFFICIENT_RIGHTS")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "INSUFFICIENT_RIGHTS")), events)
+    }
+
+    @Test
+    fun `CREDENTIALS_INVALID endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("CREDENTIALS_INVALID")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "CREDENTIALS_INVALID")), events)
+    }
+
+    @Test
+    fun `OPERATION_UNSUPPORTED endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("OPERATION_UNSUPPORTED")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_UNSUPPORTED")), events)
+    }
+
+    @Test
+    fun `TRANSPORT_NOT_SECURED endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("TRANSPORT_NOT_SECURED")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "TRANSPORT_NOT_SECURED")), events)
+    }
+
+    @Test
+    fun `MAPPING_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("MAPPING_VIOLATION")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "MAPPING_VIOLATION")), events)
+    }
+
+    @Test
+    fun `BINDING_VIOLATION endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("BINDING_VIOLATION")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "BINDING_VIOLATION")), events)
+    }
 }
