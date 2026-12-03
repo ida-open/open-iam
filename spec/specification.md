@@ -526,7 +526,8 @@ RecalculationJob {
 ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der Mandant der Ursache; ein Worker verarbeitet den
 Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 
-- a) `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `PENDING`, `IN_PROGRESS`, `COMPLETED`, `QUARANTINED`.
+- a) `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `PENDING`, `IN_PROGRESS`, `COMPLETED`, `QUARANTINED`,
+  `DISCARDED`.
 - b) Übergänge: `PENDING → IN_PROGRESS` (ein Worker übernimmt den fälligen Auftrag mit einer Lease, `leaseVersion` und
   `attempts` steigen; `attempts` wird per Compare-and-Set auf die `leaseVersion` vor Beginn der Verarbeitung
   persistiert, sodass auch ein Absturz oder ein Lease-Ablauf einen Versuch zählt),
@@ -538,8 +539,8 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   `RECALCULATION_ATTEMPTS_EXHAUSTED`,
 - f) und `QUARANTINED → PENDING` nur durch eine autorisierte, auditierte Wiederaufnahme (Command
   `ResumeRecalculationJob`, Policy nach SPEC-126, Audit-Ereignis `RECALCULATION_DECISION` mit `RESUMED` bzw. bei
-  fehlender Berechtigung `REJECTED`; der Versuchszähler wird zurückgesetzt). Port, Sicht und Liste: SPEC-489. Einen
-  Neuberechnungsauftrag verwirft keine Operation.
+  fehlender Berechtigung `REJECTED`; der Versuchszähler wird zurückgesetzt). Port, Sicht und Liste: SPEC-489. Verworfen
+  wird ein Auftrag allein nach l).
 - g) Lease, Backoff und Fencing: SPEC-213.
 - h) Das Rückschreiben fragt den Port nicht (SPEC-382 Nr. 5 f)); es unterliegt der Prüfung auf Vorteile mit den
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
@@ -560,6 +561,21 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   durch den Calculation-Consumer, durch den Aktivierungs-Worker und beim Nachholen ohne Ereignis
   ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4 und Nr. 5); ein Auftrag entsteht in keinem anderen Zustand. Von dort
   gelten b) bis f).
+- l) **Verwerfen:** `QUARANTINED → DISCARDED` nur durch ein autorisiertes, auditiertes Verwerfen (Command
+  `DiscardRecalculationJob`, Policy nach SPEC-126 mit der Aktion `recalculation.resume`, SPEC-383; Port: SPEC-489).
+  Keine Frist, kein Worker und keine andere Operation verwirft einen Auftrag. `DISCARDED` ist endgültig: Der Auftrag
+  wird weder übernommen noch wiederaufgenommen. Eine Transaktion
+  - setzt `DISCARDED` per Compare-and-Set auf den Zustand `QUARANTINED`,
+  - entfernt den Auftrag aus jedem Eintrag der offenen Urheber (SPEC-386 Nr. 8 e)), wie der Abschluss,
+  - setzt für jedes berechnete Attribut, das der Auftrag nach i) zurückgeschrieben hätte, den Vermerk nach SPEC-386
+    Nr. 9 a) (4) und den Wert `UndeterminedValue`, sodass auf dem alten Wert weder ein Recht noch ein Konto noch eine
+    Zuordnung beruht, und
+  - hängt `RECALCULATION_DECISION` mit `DISCARDED` an (SPEC-123).
+
+  Alles gelingt oder nichts: Scheitert ein Schritt, auch das Anhängen des Ereignisses, bleibt der Auftrag
+  `QUARANTINED`, und der Aufruf scheitert mit `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e), SPEC-442 Nr. 5); die
+  Wiederholung mit derselben `commandId` ist ohne Schaden (SPEC-443). Die Werte anderer Attribute und Objekte bleiben
+  unberührt; was von den verworfenen Attributen abhängt, rechnet die Neuberechnung nach den Änderungen des Werts.
 
 ### SPEC-489 — Port der Neuberechnungsaufträge
 Technische Ausführung von
@@ -569,22 +585,24 @@ Technische Ausführung von
 RecalculationJobPort {                          // Driving Port, blf-api; Umsetzung blf-engine
   list(context, filter: RecalculationJobFilter, cursor?, limit?): RecalculationJobPage
   resume(context, jobId, commandId)             // ResumeRecalculationJob
+  discard(context, jobId, commandId)            // DiscardRecalculationJob
 }
 RecalculationJobFilter { status?, objectId? }
 RecalculationJobView   { jobId, objectId, ruleVersion, status, attempts, nextRunAt? }
 RecalculationJobPage   { items[] RecalculationJobView, nextCursor?, restrictedToReadable }
 ```
 
-1. **Berechtigung** (Deny-by-default, SPEC-383): `list` und `resume` verlangen je Auftrag `recalculation.resume` am
-   Objekt des Auftrags, zusätzlich zu `object.read` an diesem Objekt. Jeder Aufruf wirkt allein im Mandanten des
-   Sicherheitskontexts.
+1. **Berechtigung** (Deny-by-default, SPEC-383): `list`, `resume` und `discard` verlangen je Auftrag
+   `recalculation.resume` am Objekt des Auftrags, zusätzlich zu `object.read` an diesem Objekt. Jeder Aufruf wirkt
+   allein im Mandanten des Sicherheitskontexts.
 2. **`list`:** Alle genannten Angaben des Filters gelten zugleich. Geliefert wird aufsteigend nach `jobId`, höchstens
    `limit` erlaubte Aufträge (SPEC-288), mit `nextCursor` allein, wenn ein weiterer erlaubter folgt. Nicht erlaubte
    fehlen, dann ist `restrictedToReadable` wahr. Die Sicht führt weder Ursachen noch `causes` noch Werte.
-3. **`resume`:** in dieser Reihenfolge Berechtigung, Zustand. Eine unbekannte Kennung, die eines anderen Mandanten und
-   ein nicht erlaubter Auftrag sind nicht unterscheidbar: `ACCESS_DENIED`, bei einem vorhandenen als
-   `RECALCULATION_DECISION` mit `REJECTED` erfasst. Ein Auftrag, der nicht `QUARANTINED` ist, ist
-   `RECALCULATION_JOB_STATE_INVALID` ohne Änderung. Sonst gilt SPEC-004 f); `commandId` folgt SPEC-443.
+3. **`resume` und `discard`:** in dieser Reihenfolge Berechtigung, Zustand. Eine unbekannte Kennung, die eines
+   anderen Mandanten und ein nicht erlaubter Auftrag sind nicht unterscheidbar: `ACCESS_DENIED`, bei einem
+   vorhandenen als `RECALCULATION_DECISION` mit `REJECTED` erfasst. Ein Auftrag, der nicht `QUARANTINED` ist, ist
+   `RECALCULATION_JOB_STATE_INVALID` ohne Änderung, auch ein verworfener. Sonst gilt SPEC-004 f) bzw. l); `commandId`
+   folgt SPEC-443.
 4. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `RECALCULATION_JOB_STATE_INVALID`,
    `COMMAND_ID_CONFLICT`, `SCHEMA_VALIDATION_FAILED`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`,
    `PERSISTENCE_UNAVAILABLE`.
@@ -2144,7 +2162,7 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   `targetId`, SPEC-501 Nr. 7). Aktionen ohne fachliches Objekt tragen so ebenfalls einen Objektbezug.
 - d) `outcome` ist ein Wert der geschlossenen Menge `EXECUTED`, `REJECTED`, `VERIFIED`, `PERMANENT_FAILURE`,
   `QUARANTINED`, `RESUMED`, `DISCARDED`; er kennzeichnet, ob die Aktion ausgeführt oder abgelehnt wurde, bzw. bei
-  Provisionierungsaufträgen deren Ergebnis.
+  Provisionierungsaufträgen deren Ergebnis; `RECALCULATION_DECISION` trägt `RESUMED`, `DISCARDED` oder `REJECTED`.
 - e) Abgelehnte Aktionen werden als Audit-Ereignis erfasst, wo das Lastenheft es verlangt (Versuch gegen ein bestehendes
   Audit-Ereignis, manipuliertes Regelpaket, nicht berechtigte Entscheidung über einen quarantänierten Auftrag,
   unzulässiges Aufheben einer Sicherheitssperre, die Abweisungen der Datumsbefehle (SPEC-227), die der Organisation,
@@ -3383,7 +3401,7 @@ für eine nicht vorhandene Kennung `ALL_OF_TYPE`, als Vorbedingung einer Auswahl
 | `rulepackage.submit`, `rulepackage.activate` | Übergabe und Aktivierung eines Regelpakets (SPEC-041 g)); bei Modellen nach SPEC-384 Nr. 6 | `T` |
 | `policy.model.simulate` | `checkModel`, `simulate` (SPEC-387) | `T` |
 | `policy.query` | Berechtigungsabfragen über andere (SPEC-387) | `O` |
-| `recalculation.resume` | Neuberechnungsaufträge auflisten und `ResumeRecalculationJob` (SPEC-004, SPEC-489), zusätzlich zu `object.read` | `O` des Auftrags |
+| `recalculation.resume` | Neuberechnungsaufträge auflisten, `ResumeRecalculationJob` und `DiscardRecalculationJob` (SPEC-004, SPEC-489), zusätzlich zu `object.read` | `O` des Auftrags |
 | `process.read` | Prozessinstanzen lesen und auflisten (SPEC-491) | `T` |
 | `calculated.value.read` | unbestimmte Werte auflisten und Vorschau (SPEC-403) | `O` mit `attributeId` |
 | `calculated.value.confirm` (`E`) | unbestimmten Wert bestätigen (SPEC-403) | `O` mit `attributeId` |
@@ -3786,8 +3804,9 @@ jeder.
      ohne `attributeId` und Relation. `jobs` setzt die Transaktion, die die Aufträge anlegt (Anwendungsfall der
      Mutation, Calculation-Consumer bzw. Nachholen nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange
      es fehlt, mit den Kennungen aller Aufträge der Änderung, auch zusammengefasster; eine zweite Zustellung ändert
-     nichts. Die Transaktion, die einen Auftrag abschließt, entfernt ihn aus jedem Eintrag. Mit leerer Liste, auch wenn
-     aus der Änderung kein Auftrag entsteht, entfällt der Eintrag; ein Auftrag in `QUARANTINED` bleibt in der Liste.
+     nichts. Die Transaktion, die einen Auftrag abschließt oder verwirft (SPEC-004 l)), entfernt ihn aus jedem
+     Eintrag. Mit leerer Liste, auch wenn aus der Änderung kein Auftrag entsteht, entfällt der Eintrag; ein Auftrag in
+     `QUARANTINED` bleibt in der Liste.
 9. **Abgewiesene Verarbeitung:**
    - a) **Berechnetes Attribut**, ohne abweisbaren Befehl: Nach einem zeitgesteuerten Übergang, nach gleichzeitigen oder
      noch nicht verarbeiteten Änderungen oder nach einer Aktivierung kann erst die Berechnung zu Gunsten wirken (Nr. 4
@@ -3816,11 +3835,17 @@ jeder.
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem bestehenden Vermerk `COMPLETED`, jeweils mit
        Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt, bei
        `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
+     - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht ohne Eingaben (`inputs` leer), mit `baseline` gleich
+       dem letzten bestimmten Wert und den `causes` des verworfenen Auftrags. Abweichend von (2) und (3) endet er mit
+       der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung nach Nr. 4 f) gilt für sie wie
+       sonst, und wirkt sie zu Gunsten, entsteht stattdessen ein Vermerk nach (1) bis (3). Er endet auch mit dem
+       Bestätigen (SPEC-403).
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
    - c) Eine Rücksetzung von Hand gibt es nicht. Der Rückweg führt über die Eingaben nach a) und über das Bestätigen
-     (SPEC-403), auch bei einem Vermerk ohne Eingabe. Bis dahin fehlen auch Unbeteiligten die Rechte, die an dem
+     (SPEC-403), auch bei einem Vermerk ohne Eingabe, nach einem Verwerfen auch über die nächste Berechnung
+     (a) (4)). Bis dahin fehlen auch Unbeteiligten die Rechte, die an dem
      Attribut hängen, und aus ihm entsteht weder ein Konto noch eine Zuordnung.
 
 ### SPEC-387 — Berechtigungsabfragen
@@ -4508,7 +4533,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `EVALUATION_TIMEOUT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Die Laufzeitgrenze `maxDuration` einer Auswertung ist überschritten (Schutz der Anwendung, SPEC-043) | Sicherer Abbruch, kein Commit; nicht Teil des Paritätsvergleichs |
 | `AUDIT_CONFIGURATION_INVALID` | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Die Konfiguration der Audit-Aufbewahrung oder der Prüfpunkte ist ungültig: `AUDIT_CHAIN_SIGNING_INTERVAL` über 24 h (SPEC-193) `AUDIT_ONLINE_RETENTION` unter 12 Monaten (SPEC-191) oder `AUDIT_ARCHIVE_RETENTION` unter `AUDIT_ONLINE_RETENTION` (SPEC-192) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
 | `PROVISIONING_RESUME_REJECTED` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Wiederaufnahme eines Auftrags, der die Rechtegrenze oder den Geltungsbereich verletzt (`PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`), eines überholten Auftrags (SPEC-119 Nr. 3, SPEC-225 Nr. 3) oder einer entfallenen Zuordnung (SPEC-365 Nr. 5) | Wiederaufnahme abgelehnt, Auftrag bleibt `QUARANTINED`; zulässig sind Verwerfen und ein neuer Auftrag |
-| `RECALCULATION_JOB_STATE_INVALID` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Wiederaufnahme eines Neuberechnungsauftrags, der nicht `QUARANTINED` ist (SPEC-489 Nr. 3) | Abgewiesen, Auftrag unverändert |
+| `RECALCULATION_JOB_STATE_INVALID` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Wiederaufnahme oder Verwerfen eines Neuberechnungsauftrags, der nicht `QUARANTINED` ist (SPEC-489 Nr. 3) | Abgewiesen, Auftrag unverändert |
 | `PROVISIONING_ORDER_STATE_INVALID` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) d) | Wiederaufnahme oder Verwerfen eines Auftrags, der nicht `QUARANTINED` ist, bzw. Neustellen eines Auftrags ohne die Voraussetzungen (SPEC-483 Nr. 5) | Abgewiesen, Auftrag unverändert |
 | `ACCOUNT_RELEASE_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Die Identität ist nicht `DELETED`, oder die genannten Ziele sind nicht genau die zu bestätigenden (SPEC-483 Nr. 9 b)) | Abgewiesen und auditiert, keine Freigabe |
 | `PSEUDONYMIZATION_RUN_STATE_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Wiederaufnahme eines Laufs, der nicht `QUARANTINED` ist (SPEC-484 Nr. 4) | Abgewiesen, Lauf unverändert |
@@ -18786,3 +18811,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | AWS: `CLOUD-E2E-015` trennt AWS IAM (falsches Sitzungstoken `CREDENTIALS_INVALID`) von AWS IAM Identity Center (403 ohne zugeordneten Code, `OPERATION_REJECTED` nach der Interimsregel von SPEC-146); Wortlaut zur alten Kennung in SPEC-206 Nr. 6 a) |
 | 2026-12-03 | Bedrohungsregister `THR-020` nennt beim Mitglied ohne Benutzer den Angriffsweg, die erneute Vergabe der `id` (SPEC-142 Nr. 2) |
 | 2026-12-03 | Verbraucher neben einem gebundenen Messaging-Adapter nur mit ausdrücklicher Erklärung `InitializationRequest.brokerConsumers`, Zustellung über die Rolle `consumer` nach der Bestätigung des Brokers, ohne Wirkung auf `sentAt` (SPEC-492 Nr. 8, SPEC-428 Nr. 1 und Nr. 3 a), SPEC-429 Nr. 5 d)) |
+| 2026-12-03 | Verwerfen eines quarantänierten Neuberechnungsauftrags: Zustand `DISCARDED`, `discard` im Port, Aktion `recalculation.resume`, Ereignis `RECALCULATION_DECISION` mit `DISCARDED`, Wert danach `UndeterminedValue` mit Vermerk, Abweisung in jedem anderen Zustand, alles oder nichts mit dem Audit (SPEC-004 f) und l), SPEC-489, SPEC-383, SPEC-123 d), SPEC-386 Nr. 8 e) und Nr. 9 a) (4), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)) |
