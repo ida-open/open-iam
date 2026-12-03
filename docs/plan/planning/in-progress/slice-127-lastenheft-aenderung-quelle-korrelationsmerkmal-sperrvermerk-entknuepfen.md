@@ -68,25 +68,29 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 
 - [x] A: Das Lastenheft trägt die vom Operator gewählte Option (A3 im Wortlaut der Freigabe; bei A1 allein
       steht keine Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
-- [x] B: Das Lastenheft trägt die vom Operator gewählte Option (B1 im Wortlaut der Freigabe; bei B2 steht keine
-      Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
+- [ ] B: Das Lastenheft trägt die vom Operator gewählte Option (B1 im Wortlaut der Freigabe; bei B2 steht keine
+      Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz). **Stand:** B1 umgesetzt; der Wortlaut weicht
+      ab (Fließtext-Satz in j) mit Verweis, Kriterium mit Fehlerkennung und Auditierung): `LF-127-2`. Der Haken bleibt
+      offen, bis der Operator die Abweichung bestätigt oder zurücknimmt.
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [x] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-356`, `SPEC-348` und `SEC-43` als
-      Folge-Slice oder „keine“.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review. Reports: Review, Zweitlesen und
+      Verifikation unter `docs/reviews/` (`2026-12-03-slice-127{,-lastenheft-zweitlesen,-verifikation}.md`); die
+      Zuordnung der Commits steht in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-356`, `SPEC-348` und `SEC-43` als
+      Folge-Slice oder „keine“ — beantwortet: keine Datei; `LF-127-4` (§6, §7).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i)) | update | A3: Begrenzung auf den Korrelationswert, den der Vermerk trifft |
+| `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i)) | update | A3: Begrenzung auf den Datensatz, dessen Korrelationsmerkmal der Vermerk trifft |
 | `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) j)) | update | B1: Negativ-Kriterium zum Entknüpfen der eigenen Identität |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-127-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
@@ -127,7 +131,9 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   Neuanlage und Verknüpfung durch einen Lauf;
   [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
   i) sagt seit 0.96.0, er sperre allein Datensätze, deren Korrelationsmerkmal er trifft. Dazu fehlt ein Kriterium zur
-  Begrenzung (ein Datensatz ohne Treffer wird nicht als gesperrt abgewiesen); der Vorschlag nennt keins.
+  Begrenzung (ein Datensatz ohne Treffer wird nicht als gesperrt abgewiesen); der Vorschlag nennt keins. „Trifft“
+  nennt dazu weder den Wert allein noch Merkmal und Wert (Zweitlesen L-1: zwei Quellen mit verschiedenem Merkmal und
+  gleichem Wert).
   **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein
   Slice der Lastenheft-Änderung ab `slice-148`.
 - **Lesart-Frage `LF-127-2` an den Operator:** Das Negativ-Kriterium zu
@@ -135,7 +141,8 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   j) deckt nur den unmittelbaren Principal;
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
   k) vergleicht über die Person, ein zweiter Principal derselben Person oder eine andere Person, die dieselbe Identität
-  entknüpft, ist nicht benannt. Zwei Stellen weichen vom Vorschlag („Entknüpfen einer Identität der eigenen Person wird
+  entknüpft, ist nicht benannt. Das Kriterium „Entknüpfen und Entfernen“ (Boundary) nennt den Handelnden nicht und
+  verträgt sich mit j) nur durch Annahme (Zweitlesen L-2). Zwei Stellen weichen vom Vorschlag („Entknüpfen einer Identität der eigenen Person wird
   abgewiesen“) ab: der Satz im Fließtext von j) mit dem Verweis auf k) und im Kriterium die Zutaten „eindeutige
   Fehlerkennung“ und „auditiert“. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort
   des Operators, dann folgt ein Slice der Lastenheft-Änderung ab `slice-148`.
@@ -144,10 +151,11 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   `THR-043` bleibt dazu „offen, Entscheidung des Operators“, ohne ADR und ohne Slice. **Ausgang:** weiter offen;
   Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein Slice der
   Lastenheft-Änderung ab `slice-148`.
-- **Folge `LF-127-4`, Spezifikations-Nachzug:** `SPEC-361` Nr. 6 (die Grenze zu `source.unlink` widerspricht B1),
+- **Folge `LF-127-4`, Spezifikations-Nachzug (Ausgang der Spezifikations-Folge dieses Slice, keine Datei):** `SPEC-361` Nr. 6 (die Grenze zu `source.unlink` widerspricht B1),
   `SPEC-362` Nr. 4 a), `SPEC-348` Nr. 8 (Vergleichsstelle zum Entknüpfen), `SPEC-356` Nr. 3 f) (Sperrvermerke, A1),
   `SEC-43` (Pflichtfälle) und `THR-043` (Ausgang). **Ausgang:** weiter offen; Träger: Spezifikations-Nachzug nach der
-  Antwort des Operators, keine Slice-Datei; Trigger: Entscheidung des Operators zu `LF-127-1` bis `LF-127-3`.
+  Antwort des Operators, keine Slice-Datei; Trigger: Entscheidung des Operators zu `LF-127-1` bis `LF-127-3`. Die Spezifikation widerspricht dem Lastenheft
+  0.96.0 bis dahin (`SPEC-361` Nr. 6 gegen j)); Vorrang hat das Lastenheft.
 
 ## 7. Closure-Notiz
 
