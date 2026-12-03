@@ -62,8 +62,8 @@ Closure-Notiz von `wave-010-durchstich`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/reviews/` | neu | zwei Berichte nach `.harness/skills/reviewer.md`, eigener Kontext |
-| `docs/plan/planning/observations/BEO-ALL/` | update | zwei Dateien `evidence/` |
+| `docs/reviews/2026-12-03-slice-103-nachschau.md` | neu | ein Bericht in zwei Teilen (Schlussfassung `slice-035`, Korrektur `slice-037`) nach `.harness/skills/reviewer.md`, eigener Kontext |
+| `docs/plan/planning/observations/BEO-ALL/` | update | zwei Dateien `evidence/`: `empfehlung-auf-ungepruefter-annahme/evidence/slice-037.md`, `korrektur-erzeugt-neue-luecke/evidence/slice-038.md` |
 
 ## 4. Trigger
 
@@ -87,8 +87,10 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 ## 6. Risiken und offene Punkte
 
-- Der Prüflauf liest die Fassung nicht unabhängig von den Slices, die sie schrieben — **Ausgang:** bei Closure; der
-  Lauf läuft in anderem Kontext (Modul 8).
+- Der Prüflauf liest die Fassung nicht unabhängig von den Slices, die sie schrieben —
+  **Ausgang:** entfallen: Der Bericht entstand in einem Kontext ohne die Läufe von `slice-035`, `slice-037`,
+  `slice-101` und `slice-102`; der Vorbehalt „gleiche Maschine, anderer Kontext“ (Modul 8) steht im Kopf des Berichts
+  und bleibt.
 
 ## 7. Closure-Notiz
 
