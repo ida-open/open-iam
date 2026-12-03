@@ -95,7 +95,7 @@ vergessen wird.
 Spezifikation (`find` mit `index?`, `list(tx, state?)`) |
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
-| [slice-055](open/slice-055-audit-ereignis-nach-der-spezifikation.md) | Audit-Ereignis nach der Spezifikation:
+| [slice-055](next/slice-055-audit-ereignis-nach-der-spezifikation.md) | Audit-Ereignis nach der Spezifikation:
 `governance`, `transition`, kanonischer Inhalt (`AuditEventDraft`) |
 [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
