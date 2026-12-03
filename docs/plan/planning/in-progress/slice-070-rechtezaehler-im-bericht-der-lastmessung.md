@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) (Scope);
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) (Proposed).
 
-**Berührte Spec-Stellen:** `SPEC-203` Nr. 1 · `SPEC-386` Nr. 6
+**Berührte Spec-Stellen:** `SPEC-203` Nr. 1 · `SPEC-386` Nr. 1 und Nr. 6 (gelesen, nicht geändert)
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-070`)
 
@@ -32,8 +32,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `SPEC-203` Nr. 1 verlangt im Bericht der Lastmessung für rechterelevante Änderungen Haltezeit und Wartezeit
-am Rechtezähler (`SPEC-386` Nr. 6) neben Commit-Latenz und Wartezeit am Kettenkopf. Heute nennt Nr. 1 allein den
+**Ziel:** `SPEC-203` Nr. 1 verlangt im Bericht der Lastmessung für jede Transaktion, die den Rechtezähler erhöht, Haltezeit und
+Wartezeit am Rechtezähler (`SPEC-386` Nr. 6) neben Commit-Latenz und Wartezeit am Kettenkopf. Heute nennt Nr. 1 allein den
 Kettenkopf als serielle Grenze je Mandant; im Prototyp von `slice-036` band der Rechtezähler enger (Messbericht §5), und
 die Grenze je Mandant für rechterelevante Änderungen bliebe auch nach dem Release-Gate unbelegt (Steering-Loop-Eintrag
 von `slice-036`).
@@ -43,6 +43,8 @@ von `slice-036`).
 - Bau des Rechtezählers oder des Release-Gates der Lastmessung — ein anderer Vorgang; der Zähler kommt mit
   `wave-003-persistenz`, das Gate mit `wave-008-release`. Dieser Slice ändert allein die Spezifikation.
 - Die Skalierungsmessung nach `SPEC-203` Nr. 2 — sie trägt `slice-049`.
+- Eine Mindestzahl rechterelevanter Mutationen im Lastprofil — `SPEC-189` bleibt; erhöht kein Lauf den Zähler, nennt
+  der Bericht die Zahl 0 und macht so sichtbar, dass die Grenze nicht gemessen wurde (Entscheidung des Architects).
 - Eine Änderung der Zielwerte von [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) — die Messung
   im Prototyp zeigt Abstand Faktor 35 bis 55; eine Zusage ist nicht berührt.
 
@@ -53,7 +55,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SPEC-203` Nr. 1 nennt den Rechtezähler als zweite serielle Grenze je Mandant für rechterelevante Änderungen und
+- [ ] `SPEC-203` Nr. 1 nennt den Rechtezähler als zweite serielle Grenze je Mandant für jede Transaktion, die ihn
+      erhöht, und
       verlangt im Bericht dessen Haltezeit und Wartezeit; eigener, reviewter Commit an `spec/`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -74,6 +77,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-203` Nr. 1) | update | zweite serielle Grenze und ihre Messgrößen im Bericht |
+
+Die Felder des Berichts der Leistungsmessung stehen allein in `SPEC-203` Nr. 1; die Frage nach einem Feldschema der
+Gate-Berichte ist hier nicht anwendbar. Gates: `make docs-check` und `make gates` (DoD), beide ohne Code.
 
 ## 4. Trigger
 
@@ -107,6 +113,13 @@ dasteht.
 
 - Die Messung legt fest, was die Spezifikation zur Sperre offen lässt (Art der Sperre, Zeilen- oder Advisory-Sperre).
   — **Ausgang:** bei Closure; → `BEO-ALL/messaufbau-legt-offene-entscheidung-fest`.
+- Das Lastprofil muss den Zähler nicht erhöhen; die Zahl 0 erfüllt die Zusage, die Grenze bliebe dann ungemessen.
+  — **Ausgang:** weiter offen, benannte Grenze; Trigger: Der Rechtezähler kommt in einem späteren Lauf in den
+  Zielbereich, dann eine eigene Spec-Änderung; ob ein Lauf mit 0 das Release-Gate besteht, entscheidet das Gate von
+  `wave-008-release`.
+- Kein Skript erfüllt die Zusage heute (kein Target `performance-test`; `skalierungsmessung` misst `SPEC-203` Nr. 2).
+  — **Ausgang:** weiter offen, benannt statt gebaut; Träger `wave-008-release`, der Bau des Rechtezählers in
+  `wave-003-persistenz` geht ihr voraus.
 
 ## 7. Closure-Notiz
 
