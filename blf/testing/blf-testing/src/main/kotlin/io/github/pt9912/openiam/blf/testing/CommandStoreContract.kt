@@ -29,6 +29,9 @@ class CommandStoreSubject(
 object CommandStoreContract {
     const val PORT_ID = "command-store"
     private val NOW = Instant.parse("2030-01-02T03:04:05Z")
+
+    /** Nach der Grenze, die `purge` im Fall nennt: Die Gleichheit mit der Grenze regelt die Spezifikation nicht. */
+    private val AFTER_LIMIT = NOW.plusSeconds(60)
     private val principal = CommandCaller.Principal("https://idp", "contract-principal")
     private val otherPrincipal = CommandCaller.Principal("https://idp", "contract-other")
     private val process = CommandCaller.Process(contractId(70))
@@ -50,7 +53,7 @@ object CommandStoreContract {
 
     private fun record(
         key: CommandKey,
-        createdAt: Instant = NOW,
+        createdAt: Instant = AFTER_LIMIT,
         subjects: List<java.util.UUID> = emptyList(),
         result: String = """{"outcome":"APPLIED"}""",
     ) = CommandRecord(

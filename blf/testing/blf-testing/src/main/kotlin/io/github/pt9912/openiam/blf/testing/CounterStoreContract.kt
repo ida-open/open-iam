@@ -89,11 +89,13 @@ object CounterStoreContract {
     private fun CounterStoreSubject.expectedCompare() {
         advance(A, RIGHTS, 1)
         for (mode in listOf(CounterMode.ADVANCE, CounterMode.SHARED, CounterMode.READ)) {
-            val mismatch = runCatching {
-                unitOfWork.inTenant(A) { tx -> store.lock(tx, A, RIGHTS, mode, expected = 0) }
-            }.exceptionOrNull()
-            oracle(mismatch is TransactionFailed && mismatch.kind == TransactionFailed.Kind.CONFLICT) {
-                "$mode mit abweichendem expected: ${mismatch ?: "kein Fehler"}"
+            for (expected in listOf(0L, 2L)) {
+                val mismatch = runCatching {
+                    unitOfWork.inTenant(A) { tx -> store.lock(tx, A, RIGHTS, mode, expected = expected) }
+                }.exceptionOrNull()
+                oracle(mismatch is TransactionFailed && mismatch.kind == TransactionFailed.Kind.CONFLICT) {
+                    "$mode mit expected $expected bei Stand 1: ${mismatch ?: "kein Fehler"}"
+                }
             }
         }
         oracle(stand(A, RIGHTS) == 1L) { "ein abgewiesenes expected änderte den Zähler auf ${stand(A, RIGHTS)}" }

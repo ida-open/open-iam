@@ -150,7 +150,8 @@ Kennungen ab `slice-148` sind der Lastenheft-Änderung vorbehalten, Roadmap, Dri
   mit `READ`.
 - Typ und Bedeutung von `after` in `AuditChainStore.records` und Ordnung von `checkpoints`: offen; `after` ist die
   `auditId`, die Fälle ordnen `checkpoints` nach `sequence`.
-- Der Prüfpunkt der Kette der Installation (`AuditCheckpoint.tenantId`, `SPEC-222` Nr. 2) trägt keinen Mandanten; `null`.
+- Der Prüfpunkt der Kette der Installation (`AuditCheckpoint.tenantId`, `SPEC-222` Nr. 2) trägt keinen Mandanten:
+  `null`.
 - `CommandStore.purge`: ob eine Aufzeichnung von genau `createdUntil` entfernt wird (Gleichheit der Grenze); der Fall
   prüft Aufzeichnungen davor und danach und `limit` auf der Grenze.
 - Verhalten von `archive`/`remove` mit unbekannter `throughAuditId` und von `lockHead` nach `remove` der ganzen Kette.
