@@ -1,6 +1,5 @@
 # Ausnahmen von make solid-check nach SPEC-080; Form und Pruefung in tools/repo/solid-check.sh.
 # exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue
-AUS-001|MAX_LINES_PER_FUNCTION|blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresStores.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-002|MAX_CYCLOMATIC_COMPLEXITY|blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-003|MAX_CYCLOMATIC_COMPLEXITY|blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/JsonReader.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-004|MAX_CYCLOMATIC_COMPLEXITY|blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064

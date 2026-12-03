@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -212,13 +213,26 @@ class PostgresAuditLog : AuditLog {
         val tenantId =
             (scope as? TransactionScope.Tenant ?: error("das Audit der Installation führt dieser Weg nicht")).tenantId
         val connection = tx.jdbc(tenantId)
+        ensureHead(connection, tenantId)
+        val (sequence, head) = lockHead(connection, tenantId)
+        val record = seal(head)
+        check(record.event.draft.tenantId == tenantId) { "Ereignis eines anderen Mandanten" }
+        insert(connection, tenantId, sequence + 1, record)
+        advanceHead(connection, tenantId, sequence + 1, record.event)
+        return record
+    }
+
+    private fun ensureHead(connection: Connection, tenantId: TenantId) {
         connection.prepareStatement(
             "INSERT INTO blf_audit_head (tenant_id, sequence) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING",
         ).use {
             it.setString(1, tenantId.value)
             it.executeUpdate()
         }
-        val (sequence, head) = connection.prepareStatement(
+    }
+
+    private fun lockHead(connection: Connection, tenantId: TenantId): Pair<Long, AuditHead> =
+        connection.prepareStatement(
             "SELECT sequence, audit_id, event_hash FROM blf_audit_head WHERE tenant_id = ? FOR UPDATE",
         ).use {
             it.setString(1, tenantId.value)
@@ -227,9 +241,9 @@ class PostgresAuditLog : AuditLog {
                 rows.getLong(1) to AuditHead(rows.getObject(2, UUID::class.java), rows.getString(3))
             }
         }
-        val record = seal(head)
+
+    private fun insert(connection: Connection, tenantId: TenantId, sequence: Long, record: AuditRecord) {
         val event = record.event
-        check(event.draft.tenantId == tenantId) { "Ereignis eines anderen Mandanten" }
         connection.prepareStatement(
             "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, " +
                 "object_kind, object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, " +
@@ -238,7 +252,7 @@ class PostgresAuditLog : AuditLog {
         ).use {
             val draft = event.draft
             it.setString(1, tenantId.value)
-            it.setLong(2, sequence + 1)
+            it.setLong(2, sequence)
             it.setObject(3, draft.auditId)
             it.setString(4, draft.actor.issuer)
             it.setString(5, draft.actor.principalId)
@@ -260,16 +274,18 @@ class PostgresAuditLog : AuditLog {
             it.setString(21, lines(draft.drift))
             it.executeUpdate()
         }
+    }
+
+    private fun advanceHead(connection: Connection, tenantId: TenantId, sequence: Long, event: AuditEvent) {
         connection.prepareStatement(
             "UPDATE blf_audit_head SET sequence = ?, audit_id = ?, event_hash = ? WHERE tenant_id = ?",
         ).use {
-            it.setLong(1, sequence + 1)
+            it.setLong(1, sequence)
             it.setObject(2, event.draft.auditId)
             it.setString(3, event.eventHash)
             it.setString(4, tenantId.value)
             it.executeUpdate()
         }
-        return record
     }
 
     private fun lines(fields: Map<String, String>): String? =
