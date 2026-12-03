@@ -45,7 +45,7 @@ Bedrohungen an den Grenzen der Driving Ports:
 - `POSSIBLE` wird als Erlaubnis verstanden, wenn ein Aufrufer `complete` übergeht (`THR-048`).
 - Abgewiesene Aufrufe gegen nicht vorhandene Mandanten lassen die Kette der Installation unbegrenzt wachsen
   (Klasse NS2-M-1, ohne Eintrag im Bedrohungsregister). Ausgang: offen, Träger
-  [`slice-028`](../next/slice-028-abweisung-am-aussteller-und-laufausgang.md).
+  [`slice-028`](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md).
 - Ein berechtigter Abrufer gibt einen Berechtigungsbericht oder Export weiter (`THR-035`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -65,7 +65,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: gemindert (Anforderung oder Kriterium mit Prüfung, bei
       Architektur-Wirkung mit ADR), hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung
       weiter offen in einem Folge-Slice. Das Wachstum der Kette bleibt offen, Träger
-      [`slice-028`](../next/slice-028-abweisung-am-aussteller-und-laufausgang.md).
+      [`slice-028`](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md).
       **Nicht abgehakt:** Die drei hingenommenen Bedrohungen tragen ihren Ausgang in
       [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md), und die ist
       `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7).
@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | update | Verhalten bzw. Grenze und Negativtests |
 | `docs/plan/adr/` | neu / update | Entscheidung je Punkt |
 | `docs/user/` | update | Pflichten der Aufrufer |
-| `docs/plan/planning/next/slice-028-abweisung-am-aussteller-und-laufausgang.md` | update | Träger der Kette der Installation (NS2-M-1) |
+| `docs/plan/planning/in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md` | update | Träger der Kette der Installation (NS2-M-1) |
 
 **Stand:** `THR-048` (zweimal) und `THR-035` sind hingenommen in
 [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md) (Proposed,
@@ -147,7 +147,7 @@ dasteht.
   [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md).
 - Die Kette der Installation wächst durch abgewiesene Aufrufe gegen nicht vorhandene Mandanten (Klasse NS2-M-1). —
   **Ausgang:** weiter offen, Träger
-  [`slice-028`](../next/slice-028-abweisung-am-aussteller-und-laufausgang.md).
+  [`slice-028`](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md).
 
 ## 7. Closure-Notiz
 
@@ -197,7 +197,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `Proposed`-ADR deckt)
   Ein Fund ohne Klasse im Register: die Kennung einer Bedrohung führt auf einen anderen Gegenstand (F-2); einmal
   aufgetreten, keine neue Beobachtung angelegt.
-- **Folge-Slices:** [slice-028](../next/slice-028-abweisung-am-aussteller-und-laufausgang.md) (Wachstum der Kette der
+- **Folge-Slices:** [slice-028](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md) (Wachstum der Kette der
   Installation, Klasse NS2-M-1);
   [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3,
   Klarstellung zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)).
