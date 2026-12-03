@@ -54,7 +54,7 @@ einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwur
       zugeordneten Anforderungen, auch gegen die Änderungen aus §3, Ungeprüftes genannt.
 - [x] Je Befund ein Ausgang mit Träger (Spec-Festlegung, `Proposed`-ADR, Slice in `open/`, Nachtrag oder akzeptiert).
 - [x] Der Nachtrag in `done/wave-009-spec-review-results.md` nennt den Stand beider Abschnitte.
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
@@ -189,8 +189,8 @@ DoD vollständig und `make gates` ist grün.
 `docs/` und `spec/`; das Lastenheft ist unverändert.
 [ADR-0086](../../adr/0086-prozesse-einer-installation-mit-verschiedenen-brokern-hingenommen.md) ist `Accepted` (Freigabe
 des Operators, 2026-12-03); damit gilt die Hinnahme von `THR-082`. Beide Lesart-Fragen hat der Operator am 2026-12-03
-beantwortet. Gefahren ist `make docs-check-host` (0 Befunde); `make gates` fuhr dieser Lauf nicht, die Verifikation auch
-nicht, und die Zeile der DoD bleibt offen, bis der Aufrufer das Gate vor dem Push gefahren hat.
+beantwortet. Gefahren ist `make docs-check-host` (0 Befunde); `make gates` lief am 2026-12-03 im Hauptcheckout auf
+`main` grün (Exit 0), gefahren vom Aufrufer; der Slice ändert allein Markdown unter `docs/` und `spec/`.
 
 - **Was hat funktioniert:** Das Zweitlesen einer anderen Maschine fand `THR-083` als Grenze der Zusage und die
   Cache-Regel ohne Lastenheft-Satz; beides ging als benannte Lesart-Frage mit Kennung an den Menschen, statt im Plan
