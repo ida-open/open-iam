@@ -92,7 +92,8 @@ Keine: Die Prüfung der Einstellung ist nicht möglich; die Probe liegt als Bele
 - Ein Betrieb meldet ein bestätigtes, im Broker fehlendes Ereignis (Messgröße: ein Fall).
 - Die Vorgabe von `sync_interval` oder das Bestätigungsverhalten ändert sich in einer neuen Hauptversion des Servers
   (diese ADR teilt den Trigger mit [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md), deren
-  Entscheidung sie für den Schreibzeitpunkt bei NATS präzisiert).
+  Entscheidung sie für den Schreibzeitpunkt bei NATS präzisiert); wiederholt wird je Release P2 bis P5 mit der gepinnten
+  Version des Servers.
 - Ein Betreiber meldet den Verlust bestätigter Ereignisse bei einem Mehrfachausfall (gemeinsamer Stromausfall mehrerer
   Knoten oder Ausfall mit zeitlichem Abstand); beides ist nicht gefahren.
 
