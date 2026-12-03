@@ -128,7 +128,7 @@ Zu einem Prozess ohne Messaging-Adapter in einer Installation mit Broker:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Merkmal der Installation, geprüft in der Transaktion des Abschlusses (gewählt)** | Kein Ereignis gilt ohne Broker als zugestellt, auch nicht durch schon laufende Prozesse | Kein Weg zurück zur Zustellung im Prozess; eine Sperre je Abschluss |
+| **A — Merkmal der Installation, geprüft in der Transaktion des Abschlusses (gewählt)** | Kein Ereignis gilt ohne Broker als zugestellt, auch nicht durch schon laufende Prozesse | Der Weg zurück zur Zustellung im Prozess ist allein die ausdrückliche Handlung des Betreibers ([ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)); eine Sperre je Abschluss |
 | B — Benannte Grenze ohne Prüfung | Nichts zusätzlich | Ein falsch konfigurierter Prozess entzöge dem Broker Ereignisse, ohne dass es auffällt |
 | C — Initialisierung eines Prozesses ohne Adapter abweisen | Früh sichtbar | Wirkt nicht auf schon laufende Prozesse und verhindert Wartungsläufe |
 
@@ -187,3 +187,4 @@ Kafka und NATS.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-03 | Nachzug, weiter Proposed: Weg zurück zur Zustellung im Prozess nach [ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) | — |
