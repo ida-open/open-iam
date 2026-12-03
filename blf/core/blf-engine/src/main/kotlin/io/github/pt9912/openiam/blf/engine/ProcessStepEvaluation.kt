@@ -26,14 +26,27 @@ class ProcessStepEvaluation(
     private val objects: ObjectStore,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepEvaluation {
-    override fun evaluate(tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>): StepInputs {
+    override fun evaluate(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subjectId: UUID?,
+        results: Map<String, Boolean>,
+    ): StepInputs {
         val stand = stands.of(tx, tenantId, RuleVersion(step.packageId, step.version))
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${step.packageId}: Stand fehlt")
-        if (stand.stand.digest != step.digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, step.packageId)
+        if (stand.stand.digest != step.digest)
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, step.packageId)
         val definition = stand.processes.firstOrNull { it.id == step.definitionId }
-            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.packageId}/${step.definitionId}: Definition fehlt")
+            ?: throw BlfException(
+                ErrorCode.EVALUATION_ERROR,
+                "${step.packageId}/${step.definitionId}: Definition fehlt",
+            )
         val subject = subjectId?.let { objects.find(tx, tenantId, definition.trigger.typeId, it, forUpdate = false) }
-            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: auslösendes Objekt fehlt")
+            ?: throw BlfException(
+                ErrorCode.EVALUATION_ERROR,
+                "${step.definitionId}/${step.stepId}: auslösendes Objekt fehlt",
+            )
         return when (val current = definition.step(step.stepId)) {
             is Step.EvaluateRule -> {
                 val rule = stand.rules.single { it.ruleId == current.ruleId }
@@ -46,7 +59,10 @@ class ProcessStepEvaluation(
                 decisionId = null,
                 values = current.fields.mapValues { (name, expr) ->
                     Evaluator.evaluate(expr, subject)
-                        ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $name fehlt")
+                        ?: throw BlfException(
+                            ErrorCode.EVALUATION_ERROR,
+                            "${step.definitionId}/${step.stepId}: Feld $name fehlt",
+                        )
                 },
             )
             is Step.Branch -> error("BRANCH wertet niemand aus (SPEC-457 Nr. 1)")

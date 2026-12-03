@@ -24,8 +24,18 @@ class RecalculationScheduler(
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
 ) {
-    fun schedule(tx: Transaction, tenantId: TenantId, before: ObjectInstance?, after: ObjectInstance, causes: CauseSet): List<RecalculationJob> {
-        val changed = before?.let { (it.properties.keys + after.properties.keys).filter { key -> it.properties[key] != after.properties[key] }.toSet() }
+    fun schedule(
+        tx: Transaction,
+        tenantId: TenantId,
+        before: ObjectInstance?,
+        after: ObjectInstance,
+        causes: CauseSet,
+    ): List<RecalculationJob> {
+        val changed = before?.let {
+            (it.properties.keys + after.properties.keys)
+                .filter { key -> it.properties[key] != after.properties[key] }
+                .toSet()
+        }
         return stands.active(tx, tenantId).mapNotNull { stand ->
             val rules = stand.graph.filter { it.writes.typeId == after.typeId }
             val affected = if (changed == null) {
@@ -34,7 +44,15 @@ class RecalculationScheduler(
                 rules.any { rule -> rule.reads.any { it.typeId == after.typeId && it.attributeId in changed } }
             }
             if (!affected) return@mapNotNull null
-            val existing = jobs.findByCause(tx, tenantId, after.objectId, stand.ruleVersion, after.objectId, after.version, forUpdate = false)
+            val existing = jobs.findByCause(
+                tx,
+                tenantId,
+                after.objectId,
+                stand.ruleVersion,
+                after.objectId,
+                after.version,
+                forUpdate = false,
+            )
             if (existing != null) return@mapNotNull null
             RecalculationJob(
                 tenantId = tenantId,

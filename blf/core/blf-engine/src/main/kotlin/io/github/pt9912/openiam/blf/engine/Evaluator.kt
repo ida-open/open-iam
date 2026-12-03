@@ -9,13 +9,15 @@ import java.util.Locale
  * Auswertung eines typgeprüften Ausdrucks an einem Objekt (SPEC-460): `null` ist ein fehlender Wert (Nr. 10). Jedes
  * Argument wird ausgewertet, ohne Kurzschluss; fehlt eines, fehlt das Ergebnis, außer bei `exists`, `isNull` und
  * `coalesce` (Nr. 10 a) bis c)). Text wird nicht normalisiert, `lower` und `upper` bilden ohne Gebietsschema ab, `trim`
- * entfernt Zeichen mit der Unicode-Eigenschaft `White_Space` an beiden Enden (Nr. 8). `$id` ist die Kennung des Objekts als
- * Text in Kleinschreibung.
+ * entfernt Zeichen mit der Unicode-Eigenschaft `White_Space` an beiden Enden (Nr. 8). `$id` ist die Kennung des Objekts
+ * als Text in Kleinschreibung.
  */
 object Evaluator {
     fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? = when (expr) {
         is Expr.Literal -> expr.value
-        is Expr.Attr -> if (expr.name == Expr.Attr.ID) TypedValue.Text(resource.objectId.toString()) else resource.properties[expr.name]
+        is Expr.Attr ->
+            if (expr.name == Expr.Attr.ID) TypedValue.Text(resource.objectId.toString())
+            else resource.properties[expr.name]
         is Expr.Call -> call(expr.op, expr.args.map { evaluate(it, resource) }, expr.args)
     }
 
@@ -47,8 +49,10 @@ object Evaluator {
     private fun trim(value: String): String {
         var start = 0
         var end = value.length
-        while (start < end && isWhiteSpace(value.codePointAt(start))) start += Character.charCount(value.codePointAt(start))
-        while (end > start && isWhiteSpace(value.codePointBefore(end))) end -= Character.charCount(value.codePointBefore(end))
+        while (start < end && isWhiteSpace(value.codePointAt(start)))
+            start += Character.charCount(value.codePointAt(start))
+        while (end > start && isWhiteSpace(value.codePointBefore(end)))
+            end -= Character.charCount(value.codePointBefore(end))
         return value.substring(start, end)
     }
 

@@ -47,8 +47,8 @@ import java.util.UUID
  * Object-Komponente: setzt `ObjectCommandPort` und `ObjectQueryPort` als Transaktionsskript um (SPEC-440 Nr. 5).
  * Reihenfolge eines ändernden Aufrufs: Form, Mandant und Principal, Berechtigung, Existenz und Version, Schema,
  * Schreiben von Objekt, Outbox und Mitschreibenden, Audit als letzter Schritt. Eine Abweisung wegen unbekannter Typ-
- * oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft das Skript erneut,
- * insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
+ * oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft
+ * das Skript erneut, insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
  * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
  * unbekannte Attributkennung. Mit [recalculation] legt jede Änderung in ihrer Transaktion die Neuberechnungsaufträge an
@@ -81,7 +81,11 @@ class ObjectComponent(
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
-            authorization.authorize(tx, caller, listOf(Question(OBJECT_CREATE, Resource(ResourceKind.NEW, command.typeId))))
+            authorization.authorize(
+                tx,
+                caller,
+                listOf(Question(OBJECT_CREATE, Resource(ResourceKind.NEW, command.typeId))),
+            )
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
             val snapshot = catalog.snapshot(command.typeId) ?: throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             checkKnown(snapshot, command.properties.keys, rejection)
@@ -97,7 +101,8 @@ class ObjectComponent(
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             val snapshot = catalog.snapshot(command.typeId)
-            val stored = snapshot?.let { objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true) }
+            val stored =
+                snapshot?.let { objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true) }
             authorization.authorize(tx, caller, listOf(Question(OBJECT_UPDATE, resourceOf(command.typeId, stored))))
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -163,7 +168,8 @@ class ObjectComponent(
 
     /** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
     private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
-        if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId) else Resource(ResourceKind.OBJECT, typeId, stored.objectId)
+        if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
+        else Resource(ResourceKind.OBJECT, typeId, stored.objectId)
 
     /**
      * Eine unbekannte Attributkennung und ein berechnetes Attribut weisen die Schreibanfrage mit Audit ab (SPEC-123 e),
@@ -176,21 +182,33 @@ class ObjectComponent(
     }
 
     /**
-     * Schreibt die berechneten Werte [values] an [stored] zurück, in der Transaktion des Aufrufers, als neue Version mit
-     * Outbox, Mitschreibenden, Aufträgen und Audit-Ereignis `OBJECT_UPDATE` mit dem Stand der Regel (SPEC-004, SPEC-123 a)).
-     * Fragt die Policy nicht (SPEC-382 Nr. 5 f)) und wertet keine Validierung aus (SPEC-461 Nr. 3 e)). Ein fehlender Wert
-     * entfernt das Attribut. Ohne Änderung schreibt sie nichts und liefert `false`.
+     * Schreibt die berechneten Werte [values] an [stored] zurück, in der Transaktion des Aufrufers, als neue Version
+     * mit Outbox, Mitschreibenden, Aufträgen und Audit-Ereignis `OBJECT_UPDATE` mit dem Stand der Regel (SPEC-004,
+     * SPEC-123 a)). Fragt die Policy nicht (SPEC-382 Nr. 5 f)) und wertet keine Validierung aus (SPEC-461 Nr. 3 e)).
+     * Ein fehlender Wert entfernt das Attribut. Ohne Änderung schreibt sie nichts und liefert `false`.
      */
-    internal fun writeBack(tx: Transaction, job: RecalculationJob, stored: ObjectInstance, values: Map<String, TypedValue?>): Boolean {
+    internal fun writeBack(
+        tx: Transaction,
+        job: RecalculationJob,
+        stored: ObjectInstance,
+        values: Map<String, TypedValue?>,
+    ): Boolean {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         check(values.keys.all { snapshot.attributes[it]?.calculated == true }) { "allein berechnete Attribute" }
         val merged = stored.properties.toMutableMap()
-        values.forEach { (attributeId, value) -> if (value == null) merged.remove(attributeId) else merged[attributeId] = value }
+        values.forEach { (attributeId, value) ->
+            if (value == null) merged.remove(attributeId) else merged[attributeId] = value
+        }
         checkValues(snapshot, merged)
         if (merged == stored.properties) return false
         val changed = stored.copy(version = stored.version + 1, properties = merged)
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
-        write(tx, Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion), stored, changed)
+        write(
+            tx,
+            Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion),
+            stored,
+            changed,
+        )
         return true
     }
 
@@ -203,7 +221,8 @@ class ObjectComponent(
                 AttributeType.INTEGER -> value is TypedValue.Integer
                 AttributeType.UUID -> value is TypedValue.Text && UUID_FORM.matches(value.value)
             }
-            if (!fits) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Attribut $attributeId hat einen anderen Typ")
+            if (!fits)
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Attribut $attributeId hat einen anderen Typ")
         }
         snapshot.attributes.values.firstOrNull { it.required && it.attributeId !in values }?.let {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Pflichtattribut ${it.attributeId} fehlt")
@@ -233,7 +252,12 @@ class ObjectComponent(
      * Outbox, Aufträge, Mitschreibende und zuletzt das Audit derselben Änderung (SPEC-440 Nr. 2 h), Nr. 5 l) und n),
      * SPEC-026).
      */
-    private fun write(tx: Transaction, caller: Writer, before: ObjectInstance?, after: ObjectInstance): ObjectWriteResult {
+    private fun write(
+        tx: Transaction,
+        caller: Writer,
+        before: ObjectInstance?,
+        after: ObjectInstance,
+    ): ObjectWriteResult {
         val now = clock.now()
         val eventId = ids()
         val change = if (before == null) "CREATED" else "UPDATED"
@@ -268,7 +292,9 @@ class ObjectComponent(
         processes?.start(
             tx,
             caller.tenantId,
-            TriggerEvent(eventId, OBJECT_CHANGED, after.typeId, change, after.objectId, now, caller.correlationId, caller.causes),
+            TriggerEvent(
+                eventId, OBJECT_CHANGED, after.typeId, change, after.objectId, now, caller.correlationId, caller.causes,
+            ),
         )
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         audit.append(
@@ -365,7 +391,9 @@ class ObjectComponent(
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
         private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
-        /** `typeId` und `attributeId`: `[a-z][a-z0-9_]*` mit höchstens `IDENTIFIER_MAX_LENGTH` = 40 Zeichen (SPEC-262). */
+        /**
+         * `typeId` und `attributeId`: `[a-z][a-z0-9_]*` mit höchstens `IDENTIFIER_MAX_LENGTH` = 40 Zeichen (SPEC-262).
+         */
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     }
 }

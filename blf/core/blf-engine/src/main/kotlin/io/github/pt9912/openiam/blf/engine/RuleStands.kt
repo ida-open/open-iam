@@ -28,7 +28,8 @@ class LoadedStand(
 /**
  * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5): Der Digest der gespeicherten
  * kanonischen Form muss der des Stands sein (sonst `RULE_PACKAGE_INTEGRITY_FAILED`), und die Regeln müssen gegen die
- * Snapshots typprüfbar sein (sonst `RULE_SNAPSHOT_UNAVAILABLE`). Ein geprüfter Stand bleibt je Mandant und Stand im Speicher.
+ * Snapshots typprüfbar sein (sonst `RULE_SNAPSHOT_UNAVAILABLE`). Ein geprüfter Stand bleibt je Mandant und Stand im
+ * Speicher.
  *
  * Grenze: ohne Audit-Ereignis beim Scheitern des Ladens (SPEC-041 i)).
  */
@@ -38,7 +39,10 @@ class RuleStands(private val catalog: CatalogView) {
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
         catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
 
-    /** Den entgegengenommenen Stand `ruleVersion`, auch einen nicht mehr aktiven; `null`, wenn der Katalog ihn nicht führt. */
+    /**
+     * Den entgegengenommenen Stand `ruleVersion`, auch einen nicht mehr aktiven; `null`, wenn der Katalog ihn nicht
+     * führt.
+     */
     fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? {
         val content = catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version) ?: return null
         return loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
@@ -57,7 +61,11 @@ class RuleStands(private val catalog: CatalogView) {
         } catch (failure: PackageFormatException) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
         }
-        if (read.digest != stand.digest || read.content.packageId != stand.packageId || read.content.version != stand.version) {
+        if (
+            read.digest != stand.digest ||
+            read.content.packageId != stand.packageId ||
+            read.content.version != stand.version
+        ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
         val graph = try {
@@ -65,8 +73,10 @@ class RuleStands(private val catalog: CatalogView) {
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
-        return LoadedStand(stand, read.content.rules, graph, read.content.processes).also { loaded[key(tenantId, stand)] = it }
+        return LoadedStand(stand, read.content.rules, graph, read.content.processes)
+            .also { loaded[key(tenantId, stand)] = it }
     }
 
-    private fun key(tenantId: TenantId, stand: RuleStand) = "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}"
+    private fun key(tenantId: TenantId, stand: RuleStand) =
+        "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}"
 }
