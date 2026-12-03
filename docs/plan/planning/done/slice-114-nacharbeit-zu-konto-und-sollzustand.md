@@ -292,7 +292,8 @@ Jedes Risiko hat genau einen Ausgang; die Bedrohung F-14 hat die Ausgänge nach 
     legt der Auftrag bei einem vorhandenen `account` ein zweites Zielobjekt an, das erste bleibt aktiv und verwaist.
     Beides ist heute nicht erreichbar: Kein Weg schreibt `account` (die Referenzanwendung gibt allein `identity`
     frei). **Träger:**
-    [slice-125](../in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md) in `open/`; **Start-Trigger:** ein Weg
+    [slice-125](../in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md) in `open/`;
+    **Start-Trigger:** ein Weg
     kann `account` schreiben. Fälle, die den heutigen Zustand pinnen: `Grenze bis zum Eigentumsnachweis bei vorhandenem
     account …` (R-4, R-4b rot) und `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`. Das Bedrohungsregister
     ([MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md)) führt unter den Zeilen zu Konto,
@@ -406,7 +407,8 @@ gelesen. Gebaut hat den Slice der Implementer-Subagent von `open-iam-w3`.
     Träger)
   - Keine Klasse trifft: F-5, F-9, F-10, N-5, N-7 (INFO, Wortlaut oder Grenzen); `review-zitiert-stand-vor-dem-rebase`
     nicht, weil der Stand `4f48fd3` des Reviews im Repo auflöst.
-- **Folge-Slices:** [slice-125](../in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md) (Eigentumsnachweis bei
+- **Folge-Slices:** [slice-125](../in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md)
+  (Eigentumsnachweis bei
   vorhandenem `account`, in `open/`). Träger der übrigen Grenzen: die Zeile `wave-005-iam` (Form von
   `permissions`), `wave-003-persistenz` (`byTarget` mit `after?`) und `wave-006-adapter` (`lockShared`, R-6b) der
   Roadmap; `slice-108` für R-42.
