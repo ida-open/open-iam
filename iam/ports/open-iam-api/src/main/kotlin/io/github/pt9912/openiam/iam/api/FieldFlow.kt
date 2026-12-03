@@ -10,7 +10,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 data class FieldKey(val system: String, val field: String, val selector: Map<String, String> = emptyMap()) {
     /**
      * Wahr, wenn `system` und `field` ohne Groß-/Kleinschreibung gleich sind und kein `selector`-Name in beiden mit
-     * verschiedenen Werten steht. Die Beziehung ist symmetrisch und nicht transitiv: Ein Schlüssel ohne `selector`
+     * verschiedenen Werten steht. Ohne Groß-/Kleinschreibung heißt: Zeichen für Zeichen (`String.equals` mit
+     * `ignoreCase`), unabhängig von der Locale, ohne Normalisierung und ohne Zeichenfolgen, die beim Abbilden ihre
+     * Länge ändern; dotloses `ı` gleicht `i`, das Kelvin-Zeichen gleicht `k`, `ß` gleicht `SS` nicht, NFC gleicht NFD
+     * nicht. Die Beziehung ist symmetrisch und nicht transitiv: Ein Schlüssel ohne `selector`
      * gleicht jedem Schlüssel mit demselben `system` und `field`.
      */
     fun sameAs(other: FieldKey): Boolean =

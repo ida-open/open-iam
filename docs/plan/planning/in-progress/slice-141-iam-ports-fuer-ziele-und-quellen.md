@@ -45,9 +45,9 @@ unter „Benannt statt gebaut“ mit Träger.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Connectoren, Quell-Adapter und Fake-Zielsystem (`SPEC-205`) — `wave-006-adapter`; hier allein Doubles.
-- Die Nutzung der Ports durch `open-iam-provisioning` über das Nötige hinaus — `wave-005-iam`; hier die Angleichung der
-  vorhandenen Aufrufer.
+- Connectoren, Quell-Adapter und Fake-Zielsystem (`SPEC-205`) — `wave-006-adapter`.
+- Die Nutzung der Ports durch `open-iam-provisioning` und die Angleichung der vorhandenen Aufrufer — `wave-005-iam`;
+  dieser Slice ändert `open-iam-provisioning` nicht.
 - Use-Case-Ports der Provisionierung (`ProvisioningOrderPort` und weitere) — `slice-143`.
 - `IdentitySource`, `ProvisioningTarget`-Angleichung, `TGT-CT`, `REF-CT`, `SRC-CT` und Doubles — Träger je Punkt in §3
   „Benannt statt gebaut“.
@@ -119,7 +119,11 @@ Aussagen-Berührung steht hier gar nicht.
 - `ReferenceQuery` prüft nicht beim Bauen: Reihenfolge und Fehlercode der Abweisung legt `SPEC-501` Nr. 4 für die
   Umsetzung fest, und eine Ausnahme im Konstruktor nähme ihr die Reihenfolge.
 - `FieldKey` vergleicht `system` und `field` ohne Groß-/Kleinschreibung. `SPEC-509` Nr. 1 setzt den Zusatz hinter
-  `field`; die Lesart auf beide Felder ist die strengere und erkennt mehr Kreisläufe. Spec-Lücke, im Bericht benannt.
+  `field`; die Lesart auf beide Felder ist die strengere und erkennt mehr Kreisläufe. Spec-Lücke, Grenze in §6.
+- Der Vergleich ohne Groß-/Kleinschreibung ist `String.equals` mit `ignoreCase`: je Zeichen, unabhängig von der Locale,
+  ohne Normalisierung. Die Fälle in `FieldKeyTest` halten das fest (dotloses `ı` gleicht `i`, Kelvin-Zeichen gleicht
+  `k`, `ß` gleicht `SS` nicht, NFC gleicht NFD nicht, Turkish-Locale ohne Wirkung). `SPEC-509` nennt das Verfahren
+  nicht.
 - `FieldKey.sameAs` ist die Gleichheit der Angabe, nicht `equals`: Zwei Schlüssel mit disjunkten `selector` gelten als
   dieselbe Angabe (`SPEC-509` Nr. 1); die Beziehung ist nicht transitiv.
 
@@ -142,9 +146,10 @@ in `in-progress/`.
 - `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
   geändert.
 
-**Vorbedingung der Fälle:** `TGT-CT`, `REF-CT` und `SRC-CT` und ihre Doubles liegen in `open-iam-testing`, nicht in
-`blf-testing` ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); sie warten auf
-[`slice-148`](../open/slice-148-testkit-modul-der-iam-ports.md) in `done/`. Die Deklaration der Ports und Typen (erster
+**Vorbedingung der Fälle:** [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`;
+`SPEC-299` Nr. 2 a) nennt `blf-testing` noch. Bei Annahme liegen `TGT-CT`, `REF-CT` und `SRC-CT` und ihre Doubles in
+`open-iam-testing`, und sie warten auf [`slice-148`](../open/slice-148-testkit-modul-der-iam-ports.md) in `done/`.
+Die Deklaration der Ports und Typen (erster
 Liefer-Punkt der DoD) läuft davon unberührt.
 
 ## 5. Closure-Trigger
@@ -171,14 +176,18 @@ dasteht.
 - Die Angleichung von `ProvisioningTarget` an `SPEC-450` und `SPEC-452` steht aus; der Keycloak-Connector des
   Durchstichs bleibt unverändert und grün — **Ausgang:** weiter offen; Träger: `wave-005-iam`, `wave-006-adapter`;
   Trigger: Start des Slice, der den Connector bzw. `open-iam-provisioning` an den Port angleicht.
-- Spec-Lücken: (1) `FieldKey` vergleicht `system` und `field` ohne Groß-/Kleinschreibung; `SPEC-509` Nr. 1 setzt den
-  Zusatz hinter `field`, die Lesart auf beide Felder steht in §3. (2) Der Typ von `SourceRecord.defect` (`SPEC-358`
-  Nr. 1) ist nicht festgelegt. (3) Die Fehlerform von `IdentitySource.open` ist nicht festgelegt (`SPEC-358` nennt
-  „meldet“) — **Ausgang:** weiter offen; Träger: `slice-142` bzw. der Folge-Slice; w1 schließt die Lücken in der
-  Spezifikation; Trigger: Schnitt von `IdentitySource`.
-- Die Zeile `blf-testing` in §3 und die Fälle in §2 sind so zu lesen, dass sie `open-iam-testing` meinen
-  ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
-  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** weiter offen; Träger:
+- `FieldKey` (`SPEC-509` Nr. 1): Die Spezifikation setzt „ohne Groß-/Kleinschreibung“ hinter `field` und nennt das
+  Verfahren nicht. Gebaut ist die Lesart auf beide Felder mit `String.equals` und `ignoreCase` (§3); sie weicht von
+  „ROOT-Kleinschreibung ohne Normalisierung“ ab, denn dotloses `ı` gleicht `i` — mehr Angaben gelten als dieselbe, was
+  einen Kreislauf eher meldet als übersieht — **Ausgang:** weiter offen; Träger: Architect schließt `SPEC-509`;
+  Trigger: Änderung von `SPEC-509` Nr. 1; bis dahin hält `FieldKeyTest` den Stand.
+- Spec-Lücken: (1) Der Typ von `SourceRecord.defect` (`SPEC-358` Nr. 1) ist nicht festgelegt. (2) Die Fehlerform von
+  `IdentitySource.open` ist nicht festgelegt (`SPEC-358` nennt „meldet“) — **Ausgang:** weiter offen;
+  Träger: `slice-142` bzw. der Folge-Slice; w1 schließt die Lücken in der Spezifikation; Trigger: Schnitt von
+  `IdentitySource`.
+- Bei Annahme von [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (heute `Proposed`) meinen die
+  Zeile `blf-testing` in §3 und die Fälle `open-iam-testing`; ein Fall in `blf-testing` oder eine Kante von dort auf
+  `open-iam-api` weist heute `make architecture-check` ab — **Ausgang:** weiter offen; Träger:
   [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)
   und der Slice, den der Architect benennt; Trigger: Annahme der ADR.
 

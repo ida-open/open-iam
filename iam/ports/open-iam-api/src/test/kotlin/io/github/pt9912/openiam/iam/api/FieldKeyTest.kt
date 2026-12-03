@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.api
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.util.Locale
 import org.junit.jupiter.api.Test
 
 /** Vergleich der Feldschlüssel nach SPEC-509 Nr. 1. */
@@ -73,5 +74,37 @@ class FieldKeyTest {
     fun `equals bleibt der genaue Vergleich der Werte`() {
         assertEquals(base, FieldKey("successfactors", "User.email", emptyMap()))
         assertFalse(base == FieldKey("SuccessFactors", "User.email"))
+    }
+
+    private fun system(name: String) = FieldKey(name, "f")
+
+    @Test
+    fun `der Vergleich haengt nicht von der Locale ab`() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertSame(FieldKey("SUCCESSFACTORS", "TITLE"), FieldKey("successfactors", "title"))
+            assertSame(FieldKey("I", "I"), FieldKey("i", "i"))
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
+    @Test
+    fun `die Abbildung geschieht je Zeichen, das dotlose i und das Kelvin-Zeichen gleichen ihr ASCII-Gegenstueck`() {
+        assertSame(system("\u0131"), system("i"))
+        assertSame(system("\u212A"), system("k"))
+    }
+
+    @Test
+    fun `eine Zeichenfolge, die beim Abbilden ihre Laenge aendert, gleicht nicht`() {
+        assertDistinct(system("stra\u00DFe"), system("STRASSE"))
+        assertDistinct(system("\u00DF"), system("ss"))
+    }
+
+    @Test
+    fun `NFC und NFD gleichen nicht, es wird nicht normalisiert`() {
+        assertDistinct(system("\u00E9"), system("e\u0301"))
+        assertSame(system("\u00E9"), system("\u00C9"))
     }
 }
