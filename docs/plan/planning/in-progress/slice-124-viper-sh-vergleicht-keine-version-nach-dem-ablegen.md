@@ -77,24 +77,24 @@ als den nächsten Schritt.
 
 Ein Liefer-Punkt:
 
-- [ ] **(1) Skript und Kommentar:** `.viper.sh` enthält weder `linked_version` noch `checks` noch die
+- [x] **(1) Skript und Kommentar:** `.viper.sh` enthält weder `linked_version` noch `checks` noch die
       Verdeckungs-Schleife noch den Vergleich nach dem Laden; `version_of` und der Vergleich vor dem Laden bleiben.
       Kopfkommentar und Schlussausgabe nennen, was das Skript tut, und zeigen für die Version auf
       `make build-tools-verify`. Beleg: `grep -c 'linked_version\|checks\|wird verdeckt' .viper.sh` ergibt 0 und
       `shellcheck .viper.sh` ist sauber.
-- [ ] **(2) Dokumentation:** `docs/developer/bauen-und-testen.md` §Einrichten sagt, dass `.viper.sh` ablegt und
+- [x] **(2) Dokumentation:** `docs/developer/bauen-und-testen.md` §Einrichten sagt, dass `.viper.sh` ablegt und
       verknüpft und `make build-tools-verify` (Teil von `make gates`) die gemeldete Version prüft.
-- [ ] **(3) Handprobe, weil kein Test zu `.viper.sh` besteht** (`grep` in §3): in einer Wegwerfkopie mit eigenem
+- [x] **(3) Handprobe, weil kein Test zu `.viper.sh` besteht** (`grep` in §3): in einer Wegwerfkopie mit eigenem
       `VIPER_HOME` und `VIPER_BIN` ein zweiter Lauf lädt nichts neu („vorhanden“); ein Verzeichnis mit
       geänderter gemeldeter Version wird neu geladen. Sie braucht Netz und läuft darum nicht in `make gates`; die
       Closure-Notiz nennt Ergebnis und Stand.
 - [x] **(4) [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
       Nr. 2:** Die Entscheidung des Architects steht in §1 (gilt unverändert, keine Folge-ADR); der Verifier setzt das
       Häkchen nach Bestätigung.
-- [ ] `make gates` grün (`make docs-check-host` für die Dokumente).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] `make gates` grün (`make docs-check-host` für die Dokumente).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -133,17 +133,17 @@ und liefe nicht ohne Netz; das widerspräche der Regel „`make gates` läuft oh
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Kein offener Trigger. Kein anderer Lauf steht in `.viper.sh` oder in
-`docs/developer/bauen-und-testen.md` in `in-progress/`; die Folge-ADR aus Punkt 4 kann parallel entstehen, der Code
-folgt ihr.
+`docs/developer/bauen-und-testen.md` in `in-progress/`; eine Folge-ADR entsteht nicht (§1).
 
 **Rückführungen — vorab benennen:**
 
 - `in-progress` → `next` (zu groß): Die Handprobe verlangt eine Testumgebung mit Download-Ersatz — der Fall geht als
   eigener Slice nach `open/`.
-- `in-progress` → `open` (blockiert): Der Architect hält
+- `in-progress` → `open` (blockiert): Eine spätere Lesung hält
   [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
-  Nr. 2 für Zusage statt Beschreibung und verlangt
-  den Vergleich im Skript — dann ist `SPEC-487` Anm. 4 zu klären, eine Spec-Lücke und kein Code-Thema.
+  Nr. 2 für Zusage statt Beschreibung und verlangt den Vergleich nach dem Ablegen im Skript — dann ist `SPEC-487`
+  Anm. 4 zu klären, eine Spec-Lücke und kein Code-Thema. Die Entscheidung des Architects (§1) ist gefallen; dieser
+  Fall ist nicht eingetreten.
 
 ## 5. Closure-Trigger
 
@@ -176,13 +176,15 @@ Rot wäre: Lauf 2 meldet `laden` (der Vergleich vor dem Laden fehlt oder liest d
 
 ### Handprobe zu DoD (3): Beleg
 
-Vom Implementer-Lauf, nicht wiederholt (Netz nötig; die Einarbeitung der Befunde änderte `.viper.sh` nur im
-Kopfkommentar). Stand: Commit `294a1a80`, 2026-12-03.
+Zweimal gelaufen, 2026-12-03, beide Male im eigenen Klon mit Wegwerf-Orten und gekürzten Pins.
 
-- Lauf 1: beide Werkzeuge geladen.
-- Lauf 2: beide „vorhanden“.
-- Lauf 3: nach Austausch von shellcheck gegen ein Programm mit Version 9.9.9 lud das Skript shellcheck neu und bats
-  nicht.
+- Implementer, Commit `294a1a80`: Lauf 1 lud beide Werkzeuge, Lauf 2 beide „vorhanden“, Lauf 3 lud nach dem Austausch
+  von shellcheck gegen ein Programm mit Version 9.9.9 shellcheck neu und bats nicht.
+- Verifier (gleiche Maschine, anderer Kontext), Commit `dd7cb09f`, Pin-Adresse antwortet mit 200: dasselbe Ergebnis
+  (Lauf 1 laden, Lauf 2 „vorhanden“, Lauf 3 „shellcheck 0.11.0 laden“ und „bats 1.14.0 vorhanden“). Das Skript endet
+  dort mit Exit 2, weil `make build-fetch` bei den gekürzten Pins keine JDK findet; das ist der letzte Schritt und
+  erwartet. Mit vollen Pins endet es mit Exit 0.
+- Zwischen beiden Ständen ändern sich in `.viper.sh` vier Kommentarzeilen, keine Code-Zeile.
 
 ## 6. Risiken und offene Punkte
 
@@ -193,28 +195,58 @@ Kopfkommentar). Stand: Commit `294a1a80`, 2026-12-03.
   Nr. 3 und 4 führt beides („Weitere Programme im `PATH` bleiben unbemerkt“). Ein verdecktes Programm sieht damit
   niemand mehr, weder Skript noch Gate. Die Gates fahren Gradle und Maven über `tools/repo/gradle.sh` und den Pfad
   unter `.harness/state/tools`, nicht über den `PATH`; ein verdecktes `java` im `PATH` erreicht den Build also nicht,
-  wohl aber den, der Werkzeuge von Hand aufruft — **Ausgang (Vorschlag, die Closure schreibt ihn):** akzeptiert, mit
+  wohl aber den, der Werkzeuge von Hand aufruft —
+  **Ausgang: akzeptiert** (Closure; Review F-9, Verifikation bestätigt), mit
   den Verweisen `SPEC-487` Anm. 4, `build-tools-verify.sh` und `harness/sensors/environment-check.md` §Grenze Nr. 3
-  und 4, ohne neuen Slice. **Trigger:** dieselben Pins auf zwei Rechnern führen zu verschiedenen Gate-Ergebnissen
-  (ein Fall), oder ein Gate nimmt `shellcheck`, `bats` oder `java` aus dem `PATH` auf.
+  und 4, ohne neuen Slice. **Trigger der Annahme:** dieselben Pins auf zwei Rechnern führen zu verschiedenen
+  Gate-Ergebnissen (ein Fall), oder ein Gate nimmt `shellcheck`, `bats` oder `java` aus dem `PATH` auf; dann
+  bestätigt ein Lauf die Annahme oder legt den Träger an.
 - [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
-  Nr. 2 sagt „vergleicht die gemeldete Version“ — **Ausgang:** entfallen; der Architect entschied, dass
-  Nr. 2 unverändert gilt (§1, Vor und nach dem Ablegen); keine Folge-ADR.
-- Ein Archiv mit richtiger Prüfsumme, aber anderer Version bleibt bis `make build-tools-verify` unbemerkt — **Ausgang:**
-  bei Closure; `make gates` fährt das Gate vor jedem inhaltlichen Check, und ein weiterer `.viper.sh`-Lauf lädt es über
-  den bleibenden Vergleich neu. Fällt in der Handprobe ein anderer Weg auf, entsteht ein `open/`-Slice.
-- Die Handprobe läuft nicht in `make gates` und hat keinen Stempel — **Ausgang:** bei Closure; sie ist ein Beleg der
-  Closure-Notiz mit Datum, kein Gate (`make gates` bleibt ohne Netz).
-- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
+  Nr. 2 sagt „vergleicht die gemeldete Version“ — **Ausgang: entfallen**; der Architect entschied, dass
+  Nr. 2 unverändert gilt (§1, Vor und nach dem Ablegen); keine Folge-ADR; Review und Verifikation tragen das Urteil.
+- Ein Archiv mit richtiger Prüfsumme, aber anderer Version bleibt bis `make build-tools-verify` unbemerkt —
+  **Ausgang: entfallen**
+  (kein Risiko mehr, sondern die Zusage): `make gates` fährt das Gate vor jedem inhaltlichen Check, und ein weiterer
+  `.viper.sh`-Lauf lädt das Verzeichnis über den bleibenden Vergleich neu; die Handprobe zeigte keinen anderen Weg.
+- Die Handprobe läuft nicht in `make gates` und hat keinen Stempel — **Ausgang: entfallen**; sie ist ein Beleg in §5 mit
+  Datum und Stand, kein Gate (`make gates` bleibt ohne Netz).
+- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) —
+  **Ausgang: entfallen**; die Einarbeitung der Befunde F-1 bis F-4
+  änderte `.viper.sh` in vier Kommentarzeilen, und die Verifikation fand keine neue Lücke. Kein Beleg für die Klasse.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Geschlossen am 2026-12-03 vom Planner, nach Review (0 HIGH, 1 MEDIUM, 3 LOW, 5 INFO; F-1 bis F-4 eingearbeitet) und
+Verifikation (0 HIGH, 0 MEDIUM, 2 LOW, 2 INFO; DoD 1 bis 4 bestätigt; gleiche Maschine, anderer Kontext).
+
+- **Was hat funktioniert:** Der Schnitt war klein: drei Vergleiche nach dem Ablegen entfielen, der Vergleich vor dem
+  Laden blieb als Träger der Wiederholbarkeit. Die Unterscheidung „vor und nach dem Ablegen“ (§1) trug den
+  Architect-Entscheid ohne Folge-ADR. Die Handprobe lief zweimal in verschiedenen Kontexten mit gleichem Ergebnis (§5).
+- **Was ging anders als geplant:** Der Kopfkommentar und die Dokumentation sagten, die Version prüfe „allein“
+  `make build-tools-verify`, und ließen den verbleibenden Vergleich vor dem Laden aus (Review F-1, MEDIUM); die
+  Dokumentation sagte „Exit 0 heißt abgelegt“, ohne den Exit 1 bei falschem d-check zu nennen (F-3). Plan §4 hielt nach
+  dem Architect-Entscheid eine Folge-ADR und eine Rückführung „blockiert“ fest, die §1 ausschloss (Verifikation V-1);
+  die Closure zog §4 nach. Der Beleg der drei Durchstiche fehlte im Plan (V-2).
+- **Belege der Durchstiche ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a):**
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` liefen mit Exit 0 auf `294a1a80`
+  (Implementer) und, weil dieser Beleg dem Verifier nur als Aussage vorlag, erneut auf `dd7cb09f` (Verifier), je Exit 0.
+  Seit `294a1a80` ändert `.viper.sh` nur vier Kommentarzeilen.
+- **Handprobe (DoD 3):** siehe §5; Stand `294a1a80` (Implementer) und `dd7cb09f` (Verifier), je 2026-12-03,
+  übereinstimmend. Exit 2 am Ende bei gekürzten Pins ist erwartet (Verifikation V-4).
+- **Steering-Loop-Eintrag:** *Geschärfte Anwendung einer vorhandenen Regel, keine neue:* Ein Kommentar und die
+  Anwenderseite zum selben Skript sagten „allein“ und ließen aus, was das Skript über die gemeldete Version noch
+  vergleicht. Wo ein Satz „allein X“ sagt, liest der Schreiber die Stelle darunter auf jeden verbleibenden Vergleich
+  und jede verbleibende Abbruchbedingung gegen, bevor er das Wort setzt. Das Review fand es (F-1, F-3); gehalten hat
+  den Satz kein Gate. Beide Klassen sind im Register geführt (nächste Zeile); keine neue Verkörperung in diesem Slice.
+- **Beobachtungs-Register (`../observations/`):** F-1 zählt zu `BEO-ALL/kommentar-beschreibt-nicht-den-code`
+  (Kommentar sagt eine Prüfung aus, die der Code anders hat): Evidence `slice-124.md`, Zahl damit 10, Stand
+  verkörpert, unverändert. F-3 zählt zu `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (eine Anwenderseite
+  gibt den Satz ohne die Bedingung der tragenden Stelle, hier den Exit 1 bei falschem d-check): Evidence
+  `slice-124.md`, Zahl damit 3, Stand `offen`. **3× erreicht, mit diesem Slice:** gemeldet; ohne Wellen-Betrieb liegt
+  der Lese-Schritt bei dieser Closure, sie weist keinen Ausgang zu und verkörpert nichts (Weisung des Auftrags).
+- **Folge-Slices:** keine. Die PATH-Verdeckung bleibt ohne Träger und ist akzeptiert (§6).
+- **Risiken aus §6:** PATH-Verdeckung akzeptiert mit Trigger; Nr. 2 der ADR, Archiv mit anderer Version, Handprobe ohne
+  Stempel, neue Lücke durch eine Fassung: entfallen, je mit Begründung (§6).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
