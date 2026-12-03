@@ -90,18 +90,24 @@ Review F-2, Vorbehalt von
      „ausgenommen die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen
      Form mitgibt
      ([LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung));
-     sie steht in Ereignissen, Audit und Protokoll auch nach dem Löschen“; dieselbe Ausnahme am Satz „Inhalt der
+     sie steht in Ereignissen, Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch
+     nach dem Löschen“; dieselbe Ausnahme am Satz „Inhalt der
      Ereignisse“ von
      [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse);
      im Nachweis von
      [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
-     dass der Scanner diese Kennung nicht als Treffer wertet. Die Spezifikation bleibt (`SPEC-042` h), `THR-067` führt
+     dass der Scanner diese Kennung in Audit, Telemetrie und Fehlermeldungen nicht als Treffer wertet, und die
+     schriftliche Bestätigung des Datenschutzbeauftragten des Auftraggebers vor der Abnahme schließt diese Ausnahme
+     ein. Die Spezifikation bleibt (`SPEC-042` h), `THR-067` führt
      den Rest als „Nicht verhindert“).
    - E-b (T-2b): die Form auf UUIDs beschränken, sodass keine Grenze nötig ist. Das nimmt die Entscheidung zurück und
      zieht eine Änderung von
      [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)
-     und der Spezifikation (`SPEC-042` h), `SPEC-494`) nach sich; sie gehört dem Operator.
-   Empfehlung: E-a; ohne sie widersprechen sich zwei Sätze des Lastenhefts.
+     und der Spezifikation (`SPEC-042` h), `SPEC-494`, `SEC-90`) nach sich; sie gehört dem Operator. Rückfall: Wählt
+     er E-b, folgt die Änderung der Spezifikation als eigener Lauf (Folge-Slice), nicht in diesem Slice.
+   Empfehlung: E-a; ohne sie hängt die Abnahme an der Lesart zweier Sätze (die unbedingten Sätze gegen „nicht
+   zugesagt, der Festlegende ist verantwortlich“ in
+   [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -140,7 +146,7 @@ Review F-2, Vorbehalt von
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-492` Nr. 8 (unverändert bei D1,
-      Spezifikations-Commit bei D2) und für `SPEC-042` h) (unverändert bei E-a, Spezifikations-Commit bei E-b) als
+      Spezifikations-Commit bei D2) und für `SPEC-042` h) (unverändert bei E-a, eigener Lauf bei E-b) als
       Folge-Slice oder „keine“.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
@@ -191,9 +197,8 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - Bis zur Freigabe von D1 ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation über den Wortlaut von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) hinaus; `slice-020`
   schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
-- Bis zur Freigabe von E-a widersprechen sich zwei Sätze des Lastenhefts; die Abnahme kann je nach Anforderung
-  verschieden ausfallen, die Umsetzung verhält sich nach `SPEC-042` h) gleich. `slice-021` schließt erst mit der
-  Freigabe oder der Rücknahme der Form (E-b). — **Ausgang:** bei Closure.
+- Bis zur Freigabe von E-a hängt die Abnahme an der Lesart zweier Sätze des Lastenhefts und kann je nach Anforderung
+  verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
