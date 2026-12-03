@@ -1,0 +1,175 @@
+# Slice slice-147: Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
+[LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) (Scope);
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
+[ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
+
+**Berührte Spec-Stellen:** `SPEC-299` · `SPEC-078` · `SPEC-079` · `SPEC-063` · `SPEC-279` · `SPEC-081`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der Signaturstand der Ports liegt auf `main`, und `make contract-test` prüft gegen die geschlossene Liste aus
+`SPEC-279` Nr. 1: Ein Driven Port ohne `portId` oder ohne Fall und eine `portId` ohne Port enden mit Exit `2`
+(`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-05` laufen im Testkit-Test. Der Slice
+schließt M2 mit `make contract-test` grün gegen Testdoubles. Die Anwenderdokumentation führt je Port Art, Modul und
+Vertrag (`SPEC-299` Nr. 4).
+
+**Spec-Lücke, vor dem Bau benannt:** Die Spezifikation führt den Begriff „Signaturstand“ nicht. Sie kennt den
+ABI-Vergleich gegen das letzte freigegebene Release (`SPEC-079`), und eine noch nicht freigegebene Erstversion hat keine
+Referenzversion. Form des abgelegten Standes, Ort, Ableitung aus dem Quelltext und Prüfung, dass er dem Stand der Ports
+entspricht, sind nicht festgelegt. Der Architect legt sie vor dem Bau fest (ADR oder `SPEC-*`); der Slice erfindet sie
+nicht.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `make api-compatibility-check` und der ABI-Vergleich gegen ein Release — `wave-008-release`; der Signaturstand hier
+  ist die Bezugsgröße, nicht das Gate.
+- `OWN-ADAPTER-03` (Port nur über ein internes Paket) — prüft `make api-compatibility-check`, `wave-008-release`.
+- Adapter und Testumgebungen — `wave-003-persistenz`, `wave-006-adapter`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Der Signaturstand der Ports liegt nach der Festlegung des Architect auf `main`, ist aus dem Quelltext ableitbar,
+      und eine Prüfung weist eine Abweichung zwischen Stand und Quelltext ab; die Zeile in `harness/README.md` §Sensors
+      steht, falls ein Target entsteht.
+- [ ] `make contract-test` führt jeden Driven Port der geschlossenen Liste mit `portId` und mindestens einem Fall, endet
+      bei einem Port ohne Fall oder einer `portId` ohne Port mit Exit `2`, und `OWN-ADAPTER-01`, `-02`, `-04`, `-05`
+      laufen; die Anwenderdokumentation führt je Port Art, Modul und Vertrag.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-testing` | update | Liste der `portId`, Prüfaufbau mit Exit `2`, Beispiel-Adapter |
+| Ablage des Signaturstands (Ort nach Festlegung) | neu | abgelegter Stand und Prüfung gegen den Quelltext |
+| `docs/developer/` | update | Anwenderdokumentation je Port: Art, Modul, Vertrag (`SPEC-299` Nr. 4), Ort nach `harness/conventions/MR-002-dokumentation-nach-zielgruppe.md` |
+| `repo.mk`, `harness/README.md` | update | Target und Zeile §Sensors im selben Commit |
+
+- Messung vor dem Code: welche Driven Ports der Liste bei der Auslieferung der Slices 134 bis 143 ohne Fall sind;
+  erwartet ist keiner.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-052`, `slice-055`, `slice-071` und
+`slice-072` liegen in `done/`, und der Architect hat die Spec-Lücke zum Signaturstand beantwortet.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Form des Signaturstands verlangt Werkzeug jenseits eines
+  Skripts (etwa ein ABI-Werkzeug); sie geht in einen eigenen Slice davor, und die Vollständigkeitsprüfung bleibt hier.
+- `in-progress` → `open` (blockiert — Carveout?): Der Architect beantwortet die Spec-Lücke nicht, oder ein Port ändert
+  sich nach der Festlegung des Standes.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Signaturstand ändert sich mit einem späten Slice der Welle; er entsteht darum erst nach allen Port-Slices (§4) —
+  **Ausgang:** bei Closure.
+- Der Stand wird abgelegt, aber nie gegen den Quelltext gehalten (`BEO-ALL/tragende-stelle-ohne-fall`); die Prüfung
+  steht in §2 — **Ausgang:** bei Closure.
+- Ein Port der Liste ohne Fall bleibt unentdeckt, weil die Liste im Testkit von Hand gepflegt wird
+  (`BEO-ALL/abschliessende-liste-unvollstaendig`); die Liste wird gegen `SPEC-279` Nr. 1 gehalten — **Ausgang:** bei
+  Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
+höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
+Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
+(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
+`BEO-ALL/tragende-stelle-ohne-fall` (41×, verkörpert) als Risiko in §6.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

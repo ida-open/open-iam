@@ -24,9 +24,9 @@ können; `make contract-test` ist grün gegen Testdoubles. Der Gegenstand stand 
 
 **Geschnitten sind bei der Eröffnung vier Slices** — die, die in `open/` liegen und der Welle schon zugeordnet sind
 (Drift-Log der Roadmap, 2026-12-02). Der übrige Umfang der Zeile (Port- und Typdeklarationen, `blf-catalog`,
-Typmodule, `make contract-test`, Signaturstand, Architektur-Fixtures) hat noch keinen Slice; er wird in
-`open/` geschnitten und hier in §4 nachgetragen. Die Welle schließt erst, wenn §3 erfüllt ist — vier Slices allein
-erreichen M2 nicht.
+Typmodule, `make contract-test`, Signaturstand, Architektur-Fixtures) hatte keinen Slice; er ist seither in
+`open/` geschnitten (`slice-134` bis `slice-147`) und steht in §4. Die Welle schließt erst, wenn §3 erfüllt ist — die
+vier ersten Slices allein erreichen M2 nicht.
 
 **Umfang laut Roadmap-Zeile** (bei der Eröffnung aus der Roadmap hierher übernommen; die Zeile selbst liegt nicht
 mehr in *Nächste Wellen*): Port- und Typdeklarationen (`blf-api`, `blf-model`, `open-iam-api`, die Ports der IAM-Module
@@ -95,11 +95,36 @@ vergessen wird.
 | [slice-055](in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md) | Audit-Ereignis nach der Spezifikation: `governance`, `transition`, kanonischer Inhalt (`AuditEventDraft`) | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | [slice-071](open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) | `EventWriter` für die Ereignisse der Module | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
 | [slice-072](in-progress/slice-072-hintergrundarbeit-der-iam-module.md) | Hintergrundarbeit der IAM-Module über `IamBackgroundWorkPort` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-134](open/slice-134-contract-test-geruest-und-faelle-der-vorhandenen-ports.md) | `make contract-test`: Gerüst im Testkit und Fälle der vorhandenen Driven Ports | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
+| [slice-135](open/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) | Persistenz-Ports vollständig: `CounterStore`, `AuditChainStore`, `CommandStore`, Rest der Signaturen | [LH-FA-10](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-136](open/slice-136-audit-und-aussteller-ports.md) | Ports des Audits und der Aussteller: Lesen, Prüfen, Aufbewahren, Schlüsselbestand | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-137](open/slice-137-policy-ports-und-systemrollen.md) | Ports der Policy: `PolicyQueryPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-138](open/slice-138-pseudonymisierung-und-ablage-ports.md) | Ports der Pseudonymisierung und der Ablage außerhalb der Datenhaltung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-139](open/slice-139-prozess-messaging-und-observability-ports.md) | Ports von Prozess, Messaging und Observability | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-140](open/slice-140-einstiegs-ports-des-kerns.md) | Einstiegs-Ports des Kerns: `BusinessLogicRuntime`, `FrameworkLifecycle`, Katalog, Neuberechnung | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| [slice-141](open/slice-141-iam-ports-fuer-ziele-und-quellen.md) | IAM-Ports für Ziele und Quellen: `ProvisioningTarget`, `TargetReferences`, `IdentitySource` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-142](open/slice-142-iam-use-case-ports-identitaet-mandant-und-zuordnung.md) | IAM-Use-Case-Ports von Identität, Mandant, Zuordnung und Quellen | [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) |
+| [slice-143](open/slice-143-iam-use-case-ports-zugriff-governance-und-provisionierung.md) | IAM-Use-Case-Ports von Zugriff, Governance und Provisionierung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
+| [slice-144](open/slice-144-typdeklaration-annotationen-und-iam-typartefakte.md) | Typdeklaration: Annotationen und `TypeModuleProvider` in `blf-api`, die drei IAM-Typartefakte | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
+| [slice-145](open/slice-145-typregistratur-snapshot-und-vergleich.md) | Typregistratur, Snapshot-Ableitung und Vergleich in `blf-catalog`, `SchemaQueryPort` | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
+| [slice-146](open/slice-146-architektur-fixtures-fuer-ports-und-typen.md) | Architektur-Fixtures und -Prüfungen für Ports und Typen: Worker-Bindung, Portliste, `slice-016` M-3 | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| [slice-147](open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) | Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 
-Offen bei der Eröffnung: Slices für den übrigen Umfang der Roadmap-Zeile (siehe §1) sind noch zu schneiden; sie
-werden hier nachgetragen, bevor einer von ihnen startet. Reihenfolge der vier: `slice-052` und `slice-055` ändern
-Signaturen in `blf-api` und gehen dem Ablegen des Signaturstands voraus; `slice-055` und `slice-071` sind über den
-Inhalt von `RoleAssignmentChanged.v1` verbunden (`slice-071` führt ihn aus, `slice-055` legt ihn fest).
+Die Slices `slice-134` bis `slice-147` schneiden den übrigen Umfang der Roadmap-Zeile (siehe §1) nach Familie: ein
+Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration, Testdoubles und Fälle (`slice-135` bis
+`slice-143`), Typdeklaration und Typregistratur mit Snapshot (`slice-144`, `slice-145`), die Architektur-Fixtures
+(`slice-146`) und der Signaturstand mit der Vollständigkeit des Prüfaufbaus (`slice-147`).
+
+Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
+Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
+`slice-136` voraus (`AuditChainStore`), `slice-141` geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
+`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-147`
+folgt allen übrigen und schließt M2. `slice-055` und `slice-071` sind über den Inhalt von `RoleAssignmentChanged.v1`
+verbunden (`slice-071` führt ihn aus, `slice-055` legt ihn fest).
+
+Nicht in der Welle, obwohl nah am Umfang: `slice-075` (Test für Logik im Typmodul) und `slice-078` (Zonenregeln für
+Audit, Pseudonym-Schlüssel und `ProcessStepPort`) liegen ohne Welle in `open/`; ob sie der Welle zugeordnet werden,
+entscheidet die Roadmap.
 
 ## 5. Abhängigkeiten
 
