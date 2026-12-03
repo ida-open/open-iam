@@ -23,7 +23,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-363` · `SPEC-312` · `ARC-025` · `ARC-056` · `ARC-062` · `ARC-095` · `ARC-079`; dazu die Stellen, auf die
 Diagramme und Prosa der Sicht sich zusätzlich stützen: `SPEC-005` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 6 g) ·
 `SPEC-486` · `SPEC-531` · `SPEC-458` · `SPEC-222` Nr. 2 und Nr. 6 a) · `SPEC-236` Nr. 3 d) und Nr. 7 d) · `SPEC-239`
-Nr. 7 b) · `SPEC-140` c) · `SPEC-366` Nr. 3 · `SPEC-314` Nr. 4 · `SPEC-315` Nr. 4 und Nr. 5 · `ARC-061` · `ARC-098`
+Nr. 7 b) · `SPEC-140` c) · `SPEC-366` Nr. 3 · `SPEC-314` Nr. 4 · `SPEC-315` Nr. 4 und Nr. 5 · `ARC-061` · `ARC-098`;
+geändert in der Spezifikation (§3):
+[`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 · `SPEC-441` Nr. 6 · `SPEC-363` Nr. 2 ·
+`SPEC-531` Nr. 1 · `SPEC-085` · `SPEC-367`
 
 **Verantwortlich:** w1 (Zweig slice-092)
 
@@ -93,8 +96,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Sequenzdiagramme der Abläufe samt Verweisen auf die Abschnitte |
+| `spec/specification.md` ([`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4, `SPEC-441` Nr. 6, `SPEC-363` Nr. 2, `SPEC-531` Nr. 1, `E2E-053`, `BES-E2E-014`) | update | die zwei Lücken unten, in der Spezifikation geschlossen |
 
-Kein Code, keine Testdatei, keine Änderung an `spec/specification.md`; geprüft wird mit `make gates`.
+Kein Code, keine Testdatei; die Änderung an `spec/specification.md` betrifft allein die zwei Lücken unten; geprüft
+wird mit `make gates`.
 
 - Vor jedem Diagramm wird der Abschnitt der Spezifikation vollständig gelesen; was er zu einem Zustand, Übergang oder
   Anfangszustand offen lässt, ist eine Lücke und kein Diagramminhalt.
@@ -108,8 +113,20 @@ Zustandsdiagramm des Laufs, vor dem Ablauf der Zielkonfiguration), der Schlüsse
 in Pseudonymisierung (nach dem Zustandsdiagramm des Laufs) und die Rezertifizierung als zwei Diagramme in Governance
 (Anlegen und Start; Entscheidung und Fristende), vor dem Ablauf der Zugriffsanfrage. Der Frische-Marker `Letzte
 Änderung` steht auf `2026-12-03`. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von `slice-077`.
-Keine Lücke der Spezifikation hat die Zeichnung zu einer Änderung an `spec/specification.md` gezwungen; kein
-Spec-Commit, kein Pflichtfall neu. Die Reihenfolge der Schritte innerhalb der Transaktion der Aktivierung legt die
+Zwei Lücken der Spezifikation hat die Zeichnung gefunden; beide sind in der Spezifikation geschlossen, in einem
+eigenen Spec-Commit außerhalb der Lieferung dieses Slice (§1), und die Sicht folgt ihnen:
+
+- **Befund 1, Aktivierungsauftrag je Typ:**
+  [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 legt den Auftrag je betroffenem
+  Typ an; der Datensatz `ActivationJob` trägt `typeId` und ist je `(packageId, sequence, typeId)` einmal vorhanden
+  (`SPEC-441` Nr. 6). Die Aufträge eines Stands schließen unabhängig ab, und die Aktivierung wartet auf keinen;
+  Pflichtfall `E2E-053`. Die Sicht sagt „je Objekt seines Typs“ (`ARC-025`).
+- **Befund 2, Lauf der Bestandsaufnahme ohne Worker:** `SPEC-531` Nr. 1 sagt „beginnt oder setzt fort“, der Datensatz
+  `InventoryRun` führt weder Lease noch Cursor. Den verwaisten Lauf in `RUNNING` beginnt der nächste Aufruf von vorn
+  (`SPEC-363` Nr. 2, `SPEC-531` Nr. 1); Pflichtfall `BES-E2E-014`. Die Sicht nennt das im Abschnitt der
+  Bestandsaufnahme (`ARC-095`).
+
+Die Reihenfolge der Schritte innerhalb der Transaktion der Aktivierung legt die
 Spezifikation nur zu Teilen fest (Rechtezähler als erste Anweisung, Kettenkopf des Audits zuletzt); das Diagramm sagt
 das in seiner Notiz.
 

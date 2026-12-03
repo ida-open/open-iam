@@ -1126,9 +1126,9 @@ Ab dem Commit wird keine Transaktion eines Schritts der abzubrechenden Instanzen
 Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätestens durch den nächsten Schritt, Timer
 oder das nächste Ereignis, das sie träfe, genau einmal nach `ABORTED`, mit dem Ereignis `PROCESS_INSTANCE_ABORT`,
 dessen `actor` der aktivierende Principal ist ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
-c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt Aufgaben mit `causeId` gleich `packageId`
-und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
-abgeschlossen, wenn für jedes Objekt die Aufgabe angelegt ist
+c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
+`packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
+abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im Prozess der Anwendung, im
 Systemkontext des Mandanten, nach dem Commit und nach der Initialisierung für jeden offenen Auftrag bzw. jeden Abbruch
 mit noch nicht beendeten Instanzen; in einem gesperrten Mandanten ruhen sie
@@ -3228,7 +3228,8 @@ Bericht des Ziels als Ganzes und setzt den Lauf nur aus `RUNNING` unter seiner `
 sind als `INVENTORY_RUN` auditiert, jede Änderung in ihrer Transaktion
 ([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
 Nr. 3). Restore und das Entfernen des Ziels setzen einen Lauf in `RUNNING` auf `FAILED`; beides zeigt das
-Zustandsdiagramm oben.
+Zustandsdiagramm oben. Einen Lauf in `RUNNING`, den kein Worker mehr führt, beginnt der nächste Aufruf von
+`INVENTORY_RUN` von vorn ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 2).
 
 Spezifikation zum Diagramm: [SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
 [SPEC-140](specification.md#spec-140--paginierung-des-zielbestands),
