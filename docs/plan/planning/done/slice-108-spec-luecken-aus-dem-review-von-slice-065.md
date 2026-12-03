@@ -41,7 +41,7 @@ mitführt. Ohne sie sind zwei `REVOKE viewer` (Realm-Rolle, Client-Rolle) in ein
 - **Tests und Pflichtfälle (N-3 der Nachschau)** — Gegenstand eines anderen Slice; dieser Slice schreibt keinen
   Pflichtfall, auch keinen zu F-12.
 - **Spec-Lücke „abgewiesener Wert“ in `TGT-CT-12` (Review `slice-107` Nr. 5)** — Gegenstand eines anderen Slice,
-  [slice-115](../open/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md); die Zeile `TGT-CT-12` gehört ihm.
+  [slice-115](../next/slice-115-spec-luecke-abgewiesener-wert-in-tgt-ct-12.md); die Zeile `TGT-CT-12` gehört ihm.
 - **Weitere Findings des Reviews zu `slice-065`** — F-1 bis F-9 sind behoben oder geschlossen; F-10, F-11 und F-13 sind
   INFO ohne Spec-Lücke und tragen ihren Ausgang im Review.
 
