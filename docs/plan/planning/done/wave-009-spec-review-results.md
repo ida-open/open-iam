@@ -311,13 +311,11 @@ und Connectoren; Persistenz und Restore; Threat Model, Sicherheitsfälle, Nachwe
 Observability, Keycloak-E2E; Anleitung eigene Policy) nennt kein Bericht eine Welle; sie ist hier nicht erfunden. Die
 Roadmap-Zeilen sind in diesem Nachtrag nicht berührt.
 
-**Nachtrag vom 2026-12-03 (`slice-119`): Die Zuordnung steht.** Der Satz „Die Zuordnung steht aus“ oben galt am
-2026-12-02. Die Zeilen von `wave-002-ports` bis `wave-008-release` der Roadmap tragen seit heute „liest vor dem Bauen“
-mit den Kennungen der Befunde, die kein Slice trägt; die Zeile von `wave-008-release` führt die sieben Gates
-`threat-model-check`, `supply-chain-check`, `dependency-check`, `library-first-e2e`, `release-evidence-check`,
-`publication-check` und `api-compatibility-check` im Umfang. Die Roadmap ist die Quelle; hier steht die Zuordnung
-nur in Kurzform. „016“ und „017“ sind die Berichte zu `slice-016` und `slice-017`, „031“ der Bericht der Nachschau
-zu `slice-031`; Befunde, die ein Slice trägt, nennt die Liste mit dem Slice und rührt sie nicht an.
+**Nachtrag vom 2026-12-03 (`slice-119`): Zuordnung der Teile zu Wellen.** Der Satz „Die Zuordnung steht aus“ oben
+galt am 2026-12-02; er gilt nicht mehr. Den Zustand führt die Roadmap (Spalte „Wichtigste Slices“ der Zeilen
+`wave-002-ports` bis `wave-008-release`, „liest vor dem Bauen“), nicht dieser Nachtrag; die Liste ist die Zuordnung
+vom 2026-12-03. „016“ und „017“ sind die Berichte zu `slice-016` und `slice-017`, „031“ der Bericht der Nachschau zu
+`slice-031`; Befunde, die ein Slice trägt, nennt die Liste mit dem Slice und rührt sie nicht an.
 
 - Identitäten, Governance, Quellen: 014 M-1 bis M-10 trägt `slice-094` (`open/`).
 - Provisionierung und Connectoren: `wave-005-iam` liest 015 M-4, M-5, M-8, M-10; `wave-006-adapter` liest 015 M-3,
@@ -338,3 +336,10 @@ zu `slice-031`; Befunde, die ein Slice trägt, nennt die Liste mit dem Slice und
 
 Die Zuordnung zu einer Welle ist keine Behebung: Ob die Spezifikation einen Befund heute noch zeigt, prüft die Welle,
 die ihn liest, an ihrem Stand.
+
+Die sieben Gates `threat-model-check`, `supply-chain-check`, `dependency-check`, `library-first-e2e`,
+`release-evidence-check`, `publication-check` und `api-compatibility-check` baut `wave-008-release`. Zu
+`threat-model-check`: `SPEC-054` nennt es in der Stufe Gate-Lauf, `SPEC-111` erst im Release (Spec-Lücke, benannt;
+Träger ein Spec-Slice des Architects). Entscheidung des Architects vom 2026-12-03: `threat-model-check` bleibt in
+`wave-008-release`; bis dahin läuft jede Übernahme ohne das Gate. Das ist ein akzeptiertes Negativ, denn es gibt keinen
+Code, den es prüft.
