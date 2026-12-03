@@ -222,11 +222,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   besteht nun aus zwei Aufbauten (`3c14de90`). Offen und ohne Handlung bleiben INFO-Befunde: Mermaid nicht gerendert
   (kein Renderer, kein Gate), „Fristende“ meint in `SPEC-312` Nr. 4 und Nr. 5 zwei Dinge (V-5), zwei Kanten sind
   Schlüsse aus der Zustandsmenge (V-7).
-- **Zweitleser der Spec-Commits nach dem Review** (`implement-slice.md` Schritt 21): `73230b9b` hat die Verifikation
-  gelesen (gleiche Maschine open-iam-w1, anderer Kontext). `3c14de90` (Aufbau von `GOV-E2E-010`, Wort „Kennzahl“) hat
-  allein der Architect gelesen: **ohne zweiten Leser einer anderen Maschine; das Zweitlesen durch w2 und w3 ist
-  nachzuholen.** Die Closure fragt nicht selbst; der Operator fragt über NATS. „Gleiche Maschine, anderer Kontext“
-  ersetzt den Zweitleser einer anderen Maschine nicht.
+- **Zweitleser der Spec-Commits nach dem Review** (`implement-slice.md` Schritt 21): w2 hat `73bb937d`, `3542c7d3`,
+  `73230b9b` und `3c14de90` zweitgelesen (zu `73230b9b`: 0 HIGH, 1 MEDIUM, 2 LOW); der Bericht liegt nicht in diesem
+  Repo, die Zeile stützt sich auf die Auskunft im Auftrag dieser Closure. Aus dem MEDIUM folgte `39f716e5` (`SPEC-312`
+  Nr. 5 gilt nur, solange die Kampagne nicht `CLOSED` ist; Gegenprobe in `GOV-E2E-010`; die Kante `CONFIRMED → LAPSED`
+  trägt die Bedingung): **ohne zweiten Leser einer anderen Maschine; das Zweitlesen zu `39f716e5` steht aus.** Dieser
+  Commit lag nach der Verifikation und ist weder vom Review noch von ihr gelesen. Die Closure fragt nicht selbst; der
+  Operator fragt über NATS. Für `3c14de90` gilt zusätzlich: w2 hat gelesen, w3 nicht.
 - **Lesart der Lücke 4 (Verifikation V-4), weiter offen:** `SPEC-312` Nr. 5 folgt dem Wortlaut von
   [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) d): Auch eine bestätigte Position wird bei
   späterem Ende der Zuweisung `LAPSED`, ihre Entscheidung bleibt im Bericht. Die Abstimmung mit dem Operator fehlt.
@@ -248,7 +250,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/zusage-ohne-prueffall` (Verifikation V-1); die Klasse ist verkörpert, hier trug allein der Lauf der
   Verifikation. (2) Eine Entscheidung der Spezifikation, die enger ist als der Wortlaut des Lastenhefts, wurde zuerst
   getroffen und erst im Review korrigiert (F-1): `BEO-ALL/spezifikation-ueber-das-lastenheft-gebaut`, Stand offen, nun
-  zwei Belege. (3) Zwei Spec-Commits nach dem Review, einer ohne zweiten Leser: `BEO-ALL/spec-commit-nach-dem-review`
+  zwei Belege. (3) Fünf Spec-Commits nach dem Review, `39f716e5` ohne zweiten Leser:
+  `BEO-ALL/spec-commit-nach-dem-review`
   (verkörpert in `implement-slice.md`; die Regel trug hier, weil der Bericht den Commit mit Hash nennt). Kein Eintrag
   erreicht mit diesem Slice erstmals 3×; `spezifikation-ueber-das-lastenheft-gebaut` steht bei 2.
 - **Beobachtungs-Register (`../observations/`):** drei Belege nach vorhandenen Klassen, keine neue:
