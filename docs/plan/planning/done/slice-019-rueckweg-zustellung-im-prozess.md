@@ -83,7 +83,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (§7).
 - [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
-      Beleg (§7): Anker — kein Feld `liegt in`, nichts verkörpert; Folge-Slice — slice-127 Punkt C, slice-022;
+      Beleg (§7): Anker — kein Feld `liegt in`, nichts verkörpert; Folge-Slice — slice-128 Punkt C, slice-022;
       Register — sechs Dateien `evidence/slice-019.md`.
 
 ## 3. Plan (vor Code)
@@ -146,7 +146,7 @@ dasteht.
 - Das Ereignis `MESSAGING_DELIVERY_RETURN` steht in der Kette der Installation; die abschließende Liste der Ereignisse
   der Installation in [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im
   Glossar „Audit der Installation“ nennt es nicht. — **Ausgang:** weiter offen; Träger: Lastenheft-Change in
-  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) Punkt C
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt C
   (Entscheid des Architects/Operators: der Change ist nötig). Das Ereignis bleibt bis dahin unverändert.
 - Ob die Anleitung dem Betreiber einen messbaren Weg gibt, den Ausgang vor der Rückkehr zu prüfen: Die Spezifikation
   führt dafür keine Kennzahl, die Anleitung nennt die Grenze. Der Trigger von
@@ -224,7 +224,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`, betrifft aber Prosa eines Ablaufs, kein Diagramm; die Klasse
   bleibt bei zwei Belegen, ob F-2 dazugehört, entscheidet der Architect.
 - **Folge-Slices:**
-  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt C (Ereignis der Rückkehr in der Liste der Installation in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar);
   [slice-022](../open/slice-022-restore-ohne-broker-merkmal.md) (Überschneidung im Absatz zu Ablage und Merkmal;
@@ -235,7 +235,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Risiken aus §6:** (1) Start mit Broker ohne Ausweg: entfallen, Träger `deliveryReturn`, geprüft von `E2E-048`.
   (2) Lastenheft-Zeile „nicht zugesagt“: entfallen (Lesart A), kein Change an
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen). (3) Ereignis
-  nicht in der Liste der Installation: weiter offen, Träger slice-127 Punkt C. (4) Kennzahl der offenen Zeilen: weiter
+  nicht in der Liste der Installation: weiter offen, Träger slice-128 Punkt C. (4) Kennzahl der offenen Zeilen: weiter
   offen, als Negativ akzeptiert, Träger die Zeile `wave-006-adapter` der
   [Roadmap](../in-progress/roadmap.md). (5) Überschneidung mit slice-018 und slice-022: weiter offen, Träger beide
   Slices.
