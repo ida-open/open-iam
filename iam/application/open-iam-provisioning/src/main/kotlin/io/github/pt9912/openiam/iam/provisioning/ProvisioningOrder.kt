@@ -2,9 +2,11 @@ package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.TargetGrant
@@ -285,6 +287,8 @@ object TargetObjectJson {
         is TypedValue.Text -> mapOf("text" to value.value)
         is TypedValue.Bool -> mapOf("bool" to value.value)
         is TypedValue.Integer -> mapOf("integer" to value.value)
+        is UndeterminedValue, is PseudonymizedValue ->
+            throw IllegalArgumentException("${value::class.simpleName} ist kein Vergleichswert eines Auftrags")
     }
 
     private fun value(m: Map<*, *>): TypedValue = when {

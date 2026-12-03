@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -23,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.AuditJson
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -556,6 +558,9 @@ private fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
         is TypedValue.Text -> statement.setString(index, value.value)
         is TypedValue.Bool -> statement.setBoolean(index, value.value)
         is TypedValue.Integer -> statement.setLong(index, value.value)
+        is UndeterminedValue, is PseudonymizedValue -> throw IllegalArgumentException(
+            "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
+        )
     }
 }
 

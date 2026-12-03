@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.TenantId
 
 /**
  * Eine Berechtigung erlaubt eine Aktion an jedem Objekt eines Typs im Mandanten, ohne Typ eine mandantenweite
@@ -16,7 +18,8 @@ data class Grant(val permission: String, val action: String, val typeId: String?
  * passende Zuteilung `DENY` (Deny-by-default, SPEC-126).
  *
  * Grenze: Die ausgelieferte Policy wertet Modelle aus (SPEC-384); diese Zuteilung hat kein Modell, keine Bedingungen
- * und keine Rollen.
+ * und keine Rollen, liest die Lesesicht nicht und hält keine Festlegungen je Mandant. Für die Installation
+ * verweigert sie jede Aktion.
  */
 class GrantPolicy(grants: Collection<Grant>) : PolicyPort {
     private val byPermission = grants.groupBy { it.permission }
@@ -30,4 +33,11 @@ class GrantPolicy(grants: Collection<Grant>) : PolicyPort {
         }
         return PolicyDecision(if (allowed) PolicyDecision.Outcome.ALLOW else PolicyDecision.Outcome.DENY)
     }
+
+    override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) = requests.map { decide(view, it) }
+
+    override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest) =
+        PolicyDecision(PolicyDecision.Outcome.DENY)
+
+    override fun deleteTenant(tenantId: TenantId) = Unit
 }
