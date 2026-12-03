@@ -12868,7 +12868,7 @@ voraus.
    muss jede erste Antwort `X-SF-Paging: snapshot` tragen; fehlt der Kopf oder nennt er `offset`, gilt die Entität als
    nicht lesbar. Eine fehlende, doppelte oder außerhalb von `endpoints` liegende Folgeseite verwirft das Ergebnis.
 6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute: bei der Quelle `runDate` nach
-   SPEC-358 Nr. 1, beim Connector der Tag in der Zeitzone der Installation) und `toDate=9999-12-31`; ohne Angabe
+   SPEC-358 Nr. 1, beim Connector der Tag des Versuchs nach SPEC-507 Nr. 4) und `toDate=9999-12-31`; ohne Angabe
    lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer Person bzw. einem Beschäftigungsverhältnis dabei
    ein Satz, folgt eine zweite Abfrage allein mit `toDate=9999-12-31`, gefiltert mit `in` in Blöcken von höchstens 1000
    Werten. Es zählt der heute geltende Satz, sonst der früheste künftige, sonst der jüngste vergangene; bei mehreren
@@ -12926,15 +12926,17 @@ Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors
    `delayedVisibility` wahr, `writtenFields` die Feldschlüssel aller `attributes`,
    `identifyingFields` leer.
 4. **Person:** Gelesen wird die Entität des Abgleichsmerkmals mit Filter auf seinen Wert; externe Kennung ist
-   `personIdExternal`. Es zählt
-   allein eine Person der Grundmenge nach SPEC-506 Nr. 3, mit derselben Behandlung von `hiringNotCompleted`; Angehörige
-   und Bewerber werden nie beschrieben. Ist `hiringNotCompleted` einer getroffenen Person nicht erkennbar, endet der
-   Auftrag mit `INSUFFICIENT_RIGHTS` ohne Schreiben, und das Lesen der Bestandsaufnahme scheitert. Jedes Lesen von
-   `User` nennt `status in 't','f','T','F','e','d'`, damit ein inaktiver Benutzer weder fehlt noch einen Treffer
-   eindeutig erscheinen lässt. Führen die Metadaten `EmpEmployment` nicht, etwa an einem Mandanten ohne Employee
-   Central, ist das `TARGET_DEFINITION_MISSING`. Keine Person ist `TARGET_DEFINITION_MISSING`, mehrere sind
-   `MATCH_AMBIGUOUS`. Für `User` gilt das vorrangige Beschäftigungsverhältnis nach SPEC-506 Nr. 4; ist es nicht
-   eindeutig, ist das `MATCH_AMBIGUOUS`. Fehlt der Benutzer, ist das `TARGET_DEFINITION_MISSING`.
+   `personIdExternal`. Es zählt allein eine Person der Grundmenge nach SPEC-506 Nr. 3, mit derselben Behandlung von
+   `hiringNotCompleted`; Angehörige und Bewerber werden nie beschrieben. Ist `hiringNotCompleted` einer getroffenen
+   Person nicht erkennbar, endet der Auftrag mit `INSUFFICIENT_RIGHTS` ohne Schreiben, und das Lesen der
+   Bestandsaufnahme scheitert. Jedes Lesen von `User` nennt `status in 't','f','T','F','e','d'`, damit ein inaktiver
+   Benutzer weder fehlt noch einen Treffer eindeutig erscheinen lässt. Führen die Metadaten `EmpEmployment` nicht, etwa
+   an einem Mandanten ohne Employee Central, ist das `TARGET_DEFINITION_MISSING`. Keine Person ist
+   `TARGET_DEFINITION_MISSING`, mehrere sind `MATCH_AMBIGUOUS`. Für `User` gilt das vorrangige Beschäftigungsverhältnis
+   nach SPEC-506 Nr. 4, mit dem Tag des Versuchs als `runDate`: Der Connector bildet ihn aus dem Port `Clock` (SPEC-226
+   Nr. 4), den ihm die Komposition bei der Konstruktion übergibt, als Kalendertag in der Zeitzone des Mandanten
+   (SPEC-339 Nr. 2); ist es nicht eindeutig, ist das `MATCH_AMBIGUOUS`. Fehlt der Benutzer, ist das
+   `TARGET_DEFINITION_MISSING`.
 5. **Sollzustand:** Allein bei `ACTIVE` schreibt der Connector; bei `DISABLED` und `DELETED` ruft das
    Framework ihn nicht auf, und der Auftrag ist `VERIFIED`, ohne zu schreiben und ohne zu lesen (SPEC-225 Nr. 8). Ein
    Attribut ohne Wert ändert nichts, abweichend von SPEC-450 Nr. 2 c): Die Zielvorgabe nennt es nicht (SPEC-225 Nr. 8),
@@ -13008,7 +13010,7 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 | `SF-E2E-015` | Inaktiver Benutzer: Abgleich über `User` mit einem aktiven und einem inaktiven Benutzer verschiedener Personen; Schreiben auf `User` und auf einen E-Mail-Satz einer Person mit inaktivem Benutzer; Metadaten ohne `EmpEmployment` und leere Grundmenge: Auftrag, Sperrauftrag und Bestandsaufnahme | `MATCH_AMBIGUOUS`; `OPERATION_UNSUPPORTED`, kein Satz geschrieben, ohne die Parameter für Inaktive; `TARGET_DEFINITION_MISSING`, der Sperrauftrag `VERIFIED` ohne Lesen, bzw. gescheiterte Bestandsaufnahme |
 | `SF-E2E-016` | (1) Nach `VERIFIED` ändert der Test am Ziel einen geschriebenen Wert einer verwalteten Person; Reconciliation mit `DRIFT_POLICY` `RECONCILE_MANAGED`; (2) derselbe Fall mit `REPORT_ONLY` (SPEC-182); (3) bei einer nicht verwalteten Person liegt ein anderer Wert im selben Feld; Reconciliation; (4) ein Auftrag auf die nicht verwaltete Person, danach seine Wiederaufnahme; (5) ein Auftrag in Quarantäne durch erschöpfte Wiederholungen, je Wiederaufnahme und Verwerfen durch berechtigte Principals | (1) `DRIFT_DETECTED`, ein neuer Auftrag mit neuer Command-ID führt den Wert durch Schreiben des einen Satzes zurück, durch Lesen verifiziert; (2) erkannt und gemeldet, kein Auftrag, kein schreibender Aufruf; (3) die nicht verwaltete Person ist vor und nach den Läufen gleich, das Journal zeigt keinen schreibenden Aufruf auf sie; (4) `QUARANTINED` mit `SCOPE_VIOLATION`, die Wiederaufnahme `PROVISIONING_RESUME_REJECTED`; (5) `PROVISIONING_DECISION` mit `RESUMED` bzw. `DISCARDED` (SPEC-123) |
 | `SF-E2E-017` | (1) Abgleichs- und Auswahlwert mit `'`, `)`, `%27` und dem Bruchstück eines `$filter`, bei Quelle und Connector; (2) ein Wert mit einem Steuerzeichen; (3) Antwort auf die Metadaten mit DTD und externer Entität; (4) zwei Aufträge zugleich für dieselbe Person; (5) Log, Audit und Aufträge aller Läufe nach Token, Assertion und privatem Schlüssel durchsucht | (1) der Wert geht als Literal in Filter und Schlüssel (`'` verdoppelt) und trifft allein die gemeinte Person; (2) der Wert wird nicht gesendet, der Lauf bzw. der Auftrag scheitert ohne Änderung; (3) die Entität der DTD wird nicht aufgelöst, die Antwort ist nicht auswertbar (`SOURCE_FORMAT_INVALID`, beim Connector endet der Auftrag ohne Schreiben dauerhaft); (4) das Journal zeigt nie zwei zugleich laufende Schreibaufrufe für eine Person; (5) keine Funde (SEC-84, SEC-85) |
-| `SF-E2E-018` | (1) Austritt am Rand, Uhr des Frameworks fixiert: Verhältnis mit `endDate` gleich dem Tag des Laufs; (2) Lauf um 00:30 Ortszeit in `Europe/Berlin` (in UTC noch der Vortag) mit `endDate` gleich diesem Vortag; (3) Person mit zwei nicht beendeten Verhältnissen, beide mit verschiedenem Wert in der Austrittsspalte; (4) Wiedereinstellung: ein beendetes ohne Wert neben einem laufenden mit künftigem Wert; (5) Metadaten bzw. Antwort ohne `endDate`, ohne `isECRecord`, ohne `assignmentClass`; (6) `endDate` leer an allen Verhältnissen | (1) Nicht beendet, kein Rückfall auf `endDate`; (2) beendet nach dem Ortstag, nicht nach UTC; (3) das späteste der beiden Daten; (4) das künftige Datum des laufenden; (5) je `SOURCE_UNAVAILABLE` ohne Änderung, nie ein leerer Erfolg; (6) alle laufend, kein Austrittsdatum (Grenze, SPEC-506 Nr. 9) |
+| `SF-E2E-018` | (1) Austritt am Rand, Uhr des Frameworks fixiert: Verhältnis mit `endDate` gleich dem Tag des Laufs; (2) Lauf um 00:30 Ortszeit in der Zeitzone des Mandanten `Europe/Berlin` (in UTC noch der Vortag) mit `endDate` gleich diesem Vortag; (3) Person mit zwei nicht beendeten Verhältnissen, beide mit verschiedenem Wert in der Austrittsspalte; (4) Wiedereinstellung: ein beendetes ohne Wert neben einem laufenden mit künftigem Wert; (5) Metadaten bzw. Antwort ohne `endDate`, ohne `isECRecord`, ohne `assignmentClass`; (6) `endDate` leer an allen Verhältnissen; (7) Auftrag des Connectors um 00:30 Ortszeit des Mandanten `Europe/Berlin` (in UTC noch der Vortag), Person mit zwei Verhältnissen: das als vorrangig gekennzeichnete mit `endDate` gleich diesem Vortag, das andere laufend ohne `endDate`; (8) Lauf in `APPLYING`, der nach Mitternacht erneut liest | (1) Nicht beendet, kein Rückfall auf `endDate`; (2) beendet nach dem Ortstag, nicht nach UTC; (3) das späteste der beiden Daten; (4) das künftige Datum des laufenden; (5) je `SOURCE_UNAVAILABLE` ohne Änderung, nie ein leerer Erfolg; (6) alle laufend, kein Austrittsdatum (Grenze, SPEC-506 Nr. 9); (7) der Auftrag schreibt auf den Benutzer des anderen Verhältnisses (nach dem Ortstag beendet ist das erste), nicht auf den des als vorrangig gekennzeichneten; (8) dasselbe `runDate` und derselbe `digest`, kein `SOURCE_APPLY_INCOMPLETE` |
 | `SF-E2E-019` | (1) Datensatz mit `defect` und Austritt, Rand der Auswahl und Eintritt: zwei laufende, beide mit Datum in der Austrittsspalte, und eine andere Angabe nicht eindeutig; (2) ein nicht beendetes Verhältnis mit zwei verschiedenen Werten in der Austrittsspalte neben einem mit Wert; (3) dasselbe bei allen beendet; (4) Datensatz mit `defect` und Wert in `exitDateColumn` eines eigenen Adapters; (5) Korrelationsspalte (`User.username`) selbst nicht eindeutig bei Datum in der Austrittsspalte; (6) zwei laufende mit gesetztem `User.isPrimaryAssignment`, verschiedener bzw. gleicher Wert; (7) zwei beendete mit gleichem spätestem `endDate`, verschiedener bzw. gleicher Wert; (8) zwei laufende ohne vorrangiges mit verschiedenem `startDate`, mit vorrangigem, ohne laufendes | (1) `INVALID` mit `EXIT_APPLIED` und dem spätesten Datum; (2) `INVALID` mit `EXIT_APPLIED`, spätester Wert; (3) dasselbe; (4) `INVALID`, kein Austritt, kein Austrittsdatum aus dem Datensatz; (5) `INVALID`, keine Identität getroffen, kein Austritt; (6) `defect` bzw. der Wert; (7) `defect` bzw. der Wert; (8) `defect` und `INVALID`, `startDate` des vorrangigen, `startDate` des vorrangigen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)) |
 
 ## 14. Lebenszyklus der Identität und Governance
@@ -16335,9 +16337,10 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Datensatz mit `defect` ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c), SPEC-359 Nr. 7
    a), SPEC-506 Nr. 5); an jedem anderen ist er `INVALID` ohne Austritt
    ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)). `runDate` ist der
-   Kalendertag des Laufs in `LIFECYCLE_TIME_ZONE` (SPEC-339 Nr. 2), den das
-   Framework aus dem Port `Clock` bildet (SPEC-226 Nr. 4); der Adapter liest keine eigene Uhr, der CSV-Adapter wertet
-   `runDate` nicht aus.
+   Kalendertag des Laufs in der Zeitzone des Mandanten (SPEC-339 Nr. 2; sie ist `LIFECYCLE_TIME_ZONE`, bis eine Änderung
+   für den Mandanten angepasst ist), den das Framework beim Planen aus dem Port `Clock` bildet (SPEC-226 Nr. 4) und im
+   `SourceRun` festhält; das erneute Lesen nach SPEC-359 Nr. 8 übergibt denselben Tag. Der Adapter liest keine eigene
+   Uhr, der CSV-Adapter wertet `runDate` nicht aus.
    Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und
    `open-iam-source-successfactors` (Adaptertyp `successfactors`, SPEC-506); weitere Quellen sind eigene Adapter,
    die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Nr. 2 bis 4 und 7 gelten allein
@@ -16467,7 +16470,7 @@ f), g) und h).
      tenantId, runId, sourceId, kind: REQUESTED | SCHEDULED | PROBE,
      state: RUNNING | HELD | APPLYING | APPLIED | PROBED | FAILED | EXPIRED | SUPERSEDED,
      configVersion, bindingDigest, sourceDigest?, planDigest?, requestedBy?, releasedBy?, lossBase?, changeBase?,
-     startedAt, heldAt?, dueAt?, endedAt?, holdReasons[], endReason?, failureCode?, causes, version
+     startedAt, runDate, heldAt?, dueAt?, endedAt?, holdReasons[], endReason?, failureCode?, causes, version
    }
    ```
 
@@ -16581,7 +16584,8 @@ f), g) und h).
 8. **Abbruch und Wiederaufnahme:** Ein Lauf in `RUNNING`, der kein Probelauf ist, plant nach abgelaufener Lease erneut;
    ein Probelauf führt keine Lease (Nr. 3) und wird nicht erneut geplant: Bricht sein Worker ab, bleibt er ohne Wirkung
    in `RUNNING`, bis ihn das Entfernen der Quelle (SPEC-356 Nr. 6) oder ein Restore (SPEC-366 Nr. 8) `EXPIRED` setzt.
-   Ein Lauf in `APPLYING` liest die Quelle erneut; weicht `digest` von `sourceDigest` ab, endet er in `FAILED` mit
+   Ein Lauf in `APPLYING` liest die Quelle erneut, mit dem `runDate` des Laufs; weicht `digest` von `sourceDigest` ab,
+   endet er in `FAILED` mit
    `SOURCE_APPLY_INCOMPLETE`, sonst setzt er die offenen Einträge fort. Vorübergehende Fehler werden nach
    `JOB_RETRY_POLICY` wiederholt; sind die Versuche erschöpft, endet er ebenso. Angewandte Einträge bleiben, und der
    nächste Lauf führt den Rest zum Sollstand. Durch `commandId` und den Abgleich gegen den Stand ist jede Änderung genau
@@ -19381,3 +19385,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Signatur der Art `KEY_AND_CERTIFICATE_CHAIN` des `SecretValue`: `PrivateKey` und Liste von `X509Certificate`, das eigene Zertifikat zuerst (SPEC-095 f)) |
 | 2026-12-03 | Ob der Schlüssel der Datei zum ersten Zertifikat gehört, wird nicht geprüft; eine Fehlpaarung zeigt sich beim Aufbau der TLS-Verbindung (SPEC-187 Nr. 13 a)) |
 | 2026-12-03 | SAP SuccessFactors: Abläufe und Orakel der Prüffälle `SF-E2E-002`, `-003`, `-004`, `-011`, `-012`, `-016` bis `-019` tragen dieselben Ziffern, je Orakel die Ziffern der Abläufe, die es bewertet; kein Fall ändert sich inhaltlich (SPEC-508) |
+| 2026-12-03 | SAP SuccessFactors: `runDate` gilt in der Zeitzone des Mandanten, wird beim Planen im `SourceRun` festgehalten und beim erneuten Lesen in `APPLYING` wiederverwendet; der Connector bildet den Tag des Versuchs aus `Clock`, den ihm die Komposition übergibt; Prüffall `SF-E2E-018` (SPEC-358 Nr. 1, SPEC-359 Nr. 1 und Nr. 8, SPEC-505 Nr. 6, SPEC-507 Nr. 4) |
