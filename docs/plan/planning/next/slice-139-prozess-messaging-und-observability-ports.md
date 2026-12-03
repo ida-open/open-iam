@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-454` · `SPEC-491` · `SPEC-429` · `SPEC-455` · `SPEC-401` · `SPEC-457` · `SPEC-279`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-139`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
