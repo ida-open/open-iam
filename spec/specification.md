@@ -12916,8 +12916,11 @@ Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors
    eindeutig, ist das `MATCH_AMBIGUOUS`. Fehlt der Benutzer, ist das `TARGET_DEFINITION_MISSING`.
 5. **Sollzustand:** Allein bei `ACTIVE` schreibt der Connector; bei `DISABLED` und `DELETED` ruft das
    Framework ihn nicht auf, und der Auftrag ist `VERIFIED`, ohne zu schreiben und ohne zu lesen (SPEC-225 Nr. 8). Ein
-   Attribut ohne Wert ändert nichts; geprüft werden allein Attribute mit Wert. Im Sinn von SPEC-137 Nr. 11 g) lässt sich
-   kein Wert ohne Nachfolger entfernen: Ein Entzug allein sendet nichts, und ein Ersatz geschieht in einem Schreiben.
+   Attribut ohne Wert ändert nichts, abweichend von SPEC-450 Nr. 2 c): Die Zielvorgabe nennt es nicht (SPEC-225 Nr. 8),
+   `readState` meldet für das Feld keine Differenz, der Wert im Ziel bleibt, und der Auftrag ist seinetwegen weder
+   abgewiesen noch offen; über `VERIFIED` entscheidet das Lesen der Attribute mit Wert. Ein Ersatz geschieht in einem
+   Schreiben (Nr. 7). Einen Wert ohne Nachfolger entfernt der Connector nie und meldet auch keinen abgewiesenen Entzug
+   (SPEC-137 Nr. 11 h) (3) kommt nicht zur Anwendung).
 6. **Prüfung gegen die Metadaten** vor dem ersten Schreiben eines Auftrags, für jedes verlangte Feld: Entität oder
    Eigenschaft fehlt: `TARGET_DEFINITION_MISSING`; Entität nach Nr. 2 nicht schreibbar, Geschäftsschlüssel nicht
    gedeckt oder Eigenschaft ein Geschäftsschlüssel: `MAPPING_VIOLATION`; für `upsert` Entität oder Eigenschaft nicht
@@ -12975,7 +12978,7 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 | `SF-E2E-008` | Abgleichsmerkmal ohne Person, mit einer ohne Beschäftigungsverhältnis, mit allein einem Bewerber bzw. mit zwei Personen; Person ohne Zuordnung ohne Erstübernahme | Kein Schreiben; `TARGET_DEFINITION_MISSING`, `MATCH_AMBIGUOUS` bzw. `SCOPE_VIOLATION` (SPEC-365 Nr. 2 e)) |
 | `SF-E2E-009` | Metadaten: Feld fehlt, nicht änderbar, Pflichtfeld beim Anlegen unbedient, Entität zeitlich gestaffelt | Kein schreibender Aufruf; `reasonCode` nach SPEC-507 Nr. 6 |
 | `SF-E2E-010` | Abbildungen auf `User.status`, `User.password`, `operation`, Schlüssel, `PerPerson`, `EmpJob`, `User.username` ohne Freischaltung | Je `CONNECTOR_CONFIGURATION_INVALID`, keine Änderung, kein Auftrag |
-| `SF-E2E-011` | Identität nacheinander `DISABLED` je Grund, `DELETED`, dann Löschen; Attribut ohne Wert bei Wert im Ziel | Kein schreibender Aufruf; Löschen gelingt, offene Aufträge verworfen; Wert bleibt |
+| `SF-E2E-011` | Identität nacheinander `DISABLED` je Grund, `DELETED`, dann Löschen; Reconciliation bei `DISABLED`; Attribut ohne Wert bei Wert im Ziel, einmal allein und einmal neben einem Attribut mit neuem Wert | Kein schreibender Aufruf; Löschen gelingt, offene Aufträge verworfen; bei `DISABLED` kein Lesen, kein `DRIFT_DETECTED`, kein Auftrag; Wert bleibt, allein: `VERIFIED` ohne Schreiben; daneben: das andere Attribut geschrieben und gelesen, der Auftrag `VERIFIED`, nie abgewiesen oder in Quarantäne wegen des leeren |
 | `SF-E2E-012` | Kreislauf: je Vorlage und Freigabe auf beiden Seiten; Feld der Quelle `PerEmail` mit Art A, Ziel Art B; Quelle `isPrimary`, Ziel Art B; Quelle `User.email`; gleichzeitige Freigabe beider Seiten | Abweisung mit Feldpfad; Art A und B angenommen; die beiden anderen abgewiesen; höchstens eine Freigabe gelingt |
 | `SF-E2E-013` | Bestandsaufnahme mit zugeordneter, zuordenbarer und fremder Person; eigene `SuccessFactorsTokenSource` | Einstufung richtig, kein Schreiben; die eigene Tokenquelle wird genutzt |
 | `SF-E2E-014` | Eigener Connector mit eigenem `targetType`, der weder deaktiviert noch löscht und nichts anlegt, mit Zuordnung: Austritt, dann Löschen; derselbe Ablauf an `successfactors` | Beim eigenen verlangt der Auftrag den Entzug, und das Löschen folgt SPEC-125 i) (1) bis (3); allein an `successfactors` kein Schreiben und kein Hindern |
@@ -13261,6 +13264,15 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
    `targetType` nach SPEC-451 Nr. 4, auch nach dem Entfernen des Ziels. Kein anderer `targetType` und keine Meldung
    eines Connectors führt zu ihr; `MappingCheck` hat dafür kein Feld. Der Wert `successfactors` ist dem ausgelieferten
    Connector vorbehalten (SPEC-453 Nr. 2).
+
+   Für die Werte gilt dasselbe: `attributes` der Zielvorgabe nennt bei `successfactors` allein Felder mit Wert; ein Feld
+   ohne Wert fehlt dort (nicht ändern, nicht vergleichen) und ist nie ein Entzug im Sinn von SPEC-137 Nr. 11 f)
+   ([LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) a)). `VERIFIED` heißt bei
+   `DISABLED` und `DELETED`: nichts verlangt, nichts geschrieben, nichts gelesen. Es heißt nicht, dass eine Sperre im
+   Ziel wirkt, und das Audit unterscheidet es nicht von einem `VERIFIED` nach Lesen; das ist akzeptiert, weil Sperre
+   und Austritt in diesem Ziel nichts bewirken, wie das Kriterium sagt, und die Anwenderdokumentation es nennt. Die
+   Drift-Prüfung liest das Ziel für eine Identität in `DISABLED` oder `DELETED` nicht und meldet nichts; allein deshalb
+   entsteht kein Auftrag.
 
 ### SPEC-226 — Zeitgesteuerte Übergänge und Löschfrist
 Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
@@ -19262,3 +19274,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `IN_PROGRESS → VERIFIED` und `RECONCILING → VERIFIED` führen den Vorbehalt des Tresorausfalls (SPEC-119 Nr. 3, SPEC-239 Nr. 2 d)); Prüffall `PSEUDO-E2E-019` (g) für den Weg über `RECONCILING` |
 | 2026-12-03 | Ein Auftrag ohne Wert eines `TOKENIZED`-Attributs braucht bei nicht verfügbarem Tresor keine Auflösung und endet wie sonst (SPEC-239 Nr. 2 d)); Gegenprobe `PSEUDO-E2E-019` (f) |
 | 2026-12-03 | SAP SuccessFactors: Pflichtfälle `SF-E2E-016` (Drift, Fremdbestand, Quarantäne und manuelle Entscheidung statt `PROV-E2E-006`, `-007`, `-009`) und `SF-E2E-017` (OData-Literale, DTD, ein Schreiben je Person, Suche in Log und Audit) (SPEC-508, SEC-84, SEC-85) |
+| 2026-12-03 | SAP SuccessFactors: Attribut ohne Wert fehlt in der Zielvorgabe und ist kein Entzug, der Auftrag bleibt seinetwegen `VERIFIED`; `VERIFIED` bei `DISABLED` und `DELETED` heißt „nichts verlangt“, die Drift-Prüfung liest nicht; Prüffall `SF-E2E-011` (SPEC-507 Nr. 5, SPEC-225 Nr. 8) |
