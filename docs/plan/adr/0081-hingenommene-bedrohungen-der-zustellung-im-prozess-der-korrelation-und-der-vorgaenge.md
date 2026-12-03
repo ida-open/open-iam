@@ -141,8 +141,8 @@ Frist der Risikoakzeptanz ist davon getrennt.
   Person nach Absprache, eine Engine, die Schritte verzögert, fehlende Meldungen der Prüfpunkte bei verworfenem
   Export und ein Schlüssel im Bestand des Mandanten bleiben bestehen.
 - Offen: Für `THR-068`, `THR-071`, `THR-073`, `THR-075` und `THR-076` (Stufe „Hoch“) setzt der Security Owner
-  `residualRisk` herab oder führt eine befristete Risikoakzeptanz; das Release-Gate blockiert bis
-  dahin.
+  `residualRisk` herab oder führt eine befristete Risikoakzeptanz; bleibt `residualRisk` hoch, blockiert das
+  Release-Gate ([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess) Nr. 4).
 - Folgepflicht: Die Anwenderdokumentation nennt dem Betreiber die Grenzen (`komposition.md` bei (a) bis (e), (g)
   und (h), `regelpakete.md` bei (f), `betrieb-audit.md` bei (i) und (j)); der Betreiber alarmiert auf
   `blf.events.delivery.failed` und auf das Ausbleiben der Metrik der Prüfpunkte.
