@@ -1551,10 +1551,12 @@ Pakets wird nicht ausgewertet.
   widerrufen ist, sind `RULE_PACKAGE_INTEGRITY_FAILED` (SPEC-044), ebenso `activate` mit `packageId` und `version`, zu
   denen kein Stand entgegengenommen ist. Bei der Aktivierung ist ein Schlüssel abgelaufen,
   wenn der Zeitpunkt der Aktivierung (Port `Clock`) nicht in `validFrom` bis `validUntil` liegt, auch wenn das
-  `signedAt` der Unterschrift darin liegt (SPEC-185). Eine fehlende Unterschrift, ein Schlüssel ohne
-  Principal, derselbe Schlüssel oder derselbe Principal für beide Rollen und dieselbe Person sind
-  `RULE_PACKAGE_NOT_APPROVED` (SPEC-045). Ein früherer Stand (f)) ist `RULE_PACKAGE_SUPERSEDED`. Jede Abweisung lässt
-  den aktiven Stand unverändert und wird als Ereignis mit `REJECTED` erfasst (h)).
+  `signedAt` der Unterschrift darin liegt (SPEC-185). Ein Schlüssel ist bei der Aktivierung widerrufen, wenn sein
+  `revokedAt` nicht nach dem Zeitpunkt der Aktivierung liegt, auch bei Gleichheit. Eine fehlende
+  Unterschrift, ein Schlüssel ohne Principal, derselbe Schlüssel oder derselbe Principal für beide Rollen und
+  dieselbe Person sind `RULE_PACKAGE_NOT_APPROVED` (SPEC-045). Ein früherer Stand (f)) ist
+  `RULE_PACKAGE_SUPERSEDED`. Jede Abweisung lässt den aktiven Stand unverändert und wird als Ereignis mit
+  `REJECTED` erfasst (h)).
 - f) **Aktivierung und Reihenfolge:** Aktiviert wird nur ein Stand, dessen `sequence` größer ist als die jedes je
   aktivierten Stands desselben `packageId`, beim Berechtigungsmodell als die jedes je aktivierten Stands des Modells
   des Mandanten bzw. der Installation, gleich welches `packageId`
@@ -4087,7 +4089,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-163` | `TARGET_REQUEST_TIMEOUT` | 30 s | Timeout-Budget je Aufruf an das Zielsystem (SPEC-094) |
 | `SPEC-164` | `ORDER_LEASE_DURATION` | 300 s | Dauer, für die ein Worker einen Provisionierungsauftrag hält; der Worker verlängert sie während der Bearbeitung; Fencing nach SPEC-119 Nr. 3 |
 | `SPEC-165` | `PROVISIONING_MAX_ATTEMPTS` | 8 | Höchstzahl der Versuche eines Provisionierungsauftrags; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
-| `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit): ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
+| `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit), für jede Antwort des Ziels mit einem r, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand; ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
 | `SPEC-213` | `JOB_RETRY_POLICY` | Lease `ORDER_LEASE_DURATION` (SPEC-164); Backoff wie `PROVISIONING_BACKOFF` (SPEC-166); Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007); Zustandsübergänge und Ergebnisse eines Auftrags nur per Compare-and-Set auf die `leaseVersion` des übernehmenden Workers | Wiederholung, Lease und Fencing der Recalculation-Aufträge (SPEC-004); ein Worker, dessen Schreibversuch am Compare-and-Set scheitert, verwirft sein Ergebnis |
 | `SPEC-214` | `PROCESS_RETRY_DEFAULTS` | Je Step Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007), Backoff wie SPEC-166, Timeout je Step `ORDER_LEASE_DURATION` (SPEC-164); `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` tragen ihre Frist in der Definition | Defaults von `retryPolicy` und `timeoutPolicy` einer Prozessdefinition, die keine eigenen Werte nennt (SPEC-005, SPEC-124); erschöpfte Policy oder Timeout führt nach `FAILED` |
 | `SPEC-210` | `PROVISIONING_MAX_READ_RETRIES` | 8 | Höchstzahl lesender Wiederholungen eines Auftrags (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand), unabhängig vom Versuchszähler; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; ein Lease-Ablauf ohne abgesetzten schreibenden Aufruf zählt dazu; bei nicht verfügbarem Tresor zählt allein ein Übergang ohne schreibenden Aufruf dazu (SPEC-239 Nr. 2 c)); das erneute Lesen bei verzögerter Sichtbarkeit zählt nicht dazu, es begrenzt `TARGET_VISIBILITY_WINDOW` (SPEC-119 Nr. 3, SPEC-138 Nr. 5); die Wiederaufnahme aus der Quarantäne setzt den Zähler zurück; Prüfung: `PROV-E2E-005` (SPEC-155) |
@@ -4221,7 +4223,8 @@ Mandanten bzw. der Installation, ohne Netz; ein Allowlist-Eintrag ist
 `{ keyId, algorithm, publicKey, principal? { issuer, principalId }, validFrom, validUntil, revokedAt? }`, und ein
 Schlüssel ohne `principal` trägt keine Unterschrift (SPEC-041 c)); bei der Aktivierung muss `signedAt` jeder
 Unterschrift in `validFrom` bis `validUntil` ihres Schlüssels liegen, ebenso der Zeitpunkt der Aktivierung, und kein
-Schlüssel darf zu diesem Zeitpunkt widerrufen sein (`revokedAt` vor der Aktivierung: nicht in der Allowlist). Beim Laden
+Schlüssel darf zu diesem Zeitpunkt widerrufen sein (`revokedAt` zum Zeitpunkt der Aktivierung oder davor: nicht in
+der Allowlist). Beim Laden
 eines bereits aktivierten Pakets prüft die Runtime nur Digest, `installationId`, `scope` und Signaturen gegen die
 Schlüsselhistorie, sodass ein Ablauf oder Widerruf nach der Aktivierung das aktive Paket nicht unladbar macht
 
@@ -8655,8 +8658,10 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      feststellen kann (Deaktivieren eines aktiven Kontos; eine Realm-Rolle, eine Rolle eines gefundenen Clients oder
      eine Gruppe), liefert er den Treffer mit allein diesen Differenzen statt eines Fehlers, damit `apply` sie ausführt.
      Das Lesen danach scheitert nach Nr. 10 b). Dasselbe gilt für eine verlangte Zuordnung der Positivliste, deren Art
-     oder Form das Ziel nicht kennt (SPEC-452 Nr. 3): Ihr Entzug fehlt nicht, sie selbst wird nie zugeordnet, und das
-     Lesen scheitert mit `MAPPING_VIOLATION`. Gibt es keinen Entzug, scheitert schon das erste Lesen.
+     oder Form das Ziel nicht kennt (SPEC-452 Nr. 3): Das Ziel führt keine Zuordnung dieser Art, also gibt es keinen
+     Entzug von ihr, der fehlen könnte; der Treffer trägt die Differenzen der Entzüge, die `readState` ohne sie
+     feststellen kann, und `apply` führt sie aus. Die Zuordnung selbst wird nie zugeordnet, und das Lesen scheitert
+     mit `MAPPING_VIOLATION`. Gibt es keinen solchen Entzug, scheitert schon das erste Lesen.
    - c) **Vorübergehend oder unbekannt:** Für SPEC-137 Nr. 11 c) (2) gelten bei einem schreibenden Aufruf 429
      (vorübergehend, ohne Zielwirkung), 5xx, Zeitüberschreitung und Verbindungsabbruch (unbekannter Ausgang) nach
      SPEC-135. Der Connector sendet danach die übrigen Entzüge, auch nach 429. Scheitert danach das Lesen der
@@ -8668,7 +8673,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    - a) **Standard-Rolle:** Die Realm-Rolle `default-roles-<realm>` (Realm aus `scope`, Vergleich ohne
      Groß-/Kleinschreibung) liefert der Connector weder in `readState` noch in `listAccounts`, und er ordnet sie nie zu
      und entzieht sie nie. `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß
-     (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei
+     (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Nennt die Zielvorgabe sie dennoch in `assignments`, gilt
+     Nr. 5 b) wie für eine Zuordnung, deren Art das Ziel nicht kennt: Sie wird nie zugeordnet, und der Auftrag endet
+     nach den Entzügen dauerhaft mit `MAPPING_VIOLATION`. Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei
      den unmittelbaren Realm-Rollen führt (`KC-E2E-007` (a)). Rechte, die sie vermittelt, meldet das System nicht.
 7. **Paginierung:** Der Zielbestand wird nach SPEC-140 vollständig gelesen; die Seitengröße ist `TARGET_READ_PAGE_SIZE`
    (SPEC-160).
@@ -10085,10 +10092,13 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
         `TARGET_DEFINITION_MISSING`); der andere Teil beendet den Auftrag erst, wenn kein Entzug mehr aussteht.
         Scheitert das Lesen nach den Entzügen dauerhaft, trägt er dessen `reasonCode`.
       - (2) **Entzug nach einem Fehler:** Geht das Deaktivieren oder ein Entzug eines `apply` vorübergehend oder mit
-        unbekanntem Ausgang aus (SPEC-139), sendet der Connector die übrigen Entzüge desselben `apply` dennoch, statt
-        auf den nächsten Versuch zu warten, wo das Ziel dafür getrennte Aufrufe oder Transaktionen kennt, mit ihnen
-        (SPEC-450 Nr. 6 f)); neue Rechte folgen nie (Nr. 11 e)). Jeder dieser Aufrufe geht über `beforeWrite` (SPEC-450
-        Nr. 6 b)) und bleibt damit im Schreibbudget (SPEC-119 Nr. 3); liefert es `STOP`, endet `apply` mit `STOPPED`.
+        unbekanntem Ausgang aus (SPEC-139), sendet der Connector die übrigen Entzüge desselben `apply` dennoch und
+        wartet nicht auf den nächsten Versuch, wo das Ziel getrennte Aufrufe oder Transaktionen kennt (SPEC-450
+        Nr. 6 f)): Jeder weitere Entzug geht für sich. Sendet das Ziel alle Entzüge in einer Transaktion, gibt es
+        keinen weiteren Aufruf: Der Versuch endet mit dem Fehler dieses Aufrufs, und der nächste liest zuerst und
+        sendet, was noch fehlt (Nr. 11 c) (4)). Neue Rechte folgen nie (Nr. 11 e)). Jeder dieser Aufrufe geht über
+        `beforeWrite` (SPEC-450 Nr. 6 b)) und bleibt damit im Schreibbudget (SPEC-119 Nr. 3); liefert es `STOP`, endet
+        `apply` mit `STOPPED`.
         Welche Antworten vorübergehend oder von unbekanntem Ausgang sind, legt die Familie fest (Keycloak: SPEC-220
         Nr. 5 c)). Ohne Verbindung oder Anmeldung gilt Nr. 11 d).
       - (3) **Ergebnis des Aufrufs:** Gingen mehrere Entzüge eines `apply` verschieden aus, ist es der erste Fehler, der
@@ -10574,7 +10584,8 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im Geltungsbere
 5. **Weiterleitungen:** Eine HTTP-Weiterleitung (3xx) wird nur innerhalb des konfigurierten Zielservers verfolgt und nie
    auf eine Verbindung mit niedrigerer Transportsicherheit; Zugangsdaten gehen nie an einen anderen Server. Eine
    Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf niedrigere
-   Transportsicherheit mit `TRANSPORT_NOT_SECURED`. Für LDAP-Referrals gilt SPEC-144 Nr. 6.
+   Transportsicherheit mit `TRANSPORT_NOT_SECURED`; führt sie auf einen anderen Server und zugleich auf niedrigere
+   Transportsicherheit, gilt `SCOPE_VIOLATION`. Für LDAP-Referrals gilt SPEC-144 Nr. 6.
 
 ### SPEC-450 — Port `ProvisioningTarget`: Operationen und Datentypen
 Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) und
@@ -10601,7 +10612,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
                   settings: Map<String, List<String>> }
 
    TargetObject {                                         // Zielvorgabe eines Zielobjekts
-     subjectId, objectClass, matchValue: TypedValue, externalId?, stableId?,
+     subjectId, objectClass, matchValue?: TypedValue, externalId?, stableId?,
      state?: ACTIVE | DISABLED | DELETED,
      attributes?: Map<name, TypedValue?>, container?, assignments?: List<TargetGrant>,
      activationPending?, creation[] CreationProof
@@ -10645,6 +10656,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      und Results ist die der öffentlichen API (SPEC-079). Die Werte der Aufzählungen sind geschlossen (SPEC-121 Nr. 1).
    - a1) `old` und `new` einer Differenz sind `List<TypedValue>?`: die Werte eines Attributs, einwertig als
      Liste mit einem Element; null heißt „nicht vorhanden".
+   - a2) `matchValue` der Zielvorgabe fehlt, wenn die Abbildung für das Abgleichsmerkmal keinen Wert bestimmt
+     (SPEC-340 Nr. 7 d)); `readState` sucht dann nicht darüber (Nr. 5).
    - b) `TargetAccount` führt die Felder nach SPEC-363 Nr. 1, `attributes` als `Map<name, TypedValue>` und
      `memberships` als `List<TargetGrant>`.
    - c) `TargetObject` ist die Zielvorgabe (SPEC-408 Nr. 7 d) (2)): Das Framework bildet sie aus Sollzustand
@@ -14878,8 +14891,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      `open-iam-provisioning` liest davon Zustand mit Grund (Eingabe nach SPEC-225 Nr. 1) und die Person der Identität;
      die Person gilt nach SPEC-348 Nr. 5 und ist unabhängig vom Prinzipal-Link (SPEC-346), denn sie ist bei einer
      Identität der Art `PERSON` sie selbst. `subjectPersonIds` eines Auftrags hält diese Person zur Entstehung des
-     Auftrags, bei einer Dienstidentität das Ziel von `identity_responsible`; sie ist nicht aus Zuordnungen von
-     Principals zusammengesetzt und nie leer. Die Operationen und Signaturen legt der Bau fest;
+     Auftrags, bei einer Dienstidentität das Ziel von `identity_responsible`, ohne diese Relation sie selbst
+     (SPEC-348 Nr. 5); sie ist nicht aus Zuordnungen von Principals zusammengesetzt und nie leer.
+     Die Operationen und Signaturen legt der Bau fest;
    - b) `IdentityLifecycleParticipant` mit den Anlässen erste Aktivierung, Austritt, Sicherheitssperre, Setzen, Ändern
      und Entfernen der Vorgesetzten, Benennen einer Verantwortlichen und Zuordnen eines Principals (SPEC-346 Nr. 9),
      implementiert von `open-iam-access` (Zuweisungen, Ausnahmen, Zugriffe, Meldung der Stellungen `ROLE_OWNER`,
@@ -18485,3 +18499,9 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Typ von `old` und `new` einer Differenz festgelegt: `List<TypedValue>?` (SPEC-450 Nr. 2 a1)) |
 | 2026-12-03 | Handelnder des Ergebnis-Audits der Provisionierung festgelegt; `lastErrorCode` steht nicht im Ereignis (SPEC-123 b), e1)) |
 | 2026-12-03 | Basispaket je Modul als Tabelle bei SPEC-279 Nr. 2 f), gelesen aus dem Quelltext |
+| 2026-12-03 | Ein Ziel mit getrennten Aufrufen sendet die übrigen Entzüge nach einem Fehler weiter; ein Ziel mit einer Transaktion endet den Versuch mit dem Fehler des Aufrufs; die Wartezeit nach `Retry-After` gilt für jede Antwort mit r (SPEC-137 Nr. 11 c) (2), SPEC-166) |
+| 2026-12-03 | Zuordnung mit unbekannter Art in der Zielvorgabe: kein Entzug von ihr, die übrigen Entzüge laufen, das Lesen scheitert; die Standard-Rolle in `assignments` endet nach den Entzügen mit `MAPPING_VIOLATION` (SPEC-220 Nr. 5 b), Nr. 6 a)) |
+| 2026-12-03 | Ein Schlüssel mit `revokedAt` gleich dem Zeitpunkt der Aktivierung gilt als widerrufen (SPEC-041 e), SPEC-185 Anm. 2) |
+| 2026-12-03 | Weiterleitung auf einen anderen Server und zugleich niedrigere Transportsicherheit: `SCOPE_VIOLATION` (SPEC-141 Nr. 5) |
+| 2026-12-03 | `TargetObject.matchValue` nullbar; fehlt es, sucht `readState` nicht darüber (SPEC-450 Nr. 2 a2)) |
+| 2026-12-03 | `subjectPersonIds` einer Dienstidentität ohne Ziel von `identity_responsible`: sie selbst (SPEC-341 Nr. 1 a)) |
