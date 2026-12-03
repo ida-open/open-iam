@@ -173,6 +173,12 @@ ist eine Lifecycle-Rücksprungkante (11).
     Bedingung im Satz:** wahr für den Fall vor Augen heißt nicht wahr für den anderen; steht derselbe Satz auf
     Nachbarseiten, wird nach ihm gesucht, nicht nur die verlinkte Stelle gelesen. Durchsetzung: Review und Verifikation;
     Auflösungs-Trigger: permanent. · seit slice-124
+    **Nennt eine Zusage eine Grenze (Größe, Länge, Zeitfenster, Schwelle, Zählung), hat jede Art der Eingabe, die sie
+    erreicht, einen Fall auf der Grenze selbst:** genau der Wert, einer darüber, leer und abgeschnitten, bei einem Strom
+    ohne Ende; ein Fall daneben belegt den Rand nicht, und die Mutation der Gleichheit (`<` gegen `<=`) muss ihn rot
+    färben. Legt die Spezifikation die Gleichheit nicht fest, ist das eine Lücke mit Kennung, kein Grund für den Fall
+    zu fehlen. Die Regel setzt die Regeln zu Prüffall und tragender Stelle (Mutationsprobe) fort und ersetzt sie nicht.
+    Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-056
     **Eine Lücke der Spezifikation, die beim Zeichnen oder Lesen einer Sicht auffällt, wird in der Spezifikation
     geschlossen oder trägt eine Kennung (Slice in `open/`); die Sicht schweigt sie nicht aus, und §3 nennt sie nicht
     ohne Träger. Ein Diagramm der Sicht wird nach jeder Änderung der Spezifikation gegen deren Stelle gelesen, Kante für
