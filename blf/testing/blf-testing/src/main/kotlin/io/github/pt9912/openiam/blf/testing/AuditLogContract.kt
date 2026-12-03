@@ -1,0 +1,174 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEvent
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Instant
+
+/** Lesemittel des Aufrufers: die festgeschriebene Kette eines Geltungsraums in der Reihenfolge der Kette. */
+fun interface AuditReader {
+    fun chain(scope: TransactionScope): List<AuditRecord>
+}
+
+/**
+ * Aufbau der Fälle von `AuditLog`: Der Port schreibt allein (`append`), der Aufrufer liest über [reader]; er legt die
+ * Mandanten [ContractTenants.A] und [ContractTenants.B] an.
+ */
+class AuditLogSubject(
+    val unitOfWork: UnitOfWork,
+    val log: AuditLog,
+    val reader: AuditReader,
+    val timing: ContractTiming = ContractTiming(),
+)
+
+/** Fälle des Ports `AuditLog` (`portId` [PORT_ID]) nach SPEC-441 Nr. 9 und SPEC-304 Nr. 1. */
+object AuditLogContract {
+    const val PORT_ID = "audit-log"
+    private const val ROOT = "root"
+    private val tenantA = TransactionScope.Tenant(A)
+    private val tenantB = TransactionScope.Tenant(B)
+
+    /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> AuditLogSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, cases)
+
+    private val cases = listOf(
+        ContractCase("PERS-CT-01", ::abortKeepsNothing),
+        ContractCase("PERS-CT-07", ::chainHasNoFork),
+        ContractCase("ISO-06", ::chainsAreSeparate),
+    )
+
+    private fun draft(number: Long) = AuditEventDraft(
+        tenantId = A,
+        auditId = contractId(number),
+        actor = Actor("https://idp", "contract-principal"),
+        action = "contract.action",
+        objectRef = ObjectRef("object", "contract-object", contractId(number).toString(), 1),
+        occurredAt = Instant.parse("2030-01-02T03:04:05Z"),
+        correlationId = "corr-$number",
+        outcome = "SUCCESS",
+    )
+
+    /** Der Kern bildet den Hash; der Fall bildet ihn so, dass jede Verzweigung der Kette sichtbar wird. */
+    private fun seal(number: Long, seen: MutableList<AuditHead>): (AuditHead) -> AuditRecord = { head ->
+        seen += head
+        val previous = head.eventHash ?: ROOT
+        AuditRecord(
+            AuditEvent(draft(number), previous, "e$number>$previous"),
+            Instant.parse("2030-01-02T03:04:06Z"),
+        )
+    }
+
+    private fun AuditLogSubject.append(scope: TransactionScope, tx: Transaction, number: Long): AuditHead {
+        val seen = mutableListOf<AuditHead>()
+        val record = log.append(tx, scope, seal(number, seen))
+        oracle(record.event.eventHash == "e$number>${seen.single().eventHash ?: ROOT}") {
+            "append gab nicht das Ergebnis von seal zurück"
+        }
+        return seen.single()
+    }
+
+    private fun AuditLogSubject.headOf(scope: TransactionScope): AuditHead {
+        val last = reader.chain(scope).lastOrNull()?.event
+        return AuditHead(last?.draft?.auditId, last?.eventHash)
+    }
+
+    private fun linear(chain: List<AuditRecord>): Boolean =
+        chain.indices.all { chain[it].event.previousHash == (if (it == 0) ROOT else chain[it - 1].event.eventHash) }
+
+    /** Abbruch nach `append` und nach dem zweiten lässt die Kette unverändert; festgeschrieben bleibt sie sichtbar. */
+    private fun abortKeepsNothing(subject: AuditLogSubject) = with(subject) {
+        val appends = listOf<(Transaction) -> Unit>({ tx -> append(tenantA, tx, 1) }, { tx -> append(tenantA, tx, 2) })
+        abortAfterEachWrite(unitOfWork, tenantA, appends, PORT_ID) { reader.chain(tenantA).isEmpty() }
+        unitOfWork.execute(tenantA) { tx -> appends.forEach { it(tx) } }
+        val chain = reader.chain(tenantA)
+        oracle(chain.map { it.event.draft.auditId } == listOf(contractId(1), contractId(2)) && linear(chain)) {
+            "die festgeschriebene Kette ist nicht die der beiden append in ihrer Reihenfolge"
+        }
+    }
+
+    /** Zwei gleichzeitige `append` ergeben eine Kette ohne Verzweigung; ein Abbruch lässt den Kopf unverändert. */
+    private fun chainHasNoFork(subject: AuditLogSubject) = with(subject) {
+        concurrentAppends()
+        val before = headOf(tenantA)
+        unitOfWork.abortAfter(tenantA) { tx -> append(tenantA, tx, 9) }
+        oracle(headOf(tenantA) == before) { "ein abgebrochenes append änderte den Kopf der Kette" }
+        val seen = mutableListOf<AuditHead>()
+        unitOfWork.execute(tenantA) { tx -> log.append(tx, tenantA, seal(10, seen)) }
+        oracle(seen.single() == before) { "seal erhielt nach dem Abbruch nicht den Kopf vor dem abgebrochenen append" }
+    }
+
+    private fun AuditLogSubject.concurrentAppends() {
+        val appended = Signal(timing)
+        val finish = Signal(timing)
+        val first = Background(timing) {
+            unitOfWork.execute(tenantA) { tx ->
+                append(tenantA, tx, 3)
+                appended.release()
+                finish.await()
+            }
+        }
+        try {
+            appended.await()
+            val second = Background(timing) { unitOfWork.execute(tenantA) { tx -> append(tenantA, tx, 4) } }
+            val waits = second.stillWaiting()
+            oracle(waits || second.isConflict()) {
+                "ein zweites append erhielt den Kettenkopf, den das erste noch sperrt"
+            }
+            finish.release()
+            first.result()
+            if (waits) {
+                val head = second.result()
+                oracle(head.eventHash == "e3>$ROOT") { "seal des zweiten append erhielt nicht den Kopf des ersten" }
+            }
+        } finally {
+            finish.release()
+        }
+        oracle(linear(reader.chain(tenantA))) { "die Kette hat eine Verzweigung" }
+    }
+
+    /** Ketten von A, B und der Installation sind getrennt; ein Append in B wartet nicht auf den Kopf von A. */
+    private fun chainsAreSeparate(subject: AuditLogSubject) = with(subject) {
+        val appended = Signal(timing)
+        val finish = Signal(timing)
+        val inA = Background(timing) {
+            unitOfWork.execute(tenantA) { tx ->
+                append(tenantA, tx, 5)
+                appended.release()
+                finish.await()
+            }
+        }
+        try {
+            appended.await()
+            val inB = Background(timing) { unitOfWork.execute(tenantB) { tx -> append(tenantB, tx, 6) } }
+            oracle(inB.outcome().isSuccess) { "ein append in B wartet auf den gesperrten Kettenkopf von A" }
+            val installation = Background(timing) {
+                unitOfWork.execute(TransactionScope.Installation) { tx -> append(TransactionScope.Installation, tx, 7) }
+            }
+            oracle(installation.outcome().isSuccess) {
+                "ein append in der Installation wartet auf den Kettenkopf von A"
+            }
+            oracle(inB.result().eventHash == null) { "die Kette von B beginnt nicht mit leerem Kopf" }
+            oracle(installation.result().eventHash == null) {
+                "die Kette der Installation beginnt nicht mit leerem Kopf"
+            }
+        } finally {
+            finish.release()
+        }
+        inA.result()
+        val chains = listOf(tenantA, tenantB, TransactionScope.Installation)
+            .map { scope -> reader.chain(scope).map { it.event.draft.auditId } }
+        oracle(chains == listOf(listOf(contractId(5)), listOf(contractId(6)), listOf(contractId(7)))) {
+            "die Ketten sind nicht getrennt: $chains"
+        }
+    }
+}

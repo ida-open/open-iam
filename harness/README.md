@@ -71,6 +71,7 @@ Diese Datei dupliziert sie nicht.
 | [`make architecture-fixtures`](sensors/architecture-check.md#beispiele) | Die Beispiele in einem a-check-Lauf über eine Kopie des Baums, Befundmenge gegen die erwartete; Schlüsselprobe mit `allow` Exit 2 (`SPEC-082`); passender Stempel wird übernommen (`SPEC-513`) | [ADR-0069](../docs/plan/adr/0069-a-check-allein-als-architektur-pruefer.md), [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [LH-QA-15](../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [`make solid-check`](sensors/solid-check.md) | Inline-Suppression und Schwellen `SPEC-178` bis `SPEC-181` mit Detekt und Konsist; Ausnahmen nach `SPEC-080` in `tools/repo/solid/ausnahmen.txt`; Bericht JSON und JUnit XML | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [LH-FA-20](../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [`make solid-fixtures`](sensors/solid-check.md#beispiele) | Beispiele von `solid-check` in einem Lauf, Befundmenge, Schlüsselzahl der Feldmenge (`SPEC-081`; ohne Zuordnung, Werte, Typen); ungültige Ausnahme, Konfiguration Exit 2 (`SPEC-080`); Stempel | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [LH-FA-20](../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| `make contract-test` | Fälle der Driven Ports aus `blf-testing` gegen Testdoubles; Bericht JSON und JUnit XML, Fixture-Kennung = `ruleId` (`SPEC-081`); Exit 0, 1, 2 (`SPEC-121` Nr. 4); ohne Testumgebung (`SPEC-054`) | [ADR-0060](../docs/plan/adr/0060-kern-ports-und-transaktionsfuehrung.md), [LH-FA-21](../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | `make stempel-check` | Selbstprobe der Hash-Funktion; jeder Stempel unter `stempel/` gehört einer Einheit des letzten `make test` (Test-Task oder Fixture-Satz) und trägt `PASS` ([Skript](../tools/repo/stempel.sh)) | [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | `make gates` | alle inneren Gates | — |
 
@@ -96,7 +97,10 @@ fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem
 `spec/specification.md` in seinem Gate-Abschnitt fest; als Gate dieses Repos behauptet die Tabelle es nicht. Die
 Suppression prüft `make solid-check`. `make architecture-check` prüft `HEX-06` nicht; seine weiteren Grenzen nennt die
 [Sensor-Beschreibung](sensors/architecture-check.md#grenze--was-das-grün-nicht-abdeckt).
-`make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
+`make contract-test` fährt die Fälle der Ports, die `blf-api` deklariert und für die ein Slice Fälle mitgebracht hat,
+gegen Testdoubles; Fälle gegen einen Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299`
+Nr. 1 b)) behauptet die Tabelle nicht. `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei
+Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
 Änderung erst nach grünem `make gates` in den Hauptzweig kommt

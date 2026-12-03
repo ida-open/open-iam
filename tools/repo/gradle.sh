@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|contract
 #         gradle.sh solid <liste> <konfig> <bericht>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
@@ -16,12 +16,15 @@
 # Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
+# `contract` faehrt die Tests des Testkits (Projekt blf-testing) ohne Stempel auf der JDK `default`; die Umgebungsvariable
+# OPENIAM_CONTRACT_BERICHT nennt das Verzeichnis, in das die Faelle ihren Bericht schreiben (SPEC-081). Aufrufer ist
+# tools/repo/contract-test.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
 # Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
 # tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
-# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung` und `solid` holen nichts aus dem Netz: HTTP und
+# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung`, `contract` und `solid` holen nichts aus dem Netz: HTTP und
 # HTTPS des Wrappers zeigen auf einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
@@ -45,9 +48,9 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
+test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | contract) ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|solid" ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|contract|solid" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -97,7 +100,8 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] || [ "$command" = solid ]; then
+	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] || [ "$command" = contract ] ||
+	[ "$command" = solid ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -134,6 +138,7 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+contract) args+=(--offline --dependency-verification strict :blf-testing:test) ;;
 solid)
 	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
 		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")
