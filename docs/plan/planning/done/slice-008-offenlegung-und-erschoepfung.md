@@ -137,7 +137,7 @@ dasteht.
 - Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** weiter offen: Ob
   [`LH-FA-51`](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) die Fehlerkennung der Policy meint,
   entscheidet der Operator als Klarstellung; Träger
-  [`slice-126`](../next/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3). Bis
+  [`slice-126`](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3). Bis
   dahin trägt
   [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
   die Gleichheit nur über die Mandantengrenze.
@@ -200,7 +200,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** [slice-028](../done/slice-028-abweisung-am-aussteller-und-laufausgang.md)
   (Wachstum der Kette der
   Installation, Klasse NS2-M-1);
-  [slice-126](../next/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3,
+  [slice-126](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3,
   Klarstellung zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)).
 - **Carveouts:** keiner.
 - **Validation:** nicht nötig. Der Slice ändert Plan und Dokumente; ein Wert für End-Nutzer entsteht nicht.
