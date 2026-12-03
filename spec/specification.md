@@ -11244,7 +11244,12 @@ sind `User` und `Group`; weitere Typen und Schemaerweiterungen gibt es nicht.
    Ziel PATCH meldet, sonst durch Ersetzen der zuvor vollständig gelesenen Mitgliederliste, die mit der Änderung
    zurückgeschrieben wird, sodass Mitglieder außerhalb der Abbildung erhalten bleiben (SPEC-138 Nr. 6); meldet das Ziel
    ETags, wird `If-Match` verwendet. Die Gruppe ist ein gemeinsames Zielobjekt (SPEC-137 Nr. 12); ohne ETag gilt die
-   Grenze nach SPEC-146 Nr. 9.
+   Grenze nach SPEC-146 Nr. 9. Ein Mitglied setzt der Connector allein mit der `id` eines Benutzers, den er unter dieser
+   `id` gelesen hat; fehlt er, schreibt er nichts an `members`, und SPEC-450 Nr. 2 g) gilt. Das Ziel nimmt als Mitglied
+   auch eine `id` an, die es nicht gibt, und führt die `id` eines gelöschten Benutzers weiter. Die Verifikation liest
+   den Benutzer unter seiner `id` und danach `members`; ein Mitglied ohne Benutzer erfüllt keine Zuordnung und gilt als
+   Mitglied außerhalb der Abbildung (SPEC-138 Nr. 6). Grenze: Löscht ein anderer den Benutzer zwischen Lesen und
+   Schreiben, bleibt seine `id` Mitglied; der Connector entfernt keine `id`, die er nicht als Zuordnung führt.
 3. **Abgleich und Maskierung:** Das Abgleichsmerkmal ist ein in der Abbildung benanntes Attribut (`externalId`;
    speichert das Ziel `externalId` nicht, `userName`). Der Vorab-Abgleich sucht über `filter`. Jeder Wert, der in einen
    Filter eingeht, auch in einen PATCH-Pfadfilter, wird als JSON-String-Literal kodiert, Anführungszeichen und
@@ -11272,10 +11277,13 @@ sind `User` und `Group`; weitere Typen und Schemaerweiterungen gibt es nicht.
 | 409 mit `scimType` `uniqueness` | Zustand bereits erreicht, soweit das Zielobjekt über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst Wiederverwenden: entspricht der Istzustand dem Sollzustand, `VERIFIED`; betrifft die Verletzung ein anderes Attribut oder Zielobjekt: Quarantäne mit `MATCH_AMBIGUOUS` |
 | 401 | Einmalige Erneuerung der Zugangsdaten, soweit das Verfahren sie zulässt | Erneut 401: dauerhaft, `CREDENTIALS_INVALID` |
 | 403 | Dauerhaft | `INSUFFICIENT_RIGHTS` |
+| Gruppe, die ein Auftrag als Zuordnung (`GROUP`) nennt, ohne sie anzulegen, und die das Ziel nicht führt: Suche über das Abgleichsmerkmal ohne Treffer oder 404 auf ihre `id`; die Zeile geht der folgenden vor | Dauerhaft | `TARGET_DEFINITION_MISSING`; die Gruppe wird nicht angelegt und kein Mitglied gesetzt; Entzüge sind gesendet (SPEC-450 Nr. 6 f)) |
 | 404 auf eine bekannte externe Kennung | Zustand lesen | Fehlt ein verwaltetes Konto, gilt SPEC-450 Nr. 2 g). Sonst, und dort bei `ACTIVE`: Ein über das Abgleichsmerkmal gefundenes anderes Objekt folgt SPEC-365 Nr. 2; fehlt das Objekt auch über das Abgleichsmerkmal, gilt es als nicht vorhanden, und der Auftrag fährt mit dem Vorab-Abgleich fort (SPEC-138 Nr. 3) |
 | 400 einschließlich `scimType`-Fehler, 405, 501, übrige 4xx | Dauerhaft | `OPERATION_REJECTED`; 405 und 501: `OPERATION_UNSUPPORTED` |
 
-Eine 2xx-Antwort allein ist kein Erfolgsnachweis (SPEC-138 Nr. 4).
+Eine 2xx-Antwort allein ist kein Erfolgsnachweis (SPEC-138 Nr. 4). Behält das Ziel beim Ersetzen ein Attribut, das der
+Sollzustand entfernt (etwa ein Dienst, der ein ausgelassenes Attribut nach `PUT` stehen lässt), ist das eine Abweichung
+nach SPEC-138 Nr. 7 und endet nach erschöpften Versuchen mit `VERIFICATION_MISMATCH`.
 
 ### SPEC-144 — LDAP: Operationen, Abgleich, Paginierung und Verweise
 Gilt für LDAP v3 ([LH-RB-09](lastenheft.md#lh-rb-09--ldap-v3-standard): RFC 4510 bis RFC 4519). Das Schema ist
@@ -11976,11 +11984,12 @@ Nr. 3); jedes Szenario prüft zusätzlich, dass keine Zugangsdaten in Auftrag, A
 | SCIM-E2E-003 | Rate Limit (429) mit `Retry-After` r unter, auf und über der Höchstwartezeit und ohne `Retry-After`; Backoff und Höchstwartezeit sind für den Lauf verkürzt konfiguriert | `RETRYABLE`; mit `Retry-After` ist die Wartezeit min(max(Backoff, r), Höchstwartezeit) (SPEC-166), bei r über der Höchstwartezeit also genau die Höchstwartezeit und ohne Jitter auf r; ohne `Retry-After` gilt das Backoff mit Jitter; danach Konvergenz |
 | SCIM-E2E-004 | Treffermenge einer Suche bzw. Zielbestand der Reconciliation über mehrere Seiten, Ressource erst auf einer späteren Seite; Seitenfehler mitten im Lesen | Ressource gefunden und nicht doppelt angelegt; bei Seitenfehler kein `VERIFIED` und keine Anlage |
 | SCIM-E2E-005 | Ungültige Zugangsdaten; vom Ziel abgelehnte Operation; nicht unterstützte Operation | `QUARANTINED` mit `CREDENTIALS_INVALID` bzw. `OPERATION_REJECTED` bzw. `OPERATION_UNSUPPORTED`, keine stille Erfolgsmeldung |
-| SCIM-E2E-006 | Ziel verwirft oder verändert ein Attribut, sodass der Zielzustand vom Sollzustand abweicht | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
+| SCIM-E2E-006 | Ziel verwirft oder verändert ein Attribut oder behält beim Ersetzen eines, das der Sollzustand entfernt (Fault-Proxy), sodass der Zielzustand vom Sollzustand abweicht | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
 | SCIM-E2E-007 | Abgrenzung: Journal der Zielanfragen (geführt vom Fault-Proxy, SPEC-221 Nr. 5) und Socket-Inventar des Prüflings | Keine Bulk-Operation im Journal; das Socket-Inventar (lauschende Ports aus der Socket-Tabelle des Betriebssystems bzw. Containers) enthält während des Laufs keinen lauschenden Port außer den Ports der Allowlist des Prüflings (Health- und Metrik-Port der Anwendung, SPEC-132); jeder andere Port ist ein Befund |
 | SCIM-E2E-008 | Ziel nur ohne Transportabsicherung erreichbar | Verbindung nicht aufgebaut, keine Zugangsdaten gesendet, `QUARANTINED` mit `TRANSPORT_NOT_SECURED` |
 | SCIM-E2E-009 | Eskalation am Ziel (SPEC-212): Unterstützt das Produkt Zugriffssteuerung, versucht der Test mit den Zugangsdaten der technischen Identität unmittelbar am Ziel, eine `Group` zu löschen, in einer Testinstanz mit der Pflichtkonfiguration; Gegenprobe mit einer Identität mit Löschrecht. Er versucht außerdem, eine Ressource eines anderen Typs als `User` und `Group` zu ändern, Schema oder Konfiguration des Dienstes zu ändern, eine Bulk-Operation abzusetzen und ein nicht abgebildetes Attribut eines `User` zu schreiben | Das Ziel verweigert das Löschen, und die Gegenprobe gelingt; sonst `FAIL`. Die Ergebnisse der weiteren Versuche stehen im Bericht (`scimRights`) und entscheiden den Fall nicht. Unterstützt das Produkt keine Zugriffssteuerung, steht der Fall als `notApplicable` mit Begründung im Bericht. Für die Referenz-Testinstanz scim2-server gilt das (kein Rechtemodell, SPEC-221 Nr. 1 b)): Die Begründung nennt das und die Abgrenzungen, die der Lauf dennoch belegt, nämlich `POST /Bulk` mit 501, `PUT` auf `/Schemas/…` mit 405 und ein anderer Ressourcentyp (`POST /Roles`) mit 404 |
 | SCIM-E2E-010 | Gruppe wird nicht gelöscht, Abbildung mit `allowDelete = true`: einer verwalteten Gruppe das letzte Mitglied entziehen; ein Quellobjekt eines Anwendungstyps als `Group` anlegen und löschen; eine Abbildung vorlegen, die Identitäten auf `Group` legt; ein Auftrag mit Sollzustand `DELETED` für eine `Group` (Fehlerinjektion) | Beide Gruppen bestehen; kein `DELETE` auf `/Groups` im Journal; das Vorlegen `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung und Auftrag; der injizierte Auftrag `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf |
+| SCIM-E2E-011 | Mitgliedschaft in einer Gruppe: (a) die Gruppe der Positivliste, die das Ziel nicht führt; (b) ein Benutzer, den die Harness im Ziel gelöscht hat, bevor der Auftrag läuft; (c) ein Benutzer, den die Harness nach dem Lesen und vor dem Schreiben löscht (Fault-Proxy), das Ziel nimmt die `id` an und führt sie weiter | (a) `QUARANTINED` mit `TARGET_DEFINITION_MISSING`, keine Gruppe angelegt, kein Mitglied gesetzt; (b) Auftrag nach SPEC-450 Nr. 2 g), im Journal kein schreibender Aufruf an `members`; (c) nicht `VERIFIED` über das Mitglied ohne Benutzer, nach dem Neulesen gilt SPEC-450 Nr. 2 g), die verwaiste `id` bleibt und gilt als Mitglied außerhalb der Abbildung |
 
 ### SPEC-221 — SCIM: Testinstanz und Konformitätslauf der Integrations-E2E
 Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
@@ -18655,3 +18664,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `E2E-048` um das Scheitern beim Anhängen des Ereignisses der Rückkehr (SPEC-492 Nr. 7 e)); Sicht, Verweise auf die Pflicht, den Aufruf der Rückkehr zu sichern (SPEC-101, SPEC-202 Nr. 6), und Satz zum Restore (SPEC-492 Nr. 7 a)) nachgezogen |
 | 2026-12-03 | `THR-063` steht im Bedrohungsregister statt in der Tabelle der Security-Tests, mit der Grenze der Fehlbedienung bei offenem Ausgang; `E2E-048` nennt `PERSISTENCE_UNAVAILABLE` für das Scheitern beim Anhängen |
 | 2026-12-03 | JDBC-Fehlerklassen: `42710` und `23505` bei gleichzeitiger Anlage wie eine Eindeutigkeitsverletzung, `42704` mit Nachlesen, Klasse XX als wiederholbar, `2BP01` dauerhaft, Entzug ohne `CASCADE` (SPEC-148 Nr. 10, SPEC-149); Pflichtfälle `JDBC-E2E-017` und `JDBC-E2E-018` |
+| 2026-12-03 | SCIM: Zeile für eine fehlende Gruppe der Positivliste, Mitglieder nur mit gelesener `id`, Verifikation über Benutzer und `members`, behaltenes Attribut nach `PUT` als Abweichung (SPEC-142 Nr. 2, SPEC-143); Pflichtfall `SCIM-E2E-011`, `SCIM-E2E-006` um das behaltene Attribut erweitert |
