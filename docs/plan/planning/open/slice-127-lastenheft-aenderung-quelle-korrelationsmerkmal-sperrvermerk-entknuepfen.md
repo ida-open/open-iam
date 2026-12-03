@@ -10,7 +10,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
 [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) (`Proposed`; hält
-die Freigabe der Quellenkonfiguration hin, nicht die zwei Punkte dieses Slice).
+die Freigabe der Quellenkonfiguration hin, nicht die Punkte dieses Slice).
 
 **Berührte Spec-Stellen:** `SPEC-356` (Nr. 3 f)) · `SPEC-362` (Nr. 3) · `SPEC-348` (Nr. 8) · `SPEC-361` (Nr. 6) ·
 `SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 1, Nr. 7 und Nr. 8) · `ARC-093`
@@ -30,7 +30,9 @@ Verbraucher neben einem Messaging-Adapter). Alles ist eine Änderung des Lastenh
 eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe, hier steht keine
 Nummer (`harness/README.md` §Safety).
 
-Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu `slice-031`, Plan `slice-009` §3.
+Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu `slice-031`, Plan `slice-009` §3;
+zu D der Plan `slice-020` §6 und der Vorbehalt von
+[ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md).
 
 **Liefer-Punkte (vier):**
 
@@ -81,7 +83,7 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 
 - Code — der Slice ändert Text des Lastenhefts; Code folgt in einem eigenen Slice, wenn die Entscheidung ihn verlangt.
 - [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) — sie trägt die
-  Hinnahme der Freigabe der Quellenkonfiguration (`THR-043`), nicht diese zwei Punkte; sie bleibt unverändert und
+  Hinnahme der Freigabe der Quellenkonfiguration (`THR-043`), nicht diese Punkte; sie bleibt unverändert und
   steht auf `Proposed`.
 - Eine Änderung des Lastenheft-Umfangs über die vier Punkte hinaus — jede weitere Zusage braucht ihre eigene
   Freigabe des Operators.
@@ -148,6 +150,9 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 
 - Das Lastenheft wird zwischen Plan und Start abgenommen: Dann ist die Änderung ein Change Request statt einer
   Draft-Änderung — **Ausgang:** bei Closure; die Rückführung nach `open` in §4 ist der Weg.
+- Mit D trägt der Slice vier Liefer-Punkte; die Baseline nennt höchstens drei (`modul-05-planning-harness.md` §Ziel-
+  Form: Slice). — **Ausgang:** weiter offen; Träger: w1 entscheidet über die Zerlegung; bis dahin bleibt D ein Punkt
+  dieses Slice, und die Grenze ist überschritten.
 - Die Bedrohungen selbst (`THR-043` Neuanlage, Entknüpfen der eigenen Identität) stehen in `slice-009` §3 mit dem
   Ausgang „offen, Träger dieser Slice“ und im Register; sie sind kein Risiko dieses Slice.
 

@@ -21,9 +21,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-492` Nr. 1 und Nr. 8, `SPEC-428` Nr. 1 und Nr. 3 a), `SPEC-429` Nr. 5 d), `SPEC-004`
 a), f) und l), `SPEC-489`, `SPEC-383`, `SPEC-123` d), `SPEC-386` Nr. 8 e) und Nr. 9 a) (4) und c), die Fehlercodes
 `EVENT_CONFIGURATION_INVALID` und `RECALCULATION_JOB_STATE_INVALID`, die Pflichtfälle `E2E-049`, `E2E-050`, `SEC-99` und
-`SEC-100`, `THR-077` und `THR-078`, `DF-09`, `SPEC-053` c) und die Rückverfolgbarkeit der Anforderungen;
-`spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Rollen des Empfangs). Das
-Lastenheft bleibt unberührt (§6).
+`SEC-100`, `MSG-E2E-009` (`SPEC-307`), `THR-077` und `THR-078`, `DF-09`, `SPEC-053` a) und c) und die Rückverfolgbarkeit
+der Anforderungen; `spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Rollen
+des Empfangs). Das Lastenheft bleibt unberührt (§6).
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-020`)
 
@@ -98,7 +98,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-004` a), f), l), `SPEC-489`, `SPEC-383`, `SPEC-123` d), `SPEC-386` Nr. 8 e), Nr. 9 a) (4) und c), `RECALCULATION_JOB_STATE_INVALID`) | update | Weg 2: `discard` mit `recalculation.resume`, Zustand `DISCARDED`, `RECALCULATION_DECISION` mit `DISCARDED`, Wert danach unbestimmt, Abweisung in jedem anderen Zustand, alles oder nichts mit dem Audit |
 | `spec/specification.md` (`E2E-049`, `E2E-050`, `SEC-99`, `SEC-100`, `THR-077`, `THR-078`, `DF-09`, `SPEC-053` c), Rückverfolgbarkeit) | update | Pflichtfälle mit Negativfall und Fall „Audit scheitert“; Bedrohungen mit Ausgang gemindert; Datenfluss zum erklärten Verbraucher |
 | `spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Verbraucherrollen des Empfangs) | update | Sicht: `DISCARDED` und Verwerfen, erklärter Verbraucher über die Rolle `consumer`, ohne Verweis auf ADR oder Slice |
-| `docs/plan/adr/0081-…`, `docs/plan/adr/0082-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidungen (Proposed), Nachzug der Option D in der Vorgängerin, Index |
+| `docs/plan/adr/0082-…`, `docs/plan/adr/0083-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidungen (Proposed), Nachzug der Option D in der Vorgängerin, Index |
+| `docs/plan/planning/open/slice-127-…` | update | Punkt D: Träger des Lastenheft-Bedarfs (Ausnahme in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) für den erklärten Verbraucher) |
+| `spec/lastenheft.md` | gelesen | [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l); nicht geändert (§6) |
 | `docs/user/komposition.md`, `docs/user/betrieb-messaging.md`, `docs/user/autorisierung-einrichten.md` | update | Aufgabe „Verbraucher neben dem Broker ausdrücklich erklären“, Rolle `consumer`, Verwerfen mit Wirkung auf den Wert, Aktionstabelle |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
@@ -133,30 +135,39 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein verworfener Auftrag lässt einen veralteten berechneten Wert stehen, an dem ein Recht hängt. — **Ausgang:**
-  entfallen; Träger: Der Wert ist danach `UndeterminedValue` mit Vermerk, bis die nächste Berechnung ihn schreibt oder
-  eine berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)), geprüft von `E2E-050`.
+  entfallen; Träger: Der Wert ist danach `UndeterminedValue` mit Vermerk, soweit er noch aus dem verworfenen Stand
+  stammt (ein von einem späteren Auftrag überholter Wert bleibt), bis die nächste Berechnung ihn schreibt oder eine
+  berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)), geprüft von `E2E-050`.
 - Mit eigenem Verbraucher neben dem Broker ist offen, welche Instanz ihm welches Ereignis zustellt und wann eine Zeile
   der Outbox als zugestellt gilt. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 b) und d) (die Instanz, die die
   Nachricht vom geteilten Abonnement erhält; `sentAt` allein mit der Bestätigung des Brokers), geprüft von `E2E-049`.
+- Ein Prozess ohne Adapter neben der Erklärung:
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) gilt in zwei Fällen.
+  Mit Adapter keine Zustellung im Prozess, ein dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern
+  (Ausnahme: der erklärte, `slice-127` Punkt D); nutzt die Installation einen Broker, stellt auch ein Prozess ohne
+  Adapter nicht im Prozess zu (`SPEC-492` Nr. 7 b)). „Ohne Adapter, die Verbraucher stellen nach Nr. 3 zu“ gilt allein
+  in einer Installation ohne Broker. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 a), geprüft von `E2E-049`
+  (Entscheid von w1 am 2026-12-03 auf den Befund F-1 des Reviews).
 - Der Satz in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) „ein
   dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern“ nennt keine Ausnahme; `SPEC-492` Nr. 8 lässt
-  einen ausdrücklich erklärten Verbraucher zu. Verdikt des Architects (dritte Möglichkeit des Konflikt-Pfads): Die
-  Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter offen; Träger:
-  Lastenheft-Change, Punkt D in
-  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md), Entscheid
-  des Operators); Wortlaut-Vorschlag: „Ausgenommen ist ein Verbraucher, den die Komposition bei der Initialisierung
-  ausdrücklich erklärt; er empfängt über den Broker.“ Bis dahin ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation
-  über den Wortlaut hinaus, und `E2E-049` prüft sie.
+  einen ausdrücklich erklärten Verbraucher zu. Plan-Annahme (dritte Möglichkeit des Konflikt-Pfads, vom Review
+  bestätigt): Die Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter
+  offen; Träger:
+  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) Punkt D;
+  die Closure wartet auf die Freigabe des Operators (D1) oder die Rücknahme der Ausnahme (D2). Bis dahin ist `SPEC-492`
+  Nr. 8 eine Festlegung der Spezifikation über den Wortlaut hinaus, und `E2E-049` prüft sie.
 - Die abschließende Liste der Ereignisse der Installation in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar „Audit der
   Installation“: Weg 1 erzeugt kein Ereignis, Weg 2 erzeugt `RECALCULATION_DECISION` in der Kette des Mandanten, wie die
   Wiederaufnahme. — **Ausgang:** entfallen; kein Change des Lastenhefts nötig.
 - [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) nennt den unbestimmten Wert nur nach einer
-  abgewiesenen Neuberechnung (h)); `SPEC-004` l) setzt ihn auch nach dem Verwerfen. Verdikt des Architects: Der Satz
-  schließt andere Anlässe nicht aus, die Spezifikation füllt einen Freiraum und schärft in Richtung der Zusage (kein
-  Recht, kein Konto, keine Zuordnung auf einem Wert, den die Regel nicht mehr ergibt). — **Ausgang:** entfallen; kein
-  Change des Lastenhefts nötig. `E2E-050` in der Release-Stufe prüft eine Festlegung der Spezifikation, keine Zusage des
-  Lastenhefts.
+  abgewiesenen Neuberechnung (h)); `SPEC-004` l) setzt ihn auch nach dem Verwerfen und geht damit über den Wortlaut
+  hinaus. Plan-Annahme (der Review liest sie ebenso): Der Satz schließt andere Anlässe nicht aus, die Spezifikation
+  füllt einen Freiraum in Richtung der Zusage (kein Recht, kein Konto, keine Zuordnung auf einem Wert, den die Regel
+  nicht mehr ergibt); `E2E-050` in der Release-Stufe prüft eine Festlegung der Spezifikation, keine Zusage des
+  Lastenhefts. — **Ausgang:** entfallen; kein Change des Lastenhefts nötig.
+- Die Nachricht eines gesperrten Mandanten erreicht den erklärten Verbraucher, ohne die gemeinsame Rolle anzuhalten. —
+  **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 g), geprüft von `E2E-049`.
 - Die Nummern `THR-077`, `THR-078`, `SEC-99`, `SEC-100` und die ADR-Nummern 0082 und 0083 folgen auf die Nummern, die
   `main` mit [slice-018](slice-018-bedrohungsmodell-zustellung-ports.md) und slice-010 trägt (`THR-076`, `SEC-98`,
   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md));
@@ -165,17 +176,18 @@ dasteht.
   der Integration), die Sicht bleibt dem späteren Slice zum Abgleich.
 - Der Wert nach dem Verwerfen bleibt unbestimmt, wenn weder eine Eingabe sich ändert noch eine Person ihn bestätigen
   kann (keine eingebundene Identitätsverwaltung, unbekannte Urheber). — **Ausgang:** akzeptiert ohne Folge-Slice
-  (Entscheid des Architects): fail-closed und im Anwenderdokument genannt; Träger: der Trigger von
+  (Plan-Annahme): fail-closed und im Anwenderdokument genannt; Träger: der Trigger von
   [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md).
 
 Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): `THR-077` und
 `THR-078` sind gemindert (`SEC-99`, `E2E-049` bzw. `SEC-100`, `E2E-050`). Hingenommen vorgeschlagen sind die
-abweichenden Erklärungen der Instanzen und der erklärte Verbraucher, der die übrigen aufhält, in
+abweichenden Erklärungen der Instanzen, der erklärte Verbraucher, der die übrigen aufhält, und die Preisgabe der
+Ereignisse aller Mandanten an ihn in
 [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md), und das
 Verwerfen eines Auftrags durch einen Berechtigten zu Unrecht in
 [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md). Beide ADRs sind
-`Proposed`; die Hinnahmen gelten erst mit ihrer Annahme durch den Operator, und bis dahin haben diese zwei Bedrohungen
-keinen gültigen Ausgang.
+`Proposed`; die Hinnahmen gelten erst mit ihrer Annahme durch den Operator, und bis dahin haben diese Bedrohungen keinen
+gültigen Ausgang.
 
 ## 7. Closure-Notiz
 
