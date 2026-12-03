@@ -312,30 +312,9 @@ Observability, Keycloak-E2E; Anleitung eigene Policy) nennt kein Bericht eine We
 Roadmap-Zeilen sind in diesem Nachtrag nicht berührt.
 
 **Nachtrag vom 2026-12-03 (`slice-119`): Zuordnung der Teile zu Wellen.** Der Satz „Die Zuordnung steht aus“ oben
-galt am 2026-12-02; er gilt nicht mehr. Den Zustand führt die Roadmap (Spalte „Wichtigste Slices“ der Zeilen
-`wave-002-ports` bis `wave-008-release`, „liest vor dem Bauen“), nicht dieser Nachtrag; die Liste ist die Zuordnung
-vom 2026-12-03. „016“ und „017“ sind die Berichte zu `slice-016` und `slice-017`, „031“ der Bericht der Nachschau zu
-`slice-031`; Befunde, die ein Slice trägt, nennt die Liste mit dem Slice und rührt sie nicht an.
-
-- Identitäten, Governance, Quellen: 014 M-1 bis M-10 trägt `slice-094` (`open/`).
-- Provisionierung und Connectoren: `wave-005-iam` liest 015 M-4, M-5, M-8, M-10; `wave-006-adapter` liest 015 M-3,
-  M-11. Slices: 015 M-6 `slice-060` (`done/`), 031 N-M-1 `slice-065` (`done/`), 031 N-M-5 `slice-034` (`done/`,
-  Archiv `wave-010-durchstich`), 031 N-M-8 `slice-051` und N-M-10 `slice-096` (`open/`).
-- Gates, Release, Lieferkette: `wave-002-ports` liest 016 M-3; `wave-005-iam` den Teil von 016 M-3 zu `HEX-02`;
-  `wave-007-kompositionen` liest 016 M-4, M-5; `wave-008-release` liest 016 M-1 (Rest), M-2, M-8, M-9, M-10 und
-  017 M-1, M-4. Slices: 031 N-M-2 `slice-069` (`done/`, auch der Teil von 016 M-1 zu `SPEC-074` und `SPEC-079`),
-  031 N-M-3 und N-M-9 `slice-098` (`open/`).
-- Persistenz und Restore: `wave-003-persistenz` liest 016 M-6 und 017 M-11 sowie den Teil von 017 M-13 zum Digest der
-  `commandId`; `wave-004-kern` den Teil zum Prüfwert der Urheber, `wave-005-iam` den zu Cursor, Quellen und
-  Ausnehmungen; `wave-008-release` liest 017 M-10 (Restore-Test als Gate).
-- Threat Model, Sicherheitsfälle, Nachweise: `wave-007-kompositionen` liest 017 M-8, M-14; `wave-008-release` liest
-  017 M-5. Slice: 017 M-7 `slice-018` (`open/`).
-- Leistung, Usability, Observability, Keycloak-E2E: `wave-006-adapter` liest 017 M-15, M-17; `wave-008-release` liest
-  017 M-12. Slices: 017 M-9 `slice-097`, 017 M-16 `slice-018` (`open/`).
-- Anleitung eigene Policy: 017 X-1 trägt `slice-096` (`open/`).
-
-Die Zuordnung zu einer Welle ist keine Behebung: Ob die Spezifikation einen Befund heute noch zeigt, prüft die Welle,
-die ihn liest, an ihrem Stand.
+galt am 2026-12-02; er gilt nicht mehr. Die Zuordnung der Befunde zu Wellen und Slices steht in den Zeilen
+`wave-002-ports` bis `wave-008-release` der Roadmap („liest vor dem Bauen“) und in §3 von `slice-119`; der Nachtrag
+führt kein zweites Exemplar, und den Zustand führt die Roadmap.
 
 Die sieben Gates `threat-model-check`, `supply-chain-check`, `dependency-check`, `library-first-e2e`,
 `release-evidence-check`, `publication-check` und `api-compatibility-check` baut `wave-008-release`. Zu

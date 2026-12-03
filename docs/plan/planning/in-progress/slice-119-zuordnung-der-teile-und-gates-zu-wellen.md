@@ -10,7 +10,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-QA-18](../../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene).
 
-**Berührte Spec-Stellen:** — (nur gelesen)
+**Berührte Spec-Stellen:** `SPEC-088` (geändert: eine Angabe in der Release-Zeile, Spec-Commit nach dem Review);
+sonst nur gelesen
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-119`)
 
@@ -34,7 +35,9 @@ soweit ihn kein Slice trägt). Ausgang je Befund: eine Zeile im Abgleich der Clo
 - Befunde, die ein Slice schon trägt (`slice-009`, `slice-018`, `slice-051`, `slice-094` bis `slice-098`,
   `slice-100`, `slice-101`) — ein zweiter Träger wäre doppelter Anspruch; der Abgleich nennt sie und rührt sie nicht an.
 - Der Bau der Gates — Gegenstand der Welle, der sie zugeordnet werden; hier ändert sich allein die Roadmap.
-- Eine Änderung der Spezifikation — gelesen, nicht geändert.
+- Eine Änderung der Spezifikation über die eine Angabe hinaus, die die Release-Zeile von `SPEC-088` um
+  `usability-check` ergänzt (Freigabe des Architects, eigener Spec-Commit nach dem Review, §3 Frage 2) — gelesen, nicht
+  geändert.
 - Eine neue Prüfung, ob die Spezifikation einen Befund heute noch zeigt — die Zuordnung ist keine Behebung; die Welle,
   die den Befund liest, prüft ihn an ihrem Stand, und eine Prüfung hier gäbe einen Stand, der bis dahin altert.
 - Die ungelesenen Teile der Spec-Reviews — Entscheidung des Menschen (E4 der Inventur
@@ -158,6 +161,9 @@ DoD vollständig, Abgleich und Roadmap stimmen überein, Review-Report liegt vor
   Slice in `open/` an.
 - Die Umplanung widerspricht der Reihenfolge der Wellen — **Ausgang:** bei Closure; die Zeile im Drift-Log nennt den
   Grund.
+- Beobachtung: `SPEC-090` verlangt einen Bericht für jedes Target der Release-Zeile von `SPEC-088`, auch für
+  `usability-check`; `SPEC-204` legt seine Form nicht fest — **Ausgang:** weiter offen, Träger `wave-008-release`
+  („liest vor dem Bauen“ in der Roadmap).
 
 ## 7. Closure-Notiz
 
