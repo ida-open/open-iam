@@ -28,7 +28,11 @@ class ProvisioningWorker(
             runTenant(tenantId)
         } catch (failure: RuntimeException) {
             lastFailure.set(failure)
-            log.log(System.Logger.Level.ERROR, "Provisionierung des Mandanten ${tenantId.value} endet mit ${failure::class.java.name}", failure)
+            log.log(
+                System.Logger.Level.ERROR,
+                "Provisionierung des Mandanten ${tenantId.value} endet mit ${failure::class.java.name}",
+                failure,
+            )
             0
         }
     }

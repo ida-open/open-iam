@@ -22,8 +22,8 @@ object ProvisioningLimits {
     const val MAX_READ_RETRIES = 8
 
     /**
-     * `PROVISIONING_BACKOFF` (SPEC-166): 2 s, Faktor 2, Jitter ±20 % aus [random], höchstens 300 s auch nach dem Jitter.
-     * Bei fester Quelle ist die Funktion rein.
+     * `PROVISIONING_BACKOFF` (SPEC-166): 2 s, Faktor 2, Jitter ±20 % aus [random], höchstens 300 s auch nach dem
+     * Jitter. Bei fester Quelle ist die Funktion rein.
      */
     fun backoff(retry: Int, random: Random): Duration {
         val seconds = 2L shl (retry - 1).coerceIn(0, 20)
@@ -48,8 +48,8 @@ object ProvisioningLimits {
 }
 
 /**
- * Übergänge eines Auftrags nach SPEC-119 Nr. 3 als reine Funktionen; jeder erhöht `version`. Was gespeichert wird, schreibt
- * der Aufrufer per Compare-and-Set auf `leaseVersion` und `version` der Eingabe.
+ * Übergänge eines Auftrags nach SPEC-119 Nr. 3 als reine Funktionen; jeder erhöht `version`. Was gespeichert wird,
+ * schreibt der Aufrufer per Compare-and-Set auf `leaseVersion` und `version` der Eingabe.
  */
 object OrderStateMachine {
     const val SUPERSEDED = "SUPERSEDED"
@@ -62,16 +62,19 @@ object OrderStateMachine {
     const val TARGET_DEFINITION_MISSING = "TARGET_DEFINITION_MISSING"
     const val CONNECTOR_PERMANENT_FAILURE = "CONNECTOR_PERMANENT_FAILURE"
 
-    /** Fällig ist ein Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now` (SPEC-451 Nr. 5). */
+    /**
+     * Fällig ist ein Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now`
+     * (SPEC-451 Nr. 5).
+     */
     fun isDue(order: ProvisioningOrder, now: Instant): Boolean =
         order.state in DUE_STATES && !order.nextRunAt.isAfter(now)
 
     val DUE_STATES = listOf(OrderState.PENDING, OrderState.RETRYABLE, OrderState.RECONCILING, OrderState.IN_PROGRESS)
 
     /**
-     * Übernahme durch einen Worker: `leaseVersion` steigt, die Lease gilt bis `now + LEASE`. Ein Auftrag mit unbekanntem
-     * Ausgang und eine abgelaufene Lease in `IN_PROGRESS` lesen zuerst (`RECONCILING`); eine abgelaufene Lease ohne
-     * gesendeten Aufruf zählt als lesende Wiederholung (SPEC-119 Nr. 3 a)).
+     * Übernahme durch einen Worker: `leaseVersion` steigt, die Lease gilt bis `now + LEASE`. Ein Auftrag mit
+     * unbekanntem Ausgang und eine abgelaufene Lease in `IN_PROGRESS` lesen zuerst (`RECONCILING`); eine abgelaufene
+     * Lease ohne gesendeten Aufruf zählt als lesende Wiederholung (SPEC-119 Nr. 3 a)).
      */
     fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
         require(isDue(order, now)) { "Auftrag ist nicht fällig" }
@@ -97,7 +100,12 @@ object OrderStateMachine {
 
     /** Überholt (SPEC-225 Nr. 3 b)): ohne weitere Zielwirkung nach `DISCARDED`. */
     fun discard(order: ProvisioningOrder): ProvisioningOrder =
-        order.copy(state = OrderState.DISCARDED, lastReasonCode = SUPERSEDED, leaseUntil = null, version = order.version + 1)
+        order.copy(
+            state = OrderState.DISCARDED,
+            lastReasonCode = SUPERSEDED,
+            leaseUntil = null,
+            version = order.version + 1,
+        )
 
     /** Der gelesene Istzustand entspricht der Vorgabe. */
     fun verified(order: ProvisioningOrder, verification: Verification): ProvisioningOrder = order.copy(
@@ -110,8 +118,16 @@ object OrderStateMachine {
         version = order.version + 1,
     )
 
-    /** Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs, beim Klären eines Ausgangs oder nach `ACCEPTED`. */
-    fun readFailed(order: ProvisioningOrder, failure: ConnectorFailure, now: Instant, random: Random): ProvisioningOrder =
+    /**
+     * Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs, beim Klären eines Ausgangs oder nach
+     * `ACCEPTED`.
+     */
+    fun readFailed(
+        order: ProvisioningOrder,
+        failure: ConnectorFailure,
+        now: Instant,
+        random: Random,
+    ): ProvisioningOrder =
         when (failure.errorClass) {
             ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
             ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
@@ -131,7 +147,9 @@ object OrderStateMachine {
             }
         }
 
-    /** Vor dem ersten schreibenden Aufruf eines Versuchs: der Versuch zählt, der Ausgang ist bis zum Lesen unbekannt. */
+    /**
+     * Vor dem ersten schreibenden Aufruf eines Versuchs: der Versuch zählt, der Ausgang ist bis zum Lesen unbekannt.
+     */
     fun writeStarted(order: ProvisioningOrder): ProvisioningOrder = order.copy(
         state = OrderState.IN_PROGRESS,
         attempts = order.attempts + 1,
@@ -139,13 +157,18 @@ object OrderStateMachine {
         version = order.version + 1,
     )
 
-    /** Verlängert die Lease während der Bearbeitung bis `now + LEASE` (SPEC-119 Nr. 3); fällig wird der Auftrag erst danach. */
+    /**
+     * Verlängert die Lease während der Bearbeitung bis `now + LEASE` (SPEC-119 Nr. 3); fällig wird der Auftrag erst
+     * danach.
+     */
     fun renewed(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
         val leaseUntil = now.plus(ProvisioningLimits.LEASE)
         return order.copy(leaseUntil = leaseUntil, nextRunAt = leaseUntil, version = order.version + 1)
     }
 
-    /** `apply` endete mit einem Fehler; [writeSent] sagt, ob in diesem Versuch ein schreibender Aufruf gesendet wurde. */
+    /**
+     * `apply` endete mit einem Fehler; [writeSent] sagt, ob in diesem Versuch ein schreibender Aufruf gesendet wurde.
+     */
     fun applyFailed(
         order: ProvisioningOrder,
         failure: ConnectorFailure,
@@ -160,20 +183,34 @@ object OrderStateMachine {
                 if (!writeSent) {
                     readFailed(order, failure, now, random)
                 } else {
-                    retryAfterWrite(order, OrderState.RETRYABLE, outcomeUnknown = false, failure.retryAfter, now, random)
+                    retryAfterWrite(
+                        order,
+                        OrderState.RETRYABLE,
+                        outcomeUnknown = false,
+                        failure.retryAfter,
+                        now,
+                        random,
+                    )
                 }
             ErrorClass.OUTCOME_UNKNOWN ->
                 if (!writeSent) {
                     readFailed(order, failure.copy(errorClass = ErrorClass.RETRYABLE), now, random)
                 } else {
-                    retryAfterWrite(order, OrderState.RECONCILING, outcomeUnknown = true, failure.retryAfter, now, random)
+                    retryAfterWrite(
+                        order,
+                        OrderState.RECONCILING,
+                        outcomeUnknown = true,
+                        failure.retryAfter,
+                        now,
+                        random,
+                    )
                 }
         }
 
     /**
      * Ein Ziel mit verzögerter Sichtbarkeit zeigt die Wirkung des gesendeten Aufrufs noch nicht, und das Fenster läuft
-     * (SPEC-138 Nr. 5): `RECONCILING` nach `RECONCILING`, der Ausgang bleibt unbekannt, kein erneutes `apply`, kein Versuch.
-     * Der nächste Lauf liest nach dem gejitterten Backoff, spätestens am Ende des Fensters.
+     * (SPEC-138 Nr. 5): `RECONCILING` nach `RECONCILING`, der Ausgang bleibt unbekannt, kein erneutes `apply`, kein
+     * Versuch. Der nächste Lauf liest nach dem gejitterten Backoff, spätestens am Ende des Fensters.
      */
     fun visibilityWait(order: ProvisioningOrder, now: Instant, random: Random): ProvisioningOrder = order.copy(
         state = OrderState.RECONCILING,
@@ -185,9 +222,9 @@ object OrderStateMachine {
 
     /**
      * Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). Läuft das
-     * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]). Ein nicht lesbarer Istzustand
-     * ist eine lesende Wiederholung (SPEC-210), auch im Fenster: Er zählt gegen `MAX_READ_RETRIES`, wartet das `Retry-After`
-     * des Ziels ab und endet danach mit `RETRIES_EXHAUSTED`.
+     * Sichtbarkeitsfenster noch, klärt die Abweichung den Ausgang nicht ([visibilityWait]). Ein nicht lesbarer
+     * Istzustand ist eine lesende Wiederholung (SPEC-210), auch im Fenster: Er zählt gegen `MAX_READ_RETRIES`, wartet
+     * das `Retry-After` des Ziels ab und endet danach mit `RETRIES_EXHAUSTED`.
      */
     fun mismatch(
         order: ProvisioningOrder,
@@ -209,7 +246,12 @@ object OrderStateMachine {
         else -> unreadable(order, now, random, retryAfter)
     }
 
-    private fun unreadable(order: ProvisioningOrder, now: Instant, random: Random, retryAfter: Duration?): ProvisioningOrder {
+    private fun unreadable(
+        order: ProvisioningOrder,
+        now: Instant,
+        random: Random,
+        retryAfter: Duration?,
+    ): ProvisioningOrder {
         val retries = order.readRetries + 1
         return if (retries > ProvisioningLimits.MAX_READ_RETRIES) {
             quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = retries)

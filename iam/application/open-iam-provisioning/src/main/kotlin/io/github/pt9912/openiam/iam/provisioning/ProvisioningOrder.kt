@@ -83,8 +83,8 @@ data class ProvisioningOrder(
 }
 
 /**
- * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts, die das Paar allein
- * für ein Subjekt ohne `account` führt. `everManaged` wird wahr, wenn für das Paar ein `account` entsteht.
+ * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts, die das Paar
+ * allein für ein Subjekt ohne `account` führt. `everManaged` wird wahr, wenn für das Paar ein `account` entsteht.
  */
 data class TargetPair(
     val targetId: String,
@@ -276,7 +276,8 @@ object TargetObjectJson {
     fun grant(grant: TargetGrant): Map<String, Any?> =
         mapOf("kind" to grant.kind, "name" to grant.name, "qualifier" to grant.qualifier)
 
-    fun grant(m: Map<*, *>): TargetGrant = TargetGrant(m["kind"] as String, m["name"] as String, m["qualifier"] as String?)
+    fun grant(m: Map<*, *>): TargetGrant =
+        TargetGrant(m["kind"] as String, m["name"] as String, m["qualifier"] as String?)
 
     private fun value(value: TypedValue): Map<String, Any?> = when (value) {
         is TypedValue.Text -> mapOf("text" to value.value)

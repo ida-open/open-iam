@@ -14,15 +14,16 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
 
 /**
- * Schreibt einen Auftrag per Compare-and-Set auf `leaseVersion` und `version` und erzeugt mit jedem Übergang in `VERIFIED`,
- * `QUARANTINED` oder `DISCARDED` in derselben Transaktion genau ein Audit-Ereignis (SPEC-123, „Ergebnis-Audit der
- * Provisionierung"): `PROVISIONING_RESULT` mit `VERIFIED`, `PERMANENT_FAILURE` oder `QUARANTINED`, bei einem überholten
- * Auftrag `PROVISIONING_DECISION` mit `DISCARDED`. Das Ergebnis folgt allein dem `reasonCode`: `RETRIES_EXHAUSTED`,
- * `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` sind `QUARANTINED`, jeder andere `PERMANENT_FAILURE`; ohne `reasonCode` des
- * Ziels oder mit einem außerhalb der Menge nach SPEC-139 steht `OPERATION_REJECTED` im Ereignis. Handelnder ist
- * `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten,
- * Attributwerte oder Zielantworttexte. Das Anfügen ist der letzte Schritt nach dem Schreiben des Auftrags und seiner
- * Begleitwirkung; scheitert der Compare-and-Set, entsteht kein Ereignis.
+ * Schreibt einen Auftrag per Compare-and-Set auf `leaseVersion` und `version` und erzeugt mit jedem Übergang in
+ * `VERIFIED`, `QUARANTINED` oder `DISCARDED` in derselben Transaktion genau ein Audit-Ereignis (SPEC-123,
+ * „Ergebnis-Audit der Provisionierung"): `PROVISIONING_RESULT` mit `VERIFIED`, `PERMANENT_FAILURE` oder `QUARANTINED`,
+ * bei einem überholten Auftrag `PROVISIONING_DECISION` mit `DISCARDED`. Das Ergebnis folgt allein dem `reasonCode`:
+ * `RETRIES_EXHAUSTED`, `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` sind `QUARANTINED`, jeder andere
+ * `PERMANENT_FAILURE`; ohne `reasonCode` des Ziels oder mit einem außerhalb der Menge nach SPEC-139 steht
+ * `OPERATION_REJECTED` im Ereignis. Handelnder ist `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt
+ * Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten, Attributwerte oder Zielantworttexte. Das Anfügen ist der
+ * letzte Schritt nach dem Schreiben des Auftrags und seiner Begleitwirkung; scheitert der Compare-and-Set, entsteht
+ * kein Ereignis.
  */
 internal class OrderWriter(
     private val records: RecordStore,
@@ -31,8 +32,8 @@ internal class OrderWriter(
     private val ids: () -> UUID,
 ) {
     /**
-     * Schreibt [next] für [current]; `false`, wenn der Compare-and-Set scheitert. [alongside] läuft nach dem Schreiben, vor
-     * dem Ereignis. [correlationId] ist die der Ursache des Übergangs, ohne Angabe die des Auftrags.
+     * Schreibt [next] für [current]; `false`, wenn der Compare-and-Set scheitert. [alongside] läuft nach dem Schreiben,
+     * vor dem Ereignis. [correlationId] ist die der Ursache des Übergangs, ohne Angabe die des Auftrags.
      */
     fun write(
         tx: Transaction,
@@ -57,7 +58,8 @@ internal class OrderWriter(
         )
         if (!stored) return false
         alongside()
-        if (current.state != next.state) event(tenantId, next, correlationId)?.let { audit.append(tx, TransactionScope.Tenant(tenantId), listOf(it)) }
+        if (current.state != next.state) event(tenantId, next, correlationId)
+            ?.let { audit.append(tx, TransactionScope.Tenant(tenantId), listOf(it)) }
         return true
     }
 
@@ -88,7 +90,8 @@ internal class OrderWriter(
      */
     private fun reasonCode(order: ProvisioningOrder): String? = when (order.state) {
         OrderState.VERIFIED -> null
-        OrderState.QUARANTINED -> order.lastReasonCode?.takeIf { it in UNCLEAR || it in PERMANENT } ?: OPERATION_REJECTED
+        OrderState.QUARANTINED ->
+            order.lastReasonCode?.takeIf { it in UNCLEAR || it in PERMANENT } ?: OPERATION_REJECTED
         else -> order.lastReasonCode
     }
 
@@ -98,10 +101,15 @@ internal class OrderWriter(
         const val RESULT = "PROVISIONING_RESULT"
         const val DECISION = "PROVISIONING_DECISION"
         val PERMANENT = setOf(
-            "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", OPERATION_REJECTED, "OPERATION_UNSUPPORTED", "TARGET_DEFINITION_MISSING",
+            "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", OPERATION_REJECTED, "OPERATION_UNSUPPORTED",
+            "TARGET_DEFINITION_MISSING",
             OrderStateMachine.PRIVILEGE_EXCEEDED, "TRANSPORT_NOT_SECURED", OrderStateMachine.MAPPING_VIOLATION,
             OrderStateMachine.SCOPE_VIOLATION, "BINDING_VIOLATION",
         )
-        val UNCLEAR = setOf(OrderStateMachine.RETRIES_EXHAUSTED, OrderStateMachine.VERIFICATION_MISMATCH, OrderStateMachine.MATCH_AMBIGUOUS)
+        val UNCLEAR = setOf(
+            OrderStateMachine.RETRIES_EXHAUSTED,
+            OrderStateMachine.VERIFICATION_MISMATCH,
+            OrderStateMachine.MATCH_AMBIGUOUS,
+        )
     }
 }
