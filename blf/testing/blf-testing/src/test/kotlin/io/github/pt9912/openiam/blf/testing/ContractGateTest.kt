@@ -21,13 +21,18 @@ class ContractGateTest {
     private companion object {
         val report: ContractReport by lazy {
             (
-                MemoryContracts.ports.values.map { it(null, ContractTiming()) } +
+                (MemoryContracts.ports + MemoryEngineContracts.ports).values.map { it(null, ContractTiming()) } +
                     PseudonymContracts.ports.values.map { it(null, ContractTiming()) }
-                ).reduce(ContractReport::plus)
+                ).reduce(ContractReport::plus) +
+                PolicyMemoryContracts.runAll()
         }
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
+            "policy" to (1..19).filter { it != 6 }.map { "POL-CT-%02d".format(it) },
+            "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) },
+            "system-role" to (1..3).map { "SRP-CT-%02d".format(it) },
+            "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) },
             "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
             "object-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
             "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
@@ -39,6 +44,9 @@ class ContractGateTest {
             ),
             "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
+            "audit-chain-store" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-01", "ISO-03", "ISO-06"),
+            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "ISO-01", "ISO-03"),
+            "command-store" to listOf("PERS-CT-01", "PERS-CT-08", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         ) + PseudonymContracts.expectedFixtures
@@ -53,14 +61,15 @@ class ContractGateTest {
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
-        assertEquals(expectedFixtures, byPort)
+        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures, byPort)
     }
 
     @Test
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         assertTrue(("recalculation-store" to "PERS-CT-12") in partial, "$partial")
-        assertTrue(("unit-of-work" to "ISO-07") in partial, "$partial")
+        assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
+        assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
         assertTrue(report.toJson().contains("\"teil\":\"nur due;"), report.toJson())
     }

@@ -7,23 +7,33 @@ import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
+import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.lang.reflect.Proxy
@@ -43,6 +53,8 @@ class SecurityTest {
 
         override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
+        override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean = error("nicht gebraucht")
+
         override fun list(tx: Transaction, state: TenantState?): List<Tenant> = error("nicht gebraucht")
     }
 
@@ -50,9 +62,37 @@ class SecurityTest {
         "p1", "USER", issuer, tenant, null, setOf("perm"), Instant.EPOCH, "corr",
     )
 
-    private fun step(policy: PolicyPort) = DefaultAuthorizationStep(registry, policy) { Instant.EPOCH }
+    private val data = PolicyDataSource { viewTx, scope, _ ->
+        object : PolicyReadView {
+            override val scope = scope
+            override val transaction = viewTx
 
-    private val allow = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.ALLOW) }
+            override fun find(typeId: String, objectId: UUID): ObjectInstance? = null
+
+            override fun page(typeId: String, after: UUID?, limit: Int) = emptyList<ObjectInstance>()
+
+            override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+
+            override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
+                emptyList<ViewRelation>()
+        }
+    }
+
+    /** `PolicyPort`, dessen `decide` [answer] liefert; die übrigen Operationen kommen in diesen Tests nicht vor. */
+    private fun policy(answer: (PolicyRequest) -> PolicyDecision) = object : PolicyPort {
+        override fun decide(view: PolicyReadView, request: PolicyRequest) = answer(request)
+
+        override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) = requests.map(answer)
+
+        override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest) =
+            error("nicht gebraucht")
+
+        override fun deleteTenant(tenantId: TenantId) = error("nicht gebraucht")
+    }
+
+    private fun step(policy: PolicyPort) = DefaultAuthorizationStep(registry, policy, data) { Instant.EPOCH }
+
+    private val allow = policy { PolicyDecision(PolicyDecision.Outcome.ALLOW) }
     private val question = listOf(Question("object.read", Resource(ResourceKind.ALL_OF_TYPE, "identity")))
 
     @Test
@@ -66,17 +106,56 @@ class SecurityTest {
     @Test
     fun `DENY ist ACCESS_DENIED, eine Ausnahme der Policy POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
-        val deny = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.DENY) }
-        val broken = PolicyPort { _, _ -> throw IllegalStateException("nicht erreichbar") }
+        val deny = policy { PolicyDecision(PolicyDecision.Outcome.DENY) }
+        val broken = policy { throw IllegalStateException("nicht erreichbar") }
         assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { step(deny).authorize(tx, caller, question) }.code)
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(broken).authorize(tx, caller, question) }.code)
         assertEquals(PolicyDecision.Outcome.ALLOW, step(allow).authorize(tx, caller, question).single().outcome)
     }
 
     @Test
+    fun `die Policy erhaelt die Sicht des Mandanten des Aufrufers in der Transaktion des Aufrufs`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val seen = mutableListOf<PolicyReadView>()
+        val spy = object : PolicyPort by policy({ PolicyDecision(PolicyDecision.Outcome.ALLOW) }) {
+            override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+                seen += view
+                return PolicyDecision(PolicyDecision.Outcome.ALLOW)
+            }
+        }
+        step(spy).authorize(tx, caller, question)
+        assertEquals(listOf(TransactionScope.Tenant(TenantId("a"))), seen.map { it.scope })
+        assertEquals(listOf(tx), seen.map { it.transaction })
+    }
+
+    @Test
+    fun `die zugeordnete Identitaet des Aufrufers steht im Subject der Frage`() {
+        val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val identity = CallerIdentity("identity-1", IdentityKind.PERSON, true)
+        val seen = mutableListOf<Subject>()
+        val spy = policy { request ->
+            seen += request.subject
+            PolicyDecision(PolicyDecision.Outcome.ALLOW)
+        }
+        step(spy).authorize(tx, resolved.copy(identity = identity), question)
+        step(spy).authorize(tx, resolved, question)
+        assertEquals(listOf(identity, null), seen.map { it.identity })
+        assertEquals(listOf(resolved.principal, resolved.principal), seen.map { it.principal })
+    }
+
+    @Test
+    fun `scheitert der Adapter der Lesesicht beim Bilden der Sicht, ist das POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val broken = DefaultAuthorizationStep(registry, allow, { _, _, _ -> throw IllegalStateException("Verbindung") }) {
+            Instant.EPOCH
+        }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { broken.authorize(tx, caller, question) }.code)
+    }
+
+    @Test
     fun `HIDE gilt allein bei attribute read, sonst POLICY_UNAVAILABLE`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
-        val hide = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.HIDE) }
+        val hide = policy { PolicyDecision(PolicyDecision.Outcome.HIDE) }
         val update = listOf(Question("object.update", Resource(ResourceKind.OBJECT, "identity", UUID.randomUUID())))
         val attribute = listOf(Question("attribute.read", Resource(ResourceKind.OBJECT, "identity", UUID.randomUUID())))
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(hide).authorize(tx, caller, update) }.code)
@@ -86,7 +165,7 @@ class SecurityTest {
     @Test
     fun `FAILED traegt allein POLICY_UNAVAILABLE oder POLICY_LIMIT_EXCEEDED, jeder andere Code gilt als unbekannt`() {
         val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
-        fun failed(code: ErrorCode?) = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.FAILED, code) }
+        fun failed(code: ErrorCode?) = policy { PolicyDecision(PolicyDecision.Outcome.FAILED, code) }
         val codes = listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OBJECT_NOT_FOUND, ErrorCode.ACCESS_DENIED, null).map {
             assertThrows<BlfException> { step(failed(it)).authorize(tx, caller, question) }.code
         }

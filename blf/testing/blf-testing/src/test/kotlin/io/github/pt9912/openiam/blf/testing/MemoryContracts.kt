@@ -39,6 +39,15 @@ internal object MemoryContracts {
         AuditLogContract.PORT_ID to { defect, timing ->
             AuditLogContract.run(ADAPTER) { persistence(defect, timing).auditLog() }
         },
+        AuditChainStoreContract.PORT_ID to { defect, timing ->
+            AuditChainStoreContract.run(ADAPTER) { persistence(defect, timing).auditChainStore() }
+        },
+        CounterStoreContract.PORT_ID to { defect, timing ->
+            CounterStoreContract.run(ADAPTER) { persistence(defect, timing).counterStore() }
+        },
+        CommandStoreContract.PORT_ID to { defect, timing ->
+            CommandStoreContract.run(ADAPTER) { persistence(defect, timing).commandStore() }
+        },
         SecretProviderContract.PORT_ID to { defect, timing ->
             SecretProviderContract.run(ADAPTER) { persistence(defect, timing).secretProvider() }
         },

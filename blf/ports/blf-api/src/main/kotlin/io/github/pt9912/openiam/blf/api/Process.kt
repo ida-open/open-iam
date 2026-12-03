@@ -103,7 +103,8 @@ interface ProcessCommandHandler {
 }
 
 /**
- * Abweisung eines Befehls mit dem Code des Moduls (`reasonCode`) und dem Ereignis `REJECTED`, das das Framework nach
- * dem Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 2).
+ * Abweisung eines Befehls mit dem Code der Abweisung (`reasonCode`) und, wo sie eines verlangt, dem Ereignis
+ * `REJECTED`, das das Framework nach dem Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 3 e)). [event]
+ * fehlt, wenn `MutationParticipant.rejected` bereits eines erfasst hat oder SPEC-123 e) für den Code keines verlangt.
  */
-class CommandRejected(val reasonCode: String, val event: AuditEventDraft) : RuntimeException(reasonCode)
+class CommandRejected(val reasonCode: String, val event: AuditEventDraft? = null) : RuntimeException(reasonCode)

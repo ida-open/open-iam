@@ -1,4 +1,4 @@
-# Slice slice-137: Ports der Policy: `PolicyQueryPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`
+# Slice slice-160: Autorisierungsschritt: nicht aktive Identität, Systemrollen und vorbehaltene Aktionen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,18 +9,17 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+**Welle:** `wave-003-persistenz` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt den
+Autorisierungsschritt in `blf-security`).
 
-**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell);
-[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen);
-[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) (Scope);
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell);
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
-[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) (Nr. 6: vorbehaltene Aktionen).
 
-**Berührte Spec-Stellen:** `SPEC-382` · `SPEC-387` · `SPEC-388` · `SPEC-500` · `SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 2 c) bis e), Nr. 3 und Nr. 4 · `SPEC-383` · `SPEC-500` (`SRP-CT`)
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-137
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -35,16 +34,27 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports der Autorisierung stehen nach der Spezifikation: `PolicyPort`, `PolicyReadView` und
-`AuthorizationStep` stimmen mit `SPEC-382` überein, neu sind `PolicyQueryPort` (`SPEC-387`), `PolicyDataSource`
-(`SPEC-388` Nr. 7), `SystemRoleProvider` und `CursorKeyProvider`. Die Fälle `POL-CT` (`SPEC-382` Nr. 8), `PDS-CT`,
-`SRP-CT` und `CKP-CT` laufen gegen Testdoubles, mit einer Verletzung je Familie.
+**Ziel:** Der Autorisierungsschritt von `blf-security` hält die Schritte c) bis e) von `SPEC-382` Nr. 2: Ist dem
+Principal eine Identität zugeordnet und ist sie nicht `active`, endet die Operation mit `ACCESS_DENIED`, ohne den Port
+zu fragen; bei einer vorbehaltenen Aktion (`SPEC-383`) ohne die Systemrolle `security-officer` ebenso; die Systemrollen
+bestimmt der Schritt je Entscheidung über `SystemRoleProvider` und trägt sie in `Subject.systemRoles`. Ein Systemkontext
+erhält nie eine vorbehaltene Aktion (`SPEC-382` Nr. 4).
+
+**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+(Aufruf von `SystemRoleProvider`, Prüfung vorbehaltener Aktionen) und Verifikation V-1, V-2 (Nr. 2 c) war dort nicht
+benannt).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die ausgelieferte Umsetzung in `blf-policy` und die Policy der Referenzanwendung — `wave-004-kern` (`slice-073`).
-- Der Persistenzadapter von `PolicyDataSource` und seine Indizes — `wave-003-persistenz`.
-- Beispiel-Umsetzung `OWN-ADAPTER-04` — `slice-147`.
+- Die Zuordnung der Identität zum Principal (`SPEC-382` Nr. 2 b), `SPEC-346` Nr. 3) und das Setzen von `Caller.identity`
+  durch `resolve` — `open-iam-identity`, `wave-005-iam`; die Fälle hier setzen die Identität im `Caller` selbst und
+  belegen allein, was der Schritt mit ihr tut.
+- `POL-CT-06` mit der Bedingung entscheidender Handlungen (`SPEC-348` Nr. 2) — `slice-161`; der Fall braucht die
+  Zuordnung und das Audit der Handlung, beides nicht in `blf-security`.
+- Die Zuteilung der Rolle `security-officer` — sie bestimmt der Provider des Betreibers (`SPEC-382` Nr. 3); das
+  Framework liefert keine Umsetzung von `SystemRoleProvider`.
+- Die ausgelieferte Policy und ihre Prüfung der Identität — `wave-004-kern` (`slice-073`); die Prüfung im Schritt gilt
+  unabhängig von der Umsetzung des Ports.
 
 ## 2. Definition of Done
 
@@ -53,12 +63,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyPort`, `PolicyReadView`, `AuthorizationStep` stimmen mit `SPEC-382` überein; `PolicyQueryPort`,
-      `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` stehen mit ihren Typen.
-- [ ] `POL-CT`, `PDS-CT`, `SRP-CT-01` bis `-03`, `CKP-CT-01` bis `-03` laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble und rot gegen eines mit Verletzung (`POL-CT-05`: Erlaubnis für eine nicht aktive
-      Identität).
-- [ ] Die Aufrufer des Durchstichs (`AuthorizationStep`, feste Zuteilung) sind nachgezogen, `make durchstich` grün.
+- [ ] Der Schritt weist eine zugeordnete, nicht aktive Identität mit `ACCESS_DENIED` ab, ohne den Port zu fragen, auch
+      für eine Operation, die keine Erlaubnis der Policy braucht (`SPEC-382` Nr. 2 c), Nr. 5 a) und e)); die Abweisung
+      ist wie eine fehlende Berechtigung der Operation erfasst.
+- [ ] Der Schritt fragt `SystemRoleProvider` je Entscheidung und füllt `Subject.systemRoles`; eine vorbehaltene Aktion
+      ohne `security-officer` endet mit `ACCESS_DENIED`, in einem Systemkontext immer; bei Ausfall des Providers trägt
+      der Principal die Rolle nie (`SRP-CT-03`).
+- [ ] Je Weg ein Fall im Test des Schritts — nicht aktive Identität, vorbehaltene Aktion mit und ohne Rolle,
+      Systemkontext, Ausfall des Providers —, jeder rot unter dem Bruch seiner Sicherung (Mutationsprobe).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -81,26 +93,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Authorization.kt`) | update | Angleichung an `SPEC-382`, vier neue Ports |
-| `blf-testing` | update | Fälle und Doubles der Familie |
-| Aufrufer in `blf-security`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
+| `blf-security` (`DefaultAuthorizationStep`) | update | Schritte c), d), e) von `SPEC-382` Nr. 2; `SystemRoleProvider` je Entscheidung |
+| `blf-security` (Test des Schritts) | update | ein Fall je Weg; zählendes Policy-Double (`ACCESS_DENIED` allein belegt es nicht, `GrantPolicy` weist selbst ab) |
+| `referenzanwendung` (`Basiskomposition`) | update | zieht den Konstruktor nach; ohne Provider hält niemand die Rolle |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+- Wie „kein Provider angebunden“ im Konstruktor steht, entscheidet der Bau; ein neuer Port entsteht nicht.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`), und kein Slice, der
-dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in `in-progress/`.
+**Start** (`next` → `in-progress`): [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) liegt in
+`done/`, `wave-003-persistenz` ist eröffnet, kein Slice in `in-progress/` ändert `DefaultAuthorizationStep`, und der
+Architect hat die Lücke geschlossen, die `SPEC-382` Nr. 3 lässt: Nr. 3 sagt, wer die Rolle zuteilt, nicht, womit der
+Schritt abweist, wenn der Provider nicht antwortet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
-  über die Ports hinaus; die Ports teilen sich dann in zwei Slices nach Familie.
-- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die vorbehaltenen Aktionen brauchen einen Katalog jenseits von
+  `SPEC-383` (etwa eine Liste je Modul); er geht in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 2 oder Nr. 3 wird in Reihenfolge, Name oder Abweisung
   geändert.
 
 ## 5. Closure-Trigger
@@ -118,12 +131,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+- Der Schritt prüft die nicht aktive Identität, und `GrantPolicy` weist sie ebenfalls ab: Bricht die Prüfung im Schritt,
+  bleibt die Suite grün, solange kein Fall zählt, dass der Port nicht gefragt wird (`BEO-ALL/tragende-stelle-ohne-fall`)
+  — **Ausgang:** bei Closure.
+- Heute setzt `resolve` die Identität nie; die Prüfung im Schritt ist bis `wave-005-iam` ohne Aufrufer und allein durch
+  die Fälle belegt — **Ausgang:** bei Closure.
+- Die Abweisung bei Ausfall des Providers ist in der Spezifikation offen (siehe §4); ohne Antwort des Architects
+  erfindet der Slice keinen Code (`BEO-ALL/auslassung-ohne-benennung`) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -157,9 +171,9 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
-höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
-Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
-(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
+Liste „Ausdrücklich NICHT“ gelesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
+unter ihrem Bruch rot wird. `BEO-ALL/auslassung-ohne-benennung` (verkörpert): was `SPEC-382` Nr. 2 und Nr. 3 hier
+auslässt, steht in §1 und §6.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

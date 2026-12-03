@@ -1,4 +1,4 @@
-# Slice slice-141: IAM-Ports für Ziele und Quellen: `ProvisioningTarget`, `TargetReferences`, `IdentitySource`
+# Slice slice-161: `POL-CT-06`: entscheidende Handlung über den Autorisierungsschritt mit Zuordnung der Identität
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,20 +9,17 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+**Welle:** `wave-005-iam` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt
+`open-iam-identity` und `open-iam-governance`).
 
-**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
-[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
-[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen);
-[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) (Scope);
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
-[ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (j bis l);
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell);
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) (Scope: Zuordnung);
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-093` · `SPEC-450` · `SPEC-452` · `SPEC-501` · `SPEC-358` · `SPEC-509` · `SPEC-500` ·
-`SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 2 und Nr. 8 (`POL-CT-06`) · `SPEC-346` Nr. 3 · `SPEC-348` Nr. 2 · `SPEC-500`
 
-**Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-141`)
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -37,18 +34,22 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports, an denen die Connectoren und Quell-Adapter hängen, stehen nach der Spezifikation in `open-iam-api`:
-`ProvisioningTarget` mit allen Operationen und Typen von `SPEC-450` (die vorhandene Fassung ist angeglichen),
-`TargetReferences` und `TargetReferencePort` (`SPEC-501`), `IdentitySource` mit `SourceRequest`, `SourceSnapshot`,
-`SourceRecord` (`SPEC-358`), `TargetMapping` mit `TargetGrant` (`SPEC-452`), `FieldKey` und `FieldFlowDirectory`
-(`SPEC-509`). `TGT-CT`, `REF-CT` und `SRC-CT` laufen gegen Testdoubles.
+**Ziel:** Der Fall `POL-CT-06` (`SPEC-382` Nr. 8) läuft im Gerüst von `slice-134` über den Autorisierungsschritt mit der
+ausgelieferten Umsetzung, allen Erlaubnissen und drei Principals — ohne zugeordnete Identität, mit Art `SERVICE`, mit
+`active` falsch: Das Ergebnis ist `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`, die Handlung ändert nichts, und die
+Abweisung steht im Audit der Handlung mit `REJECTED`. `ContractGateTest` führt `POL-CT-06` als Soll.
+
+**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+(`POL-CT-06`); Review F-2, Verifikation V-1 und V-2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Connectoren, Quell-Adapter und Fake-Zielsystem (`SPEC-205`) — `wave-006-adapter`; hier allein Doubles.
-- Die Nutzung der Ports durch `open-iam-provisioning` über das Nötige hinaus — `wave-005-iam`; hier die Angleichung der
-  vorhandenen Aufrufer.
-- Use-Case-Ports der Provisionierung (`ProvisioningOrderPort` und weitere) — `slice-143`.
+- Die Prüfung der nicht aktiven Identität im Schritt, die Systemrollen und die vorbehaltenen Aktionen — `slice-160`; der
+  Fall hier setzt sie voraus.
+- Die Zuordnung der Principals (`SPEC-346`) und die entscheidenden Handlungen selbst (`SPEC-348` Nr. 1) — Slices von
+  `wave-005-iam`; dieser Slice fährt den Fall an einer vorhandenen entscheidenden Handlung und baut keine eigene.
+- Eine abgeschwächte Fassung des Falls vor der Zuordnung — sie liefe unter der Kennung `POL-CT-06` und sagte mehr zu,
+  als sie hält (Review `slice-137`, Verdikt).
 
 ## 2. Definition of Done
 
@@ -57,13 +58,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ports und Typen stehen nach `SPEC-450`, `SPEC-452`, `SPEC-501`, `SPEC-358`, `SPEC-509`; der Keycloak-Connector
-      und `open-iam-provisioning` sind auf die geänderte Signatur nachgezogen, `make durchstich-keycloak` und `make
-      durchstich-ganzer-weg` grün.
-- [ ] `TGT-CT` (`SPEC-450` Nr. 10) und `REF-CT` (`SPEC-501` Nr. 11) laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble, rot gegen eines mit Verletzung.
-- [ ] `SRC-CT-01` bis `-04` (`SPEC-500`) laufen grün gegen ein Double und rot unter Verletzung; `fieldKeys` rein, `open`
-      ohne eigene Uhr.
+- [ ] `POL-CT-06` läuft grün gegen den Schritt mit der Zuordnung der Identität und der Bedingung entscheidender
+      Handlungen (`SPEC-348` Nr. 2) und rot gegen eine Umsetzung, die einen der drei Principals durchlässt;
+      `ContractGateTest` führt die Kennung als Soll.
+- [ ] Die Abweisung erscheint im Audit der Handlung mit `REJECTED`, und die Handlung ändert keinen Zustand (kein Objekt,
+      keine Relation, kein Ereignis).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,28 +85,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`Provisioning.kt`, neue Dateien) | update | Angleichung und neue Ports, Typen |
-| `open-iam-provisioning`, `open-iam-connector-keycloak` | update | Aufrufer und Umsetzung der geänderten Signatur |
-| `blf-testing` | update | `TGT-CT`, `REF-CT`, `SRC-CT`, Doubles |
+| `blf-testing` (`PolicyContract`) | update | `POL-CT-06` mit Aufbau und Orakel nach `SPEC-382` Nr. 8, ohne Abschwächung |
+| `blf-testing` (`ContractGateTest`, `PolicyDefect`) | update | Soll-Liste mit `POL-CT-06`; Verletzung, unter der der Fall rot wird |
+| Test der gewählten entscheidenden Handlung | update | der Schritt gegen die Zuordnung aus `open-iam-identity` |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+- Welche entscheidende Handlung den Fall trägt, wählt der Bau aus `SPEC-348` Nr. 1; die Wahl steht in §3 der
+  Plan-Fortschreibung.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`) und `slice-072`
-ebenso (er ändert `Provisioning.kt`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt
-in `in-progress/`.
+**Start** (`next` → `in-progress`):
+[`slice-160`](slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) liegt in `done/`,
+`resolve` setzt `Caller.identity` aus der Zuordnung nach `SPEC-346` Nr. 3, und mindestens eine entscheidende Handlung
+aus `SPEC-348` Nr. 1 ruft die Bedingung nach Nr. 2.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
-  über die Ports hinaus; die Ports teilen sich dann in zwei Slices nach Familie.
-- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
-  geändert.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Handlung, die den Fall trägt, ist nicht gebaut und müsste
+  hier entstehen; sie geht in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 8 ändert `POL-CT-06` in Aufbau oder Orakel.
 
 ## 5. Closure-Trigger
 
@@ -124,12 +123,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Die Angleichung von `ProvisioningTarget` bricht den Keycloak-Connector des Durchstichs; die beiden Durchstich-Targets
-  fangen es — **Ausgang:** bei Closure.
+- Der Fall prüft, was `slice-160` im Schritt hält, ein zweites Mal; fällt er unter der Mutation des Schrittes nicht rot,
+  hat er keinen eigenen Beobachter (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
+- Der Aufbau des Falls braucht ein Audit der Handlung und die Zuordnung zugleich und ist nicht herstellbar, wenn eine
+  der beiden im Gerüst fehlt (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -163,9 +160,9 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
-höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
-Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
-(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
+Liste „Ausdrücklich NICHT“ gelesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
+unter ihrem Bruch rot wird. `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (verkörpert): der Aufbau des Falls wird vor
+dem Bau gegen die Spezifikation hergestellt.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

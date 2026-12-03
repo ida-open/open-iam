@@ -101,7 +101,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-052`, `slice-055`, `slice-071` und
+**Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-149` bis `slice-151` (Rest von
+`slice-135`), `slice-052`, `slice-055`, `slice-071` und
 `slice-072` liegen in `done/`, und die Spec-Lücke zum Signaturstand ist beantwortet: `SPEC-532` (Anm. 7 in §7
 der Spezifikation) legt Ort (`tools/repo/ports/signaturstand.txt`), Form, Ableitung aus dem Quelltext, Prüfung mit
 Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-08` fest;

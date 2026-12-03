@@ -107,6 +107,12 @@ class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
         stored[tenant.tenantId] = tenant
     }
 
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
+        if (stored[tenant.tenantId]?.version != expectedVersion) return false
+        stored[tenant.tenantId] = tenant
+        return true
+    }
+
     override fun list(tx: Transaction, state: TenantState?) =
         stored.values.filter { state == null || it.state == state }.sortedBy { it.tenantId.value }
 }

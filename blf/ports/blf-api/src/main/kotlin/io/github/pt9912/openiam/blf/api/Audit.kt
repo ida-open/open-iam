@@ -109,6 +109,55 @@ interface AuditLog {
     fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord
 }
 
+/** Lücke, die der erste Prüfpunkt nach einem Restore ausweist (SPEC-222 Nr. 5 d)). */
+data class AuditGap(val fromSequence: Long, val toSequence: Long, val from: Instant, val to: Instant)
+
+/**
+ * Prüfpunkt einer Kette (SPEC-222 Nr. 2); [tenantId] fehlt beim Prüfpunkt der Kette der Installation. [signature] ist
+ * die Signatur nach `AUDIT_CHAIN_SIGNATURE` als Text in Base64url.
+ */
+data class AuditCheckpoint(
+    val tenantId: TenantId?,
+    val sequence: Long,
+    val headAuditId: UUID,
+    val headHash: String,
+    val anchorHash: String,
+    val signedAt: Instant,
+    val keyId: String,
+    val gap: AuditGap?,
+    val signature: String,
+)
+
+/**
+ * Lesen, Prüfpunkte und Aufbewahrung einer Kette (SPEC-441 Nr. 7); die Ketten des Mandanten und der Installation sind
+ * getrennt, jeder [scope] hat Kopf, Prüfpunkte und Archiv für sich. Schreibende Anwendungsfälle nutzen allein
+ * [AuditLog].
+ */
+interface AuditChainStore {
+    /** Sperrt den Kettenkopf bis zum Ende der Transaktion und liefert ihn; bei leerer Kette sind die Felder leer. */
+    fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
+
+    /**
+     * Die Ereignisse des Online-Speichers und des Archivs in der Reihenfolge der Kette, höchstens [limit]; mit [after]
+     * (die `auditId` des letzten gelesenen Ereignisses) allein die dahinter, sonst vom Anfang.
+     */
+    fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
+
+    /** Die Prüfpunkte der Kette; ihre Reihenfolge legt die Spezifikation nicht fest, jeder trägt `sequence`. */
+    fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
+
+    fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint)
+
+    /** Entfernt jeden Prüfpunkt der Kette; allein der Lauf, der die ganze Kette eines Mandanten entfernt, ruft es. */
+    fun removeCheckpoints(tx: Transaction, scope: TransactionScope)
+
+    /** Legt den zusammenhängenden Anfang der Kette bis einschließlich [throughAuditId] ins Archiv; `records` bleibt. */
+    fun archive(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
+
+    /** Entfernt den zusammenhängenden Anfang der Kette bis einschließlich [throughAuditId]. */
+    fun remove(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
+}
+
 /** Schreiber des Audits für alle Anwendungsfälle (SPEC-440 Nr. 6, Umsetzung `blf-security`). */
 interface AuditWriter {
     fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>)

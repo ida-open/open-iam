@@ -1,0 +1,131 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.Span
+import io.github.pt9912.openiam.blf.api.SpanStart
+import io.github.pt9912.openiam.blf.api.TraceContext
+import io.github.pt9912.openiam.blf.testing.ReceivedSignal
+import io.github.pt9912.openiam.blf.testing.SignalReceiver
+import java.util.UUID
+
+/**
+ * Adapter und Empfänger im Speicher: Signale gehen in einen Puffer der Größe [CAPACITY], der Export liest die
+ * Momentwerte und liefert den Puffer an den Empfänger, wenn er erreichbar ist; ein voller Puffer verwirft das neue
+ * Signal.
+ */
+class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort, SignalReceiver {
+    private class Gauge(val name: String, val read: () -> List<Sample>, val first: List<Sample>?)
+
+    private val buffer = ArrayList<ReceivedSignal>()
+    private val delivered = ArrayList<ReceivedSignal>()
+    private val gauges = ArrayList<Gauge>()
+    private val current = ThreadLocal<TraceContext?>()
+
+    @Volatile
+    private var reachable = true
+
+    override fun received(): List<ReceivedSignal> = synchronized(delivered) { delivered.toList() }
+
+    override fun setReachable(reachable: Boolean) {
+        this.reachable = reachable
+    }
+
+    fun withCurrentContext(context: TraceContext, block: () -> Unit) {
+        val before = current.get()
+        current.set(context)
+        try {
+            block()
+        } finally {
+            current.set(before)
+        }
+    }
+
+    override fun currentTraceContext(): TraceContext? = current.get()
+
+    private fun name(name: String) = if (defect == EngineDefect.CHANGES_NAME) "otel.$name" else name
+
+    private fun attributes(attributes: Map<String, String>) =
+        if (defect == EngineDefect.ADDS_ATTRIBUTE) attributes + ("service.name" to "contract") else attributes
+
+    private fun offer(signal: ReceivedSignal) {
+        if (!reachable && defect == EngineDefect.THROWS_WHEN_UNREACHABLE) error("Empfänger nicht erreichbar")
+        synchronized(buffer) {
+            while (buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) Thread.sleep(WAIT_MILLIS)
+            if (buffer.size < CAPACITY) buffer.add(signal)
+        }
+    }
+
+    override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+        val counted = if (defect == EngineDefect.CHANGES_VALUE) delta + 1 else delta
+        offer(ReceivedSignal.Counter(name(name), counted, attributes(attributes)))
+    }
+
+    override fun record(name: String, value: Double, attributes: Map<String, String>) =
+        offer(ReceivedSignal.Distribution(name(name), value, attributes(attributes)))
+
+    override fun log(entry: LogEntry) {
+        val fields = if (defect == EngineDefect.DROPS_LOG_FIELDS) emptyMap() else attributes(entry.fields)
+        offer(ReceivedSignal.Log(entry.level, entry.message, fields))
+    }
+
+    override fun gauge(name: String, read: () -> List<Sample>): Registration {
+        val first = if (defect == EngineDefect.GAUGE_READ_ONCE) read() else null
+        val gauge = Gauge(name, read, first)
+        synchronized(gauges) { gauges.add(gauge) }
+        return Registration { synchronized(gauges) { gauges.remove(gauge) } }
+    }
+
+    override fun startSpan(span: SpanStart): Span {
+        val traceId = traceIdOf(span)
+        return object : Span {
+            override fun context() = TraceContext("00-$traceId-${UUID.randomUUID().toString().take(SPAN_ID)}-01")
+
+            override fun end(result: String) =
+                offer(ReceivedSignal.Span(name(span.name), traceId, attributes(span.attributes), result))
+        }
+    }
+
+    private fun traceIdOf(span: SpanStart): String {
+        val parent = span.parent
+        val running = current.get()
+        return when {
+            parent != null && defect != EngineDefect.PARENT_IGNORED -> traceId(parent)
+            parent == null && running != null && defect != EngineDefect.CURRENT_IGNORED -> traceId(running)
+            else -> UUID.randomUUID().toString().replace("-", "")
+        }
+    }
+
+    private fun traceId(context: TraceContext) = context.traceparent.split("-")[1]
+
+    /** Ein Exportzyklus: Momentwerte lesen, den Puffer an den Empfänger liefern, wenn er erreichbar ist. */
+    fun export() {
+        val sampled = readGauges()
+        synchronized(buffer) {
+            sampled.forEach { if (buffer.size < CAPACITY) buffer.add(it) }
+            if (reachable) {
+                synchronized(delivered) { delivered.addAll(buffer) }
+                buffer.clear()
+            }
+        }
+    }
+
+    private fun readGauges(): List<ReceivedSignal> {
+        val registered = synchronized(gauges) { gauges.toList() }
+        val outcomes = registered.map { gauge -> gauge to runCatching { gauge.first ?: gauge.read() } }
+        if (defect == EngineDefect.GAUGE_FAILURE_DROPS_ALL && outcomes.any { it.second.isFailure }) return emptyList()
+        return outcomes.flatMap { (gauge, samples) ->
+            samples.getOrNull().orEmpty().map {
+                ReceivedSignal.Gauge(name(gauge.name), it.value, attributes(it.attributes))
+            }
+        }
+    }
+
+    companion object {
+        const val CAPACITY = 20
+        private const val WAIT_MILLIS = 5L
+        private const val SPAN_ID = 16
+    }
+}
