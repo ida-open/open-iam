@@ -11,6 +11,10 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** `SPEC-203` Nr. 1
 
+**Träger der Lastenheft-Änderung:**
+[slice-129](slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+Punkt 3 (Ausgang: weiter offen).
+
 **Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
@@ -112,9 +116,12 @@ Version-Bump). Optionen:
 
 **Empfehlung:** Option 2 mit 1 %. Die Zahl entscheidet der Mensch.
 
-**Träger (Vorschlag, ohne neue Kennung):** Lastenheft-Änderung von
-[LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) als Punkt in einem Lastenheft-Slice; welchen,
-vergibt der Planer (etwa als Punkt in `slice-129` oder als eigener). **Ausgang:** offen mit diesem Träger.
+**Träger:** Die Lastenheft-Änderung von
+[LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) ist Punkt 3 in
+[slice-129](slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md),
+mit den drei Optionen und einem Wortlaut-Vorschlag für Option 2.
+**Ausgang:** weiter offen, Träger slice-129 Punkt 3; die Spec-Folge (`SPEC-203` Nr. 1) folgt nach dem Lastenheft in
+diesem Slice.
 
 - Die Entscheidung kippt die Zielwerte von [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) mit
   — **Ausgang:** bei Closure; die Zielwerte bleiben ausdrücklich Gegenstand dieses Slice nur, soweit die Fehlerrate
