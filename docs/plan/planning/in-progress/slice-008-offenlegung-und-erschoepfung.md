@@ -66,15 +66,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Architektur-Wirkung mit ADR), hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung
       weiter offen in einem Folge-Slice. Das Wachstum der Kette bleibt offen, Träger
       [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).
-- [ ] Bedrohungsregister und Negativtests (`SPEC-113`, `SPEC-057`) entsprechen dem Ausgang.
-- [ ] Anwenderdokumentation nennt, was Aufrufer beachten müssen, falls der Ausgang das verlangt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
+      **Nicht abgehakt:** Die drei hingenommenen Bedrohungen tragen ihren Ausgang in
+      [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md), und die ist
+      `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7).
+- [x] Bedrohungsregister und Negativtests (`SPEC-113`, `SPEC-057`) entsprechen dem Ausgang.
+      Beleg: [Verifikation](../../../reviews/2026-12-03-slice-008-verifikation.md), Tabelle „DoD Zeile für Zeile“,
+      bestätigt auf `3b849c6c`; die Nachfunde N-2 und N-3
+      sind in `e77106d5` und `0b68aad0` behoben.
+- [x] Anwenderdokumentation nennt, was Aufrufer beachten müssen, falls der Ausgang das verlangt.
+      Beleg: [Verifikation](../../../reviews/2026-12-03-slice-008-verifikation.md) (bestätigt, N-2 behoben in
+      `0b68aad0`).
+- [x] `make gates` grün. Beleg: im Closure-Lauf auf `0b68aad0` Exit 0 (`7 Befund(e), davon 0 FAIL`,
+      `stempel-check: Selbstprobe und Stempel gueltig`); die Verifikation fuhr nur `make docs-check-host`.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+      Beleg: [Review](../../../reviews/2026-12-03-slice-008.md) (w3). Die Einarbeitung (`ffaf1da7`, `3b849c6c`) hat kein
+      Nachreview (N-4).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Beleg: Anwenderdoku und ADR-Index.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag (§7).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft (§7).
 
 ## 3. Plan (vor Code)
 
@@ -152,7 +163,49 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Plan, Entscheidung und Spezifikation sind vor dem Code geschnitten; es gibt keinen
+  Produktcode im Diff. Review ([Review](../../../reviews/2026-12-03-slice-008.md), w3) und Verifikation
+  ([Verifikation](../../../reviews/2026-12-03-slice-008-verifikation.md)) liefen auf anderen
+  Maschinen als der Bau (w2). Die Quellen der ADR stimmen mit dem Lastenheft überein. `make gates` ist im
+  Closure-Lauf auf `0b68aad0` grün.
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-6 (5 MEDIUM, 1 LOW): die Kette der Installation ohne Träger und mit fremder Kennung, die
+    Gleichheit ohne [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g), die Annahme ohne
+    Fall, die offenen Klarstellungen nicht im Plan, `SPEC-126` ohne Antwortzeit; eingearbeitet in `ffaf1da7`,
+    `3b849c6c`, `f7885bb0`.
+  - Verifikation N-1 (MEDIUM): „vorgelegt mit slice-126“ löste nicht auf; `45e28b48` legt den dritten Liefer-Punkt
+    zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) in `slice-126` an. N-2 und N-3
+    (LOW) behoben in `e77106d5` und `0b68aad0`.
+  - **Offen geblieben:** (a)
+    [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
+    ist `Proposed`; die Annahme liegt beim Operator, ihr Ausgang ist nicht hier entschieden. Das Register der
+    Spezifikation führt die Grenzen schon (Review F-9, N-5); lehnt der Operator ab, stehen sie ohne ADR dort.
+    (b) Die Einarbeitung des Reviews hat kein Nachreview (N-4).
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-008.md) (0 HIGH, 5 MEDIUM, 1 LOW, 4 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-008-verifikation.md) (0 HIGH, 1 MEDIUM, 2 LOW,
+  4 INFO). Die Closure ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Fällt im Plan
+  eine Bedrohung auf, die das Bedrohungsregister nicht führt, nennt der Plan sie im Wortlaut mit ihrem Träger und
+  nicht unter der Kennung einer fremden Bedrohung (`THR-047` führte auf den Missbrauch des Berechtigungsmodells,
+  F-2); und ein Ausgang „weiter offen“ nennt einen Träger, dessen Liefer-Punkt den Gegenstand wörtlich führt, sonst
+  löst der Anker nicht auf (N-1, F-1). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-008.md`, kein Zähler gesetzt:
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-1, F-4, N-1: Bedrohung und Klarstellungen ohne auffindbaren
+    Träger)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-5: tragende Annahme der ADR ohne Fall)
+  - `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (F-9, N-5: Register trägt Grenzen, die allein eine
+    `Proposed`-ADR deckt)
+  Ein Fund ohne Klasse im Register: die Kennung einer Bedrohung führt auf einen anderen Gegenstand (F-2); einmal
+  aufgetreten, keine neue Beobachtung angelegt.
+- **Folge-Slices:** [slice-028](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md) (Wachstum der Kette der
+  Installation, Klasse NS2-M-1);
+  [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3,
+  Klarstellung zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)).
+- **Carveouts:** keiner.
+- **Validation:** nicht nötig. Der Slice ändert Plan und Dokumente; ein Wert für End-Nutzer entsteht nicht.
+- **Risiken aus §6:** (1) Gleichbehandlung der Codes gegen Diagnose von Ausfällen: weiter offen, Träger slice-126.
+  (2) Nachweis oder Kennzeichnung für `THR-035`: entfallen, die ADR wählt sie nicht. (3) Wachstum der Kette: weiter
+  offen, Träger slice-028.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
