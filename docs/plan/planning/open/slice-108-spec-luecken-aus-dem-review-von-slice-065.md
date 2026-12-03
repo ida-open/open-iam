@@ -62,15 +62,13 @@ Drei Liefer-Punkte:
       Ebenso legt sie zwei Lücken aus `slice-048` fest: den Vorrang bei einer Weiterleitung auf einen anderen Server und
       zugleich niedrigere Transportsicherheit (`SPEC-141` Nr. 5; gebaut ist `SCOPE_VIOLATION`) und den Ausgang bei der
       Standard-Rolle in der Zielvorgabe (`SPEC-220` Nr. 6 a); gebaut ist `MAPPING_VIOLATION` wie bei unbekannter Art).
-- [ ] **(3) Art in der Differenz (F-12):** Die Spezifikation legt fest, ob `differences` einer Zuordnung (`ASSIGN`,
-      `REVOKE`) die Art des `TargetGrant` führt — ein Feld, das sich vom `kind` der Operation im Namen unterscheidet —
-      und, wenn ja, in `SPEC-450` Nr. 2 und beim Vergleich (`SPEC-138` Nr. 7); wenn nein, mit Begründung, woher ein
-      Leser der Auskunft die Art bezieht. Die Festlegung erweitert keinen Port-Vertrag über das hinaus, was die
-      Spezifikation für Differenz und Art schon trennt.
-      Ebenso legt sie fest, ob `TargetObject.matchValue` nullbar ist (`SPEC-450` Nr. 2 führt es als Wert; der Bau
-      trägt es nullbar: R-42 in CO-008). Dazu legt sie fest, was `subjectPersonIds` trägt, wenn keine
-      Person gesetzt ist (eine Dienstidentität ohne Ziel von `identity_responsible`; Lücke aus dem Review von
-      `slice-110`/`slice-060`: die Spezifikation sagt „nie leer“, nicht, was dann gilt).
+- [ ] **(3) matchValue und subjectPersonIds:** Die Spezifikation legt fest, ob `TargetObject.matchValue`
+      nullbar ist (`SPEC-450` Nr. 2 führt es als Wert; der Bau trägt es nullbar: R-42 in CO-008), und was
+      `subjectPersonIds` trägt, wenn keine Person gesetzt ist (eine Dienstidentität ohne Ziel von
+      `identity_responsible`; Lücke aus dem Review von `slice-110`/`slice-060`: die Spezifikation sagt „nie leer“,
+      nicht, was dann gilt). Die Art der Zuordnung in der Differenz (F-12 aus `slice-065`) legt der Spec-Commit der
+      Nacharbeit zu `slice-116` fest (Entscheidung des Architect 2026-12-03: `differences` und `rejectedRevocations`
+      führen Art und Client des `TargetGrant`); sie entfällt hier.
 - [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag (benannte Spec-Lücke geschlossen).
