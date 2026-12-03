@@ -37,13 +37,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Persistenz-Ports stehen vollständig nach `SPEC-441` und `SPEC-446` in `blf-api`: neu `CounterStore` (Nr.
-3), `AuditChainStore` (Nr. 7) und `CommandStore` (Nr. 8) mit ihren Typen, und die vorhandenen (`ObjectStore`,
-`RelationStore`, `OutboxStore`, `RecalculationStore`, `RecordStore`) tragen den Rest der Signaturen, darunter
-`RecordQuery` mit `from`, `after`, `descending` und Seiten; dazu die Abweisung eines Befehls eines Prozesses als
-`CommandRejected` nach `SPEC-401` Nr. 3 e)
-([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-12). Die Fälle `PERS-CT` dieser Ports laufen
-im Gerüst von `slice-134` gegen Testdoubles. Adapter, die auf diesen Stand bauen, kommen mit `wave-003-persistenz`.
+**Ziel:** Die drei neuen Persistenz-Ports stehen nach `SPEC-441` und `SPEC-446` in `blf-api`: `CounterStore` (Nr. 3),
+`AuditChainStore` (Nr. 7) und `CommandStore` (Nr. 8) mit ihren Typen; dazu `TenantRegistry.update`, die deklarierten
+Fehlertypen und die Abweisung eines Befehls eines Prozesses als `CommandRejected` nach `SPEC-401` Nr. 3 e)
+([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-12). Die Fälle dieser Ports laufen im Gerüst
+von `slice-134` gegen Testdoubles. Den Rest der Signaturen der vorhandenen Speicher (`RecordQuery` mit `from`, `after`,
+`descending` und Seiten, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `RecordStore`) tragen die
+Folge-Slices `slice-149` bis `slice-151`. Adapter, die auf diesen Stand bauen, kommen mit `wave-003-persistenz`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,27 +63,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `CounterStore`, `AuditChainStore` und `CommandStore` stehen mit den Typen der Spezifikation (`CounterKey`,
-      `AuditHead`, `AuditRecord`, `AuditCheckpoint`, `CommandKey`, `CommandRecord`) in `blf-api`, Datensätze, die
-      `SPEC-279` Nr. 2 e) dem Domain-Modell zuweist, in `blf-model`;
-      `CommandRejected` trägt `reasonCode` und `event?` nach `SPEC-401` Nr. 3 e) (`CO-008` R-12).
-- [ ] Die vorhandenen Persistenz-Ports tragen die Signaturen von `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446`; die Aufrufer
-      in `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
-      durchstich` grün.
-- [ ] Die Fälle `PERS-CT` und `ISO-01` bis `ISO-07` für diese Ports laufen grün gegen ein vertragskonformes Testdouble
-      und rot gegen eines mit eingespielter Verletzung; darin `ISO-06` für den Kettenkopf des `AuditChainStore` und das
-      Löschprotokoll des `ObjectStore`, und die Teile, die `slice-134` §3 als „nicht baubar“ führt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `CounterStore`, `AuditChainStore` und `CommandStore` stehen mit den Typen der Spezifikation (`CounterKey`,
+      `AuditHead`, `AuditRecord`, `AuditCheckpoint`, `CommandKey`, `CommandRecord`) in `blf-api`,
+  `TenantRegistry.update`
+      und die Fehlertypen `ScopeViolation` und `StoreViolation` stehen; `CommandRejected` trägt `reasonCode` und
+  `event?`
+      nach `SPEC-401` Nr. 3 e) (`CO-008` R-12). Die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
+      IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
+- [x] Die Fälle `PERS-CT-01`, `-02`, `-07`, `-08`, `-11`, `-15` bis `-18` und `ISO-01`, `-03`, `-06` (Kettenkopf) und
+      `-07` dieser Ports laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter
+      Verletzung; das Postgres-Schema trägt `locks` von `Tenant`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -109,8 +109,9 @@ Aussagen-Berührung steht hier gar nicht.
 **Aufbau des Schnitts (Entscheidung dieses Laufs):** Die DoD hat drei Liefer-Punkte, jeder trägt aber den Umfang
 mehrerer Slices (elf Ports, über sechzig Operationen, rund zwanzig Implementierer der Ports in Test und Adapter). Dieser
 Lauf baut ein in sich geschlossenes Stück: Liefer-Punkt 1 vollständig, dazu `TenantRegistry.update` und die Fälle der
-drei neuen Ports samt `ISO-07`. Den Rest trägt ein **Folge-Slice, den der Planner schneidet** (Kennung vergibt er; die
-Kennungen ab `slice-148` sind der Lastenheft-Änderung vorbehalten, Roadmap, Drift-Log 2026-12-03).
+drei neuen Ports samt `ISO-07`. Den Rest tragen die **Folge-Slices `slice-149` bis `slice-151`** (Kennungen
+  `slice-153` bis `slice-159` sind für
+Folge-Slices von `slice-135` reserviert).
 
 **Gebaut in diesem Lauf** (je Fall eine Verletzung, die ihn rot färbt):
 
@@ -123,8 +124,11 @@ Kennungen ab `slice-148` sind der Lastenheft-Änderung vorbehalten, Roadmap, Dri
 | `unit-of-work` | `ISO-07` mit `SUSPEND` |
 | `audit-log` | `PERS-CT-07` ohne Vermerk (`AuditChainStore` steht) |
 
-**Benannt statt gebaut (die DoD sagt es in dieser Fassung nicht zu; Träger: der Folge-Slice des Planners, Rest von
-`slice-135`):**
+**Benannt statt gebaut (die DoD sagt es in dieser Fassung nicht zu; Träger: `slice-149` für `ObjectStore` und
+`RelationStore` samt Löschprotokoll, `ISO-04`, `ISO-05`, `ISO-06`, `PERS-CT-04`, `ISO-02` Objekte; `slice-150` für
+`OutboxStore` und `RecalculationStore` samt `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` und `ISO-06` Aufträge;
+`slice-151` für `RecordStore`, die übrigen Felder von `Tenant`, `PERS-CT-09`, `-10`, `-14` ohne `uuid`, `ISO-04` und
+`ISO-02` Records):**
 
 - Signaturen von `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446` der vorhandenen Speicher: `ObjectStore` (`typeOf`, `delete`,
   `versions`, `page`, `pageByValue`, `removeForms`, Löschprotokoll, `eraseTenant`, `equalityForms`), `RelationStore`
@@ -144,7 +148,9 @@ Kennungen ab `slice-148` sind der Lastenheft-Änderung vorbehalten, Roadmap, Dri
   Prozesskern (`wave-004-kern`); der Typ trägt `event?`, ob der Befehl zu Gunsten wirkt, trägt er nicht.
 - Umsetzung der drei neuen Ports durch den PostgreSQL-Adapter und `CommandLedger` — `wave-003-persistenz`.
 
-**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`):**
+**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`); der Architect hat sie
+danach geschlossen (Spezifikation `SPEC-441`, `SPEC-446`, `SPEC-443`, `SPEC-222`; Pflichtfälle `PERS-CT-15` bis
+`-18`), der Code folgt der Lesart:**
 
 - `SPEC-441` Nr. 2 g) nennt „ein Fehler“, keinen Typ; `ScopeViolation` ist die Wahl der Deklaration in `blf-api`.
 - Rückgabewert von `CounterStore.lock` mit `ADVANCE` (Stand vor oder nach der Erhöhung): offen; der Fall liest den Stand
@@ -200,10 +206,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** eingetreten; der Slice ist auf das Teilstück gekürzt, der
+  Rest liegt bei `slice-149` bis `slice-151`.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten und geschlossen; sieben Lücken, vom Architect in der Spezifikation festgelegt.
+- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** entfallen;
+  die drei Durchstich-Targets enden auf `main` mit Exit 0.
+- Offen aus dem Rest der Signaturen und Fälle (`ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
+  `RecordStore`, übrige Felder von `Tenant`) — **Ausgang:** weiter offen; Träger: `slice-149`, `slice-150`,
+  `slice-151`; Trigger: Start je Slice nach diesem.
+- Der Vertragsfall zum Geltungsraum (`PERS-CT-18`) steht nur für die vier Ports des Teilstücks; für `ObjectStore`,
+  `RelationStore`, `OutboxStore`, `RecalculationStore` und `RecordStore` deckt allein der Beobachter `foreignCalls`
+  die Doubles. — **Ausgang:** weiter offen; Träger: `slice-149` bis `slice-151`; Trigger: Start je Slice.
+- Der Teil `uuid` von `PERS-CT-14` hängt am Wert `uuid` in `Value`. — **Ausgang:** weiter offen; Trigger: der Slice,
+  der `uuid` in `Value` einführt (`slice-059` allein genügt nicht).
+- Die Folge je Wirkung („zu Gunsten“ bzw. Versuch) beim Abweisen eines Befehls gehört dem Prozesskern. — **Ausgang:**
+  weiter offen; Träger: Halbsatz der Zeile `wave-004-kern` der Roadmap; Trigger: Start des Slice des Prozesskerns.
+- Der PostgreSQL-Adapter trägt die drei neuen Ports nicht; `Tenant.locks` kodiert er als Text (`from|until;…`). —
+  **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
 
 ## 7. Closure-Notiz
 
