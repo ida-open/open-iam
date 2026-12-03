@@ -222,7 +222,7 @@ Aufträge wieder auf. Während eines Ausfalls der Ablage bedient eine neu gestar
 ## Die Form der Korrelationskennung festlegen
 
 **Wann:** vor `initialize`, wenn Ihre Umgebung Korrelationskennungen vergibt, die keine UUID sind. Ohne Festlegung
-nimmt das Framework allein UUIDs in Kleinschreibung an; dann ist nichts zu tun.
+nimmt das Framework allein UUIDs an, in Klein- oder Großschreibung; dann ist nichts zu tun.
 
 **Voraussetzungen:** Sie stellen sicher, dass Ihre Kennungen **keine Personendaten** tragen, etwa keine Namen oder
 Benutzerkennungen. Das Framework prüft das nicht: Die Kennung steht in Ereignissen, im unveränderlichen Audit und im
@@ -235,7 +235,9 @@ Protokoll und bleibt dort auch, wenn Sie eine Identität löschen.
 3. Initialisieren Sie.
 
 **Erfolg:** Angenommen werden 1 bis so viele Zeichen aus `A` bis `Z`, `a` bis `z`, `0` bis `9`, `.`, `_`, `:` und `-`,
-auch weiterhin jede UUID. Groß- und Kleinschreibung unterscheiden zwei Kennungen. Das Framework selbst vergibt UUIDs.
+auch weiterhin jede UUID. Das Framework wandelt keine Kennung um: Groß- und Kleinschreibung unterscheiden zwei
+Kennungen, auch bei derselben UUID; eine Instanz, die auf eine wartet, erfüllt die andere nicht. Das Framework selbst
+vergibt UUIDs.
 
 **Wenn es scheitert:** Ein Wert außerhalb der Grenzen ist `INSTALLATION_CONFIGURATION_INVALID`; ein Aufruf mit einem
 anderen Zeichen oder einer längeren Kennung ist `SCHEMA_VALIDATION_FAILED` ohne Wirkung.
@@ -499,7 +501,7 @@ und Single Sign-on liefert der Provider, nicht das Framework.
 8. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
    auf; sie kommt nie aus dem Token. Sie hat die
    [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen), ohne Festlegung eine UUID in
-   Kleinschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
+   Klein- oder Großschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
 
 **Erfolg:** Ein gültiges Access Token ergibt einen
 [Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen,
