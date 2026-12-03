@@ -10,8 +10,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel).
 
 **Berührte Spec-Stellen:** `SPEC-137` Nr. 11 c) (2) · `SPEC-220` Nr. 5 b) · `SPEC-185` Anm. 2 ·
-`SPEC-041` e) · `SPEC-141` Nr. 5 · `SPEC-220` Nr. 6 a) · `SPEC-450` Nr. 2 (`differences`) ·
-`SPEC-452` Nr. 3 (`kind` der Zuordnung) — alle in `spec/specification.md`.
+`SPEC-041` e) · `SPEC-141` Nr. 5 · `SPEC-220` Nr. 6 a) · `SPEC-450` Nr. 2 (`differences`, `matchValue`) ·
+`SPEC-166` · `SPEC-341` Nr. 1 a) — alle in `spec/specification.md`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-108.
 
@@ -36,7 +36,8 @@ mitführt. Ohne sie sind zwei `REVOKE viewer` (Realm-Rolle, Client-Rolle) in ein
 - **Lastenheft und Sicht** — die Sicht ist abgeleitet und ändert sich nicht; das Lastenheft sagt zu, was gilt, und
   verlangt hier nichts Neues (Konfliktregel Lastenheft › Spezifikation › Architektur: die Spezifikation präzisiert).
 - **`Retry-After` (N-1 der Nachschau)** — Gegenstand eines anderen Slice, nicht dieses; eine Festlegung zur Wartezeit
-  nach 429 ändert `SPEC-166` und den Code und gehört nicht in eine Wortlaut-Korrektur.
+  nach 429 ändert `SPEC-166` und den Code und gehört nicht in eine Wortlaut-Korrektur. Der klärende Halbsatz zur
+  Formel in `SPEC-166` (DoD Punkt 1) ändert keine Wartezeit und ist davon ausgenommen.
 - **Tests und Pflichtfälle (N-3 der Nachschau)** — Gegenstand eines anderen Slice; dieser Slice schreibt keinen
   Pflichtfall, auch keinen zu F-12.
 - **Spec-Lücke „abgewiesener Wert“ in `TGT-CT-12` (Review `slice-107` Nr. 5)** — Gegenstand eines anderen Slice,
@@ -92,9 +93,15 @@ Zeitpunkt der Aktivierung gilt als widerrufen), `SPEC-141` Nr. 5 (zwei Verstöß
 (`matchValue` nullbar, a2)) und `SPEC-341` Nr. 1 a) (`subjectPersonIds` ohne Ziel von `identity_responsible`: die
 Dienstidentität selbst, nach `SPEC-348` Nr. 5). Schon gefasst, nicht erneut: `grant` und Typ von `old`/`new` in
 `SPEC-450`, die Art in der Differenz (Entscheidung des Architect). Sensor: `make docs-check-host` und `make gates`
-grün.
+grün. Die Festlegungen folgen dem Stand des Codes, entschieden vom Architect am 2026-12-03; in `SPEC-220` Nr. 6 a)
+sagt der Satz jetzt, dass `PRIVILEGE_EXCEEDED` vor `MAPPING_VIOLATION` geht (SPEC-137 Nr. 8). Neuer Gehalt, nicht nur
+Wortlaut: der Satz zum Ziel mit einer Transaktion in `SPEC-137` Nr. 11 c) (2).
 
 Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
+
+**Träger der Pflichtfälle:** der Fall zu `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)) steht in der
+Roadmap-Zeile von `wave-004-kern`, der Fall zur Weiterleitung mit zwei Verstößen (`SPEC-141` Nr. 5) in der von
+`wave-006-adapter`; dieser Slice baut keine Fälle.
 
 **Benannt statt gebaut:** der Code-Träger für eine Art in `Difference` (Feld in `Provisioning.kt`) und ein Pflichtfall
 dazu — jeweils ein eigener Slice, falls Punkt 3 mit „ja“ endet.

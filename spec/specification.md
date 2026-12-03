@@ -8679,9 +8679,11 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    - a) **Standard-Rolle:** Die Realm-Rolle `default-roles-<realm>` (Realm aus `scope`, Vergleich ohne
      Groß-/Kleinschreibung) liefert der Connector weder in `readState` noch in `listAccounts`, und er ordnet sie nie zu
      und entzieht sie nie. `checkMapping` meldet eine Abbildung, die sie nennt, als Verstoß
-     (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Nennt die Zielvorgabe sie dennoch in `assignments`, gilt
-     Nr. 5 b) wie für eine Zuordnung, deren Art das Ziel nicht kennt: Sie wird nie zugeordnet, und der Auftrag endet
-     nach den Entzügen dauerhaft mit `MAPPING_VIOLATION`. Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei
+     (`CONNECTOR_CONFIGURATION_INVALID`, SPEC-450 Nr. 3). Nennt die Zielvorgabe sie dennoch in `assignments`, endet der
+     Auftrag mit `PRIVILEGE_EXCEEDED`, wenn die Positivliste (SPEC-452 Nr. 2 e)) sie nicht nennt (SPEC-137 Nr. 8). Nennt
+     die Positivliste sie, gilt Nr. 5 b) wie für eine Zuordnung, deren Art das Ziel nicht kennt: Sie wird nie
+     zugeordnet, und der Auftrag endet nach den Entzügen dauerhaft mit `MAPPING_VIOLATION`.
+     Vorausgesetzt ist, dass Keycloak sie unter diesem Namen bei
      den unmittelbaren Realm-Rollen führt (`KC-E2E-007` (a)). Rechte, die sie vermittelt, meldet das System nicht.
 7. **Paginierung:** Der Zielbestand wird nach SPEC-140 vollständig gelesen; die Seitengröße ist `TARGET_READ_PAGE_SIZE`
    (SPEC-160).
@@ -18515,3 +18517,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ordnung und Bedeutung von `after` bei `bySource` und `byTarget`: aufsteigend nach `relationId`, vorzeichenlose Bytefolge (SPEC-441 Nr. 4 e)) |
 | 2026-12-03 | Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN` und wird von `close` und Restore auf `CLOSED` gesetzt (SPEC-347 Nr. 6) |
 | 2026-12-03 | Modulpaket und Group-ID-Paket getrennt benannt (SPEC-279 Nr. 2 f), SPEC-201) |
+| 2026-12-03 | Standard-Rolle in `assignments`: `MAPPING_VIOLATION` nur bei Nennung in der Positivliste, sonst zuerst `PRIVILEGE_EXCEEDED` (SPEC-220 Nr. 6 a)) |
