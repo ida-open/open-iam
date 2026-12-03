@@ -51,3 +51,22 @@ Widerruf verlangte Fähigkeiten, die das Ziel nach dieser
 Entscheidung nicht bekommt. E2 (Tresorausfall) berührt dieselbe Klausel
 [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) p) und wird am besten zugleich
 entschieden.
+
+## Entscheidung
+
+Der Operator hat am 2026-12-03 über NATS entschieden: Alle drei Ausnahmen bleiben (Option a). Das Lastenheft bleibt in
+diesen Stellen unverändert; ein Version-Bump entfällt, weil sich kein Wortlaut ändert.
+
+- [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung): bestätigt. Ohne die Ausnahme gäbe es
+  nie einen verifizierten Deaktivierungsauftrag; eine Identität mit SuccessFactors-Paar wäre dauerhaft nicht löschbar.
+  Die Folgen stehen im Text: Die Aufzeichnung des Kontos wird entfernt, offene Aufträge werden verworfen, im Ziel ändert
+  sich nichts.
+- [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität): bestätigt, mit größter sichtbarer Wirkung:
+  `SECURITY_HOLD` und `LEFT` erreichen den SuccessFactors-Benutzer nicht. Der Wortlaut „schreibt nichts, die Person
+  bleibt, wie sie ist“ wird nicht abgeschwächt.
+- [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) p): bestätigt; nur der Entzug eines Werts ist
+  ausgenommen, nicht Deaktivieren oder Löschen. Ein Widerruf zwänge den Connector zu `purgeType` und widerspräche
+  „lesen und zurückschreiben“.
+
+Offen bleibt die Voraussetzung „Mandant mit Employee Central“ (ohne Beleg) und die Annahme von
+[ADR-0066](../plan/adr/0066-sap-successfactors-quelle-und-ziel.md) durch den Operator.
