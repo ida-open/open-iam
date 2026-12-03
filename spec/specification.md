@@ -10396,9 +10396,9 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
 7. **Abgrenzung zu Keycloak:** Der Keycloak-Connector erfüllt diesen Vertrag; seine Fehlerklassen stehen in SPEC-135.
 8. **Rechtegrenze:** Für alle Zielfamilien einschließlich Keycloak wird eine Rolle, Gruppe, Policy oder ein Privileg nur
    zugeordnet, wenn die versionierte Abbildung sie in der Positivliste der zuordenbaren Zielobjekte nennt; das Subjekt
-   einer Zuordnung ist nie die technische Identität des Connectors. Was dagegen verstößt, wird nie aufgerufen; der
-   Auftrag endet dauerhaft mit `PRIVILEGE_EXCEEDED` (SPEC-139), nachdem verlangte Entzüge nach Nr. 11 ausgeführt sind;
-   die Wiederaufnahme eines solchen Auftrags ist ausgeschlossen (SPEC-119 Nr. 3). Die
+   einer Zuordnung ist nie die technische Identität des Connectors. Was dagegen verstößt, wird nie aufgerufen, auch
+   nicht zum Lesen; der Auftrag endet dauerhaft mit `PRIVILEGE_EXCEEDED` (SPEC-139), nachdem verlangte Entzüge
+   nach Nr. 11 ausgeführt sind; die Wiederaufnahme eines solchen Auftrags ist ausgeschlossen (SPEC-119 Nr. 3). Die
    Rechtegrenze ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) umfasst zwei weitere Verstöße, die ebenfalls vor
    dem Aufruf enden: ein Auftrag außerhalb des Geltungsbereichs und ein Auftrag, der ein nicht verwaltetes Zielobjekt
    ändern, deaktivieren oder löschen würde (SPEC-138 Nr. 8), enden mit `SCOPE_VIOLATION`; auch ihre Wiederaufnahme ist
@@ -19082,3 +19082,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: `SEC-111` nennt den Ausgangszustand der Prozesse je Fall und das Orakel für A an P2 in (a) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: `acceptsTenant` endet bei nicht lesbarer Kette mit `PERSISTENCE_UNAVAILABLE` (SPEC-480 Nr. 6 f) (2), SPEC-497), `SEC-111` (h) |
 | 2026-12-03 | Entzugsvorgabe nennt keine Zuordnung außerhalb der Positivliste, auch nicht beim Lesen (SPEC-137 Nr. 11 a)) |
+| 2026-12-03 | Eine Zuordnung außerhalb der Positivliste wird dem Ziel auch nicht zum Lesen genannt (SPEC-137 Nr. 8) |

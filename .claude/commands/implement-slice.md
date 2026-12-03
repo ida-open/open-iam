@@ -165,6 +165,9 @@ ist eine Lifecycle-Rücksprungkante (11).
     dasteht:** die Zeile mit dieser Kennung führt die Bedrohung, die der Satz meint; eine Bedrohung ohne Eintrag
     trägt keine erfundene Kennung, sondern ihren Wortlaut beim Ausgang. Durchsetzung: Review und Verifikation;
     Auflösungs-Trigger: permanent. · seit slice-018
+    **Ein neuer Fall und sein Testdouble werden gegen die Spezifikationsstelle gelesen, nicht allein gegen den Plan:**
+    die Reihenfolge und die Form, die der Fall festhält, stehen dort; eine Folge, die nur der Plan nennt, ist keine
+    Zusage des Falls. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-030
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
