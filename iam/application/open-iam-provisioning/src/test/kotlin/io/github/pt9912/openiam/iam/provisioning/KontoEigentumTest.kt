@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -7,8 +9,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Der Eigentumsnachweis hängt an zwei Quellen: dem Nachweis der Anlage (SPEC-365 Nr. 3) und dem Objekt `account`, das die
- * Kennung für den nächsten Versuch liefert (SPEC-253 Nr. 10 c)). Ein `account`, das das System nicht geschrieben hat,
- * führt den Auftrag auf kein fremdes Objekt (LH-FA-05 k)).
+ * Kennung für den nächsten Versuch liefert (SPEC-253 Nr. 10 c)). Ein `account` bei einem Paar ohne `everManaged` führt den
+ * Auftrag auf kein fremdes Objekt (LH-FA-05 k)); bei einem verwalteten Paar befolgt der Auftrag dessen `external_id`
+ * (Grenze, letzter Fall).
  */
 class KontoEigentumTest : ProvisioningFixture() {
     private val foreign = FakeTarget.User("fremd", "grace@example.org", true, mutableSetOf())
@@ -27,6 +30,32 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(emptySet<String>(), foreign.roles, "das fremde Objekt bleibt unberührt")
         assertEquals(2, target.users.size)
         assertEquals(setOf("viewer"), roles())
+    }
+
+    private fun accountsOf() = uow.execute(io.github.pt9912.openiam.blf.api.TransactionScope.Tenant(tenant)) { tx ->
+        relations.byTarget(tx, tenant, "account_of", identity, 10)
+    }
+
+    @Test
+    fun `ein vorhandenes account wird mit dem Auftrag verwaltet, die Umbenennung führt auf dasselbe Zielobjekt`() {
+        target.users["fremd"] = foreign
+        account("fremd")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(TypedValue.Text(target.user("ada@example.org")!!.id), account()!!.properties["external_id"])
+        assertTrue(pair().everManaged, "everManaged wird mit dem Konto wahr, auch bei vorhandenem account")
+        assertEquals(1, accountsOf().size, "account_of fehlt nicht")
+        val created = target.user("ada@example.org")!!.id
+
+        objects.put(ObjectInstance("identity", identity, 2, mapOf("email" to TypedValue.Text("ada2@example.org"))))
+        reportChange("corr-2")
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().last().state)
+        assertEquals(created, orders().last().verification!!.externalId, "dasselbe Zielobjekt")
+        assertEquals(2, target.users.size, "das fremde und das eigene, kein zweites eigenes")
     }
 
     @Test

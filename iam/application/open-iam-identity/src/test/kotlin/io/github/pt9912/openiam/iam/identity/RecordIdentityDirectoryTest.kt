@@ -52,8 +52,13 @@ class RecordIdentityDirectoryTest {
             throw UnsupportedOperationException()
 
         override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int) =
-            all.filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || it.relationId > after) }
-                .sortedBy { it.relationId }.take(limit)
+            all.filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || unsigned(it.relationId, after) > 0) }
+                .sortedWith { a, b -> unsigned(a.relationId, b.relationId) }.take(limit)
+
+        /** Vorzeichenlose Bytefolge der Kennung (SPEC-441 Nr. 4 e)). */
+        private fun unsigned(a: UUID, b: UUID): Int =
+            java.lang.Long.compareUnsigned(a.mostSignificantBits, b.mostSignificantBits).takeIf { it != 0 }
+                ?: java.lang.Long.compareUnsigned(a.leastSignificantBits, b.leastSignificantBits)
     }
 
     /** Datensätze einer Tabelle nach `identity_id`; mehr braucht der Vertrag nicht. */

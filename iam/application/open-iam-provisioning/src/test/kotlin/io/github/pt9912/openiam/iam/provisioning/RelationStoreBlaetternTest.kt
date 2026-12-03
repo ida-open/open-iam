@@ -59,6 +59,22 @@ class RelationStoreBlaetternTest {
     }
 
     @Test
+    fun `die Ordnung der Kennung ist die vorzeichenlose Bytefolge, auch mit gesetztem höchsten Bit`() {
+        val high = UUID(0, 300)
+        val ordered = listOf(UUID(1, 0), UUID(Long.MAX_VALUE, 0), UUID(Long.MIN_VALUE, 0), UUID(-1L, -1L))
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", high, UUID(0, 200), 1)) }
+        }
+        fun page(after: UUID?) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.bySource(tx, tenant, "role_assignment", high, after, 2)
+        }.map { it.relationId }
+
+        assertEquals(ordered.take(2), page(null))
+        assertEquals(ordered.drop(2), page(ordered[1]))
+        assertEquals(listOf(ordered[3]), page(ordered[2]))
+    }
+
+    @Test
     fun `ein Cursor hinter der letzten Relation ergibt eine leere Seite`() {
         assertTrue(page(ids.last(), 2).isEmpty())
     }

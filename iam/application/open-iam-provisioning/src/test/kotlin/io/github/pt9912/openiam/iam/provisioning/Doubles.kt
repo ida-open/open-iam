@@ -115,7 +115,11 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         rows[key] = record
     }
 
+    /** Jedes `update`, dessen Änderung diese Funktion mit einer Ausnahme beantwortet, scheitert damit. */
+    var failUpdateWhen: (Record) -> RuntimeException? = { null }
+
     override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        failUpdateWhen(changes)?.let { throw it }
         val id = Triple(tenantId, table, key)
         val current = rows[id] ?: return false
         if (expected.fields.any { (column, value) -> current.fields[column] != value }) return false
@@ -142,6 +146,31 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     }
 }
 
+/** Logger, der die Meldungen und Ausnahmen festhält. */
+class RecordingLogger : System.Logger {
+    data class Entry(val level: System.Logger.Level, val message: String, val thrown: Throwable?)
+
+    val entries = mutableListOf<Entry>()
+
+    override fun getName() = "test"
+
+    override fun isLoggable(level: System.Logger.Level) = true
+
+    override fun log(level: System.Logger.Level, bundle: java.util.ResourceBundle?, msg: String?, thrown: Throwable?) {
+        entries += Entry(level, msg.orEmpty(), thrown)
+    }
+
+    override fun log(level: System.Logger.Level, bundle: java.util.ResourceBundle?, format: String?, vararg params: Any?) {
+        entries += Entry(level, format.orEmpty(), null)
+    }
+}
+
+/** Ordnung der Kennung nach SPEC-441 Nr. 4 e): die vorzeichenlose Bytefolge der 16 Bytes, nicht `UUID.compareTo`. */
+val UUID_BYTES: Comparator<UUID> = Comparator<UUID> { a, b ->
+    java.lang.Long.compareUnsigned(a.mostSignificantBits, b.mostSignificantBits).takeIf { it != 0 }
+        ?: java.lang.Long.compareUnsigned(a.leastSignificantBits, b.leastSignificantBits)
+}
+
 class MemoryRelationStore : RelationStore, Snapshottable {
     private var relations = mutableListOf<RelationInstance>()
 
@@ -159,12 +188,12 @@ class MemoryRelationStore : RelationStore, Snapshottable {
 
     override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance> =
         relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId }
-            .sortedBy { it.relationId }.take(limit)
+            .sortedWith(compareBy(UUID_BYTES) { it.relationId }).take(limit)
 
     override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
         relations.filter {
-            it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || it.relationId > after)
-        }.sortedBy { it.relationId }.take(limit)
+            it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || UUID_BYTES.compare(it.relationId, after) > 0)
+        }.sortedWith(compareBy(UUID_BYTES) { it.relationId }).take(limit)
 }
 
 class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {

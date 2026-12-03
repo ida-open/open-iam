@@ -54,10 +54,10 @@ class OrderProcessor(
     private val clock: Clock,
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
+    private val log: System.Logger = System.getLogger("open-iam.provisioning"),
 ) : ProvisioningWorkPort {
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val accounts = Accounts(objects, relations, records, clock)
-    private val log = System.getLogger("open-iam.provisioning")
 
     init {
         require(groupSize >= 1) { "Gruppengröße mindestens 1" }
@@ -407,9 +407,9 @@ class OrderProcessor(
 
         /**
          * Compare-and-Set in eigener Transaktion; mit `VERIFIED` schreibt dieselbe Transaktion das Konto (SPEC-253 Nr. 10 c)).
-         * Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr. Eine andere Ausnahme als
-         * `TransactionFailed` beim Schreiben von `VERIFIED` (das Konto ist nicht schreibbar) lässt den Auftrag nicht in
-         * `IN_PROGRESS` stehen: Sie zählt als lesender Fehler ([OrderStateMachine.readFailed]) und endet nach
+         * Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr. Jede `RuntimeException` außer
+         * `TransactionFailed` beim Schreiben von `VERIFIED` (etwa aus dem Schreiben des Kontos oder des Übergangs) lässt den
+         * Auftrag nicht in `IN_PROGRESS` stehen: Sie zählt als lesender Fehler ([OrderStateMachine.readFailed]) und endet nach
          * `PROVISIONING_MAX_READ_RETRIES` in der Quarantäne. Ein `TransactionFailed` bleibt verlorene Lease: Der Auftrag
          * bleibt liegen, und der Ablauf der Lease zählt bei unbekanntem Ausgang nicht (SPEC-119 Nr. 3 a)). Eine Ausnahme beim
          * Schreiben eines anderen Übergangs verlässt `runDue`.
@@ -426,15 +426,18 @@ class OrderProcessor(
                 false
             } catch (failure: RuntimeException) {
                 if (next.state != OrderState.VERIFIED) throw failure
-                return accountNotWritten(next, failure)
+                return verifiedNotWritten(next, failure)
             }
             if (written) current = next else lost = true
             return written
         }
 
-        /** Das Konto ließ sich nicht schreiben: Der Auftrag bleibt offen und zählt einen lesenden Fehler; das Log nennt Auftrag und Mandant. */
-        private fun accountNotWritten(next: ProvisioningOrder, failure: RuntimeException): Boolean {
-            log.log(System.Logger.Level.ERROR, "Auftrag ${next.orderId} im Mandanten ${next.tenantId.value}: Konto nicht geschrieben (${failure::class.java.name})", failure)
+        /**
+         * Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag bleibt offen und zählt einen lesenden Fehler; das
+         * Log (Stufe `ERROR`) nennt Auftrag, Mandant und die Klasse der Ausnahme und trägt sie selbst, den Grund der Quarantäne.
+         */
+        private fun verifiedNotWritten(next: ProvisioningOrder, failure: RuntimeException): Boolean {
+            log.log(System.Logger.Level.ERROR, "Auftrag ${next.orderId} im Mandanten ${next.tenantId.value}: VERIFIED nicht geschrieben (${failure::class.java.name})", failure)
             finish { OrderStateMachine.readFailed(it, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random) }
             return false
         }

@@ -93,6 +93,46 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(1, target.users.size)
     }
 
+    /** Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag zählt, das Log trägt Auftrag, Mandant und Ausnahme. */
+    private fun verifiedFailsWith(failure: RuntimeException) {
+        val logger = RecordingLogger()
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, random = NO_JITTER, log = logger), { listOf(tenant) })
+        assign()
+        objects.failNextInsert = failure
+
+        own.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.RETRYABLE, order.state, failure.toString())
+        assertEquals(1, order.readRetries)
+        val entry = logger.entries.single()
+        assertEquals(System.Logger.Level.ERROR, entry.level)
+        assertTrue(entry.message.contains(order.orderId.toString()) && entry.message.contains(tenant.value), entry.message)
+        assertEquals(failure, entry.thrown)
+    }
+
+    @Test
+    fun `eine IllegalArgumentException beim Schreiben von VERIFIED zählt, das Log trägt Auftrag, Mandant und die Ausnahme`() =
+        verifiedFailsWith(IllegalArgumentException("ungültig"))
+
+    @Test
+    fun `eine ClassCastException beim Schreiben von VERIFIED zählt, das Log trägt Auftrag, Mandant und die Ausnahme`() =
+        verifiedFailsWith(ClassCastException("Typ"))
+
+    @Test
+    fun `eine Ausnahme beim Schreiben eines anderen Übergangs als VERIFIED verlässt runDue`() {
+        target.unavailable = true
+        assign()
+        records.failUpdateWhen = { changes ->
+            IllegalStateException("Übergang nicht schreibbar").takeIf { changes.fields["state"] == TypedValue.Text("RETRYABLE") }
+        }
+
+        worker.runOnce()
+
+        assertEquals("Übergang nicht schreibbar", worker.lastFailure.get()?.message)
+        assertEquals(OrderState.IN_PROGRESS, orders().single().state, "der Übergang steht nicht")
+    }
+
     @Test
     fun `ein dauerhafter Fehler beim Schreiben des Kontos endet nach den lesenden Wiederholungen in der Quarantäne`() {
         assign()
@@ -215,6 +255,32 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         repeat(count) {
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1))
         }
+    }
+
+    @Test
+    fun `ein defektes permissions einer anderen zugewiesenen Rolle blockiert auch den Entzug`() {
+        val other = UUID.fromString("00000000-0000-0000-0000-00000000000b")
+        objects.put(ObjectInstance("role", other, 1, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]"))))
+        assign()
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1))
+        }
+        objects.put(ObjectInstance("role", other, 2, mapOf("permissions" to TypedValue.Text("kein json"))))
+
+        assertThrows<RuntimeException> { end() }
+
+        assertEquals(2, roleAssignments().size, "beide Zuweisungen bleiben")
+        assertEquals(1, orders().size, "kein Auftrag zum Entzug")
+    }
+
+    @Test
+    fun `ab MAX_ASSIGNMENTS Zuweisungen scheitert auch der Entzug einer einzelnen`() {
+        assign()
+        assignOthers(DesiredStateRecorder.MAX_ASSIGNMENTS)
+
+        assertThrows<IllegalStateException> { end() }
+
+        assertEquals(DesiredStateRecorder.MAX_ASSIGNMENTS + 1, roleAssignments().size, "der Entzug bleibt aus, die Zuweisung steht")
     }
 
     @Test

@@ -147,13 +147,15 @@ interface RelationStore {
 
     /**
      * Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit].
-     * Grenze: Die Signatur der Spezifikation führt dazu den Cursor `after?`, den `byTarget` nicht trägt; kein Aufrufer blättert.
+     * Grenze: Die Signatur der Spezifikation führt dazu den Cursor `after?`, den `byTarget` nicht trägt. Auflösung: ein
+     * Aufrufer von `byTarget` braucht mehr als eine Seite; Träger ist die Zeile `wave-003-persistenz` der Roadmap.
      */
     fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance>
 
     /**
      * Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; mit [after] allein die mit
-     * einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang.
+     * einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang. Die Ordnung der
+     * Kennung ist die vorzeichenlose Bytefolge ihrer 16 Bytes (SPEC-441 Nr. 4 e)), nicht `UUID.compareTo`.
      */
     fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance>
 }

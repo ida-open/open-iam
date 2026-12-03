@@ -123,6 +123,18 @@ class ProvisionierungsspeicherTest {
     }
 
     @Test
+    fun `bySource ordnet die Kennung als vorzeichenlose Bytefolge, auch mit gesetztem höchsten Bit`() {
+        val a = tenant()
+        val ordered = listOf(UUID(1, 0), UUID(Long.MAX_VALUE, 0), UUID(Long.MIN_VALUE, 0), UUID(-1L, -1L))
+        tx(a) { tx -> ordered.reversed().forEach { relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1)) } }
+        fun page(after: UUID?) = tx(a) { relations.bySource(it, a, "role_assignment", role, after, 2) }.map { it.relationId }
+
+        assertEquals(ordered.take(2), page(null))
+        assertEquals(ordered.drop(2), page(ordered[1]))
+        assertEquals(listOf(ordered[3]), page(ordered[2]))
+    }
+
+    @Test
     fun `delete entfernt allein bei passender Version`() {
         val a = tenant()
         val own = relation(a)

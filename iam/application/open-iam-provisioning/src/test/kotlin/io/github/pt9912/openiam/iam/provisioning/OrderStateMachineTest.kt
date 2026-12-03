@@ -168,8 +168,10 @@ class OrderStateMachineTest {
 
     @Test
     fun `ein nicht lesbarer Istzustand zählt als lesende Wiederholung, im Sichtbarkeitsfenster wie außerhalb`() {
-        val open = order.copy(attempts = 2, readRetries = 3, outcomeUnknown = true, visibleUntil = now.plusSeconds(300))
+        val open = order.copy(attempts = 2, readRetries = 3, outcomeUnknown = true, visibleUntil = now.plusSeconds(300), leaseUntil = now.plusSeconds(100))
         val unreadable = OrderStateMachine.mismatch(open, readable = false, now, NO_JITTER, secs(60))
+        assertNull(unreadable.leaseUntil, "der Übergang gibt die Lease frei")
+        assertEquals(open.version + 1, unreadable.version)
         assertEquals(OrderState.RECONCILING, unreadable.state)
         assertTrue(unreadable.outcomeUnknown)
         assertEquals(4, unreadable.readRetries)
