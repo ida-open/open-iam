@@ -6935,6 +6935,36 @@ Outbound Port.
      allein von `blf-model` und `blf-api` ab, die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die
      übrigen Module beider Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen
      ihre Datensätze, auch solche, deren Typ ein Domain-Modell deklariert.
+   - f) **Basispaket je Modul** (Stand des Quelltexts): Das Basispaket liegt unter der Group-ID (SPEC-201). Bei den
+     Modulen der Matrizen ist es Group-ID, dann `blf` oder `iam` und der Name des Artefakts ohne das Präfix `blf-` bzw.
+     `open-iam-`, Bindestriche als Punkte; die Referenzanwendung trägt allein ihren Namen. Die Pakete der zweiten
+     Rolle nach a) liegen darunter.
+
+     | Modul | Basispaket |
+     |---|---|
+     | `blf-api` | `io.github.pt9912.openiam.blf.api` |
+     | `blf-model` | `io.github.pt9912.openiam.blf.model` |
+     | `blf-rules` | `io.github.pt9912.openiam.blf.rules` |
+     | `blf-engine` | `io.github.pt9912.openiam.blf.engine` |
+     | `blf-process` | `io.github.pt9912.openiam.blf.process` |
+     | `blf-catalog` | `io.github.pt9912.openiam.blf.catalog` |
+     | `blf-security` | `io.github.pt9912.openiam.blf.security` |
+     | `blf-policy` | `io.github.pt9912.openiam.blf.policy` |
+     | `blf-persistence-postgresql` | `io.github.pt9912.openiam.blf.persistence.postgresql` |
+     | `open-iam-api` | `io.github.pt9912.openiam.iam.api` |
+     | `open-iam-domain` | `io.github.pt9912.openiam.iam.domain` |
+     | `open-iam-identity` | `io.github.pt9912.openiam.iam.identity` |
+     | `open-iam-access` | `io.github.pt9912.openiam.iam.access` |
+     | `open-iam-provisioning` | `io.github.pt9912.openiam.iam.provisioning` |
+     | `open-iam-connector-keycloak` | `io.github.pt9912.openiam.iam.connector.keycloak` |
+     | `referenzanwendung` | `io.github.pt9912.openiam.referenzanwendung` |
+     | `blf-archive-postgresql`, `blf-security-oidc`, `blf-testing` | kein Code |
+     | `blf-spring-boot-starter`, `blf-micronaut`, `blf-process-temporal` | kein Code |
+     | `blf-messaging-kafka`, `blf-messaging-nats`, `blf-observability-otel` | kein Code |
+     | `open-iam-governance` | kein Code |
+     | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | kein Code |
+     | die übrigen `open-iam-connector-*`, `open-iam-source-*` | kein Code |
+     | `blf-bom`, `open-iam-bom` | kein Code |
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
    Die Kennung adressiert die Regel; ein Befund von `architecture-check` trägt sie nicht, er nennt den Regelnamen von
    a-check (SPEC-075).
@@ -18454,3 +18484,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Eine Differenz und ein abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen (SPEC-138 Nr. 7) |
 | 2026-12-03 | Typ von `old` und `new` einer Differenz festgelegt: `List<TypedValue>?` (SPEC-450 Nr. 2 a1)) |
 | 2026-12-03 | Handelnder des Ergebnis-Audits der Provisionierung festgelegt; `lastErrorCode` steht nicht im Ereignis (SPEC-123 b), e1)) |
+| 2026-12-03 | Basispaket je Modul als Tabelle bei SPEC-279 Nr. 2 f), gelesen aus dem Quelltext |
