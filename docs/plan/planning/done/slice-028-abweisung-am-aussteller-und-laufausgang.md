@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 (`2026-11-30-slice-013-nachschau-2.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`)) haben
 einen Ausgang: NS2-M-3 in der Spezifikation; NS2-M-2 und die Kette der Installation als Lastenheft-Entscheidung des
 Operators bei
-[`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Optionen
+[`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+(Optionen
 und Empfehlung dort).
 
 **Szenarien je Finding:**
@@ -89,14 +90,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Der Plan (§3) führt jede mit dem Ausgang
       „offen“ und dem Träger
-      [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+      (Punkt
       b). Eintrag im Bedrohungsregister und Lastenheft-Gleichstand zu den Wachstumswegen: weiter offen, Träger
       [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
       **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht Register und Lastenheft.
 - [x] NS2-M-2: Der Plan (§3) führt die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
       Verträge mit dem Ausgang „offen“ und dem Träger
-      [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+      (Punkt
       a). Lastenheft-Gleichstand: weiter offen, Träger
       [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
       **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht die Lastenheft-Änderung.
@@ -305,7 +308,8 @@ dasteht.
   **Ausgang:** weiter offen, Träger
   [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-2 und die zwei Wachstumswege (NS2-M-1) hängen an der Lastenheft-Änderung. — **Ausgang:** weiter offen,
-  Träger [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+  Träger
+  [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze). — **Ausgang:** gemindert
   durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die Grenze bleibt benannt, ihr Trigger „ein Betreiber
   meldet stehendes `processed` bei `REKEY_VAULT`“ steht in der Zeile `wave-005-iam` der
@@ -350,7 +354,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     der Roadmap.
   - **Weiter offen:** NS2-M-2 und die zwei Wachstumswege (NS2-M-1, Klasse): Register, Lastenheft und Spezifikation
     zum Wachstum warten auf die Freigabe der Lastenheft-Änderung durch den Operator; Träger
-    [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Deshalb
+    [`slice-129`](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+    Deshalb
     sind die DoD-Zeilen 1 und 2 eingeschränkt gesetzt: gebaut sind Plan, Ausgang und Träger.
   - **Benannte Grenzen mit Trigger, keine Bedrohungsausgänge, keine ADR:** Dauer-Nichtnennen (Lauf bleibt `PENDING`)
     und Providerfehler/Siegelungsgrenze zählen als Versuch; Trigger: ein Betreiber meldet stehendes `processed` bei
