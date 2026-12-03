@@ -41,14 +41,16 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, die Verträge `IdentityLifecycleParticipant`,
 `IdentityRemovalParticipant` und `DurableMarkLedger`, dazu der Driven Port `IdentitySource` mit `SourceRequest`,
 `SourceSnapshot`, `SourceRecord` und den vier Fehlercodes `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`,
-`SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING` in `ErrorCode` (`SPEC-358` Nr. 1); das vorhandene `IdentityDirectory` ist gegen `SPEC-341` Nr. 1 a)
+`SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING` in `ErrorCode` (`SPEC-358` Nr. 1); das vorhandene `IdentityDirectory`
+ist gegen `SPEC-341` Nr. 1 a)
 gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`). Dazu stehen im Gerüst von `slice-134`
 die Vertragsfälle `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter: ein Einstieg, den
 ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Umsetzung in `open-iam-identity` und Typartefakte — `wave-005-iam` bzw. `slice-144`; Quell-Adapter, die `IdentitySource`
+- Umsetzung in `open-iam-identity` und Typartefakte — `wave-005-iam` bzw. `slice-144`; Quell-Adapter, die
+  `IdentitySource`
   umsetzen — `wave-006-adapter`.
 - Die Vertragsfälle `SRC-CT-01` bis `-05` und das Double von `IdentitySource` —
   [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
@@ -113,7 +115,8 @@ ebenso (er ändert `open-iam-api`), und kein Slice, der dieselbe Datei in `blf-a
 `in-progress/`.
 
 **Vorbedingung von `IdentitySource`:** [`slice-140`](slice-140-einstiegs-ports-des-kerns.md) liegt in `done/`:
-`IdentitySource.open` nimmt `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1), den Typ von `OperatorBindingPort`. Bis
+`IdentitySource.open` nimmt `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1), den Typ von `OperatorBindingPort`.
+Bis
 dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
 
 **Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
