@@ -92,8 +92,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 **Gemessen vor dem Code:** `PseudonymVault.eraseTenant(tx, tenantId)` ohne `limit` und ohne Ergebnis, `keyState` mit
-Rückgabe `PseudonymKeyState?`; `insert`, `addRef`, `reseal`, `release` stimmen der Form nach (Parameter, Rückgabe `Unit`;
-`find` und `get` `VaultEntry?`) mit `SPEC-236` Nr. 8 überein. Das Double lässt `addRef` und `reseal` für einen
+Rückgabe `PseudonymKeyState?`; `insert`, `addRef`, `reseal`, `release` stimmen der Form nach (Parameter, Rückgabe
+`Unit`; `find` und `get` `VaultEntry?`) mit `SPEC-236` Nr. 8 überein. Das Double lässt `addRef` und `reseal` für einen
 unbekannten Eintrag still zurückkehren und weist ein doppeltes `insert` mit `IllegalStateException` ab; kein Aufrufer
 von `eraseTenant` und `keyState` außerhalb von `blf-testing` (`grep`).
 
@@ -124,9 +124,9 @@ Ausnahme, `keyState` nie `null`: **Abweichung** der Signatur (`PseudonymKeyState
   zugleich alle; ob der eigene unveränderte zulässig ist, steht nicht da; kein Fall (Lücke G-165-2).
 - `insert` mit `refCount` 0 oder negativ: Nr. 2 entfernt Einträge bei 0, Nr. 8 c) legt „mit seinem `refCount`“ an; kein
   Fall (Lücke G-165-3).
-- `activeKeyId` bei nur ruhenden oder nur vernichteten Schlüsseln und die Wahl unter mehreren möglichen aktiven: Der Fall
-  nennt nur „alle widerrufen oder kompromittiert“ (Nr. 1 c) `PKP-CT-05`); die Wahl bestimmt die Aktivierung hinter dem
-  Port, nicht der Vertrag; kein Fall (Lücke G-165-4).
+- `activeKeyId` bei nur ruhenden oder nur vernichteten Schlüsseln und die Wahl unter mehreren möglichen aktiven: Der
+  Fall nennt nur „alle widerrufen oder kompromittiert“ (Nr. 1 c) `PKP-CT-05`); die Wahl bestimmt die Aktivierung
+  hinter dem Port, nicht der Vertrag; kein Fall (Lücke G-165-4).
 - „Die Meldung trägt kein Schlüsselmaterial“ am Schlüsselsatz: Das Material ist hinter dem Port nicht lesbar; geprüft
   ist allein die Meldung des Tresors (Klartext ist dort nicht vorhanden, geprüft sind Siegelung und `mac`).
 - Tresor und Schlüsselsatz im Persistenzadapter: `wave-003-persistenz`.
