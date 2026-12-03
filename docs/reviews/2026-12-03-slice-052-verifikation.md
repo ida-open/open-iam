@@ -14,7 +14,7 @@ Zählung: 1 HIGH · 4 MEDIUM · 3 LOW · 4 INFO
 ## HIGH
 
 ### H-1 DoD Punkt 3 sagt `CommandRejected` zu; die Datei auf f12a9391 ist noch nicht auf den Entscheid gezogen
-- pfad: `docs/plan/planning/in-progress/slice-052-signaturen-der-persistenz-ports.md` · DoD Z. 60 bis 61
+- pfad: `docs/plan/planning/done/slice-052-signaturen-der-persistenz-ports.md` · DoD Z. 60 bis 61
   „`CommandRejected` (`SPEC-401` Nr. 3)"; §3 Z. 100 bis 103 „Träger: keiner — die Lücke steht im Bericht an den
   Planner und braucht einen Spec-Slice"; §1 Z. 39 bis 41 nennt CO-008 R-12 unter „Löst … auf".
 - befund: Code und Spec sind konform zum Entscheid: `Process.kt` Z. 121 `class CommandRejected(reasonCode, event:
