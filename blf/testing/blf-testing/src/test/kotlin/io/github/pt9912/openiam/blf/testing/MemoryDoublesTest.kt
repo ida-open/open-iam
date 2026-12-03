@@ -19,7 +19,9 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -41,6 +43,7 @@ class MemoryDoublesTest {
     private val outbox = persistence.outboxStore()
     private val jobs = persistence.recalculationStore()
     private val records = persistence.recordStore()
+    private val registry = persistence.tenantRegistry()
     private val counters = persistence.counterStore()
     private val commands = persistence.commandStore()
 
@@ -58,12 +61,14 @@ class MemoryDoublesTest {
         }
     }
 
-    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "contract-principal")))
+    private val causes =
+        CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "contract-principal")))
 
     private fun job(id: Long) = RecalculationJob(
         tenantId = B, jobId = contractId(id), objectId = contractId(id), typeId = "contract-object",
         ruleVersion = RuleVersion("contract-package", "1"), causeId = contractId(id), causeVersion = 1, causes = causes,
-        status = RecalculationStatus.PENDING, attempts = 0, nextRunAt = Instant.EPOCH, leaseVersion = 1, leaseUntil = null,
+        status = RecalculationStatus.PENDING, attempts = 0, nextRunAt = Instant.EPOCH, leaseVersion = 1,
+        leaseUntil = null,
     )
 
     private fun commandKey(tenantId: TenantId) = CommandKey(tenantId, CommandCaller.Process(contractId(1)), "op", "id")
@@ -80,28 +85,45 @@ class MemoryDoublesTest {
         "OutboxStore.append" to { tx ->
             outbox.store.append(
                 tx, B,
-                OutboxEntry(contractId(1), contractId(2), Instant.EPOCH, "t", "k", emptyMap(), ByteArray(1), "d", causes),
+                OutboxEntry(
+                    contractId(1), contractId(2), Instant.EPOCH, "t", "k", emptyMap(), ByteArray(1), "d", causes,
+                ),
             )
         },
         "RecalculationStore.find" to { tx -> jobs.store.find(tx, B, contractId(1), false) },
+        "RecalculationStore.findByCause" to { tx ->
+            jobs.store.findByCause(tx, B, contractId(1), RuleVersion("contract-package", "1"), contractId(1), 1, false)
+        },
         "RecalculationStore.insert" to { tx -> jobs.store.insert(tx, B, job(1)) },
         "RecalculationStore.update" to { tx -> jobs.store.update(tx, B, job(1), 1) },
         "RecalculationStore.due" to { tx -> jobs.store.due(tx, B, Instant.EPOCH, 10) },
-        "RecordStore.get" to { tx -> records.store.get(tx, B, records.table.name, listOf(TypedValue.Text("id")), LockMode.NONE) },
+        "RecordStore.get" to { tx ->
+            records.store.get(tx, B, records.table.name, listOf(TypedValue.Text("id")), LockMode.NONE)
+        },
         "RecordStore.insert" to { tx ->
             records.store.insert(tx, B, records.table.name, Record(mapOf("id" to TypedValue.Text("id"))))
+        },
+        "RecordStore.update" to { tx ->
+            records.store.update(
+                tx, B, records.table.name, listOf(TypedValue.Text("id")),
+                Record(mapOf("id" to TypedValue.Text("id"))), Record(mapOf("note" to TypedValue.Text("x"))),
+            )
         },
         "RecordStore.find" to { tx ->
             records.store.find(tx, B, records.table.name, RecordQuery(limit = 10))
         },
+        "TenantRegistry.update" to { tx -> registry.store.update(tx, Tenant(B, TenantState.ACTIVE, 2), 1) },
         "CounterStore.lock" to { tx -> counters.store.lock(tx, B, CounterKey.Rights, CounterMode.READ) },
         "CounterStore.eraseTenant" to { tx -> counters.store.eraseTenant(tx, B, 1) },
         "CommandStore.lock" to { tx -> commands.store.lock(tx, B, commandKey(B)) },
         "CommandStore.put" to { tx ->
-            commands.store.put(tx, B, CommandRecord(commandKey(B), Instant.EPOCH, null, null, emptyList(), "{}", emptyList()))
+            val record = CommandRecord(commandKey(B), Instant.EPOCH, null, null, emptyList(), "{}", emptyList())
+            commands.store.put(tx, B, record)
         },
         "CommandStore.dropDigests" to { tx -> commands.store.dropDigests(tx, B, contractId(1)) },
-        "CommandStore.removeByCaller" to { tx -> commands.store.removeByCaller(tx, B, CommandCaller.Process(contractId(1))) },
+        "CommandStore.removeByCaller" to { tx ->
+            commands.store.removeByCaller(tx, B, CommandCaller.Process(contractId(1)))
+        },
         "CommandStore.purge" to { tx -> commands.store.purge(tx, B, Instant.EPOCH, 1) },
         "CommandStore.eraseTenant" to { tx -> commands.store.eraseTenant(tx, B, 1) },
     )

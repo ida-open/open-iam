@@ -15,6 +15,12 @@ internal fun Transaction.requireScope(tenantId: TenantId) {
     if (own is TransactionScope.Tenant && own.tenantId != tenantId) throw ScopeViolation()
 }
 
+/** Der Geltungsraum [scope] einer Kettenoperation passt zur Transaktion: in `TENANT(t)` allein `TENANT(t)`. */
+internal fun Transaction.requireChainScope(scope: TransactionScope) {
+    val own = this.scope
+    if (own is TransactionScope.Tenant && own != scope) throw ScopeViolation()
+}
+
 /** Ordnung einer Kennung: vorzeichenlose Folge ihrer 16 Bytes (SPEC-441 Nr. 4 e)). */
 internal val unsignedUuidOrder = Comparator<UUID> { left, right ->
     val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)

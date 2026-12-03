@@ -313,6 +313,7 @@ ALTER TABLE obj_role_history ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS drift text;
 ALTER TABLE iam_target_pair ADD COLUMN IF NOT EXISTS stable_id text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS locks text;
 
 CREATE TABLE IF NOT EXISTS iam_role_assignment (
     tenant_id                   text   NOT NULL,

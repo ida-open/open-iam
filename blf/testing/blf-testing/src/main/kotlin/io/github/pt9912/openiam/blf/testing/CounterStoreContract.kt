@@ -37,6 +37,8 @@ object CounterStoreContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-02", ::advanceLocksAndComparesExpected),
+        ContractCase("PERS-CT-15", ::advanceReturnsTheStandAfter),
+        ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsNeverCrossTenants),
         ContractCase("ISO-03", ::changesNeverCrossTenants),
     )
@@ -167,5 +169,52 @@ object CounterStoreContract {
             "eraseTenant ließ einen Zähler von A stehen"
         }
         oracle(stand(B, ONLY_B) == 5L && stand(B, PACKAGE) == 1L) { "eraseTenant unter A änderte Zähler von B" }
+    }
+
+    /**
+     * `PERS-CT-15`: `expected` gilt dem Stand vor der Erhöhung, `ADVANCE` liefert den Stand danach, den `READ`
+     * derselben Transaktion liest; eine Erhöhung mit abweichendem `expected` ändert nichts; andere Zähler bleiben
+     * auf 0.
+     */
+    private fun advanceReturnsTheStandAfter(subject: CounterStoreSubject) = with(subject) {
+        fun advanced(expected: Long?) = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+            store.lock(tx, A, RIGHTS, CounterMode.ADVANCE, expected) to store.lock(tx, A, RIGHTS, CounterMode.READ)
+        }
+        oracle(advanced(null) == 1L to 1L) { "ADVANCE ohne expected und READ liefern nicht 1 und 1" }
+        oracle(advanced(1) == 2L to 2L) { "ADVANCE mit expected 1 und READ liefern nicht 2 und 2" }
+        val conflict = runCatching { advanced(1) }.exceptionOrNull()
+        oracle(conflict is TransactionFailed && conflict.kind == TransactionFailed.Kind.CONFLICT) {
+            "ADVANCE mit expected 1 bei Stand 2: ${conflict ?: "kein Fehler"}"
+        }
+        oracle(stand(A, RIGHTS) == 2L) { "der Stand von A ist nicht 2: ${stand(A, RIGHTS)}" }
+        oracle(stand(A, PACKAGE) == 0L && stand(B, RIGHTS) == 0L) { "ein anderer Zähler steht nicht auf 0" }
+    }
+
+    /**
+     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung in der
+     * Meldung und rollt die Transaktion zurück; in der Installation gelingt sie, ebenso die Aufrufe mit A.
+     */
+    private fun scopeIsChecked(subject: CounterStoreSubject) = with(subject) {
+        advance(B, RIGHTS, 1)
+        val foreign = CounterMode.entries.map { mode ->
+            "lock $mode" to { tx: Transaction -> store.lock(tx, B, RIGHTS, mode) }
+        } + ("eraseTenant" to { tx: Transaction -> store.eraseTenant(tx, B, 1) })
+        for ((name, call) in foreign) {
+            expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
+                unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+                    store.lock(tx, A, PACKAGE, CounterMode.ADVANCE)
+                    call(tx)
+                }
+            }
+            oracle(stand(A, PACKAGE) == 0L) { "$name mit B in TENANT(A) rollte die Transaktion nicht zurück" }
+            oracle(stand(B, RIGHTS) == 1L) { "$name mit B in TENANT(A) änderte B" }
+        }
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            store.lock(tx, B, RIGHTS, CounterMode.ADVANCE)
+            store.lock(tx, A, RIGHTS, CounterMode.READ)
+        }
+        oracle(stand(B, RIGHTS) == 2L) { "die Erhöhung in der Installation fehlt" }
+        unitOfWork.inTenant(A) { tx -> store.lock(tx, A, RIGHTS, CounterMode.ADVANCE) }
+        oracle(stand(A, RIGHTS) == 1L) { "der Aufruf mit A in TENANT(A) gelang nicht" }
     }
 }

@@ -146,6 +146,39 @@ enum class Defect {
     /** `remove` entfernt ein Ereignis mehr als den Anfang bis einschließlich `throughAuditId`. */
     REMOVE_BEYOND,
 
+    /** Ein Speicher prüft den Mandanten bzw. Geltungsraum einer Operation nicht gegen den der Transaktion. */
+    SCOPE_NOT_CHECKED,
+
+    /** `update` nimmt im Geltungsraum eines Mandanten den Satz eines anderen. */
+    REGISTRY_UPDATE_FOREIGN_SET,
+
+    /** `ADVANCE` liefert den Stand vor der Erhöhung. */
+    COUNTER_ADVANCE_RETURNS_OLD,
+
+    /** `expected` wird mit dem Stand nach der Erhöhung verglichen. */
+    COUNTER_EXPECTED_AFTER_ADVANCE,
+
+    /** Der Mandant im Schlüssel einer Aufzeichnung gilt, auch wo er von `tenantId` abweicht. */
+    COMMAND_KEY_TENANT_IGNORED,
+
+    /** `dropDigests` lässt `macKeyId` stehen. */
+    DROP_DIGESTS_KEEPS_MAC_KEY,
+
+    /** `checkpoints` liefert die Prüfpunkte in der Reihenfolge, in der sie gespeichert wurden. */
+    CHECKPOINTS_IN_SAVE_ORDER,
+
+    /** `checkpoints` ordnet `sequence` als Text statt als Zahl. */
+    CHECKPOINTS_SORTED_AS_TEXT,
+
+    /** `saveCheckpoint` nimmt einen Prüfpunkt, dessen `tenantId` nicht zum Geltungsraum passt. */
+    CHECKPOINT_TENANT_NOT_CHECKED,
+
+    /** `archive` und `remove` übergehen ein Ereignis, das die Kette nicht führt, ohne Fehler. */
+    UNKNOWN_THROUGH_ACCEPTED,
+
+    /** `remove` setzt den Kettenkopf auf den der verbleibenden Kette. */
+    REMOVE_RESETS_HEAD,
+
     /** Der Commit scheitert, `execute` kehrt dennoch mit dem Ergebnis zurück. */
     COMMIT_FAILURE_SWALLOWED,
 

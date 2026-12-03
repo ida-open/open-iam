@@ -53,7 +53,7 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
     }
 
     override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
-        tx.requireSet(tenant.tenantId, Defect.REGISTRY_INSERT_FOREIGN_SET)
+        tx.requireSet(tenant.tenantId, Defect.REGISTRY_UPDATE_FOREIGN_SET)
         val current = tx.memory().get(key(tenant.tenantId)) as Tenant? ?: return false
         if (current.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         tx.memory().put(key(tenant.tenantId), stored(tenant))
@@ -61,7 +61,9 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
     }
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
-        if (tx.scope != TransactionScope.Installation && defect != Defect.REGISTRY_LIST_IN_TENANT) throw ScopeViolation()
+        if (tx.scope != TransactionScope.Installation && defect != Defect.REGISTRY_LIST_IN_TENANT) {
+            throw ScopeViolation()
+        }
         val order = if (defect == Defect.REGISTRY_LIST_CASE_INSENSITIVE) {
             Comparator<Tenant> { left, right ->
                 left.tenantId.value.lowercase().compareTo(right.tenantId.value.lowercase())
@@ -90,17 +92,27 @@ internal fun auditKey(defect: Defect?, scope: TransactionScope, kind: String = "
     },
 )
 
-/** `AuditLog` im Speicher: eine Kette je Geltungsraum, der Kopf bis zum Ende der Transaktion gesperrt. */
+private fun Transaction.checkChainScope(defect: Defect?, scope: TransactionScope) {
+    if (defect != Defect.SCOPE_NOT_CHECKED) requireChainScope(scope)
+}
+
+/**
+ * `AuditLog` im Speicher: eine Kette je Geltungsraum, der Kopf bis zum Ende der Transaktion gesperrt. Der Kopf ist
+ * ein eigener Bestand, den `append` fortschreibt und `AuditChainStore.remove` nicht ändert.
+ */
 class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
     private val defect = database.defect
 
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
+        tx.checkChainScope(defect, scope)
         val key = auditKey(defect, scope)
+        val headKey = auditKey(defect, scope, "audit-head")
         if (defect != Defect.HEAD_NOT_LOCKED) tx.memory().lock(key, LockMode.EXCLUSIVE)
         val chain = (tx.memory().get(key) as List<*>?).orEmpty().filterIsInstance<AuditRecord>()
-        val last = chain.lastOrNull()?.event
-        val record = seal(AuditHead(last?.draft?.auditId, last?.eventHash))
+        val head = tx.memory().get(headKey) as AuditHead? ?: AuditHead(null, null)
+        val record = seal(head)
         tx.memory().put(key, chain + record)
+        tx.memory().put(headKey, AuditHead(record.event.draft.auditId, record.event.eventHash))
         return record
     }
 
@@ -111,8 +123,8 @@ class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
 }
 
 /**
- * `AuditChainStore` im Speicher über denselben Bestand wie [MemoryAuditLog]. Online-Speicher und Archiv sind ein
- * Bestand: `archive` ändert, was `records` liefert, nicht.
+ * `AuditChainStore` im Speicher über denselben Bestand wie [MemoryAuditLog]. Archiv und Online-Speicher sind ein
+ * Bestand: `archive` ändert nicht, was `records` liefert.
  */
 class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainStore {
     private val defect = database.defect
@@ -125,12 +137,17 @@ class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainSt
     }
 
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead {
+        tx.checkChainScope(defect, scope)
         if (defect != Defect.HEAD_NOT_LOCKED) tx.memory().lock(auditKey(defect, scope), LockMode.EXCLUSIVE)
-        val last = chain(tx, scope).lastOrNull()?.event
-        return AuditHead(last?.draft?.auditId, last?.eventHash)
+        if (defect == Defect.IGNORES_TENANT_READ) {
+            val last = chain(tx, scope).lastOrNull()?.event
+            return AuditHead(last?.draft?.auditId, last?.eventHash)
+        }
+        return tx.memory().get(auditKey(defect, scope, "audit-head")) as AuditHead? ?: AuditHead(null, null)
     }
 
     override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
+        tx.checkChainScope(defect, scope)
         val all = chain(tx, scope)
         val start = if (after == null || defect == Defect.RECORDS_IGNORE_AFTER) 0 else
             all.indexOfFirst { it.event.draft.auditId == after } + 1
@@ -139,34 +156,64 @@ class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainSt
     }
 
     override fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint> {
-        val key = auditKey(defect, scope, "audit-checkpoint")
-        if (defect == Defect.IGNORES_TENANT_READ) {
-            return tx.memory().entries("audit-checkpoint").values.flatMap { (it as List<*>).filterIsInstance<AuditCheckpoint>() }
+        tx.checkChainScope(defect, scope)
+        val stored = if (defect == Defect.IGNORES_TENANT_READ) {
+            tx.memory().entries("audit-checkpoint").values
+                .flatMap { (it as List<*>).filterIsInstance<AuditCheckpoint>() }
+        } else {
+            (tx.memory().get(auditKey(defect, scope, "audit-checkpoint")) as List<*>?).orEmpty()
+                .filterIsInstance<AuditCheckpoint>()
         }
-        return (tx.memory().get(key) as List<*>?).orEmpty().filterIsInstance<AuditCheckpoint>()
+        return when (defect) {
+            Defect.CHECKPOINTS_IN_SAVE_ORDER -> stored
+            Defect.CHECKPOINTS_SORTED_AS_TEXT -> stored.sortedBy { it.sequence.toString() }
+            else -> stored.sortedBy { it.sequence }
+        }
     }
 
     override fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint) {
-        val key = auditKey(defect, scope, "audit-checkpoint")
-        tx.memory().put(key, checkpoints(tx, scope) + checkpoint)
+        tx.checkChainScope(defect, scope)
+        val expected = (scope as? TransactionScope.Tenant)?.tenantId
+        if (checkpoint.tenantId != expected && defect != Defect.CHECKPOINT_TENANT_NOT_CHECKED) throw ScopeViolation()
+        tx.memory().put(auditKey(defect, scope, "audit-checkpoint"), checkpoints(tx, scope) + checkpoint)
     }
 
     override fun removeCheckpoints(tx: Transaction, scope: TransactionScope) {
+        tx.checkChainScope(defect, scope)
         val keys = if (defect == Defect.IGNORES_TENANT_WRITE) tx.memory().entries("audit-checkpoint").keys
         else listOf(auditKey(defect, scope, "audit-checkpoint"))
         keys.forEach { tx.memory().remove(it) }
     }
 
     override fun archive(tx: Transaction, scope: TransactionScope, throughAuditId: UUID) {
+        tx.checkChainScope(defect, scope)
+        requireKnown(tx, scope, throughAuditId)
         if (defect == Defect.ARCHIVE_DROPS_RECORDS) cut(tx, scope, throughAuditId, extra = 0)
     }
 
     override fun remove(tx: Transaction, scope: TransactionScope, throughAuditId: UUID) {
+        tx.checkChainScope(defect, scope)
+        requireKnown(tx, scope, throughAuditId)
         if (defect == Defect.REMOVE_NOTHING) return
         cut(tx, scope, throughAuditId, extra = if (defect == Defect.REMOVE_BEYOND) 1 else 0)
+        if (defect == Defect.REMOVE_RESETS_HEAD) {
+            val last = chain(tx, scope).lastOrNull()?.event
+            tx.memory().put(
+                auditKey(defect, scope, "audit-head"),
+                AuditHead(last?.draft?.auditId, last?.eventHash),
+            )
+        }
     }
 
-    /** Entfernt den Anfang der Kette bis einschließlich [throughAuditId]; bei [Defect.IGNORES_TENANT_WRITE] in jeder. */
+    /** Das Ereignis steht in der Kette von [scope]; sonst ein Programmfehler ohne Wirkung und ohne Kennung. */
+    private fun requireKnown(tx: Transaction, scope: TransactionScope, auditId: UUID) {
+        if (defect == Defect.UNKNOWN_THROUGH_ACCEPTED) return
+        require(chain(tx, scope).any { it.event.draft.auditId == auditId }) {
+            "das Ereignis steht nicht in der Kette"
+        }
+    }
+
+    /** Entfernt den Anfang der Kette bis [throughAuditId]; mit [Defect.IGNORES_TENANT_WRITE] in jeder Kette. */
     private fun cut(tx: Transaction, scope: TransactionScope, throughAuditId: UUID, extra: Int) {
         val keys = if (defect == Defect.IGNORES_TENANT_WRITE) tx.memory().entries("audit").keys
         else listOf(auditKey(defect, scope))

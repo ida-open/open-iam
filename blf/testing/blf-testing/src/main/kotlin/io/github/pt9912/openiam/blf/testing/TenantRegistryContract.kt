@@ -42,6 +42,7 @@ object TenantRegistryContract {
             "ohne die Felder since, deletionDueAt, erasureStartedAt, keyDestructionPending und recordedDestroyedKeys " +
                 "(nicht im Typ Tenant)",
         ),
+        ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-07", ::lockOfOneTenantLeavesTheOther),
     )
 
@@ -77,15 +78,8 @@ object TenantRegistryContract {
         scopesAndOrder(subject)
     }
 
-    /** Die Operation endet mit [ScopeViolation] (SPEC-441 Nr. 2 g)); ihre Meldung nennt [foreign] nicht. */
-    private fun expectScopeError(what: String, foreign: TenantId, call: () -> Unit) {
-        val failure = runCatching(call).exceptionOrNull()
-        oracle(failure is ScopeViolation) {
-            "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName} statt ScopeViolation" }
-                ?: "kein Fehler des Geltungsraums")
-        }
-        oracle(!failure?.message.orEmpty().contains(foreign.value)) { "$what: die Meldung nennt den fremden Mandanten" }
-    }
+    private fun expectScopeError(what: String, foreign: TenantId, call: () -> Unit) =
+        expectScopeViolation(what, listOf(foreign.value), call)
 
     /**
      * Geltungsraum nach SPEC-441 Nr. 3 f): `find` in der Installation für jeden Satz, im Mandanten für dessen Satz,
@@ -110,6 +104,10 @@ object TenantRegistryContract {
             unitOfWork.execute(TransactionScope.Tenant(P)) { tx -> store.insert(tx, third) }
         }
         oracle(find(R) == null) { "insert im falschen Geltungsraum legte einen Satz an" }
+        expectScopeError("update des Satzes von Q im Mandanten P", Q) {
+            unitOfWork.execute(TransactionScope.Tenant(P)) { tx -> store.update(tx, other.copy(version = 3), 2) }
+        }
+        oracle(find(Q) == other) { "update im falschen Geltungsraum änderte den Satz" }
         unitOfWork.execute(TransactionScope.Tenant(R)) { tx -> store.insert(tx, third) }
         oracle(find(R) == third) { "insert des eigenen Satzes im Mandanten liefert ihn nicht" }
         expectScopeError("list im Mandanten P", Q) {
@@ -190,6 +188,42 @@ object TenantRegistryContract {
     private fun lockOfOneTenantLeavesTheOther(subject: TenantRegistrySubject) = with(subject) {
         insert(Tenant(A, TenantState.ACTIVE, 1), Tenant(B, TenantState.ACTIVE, 1))
         suspendWaitsForRunningMutation(unitOfWork, store, timing)
+    }
+
+    /**
+     * `PERS-CT-18`: In `TENANT(P)` sind `find`, `insert` und `update` für den Satz von Q und `list` eine
+     * `ScopeViolation` ohne Kennung in der Meldung, die Transaktion rollt zurück, Q bleibt unverändert; in der
+     * Installation gelingt jeder Aufruf, ebenso die Aufrufe mit P.
+     */
+    private fun scopeIsChecked(subject: TenantRegistrySubject) = with(subject) {
+        val own = Tenant(P, TenantState.ACTIVE, 1)
+        val other = Tenant(Q, TenantState.ACTIVE, 1)
+        insert(own, other)
+        val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
+            "find" to { tx -> store.find(tx, Q, LockMode.SHARED) },
+            "insert" to { tx -> store.insert(tx, Tenant(R, TenantState.ACTIVE, 1)) },
+            "update" to { tx -> store.update(tx, other.copy(state = TenantState.SUSPENDED, version = 2), 1) },
+            "list" to { tx -> store.list(tx, null) },
+        )
+        for ((name, call) in calls) {
+            expectScopeError("$name in TENANT(P)", if (name == "insert") R else Q) {
+                unitOfWork.execute(TransactionScope.Tenant(P)) { tx ->
+                    oracle(store.update(tx, own.copy(version = 2), 1)) { "update des eigenen Satzes" }
+                    call(tx)
+                }
+            }
+            oracle(find(P) == own && find(Q) == other && find(R) == null) { "$name in TENANT(P) wirkte" }
+        }
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            oracle(store.find(tx, Q, LockMode.NONE) == other) { "find von Q in der Installation" }
+            oracle(store.update(tx, other.copy(version = 2), 1)) { "update von Q in der Installation" }
+            store.insert(tx, Tenant(R, TenantState.ACTIVE, 1))
+            oracle(store.list(tx, null).size >= 3) { "list in der Installation" }
+        }
+        unitOfWork.execute(TransactionScope.Tenant(P)) { tx ->
+            oracle(store.update(tx, own.copy(version = 2), 1)) { "update des Satzes von P in TENANT(P)" }
+        }
+        oracle(find(P)?.version == 2L && find(Q)?.version == 2L && find(R) != null) { "die gelungenen Aufrufe fehlen" }
     }
 }
 

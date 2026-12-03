@@ -43,7 +43,10 @@ data class Tenant(
     val locks: List<TenantLock> = emptyList(),
 )
 
-/** Fehler nach SPEC-441 Nr. 2 g): Der Mandant einer Operation passt nicht zum Geltungsraum der Transaktion. */
+/**
+ * Programmfehler nach SPEC-441 Nr. 2 g): Der Mandant (oder Geltungsraum) einer Operation passt nicht zu dem der
+ * Transaktion. Eine Ausnahme ohne Fehlercode; Meldung und Ausnahme nennen keine Kennung eines Mandanten.
+ */
 class ScopeViolation : IllegalArgumentException("der Mandant passt nicht zum Geltungsraum")
 
 /** Code einer Verletzung der Datenhaltung (SPEC-441 Nr. 4). */
@@ -269,9 +272,9 @@ enum class CounterMode { READ, SHARED, EXCLUSIVE, ADVANCE }
 /** Zähler des Rechtezählers und der Regelpakete (SPEC-441 Nr. 3); jede Operation trägt den Mandanten. */
 interface CounterStore {
     /**
-     * Der Stand des Zählers, ein noch nie erhöhter steht auf 0. Weicht er von [expected] ab, ist das
-     * [TransactionFailed.Kind.CONFLICT]. Nach `ADVANCE` ist es der Stand nach der Erhöhung (die Spezifikation legt es
-     * nicht fest); eine Eigenschaft des Falls ist er nicht, ihn liest ein `READ`.
+     * Der Stand des Zählers, ein noch nie erhöhter steht auf 0. Weicht der Stand vor einer Erhöhung von [expected] ab,
+     * ist das [TransactionFailed.Kind.CONFLICT] ohne Wirkung. Nach `ADVANCE` ist es der Stand nach der Erhöhung, den
+     * dieselbe Transaktion danach mit `READ` liest (SPEC-441 Nr. 3 a)).
      */
     fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long? = null): Long
 
@@ -310,22 +313,28 @@ data class CommandRecord(
     val subjects: List<UUID>,
 )
 
-/** Aufzeichnungen der `commandId` (SPEC-441 Nr. 8); jede Operation trägt den Mandanten. */
+/**
+ * Aufzeichnungen der `commandId` (SPEC-441 Nr. 8); jede Operation trägt den Mandanten, und der Mandant eines
+ * Schlüssels oder einer Aufzeichnung ist `tenantId`, sonst [ScopeViolation].
+ */
 interface CommandStore {
     /** Sperrt den Schlüssel bis zum Ende der Transaktion, auch ohne Aufzeichnung, und liefert die festgeschriebene. */
     fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord?
 
     fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord)
 
-    /** Entfernt den Digest jeder Aufzeichnung, in deren [CommandRecord.subjects] [objectId] steht. */
+    /**
+     * Entfernt `digest` und `macKeyId` jeder Aufzeichnung, in deren [CommandRecord.subjects] [objectId] steht, und
+     * ändert nichts sonst; eine Wiederholung ist ohne Wirkung (SPEC-441 Nr. 8 b)).
+     */
     fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
 
     /** Entfernt jede Aufzeichnung des Aufrufers [caller]. */
     fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
 
     /**
-     * Entfernt höchstens [limit] Aufzeichnungen eines Principals, die älter sind als [createdUntil]; eine Aufzeichnung
-     * von genau [createdUntil] regelt die Spezifikation nicht.
+     * Entfernt höchstens [limit] Aufzeichnungen eines Principals, deren `createdAt` vor [createdUntil] liegt; eine von
+     * genau [createdUntil] bleibt (SPEC-441 Nr. 8 a)).
      */
     fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int
 

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -31,10 +32,15 @@ import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.sql.Types
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion. */
+/**
+ * Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion.
+ * `locks` steht in der Spalte `locks` als Text: je Eintrag `from|until` (ISO-8601, `until` leer, solange die Sperre
+ * gilt), Einträge durch `;` getrennt.
+ */
 class PostgresTenantRegistry : TenantRegistry {
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         val suffix = when (lock) {
@@ -43,51 +49,60 @@ class PostgresTenantRegistry : TenantRegistry {
             LockMode.EXCLUSIVE -> " FOR UPDATE"
         }
         return tx.jdbc(tenantId).prepareStatement(
-            "SELECT state, version FROM blf_tenant WHERE tenant_id = ?$suffix",
+            "SELECT tenant_id, state, version, locks FROM blf_tenant WHERE tenant_id = ?$suffix",
         ).use {
             it.setString(1, tenantId.value)
-            it.executeQuery().use { rows ->
-                if (rows.next()) Tenant(tenantId, TenantState.valueOf(rows.getString(1)), rows.getLong(2)) else null
-            }
+            it.executeQuery().use { rows -> if (rows.next()) tenant(rows) else null }
         }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         tx.jdbc(tenant.tenantId).prepareStatement(
-            "INSERT INTO blf_tenant (tenant_id, state, version) VALUES (?, ?, ?)",
+            "INSERT INTO blf_tenant (tenant_id, state, version, locks) VALUES (?, ?, ?, ?)",
         ).use {
             it.setString(1, tenant.tenantId.value)
             it.setString(2, tenant.state.name)
             it.setLong(3, tenant.version)
+            it.setString(4, encodeLocks(tenant.locks))
             it.executeUpdate()
         }
     }
 
-    /** Grenze: `blf_tenant` trägt `locks` nicht (Schema des Durchstichs); `find` liefert sie leer. */
     override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
         tx.jdbc(tenant.tenantId).prepareStatement(
-            "UPDATE blf_tenant SET state = ?, version = ? WHERE tenant_id = ? AND version = ?",
+            "UPDATE blf_tenant SET state = ?, version = ?, locks = ? WHERE tenant_id = ? AND version = ?",
         ).use {
             it.setString(1, tenant.state.name)
             it.setLong(2, tenant.version)
-            it.setString(3, tenant.tenantId.value)
-            it.setLong(4, expectedVersion)
+            it.setString(3, encodeLocks(tenant.locks))
+            it.setString(4, tenant.tenantId.value)
+            it.setLong(5, expectedVersion)
             it.executeUpdate() == 1
         }
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
         tx.jdbc(null).prepareStatement(
-            "SELECT tenant_id, state, version FROM blf_tenant" + (if (state == null) "" else " WHERE state = ?") +
-                " ORDER BY convert_to(tenant_id, 'UTF8')",
+            "SELECT tenant_id, state, version, locks FROM blf_tenant" +
+                (if (state == null) "" else " WHERE state = ?") + " ORDER BY convert_to(tenant_id, 'UTF8')",
         ).use {
             state?.let { wanted -> it.setString(1, wanted.name) }
-            it.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) add(
-                        Tenant(TenantId(rows.getString(1)), TenantState.valueOf(rows.getString(2)), rows.getLong(3)),
-                    )
-                }
-            }
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(tenant(rows)) } }
+        }
+
+    private fun tenant(rows: ResultSet) = Tenant(
+        TenantId(rows.getString(1)),
+        TenantState.valueOf(rows.getString(2)),
+        rows.getLong(3),
+        decodeLocks(rows.getString(4)),
+    )
+
+    private fun encodeLocks(locks: List<TenantLock>): String =
+        locks.joinToString(";") { "${it.from}|${it.until ?: ""}" }
+
+    private fun decodeLocks(text: String?): List<TenantLock> =
+        if (text.isNullOrEmpty()) emptyList() else text.split(";").map { entry ->
+            val (from, until) = entry.split("|")
+            TenantLock(Instant.parse(from), until.takeIf { it.isNotEmpty() }?.let(Instant::parse))
         }
 }
 

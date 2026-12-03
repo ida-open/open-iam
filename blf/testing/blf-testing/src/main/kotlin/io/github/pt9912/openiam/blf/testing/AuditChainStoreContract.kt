@@ -40,6 +40,8 @@ object AuditChainStoreContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-07", ::headLockOrdersAppends),
+        ContractCase("PERS-CT-16", ::cursorOrderAndRetention),
+        ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsNeverCrossChains),
         ContractCase("ISO-03", ::changesNeverCrossChains),
         ContractCase("ISO-06", ::chainsAreSeparate),
@@ -75,7 +77,7 @@ object AuditChainStoreContract {
     private fun AuditChainStoreSubject.ids(scope: TransactionScope) = records(scope).map { it.event.draft.auditId }
 
     private fun AuditChainStoreSubject.checkpoints(scope: TransactionScope) =
-        unitOfWork.execute(scope) { tx -> chain.checkpoints(tx, scope) }.sortedBy { it.sequence }
+        unitOfWork.execute(scope) { tx -> chain.checkpoints(tx, scope) }
 
     private fun AuditChainStoreSubject.head(scope: TransactionScope) =
         unitOfWork.execute(scope) { tx -> chain.lockHead(tx, scope) }
@@ -88,9 +90,7 @@ object AuditChainStoreContract {
 
     /**
      * Abbruch nach `append` und `saveCheckpoint` lässt Kette und Prüfpunkte leer, Abbruch nach `archive`, `remove` und
-     * `removeCheckpoints` den Bestand unverändert (`PERS-CT-01`); festgeschrieben wirken `records` mit `after` und
-     * `limit`, `archive` (die Ereignisse bleiben lesbar), `remove` (der Anfang entfällt, der Kopf bleibt) und
-     * `removeCheckpoints`.
+     * `removeCheckpoints` den Bestand unverändert (`PERS-CT-01`).
      */
     private fun abortKeepsNothing(subject: AuditChainStoreSubject) = with(subject) {
         val first = checkpoint(tenantA, 1, 2)
@@ -121,36 +121,7 @@ object AuditChainStoreContract {
         abortAfterEachWrite(unitOfWork, tenantA, retention, PORT_ID) {
             records(tenantA) == before && checkpoints(tenantA) == listOf(first, second)
         }
-        reads(subject)
-        retained(subject, before)
-    }
-
-    private fun reads(subject: AuditChainStoreSubject) = with(subject) {
-        oracle(records(tenantA, limit = 2).map { it.event.draft.auditId } == ids(1, 2)) {
-            "records mit limit 2 liefert nicht [1, 2]"
-        }
-        oracle(records(tenantA, limit = 3).size == 3 && records(tenantA, limit = 4).size == 3) {
-            "records mit limit gleich und über der Länge der Kette liefert nicht alle"
-        }
-        oracle(records(tenantA, after = 1).map { it.event.draft.auditId } == ids(2, 3)) {
-            "records nach dem ersten Ereignis liefert nicht [2, 3]"
-        }
-        oracle(records(tenantA, after = 3).isEmpty()) { "records nach dem letzten Ereignis ist nicht leer" }
-        oracle(records(tenantA, after = 1, limit = 1).map { it.event.draft.auditId } == ids(2)) {
-            "records mit after und limit liefert nicht [2]"
-        }
-    }
-
-    private fun retained(subject: AuditChainStoreSubject, before: List<AuditRecord>) = with(subject) {
-        val head = head(tenantA)
-        unitOfWork.execute(tenantA) { tx -> chain.archive(tx, tenantA, contractId(1)) }
-        oracle(records(tenantA) == before) { "archive änderte, was records liefert: ${ids(tenantA)}" }
-        unitOfWork.execute(tenantA) { tx -> chain.remove(tx, tenantA, contractId(2)) }
-        oracle(ids(tenantA) == ids(3)) { "remove bis zum zweiten Ereignis ließ ${ids(tenantA)} statt [3]" }
-        oracle(head(tenantA) == head) { "remove änderte den Kettenkopf" }
-        unitOfWork.execute(tenantA) { tx -> chain.removeCheckpoints(tx, tenantA) }
-        oracle(checkpoints(tenantA).isEmpty()) { "removeCheckpoints ließ Prüfpunkte stehen" }
-        oracle(ids(tenantA) == ids(3)) { "removeCheckpoints änderte die Kette" }
+        oracle(records(tenantA) == before) { "die festgeschriebene Kette änderte sich" }
     }
 
     /**
@@ -242,6 +213,9 @@ object AuditChainStoreContract {
         oracle(ids(tenantB) == ids(1)) { "records unter B liefert nicht allein die Kette von B: ${ids(tenantB)}" }
         oracle(ids(installation) == ids(3)) { "records der Installation liefert nicht allein deren Kette" }
         oracle(records(tenantA).all { it.event.draft.tenantId == A }) { "records unter A liefert ein Ereignis von B" }
+        expectScopeViolation("records mit dem Geltungsraum von B in TENANT(A)", listOf(B.value)) {
+            unitOfWork.execute(tenantA) { tx -> chain.records(tx, tenantB, null, ALL) }
+        }
         oracle(checkpoints(tenantA) == listOf(checkpoint(tenantA, 1, 2))) {
             "checkpoints unter A liefert nicht allein die von A"
         }
@@ -262,6 +236,9 @@ object AuditChainStoreContract {
             chain.remove(tx, tenantA, contractId(2))
         }
         oracle(ids(tenantA) == ids(3)) { "remove unter A ließ ${ids(tenantA)} statt [3]" }
+        expectScopeViolation("remove mit dem Geltungsraum von B in TENANT(A)", listOf(B.value)) {
+            unitOfWork.execute(tenantA) { tx -> chain.remove(tx, tenantB, contractId(3)) }
+        }
         oracle(records(tenantB) == keptB) { "archive, remove oder saveCheckpoint unter A änderte die Kette von B" }
         oracle(checkpoints(tenantB) == listOf(checkpoint(tenantB, 1, 3))) {
             "saveCheckpoint unter A änderte die Prüfpunkte von B"
@@ -311,5 +288,123 @@ object AuditChainStoreContract {
         oracle(listOf(tenantA, tenantB, installation).all { checkpoints(it).map { cp -> cp.sequence } == listOf(1L) }) {
             "jede Kette führt ihre sequence ab 1 für sich"
         }
+    }
+
+    private fun AuditChainStoreSubject.attempt(scope: TransactionScope, work: (Transaction) -> Unit) =
+        unitOfWork.execute(scope) { tx -> work(tx) }
+
+    private fun AuditChainStoreSubject.numbers(scope: TransactionScope) =
+        ids(scope).map { it.leastSignificantBits }
+
+    /**
+     * `PERS-CT-16`: `records` mit `after` und `limit` über Archiv und Online-Speicher, `checkpoints` aufsteigend nach
+     * `sequence` als Zahl, `saveCheckpoint` mit unpassendem `tenantId`, `archive` und `remove` mit bekannter und
+     * unbekannter `throughAuditId`, Kettenkopf nach `remove`.
+     */
+    private fun cursorOrderAndRetention(subject: AuditChainStoreSubject) = with(subject) {
+        appendAll(tenantA, 1, 2, 3, 4, 5)
+        appendAll(tenantB, 9)
+        attempt(tenantA) { tx -> chain.archive(tx, tenantA, contractId(2)) }
+        oracle(records(tenantA, limit = 3).map { it.event.draft.auditId } == ids(1, 2, 3)) {
+            "records ohne after mit limit 3 liefert nicht [e1, e2, e3]"
+        }
+        oracle(records(tenantA, after = 2, limit = 2).map { it.event.draft.auditId } == ids(3, 4)) {
+            "records nach e2 mit limit 2 liefert nicht [e3, e4]"
+        }
+        oracle(records(tenantA, after = 4).map { it.event.draft.auditId } == ids(5)) {
+            "records nach e4 liefert nicht [e5]"
+        }
+        oracle(records(tenantA, after = 5).isEmpty()) { "records nach e5 ist nicht leer" }
+        checkpointOrder(subject)
+        retention(subject)
+    }
+
+    private fun checkpointOrder(subject: AuditChainStoreSubject) = with(subject) {
+        for (sequence in listOf(10L, 2L, 3L)) {
+            attempt(tenantA) { tx -> chain.saveCheckpoint(tx, tenantA, checkpoint(tenantA, sequence, 5)) }
+        }
+        val installed = checkpoint(installation, 1, 7)
+        attempt(installation) { tx -> chain.saveCheckpoint(tx, installation, installed) }
+        oracle(checkpoints(tenantA).map { it.sequence } == listOf(2L, 3L, 10L)) {
+            "checkpoints ordnet nicht aufsteigend nach sequence als Zahl: ${checkpoints(tenantA).map { it.sequence }}"
+        }
+        oracle(checkpoints(installation) == listOf(installed) && installed.tenantId == null) {
+            "checkpoints der Installation liefert nicht den einen Prüfpunkt ohne tenantId"
+        }
+        expectScopeViolation("saveCheckpoint mit tenantId B in TENANT(A)", listOf(B.value)) {
+            attempt(tenantA) { tx -> chain.saveCheckpoint(tx, tenantA, checkpoint(tenantA, 4, 5).copy(tenantId = B)) }
+        }
+        expectScopeViolation("saveCheckpoint mit tenantId A in INSTALLATION", listOf(A.value)) {
+            attempt(installation) { tx -> chain.saveCheckpoint(tx, installation, checkpoint(tenantA, 4, 5)) }
+        }
+        oracle(checkpoints(tenantA).size == 3 && checkpoints(installation).size == 1) {
+            "ein abgewiesenes saveCheckpoint wirkte"
+        }
+    }
+
+    private fun retention(subject: AuditChainStoreSubject) = with(subject) {
+        val all = records(tenantA)
+        repeat(2) { attempt(tenantA) { tx -> chain.archive(tx, tenantA, contractId(5)) } }
+        oracle(records(tenantA) == all) { "archive bis e5 änderte, was records liefert" }
+        attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(3)) }
+        oracle(numbers(tenantA) == listOf(4L, 5L)) { "remove bis e3 ließ ${numbers(tenantA)} statt [e4, e5]" }
+        expectProgramError("remove bis zu einem schon entfernten Ereignis") {
+            attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(3)) }
+        }
+        expectProgramError("remove bis zu einem Ereignis von B") {
+            attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(9)) }
+        }
+        expectProgramError("archive bis zu einem Ereignis von B") {
+            attempt(tenantA) { tx -> chain.archive(tx, tenantA, contractId(9)) }
+        }
+        oracle(numbers(tenantA) == listOf(4L, 5L) && numbers(tenantB) == listOf(9L)) {
+            "ein abgewiesenes remove oder archive wirkte"
+        }
+        val headOfE5 = head(tenantA)
+        attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(5)) }
+        oracle(records(tenantA).isEmpty()) { "remove bis e5 ließ Ereignisse stehen" }
+        oracle(head(tenantA) == headOfE5 && headOfE5.auditId == contractId(5)) { "remove änderte den Kettenkopf" }
+        val sealed = unitOfWork.execute(tenantA) { tx -> append(tenantA, tx, 6) }
+        oracle(sealed == headOfE5) { "seal des append nach remove erhielt nicht den Kopf von e5" }
+    }
+
+    /**
+     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Geltungsraum von B oder der Installation eine
+     * `ScopeViolation` ohne Kennung in der Meldung, und die Transaktion rollt zurück; in der Installation gelingt jede,
+     * ebenso die Aufrufe mit A.
+     */
+    private fun scopeIsChecked(subject: AuditChainStoreSubject) = with(subject) {
+        appendAll(tenantB, 1, 2)
+        val inB = records(tenantB)
+        for (foreign in listOf(tenantB, installation)) {
+            val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
+                "lockHead" to { tx -> chain.lockHead(tx, foreign) },
+                "records" to { tx -> chain.records(tx, foreign, null, 10) },
+                "checkpoints" to { tx -> chain.checkpoints(tx, foreign) },
+                "saveCheckpoint" to { tx -> chain.saveCheckpoint(tx, foreign, checkpoint(foreign, 1, 2)) },
+                "removeCheckpoints" to { tx -> chain.removeCheckpoints(tx, foreign) },
+                "archive" to { tx -> chain.archive(tx, foreign, contractId(1)) },
+                "remove" to { tx -> chain.remove(tx, foreign, contractId(1)) },
+                "append" to { tx -> append(foreign, tx, 7) },
+            )
+            for ((name, call) in calls) {
+                expectScopeViolation("$name mit $foreign in TENANT(A)", listOf(B.value)) {
+                    unitOfWork.execute(tenantA) { tx ->
+                        append(tenantA, tx, 3)
+                        call(tx)
+                    }
+                }
+                oracle(ids(tenantA).isEmpty()) { "$name mit $foreign in TENANT(A) rollte die Transaktion nicht zurück" }
+                oracle(records(tenantB) == inB && checkpoints(tenantB).isEmpty()) { "$name mit $foreign änderte B" }
+            }
+        }
+        unitOfWork.execute(installation) { tx ->
+            oracle(chain.records(tx, tenantB, null, 10) == inB) { "records von B in der Installation" }
+            chain.lockHead(tx, tenantB)
+            chain.saveCheckpoint(tx, tenantB, checkpoint(tenantB, 1, 2))
+        }
+        oracle(checkpoints(tenantB).size == 1) { "saveCheckpoint von B in der Installation fehlt" }
+        appendAll(tenantA, 3)
+        oracle(ids(tenantA) == ids(3)) { "der Aufruf mit A in TENANT(A) gelang nicht" }
     }
 }

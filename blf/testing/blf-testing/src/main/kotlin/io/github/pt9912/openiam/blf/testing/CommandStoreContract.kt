@@ -44,6 +44,8 @@ object CommandStoreContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-08", ::waitsForTheKeyWithoutRecord),
+        ContractCase("PERS-CT-17", ::purgeAndDropDigests),
+        ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsNeverCrossTenants),
         ContractCase("ISO-03", ::changesNeverCrossTenants),
     )
@@ -164,8 +166,8 @@ object CommandStoreContract {
         val digestB = record(key(B, principal, "digest"), subjects = listOf(subjectId))
         put(digestA, digestB)
         unitOfWork.inTenant(A) { tx -> store.dropDigests(tx, A, subjectId) }
-        oracle(read(digestA.key) == digestA.copy(digest = null, macKeyId = read(digestA.key)?.macKeyId)) {
-            "dropDigests entfernte nicht allein den Digest der Aufzeichnung unter A: ${read(digestA.key)}"
+        oracle(read(digestA.key) == digestA.copy(digest = null, macKeyId = null)) {
+            "dropDigests entfernte nicht allein digest und macKeyId der Aufzeichnung unter A: ${read(digestA.key)}"
         }
         oracle(read(digestB.key) == digestB) { "dropDigests unter A änderte die Aufzeichnung von B" }
 
@@ -219,5 +221,111 @@ object CommandStoreContract {
             "eraseTenant ließ eine Aufzeichnung von A stehen"
         }
         oracle(read(inB.key) == inB) { "eraseTenant unter A entfernte die Aufzeichnung von B" }
+    }
+
+    private val base = Instant.parse("2030-01-02T10:00:00Z")
+
+    private fun CommandStoreSubject.purged(tenantId: TenantId, until: Instant, limit: Int) =
+        unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx -> store.purge(tx, tenantId, until, limit) }
+
+    /**
+     * `PERS-CT-17`: `purge` entfernt allein Aufzeichnungen eines Principals vor `createdUntil`, eine von genau
+     * `createdUntil` bleibt, `limit` gilt auf der Grenze; `dropDigests` entfernt `digest` und `macKeyId` der
+     * Aufzeichnungen, die das Objekt nennen, und ändert nichts sonst.
+     */
+    private fun purgeAndDropDigests(subject: CommandStoreSubject) = with(subject) {
+        val r0 = record(key(A, principal, "r0"), createdAt = base.minusNanos(1_000))
+        val r1 = record(key(A, principal, "r1"), createdAt = base)
+        val r2 = record(key(A, principal, "r2"), createdAt = base.plusNanos(1_000))
+        val byProcess = record(key(A, process, "p", "execute"), createdAt = base.minusSeconds(7200))
+        val byRun = record(key(A, sourceRun, "s"), createdAt = base.minusSeconds(7200))
+        val o1 = contractId(81)
+        val o2 = contractId(82)
+        val o3 = contractId(83)
+        val inB = record(key(B, principal, "b"), createdAt = base.minusSeconds(7200), subjects = listOf(o2))
+        put(r0, r1, r2, byProcess, byRun, inB)
+        oracle(purged(A, base, 10) == 1) { "purge bis 10:00:00 entfernte nicht genau r0" }
+        oracle(read(r0.key) == null && read(r1.key) == r1 && read(r2.key) == r2) { "purge entfernte nicht allein r0" }
+        oracle(purged(A, base.plusNanos(1_000), 10) == 1) { "purge bis 10:00:00.000001 entfernte nicht genau r1" }
+        oracle(read(r1.key) == null && read(r2.key) == r2) { "purge entfernte nicht allein r1, oder r2 mit der Grenze" }
+        val early = (1..2).map { record(key(A, principal, "early-$it"), createdAt = base.minusSeconds(3600)) }
+        put(*early.toTypedArray())
+        val counts = (1..3).map { purged(A, base, 1) }
+        oracle(counts == listOf(1, 1, 0)) {
+            "purge mit limit 1 über zwei Aufzeichnungen nannte $counts statt [1, 1, 0]"
+        }
+        oracle(read(byProcess.key) == byProcess && read(byRun.key) == byRun && read(inB.key) == inB) {
+            "purge entfernte die Aufzeichnung einer Prozessinstanz, eines Quellenlaufs oder von B"
+        }
+        dropDigests(subject, o1, o2, o3, inB)
+    }
+
+    private fun dropDigests(
+        subject: CommandStoreSubject,
+        o1: java.util.UUID,
+        o2: java.util.UUID,
+        o3: java.util.UUID,
+        inB: CommandRecord,
+    ) =
+        with(subject) {
+            val first = record(key(A, principal, "d1"), subjects = listOf(o1, o2))
+            val second = record(key(A, principal, "d2"), subjects = listOf(o2))
+            val third = record(key(A, principal, "d3"), subjects = listOf(o3))
+            put(first, second, third)
+            fun drop(tenantId: TenantId, objectId: java.util.UUID) =
+                unitOfWork.inTenant(tenantId) { tx -> store.dropDigests(tx, tenantId, objectId) }
+            val stripped = first.copy(digest = null, macKeyId = null)
+            drop(A, o1)
+            oracle(read(first.key) == stripped && read(second.key) == second && read(third.key) == third) {
+                "dropDigests für o1 änderte nicht allein digest und macKeyId der ersten Aufzeichnung"
+            }
+            drop(A, o1)
+            oracle(read(first.key) == stripped) { "die Wiederholung von dropDigests wirkte" }
+            drop(A, o2)
+            oracle(read(first.key) == stripped && read(second.key) == second.copy(digest = null, macKeyId = null)) {
+                "dropDigests für o2 entfernte nicht auch den Digest der zweiten Aufzeichnung"
+            }
+            oracle(read(third.key) == third) { "dropDigests für o2 änderte die dritte Aufzeichnung" }
+            oracle(read(inB.key) == inB) { "dropDigests unter A änderte die Aufzeichnung von B" }
+            drop(B, o1)
+            oracle(read(inB.key) == inB && read(third.key) == third) { "dropDigests für o1 in B änderte etwas" }
+        }
+
+    /**
+     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B, auch ein Schlüssel oder eine Aufzeichnung
+     * mit dem Mandanten B bei `tenantId` A, eine `ScopeViolation` ohne Kennung in der Meldung, und die Transaktion
+     * rollt
+     * zurück; in der Installation gelingt jeder Aufruf, ebenso die Aufrufe mit A.
+     */
+    private fun scopeIsChecked(subject: CommandStoreSubject) = with(subject) {
+        val inB = record(key(B, principal, "b"))
+        val inA = record(key(A, principal, "a"))
+        put(inB)
+        val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
+            "lock" to { tx -> store.lock(tx, B, inB.key) },
+            "put" to { tx -> store.put(tx, B, inB) },
+            "dropDigests" to { tx -> store.dropDigests(tx, B, contractId(84)) },
+            "removeByCaller" to { tx -> store.removeByCaller(tx, B, principal) },
+            "purge" to { tx -> store.purge(tx, B, NOW, 1) },
+            "eraseTenant" to { tx -> store.eraseTenant(tx, B, 1) },
+            "lock mit dem Mandanten B im Schlüssel" to { tx -> store.lock(tx, A, inB.key) },
+            "put mit dem Mandanten B in der Aufzeichnung" to { tx -> store.put(tx, A, inB) },
+        )
+        for ((name, call) in calls) {
+            expectScopeViolation("$name in TENANT(A)", listOf(B.value)) {
+                unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+                    store.put(tx, A, inA)
+                    call(tx)
+                }
+            }
+            oracle(read(inA.key) == null) { "$name in TENANT(A) rollte die Transaktion nicht zurück" }
+            oracle(read(inB.key) == inB) { "$name in TENANT(A) änderte B" }
+        }
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            oracle(store.lock(tx, B, inB.key) == inB) { "lock von B in der Installation" }
+            store.purge(tx, B, NOW, 1)
+        }
+        unitOfWork.inTenant(A) { tx -> store.put(tx, A, inA) }
+        oracle(read(inA.key) == inA) { "der Aufruf mit A in TENANT(A) gelang nicht" }
     }
 }

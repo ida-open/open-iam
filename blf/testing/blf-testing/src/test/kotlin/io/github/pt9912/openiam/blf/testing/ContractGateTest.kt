@@ -40,11 +40,12 @@ class ContractGateTest {
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "ISO-01", "ISO-02", "ISO-03", "ISO-04",
             ),
-            "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "ISO-07"),
+            "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "PERS-CT-18", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
-            "audit-chain-store" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-01", "ISO-03", "ISO-06"),
-            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "ISO-01", "ISO-03"),
-            "command-store" to listOf("PERS-CT-01", "PERS-CT-08", "ISO-01", "ISO-03"),
+            "audit-chain-store" to
+                listOf("PERS-CT-01", "PERS-CT-07", "PERS-CT-16", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
+            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "PERS-CT-15", "PERS-CT-18", "ISO-01", "ISO-03"),
+            "command-store" to listOf("PERS-CT-01", "PERS-CT-08", "PERS-CT-17", "PERS-CT-18", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         )

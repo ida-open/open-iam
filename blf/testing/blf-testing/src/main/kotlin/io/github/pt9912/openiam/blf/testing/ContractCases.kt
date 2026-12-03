@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 
@@ -73,3 +76,29 @@ private fun isUnreachable(failure: Throwable): Boolean =
         it is ContractError || it is java.io.IOException ||
             (it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT)
     }
+
+/**
+ * Der Aufruf endet mit [ScopeViolation] (SPEC-441 Nr. 2 g)): einer Ausnahme ohne Fehlercode, deren Meldung keine der
+ * Kennungen in [forbidden] nennt.
+ */
+internal fun expectScopeViolation(what: String, forbidden: List<String>, call: () -> Unit) {
+    val failure = runCatching(call).exceptionOrNull()
+    oracle(failure is ScopeViolation) {
+        "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName} statt ScopeViolation" } ?: "kein Fehler")
+    }
+    oracle(forbidden.none { failure?.message.orEmpty().contains(it) }) {
+        "$what: die Meldung nennt einen fremden Mandanten"
+    }
+}
+
+/** Der Aufruf endet mit einem Programmfehler (SPEC-446 Nr. 3 h)): einer Ausnahme ohne Fehlercode. */
+internal fun expectProgramError(what: String, call: () -> Unit) {
+    val failure = runCatching(call).exceptionOrNull()
+    oracle(
+        failure != null && failure !is ScopeViolation && failure !is StoreViolation && failure !is BlfException &&
+            failure !is TransactionFailed && failure !is ContractError,
+    ) {
+        val found = failure?.let { "Ausnahme ${it::class.java.simpleName}" } ?: "kein Fehler"
+        "$what: $found statt eines Programmfehlers"
+    }
+}

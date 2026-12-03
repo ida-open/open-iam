@@ -10,7 +10,9 @@ import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -29,6 +31,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -82,6 +85,36 @@ class PersistenzSignaturenTest {
         assertEquals(ids.take(2), find(RecordQuery(limit = 2)))
         assertEquals(listOf(ids[1]), find(RecordQuery(equals = listOf(TypedValue.Text(ids[1])), limit = 10)))
         assertEquals(emptyList<String>(), find(RecordQuery(equals = listOf(TypedValue.Text(UUID.randomUUID().toString())), limit = 10)))
+    }
+
+    @Test
+    fun `update speichert state, version und jeden Eintrag von locks, eine veraltete version ist false`() {
+        val a = newTenant()
+        val locked = Tenant(
+            a, TenantState.SUSPENDED, 2,
+            listOf(TenantLock(Instant.parse("2030-01-02T03:04:05.123456Z"), Instant.parse("2030-01-03T00:00:00Z")),
+                TenantLock(Instant.parse("2030-02-01T00:00:00Z"))),
+        )
+        fun update(tenant: Tenant, expected: Long) =
+            app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.update(it, tenant, expected) }
+        fun find() = tx(a) { app.tenants.find(it, a, LockMode.NONE) }
+
+        assertEquals(false, update(locked, 5))
+        assertEquals(Tenant(a, TenantState.ACTIVE, 1), find())
+        assertEquals(true, update(locked, 1))
+        assertEquals(locked, find())
+        assertEquals(false, update(locked, 1))
+    }
+
+    @Test
+    fun `ein anderer Mandant im Geltungsraum eines Mandanten ist eine ScopeViolation ohne Kennung`() {
+        val a = newTenant()
+        val b = newTenant()
+        val failure = assertThrows(ScopeViolation::class.java) {
+            tx(a) { app.tenants.find(it, b, LockMode.NONE) }
+        }
+        assertEquals(false, failure.message.orEmpty().contains(b.value))
+        assertThrows(ScopeViolation::class.java) { tx(a) { records.get(it, b, ProvisioningRecords.ORDER_TABLE, listOf(TypedValue.Text("x")), LockMode.NONE) } }
     }
 
     @Test

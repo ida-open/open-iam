@@ -221,26 +221,32 @@ class InMemoryTenants(
 ) : TenantRegistry {
     /** Die `state` jedes Aufrufs von `list`, in der Reihenfolge. */
     val listed = mutableListOf<TenantState?>()
+    private val versions = mutableMapOf<TenantId, Long>()
+
+    private fun versionOf(tenantId: TenantId) = versions[tenantId] ?: 1L
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, 1) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId)) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         states[tenant.tenantId] = tenant.state
+        versions[tenant.tenantId] = tenant.version
     }
 
+    /** Schreibt allein bei gespeicherter `version` gleich [expectedVersion] (SPEC-441 Nr. 3 d)). */
     override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
-        if (tenant.tenantId !in states) return false
+        if (tenant.tenantId !in states || versionOf(tenant.tenantId) != expectedVersion) return false
         states[tenant.tenantId] = tenant.state
+        versions[tenant.tenantId] = tenant.version
         return true
     }
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
-            .map { Tenant(it.key, it.value, 1) }
+            .map { Tenant(it.key, it.value, versionOf(it.key)) }
     }
 }
 
