@@ -6941,12 +6941,15 @@ Outbound Port.
      allein von `blf-model` und `blf-api` ab, die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die
      übrigen Module beider Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen
      ihre Datensätze, auch solche, deren Typ ein Domain-Modell deklariert.
-   - f) **Basispaket je Modul** (Stand des Quelltexts): Das Basispaket liegt unter der Group-ID (SPEC-201). Bei den
-     Modulen der Matrizen ist es Group-ID, dann `blf` oder `iam` und der Name des Artefakts ohne das Präfix `blf-` bzw.
-     `open-iam-`, Bindestriche als Punkte; die Referenzanwendung trägt allein ihren Namen. Die Pakete der zweiten
-     Rolle nach a) liegen darunter.
+   - f) **Modulpaket je Modul** (Stand des Quelltexts): Das Basispaket nach SPEC-201 ist das Group-ID-Paket
+     `io.github.pt9912.openiam`; das Modulpaket ist das „Basispaket des Moduls“ nach a) und liegt darunter. Bei den
+     Modulen der Matrizen folgt es auf `blf` oder `iam` dem Namen des Artefakts, ohne das Präfix `blf-` bzw.
+     `open-iam-` und mit Punkten statt Bindestrichen; ein Modul kann den Namen kürzen. Die Referenzanwendung trägt
+     allein ihren Namen. Die Pakete der zweiten Rolle nach a) liegen unter dem Modulpaket. Die Tabelle gibt den Stand
+     des Quelltexts; ein Modul ohne Code steht mit „kein Code“, und ein Modulpaket, das von der Tabelle abweicht, ist
+     ein Befund dieser Tabelle, den kein Gate hält.
 
-     | Modul | Basispaket |
+     | Modul | Modulpaket |
      |---|---|
      | `blf-api` | `io.github.pt9912.openiam.blf.api` |
      | `blf-model` | `io.github.pt9912.openiam.blf.model` |
@@ -18511,3 +18514,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `subjectPersonIds` einer Dienstidentität ohne Ziel von `identity_responsible`: sie selbst (SPEC-341 Nr. 1 a)) |
 | 2026-12-03 | Ordnung und Bedeutung von `after` bei `bySource` und `byTarget`: aufsteigend nach `relationId`, vorzeichenlose Bytefolge (SPEC-441 Nr. 4 e)) |
 | 2026-12-03 | Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN` und wird von `close` und Restore auf `CLOSED` gesetzt (SPEC-347 Nr. 6) |
+| 2026-12-03 | Modulpaket und Group-ID-Paket getrennt benannt (SPEC-279 Nr. 2 f), SPEC-201) |

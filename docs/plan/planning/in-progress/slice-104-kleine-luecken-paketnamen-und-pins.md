@@ -14,8 +14,9 @@
 [ADR-0017](../../adr/0017-open-iam-library-first.md) (Basispaket, Folgepflicht),
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md) (Module und Pakete).
 
-**Berührte Spec-Stellen:** `SPEC-201` (Basispaket gleich Group-ID) · `SPEC-279` Nr. 2 a) und b) (Basispaket des Moduls;
-Tabelle der Module mit zweiter Rolle) — Abschnitt `specification.md` §3 und das Modulverzeichnis zu `SPEC-279`.
+**Berührte Spec-Stellen:** `SPEC-201` (Basispaket gleich Group-ID) · `SPEC-279` Nr. 2 a), b) und f)
+(Basispaket des Moduls; Tabelle der Module mit zweiter Rolle)
+— Abschnitt `specification.md` §3 und das Modulverzeichnis zu `SPEC-279`.
 `AGENTS.md` §3.1 ist keine Spec-Stelle, sondern eine Hard Rule.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-104`)
@@ -50,7 +51,8 @@ Build-Konfiguration als Ort der Pins (Z-77).
 Zwei Liefer-Punkte:
 
 - [ ] **(1) Paketnamen je Modul (Z-10, 003 L-4):** `spec/specification.md` führt je Modul den Paketnamen als Tabelle
-      (Modul → Basispaket) bei `SPEC-279` Nr. 2 a), unter einer eigenen `SPEC-<NNN>` oder dort als Tabelle; die
+      (Modul → Basispaket) bei `SPEC-279` Nr. 2, geliefert als Nr. 2 f), unter einer eigenen `SPEC-<NNN>` oder dort
+      als Tabelle; die
       Zeilen sind aus dem Code gelesen (z. B. `blf-api` → `io.github.pt9912.openiam.blf.api`, `blf-model` →
       `…blf.model`, `open-iam-domain` → `…iam.domain`), je Modul der Settings-Liste (`settings.gradle.kts`), das
       Quelltext hat; Module ohne Code stehen mit „kein Code“ oder fehlen mit Grund. `SPEC-201` („Basispaket gleich der
@@ -58,9 +60,9 @@ Zwei Liefer-Punkte:
       Group-ID). Die Spec nennt keinen Slice und keine ADR.
 - [ ] **(2) `AGENTS.md` §3.1 (Z-77, 038 L-1):** der erste Absatz nennt die Build-Konfiguration als vierten Ort der Pins:
       „…steht im Repo: `d-check.mk`, `tools/repo/tool-pins.txt`, die Inventare der Umgebungsprüfung und die
-      Build-Konfiguration (`gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`,
-      `gradle/verification-metadata.xml`).“ Der Absatz zu `verification-metadata.xml` bleibt unberührt. Der Architect
-      liest gegen (Hard Rule geändert).
+      Build-Konfiguration (`gradle/libs.versions.toml`, `gradle/jvm-targets.properties`,
+      `gradle/wrapper/gradle-wrapper.properties`, `gradle/verification-metadata.xml`).“ Der Absatz zu
+      `verification-metadata.xml` bleibt unberührt. Der Architect liest gegen (Hard Rule geändert).
 
 Dazu, ohne zu zählen:
 
@@ -75,7 +77,7 @@ Dazu, ohne zu zählen:
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-279` Nr. 2 a) bzw. neue `SPEC-<NNN>`) | update | Paketname je Modul; Tabelle nach [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene); Stand aus dem Code |
+| `spec/specification.md` (`SPEC-279` Nr. 2 f), nach e)) | update | Paketname je Modul; Tabelle nach [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene); Stand aus dem Code |
 | `AGENTS.md` §3.1 | update | ein Satz; Hard Rule geändert, Architect als Gegenleser |
 | `docs/reviews/<datum>-slice-104-….md` | neu | Review-Report |
 
@@ -83,7 +85,10 @@ Test: kein Code. Der engste Sensor ist `make docs-check` (Verweise, Zeilenlänge
 läuft mit, weil `SPEC-279` berührt wird.
 
 **Benannt statt gebaut:** ein Wächter, der Paketnamen im Code gegen die Tabelle hält — der Code folgt der Spec, die
-Spec dem Code; ohne Abweichung im Bestand kein Anlass. Kommt er, ist es ein eigener Slice mit ADR.
+Spec dem Code; ohne Abweichung im Bestand kein Anlass. Kommt er, ist es ein eigener Slice mit ADR. **Trigger:** Ein
+Review oder eine Verifikation findet ein Modul, dessen Modulpaket oder dessen „kein Code“ nicht mehr zum Quelltext
+passt, zum zweiten Mal; bis dahin hält allein das Review die Tabelle (akzeptiertes Negativ: ein einzelner Fund
+wird dort korrigiert, kein Wächter dafür).
 
 ## 4. Trigger
 
@@ -107,7 +112,9 @@ Closure-Notiz geschrieben. Lerneintrag: benannte Spec-Lücke geschlossen (Paketn
 - Ein Modul hat mehrere Basispakete oder keines einheitlich — **Ausgang:** offen bis zum Lesen des Codes; entfällt
   mit der Tabelle oder wird ein Folge-Slice.
 - Neue `SPEC-<NNN>` oder Tabelle in `SPEC-279`: Eine Änderung an der Nummerierung kann Verweise verschieben —
-  **Ausgang:** entfällt, wenn die Tabelle bei `SPEC-279` bleibt (Vorzug).
+  **Ausgang:** entfällt, die Tabelle steht bei `SPEC-279` Nr. 2 f), keine neue Kennung.
+- Beobachtung (kein Befund an der Tabelle): `blf-security` steht in Tabelle b) mit `adapter.driving`, im Quelltext
+  fehlt das Paket; b) ist Zielbild, f) nennt das Modulpaket. **Ausgang:** akzeptiert; das Paket kommt mit dem Worker.
 
 ## 7. Closure-Notiz
 
