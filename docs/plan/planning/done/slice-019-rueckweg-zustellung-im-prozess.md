@@ -146,7 +146,7 @@ dasteht.
 - Das Ereignis `MESSAGING_DELIVERY_RETURN` steht in der Kette der Installation; die abschließende Liste der Ereignisse
   der Installation in [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im
   Glossar „Audit der Installation“ nennt es nicht. — **Ausgang:** weiter offen; Träger: Lastenheft-Change in
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt C
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt C
   (Entscheid des Architects/Operators: der Change ist nötig). Das Ereignis bleibt bis dahin unverändert.
 - Ob die Anleitung dem Betreiber einen messbaren Weg gibt, den Ausgang vor der Rückkehr zu prüfen: Die Spezifikation
   führt dafür keine Kennzahl, die Anleitung nennt die Grenze. Der Trigger von
@@ -224,7 +224,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`, betrifft aber Prosa eines Ablaufs, kein Diagramm; die Klasse
   bleibt bei zwei Belegen, ob F-2 dazugehört, entscheidet der Architect.
 - **Folge-Slices:**
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt C (Ereignis der Rückkehr in der Liste der Installation in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar);
   [slice-022](../done/slice-022-restore-ohne-broker-merkmal.md) (Überschneidung im Absatz zu Ablage und Merkmal;

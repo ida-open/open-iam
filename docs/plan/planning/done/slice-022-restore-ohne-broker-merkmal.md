@@ -165,14 +165,14 @@ dasteht.
 - Das Ereignis `MESSAGING_DELIVERY_RETURN` in der Kette der Installation braucht eine Zeile in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar. —
   **Ausgang:** weiter offen; Träger: Punkt C von
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md).
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md).
   Dieser Slice führt
   kein weiteres Ereignis ein und braucht keinen weiteren Punkt im Lastenheft.
 - Der Absturz des Prozesses vor der Rücknahme des Merkmals ist ein Abbruch im Sinn von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) („eine gescheiterte
   oder abgebrochene Initialisierung ändert daran nichts“); das Merkmal besteht dann bis zur Rückkehr, und das Lastenheft
   sagt nicht, dass der Absturz davon ausgenommen ist. — **Ausgang:** weiter offen; Träger: Punkt D-c von
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   (Klarstellung, die
   der Operator freigibt); bis dahin trägt die Hinnahme in
   [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md) (`Proposed`) ihn nicht.
@@ -190,7 +190,7 @@ Ausgang. Träger der Reihenfolge der Starts ist die Pflicht des Betreibers (`SPE
 Der Absturz vor der Rücknahme ist ein Abbruch im Sinn von
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen);
 der Wortlaut-Vorschlag dazu steht in
-[slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+[slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
 Punkt D (D-c), Träger
 bis zur Freigabe des Operators.
 
@@ -260,7 +260,7 @@ Nach-Verifikation gelesen.
     Ausnahme (L-2, L-3, L-5; `735dfcfa`, `5eec07d2`), §3 führt `komposition.md` (L-4).
   - M-1 (MEDIUM): [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md) nennt den
     Absturz als abgebrochene Initialisierung im Sinn des Lastenhefts (`33ec057d`), Träger der Folge ist
-    [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D-c
+    [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D-c
     (`f0364d28`); §6 trägt es (`51890846`).
   - **Offen geblieben:** (a) [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md) und
     [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) sind `Proposed`; die Hinnahme der drei Reste
@@ -298,7 +298,7 @@ Nach-Verifikation gelesen.
   slice-128 Punkt C und Punkt D-c liegen in `open/`; (c) Register: die fünf Verzeichnisse liegen unter `BEO-ALL/`,
   jedes mit der Datei `evidence/slice-022.md`.
 - **Folge-Slices:**
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt C (Ereignis `MESSAGING_DELIVERY_RETURN` in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar) und
   Punkt D-c (Absturz vor der Rücknahme als abgebrochene Initialisierung). **Carveouts:** keiner; kein Gate ist rot.

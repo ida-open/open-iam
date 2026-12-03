@@ -18,7 +18,7 @@ Plan und Roadmap `73fa9a88`. Der Zweig trägt 29 Commits vor `main`; ins Lastenh
 **Skill:** `.harness/skills/reviewer.md` Version 9 · **Modell:** claude-sonnet-5-5 · **Datum:** 2026-12-03
 
 **Eingangs-Kontext:**
-[Plan](../plan/planning/in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+[Plan](../plan/planning/done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
 (§1, §4, §6), [Roadmap](../plan/planning/in-progress/roadmap.md) (`LF-128-1`, `LF-128-2`),
 [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),

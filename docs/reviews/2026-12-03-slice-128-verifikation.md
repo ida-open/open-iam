@@ -9,7 +9,7 @@ DoD, Plan und der Entscheidung des Operators — nicht: Ist der Diff gut (Review
 Reports, Slices `slice-134` bis `slice-147` aus dem Basisstand).
 
 **Eingang:**
-[Plan](../plan/planning/in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) (§1 bis
+[Plan](../plan/planning/done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) (§1 bis
 §6), Entscheidung des Operators 2026-12-03 (C ja, D1 und D-c, E-a, Bump 0.94.0, im
 Plan §4 nachgetragen), [Review-Report](2026-12-03-slice-128.md) und
 [Zweitlesen](2026-12-03-slice-128-lastenheft-zweitlesen.md), `git diff main...slice-128 -- spec docs/plan`.
@@ -93,7 +93,7 @@ Die Closure-Notiz muss nach dem Plan die Folge für `SPEC-492` Nr. 8 (unverände
 ### MEDIUM-1 — Abweichung vom freigegebenen Wortlaut bei E-a unbenannt, Freigabe der Angleichung nicht belegt
 
 - `quelle`: [Plan §4 und
-  §6](../plan/planning/in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md);
+  §6](../plan/planning/done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md);
   [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) Nachweis
 - `befund`: Die Freigabe lautet „im Wortlaut des Vorschlags“, und der Vorschlag nennt „Audit, Telemetrie und
   Fehlermeldungen“. `545de974` nennt zusätzlich Ereignisse und Protokoll. §6 führt als Abweichung allein D-c; weder §4
