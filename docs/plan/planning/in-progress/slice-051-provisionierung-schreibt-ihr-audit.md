@@ -138,7 +138,7 @@ Ansatz:
 | Atomar mit der Zustandsänderung | Anfügen scheitert bei `VERIFIED`: Auftrag offen, kein Konto; bei Quarantäne: Ausnahme verlässt `runDue`, Auftrag ohne Ausgang |
 | Kein Ereignis ohne geschriebenen Übergang | Lease von anderem Worker übernommen, Schreiben von `VERIFIED` scheitert: kein Ereignis |
 | Ohne Zugangsdaten, Attributwerte, Zielantworttexte | Alle Fälle vergleichen das ganze Ereignis (`governance` leer, `reasonCode` allein der Code des Auftrags) |
-| `reasonCode` aus der Menge nach `SPEC-139`, sonst `OPERATION_REJECTED` | Fehler ohne Code, mit Antworttext und `TARGET_DEFINITION_MISSING` (je ein Fall, `PERMANENT_FAILURE`) |
+| `reasonCode` aus der Menge nach `SPEC-139`, sonst `OPERATION_REJECTED` | Fehler ohne Code, mit Antworttext und je einer der Codes der dauerhaften Fehler (je ein Fall, `PERMANENT_FAILURE`) |
 | Entzugsvorgabe und abgewiesene Entzüge nach `sameGrant` | `VIEWER` neben verbotener Zuordnung bleibt in der Vorgabe (`AuditTest`); Entzug in anderer Schreibweise gilt als abgewiesen (`RejectedRevocationsTest`, `RevocationsTest`) |
 | Nachweis allein innerhalb der Positivliste (`SPEC-451` Nr. 3) | Konto mit der Rolle `fremd` im Ziel: Nachweis trägt allein `viewer` |
 | Vergleichsregeln des Ziels (`SPEC-452` Nr. 2 e)), auch vor dem Aufruf | Ziel mit Vergleich ohne Groß-/Kleinschreibung, Vorgabe `VIEWER` bei Positivliste `viewer`: Auftrag nicht `PRIVILEGE_EXCEEDED`, Nachweis trägt `VIEWER`; `KeycloakTargetVergleichTest`: die Regeln des Connectors |
@@ -153,38 +153,46 @@ durchstich-ganzer-weg`. „Rot“ nennt die verschiedenen roten Fälle (alle in 
 
 | Nr. | Mutation (Stelle) | Zusage | Rot |
 |---|---|---|---|
-| D1 | wie M1, in der Kette gegen PostgreSQL | `VERIFIED` in der nachgerechneten Kette | 1: `GanzerWegTest` |
-| M1 | `OrderWriter`: `VERIFIED` schreibt kein Ereignis | `VERIFIED`, ein Ereignis | 2: Fall `VERIFIED`; Anfügen scheitert bei `VERIFIED` |
-| M2 | Ausgang einer Quarantäne immer `QUARANTINED` | `PERMANENT_FAILURE` | 1: Zuordnung außerhalb der Positivliste |
-| M3 | `MATCH_AMBIGUOUS` zählt nicht zu `QUARANTINED` | `QUARANTINED` | 1: zwei Treffer |
-| M3b | `PRIVILEGE_EXCEEDED` zählt zu den Gründen von `QUARANTINED` | `PERMANENT_FAILURE` | 1: Zuordnung außerhalb der Positivliste |
-| M4 | `DISCARDED` schreibt kein Ereignis | Verwerfen, drei Wege | 3: Änderung, nach dem Lesen, Übernahme |
-| M4b | `DISCARDED` als `PROVISIONING_RESULT` | Aktion des Verwerfens | 3: Änderung, nach dem Lesen, Übernahme |
-| M5 | Handelnder `system` / `bootstrap` | Handelnder der Provisionierung | 8: jeder Fall, der ein Ereignis vergleicht |
-| M6 | `reasonCode` des Ereignisses ist `lastErrorCode` | `lastErrorCode` nicht im Ereignis | 1: Zuordnung außerhalb der Positivliste |
-| M7 | Ereignis trägt `externalId` in `governance` | keine Werte im Ereignis | 8: jeder Fall, der ein Ereignis vergleicht |
-| M8 | Ereignis auch bei gescheitertem Compare-and-Set | kein Ereignis ohne Übergang | 1: Lease übernommen |
-| M9 | Ausnahme des Anfügens verschluckt | atomar mit dem Übergang | 2: Anfügen scheitert bei `VERIFIED`, bei Quarantäne |
-| M10 | Übernahme verwirft per Compare-and-Set ohne `OrderWriter` | Verwerfen bei der Übernahme | 1: Übernahme eines überholten Auftrags |
-| M12 | Verwerfen in der Änderung ohne `correlationId` der Änderung | Ursache in `correlationId` | 1: Änderung mit Ereignis eines anderen Principals |
-| M13 | `Verification.assignments` ungefiltert | Nachweis allein Positivliste | 1: Rolle `fremd` im Ziel |
-| M14 | Nachweis nach Gleichheit von `TargetGrant` gefiltert | Vergleichsregeln des Ziels | 1: Vergleichsregeln des Ziels |
-| M15 | Prüfung vor dem Aufruf nach Gleichheit von `TargetGrant` | Vergleichsregeln, vor dem Aufruf | 1: Vergleichsregeln des Ziels |
-| M16 | `UserGrants.sameGrant` nach Gleichheit | Regeln des Connectors | 1: `KeycloakTargetVergleichTest` (Rollennamen) |
-| M17 | `UserGrants.sameGrant` ohne Groß-/Kleinschreibung auch bei Gruppen | Pfad einer Gruppe genau | 1: `KeycloakTargetVergleichTest` (Pfad) |
-| M18 | Voreinstellung von `sameGrant` vergleicht allein den Namen | Voreinstellung genau | 1: Ziel ohne eigene Vergleichsregel |
-| M20 | `RETRIES_EXHAUSTED` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | 1: erschöpfte Wiederholungen |
-| M21 | `VERIFICATION_MISMATCH` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | 1: `VERIFICATION_MISMATCH` |
-| M22 | `OrderWriter`: kein `OPERATION_REJECTED` ohne `reasonCode` | Fehler ohne Code | 2: ohne Code, Antworttext |
-| M23 | `OrderProcessor`: Entzugsvorgabe nach Gleichheit statt `sameGrant` | Vorgabe nach `sameGrant` | 1: `VIEWER` neben verbotener Zuordnung |
-| M24 | `Revocations.outstanding`: Gleichheit statt `sameGrant` | abgewiesene Entzüge nach `sameGrant` | 2: `RevocationsTest`, `RejectedRevocationsTest` |
-| M25 | `OrderProcessor`: `outstanding` mit Gleichheit | Verdrahtung von `sameGrant` | 1: `RejectedRevocationsTest` |
-| M26 | `OrderWriter`: `reasonCode` ohne Prüfung gegen die Menge | Antworttext nie im Ereignis | 1: Antworttext |
-| M27 | `TARGET_DEFINITION_MISSING` fehlt in der Menge | `reasonCode` der Menge | 1: `TARGET_DEFINITION_MISSING` |
+| D1 | wie M1, in der Kette gegen PostgreSQL | `VERIFIED` in der nachgerechneten Kette | `GanzerWegTest` |
+| M1 | `OrderWriter`: `VERIFIED` schreibt kein Ereignis | `VERIFIED`, ein Ereignis | Fall `VERIFIED`; Anfügen scheitert bei `VERIFIED` |
+| M2 | Ausgang einer Quarantäne immer `QUARANTINED` | `PERMANENT_FAILURE` | Zuordnung außerhalb der Positivliste |
+| M3 | `MATCH_AMBIGUOUS` zählt nicht zu `QUARANTINED` | `QUARANTINED` | zwei Treffer |
+| M3b | `PRIVILEGE_EXCEEDED` zählt zu den Gründen von `QUARANTINED` | `PERMANENT_FAILURE` | Zuordnung außerhalb der Positivliste |
+| M4 | `DISCARDED` schreibt kein Ereignis | Verwerfen, drei Wege | Änderung, nach dem Lesen, Übernahme |
+| M4b | `DISCARDED` als `PROVISIONING_RESULT` | Aktion des Verwerfens | Änderung, nach dem Lesen, Übernahme |
+| M5 | Handelnder `system` / `bootstrap` | Handelnder der Provisionierung | jeder Fall, der ein Ereignis vergleicht |
+| M6 | `reasonCode` des Ereignisses ist `lastErrorCode` | `lastErrorCode` nicht im Ereignis | Zuordnung außerhalb der Positivliste |
+| M7 | Ereignis trägt `externalId` in `governance` | keine Werte im Ereignis | jeder Fall, der ein Ereignis vergleicht |
+| M8 | Ereignis auch bei gescheitertem Compare-and-Set | kein Ereignis ohne Übergang | Lease übernommen |
+| M9 | Ausnahme des Anfügens verschluckt | atomar mit dem Übergang | Anfügen scheitert bei `VERIFIED`, bei Quarantäne |
+| M10 | Übernahme verwirft per Compare-and-Set ohne `OrderWriter` | Verwerfen bei der Übernahme | Übernahme eines überholten Auftrags |
+| M12 | Verwerfen in der Änderung ohne `correlationId` der Änderung | Ursache in `correlationId` | Änderung mit Ereignis eines anderen Principals |
+| M13 | `Verification.assignments` ungefiltert | Nachweis allein Positivliste | Rolle `fremd` im Ziel |
+| M14 | Nachweis nach Gleichheit von `TargetGrant` gefiltert | Vergleichsregeln des Ziels | Vergleichsregeln des Ziels |
+| M15 | Prüfung vor dem Aufruf nach Gleichheit von `TargetGrant` | Vergleichsregeln, vor dem Aufruf | Vergleichsregeln des Ziels |
+| M16 | `UserGrants.sameGrant` nach Gleichheit | Regeln des Connectors | `KeycloakTargetVergleichTest` (Rollennamen) |
+| M17 | `UserGrants.sameGrant` ohne Groß-/Kleinschreibung auch bei Gruppen | Pfad einer Gruppe genau | `KeycloakTargetVergleichTest` (Pfad) |
+| M18 | Voreinstellung von `sameGrant` vergleicht allein den Namen | Voreinstellung genau | Ziel ohne eigene Vergleichsregel |
+| M20 | `RETRIES_EXHAUSTED` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | erschöpfte Wiederholungen |
+| M21 | `VERIFICATION_MISMATCH` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | `VERIFICATION_MISMATCH` |
+| M22 | `OrderWriter`: kein `OPERATION_REJECTED` ohne `reasonCode` | Fehler ohne Code | ohne Code, Antworttext |
+| M23 | `OrderProcessor`: Entzugsvorgabe nach Gleichheit statt `sameGrant` | Vorgabe nach `sameGrant` | `VIEWER` neben verbotener Zuordnung |
+| M24 | `Revocations.outstanding`: Gleichheit statt `sameGrant` | abgewiesene Entzüge nach `sameGrant` | `RevocationsTest`, `RejectedRevocationsTest` |
+| M25 | `OrderProcessor`: `outstanding` mit Gleichheit | Verdrahtung von `sameGrant` | `RejectedRevocationsTest` |
+| M26 | `OrderWriter`: `reasonCode` ohne Prüfung gegen die Menge | Antworttext nie im Ereignis | Antworttext |
+| M27 | `TARGET_DEFINITION_MISSING` fehlt in der Menge | `reasonCode` der Menge | `TARGET_DEFINITION_MISSING` |
+| M28 | `OrderWriter`: `SCOPE_VIOLATION` fehlt in der Menge | `reasonCode` der Menge | `SCOPE_VIOLATION` |
+| M29 | `OrderWriter`: `INSUFFICIENT_RIGHTS` fehlt in der Menge | `reasonCode` der Menge | `INSUFFICIENT_RIGHTS` |
+| M30 | `OrderWriter`: `CREDENTIALS_INVALID` fehlt in der Menge | `reasonCode` der Menge | `CREDENTIALS_INVALID` |
+| M31 | `OrderWriter`: `OPERATION_UNSUPPORTED` fehlt in der Menge | `reasonCode` der Menge | `OPERATION_UNSUPPORTED` |
+| M32 | `OrderWriter`: `TRANSPORT_NOT_SECURED` fehlt in der Menge | `reasonCode` der Menge | `TRANSPORT_NOT_SECURED` |
+| M33 | `OrderWriter`: `BINDING_VIOLATION` fehlt in der Menge | `reasonCode` der Menge | `BINDING_VIOLATION` |
+| M34 | `OrderWriter`: `MAPPING_VIOLATION` fehlt in der Menge | `reasonCode` der Menge | `MAPPING_VIOLATION` |
 
-M1 bis M21 liefen auf dem Stand vor dem Rebase (Vorgänger auf dem Hauptzweig `5404746`), M22 bis M27 auf dem Stand
-`2a4c0f21` über dem Hauptzweig `51d18108`. M11 gab es nicht (die Zählung übersprang sie), M19 war ein verworfener
-Rahmenlauf ohne Aussage und steht nicht in der Tabelle. M25 war vor dem Fall zu abgewiesenen Entzügen in anderer
+Die Spalte „Rot“ nennt die roten Fälle, keine Zahl: Ein Fall läuft je JDK und verschiedene Läufe zählen anders (die
+Verifikation zählte etwa für M5 elf). M1 bis M21 liefen auf dem Stand vor dem Rebase (Vorgänger auf dem Hauptzweig
+`5404746`), M22 bis M27 auf `2a4c0f21`, M28 bis M34 auf dem Stand des Commits zu den weiteren Codes. M11 gab es
+nicht, M19 war ein verworfener Rahmenlauf ohne Aussage. M25 war vor dem Fall zu abgewiesenen Entzügen in anderer
 Schreibweise grün und ist seither rot.
 
 ### Benannt statt gebaut
