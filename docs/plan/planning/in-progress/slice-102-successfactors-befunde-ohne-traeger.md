@@ -136,8 +136,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) liegen bei V-3. M9 (inaktive Benutzer) ist im
   Text behoben (`SPEC-507` Nr. 4 und Nr. 7 a)).
 
-Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die zwei Fragen unten (O-1, O-2) sind welcher
-   aus der Nachschau.
+Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die zwei Fragen unten (O-1, O-2, Träger
+   `slice-131`) sind welcher aus der Nachschau.
 
 **Nachschau `slice-103`, Teil B** (Ausgang je Befund):
 
@@ -170,9 +170,10 @@ Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die zw
 - **B-13** (Lesehilfe): kein Träger; bei der nächsten Änderung von `SPEC-453` Nr. 2 mitzulesen. Grund: Die Strenge geht
   in die sichere Richtung, die Voraussetzung steht richtig im Lastenheft.
 
-**Operator-Fragen (Lastenheft-Bedarf, nicht entschieden, kein neuer Slice).** Träger: ein Lastenheft-Slice, dessen
-   Nummer w1 vergibt, im Muster von `slice-129`; Trigger: die Antwort des Operators; getragen in der Roadmap-Zeile
-   `wave-006-adapter` („`slice-102` O-1 und O-2“). Bis zur Antwort gilt `SPEC-506` Nr. 5 wie geschrieben.
+**Operator-Fragen (Lastenheft-Bedarf, nicht entschieden).** Träger:
+   [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) (Muster
+   `slice-129`); Trigger: die Freigabe des Operators je Punkt; getragen in der Roadmap-Zeile `wave-006-adapter`. Bis zur
+   Antwort gilt `SPEC-506` Nr. 5 wie geschrieben.
 
 O-1. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) verweist für das
    Eintrittsdatum auf c), das nichts dazu sagt. Entweder streicht das Lastenheft den Verweis (die Spezifikation gilt
@@ -201,10 +202,14 @@ O-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-
    aufgelöst.
 - **F-5** (Sammelzeilen, B-11): Ziffern ordnen Orakel den Abläufen zu, für `SF-E2E-002`, `-003`, `-004`, `-011`,
   `-012` und `-016` bis `-019`.
-- **F-6**: `runDate` gilt in der Zeitzone des Mandanten und wird beim Planen im `SourceRun` festgehalten. **F-7**:
-  Fehlerkennung `SOURCE_UNAVAILABLE`. **F-8**: die vier Ränder der Ausnahme für `defect` sind festgelegt, ein Fall mehr.
-  **F-9**, **F-10**, **F-14**: Spezifikation und Anwenderdoku nachgezogen. **F-11**: Seitenverweis im Beleg-README.
-  **F-12**: Zuordnung in der Rückverfolgung. **F-13**: `SRC-CT-04` prüft, dass der Adapter keine eigene Uhr liest.
+- **F-6**: Lastenheft-Stelle zur Zone: [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
+  „einer Zeitzone der Installation“, eine Änderung „gilt für noch nicht wirksame Daten“. Die Zone je Mandant ist damit
+  der Zwischenstand bis zur Anpassung, kein zweiter Wert; `SPEC-231` sagt es. Lesart-Frage an den Operator: Der Tag des
+  Laufs folgt der Zone des Mandanten (engere Lesart); wer die Zone der Installation will, ändert `SPEC-358` Nr. 1.
+  `runDate` gilt in der Zeitzone des Mandanten und wird beim Planen im `SourceRun` festgehalten. **F-7**: Fehlerkennung
+  `SOURCE_UNAVAILABLE`. **F-8**: die vier Ränder der Ausnahme für `defect` sind festgelegt, ein Fall mehr. **F-9**,
+  **F-10**, **F-14**: Spezifikation und Anwenderdoku nachgezogen. **F-11**: Seitenverweis im Beleg-README. **F-12**:
+  Zuordnung in der Rückverfolgung. **F-13**: `SRC-CT-04` prüft, dass der Adapter keine eigene Uhr liest.
 - **F-15**: Der Kopf nennt die Rückverfolgung, das Register und den Vertragsfall.
 
 ## 7. Closure-Notiz
