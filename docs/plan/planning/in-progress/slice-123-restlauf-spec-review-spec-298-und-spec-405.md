@@ -11,8 +11,12 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:**
 [SPEC-298](../../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
-·
-`SPEC-405` (Tabellenzeile der REST-Pfade unbestimmter Werte; trägt keine eigene Überschrift) — nur gelesen.
+(geändert) ·
+`SPEC-405` (Tabellenzeile der REST-Pfade unbestimmter Werte; trägt keine eigene Überschrift; geändert) ·
+[SPEC-403](../../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) Nr. 2 bis Nr. 4
+(geändert, die Seiten der Liste, die Vorschau ohne Vermerk und der fehlende Digest, die `SPEC-405` trägt) ·
+Verweise auf `SPEC-298` in `SPEC-187`, `SPEC-254` Nr. 3, `SPEC-283` Nr. 2 und in zwei Zeilen von §Transportabsicherung
+und Testmatrix (geändert) · Register `THR-082`, `THR-083`, `SEC-102`, `E2E-054` (neu).
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-123`)
 
@@ -30,19 +34,25 @@ gelesen (Nachverifikation `slice-016` V-1). Gebiet: **31 Zeilen** in `spec/speci
 Grenze von 3.000 Zeilen des Leitfadens. Der Review-Lauf folgt `.harness/skills/reviewer.md` §Spec-Review; Rolle
 Reviewer.
 
+**Der Architect-Lauf** (Rolle Architect, vor dem Review) legt je Punkt den Ausgang fest: Spec-Festlegung, Hinnahme in
+einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwurf 0.93.0) ändert er nicht; was eine
+Änderung bräuchte, steht in §6 als „weiter offen, Lastenheft-Bedarf“.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen ungelesenen Stellen (fünf Kennungen des Lastenhefts ohne Negativbefund, zwölf Pflichtfall-Reihen) — sie
   liest die bauende Welle vor dem Bauen (Roadmap, „liest vor dem Bauen“); ein Review ohne Diff vor dem Bau wäre dort
   unverhältnismäßig.
-- Das Beheben der Befunde — ein Befund bekommt seinen Ausgang im Report (Träger, Nachtrag oder akzeptiert); ein Slice
-  mit Änderungen in `spec/` entsteht je Befundgruppe.
+- Das Beheben von Befunden, die der Review danach findet — sie bekommen ihren Ausgang im Report (Träger, Nachtrag oder
+  akzeptiert); ein Slice mit Änderungen in `spec/` entsteht je Befundgruppe. Behoben sind in diesem Slice allein die
+  Punkte aus §6, deren Ausgang „Spec-Festlegung“ ist.
+- Eine Änderung des Lastenhefts — sie verlangt eine eigene, reviewte Änderung mit Version-Bump (§6, Lastenheft-Bedarf).
 
 ## 2. Definition of Done
 
 - [ ] Review-Report unter `docs/reviews/` mit Befund oder Negativbefund je `SPEC-298` und `SPEC-405` gegen die
-      zugeordneten Anforderungen, Ungeprüftes genannt.
-- [ ] Je Befund ein Ausgang mit Träger (Slice in `open/`, Nachtrag oder akzeptiert).
+      zugeordneten Anforderungen, auch gegen die Änderungen aus §3, Ungeprüftes genannt.
+- [ ] Je Befund ein Ausgang mit Träger (Spec-Festlegung, `Proposed`-ADR, Slice in `open/`, Nachtrag oder akzeptiert).
 - [ ] Der Nachtrag in `done/wave-009-spec-review-results.md` nennt den Stand beider Abschnitte.
 - [ ] `make gates` grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -55,8 +65,20 @@ Reviewer.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `spec/specification.md` · `SPEC-298` | update | Nr. 2 bis Nr. 5 nennen die Bedingung der Aussage („ohne Adapter“ nur ohne Broker bzw. mit gleichem Adapter aller Prozesse; Konformität eines eigenen Adapters, die Fixtures prüfen Schema, DDL und Ablageort nicht); neu Nr. 6 (übrige Adapter), damit der Satz der Modulmatrix, `SPEC-298` lege das Produkt je Adapter fest, trägt |
+| `spec/specification.md` · `SPEC-187`, `SPEC-254` Nr. 3, `SPEC-283` Nr. 2, Transportabsicherung, Testmatrix | update | Verweise auf `SPEC-298` für Aussagen, die dort nicht stehen (drei Broker, mTLS am Broker, Bestückung der weiteren Komposition, „gilt, sobald“), auf den tragenden Abschnitt gesetzt |
+| `spec/specification.md` · `SPEC-403` Nr. 2 a), Nr. 3, Nr. 4 und die Zeile `SPEC-405` | update | Seiten der Liste (Ordnung, `cursor`, `limit`, nichts Unlesbares), Vorschau ohne Vermerk, fehlender `previewDigest`, `Cache-Control: no-store` an der Vorschau |
+| `spec/specification.md` · Register | update | `THR-082` (Hinnahme, `Mittel`), `THR-083` (gemindert), `SEC-102`, `E2E-054`, Zeilen der Rückverfolgbarkeit zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Historie |
+| `docs/plan/adr/0086-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Proposed`) zu `THR-082` mit vier Alternativen, herstellbarem Aufbau und Trigger; Index |
+| `docs/user/eigenen-adapter-schreiben.md`, `docs/user/autorisierung-einrichten.md` | update | Ist-Zustand: was die Vertragsfälle nicht prüfen; Seiten, Fehler und Köpfe der unbestimmten Werte |
 | `docs/reviews/<datum>-slice-123-….md` | neu | Report des Spec-Reviews (Reviewer, nicht der Planner) |
 | `docs/plan/planning/done/wave-009-spec-review-results.md` | update | Nachtrag zum Stand beider Abschnitte |
+
+**Nummernblock:** die ADR `0086` (siehe §6), `THR-082` bis `THR-089`, `SEC-102` bis `SEC-110`, `E2E-054` und
+`E2E-055`; vergeben sind die ADR `0086`, `THR-082`, `THR-083`, `SEC-102`, `E2E-054`. Am Stand `514b4e60` von `main`
+waren sie frei: Das Register führt `THR-079`, dann `THR-090` (`THR-080` und `THR-081` stehen im Register der
+Lieferkette), `SEC-101`, dann `SEC-111`, `E2E-053` als letzte Zeile, der Index der ADRs `0085`, dann `0087`. `E2E-053`
+war schon vergeben; der Block beginnt deshalb bei `E2E-054`.
 
 ## 4. Trigger
 
@@ -74,7 +96,65 @@ DoD vollständig und `make gates` ist grün.
 ## 6. Risiken und offene Punkte
 
 - Der Lauf liest eine Abhängigkeit (etwa den Broker nach `SPEC-298` Nr. 3) nicht mit — **Ausgang:** bei Closure;
-  der Report nennt sie unter „Ungeprüft“.
+  der Report nennt sie unter „Ungeprüft“. Der Architect-Lauf las dazu `SPEC-429` Nr. 1 und Nr. 2, `SPEC-492` Nr. 3 g)
+  und Nr. 7, `SPEC-454` Nr. 7, `SPEC-411` Nr. 3, `SPEC-299`, `SPEC-441` Nr. 1, `SPEC-122` a), `SPEC-222` Nr. 1,
+  `SPEC-126`, `SPEC-129` und `SPEC-443` Nr. 1; nicht gelesen sind die Kafka- und NATS-Abschnitte `SPEC-430` und
+  `SPEC-431` über Nr. 5 bzw. Nr. 6 hinaus.
+- „Ohne Adapter“ galt in `SPEC-298` Nr. 3 und Nr. 4 ohne Bedingung; die tragenden Abschnitte binden es an eine
+  Installation ohne Broker bzw. an gleiche Bestückung aller Prozesse. — **Ausgang:** entfallen; Träger: `SPEC-298` Nr.
+  3 und Nr. 4 mit den Zeigern auf `SPEC-492` Nr. 7 b) und `SPEC-454` Nr. 7, geprüft von `E2E-045` und `E2E-048`.
+- „Ein eigener Adapter gilt, sobald er die Fixtures besteht“ (`SPEC-298` Nr. 2 und Nr. 5, `SPEC-254` Nr. 3) sagte mehr
+  als [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und `SPEC-299` Nr. 3. —
+  **Ausgang:** entfallen; Träger: die Fassung „weist seine Konformität nach“ mit den Grenzen der Fixtures;
+  `OWN-ADAPTER-01` prüft die Fixtures. Dass Schema, DDL und Ablageort eines eigenen Adapters kein Fall prüft, ist ein
+  **akzeptiertes Negativ**: Das Lastenheft sagt es selbst (der Adapter leitet sein Schema selbst ab; ob die Ablage
+  getrennt liegt, prüft das System nicht), und ein Fall kann den Ablageort eines fremden Adapters nicht sehen.
+- Verweise anderer Abschnitte auf `SPEC-298` Nr. 3 für drei Broker und mTLS am Broker und auf `SPEC-298` für die
+  Bestückung der weiteren Komposition; `SPEC-107` nennt `SPEC-298` als Stelle des Produkts je Adapter, das für
+  Beobachtbarkeit, OIDC, Integrationen, Quellen und Connectoren dort fehlte. — **Ausgang:** entfallen; Träger:
+  `SPEC-298` Nr. 6 und die Verweise auf `SPEC-187` Nr. 10, `SPEC-430` Nr. 5 und `SPEC-431` Nr. 6.
+- `ARCH-NEG-01` führt je ein Beispiel für die fünf Techniken aus
+  [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), nicht für Ktor,
+  Temporal und den PostgreSQL-Treiber, die `SPEC-298` nennt. — **Ausgang:** akzeptiertes Negativ; Grund: Die Regel
+  `HEX-02` (`SPEC-061`) trägt alle drei in ihrer Liste der Techniken im Kern, das Lastenheft verlangt ein Beispiel je
+  genanntem Produkt nicht, und ein Beispiel mehr ändert die Befundmenge der Fixtures von `make architecture-check`.
+- Zwei Prozesse einer Installation mit verschiedenen Brokern: Die Pflicht gleicher Broker (`SPEC-429` Nr. 1) hatte
+  weder eine Prüfung noch einen Eintrag im Register. — **Ausgang:** weiter offen; Träger: `THR-082` im Register mit
+  dem Rest „Nicht verhindert“ und
+  [ADR-0086](../../adr/0086-prozesse-einer-installation-mit-verschiedenen-brokern-hingenommen.md) (`Proposed`); die
+  Hinnahme gilt erst mit ihrer Annahme durch den Operator, und die Closure wartet darauf.
+- Produktbindungen, die nur eine `Proposed`-ADR trägt: Ktor
+  ([ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md)), im Lastenheft nicht genannt;
+  Temporal ([ADR-0021](../../adr/0021-workflow-engine.md)), Kafka
+  ([ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md)) und NATS
+  ([ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md)) sind es im Lastenheft
+  ([LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a)). — **Ausgang:** weiter
+  offen; Träger: die Start-Bedingungen der Roadmap (`wave-002-ports` für die Workflow-Engine, `wave-006-adapter` für
+  Kafka, `wave-007-kompositionen` für Ktor; die Entscheidung zu NATS an `slice-019`, `slice-020` und `slice-022`
+  gebunden).
+  Wird eine abgelehnt, ändern `SPEC-298` und `SPEC-187`; die Ablehnung zu Ktor trifft allein die Referenzanwendung.
+- Die Vorschau ohne Vermerk, die Seiten der Liste und der fehlende `previewDigest` von `SPEC-405` waren offen. —
+  **Ausgang:** entfallen; Träger: `SPEC-403` Nr. 2 a), Nr. 3 und Nr. 4, geprüft von `E2E-054`.
+- Antwort der Vorschau und Seiten der Liste verraten oder legen ab, was die Person nicht sehen oder behalten darf
+  (`THR-083`). — **Ausgang:** gemindert; Träger: `SEC-102` und `E2E-054` (Aufbau: Vermerke an O1 bis O5, Leserecht der
+  Person auf O2 und O4; Gegenprobe: dieselbe Person an O1 und an einer unbekannten Kennung, beide `ACCESS_DENIED`).
+  Rest: ein Zwischenspeicher oder Client, der `no-store` missachtet bzw. den Wert ablegt.
+- Keine Antwort der Schnittstelle außer der Vorschau trägt eine Cache-Regel, auch nicht `GET /v1/objects/{id}` mit
+  Attributwerten. — **Ausgang:** akzeptiertes Negativ; Grund: kein Merkmal von `SPEC-405`; ein gemeinsamer
+  Zwischenspeicher darf die Antwort auf eine Anfrage mit `Authorization` ohne ausdrückliche Freigabe nicht verwenden
+  (RFC 9111 Abschnitt 3.5), und die Schnittstelle liefert für Clients von Diensten, nicht für Browser (eine
+  Benutzeroberfläche gehört nicht zum System). Kehrt es in einem Review des REST-Vertrags wieder, entscheidet w1, ob
+  die Regel für alle Antworten gilt.
+- Das Glossar des Lastenhefts nennt als IAM-Anwendungsfall das Bestätigen eines unbestimmten Werts
+  ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l)) nicht;
+  [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) prüft ihn
+  deshalb nicht über jede weitere Komposition, und die Zuordnung von `SPEC-405` zu dieser Anforderung in der
+  Rückverfolgbarkeit
+  steht ohne Kriterium. Die Parität trägt
+  [LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) über `POL-E2E-044` in
+  beiden Läufen. — **Ausgang:** weiter offen, Lastenheft-Bedarf; Träger: w1 (nummeriert den Slice der
+  Lastenheft-Änderung; Entscheid des Operators: das Bestätigen in die Liste des Glossars aufnehmen, oder die
+  Zuordnung von `SPEC-405` zu ihr entfällt). Bis dahin tragen die beiden verlinkten Anforderungen `SPEC-405`.
 
 ## 7. Closure-Notiz
 
