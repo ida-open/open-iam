@@ -36,7 +36,8 @@ import java.util.UUID
  * es besteht keine nicht beendete Zuweisung der Rolle (sonst `NO_EFFECT`). Eine Abweisung ist [CommandRejected] mit dem
  * Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`. Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft
  * `RULE` aus dem Paket des Prozesses (SPEC-401 Nr. 1 b)), sonst `NO_EFFECT`. Jedes Ereignis trägt in `governance`
- * Identität und Rolle, bei einer Wirkung die Zuweisung; `transition` und die übrigen Felder nach SPEC-314 Nr. 4 b) fehlen.
+ * Identität und Rolle, bei einer Wirkung die Zuweisung; `transition` und die übrigen Felder nach SPEC-314 Nr. 4 b)
+ * fehlen.
  *
  * Jede Wirkung schreibt gemeinsam die Zuweisung in `iam_role_assignment`, die Relation `role_assignment` (sie besteht,
  * solange die Zuweisung `ACTIVE` ist), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die Meldung an
@@ -64,7 +65,11 @@ class AssignmentGate(
         override val commandType: String,
         private val run: (Transaction, ProcessCommandContext, UUID, UUID) -> CommandResult,
     ) : ProcessCommandHandler {
-        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult =
+        override fun execute(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+        ): CommandResult =
             run(tx, context, uuid(fields, "identityId"), uuid(fields, "roleId"))
 
         private fun uuid(fields: Map<String, TypedValue>, name: String): UUID =
@@ -76,7 +81,8 @@ class AssignmentGate(
             ?: throw rejected(context, identityId, roleId, "IDENTITY_NOT_ASSIGNABLE")
         val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = false)
             ?: throw rejected(context, identityId, roleId, "OBJECT_NOT_FOUND")
-        if (role.properties[APPROVAL_REQUIRED] != TypedValue.Bool(false)) throw rejected(context, identityId, roleId, "ROLE_APPROVAL_REQUIRED")
+        if (role.properties[APPROVAL_REQUIRED] != TypedValue.Bool(false))
+            throw rejected(context, identityId, roleId, "ROLE_APPROVAL_REQUIRED")
         if (live(tx, context, identityId, roleId) != null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
         val assignmentId = ids()
         val now = clock.now()
@@ -97,13 +103,19 @@ class AssignmentGate(
                     "origin_definition_id" to TypedValue.Text(context.process.definitionId),
                     "origin_rule_package_version" to TypedValue.Text(context.process.definitionVersion),
                     "origin_decision_id" to TypedValue.Text(context.decisionId?.toString() ?: context.commandId),
-                    "origin_causes" to TypedValue.Text(CanonicalJson.write(context.causes.causes.map { listOf(it.kind, it.id) })),
+                    "origin_causes" to TypedValue.Text(
+                        CanonicalJson.write(context.causes.causes.map { listOf(it.kind, it.id) }),
+                    ),
                     "live_key" to TypedValue.Text(liveKey(identityId, roleId)),
                     "version" to TypedValue.Integer(1),
                 ),
             ),
         )
-        relations.insert(tx, context.tenantId, RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1))
+        relations.insert(
+            tx,
+            context.tenantId,
+            RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
+        )
         changed(tx, context, assignmentId, identityId, roleId, ACTIVE, 1)
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
@@ -131,7 +143,9 @@ class AssignmentGate(
             ),
         )
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
-        check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) { "Relation der Zuweisung fehlt" }
+        check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
+            "Relation der Zuweisung fehlt"
+        }
         changed(tx, context, assignmentId, identityId, roleId, ENDED, version + 1)
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
@@ -142,7 +156,12 @@ class AssignmentGate(
             tx,
             context.tenantId,
             TABLE,
-            RecordQuery(LIVE_INDEX, listOf(TypedValue.Text(liveKey(identityId, roleId))), limit = 1, lock = LockMode.EXCLUSIVE),
+            RecordQuery(
+                LIVE_INDEX,
+                listOf(TypedValue.Text(liveKey(identityId, roleId))),
+                limit = 1,
+                lock = LockMode.EXCLUSIVE,
+            ),
         ).records.singleOrNull()
 
     /** Audit, Outbox und Meldung des Sollzustands einer Änderung der Zuweisung. */
@@ -188,21 +207,40 @@ class AssignmentGate(
         )
         desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
         val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
-        val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString(), "assignmentId" to assignmentId.toString())
-        audit.append(tx, TransactionScope.Tenant(context.tenantId), listOf(event(context, ref, governance, "EXECUTED", null)))
+        val governance = mapOf(
+            "identityId" to identityId.toString(),
+            "roleId" to roleId.toString(),
+            "assignmentId" to assignmentId.toString(),
+        )
+        audit.append(
+            tx,
+            TransactionScope.Tenant(context.tenantId),
+            listOf(event(context, ref, governance, "EXECUTED", null)),
+        )
     }
 
     /**
-     * Abweisung ohne Datensatz der Governance: `objectRef` `OBJECT` nennt die begünstigte Identität, `governance` sie und
-     * die Rolle (SPEC-314 Nr. 4 a) und b)).
+     * Abweisung ohne Datensatz der Governance: `objectRef` `OBJECT` nennt die begünstigte Identität, `governance` sie
+     * und die Rolle (SPEC-314 Nr. 4 a) und b)).
      */
-    private fun rejected(context: ProcessCommandContext, identityId: UUID, roleId: UUID, reasonCode: String): CommandRejected {
+    private fun rejected(
+        context: ProcessCommandContext,
+        identityId: UUID,
+        roleId: UUID,
+        reasonCode: String,
+    ): CommandRejected {
         val ref = ObjectRef("OBJECT", IDENTITY, identityId.toString(), null)
         val governance = mapOf("identityId" to identityId.toString(), "roleId" to roleId.toString())
         return CommandRejected(reasonCode, event(context, ref, governance, "REJECTED", reasonCode))
     }
 
-    private fun event(context: ProcessCommandContext, ref: ObjectRef, governance: Map<String, String>, outcome: String, reasonCode: String?) = AuditEventDraft(
+    private fun event(
+        context: ProcessCommandContext,
+        ref: ObjectRef,
+        governance: Map<String, String>,
+        outcome: String,
+        reasonCode: String?,
+    ) = AuditEventDraft(
         tenantId = context.tenantId,
         auditId = ids(),
         actor = PROCESS_ACTOR,
