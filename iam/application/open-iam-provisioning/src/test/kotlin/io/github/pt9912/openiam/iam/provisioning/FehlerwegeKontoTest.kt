@@ -303,6 +303,28 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(DesiredStateRecorder.MAX_ASSIGNMENTS - 1, roleAssignments().size, "die Zuweisung der Meldung bleibt nicht stehen")
     }
 
+    @Test
+    fun `verliert der Lauf die Lease vor dem Schreiben von VERIFIED, entsteht kein Konto`() {
+        target.afterWrite = {
+            target.afterWrite = {}
+            val claimed = orders().single()
+            uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+                val takeover = mapOf(
+                    "lease_version" to TypedValue.Integer(claimed.leaseVersion + 1),
+                    "version" to TypedValue.Integer(claimed.version + 1),
+                )
+                check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(claimed.orderId), Record(emptyMap()), Record(takeover)))
+            }
+        }
+        assign()
+
+        worker.runOnce()
+
+        assertTrue(orders().single().state != OrderState.VERIFIED, "der Übergang steht nicht")
+        assertNull(account(), "ohne den Übergang kein Konto")
+        assertFalse(pair().everManaged)
+    }
+
     // pending zählt das Entfernen eines Werts aus einem Feld nicht, outstanding zählt es.
 
     @Test

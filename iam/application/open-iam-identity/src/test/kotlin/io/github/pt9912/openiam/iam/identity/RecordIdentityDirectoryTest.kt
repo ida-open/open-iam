@@ -130,6 +130,17 @@ class RecordIdentityDirectoryTest {
     }
 
     @Test
+    fun `bei mehreren identity_responsible gilt die erste Relation in der vorzeichenlosen Bytefolge der relationId`() {
+        val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        val first = store(LifecycleState.ACTIVE, null)
+        val second = store(LifecycleState.ACTIVE, null)
+        relations.insert(tx, tenant, RelationInstance(tenant, UUID(Long.MIN_VALUE, 0), "identity_responsible", service, second, 1))
+        relations.insert(tx, tenant, RelationInstance(tenant, UUID(1, 0), "identity_responsible", service, first, 1))
+
+        assertEquals(listOf(first.toString()), directory.personIds(tx, tenant, service))
+    }
+
+    @Test
     fun `ohne identity_responsible ist die Person die Identität selbst, die Liste nie leer`() {
         val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
         assertEquals(listOf(service.toString()), directory.personIds(tx, tenant, service))
