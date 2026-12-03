@@ -111,8 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `THR-052` Zieländerung über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `ziele-und-quellen.md` |
 | Wert vor der Abbildung des Abgleichsmerkmals | hingenommen, Vorschlag 3 | `SPEC-365` Nr. 4 f), Register `THR-044`, `ziele-und-quellen.md` |
 | `THR-043` Freigabe der Quellenkonfiguration über zwei Identitäten oder nicht zugeordnete Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register `THR-043` („Nicht verhindert“), `autorisierung-einrichten.md` |
-| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | weiter offen (A), Träger [slice-127](../in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | Register `THR-043` („Offen“); sonst nichts geändert |
-| `source.unlink` der eigenen Identität | weiter offen (B), Träger [slice-127](../in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
+| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | weiter offen (A), Träger [slice-127](../done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | Register `THR-043` („Offen“); sonst nichts geändert |
+| `source.unlink` der eigenen Identität | weiter offen (B), Träger [slice-127](../done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
 
 Der Ausgang „hingenommen“ gilt erst mit der Annahme der drei ADRs
 ([ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
@@ -225,7 +225,7 @@ dasteht.
 - Zwei Punkte brauchen eine Entscheidung des Menschen und ein Lastenheft, das sie trägt (§3, A und B). —
   **Ausgang:** weiter offen; Träger von A (Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter
   Identitäten) und B (`source.unlink`) nach der Entscheidung des Operators:
-  [slice-127](../in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
+  [slice-127](../done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
   Die Freigabe der Quellenkonfiguration zu `THR-043` ist hingenommen und gehört nicht dazu.
 
 ## 7. Closure-Notiz
@@ -259,7 +259,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     die Annahme liegt beim Operator. Deshalb bleibt die erste DoD-Zeile offen: „hingenommen“ gilt erst mit der
     Annahme, bis dahin stehen Spezifikation, Register und Anwenderdokumentation den ADRs voraus. Lehnt der Operator
     ab, stehen die Grenzen ohne ADR dort. (b) A und B tragen
-    [slice-127](../in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+    [slice-127](../done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
     (Ausgang „weiter offen“).
   - **Akzeptiertes Negativ, ohne Träger** (INFO, keine Lücke): V-5 und Review F-9 — „jedes Konto des Ziels“ in
     `SPEC-365` Nr. 4 f) und `ziele-und-quellen.md` ist weiter als `SPEC-365` Nr. 2 und damit zu streng, nicht zu
@@ -287,7 +287,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Funde ohne Klasse im Register, je einmal aufgetreten, keine neue Beobachtung angelegt: ein Ausgang für dieselbe
   Kennung weicht an drei Orten ab (F-1); ein Verweis trägt weniger als der Satz (F-4).
 - **Folge-Slices:**
-  [slice-127](../in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+  [slice-127](../done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
   (A: Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter Identitäten; B: `source.unlink`).
 - **Carveouts:** keiner.
 - **Validation:** nicht nötig. Der Slice ändert Plan und Dokumente; ein Wert für End-Nutzer entsteht nicht.

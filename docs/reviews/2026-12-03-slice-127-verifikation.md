@@ -11,7 +11,7 @@ maßgeblich ist `git diff origin/main...slice-127`: vier Dateien (Lastenheft, Sl
 Diff: keiner.
 
 **Eingang:**
-[Plan](../plan/planning/in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+[Plan](../plan/planning/done/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
 (§1 bis §8), [Review-Report](2026-12-03-slice-127.md) und
 [Zweitlesen](2026-12-03-slice-127-lastenheft-zweitlesen.md), Entscheidung des Operators in §4 (A1 und A3, B1,
 Bump 0.96.0).
