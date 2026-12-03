@@ -111,10 +111,10 @@ dem Code, den ein späterer Slice liefert; bis dahin sind sie festgelegt, nicht 
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E Pseudonymisierung | `PSEUDO-E2E-020` (a): `sealKeyId` V1 für Läufe vor dem Wechsel, V2 danach; V1 erst zu vernichten, wenn je `TOKENIZED`-Attribut ein Lauf mit V2 `COMPLETED` ist; danach gelingt jede Rückführung | `make pseudonymization-e2e-embedded` |
+| E2E Pseudonymisierung | `PSEUDO-E2E-020` (a): `sealKeyId` V0 für Läufe vor dem Wechsel, V1 danach, V2 nach dem zweiten Wechsel; V0 erst zu vernichten, wenn je `TOKENIZED`-Attribut die Läufe mit V0 und die des Wechsels mit V1 `COMPLETED` sind, V1 auch bei abgeschlossenen Läufen mit V0 und V1 erst nach dem Wechsel auf V2 und dessen Läufen; danach gelingt jede Rückführung | `make pseudonymization-e2e-embedded` |
 | E2E Pseudonymisierung | `PSEUDO-E2E-021` (b): Anlagen nach dem wartenden Abgleich erhalten die Zeile erst nach dessen Commit; der Wechsel kommt unter überlappenden Schreibern zustande; keine Verklemmung | `make pseudonymization-e2e-embedded` |
 | Vertragstest | `PERS-CT-09` (b): die dritte `SHARED`-Anforderung erhält den Datensatz erst nach dem Ende der wartenden `EXCLUSIVE` | `make contract-test` |
-| Security-Negativtests | `SEC-116` (a): Bedingung am Lauf ablesbar, `PURGE_KEY_FORMS` ohne `sealKeyId`, kein Schlüsselmaterial in der Sicht | `make security-negative-test` |
+| Security-Negativtests | `SEC-116` (a): Bedingung an Läufen und `validFrom` ablesbar, auch über mehrere Wechsel der Zeile, `PURGE_KEY_FORMS` ohne `sealKeyId`, kein Schlüsselmaterial in der Sicht | `make security-negative-test` |
 | Security-Negativtests | `SEC-117` (b): spätere Schreiber lesen den neuen Schlüssel, kein Ablegen unter dem bisherigen danach | `make security-negative-test` |
 
 Was kein Fall prüft: dass der Betreiber die Bedingung liest und einhält, dass er aufbewahrte Sicherungen bei der

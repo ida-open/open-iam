@@ -162,13 +162,20 @@ an.
    (8) steht der Lauf in `QUARANTINED`.
 4. **Stabile** Pseudonyme unter einem neuen Schlüssel entstehen nur in Mutationen, die den Wert setzen; bestehende
    bleiben unter dem alten Schlüssel gültig, solange er lesbar ist.
-5. **Vernichten:** **Den alten Tresorschlüssel behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen Sie
-   ihn erst, wenn das Framework den Wechsel erfasst hat und für jedes rückführbare Attribut ein seit dieser Erfassung
-   entstandener Lauf `REKEY_VAULT` `COMPLETED` ist, keiner davon offen oder in `QUARANTINED`. Den Wechsel lesen Sie am
-   Lauf ab: `sealKeyId` nennt den Tresorschlüssel, den das Framework beim Anlegen des Laufs als erfassten führte. Ein
-   Lauf zählt nur, wenn sein `sealKeyId` **nicht** der alte Schlüssel ist; ein Lauf mit dem alten, auch ein
-   abgeschlossener, entstand vor dem Wechsel und belegt ihn nicht. Der Zeitpunkt Ihrer Aktivierung und `startedAt`
-   belegen den Wechsel ebenfalls nicht. Fehlt für ein rückführbares Attribut ein solcher Lauf, ist der Wechsel für
+5. **Vernichten:** **Den alten Tresorschlüssel V behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen
+   Sie ihn erst, wenn für jedes rückführbare Attribut gilt:
+   - Ein Lauf `REKEY_VAULT` nennt als `sealKeyId` einen Schlüssel, der nach V gültig wurde (`validFrom` in `keys`): Das
+     Framework hat die Zeile von V weg umgestellt.
+   - Jeder Lauf mit `sealKeyId` V oder einem früheren Schlüssel ist `COMPLETED`.
+   - Jeder Lauf mit dem frühesten dieser späteren `sealKeyId` ist `COMPLETED`, keiner offen oder in `QUARANTINED`; zu
+     ihnen gehört der Lauf, der die Zeile umgestellt hat.
+
+   Den Wechsel lesen Sie am Lauf ab: `sealKeyId` nennt den Tresorschlüssel, den das Framework beim Anlegen des Laufs
+   als erfassten führte. Ein Lauf mit V oder einem früheren Schlüssel, auch ein abgeschlossener, entstand vor dem
+   Wechsel weg von V und belegt ihn nicht. Beispiel mit drei Schlüsseln: Das Framework führte V0, die Läufe aus dieser
+   Zeit sind `COMPLETED`, und es führt jetzt V1. V1 vernichten Sie nicht, denn kein Lauf nennt einen späteren Schlüssel;
+   V0 erst, wenn die Läufe mit V1 `COMPLETED` sind. Der Zeitpunkt Ihrer Aktivierung und `startedAt` belegen den Wechsel
+   ebenfalls nicht. Fehlt für ein rückführbares Attribut ein Lauf mit späterem `sealKeyId`, ist der Wechsel für
    dieses Attribut nicht erfasst, und Sie vernichten nichts. Das Framework verhindert die Vernichtung nicht: Sie
    geschieht in Ihrer Schlüsselverwahrung. **Vernichten Sie ihn früher, können noch Einträge unter ihm liegen, deren
    Klartext Sie dann unwiederbringlich verlieren.** Einen kompromittierten Schlüssel melden Sie als kompromittiert
