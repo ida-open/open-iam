@@ -100,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Aufrufer in Kern, IAM-Modulen, `referenzanwendung` | update | mechanisch, eine Ursache: Signaturänderung |
 | `blf-testing` | update | Doubles und Fälle dieser Ports im Gerüst von `slice-134` |
 
-- Bekannte Begrenzung des Entwurfs aus [`slice-055`](../in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md):
+- Bekannte Begrenzung des Entwurfs aus [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md):
   `AuditEventDraft` trägt kein Ereignis der Installation (`installationId`) und nicht die übrigen Felder von
   `SPEC-123` (§3 dort, Träger benannt).
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
