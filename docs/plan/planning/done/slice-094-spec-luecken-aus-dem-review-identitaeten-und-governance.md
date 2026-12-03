@@ -193,7 +193,9 @@ an“, Orakel nennt bei der Kampagne die Anlegende, V-2); `IDN-E2E-052` (sechs F
 gleicher Folge, Fall 6 S und T zugleich gleich `SELF_APPOINTMENT_REJECTED`, gleich `SPEC-312` Nr. 2 d)); das
 Sequenzbild der Sicht (Schritt „Eingaben prüfen, danach … Dienstidentität“) gegen den Text darunter (V-5); die
 Anwenderdoku (beide Codes mit ihrer Reichweite, V-4); Plan §1, §2 und §4 (Ausgangsmenge, `SPEC-312` Nr. 2 d), V-1 und
-V-3). Nicht Gegenstand des Nachlesens: der Lauf von `make gates`, er steht im nächsten Absatz.
+V-3). `make gates` lief danach im Worktree
+des Planners auf `a124d8b9` mit Exit 0 (der erste Lauf davor brach an `docs-check-host` wegen Zeilenlänge in
+Plan und Register, danach behoben).
 
 - **Ausgang je Befund:** M-1 Fassung (`SPEC-359` Nr. 7 a), `QUE-E2E-051`) · M-2
   Fassung nach dem Wortlaut (`SPEC-363` Nr. 8, `BES-E2E-051`); Gegenlesart `LF-094-1` · M-3 Fassung (`SPEC-312` Nr. 2
