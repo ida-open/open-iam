@@ -1021,6 +1021,13 @@ ein Entzug aussteht.
 Anlegen nicht auswertbar ist, und wiederholt diesen Teil später. Der Fehler zählt nicht als Versuch; der Entzug, den
 derselbe Versuch ausgeführt hat, zählt als einer. Weitere Versuche, die nur an der Policy scheitern, zählen nichts.
 
+**Rückführung verweigert oder nicht möglich:** Verweigert die Policy die Rückführung für das Ziel, oder fehlt für ein
+Attribut der Tresoreintrag oder ist sein Schlüssel vernichtet, führt der Auftrag seine Entzüge aus, auch wenn er nur
+entzieht und das Attribut unverändert ist. Danach endet er dauerhaft mit `MAPPING_VIOLATION`, nie `VERIFIED`, ohne
+Wiederholung; eine Wiederaufnahme endet so wieder, bis Eintrag oder Schlüssel wiederhergestellt sind. Fehlt bei
+mehreren Attributen nur vorübergehend ein Schlüssel, wiederholt er wie beim Tresorausfall; ist ein anderes dauerhaft
+nicht rückführbar, gilt das Dauerhafte.
+
 **Wenn es scheitert:**
 
 Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrigen Bedingungen.
