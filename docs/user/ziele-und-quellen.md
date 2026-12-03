@@ -837,7 +837,8 @@ Ausschluss der Beteiligten.
 4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. Es muss je Beschäftigungsverhältnis als
    Datum geführt sein; auch ein eigenes Feld geht. `EmpEmployment.lastDateWorked` ist der letzte Arbeitstag, kann aber
    leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum und gilt hier als letzter Tag. Prüfen Sie, was bei Ihnen
-   darin steht: Steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend.
+   darin steht: Steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend, und ein
+   Austrittsdatum, das aus `endDate` folgt, liegt einen Tag zu spät.
 
    Ob ein Verhältnis **beendet** ist, richtet sich immer nach `EmpEmployment.endDate` (vor dem Tag des Laufs in der
    Zeitzone der Installation), nicht nach Ihrem Feld:
@@ -845,7 +846,8 @@ Ausschluss der Beteiligten.
    - Gibt es noch ein laufendes oder künftiges, entsteht ein Austrittsdatum nur, wenn jedes davon in Ihrem Feld eines
      trägt; es gilt das späteste.
    - Sind alle beendet, entsteht immer eines: das späteste, wobei ein Verhältnis ohne Wert in Ihrem Feld mit seinem
-     `endDate` zählt. Es wirkt auch, wenn der Datensatz sonst nicht eindeutig ist.
+     `endDate` zählt. Es wirkt auch, wenn der Datensatz sonst nicht eindeutig ist (`INVALID`): Dann wird allein der
+     Austritt angewandt, wenn er neu ist oder früher liegt als bisher.
 5. Prüfen Sie mit einem [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben).
 
 **Bewerber:** Beschäftigungsverhältnisse aus dem Onboarding, deren Einstellung nicht abgeschlossen ist
@@ -862,10 +864,10 @@ Sie es erwarten.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt, ein nicht lesbares oder leeres `hiringNotCompleted`, kein einziges Beschäftigungsverhältnis oder ein Mandant ohne Employee Central |
+| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt, ein nicht lesbares oder leeres `hiringNotCompleted`, kein einziges Beschäftigungsverhältnis, ein Mandant ohne Employee Central oder eine fehlende Eigenschaft `endDate`, `isECRecord` oder `assignmentClass` |
 | `SOURCE_COLUMN_MISSING` | Objekt oder Feld gibt es im Mandanten nicht; nach Änderungen am Datenmodell die Metadaten der Schnittstelle auffrischen (`refreshMetadata`) |
-| `SOURCE_LIMIT_EXCEEDED` | Zu große Menge; es wurde nichts geändert |
-| Datensatz `INVALID` | Die Angabe ist nicht eindeutig: mehrere passende Sätze oder mehrere laufende Beschäftigungsverhältnisse ohne vorrangiges |
+| `SOURCE_LIMIT_EXCEEDED` | Zu große Menge, auch eine Abfrage mit 300 000 Sätzen oder mehr; es wurde nichts geändert, und jeder Lauf endet so |
+| Datensatz `INVALID` | Die Angabe ist nicht eindeutig: mehrere passende Sätze, mehrere laufende Beschäftigungsverhältnisse ohne vorrangiges oder mehrere verschiedene Werte eines Verhältnisses |
 | Felder unerwartet leer | Der technischen Identität fehlt ein Ansichtsrecht; geben Sie einen angehaltenen Lauf nicht frei, bevor das geklärt ist |
 
 **Weicht Ihr Betrieb ab:** `assignmentClasses` in `settings` bestimmt, welche Beschäftigungsarten zählen
