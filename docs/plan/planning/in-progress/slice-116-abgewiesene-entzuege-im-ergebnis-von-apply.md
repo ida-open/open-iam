@@ -148,23 +148,32 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
   nächsten Lauf sofort wieder `apply` riefe und das Fenster übergehen würde. `CONNECTOR_RETRYABLE` ist die
   Klassifikation nach `SPEC-139`, kein gespeichertes Feld; `lastErrorCode` bleibt in offenen Pfaden `null`, nur
   `quarantine` setzt ihn.
-- **Lücke der Spezifikation (F-4), nichts Geratenes.** Bleibt ein nicht abgewiesener Entzug wirkungslos, endet der
-  Auftrag nach `PROVISIONING_MAX_ATTEMPTS` Versuchen mit `QUARANTINED` und `RETRIES_EXHAUSTED` (`SPEC-165`); der Fall
-  hält allein das. Ob stattdessen der `reasonCode` der Abweisung gilt (`SPEC-137` Nr. 11 c) (1)) und ob bei einem Ziel
-  mit Sichtbarkeitsfenster `VERIFICATION_MISMATCH` gilt (`SPEC-138` Nr. 5), legt die Spezifikation nicht fest;
-  Entscheidung beim Architect.
+- **Erschöpfung der Versuche und Fenster (F-4), vom Architect entschieden.** (a) Bei erschöpften Versuchen gilt
+  `RETRIES_EXHAUSTED` (`SPEC-210`, `SPEC-165`); der Grund der Abweisung steht im Log (`lastFailure` des Laufs), nicht
+  im Auftrag. Benannte Grenze mit Trigger: ein Betreiber braucht den Grund der Abweisung nach der Erschöpfung (§6).
+  (b) Bei einem Ziel mit Sichtbarkeitsfenster führt `SPEC-138` Nr. 5 das erneute Lesen im Fenster ohne Code; nach dem
+  Ende des Fensters gilt, was die Versuche sagen: `RETRYABLE` als Versuch, dann Erschöpfung. Keine neue Spec-Stelle.
+- **`pending` und `ATTRIBUTE` (Grenze).** `Revocations.pending` und `goal` zählen das Entfernen eines Werts nicht,
+  `outstanding` zählt es; `TargetObject` trägt keine Felder, daher stimmen beide überein. Träger der Angleichung ist
+  `slice-114`, der die Felder ergänzt; die Kopplung steht in der KDoc von `pending`. Eine gemeinsame Funktion wäre
+  keine billige Änderung (`pending` entscheidet über `apply`), das Verhalten bleibt.
+- **Typ von `old` und `new` (Architect legt fest).** `List<TypedValue>?` ist im Code gewählt; die Spezifikation legt
+  den Typ nicht fest. Der Architect legt ihn im Block „Typen“ von `SPEC-450` fest; der Code ändert sich nicht.
+- **P-1 für ein Ziel ohne Angabe (`null`).** Der Rechte-Rest bleibt dort, wo ein Ziel die Liste nicht liefert; Träger
+  ist `wave-006-adapter` der Roadmap (§6).
 - **Gleichnamige Zuordnungen und mehrwertiges Feld (P-3).** Fälle in `RejectedRevocationsTest` (Realm-Rolle und
   Client-Rolle `ops`, mehrwertiges Feld) und `KeycloakTargetRejectedTest` (derselbe Name in `apply` und `readState`).
 
-**Mutationen** (Wegwerfkopie des Stands `e9d2500` als `git worktree` außerhalb des Repos, gefahren auf dem Vorgänger
-vor dem Rebase auf `807364f`, der allein `spec/` ändert, die Tests von
-`open-iam-provisioning` bzw. `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks, die
-Zahl nennt die roten Fälle, jeder einmal gezählt, mit vollem Fallnamen unterschieden). Ohne Mutation sind alle Fälle
-der beiden Module grün; jede Mutation übersetzt. Reihe M und E und G-1, G-2, G-7, G-9 bis G-13 ändern
-`open-iam-provisioning`, die übrigen `open-iam-connector-keycloak`. Frühere Zählung (Stand `65b4c47`): M-1 nannte 10
-Fälle, gezählt wurde nach dem auf 100 Zeichen gekürzten Fallnamen, zwei Fälle mit gleichem Anfang fielen zusammen;
-alle Zahlen dieser Tabelle sind ungekürzt gezählt, die Zahlen der Reihe E, G-1, G-2, G-7 und G-9 bis G-13 ohne die Fälle
-des zuvor gefahrenen Keycloak-Moduls.
+**Mutationen** (Wegwerfkopie als `git worktree` außerhalb des Repos, die Tests von `open-iam-provisioning` bzw.
+`open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks, die Zahl nennt die roten Fälle, jeder
+einmal gezählt, mit vollem Fallnamen unterschieden). Stand: alle Zeilen außer Mc und G-9 bis G-13 auf `e9d2500`
+(gefahren vor dem Rebase auf `807364f`, der allein `spec/` ändert); Mc und G-9 bis G-13 auf `68e3c80`, nach Entfernen
+der ohne Wirkung gebliebenen Bedingung `new == null ||` in `outstanding`. Ohne Mutation sind alle Fälle der beiden
+Module grün; jede Mutation übersetzt. Reihe M, E, G-1, G-2, G-7 und G-9 bis G-13 ändern `open-iam-provisioning`, die
+übrigen `open-iam-connector-keycloak`. Frühere Zählung (Stand `65b4c47`): M-1 nannte 10 Fälle, gezählt wurde nach dem
+auf 100 Zeichen gekürzten Fallnamen, zwei Fälle mit gleichem Anfang fielen zusammen; die Zahlen dieser Tabelle sind
+ungekürzt gezählt, die der Reihe E, G-1, G-2, G-7 und G-9 bis G-13 ohne die Fälle des zuvor gefahrenen
+Keycloak-Moduls.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
@@ -216,7 +225,8 @@ des zuvor gefahrenen Keycloak-Moduls.
 | G-10 | `ATTRIBUTE` zählt immer als Entzug (F-2) | rot, 2 Fälle |
 | G-11 | `ATTRIBUTE`: Hinzufügen zählt als Entzug (F-2) | rot, 2 Fälle |
 | G-12 | `ATTRIBUTE`: Wegfall mit Zugang zählt nicht (F-2) | rot, 2 Fälle |
-| G-13 | `ATTRIBUTE` ohne `new`: nicht alle Werte (F-2) | rot, 1 Fall |
+| G-13 | `ATTRIBUTE` ohne `new`: nicht alle Werte (F-2; seit `68e3c80` über `new != null &&`) | rot, 1 Fall |
+| Mc | `ASSIGN` einer Client-Rolle ohne `qualifier` im `grant` (N-2) | rot, 1 Fall (`ASSIGN` einer Client-Rolle) |
 | N-1 | Lease-Verlust im zusätzlichen Lesen nach `apply` | nicht gefahren, Grenze: kein Fall stellt die Lease innerhalb eines Laufs ab (V-5, N-1 von `slice-113`); das Lesen hat kein eigenes Lease-Budget |
 
 Jede Weitergabe trägt rote Fälle: Ziel → Ergebnis (K-1, K-2, G-3), Ergebnis → `readBeforeEnd` (M-9a, M-9b, G-7),
@@ -253,6 +263,14 @@ und die Closure-Notiz nennt den Lerneintrag.
   mit Lease-Verlust nach `apply` als Kandidaten auf oder lässt die Grenze benannt. — **Ausgang:** bei Closure.
 - Ein Auftrag, der im Fenster offen bleibt, verliert den Grund der Abweisung bis zum Ende — **Ausgang:** bei Closure;
   der Fall hält, dass das Ende den `reasonCode` der ersten Abweisung trägt.
+- Nach der Erschöpfung der Versuche trägt der Auftrag `RETRIES_EXHAUSTED`, der Grund der Abweisung nur das Log
+  (`lastFailure` des Laufs). — **Ausgang:** Grenze benannt; Trigger: ein Betreiber braucht den Grund der Abweisung
+  nach der Erschöpfung.
+- `Revocations.pending` zählt `ATTRIBUTE` nicht, `outstanding` schon. — **Ausgang:** Grenze benannt; Träger
+  `slice-114`, der die Felder in `TargetObject` ergänzt.
+- Ein Ziel ohne Angabe (`null`) hält P-1 nicht. — **Ausgang:** Träger `wave-006-adapter` (Roadmap).
+- Der Typ von `old` und `new` steht nur im Code. — **Ausgang:** Der Architect legt ihn im Block „Typen“ von `SPEC-450`
+  fest.
 
 ## 7. Closure-Notiz
 
