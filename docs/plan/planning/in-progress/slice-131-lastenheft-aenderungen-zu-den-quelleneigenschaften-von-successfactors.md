@@ -93,12 +93,12 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
 
 ## 2. Definition of Done
 
-- [ ] O-1: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe).
-- [ ] O-2: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
+- [x] O-1: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe).
+- [x] O-2: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
       keine Änderung, die Entscheidung steht in der Review-Notiz.
-- [ ] O-3: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
+- [x] O-3: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
       keine Änderung.
-- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
+- [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -129,6 +129,11 @@ der reine `git mv` (`AGENTS.md` §3.3).
 beobachtbar als Entscheidung in einer Review-Notiz oder in diesem §4 nachgetragen — **und** der Version-Bump des
 Lastenhefts (Stand 0.93.0) ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`; bis
 dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
+
+**Entscheidung (Start erfüllt):** Quelle: Operator, Freigabe „126–129, 131“ vom 2026-12-03 über NATS; gewählt gilt je
+Punkt die Empfehlung des Architects im Wortlaut des Vorschlags: O-1 Option 1, O-2 Option 1, O-3 Option 1. Der
+Version-Bump des Lastenhefts ist mit dieser Freigabe als eigene Änderung freigegeben; der Kopf trägt 0.97.0, die
+endgültige Nummer legt der Koordinator beim Merge fest (ein Parallelzweig bumpt ebenfalls).
 
 **Rückführungen — vorab benennen:**
 
