@@ -1,8 +1,8 @@
 # CO-005: Provisionierung ohne Audit, Nachweis über die Positivliste hinaus
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02. **Aufgelöst:** 2026-12-03.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -60,10 +60,13 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Je Ausgang ein Fall, rot unter Mutation (Review von `slice-051`).
-- [ ] `slice-051` liegt in `done/`.
-- [ ] `make gates` grün.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [x] Je Ausgang ein Fall, rot unter Mutation (Review von `slice-051`; Verifikation: V1 bis V13, V15, V18 und D1 je
+      rot).
+- [x] `make durchstich-ganzer-weg` prüft die Ereignisse `VERIFIED` von Zuweisung und Entzug (Verifikation auf
+      `16257270`, Exit 0, 39 s; D1 bricht ihn mit Exit 2).
+- [x] `slice-051` liegt in `done/`.
+- [x] `make gates` grün (Closure auf `0d00bd5d`, Exit 0, 55 s).
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
 
 ## Geschichte
 
@@ -71,3 +74,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-044`](../planning/done/wave-010-durchstich/slice-044-ganzer-weg-als-ein-target.md) und [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-03 | Aufgelöst, `slice-051` in `done/`: je Ausgang (`VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED`, Verwerfen als überholt) ein Ereignis in der Transaktion des Übergangs, `verification.assignments` allein innerhalb der Positivliste nach `sameGrant` des Ziels. Rest ohne Abweichung dieses Carveouts: Atomarität gegen PostgreSQL, `SOURCE_OBJECT_DELETED` und `TARGET_REMOVED`, fremder `reasonCode`, Wächter des Zustandswechsels, Träger die Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md) | [Verifikation](../../reviews/2026-12-03-slice-051-verifikation.md), Closure-Notiz von [`slice-051`](../planning/done/slice-051-provisionierung-schreibt-ihr-audit.md) |
