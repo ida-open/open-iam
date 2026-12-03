@@ -118,15 +118,25 @@ Aussagen-Berührung steht hier gar nicht.
   Endzertifikat, das selbst Anker ist, ohne Pfad. Ob das für die Testinstanz gilt, zeigt der Fall „Anker als
   Endzertifikat“ und `make durchstich-keycloak`; ändert sich nichts, bleibt das Skript unberührt.
 
-**Mutationen** (je in einer Wegwerfkopie des committeten Stands; Ergebnis nach dem Lauf):
+**Verfeinerung (5→4).** Die Sperrliste als Verteilpunkt braucht keine Eigenschaft der JVM
+(`com.sun.security.enableCRLDP`): Der Fall „zurückgerufenes Blatt weist die Sperrliste ab“ läuft mit dem
+`PKIXRevocationChecker` allein. Die gestapelte OCSP-Antwort stellt der Test-Server nicht; sie zu nehmen ist Sache der
+Plattform, und kein Fall dieses Slice sagt sie zu. Ein Zertifikat, das selbst Anker ist, prüft die JDK ohne Pfad und
+ohne Rückruf (Fall „Anker als Endzertifikat“); die Testinstanz des Durchstichs bleibt deshalb unberührt, die Grenze
+steht in der KDoc.
+
+**Mutationen** (je in einer Wegwerfkopie des committeten Stands, JDK 21; „rot“ zählt die Fälle der Klasse
+`KeycloakTargetRevocationTest` von 17):
 
 | Mutation | Erwartung | Gesehen |
 |---|---|---|
-| Rückrufprüfung entfällt (Trust-Manager ohne Prüfer) | Fälle „zurückgerufen“ und „nicht ermittelbar“ rot | offen |
-| Unbekannter Status wird angenommen (`SOFT_FAIL`) | Fälle „nicht ermittelbar“ rot | offen |
-| Nur das Blatt wird geprüft (`ONLY_END_ENTITY`) | Fall „Zwischenzertifikat zurückgerufen“ rot | offen |
-| `OFF` ist die Voreinstellung | Fall „Konstruktor ohne Angabe weist ab“ rot | offen |
-| Der Modus am Konstruktor wird nicht weitergereicht | Fall „`OFF` nimmt den Rückruf an“ rot | offen |
+| Rückrufprüfung entfällt (`REQUIRE` baut den Trust-Manager ohne Prüfer) | Fälle „zurückgerufen“ und „nicht ermittelbar“ rot | 9 rot |
+| Unbekannter Status wird angenommen (Option `SOFT_FAIL`) | Fälle „nicht ermittelbar“ rot | 2 rot |
+| Nur das Blatt wird geprüft (Option `ONLY_END_ENTITY`) | Fälle „Zwischenzertifikat“ rot | 3 rot |
+| `OFF` ist die Voreinstellung | Fälle ohne Angabe des Modus rot | 9 rot |
+| Der Modus am Konstruktor wird nicht weitergereicht (immer `REQUIRE`) | Fall „`OFF` nimmt den Rückruf an“ rot | 1 rot |
+| Die Anker des Aufrufs werden ignoriert | Fälle gegen die Test-PKI rot | 10 rot |
+| Sperrliste ohne Rückfall (Option `NO_FALLBACK`) | Fälle „nur Sperrliste“ rot | 4 rot |
 
 ## 4. Trigger
 
