@@ -89,7 +89,7 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
       [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nicht.
 - [x] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
       Operator gewählte Option (a), (b) oder (c) im Wortlaut der Freigabe.
-- [ ] [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) trägt den Zusatz im Wortlaut der
+- [x] [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) trägt den Zusatz im Wortlaut der
       Freigabe, oder der Operator
       lehnt ihn ab und die Ablehnung steht in der Review-Notiz.
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
@@ -129,8 +129,9 @@ eigene, reviewte Änderung zugesagt. Ohne die Freigabe bleibt der Slice in `open
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) wie im Vorschlag. N-L-3: Option (a), der
 Vorbehalt in [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) wie im Vorschlag,
 nach Empfehlung des Architects. Der Version-Bump des Lastenhefts von 0.94.0 auf 0.95.0 ist als eigene Änderung
-freigegeben. Zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) (Liefer-Punkt 3) liegt
-keine Entscheidung vor; der Punkt bleibt offen.
+freigegeben. Liefer-Punkt 3,
+[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g): Zusatz wie im Vorschlag, durch die
+Freigabe des Slice abgedeckt (Anweisung des Koordinators, 2026-12-03).
 
 **Rückführungen — vorab benennen:**
 
@@ -151,6 +152,13 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) für Aufrufe über der Grenze —
   **Ausgang:** bei Closure; der
   Operator entscheidet mit der Freigabe, die Entscheidung steht in der Review-Notiz.
+
+- Lesart-Frage `LF-126-1` an den Operator: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) sagt weiter „kein neuer Wert wird
+  geschrieben“, und der neue Satz lässt das System einen Wert ersetzen, also einen Nachfolger schreiben. Gemeint ist
+  vermutlich „kein neues Recht“ wie in [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) — der
+  Wortlaut bleibt unverändert. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort des
+  Operators; Folge: Lastenheft-Slice ab `slice-148`.
 
 ## 7. Closure-Notiz
 
