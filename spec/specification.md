@@ -12878,16 +12878,17 @@ voraus.
    angenommen, die Abbildung wählt das Feld); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector liest
    vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus (der Connector
    liest vorher und legt nie eine Person an); ob ein verborgenes Feld als leer oder als Fehler erscheint; ob jede
-   Entität mit mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob `isPrimary` je Person
-   eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen sichtbar ist
-   (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer Abfrage mit 300 000 oder mehr Sätzen liefert
-   (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht kommt (angenommen: `401`, `403`); in welcher
-   Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central erkennbar ist (angenommen: `EmpEmployment`
-   fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem Onboarding `isECRecord` und eine Klasse aus
-   `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie aus); ob `hiringNotCompleted` an älteren
-   Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob das System die Bindung des OAuth-Clients
-   so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer auch für `MERGE` gilt (der Connector schreibt
-   sie nie).
+   Entität mit mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob ein `upsert` eines neuen
+   E-Mail-Satzes weitere Sätze oder Felder ändert, etwa `isPrimary` anderer Sätze oder `User.email` (angenommen: nein;
+   die Emulation belegt es nicht); ob `isPrimary` je Person eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es);
+   wann ein Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer
+   Abfrage mit 300 000 oder mehr Sätzen liefert (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht
+   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central
+   erkennbar ist (angenommen: `EmpEmployment` fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem
+   Onboarding `isECRecord` und eine Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie
+   aus); ob `hiringNotCompleted` an älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob
+   das System die Bindung des OAuth-Clients so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer auch
+   für `MERGE` gilt (der Connector schreibt sie nie).
 
 ### SPEC-507 — Connector für SAP SuccessFactors
 Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Artefakt
@@ -19291,3 +19292,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors: Eigene Objekte gehören zum Gegenstand, soweit `personIdExternal` im Schlüssel steht; ein inaktiver Benutzer gehört zu den Prüfungen vor dem ersten Schreiben und nimmt den ganzen Auftrag aus; Prüffälle `SF-E2E-009`, `SF-E2E-015`; die Unterpunkte von Nr. 2 stehen in der Folge a), b), c) (SPEC-507 Nr. 2, Nr. 6, Nr. 7 a), SPEC-505 Nr. 2) |
 | 2026-12-03 | SAP SuccessFactors: Seitengröße ohne `customPageSize` bei der Quelle und höchstens 999 beim Connector, die Grenze von 300 000 Sätzen ist eine Schutzschwelle; ohne eindeutige `seqNumber` wählt der Adapter nicht; Prüffall `SF-E2E-003` (SPEC-505 Nr. 5 bis Nr. 8) |
 | 2026-12-03 | Bestandsaufnahme: Zeile SAP SuccessFactors in der Tabelle der Konten je Ziel (SPEC-363 Nr. 4) |
+| 2026-12-03 | SAP SuccessFactors: Nebenwirkungen eines `upsert` auf weitere Sätze und Felder stehen bei den nicht dokumentierten Annahmen (SPEC-505 Nr. 8) |
