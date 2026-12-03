@@ -212,6 +212,18 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
 - Bis zur Freigabe von E-a hängt die Abnahme an der Lesart zweier Sätze des Lastenhefts und kann je nach Anforderung
   verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. — **Ausgang:** bei Closure.
+- Abweichung vom Wortlaut des Vorschlags (D-c): Der Satz nennt „das beim Restore angelegte Merkmal **des
+  Messaging-Brokers**“ und ist selbsttragend formuliert (ohne den Begriff „Rücknahme“ vorauszusetzen); die erfolgte
+  Rückkehr steht im Audit der Installation, was
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) schon zusagt. Der Sinn ist
+  unverändert. — **Ausgang:** entfallen (im Lastenheft umgesetzt).
+- Akzeptanzkriterien fehlen zu den neuen Sätzen von
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (erklärter
+  Verbraucher: Happy und Negative; Absturz vor der Rücknahme: Boundary) und zum Ereignis der Rückkehr in
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) (Review M-2, Zweitlesen
+  M3). Der Slice schließt Kriterien aus (§1). — **Ausgang:** weiter offen; Träger: Entscheidung des Operators zu
+  Boundary- und Negative-Kriterien (`LF-128-1`, Zeile im Drift-Log der Roadmap); Trigger: die Antwort des Operators;
+  Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
 
 ## 7. Closure-Notiz
 
