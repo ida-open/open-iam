@@ -9,6 +9,7 @@ bleiben leer.
 **Welle:** ohne Welle.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
@@ -20,8 +21,9 @@ bleiben leer.
 [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
 
-**Berührte Spec-Stellen:** `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-356`, `SPEC-361`, `SPEC-362`, `SPEC-365`,
-`SPEC-408`; `ARC-059`, `ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
+**Berührte Spec-Stellen:** `SPEC-113`, `SPEC-226`, `SPEC-348`, `SPEC-361`, `SPEC-365` (geändert); `SPEC-224`,
+`SPEC-239`, `SPEC-356`, `SPEC-362`, `SPEC-408` (gelesen, Entscheidung offen für `SPEC-356` und `SPEC-362`); `ARC-059`,
+`ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-009.
 
@@ -97,6 +99,80 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/` | neu / update | Entscheidung je Punkt |
 | `docs/user/` | update | Betreiberpflichten |
 
+**Fortschreibung (Lauf):** Ausgang je Punkt aus §1; ADRs schreibt der Architect, dieser Lauf nennt sie als Vorschlag.
+
+| Punkt (§1) | Ausgang | Stelle |
+|---|---|---|
+| `THR-027` Löschen durch Berechtigte | hingenommen, Vorschlag 1 | `SPEC-226` Nr. 8, Register, Betreiberpflicht in `identitaeten-verwalten.md` |
+| `THR-025` Sperre über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, Betreiberpflicht in `autorisierung-einrichten.md` |
+| `THR-029` Rückführung über zwei Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `pseudonymisierung.md` |
+| `THR-052` Zieländerung über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `ziele-und-quellen.md` |
+| Wert vor der Abbildung des Abgleichsmerkmals | hingenommen, Vorschlag 3 | `SPEC-365` Nr. 4 f), Register `THR-044`, `ziele-und-quellen.md` |
+| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken | **Entscheidung offen** (A) | nichts geändert |
+| `source.unlink` der eigenen Identität | **Entscheidung offen** (B) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
+
+Kein Pflichtfall für die hingenommenen Punkte: Zwei nicht zugeordnete Identitäten eines Menschen sind für das Framework
+zwei Personen, der Fall ist von der erlaubten Handlung zweier Personen nicht zu unterscheiden. Was ein Pflichtfall
+belegen kann, belegen schon `SEC-20`, `SEC-22`, `SEC-24`, `SEC-61` und `GOV-E2E-021` für den erkannten Fall, und
+`SEC-03` das Audit beider Handlungen. Kein Code, nichts rot gesehen; der engste Sensor ist `make docs-check-host`.
+
+**Vorschläge an den Architect** (je Vorschlag Grenze, Warum tragbar, Erneut prüfen, wenn):
+
+1. Zeile in [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) (Proposed), Grenze `ARC-059`: Wer
+   `identity.lifecycle.deactivate` hat, löst mit `LEFT` allein die Löschung der Konten aus (`THR-027`). Warum tragbar:
+   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) verlangt die Wirkung je Grund;
+   derselbe Austritt aus Datum oder Quelle wirkt ohne Person, eine zweite Person allein für den Grund widerspräche ihm;
+   der Übergang steht mit dem Principal im Audit und in der Outbox, `REACTIVATE` bis `deletionDueAt` nimmt ihn zurück.
+   Erneut prüfen, wenn ein Konto nach einem unbemerkten Austritt gelöscht wurde (Messgröße: ein Fall) oder das
+   Lastenheft eine zweite Person für `LEFT` verlangt. Löst das Risiko aus §6: Eine Minderung wird nicht gewählt.
+2. Folge-ADR, die [ADR-0047](../../adr/0047-zielaenderungen-mit-zweiter-person.md) (Accepted) und
+   [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) schärft statt sie zu ändern, `Bezug:`
+   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) („Ein Principal ohne
+   zugeordnete Identität ist von anderen nur als Principal unterscheidbar“), `Schärft:` `ARC-059`, `ARC-061`, `ARC-093`,
+   `ARC-096`, `SPEC-348` Nr. 13: Dieselbe Person erkennt das Framework allein über Zuordnung und Verantwortung
+   (`THR-025`, `THR-029`, `THR-052` und die Freigabe der Quellenkonfiguration zu `THR-043`).
+   Alternativen: Erkennen aus Attributen (Fehltreffer,
+   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); Zuordnungszwang für jeden
+   Principal (die Anwendung bestimmt ihre Principals, das Framework kennt nicht alle); eine dritte Person je Handlung
+   (verlangt das Lastenheft nicht). Erneut prüfen, wenn ein Mensch über zwei nicht zugeordnete Identitäten ein Recht
+   erreicht, das ihm mit Zuordnung verwehrt wäre (Messgröße: ein Fall).
+3. Zeile in [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) (Proposed), Grenze `ARC-095`: Ein Wert,
+   den jemand vor der Abbildung an der eigenen Identität gesetzt hat, gilt nach ihr weiter. Die Zeile zu `THR-044`
+   begründet mit „das Abgleichsmerkmal ist geschützt“; das gilt erst ab der Freigabe. Erneut prüfen, wenn ein Auftrag
+   wegen eines solchen Werts ein fremdes Konto übernimmt (Messgröße: ein Fall) oder die Freigabe vorhandene Werte prüfen
+   soll.
+
+**Entscheidung des Menschen** (beide berühren das Lastenheft; Stand `Draft`, Änderung als eigene, reviewte Änderung):
+
+- **A, `THR-043`:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
+  i) sagt „Kein Lauf legt sie neu an“, hält aber nur den Suchwert des Korrelationsmerkmals (`SPEC-362` Nr. 3 letzter
+  Satz: eine Quelle mit anderem Merkmal erkennt die gelöschte Identität nicht). `SPEC-356` Nr. 3 f) sperrt den Wechsel
+  bei „Verknüpfungen oder Sperren“, nicht bei Sperrvermerken (Befunde V-2, N-L-2). Optionen: A1 `SPEC-356` Nr. 3 f) um
+  Sperrvermerke erweitern, Pflichtfall in `SEC-43` (nur Spezifikation, schließt den Wechsel derselben Quelle); A2 den
+  Vermerk mehrere Suchwerte tragen lassen (Architektur-Wirkung, mehr Suchwerte gelöschter Personen, nie vollständig); A3
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) auf „deren
+  Korrelationsmerkmal der Vermerk trifft“ begrenzen (Lastenheft-Änderung). Empfehlung: A1 und A3.
+- **B, `source.unlink`:** Wer die eigene Identität entknüpft, hält den Austritt der Quelle von ihr fern; das Lastenheft
+  kennt dafür keinen Selbstausschluss. Optionen: B1 Negativ-Kriterium bei
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) j) („Entknüpfen
+  einer Identität der eigenen Person wird abgewiesen“), Zeile in `SPEC-348` Nr. 8, Pflichtfall in `SEC-43`; B2 hinnehmen
+  mit ADR und Betreiberpflicht. Empfehlung: B1, weil das fällige Austrittsdatum schon gegen die eigene Person geschützt
+  ist (`THR-039`).
+
+**Gelesen wurden:** `spec/specification.md` (`SPEC-113`, `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-348`, `SPEC-356`,
+`SPEC-361`, `SPEC-362`, `SPEC-365`, `SPEC-408`), `spec/lastenheft.md` (Kriterien zu Entscheidenden Handlungen und
+dieselbe Person, Lebenszyklus, Quellen, Berechtigungsmodell), je die Tabelle der hingenommenen Bedrohungen und die
+Trigger von [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
+[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
+[ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md),
+[ADR-0047](../../adr/0047-zielaenderungen-mit-zweiter-person.md),
+[ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+[ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) und
+[ADR-0054](../../adr/0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md);
+`docs/reviews/2026-12-02-slice-014-verifikation.md` (V-2), `docs/reviews/2026-12-02-slice-031-verifikation.md` (N-L-2),
+die vier geänderten Dateien unter `docs/user/` und `harness/conventions/MR-004-bedrohungsregister.md`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -125,6 +201,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Minderung der Löschung durch eine Person widerspricht dem datierten Austritt aus führenden Quellen. —
+  **Ausgang:** bei Closure.
+- Zwei Punkte brauchen eine Entscheidung des Menschen und ein Lastenheft, das sie trägt (§3, A und B). —
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
