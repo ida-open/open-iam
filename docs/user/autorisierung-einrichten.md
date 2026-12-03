@@ -374,17 +374,17 @@ unbestimmt: Aus ihm folgt weder Recht noch Konto, und ein Verbot, das ihn liest,
 **Erfolg:** Der Wert ist geschrieben und erscheint nicht mehr in `list`; Audit `CALCULATION_CONFIRMATION`. Abhängige
 berechnete Werte rechnet die Neuberechnung nach.
 
-**Wenn es scheitert:** `UNDETERMINED_VALUE_CHANGED` (Eingaben oder Regelstand geändert oder `previewDigest` fehlt: neue
-Vorschau), `UNDETERMINED_CONFIRMATION_INVALID` (kein offener Wert, auch in der Vorschau), `FOUR_EYES_VIOLATION` (Sie
-haben ihn mit ausgelöst, oder die Auslösenden sind unbekannt), `OWN_ADVANTAGE_REJECTED`, `IDENTITY_CONTEXT_MISSING`,
-`ACCESS_DENIED`.
+**Wenn es scheitert:** `UNDETERMINED_VALUE_CHANGED` (Eingaben oder Regelstand geändert: neue Vorschau),
+`SCHEMA_VALIDATION_FAILED` (`previewDigest` oder `commandId` fehlt), `UNDETERMINED_CONFIRMATION_INVALID` (kein offener
+Wert, auch in der Vorschau), `FOUR_EYES_VIOLATION` (Sie haben ihn mit ausgelöst, oder die Auslösenden sind unbekannt),
+`OWN_ADVANTAGE_REJECTED`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`.
 
 **Grenzen:** Werte, die aus ruhenden Beziehungen unbestimmt sind, bestätigen Sie nicht hier, sondern indem Sie die
 [Beziehung bestätigen](identitaeten-verwalten.md#ruhende-beziehungen-nach-einem-austritt-bestätigen). Ohne
 Identitätsverwaltung bestätigt niemand. Nach einem Restore ist eine verlorene Bestätigung zu wiederholen. Die
 Schnittstelle einer weiteren Komposition bietet dieselben Schritte (`GET /v1/undetermined-values`, `GET` mit Objekt und
-Attribut als Vorschau, `POST …/confirm`); die Antwort der Vorschau trägt `Cache-Control: no-store`, legen Sie den Wert
-nicht ab.
+Attribut als Vorschau, `POST …/confirm`); jede Antwort der Schnittstelle trägt `Cache-Control: no-store`; legen Sie
+den Wert der Vorschau nicht ab.
 
 ## Eine eigene Policy einsetzen
 

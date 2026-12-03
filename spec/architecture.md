@@ -573,7 +573,7 @@ flowchart LR
 
 ## Betriebsmodelle und Datenbesitz
 
-| Merkmal               | Ohne Messaging-Adapter, ohne Prozess-Adapter | Mit Messaging-Adapter, auf Services verteilt |
+| Merkmal               | Ohne Messaging-Adapter, ohne Prozess-Adapter (Installation ohne Broker) | Mit Messaging-Adapter, auf Services verteilt |
 | --------------------- | ------------------------------------ | -------------------------------------------------------------------- |
 | Nachweis              | Die Basiskomposition der Referenzanwendung bildet diese Bindung in jedem Release | Die weitere Komposition der Referenzanwendung bildet diese Bindung in jedem Release, mit Kubernetes-Testbereitstellung ([`LH-RB-01`](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)) |
 | Framework             | JVM-Bibliothek in der Anwendung      | Dieselbe JVM-Bibliothek in den fachlichen Services der Anwendung     |

@@ -47,9 +47,18 @@ erhält sie nie. Gegenprobe: bindet P2 ebenfalls K, erhält C die Zeile. Kein Fa
 braucht zwei Produkte und gehört zum Betrieb, nicht zum Framework.
 
 **Stufe und Weg nach [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates).**
-`THR-082` steht inhärent auf „Mittel“. Das Lastenheft verlangt eine geprüfte Gegenmaßnahme oder eine befristete
-Risikoakzeptanz allein für Hoch und Kritisch; diese ADR ist keine Risikoakzeptanz und setzt weder Stufe noch Datum
-noch Person.
+Das Register führt das **inhärente** Risiko, also das ohne Gegenmaßnahme
+([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)); eine Rechenregel für die Stufe gibt es
+dort nicht. `THR-082` steht auf „Hoch“, weil die Folge die von `THR-079` ist (Hoch): Ein Dienst, der aufgrund des
+Ereignisses Rechte entzieht, erhält es nie, ohne Fehler und ohne Meldung. Die Hinnahme dieser ADR ist **keine
+Risikoakzeptanz** und ersetzt keine; sie hält fest, dass das Framework die Broker nicht vergleicht und warum das
+tragbar ist. Das Lastenheft verlangt für eine Hoch-Zeile eine geprüfte Gegenmaßnahme oder eine befristete, signierte
+Risikoakzeptanz des Security Owners (höchstens 90 Tage, einmal verlängerbar); ob `residualRisk` hoch bleibt,
+entscheidet er nach [`SPEC-039`](../../../spec/specification.md#spec-039--threat-record), und bleibt es hoch,
+blockiert das Release-Gate
+([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess) Nr. 4). Diese ADR setzt weder Stufe
+noch Datum noch Person; der Ausgang bleibt offen bis zur Annahme der ADR und zur Entscheidung des Security Owners.
+Träger: die Release-Zeile der Roadmap.
 
 ## Entscheidung
 
@@ -59,13 +68,9 @@ Wir wählen **A: hinnehmen**. Die Gleichheit der Broker ist Pflicht des Betreibe
    [`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 1 und in der
    Anwenderdokumentation zum Verteilen auf mehrere Services; `THR-082` führt sie im Register als „Nicht verhindert“.
 2. **Warum tragbar.** Der Fehler ist eine abweichende Bestückung eines Prozesses: Der Betreiber bindet je Prozess
-   einen Adapter und trägt den Broker in dessen Konfiguration ein, beides aus seiner Betriebskonfiguration. Dieselbe
-   Pflicht gilt schon für den Prozess-Adapter und die Verbraucher
-   ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 7,
-   [`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3 g)); das Framework
-   vergleicht auch dort nicht. Die Folge trifft allein die Zustellung an Verbraucher am anderen Broker; Datenhaltung,
-   Outbox und Audit bleiben in einer Transaktion, die Zeile bleibt für den Versand erhalten, bis ein Broker sie
-   bestätigt.
+   einen Adapter und trägt den Broker in dessen Konfiguration ein, beides aus seiner Betriebskonfiguration. Die Folge
+   trifft allein die Zustellung an Verbraucher am anderen Broker; Datenhaltung, Outbox und Audit bleiben in einer
+   Transaktion, und die Zeile bleibt für den Versand erhalten, bis ein Broker sie bestätigt.
 
 ## Verglichene Alternativen
 
