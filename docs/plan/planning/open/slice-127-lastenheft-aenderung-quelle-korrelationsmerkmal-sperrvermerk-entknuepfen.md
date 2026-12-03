@@ -1,4 +1,4 @@
-# Slice slice-127: Lastenheft-Änderung: Korrelationsmerkmal bei Sperrvermerken, Entknüpfen der eigenen Identität
+# Slice slice-127: Lastenheft-Änderungen aus den Bedrohungs- und Rückweg-Slices
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
@@ -6,12 +6,14 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Welle:** ohne Welle.
 
-**Bezug:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
 [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) (`Proposed`; hält
 die Freigabe der Quellenkonfiguration hin, nicht die zwei Punkte dieses Slice).
 
 **Berührte Spec-Stellen:** `SPEC-356` (Nr. 3 f)) · `SPEC-362` (Nr. 3) · `SPEC-348` (Nr. 8) · `SPEC-361` (Nr. 6) ·
-`ARC-093`
+`SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 7) · `ARC-093`
 
 **Verantwortlich:** —
 
@@ -29,7 +31,7 @@ keine Nummer (`harness/README.md` §Safety).
 
 Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu `slice-031`, Plan `slice-009` §3.
 
-**Liefer-Punkte (zwei):**
+**Liefer-Punkte (drei):**
 
 1. **A, `THR-043`:**
    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
@@ -52,6 +54,15 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
      Pflichtfall in `SEC-43`.
    - B2: hinnehmen, mit ADR und Betreiberpflicht (kein Lastenheft-Eingriff).
    Empfehlung: B1, weil das fällige Austrittsdatum schon gegen die eigene Person geschützt ist (`THR-039`).
+3. **C, `MESSAGING_DELIVERY_RETURN`:**
+   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) führt die Ereignisse der
+   Installation abschließend, und das Glossar „Audit der Installation“ nennt dieselbe Liste; die Rückkehr zur
+   Zustellung im Prozess (Betreiberhandlung nach der Spezifikation) steht in keiner von beiden. „Jedes Audit-Ereignis
+   gehört genau einem Mandanten“ gilt für Installationsereignisse nach demselben Absatz nicht („das keinem Mandanten
+   gehört“); der Wortlaut braucht dafür keine Änderung. Vorschlag: f) und das Glossar nennen „zur Rückkehr eines
+   Messaging-Brokers zur Zustellung im Prozess“ neben der Abweichung der Dauerhaftigkeit
+   ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) lässt die
+   Rückkehr offen; die Spezifikation füllt sie).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -59,7 +70,7 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 - [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) — sie trägt die
   Hinnahme der Freigabe der Quellenkonfiguration (`THR-043`), nicht diese zwei Punkte; sie bleibt unverändert und
   steht auf `Proposed`.
-- Eine Änderung des Lastenheft-Umfangs über die zwei Punkte hinaus — jede weitere Zusage braucht ihre eigene
+- Eine Änderung des Lastenheft-Umfangs über die drei Punkte hinaus — jede weitere Zusage braucht ihre eigene
   Freigabe des Operators.
 - Die Folgen in Spezifikation, `SEC-43` und Anwenderdokumentation — die Spezifikation präzisiert das Lastenheft und
   greift ihm nicht vor; sie folgen nach der Änderung in eigenen Commits bzw. einem Folge-Slice.
@@ -70,6 +81,8 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
       steht keine Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
 - [ ] B: Das Lastenheft trägt die vom Operator gewählte Option (B1 im Wortlaut der Freigabe; bei B2 steht keine
       Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
+- [ ] C: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar
+      „Audit der Installation“ nennen das Ereignis der Rückkehr im Wortlaut der Freigabe.
 - [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
@@ -88,6 +101,7 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i)) | update | A3: Begrenzung auf den Korrelationswert, den der Vermerk trifft |
 | `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) j)) | update | B1: Negativ-Kriterium zum Entknüpfen der eigenen Identität |
+| `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | C: Ereignis der Rückkehr nennen |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-127-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -98,7 +112,7 @@ Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3). Die Spezifikations-F
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Der Operator hat A und B entschieden — beobachtbar als Entscheidung in einer
+**Start** (`open` → `next`): Der Operator hat A, B und C entschieden — beobachtbar als Entscheidung in einer
 Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt — **und** der Version-Bump des
 Lastenhefts ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
