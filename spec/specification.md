@@ -12813,8 +12813,9 @@ Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32-
    `deletionDueAt` das Löschen ihrer verwalteten Konten aus; eine zweite Person verlangt das Framework dafür nicht
    ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)). `REACTIVATE` bis `deletionDueAt` stellt dieselben
    Konten wieder her, danach entstehen neue (SPEC-225 Nr. 6). Der Übergang steht mit dem Principal als `actor` im Audit
-   (SPEC-227 Nr. 1) und als `IdentityLifecycleChanged.v1` in der Outbox (SPEC-228); der Betreiber vergibt die
-   Berechtigung eng und überwacht den Übergang (SPEC-101).
+   (SPEC-227 Nr. 1) und als `IdentityLifecycleChanged.v1` ohne Grund und Principal in der Outbox (SPEC-228); der
+   Betreiber vergibt die Berechtigung eng und liest die Übergänge im Audit (`LIFECYCLE_CHANGE` mit `toReason` und
+   `actor`, SPEC-227 Nr. 1).
 
 ### SPEC-227 — Audit, Datenschutz und Fehlerklassen des Lebenszyklus
 1. **Audit:** Jeder Übergang einschließlich `SET_RETURN_DATE`, der Datumsbefehle und der zeitgesteuerten erzeugt in
@@ -18585,3 +18586,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `THR-048`: der Code ist unterscheidbar, die Antwortzeit gleicht das Framework nicht an (SPEC-113) |
 | 2026-12-03 | Offenlegung in den Abfragen über andere: bei der Entscheidung `FAILED` gilt der Code nach SPEC-126 |
 | 2026-12-03 | `THR-043`: Freigabe der Quellenkonfiguration über zwei nicht zugeordnete Identitäten als Grenze genannt; Wechsel des Korrelationsmerkmals bei Sperrvermerken und Neuanlage gelöschter Identitäten als offen |
+| 2026-12-03 | Löschen durch Berechtigte (SPEC-226 Nr. 8): der Betreiber liest die Übergänge im Audit statt in der Outbox |

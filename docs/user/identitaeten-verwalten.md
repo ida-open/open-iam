@@ -175,9 +175,10 @@ Sie), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 
 **Betreiberpflicht:** Wer `identity.lifecycle.deactivate` für eine Identität hat, löst mit `LEFT` allein die Löschung
 ihrer Konten aus; das Framework verlangt dafür keine zweite Person. Teilen Sie die Berechtigung nur der
-Personalverwaltung zu, überwachen Sie `IdentityLifecycleChanged.v1` ([Ereignisse](betrieb-messaging.md)) auf Austritte,
-die niemand erwartet, und wählen Sie `LIFECYCLE_DELETION_PERIOD` so, dass Sie einen solchen Austritt vor Fristablauf
-bemerken. `REACTIVATE` bis dahin stellt dieselben Konten wieder her
+Personalverwaltung zu. Lesen Sie im Audit die Ereignisse `LIFECYCLE_CHANGE` mit dem Grund `LEFT` (`toReason`) und dem
+Auslöser (`actor`) auf Austritte, die niemand erwartet; `IdentityLifecycleChanged.v1`
+([Ereignisse](betrieb-messaging.md)) trägt weder Grund noch Principal. Wählen Sie `LIFECYCLE_DELETION_PERIOD` so, dass
+Sie einen solchen Austritt vor Fristablauf bemerken. `REACTIVATE` bis dahin stellt dieselben Konten wieder her
 ([reaktivieren](#eine-ausgetretene-identität-reaktivieren)), danach entstehen neue.
 
 ## Eine ausgetretene Identität reaktivieren

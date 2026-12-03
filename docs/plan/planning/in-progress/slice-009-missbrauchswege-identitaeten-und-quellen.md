@@ -125,9 +125,10 @@ docs-check-host`.
    `identity.lifecycle.deactivate` hat, löst mit `LEFT` allein die Löschung der Konten aus (`THR-027`). Warum tragbar:
    [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) verlangt die Wirkung je Grund;
    derselbe Austritt aus Datum oder Quelle wirkt ohne Person, eine zweite Person allein für den Grund widerspräche ihm;
-   der Übergang steht mit dem Principal im Audit und in der Outbox, `REACTIVATE` bis `deletionDueAt` nimmt ihn zurück.
-   Erneut prüfen, wenn ein Konto nach einem unbemerkten Austritt gelöscht wurde (Messgröße: ein Fall) oder das
-   Lastenheft eine zweite Person für `LEFT` verlangt. Löst das Risiko aus §6: Eine Minderung wird nicht gewählt.
+   der Übergang steht mit Grund und Principal im Audit, die Outbox trägt beides nicht, `REACTIVATE` bis `deletionDueAt`
+   nimmt ihn zurück. Erneut prüfen, wenn ein Konto nach einem unbemerkten Austritt gelöscht wurde (Messgröße: ein Fall)
+   oder das Lastenheft eine zweite Person für `LEFT` verlangt. Löst das Risiko aus §6: Eine Minderung wird nicht
+   gewählt.
 2. Folge-ADR, die [ADR-0047](../../adr/0047-zielaenderungen-mit-zweiter-person.md) (Accepted) und
    [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) schärft statt sie zu ändern, `Bezug:`
    [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) („Ein Principal ohne
