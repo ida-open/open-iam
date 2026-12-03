@@ -9,7 +9,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle).
 
 **Berührte Spec-Stellen:** `SPEC-358` (Nr. 1) · `SPEC-507` (Nr. 4) · `SPEC-506` (Nr. 5, Nr. 8, Nr. 9) ·
-Bedrohungsregister (`THR-061`) · `SPEC-508` (`SF-E2E-018`, `SF-E2E-019`)
+`SPEC-450` (Nr. 2 i)) · `SPEC-231` · Bedrohungsregister (`THR-061`) · `SPEC-508` (`SF-E2E-018`, `SF-E2E-019`)
 
 **Verantwortlich:** —
 
@@ -24,8 +24,9 @@ liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl
 Alle drei sind Änderungen des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump;
 die nächste Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety).
 Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review
-`docs/reviews/2026-12-03-slice-102.md` (F-3, F-4); die Fragen heißen in
-[slice-102](../done/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
+`docs/reviews/2026-12-03-slice-102.md` (F-3, F-4) und Verifikation
+`docs/reviews/2026-12-03-slice-102-verifikation.md` (V-3); die Fragen heißen in
+[slice-102](../done/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 bis O-3.
 
 **Liefer-Punkte (drei):**
 
@@ -63,9 +64,12 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
    [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) sagt „einer Zeitzone der
    Installation“ und lässt eine Änderung „für noch nicht wirksame Daten“ gelten; für den Tag, nach dem
    [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c) „beendet“ entscheidet
-   (`runDate` bei der Quelle, `TargetRef.runDate` beim Connector), sagt das Lastenheft nichts. Die Spezifikation führt
-   die Zone der Installation (Wortlaut von
-   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)). Optionen:
+   (`runDate` bei der Quelle, `TargetRef.runDate` beim Connector), sagt das Lastenheft nichts. Die Zone der Installation
+   ([LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) ist die einzige Zone des
+   Lastenhefts; die Spezifikation wählt sie für den Tag des Laufs, und
+   [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) hat die Zone je
+   Mandant verworfen. Beide Lesarten liefern denselben Tag, sobald die Instanz `READY` ist (`SPEC-450` Nr. 2 i)); sie
+   unterscheiden sich im Weg, nicht in einem Fall. Optionen:
    - 1: Zone der Installation lassen; Wortlaut-Vorschlag für c): „Der Tag des Laufs ist der Kalendertag in der
      Zeitzone der Installation.“ Der Tag des Laufs folgt damit auch nach einer Änderung der Zone sofort der neuen, die
      Daten des Mandanten erst nach ihrer Anpassung.
@@ -73,7 +77,11 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
      von `SF-E2E-018` zu ändern, und die Provisionierung braucht einen Port zur erfassten Zone, die allein in
      `open-iam-identity` liegt.
    - 3: nichts sagen; die Spezifikation gilt als Lesart.
-   Empfehlung (Architect, 2026-12-03): Option 1.
+   Empfehlung (Architect, 2026-12-03): Option 1, Zone der Installation lassen. Die Empfehlung kehrt sich damit um: Die
+   erste Fassung nannte unter Option 1 „Zone des Mandanten lassen“; die Optionen sind getauscht, weil die Zone je
+   Mandant keinen Rückhalt im Lastenheft hat und von
+   [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) verworfen ist;
+   die Nummer blieb stehen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -81,7 +89,7 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
 - Die Spec-Folge (`SPEC-506` Nr. 5 bei Option 2 zu O-1, Nr. 9, `THR-061`, Zähler bei Option 2 zu O-2) — die
   Spezifikation präzisiert das Lastenheft und greift ihm nicht vor; sie folgt **nach** der Freigabe in einem eigenen
   Lauf.
-- Lastenheft-Umfang über die zwei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe des Operators.
+- Lastenheft-Umfang über die drei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe des Operators.
 
 ## 2. Definition of Done
 
@@ -126,7 +134,7 @@ dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
 
 - `in-progress` → `next` (zu groß): O-2 wählt Option 2 und zieht einen Zähler samt Schwellen nach sich — dann trennt
   ein eigener Slice diese Folge ab.
-- `in-progress` → `open` (blockiert): Der Operator nimmt einen der zwei Punkte zurück oder das Lastenheft wird
+- `in-progress` → `open` (blockiert): Der Operator nimmt einen der drei Punkte zurück oder das Lastenheft wird
   abgenommen, bevor der Slice endet — danach gilt allein ein Change Request mit Version-Bump.
 
 ## 5. Closure-Trigger
