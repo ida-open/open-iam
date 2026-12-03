@@ -86,12 +86,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`Provisioning.kt`, neue Dateien) | update | Angleichung und neue Ports, Typen |
-| `open-iam-provisioning`, `open-iam-connector-keycloak` | update | Aufrufer und Umsetzung der geänderten Signatur |
-| `blf-testing` | update | `TGT-CT`, `REF-CT`, `SRC-CT`, Doubles |
+| `open-iam-api` (`TargetReferences.kt`, `FieldFlow.kt`) | neu | `TargetReferencePort`, `TargetReferences`, `ReferenceSession` und die Typen von `SPEC-501` Nr. 1; `FieldKey` mit dem Vergleich nach `SPEC-509` Nr. 1 und `FieldFlowDirectory` |
+| `open-iam-api` (`src/test`) | neu | Test des Vergleichs von `FieldKey`; der Stempel der neuen Prüfeinheit `test-open-iam-api-jdk21` und `-jdk25` entsteht allein im Lauf (`AGENTS.md` §3.8) |
+| `open-iam-api` (`Provisioning.kt`), `open-iam-provisioning`, `open-iam-connector-keycloak` | keine Änderung | Angleichung an `SPEC-450` und `SPEC-452` bleibt offen, Grund und Träger unten |
+| `blf-testing` | keine Änderung | `TGT-CT`, `REF-CT`, `SRC-CT` bleiben offen, Grund und Träger unten |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+**Gemessen vor dem Code:**
+
+| Gegenstand | Befund | Folge |
+|---|---|---|
+| Zugang der Fälle zu den IAM-Ports | `blf-testing` darf nur `blf-*` als Projektkante führen (`.a-check.yml`, Zeile für `blf/testing/blf-testing/build.gradle.kts`), und die Schicht `werkzeug` hat keine Kante zu `iam-port`. Gemessen in einer Wegwerfkopie: `api(project(":open-iam-api"))` ergibt `shape-unlisted`, ein Import aus `iam.api` ergibt `wrong-direction: werkzeug -> iam-port`. Die Spezifikation verlangt die Fälle in `blf-testing` (`SPEC-299` Nr. 2 a)), die Matrix nennt dort allein „öffentliche Test-/Runtime-APIs“ (`SPEC-107`); `blf-testing` gehört zum BLF-Teil, `open-iam-api` zum IAM-Teil (`SPEC-062`). | Eine Kante `werkzeug` nach `iam-port` lockert eine Architekturregel und braucht eine ADR (`AGENTS.md` §3.6); ob der BLF-Teil vom IAM-Teil abhängen darf oder der IAM-Teil ein eigenes Testkit-Modul bekommt (Änderung der Matrix), entscheidet der Architect. Dieser Lauf baut keinen Fall. |
+| `IdentitySource.open` | Der Parameter `binding` ist `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1); der Typ steht in `blf-api` nicht und gehört zu `OperatorBindingPort` aus `slice-140`. | `IdentitySource` und seine Typen folgen, sobald `slice-140` den Typ liefert. |
+| `ProvisioningTarget` | `SPEC-450` fügt `checkMapping` und `listAccounts` hinzu und ändert `TargetRef` (`runDate`), `TargetAccess`, `TargetObject`, `CreationProof`, `ObservedObject`, `ApplySession`, `ProvisioningCommand`, `ProvisioningResult` und `ObjectMapping` (`SPEC-452`); jede Umsetzung braucht Verhalten für die zwei Operationen (`SPEC-363`, `SPEC-220`), und `runDate` bildet der Worker aus `Clock` je Übernahme (`SPEC-450` Nr. 2 i)). | Das ist Verhalten der Connectoren (`wave-006-adapter`) und der Nutzung durch `open-iam-provisioning` (`wave-005-iam`), beide nach §1 ausgeschlossen; ein Stub, der eine Operation ohne Verhalten meldet, wäre ein erfundener Vertrag. Ohne `TGT-CT` fehlt zudem das Maß für die Angleichung. |
+
+**Benannt statt gebaut:**
+
+- `IdentitySource`, `SourceRequest`, `SourceSnapshot`, `SourceRecord` und `SRC-CT-01` bis `-04` — Träger: ein Slice
+  nach `slice-140` (Typ `OperatorBinding`).
+- Angleichung von `ProvisioningTarget` samt `TargetMapping` und der Nachzug von Keycloak-Connector
+  und `open-iam-provisioning`, `TGT-CT-01` bis `-15` — Träger: Slice, den der Planner nach der Entscheidung des
+  Architects zum Zugang der Fälle schneidet; er schneidet nach Familie (Typen und Operationen · Fälle).
+- `REF-CT-01` bis `-03` — Träger: derselbe Slice, sobald der Zugang entschieden ist.
+- Fehlercodes der Ports von `SPEC-501` (`REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`,
+  `CONNECTOR_CONFIGURATION_INVALID`, `PRINCIPAL_KEY_UNAVAILABLE`): `ErrorCode` in `blf-api` führt sie nicht, und
+  `blf-api` ändern in diesem Zeitraum andere Läufe; die Umsetzung in `open-iam-provisioning` (`wave-005-iam`) legt den
+  Ort fest.
+
+**Entscheidungen dieses Laufs:**
+
+- `lockShared` von `ReferenceSession` liefert `WriteDecision` (`PROCEED` oder `STOP`), die Menge, die `SPEC-501` Nr. 1
+  nennt und `ApplySession.beforeWrite` schon führt.
+- `ReferenceQuery` prüft nicht beim Bauen: Reihenfolge und Fehlercode der Abweisung legt `SPEC-501` Nr. 4 für die
+  Umsetzung fest, und eine Ausnahme im Konstruktor nähme ihr die Reihenfolge.
+- `FieldKey` vergleicht `system` und `field` ohne Groß-/Kleinschreibung. `SPEC-509` Nr. 1 setzt den Zusatz hinter
+  `field`; die Lesart auf beide Felder ist die strengere und erkennt mehr Kreisläufe. Spec-Lücke, im Bericht benannt.
+- `FieldKey.sameAs` ist die Gleichheit der Angabe, nicht `equals`: Zwei Schlüssel mit disjunkten `selector` gelten als
+  dieselbe Angabe (`SPEC-509` Nr. 1); die Beziehung ist nicht transitiv.
+
+**Gelesen wurden (nicht geändert):** `SPEC-093`, `SPEC-450`, `SPEC-452`, `SPEC-501`, `SPEC-358`, `SPEC-509`,
+`SPEC-500`, `SPEC-279`, `SPEC-357`, `SPEC-107`, `SPEC-299`. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
@@ -133,6 +166,9 @@ dasteht.
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
   erfunden — **Ausgang:** bei Closure.
+- Der Zugang der IAM-Fälle zu `blf-testing` verlangt eine Entscheidung zu Architekturregel und Modulmatrix (§3,
+  „Gemessen vor dem Code“); bis dahin trägt der Slice weder `TGT-CT` noch `REF-CT` noch `SRC-CT` — **Ausgang:** bei
+  Closure.
 - Die Angleichung von `ProvisioningTarget` bricht den Keycloak-Connector des Durchstichs; die beiden Durchstich-Targets
   fangen es — **Ausgang:** bei Closure.
 - Die Zeile `blf-testing` in §3 und die Fälle in §2 sind so zu lesen, dass sie `open-iam-testing` meinen
