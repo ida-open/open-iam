@@ -102,14 +102,23 @@ interface RecordStore {
      * Compare-and-Set (SPEC-446 Nr. 3 e)): ändert allein die Spalten in `changes`, wenn der Datensatz besteht und jede
      * Spalte in `expected` den genannten Wert hat; sonst `false` ohne Wirkung.
      */
-    fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean
+    fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        table: String,
+        key: List<TypedValue>,
+        expected: Record,
+        changes: Record,
+    ): Boolean
 
-    /** Datensätze, deren erste Schlüsselspalten `equals` gleichen, geordnet nach dem Primärschlüssel, höchstens `limit`. */
+    /**
+     * Datensätze, deren erste Schlüsselspalten `equals` gleichen, geordnet nach dem Primärschlüssel, höchstens `limit`.
+     */
     fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record>
 
     /**
-     * Abfrage über einen deklarierten Index (SPEC-446 Nr. 3 f)): `equals` für die ersten Spalten des Index, `to` für die
-     * nächste, geordnet nach den übrigen Spalten des Index und des Primärschlüssels, höchstens `limit`.
+     * Abfrage über einen deklarierten Index (SPEC-446 Nr. 3 f)): `equals` für die ersten Spalten des Index, `to` für
+     * die nächste, geordnet nach den übrigen Spalten des Index und des Primärschlüssels, höchstens `limit`.
      */
     fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
 }
@@ -143,21 +152,40 @@ interface RelationStore {
     fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
 
     /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
-    fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean
+    fun delete(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        relationId: UUID,
+        expectedVersion: Long,
+    ): Boolean
 
     /**
      * Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit].
      * Grenze: Die Signatur der Spezifikation führt dazu den Cursor `after?`, den `byTarget` nicht trägt. Auflösung: ein
      * Aufrufer von `byTarget` braucht mehr als eine Seite; Träger ist die Zeile `wave-003-persistenz` der Roadmap.
      */
-    fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance>
+    fun byTarget(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        targetId: UUID,
+        limit: Int,
+    ): List<RelationInstance>
 
     /**
-     * Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; mit [after] allein die mit
-     * einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang. Die Ordnung der
-     * Kennung ist die vorzeichenlose Bytefolge ihrer 16 Bytes (SPEC-441 Nr. 4 e)), nicht `UUID.compareTo`.
+     * Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; mit [after] allein die
+     * mit einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang. Die
+     * Ordnung der Kennung ist die vorzeichenlose Bytefolge ihrer 16 Bytes (SPEC-441 Nr. 4 e)), nicht `UUID.compareTo`.
      */
-    fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance>
+    fun bySource(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        sourceId: UUID,
+        after: UUID?,
+        limit: Int,
+    ): List<RelationInstance>
 }
 
 /** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */

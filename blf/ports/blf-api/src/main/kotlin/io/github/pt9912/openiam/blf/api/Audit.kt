@@ -9,8 +9,8 @@ data class ObjectRef(val kind: String, val typeId: String?, val id: String, val 
 
 /**
  * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
- * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen beide;
- * einzeln lässt sich keines der beiden bilden. `governance` trägt die Kennungen eines Ereignisses der Governance
+ * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen
+ * beide; einzeln lässt sich keines der beiden bilden. `governance` trägt die Kennungen eines Ereignisses der Governance
  * (SPEC-314 Nr. 4 b)), sonst ist es leer.
  */
 data class AuditEventDraft(

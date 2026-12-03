@@ -24,11 +24,17 @@ fun interface ProcessStarter {
 }
 
 /** Gebundener Stand, Definition und Schritt einer Instanz (SPEC-457). */
-data class StepRef(val packageId: String, val version: String, val digest: String, val definitionId: String, val stepId: String)
+data class StepRef(
+    val packageId: String,
+    val version: String,
+    val digest: String,
+    val definitionId: String,
+    val stepId: String,
+)
 
 /**
- * Eingaben eines Schritts (SPEC-457): bei `EVALUATE_RULE` `matched` und `decisionId`, bei `APPLY_COMMAND` in `values` die
- * Felder des Befehls. Ein Wert des Typs `UUID` steht als Text in Kleinschreibung.
+ * Eingaben eines Schritts (SPEC-457): bei `EVALUATE_RULE` `matched` und `decisionId`, bei `APPLY_COMMAND` in `values`
+ * die Felder des Befehls. Ein Wert des Typs `UUID` steht als Text in Kleinschreibung.
  */
 data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, TypedValue>)
 
@@ -38,7 +44,13 @@ data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: 
  * SPEC-457 Nr. 2.
  */
 fun interface StepEvaluation {
-    fun evaluate(tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>): StepInputs
+    fun evaluate(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subjectId: UUID?,
+        results: Map<String, Boolean>,
+    ): StepInputs
 }
 
 /** Prozess, aus dem ein Befehl stammt (SPEC-401 Nr. 3). */
@@ -75,7 +87,7 @@ interface ProcessCommandHandler {
 }
 
 /**
- * Abweisung eines Befehls mit dem Code des Moduls (`reasonCode`) und dem Ereignis `REJECTED`, das das Framework nach dem
- * Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 2).
+ * Abweisung eines Befehls mit dem Code des Moduls (`reasonCode`) und dem Ereignis `REJECTED`, das das Framework nach
+ * dem Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 2).
  */
 class CommandRejected(val reasonCode: String, val event: AuditEventDraft) : RuntimeException(reasonCode)

@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.blf.api
 /** Typen der Attribute und Ausdrücke; ein Wert des Typs `UUID` steht als [TypedValue.Text] in Kleinschreibung. */
 enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 
-/** Attribut eines Snapshots; ein berechnetes (`@Calculated`, SPEC-253 Nr. 3) setzt allein ein Regelpaket und ist nullbar. */
+/**
+ * Attribut eines Snapshots; ein berechnetes (`@Calculated`, SPEC-253 Nr. 3) setzt allein ein Regelpaket und ist
+ * nullbar.
+ */
 data class AttributeDeclaration(
     val attributeId: String,
     val type: AttributeType,
@@ -22,8 +25,9 @@ data class SchemaSnapshot(val typeId: String, val attributes: Map<String, Attrib
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 
 /**
- * Sicht auf den Katalog (SPEC-440 Nr. 6, SPEC-457 Nr. 1; Umsetzung `blf-catalog`): Snapshots der Typen, die aktiven Stände
- * eines Mandanten und die kanonische Form eines entgegengenommenen Stands. Ohne Regelpakete sind beide Listen leer.
+ * Sicht auf den Katalog (SPEC-440 Nr. 6, SPEC-457 Nr. 1; Umsetzung `blf-catalog`): Snapshots der Typen, die aktiven
+ * Stände eines Mandanten und die kanonische Form eines entgegengenommenen Stands. Ohne Regelpakete sind beide Listen
+ * leer.
  */
 fun interface CatalogView {
     fun snapshot(typeId: String): SchemaSnapshot?

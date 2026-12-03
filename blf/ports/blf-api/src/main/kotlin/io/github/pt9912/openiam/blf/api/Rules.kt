@@ -36,7 +36,8 @@ enum class KeyAlgorithm { ED25519, ECDSA_P256 }
  * Eintrag der Allowlist der Freigeber-Schlüssel (SPEC-336 Nr. 1): [publicKey] ist DER `SubjectPublicKeyInfo` in Base64
  * mit Auffüllzeichen nach RFC 4648 Abschnitt 4 (Standard-Alphabet, ohne Zeilenumbrüche), kanonisch: der Wert gleicht
  * dem erneut kodierten dekodierten Wert (SPEC-336 Nr. 1, SPEC-463 Nr. 6 c)). Die Prüfung einer Unterschrift behandelt
- * einen anders kodierten Schlüssel als ungültige Unterschrift. Ein Eintrag ohne [principal] trägt keine Unterschrift (SPEC-041 c)).
+ * einen anders kodierten Schlüssel als ungültige Unterschrift. Ein Eintrag ohne [principal] trägt keine Unterschrift
+ * (SPEC-041 c)).
  */
 data class AllowlistEntry(
     val keyId: String,
