@@ -7822,7 +7822,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017` bis `SF-E2E-019` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
-| [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-018` (SPEC-508), SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
+| [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-018` (SPEC-508), `SRC-CT-05` (SPEC-500), SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
@@ -16795,14 +16795,16 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    IdentitySource  { adapterType, fieldKeys(columns[]): FieldKey[], open(tenantId, binding, request): SourceSnapshot }
    SourceRequest   { columns[], exitDateColumn?, runDate }
    SourceSnapshot  { digest, columns[], records(): Sequence<SourceRecord> }
-   SourceRecord    { position, fields: Map<String, String>, defect? }
+   SourceRecord    { position, fields: Map<String, String>, defect: Boolean }
    ```
 
    `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration als Austrittsdatum
-   nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt einen Datensatz, dessen
-   Werte der Adapter nicht eindeutig bestimmen kann; die Spalte, deren Wert nicht eindeutig ist, bleibt in `fields`
-   leer, außer `exitDateColumn` (SPEC-506 Nr. 5). Allein beim ausgelieferten Adapter `successfactors` gilt ein Wert in
-   `exitDateColumn` auch an einem Datensatz mit `defect`
+   nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` ist wahr bei einem
+   Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann, sonst falsch (Lesart der Spezifikation: Keine
+   Stelle liest mehr als das Vorhandensein, weder die Spalte noch einen Grund; ein Adapter ohne diesen Fall setzt immer
+   falsch); die Spalte, deren Wert nicht eindeutig ist, bleibt in `fields` leer, außer `exitDateColumn`
+   (SPEC-506 Nr. 5). Allein beim ausgelieferten Adapter `successfactors` gilt ein Wert in `exitDateColumn` auch an
+   einem Datensatz mit `defect`
    ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c), SPEC-359 Nr. 7 a), SPEC-506 Nr. 5);
    an jedem anderen ist er `INVALID` ohne Austritt
    ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)). `runDate` ist der
@@ -16820,9 +16822,14 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Framework nicht; weitere Quellen sind eigene Adapter, die die Port-Contract-Fixtures des Testkits bestehen
    (SPEC-299). Nr. 2 bis 4 und 7 gelten allein für den CSV-Adapter, die Grenzen nach Nr. 5, soweit sie anwendbar sind,
    und die Textformen nach Nr. 6 für jeden. Die Daten sind unvertrauenswürdig: Typen und Werte prüft das Framework,
-   nicht der Adapter. Der Adapter meldet `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`.
-   `digest` ist SHA-256 über den gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein
-   Teilinhalt wird nie verwendet.
+   nicht der Adapter. Der Adapter meldet `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`
+   (`SOURCE_COLUMN_MISSING` nach Nr. 2 bzw. SPEC-506 Nr. 5 d)) als Ausnahme, nicht als Ergebnis (Lesart der
+   Spezifikation): `open` wirft `BlfException` (`blf-api`) mit diesem Code, ebenso das Durchlaufen von `records()`, wenn
+   dabei der Fehler eintritt; ein Teilinhalt kommt nie als `SourceSnapshot` zurück. Das ist die Form der Ports, die
+   einen Fehler als Ausnahme mit Code führen (SPEC-401 Nr. 3 e)); `SourceSnapshot` trägt keinen Fehlerstatus, `digest`
+   ist ohne den ganzen Inhalt nicht bildbar. Die Meldung nennt keinen gelesenen Wert und keinen Pfad (SPEC-128). Das
+   Framework endet den Lauf mit demselben Code in `FAILED` (SPEC-359 Nr. 5 a)). `digest` ist SHA-256 über den
+   gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein Teilinhalt wird nie verwendet.
 2. **CSV nach RFC 4180:** Trennzeichen `,`; UTF-8 streng, eine ungültige Folge ist `SOURCE_FORMAT_INVALID`; eine
    führende BOM wird überlesen. Zeilenende CRLF oder LF, das letzte ist optional. Felder in `"` mit `""` als Zeichen
    `"`. Ein `"` in einem Feld ohne Anführungszeichen, ein nicht geschlossenes Anführungszeichen, eine abweichende
@@ -16922,6 +16929,21 @@ Prüfung ist produktneutral; sie wirkt, wo Adapter und Connector Feldschlüssel 
 1. **Feldschlüssel:** `FieldKey { system, field, selector: Map<String, String> }` (`open-iam-api`). Zwei Schlüssel
    sind verschieden, wenn `system` oder `field` (ohne Groß-/Kleinschreibung) abweicht oder beide `selector` dieselbe
    Eigenschaft mit verschiedenen Werten nennen; sonst gelten sie als dieselbe Angabe.
+   - a) **Lesart der Spezifikation zu „ohne Groß-/Kleinschreibung“:** Das Lastenheft sagt nichts zur Schreibweise von
+     Feldschlüsseln; es zählt als dieselbe Angabe, „was nicht nachweislich verschieden ist“
+     ([LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) e)). Die Einschränkung gilt für
+     `system` und für `field`: Zwei Zeichenketten gleichen sich, wenn sie gleich lang sind und jedes Zeichen nach der
+     einfachen Großbuchstabenabbildung und danach der einfachen Kleinbuchstabenabbildung von Unicode (je Zeichen
+     eines, ohne Sprach- und Ländereinstellung) dem Zeichen an derselben Stelle gleicht. Es gibt keine Normalisierung
+     und keine Abbildung, die die Länge ändert.
+   - b) **Folgen:** `É` gleicht `é`; das punktlose `ı` gleicht `i`; das Kelvin-Zeichen (U+212A) gleicht `k`; `ß`
+     gleicht `SS` nicht; `é` als ein Zeichen (NFC) gleicht `e` mit nachfolgendem Akzent (NFD) nicht. Das Ergebnis
+     hängt nicht von der Ländereinstellung des Prozesses ab (türkisch ändert nichts). Normalisieren bleibt Sache des
+     Adapters oder Connectors, der den Schlüssel nennt (Nr. 5).
+   - c) **`selector`:** Namen und Werte der Einträge werden genau verglichen, auch in der Schreibweise; eine leere
+     Zeichenkette ist ein Wert. Hat einer der beiden `selector` keinen Eintrag mit dem Namen des anderen, ist das kein
+     Unterschied. Die Beziehung ist symmetrisch und nicht transitiv: Zwei Schlüssel mit disjunkten `selector` gelten
+     als dieselbe Angabe, auch wenn jeder von ihnen zu einem dritten verschieden ist.
 2. **Gelesen** sind je wirksamer Quellkonfiguration eines Mandanten die Schlüssel, die
    `IdentitySource.fieldKeys(columns)` für die geführten Spalten, das Korrelationsmerkmal, Eintritts- und
    Austrittsdatum, Einheit und Vorgesetzte nennt. **Geschrieben** sind je wirksamer Abbildung eines Ziels die
@@ -19456,6 +19478,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler; ausgenommen `successfactors`, wo eine leere Grundmenge `SOURCE_UNAVAILABLE` ist (SPEC-506 Nr. 3) |
 | `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`; nie ein Teilinhalt als vollständig |
 | `SRC-CT-04` | `fieldKeys` für die Spalten; `open` mit und ohne `exitDateColumn`; `open` mit gleichem `runDate` bei verschobener Systemuhr; ein Datensatz mit nicht eindeutigem Wert, soweit die Quelle ihn zulässt | rein, ohne Verbindung; gleiches Ergebnis (der Adapter liest keine eigene Uhr); Datensatz mit `defect` |
+| `SRC-CT-05` | `sameAs` auf Paaren von Schlüsseln ohne Verbindung und ohne Adapter, je mit leerem `selector`: (1) `successfactors` / `User.Email` gegen `SUCCESSFACTORS` / `user.email`; (2) `field` `Id` gegen `ıd` (punktlos); (3) `field` `Kelvin` gegen `Kelvin` mit U+212A statt `K`; (4) `field` `Straße` gegen `STRASSE`; (5) `field` `é` (U+00E9) gegen `e` und U+0301; (6) (1) und (2) im Prozess mit türkischer Ländereinstellung; (7) `selector` `{type: A}` gegen `{type: a}`, gegen `{type: ''}`, gegen `{kind: A}` und gegen `{}`; (8) `{type: A}` gegen `{}` und `{}` gegen `{type: B}`, dann `{type: A}` gegen `{type: B}` | (1) dieselbe Angabe; (2) dieselbe; (3) dieselbe; (4) verschieden; (5) verschieden; (6) wie ohne; (7) verschieden, verschieden, dieselbe, dieselbe; (8) dieselbe, dieselbe, verschieden (nicht transitiv); jedes Paar in beiden Richtungen mit gleichem Ergebnis (SPEC-509 Nr. 1) |
 | `DLA-CT-01` | derselbe Eintrag zweimal; mehrere Seiten; `since` | je Eintrag genau einmal, allein ab `since` und allein des Mandanten |
 | `DLA-CT-02` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
 | `DMA-CT-01` | derselbe Vermerk zweimal; `SET` und `CLEAR` einer `markId` über mehrere Seiten | je Vermerk genau einmal, `CLEAR` vor `SET`, allein Mandant und Kategorie |
@@ -19999,3 +20022,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Nachzug zu den Fixtures `ARCH-NEG-25` und `ARCH-NEG-26`: Zeile der Kante im Beispiel, Rückverfolgbarkeit zu den Anforderungen der Architekturprüfung bis `ARCH-NEG-26` |
 | 2026-12-03 | Persistenz-Ports, Zweitlesen der Fälle: Ordnung von `due` (SPEC-441 Nr. 6), Geltungsraum von `TenantRegistry` (Nr. 3 f)), Fälle als Code zulässig (SPEC-078) |
 | 2026-12-03 | Testkit in zwei Modulen: `open-iam-testing` trägt die Fälle der Ports in `open-iam-api`, `blf-testing` die der Ports in `blf-api` und hängt von keinem IAM-Modul ab; Zeilen in SPEC-107, SPEC-110, SPEC-279 Nr. 2, SPEC-307, Regel SPEC-076 h), Aufruf und Bericht in SPEC-299 Nr. 2, Fall `OWN-ADAPTER-06` |
+| 2026-12-03 | Feldschlüssel und Quellport: Lesart zu „ohne Groß-/Kleinschreibung“ für `system` und `field` (einfache Abbildung je Zeichen, ohne Ländereinstellung und Normalisierung, `selector` genau), `defect` als Wahrheitswert, Fehler von `open` und `records()` als Ausnahme mit Code; Pflichtfall `SRC-CT-05` (SPEC-509 Nr. 1, SPEC-358 Nr. 1) |
