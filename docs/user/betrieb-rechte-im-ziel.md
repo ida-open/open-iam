@@ -75,8 +75,9 @@ Bindung und tauschen Sie den Schlüssel, wenn er schon in Gebrauch war.
 **Wann:** vor dem Anbinden von SAP SuccessFactors als führender Quelle. **Pflichtkonfiguration des Betreibers.**
 
 1. Richten Sie eine eigene technische Identität nur für die Quelle ein, nicht die des Zurückschreibens.
-2. Geben Sie ihr Ansichtsrechte an den abgebildeten Objekten und Feldern aller betroffenen Personen; für inaktive
-   Benutzer das Recht zum Export von Benutzern.
+2. Geben Sie ihr Ansichtsrechte an den abgebildeten Objekten und Feldern aller betroffenen Personen und an
+   `EmpEmployment.isECRecord`, `.assignmentClass` und `.endDate` sowie `User.isPrimaryAssignment`, die die Quelle immer
+   liest; für inaktive Benutzer das Recht zum Export von Benutzern.
 3. Geben Sie das Ansichtsrecht „Hiring Not Completed“ („Employee Data“, „Employment Details“). Ohne es erkennt die
    Quelle Bewerber nicht, und jeder Lauf scheitert.
 4. Geben Sie ihr kein Recht zum Schreiben.
@@ -85,7 +86,9 @@ Bindung und tauschen Sie den Schlüssel, wenn er schon in Gebrauch war.
 Das Framework prüft die Rechte nicht.
 
 **Wenn es scheitert:** Fehlt ein Ansichtsrecht, kann ein Feld leer erscheinen, als hätte die Person keinen Wert; geben
-Sie dann keinen angehaltenen Lauf frei.
+Sie dann keinen angehaltenen Lauf frei. Ein verborgenes `endDate`, das leer erscheint, lässt jedes Verhältnis laufend
+wirken: Es entsteht kein Austrittsdatum, und nichts meldet es. Fehlt eine dieser festen Eigenschaften ganz, scheitert
+der Lauf.
 
 ## Rechte im Ziel begrenzen (Nachschlagen je Ziel)
 

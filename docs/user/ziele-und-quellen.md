@@ -836,10 +836,11 @@ Ausschluss der Beteiligten.
    `EmpEmployment.personIdExternal`.
 4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. Es muss je Beschäftigungsverhältnis als
    Datum geführt sein; auch ein eigenes Feld geht. `EmpEmployment.lastDateWorked` ist der letzte Arbeitstag, kann aber
-   leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum. Prüfen Sie, was bei Ihnen darin steht.
+   leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum und gilt hier als letzter Tag. Prüfen Sie, was bei Ihnen
+   darin steht: Steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend.
 
-   Ob ein Verhältnis **beendet** ist, richtet sich immer nach `EmpEmployment.endDate` (vor heute), nicht nach Ihrem
-   Feld:
+   Ob ein Verhältnis **beendet** ist, richtet sich immer nach `EmpEmployment.endDate` (vor dem Tag des Laufs in der
+   Zeitzone der Installation), nicht nach Ihrem Feld:
 
    - Gibt es noch ein laufendes oder künftiges, entsteht ein Austrittsdatum nur, wenn jedes davon in Ihrem Feld eines
      trägt; es gilt das späteste.
