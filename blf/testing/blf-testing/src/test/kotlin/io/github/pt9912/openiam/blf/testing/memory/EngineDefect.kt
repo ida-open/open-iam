@@ -9,8 +9,14 @@ enum class EngineDefect {
     /** `advance` wird nach `DONE` weiter aufgerufen. */
     CALLS_AFTER_DONE,
 
-    /** `WAIT` wirkt ohne `delay`: der nächste Aufruf folgt sofort. */
-    WAIT_WITHOUT_DELAY,
+    /** `WAIT` mit `delay` wirkt ohne Wartezeit: der nächste Aufruf folgt sofort. */
+    IGNORES_DELAY,
+
+    /** `WAIT` ohne `delay` bleibt bis zum nächsten `wake` stehen. */
+    WAIT_WITHOUT_DELAY_AWAITS_WAKE,
+
+    /** `cancel` einer unbekannten Ausführung beendet die anderen Ausführungen. */
+    CANCEL_UNKNOWN_ENDS_OTHERS,
 
     /** `wake` während des Wartens wirkt erst mit Ablauf von `delay`. */
     WAKE_IGNORED_WHILE_WAITING,
@@ -59,6 +65,18 @@ enum class EngineDefect {
 
     /** Eine Nachricht geht nur an das erste Abonnement ihres Typs. */
     ONE_ROLE_ONLY,
+
+    /** Eine Nachricht erreicht auch Abonnements, deren Typen sie nicht nennen. */
+    DELIVERS_UNSUBSCRIBED_TYPES,
+
+    /** Die Quittung einer Rolle nimmt die Nachricht auch den anderen Rollen. */
+    ACKNOWLEDGE_REMOVES_FOR_ALL_ROLES,
+
+    /** Ein Abonnement führt `RelationChanged.v2` nicht. */
+    IGNORES_RELATION_TYPE,
+
+    /** Eine erneute Zustellung trägt einen leeren Inhalt. */
+    EMPTIES_BODY_ON_REDELIVERY,
 
     /** Nachrichten, die bei angehaltenen Verbrauchern eintreffen, gehen den Abonnements verloren. */
     DROPS_WHILE_CONSUMERS_DOWN,
@@ -128,6 +146,21 @@ enum class EngineDefect {
 
     /** Eine Operation wartet bei vollem Puffer, bis Platz ist. */
     BLOCKS_WHEN_FULL,
+
+    /** Ein Logeintrag trägt am Empfänger den Zeitpunkt des Exports statt den des Eintrags. */
+    LOG_TIMESTAMP_AT_EXPORT,
+
+    /** `end` überträgt stets dasselbe Ergebnis statt des übergebenen. */
+    END_RESULT_CONSTANT,
+
+    /** `unregister` beendet das Abrufen nicht. */
+    UNREGISTER_KEEPS_READING,
+
+    /** Das zweite `unregister` wirft. */
+    UNREGISTER_TWICE_THROWS,
+
+    /** Ein Span ohne `parent` und ohne laufenden Kontext liegt im Trace des zuletzt begonnenen Spans. */
+    FRESH_SPAN_JOINS_LAST_TRACE,
 
     /** `read` eines Momentwerts wird einmal bei der Anmeldung aufgerufen. */
     GAUGE_READ_ONCE,
