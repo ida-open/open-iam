@@ -149,6 +149,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   **Ausgang:** akzeptiert mit dieser Begründung, Fassung unverändert; die Annahme braucht keinen Träger. Sie kippt
   beobachtbar mit der ersten zweiten Akzeptanz mit anderem `scope`, die abläuft, ohne dass die Gegenmaßnahme steht; dann
   ist das eine neue Entscheidung über (2) oder (3), nicht Teil dieses Slice.
+  *Nachtrag 2026-12-03:* Die akzeptierte Annahme steht in
+  [ADR-0085](../../adr/0085-begrenzung-der-risikoakzeptanz-je-bedrohung-zaehlt-jeden-scope.md) (Proposed).
 - **N-I-2 — Vault, Form N mit `deny` nicht als eine Form gemessen; kein Pflichtfall zur Eskalation am Ziel.** Beides
   nennen schon [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Option N: „N mit `deny` ist nicht
   als eine Form gemessen“; die Probe `vault-varianten-2.2.2` misst `deny` an den Formen P und T) und `SPEC-212` („Für …
@@ -244,6 +246,11 @@ allen Läufen entgehen. Die Änderungen dieser Closure (Plan §2, §7, Register)
      `THR-081` im Register: **weiter offen**, Träger Zeile `wave-008-release` der Roadmap.
   3. `SPEC-081` und `SPEC-197`: **weiter offen**, Träger Zeile `wave-008-release` der Roadmap.
   4. N-I-1: **akzeptiert mit Begründung** (oben); N-I-2: **weiter offen**, Träger `slice-006`.
+
+- **Nachtrag 2026-12-03:** Die akzeptierte Annahme N-I-1 steht in
+  [ADR-0085](../../adr/0085-begrenzung-der-risikoakzeptanz-je-bedrohung-zaehlt-jeden-scope.md) (Proposed); die Hinnahme
+  gilt erst mit der Annahme durch den Operator. Keine DoD-Zeile hängt an der Annahme; die Closure-Notiz oben bleibt
+  unverändert, und die Aussage „Es gibt dafür weder ADR noch Träger-Slice“ gilt für den Stand ihres Schreibens.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
