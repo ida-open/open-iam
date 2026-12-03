@@ -62,9 +62,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Wechsel der erfassten Zeile ist über einen Port lesbar, und Spezifikation und Anwenderdokumentation nennen
       dieselbe Vernichtungsbedingung.
-- [ ] Die Sperre steht in der Sperrreihenfolge, und der Wechsel kommt unter überlappenden Schreibern zustande, solange
-      die Transaktionen enden, die die Zeile halten (ohne Frist: Grenze mit Trigger „gemeldete Wartezeit des
-      Abgleichs“, §1); ein Pflichtfall prüft es, auch den Wiedereintritt eines Halters.
+- [ ] Die Sperre steht in der Sperrreihenfolge, und der Wechsel unter überlappenden Schreibern, solange die
+      Transaktionen enden, die die Zeile halten, ist festgelegt samt Pflichtfall, auch für den Wiedereintritt eines
+      Halters (ohne Frist: Grenze mit Trigger „gemeldete Wartezeit des Abgleichs“, §1); der Beleg am Adapter steht aus
+      (`PERS-CT-09`, Träger Roadmap `wave-003-persistenz`).
 - [ ] Die Ausgänge „akzeptiert“ je Rest gelten: nach der Entscheidung des Operators sind
       [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) und die
       ADRs, auf die sie baut, [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
