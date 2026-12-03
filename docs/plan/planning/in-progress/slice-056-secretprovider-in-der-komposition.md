@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
 [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md).
 
-**Berührte Spec-Stellen:** `SPEC-095` · `SPEC-141`
+**Berührte Spec-Stellen:** `SPEC-095` · `SPEC-141` · `SPEC-187`
 
 **Verantwortlich:** w3 (Zweig slice-056)
 
@@ -82,9 +82,72 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Secrets.kt`) | update | vier Arten von `SecretValue` |
-| Basiskomposition der Referenzanwendung | update | `SecretProvider` annehmen, `PORT_NOT_CONFIGURED` |
-| `open-iam-connector-keycloak`, Durchstich-Tests | update | Provider aus der Komposition statt im Test gebaut |
+| `blf-api` (`Secrets.kt`) | update | vier Arten von `SecretValue` (`SPEC-095` f)); Textform ohne Wert (`SPEC-095` f) (3)); KDoc des Ports nennt nicht mehr „einzige Art“ |
+| `blf-api` (`Errors.kt`) | update | `ErrorCode.PORT_NOT_CONFIGURED` (`SPEC-120`); die Menge nennt, was die Umsetzung liefert |
+| Referenzanwendung (`DateiSecretProvider.kt`) | neu | Provider aus Dateien des Betriebs (`SPEC-187` Nr. 13 a) bis d)): ein JSON-Objekt je Art, nur ein vollständiger Wert, Meldung ohne Inhalt, Lesen bei jedem `resolve` |
+| Referenzanwendung (`ZielKonfiguration.kt`) | neu | Zielkonfiguration nennt ihre Referenzen und baut die Bindung samt Connector aus dem Provider der Komposition |
+| Basiskomposition der Referenzanwendung (`Basiskomposition.kt`) | update | Parameter `secrets`; `targets` ist eine Liste von `ZielKonfiguration`; ohne Provider und mit einer Referenz endet der Bau mit `PORT_NOT_CONFIGURED` vor dem ersten Zugriff auf die Datenhaltung; `keycloak(...)` liefert eine `ZielKonfiguration` und baut `KeycloakTarget` mit dem Provider der Komposition; `targetBindings` führt die gebundenen Ziele |
+| `open-iam-connector-keycloak` | unverändert | Er nimmt den Provider im Konstruktor schon an; die Komposition baut ihn, kein Diff am Modul (Plan-Zeile „Connector“ der Vorfassung entfällt) |
+| Durchstich-Tests (`KeycloakDurchstichTest`, `GanzerWegTest`, `ProzessTest`) | update | Provider aus der Komposition: die Tests bauen weder `SecretProvider` noch `KeycloakTarget`; der Wert erreicht den Provider als Datei des Laufs |
+| `tools/repo/durchstich-keycloak.sh`, `tools/repo/gradle.sh`, `referenzanwendung/build.gradle.kts` | update | das Skript legt je Lauf die Datei mit `clientId` und `clientSecret` im Verzeichnis des Laufs ab (`SPEC-187` Nr. 13 e)), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 d)); der Pfad erreicht den Test als Eigenschaft `openiam.keycloak.secretFile` |
+| Tests (`SecretValueTest`, `DateiSecretProviderTest`, `BasiskompositionTest`) | neu / update | Fälle je Zusage, siehe unten |
+| `stempel/` | update | allein aus dem Lauf der Einheiten (`AGENTS.md` §3.8), eigener Commit |
+| `harness/README.md` §Sensors | update | Zeile von `make durchstich-keycloak` nennt die Datei des Laufs als Quelle der Zugangsdaten |
+
+Gelesen wurden (kein Diff): `SPEC-120` (Zeile `PORT_NOT_CONFIGURED`, auch „in der Referenzanwendung eine `SecretRef`
+ohne Pfad“), `SPEC-141` Nr. 1, [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
+[CO-007](../../carveouts/CO-007-secretprovider-ohne-arten-und-anbindung.md), `KeycloakTarget.kt` (nimmt den Provider im
+Konstruktor; `resolve` ruft allein `fetchToken`), `JsonReader` in `blf-model` (liest die Datei; doppelter Schlüssel und
+Text nach dem Wert sind Fehler).
+
+Ansatz:
+
+- Vor dem ersten Code hält der Plan die DoD gegen „benannt statt gebaut“ (§1: Verwahrung, Rotation hinter dem Port,
+  Verbindungen nach `SPEC-267` Nr. 1, gegenseitige Authentisierung) und die Negative-Kriterien des Bezugs
+  ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)): kein Wert in Konfiguration, Log, Meldung oder
+  Textform. Dafür gibt es je einen Fall unten; was dort keinen Träger hat, steht in „Benannt statt gebaut“.
+- `SecretValue`: `Password(password)`, `BearerToken(token)`, `ClientCredentials(clientId, clientSecret)`,
+  `KeyAndCertificateChain(privateKey: PrivateKey, certificateChain: List<X509Certificate>)`; keine ist eine
+  `data class`, jede `toString` nennt die Art und nie einen Wert (bei `ClientCredentials` die `clientId`, wie bisher).
+- `DateiSecretProvider(files: Map<SecretRef, SecretFile>)` mit `SecretFile(path, kind)`: Der Betrieb nennt Pfad und Art
+  je Referenz. `resolve` liest die Datei bei jedem Aufruf als UTF-8 (strikt) mit `JsonReader` und verlangt genau die
+  Schlüssel der Art, jeder Wert eine nicht leere Zeichenkette, und bei `KEY_AND_CERTIFICATE_CHAIN` PEM: ein Block
+  `PRIVATE KEY` (PKCS #8), mindestens ein Block `CERTIFICATE`, kein Text außerhalb der Blöcke. Jede Abweichung ist eine
+  `SecretUnavailable` mit Referenz und Pfad, ohne Ursache.
+- `Basiskomposition.binden(targets, secrets)` (Companion, ohne Datenbank prüfbar): Nennt eine Konfiguration eine
+  Referenz und ist `secrets` null, oder kennt ein `DateiSecretProvider` die Referenz nicht (kein Pfad), wirft sie
+  `BlfException(PORT_NOT_CONFIGURED)` mit Referenz in der Meldung; sonst reicht sie den Provider an
+  `ZielKonfiguration.bind`.
+  Der Aufruf steht vor dem Vorrat der Verbindungen.
+
+### Fälle je Zusage (jeder wird unter dem Bruch rot)
+
+| Zusage | Fall | Weitergabe, die er beobachtet |
+|---|---|---|
+| vier Arten, Textform ohne Wert (`SPEC-095` f) (3)) | `SecretValueTest`: je Art ein Wert mit eindeutigem Testwert; `toString` nennt die Art und keinen Teil des Werts (bei dem Schlüssel weder Encoding noch `PrivateKey.toString()`) | — |
+| Datei je Art (`SPEC-187` Nr. 13 a)) | `DateiSecretProviderTest`: je Art eine gültige Datei ergibt den Wert mit allen Feldern (Schlüssel und Kette aus einem Lauf von `keytool`, Kette mit zwei Zertifikaten, das eigene zuerst); Leerraum und `\r\n` um das Objekt zählen nicht zum Wert | Art aus `SecretFile.kind` bis zur Auswahl der Schlüssel |
+| nur ein vollständiger Wert (b)) | `DateiSecretProviderTest`: leere, abgeschnittene, nicht lesbare (fehlende) Datei, Nicht-UTF-8, Text nach dem Objekt, Feld fehlt, Feld leer, Feld kein Text, zusätzlicher Schlüssel, doppelter Schlüssel, falsche Art der Schlüssel, PEM ohne Block, Text außerhalb der Blöcke, Schlüssel kein PKCS #8, Kette ohne Zertifikat: je `SecretUnavailable` | — |
+| Meldung ohne Inhalt (c)) | `DateiSecretProviderTest`: Meldung und Ursachenkette jedes obigen Falls nennen Referenz und Pfad, enthalten keinen Teil des Dateiinhalts; keine Ursache | — |
+| Rotation (d)) | `DateiSecretProviderTest`: Datei zwischen zwei `resolve` per Umbenennen getauscht, der zweite Aufruf liefert den neuen Wert | — |
+| Referenz ohne Pfad (`SPEC-187` Nr. 13) | `BasiskompositionTest`: Provider ohne Pfad zu `KEYCLOAK_SECRET`, Bau endet mit `PORT_NOT_CONFIGURED`, `connections` nie aufgerufen | — |
+| kein Provider, Referenz genannt (`SPEC-095` f) (2)) | `BasiskompositionTest`: `Basiskomposition(connections, targets = keycloak(...))` ohne `secrets` endet mit `BlfException(PORT_NOT_CONFIGURED)`; die Quelle der Verbindungen wird nie aufgerufen (kein Zugriff auf die Datenhaltung); Gegenprobe: Konfiguration ohne Referenz und ohne Provider baut | `secretRefs` der Konfiguration |
+| Komposition reicht den Provider an den Connector | `BasiskompositionTest`: eine `ZielKonfiguration`, die den erhaltenen Provider festhält; `binden` übergibt genau die Instanz der Komposition | Provider der Komposition bis `ZielKonfiguration.bind` |
+| Durchstiche nehmen den Provider aus der Komposition | `KeycloakDurchstichTest`, `GanzerWegTest`: `Basiskomposition(secrets = DateiSecretProvider(Datei des Laufs))`, Token in Keycloak mit den Werten aus der Datei | Wert aus der Datei des Skripts bis `fetchToken` |
+
+### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
+
+Jede Mutation läuft allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum), eine je Lauf. Die Spalte
+„Rot“ wird nach den Läufen gefüllt.
+
+| Nr. | Mutation (Stelle) | Zusage | Rot |
+|---|---|---|---|
+
+### Benannt statt gebaut
+
+- Ein Connector, der ein scheiterndes `resolve` als `RETRYABLE` meldet (`SPEC-095` f) (2)): `KeycloakTarget` fängt die
+  Ausnahme des Providers nicht; der Port nennt keinen Fehlertyp. Lücke der Spezifikation, siehe §6.
+- Die Port-Contract-Fixtures (`SPEC-078`) und `E2E-009` gehören den Adaptern der Wellen (`wave-006-adapter`).
+- Prüfung, dass Schlüssel und erstes Zertifikat zusammengehören: `SPEC-187` Nr. 13 a) nennt sie nicht.
 
 ## 4. Trigger
 
