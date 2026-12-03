@@ -81,9 +81,11 @@ class OrderProcessor(
     }
 
     /**
-     * `PROVISIONING_ORDER` mit `TENANT` und `ALL_TENANTS` (SPEC-531, SPEC-486 Nr. 1); jede andere Arbeit, auch die der
-     * übrigen Module, und `INSTALLATION` ist `SCHEMA_VALIDATION_FAILED`. `TENANT_UNKNOWN` für einen Mandanten, den es
-     * nicht gibt oder in `DELETED`; ein gesperrter Mandant ist kein Fehler, `processed` ist dort 0 (SPEC-301 Nr. 6 a)).
+     * `PROVISIONING_ORDER` mit `TENANT` und `ALL_TENANTS` (SPEC-531, SPEC-486 Nr. 1); jede Arbeit der übrigen Module
+     * und `INSTALLATION` ist `SCHEMA_VALIDATION_FAILED`. Auch die vier eigenen Arbeiten `TARGET_DERIVATION`,
+     * `INVENTORY_RUN`, `DRIFT_CHECK` und `EXEMPTION_EXPIRY` führt diese Umsetzung nicht (Träger `wave-005-iam`); sie
+     * lehnt sie mit demselben Code ab. `TENANT_UNKNOWN` für einen Mandanten, den es nicht gibt oder in `DELETED`; ein
+     * gesperrter Mandant und einer in `DELETION_PENDING` sind kein Fehler, `processed` ist dort 0 (SPEC-301 Nr. 6 a)).
      */
     override fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult {
         if (work != IamBackgroundWork.PROVISIONING_ORDER) {

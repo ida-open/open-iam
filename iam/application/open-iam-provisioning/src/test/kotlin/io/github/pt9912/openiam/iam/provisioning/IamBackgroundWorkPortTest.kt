@@ -2,8 +2,10 @@ package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -22,8 +24,10 @@ import java.util.UUID
 
 /**
  * Contract-Szenarien des Driving Ports `IamBackgroundWorkPort` für die Arbeit von `open-iam-provisioning`
- * (SPEC-531 Nr. 4, SPEC-486 Nr. 4): Bereich `TENANT` und `ALL_TENANTS` mit einem gesperrten und einem gelöschten
- * Mandanten, ein Mandant mit Ausfall, `INSTALLATION` und jede Arbeit eines anderen Moduls. Ein Auftrag, den ein Lauf
+ * (SPEC-531 Nr. 4, SPEC-486 Nr. 4): Bereich `TENANT` und `ALL_TENANTS` mit einem gesperrten, einem in Löschung und einem
+ * gelöschten Mandanten, ein Mandant mit Ausfall, zwei Aufrufe derselben Arbeit, `INSTALLATION` und jede Arbeit eines
+ * anderen IAM-Moduls. Die vier eigenen Arbeiten von `open-iam-provisioning`, die noch niemand baut, hält kein Fall fest
+ * (Träger `wave-005-iam`). Ein Auftrag, den ein Lauf
  * berührt, verlässt `PENDING`; ein Auftrag im ruhenden Mandanten bleibt dort. Die Aufträge der Mandanten ohne Bindung
  * enden ohne Zielwirkung `RETRYABLE` (SPEC-357 Nr. 5); die Fälle zählen, wessen Auftrag der Aufruf anfasst.
  */
@@ -32,24 +36,45 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     private val suspended = TenantId("t-3")
     private val deleted = TenantId("t-4")
     private val unavailable = TenantId("t-0")
+    private val erasing = TenantId("t-5")
+    private val broken = TenantId("t-6")
     private val registry = MemoryTenantRegistry(
         Tenant(tenant, TenantState.ACTIVE, 1),
         Tenant(active, TenantState.ACTIVE, 1),
         Tenant(suspended, TenantState.SUSPENDED, 1),
         Tenant(deleted, TenantState.DELETED, 1),
+        Tenant(erasing, TenantState.DELETION_PENDING, 1),
     )
 
-    private class UnavailableFor(private val inner: UnitOfWork, private val tenantId: TenantId) : UnitOfWork {
+    private class UnavailableFor(private val inner: UnitOfWork, private val failing: TransactionScope) : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-            if (scope == TransactionScope.Tenant(tenantId)) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            if (scope == failing) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
             return inner.execute(scope, work)
         }
     }
 
-    private fun port(groupSize: Int = 10) = OrderProcessor(
-        UnavailableFor(uow, unavailable), records, objects, relations, listOf(binding), clock, audit, registry,
+    /** `find` für [tenantId] scheitert mit [failure], die übrigen Aufrufe gehen an [inner]. */
+    private class FindFails(
+        private val inner: TenantRegistry,
+        private val tenantId: TenantId,
+        private val failure: RuntimeException,
+    ) : TenantRegistry by inner {
+        override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+            if (tenantId == this.tenantId) throw failure else inner.find(tx, tenantId, lock)
+    }
+
+    private fun port(
+        groupSize: Int = 10,
+        failing: TransactionScope = TransactionScope.Tenant(unavailable),
+        tenants: TenantRegistry = registry,
+    ) = OrderProcessor(
+        UnavailableFor(uow, failing), records, objects, relations, listOf(binding), clock, audit, tenants,
         groupSize = groupSize, random = NO_JITTER,
     )
+
+    private val installation = object : Transaction {
+        override val scope = TransactionScope.Installation
+    }
 
     private fun seed(tenantId: TenantId, subject: UUID = UUID.randomUUID()) {
         val tx = object : Transaction {
@@ -88,25 +113,47 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `Grenze - bei mehr Aufträgen als die Gruppe ist more wahr, bei genau so vielen wie die Gruppe falsch`() {
+    fun `Grenze - unter der Gruppe ist more falsch, über der Gruppe wahr und der Rest bleibt fällig`() {
         seed(tenant)
-        seed(tenant)
-
         assertEquals(
-            WorkResult(1, more = true),
-            port(groupSize = 1).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant)),
+            WorkResult(1, more = false),
+            port(groupSize = 2).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant)),
         )
-        assertEquals(1, states(tenant).count { it == OrderState.PENDING })
+
+        repeat(3) { seed(active) }
+        assertEquals(
+            WorkResult(2, more = true),
+            port(groupSize = 2).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(active)),
+        )
+        assertEquals(1, states(active).count { it == OrderState.PENDING })
     }
 
     @Test
-    fun `ein gesperrter Mandant ist kein Fehler, processed ist 0 und der Auftrag bleibt`() {
-        seed(suspended)
+    fun `bei genau einer Gruppe Fälligem ist more wahr, der nächste Aufruf bearbeitet nichts und meldet more falsch`() {
+        seed(tenant)
+        seed(tenant)
+        val port = port(groupSize = 2)
 
-        val result = port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(suspended))
+        assertEquals(
+            WorkResult(2, more = true),
+            port.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant)),
+        )
+        assertEquals(
+            WorkResult(0, more = false),
+            port.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant)),
+        )
+    }
 
-        assertEquals(WorkResult(0, more = false), result)
-        assertEquals(listOf(OrderState.PENDING), states(suspended))
+    @Test
+    fun `ein gesperrter Mandant und einer in Löschung sind kein Fehler, processed ist 0 und der Auftrag bleibt`() {
+        listOf(suspended, erasing).forEach { ruhend ->
+            seed(ruhend)
+
+            val result = port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(ruhend))
+
+            assertEquals(WorkResult(0, more = false), result, "$ruhend")
+            assertEquals(listOf(OrderState.PENDING), states(ruhend), "$ruhend")
+        }
     }
 
     @Test
@@ -123,8 +170,8 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `ALL_TENANTS bearbeitet jeden aktiven Mandanten, nicht den gesperrten und nicht den gelöschten`() {
-        listOf(tenant, active, suspended, deleted).forEach { seed(it) }
+    fun `ALL_TENANTS bearbeitet jeden aktiven Mandanten, nicht den gesperrten, nicht den in Löschung, nicht den gelöschten`() {
+        listOf(tenant, active, suspended, erasing, deleted).forEach { seed(it) }
 
         val result = port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
 
@@ -132,6 +179,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertTrue(states(tenant).none { it == OrderState.PENDING })
         assertTrue(states(active).none { it == OrderState.PENDING })
         assertEquals(listOf(OrderState.PENDING), states(suspended))
+        assertEquals(listOf(OrderState.PENDING), states(erasing))
         assertEquals(listOf(OrderState.PENDING), states(deleted))
     }
 
@@ -150,9 +198,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
 
     @Test
     fun `scheitert ein Mandant mit PERSISTENCE_UNAVAILABLE, bearbeitet ALL_TENANTS die übrigen und endet mit diesem Code`() {
-        registry.insert(object : Transaction {
-            override val scope = TransactionScope.Installation
-        }, Tenant(unavailable, TenantState.ACTIVE, 1))
+        registry.insert(installation, Tenant(unavailable, TenantState.ACTIVE, 1))
         listOf(unavailable, tenant, active).forEach { seed(it) }
 
         val failure = assertThrows<BlfException> {
@@ -163,6 +209,49 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(listOf(OrderState.PENDING), states(unavailable))
         assertTrue(states(tenant).none { it == OrderState.PENDING })
         assertTrue(states(active).none { it == OrderState.PENDING })
+    }
+
+    @Test
+    fun `scheitert das Lesen der Mandanten, ist ALL_TENANTS PERSISTENCE_UNAVAILABLE`() {
+        seed(tenant)
+
+        val failure = assertThrows<BlfException> {
+            port(failing = TransactionScope.Installation).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+        }
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(listOf(OrderState.PENDING), states(tenant))
+    }
+
+    @Test
+    fun `ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler`() {
+        registry.insert(installation, Tenant(broken, TenantState.ACTIVE, 1))
+        val tenants = FindFails(registry, broken, BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED))
+
+        val failure = assertThrows<BlfException> {
+            port(tenants = tenants).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+        }
+
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code)
+    }
+
+    @Test
+    fun `zwei gleichzeitige Aufrufe derselben Arbeit wirken je Auftrag einmal`() {
+        assign()
+        val port = port()
+        var inner: WorkResult? = null
+        target.onRead = {
+            target.onRead = {}
+            inner = port.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
+        }
+
+        val outer = port.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
+
+        assertEquals(WorkResult(1, more = false), outer)
+        assertEquals(WorkResult(0, more = false), inner, "der Auftrag trägt die Lease des ersten Aufrufs")
+        assertEquals(1, target.users.size)
+        assertEquals(2, target.calls.count { it != "read" }, "Anlage und Zuordnung je einmal: ${target.calls}")
+        assertEquals(listOf(OrderState.VERIFIED), states(tenant))
     }
 
     @Test
@@ -187,11 +276,15 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `jede andere Arbeit ist SCHEMA_VALIDATION_FAILED in jedem Bereich, ohne dass ein Auftrag berührt wird`() {
+    fun `jede Arbeit eines anderen IAM-Moduls ist SCHEMA_VALIDATION_FAILED in jedem Bereich, ohne dass ein Auftrag berührt wird`() {
         seed(tenant)
         val scopes = listOf(WorkScope.Tenant(tenant), WorkScope.AllTenants, WorkScope.Installation)
+        val own = setOf(
+            IamBackgroundWork.PROVISIONING_ORDER, IamBackgroundWork.TARGET_DERIVATION, IamBackgroundWork.INVENTORY_RUN,
+            IamBackgroundWork.DRIFT_CHECK, IamBackgroundWork.EXEMPTION_EXPIRY,
+        )
 
-        IamBackgroundWork.entries.filter { it != IamBackgroundWork.PROVISIONING_ORDER }.forEach { foreign ->
+        IamBackgroundWork.entries.filter { it !in own }.forEach { foreign ->
             scopes.forEach { scope ->
                 val failure = assertThrows<BlfException>("$foreign $scope") { port().runDue(foreign, scope) }
                 assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code, "$foreign $scope")

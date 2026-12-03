@@ -34,7 +34,7 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
 
     private fun workerOf(bound: ProvisioningTargetBinding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, activeTenants(tenant), random = NO_JITTER))
 
     private val withAuditor = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + auditor))
     private val auditorWorker = workerOf(withAuditor)

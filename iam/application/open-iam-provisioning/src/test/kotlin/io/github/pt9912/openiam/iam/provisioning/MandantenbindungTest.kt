@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetObject
@@ -31,6 +32,7 @@ import java.util.UUID
  */
 class MandantenbindungTest : ProvisioningFixture() {
     private val other = TenantId("t-2")
+    private val before = TenantId("t-0")
     private val otherIdentity = UUID.fromString("00000000-0000-0000-0000-000000000002")
     private val shared = SecretRef("test", "kc")
     private val otherTarget = FakeTarget { clock.now }
@@ -55,7 +57,7 @@ class MandantenbindungTest : ProvisioningFixture() {
         DesiredStateRecorder(objects, relations, records, directory, bindings.toList(), clock, audit)
 
     private fun workerOf(vararg bindings: ProvisioningTargetBinding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant, other) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, activeTenants(tenant, other), random = NO_JITTER))
 
     @Test
     fun `die Meldung eines Mandanten ohne Bindung des Ziels ergibt weder Paar noch Auftrag`() {
@@ -86,45 +88,48 @@ class MandantenbindungTest : ProvisioningFixture() {
         assertEquals(OrderState.VERIFIED, ProvisioningRecords.order(other, records.all(other, ProvisioningRecords.ORDER_TABLE).single()).state)
     }
 
-    private fun storePoison(): ProvisioningOrder {
+    private fun storePoison(unbound: TenantId = other): ProvisioningOrder {
         val tx = object : Transaction {
-            override val scope = TransactionScope.Tenant(other)
+            override val scope = TransactionScope.Tenant(unbound)
         }
-        records.insert(tx, other, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", otherIdentity, "fake", 1, null, 1)))
+        records.insert(tx, unbound, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", otherIdentity, "fake", 1, null, 1)))
         val desired = TargetObject(otherIdentity, "user", TypedValue.Text("bob@example.org"))
-        val order = pendingOrder(otherIdentity, desired).copy(tenantId = other)
-        records.insert(tx, other, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order))
+        val order = pendingOrder(otherIdentity, desired).copy(tenantId = unbound)
+        records.insert(tx, unbound, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order))
         return order
     }
 
-    private fun poison() = ProvisioningRecords.order(other, records.all(other, ProvisioningRecords.ORDER_TABLE).single())
+    private fun poison(unbound: TenantId = other) =
+        ProvisioningRecords.order(unbound, records.all(unbound, ProvisioningRecords.ORDER_TABLE).single())
 
-    private fun assertOwnTenantServedAndPoisonRetryable(order: List<TenantId>) {
+    /** Der Mandant [unbound] ohne Bindung sortiert vor oder nach dem gebundenen; `ALL_TENANTS` liest aufsteigend. */
+    private fun assertOwnTenantServedAndPoisonRetryable(unbound: TenantId) {
         report(recorderOf(ownBinding), tenant, identity)
-        storePoison()
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, AnyTenantActive, random = NO_JITTER), { order })
+        storePoison(unbound)
+        val registry = activeTenants(tenant, unbound)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, registry, random = NO_JITTER))
 
         worker.runOnce()
 
         assertEquals(setOf("ada@example.org"), target.users.values.map { it.username }.toSet(), "der gebundene Mandant ist bedient")
         assertEquals(OrderState.VERIFIED, ProvisioningRecords.order(tenant, records.all(tenant, ProvisioningRecords.ORDER_TABLE).single()).state)
-        val unbound = poison()
-        assertEquals(OrderState.RETRYABLE, unbound.state)
-        assertEquals(0, unbound.attempts, "ohne Zielwirkung zählt kein Versuch")
-        assertEquals(1, unbound.readRetries)
-        assertTrue(unbound.nextRunAt.isAfter(clock.now), "Backoff")
-        assertNull(unbound.leaseUntil)
+        val stored = poison(unbound)
+        assertEquals(OrderState.RETRYABLE, stored.state)
+        assertEquals(0, stored.attempts, "ohne Zielwirkung zählt kein Versuch")
+        assertEquals(1, stored.readRetries)
+        assertTrue(stored.nextRunAt.isAfter(clock.now), "Backoff")
+        assertNull(stored.leaseUntil)
         assertTrue(target.refs.all { it.tenantId == tenant } && otherTarget.refs.isEmpty(), "kein Aufruf für den Mandanten ohne Bindung")
     }
 
     @Test
     fun `ein Auftrag eines Mandanten ohne Bindung ist RETRYABLE ohne Zielwirkung, der gebundene Mandant dahinter wird bedient`() {
-        assertOwnTenantServedAndPoisonRetryable(listOf(other, tenant))
+        assertOwnTenantServedAndPoisonRetryable(before)
     }
 
     @Test
     fun `ein Auftrag eines Mandanten ohne Bindung ist RETRYABLE ohne Zielwirkung, der gebundene Mandant davor wird bedient`() {
-        assertOwnTenantServedAndPoisonRetryable(listOf(tenant, other))
+        assertOwnTenantServedAndPoisonRetryable(other)
     }
 
     @Test
@@ -143,21 +148,25 @@ class MandantenbindungTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `die Ausnahme eines Aufrufs für einen Mandanten beendet nur dessen Lauf`() {
-        val served = mutableListOf<TenantId>()
-        val port = IamBackgroundWorkPort { _, scope ->
-            val tenantId = (scope as WorkScope.Tenant).tenantId
-            if (tenantId == other) error("Ausfall") else served += tenantId
-            WorkResult(1, more = false)
+    fun `der Worker ruft PROVISIONING_ORDER mit ALL_TENANTS, ohne Kennung eines Mandanten`() {
+        val calls = mutableListOf<Pair<IamBackgroundWork, WorkScope>>()
+        val port = IamBackgroundWorkPort { work, scope ->
+            calls += work to scope
+            WorkResult(1, more = calls.size < 3)
         }
-        listOf(listOf(other, tenant), listOf(tenant, other)).forEach { order ->
-            served.clear()
-            val worker = ProvisioningWorker(port, { order })
 
-            assertEquals(1, worker.runOnce())
+        assertEquals(3, ProvisioningWorker(port).runOnce())
 
-            assertEquals(listOf(tenant), served)
-            assertEquals("Ausfall", worker.lastFailure.get()?.message)
-        }
+        assertEquals(List(3) { IamBackgroundWork.PROVISIONING_ORDER to WorkScope.AllTenants }, calls)
+    }
+
+    @Test
+    fun `die Ausnahme eines Aufrufs beendet den Lauf, der Worker hält sie und liefert 0`() {
+        val port = IamBackgroundWorkPort { _, _ -> error("Ausfall") }
+        val worker = ProvisioningWorker(port)
+
+        assertEquals(0, worker.runOnce())
+
+        assertEquals("Ausfall", worker.lastFailure.get()?.message)
     }
 }

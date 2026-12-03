@@ -93,14 +93,9 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
     }
 }
 
-/** Jeder Mandant ist `ACTIVE`; die Fälle, die den Zustand des Mandanten nicht prüfen, brauchen kein Verzeichnis. */
-object AnyTenantActive : TenantRegistry {
-    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1)
-
-    override fun insert(tx: Transaction, tenant: Tenant) = error("nicht vorgesehen")
-
-    override fun list(tx: Transaction, state: TenantState?) = error("nicht vorgesehen")
-}
+/** Ein Verzeichnis, in dem die genannten Mandanten `ACTIVE` sind, für die Fälle, die den Zustand nicht prüfen. */
+fun activeTenants(first: TenantId, second: TenantId? = null) =
+    MemoryTenantRegistry(*listOfNotNull(first, second).map { Tenant(it, TenantState.ACTIVE, 1) }.toTypedArray())
 
 /** Mandantensätze des Falls; `list` liefert die im Zustand, ohne Zustand alle, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
 class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {

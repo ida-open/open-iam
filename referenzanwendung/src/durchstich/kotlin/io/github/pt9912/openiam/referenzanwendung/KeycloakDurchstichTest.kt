@@ -179,7 +179,7 @@ class KeycloakDurchstichTest {
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
     }
 
-    private fun worker(scene: Scene) = app.provisioningWorker { listOf(scene.tenant) }
+    private fun worker(scene: Scene) = app.provisioningWorker()
 
     private fun orders(scene: Scene): List<ProvisioningOrder> = connections().use { c ->
         c.prepareStatement("SELECT * FROM iam_provisioning_order WHERE tenant_id = ? ORDER BY desired_version").use {

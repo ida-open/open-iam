@@ -30,7 +30,7 @@ class JitterQuelleTest : ProvisioningFixture() {
     private val admin = TargetGrant("REALM_ROLE", "admin")
 
     private fun workerOn(source: FixedRandom, bound: ProvisioningTargetBinding = binding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, AnyTenantActive, random = source), { listOf(tenant) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, activeTenants(tenant), random = source))
 
     /** Der Übergang hat genau einmal aus [source] gezogen und die Frist des unteren Rands gesetzt. */
     private fun assertWaitFrom(source: FixedRandom, since: Instant, state: OrderState) {

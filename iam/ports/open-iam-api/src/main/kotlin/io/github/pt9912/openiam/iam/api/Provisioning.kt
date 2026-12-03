@@ -233,7 +233,9 @@ fun interface DesiredStateParticipant {
     fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet, correlationId: String)
 }
 
-/** Arbeit der IAM-Module (SPEC-531); die Menge ist die der Spezifikation, je Modul setzt ihn um, wer die Arbeit führt. */
+/**
+ * Arbeit der IAM-Module (SPEC-531); die Menge ist die der Spezifikation, je Modul setzt ihn um, wer die Arbeit führt.
+ */
 enum class IamBackgroundWork {
     LIFECYCLE_DUE,
     TENANT_ERASURE,

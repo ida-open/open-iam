@@ -167,8 +167,8 @@ class Basiskomposition(
     val provisioningWork: IamBackgroundWorkPort =
         OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants)
 
-    /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
-    fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
+    /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
+    fun provisioningWorker() = ProvisioningWorker(provisioningWork)
 
     companion object {
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */

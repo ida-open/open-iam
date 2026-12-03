@@ -129,7 +129,7 @@ class GanzerWegTest {
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
         var identity: UUID? = null
-        val provisioning = app.provisioningWorker { listOf(tenant) }
+        val provisioning = app.provisioningWorker()
         app.worker(idleWait = Duration.ofMillis(20)).start().use { recalculation ->
             app.processWorker().start().use { processes ->
                 Takt { provisioning.runOnce() }.use { orders ->

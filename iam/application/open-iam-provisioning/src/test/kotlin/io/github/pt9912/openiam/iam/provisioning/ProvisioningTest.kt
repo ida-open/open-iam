@@ -126,7 +126,7 @@ class ProvisioningTest : ProvisioningFixture() {
     @Test
     fun `die Zufallsquelle des Prozessors bestimmt die Frist des Auftrags im Jitter-Band`() {
         target.unavailable = true
-        val lowest = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, AnyTenantActive, random = FixedRandom(0.0)), { listOf(tenant) })
+        val lowest = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = FixedRandom(0.0)))
         val started = clock.now
         assign()
 
@@ -327,7 +327,7 @@ class ProvisioningTest : ProvisioningFixture() {
             ),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock, audit)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, activeTenants(tenant), random = NO_JITTER))
         managed().also { target.users.getValue("u-1").roles += setOf("editor", "fremd") }
 
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -351,7 +351,7 @@ class ProvisioningTest : ProvisioningFixture() {
             ),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock, audit)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, activeTenants(tenant), random = NO_JITTER))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
@@ -429,7 +429,7 @@ class ProvisioningTest : ProvisioningFixture() {
     private val clientRole = TargetGrant("CLIENT_ROLE", "viewer", "app")
     private val group = TargetGrant("GROUP", "/team/a")
     private val allKinds = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + clientRole + group))
-    private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+    private val kindsWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds), clock, audit, activeTenants(tenant), random = NO_JITTER))
 
     @Test
     fun `eine Zuordnung in anderer Art als die der Positivliste wird nie aufgerufen, auch bei gleichem Namen`() {
@@ -577,7 +577,7 @@ class ProvisioningTest : ProvisioningFixture() {
         target.failOn["disable"] = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
         target.failedWritesTakeEffect = true
         val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
-        val budgeted = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds.copy(timeouts = timeouts)), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+        val budgeted = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(allKinds.copy(timeouts = timeouts)), clock, audit, activeTenants(tenant), random = NO_JITTER))
         target.afterWrite = { clock.advance(ProvisioningLimits.LEASE) }
 
         budgeted.runOnce()
@@ -599,7 +599,7 @@ class ProvisioningTest : ProvisioningFixture() {
     private fun writeWithRest(rest: Duration): Int {
         managed()
         val timeouts = TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(2))
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding.copy(timeouts = timeouts)), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding.copy(timeouts = timeouts)), clock, audit, activeTenants(tenant), random = NO_JITTER))
         target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(rest)) }
         assign()
         worker.runOnce()
@@ -664,10 +664,10 @@ class ProvisioningTest : ProvisioningFixture() {
         assertFalse(rest.more)
 
         dueOrders(3)
-        val group = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, AnyTenantActive, groupSize = 2, random = NO_JITTER).runProvisioning(tenant)
+        val group = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), groupSize = 2, random = NO_JITTER).runProvisioning(tenant)
         assertEquals(2, group.processed)
         assertTrue(group.more)
-        assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, AnyTenantActive, groupSize = 0, random = NO_JITTER) }
+        assertThrows<IllegalArgumentException> { OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), groupSize = 0, random = NO_JITTER) }
     }
 
     @Test
