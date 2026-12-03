@@ -9,9 +9,7 @@
 **Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
-[`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
-[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
-[ADR-0061](0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
+[`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)
 
 **Schärft:** [`ARC-003`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-004`](../../../spec/specification.md#spec-004--recalculation-job),
@@ -27,11 +25,12 @@
 
 ## Kontext
 
-Ein Neuberechnungsauftrag, dessen Wiederholungen erschöpft sind, steht in `QUARANTINED` und braucht die manuelle
-Entscheidung ([`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)). Heute gibt es dafür
-allein die Wiederaufnahme. Ein Auftrag, dessen Ursache sich nicht beheben lässt, bleibt dauerhaft in der Quarantäne,
-zählt im Alarm der Metrik und lässt den Wert als „ausstehend“ gelten
-([ADR-0061](0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)).
+Ein Neuberechnungsauftrag, dessen Wiederholungen erschöpft sind, steht in `QUARANTINED`
+([`SPEC-004`](../../../spec/specification.md#spec-004--recalculation-job) e)). Das Lastenheft kennt für
+Neuberechnungsaufträge keine Quarantäne; sie ist eine Festlegung der Spezifikation. Heute gibt es dafür allein die
+Wiederaufnahme. Ein Auftrag, dessen Ursache sich nicht beheben lässt, bleibt dauerhaft in der Quarantäne, zählt im
+Alarm der Metrik und lässt den Wert als „ausstehend“ gelten
+([`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 4 g)).
 
 Entscheidungsdruck: Verwerfen lässt den Wert des Attributs stehen, an dem ein Recht, ein Konto oder eine Zuordnung
 hängen kann. Das Lastenheft nennt den Wert nach einer abgewiesenen Neuberechnung unbestimmt, damit darauf weder ein
@@ -65,9 +64,11 @@ danach und einem Audit-Ereignis der Neuberechnung in derselben Transaktion**.
 3. **Audit.** `RECALCULATION_DECISION` mit `DISCARDED` in der Kette des Mandanten (nicht im Audit der Installation);
    eine Abweisung ohne Berechtigung ist dasselbe Ereignis mit `REJECTED`.
 4. **Wert.** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, erhält den Vermerk des Verwerfens und
-   den Wert `UndeterminedValue`: Auf dem alten Wert beruht kein Recht, kein Konto, keine Zuordnung, und ein Verbot, das
-   ihn liest, trifft zu. Der Vermerk endet mit der nächsten Berechnung des Attributs, die zurückgeschrieben wird, oder
-   mit dem Bestätigen durch eine berechtigte Person.
+   den Wert `UndeterminedValue`, soweit der Wert noch aus dem verworfenen Stand stammt; einen Wert, den ein späterer
+   Auftrag desselben Objekts mit gleicher oder neuerer Regelversion schon geschrieben hat, lässt es unverändert. Auf dem
+   alten Wert beruht kein Recht, kein Konto, keine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Der Vermerk
+   endet mit der nächsten Berechnung des Attributs, die zurückgeschrieben wird, oder mit dem Bestätigen durch eine
+   berechtigte Person.
 5. **Atomar.** Zustand, Eintrag der offenen Urheber, Vermerk, Wert und Ereignis in einer Transaktion; scheitert ein
    Schritt, auch das Anhängen des Ereignisses, bleibt der Auftrag `QUARANTINED` mit `PERSISTENCE_UNAVAILABLE`.
 

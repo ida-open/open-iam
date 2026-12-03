@@ -36,23 +36,25 @@ nicht prüft.
 
 Entscheidungsdruck: Der Weg darf den Versand nicht berühren. [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
 hat Verbraucher im Prozess neben dem Broker verworfen, weil zwei Zustellwege zugleich den Versand abschließen müssten.
-Er braucht außerdem Absicht und darf keine neue Anforderung im Lastenheft und kein Audit-Ereignis der Installation
-erzeugen: Die Liste dieser Ereignisse ist im Lastenheft abschließend
+Er braucht außerdem Absicht, keine neue Zusage gegenüber dem Auftraggeber und kein Audit-Ereignis der Installation:
+Die Liste dieser Ereignisse ist im Lastenheft abschließend
 ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f)), und die Erklärung ändert
 keinen Zustand der Installation.
 
 Vorbehalt: Der Satz in [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)
 nennt für den angemeldeten Verbraucher mit Adapter keine Ausnahme. Die Entscheidung gilt unter der Annahme, dass das
-Lastenheft die ausdrückliche Erklärung nachträgt; bis dahin ist sie eine Festlegung der Spezifikation über den Wortlaut
-hinaus.
+Lastenheft die ausdrückliche Erklärung als Ausnahme nachträgt (eine Lockerung des Wortlauts, keine neue Zusage); bis
+dahin ist sie eine Festlegung der Spezifikation über den Wortlaut hinaus.
 
-**Hingenommene Bedrohung.** Instanzen erklären verschiedene Verbraucher, oder ein erklärter Verbraucher, der dauerhaft
-nicht annimmt, hält spätere Nachrichten der Rolle auf, auch für die übrigen erklärten. Die Fälschung einer Nachricht
+**Hingenommene Bedrohungen.** Instanzen erklären verschiedene Verbraucher, oder ein erklärter Verbraucher, der dauerhaft
+nicht annimmt, hält spätere Nachrichten der Rolle auf, auch für die übrigen erklärten. Der erklärte Verbraucher erhält
+die Ereignisse aller Mandanten in jeder Komposition ohne Sicherheitskontext. Die Fälschung einer Nachricht
 und die Mitnahme eines nicht erklärten Verbrauchers sind dagegen gemindert (`THR-077`, `SEC-99`, `E2E-049`).
 
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Abweichende Erklärungen der Instanzen; ein erklärter Verbraucher hält die übrigen auf | `ARC-057`, `ARC-104` | Dieselbe Voraussetzung wie bei der Zustellung im Prozess (alle Instanzen führen dieselben Verbraucher); der Betreiber verantwortet die Komposition; Prozesse und Neuberechnung haben eigene Abonnements und bleiben unberührt; jeder gescheiterte Versuch zählt in Metrik und Log | ein Betreiber meldet einen Fall, in dem ein erklärter Verbraucher einen anderen aufhielt oder eine Instanz einen Typ nicht führte (Messgröße: ein Fall) |
+| Der erklärte Verbraucher erhält die Ereignisse jedes Mandanten ohne Sicherheitskontext, auch neben dem Broker | `ARC-057`, `ARC-104` | Er ist Code der Anwendung in der gemeinsamen JVM, den allein die Komposition anmeldet und erklärt; die Hülle trägt keine Werte, Pseudonyme und Urheber, und er erhält allein die Typen seiner Anmeldung; dieselbe Lage wie bei der Zustellung im Prozess, nur über den Broker | ein Betreiber meldet einen Fall, in dem ein Verbraucher Ereignisse eines Mandanten verarbeitete, die er nicht sehen durfte (Messgröße: ein Fall), oder das Lastenheft eine Trennung der Ereignisse nach Mandant für Verbraucher verlangt |
 
 ## Entscheidung
 
@@ -95,8 +97,9 @@ Empfangs nach der Bestätigung des Brokers zugestellt bekommen**.
 - Negativ: Das Abonnement `blf_<INSTALLATION_ID>_consumer` bleibt beim Broker, auch wenn eine spätere Initialisierung
   keine Erklärung nennt; der Betreiber entfernt es.
 - Folgepflicht: Die Anwenderdokumentation nennt die Erklärung, den Namen des Abonnements und die Rechte am Broker, die
-  Idempotenz und die Voraussetzung, dass alle Instanzen dieselben Verbraucher erklären. Das Lastenheft zieht die
-  Ausnahme nach.
+  Idempotenz und die Voraussetzung, dass alle Instanzen dieselben Verbraucher erklären. Das Lastenheft trägt die
+  Ausnahme zu [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nach
+  (Lockerung, keine neue Zusage).
 
 ## Fitness Function (falls maschinell prüfbar)
 
