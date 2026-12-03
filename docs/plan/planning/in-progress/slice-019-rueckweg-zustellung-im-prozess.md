@@ -72,7 +72,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/`, `docs/user/` | update | Betreiberhandlung samt Pflichtfall |
+| `spec/specification.md` (`SPEC-492` Nr. 7 e), `SPEC-428`, `SPEC-123`, `SPEC-354`, Fehlercodes) | update | Betreiberhandlung: Angabe bei der Initialisierung, Abweisung mit vorhandenen Codes, Audit-Ereignis |
+| `spec/specification.md` (`E2E-048`, `SEC-86`, `THR-063`, Rückverfolgbarkeit) | update | Pflichtfall zu Handlung und Abweisung, Bedrohung mit Ausgang gemindert |
+| `docs/plan/adr/0079-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (Proposed), Nachzug des Weges zurück in der Vorgängerin, Index |
+| `docs/user/betrieb-messaging.md`, `docs/user/komposition.md` | update | Pflichten des Betreibers, Verweis statt „kein Weg zurück“ |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -103,7 +106,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung hat ein versehentlicher Start mit Broker keinen vorgesehenen Ausweg. — **Ausgang:** bei Closure.
+- Bis zur Umsetzung hat ein versehentlicher Start mit Broker keinen vorgesehenen Ausweg. — **Ausgang:** entfallen;
+  Träger: die Angabe `deliveryReturn` (`SPEC-492` Nr. 7 e)), geprüft von `E2E-048`.
+- Die Lastenheft-Zeile „Eine Rückkehr zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt“
+  ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)) steht neben einer
+  Handlung, die sie ausführt; liest der Review sie als Widerspruch statt als offene Stelle, braucht es einen
+  eigenen, reviewten Change des Lastenhefts. — **Ausgang:** weiter offen; Träger: Entscheidung des Reviews, bei
+  Closure.
+
+Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): `THR-063` ist
+gemindert (`SEC-86`, `E2E-048`), die Fehlbedienung des Betreibers bei offenem Ausgang ist hingenommen in
+[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
 
 ## 7. Closure-Notiz
 
