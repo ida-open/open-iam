@@ -11,7 +11,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Berührte Spec-Stellen:** `SPEC-358` (Nr. 1) · `SPEC-507` (Nr. 4) · `SPEC-506` (Nr. 5, Nr. 8, Nr. 9) ·
 `SPEC-450` (Nr. 2 i)) · `SPEC-231` · Bedrohungsregister (`THR-061`) · `SPEC-508` (`SF-E2E-018`, `SF-E2E-019`)
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Zweig slice-131)
 
 **Autor:** Claude Code (Architect). **Datum:** 2026-12-03.
 
