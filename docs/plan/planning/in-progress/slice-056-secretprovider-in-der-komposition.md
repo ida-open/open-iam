@@ -170,11 +170,11 @@ danach verworfen. „Rot“ zählt die verschiedenen roten Fälle.
 | M22 | Verfahren `EC` aus der Liste der Schlüssel gestrichen | Schlüssel nach PKCS #8 | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN) |
 | M23 | `privateKey` und `certificateChain` vertauscht | Zuordnung der Felder | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN) |
 | M24 | `clientId` und `clientSecret` vertauscht | Zuordnung der Felder | 1: `DateiSecretProviderTest` (Art CLIENT_CREDENTIALS) |
-| M14 | `Basiskomposition.binden`: Referenz ohne Provider durchgelassen | `PORT_NOT_CONFIGURED` ohne Provider | 1: `BasiskompositionTest` (ohne Provider) |
+| M14 | `Basiskomposition.binden`: Referenz ohne Provider durchgelassen | `PORT_NOT_CONFIGURED` ohne Provider | 2: `BasiskompositionTest` (ohne Provider; abgeleitete Konfiguration) |
 | M15 | `targetBindings` nach dem Vorrat der Verbindungen gebunden | vor dem Zugriff auf die Datenhaltung | 2: `BasiskompositionTest` (ohne Provider; ohne Pfad) |
 | M16 | `binden` reicht einen anderen Provider als den der Komposition | Weitergabe an den Connector | 1: `BasiskompositionTest` (reicht ihren Provider) |
-| M17 | Prüfung der Pfade des `DateiSecretProvider` entfernt | Referenz ohne Pfad | 1: `BasiskompositionTest` (ohne Pfad) |
-| M20 | anderer Fehlercode statt `PORT_NOT_CONFIGURED` | Fehlercode | 2: `BasiskompositionTest` (ohne Provider; ohne Pfad) |
+| M17 | Prüfung der Pfade des `DateiSecretProvider` entfernt | Referenz ohne Pfad | 2: `BasiskompositionTest` (ohne Pfad; Referenz in Konfiguration und Bindung) |
+| M20 | anderer Fehlercode statt `PORT_NOT_CONFIGURED` | Fehlercode | 3: `BasiskompositionTest` (ohne Provider; ohne Pfad; abgeleitete Konfiguration) |
 | P1 | `OrderProcessor.read`: Fang von `Exception` auf `IOException` verengt | Provider scheitert: `RETRYABLE` | 1: `ProviderAusfallTest` (Lesen) |
 | P2 | `OrderProcessor.execute`: Fang verengt | Provider scheitert: `RETRYABLE` | 2: `ProviderAusfallTest` (vor dem Schreiben; nach dem Schreiben) |
 | P3 | `execute`: nach gesendetem Schreiben `RETRYABLE` statt `OUTCOME_UNKNOWN` | unbekannter Ausgang | 1: `ProviderAusfallTest` (nach dem Schreiben) |
@@ -184,11 +184,11 @@ danach verworfen. „Rot“ zählt die verschiedenen roten Fälle.
 | N21 | `files[ref] ?: files.values.firstOrNull()` | Datei einer Referenz nie für eine andere | 1: `DateiSecretProviderTest` (zwei Referenzen) |
 | N8 | `ZielKonfiguration.mit` verliert `secretRefs` | Weitergabe der Referenzen | 1: `BasiskompositionTest` (abgeleitete Konfiguration) |
 | N26 | `keycloak(secret = …)` bindet fest `KEYCLOAK_SECRET` | Weitergabe der Referenz | 1: `BasiskompositionTest` (Referenz des Ziels) |
-| N2 | Feldtyp: `value?.toString()` statt `as? String` | Wert ist Text | 1: `ProviderAusfallTest` (Lesen)0 |
-| N4 | Verfahren der Schlüssel nur `EC` | RSA-Schlüssel | 1: `ProviderAusfallTest` (Lesen)1 |
-| F9a | `bytes.size >= MAX_BYTES` | Rand der Größe | 1: `ProviderAusfallTest` (Lesen)2 |
-| F9b | `readAllBytes` statt begrenztem Lesen | begrenztes Lesen | 1: `ProviderAusfallTest` (Lesen)3 |
-| L1 | Log in `unavailable` entfernt | Log mit Referenz und Pfad | 1: `ProviderAusfallTest` (Lesen)4 |
+| N2 | Feldtyp: `value?.toString()` statt `as? String` | Wert ist Text | 1: `DateiSecretProviderTest` (Abweichungen je Art) |
+| N4 | Verfahren der Schlüssel nur `EC` | RSA-Schlüssel | 1: `DateiSecretProviderTest` (RSA-Schlüssel) |
+| F9a | `bytes.size >= MAX_BYTES` | Rand der Größe | 1: `DateiSecretProviderTest` (MAX_BYTES) |
+| F9b | `readAllBytes` statt begrenztem Lesen | begrenztes Lesen | Executor-Absturz: `OutOfMemoryError` des Test-Executors am Pfad `/dev/zero` (`DateiSecretProviderTest`, Gerät), keine Zusicherung |
+| L1 | Log in `unavailable` entfernt | Log mit Referenz und Pfad | 1: `DateiSecretProviderTest` (Log) |
 | D1 | `keycloak(...)` baut den Connector mit einem Provider, der nichts liefert, statt mit dem der Komposition | Durchstiche nehmen den Provider aus der Komposition | 10 von 13: `KeycloakDurchstichTest` (`make durchstich-keycloak`) |
 
 ### Benannt statt gebaut
@@ -233,7 +233,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) wird anders angenommen als mit Nr. 9, sodass die
-  Komposition keinen Provider annimmt — **Ausgang:** bei Closure; dann ist DoD Punkt 2 neu zu schneiden.
+  Komposition keinen Provider annimmt — **Ausgang:** bei Closure; Vorschlag: entfallen, denn die ADR steht auf
+  `Accepted` mit Nr. 9 und die Komposition nimmt den Provider an.
 
 - **Ausnahme des Providers:** `SecretUnavailable` verlässt `KeycloakTarget` unklassifiziert; `RETRYABLE` bzw.
   `OUTCOME_UNKNOWN` entsteht im Fang des Aufrufers (`OrderProcessor.read` und `execute`,
@@ -261,6 +262,15 @@ bestätigt.
   „keinen geheimen Wert“. **Ausgang:** geklärt (Entscheid des Architects); die Closure bestätigt.
 - Der Lauf wählte für `KEY_AND_CERTIFICATE_CHAIN` die Typen `PrivateKey` und `X509Certificate` im Port `blf-api`; die
   Spezifikation nennt sie jetzt (`SPEC-095` f)). **Ausgang:** entfallen.
+
+- **Rückruf `OFF` am Aufruf von `keycloak(...)`:** Der Parameter `revocation` ist ohne Begründung und Audit-Ereignis
+  setzbar, obwohl `SPEC-293` `OFF` als Lockerung mit beidem nennt; ein Fall hält allein Voreinstellung `REQUIRE` und
+  Weitergabe. **Ausgang:** weiter offen; Träger: Roadmap, Zeile `wave-006-adapter` („Sichtbarkeit des abgeschalteten
+  Rückrufs“), Trigger wie dort.
+- **Negativfälle je Art:** Der Pfad bis `JsonReader` ist für alle Arten derselbe (`load`); jede Art trägt leere,
+  abgeschnittene und ungültige Dateien, eine art-spezifische Mutation fuhr der Lauf nicht. **Ausgang:** hingenommen.
+- **Fall `/dev/zero`:** Er hält das begrenzte Lesen als Absturz des Test-Executors, nicht als Zusicherung
+  (Mutation F9b); ein Fall mit einer wachsenden Datei ist nicht prüfbar. **Ausgang:** hingenommen.
 
 ## 7. Closure-Notiz
 

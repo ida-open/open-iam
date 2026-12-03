@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import java.lang.System.Logger.Level
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -112,6 +113,8 @@ class DateiSecretProviderTest {
         for ((name, content) in tokens) assertUnavailable("BEARER_TOKEN $name", SecretKind.BEARER_TOKEN, file(content))
 
         val clients = mapOf(
+            "leer" to "",
+            "abgeschnitten" to "{\"clientId\":\"test-client\",\"clientSecret\":\"$leak",
             "clientSecret fehlt" to json("clientId" to leak),
             "clientId leer" to json("clientId" to "", "clientSecret" to leak),
         )
@@ -175,6 +178,15 @@ class DateiSecretProviderTest {
     }
 
     @Test
+    fun `eine leere oder abgeschnittene Datei der Art KEY_AND_CERTIFICATE_CHAIN laesst resolve ohne Wert scheitern`() {
+        val own = TestZertifikate.erzeugen("eigenes", directory)
+        val complete = json("privateKey" to own.keyPem, "certificateChain" to own.certificatePem)
+
+        assertUnavailable("leer", SecretKind.KEY_AND_CERTIFICATE_CHAIN, file(""))
+        assertUnavailable("abgeschnitten", SecretKind.KEY_AND_CERTIFICATE_CHAIN, file(complete.dropLast(40)))
+    }
+
+    @Test
     fun `ein RSA-Schluessel mit Kette wird angenommen`() {
         val own = TestZertifikate.erzeugen("rsa-eigenes", directory, rsa = true)
         val content = json("privateKey" to own.keyPem, "certificateChain" to own.certificatePem)
@@ -227,13 +239,13 @@ class DateiSecretProviderTest {
         val logger = object : System.Logger {
             override fun getName() = "test"
 
-            override fun isLoggable(level: System.Logger.Level) = true
+            override fun isLoggable(level: Level) = true
 
-            override fun log(level: System.Logger.Level, bundle: ResourceBundle?, msg: String?, thrown: Throwable?) {
+            override fun log(level: Level, bundle: ResourceBundle?, msg: String?, thrown: Throwable?) {
                 entries += "$level $msg ${thrown?.message}"
             }
 
-            override fun log(level: System.Logger.Level, bundle: ResourceBundle?, format: String?, p: Array<out Any?>?) {
+            override fun log(level: Level, bundle: ResourceBundle?, format: String?, p: Array<out Any?>?) {
                 entries += "$level $format"
             }
         }
