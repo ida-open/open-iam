@@ -85,10 +85,53 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` | update | Parameter, Rückgaben und Ausnahmen von `PseudonymVault` und `PseudonymKeyProvider` nach der Festlegung |
-| `blf/testing/blf-testing/src/main` | update | `VLT-CT` und `PKP-CT`: Fälle prüfen die festgelegte Form statt „jede Ausnahme“; neue Fälle je Festlegung |
-| `blf/testing/blf-testing/src/test` | update | Doubles und Katalog `PseudonymDefect`: je Festlegung ein Einbau, der den Fall rot färbt |
+| `blf/ports/blf-api/src/main` (`PseudonymVault.kt`, `PseudonymKeys.kt`) | update | `eraseTenant` nimmt `limit` und nennt die Zahl; `keyState` liefert nie `null`; Abweisung, unbekannter Eintrag und Ausnahmen stehen im KDoc |
+| `blf/testing/blf-testing/src/main` (`PseudonymVaultContract.kt`, `PseudonymKeyContract.kt`) | update | `VLT-CT-06` und `PKP-CT-05` neu; `VLT-CT-02`, `ISO-04`, `PKP-CT-02`, `ISO-01` prüfen die festgelegte Form statt „jede Ausnahme“ |
+| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`, `PseudonymContracts.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau, der den Fall rot färbt; Fixture-Liste |
+| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren: Form von `insert`, `addRef`, `release`, `reseal`, `eraseTenant`, `activeKeyId`, `keyState` |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Gemessen vor dem Code:** `PseudonymVault.eraseTenant(tx, tenantId)` ohne `limit` und ohne Ergebnis, `keyState` mit
+Rückgabe `PseudonymKeyState?`; `insert`, `addRef`, `reseal`, `release` stimmen der Form nach (Parameter, Rückgabe `Unit`;
+`find` und `get` `VaultEntry?`) mit `SPEC-236` Nr. 8 überein. Das Double lässt `addRef` und `reseal` für einen
+unbekannten Eintrag still zurückkehren und weist ein doppeltes `insert` mit `IllegalStateException` ab; kein Aufrufer
+von `eraseTenant` und `keyState` außerhalb von `blf-testing` (`grep`).
+
+**Festlegung gegen Form (Beleg je Stelle, `SPEC-236` Nr. 8):** a) Typen: Stand gleich (`token` Text, `mac` und `sealed`
+Bytes, `refCount` `Long`). b) `find`, `get`: `VaultEntry?`, gleich. c) `insert`: `StoreViolation`
+`UNIQUENESS_VIOLATED` mit `typeId` und `attributeId`: **Abweichung**, Double und Fall nachgezogen. d) `addRef`, `reseal`
+für Unbekanntes: Ausnahme: **Abweichung** im Double. e) `release`: Erfolg ohne Wirkung, gleich im Double, im Fall neu.
+f) `reseal` und Eindeutigkeit: Fall neu. g) `eraseTenant(…, limit): Int`: **Abweichung** der Signatur. h) `activeKeyId`
+Ausnahme, `keyState` nie `null`: **Abweichung** der Signatur (`PseudonymKeyState`), Fälle neu.
+
+**Fälle und die Mutation, die sie rot färbt (`PseudonymDefect`):**
+
+| Festlegung | Fall | Einbau |
+|---|---|---|
+| c) Form der Abweisung | `VLT-CT-02`, `ISO-04` | `VAULT_DUPLICATE_WRONG_CODE`, `VAULT_DUPLICATE_WITHOUT_CONTEXT`, bestehende `VAULT_DUPLICATE_SILENT` |
+| d) `addRef`/`reseal` unbekannt | `VLT-CT-06` | `VAULT_ADDREF_UNKNOWN_SILENT`, `VAULT_RESEAL_UNKNOWN_SILENT`, Meldung: `VAULT_FAILURE_MESSAGE_LEAKS_SEALED` |
+| e) `release` unbekannt | `VLT-CT-06` | `VAULT_RELEASE_UNKNOWN_THROWS`, `VAULT_RELEASE_IGNORES_ATTRIBUTE` |
+| f) `reseal` auf fremden Suchschlüssel | `VLT-CT-06` | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP` |
+| g) `limit` (Rand: gleich, darüber, leer) | `VLT-CT-06`, `VLT-CT-05` | `VAULT_ERASE_IGNORES_LIMIT`, `VAULT_ERASE_COUNT_IS_LIMIT`, `VAULT_ERASE_ONE_OVER_LIMIT`, `VAULT_ERASE_ONE_UNDER_LIMIT` |
+| h) `activeKeyId` ohne aktiven | `PKP-CT-05` | `ACTIVE_KEY_IGNORES_REVOCATION`, `ACTIVE_KEY_EMPTY_WHEN_NONE` |
+| h) `keyState` unbekannt/fremd/vernichtet | `PKP-CT-05`, `PKP-CT-02`, `ISO-01` | `KEY_STATE_UNKNOWN_EMPTY`, `KEY_STATE_DESTROYED_THROWS`, bestehende `KEY_STATE_IGNORES_TENANT` |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- `eraseTenant` mit `limit` 0 oder negativ: `SPEC-236` Nr. 8 g) nennt ihn nicht; kein Fall, kein Verbot im Double
+  (Lücke G-165-1).
+- `reseal` mit einem Suchschlüssel, den der Eintrag selbst schon trägt: Nr. 8 f) sagt „neuer Suchschlüssel“ und ersetzt
+  zugleich alle; ob der eigene unveränderte zulässig ist, steht nicht da; kein Fall (Lücke G-165-2).
+- `insert` mit `refCount` 0 oder negativ: Nr. 2 entfernt Einträge bei 0, Nr. 8 c) legt „mit seinem `refCount`“ an; kein
+  Fall (Lücke G-165-3).
+- `activeKeyId` bei nur ruhenden oder nur vernichteten Schlüsseln und die Wahl unter mehreren möglichen aktiven: Der Fall
+  nennt nur „alle widerrufen oder kompromittiert“ (Nr. 1 c) `PKP-CT-05`); die Wahl bestimmt die Aktivierung hinter dem
+  Port, nicht der Vertrag; kein Fall (Lücke G-165-4).
+- „Die Meldung trägt kein Schlüsselmaterial“ am Schlüsselsatz: Das Material ist hinter dem Port nicht lesbar; geprüft
+  ist allein die Meldung des Tresors (Klartext ist dort nicht vorhanden, geprüft sind Siegelung und `mac`).
+- Tresor und Schlüsselsatz im Persistenzadapter: `wave-003-persistenz`.
+
+**Gelesen wurden** `SPEC-236` Nr. 1 bis 8, `SPEC-237` Nr. 4, `SPEC-500` (`VLT-CT-06`), `SPEC-441` Nr. 4 c) und d).
 
 ## 4. Trigger
 
