@@ -10,8 +10,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-382` Nr. 7 · `SPEC-239` Nr. 2 d) · `PSEUDO-E2E-018`,
-`PSEUDO-E2E-019` · Sicht `ARC-043` und die Zeile zur nicht auswertbaren Policy · `docs/user/ziele-und-quellen.md`
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-137` Nr. 11 c) (4) · `SPEC-138` Nr. 5 · `SPEC-210` ·
+`SPEC-239` Nr. 2 c) bis e) · `SPEC-382` Nr. 7 · `PSEUDO-E2E-018`, `-019`, `-022`, `POL-E2E-034` · Historie · Sicht
+`ARC-043`, `ARC-005` (Sequenz) und die Zeile zur nicht auswertbaren Policy · `docs/user/ziele-und-quellen.md`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-101`)
 
