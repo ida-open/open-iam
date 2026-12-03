@@ -3857,13 +3857,13 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
    `identities` am Zielobjekt, je Eintrag. Ohne Erlaubnis ist die Abfrage `ACCESS_DENIED` und wird protokolliert
    (SPEC-128).
 5. **Offenlegung:** Ein Objekt oder eine Identität, die der Aufrufer nicht lesen darf, verhält sich in jeder Abfrage
-   über andere wie eine nicht vorhandene Kennung: Eintrag bzw. Aufruf von `check`, `explain`, `identities` und `objects`
-   enden mit dem Code, den SPEC-126 für eine nicht vorhandene Kennung bestimmt (`ACCESS_DENIED` bzw.
-   `OBJECT_NOT_FOUND`). Antworten und Fehler tragen keine Attributwerte, pseudonymisierte auch nicht als Klartext. In
-   einer Erklärung steht eine Regel, deren Bedingung oder Weg einen Wert, ein Objekt oder eine Identität liest, die der
-   Aufrufer nicht lesen darf, ohne `ruleId` und ohne Bestandteile als `undisclosed`. Fragt der Aufrufer über sich selbst
-   nach einem Objekt, das er nicht lesen darf, nennt die Erklärung allein das Ergebnis mit `NO_PERMIT` bzw.
-   `undisclosed`.
+   über andere wie eine nicht vorhandene Kennung, außer bei der Entscheidung `FAILED` (SPEC-126): Eintrag bzw. Aufruf
+   von `check`, `explain`, `identities` und `objects` enden mit dem Code, den SPEC-126 für eine nicht vorhandene Kennung
+   bestimmt (`ACCESS_DENIED` bzw. `OBJECT_NOT_FOUND`). Antworten und Fehler tragen keine Attributwerte, pseudonymisierte
+   auch nicht als Klartext. In einer Erklärung steht eine Regel, deren Bedingung oder Weg einen Wert, ein Objekt oder
+   eine Identität liest, die der Aufrufer nicht lesen darf, ohne `ruleId` und ohne Bestandteile als `undisclosed`. Fragt
+   der Aufrufer über sich selbst nach einem Objekt, das er nicht lesen darf, nennt die Erklärung allein das Ergebnis mit
+   `NO_PERMIT` bzw. `undisclosed`.
 6. **Erklärung und Stapel:** `matched` nennt jede zutreffende Regel; bei `DENY` ohne Verbot steht `reason` `NO_PERMIT`.
    Bei nicht aktiver Identität steht allein `identityStatus` `NOT_ACTIVE`, ohne Zustand, Grund oder Code. `limits` nennt
    Tiefe und Aufwand. `check` und `simulate` nehmen höchstens `POLICY_BATCH_MAX` (SPEC-394) Einträge (sonst
@@ -18583,3 +18583,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `THR-035`: Weitergabe durch einen berechtigten Abrufer als Grenze der Gegenmaßnahme genannt |
 | 2026-12-03 | Grenzen zu Bedrohungen an Identitäten und Quellen: Löschen durch Berechtigte (SPEC-226 Nr. 8), dieselbe Person nur nach Zuordnung (SPEC-348 Nr. 13), Wert vor der Abbildung des Abgleichsmerkmals (SPEC-365 Nr. 4 f)); `THR-025`, `THR-027`, `THR-029`, `THR-044`, `THR-052` nennen, was nicht verhindert wird |
 | 2026-12-03 | `THR-048`: der Code ist unterscheidbar, die Antwortzeit gleicht das Framework nicht an (SPEC-113) |
+| 2026-12-03 | Offenlegung in den Abfragen über andere: bei der Entscheidung `FAILED` gilt der Code nach SPEC-126 |
