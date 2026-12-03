@@ -36,6 +36,9 @@ class ContractGateTest {
             ),
             "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
+            "audit-chain-store" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-01", "ISO-03", "ISO-06"),
+            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "ISO-01", "ISO-03"),
+            "command-store" to listOf("PERS-CT-01", "PERS-CT-08", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         )
@@ -57,7 +60,8 @@ class ContractGateTest {
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         assertTrue(("recalculation-store" to "PERS-CT-12") in partial, "$partial")
-        assertTrue(("unit-of-work" to "ISO-07") in partial, "$partial")
+        assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
+        assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
         assertTrue(report.toJson().contains("\"teil\":\"nur due;"), report.toJson())
     }

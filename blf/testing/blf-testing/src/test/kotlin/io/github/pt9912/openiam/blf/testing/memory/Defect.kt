@@ -95,6 +95,57 @@ enum class Defect {
     /** Alle Ketten teilen sich Kopf und Sperre. */
     CHAIN_SHARED,
 
+    /** `find` mit Sperre liest den Satz vor dem Warten auf die Sperre und liefert diesen Stand. */
+    REGISTRY_READS_BEFORE_LOCK,
+
+    /** Ein Fehler des Geltungsraums ist eine untypisierte Ausnahme statt `ScopeViolation`. */
+    REGISTRY_SCOPE_ERROR_UNTYPED,
+
+    /** `insert` und `update` speichern die Einträge von `locks` nicht. */
+    REGISTRY_DROPS_LOCKS,
+
+    /** `ADVANCE` erhöht den Zähler nicht. */
+    COUNTER_NOT_ADVANCED,
+
+    /** Der Zähler vergleicht `expected` nicht mit dem Stand. */
+    COUNTER_EXPECTED_IGNORED,
+
+    /** `lock` sperrt den Schlüssel einer Aufzeichnung allein, wenn eine besteht. */
+    COMMAND_LOCK_ONLY_EXISTING,
+
+    /** `purge` entfernt auch Aufzeichnungen einer Prozessinstanz und eines Quellenlaufs. */
+    PURGE_REMOVES_ALL_CALLERS,
+
+    /** `purge` beachtet `limit` nicht. */
+    PURGE_IGNORES_LIMIT,
+
+    /** `purge` entfernt auch Aufzeichnungen, die nicht älter sind als die Grenze. */
+    PURGE_IGNORES_AGE,
+
+    /** `dropDigests` lässt den Digest stehen. */
+    DROP_DIGESTS_NOOP,
+
+    /** `removeByCaller` entfernt die Aufzeichnungen aller Aufrufer des Mandanten. */
+    REMOVE_BY_CALLER_ALL_CALLERS,
+
+    /** `eraseTenant` nennt die Zahl der Datensätze nicht, die es entfernt hat, sondern `limit`. */
+    ERASE_COUNT_IS_LIMIT,
+
+    /** `records` beachtet `after` nicht. */
+    RECORDS_IGNORE_AFTER,
+
+    /** `records` beachtet `limit` nicht. */
+    RECORDS_IGNORE_LIMIT,
+
+    /** `archive` nimmt den Anfang aus der Kette, statt ihn im Archiv zu halten. */
+    ARCHIVE_DROPS_RECORDS,
+
+    /** `remove` entfernt den Anfang nicht. */
+    REMOVE_NOTHING,
+
+    /** `remove` entfernt ein Ereignis mehr als den Anfang bis einschließlich `throughAuditId`. */
+    REMOVE_BEYOND,
+
     /** Der Commit scheitert, `execute` kehrt dennoch mit dem Ergebnis zurück. */
     COMMIT_FAILURE_SWALLOWED,
 

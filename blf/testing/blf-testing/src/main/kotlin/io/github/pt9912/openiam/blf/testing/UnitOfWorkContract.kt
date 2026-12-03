@@ -37,9 +37,7 @@ object UnitOfWorkContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-03", ::failedCommitIsNeverSuccess),
-        ContractCase("ISO-07", ::suspendWaitsForTheMutation).partial(
-            "ohne den Zustandswechsel SUSPEND (TenantRegistry.update ist nicht im Port)",
-        ),
+        ContractCase("ISO-07", ::suspendWaitsForTheMutation),
     )
 
     private fun UnitOfWorkSubject.find(id: UUID) =

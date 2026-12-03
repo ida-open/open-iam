@@ -34,7 +34,7 @@ class AuditLogSubject(
 /** Fälle des Ports `AuditLog` (`portId` [PORT_ID]) nach SPEC-441 Nr. 9 und SPEC-304 Nr. 1. */
 object AuditLogContract {
     const val PORT_ID = "audit-log"
-    private const val ROOT = "root"
+    internal const val ROOT = "root"
     private val tenantA = TransactionScope.Tenant(A)
     private val tenantB = TransactionScope.Tenant(B)
 
@@ -42,7 +42,7 @@ object AuditLogContract {
      * `AuditEventDraft` führt kein Feld `installationId` (SPEC-123 a)); das Ereignis der Installation trägt hier die
      * Kennung der Installation in `tenantId`.
      */
-    private val INSTALLATION = TenantId("contract-installation")
+    internal val INSTALLATION = TenantId("contract-installation")
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> AuditLogSubject): ContractReport =
@@ -50,13 +50,11 @@ object AuditLogContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-07", ::chainHasNoFork).partial(
-            "ohne AuditChainStore (lockHead, records); der Port ist im Bestand nicht deklariert",
-        ),
+        ContractCase("PERS-CT-07", ::chainHasNoFork),
         ContractCase("ISO-06", ::chainsAreSeparate),
     )
 
-    private fun draft(number: Long, tenantId: TenantId) = AuditEventDraft(
+    internal fun draft(number: Long, tenantId: TenantId) = AuditEventDraft(
         tenantId = tenantId,
         auditId = contractId(number),
         actor = Actor("https://idp", "contract-principal"),
@@ -68,7 +66,7 @@ object AuditLogContract {
     )
 
     /** Der Kern bildet den Hash; der Fall bildet ihn so, dass jede Verzweigung der Kette sichtbar wird. */
-    private fun seal(
+    internal fun seal(
         number: Long,
         tenantId: TenantId,
         seen: MutableList<AuditHead>,
@@ -111,8 +109,8 @@ object AuditLogContract {
     }
 
     /**
-     * Zwei gleichzeitige `append` ergeben eine Kette ohne Verzweigung; ein Abbruch lässt den Kopf unverändert (Teil von
-     * `PERS-CT-07`: `AuditChainStore` hat der Bestand nicht).
+     * Zwei gleichzeitige `append` ergeben eine Kette ohne Verzweigung; ein Abbruch lässt den Kopf unverändert. Den
+     * Kettenkopf sperrt auch `AuditChainStore.lockHead`; diesen Teil von `PERS-CT-07` führt [AuditChainStoreContract].
      */
     private fun chainHasNoFork(subject: AuditLogSubject) = with(subject) {
         concurrentAppends()

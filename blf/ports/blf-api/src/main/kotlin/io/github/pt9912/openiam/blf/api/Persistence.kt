@@ -29,14 +29,45 @@ enum class LockMode { NONE, SHARED, EXCLUSIVE }
 
 enum class TenantState { ACTIVE, SUSPENDED, DELETION_PENDING, DELETED }
 
-/** Mandantensatz, soweit der Weg ihn liest (SPEC-301 Nr. 1). */
-data class Tenant(val tenantId: TenantId, val state: TenantState, val version: Long)
+/** Zeitraum, in dem ein Mandant gesperrt war oder ist (SPEC-301 Nr. 1 f)); [until] fehlt, solange die Sperre gilt. */
+data class TenantLock(val from: Instant, val until: Instant? = null)
 
-/** Mandantensätze (SPEC-441 Nr. 3). */
+/**
+ * Mandantensatz, soweit der Weg ihn liest (SPEC-301 Nr. 1): ohne `since`, `deletionDueAt`, `erasureStartedAt`,
+ * `keyDestructionPending` und `recordedDestroyedKeys`. [locks] führt jeden Zeitraum der Sperre, Einträge entfallen nie.
+ */
+data class Tenant(
+    val tenantId: TenantId,
+    val state: TenantState,
+    val version: Long,
+    val locks: List<TenantLock> = emptyList(),
+)
+
+/** Fehler nach SPEC-441 Nr. 2 g): Der Mandant einer Operation passt nicht zum Geltungsraum der Transaktion. */
+class ScopeViolation : IllegalArgumentException("der Mandant passt nicht zum Geltungsraum")
+
+/** Code einer Verletzung der Datenhaltung (SPEC-441 Nr. 4). */
+enum class StoreViolationCode { UNIQUENESS_VIOLATED, OBJECT_REFERENCED, RELATION_INVALID }
+
+/** Verletzung, die ein Speicher an der auslösenden Operation meldet; ohne Werte und ohne fremde Kennungen. */
+class StoreViolation(
+    val code: StoreViolationCode,
+    val typeId: String? = null,
+    val attributeId: String? = null,
+    val relationTypeId: String? = null,
+) : RuntimeException(code.name)
+
+/** Mandantensätze (SPEC-441 Nr. 3); Geltungsraum nach Nr. 3 f): ein anderer Aufruf ist eine [ScopeViolation]. */
 interface TenantRegistry {
     fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant?
 
     fun insert(tx: Transaction, tenant: Tenant)
+
+    /**
+     * Ersetzt den Satz [Tenant.tenantId] feldweise unverändert, allein wenn die gespeicherte `version` gleich
+     * [expectedVersion] ist; sonst `false` ohne Wirkung. Den Wert von `version` setzt der Aufrufer (SPEC-441 Nr. 3 d)).
+     */
+    fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean
 
     /**
      * Die Mandanten im Zustand [state], ohne [state] alle, auch die in `DELETED`; aufsteigend nach der Bytefolge der
@@ -220,4 +251,84 @@ interface RecalculationStore {
      * Transaktion gesperrter fehlt.
      */
     fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob>
+}
+
+/** Zähler mit eigener Sperre (SPEC-441 Nr. 3 b)): der Rechtezähler und die Sperre je Regelpaket. */
+sealed interface CounterKey {
+    data object Rights : CounterKey
+
+    data class Package(val packageId: String) : CounterKey
+}
+
+/**
+ * Art der Sperre: `READ` sperrt nicht, `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion, `ADVANCE` sperrt
+ * ausschließlich und erhöht um 1 (SPEC-441 Nr. 3 a)).
+ */
+enum class CounterMode { READ, SHARED, EXCLUSIVE, ADVANCE }
+
+/** Zähler des Rechtezählers und der Regelpakete (SPEC-441 Nr. 3); jede Operation trägt den Mandanten. */
+interface CounterStore {
+    /**
+     * Der Stand des Zählers, ein noch nie erhöhter steht auf 0. Weicht er von [expected] ab, ist das
+     * [TransactionFailed.Kind.CONFLICT]. Nach `ADVANCE` ist es der Stand nach der Erhöhung (die Spezifikation legt es
+     * nicht fest); eine Eigenschaft des Falls ist er nicht, ihn liest ein `READ`.
+     */
+    fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long? = null): Long
+
+    /** Entfernt höchstens [limit] Zähler des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht. */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+
+/** Wer einen Befehl aufruft (SPEC-443 Nr. 8): ein Principal, eine Prozessinstanz oder der Lauf einer Quelle. */
+sealed interface CommandCaller {
+    data class Principal(val issuer: String, val principalId: String) : CommandCaller
+
+    data class Process(val instanceId: UUID) : CommandCaller
+
+    data class SourceRun(val runId: UUID) : CommandCaller
+}
+
+/** Schlüssel einer Aufzeichnung: je Mandant, Aufrufer, Operation und Kennung (SPEC-443 Nr. 2). */
+data class CommandKey(
+    val tenantId: TenantId,
+    val caller: CommandCaller,
+    val operation: String,
+    val commandId: String,
+)
+
+/**
+ * Aufzeichnung einer `commandId` (SPEC-443 Nr. 8). [result] ist die Antwort als kanonisches JSON ohne Attributwerte;
+ * [subjects] nennt die Objekte, deren Werte in [digest] eingegangen sind (SPEC-443 Nr. 7).
+ */
+data class CommandRecord(
+    val key: CommandKey,
+    val createdAt: Instant,
+    val digest: String?,
+    val macKeyId: String?,
+    val questions: List<Question>,
+    val result: String,
+    val subjects: List<UUID>,
+)
+
+/** Aufzeichnungen der `commandId` (SPEC-441 Nr. 8); jede Operation trägt den Mandanten. */
+interface CommandStore {
+    /** Sperrt den Schlüssel bis zum Ende der Transaktion, auch ohne Aufzeichnung, und liefert die festgeschriebene. */
+    fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord?
+
+    fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord)
+
+    /** Entfernt den Digest jeder Aufzeichnung, in deren [CommandRecord.subjects] [objectId] steht. */
+    fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
+
+    /** Entfernt jede Aufzeichnung des Aufrufers [caller]. */
+    fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
+
+    /**
+     * Entfernt höchstens [limit] Aufzeichnungen eines Principals, die älter sind als [createdUntil]; eine Aufzeichnung
+     * von genau [createdUntil] regelt die Spezifikation nicht.
+     */
+    fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int
+
+    /** Entfernt höchstens [limit] Aufzeichnungen des Mandanten und nennt ihre Zahl; 0 heißt, dass keine besteht. */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }

@@ -1,8 +1,11 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
 import io.github.pt9912.openiam.blf.testing.AuditLogSubject
 import io.github.pt9912.openiam.blf.testing.ClockSubject
+import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
 import io.github.pt9912.openiam.blf.testing.ContractTiming
+import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
@@ -25,6 +28,9 @@ class MemoryPersistence(val defect: Defect? = null, private val timing: Contract
     private val records = MemoryRecordStore(defect, table)
     private val tenants = MemoryTenantRegistry(defect)
     private val audit = MemoryAuditLog(database)
+    private val chain = MemoryAuditChainStore(database)
+    private val counters = MemoryCounterStore(defect)
+    private val commands = MemoryCommandStore(defect)
     private val secrets = MemorySecrets(defect)
     private val clock = MemoryClock(defect)
 
@@ -43,6 +49,12 @@ class MemoryPersistence(val defect: Defect? = null, private val timing: Contract
     fun tenantRegistry() = TenantRegistrySubject(unitOfWork, tenants, timing)
 
     fun auditLog() = AuditLogSubject(unitOfWork, audit, audit.reader, timing)
+
+    fun auditChainStore() = AuditChainStoreSubject(unitOfWork, audit, chain, timing)
+
+    fun counterStore() = CounterStoreSubject(unitOfWork, counters, timing)
+
+    fun commandStore() = CommandStoreSubject(unitOfWork, commands, timing)
 
     fun secretProvider() = SecretProviderSubject(secrets.provider, secrets)
 

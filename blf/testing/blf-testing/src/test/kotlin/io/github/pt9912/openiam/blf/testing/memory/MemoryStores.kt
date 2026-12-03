@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.testing.OutboxReader
@@ -53,7 +55,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
         tx.requireScope(tenantId)
         val key = key(tenantId, instance.typeId, instance.objectId)
-        if (tx.memory().get(key) != null) throw MemoryUniquenessViolation()
+        if (tx.memory().get(key) != null) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId)
         tx.memory().put(key, instance)
     }
 

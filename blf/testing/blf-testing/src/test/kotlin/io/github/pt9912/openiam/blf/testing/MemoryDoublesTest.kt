@@ -1,34 +1,121 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
-import io.github.pt9912.openiam.blf.testing.memory.MemoryUniquenessViolation
-import io.github.pt9912.openiam.blf.testing.memory.ScopeMismatch
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 
 /** Die Testdoubles halten, was die Spezifikation für jeden Speicher festlegt und kein Fall prüft. */
 class MemoryDoublesTest {
     private val persistence = MemoryPersistence()
     private val objects = persistence.objectStore()
+    private val relations = persistence.relationStore()
+    private val outbox = persistence.outboxStore()
+    private val jobs = persistence.recalculationStore()
+    private val records = persistence.recordStore()
+    private val counters = persistence.counterStore()
+    private val commands = persistence.commandStore()
 
     @Test
     fun `ein mandantengebundener Speicher weist im Geltungsraum des Mandanten einen anderen Mandanten ab`() {
-        assertThrows<ScopeMismatch> {
+        assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 objects.store.insert(tx, B, contractObject(contractId(1), 1, "x"))
             }
         }
-        assertThrows<ScopeMismatch> {
+        assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
             }
         }
     }
+
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "contract-principal")))
+
+    private fun job(id: Long) = RecalculationJob(
+        tenantId = B, jobId = contractId(id), objectId = contractId(id), typeId = "contract-object",
+        ruleVersion = RuleVersion("contract-package", "1"), causeId = contractId(id), causeVersion = 1, causes = causes,
+        status = RecalculationStatus.PENDING, attempts = 0, nextRunAt = Instant.EPOCH, leaseVersion = 1, leaseUntil = null,
+    )
+
+    private fun commandKey(tenantId: TenantId) = CommandKey(tenantId, CommandCaller.Process(contractId(1)), "op", "id")
+
+    /** Jede Operation jedes mandantengebundenen Speichers, im Geltungsraum von A mit dem Mandanten B aufgerufen. */
+    private val foreignCalls: Map<String, (Transaction) -> Unit> = linkedMapOf(
+        "ObjectStore.update" to { tx -> objects.store.update(tx, B, contractObject(contractId(1), 2, "x"), 1) },
+        "RelationStore.insert" to { tx ->
+            relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1))
+        },
+        "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1) },
+        "RelationStore.bySource" to { tx -> relations.store.bySource(tx, B, "rel", contractId(2), null, 10) },
+        "RelationStore.byTarget" to { tx -> relations.store.byTarget(tx, B, "rel", contractId(3), 10) },
+        "OutboxStore.append" to { tx ->
+            outbox.store.append(
+                tx, B,
+                OutboxEntry(contractId(1), contractId(2), Instant.EPOCH, "t", "k", emptyMap(), ByteArray(1), "d", causes),
+            )
+        },
+        "RecalculationStore.find" to { tx -> jobs.store.find(tx, B, contractId(1), false) },
+        "RecalculationStore.insert" to { tx -> jobs.store.insert(tx, B, job(1)) },
+        "RecalculationStore.update" to { tx -> jobs.store.update(tx, B, job(1), 1) },
+        "RecalculationStore.due" to { tx -> jobs.store.due(tx, B, Instant.EPOCH, 10) },
+        "RecordStore.get" to { tx -> records.store.get(tx, B, records.table.name, listOf(TypedValue.Text("id")), LockMode.NONE) },
+        "RecordStore.insert" to { tx ->
+            records.store.insert(tx, B, records.table.name, Record(mapOf("id" to TypedValue.Text("id"))))
+        },
+        "RecordStore.find" to { tx ->
+            records.store.find(tx, B, records.table.name, RecordQuery(limit = 10))
+        },
+        "CounterStore.lock" to { tx -> counters.store.lock(tx, B, CounterKey.Rights, CounterMode.READ) },
+        "CounterStore.eraseTenant" to { tx -> counters.store.eraseTenant(tx, B, 1) },
+        "CommandStore.lock" to { tx -> commands.store.lock(tx, B, commandKey(B)) },
+        "CommandStore.put" to { tx ->
+            commands.store.put(tx, B, CommandRecord(commandKey(B), Instant.EPOCH, null, null, emptyList(), "{}", emptyList()))
+        },
+        "CommandStore.dropDigests" to { tx -> commands.store.dropDigests(tx, B, contractId(1)) },
+        "CommandStore.removeByCaller" to { tx -> commands.store.removeByCaller(tx, B, CommandCaller.Process(contractId(1))) },
+        "CommandStore.purge" to { tx -> commands.store.purge(tx, B, Instant.EPOCH, 1) },
+        "CommandStore.eraseTenant" to { tx -> commands.store.eraseTenant(tx, B, 1) },
+    )
+
+    @TestFactory
+    fun `jede Operation eines mandantengebundenen Speichers weist im Geltungsraum von A den Mandanten B ab`() =
+        foreignCalls.map { (name, call) ->
+            DynamicTest.dynamicTest(name) {
+                val failure = assertThrows<ScopeViolation> {
+                    objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx -> call(tx) }
+                }
+                assertEquals(false, failure.message.orEmpty().contains(B.value))
+            }
+        }
 
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
@@ -46,18 +133,19 @@ class MemoryDoublesTest {
         objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
             objects.store.insert(tx, A, contractObject(contractId(1), 1, "eins"))
         }
-        assertThrows<MemoryUniquenessViolation> {
+        val violation = assertThrows<StoreViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 objects.store.insert(tx, A, contractObject(contractId(1), 1, "zwei"))
             }
         }
+        assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation.code)
         val kept = objects.unitOfWork.read(A) { tx -> objects.store.find(tx, A, OBJECT_TYPE, contractId(1), false) }
         assertEquals(contractObject(contractId(1), 1, "eins"), kept)
     }
 
     @Test
     fun `die Meldung eines Fehlers des Geltungsraums nennt keinen Mandanten`() {
-        val failure = assertThrows<ScopeMismatch> {
+        val failure = assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 objects.store.find(tx, TenantId("contract-secret"), OBJECT_TYPE, contractId(1), false)
             }
