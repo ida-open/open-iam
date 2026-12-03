@@ -15,7 +15,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Berührte Spec-Stellen:** — (nur gelesen; `Schärft:` der ADR zeigt auf `SPEC-505` bis `SPEC-509`, `SPEC-358`,
 `SPEC-225`, `SPEC-452`)
 
-**Verantwortlich:** —
+**Verantwortlich:** w3 (Zweig slice-120)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
