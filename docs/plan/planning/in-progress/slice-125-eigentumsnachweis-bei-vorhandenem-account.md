@@ -12,7 +12,8 @@ Herkunft: Bedrohung F-14 aus Review und Verifikation von
 [slice-114](../done/slice-114-nacharbeit-zu-konto-und-sollzustand.md) §3 und §6.
 
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 10 c) · `SPEC-365` Nr. 3 d) · `SPEC-451` Nr. 4 · `SPEC-450` Nr. 2 g) ·
-`SPEC-363` Nr. 3 und Nr. 7 · `SPEC-364` Nr. 2 a) · `SPEC-123` g) — festgelegt (Architect);
+`SPEC-363` Nr. 3 und Nr. 7 · `SPEC-364` Nr. 2 a) · `SPEC-365` Nr. 2 d) · `SPEC-125` i) (1) · `SPEC-225` Nr. 1 ·
+`SPEC-123` g) — festgelegt (Architect);
 `SPEC-253` Nr. 10 d) (`MANAGED_TYPE_WRITE_REJECTED`) · `SPEC-138` Nr. 8 — gelesen, nicht geändert.
 Grenze der Bedrohung: `ARC-095` (Eigentumsnachweis) und `ARC-049` (Provisionierungs-Port).
 **Bedrohung:** `THR-085` im Bedrohungsregister der Spezifikation; Pflichtfall `SEC-103`.
@@ -35,16 +36,16 @@ System nicht gehört.* Gebaut wird Weg 2 (Wahl und Lesart unten); Weg 1 ist kein
 2. der Fund über `EXTERNAL_ID` zählt nur mit `account_of` zu einer Identität des Mandanten und dem Kennzeichen des
    Paars, nicht schon mit `everManaged`.
 
-**Wahl (Architect): Weg 2.** *Lesart von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k):*
-Der Satz nennt drei Nachweise des Eigentums — die gelieferte Kennung, die vorab gewählte Kennung, das Kennzeichen am
-Objekt — und sagt in `SPEC-365` Nr. 3 (Einleitung) wie im Lastenheft, dass die Übereinstimmung der Daten nie einer ist.
-Ein Objekt `account` ist keiner der drei; es spiegelt, was das Paar festhält. Weg 2 folgt dieser Aussage, indem er das
-`account` nirgends mehr als Quelle der Kennung zählt. Weg 1 ist keine Lesart von k), sondern eine Zugriffsregel des
-Typs, die allein in `SPEC-253` Nr. 10 d) steht, und dort nicht zur Wahl: Ein Weg, der `account` schreibt, verletzt die
-Spezifikation. Weg 1 ist die erste Linie, Weg 2 die zweite, die auch hält, wenn die erste einen fremden Stand
-hinterlässt. Begriff: Das „Kennzeichen des Paars“ des Weges 2 heißt in der Festlegung **Kennung des Paars**
-(`TargetPair.externalId`, `stableId`); das „Kennzeichen“ am Objekt aus k) (`ownershipMarker`) ist etwas anderes und
-bleibt dem Nachweis der Anlage.
+**Wahl (Architect): Weg 2.** *Lesart von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k):* Der
+Satz nennt drei Nachweise des Eigentums — die gelieferte Kennung, die vorab gewählte Kennung, das Kennzeichen am
+Objekt. Dass die Übereinstimmung der Daten nie einer ist, sagt allein `SPEC-365` Nr. 3, nicht das Lastenheft. Ein
+Objekt `account` ist keiner der drei; es spiegelt, was das Paar festhält. Die Festlegung präzisiert k) so (Lesart der
+Spezifikation, kein Zitat des Lastenhefts) und widerspricht ihm nicht: Sie zählt das `account` nirgends mehr als
+Quelle der Kennung. Weg 1 ist keine Lesart von k), sondern eine Zugriffsregel des Typs, die allein in `SPEC-253` Nr.
+10 d) steht, und dort nicht zur Wahl: Ein Weg, der `account` schreibt, verletzt die Spezifikation. Weg 1 ist die erste
+Linie, Weg 2 die zweite, die auch hält, wenn die erste einen fremden Stand hinterlässt. Begriff: Das „Kennzeichen des
+Paars“ des Weges 2 heißt in der Festlegung **Kennung des Paars** (`TargetPair.externalId`, `stableId`); das
+„Kennzeichen“ am Objekt aus k) (`ownershipMarker`) ist etwas anderes und bleibt dem Nachweis der Anlage.
 
 **Festlegung (Spezifikation, Architect):**
 
@@ -65,8 +66,8 @@ bleibt dem Nachweis der Anlage.
 **Bedrohung `THR-085`, Ausgang je Linie.** Stufe `Hoch` (gleiche Folge wie `THR-059`: Entzug und Deaktivierung am
 fremden Konto). Herstellbarer Aufbau und Gegenprobe: `SEC-103`.
 
-- **Zweite Linie — gemindert, mit diesem Slice:** `SEC-103` (b) bis (f); (g) ist die Gegenprobe. „Gemindert“ gilt erst,
-  wenn die Fälle laufen und je Bedingung eine Mutation sie rot färbt (DoD 1 und 2).
+- **Zweite Linie — gemindert, mit diesem Slice:** `SEC-103` (b) bis (g) und (j); (h) und (i) sind die Gegenproben.
+  „Gemindert“ gilt erst, wenn die Fälle laufen und je Bedingung eine Mutation sie rot färbt (DoD 1 und 2).
 - **Erste Linie — offen, Träger Roadmap:** `MANAGED_TYPE_WRITE_REJECTED` an den Objekt- und Relationsports
   (`blf-engine`) ist nirgends gebaut. Träger: die Zeile `wave-003-persistenz` (Wächter, Fall `SEC-103` (a) im Modul)
   und die Zeile `wave-007-kompositionen` (Fall in den Kompositionen); Trigger: Start der Welle. Bis dahin sagt das
@@ -98,14 +99,16 @@ kein Zustand, auf den der Slice wartet. Die Festlegung steht in der Spezifikatio
 
 Drei Liefer-Punkte:
 
-- [ ] **(1) Schutz nach der Festlegung:** Die Festlegung steht in der Spezifikation; gebaut ist sie (Quelle der Kennung
-      ist das Paar, nicht das `account`; Neuschreibung nach `SPEC-253` Nr. 10 c)). Ein Fall je Zusage und je Bedingung
-      von „geltend“, je Fall eine Mutation, rot: Weglassen von `everManaged`, `account_of`, `externalId` oder `stableId`
-      aus „geltend“ färbt je einen Fall rot, ebenso „immer neu schreiben“ (Gegenprobe) und „nie neu schreiben“.
-- [ ] **(2) Die Grenzen und die Leser (`SEC-103` (b) bis (g)):** Ein Fall hält je Grenze, dass der Zustand nach der
+- [ ] **(1) Schutz nach der Festlegung:** Die Festlegung steht in der Spezifikation; gebaut ist sie (Quelle der
+      Kennung ist das Paar, nicht das `account`; Neuschreibung nach `SPEC-253` Nr. 10 c)). Ein Fall je Zusage und je
+      Bedingung von „geltend“, je Fall eine Mutation, rot: Weglassen von `everManaged` (g), `account_of` (d),
+      `externalId` (b) oder `stableId` (e) aus „geltend“ färbt je einen Fall rot, ebenso „immer neu schreiben“ (h),
+      „nach der Nachführung messen“ (i) und „nie neu schreiben“. Die Bedingung „Mandant“ gibt es nicht.
+- [ ] **(2) Die Grenzen und die Leser (`SEC-103` (b) bis (j)):** Ein Fall hält je Grenze, dass der Zustand nach der
       Minderung gilt: ein `account` mit fremder oder nicht bestehender Kennung führt den Auftrag nicht, auch nicht den
       Sperrauftrag (c); die Bestandsaufnahme stuft ein fremdes Konto nicht `MANAGED` ein (b); nach einer Änderung des
-      Abgleichsmerkmals entsteht kein zweites Zielobjekt (f); die Gegenprobe (g) bleibt grün.
+      Abgleichsmerkmals entsteht kein zweites Zielobjekt (f); die Gegenproben (h) und (i) bleiben grün; ein nicht
+      geltendes `account` lässt das Löschen der Identität nicht zu (j).
 - [x] **(3) Bedrohungsregister:** Das Register in der Spezifikation führt die Bedrohung als `THR-085` mit dem
       Pflichtfall `SEC-103` (Beleg: Zeile `THR-085` und `SEC-103` in `spec/specification.md`, `make docs-check-host`
       grün); der Kopf nennt sie.
@@ -125,6 +128,7 @@ Stand des Plans: nach der Festlegung des Architect; der Lauf schreibt die Zeilen
 | `Accounts.kt` (`externalId`) | update | Quelle der Kennung ist `TargetPair.externalId`, nie die des `account`; `Accounts.externalId` liest das Paar (`SEC-103` (b), (c)) |
 | `Accounts.kt` (`verified`, KDoc) | update | `account` suchen unter der abgeleiteten Kennung; nicht geltend: **ersetzen** (Attribute nach `SPEC-253` Nr. 10 b), `x_`-Attribute bleiben, `account_of` ersetzt), Paar `everManaged`, `DRIFT_REPORTED` `ACCOUNT_REPLACED` in derselben Transaktion; der KDoc-Absatz „Zwei Grenzen gelten … Trigger“ entfällt (`SEC-103` (d) bis (f)) |
 | `OrderProcessor.kt`, `ProvisioningOrder.kt` (Paar), `schema/durchstich.sql` | update | Paar führt `external_id` und `stable_id` (`TargetPair`, Tabelle `iam_target_pair`: Spalte `stable_id` neu), nachgeführt mit jedem `VERIFIED`; die Leser der Kennung des `account` (Verschwundensein, `serviceExternalIds`, Einstufung, Erstübernahme, Ablösen) lesen das Paar |
+| `docs/user/ziele-und-quellen.md` | update, mit dem Bau | Tabelle der Werte von `finding`: `ACCOUNT_REPLACED` (steht erst mit dem gebauten Verhalten dort) |
 | `KontoEigentumTest` (Fälle `Grenze bis …`) | update | Die Fälle, die heute die Grenzen pinnen (R-4, R-4b, `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`), werden zu Fällen der Minderung; (g) ist die Gegenprobe; je Bedingung ein Fall |
 | `docs/reviews/<datum>-slice-125-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -163,7 +167,8 @@ und die Closure-Notiz nennt den Lerneintrag.
   Register führt dafür „Nicht verhindert“, und es braucht eine befristete Risikoakzeptanz des Security Owners (ADR
   `Proposed`, die Annahme trifft der Operator). Antwort „nein“: Das Register nennt den Umfang ausdrücklich. Bis zur
   Antwort führt das Register den Umfang weder so noch so. — **Ausgang:** weiter offen, Träger Operator-Entscheidung
-  (Trigger: Antwort des Operators); sie steht dann in der Closure-Notiz oder als Änderung des Registers.
+  (Trigger: Antwort des Operators); sie steht dann in der Closure-Notiz oder als Änderung des Registers. Artefakt
+  außerhalb des Plans: die Zeile `wave-005-iam` der Roadmap.
 
 ## 7. Closure-Notiz
 
