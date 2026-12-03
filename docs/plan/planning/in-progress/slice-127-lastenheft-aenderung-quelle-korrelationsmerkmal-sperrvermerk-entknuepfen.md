@@ -66,13 +66,13 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 
 ## 2. Definition of Done
 
-- [ ] A: Das Lastenheft trägt die vom Operator gewählte Option (A3 im Wortlaut der Freigabe; bei A1 allein
+- [x] A: Das Lastenheft trägt die vom Operator gewählte Option (A3 im Wortlaut der Freigabe; bei A1 allein
       steht keine Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
-- [ ] B: Das Lastenheft trägt die vom Operator gewählte Option (B1 im Wortlaut der Freigabe; bei B2 steht keine
+- [x] B: Das Lastenheft trägt die vom Operator gewählte Option (B1 im Wortlaut der Freigabe; bei B2 steht keine
       Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
-- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
+- [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün.
+- [x] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-356`, `SPEC-348` und `SEC-43` als
@@ -101,6 +101,10 @@ Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3). Die Spezifikations-F
 **Start** (`open` → `next`): Der Operator hat A und B entschieden — beobachtbar als Entscheidung in einer
 Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt — **und** der Version-Bump des
 Lastenhefts ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
+
+**Entscheidung** (Quelle: Operator, Freigabe „126–129, 131“ vom 2026-12-03, NATS): A: A1 und A3 — das Lastenheft
+ändert allein A3, A1 folgt in der Spezifikation; B: B1. Der Version-Bump 0.95.0 auf 0.96.0 mit Datum 2026-12-03 ist
+freigegeben.
 
 **Rückführungen — vorab benennen:**
 
