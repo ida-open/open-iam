@@ -152,34 +152,10 @@ object Steuerung {
     }
 
     private fun messen(db: String, lauf: String, replikate: Int, anzahl: Int, signal: File): Int {
-        val bereit = System.nanoTime()
-        while ((1..replikate).any { !File(signal, "bereit-$it").exists() }) {
-            check(System.nanoTime() - bereit < TimeUnit.MINUTES.toNanos(2)) { "Replikate nicht bereit" }
-            Thread.sleep(5)
-        }
-        val start = Uhr.jetzt()
-        File(signal, "start").writeText("$start\n")
-        var abgeschlossen = 0
-        var abgebrochen = false
-        DriverManager.getConnection(url(db)).use { v ->
-            while (abgeschlossen < anzahl) {
-                Thread.sleep(250)
-                abgeschlossen = Pruefung.abfragen(v, "SELECT count(*) FROM blf_recalculation_job WHERE status = 'COMPLETED'") {
-                    it.getInt(1)
-                }.single()
-                if (Uhr.jetzt() - start > ABBRUCH_NACH) {
-                    abgebrochen = true
-                    break
-                }
-            }
-        }
+        val start = starten(signal, replikate)
+        val abgebrochen = beobachten(db, anzahl, start)
         val beobachtet = (Uhr.jetzt() - start) / 1e9
-        File(signal, "stopp").writeText("${Uhr.jetzt()}\n")
-        val ende = System.nanoTime()
-        while ((1..replikate).any { !File(signal, "fertig-$it").exists() }) {
-            check(System.nanoTime() - ende < TimeUnit.MINUTES.toNanos(2)) { "Replikate nicht beendet" }
-            Thread.sleep(20)
-        }
+        stoppen(signal, replikate)
 
         val je = (1..replikate).associateWith { n ->
             File(signal, "ausleihen-$n.csv").readLines().drop(1).map(::ausleihe)
@@ -187,27 +163,13 @@ object Steuerung {
         val meldung = (1..replikate).associateWith { n ->
             File(signal, "fertig-$n").readLines().associate { it.substringBefore("=") to it.substringAfter("=") }
         }
-        val alle = je.values.flatten()
-        val schreiben = alle.filter { it.art == Art.SCHREIBEN && it.festgeschrieben }
-        val verworfen = alle.count { it.art == Art.SCHREIBEN && !it.festgeschrieben }
-        val beginn = alle.minOf { it.angefordert }
-        val schluss = schreiben.maxOf { it.commitEnde }
-        val dauer = (schluss - beginn) / 1e9
-        val innen = schreiben.map { it.commitEnde - it.erhalten }
-        val seriell = schreiben.map { it.commitEnde - it.kopfErhalten }
-        val warten = schreiben.map { it.kopfErhalten - it.kopfAngefragt }
-        val commit = schreiben.map { it.commitEnde - it.commitBeginn }
-        val vorKopf = schreiben.map { it.kopfAngefragt - it.erhalten }
-        val halten = schreiben.map { it.commitBeginn - it.kopfErhalten }
-        val verbindung = alle.map { it.erhalten - it.angefordert }
-        val uebernahme = alle.filter { it.art == Art.UEBERNAHME && it.festgeschrieben }.map { it.commitEnde - it.erhalten }
-        val fenster = je.values.sumOf { liste ->
-            val eigene = liste.filter { it.art == Art.SCHREIBEN && it.festgeschrieben }
-            if (eigene.isEmpty()) 0L else eigene.maxOf { it.commitEnde } - liste.minOf { it.angefordert }
+        val zeiten = Zeiten(je.values.flatten())
+        val dauer = (zeiten.schluss - zeiten.beginn) / 1e9
+        val aussen = (fenster(je) - zeiten.innen.sum()) / zeiten.schreiben.size.toDouble()
+        val anteil = zeiten.seriell.sum() / (zeiten.schluss - zeiten.beginn).toDouble()
+        val verteilung = (1..replikate).joinToString("/") { n ->
+            je.getValue(n).count { it.art == Art.SCHREIBEN && it.festgeschrieben }.toString()
         }
-        val aussen = (fenster - innen.sum()) / schreiben.size.toDouble()
-        val anteil = seriell.sum() / (schluss - beginn).toDouble()
-        val verteilung = (1..replikate).joinToString("/") { n -> je.getValue(n).count { it.art == Art.SCHREIBEN && it.festgeschrieben }.toString() }
         val verarbeitet = (1..replikate).joinToString("/") { meldung.getValue(it)["verarbeitet"].orEmpty() }
         val fehler = (1..replikate).map { meldung.getValue(it)["fehler"].orEmpty() }.filter { it != "-" }
         val einstellungen = (1..replikate).map { meldung.getValue(it)["grundeinstellung"].orEmpty() }
@@ -216,34 +178,126 @@ object Steuerung {
         val befunde = befundeDesLaufs(pruefung.befunde, fehler, abgebrochen)
         val urteil = if (befunde.isEmpty()) "OK" else "FEHL"
 
-        println(
-            "LAUF $lauf replikate=$replikate auftraege=$anzahl dauer_s=${f(dauer, 3)} " +
-                "je_s=${f(anzahl / dauer, 1)} beobachtet_s=${f(beobachtet, 2)} abgeschlossen_je_replikat=$verteilung " +
-                "verarbeitet_je_replikat=$verarbeitet verworfen=$verworfen pruefung=$urteil",
+        melden(
+            Kennzahlen(
+                lauf, replikate, anzahl, dauer, beobachtet, anteil, aussen, verteilung, verarbeitet, einstellungen,
+                urteil, befunde, pruefung, zeiten,
+            ),
         )
-        println("  GRUNDEINSTELLUNG ${einstellungen.joinToString(" | ")}")
+        return if (befunde.isEmpty()) 0 else 1
+    }
+
+    /** Wartet auf die bereiten Replikate und gibt ihnen das Startsignal; liefert den Zeitpunkt des Starts. */
+    private fun starten(signal: File, replikate: Int): Long {
+        warteAufReplikate(signal, "bereit", replikate, 5, "Replikate nicht bereit")
+        val start = Uhr.jetzt()
+        File(signal, "start").writeText("$start\n")
+        return start
+    }
+
+    /** Wartet, bis [anzahl] Aufträge abgeschlossen sind oder [ABBRUCH_NACH] vergeht; wahr bei Abbruch. */
+    private fun beobachten(db: String, anzahl: Int, start: Long): Boolean {
+        var abgeschlossen = 0
+        DriverManager.getConnection(url(db)).use { v ->
+            while (abgeschlossen < anzahl) {
+                Thread.sleep(250)
+                abgeschlossen =
+                    Pruefung.abfragen(v, "SELECT count(*) FROM blf_recalculation_job WHERE status = 'COMPLETED'") {
+                        it.getInt(1)
+                    }.single()
+                if (Uhr.jetzt() - start > ABBRUCH_NACH) return true
+            }
+        }
+        return false
+    }
+
+    /** Hält die Replikate an und wartet, bis jedes sein Ende gemeldet hat. */
+    private fun stoppen(signal: File, replikate: Int) {
+        File(signal, "stopp").writeText("${Uhr.jetzt()}\n")
+        warteAufReplikate(signal, "fertig", replikate, 20, "Replikate nicht beendet")
+    }
+
+    private fun warteAufReplikate(signal: File, marke: String, replikate: Int, schlafMs: Long, grund: String) {
+        val ab = System.nanoTime()
+        while ((1..replikate).any { !File(signal, "$marke-$it").exists() }) {
+            check(System.nanoTime() - ab < TimeUnit.MINUTES.toNanos(2)) { grund }
+            Thread.sleep(schlafMs)
+        }
+    }
+
+    /** Summe der Fenster je Replikat: vom ersten Anfordern bis zum letzten festgeschriebenen Commit. */
+    private fun fenster(je: Map<Int, List<Ausleihe>>): Long = je.values.sumOf { liste ->
+        val eigene = liste.filter { it.art == Art.SCHREIBEN && it.festgeschrieben }
+        if (eigene.isEmpty()) 0L else eigene.maxOf { it.commitEnde } - liste.minOf { it.angefordert }
+    }
+
+    /** Zeitreihen aus den Ausleihen aller Replikate. */
+    private class Zeiten(val alle: List<Ausleihe>) {
+        val schreiben = alle.filter { it.art == Art.SCHREIBEN && it.festgeschrieben }
+        val verworfen = alle.count { it.art == Art.SCHREIBEN && !it.festgeschrieben }
+        val beginn = alle.minOf { it.angefordert }
+        val schluss = schreiben.maxOf { it.commitEnde }
+        val innen = schreiben.map { it.commitEnde - it.erhalten }
+        val seriell = schreiben.map { it.commitEnde - it.kopfErhalten }
+        val warten = schreiben.map { it.kopfErhalten - it.kopfAngefragt }
+        val commit = schreiben.map { it.commitEnde - it.commitBeginn }
+        val vorKopf = schreiben.map { it.kopfAngefragt - it.erhalten }
+        val halten = schreiben.map { it.commitBeginn - it.kopfErhalten }
+        val verbindung = alle.map { it.erhalten - it.angefordert }
+        val uebernahme =
+            alle.filter { it.art == Art.UEBERNAHME && it.festgeschrieben }.map { it.commitEnde - it.erhalten }
+    }
+
+    /** Alles, was ein Lauf ausgibt und in [ergebnisse] ablegt. */
+    private class Kennzahlen(
+        val lauf: String,
+        val replikate: Int,
+        val anzahl: Int,
+        val dauer: Double,
+        val beobachtet: Double,
+        val anteil: Double,
+        val aussen: Double,
+        val verteilung: String,
+        val verarbeitet: String,
+        val einstellungen: List<String>,
+        val urteil: String,
+        val befunde: List<String>,
+        val pruefung: Pruefergebnis,
+        val zeiten: Zeiten,
+    )
+
+    private fun melden(k: Kennzahlen) {
+        val z = k.zeiten
+        val pruefung = k.pruefung
         println(
-            "  ZEITEN_MS p50/p95 verbindung=${p(verbindung)} uebernahme_tx=${p(uebernahme)} schreibende_tx=${p(innen)} " +
-                "vor_kettenkopf=${p(vorKopf)} warten_kettenkopf=${p(warten)} halten_bis_commit=${p(halten)} " +
-                "commit_schreiben=${p(commit)} seriell=${p(seriell)}",
+            "LAUF ${k.lauf} replikate=${k.replikate} auftraege=${k.anzahl} dauer_s=${f(k.dauer, 3)} " +
+                "je_s=${f(k.anzahl / k.dauer, 1)} beobachtet_s=${f(k.beobachtet, 2)} " +
+                "abgeschlossen_je_replikat=${k.verteilung} verarbeitet_je_replikat=${k.verarbeitet} " +
+                "verworfen=${z.verworfen} pruefung=${k.urteil}",
+        )
+        println("  GRUNDEINSTELLUNG ${k.einstellungen.joinToString(" | ")}")
+        println(
+            "  ZEITEN_MS p50/p95 verbindung=${p(z.verbindung)} uebernahme_tx=${p(z.uebernahme)} " +
+                "schreibende_tx=${p(z.innen)} vor_kettenkopf=${p(z.vorKopf)} warten_kettenkopf=${p(z.warten)} " +
+                "halten_bis_commit=${p(z.halten)} commit_schreiben=${p(z.commit)} seriell=${p(z.seriell)}",
         )
         println(
-            "  JE_AUFTRAG_MS innerhalb=${f(innen.average() / 1e6, 3)} ausserhalb=${f(aussen / 1e6, 3)} " +
-                "anteil_seriell=${f(anteil, 3)} uebernahmen=${uebernahme.size} ausleihen=${alle.size}",
+            "  JE_AUFTRAG_MS innerhalb=${f(z.innen.average() / 1e6, 3)} ausserhalb=${f(k.aussen / 1e6, 3)} " +
+                "anteil_seriell=${f(k.anteil, 3)} uebernahmen=${z.uebernahme.size} ausleihen=${z.alle.size}",
         )
         println(
             "  PRUEFUNG restbestand=${pruefung.restbestand} mehrfach_uebernommen=${pruefung.mehrfachUebernommen} " +
                 "ergebnis=${pruefung.ergebnisDigest} kettenglieder=${pruefung.kettenglieder}" +
-                (if (befunde.isEmpty()) "" else " befunde=${befunde.joinToString(";")}"),
+                (if (k.befunde.isEmpty()) "" else " befunde=${k.befunde.joinToString(";")}"),
         )
         ergebnisse.appendText(
             listOf(
-                lauf, replikate, anzahl, dauer, anzahl / dauer, anteil, verteilung, urteil, pruefung.restbestand,
-                pruefung.mehrfachUebernommen, pruefung.ergebnisDigest, median(commit), median(warten), median(seriell),
-                median(innen), aussen / 1e6, median(vorKopf), median(halten),
+                k.lauf, k.replikate, k.anzahl, k.dauer, k.anzahl / k.dauer, k.anteil, k.verteilung, k.urteil,
+                pruefung.restbestand, pruefung.mehrfachUebernommen, pruefung.ergebnisDigest, median(z.commit),
+                median(z.warten), median(z.seriell), median(z.innen), k.aussen / 1e6, median(z.vorKopf),
+                median(z.halten),
             ).joinToString("\t") + "\n",
         )
-        return if (befunde.isEmpty()) 0 else 1
     }
 
     /** Befunde eines Laufs: die der [Pruefung], je Fehler eines Workers einer und einer für einen abgebrochenen Lauf. */
