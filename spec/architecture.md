@@ -2133,6 +2133,34 @@ stateDiagram-v2
 Spezifikation zum Diagramm: [SPEC-310](specification.md#spec-310--zugriffsanfragen-und-genehmigung),
 [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte).
 
+Eine Änderung der Rollendefinition ([`ARC-075`](#arc-075)) trägt genau einen Zustand aus `PENDING`, `APPLIED`,
+`REJECTED` und `WITHDRAWN`. Der Vorschlag entsteht in `PENDING`, jeder Übergang außerhalb des Diagramms ist
+`ROLE_CHANGE_STATE_INVALID`, und je Rolle ist höchstens ein Vorschlag `PENDING`
+([SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : PROPOSE, Anlegen, Ändern oder Löschen der Rolle
+    PENDING --> APPLIED : APPROVE durch eine zweite Person
+    PENDING --> REJECTED : REJECT
+    PENDING --> WITHDRAWN : WITHDRAW, nur der Vorschlagende
+  }
+```
+
+Das Rollenobjekt entsteht, ändert sich oder entfällt erst mit `APPLIED`; bis dahin gilt die bisherige Definition, und
+eine neu vorgeschlagene Rolle verhält sich wie nicht vorhanden
+([SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung)
+Nr. 2 b) und Nr. 5). Die Abweisungen der Freigabe lassen den Vorschlag `PENDING`
+([SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung)
+Nr. 3 c) und e),
+[SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12); `REJECT` und `WITHDRAW`
+prüfen die vorlegende Person nicht.
+
+Spezifikation zum Diagramm: [SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
+[SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
+
 ### Use-Case: LH-FA-39 — Zugriffsanfrage
 
 ```mermaid
@@ -2219,6 +2247,33 @@ Spezifikation zum Diagramm: [SPEC-413](specification.md#spec-413--auswahl-der-be
 [SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
 [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
 [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger).
+
+Die Änderung eines Zugriffsangebots ([`ARC-109`](#arc-109)) trägt dieselben Zustände und Übergänge wie die einer
+Rolle; je Angebot ist höchstens ein Vorschlag `PENDING`, und jeder Übergang außerhalb des Diagramms ist
+`ACCESS_OFFER_CHANGE_STATE_INVALID`
+([SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe)
+Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : PROPOSE, Anlegen, Ändern oder Löschen des Angebots
+    PENDING --> APPLIED : APPROVE durch eine zweite Person
+    PENDING --> REJECTED : REJECT
+    PENDING --> WITHDRAWN : WITHDRAW, nur der Vorschlagende
+  }
+```
+
+Das Angebot entsteht, ändert sich oder entfällt erst mit `APPLIED`: Vor der Freigabe eines `CREATE` verhält es sich
+wie nicht vorhanden, bis zur Freigabe eines `UPDATE` oder `DELETE` gilt die bisherige Definition
+([SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe)
+Nr. 4). Die Abweisungen der Freigabe lassen den Vorschlag `PENDING`
+([SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe)
+Nr. 3 c), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12).
+
+Spezifikation zum Diagramm: [SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe),
+[SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
 
 ## Autorisierung — [ARC-082](#arc-082) bis [ARC-088](#arc-088)
 
@@ -2360,6 +2415,38 @@ sequenceDiagram
   end
 ```
 
+Die Anforderung einer Zuordnung ([`ARC-089`](#arc-089), `PrincipalLinkPort`) trägt genau einen Zustand aus `OPEN`,
+`APPLIED`, `REJECTED`, `WITHDRAWN`, `EXPIRED` und `LAPSED`. Jeder Übergang außerhalb des Diagramms ist
+`PRINCIPAL_REQUEST_STATE_INVALID`, und alle Endzustände sind endgültig
+([SPEC-346](specification.md#spec-346--zuordnung-der-principals)
+Nr. 5):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> OPEN : REQUEST durch den Anfordernden
+    OPEN --> APPLIED : APPROVE durch eine zweite Person, alle Einträge in einer Transaktion
+    OPEN --> REJECTED : REJECT durch einen Principal, der zustimmen dürfte
+    OPEN --> WITHDRAWN : WITHDRAW, nur der Anfordernde
+    OPEN --> EXPIRED : EXPIRE, dueAt erreicht (System)
+    OPEN --> LAPSED : LAPSE, Sicherheitssperre der Identität des Anfordernden (System)
+    OPEN --> LAPSED : LAPSE, Löschen einer betroffenen Identität (System)
+    OPEN --> LAPSED : LAPSE, Restore, vor der Annahme von Schreibzugriffen (System)
+    OPEN --> LAPSED : LAPSE, andere wirksame Änderung am Principal oder an der Zeile (System)
+  }
+```
+
+`dueAt` ist der Zeitpunkt der Anforderung plus `ACCESS_REQUEST_PERIOD`. Zustimmen, Ablehnen und Zurückziehen setzen
+`OPEN` und `now` < `dueAt` voraus; eine fällige, noch nicht verfallene Anforderung lässt sich bis zum Übergang nach
+`EXPIRED` durch den Worker weder zustimmen noch ablehnen noch zurückziehen
+([SPEC-346](specification.md#spec-346--zuordnung-der-principals)
+Nr. 5 a), c), d) und f)). Findet eine Zustimmung einen Eintrag unzulässig, weist sie ab und ändert nichts; die
+Anforderung bleibt `OPEN` ([SPEC-346](specification.md#spec-346--zuordnung-der-principals)
+Nr. 5 e)). Das Aufheben der Sicherheitssperre belebt eine entfallene Anforderung nicht
+([SPEC-346](specification.md#spec-346--zuordnung-der-principals)
+Nr. 5 g), zu Löschen und Restore Nr. 7 und Nr. 8).
+
 Die Öffnung des Startzustands durch den Betreiber ([`ARC-090`](#arc-090), `PrincipalBootstrapPort`) trägt je
 `openingId` genau einen Zustand aus `OPEN` und `CLOSED`
 ([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) Nr. 2 d)):
@@ -2381,6 +2468,7 @@ ein Restore ihn auf `CLOSED` setzt. Ein erneutes `open` mit derselben `openingId
 ([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) Nr. 2 bis Nr. 6).
 
 Spezifikation zum Diagramm: [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[SPEC-346](specification.md#spec-346--zuordnung-der-principals),
 [SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
 [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
 [SPEC-336](specification.md#spec-336--übernahme-der-freigeberschlüssel),
@@ -2436,6 +2524,38 @@ sequenceDiagram
 
 Spezifikation zum Diagramm: [SPEC-509](specification.md#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel),
 [SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe).
+
+Der Vorschlag einer Konfiguration ([`ARC-093`](#arc-093)) trägt genau einen Zustand aus `PENDING`, `APPROVED`,
+`REJECTED`, `WITHDRAWN` und `LAPSED`; je Quelle ist höchstens ein Vorschlag `PENDING`
+([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe)
+Nr. 1 und Nr. 4):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    PENDING --> APPROVED : Freigabe durch eine zweite Person
+    PENDING --> REJECTED : Ablehnung durch eine zweite Person
+    PENDING --> WITHDRAWN : Rücknahme durch den Vorschlagenden
+    PENDING --> LAPSED : Entfernen der Quelle
+  }
+```
+
+Freigabe und Ablehnung setzen `PENDING` voraus und sind entscheidende Handlungen; der Entscheidende ist weder
+derselbe Principal noch dieselbe Person wie der Vorschlagende
+([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe)
+Nr. 4 a) und b)). Eine Freigabe, die wegen der vorlegenden Person abgewiesen wird, lässt den Vorschlag offen
+([SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)
+Nr. 12). Die Freigabe schreibt die nächste Version der Konfiguration und setzt die wirksame Version; bis dahin
+gilt die bisherige Version unverändert
+([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe)
+Nr. 4 c) und Nr. 5). Das Entfernen der Quelle lässt einen offenen Vorschlag `LAPSED` werden, und eine entfernte Quelle
+wird nicht wieder aktiviert
+([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe)
+Nr. 6).
+
+Spezifikation zum Diagramm: [SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe),
+[SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
 
 ## Bestandsaufnahme und Zielkonfiguration — [ARC-095](#arc-095) und [ARC-096](#arc-096)
 
@@ -2500,6 +2620,48 @@ Spezifikation zum Diagramm: [SPEC-450](specification.md#spec-450--port-provision
 [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
 [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
 [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen).
+
+Die Änderung der Zielkonfiguration ([`ARC-096`](#arc-096), `TargetMappingPort` und `TargetAdoptionPort`) trägt genau
+einen Zustand aus `PENDING`, `APPLIED`, `REJECTED`, `WITHDRAWN` und `EXPIRED`; je Ziel ist höchstens eine Änderung
+`PENDING`, über beide Arten
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+Nr. 2 und Nr. 4):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : PROPOSE, Abbildung oder Einschalten der Erstübernahme
+    PENDING --> APPLIED : APPROVE durch einen anderen Principal
+    PENDING --> REJECTED : REJECT
+    PENDING --> WITHDRAWN : WITHDRAW, nur der Vorlegende
+    PENDING --> EXPIRED : Ausschalten der Erstübernahme (DISABLE), nur die Art AUTO_ADOPT
+    PENDING --> EXPIRED : Entfernen des Ziels durch den Betreiber (TARGET_REMOVED)
+    PENDING --> EXPIRED : Restore (RESTORE)
+  }
+```
+
+Die Übergänge der Handlungen stehen in Nr. 4, der Verfall in Nr. 4 a) und Nr. 8; jeder andere Übergang einer Handlung
+ist `TARGET_CHANGE_STATE_INVALID`. Die Abbildung und das Einschalten der Erstübernahme wirken erst mit `APPLIED`, bis
+dahin gilt der wirksame Stand
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+Nr. 1). Jede Abweisung lässt Stand und Änderung unverändert, auch die einer Freigabe, die dann `PENDING` bleibt
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+Nr. 5). Das Ausschalten braucht keine Freigabe; das Entfernen des Ziels und der Restore sind keine Handlung eines
+Mandanten
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+Nr. 4 a) und Nr. 8,
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
+Nr. 4 b),
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 8). Die Freigabe legt in ihrer Transaktion die Neuableitung des Sollzustands an
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+Nr. 7 d)).
+
+Spezifikation zum Diagramm:
+[SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze).
 
 ## Dauerhafte Vermerke und Restore — [ARC-097](#arc-097)
 
