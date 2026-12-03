@@ -22,7 +22,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Ziel:** Das Lastenheft trägt die zwei Entscheidungen des Architects zu `slice-028`: wie die Erfassung einer
 Abweisung am Aussteller zur abschließenden Ausnahmeliste passt (NS2-M-2) und wie die Kette der Installation gegen
-unbegrenztes Wachstum durch Abweisungen begrenzt wird (NS2-M-1 und seine Klasse). Beides ist eine Änderung des
+unbegrenztes Wachstum durch Abweisungen gebremst wird (NS2-M-1 und seine Klasse). Beides ist eine Änderung des
 Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der
 Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Die Bedrohungen selbst stehen in
 `slice-028` §3 mit dem Ausgang „offen, Träger dieser Slice“; sie sind kein Risiko dieses Slice.
@@ -44,7 +44,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
    Mandantenverwaltung gegen nicht vorhandene Mandanten erzeugen je ein Ereignis in der einen Kette; sie wächst ohne
    Grenze, und am Kettenkopf stauen sich Initialisierung und Aufbewahrung. Jede Option, die ein Ereignis je Abweisung
    ersetzt, ändert [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
-   („Jede Abweisung am Aussteller steht im Audit der Installation“) und
+   (Negative, Aussteller eines anderen Mandanten: „Jede Abweisung am Aussteller steht im Audit der Installation“) und
    [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) samt Glossar
    (abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten). Optionen:
    - 0: Hinnahme per ADR (Muster
@@ -53,9 +53,12 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
      ). Ändert nichts, begrenzt nichts; der Ausgang trägt nicht.
    - 1: Obergrenze je Aussteller und Zeitfenster: bis N Abweisungen einzeln, darüber ein Sammelereignis mit Anzahl
      und Zeitbereich, dazu ein Zähler als Metrik; dieselbe Regel für die Mandantenverwaltung, Schlüssel ist der
-     Aussteller. Wachstum höchstens N+1 je Aussteller und Fenster, unabhängig vom Angreifer; Verlust: Principal und
-     Mandant oberhalb N. N und Fenster sind Konfigurationswerte der Spezifikation (Vorschlag: Fenster 1 Stunde,
-     N = 100; die Werte setzt die Spec-Änderung nach der Freigabe).
+     Aussteller. Das begrenzt die Rate je Fenster, nicht die Summe über die Aufbewahrungsfrist: höchstens N+1 je
+     Aussteller und Fenster, unabhängig vom Angreifer, mit N = 100 und einer Stunde rund 885.000 Ereignisse im Jahr je
+     Aussteller; die Kette endet allein mit der Aufbewahrung. Verlust: Principal und Mandant oberhalb N, und der
+     Nachweis eines echten Angreifers hinter dem Lärm der ersten N. Eine Obergrenze der Summe begrenzt nur die
+     Aufbewahrung oder braucht einen Zusatz; welche, entscheidet der Operator. N und Fenster sind Konfigurationswerte
+     der Spezifikation (Vorschlag: Fenster 1 Stunde, N = 100; die Werte setzt die Spec-Änderung nach der Freigabe).
    - 2: Zusammenfassung je Aussteller, Principal und Fenster: ein Ereignis mit Anzahl, erstem und letztem Zeitpunkt.
      Behält, wer es war; das Wachstum (Principals mal Fenster) bleibt beim Aussteller, die angefragten Mandanten
      gehen verloren.
@@ -96,7 +99,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)) | update | (a): Klausel in der Ausnahmeliste |
-| `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary) | update | (b): „Jede Abweisung am Aussteller steht im Audit“ mit Obergrenze je Fenster |
+| `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Negative, Aussteller eines anderen Mandanten) | update | (b): „Jede Abweisung am Aussteller steht im Audit“ mit Obergrenze je Fenster |
 | `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | (b): abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-129-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |

@@ -80,11 +80,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Das Bedrohungsregister führt
-      jede mit einem der drei Ausgänge (gemindert, akzeptiert mit ADR, offen); bei „gemindert“ mit Pflichtfall.
-- [ ] NS2-M-2: Die Ausnahmeliste von
+- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Der Plan (§3) führt jede mit dem Ausgang
+      „offen“ und dem Träger
+      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      b). Eintrag im Bedrohungsregister und Lastenheft-Gleichstand zu den Wachstumswegen: weiter offen, Träger
+      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+- [ ] NS2-M-2: Der Plan (§3) führt die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
-      Verträge nennen dieselben Aufrufe ohne Mandantenkontext.
+      Verträge mit dem Ausgang „offen“ und dem Träger
+      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      a). Lastenheft-Gleichstand: weiter offen, Träger
+      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - [ ] NS2-M-3: Spezifikation und Anleitung nennen, was ein Versuch auf einer noch nicht umgestellten Instanz für den
       Lauf bedeutet, mit Pflichtfall.
 - [ ] `make gates` grün.
@@ -109,9 +115,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | NS2-M-1 (Register, Abweisung), NS2-M-2, NS2-M-3 samt Pflichtfällen |
-| `spec/lastenheft.md` | update | NS2-M-2; NS2-M-1 und NS2-M-3 allein, soweit eine Zusage es verlangt |
-| `spec/architecture.md`, `docs/plan/adr/`, `docs/user/` | update | soweit eine Korrektur in `spec/` sie berührt |
+| `spec/specification.md` | update | NS2-M-3: Zählregel des Laufs `REKEY_VAULT`, Pflichtfälle `PSEUDO-E2E-014`, `-017`, Historie |
+| `docs/user/pseudonymisierung.md` | update | NS2-M-3: Anleitung zum Versuch auf der nicht umgestellten Instanz und zur Grenze |
+| `docs/plan/planning/open/slice-129-*.md` | update | Träger zu NS2-M-1 und NS2-M-2: Rate statt Summe, Zitat der Negative |
+| `spec/lastenheft.md` | nicht geändert | NS2-M-2 und NS2-M-1 warten auf die Freigabe; Träger `slice-129` |
+| `spec/architecture.md`, `docs/plan/adr/` | nicht geändert | keine Korrektur in `spec/` berührt sie |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -136,30 +144,31 @@ nur dem Titel nach (Muster der Hinnahme).
 
 **Nummernblock dieses Slice:** `THR-090` bis `THR-094`, `SEC-111` bis `SEC-115`, `E2E-056` bis `E2E-058`,
 ADR-Vorschlag ADR 0087; keine Nummer ist vergeben, weil die Spec-Änderung zum Wachstum nach der Freigabe des
-Lastenhefts folgt (siehe Tabelle). ADR 0088 entfällt.
+Lastenhefts folgt (siehe Tabelle).
 
 **Ausgang je Finding** (Stand dieser Fortschreibung):
 
 | Finding | Ausgang | Träger | Zustand |
 |---|---|---|---|
-| NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commit `fe2cc105` |
-| NS2-M-2 | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) | Klausel in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Option 1, Entscheidung des Architects 2026-12-03) | **nicht umgesetzt:** wartet auf die Freigabe des Operators für die Lastenheft-Änderung |
-| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) | Obergrenze je Aussteller und Fenster (Option 1, Entscheidung des Architects 2026-12-03); die Spec-Änderung (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087, Werte von N und Fenster) folgt nach der Freigabe in einem eigenen Lauf | **nicht umgesetzt:** Register und Spec bleiben unverändert |
+| NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commits `fe2cc105` und `98b8c2f5` |
+| NS2-M-2 | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt a) | Klausel in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Option 1, Entscheidung des Architects 2026-12-03) | **nicht umgesetzt:** wartet auf die Freigabe des Operators für die Lastenheft-Änderung |
+| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt b) | Obergrenze je Aussteller und Fenster (Option 1, Entscheidung des Architects 2026-12-03); die Spec-Änderung (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087, Werte von N und Fenster) folgt nach der Freigabe in einem eigenen Lauf | **nicht umgesetzt:** Register und Spec bleiben unverändert |
 
 **Entscheidung des Architects (2026-12-03):** NS2-M-2: Option 1. Wachstum: Option 1 für beide Wege (je Aussteller und
 Zeitfenster bis N einzeln, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik; N und
 Fenster sind Konfigurationswerte der Spezifikation, Vorschlag 1 Stunde und N = 100, gesetzt nach der Freigabe). Beides
 ändert das Lastenheft und liegt in
 [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md);
-dort steht die Freigabe als Start-Trigger. Eine ADR für den
-Zwischenzustand von NS2-M-3 (Vorschlag ADR 0088) entfällt: Die Festlegung in `SPEC-241` Nr. 2 b) genügt als
-Spec-Festlegung.
+dort steht die Freigabe als Start-Trigger. Für den
+Zwischenzustand von NS2-M-3 gibt es keine ADR: Die Festlegung in `SPEC-241` Nr. 2 b) genügt als Spec-Festlegung.
 
 **Abweichung von `SPEC-004` b) (NS2-M-3):** Die Rückführung von `attempts` weicht für den Lauf `REKEY_VAULT` von
 `SPEC-004` b) ab, wonach jede Übernahme einen Versuch zählt; `SPEC-241` Nr. 2 b) trägt die Ausnahme (die Stelle nennt
-`SPEC-004` b) nicht beim Namen; das Nachziehen dort entscheidet der Architect). **Benannte Grenze:** Ein Lauf darf
-unbegrenzt `PENDING` bleiben, wenn keine Instanz je umstellt; der Auflösungs-Trigger ist „ein Betreiber meldet
-stehendes `processed`“, und die Anwenderdokumentation (`docs/user/pseudonymisierung.md`) weist darauf hin.
+`SPEC-004` b) nicht beim Namen; `SPEC-004` b) und `SPEC-213` bleiben unverändert, die Ausnahme steht allein in
+`SPEC-241`, entschieden vom Architect). **Benannte Grenze:** Ein Lauf darf
+unbegrenzt `PENDING` bleiben, ohne `QUARANTINED`, wenn keine Instanz je umstellt; der Auflösungs-Trigger ist „ein
+Betreiber meldet stehendes `processed`“, und die Anwenderdokumentation (`docs/user/pseudonymisierung.md`) weist darauf
+hin.
 
 Beide Wachstumswege sind **ein** Mechanismus (eine Kette, ein Kettenkopf, ein Ereignis je Abweisung); ein Ausgang
 „akzeptiert" per ADR trägt nicht, weil die Kette ohne Grenze wächst (§1).
@@ -181,13 +190,14 @@ Empfehlung: **Option 1.**
 
 **NS2-M-1 und Klasse, Optionen der Minderung des Wachstums.** Das Lastenheft sagt: „Jede Abweisung am Aussteller steht
 im Audit der Installation"
-([`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary, a));
-Glossar und [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) führen die
-abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten als Ereignisse der Installation
+([`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Negative (Aussteller
+eines anderen Mandanten), a)); Glossar und
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) führen die abgewiesenen
+Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten als Ereignisse der Installation
 ([`LH-FA-37`](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) verlangt für sie selbst nichts, nur für
-vorhandene Mandanten); [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) a)
-und b) verlangen append-only und 12 Monate online, ohne regulatorische Frist unbegrenzt. Jede Option, die ein Ereignis
-je Abweisung ersetzt, ändert damit
+vorhandene Mandanten); [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) a) und
+b) verlangen append-only und 12 Monate online, ohne regulatorische Frist unbegrenzt. Jede Option, die ein Ereignis je
+Abweisung ersetzt, ändert damit
 [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (und
 [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar); **keine Option
 begrenzt das Wachstum ohne Lastenheft-Änderung**, außer die Hinnahme (Option 0), die es nicht begrenzt.
@@ -197,10 +207,17 @@ begrenzt das Wachstum ohne Lastenheft-Änderung**, außer die Hinnahme (Option 0
 1. **Obergrenze je Fenster mit Sammelereignis:** je Aussteller und Fenster (Vorschlag 1 Stunde) die ersten N
    (Vorschlag 100) Abweisungen einzeln, danach ein Sammelereignis je Fenster mit Anzahl und Zeitbereich, ohne
    Principal; ein Zähler (Metrik) zählt jede. Gleiche Regel für die Mandantenverwaltung gegen nicht vorhandene
-   Mandanten (Schlüssel: Aussteller des Principals). Wachstum höchstens (N+1) je Aussteller und Fenster, unabhängig
-   vom Angreifer, weil die Aussteller konfiguriert sind. Verlust: Principal und Mandant der Abweisungen oberhalb N.
+   Mandanten (Schlüssel: Aussteller des Principals). Das begrenzt die Rate je Fenster, nicht die Summe über die
+   Aufbewahrungsfrist: höchstens (N+1) Ereignisse je Aussteller und Fenster, unabhängig vom Angreifer, weil die
+   Aussteller konfiguriert sind; mit N = 100 und einer Stunde als Fenster rund 885.000 Ereignisse im Jahr je Aussteller.
+   Die Kette endet allein mit der Aufbewahrung
+   ([`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) b), ohne regulatorische
+   Frist nie). Verlust: Principal und Mandant der Abweisungen oberhalb N, und der Nachweis eines echten Angreifers
+   hinter dem Lärm der ersten N. Eine Obergrenze der Summe begrenzt nur die Aufbewahrung oder braucht einen Zusatz;
+   welche, entscheidet der Operator.
    Lastenheft: [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und
-   Boundary („Jede Abweisung … steht im Audit" wird „… steht im Audit, oberhalb der Grenze je Fenster als Anzahl"),
+   Negative (Aussteller eines anderen Mandanten; „Jede Abweisung … steht im Audit" wird „… steht im Audit,
+   oberhalb der Grenze je Fenster als Anzahl"),
    [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar. Zählerstand
    je Fenster in der Transaktion, die den Kettenkopf ohnehin sperrt.
 2. **Zusammenfassung je Principal und Fenster ohne feste Obergrenze:** ein Ereignis je Aussteller, Principal und
@@ -215,21 +232,22 @@ begrenzt das Wachstum ohne Lastenheft-Änderung**, außer die Hinnahme (Option 0
    [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar, dazu wie
    Option 1.
 
-Empfehlung: **Option 1 für beide Wege** — ein Mechanismus, ein Parameter-Paar (N, Fenster), Wachstum je Aussteller
-begrenzt, der Verlust (Principal oberhalb N) ist benannt und über Zähler und die ersten N je Fenster eingegrenzt, und
-der Nachweis, dass geprobt wurde, bleibt in der Kette. Option 2 lässt das Wachstum beim Aussteller; Option 3 trennt
-die zwei Wege und lässt Spuren aus der Kette.
+Empfehlung: **Option 1 für beide Wege** — ein Mechanismus, ein Parameter-Paar (N, Fenster), die Rate je Aussteller
+begrenzt (die Summe über die Aufbewahrung nicht, siehe oben), der Verlust (Principal oberhalb N) ist benannt und über
+Zähler und die ersten N je Fenster eingegrenzt, und der Nachweis, dass geprobt wurde, bleibt in der Kette. Option 2
+lässt das Wachstum beim Aussteller; Option 3 trennt die zwei Wege und lässt Spuren aus der Kette.
 
 **Folge einer Wahl (nicht umgesetzt):** je Weg eine Bedrohung im Register (`THR-090`, `THR-091`), Pflichtfälle
 (`SEC-111` bis `SEC-113`, `E2E-056`), Änderung in `SPEC-300` Nr. 2 e) und Nr. 11, `SPEC-301` Nr. 4, `SPEC-352` Nr. 6,
 `SPEC-123` (Aktion des Sammelereignisses), dazu Lastenheft. **ADR-Vorschläge** (der Architect schreibt sie): ADR 0087
 — Obergrenze der Ereignisse für Abweisungen am Aussteller und gegen nicht vorhandene Mandanten (Schärft `SPEC-352`,
 `ARC-056`; Bezug [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
-Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar). ADR 0088 (Zwischenzustand der
-Schlüsselumstellung) entfällt.
+Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar).
 
 **Gegenbeispiel zu NS2-M-3:** Eine Umsetzung, die einen Versuch auf der Instanz mit dem früheren Schlüssel zählt,
-lässt `PSEUDO-E2E-017` (g) nach der achten Übernahme in `QUARANTINED` enden und damit rot. Gesehen wurde das nicht:
+lässt `PSEUDO-E2E-017` (g) nach der achten Übernahme in `QUARANTINED` enden und damit rot; eine, die den
+Zwischenzustand vor dem fehlenden gebrauchten Schlüssel prüft, lässt den zweiten Teil von (g) rot (der Lauf bleibt
+`PENDING`, statt in `QUARANTINED` zu enden). Gesehen wurde das nicht:
 kein Code, kein Lauf des Falls (der Fall braucht Code und Testumgebung). Belegt ist allein, dass `make
 docs-check-host` die Festlegung und die Fälle als Dokument annimmt.
 
