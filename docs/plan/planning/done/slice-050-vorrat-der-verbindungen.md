@@ -159,7 +159,8 @@ dasteht.
 - Die Grundeinstellung von `PERSISTENCE_CONNECTIONS` ist kleiner als die Zahl der Fäden, die ein Replikat gleichzeitig
   Transaktionen führen lässt; dann misst die Skalierung das Warten am Vorrat statt der Arbeit — **Ausgang: weiter
   offen**, Register `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl`, Träger
-  [slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) (Fäden je Replikat im Protokoll).
+  [slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)
+  (Fäden je Replikat im Protokoll).
   Die Grundeinstellung hat zehn Verbindungen und einen Faden je Replikat; das Risiko tritt bei dieser Zahl nicht auf,
   ein Messwert mit Protokoll im Repo liegt nicht vor.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
