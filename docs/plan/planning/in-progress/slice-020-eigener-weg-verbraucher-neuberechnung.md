@@ -14,9 +14,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung);
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
-[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md).
+[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md),
+[ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md),
+[ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md).
 
-**Berührte Spec-Stellen:** `SPEC-492` Nr. 1, `SPEC-428`, `SPEC-004` f), `SPEC-489`, `SPEC-383`.
+**Berührte Spec-Stellen:** `SPEC-492` Nr. 1 und Nr. 8, `SPEC-428` Nr. 1 und Nr. 3 a), `SPEC-429` Nr. 5 d), `SPEC-004`
+a), f) und l), `SPEC-489`, `SPEC-383`, `SPEC-123` d), `SPEC-386` Nr. 8 e) und Nr. 9 a) (4) und c), die Fehlercodes
+`EVENT_CONFIGURATION_INVALID` und `RECALCULATION_JOB_STATE_INVALID`, die Pflichtfälle `E2E-049`, `E2E-050`, `SEC-99` und
+`SEC-100`, `THR-077` und `THR-078`, `DF-09`, `SPEC-053` c) und die Rückverfolgbarkeit der Anforderungen;
+`spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Rollen des Empfangs). Das
+Lastenheft bleibt unberührt (§6).
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-020`)
 
@@ -46,6 +53,8 @@ schützen, gibt es einen ausdrücklichen eigenen Weg: an zwei Stellen.
 - Weitere Verbote ohne Ausweg — sie sind nicht erhoben; ein neuer Fund bekommt seinen eigenen Slice.
 - Ein selbsttätiges Verwerfen, auch nach einer Frist — ein Auftrag verschwindet allein durch eine berechtigte Handlung.
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.
+- Eine Änderung des Lastenhefts — es ist Draft und ändert sich nur durch eine eigene, reviewte Änderung mit Freigabe des
+  Operators; was dieser Slice dafür braucht, steht in §6 mit seinem Träger.
 
 ## 2. Definition of Done
 
@@ -58,8 +67,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Verbraucher erhält und was er nicht zugesagt bekommt; Pflichtfall für Erklärung und Abweisung ohne sie.
 - [ ] Das Verwerfen eines quarantänierten Auftrags ist festgelegt: Berechtigung, Audit-Ereignis, Abweisung in jedem
       anderen Zustand und der Stand des berechneten Werts danach, samt der Rechte, die an ihm hängen; Pflichtfall.
-- [ ] Lastenheft, Spezifikation, Sicht und `docs/user/` sagen beides; die Änderung am Lastenheft ist eine eigene,
-      reviewte Änderung.
+- [ ] Spezifikation, Sicht und `docs/user/` sagen beides, und die Bedrohungen `THR-077` und `THR-078` tragen ihren
+      Ausgang (gemindert: `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050`). **Nicht abgehakt:** Die zwei Hinnahmen stehen in
+      [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) und
+      [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md), und beide
+      sind `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7). Das Lastenheft ändert dieser
+      Slice nicht (§6).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -81,8 +94,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/` | update | beide Wege samt Pflichtfällen |
-| `docs/plan/adr/`, `docs/user/` | update | Entscheidung und Anwenderdoku |
+| `spec/specification.md` (`SPEC-492` Nr. 1 und Nr. 8, `SPEC-428` Nr. 1 und Nr. 3 a), `SPEC-429` Nr. 5 d), `EVENT_CONFIGURATION_INVALID`) | update | Weg 1: Erklärung `brokerConsumers`, Rolle `consumer` des Empfangs, Zugesagtes und Nicht-Zugesagtes, Abweisung ohne Erklärung; kein Audit-Ereignis |
+| `spec/specification.md` (`SPEC-004` a), f), l), `SPEC-489`, `SPEC-383`, `SPEC-123` d), `SPEC-386` Nr. 8 e), Nr. 9 a) (4) und c), `RECALCULATION_JOB_STATE_INVALID`) | update | Weg 2: `discard` mit `recalculation.resume`, Zustand `DISCARDED`, `RECALCULATION_DECISION` mit `DISCARDED`, Wert danach unbestimmt, Abweisung in jedem anderen Zustand, alles oder nichts mit dem Audit |
+| `spec/specification.md` (`E2E-049`, `E2E-050`, `SEC-99`, `SEC-100`, `THR-077`, `THR-078`, `DF-09`, `SPEC-053` c), Rückverfolgbarkeit) | update | Pflichtfälle mit Negativfall und Fall „Audit scheitert“; Bedrohungen mit Ausgang gemindert; Datenfluss zum erklärten Verbraucher |
+| `spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Verbraucherrollen des Empfangs) | update | Sicht: `DISCARDED` und Verwerfen, erklärter Verbraucher über die Rolle `consumer`, ohne Verweis auf ADR oder Slice |
+| `docs/plan/adr/0081-…`, `docs/plan/adr/0082-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidungen (Proposed), Nachzug der Option D in der Vorgängerin, Index |
+| `docs/user/komposition.md`, `docs/user/betrieb-messaging.md`, `docs/user/autorisierung-einrichten.md` | update | Aufgabe „Verbraucher neben dem Broker ausdrücklich erklären“, Rolle `consumer`, Verwerfen mit Wirkung auf den Wert, Aktionstabelle |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -115,10 +132,50 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein verworfener Auftrag lässt einen veralteten berechneten Wert stehen, an dem ein Recht hängt. — **Ausgang:** bei
-  Closure.
+- Ein verworfener Auftrag lässt einen veralteten berechneten Wert stehen, an dem ein Recht hängt. — **Ausgang:**
+  entfallen; Träger: Der Wert ist danach `UndeterminedValue` mit Vermerk, bis die nächste Berechnung ihn schreibt oder
+  eine berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)), geprüft von `E2E-050`.
 - Mit eigenem Verbraucher neben dem Broker ist offen, welche Instanz ihm welches Ereignis zustellt und wann eine Zeile
-  der Outbox als zugestellt gilt. — **Ausgang:** bei Closure.
+  der Outbox als zugestellt gilt. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 b) und d) (die Instanz, die die
+  Nachricht vom geteilten Abonnement erhält; `sentAt` allein mit der Bestätigung des Brokers), geprüft von `E2E-049`.
+- Der Satz in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) „ein
+  dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern“ nennt keine Ausnahme; `SPEC-492` Nr. 8 lässt
+  einen ausdrücklich erklärten Verbraucher zu. Verdikt des Architects (dritte Möglichkeit des Konflikt-Pfads): Die
+  Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter offen; Träger:
+  Lastenheft-Change (Vorschlag: neuer Punkt in
+  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md), Entscheid
+  des Operators); Wortlaut-Vorschlag: „Ausgenommen ist ein Verbraucher, den die Komposition bei der Initialisierung
+  ausdrücklich erklärt; er empfängt über den Broker.“ Bis dahin ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation
+  über den Wortlaut hinaus, und `E2E-049` prüft sie.
+- Die abschließende Liste der Ereignisse der Installation in
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar „Audit der
+  Installation“: Weg 1 erzeugt kein Ereignis, Weg 2 erzeugt `RECALCULATION_DECISION` in der Kette des Mandanten, wie die
+  Wiederaufnahme. — **Ausgang:** entfallen; kein Change des Lastenhefts nötig.
+- [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) nennt den unbestimmten Wert nur nach einer
+  abgewiesenen Neuberechnung (h)); `SPEC-004` l) setzt ihn auch nach dem Verwerfen. Verdikt des Architects: Der Satz
+  schließt andere Anlässe nicht aus, die Spezifikation füllt einen Freiraum und schärft in Richtung der Zusage (kein
+  Recht, kein Konto, keine Zuordnung auf einem Wert, den die Regel nicht mehr ergibt). — **Ausgang:** entfallen; kein
+  Change des Lastenhefts nötig. `E2E-050` in der Release-Stufe prüft eine Festlegung der Spezifikation, keine Zusage des
+  Lastenhefts.
+- Die Nummern `THR-077`, `THR-078`, `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050` und die ADR-Nummern 0082 und 0083 waren zum
+  Stand `5b377dbd` frei. [slice-018](slice-018-bedrohungsmodell-zustellung-ports.md) (Bedrohungen zur Zustellung im
+  Prozess und zur Liste der Neuberechnungsaufträge) kann dieselben Nummern nehmen;
+  [slice-105](../open/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt Zustandsbilder an `ARC-003` an. —
+  **Ausgang:** weiter offen; Träger: der später nach `main` integrierende Lauf vergibt neu, die Slices bleiben
+  unverändert.
+- Der Wert nach dem Verwerfen bleibt unbestimmt, wenn weder eine Eingabe sich ändert noch eine Person ihn bestätigen
+  kann (keine eingebundene Identitätsverwaltung, unbekannte Urheber). — **Ausgang:** akzeptiert ohne Folge-Slice
+  (Entscheid des Architects): fail-closed und im Anwenderdokument genannt; Träger: der Trigger von
+  [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md).
+
+Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): `THR-077` und
+`THR-078` sind gemindert (`SEC-99`, `E2E-049` bzw. `SEC-100`, `E2E-050`). Hingenommen vorgeschlagen sind die abweichenden
+Erklärungen der Instanzen und der erklärte Verbraucher, der die übrigen aufhält, in
+[ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md), und das
+Verwerfen eines Auftrags durch einen Berechtigten zu Unrecht in
+[ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md). Beide ADRs sind
+`Proposed`; die Hinnahmen gelten erst mit ihrer Annahme durch den Operator, und bis dahin haben diese zwei Bedrohungen
+keinen gültigen Ausgang.
 
 ## 7. Closure-Notiz
 
