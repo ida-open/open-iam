@@ -194,7 +194,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   `slice-101`; Trigger: die Antwort des Operators.
 - **F-13** (Konsequenz und `Schärft:`-Feld von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md)):
   **Ausgang:** weiter offen. Der Plan von
-  [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md)
+  [`slice-120`](slice-120-adr-0066-folgepflicht-und-schaerft.md)
   nennt den Punkt nicht (Stand `main`), seine DoD trägt ihn nicht; der Träger ist die Roadmap, Zeile
   `wave-006-adapter` (Kennung `slice-103` F-13), Trigger:
   [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) wird angenommen. Der Rest
@@ -290,7 +290,7 @@ Lesart) um; das Lastenheft sagt zum Tag des Laufs nichts, und die Wahl trägt al
   die sieben vorhandenen sind verkörpert.
 - **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice:
   `slice-131` liegt in `open/`,
-  [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md)
+  [`slice-120`](slice-120-adr-0066-folgepflicht-und-schaerft.md)
   trägt den Punkt von F-13 nicht, der Träger ist die Roadmap;
   (c) Register: die sieben Verzeichnisse oben, jedes mit `evidence/slice-103.md`.
 - **Folge-Slices:** keine neuen. Träger: Roadmap-Zeilen `wave-006-adapter` (`slice-103` F-1 Rest und F-13,
