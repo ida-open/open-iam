@@ -49,7 +49,7 @@ class RelationStoreBlaetternTest {
     fun `Blättern liefert jede Relation der Quelle genau einmal`() {
         val seen = mutableListOf<UUID>()
         var cursor: UUID? = null
-        while (true) {
+        for (round in 0..ids.size) {
             val next = page(cursor, 2)
             if (next.isEmpty()) break
             seen += next
