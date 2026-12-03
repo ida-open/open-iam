@@ -83,6 +83,17 @@ Drei Liefer-Punkte:
 | `spec/specification.md` (Historie) | update | eine Zeile je Änderung, ohne ADR- und Slice-Verweis |
 | `docs/reviews/<datum>-slice-108-….md` | neu | Review-Report |
 
+**Fortschreibung (Lauf):** Punkte 1 bis 3 stehen in `spec/specification.md`, eine Historie-Zeile je Änderung:
+`SPEC-137` Nr. 11 c) (2) (Ziel mit getrennten Aufrufen sendet weiter, Ziel mit einer Transaktion endet den Versuch,
+der nächste liest zuerst), `SPEC-166` (Formel gilt für jede Antwort mit r), `SPEC-220` Nr. 5 b) (kein Entzug der
+unbekannten Zuordnung; Differenzen der übrigen Entzüge, Lesen scheitert) und Nr. 6 a) (Standard-Rolle in der
+Zielvorgabe: `MAPPING_VIOLATION` nach den Entzügen), `SPEC-041` e) und `SPEC-185` Anm. 2 (`revokedAt` gleich dem
+Zeitpunkt der Aktivierung gilt als widerrufen), `SPEC-141` Nr. 5 (zwei Verstöße: `SCOPE_VIOLATION`), `SPEC-450` Nr. 2
+(`matchValue` nullbar, a2)) und `SPEC-341` Nr. 1 a) (`subjectPersonIds` ohne Ziel von `identity_responsible`: die
+Dienstidentität selbst, nach `SPEC-348` Nr. 5). Schon gefasst, nicht erneut: `grant` und Typ von `old`/`new` in
+`SPEC-450`, die Art in der Differenz (Entscheidung des Architect). Sensor: `make docs-check-host` und `make gates`
+grün.
+
 Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
 
 **Benannt statt gebaut:** der Code-Träger für eine Art in `Difference` (Feld in `Provisioning.kt`) und ein Pflichtfall
