@@ -11,10 +11,11 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
 [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md).
 
-**Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-506` Nr. 3 bis 5, 9 · `SPEC-507` Nr. 2, 5 bis 7 ·
-`SPEC-508` · `SPEC-225` Nr. 8 · `SPEC-356` Nr. 3 g) · `SPEC-358` Nr. 1 · `SPEC-359` Nr. 7 a) · `SPEC-363` Nr. 4 ·
-`SPEC-137` Nr. 11 (nur gelesen) · Rückverfolgung (die Zeilen der drei Anforderungen) · Bedrohungsregister (`THR-061`,
-`SEC-84`, `SEC-85`) · Vertragsfall `SRC-CT-04` · `docs/plan/adr/belege/0066/`
+**Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-506` Nr. 2 bis 5, 8, 9 · `SPEC-507` Nr. 2, 4 bis 7 ·
+`SPEC-508` · `SPEC-225` Nr. 8 · `SPEC-356` Nr. 3 g) · `SPEC-358` Nr. 1 · `SPEC-359` Nr. 1, 5 b), 7 a), 8 · `SPEC-363`
+Nr. 4 · `SPEC-231` · `SPEC-450` Nr. 2 · `SPEC-137` Nr. 11 (nur gelesen) · Rückverfolgung (die Zeilen der drei
+Anforderungen) · Bedrohungsregister (`THR-061`, `SEC-84`, `SEC-85`) · Vertragsfall `SRC-CT-04` ·
+`docs/plan/adr/belege/0066/`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-102`)
 
@@ -24,16 +25,30 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die Befunde des Reviews von `slice-037`, die dieser dem Slice überließ, „der den Adapter baut“, haben je
-einen Ausgang vor dem Bau; die zwei Zahlen von `SPEC-505` stehen im Einklang mit ihrem Beleg, und der Beleg ist neu
-erzeugbar.
+**Ziel:** Die Befunde des Reviews von `slice-037`, die dieser dem Slice überließ, „der den Adapter baut“, und die
+Befunde der Nachschau von `slice-103` zu denselben Stellen haben je einen Ausgang vor dem Bau; die zwei Zahlen von
+`SPEC-505` stehen im Einklang mit ihrem Beleg, und der Beleg ist neu erzeugbar.
 
-Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in der Closure-Notiz von
+**Liefer-Punkte (drei):**
+
+1. Die Befunde V-2, V-5 und V-6 der Verifikation von `slice-037` (M2 bis M7, L1, L2, L4 bis L6, N4): Fassungen und
+   Fälle in `SPEC-505` bis `SPEC-508`, `SPEC-225`, `SPEC-356`, `SPEC-363`, die zwei Zahlen und der Beleg.
+2. Austritts- und Eintrittsdatum, Tag des Laufs und feste Eigenschaften (B-1, B-2, B-5, B-7 der Nachschau): `runDate`
+   an Quelle und Connector, `endDate` als letzter Tag, Fehlerkennung der festen Eigenschaften, Eintritt vom
+   vorrangigen Verhältnis (`SF-E2E-018`, `-019`).
+3. Ausnahme für `defect` und ihre Folgen (B-3, B-4, B-6, B-13): Reichweite, Ränder, Fälle (`SF-E2E-011`, `-015`,
+   `-019`).
+
+Die Funde des Reviews und der Verifikation von `slice-102` arbeiten in diese drei Punkte ein.
+
+Befunde: Verifikation `slice-037` V-2, V-5, V-6; Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md`, Teil B,
+von w1 diesem Slice zugeteilt. B-13 ist Lesehilfe (§6). Ausgang je Befund: Nachtrag in der Closure-Notiz von
 `wave-010-durchstich`.
 
-**Hinzugekommen** (Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md`, Teil B, von w1 diesem Slice zugeteilt):
-B-1 bis B-7 und B-13 in drei Liefer-Punkten: (1) Austrittsdatum und Tag des Laufs (B-1, B-2, B-7), (2) Ausnahme für
-`defect` und ihre Fälle (B-3, B-4, B-6), (3) Eintrittsdatum (B-5). B-13 ist Lesehilfe (§6).
+Die Rückführung „zu groß“ (§4) ist nicht gezogen: Alle drei Punkte ändern Text derselben Spezifikationsabschnitte
+(`SPEC-505` bis `SPEC-508`) und sind in einem Lauf zu prüfen; eine Teilung nach Spec-Abschnitt träfe jeden Abschnitt
+zweimal.
+
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -47,18 +62,15 @@ B-1 bis B-7 und B-13 in drei Liefer-Punkten: (1) Austrittsdatum und Tag des Lauf
 
 ## 2. Definition of Done
 
-- [ ] M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`) haben je
-      Befund einen Ausgang: Fassung in der Spezifikation, Slice, oder entfallen mit Grund. Darunter `SPEC-508` (Fälle
-      für OData-Literale, DTD, „höchstens ein Schreiben je Person“), `SPEC-507` Nr. 5 gegen `SPEC-137` Nr. 11,
-      `SPEC-225` Nr. 8.
-- [ ] `customPageSize` 1000 (`SPEC-505` Nr. 5) und die Grenze von 300 000 Sätzen je Abfrage (Nr. 7) stehen im Einklang
-      mit dem abgelegten Auszug, oder der Wert nennt seinen anderen Grund.
-- [ ] Die Textfassung des Handbuchs, aus der `auszug.py` den Beleg erzeugt, ist mit Erzeugungsweg abgelegt (README von
-      `belege/0066`), oder der Beleg nennt die Grenze.
-- [ ] B-1, B-2 und B-7: `endDate` als letzter Tag, `runDate` am Port, feste Eigenschaften fail-closed mit Fall
-      (`SF-E2E-018`).
-- [ ] B-3, B-4 und B-6: Ausnahme für `defect` nach dem Wortlaut des Lastenhefts, Fälle (`SF-E2E-011`, `-015`, `-019`).
-- [ ] B-5: Eintrittsdatum mit Regel und Fall (`SF-E2E-019`).
+- [ ] Punkt 1: M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`)
+      haben je Befund einen Ausgang (Fassung in der Spezifikation, Slice, oder entfallen mit Grund); `customPageSize`
+      und die Grenze von 300 000 Sätzen stehen im Einklang mit dem abgelegten Auszug, oder der Wert nennt seinen
+      anderen Grund; der Beleg zu `belege/0066` nennt die Grenze seiner Neuerzeugung oder ist mit Erzeugungsweg
+      abgelegt.
+- [ ] Punkt 2: B-1, B-2, B-5 und B-7 haben ihre Fassung und ihren Fall (`endDate` als letzter Tag, `runDate` an Quelle
+      und Connector, feste Eigenschaften fail-closed, Eintritt vom vorrangigen Verhältnis).
+- [ ] Punkt 3: B-3, B-4, B-6 und B-13 haben ihre Fassung und ihren Fall (Ausnahme für `defect` nach dem Wortlaut des
+      Lastenhefts, Ränder, kein Lesen bei `DISABLED`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -136,8 +148,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) liegen bei V-3. M9 (inaktive Benutzer) ist im
   Text behoben (`SPEC-507` Nr. 4 und Nr. 7 a)).
 
-Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die zwei Fragen unten (O-1, O-2, Träger
-   `slice-131`) sind welcher aus der Nachschau.
+Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die drei Fragen unten (O-1 bis O-3, Träger
+   `slice-131`) stammen aus der Nachschau und dem Review.
 
 **Nachschau `slice-103`, Teil B** (Ausgang je Befund):
 
@@ -188,8 +200,9 @@ O-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-
 
 **Funde des Reviews (`docs/reviews/2026-12-03-slice-102.md`), Ausgang je Fund:**
 
-- **F-1** (Connector ohne `runDate`): Fassung. Der Connector bildet den Tag des Versuchs aus dem Port `Clock`, den die
-  Komposition ihm bei der Konstruktion übergibt, in der Zeitzone des Mandanten; Fall `SF-E2E-018` (7).
+- **F-1** (Connector ohne `runDate`): Fassung. Der Tag des Versuchs kommt dem Connector im `TargetRef` (`runDate`) zu;
+   das Framework bildet ihn je Aufruf aus `Clock` in der Zeitzone des Mandanten (Verifikation V-1: Die Zone war dem
+   Connector nicht zugänglich); Fall `SF-E2E-018` (7).
 - **F-2** (Name des Adapters): Vorbehalt des `adapterType` wie beim `targetType`; die Ausnahme für `defect` gilt allein
   für den ausgelieferten Adapter.
 - **F-3** (Rest B-7): Das Register nennt ihn als nicht verhindert, mit Re-Evaluierung. **Stufe und Weg** nach
@@ -204,12 +217,13 @@ O-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-
   `-012` und `-016` bis `-019`.
 - **F-6**: Lastenheft-Stelle zur Zone: [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
   „einer Zeitzone der Installation“, eine Änderung „gilt für noch nicht wirksame Daten“. Die Zone je Mandant ist damit
-  der Zwischenstand bis zur Anpassung, kein zweiter Wert; `SPEC-231` sagt es. Lesart-Frage an den Operator: Der Tag des
-  Laufs folgt der Zone des Mandanten (engere Lesart); wer die Zone der Installation will, ändert `SPEC-358` Nr. 1.
-  `runDate` gilt in der Zeitzone des Mandanten und wird beim Planen im `SourceRun` festgehalten. **F-7**: Fehlerkennung
-  `SOURCE_UNAVAILABLE`. **F-8**: die vier Ränder der Ausnahme für `defect` sind festgelegt, ein Fall mehr. **F-9**,
-  **F-10**, **F-14**: Spezifikation und Anwenderdoku nachgezogen. **F-11**: Seitenverweis im Beleg-README. **F-12**:
-  Zuordnung in der Rückverfolgung. **F-13**: `SRC-CT-04` prüft, dass der Adapter keine eigene Uhr liest.
+  der Zwischenstand bis zur Anpassung, kein zweiter Wert; `SPEC-231` sagt es. Lesart-Frage an den Operator (O-3, Träger
+  `slice-131`, Trigger: die Antwort des Operators): Der Tag des Laufs folgt der Zone des Mandanten (engere Lesart); wer
+  die Zone der Installation will, ändert `SPEC-358` Nr. 1 und `SPEC-507` Nr. 4. `runDate` gilt in der Zeitzone des
+  Mandanten und wird beim Planen im `SourceRun` festgehalten. **F-7**: Fehlerkennung `SOURCE_UNAVAILABLE`. **F-8**: die
+  vier Ränder der Ausnahme für `defect` sind festgelegt, ein Fall mehr. **F-9**, **F-10**, **F-14**: Spezifikation und
+  Anwenderdoku nachgezogen. **F-11**: Seitenverweis im Beleg-README. **F-12**: Zuordnung in der Rückverfolgung.
+  **F-13**: `SRC-CT-04` prüft, dass der Adapter keine eigene Uhr liest.
 - **F-15**: Der Kopf nennt die Rückverfolgung, das Register und den Vertragsfall.
 
 ## 7. Closure-Notiz
