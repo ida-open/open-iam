@@ -196,6 +196,25 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertReadAfterLastWrite()
     }
 
+    /** Ein Ziel, dessen `sameGrant` die Schreibweise ignoriert, nennt die abgewiesenen Zuordnungen in anderer Schreibweise: Sie weisen die Entzüge ab. */
+    @Test
+    fun `PROV-E2E-022 ein abgewiesener Entzug in anderer Schreibweise gilt nach dem sameGrant des Ziels als abgewiesen`() {
+        pendingRevocations()
+        target.grantsIgnoreCase = true
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        target.failOn["revoke:REALM_ROLE:viewer"] = reject("INSUFFICIENT_RIGHTS")
+        val respelled = object : ProvisioningTarget by target {
+            override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+                val result = target.apply(command, session)
+                return result.copy(rejectedRevocations = result.rejectedRevocations?.map { it.copy(grant = it.grant?.copy(name = it.grant!!.name.uppercase())) })
+            }
+        }
+
+        workerOf(binding.copy(target = respelled)).runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+    }
+
     /** Das Ziel nennt zwei Abweisungen mit verschiedenem `reasonCode`: Der Auftrag trägt den des ersten Eintrags, nicht den aus `failure`. */
     @Test
     fun `PROV-E2E-022 enden alle sichtbaren Entzüge abgewiesen, trägt der Auftrag den reasonCode des ersten Eintrags der Liste`() {
