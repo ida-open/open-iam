@@ -192,7 +192,8 @@ und die Closure-Notiz nennt den Lerneintrag.
   gebaut ist allein `ACCOUNT_REPLACED` mit Zeichenketten; Verifikation V-2, Review F-6) — **Ausgang:** weiter offen,
   Träger die Zeile `wave-005-iam` der Roadmap; Trigger: der erste Slice, der ein `finding` mit `count` oder `found`
   schreibt (`OUTSIDE_MAPPING`, `ACCOUNT_MISSING`). Überschneidung mit
-  [`slice-055`](../in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md) (`AuditEventDraft`, kanonischer Inhalt,
+  [`slice-055`](../in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md)
+  (`AuditEventDraft`, kanonischer Inhalt,
   Speicherform): dessen Plan nennt die Vorarbeit dieses Slice.
 - **`accountRef` fehlt in `ACCOUNT_REPLACED`** (das Modul bildet nie einen Suchwert; Verifikation V-4) — **Ausgang:**
   weiter offen, Träger die Zeile `wave-005-iam` der Roadmap; Trigger: Start des Slice, der im Modul einen Suchwert
