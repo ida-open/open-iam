@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`E2E-049`, `E2E-050`, `SEC-99`, `SEC-100`, `THR-077`, `THR-078`, `DF-09`, `SPEC-053` c), Rückverfolgbarkeit) | update | Pflichtfälle mit Negativfall und Fall „Audit scheitert“; Bedrohungen mit Ausgang gemindert; Datenfluss zum erklärten Verbraucher |
 | `spec/architecture.md` (`ARC-003` mit Zustandsmaschine, `ARC-057`, Zustellung der Ereignisse, Verbraucherrollen des Empfangs) | update | Sicht: `DISCARDED` und Verwerfen, erklärter Verbraucher über die Rolle `consumer`, ohne Verweis auf ADR oder Slice |
 | `docs/plan/adr/0082-…`, `docs/plan/adr/0083-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidungen (Proposed), Nachzug der Option D in der Vorgängerin, Index |
-| `docs/plan/planning/open/slice-127-…` | update | Punkt D: Träger des Lastenheft-Bedarfs (Ausnahme in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) für den erklärten Verbraucher) |
+| `docs/plan/planning/open/slice-128-…` | gelesen | Punkt D: Träger des Lastenheft-Bedarfs (Ausnahme in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) für den erklärten Verbraucher) |
 | `spec/lastenheft.md` | gelesen | [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l); nicht geändert (§6) |
 | `docs/user/komposition.md`, `docs/user/betrieb-messaging.md`, `docs/user/autorisierung-einrichten.md` | update | Aufgabe „Verbraucher neben dem Broker ausdrücklich erklären“, Rolle `consumer`, Verwerfen mit Wirkung auf den Wert, Aktionstabelle |
 
@@ -136,15 +136,16 @@ dasteht.
 
 - Ein verworfener Auftrag lässt einen veralteten berechneten Wert stehen, an dem ein Recht hängt. — **Ausgang:**
   entfallen; Träger: Der Wert ist danach `UndeterminedValue` mit Vermerk, soweit er noch aus dem verworfenen Stand
-  stammt (ein von einem späteren Auftrag überholter Wert bleibt), bis die nächste Berechnung ihn schreibt oder eine
-  berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)), geprüft von `E2E-050`.
+  stammt (ein von einem Auftrag mit gleicher Ursache und nicht älteren Versionen überholter Wert bleibt), bis die
+  nächste Berechnung ihn schreibt oder eine berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)),
+  geprüft von `E2E-050`.
 - Mit eigenem Verbraucher neben dem Broker ist offen, welche Instanz ihm welches Ereignis zustellt und wann eine Zeile
   der Outbox als zugestellt gilt. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 b) und d) (die Instanz, die die
   Nachricht vom geteilten Abonnement erhält; `sentAt` allein mit der Bestätigung des Brokers), geprüft von `E2E-049`.
 - Ein Prozess ohne Adapter neben der Erklärung:
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) gilt in zwei Fällen.
   Mit Adapter keine Zustellung im Prozess, ein dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern
-  (Ausnahme: der erklärte, `slice-127` Punkt D); nutzt die Installation einen Broker, stellt auch ein Prozess ohne
+  (Ausnahme: der erklärte, `slice-128` Punkt D); nutzt die Installation einen Broker, stellt auch ein Prozess ohne
   Adapter nicht im Prozess zu (`SPEC-492` Nr. 7 b)). „Ohne Adapter, die Verbraucher stellen nach Nr. 3 zu“ gilt allein
   in einer Installation ohne Broker. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 a), geprüft von `E2E-049`
   (Entscheid von w1 am 2026-12-03 auf den Befund F-1 des Reviews).
@@ -153,7 +154,7 @@ dasteht.
   einen ausdrücklich erklärten Verbraucher zu. Plan-Annahme (dritte Möglichkeit des Konflikt-Pfads, vom Review
   bestätigt): Die Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter
   offen; Träger:
-  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) Punkt D;
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D;
   die Closure wartet auf die Freigabe des Operators (D1) oder die Rücknahme der Ausnahme (D2). Bis dahin ist `SPEC-492`
   Nr. 8 eine Festlegung der Spezifikation über den Wortlaut hinaus, und `E2E-049` prüft sie.
 - Die abschließende Liste der Ereignisse der Installation in
