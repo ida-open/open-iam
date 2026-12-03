@@ -26,7 +26,8 @@ class DateiSecretProviderTest {
     private fun file(content: String, name: String = "wert.json"): Path =
         directory.resolve(name).also { Files.writeString(it, content) }
 
-    private fun text(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+    private fun text(value: String) =
+        "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
 
     private fun json(vararg fields: Pair<String, String>) =
         fields.joinToString(",", "{", "}") { (key, value) -> "\"$key\":${text(value)}" }
@@ -96,7 +97,10 @@ class DateiSecretProviderTest {
         )
         for ((name, content) in passwords) assertUnavailable(name, SecretKind.PASSWORD, file(content))
 
-        val clients = mapOf("clientSecret fehlt" to json("clientId" to leak), "clientId leer" to json("clientId" to "", "clientSecret" to leak))
+        val clients = mapOf(
+            "clientSecret fehlt" to json("clientId" to leak),
+            "clientId leer" to json("clientId" to "", "clientSecret" to leak),
+        )
         for ((name, content) in clients) assertUnavailable(name, SecretKind.CLIENT_CREDENTIALS, file(content))
     }
 

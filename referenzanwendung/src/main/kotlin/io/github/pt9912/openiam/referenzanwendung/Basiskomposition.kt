@@ -231,8 +231,8 @@ class Basiskomposition(
         }
 
         /**
-         * Bindet die Konfigurationen [targets] an den Provider [secrets]. Nennt eine Konfiguration eine Referenz und ist
-         * [secrets] null, oder kennt ein [DateiSecretProvider] sie nicht, ist es `PORT_NOT_CONFIGURED`.
+         * Bindet die Konfigurationen [targets] an den Provider [secrets]. Nennt eine Konfiguration eine Referenz und
+         * ist [secrets] null, oder kennt ein [DateiSecretProvider] sie nicht, ist es `PORT_NOT_CONFIGURED`.
          */
         fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> {
             targets.forEach { requireProvider(it, secrets) }
@@ -247,7 +247,8 @@ class Basiskomposition(
                 else -> null
             }
             if (missing != null) {
-                throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Referenz ${missing.scope}/${missing.name} ohne Provider")
+                val name = "${missing.scope}/${missing.name}"
+                throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Referenz $name ohne Provider")
             }
         }
 

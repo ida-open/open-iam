@@ -27,7 +27,10 @@ sealed interface SecretValue {
     }
 
     /** Art `KEY_AND_CERTIFICATE_CHAIN`: das eigene Zertifikat steht zuerst in [certificateChain]. */
-    class KeyAndCertificateChain(val privateKey: PrivateKey, val certificateChain: List<X509Certificate>) : SecretValue {
+    class KeyAndCertificateChain(
+        val privateKey: PrivateKey,
+        val certificateChain: List<X509Certificate>,
+    ) : SecretValue {
         override fun toString(): String = "KeyAndCertificateChain(certificates=${certificateChain.size})"
     }
 }

@@ -29,7 +29,7 @@ enum class SecretKind {
 /** Datei des Betriebs zu einer Referenz: ihr Pfad und die Art des Werts, den sie trägt. */
 class SecretFile(val path: Path, val kind: SecretKind)
 
-/** `resolve` liefert keinen Wert; die Meldung nennt Referenz und Pfad, nie einen Teil der Datei (SPEC-187 Nr. 13 c)). */
+/** `resolve` liefert keinen Wert; Meldung nennt Referenz und Pfad, nie einen Teil der Datei (SPEC-187 Nr. 13 c)). */
 class SecretUnavailable(message: String) : RuntimeException(message)
 
 /**
