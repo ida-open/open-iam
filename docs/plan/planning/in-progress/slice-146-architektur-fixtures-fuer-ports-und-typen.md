@@ -178,6 +178,8 @@ dasteht.
 - [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) steht auf `Proposed`; ohne Annahme
   ist ein weiteres Beispiel eine Änderung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
   (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
+- Review F-1: B27 und B28 liefen ohne Fall-Kennung in `SPEC-082` — **Ausgang:** Lücke geschlossen in `SPEC-082`
+  (`ARCH-NEG-25` und `ARCH-NEG-26` mit Tabellenzeile, Aufbau und Gegenprobe).
 
 ## 7. Closure-Notiz
 

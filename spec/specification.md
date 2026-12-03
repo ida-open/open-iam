@@ -7319,6 +7319,15 @@ aufzurufen; Regel `HEX-03` (SPEC-279 Nr. 2 d)).
 `open-iam-governance` oder `open-iam-provisioning`) nennt einen Driven Port (SPEC-279 Nr. 1), etwa `UnitOfWork` des
 Kerns oder `ProvisioningTarget`, statt einen Driving Port aufzurufen; Regel `HEX-03` (SPEC-279 Nr. 2 d)).
 
+`ARCH-NEG-25` Eine Klasse des Kerns importiert eine Klasse eines Kubernetes-Clients (Paket `io.kubernetes`); Regel
+`HEX-02` nach SPEC-076 a)
+([LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+[LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)).
+
+`ARCH-NEG-26` Ein Modul hängt in seiner Build-Datei von `blf-policy` ab, außer Testkit und Testaufbauten, etwa
+`blf-catalog`; Regel nach SPEC-076 f). Die Ausnahme der Regel ist Teil ihres Wortlauts, keine Ausnahme nach SPEC-080;
+für `architecture-check` gibt es keine.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -7336,6 +7345,8 @@ Kerns oder `ProvisioningTarget`, statt einen Driving Port aufzurufen; Regel `HEX
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
 | `ARCH-NEG-23` | je Modul `blf-engine`, `blf-process`, `blf-security` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
 | `ARCH-NEG-24` | je Modul `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
+| `ARCH-NEG-25` | Import einer Klasse aus `io.kubernetes` in einer Klasse von `blf-rules` |
+| `ARCH-NEG-26` | Build-Datei von `blf-catalog` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten zu `blf-api` und `blf-model` |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -7355,6 +7366,15 @@ IAM-Modulen `IamBackgroundWorkPort`), danach eine Klasse ohne Aufruf. Die Zeile 
 erlaubt (`HEX-03`), und die Klasse deklariert keine Schnittstelle (`HEX-05`). Das Beispiel in `blf-engine` trägt in
 Zeile 5 zusätzlich `import java.time.Clock`, auch ohne Befund (SPEC-279 Nr. 4 c)). Nimmt man den Eintrag der Schicht des
 Beispiels aus der Konfiguration, entfällt der Befund ebenfalls; das belegt, dass das Beispiel genau diese Zeile trifft.
+
+**Aufbau und Gegenprobe zu `ARCH-NEG-25` und `ARCH-NEG-26`:** Das Beispiel zu `ARCH-NEG-25` ist eine Datei im Kern
+(`blf-rules`) mit der `package`-Zeile in Zeile 1 und dem Import von `io.kubernetes.client.openapi.ApiClient` in
+Zeile 3; die Zeile 3 ist der einzige Befund (Regel `app-impurity` von a-check, die Zeile der Technik `io.kubernetes`).
+Das Beispiel zu `ARCH-NEG-26` ist die Build-Datei von `blf-catalog`, die die des Moduls ganz ersetzt: Sie trägt die
+Kanten zu `blf-api` und `blf-model` (Gegenprobe, ohne Befund) und in Zeile 5 `implementation(project(":blf-policy"))`,
+der einzige Befund (Regel `shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Nimmt man die Zeile
+`io.kubernetes` aus der Konfiguration bzw. lässt die Allowlist von `blf-catalog` die Kante zu, entfällt der Befund; das
+belegt, dass das Beispiel genau diese Zeile trifft.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -7514,7 +7534,7 @@ Outbound Port.
    | Regel | Prüfung | Fixtures | Bericht |
    |---|---|---|---|
    | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
-   | `HEX-02` | Importverbote, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
+   | `HEX-02` | Importverbote, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10`, `ARCH-NEG-25` | `architecture-check` |
    | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, im Quelltext außerhalb von Kommentaren | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
    | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module und Import- und Kantenprüfung; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
@@ -9972,7 +9992,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-OCP-01 | OCP | Neue Kundenlogik wird deklarativ über Katalog/Ports ergänzt, nicht durch Connector-Entscheidungen | ARCH-NEG-07, Erweiterungsfixture | `architecture-check`, soweit eine seiner Regeln es trägt, sonst Review |
 | SOLID-LSP-01 | LSP | Adapter erfüllen denselben Port-Contract samt Fehlern, Retry und Idempotenz | ARCH-NEG-03/04, Contract-Fixtures | `contract-test` |
 | SOLID-ISP-01 | ISP | Öffentliche Ports sind use-case-orientiert; breite Universal-Interfaces brauchen Review | API-Review, Kotlin-Strukturregeln | `solid-check` + Review |
-| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14, Allowlists der Build-Dateien, Import- und Textmusterprüfung (a-check) | `architecture-check` |
+| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14/25/26, Allowlists der Build-Dateien, Import- und Textmusterprüfung (a-check) | `architecture-check` |
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
@@ -19949,3 +19969,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Befehle eines Prozesses, Zweitlesen: Geltungsbereich der Abweisung auf jede Abweisung eines Befehls (Nr. 3 e)), `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` ohne Versuch, Zeiger in SPEC-462 Nr. 5 d), Pflichtfall `E2E-055` je Instanz unterscheidbar und Pflichtfall `E2E-059` zu Gunsten und bei nicht erfasstem Ereignis, Rückverfolgbarkeit von SPEC-401 zu [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 | 2026-12-03 | Bindung der Worker an ihren Port: Verbotsliste je Schicht der Pakete `adapter.driving`, Fälle `ARCH-NEG-23` und `ARCH-NEG-24` mit Aufbau und Gegenprobe, Zeile in der Prüfmatrix von `HEX-03` (SPEC-279 Nr. 2 d) und Nr. 4, SPEC-082); Signaturstand der Ports mit Ort, Form, Ableitung, Prüfung, Nachziehen und Pflichtfällen `SIG-01` bis `SIG-07` (SPEC-532, SPEC-079) |
 | 2026-12-03 | Bindung der Worker, Zweitlesen: Die Verbotsliste der Pakete `adapter.driving` nennt jeden Driven Port aus SPEC-279 Nr. 1 statt aller Ports außer dem eigenen, Speicher in Nr. 1 benannt, Form `api.<Name>`, Grenzen und Lesart zu Nr. 2 d) Satz 1, je Schicht ein Beispiel zu `ARCH-NEG-23` und `ARCH-NEG-24`, Regel `HEX-03` statt eigener Zeile (SPEC-279 Nr. 4, SPEC-082); Signaturstand der Ports: Ableitung festgelegt (Lesen, Zeilen, Sichtbarkeit, Rümpfe), Importe und Annotationen im Stand, Baum mit beiden Modulen und Soll-Text, Pflichtfälle `SIG-01` bis `SIG-08` je Abweichungsklasse, Grenze ohne Lesart zu Versionierung, Rückverfolgbarkeit zu [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) zurückgenommen (SPEC-532) |
+| 2026-12-03 | Negative Fixtures: Fälle `ARCH-NEG-25` (Kubernetes-Client im Kern, SPEC-076 a)) und `ARCH-NEG-26` (Kante auf `blf-policy`, SPEC-076 f)) mit Zeile in der Beispiel-Tabelle, Aufbau und Gegenprobe; Zeile von `HEX-02` in SPEC-279 Nr. 4 |
