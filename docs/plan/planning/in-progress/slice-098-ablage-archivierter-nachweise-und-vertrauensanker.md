@@ -49,23 +49,23 @@ in der Closure-Notiz dieses Slice.
 
 ## 2. Definition of Done
 
-- [ ] N-M-3: Die Ablage, aus der das Gate ohne Netz die Records früherer Releases zählt, steht in der Spezifikation
+- [x] N-M-3: Die Ablage, aus der das Gate ohne Netz die Records früherer Releases zählt, steht in der Spezifikation
       (Feld und Ort im Release-Nachweis nach `SPEC-090` und `SPEC-498` Nr. 5), mit Pflichtfall bei fehlender Ablage.
-- [ ] N-M-9: `SPEC-198` nennt Ablageort des Vertrauensankers und Aussteller bzw. Workflow-Kennung, oder überlässt
+- [x] N-M-9: `SPEC-198` nennt Ablageort des Vertrauensankers und Aussteller bzw. Workflow-Kennung, oder überlässt
       sie ausdrücklich der Harness-Konfiguration; `SC-14` (gelesen, unverändert) und `SPEC-127` Nr. 2 a) lesen sich dazu
       gleich.
-- [ ] N-I-1 und N-I-2: je ein Ausgang (Fassung · Pflichtfall · akzeptiert mit Begründung · entfällt · weiter offen mit
+- [x] N-I-1 und N-I-2: je ein Ausgang (Fassung · Pflichtfall · akzeptiert mit Begründung · entfällt · weiter offen mit
       Träger) in der Closure-Notiz.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
       eine weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine
       Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -168,12 +168,82 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Bau, Review, Verifikation und diese Closure liefen als Subagenten derselben Maschine (w2) in getrennten
+Kontexten; kein unabhängiger Mensch hat gebaut, gelesen oder geprüft. **Review und Verifikation = gleiche Maschine,
+anderer Kontext** ([Review](../../../reviews/2026-12-03-slice-098.md),
+[Verifikation](../../../reviews/2026-12-03-slice-098-verifikation.md)); ein blinder Fleck des gemeinsamen Modells kann
+allen Läufen entgehen. Die Änderungen dieser Closure (Plan §2, §7, Register) hat kein Review nachgelesen.
+
+- **Ergebnis:** Die Ablage der Nachweise früherer Releases (`SPEC-071` Nr. 3, Feld `record` in `SPEC-090` und
+  `SPEC-498` Nr. 5, Pflichtfall `SC-17`) und der Ablageort des Vertrauensankers (`SPEC-198`, `SPEC-127` Nr. 2 a),
+  `SC-18`) stehen in der Spezifikation; `SC-14` liest sich dazu gleich. Review: 0 HIGH, 5 MEDIUM, 2 LOW, 3 INFO;
+  Verifikation: 0 HIGH, 1 MEDIUM, 1 LOW, 3 INFO. Alle Funde (F-1 bis F-10, V-1 bis V-5) sind auf `main`
+  eingearbeitet oder tragen einen Ausgang. Kein Produktcode, das Lastenheft ist unberührt; Durchstiche entfallen
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). `make gates` fuhr die
+  Closure im eigenen Arbeitsbaum: Exit 0, ohne Pipe gelesen.
+- **Was hat funktioniert:** Die Verglichenen Wege in §6 (A, b) trugen bis zum Ende; weder Review noch Verifikation
+  stellten Ablage im Repository oder Eintrag der Harness-Konfiguration in Frage. Die Verifikation fand mit V-1, was das
+  Review nicht las, weil sie den Schlüssel gegen die Dimensionen des Datenmodells (`SPEC-200`, `SPEC-059`,
+  `SPEC-079`) las, nicht gegen die Zusage.
+- **Was ging anders als geplant:**
+  - F-1: Die Liste `versionen.txt` definierte „veröffentlicht“ und hing damit an dem, was der Release-Prozess selbst
+    schreibt; wer den Schritt ausließ, umging die einmalige Verlängerung. `SPEC-071` Nr. 3 a) nennt jetzt die
+    Vollständigkeit (jede `previousVersion` der Berichte steht in der Liste der Linie des Artefakts, geprüft von
+    `make release-evidence-check`); Nr. 3 d) benennt, was bleibt: eine nie eingetragene oder samt Datei entfernte
+    Version erkennt kein Gate.
+  - F-3: Zwei Bedrohungen (Ablage verändert, Eintrag des Ankers geändert) standen als Grenze in der Spezifikation ohne
+    Ausgang, und die Gegenmaßnahme-Zelle sagte mehr als der Abschnitt. Ausgang jetzt: `THR-080`, `THR-081` im Register,
+    Weg nach [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates), Träger die
+    Zeile `wave-008-release` der Roadmap.
+  - F-4: Der Schreibweg der Ablage (Release-Prozess schreibt nach der Veröffentlichung auf `main`) stand allein in §6;
+    der Hook `.githooks/pre-push` weist eine JSON-Datei ohne Gate-Lauf ab. `SPEC-071` Nr. 3 a) und die Roadmap nennen
+    den Weg jetzt (eigene Änderung, die `make gates` durchläuft und vor dem nächsten Release übernommen ist);
+    der Hook bleibt ein Stolperdraht (V-5), Nr. 3 d) nennt, dass kein Gate den alleinigen Schreiber prüft. Eine ADR dazu
+    entsteht hier nicht; den Weg trägt die Zeile `wave-008-release` der Roadmap.
+  - V-1: Der Schlüssel `<version>` der Ablage kannte keine Versionslinie; BLF und IAM sind getrennt versioniert.
+    Fehlerklasse:
+    **Ablage oder Schlüssel ohne die Dimension des Datenmodells.** Behoben: Unterverzeichnis je Linie, Fall
+    mit zwei Linien in `SC-17`.
+  - V-2: Der Ausgang zu N-I-1 stand als „entfallen“ neben einem Trigger ohne Träger; er lautet jetzt „akzeptiert“.
+- **Ausgang je Befund:**
+  - N-M-3: Fassung (Ablage, Feld `record`, Pflichtfall `SC-17`).
+  - N-M-9: Fassung (`SPEC-198`, `SPEC-127` Nr. 2 a), `SC-18`).
+  - N-I-1: **akzeptiert mit Begründung**, Fassung unverändert. Die Begrenzung auf zwei Records je `threatId` folgt dem
+    Wortlaut von [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) und
+    `SPEC-056`; ein Schlüssel mit `scope` ließe die Grenze mit jedem neuen Wert umgehen, ein Zurücksetzen änderte die
+    Lebenszeit-Aussage (Optionen 1 bis 3 in §6). Die Annahme kippt beobachtbar mit der ersten zweiten Akzeptanz mit
+    anderem `scope`, die abläuft, ohne dass die Gegenmaßnahme steht; dann entscheidet ein neuer Slice über (2) oder
+    (3). Es gibt dafür weder ADR noch Träger-Slice: Das ist eine benannte Grenze dieser Closure, kein Träger.
+  - N-I-2: **weiter offen**, Träger `slice-006` (Vorschlag 135 „OpenBao und Vault Enterprise“, Liefer-Punkt 3
+    „Pflichtfall am Ziel“, [Zerlegung](../../../reviews/2026-12-03-slice-006-zerlegung.md)). Ein Pflichtfall entsteht
+    hier nicht: Die einzige Testumgebung der Spezifikation für Vault ist OpenBao (`EMULATION`).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Eine Ablage oder ein Abgleich liest
+  ihren Schlüssel gegen jede Dimension, die das Datenmodell der Größe trennt (hier die Versionslinie), bevor sie ihn
+  festlegt, und führt je Dimension einen Fall mit zwei Ausprägungen und gleichem Wert. **Benannte Spec-Lücke:**
+  `SPEC-081` und `SPEC-197` fragen dasselbe „woher ohne Netz?“; Träger Roadmap `wave-008-release`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-098.md`, kein Zähler gesetzt:
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-1, F-3, V-1)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-2)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-10)
+  - `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (F-6, F-7)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-5)
+  - `BEO-ALL/trigger-nicht-beobachtbar` (F-5, V-2; zweites Auftreten, Re-Evaluierungs-Trigger statt Start-Trigger)
+  - `BEO-ALL/stolperdraht-umgehbar-ohne-erzwingung` (F-4, V-5; zweites Auftreten)
+  - `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` (V-1; neu)
+  Nicht gezählt: F-3 (Bedrohung ohne Ausgang; keine Klasse führt den Fall), F-8, F-9. Nicht angefallen:
+  `dod-sagt-ungebautes-zu`, `abweichung-gedeckt-von-proposed-adr`. Keine Klasse erreicht mit diesem Slice neu 3×:
+  die vier verkörperten bleiben verkörpert, die drei übrigen stehen bei 1 bis 2.
+- **Folge-Slices:** keine neuen. Träger von N-I-2 ist `slice-006`; Träger des Schreibwegs der Ablage, der Stufe und des
+  Wegs von `THR-080` und `THR-081` sowie von `SPEC-081` und `SPEC-197` ist die Zeile `wave-008-release` der Roadmap.
+  **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig, interne Spezifikation ohne End-Nutzer-Wert.
+- **Risiken aus §6:**
+  1. Ablage widerspricht `SPEC-073` oder `SPEC-168`: **entfallen**; das Review las beide gegen die Stelle, kein
+     Widerspruch (F-9 ist eine Randform des Ankers, kein Widerspruch).
+  2. Eine Fassung öffnet eine neue Lücke: **eingetreten** (F-1, F-3, V-1), im Slice behoben. Die verbleibenden Grenzen
+     (nie eingetragene oder samt Datei entfernte Version, Änderung des Eintrags des Ankers) stehen als `THR-080` und
+     `THR-081` im Register: **weiter offen**, Träger Zeile `wave-008-release` der Roadmap.
+  3. `SPEC-081` und `SPEC-197`: **weiter offen**, Träger Zeile `wave-008-release` der Roadmap.
+  4. N-I-1: **akzeptiert mit Begründung** (oben); N-I-2: **weiter offen**, Träger `slice-006`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
