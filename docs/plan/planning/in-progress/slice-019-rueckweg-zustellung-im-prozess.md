@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung);
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md).
 
-**Berührte Spec-Stellen:** `SPEC-492` samt Pflichtfall `E2E-045`.
+**Berührte Spec-Stellen:** `SPEC-492` samt Pflichtfall `E2E-048`, `spec/architecture.md` (Ablauf zur Zustellung im
+Prozess).
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-019`)
 
@@ -50,6 +51,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Betreiberhandlung ist festgelegt: wer sie auslösen darf, was sie voraussetzt und welches Audit-Ereignis
       entsteht.
 - [ ] Ein Pflichtfall prüft die Handlung und ihre Abweisung.
+- [ ] Die Bedrohung `THR-063` und die Fehlbedienung bei offenem Ausgang tragen ihren Ausgang. **Nicht abgehakt:** Die
+      Hinnahme steht in
+      [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md), und die ist
+      `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -72,8 +77,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-492` Nr. 7 e), `SPEC-428`, `SPEC-123`, `SPEC-354`, Fehlercodes) | update | Betreiberhandlung: Angabe bei der Initialisierung, Abweisung mit vorhandenen Codes, Audit-Ereignis |
-| `spec/specification.md` (`E2E-048`, `SEC-86`, `THR-063`, Rückverfolgbarkeit) | update | Pflichtfall zu Handlung und Abweisung, Bedrohung mit Ausgang gemindert |
+| `spec/specification.md` (`SPEC-492` Nr. 7 e), `SPEC-428`, `SPEC-123`, `SPEC-352` Nr. 6, `SPEC-354`, Fehlercodes) | update | Betreiberhandlung: Angabe bei der Initialisierung, Abweisung mit vorhandenen Codes, Audit-Ereignis |
+| `spec/specification.md` (`E2E-048`, `SEC-86`, `THR-063`, `TB-12`/`DF-20`, Rückverfolgbarkeit) | update | Pflichtfall zu Handlung, Abweisung und Atomarität von Entfernen und Audit; Bedrohung mit Ausgang gemindert; Vertrauensgrenze und Datenfluss der Angabe |
+| `spec/specification.md` (`SPEC-101`, `SPEC-202` Nr. 6) | update | Pflicht, den Aufruf der Rückkehr zu sichern, steht bei den Pflichten der Anwenderdokumentation und des Betreibers, auf die `SPEC-492` verweist |
+| `spec/architecture.md` (Ablauf zur Zustellung im Prozess; `ARC-057`, `ARC-103`) | update | Sicht: statt „kein Weg zurück“ die ausdrückliche Rückkehr des Betreibers, ohne Verweis auf ADR oder Slice |
 | `docs/plan/adr/0079-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (Proposed), Nachzug des Weges zurück in der Vorgängerin, Index |
 | `docs/user/betrieb-messaging.md`, `docs/user/komposition.md` | update | Pflichten des Betreibers, Verweis statt „kein Weg zurück“ |
 
@@ -110,13 +117,33 @@ dasteht.
   Träger: die Angabe `deliveryReturn` (`SPEC-492` Nr. 7 e)), geprüft von `E2E-048`.
 - Die Lastenheft-Zeile „Eine Rückkehr zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt“
   ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)) steht neben einer
-  Handlung, die sie ausführt; liest der Review sie als Widerspruch statt als offene Stelle, braucht es einen
-  eigenen, reviewten Change des Lastenhefts. — **Ausgang:** weiter offen; Träger: Entscheidung des Reviews, bei
-  Closure.
+  Handlung, die sie ausführt. — **Ausgang:** entfallen für
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen): Der Architect
+  bestätigt, dass „nicht zugesagt“ ein Freiraum der Spezifikation ist (Lesart A), kein Change an
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nötig. `E2E-048` in
+  der Release-Stufe prüft eine Festlegung der Spezifikation, keine Zusage des Lastenhefts.
+- Das Ereignis `MESSAGING_DELIVERY_RETURN` steht in der Kette der Installation; die abschließende Liste der Ereignisse
+  der Installation in [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im
+  Glossar „Audit der Installation“ nennt es nicht. — **Ausgang:** weiter offen; Träger: Lastenheft-Change in
+  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) Punkt C
+  (Entscheid des Architects/Operators: der Change ist nötig). Das Ereignis bleibt bis dahin unverändert.
+- Ob die Anleitung dem Betreiber einen messbaren Weg gibt, den Ausgang vor der Rückkehr zu prüfen: Die Spezifikation
+  führt dafür keine Kennzahl, die Anleitung nennt die Grenze. Der Trigger von
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) greift erst nach einer
+  Meldung des Betreibers. — **Ausgang:** weiter offen; Träger: Entscheid des Architects bzw. Operators, ob eine
+  Kennzahl der offenen Zeilen des Ausgangs verlangt wird (Folge-Slice oder akzeptiertes Negativ).
+- Überschneidung mit offenen Slices, hier nur vermerkt, die Slices bleiben unverändert:
+  [slice-022](../open/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
+  Spezifikation (`SPEC-428` Nr. 3 h), `SPEC-492` Nr. 7 a)); der neue Satz zum Entfernen nennt den Restore, die Angabe
+  von Restore und Rückkehr in einer Initialisierung regelt keiner der beiden.
+  [slice-018](../open/slice-018-bedrohungsmodell-zustellung-ports.md) führt die Bedrohung des versehentlich gebundenen
+  Adapters mit dauerhaft stehender Zustellung; die Rückkehr beantwortet deren zweiten Halbsatz, `THR-063` ist die
+  Folge der Rückkehr. — **Ausgang:** weiter offen; Träger: die beiden genannten Slices.
 
 Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): `THR-063` ist
-gemindert (`SEC-86`, `E2E-048`), die Fehlbedienung des Betreibers bei offenem Ausgang ist hingenommen in
-[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
+gemindert (`SEC-86`, `E2E-048`). Die Fehlbedienung des Betreibers bei offenem Ausgang ist als hingenommen vorgeschlagen
+in [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md); die ADR ist `Proposed`,
+die Hinnahme gilt erst mit ihrer Annahme durch den Operator, und bis dahin hat diese Bedrohung keinen gültigen Ausgang.
 
 ## 7. Closure-Notiz
 
