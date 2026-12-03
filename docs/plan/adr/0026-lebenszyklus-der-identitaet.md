@@ -1,6 +1,6 @@
 # ADR-0026: Lebenszyklus der Identität, Gründe und Löschfrist
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -289,3 +289,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zu Nr. 8 nimmt das Ziel `successfactors` aus, dessen Konten das Löschen nie hindern; Hinweis, welche Nummern [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) berührt (Nr. 2, 4 und 8) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-03 | Nachzug, weiter Proposed: hingenommene Bedrohung `THR-027` (Löschen durch Berechtigte) | — |
 | 2026-12-03 | Nachzug nach Review, weiter Proposed: `THR-027` nennt das Audit statt der Outbox als Weg des Betreibers | — |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

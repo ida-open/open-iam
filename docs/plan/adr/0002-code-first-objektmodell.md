@@ -1,6 +1,6 @@
 # ADR-0002: Code-first-Objektmodell
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -193,3 +193,4 @@ Erneut prüfen, wenn
 | 2026-11-30 | Re-Evaluierung: Wortlaut von [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) geändert, keine der genannten Richtungen; Entscheidung bestätigt | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: geschlossene Menge der erweiterbaren Typen mit `access_offer` wie in der Spezifikation; „was `architecture-check` erzwingt“ und Fitness Function auf das Geprüfte eingeschränkt (Allowlist und Sperrliste), Teil Logik von `ARCH-NEG-12` als Review nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Überarbeitet nach Durchsicht, weiter Proposed: Logik im Typmodul als akzeptiertes Negativ mit Warum, Trigger, Träger im Reviewer-Skill und einem Slice in `open/` für den Test, statt einer Review-Zeile in der Fitness Function; Test über die Quelltexte als Soll-Zeile | Review-Report [`2026-12-02-adr-0073.md`](../../reviews/2026-12-02-adr-0073.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

@@ -1,6 +1,6 @@
 # ADR-0009: Zentraler Business Logic Catalog
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -163,3 +163,4 @@ einer Entscheidung ohne die Paketdatei ihres Stands verlangt.
 | 2026-11-20 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zeile `ARCH-NEG-07` der Fitness Function als Review nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3, weil a-check eine Entscheidung im Connector nicht ausdrückt; Re-Evaluierungs-Trigger für die Teilentscheidung zum Audit | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Überarbeitet nach Durchsicht, weiter Proposed: `ARCH-NEG-07` als akzeptiertes Negativ mit Warum, Trigger und Träger im Reviewer-Skill statt einer Review-Zeile in der Fitness Function | Review-Report [`2026-12-02-adr-0073.md`](../../reviews/2026-12-02-adr-0073.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

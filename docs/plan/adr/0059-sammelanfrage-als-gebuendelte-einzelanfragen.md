@@ -1,6 +1,6 @@
 # ADR-0059: Sammelanfrage als gemeinsam eingereichte Einzelanfragen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -96,3 +96,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nr. 4 auf „nur Anfragen der Art Zuweisung (keine Entzüge), auf Rollen und Zugriffe“ gefasst, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) n) und die Spezifikation es führen | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

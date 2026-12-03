@@ -1,6 +1,6 @@
 # ADR-0044: Vertrag des Policy-Ports
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -177,3 +177,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19`, `POL-CT-19` prüft `proposedProtected` aus Nr. 8; Nr. 1 auf „Ausnahme des Adapters“ gefasst und der Abbruch bei einem Fehler der Laufzeit genannt, wie die Spezifikation ihn führt; Trigger zu Nr. 4 und Nr. 8 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Fitness Function nennt den Prüffall zum Abbruch bei einem Fehler der Laufzeit (Soll, nicht gebaut) | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

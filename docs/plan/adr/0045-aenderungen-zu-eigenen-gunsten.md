@@ -1,6 +1,6 @@
 # ADR-0045: Änderungen zu eigenen Gunsten: Vergleich vorher und nachher, Serialisierung über den Rechtezähler
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -149,3 +149,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Tabellenzeilen mit Trigger zu den drei hingenommenen Folgen (zwei Principals einer Person, vom Ziel abgeleitete Rechte, Freigebende begünstigen sich selbst); Trigger zur Serialisierung nach [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) auf eine Messgröße gefasst | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zur Serialisierung nach [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) an die Messung nach der Spezifikation und an den Rechtezähler als Ursache gebunden, beide Zielwerte | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

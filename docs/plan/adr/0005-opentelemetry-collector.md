@@ -1,6 +1,6 @@
 # ADR-0005: OpenTelemetry Collector
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -137,3 +137,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-10-23 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nachweis des Collectors und des Payload-Scanners im Fall `E2E-015` statt `E2E-009` (Folgepflicht, Fitness Function, Trigger); [`ARC-058`](../../../spec/architecture.md#1-komponenten-übersicht) in `Schärft:`; Trigger für den Port | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

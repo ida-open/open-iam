@@ -1,6 +1,6 @@
 # ADR-0040: Governance: Rollenkatalog, Zugriffsanfragen, Funktionstrennung und Rezertifizierung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -535,3 +535,4 @@ Erneut prüfen, wenn
 | 2026-11-26 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf a-check nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) gestellt und auf die Regeln begrenzt, die a-check hält; „nur `open-iam-access` schreibt Rollen und Zuweisungen“ als akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3; Trigger zu den hingenommenen Folgen des `AllowlistPort` und zur Zeitsteuerung | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zur Zeitsteuerung an eine Bedingung gebunden, die nicht schon durch den Rückstand erfüllt ist, Warum tragbar nennt die Zugriffe; Regel zu Schreibern auf „Zuweisungen und Ausnahmen“ nach `SPEC-076` e), `SPEC-076` in `Schärft:`; akzeptiertes Negativ ohne Voraussetzung aus [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md), der Bezug entfällt | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

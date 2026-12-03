@@ -1,6 +1,6 @@
 # ADR-0018: Provisionierungsziele: gemeinsamer Connector-Vertrag und Zielfamilien
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -950,3 +950,4 @@ Entscheidung 17.
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Nr. 27 auf Deklaration in `open-iam-api` und Umsetzung in `open-iam-provisioning`; SAP SuccessFactors als Ziel in Kontext und Familienzählung; Werkzeugverweis auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md); Sammeltrigger zu Nr. 8, 9, 11, 12, 22, 27, 28, 30 und 31; Geschichte der Nachträge | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Trigger zu Nr. 31 nimmt SAP SuccessFactors aus, dessen Connector keinen Wert entfernt; SAP SuccessFactors in Nr. 2, in der Fitness Function der Integrations-E2E und im ersten Trigger; Nr. 27 nennt den Driving Port `TargetReferencePort` und den Driven Port `TargetReferences`; Hinweis, welche Nummern [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) berührt (hier Nr. 1 und 31, in [ADR-0026](0026-lebenszyklus-der-identitaet.md) Nr. 2, 4 und 8) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-03 | Nachzug, weiter Proposed: Grenze „gemeinsame LDAP-Gruppe zweier Mandanten“ als akzeptiert mit Warum und Trigger; zwei Anforderungen mehr in `Bezug:` | [`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

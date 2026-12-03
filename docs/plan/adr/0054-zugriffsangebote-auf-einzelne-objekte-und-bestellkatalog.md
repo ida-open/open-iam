@@ -1,6 +1,6 @@
 # ADR-0054: Zugriffsangebote auf einzelne Objekte und Bestellkatalog
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -163,3 +163,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Zeile „Offenlegung über den Bestellkatalog“ unter den hingenommenen Bedrohungen mit Trigger; die Abweisung von Gewinnen an anderen Objekten gilt „bei der ausgelieferten Policy“, denn mit eigener Policy entfällt die Rechteprüfung ([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 5) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Nr. 5 nennt „bei der ausgelieferten Policy“ wie Option A und die Zeile zu `THR-056`; Bezug nennt [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md) | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

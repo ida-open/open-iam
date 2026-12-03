@@ -1,6 +1,6 @@
 # ADR-0051: Führende Quellen und Bestandsaufnahme: Port, CSV- und SAP-SuccessFactors-Adapter, Übernahme in zwei Phasen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -201,3 +201,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Fitness Function nennt den Nachweis der Quelle SAP SuccessFactors mit der Emulation (Soll, getragen von [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md)); Bezug nennt ADR-0066 und [ADR-0067](0067-port-module-und-domain-modelle.md) | Review-Report [`2026-12-02-adr-paket-iam.md`](../../reviews/2026-12-02-adr-paket-iam.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-03 | Nachzug, weiter Proposed: hingenommene Folge zum Wert vor der Abbildung des Abgleichsmerkmals (`THR-044`) | — |
 | 2026-12-03 | Nachzug, weiter Proposed: hingenommene Folge zum Klartext von Kontoname und Distinguished Name im Bericht (`THR-086`) | — |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

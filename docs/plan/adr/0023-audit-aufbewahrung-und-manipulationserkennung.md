@@ -1,6 +1,6 @@
 # ADR-0023: Audit-Aufbewahrung und Manipulationserkennung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -304,3 +304,4 @@ Kettenkopf kostet, und bilden den Stand der Zahlen unter Konsequenzen. Die Zusag
 | 2026-11-22 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Konsequenzen und Belege auf den Messstand gebracht (rund 880 bis 960 Zurückschreibungen je Sekunde mit dem Code des Frameworks, 120 bis 250 Appends je Sekunde im Prototyp); Zeilen zu `lastKnownSequence` und zum Betreiber mit Datenhaltung und Schlüssel unter den hingenommenen Bedrohungen; Trigger zu Nr. 10; die Regel zu `AuditLog` und `AuditChainStore` als Soll und akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 mit Trigger | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger „a-check drückt die Regel aus“ zu `AuditLog` und `AuditChainStore` ist mit dem Pin v0.25.0 eingetreten, Ausgang ist die Regel als Zeile mit Beispiel, bis dahin hält das Review; das Warum der Hinnahme trennt `AuditLog` und `AuditChainStore`; die Zeile zum Betreiber ohne getrennte Schlüsselverwaltung nennt die Wirkung auf alle Mandanten; die Messwerte zur Sperre nennen Vorrat und Verbindung je Transaktion; der Träger im Reviewer-Skill ist nicht mehr künftig | Review-Report [`2026-12-02-adr-paket-sicherheit.md`](../../reviews/2026-12-02-adr-paket-sicherheit.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

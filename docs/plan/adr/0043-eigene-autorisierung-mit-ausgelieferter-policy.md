@@ -1,6 +1,6 @@
 # ADR-0043: Eigene Autorisierung im Framework mit ausgelieferter Policy
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -140,3 +140,4 @@ Erneut prüfen, wenn
 | 2026-11-28 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness Function auf `POL-CT-01` bis `POL-CT-19` wie in der Spezifikation; Trigger zu Nr. 4 („ohne Modell verweigert“) und zur hingenommenen Folge der Liste der Freigeberschlüssel | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Bezug nennt [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), auf dessen Nr. 7 die Zeile zur Liste der Freigeberschlüssel verweist | Review-Report [`2026-12-02-adr-paket-governance.md`](../../reviews/2026-12-02-adr-paket-governance.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

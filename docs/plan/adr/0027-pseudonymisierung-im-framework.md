@@ -1,6 +1,6 @@
 # ADR-0027: Pseudonymisierung im Framework
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -402,3 +402,4 @@ Erneut prüfen, wenn
 | 2026-11-23 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: `ARCH-NEG-11` als Soll und akzeptiertes Negativ nach [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3, die Fitness Function nennt allein `ARCH-NEG-09` als laufende Regel; Alternative F auf [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) statt auf das abgelöste Modulgraph-Gate gestellt; Nr. 8 an die Ausnahmen von [`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 e) angeglichen (Abweisung ohne Wirkung vor dem Datenzugriff, Ausfall der Datenhaltung); Trigger zu Nr. 6, Nr. 9 und Nr. 10 | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger „a-check drückt die Regel aus“ zu `ARCH-NEG-11` ist mit dem Pin v0.25.0 eingetreten, Ausgang ist die Regel als Zeile mit Beispiel, bis dahin hält das Review; neue Trigger nennen einen übersehenen Verstoß oder eine Zeile, die legitimen Code trifft; der Träger im Reviewer-Skill ist nicht mehr künftig | Review-Report [`2026-12-02-adr-paket-sicherheit.md`](../../reviews/2026-12-02-adr-paket-sicherheit.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

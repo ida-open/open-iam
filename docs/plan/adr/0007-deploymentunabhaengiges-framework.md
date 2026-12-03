@@ -1,6 +1,6 @@
 # ADR-0007: Deploymentunabhängiges Framework
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -170,3 +170,4 @@ melden nichts, solange niemand einen Fall nennt.
 | 2026-11-20 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Prozessausführung mit Prozess-Adapter wie in [ADR-0021](0021-workflow-engine.md) Nr. 2 (die Engine weckt, das Framework führt jeden Schritt); Trigger für die Entscheidung „keine Komposition“; Kopf-Datum angeglichen | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger zur Verdrahtung einer Anwendung hängt nicht mehr allein am Target `make conformance-check`; es ist als Soll benannt, bis das Repo es führt, und ein gemeldeter Fall gilt als Messgröße | Review-Report [`2026-12-02-adr-paket-adapter.md`](../../reviews/2026-12-02-adr-paket-adapter.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

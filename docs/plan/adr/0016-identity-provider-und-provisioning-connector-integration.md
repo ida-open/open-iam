@@ -1,6 +1,6 @@
 # ADR-0016: Identity Provider und Provisioning Connector Integration
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -652,3 +652,4 @@ Pflichteinrichtung nicht erprobten Aufgaben.
 |---|---|---|
 | 2026-11-20 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Re-Evaluierungs-Trigger zu Nr. 6 (Zuschnitt der Artefakte) und Nr. 8 (Testinstanz, Proxy, testeigener Issuer) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

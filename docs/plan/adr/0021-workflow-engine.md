@@ -1,6 +1,6 @@
 # ADR-0021: Workflow-Engine
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -250,3 +250,4 @@ Erneut prüfen, wenn
 | 2026-12-02 | Nr. 5 nach Durchsicht in getrenntem Kontext, weiter Proposed: Regel allein für `append`, auslösendes Objekt aus dem Ereignis, Grenze der Fitness Function, Trigger | Review-Report [`2026-12-02-adr-0021-0060-ergaenzung.md`](../../reviews/2026-12-02-adr-0021-0060-ergaenzung.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Fitness-Zeile zum Importverbot für `ProcessStepPort` als Soll (nicht gebaut) und als akzeptiertes Negativ mit Warum und Trigger, `ARCH-NEG-20` hat kein Beispiel im Lauf; die Ausnahme „außer dem Worker in `blf-process`“ entfällt in Nr. 2 und in der Zeile, weil dieser Worker `ProcessStepPort` nicht ruft, sondern die Arbeit über `BackgroundWorkPort` auslöst | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Trigger „a-check drückt das Importverbot für `ProcessStepPort` aus“ ist mit dem Pin v0.25.0 eingetreten, Ausgang ist die Regel als Zeile mit Beispiel, bis dahin hält das Review; der neue Trigger nennt eine Zeile, die legitimen Code trifft | Review-Report [`2026-12-02-adr-paket-adapter.md`](../../reviews/2026-12-02-adr-paket-adapter.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |

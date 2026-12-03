@@ -1,6 +1,6 @@
 # ADR-0086: Prozesse einer Installation mit verschiedenen Brokern: Pflicht des Betreibers, nicht geprüft
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -108,6 +108,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

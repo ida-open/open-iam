@@ -1,6 +1,6 @@
 # ADR-0030: PKCS#1 v1.5 in Zertifikatsketten trotz TR-02102-2 und einstellbare Zertifikatsanforderungen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -252,3 +252,4 @@ Erneut prüfen, wenn
 | 2026-11-23 | Proposed | — |
 | 2026-12-02 | Nachzug nach Durchsicht, weiter Proposed: Der Satz zur Schlüssellänge der Zugriffstokens in den Konsequenzen sagt nicht mehr „keine Einstellung“, sondern die eigene Mindestlänge je Aussteller von 2048 bis 4096 Bit wie [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) und [`SPEC-497`](../../../spec/specification.md#3-defaults-und-konstanten) | Review-Report [`2026-12-02-adr-annahme-wave-002.md`](../../reviews/2026-12-02-adr-annahme-wave-002.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Nachzug nach Review des Pakets, weiter Proposed: Der Satz zur Schlüssellänge der Zugriffstokens nennt Voreinstellung und Spanne nicht mehr, sondern verweist auf [`SPEC-497`](../../../spec/specification.md#3-defaults-und-konstanten) und für das Warum auf [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) | Review-Report [`2026-12-02-adr-paket-sicherheit.md`](../../reviews/2026-12-02-adr-paket-sicherheit.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Accepted nach Freigabe des Operators | — |
