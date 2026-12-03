@@ -383,8 +383,8 @@ Wert, auch in der Vorschau), `FOUR_EYES_VIOLATION` (Sie haben ihn mit ausgelöst
 [Beziehung bestätigen](identitaeten-verwalten.md#ruhende-beziehungen-nach-einem-austritt-bestätigen). Ohne
 Identitätsverwaltung bestätigt niemand. Nach einem Restore ist eine verlorene Bestätigung zu wiederholen. Die
 Schnittstelle einer weiteren Komposition bietet dieselben Schritte (`GET /v1/undetermined-values`, `GET` mit Objekt und
-Attribut als Vorschau, `POST …/confirm`); jede Antwort der Schnittstelle trägt `Cache-Control: no-store`; legen Sie
-den Wert der Vorschau nicht ab.
+Attribut als Vorschau, `POST …/confirm`); jede Antwort des REST-Adapters, jeder Route, trägt
+`Cache-Control: no-store`; legen Sie den Wert der Vorschau nicht ab.
 
 ## Eine eigene Policy einsetzen
 
