@@ -22,18 +22,19 @@ Befunden der Zeilenlänge liegt in der Messung dieser Anforderung),
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Kotlin-Zeilen der Hauptquellen des ausgelieferten Frameworks (`src/main` unter `blf/` und `iam/`) werden auf
-höchstens 120 Zeichen umbrochen, ohne Verhalten zu ändern. Grund ist die Lesbarkeit. Vorbehaltlich der Entscheidung
-der Zeilen-Grenze als Regel schaltet der Slice zur Umsetzung der Entscheidung zu weiteren Detekt-Regeln die Regel
-`MaxLineLength` (120) danach ohne Ausnahmeliste ein; ohne diesen Umbruch bräuchte sie eine lange Liste.
+höchstens 120 Zeichen umbrochen, ohne Verhalten zu ändern. Grund ist die Lesbarkeit. Der Slice schaltet die Regel
+`MaxLineLength` (120) nicht ein; der Umbruch ist ihre Voraussetzung, ohne ihn bräuchte sie eine lange Ausnahmeliste.
+Träger der Regel ist ein Halbsatz der Roadmap, den der Planner in der Closure setzt: „schaltet `MaxLineLength` 120
+ein, sobald
+[ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md)
+angenommen ist; Nachweis im Slice; Trigger: `Accepted` dieser ADR“. Bis dahin hält allein das Review die
+Zeilenlänge.
 
-**Bestand (gemessen):** In den Hauptquellen liegen rund 326 bis 343 Zeilen über 120 Zeichen in 47 Dateien (die
-Spanne kommt aus dem Zählweg, Punkt (1) legt ihn fest); 42 Zeilen über 140, die längste hat 168. Die größte
-Konzentration: `RulePackageCatalog.kt` 35, `PostgresStores.kt` 30, `KeycloakTarget.kt` 28, `PackageApprovals.kt` 25,
-`OrderProcessor.kt` 23. Quelle: [Messbericht](../../adr/belege/0014/solid-messung/README.md) §4, Rohdaten
-`befunde-tdswire-linie-leicht.txt` (394 `MaxLineLength`-Befunde in Haupt, einschließlich Referenzanwendung und
-Messung; deshalb liegt die Zahl über der oben genannten).
+**Bestand (gemessen am 2026-12-03, Zählweg und Zahlen in §3):** 469 Zeilen über 120 Zeichen in 46 von 55 Dateien der
+Prüfmenge; der [Messbericht](../../adr/belege/0014/solid-messung/README.md) §4 nannte 326 bis 343 in 47 Dateien, weil
+seither Code dazukam.
 
-**Prüfmenge:** `src/main` unter `blf/` und `iam/` (47 Dateien). Die Referenzanwendung gehört nicht dazu, sie ist kein
+**Prüfmenge:** `src/main` unter `blf/` und `iam/` (55 Dateien). Die Referenzanwendung gehört nicht dazu, sie ist kein
 ausgeliefertes Artefakt; die Prüfmenge des Umbruchs ist die der späteren Regel, sonst bliebe die Regel ohne
 Ausnahmeliste rot.
 
@@ -90,21 +91,34 @@ Zahl im Bestand oben (326 bis 343) ist überholt, weil seither Code dazukam; die
 Konzentration: `OrderProcessor.kt` 64, `KeycloakTarget.kt` 41, `RulePackageCatalog.kt` 35, `PostgresStores.kt` 31,
 `PackageApprovals.kt` 27.
 
-**Vorgehen:** ein Zug auf `main` mit einem Umbruch-Werkzeug im Scratchpad (nicht im Repo) und Handnacharbeit; Parameter
-und Argumente je Zeile mit Schlusskomma, Verkettungen vor dem Punkt, Bedingungen hinter `||`/`&&`, lange
-Zeichenketten an Leerzeichen mit `+` (derselbe konstante Wert), Kommentare an Wortgrenzen, einzeilige KDoc-Blöcke
-als mehrzeilige. Kein Literal wird verändert.
+**Vorgehen:** ein Zug auf `main` mit einem Umbruch-Werkzeug im Scratchpad (nicht im Repo) und Handnacharbeit;
+Parameter und Argumente je Zeile mit Schlusskomma, außer wo die Grenze von `LongMethod` (60 Zeilen) es verbietet,
+Verkettungen vor dem Punkt, Bedingungen hinter `||`/`&&`, lange Zeichenketten an Leerzeichen mit `+` (derselbe
+konstante Wert), Kommentare an Wortgrenzen, einzeilige KDoc-Blöcke als mehrzeilige. Kein Literal wird verändert.
 
-**Wächter „Umbruch ändert nichts“** (Scratchpad, nicht im Repo): je Datei Fassung vor und nach dem Umbruch
-vergleichen, Leerraum außerhalb von Zeichenketten entfernt, hinzugefügte Schlusskommas vor `)`, `]`, `}` und
-Zeichenketten-Fugen `" +` entfernt, Kommentare getrennt nach Entfernen von Leerraum, `*` und `/`; Ergebnis 55 von 55
-Dateien gleich. Der Wächter ist rot gesehen: Ein Leerzeichen in einer umbrochenen Zeichenkette (`ist mehr` zu
-`istmehr`) färbt ihn rot.
+**Beleg für „Verhalten gleich“ ist der Wächter, nicht die Tests.** Der Wächter („Umbruch ändert nichts“, Scratchpad,
+nicht im Repo) vergleicht je Datei die Fassung vor und nach dem Umbruch: Leerraum außerhalb von Zeichenketten entfernt,
+hinzugefügte Schlusskommas vor `)`, `]`, `}` und Zeichenketten-Fugen `" +` entfernt, Kommentare getrennt nach Entfernen
+von Leerraum, `*` und `/`. Ergebnis: 55 von 55 Dateien gleich (46 davon geändert); der Reviewer hat den Wächter
+unabhängig nachgebaut und kommt auf 46 von 46. Der Wächter ist rot gesehen (ein Leerzeichen in einer umbrochenen
+Zeichenkette färbt ihn rot; der Reviewer fand mit ihm 19 von 19 Mutationen). Die Tests tragen den Umbruch nur an
+8 von 18 verhaltensändernden Mutationen des Reviewers; die zehn blinden Stellen sind Lücken der Testabdeckung, die
+dieser Slice nicht schließt (§6). Der Wächter liegt nicht im Repo, und sein Beleg gilt nur für diesen Diff: Ein
+Umbruch-Slice ist einmalig, deshalb kommt kein Skript ins Repo und kein künftiger Wächter daraus.
 
-**Mutationsprobe:** keine; der Slice schafft kein Verhalten und keinen neuen Wächter im Repo, die bestehenden Tests
-sind der Beweis. Die Regel `MaxLineLength` schaltet dieser Slice nicht ein (siehe §1, „Ausdrücklich NICHT“); sie
-ist Sache des Slice zur Umsetzung der Entscheidung zu den Detekt-Regeln, die
-[ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) als `Proposed` führt.
+**Klassendateien:** Der Vergleich übersetzter Klassen aus DoD (2) ist nicht gefahren. Er brauchte den Übersetzungslauf
+beider Stände mit Entfernen der Zeilennummern-Tabellen; ein Weg mit den gepinnten Werkzeugen ohne neue Abhängigkeit ist
+nicht gesucht worden. Der Wächter ersetzt ihn für diesen Diff (§6).
+
+**Mutationsprobe:** keine am Repo-Code; der Slice schafft kein Verhalten und keinen neuen Wächter im Repo. Die Regel
+`MaxLineLength` schaltet dieser Slice nicht ein (siehe §1); sie ist Sache des Slice zur Umsetzung der Entscheidung zu
+den Detekt-Regeln, die [ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) als `Proposed`
+führt.
+
+**Beleg-Stand:** Der Umbruch liegt auf `main` in den Commits `slice-111: <modul>: …` (`git log --oneline
+--grep=slice-111`), der Plan-/Stempel-Commit ist `e150ffcb`. `make gates` und die drei Durchstiche liefen grün auf
+Commit `6f1aa6ed`, den der folgende Rebase ersetzte und der auf `main` nicht auflöst; `git diff --stat 6f1aa6ed
+e150ffcb -- iam blf stempel` ist leer, Quellen und Stempel sind gleich, seither kam nur Markdown dazu.
 
 ## 4. Trigger
 
@@ -149,3 +163,19 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
 **Vorgelagert — offene Beobachtungen sichten:** keine einschlägige gefunden.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+- Zehn Mutationen des Reviewers an umbrochenen Stellen bleiben mit den Tests grün (Beispiele: `OBJECT_CREATE` zu
+  `OBJECT_UPDATE` im umbrochenen `authorize`, `forUpdate = true` zu `false`, `LockMode.EXCLUSIVE` zu `SHARED`, ein
+  Leerzeichen in einer SQL-Fuge, `.replace("+", "%20")` entfernt): Lücken der Testabdeckung, die dieser Slice nicht
+  schließt; für diesen Diff trägt der Wächter (§3) — **Ausgang:** weiter offen als Grenze; Trigger: ein Umbruch oder
+  eine Änderung an diesen Stellen. Träger der Fälle sind die Zeilen der Roadmap, die die Module führen:
+  `wave-003-persistenz` (`blf-persistence-postgresql`, `blf-engine`), `wave-004-kern` (`blf-process`) und
+  `wave-005-iam` (`open-iam-provisioning`); den Connector für Keycloak führt keine Zeile ausdrücklich, dafür gibt es
+  keinen Träger.
+- Der Klassenvergleich aus DoD (2) fehlt (§3) — **Ausgang:** weiter offen als Lücke; Trigger: ein Weg zum Vergleich
+  ohne neue Abhängigkeit.
+- SQL-Zeichenketten sind mitten im Ausdruck gebrochen (etwa `table_name " + "= ?`): eine Lesbarkeitsgrenze, kein
+  Fehler; der Wert ist gleich (Wächter) — **Ausgang:** hingenommen.
+- Funktionslängen nähern sich `LongMethod` (60 Zeilen), etwa `ObjectComponent.write` und `PostgresStores.append` —
+  Beobachtung ohne Träger; Trigger: ein `FAIL` von `LongMethod`.
+- Die Regel `MaxLineLength` ist nicht eingeschaltet (§1) — **Ausgang:** weiter offen; Träger ist der Roadmap-Halbsatz
+  der Closure, Trigger [ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) `Accepted`.
