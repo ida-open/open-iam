@@ -1867,9 +1867,10 @@ Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den A
 unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie nach `RECONCILING`. Wird ein Auftrag
 `QUARANTINED`, entscheidet die Policy-Komponente [`ARC-006`](#arc-006) über Wiederaufnahme oder Verwerfen, auditiert;
 ein gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
-`VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt
-[SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c) und d): `VERIFIED` nie, solange eine nötige Auflösung
-fehlt. Zustände, Übergänge, Fencing und Versuche:
+`VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor und bei
+verweigerter oder nicht auswertbarer Policy gilt [SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c) bis e):
+`VERIFIED` nie, solange eine nötige Auflösung fehlt; eine verweigerte oder nicht mögliche Auflösung beendet den Auftrag
+nach den Entzügen dauerhaft, eine nicht auswertbare Policy wird wiederholt. Zustände, Übergänge, Fencing und Versuche:
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3.
 
 <a id="arc-044"></a>
