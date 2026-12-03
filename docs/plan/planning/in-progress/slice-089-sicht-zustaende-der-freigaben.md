@@ -120,8 +120,8 @@ Kanten und ihre Stütze in der Spezifikation:
   beide Arten: Nr. 2 d); Abweisungen lassen die Änderung unverändert: Nr. 5. Die Neuableitung (`TargetDerivation`,
   Nr. 7 d)) ist eine eigene Zustandsmaschine und steht außerhalb von §1.
 - Quelle (`ARC-093`): Zustandsmenge in `SPEC-356` Nr. 1; `approve` und `reject` setzen `PENDING` voraus (Nr. 4 a)),
-  die Rücknahme durch den Vorschlagenden steht in Nr. 4, `LAPSED` mit dem Entfernen der Quelle in Nr. 6. **Keine
-  Anfangskante** (Lücke 1).
+  die Rücknahme durch den Vorschlagenden steht in Nr. 4, `LAPSED` mit dem Entfernen der Quelle in Nr. 6. Anfangskante
+  `[*] → PENDING` nach Nr. 4 (Lücke 1, in der Spezifikation geschlossen).
 - Zuordnung (`ARC-089`): `REQUEST`, `APPROVE`, `REJECT`, `WITHDRAW`, `EXPIRE` (`now` ≥ `dueAt`) und `LAPSE` in der
   Tabelle von `SPEC-346` Nr. 5; Auslöser von `LAPSE`: Nr. 5 g) (Sicherheitssperre des Anfordernden; andere wirksame
   Änderung, Lücke 2), Nr. 7 (Löschen einer betroffenen Identität) und Nr. 8 (Restore); Verfall durch den Worker:
@@ -133,7 +133,7 @@ ohne Träger-Slice; der Plan führt sie nicht fort.
 
 1. `SPEC-356` Nr. 4 nannte den Zustand nicht, in dem ein Vorschlag einer Quellenkonfiguration entsteht, und die
    Zielzustände von `approve`, `reject` und Rücknahme: in der Spezifikation geschlossen (Stand 2026-12-03). Das Diagramm
-   zeichnet die drei Übergänge nach den Namen und **keine Anfangskante**.
+   zeichnet jetzt die Anfangskante `[*] → PENDING` und die vier Übergänge.
 2. `SPEC-346` Nr. 5 g) nannte für „eine andere wirksame Änderung“ den Auslöser nicht: in der Spezifikation geschlossen
    (Stand 2026-12-03); er ist die Änderung der Zuordnung des Principals oder der Zeile.
 3. `SPEC-408` Nr. 8 und `SPEC-357` Nr. 4 b) nannten bei `TARGET_REMOVED` die Art der offenen Änderung nicht: in der

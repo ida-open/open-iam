@@ -2433,7 +2433,7 @@ stateDiagram-v2
     OPEN --> LAPSED : LAPSE, Sicherheitssperre der Identität des Anfordernden (System)
     OPEN --> LAPSED : LAPSE, Löschen einer betroffenen Identität (System)
     OPEN --> LAPSED : LAPSE, Restore, vor der Annahme von Schreibzugriffen (System)
-    OPEN --> LAPSED : LAPSE, andere wirksame Änderung am Principal oder an der Zeile (System)
+    OPEN --> LAPSED : LAPSE, Änderung der Zuordnung des Principals oder der Zeile (System)
   }
 ```
 
@@ -2534,6 +2534,7 @@ Nr. 1 und Nr. 4):
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
+    [*] --> PENDING : Vorlegen der Konfiguration
     PENDING --> APPROVED : Freigabe durch eine zweite Person
     PENDING --> REJECTED : Ablehnung durch eine zweite Person
     PENDING --> WITHDRAWN : Rücknahme durch den Vorschlagenden
