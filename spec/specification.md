@@ -18582,3 +18582,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `SEC-48` (e): `FAILED` für ein nicht lesbares Objekt endet mit `POLICY_LIMIT_EXCEEDED` bzw. `POLICY_UNAVAILABLE`, ohne Wert und Regelkennung |
 | 2026-12-03 | `THR-035`: Weitergabe durch einen berechtigten Abrufer als Grenze der Gegenmaßnahme genannt |
 | 2026-12-03 | Grenzen zu Bedrohungen an Identitäten und Quellen: Löschen durch Berechtigte (SPEC-226 Nr. 8), dieselbe Person nur nach Zuordnung (SPEC-348 Nr. 13), Wert vor der Abbildung des Abgleichsmerkmals (SPEC-365 Nr. 4 f)); `THR-025`, `THR-027`, `THR-029`, `THR-044`, `THR-052` nennen, was nicht verhindert wird |
+| 2026-12-03 | `THR-048`: der Code ist unterscheidbar, die Antwortzeit gleicht das Framework nicht an (SPEC-113) |

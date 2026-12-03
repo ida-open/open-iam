@@ -38,7 +38,7 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
 `docs/reviews/2026-12-02-slice-034-verifikation.md` V-4; übernommen von `slice-100` (DoD-Punkt zum Wortlaut von
 `SPEC-501` Nr. 7 d) und der Boundary-Zeile zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)).
 
-**Liefer-Punkte (zwei):**
+**Liefer-Punkte (drei):**
 
 1. **N-L-2, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell):** Die Boundary-Zeile „Entzug ohne
    Erlaubnis“ sagt „wirkt jeder Entzug im Ziel“ ohne Vorbehalt.
@@ -60,12 +60,20 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
    - (c) Ein Aufruf mit mehr References wird in Stapeln verarbeitet — ändert die Zusage „je Aufruf höchstens eine
      festgelegte Zahl“ und die Abweisung selbst; der weiteste Eingriff.
 
+3. **[LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g):**
+   Der letzte Satz lässt eine Abfrage zu einem nicht lesbaren Objekt wie eine zu einem nicht vorhandenen Ziel
+   verhalten, ohne Mandantengrenze;
+   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) verlangt bei einer Grenze oder einer
+   nicht auswertbaren Policy eine eigene Fehlerkennung. Vorschlag (Architect, w1):
+   Zusatz „ausgenommen die Fehlerkennung nach
+   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)“. Der Operator entscheidet.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Änderung von `SPEC-501` Nr. 7 d) — bleibt bis zur Entscheidung unverändert; die Folge der Entscheidung gehört in
   einen späteren Spezifikations-Commit **nach** dem Lastenheft, weil die Spezifikation das Lastenheft präzisiert und
   nicht ihm vorgreift.
-- Eine Änderung des Lastenheft-Umfangs über die zwei Sätze hinaus — jede weitere Zusage braucht ihre eigene Freigabe
+- Eine Änderung des Lastenheft-Umfangs über die drei Sätze hinaus — jede weitere Zusage braucht ihre eigene Freigabe
   des Operators.
 - Eine Änderung einer `Accepted`-ADR — [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) steht auf
   `Proposed` und wird hier nicht berührt (`AGENTS.md` §3.5).
@@ -81,6 +89,9 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
       [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nicht.
 - [ ] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
       Operator gewählte Option (a), (b) oder (c) im Wortlaut der Freigabe.
+- [ ] [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) trägt den Zusatz im Wortlaut der
+      Freigabe, oder der Operator
+      lehnt ihn ab und die Ablehnung steht in der Review-Notiz.
 - [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
@@ -99,6 +110,7 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Boundary „Entzug ohne Erlaubnis“) | update | N-L-2: ein Satz mit dem Vorbehalt |
 | `spec/lastenheft.md` ([LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h), Audit-Absatz) | update | N-L-3: Vorbehalt oder Zusage nach der Entscheidung |
+| `spec/lastenheft.md` ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)) | update | Zusatz zur Fehlerkennung der Policy |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-126-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -109,7 +121,7 @@ Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3).
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Der Operator gibt beide Punkte frei — beobachtbar als Entscheidung in einer Review-Notiz
+**Start** (`open` → `next`): Der Operator gibt die Punkte frei — beobachtbar als Entscheidung in einer Review-Notiz
 oder in diesem §4 nachgetragen, mit der gewählten Option zu N-L-3 — **und** der Version-Bump des Lastenhefts ist als
 eigene, reviewte Änderung zugesagt. Ohne die Freigabe bleibt der Slice in `open/`.
 
