@@ -7497,7 +7497,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017` bis `SF-E2E-019` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
-| [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-017` (SPEC-508), `SF-E2E-019`, SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
+| [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-018` (SPEC-508), SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
@@ -12879,29 +12879,31 @@ voraus.
    Sekunden und höchstens fünfmal je Aufruf; danach ist das Ergebnis ein vorübergehender Fehler. Ein anderer 4xx wird
    nicht unverändert wiederholt, außer nach einmaliger Erneuerung des Tokens bei `401`. Ein `upsert` trägt höchstens
    einen Satz, ein `in`-Filter höchstens 1000 Werte. Liefert eine Abfrage 300 000 Sätze oder mehr, gilt sie als
-   unvollständig: eine Schutzschwelle dieser Spezifikation, keine Grenze der Schnittstelle (das Handbuch nennt 300 000
-   als Höchstzahl der in einer Abfrage ausgeklappten Sätze; Nr. 8). Antworttexte und `message` einzelner Sätze erreichen
-   weder Logs noch Audit noch Aufträge.
+   unvollständig, und ein Mandant, dessen Vollbestand sie erreicht, scheitert bei jedem Lauf mit
+   `SOURCE_LIMIT_EXCEEDED`: eine Schutzschwelle dieser Spezifikation, keine Grenze der Schnittstelle (das Handbuch nennt
+   300 000 als Höchstzahl der in einer Abfrage ausgeklappten Sätze; Nr. 8). Antworttexte und `message` einzelner Sätze
+   erreichen weder Logs noch Audit noch Aufträge.
 8. **Nicht dokumentiert** und deshalb nicht vorausgesetzt; die Emulation (SPEC-508) nimmt dafür den genannten Fall an:
    ob `EmpEmployment` künftig eintretende und beendete Beschäftigungsverhältnisse liefert (angenommen: beide); ob ein
    künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `EmpEmployment.endDate` der letzte Tag der
    Beschäftigung ist (angenommen: ja, wie [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c)
-   es für „beendet“ zusagt; steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend; das
-   Feld der Abbildung für den Austritt ist davon unberührt); ob `MERGE` auf einen fehlenden `User` scheitert (der
-   Connector liest vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus
-   (der Connector liest vorher und legt nie eine Person an); ob ein verborgenes Feld in der Antwort fehlt, leer oder als
-   Fehler erscheint (der Lauf erkennt allein das Fehlen einer festen Eigenschaft, SPEC-506 Nr. 3); ob jede Entität mit
-   mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob ein `upsert` eines neuen E-Mail-Satzes
-   weitere Sätze oder Felder ändert, etwa `isPrimary` anderer Sätze oder `User.email` (angenommen: nein; die Emulation
-   belegt es nicht); ob `isPrimary` je Person eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es); wann ein
-   Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer Abfrage mit
-   300 000 oder mehr Sätzen liefert (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht kommt
-   (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central
-   erkennbar ist (angenommen: `EmpEmployment` fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem
-   Onboarding `isECRecord` und eine Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie
-   aus); ob `hiringNotCompleted` an älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob
-   das System die Bindung des OAuth-Clients so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer auch
-   für `MERGE` gilt (der Connector schreibt sie nie).
+   es für „beendet“ zusagt; steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend, und das
+   Austrittsdatum, das der Rückfall auf `endDate` liefert, ist einen Tag zu spät; das Feld der Abbildung für den
+   Austritt ist davon unberührt); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector liest vorher); ob ein
+   `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus (der Connector liest vorher und
+   legt nie eine Person an); ob ein verborgenes Feld in der Antwort fehlt, leer oder als Fehler erscheint (der Lauf
+   erkennt allein das Fehlen einer festen Eigenschaft, SPEC-506 Nr. 3); ob jede Entität mit mehreren Änderungen je Tag
+   `seqNumber` liefert (nicht angenommen, Nr. 6); ob ein `upsert` eines neuen E-Mail-Satzes weitere Sätze oder Felder
+   ändert, etwa `isPrimary` anderer Sätze oder `User.email` (angenommen: nein; die Emulation belegt es nicht); ob
+   `isPrimary` je Person eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen
+   sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer Abfrage mit 300 000 oder mehr
+   Sätzen liefert (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht kommt (angenommen: `401`,
+   `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central erkennbar ist (angenommen:
+   `EmpEmployment` fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem Onboarding `isECRecord` und eine
+   Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie aus); ob `hiringNotCompleted` an
+   älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob das System die Bindung des
+   OAuth-Clients so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer auch für `MERGE` gilt (der
+   Connector schreibt sie nie).
 
 ### SPEC-507 — Connector für SAP SuccessFactors
 Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Artefakt
@@ -18912,7 +18914,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `digest` gleich, dann verschieden |
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler; ausgenommen `successfactors`, wo eine leere Grundmenge `SOURCE_UNAVAILABLE` ist (SPEC-506 Nr. 3) |
 | `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`; nie ein Teilinhalt als vollständig |
-| `SRC-CT-04` | `fieldKeys` für die Spalten; `open` mit und ohne `exitDateColumn`; ein Datensatz mit nicht eindeutigem Wert, soweit die Quelle ihn zulässt | rein, ohne Verbindung; Datensatz mit `defect` |
+| `SRC-CT-04` | `fieldKeys` für die Spalten; `open` mit und ohne `exitDateColumn`; `open` mit gleichem `runDate` bei verschobener Systemuhr; ein Datensatz mit nicht eindeutigem Wert, soweit die Quelle ihn zulässt | rein, ohne Verbindung; gleiches Ergebnis (der Adapter liest keine eigene Uhr); Datensatz mit `defect` |
 | `DLA-CT-01` | derselbe Eintrag zweimal; mehrere Seiten; `since` | je Eintrag genau einmal, allein ab `since` und allein des Mandanten |
 | `DLA-CT-02` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
 | `DMA-CT-01` | derselbe Vermerk zweimal; `SET` und `CLEAR` einer `markId` über mehrere Seiten | je Vermerk genau einmal, `CLEAR` vor `SET`, allein Mandant und Kategorie |
@@ -19392,3 +19394,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors: `runDate` gilt in der Zeitzone des Mandanten, wird beim Planen im `SourceRun` festgehalten und beim erneuten Lesen in `APPLYING` wiederverwendet; der Connector bildet den Tag des Versuchs aus `Clock`, den ihm die Komposition übergibt; Prüffall `SF-E2E-018` (SPEC-358 Nr. 1, SPEC-359 Nr. 1 und Nr. 8, SPEC-505 Nr. 6, SPEC-507 Nr. 4) |
 | 2026-12-03 | Port der führenden Quelle: Die `adapterType` der ausgelieferten Adapter sind ihnen vorbehalten, eine eigene Implementierung unter diesem Wert erkennt das Framework nicht; die Ausnahme für `defect` gilt damit allein für den ausgelieferten Adapter (SPEC-358 Nr. 1) |
 | 2026-12-03 | SAP SuccessFactors, Quelle: Das Fehlen einer festen Eigenschaft ist `SOURCE_UNAVAILABLE`; Ränder der Ausnahme für `defect`: nicht eindeutige Austrittsspalte bleibt gefüllt, Austritt nur erstmals oder vorgezogen, leere Korrelationsspalte durch `defect` ist `INVALID`, Datum folgt Fall b) bzw. c); Prüffall `SF-E2E-019` (SPEC-506 Nr. 2, Nr. 3, Nr. 5, Nr. 8, SPEC-359 Nr. 5 b), Nr. 7 a)) |
+| 2026-12-03 | SAP SuccessFactors: Folge eines ersten Tags in `endDate` auch für das Austrittsdatum des Rückfalls, Folge der Schutzschwelle von 300 000 Sätzen, Zuordnung von `SF-E2E-018` und `SF-E2E-019` in der Rückverfolgung, `runDate` im Vertragsfall `SRC-CT-04` (SPEC-505 Nr. 7 und Nr. 8, SRC-CT-04) |
