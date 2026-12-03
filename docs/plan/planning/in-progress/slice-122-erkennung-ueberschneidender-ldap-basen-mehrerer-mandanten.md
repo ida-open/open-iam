@@ -94,7 +94,7 @@ Mandanten“ (`THR-060`), die [ADR-0018](../../adr/0018-provisionierungsziele-co
 | `docs/plan/planning/open/slice-132-….md` | neu | Träger des Codes und der ADR zum Vertrag des Vergleichs über Mandanten |
 | `docs/reviews/<datum>-slice-122-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
-**Benannt statt gebaut:** Code der Erkennung und der Abweisung (kein LDAP-Connector, keine Bindung der
+**Benannt statt gebaut:** Code der Erkennung (Hinweis) (kein LDAP-Connector, keine Bindung der
 Verweisfunktionen im Repo) — Träger [slice-132](../open/slice-132-code-der-erkennung-ueberschneidender-ldap-basen.md);
 Sätze in `spec/architecture.md` zum Vergleich über Mandanten — sie folgen der ADR, die `slice-132` vorab verlangt.
 
