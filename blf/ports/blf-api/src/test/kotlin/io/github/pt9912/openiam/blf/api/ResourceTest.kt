@@ -1,0 +1,26 @@
+package io.github.pt9912.openiam.blf.api
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.util.UUID
+
+/** Welche Arten von `Resource` einen Typ führen (SPEC-382 Nr. 1 h), SPEC-383). */
+class ResourceTest {
+    @Test
+    fun `OBJECT, NEW, ALL_OF_TYPE und ANY_OF_TYPE fuehren einen Typ und fehlen ohne ihn`() {
+        for (kind in listOf(ResourceKind.OBJECT, ResourceKind.NEW, ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE)) {
+            assertEquals("identity", Resource(kind, "identity").typeId)
+            assertThrows<IllegalArgumentException> { Resource(kind, null) }
+        }
+    }
+
+    @Test
+    fun `TENANT und RECORD fuehren keinen Typ`() {
+        assertEquals(ResourceKind.TENANT, Resource(ResourceKind.TENANT, null).kind)
+        assertEquals(RecordKind.CAMPAIGN, Resource(ResourceKind.RECORD, null, recordKind = RecordKind.CAMPAIGN).recordKind)
+        for (kind in listOf(ResourceKind.TENANT, ResourceKind.RECORD)) {
+            assertThrows<IllegalArgumentException> { Resource(kind, "identity", UUID(0, 1)) }
+        }
+    }
+}

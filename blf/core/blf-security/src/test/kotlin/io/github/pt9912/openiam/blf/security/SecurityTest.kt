@@ -7,7 +7,9 @@ import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.Drift
+import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -24,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -121,6 +124,21 @@ class SecurityTest {
         step(spy).authorize(tx, caller, question)
         assertEquals(listOf(TransactionScope.Tenant(TenantId("a"))), seen.map { it.scope })
         assertEquals(listOf(tx), seen.map { it.transaction })
+    }
+
+    @Test
+    fun `die zugeordnete Identitaet des Aufrufers steht im Subject der Frage`() {
+        val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val identity = CallerIdentity("identity-1", IdentityKind.PERSON, true)
+        val seen = mutableListOf<Subject>()
+        val spy = policy { request ->
+            seen += request.subject
+            PolicyDecision(PolicyDecision.Outcome.ALLOW)
+        }
+        step(spy).authorize(tx, resolved.copy(identity = identity), question)
+        step(spy).authorize(tx, resolved, question)
+        assertEquals(listOf(identity, null), seen.map { it.identity })
+        assertEquals(listOf(resolved.principal, resolved.principal), seen.map { it.principal })
     }
 
     @Test

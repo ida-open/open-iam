@@ -50,11 +50,15 @@ class GrantPolicyTest {
         val requests = listOf(
             request("object.create", "identity", "iam-admin"),
             request("object.update", "identity", "iam-admin"),
-            request("object.create", "identity", "iam-admin"),
+            request("object.create", "role", "iam-admin"),
         )
         assertEquals(
-            listOf(PolicyDecision.Outcome.ALLOW, PolicyDecision.Outcome.DENY, PolicyDecision.Outcome.ALLOW),
+            listOf(PolicyDecision.Outcome.ALLOW, PolicyDecision.Outcome.DENY, PolicyDecision.Outcome.DENY),
             policy.decideBatch(view, requests).map { it.outcome },
+        )
+        assertEquals(
+            listOf(PolicyDecision.Outcome.DENY, PolicyDecision.Outcome.DENY, PolicyDecision.Outcome.ALLOW),
+            policy.decideBatch(view, requests.reversed()).map { it.outcome },
         )
     }
 
