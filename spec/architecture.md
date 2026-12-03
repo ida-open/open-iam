@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-02.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-03.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -2335,9 +2335,10 @@ stateDiagram-v2
   }
 ```
 
-Eine Öffnung wirkt, solange sie `OPEN` ist und `until` nicht erreicht ist; danach, nach `close` und nach einem Neustart
-wirkt sie nicht wieder. Ein erneutes `open` mit derselben `openingId` und demselben `until` ändert nichts, `close` wirkt
-auch in einem gesperrten Mandanten, und das Framework öffnet nie selbst
+Eine Öffnung wirkt, solange sie `OPEN` ist und `until` nicht erreicht ist; nach `until` und nach `close` wirkt sie
+nicht wieder, auch nicht nach einem Neustart. Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN`, bis `close` oder
+ein Restore ihn auf `CLOSED` setzt. Ein erneutes `open` mit derselben `openingId` und demselben `until` ändert nichts,
+`close` wirkt auch in einem gesperrten Mandanten, und das Framework öffnet nie selbst
 ([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) Nr. 2 bis Nr. 6).
 
 Spezifikation zum Diagramm: [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
@@ -2685,9 +2686,10 @@ Spezifikation zum Diagramm: [SPEC-300](specification.md#spec-300--mandantenkonte
 [SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns).
 
 Ein Mandant ([`ARC-073`](#arc-073)) trägt genau einen Zustand aus `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` und
-`DELETED`; zulässig sind nur die Übergänge des Diagramms
-([SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 2). Gesperrt ist der Mandant in `SUSPENDED` und
-`DELETION_PENDING`, und `DELETED` ist der Endzustand; der Mandantensatz bleibt bestehen.
+`DELETED`; zulässig sind nur die Übergänge des Diagramms ([SPEC-301](specification.md#spec-301--mandantenverwaltung)
+Nr. 2) und einer: Nach einem Restore setzt das Framework einen Mandanten, den das Löschprotokoll als gelöscht
+ausweist, nach `DELETION_PENDING` (Nr. 7). Gesperrt ist der Mandant in `SUSPENDED` und `DELETION_PENDING`, und
+`DELETED` ist der Endzustand; der Mandantensatz bleibt bestehen.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
