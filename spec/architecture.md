@@ -811,8 +811,9 @@ ausdrücklich wieder auf die Zustellung im Prozess stellt
 ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 7 e)); von selbst kehrt sie nie zurück.
 Das Merkmal legt die Initialisierung eines Prozesses mit Messaging-Adapter an, mit Restore-Angabe vor dem Anwenden der
 Ablage, sonst als letzten Schritt ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 3 d) und
-h)); so stellt kein Prozess ohne Adapter eine Zeile im Prozess zu, die dieses Anwenden erzeugt. Geben Restore und
-Rückkehr dieselbe Anfrage, wirkt die Rückkehr nach den Schritten des Restores.
+h)); so stellt kein Prozess ohne Adapter eine Zeile im Prozess zu, die dieses Anwenden erzeugt. Scheitert oder bricht
+die Initialisierung danach ab, nimmt sie das Merkmal zurück, das sie angelegt hat. Geben Restore und Rückkehr dieselbe
+Anfrage, wirkt die Rückkehr nach den Schritten des Restores.
 Mit Messaging-Adapter läuft ein angemeldeter Verbraucher allein, wenn die Komposition ihn bei der Initialisierung
 ausdrücklich erklärt; er empfängt dann über die Rolle `consumer` nach der Bestätigung des Brokers, ohne dass der
 Versand von ihm abhängt ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 8).
@@ -1159,8 +1160,8 @@ sequenceDiagram
 ```
 
 - a) **Fehlerfälle.** Fehlende Ports, ungültige Konfiguration, nicht erreichbare Datenhaltung oder Ablage und eine nicht
-  absicherbare Verbindung lassen die Initialisierung scheitern. Bereits festgeschriebene, idempotente Schritte bleiben,
-  bei einem Restore mit Messaging-Adapter auch das Merkmal des Brokers; das Framework wiederholt nicht selbst und
+  absicherbare Verbindung lassen die Initialisierung scheitern. Bereits festgeschriebene, idempotente Schritte bleiben;
+  das in ihr angelegte Merkmal des Brokers nimmt die Initialisierung zurück. Das Framework wiederholt nicht selbst und
   beendet den Prozess nicht. Dieselbe Komposition darf erneut aufrufen. Ein
   Befund der Restore-Prüfung ist kein Fehler; er steht im Bericht und im Log
   ([SPEC-482](specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) Nr. 5). Nennt die
