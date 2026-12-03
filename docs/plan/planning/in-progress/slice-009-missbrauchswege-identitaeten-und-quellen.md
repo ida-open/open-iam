@@ -114,8 +114,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 Kein Pflichtfall für die hingenommenen Punkte: Zwei nicht zugeordnete Identitäten eines Menschen sind für das Framework
 zwei Personen, der Fall ist von der erlaubten Handlung zweier Personen nicht zu unterscheiden. Was ein Pflichtfall
-belegen kann, belegen schon `SEC-20`, `SEC-22`, `SEC-24`, `SEC-61` und `GOV-E2E-021` für den erkannten Fall, und
-`SEC-03` das Audit beider Handlungen. Kein Code, nichts rot gesehen; der engste Sensor ist `make docs-check-host`.
+belegen kann, belegen für den erkannten Fall `SEC-20` (a), (c) und `SEC-24` (b) (derselbe Principal), `SEC-61` und
+`GOV-E2E-021` (zweiter Principal derselben Person); zu `THR-027` gibt es keinen Fall zur berechtigten Deaktivierung mit
+`LEFT`. `SEC-03` belegt das Audit beider Handlungen. Kein Code, nichts rot gesehen; der engste Sensor ist `make
+docs-check-host`.
 
 **Vorschläge an den Architect** (je Vorschlag Grenze, Warum tragbar, Erneut prüfen, wenn):
 

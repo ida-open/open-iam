@@ -49,6 +49,10 @@ Identitäten. Einen Menschen darüber hinaus erkennt das Lastenheft nicht; die S
 Verfahren des Frameworks kann zwei nicht zugeordnete Identitäten als einen Menschen erkennen; der Fall ist von der
 erlaubten Handlung zweier Personen nicht zu unterscheiden. Jede der Handlungen steht mit ihrem `actor` im Audit.
 
+[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md) nimmt dieselbe Aussage allgemein hin (zwei Principals, die das
+Framework nicht als dieselbe Person erkennt, umgehen die Regel; Trigger ein Fall); diese ADR führt sie je Handlung und
+ändert [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md) nicht.
+
 **Nicht Gegenstand, offen, Entscheidung des Operators:** der Wechsel des Korrelationsmerkmals einer Quelle bei
 Sperrvermerken, der die Neuanlage gelöschter Identitäten durch eine Quelle mit anderem Merkmal berührt (`THR-043`,
 Wechsel), und das Entknüpfen der eigenen Identität mit `source.unlink`. Beide berühren das Lastenheft; diese ADR
