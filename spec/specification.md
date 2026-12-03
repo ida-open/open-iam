@@ -7165,8 +7165,12 @@ Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht
   optionale Abhängigkeit ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b)).
 - g) `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab (SPEC-279 Nr. 2 e)); jede weitere Projektkante
   weist `architecture-check` ab (`ARCH-NEG-21`).
+- h) Das Testkit besteht aus zwei Modulen (SPEC-299 Nr. 2): `blf-testing` hängt von keinem IAM-Modul ab,
+  `open-iam-testing` allein von `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing`, nie von
+  einem Fachmodul der Anwendungsschicht, einem Adapter oder einem Connector; jede weitere Projektkante weist
+  `architecture-check` ab.
 
-Die Kennungen `SPEC-076.d` bis `SPEC-076.g` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
+Die Kennungen `SPEC-076.d` bis `SPEC-076.h` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
 nennt als Regel den Regelnamen von a-check (SPEC-075).
 
 Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
@@ -7271,8 +7275,8 @@ Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abge
 SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
 `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht
 ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
-`OWN-ADAPTER-03`, SPEC-299 Nr. 5) gehört zu `make contract-test`; die Prüfung der öffentlichen Ports (SPEC-299 Nr. 1 a))
-zu `make api-compatibility-check`.
+`OWN-ADAPTER-03` und `OWN-ADAPTER-06`, SPEC-299 Nr. 5) gehört zu `make contract-test`; die Prüfung der öffentlichen
+Ports (SPEC-299 Nr. 1 a)) zu `make api-compatibility-check`.
 
 ### SPEC-082 — Negative Architecture Fixtures
 
@@ -7451,7 +7455,7 @@ Outbound Port.
    | Driving Adapter | `blf-security-oidc`, `blf-spring-boot-starter`, `blf-micronaut` |
    | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
-   | Werkzeug außerhalb des Hexagons | `blf-testing` (SPEC-299 Nr. 2) |
+   | Werkzeug außerhalb des Hexagons | `blf-testing`, `open-iam-testing` (SPEC-299 Nr. 2) |
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
    | Ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
 
@@ -7521,6 +7525,7 @@ Outbound Port.
      | `blf-spring-boot-starter`, `blf-micronaut`, `blf-process-temporal` | kein Code |
      | `blf-messaging-kafka`, `blf-messaging-nats`, `blf-observability-otel` | kein Code |
      | `open-iam-governance` | kein Code |
+     | `open-iam-testing` | kein Code |
      | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | kein Code |
      | die übrigen `open-iam-connector-*`, `open-iam-source-*` | kein Code |
      | `blf-bom`, `open-iam-bom` | kein Code |
@@ -8753,6 +8758,7 @@ der Policy und das Testkit hat in jedem Release seine Testumgebung und seine E2E
 | `blf-spring-boot-starter` | Testaufbau mit Spring Boot und Testdatenbank | `START-E2E-001` bis `START-E2E-004` (unten) |
 | `blf-micronaut` | Testaufbau mit Micronaut und Testdatenbank | `START-E2E-001` bis `START-E2E-004` (unten) |
 | `blf-testing` | Externes Testprojekt (SPEC-299 Nr. 5) | `OWN-ADAPTER-01` bis `OWN-ADAPTER-04` (SPEC-299 Nr. 5) |
+| `open-iam-testing` | Externes Testprojekt (SPEC-299 Nr. 5) | `OWN-ADAPTER-06` (SPEC-299 Nr. 5) |
 | `blf-policy` | Testdatenbank (SPEC-086) und Fake-Zielsystem (SPEC-205) | POL-E2E (SPEC-399), beide Läufe |
 | `open-iam-connector-keycloak` | Keycloak-Testinstanz (SPEC-170) | KC-E2E (SPEC-117), PROV-E2E (SPEC-155), beide Läufe |
 | `open-iam-connector-scim` | SCIM-Testinstanz (SPEC-221) | SCIM-E2E (SPEC-151), PROV-E2E (SPEC-155), beide Läufe |
@@ -9867,7 +9873,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger` und `OperatorDeclarations` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
-| `blf-testing` | Werkzeug: Testkit/Conformance; Port-Contract-Fixtures aller Ports und Contract-Szenarien der Driving Ports (SPEC-078, SPEC-299 Nr. 2) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit |
+| `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul |
 | `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns |
 | `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
 | `blf-observability-otel` | Driven Adapter für OTel (SPEC-455) | `ObservabilityPort` (`blf-api`) und OTel | Pflicht für reine Kern-Auswertung |
@@ -9888,7 +9894,8 @@ Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von K
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
 `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`,
 `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter` und `blf-micronaut` sind Adapter des
-Frameworks, `blf-testing` das Werkzeug, `blf-policy` eine optionale Umsetzung eines Ports im Kern; welche Adapter eine
+Frameworks, `blf-testing` das Werkzeug der BLF-Linie (mit `open-iam-testing`, SPEC-110, bildet es das Testkit),
+`blf-policy` eine optionale Umsetzung eines Ports im Kern; welche Adapter eine
 Komposition einbindet, bestimmt sie selbst, und welches Produkt ein Adapter bindet, legt SPEC-298 fest. Zu jedem Port
 kann ein Anwender einen eigenen Adapter schreiben; was das Framework dafür zugänglich macht, legt SPEC-299 fest.
 
@@ -9974,6 +9981,7 @@ heißt, dass die Einbindung optional ist.
 | `open-iam-identity-types` | Typartefakt (Typmodul, SPEC-253 Nr. 7): Typ `identity`, erweiterbar, und Typ `org_unit` | `blf-api` (Annotationen) | Nein |
 | `open-iam-access-types` | Typartefakt: Typen `role` und `access_offer`, erweiterbar | `blf-api` (Annotationen) | Nein |
 | `open-iam-provisioning-types` | Typartefakt: Typ `account`, erweiterbar | `blf-api` (Annotationen) | Nein |
+| `open-iam-testing` | Werkzeug: Testkit der IAM-Linie; Port-Contract-Fixtures und Contract-Szenarien der Ports in `open-iam-api` (SPEC-078, SPEC-299 Nr. 2), darunter `TGT-CT`, `REF-CT` und `SRC-CT`; verwendet `blf-testing` | IAM-API, IAM-Domain, `blf-api`, `blf-model`, `blf-testing`; nie ein Fachmodul der Anwendungsschicht, ein Adapter oder ein Connector | Nein |
 | `open-iam-source-csv` | Adapter der führenden Quelle für eine CSV-Datei (SPEC-358), Driven Adapter | IAM-API (Port `IdentitySource`), BLF-Ports | Nein |
 | `open-iam-connector-keycloak` | Provisionierungsziel Keycloak (SPEC-220) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-scim` | Provisionierungsziel SCIM 2.0 (SPEC-142) | IAM-Provisionierungsports | Nein |
@@ -19340,8 +19348,12 @@ Anforderung hinzu.
      Fall und eine `portId` ohne Port der Liste sind ein Fehler des Prüfaufbaus von `make contract-test` (Exit `2`,
      SPEC-121 Nr. 4). Die Anwenderdokumentation (Nr. 4) führt je Port die Art (Driving oder Driven), das Modul und den
      Vertrag.
-2. **Vertragsfälle im Testkit:** `blf-testing` (SPEC-107) macht die Vertragsfälle aller Ports über seine öffentliche
-   API zugänglich.
+2. **Vertragsfälle im Testkit:** Das Testkit besteht aus zwei Modulen: `blf-testing` (SPEC-107) macht die
+   Vertragsfälle der Ports in `blf-api`, `open-iam-testing` (SPEC-110) die der Ports in `open-iam-api` über seine
+   öffentliche API zugänglich. `blf-testing` hängt von keinem IAM-Modul ab, `open-iam-testing` verwendet `blf-testing`
+   (SPEC-076 h)). `make contract-test` führt beide Module in einem Lauf mit einem Bericht (SPEC-081); der schlechtere
+   Zweig bestimmt den Exit, und ein Port der Liste nach Nr. 1 b) ohne Fall in dem Modul seiner Linie ist ein Fehler
+   des Prüfaufbaus.
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch `PolicyPort` (SPEC-382 Nr. 8),
      `IdentitySource` (`SRC-CT`, SPEC-500; Adapterregeln SPEC-358, SPEC-506), `DeletionLogArchive`, `DurableMarkArchive`
      (SPEC-411), `MessagePublisher` (`MSG-CT`, SPEC-429 Nr. 11; Anforderungen an einen eigenen Adapter: SPEC-429 Nr.
@@ -19375,7 +19387,8 @@ Anforderung hinzu.
    Nr. 2; sie prüfen weder sein Schema noch seine Typabbildung.
 4. **Anwenderdokumentation:** Sie beschreibt, wie ein Anwender zu einem Driving oder Driven Port einen eigenen Adapter
    schreibt und seine Konformität nachweist: wo die Ports liegen, welche APIs er nutzt und wo der Vertrag je Port steht
-   (Nr. 1), wie er die Vertragsfälle aufruft (Nr. 2) und, für einen Persistenzadapter, wie er die Bausteine nutzt
+   (Nr. 1), in welchem Modul des Testkits die Fälle je Port liegen, wie er die Vertragsfälle aufruft (Nr. 2) und,
+   für einen Persistenzadapter, wie er die Bausteine nutzt
    (Nr. 3).
 5. **Nachweis:** Das Kriterium „Boundary (eigener Adapter)“ prüft `make contract-test` (SPEC-081) mit einem
    Beispiel-Adapter im Testkit-Test: einem Testprojekt, das nur die veröffentlichten Artefakte als Abhängigkeit trägt
@@ -19390,6 +19403,7 @@ Anforderung hinzu.
    | `OWN-ADAPTER-03` | Abhängigkeits- und Importinventar der Beispiel-Adapter; ein Port, der nur über ein internes Paket erreichbar ist (Nr. 1 a)) | Beide Adapter nutzen nur öffentliche APIs und kein internes Paket; für den Port im internen Paket meldet `make api-compatibility-check` einen Befund |
    | `OWN-ADAPTER-04` | Beispiel-Umsetzung von `PolicyPort`, einmal vertragskonform, einmal mit Erlaubnis für eine nicht aktive Identität | Vertragskonform: alle Fälle `POL-CT` bestehen (SPEC-382 Nr. 8); mit Abweichung: `POL-CT-05` schlägt fehl |
    | `OWN-ADAPTER-05` | Prüfaufbau, in dem je einmal ein Driven Port der Liste ohne Fall ist, und einmal `SecretProvider` nur über ein internes Paket erreichbar ist | `make contract-test` Exit `2` mit dem Port; `make api-compatibility-check` meldet den Befund |
+   | `OWN-ADAPTER-06` | Beispiel-Adapter für `IdentitySource` (Fälle `SRC-CT`, SPEC-500), dessen Fixtures `open-iam-testing` führt, einmal vertragskonform, einmal mit eingespielter Verletzung der Fehler- oder Idempotenzsemantik (Fehlerinjektion, SPEC-087); das Testprojekt bindet `open-iam-testing` und `blf-testing` als einzige Werkzeug-Abhängigkeiten | Vertragskonform: alle Fixtures bestehen; mit Verletzung: das Fixture der verletzten Semantik schlägt fehl |
 6. **`portId` und Vertragsfälle der Driven Ports:**
 
    | Port | `portId` | Vertragsfälle |
@@ -19984,3 +19998,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Negative Fixtures: Fälle `ARCH-NEG-25` (Kubernetes-Client im Kern, SPEC-076 a)) und `ARCH-NEG-26` (Kante auf `blf-policy`, SPEC-076 f)) mit Zeile in der Beispiel-Tabelle, Aufbau und Gegenprobe; Zeile von `HEX-02` in SPEC-279 Nr. 4 |
 | 2026-12-03 | Nachzug zu den Fixtures `ARCH-NEG-25` und `ARCH-NEG-26`: Zeile der Kante im Beispiel, Rückverfolgbarkeit zu den Anforderungen der Architekturprüfung bis `ARCH-NEG-26` |
 | 2026-12-03 | Persistenz-Ports, Zweitlesen der Fälle: Ordnung von `due` (SPEC-441 Nr. 6), Geltungsraum von `TenantRegistry` (Nr. 3 f)), Fälle als Code zulässig (SPEC-078) |
+| 2026-12-03 | Testkit in zwei Modulen: `open-iam-testing` trägt die Fälle der Ports in `open-iam-api`, `blf-testing` die der Ports in `blf-api` und hängt von keinem IAM-Modul ab; Zeilen in SPEC-107, SPEC-110, SPEC-279 Nr. 2, SPEC-307, Regel SPEC-076 h), Aufruf und Bericht in SPEC-299 Nr. 2, Fall `OWN-ADAPTER-06` |
