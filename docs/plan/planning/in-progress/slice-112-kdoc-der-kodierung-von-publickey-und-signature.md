@@ -9,7 +9,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete).
 Herkunft: Verifikation und Closure von [slice-110](../done/slice-110-kanonische-base64-form-im-freigabenachweis.md).
 
-**Berührte Spec-Stellen:** `SPEC-463` Nr. 6 c) · `SPEC-336` Nr. 1 — beide nur gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-463` Nr. 6 c) — geändert durch `40d54091` (die `signature` ist kanonisch
+kodiert, Nachzug zum Review-Befund F-1) · `SPEC-336` Nr. 1 — nur gelesen, nicht geändert.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-112.
 
@@ -31,7 +32,10 @@ Dekoder annimmt, und baut Einträge, die `slice-110` abweist.
 
 - **Verhalten** — die Prüfung der kanonischen Form liegt in `PackageApprovals.decode` (`blf-catalog`) seit `slice-110`;
   dieser Slice ändert allein Kommentare (KDoc), keine Zeile Code.
-- **Spezifikation und Lastenheft** — beide sagen die Form schon; der Slice zieht den Kommentar nach, nicht die Quelle.
+- **Spezifikation und Lastenheft** — das Lastenheft sagt die Form schon; die Spezifikation sagte die Kanonik allein für
+  `publicKey` (`SPEC-336` Nr. 1), für die `signature` trug `SPEC-463` Nr. 6 c) nur „Base64 mit Auffüllzeichen“. Der
+  Slice zog zunächst den Kommentar nach, nicht die Quelle; die Lücke fand der Review (F-1), und `40d54091` schloss sie
+  in der Spezifikation (siehe §3 „Kopf gegen Diff“ und §4).
 - **Nutzerdoku (V-3 der Verifikation)** — `docs/user/autorisierung-einrichten.md` ist ein Markdown-Text und gehört in
   einen Doku-Slice; hier steht allein die KDoc.
 - **Mutationsbeleg** — entfällt: Der Slice liefert weder einen Wächter noch Verhalten, es gibt nichts zu mutieren.
@@ -41,19 +45,19 @@ Dekoder annimmt, und baut Einträge, die `slice-110` abweist.
 
 Ein Liefer-Punkt:
 
-- [ ] **(1) KDoc der Kodierung:** Die KDoc von `AllowlistEntry.publicKey` und von `PackageSignature.signature` nennt
+- [x] **(1) KDoc der Kodierung:** Die KDoc von `AllowlistEntry.publicKey` und von `PackageSignature.signature` nennt
       „Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, kanonisch: der Wert gleicht dem erneut kodierten
       dekodierten Wert“ und verweist auf `SPEC-463` Nr. 6 c) bzw. `SPEC-336` Nr. 1. Der Diff ändert nur Kommentare.
-- [ ] `make gates` grün.
-- [ ] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
+- [x] `make gates` grün.
+- [x] `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf dem Stand der
       Verifikation. Die Pflicht ist ausgelöst:
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) und der
       Verifier-Typ („In diesem Repo“) nehmen allein Dateien unter `docs/`, `spec/`, `stempel/`, `.claude/`,
       `.harness/` und Markdown-Dateien aus; `Rules.kt` ist keine davon, und eine Ausnahme für „nur
       Kommentare“ nennen beide Texte nicht.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -77,9 +81,12 @@ Closure.
 Docker war vor und nach den Läufen ohne Container. `make solid-check`: 7 Befunde, 0 FAIL, alle durch bestehende
 Ausnahmen gedeckt, keine neue. `make gates` schrieb die Stempel unter `stempel/` neu (eigener Commit).
 
-**Kopf gegen Diff:** Der Diff in `Rules.kt` ändert allein KDoc-Zeilen (`PackageSignature`, `AllowlistEntry`); die
-Aussage der KDoc (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, Standard-Alphabet, ohne Zeilenumbrüche,
-kanonisch) steht in `SPEC-463` Nr. 6 c) und `SPEC-336` Nr. 1; die Prüfung, die sie beschreibt, ist `decode` und
+**Kopf gegen Diff:** Der Diff in `Rules.kt` ändert allein KDoc-Zeilen (`PackageSignature`, `AllowlistEntry`); der Diff
+von `40d54091` ändert `spec/specification.md` (`SPEC-463` Nr. 6 c) und die Historie). Die Aussage der KDoc (Base64 mit
+Auffüllzeichen nach RFC 4648 Abschnitt 4, Standard-Alphabet, ohne Zeilenumbrüche, kanonisch) stand zuerst allein für
+`publicKey` in `SPEC-336` Nr. 1; für die `signature` trug `SPEC-463` Nr. 6 c) die Kanonik nicht (Review F-1) und sagt
+sie seit `40d54091`: „Beide sind kanonisch kodiert … Eine `signature` in anderer Form ist eine ungültige
+Unterschrift“. Die Prüfung, die sie beschreibt, ist `decode` und
 `verify` in `PackageApprovals`: Eine nicht kanonische Form gilt dort als ungültige Unterschrift. Dass die
 Übernahme der Allowlist `ALLOWLIST_INVALID` meldet (`SPEC-336` Nr. 1), nennt die KDoc nicht — im Code liegt dafür
 keine Prüfung.
@@ -99,6 +106,10 @@ keine Prüfung.
 
 - `in-progress` → `open` (blockiert): Die KDoc braucht eine Aussage, die weder `SPEC-463` noch `SPEC-336` trägt — das
   wäre eine Spec-Lücke und ein eigener Slice zuerst.
+  **Eingetreten** mit Review F-1 (die Kanonik der `signature` stand in keiner der beiden Stellen). **Aufgelöst im
+  Slice:** `40d54091` zog die Spezifikation nach, die Zeile ist ein Satz und ein Verhalten, das der Code schon hatte
+  (`PackageApprovals.decode`); der Weg über `open` und einen eigenen Spec-Slice entfiel, weil weder neues Verhalten noch
+  eine Entscheidung des Menschen offen war.
 
 ## 5. Closure-Trigger
 
@@ -107,18 +118,41 @@ und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Der Diff berührt mehr als Kommentare (Code, Signatur, Import) — **Ausgang:** bei Closure; der Review liest den Diff
-  auf Nicht-Kommentar-Zeilen, eine solche Zeile ist ein Befund.
-- Die Durchstiche brauchen Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.
+- Der Diff berührt mehr als Kommentare (Code, Signatur, Import) — **Ausgang:** entfallen: Review (Prüfpunkt 1) und
+  Verifikation (§2) lasen den Diff auf Nicht-Kommentar-Zeilen, keine gefunden.
+- Die Durchstiche brauchen Docker und beim ersten Lauf Netz — **Ausgang:** entfallen: alle drei liefen mit Exit 0
+  (Verifikation §1); Docker war vor jedem Lauf ohne Container.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Review las jede Aussage der KDoc gegen `PackageApprovals.decode` und gegen die
+  Spezifikation und fand den Zeiger, der die Aussage nicht trug (F-1); der Diff von `Rules.kt` blieb Kommentar-only
+  (Review Prüfpunkt 1, Verifikation §2). Verifikation: DoD (1), `make gates` und die drei Durchstiche bestätigt.
+- **Was ging anders als geplant:** Der Plan nannte `SPEC-463` Nr. 6 c) als Träger der Kanonik der `signature`; sie
+  stand dort nicht (F-1). `40d54091` zog die Spezifikation nach, im selben Slice statt über `open` (§4); Kopf, §1 und
+  §3 waren dahinter geblieben und sind mit dieser Closure nachgeführt (V-1). Zwei Stempel-Commits statt einem
+  (`98ed4110`, `7ea68b40`), ohne Wirkung.
+- **Durchstich-Beleg:** `make gates`, `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+  je Exit 0 auf `origin/main` `44e566e1` (Verifikation §1, selbst gefahren). Seit diesem Stand ändern sich bis
+  `9b9f03bc` allein Markdown-Dateien unter `docs/` und `spec/` und die Inventardatei
+  `tools/repo/environment-inventory.txt`; keine Kotlin-, Build- oder Compose-Datei.
+- **Ausgang von Review F-1 (MEDIUM, „merge-blockierend: ja“):** behoben mit `40d54091` (Spezifikation) und von der
+  Verifikation gegen Code und `SPEC-336` Nr. 1 gelesen (§3 dort); eine Review-Rolle las den Nachzug nicht. Ein
+  Zweitleser einer anderen Maschine ist nicht nötig: der Satz schreibt ein Verhalten fest, das der Code schon hat, und
+  die Verifikation hat ihn in anderem Kontext gelesen (V-2). F-2 (INFO, `ALLOWLIST_INVALID` ohne Code) bleibt: die
+  KDoc behauptet die Abweisung nicht, ein Träger entsteht mit dem Port. V-3 (INFO, 132 Zeichen, kein Gate für Kotlin)
+  und V-4 (INFO, Läufe decken den Gesamtstand) ohne Handlung.
+- **Steering-Loop-Eintrag:** Benannte Lücke, kein verkörperter Sensor: Eine KDoc, die eine Spezifikationsstelle nennt,
+  wird gegen deren Wortlaut gelesen, nicht gegen die Erinnerung an sie; sagt die Stelle die Aussage nicht, ist das eine
+  Spec-Lücke und kein Kommentarfehler. Kein Gate liest Zeiger gegen Spec-Wortlaut (Review F-1, „Verifizierbar: nein“);
+  die Klasse „Rang-Zeiger trägt die Aussage nicht“ tritt erstmals auf und bekommt ihren eigenen Pfad im Register. Kein
+  Eintrag nach `state.md`, kein Zähler gesetzt.
+- **Beobachtungs-Register (`../observations/`):** eine neue Klasse,
+  `BEO-ALL/rang-zeiger-traegt-aussage-nicht` (F-1); nahe liegt `BEO-ALL/kommentar-beschreibt-nicht-den-code`, die aber
+  den Fall meint, dass der Code etwas nicht tut — hier tut der Code es, und die zitierte Spezifikationsstelle trägt
+  es nicht. Eine Datei `evidence/slice-112.md`, Zähler 1.
+- **Folge-Slices:** keiner; F-2 hat im Port seinen Träger, V-3 und V-4 sind ohne Handlung.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
