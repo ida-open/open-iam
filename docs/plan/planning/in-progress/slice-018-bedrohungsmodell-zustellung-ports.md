@@ -207,6 +207,9 @@ sie nicht selbst):
      ohne Obergrenze. Warum tragbar: Voraussetzung ist ein Schreibzugriff auf die Datenhaltung (`THR-011`), der mehr
      erreicht; eine Verdichtung schwiege über Abweisungen. Erneut prüfen, wenn ein Betrieb durch solche Ereignisse
      Platz verliert (Messgröße: ein Fall).
+   Geschrieben als
+   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+   (`Proposed`).
    Alternativen: Obergrenze oder Verdichtung je Quelle (verwirft oder verschweigt); Verbraucher je Mandant mit
    gefilterter Hülle (verlässt die Hülle des Brokers); Prüfung der Kennung gegen Muster (Fehltreffer); Bindung der
    Warteschritte an Objekt oder Urheber (ändert die Mechanik, braucht eine eigene Entscheidung); Vormerken nur für
