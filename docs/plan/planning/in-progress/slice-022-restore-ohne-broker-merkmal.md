@@ -106,7 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`E2E-051`, `E2E-052`, `SEC-101`, `THR-079`, `DF-20`, `SPEC-053` c), Rückverfolgbarkeit) | neu / update | Pflichtfälle mit Negativfällen, Sicherheitsfall, Bedrohung mit Rest; Zuordnung der Kompositionen; Zeilen von [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
 | `spec/architecture.md` (Ablauf der Initialisierung: Diagramm, Fehlerfälle, Absatz zur Zustellung im Prozess; `ARC-103`, `ARC-057` im Text, Zeilen unverändert) | update | Sicht: Merkmal vor den Schritten des Restores bzw. als letzter Schritt, Rückkehr nach dem Restore; ohne Verweis auf ADR oder Slice |
 | `docs/plan/adr/0084-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Proposed`) mit dem hingenommenen Rest, Zeiger in der Vorgängerin, Index |
-| `docs/user/betrieb-restore.md`, `docs/user/betrieb-messaging.md` | update | Ist-Zustand: Merkmal beim Restore, Reihenfolge der Starts, Grenze ohne Restore-Angabe, Rückkehr zusammen mit dem Restore |
+| `docs/user/betrieb-restore.md`, `docs/user/betrieb-messaging.md`, `docs/user/komposition.md` | update | Ist-Zustand: Merkmal beim Restore, Reihenfolge der Starts, Grenze ohne Restore-Angabe, Rückkehr zusammen mit dem Restore |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. Festgelegt sind Spezifikation, Sicht, Entscheidung und
 Anleitung; der Plan ist bis `make gates`, Review und Verifikation nicht abgeschlossen. Die Reihenfolge ist die gesamte
@@ -153,6 +153,13 @@ dasteht.
   **Ausgang:** weiter offen; Träger: Punkt C von
   [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md). Dieser Slice führt
   kein weiteres Ereignis ein und braucht keinen weiteren Punkt im Lastenheft.
+- Der Absturz des Prozesses vor der Rücknahme des Merkmals ist ein Abbruch im Sinn von
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) („eine gescheiterte
+  oder abgebrochene Initialisierung ändert daran nichts“); das Merkmal besteht dann bis zur Rückkehr, und das Lastenheft
+  sagt nicht, dass der Absturz davon ausgenommen ist. — **Ausgang:** weiter offen; Träger: Punkt D-c von
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) (Klarstellung, die
+  der Operator freigibt); bis dahin trägt die Hinnahme in
+  [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md) (`Proposed`) ihn nicht.
 - Überschneidung mit `slice-020` (`SPEC-492` Nr. 7 und Nr. 8, `E2E-049`, Historie der Spezifikation): Der spätere Merge
   rebased auf `main` und löst Konflikte in diesen Absätzen. — **Ausgang:** bei Closure; Träger: der Implementer-Lauf
   dieses Slice beim Rebase, geprüft am `docs-check`.
