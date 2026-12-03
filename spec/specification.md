@@ -4345,7 +4345,9 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_id`, `tenant_id` (wo der Aufruf einen
 Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei Entscheidungen der Policy `action`,
 `outcome` und `code`, bei einem gescheiterten Zustellversuch im Prozess `consumer`, `event_id` und `event_type`
-(SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)). Logeinträge, Spans und
+(SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)); für die Kette der Installation
+trägt der Eintrag statt `tenant_id` das Feld `scope` mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352
+Nr. 4). Logeinträge, Spans und
 Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6).
 
 ### SPEC-129 — Transportabbildung der Fehlercodes
@@ -18832,3 +18834,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Verwerfen: `UndeterminedValue` allein für Werte, die noch aus dem verworfenen Stand stammen; ein von einem späteren Auftrag überholter Wert bleibt; `E2E-050` mit beiden Fällen (SPEC-004 l)) |
 | 2026-12-03 | Bedrohungsregister `THR-077` und `THR-078` nennen den nicht verhinderten Rest, `THR-077` die Preisgabe der Ereignisse aller Mandanten an den erklärten Verbraucher; `SEC-100` in der Zuordnung der Kompositionen (SPEC-053 a)) |
 | 2026-12-03 | Pflichtfall `CLOUD-E2E-006` (d): Wiederaufnahme nach `INSUFFICIENT_RIGHTS` gelingt, wenn die Rechte der technischen Identität behoben sind; die Interimsregel für Identity Center trägt ihren Namen in SPEC-146 |
+| 2026-12-03 | Logfeld `scope` mit dem Wert `installation` für die Prüfpunkte und gescheiterten Signaturen der Kette der Installation in der Feldliste (SPEC-128, SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352 Nr. 4) |
