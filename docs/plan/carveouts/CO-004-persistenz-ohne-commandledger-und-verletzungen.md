@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-03.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -75,9 +75,9 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
-Der Carveout hat vier Teile mit je eigenem Trigger. Ein Teil ist aufgelöst, wenn sein Trigger eingetreten und im
-Review des tragenden Slice belegt ist; die Geschichte vermerkt es. Nach `done/` geht der Carveout, wenn alle vier
-aufgelöst sind.
+Der Carveout hat vier Teile und den Rest 4b mit je eigenem Trigger. Ein Teil ist aufgelöst, wenn sein Trigger
+eingetreten und im Review des tragenden Slice belegt ist; die Geschichte vermerkt es. Nach `done/` geht der Carveout,
+wenn alle Teile aufgelöst sind.
 
 1. **`CommandLedger`** (Träger `slice-053`): Anlage, Änderung und Zurückschreiben in `ObjectComponent` und die
    Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` laufen über `CommandLedger`.
@@ -85,9 +85,14 @@ aufgelöst sind.
    (Fall nach `PERS-CT-09`); `CONFLICT_STATES` führt `23505` nicht als Fehler des Aufrufers.
 3. **Schemaressourcen** (Träger `slice-053`): `referenzanwendung/src/main/resources/schema/durchstich.sql` führt keine
    der vier Tabellen mehr; jede kommt aus der Schemaressource ihres Moduls.
-4. **Audit-Form** (Träger `slice-055`): `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und
-   kommt aus `blf_audit` verlustfrei zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung
-   a) (1) bis (3).
+4. **Audit-Form** (Träger `slice-055`; aufgelöst für die Felder von `AuditEventDraft`, Geschichte 2026-12-03):
+   `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und kommt aus `blf_audit` verlustfrei
+   zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung a) (1) bis (3) für diese Felder.
+4b. **Rest der Audit-Form** (Träger: Zeile `wave-003-persistenz` der Roadmap, Lesart zu leeren Objekten und Listen:
+   Zeile `wave-004-kern`): Ein Ereignis der Installation (`installationId` statt `tenantId`, Kettenwurzel der
+   Installation) und die übrigen Felder von `AuditEvent` nach `SPEC-123` (`decisionId`, `evaluations`, `lifecycle`,
+   `chainMaintenance` u. a.) kann `AuditEventDraft` nicht ausdrücken. Trigger: Start des Slice, der ein solches Feld
+   oder ein Ereignis der Installation schreibt; für die Lesart: Start des Slice, der `AuditVerifier` umsetzt.
 
 ## Geltungs-Konfiguration
 
@@ -101,17 +106,13 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | `open-iam-access` · `AssignmentGate.kt` | Z. 74 `assign`, Z. 111 `end` | ohne Ledger (Teil 1) | nein; Z. 45 nennt andere Grenzen |
 | `blf-persistence-postgresql` · `PostgresUnitOfWork.kt` | Z. 76 `CONFLICT_STATES` | `23505` als `CONFLICT` (Teil 2) | ja, Z. 73 |
 | `referenzanwendung/src/main/resources/schema/durchstich.sql` | Z. 74, 185, 198, 239 `CREATE TABLE IF NOT EXISTS iam_…` | Tabellen von IAM-Modulen im Schema der Anwendung (Teil 3) | teilweise: `PostgresStores.kt` Z. 263 nennt Tabellen aus der Datenbank statt aus Schemaressourcen |
-| `blf-api` · `Audit.kt` | Z. 28 `val governance: Map<String, String>` | flache Map (Teil 4) | nein |
-| `blf-persistence-postgresql` · `PostgresStores.kt` | Z. 194 `PostgresAuditLog`, Z. 242 `setString(20, …)` | `governance` als `Schlüssel=Wert` (Teil 4) | nein; die KDoc beschreibt die Form, nicht die Abweichung |
-| `open-iam-access` · `AssignmentGate.kt` | Z. 191 und Z. 201 `val governance = mapOf(...)` | ohne `transition` (Teil 4) | ja, KDoc Z. 39 |
-| `blf-security` · `ChainedAuditWriter.kt` | Z. 33 `content` | `null`-Werte, `occurredAt.toString()` (Teil 4) | nein |
-| `blf-model` · `CanonicalJson.kt` | Z. 46 `appendString` | Steuerzeichen als `\u00xx` (Teil 4) | nein |
+| `blf-api` · `Audit.kt`; `blf-security` · `ChainedAuditWriter.kt` | `val tenantId: TenantId`; `put("tenantId", …)` und Kettenwurzel | kein Ereignis der Installation, nicht die übrigen Felder von `AuditEvent` (Teil 4b; die Zeilen zu Teil 4 sind mit `slice-055` entfallen) | nein |
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Jeder der vier Teile ist nach seinem Trigger aufgelöst und in der Geschichte vermerkt.
+- [ ] Jeder der vier Teile und Teil 4b ist nach seinem Trigger aufgelöst und in der Geschichte vermerkt (Teil 4 ist es).
 - [ ] Je Zusage ein Fall, rot unter Mutation (Review von `slice-053`).
-- [ ] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`).
+- [x] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`: M1 bis M10; Closure: drei Mutationen am `AssignmentGate`).
 - [ ] `slice-053` und `slice-055` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
@@ -124,3 +125,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Erweitert um die Form des Audit-Ereignisses; Spezifikation entschieden, Code folgt nicht | Spezifikation `SPEC-123`, `SPEC-314`, `SPEC-441` |
 | 2026-12-02 | Geltungsbereich um drei Tabellen und die Prozessbefehle erweitert; Trigger je Teil | [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3, F-5, F-9 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-03 | Teil 4 aufgelöst für die Felder von `AuditEventDraft`, Rest als Teil 4b: `slice-055` führt `governance` nach `SPEC-314` Nr. 4 b) und c) samt `transition` (auch bei Abweisung), speichert sie als kanonisches JSON, `content` nach `SPEC-123` a) (1) bis (3) mit festen Vektoren, `drift` mit `count` als Zahl und `found` als Wahrheitswert (Review: neun von zehn Mutationen rot, die zehnte äquivalent). Teil 4b führt `installationId` und die übrigen Felder von `AuditEvent`, Träger die Zeile `wave-003-persistenz` der Roadmap | [Verifikation von `slice-055`](../../reviews/2026-12-03-slice-055-verifikation.md) V-2, V-4, [Review](../../reviews/2026-12-03-slice-055.md) F-2 |

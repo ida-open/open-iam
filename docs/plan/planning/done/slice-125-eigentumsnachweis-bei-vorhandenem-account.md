@@ -283,6 +283,11 @@ Maschine habe ich nicht prüfen können. Ein Mensch hat keinen dieser Texte gele
 - **Grenzen des Codes, nicht Risiken:** Bei gleicher `externalId` und fehlender `stableId` am Paar übernimmt das Paar
   eine später gemeldete `stableId` nicht (V-6, folgt `SPEC-451` Nr. 4); Zeilen über 120 Zeichen stehen allein in
   `src/test`, `src/durchstich`, `src/messung` (V-7, kein Gate).
+- **Nachtrag 2026-12-03 (Closure von `slice-055`):** Der Typ von `drift` (`count` Zahl, `found` Wahrheitswert nach
+  `SPEC-123` g)) ist gebaut: `slice-055` führt `Drift` in `blf-api`, `AuditJson` schreibt ihn, und `SecurityTest` hält
+  ihn in einem festen Vektor (Verifikation von `slice-055` V-6). Der Ausgang „Typ von `drift` — weiter offen,
+  `wave-005-iam` und `slice-055`“ gilt für den Typ als erledigt; offen bleibt allein ein Slice, der ein `finding` mit `count` oder
+  `found` schreibt (`OUTSIDE_MAPPING`, `ACCOUNT_MISSING`), Träger die Zeile `wave-005-iam` der Roadmap.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

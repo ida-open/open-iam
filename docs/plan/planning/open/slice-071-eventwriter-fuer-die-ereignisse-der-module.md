@@ -39,12 +39,14 @@ Objekt selbst; so legt auch `RoleAssignmentChanged.v1` die Instanzen seiner Proz
 Anhängen; Lesen, Zustellen und Löschen bleiben bei ihren Nutzern ([ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5
 a)). Der Slice gehört zum Umfang von `wave-002-ports`; die Roadmap führt ihn dort.
 
-Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-31 auf.
+Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-31 und den Rest von R-14 (Hüllform
+nach `SPEC-465` Nr. 1 und 2) auf.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Anlage der Instanzen mit Messaging-Adapter (Rolle `process`) — `wave-006-adapter`.
-- Inhalt von `RoleAssignmentChanged.v1` (`validFrom`) — `slice-055`.
+- `validFrom` im flachen Body von `RoleAssignmentChanged.v1` — gebaut mit `slice-055`; hier allein die Hüllform um ihn
+  (dritter Liefer-Punkt unten).
 - Entscheiden auf dem Stand des Ereignisses — `slice-057`.
 
 ## 2. Definition of Done
@@ -62,6 +64,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Definition entsteht im selben Commit eine Instanz, deren Objekt die Spalte „Objekt“ aus der Nachricht ist; rot
       unter Mutation; `make durchstich`, `make
       durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
+- [ ] Die Nachricht von `RoleAssignmentChanged.v1` trägt die Hüllform nach `SPEC-465` Nr. 1 und 2: `payload` mit den
+      Feldern der Zeile in Nr. 4 (`validFrom` dort statt im flachen Body), `aggregateVersion` als Ganzzahl ab 1 und
+      `occurredAt` nach `SPEC-268` (heute `Instant.toString()` neben `validFrom` in dieser Form); Fall mit festem
+      Vektor, rot unter Mutation; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -85,7 +91,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api`, `blf-engine` | neu | `EventWriter` und seine Umsetzung mit `ProcessStarter` |
-| `open-iam-access` (`AssignmentGate`), `blf-engine` (`ObjectComponent`) | update | Anhängen über `EventWriter` |
+| `open-iam-access` (`AssignmentGate`), `blf-engine` (`ObjectComponent`) | update | Anhängen über `EventWriter`; Hüllform von `RoleAssignmentChanged.v1` (`payload`, `aggregateVersion`, `occurredAt`) |
 | `blf-process` (`ProcessStarter`) | update | auslösendes Objekt aus dem Ereignis statt vom Schreiber |
 | Tests | neu / update | Test der Anlage je Ereignistyp |
 
