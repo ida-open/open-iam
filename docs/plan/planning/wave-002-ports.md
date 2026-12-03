@@ -137,6 +137,10 @@ Aus der Closure von `slice-137` kommen `slice-162` (Operationen und Felder von `
 Spezifikation offen lässt) und `slice-163` (`ISO-*` der Policy-Ports) hinzu. Ihre übrigen Reste liegen außerhalb der
 Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161` (`POL-CT-06`) in `wave-005-iam`.
 
+Aus dem Review von `slice-139` kommt `slice-153` (Prüfwert-Fall `MSG-CT-15`, Szenarien gegen die Umsetzungen der
+Driving Ports von Prozess und Messaging) hinzu; er liegt außerhalb der Welle in `wave-004-kern`, weil er die
+Umsetzungen des Kerns braucht, die diese Welle nicht baut.
+
 Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`; die Rest-Slices `slice-149` bis `slice-151` gehen ihr nicht voraus), `slice-141`
