@@ -12,7 +12,7 @@ Reviews zu `slice-016`: Lieferung und Nachweis).
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-095`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
