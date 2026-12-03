@@ -7,10 +7,18 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
 import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -262,4 +270,20 @@ class AuditTest : ProvisioningFixture() {
         assertEquals(listOf(TargetGrant("REALM_ROLE", "VIEWER")), order.verification!!.assignments, "im Nachweis nach den Regeln des Ziels")
     }
 
+    @Test
+    fun `ein Ziel ohne eigene Vergleichsregel vergleicht Art, Name und qualifier genau`() {
+        val plain = object : ProvisioningTarget {
+            override val targetType = "plain"
+
+            override fun readState(target: TargetRef, obj: TargetObject) = TargetState(emptyList())
+
+            override fun apply(command: ProvisioningCommand, session: ApplySession) = ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        }
+        val client = TargetGrant("CLIENT_ROLE", "viewer", "app")
+
+        assertTrue(plain.sameGrant(client, client.copy()))
+        assertFalse(plain.sameGrant(client, client.copy(name = "Viewer")))
+        assertFalse(plain.sameGrant(client, client.copy(qualifier = "other")))
+        assertFalse(plain.sameGrant(client, client.copy(kind = "REALM_ROLE")))
+    }
 }
