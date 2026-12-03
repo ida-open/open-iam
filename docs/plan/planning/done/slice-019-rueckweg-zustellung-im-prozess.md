@@ -62,7 +62,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7).
       `THR-063` steht seit `d0caff67` im Bedrohungsregister (Verifikation H-1); die Hinnahme bleibt offen.
 - [x] `make gates` grün. Beleg: im Closure-Lauf auf `d0caff67` mit der Closure im Arbeitsbaum Exit 0
-      (`solid-check: 7 Befund(e), davon 0 FAIL`, `stempel-check: Selbstprobe und Stempel gueltig`); die Verifikation fuhr nur
+      (`solid-check: 7 Befund(e), davon 0 FAIL`, `stempel-check: Selbstprobe und Stempel gueltig`); die
+      Verifikation fuhr nur
       `make docs-check-host`; kein Durchstich gefahren, der Slice ändert allein Markdown.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -152,7 +153,7 @@ dasteht.
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) greift erst nach einer
   Meldung des Betreibers. — **Ausgang:** weiter offen, akzeptiert ohne Folge-Slice (Entscheid des Architects): Die
   Kennzahl gehört zur Observability des Prozess-Adapters; Träger ist die Zeile `wave-006-adapter` der
-  [Roadmap](roadmap.md); der Trigger steht in
+  [Roadmap](../in-progress/roadmap.md); der Trigger steht in
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
 - Überschneidung mit offenen Slices, hier nur vermerkt, die Slices bleiben unverändert:
   [slice-022](../open/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
@@ -235,8 +236,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (2) Lastenheft-Zeile „nicht zugesagt“: entfallen (Lesart A), kein Change an
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen). (3) Ereignis
   nicht in der Liste der Installation: weiter offen, Träger slice-127 Punkt C. (4) Kennzahl der offenen Zeilen: weiter
-  offen, als Negativ akzeptiert, Träger die Zeile `wave-006-adapter` der [Roadmap](roadmap.md). (5) Überschneidung mit
-  slice-018 und slice-022: weiter offen, Träger beide Slices.
+  offen, als Negativ akzeptiert, Träger die Zeile `wave-006-adapter` der
+  [Roadmap](../in-progress/roadmap.md). (5) Überschneidung mit slice-018 und slice-022: weiter offen, Träger beide
+  Slices.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
