@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.93.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.94.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-02
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-03
 
 ---
 
@@ -373,8 +373,9 @@ Warten auf ein Ereignis: Ob ein erwartetes Ereignis verarbeitet wird, bevor oder
 ab, ist die richtige Einordnung eines Ereignisses nahe dem auslösenden nicht zugesagt. Nicht zugesagt ist auch, dass ein
 Ereignis zählt, dessen Verarbeitung mehr als die Aufbewahrungsfrist versandter Ereignisse vor der des auslösenden liegt.
 
-Inhalt der Ereignisse: Kein Ereignis, das das Framework erzeugt, auch keines eines Typs, den die Anwendung
-deklariert, trägt Attributwerte, Pseudonyme, Namen, Begründungen oder auslösende Personen; es nennt Kennungen, Typen,
+Inhalt der Ereignisse: Kein Ereignis, das das Framework erzeugt, auch keines eines Typs, den die Anwendung deklariert,
+trägt Attributwerte, Pseudonyme, Namen, Begründungen oder auslösende Personen, ausgenommen die Korrelationskennung, die
+der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08); es nennt Kennungen, Typen,
 Versionen, Zustände, Codes und Zeitpunkte.
 
 Fortsetzung durch einen Prozess-Adapter: Ein Prozess-Adapter setzt eine Instanz ohne Sicherheitskontext fort und nennt
@@ -887,16 +888,19 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
 - d) Ein Restore der Datenhaltung (LH-QA-08) ist ein dokumentiertes, selbst als Ereignis erfasstes Vorgehen: Der dabei
   entstehende Verlust von Ereignissen bis zum Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von
   der Prüfung nicht als Manipulation gemeldet.
-- e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten; jede Rückführung eines pseudonymisierten Werts
-  wird ohne Klartext auditiert, in der Form nach LH-FA-33, ebenso jede Gleichheitsabfrage über ein pseudonymisiertes
-  Attribut, ohne den gesuchten Wert (LH-FA-33).
+- e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten, ausgenommen die Korrelationskennung, die der
+  Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08): Sie steht in Ereignissen,
+  Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach dem Löschen; jede
+  Rückführung eines pseudonymisierten Werts wird ohne Klartext auditiert, in der Form nach LH-FA-33, ebenso jede
+  Gleichheitsabfrage über ein pseudonymisiertes Attribut, ohne den gesuchten Wert (LH-FA-33).
 - f) Jedes Audit-Ereignis gehört genau einem Mandanten (LH-FA-36). Absicherung und Prüfung, das Aufbewahrungsverfahren,
   die Erfassung eines Restores und der Ausweis der Lücke (d)) gelten je Mandant: Eine Absicherung deckt nur die
   Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
   der Installation erfasst. Die regulatorische Frist (b)) gilt für jeden Mandanten der Installation. Ausgenommen sind
   die Ereignisse der Installation: die zum Berechtigungsmodell der Installation (LH-FA-50 j)), die abgewiesenen Aktionen
   der Mandantenverwaltung, die keinen vorhandenen Mandanten treffen (LH-FA-37), das Abschalten der Ablage (LH-FA-02),
-  die Abweichung der Dauerhaftigkeit im Messaging-Broker (LH-FA-04), die Abweichungen der Transportabsicherung, die
+  die Abweichung der Dauerhaftigkeit im Messaging-Broker (LH-FA-04), die Rückkehr eines Messaging-Brokers zur Zustellung
+  im Prozess (LH-FA-10), die Abweichungen der Transportabsicherung, die
   global oder für eine Verbindung ohne Zielsystem gelten (LH-FA-15; sie stehen zusätzlich im Audit jedes nicht
   gelöschten Mandanten), die von der Voreinstellung abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers
   (LH-FA-24 i); sie stehen zusätzlich im Audit jedes nicht gelöschten Mandanten, für den der Aussteller gilt), die
@@ -1225,11 +1229,14 @@ Voraussetzung, dass alle Instanzen den Prozesskern einbinden. Nicht zugesagt ist
 erhält, dessen Zustellung abgeschlossen war, bevor er angemeldet wurde.
 
 Mit Messaging-Adapter gibt es diese Zustellung nicht; ein dennoch angemeldeter Verbraucher lässt die Initialisierung
-scheitern. Nutzt die Installation einen Messaging-Broker, stellt auch ein Prozess ohne Messaging-Adapter nicht im
-Prozess zu. Als nutzend gilt sie, sobald die Initialisierung eines Prozesses mit Messaging-Adapter erfolgreich
-abgeschlossen ist; eine gescheiterte oder abgebrochene Initialisierung ändert daran nichts. Endet der Prozess oder die
-Verbindung zur Datenhaltung während dieses Abschlusses, ist nicht zugesagt, dass die Installation nicht als nutzend
-gilt. Eine Rückkehr zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt.
+scheitern; ausgenommen ist ein Verbraucher, den die Komposition bei der Initialisierung ausdrücklich erklärt: Er
+empfängt über den Messaging-Broker, ohne den Versand zu beeinflussen. Nutzt die Installation einen Messaging-Broker,
+stellt auch ein Prozess ohne Messaging-Adapter nicht im Prozess zu. Als nutzend gilt sie, sobald die Initialisierung
+eines Prozesses mit Messaging-Adapter erfolgreich abgeschlossen ist; eine gescheiterte oder abgebrochene Initialisierung
+ändert daran nichts. Ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal des
+Messaging-Brokers bis zur Rückkehr bestehen. Endet der Prozess oder die Verbindung zur Datenhaltung während dieses
+Abschlusses, ist nicht zugesagt, dass die Installation nicht als nutzend gilt. Eine Rückkehr zur Zustellung im Prozess
+ist nach Beginn der Nutzung nicht zugesagt.
 
 Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
 JVM-Prozess und eine Komposition mit verteilten Adaptern aus Kern, Ports und Adaptern bildet: die einzubindenden
@@ -6160,17 +6167,19 @@ bleibt vergeben.
   (LH-FA-02); es entfernt das Objekt einschließlich seiner Versionshistorie und die Attributwerte in nicht
   abgeschlossenen Aufträgen (LH-FA-02, Boundary „Löschumfang“; Ereignisse tragen keine, LH-FA-04); nach einem Restore
   der Datenhaltung (LH-QA-08) wird die Löschung anhand des Löschprotokolls erneut angewendet, bevor das Framework
-  Anfragen bedient; Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten (LH-FA-06); der Grund der
-  Deaktivierung einer Identität (LH-FA-32) ist ein codierter Wert ohne Freitext, steht nur im System und im Audit und
-  gelangt in kein Zielsystem, kein Log, keine Telemetrie und keine Fehlermeldung. Als pseudonymisiert definierte
-  Attribute (LH-FA-33) tragen Objektzustand und Aufträge nur als Pseudonym; das Löschen des Objekts und die Vernichtung
-  von Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit einer führenden Quelle
-  verknüpften Identität bleiben allein ein Sperrvermerk, der das Korrelationsmerkmal weder im Klartext noch
-  rückrechenbar enthält (LH-FA-45 i)), und die Zuordnungen ihrer Principals ohne Klartext von Aussteller und Kennung
-  (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32). Zuordnungen und diese Vermerke ohne Klartext
-  bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt auch die Werte der Identität in angehaltenen
-  Läufen und im Bericht der Bestandsaufnahme (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und Ausnehmungen liegen
-  ohne Begründungstexte außerhalb der wiederherzustellenden Datenhaltung. Die Orientierung an der
+  Anfragen bedient; Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten (LH-FA-06), ausgenommen die
+  Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08);
+  sie steht in Ereignissen, Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach
+  dem Löschen; der Grund der Deaktivierung einer Identität (LH-FA-32) ist ein codierter Wert ohne Freitext, steht nur im
+  System und im Audit und gelangt in kein Zielsystem, kein Log, keine Telemetrie und keine Fehlermeldung. Als
+  pseudonymisiert definierte Attribute (LH-FA-33) tragen Objektzustand und Aufträge nur als Pseudonym; das Löschen des
+  Objekts und die Vernichtung von Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit
+  einer führenden Quelle verknüpften Identität bleiben allein ein Sperrvermerk, der das Korrelationsmerkmal weder im
+  Klartext noch rückrechenbar enthält (LH-FA-45 i)), und die Zuordnungen ihrer Principals ohne Klartext von Aussteller
+  und Kennung (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32). Zuordnungen und diese Vermerke ohne
+  Klartext bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt auch die Werte der Identität in
+  angehaltenen Läufen und im Bericht der Bestandsaufnahme (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und
+  Ausnehmungen liegen ohne Begründungstexte außerhalb der wiederherzustellenden Datenhaltung. Die Orientierung an der
   Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche Einordnung nach der
   Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des Auftraggebers vor.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
@@ -6180,8 +6189,10 @@ bleibt vergeben.
   derselbe Scanner findet den Klartext pseudonymisierter Attribute weder im Objektzustand noch in Ereignissen,
   Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe Scanner findet Inhalte einer führenden
   Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal einer gelöschten Identität nicht in ihrem
-  Sperrvermerk (LH-QA-38); schriftliche Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des
-  Auftraggebers vor der Abnahme.
+  Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
+  festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen nicht als Treffer; schriftliche
+  Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme, die diese
+  Ausnahme einschließt.
 
 #### LH-RB-13 — Veröffentlichung über Cloudsmith
 
@@ -6318,7 +6329,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-anwendung"></a>Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
 | <a id="glossar-anwendungsschicht"></a>Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
 | <a id="glossar-audit-trail"></a>Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
-| <a id="glossar-audit-installation"></a>Audit der Installation | Audit-Ereignisse der Installation: zum Berechtigungsmodell der Installation, zu abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, zum Abschalten der Ablage, zur Abweichung der Dauerhaftigkeit im Messaging-Broker, zu Abweichungen der Transportabsicherung, die global oder für eine Verbindung ohne Zielsystem gelten, zu abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers, zu Abweisungen, weil ein Aussteller für den genannten Mandanten nicht gilt, und zum Entfernen der Audit-Ereignisse eines gelöschten Mandanten; es gehört keinem Mandanten, und für Aufbewahrung, Absicherung mit eigenem Schlüssel und Prüfung gilt dasselbe wie für das Audit eines Mandanten (LH-FA-02, LH-FA-04, LH-FA-06 f), LH-FA-15, LH-FA-24, LH-FA-36, LH-FA-37, LH-FA-50 j)) |
+| <a id="glossar-audit-installation"></a>Audit der Installation | Audit-Ereignisse der Installation: zum Berechtigungsmodell der Installation, zu abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, zum Abschalten der Ablage, zur Abweichung der Dauerhaftigkeit im Messaging-Broker, zur Rückkehr eines Messaging-Brokers zur Zustellung im Prozess, zu Abweichungen der Transportabsicherung, die global oder für eine Verbindung ohne Zielsystem gelten, zu abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers, zu Abweisungen, weil ein Aussteller für den genannten Mandanten nicht gilt, und zum Entfernen der Audit-Ereignisse eines gelöschten Mandanten; es gehört keinem Mandanten, und für Aufbewahrung, Absicherung mit eigenem Schlüssel und Prüfung gilt dasselbe wie für das Audit eines Mandanten (LH-FA-02, LH-FA-04, LH-FA-06 f), LH-FA-10, LH-FA-15, LH-FA-24, LH-FA-36, LH-FA-37, LH-FA-50 j)) |
 | <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
 | <a id="glossar-befristete-zuweisung"></a>Befristete Zuweisung | Zuweisung einer Rolle an eine Identität mit Beginn oder Ende; sie wirkt ab dem Beginn bis vor das Ende, und am Ende entzieht das Framework sie zeitgesteuert (LH-FA-41) |
 | <a id="glossar-berechtigungsabfrage"></a>Berechtigungsabfrage | Abfrage zur ausgelieferten Policy: Erklärung einer Entscheidung, mehrere Entscheidungen in einem Aufruf, Objekte, auf denen eine Identität eine Aktion darf, und Identitäten, die eine Aktion an einem Objekt dürfen (LH-FA-51); verschieden vom Berechtigungsbericht, der Rollenzuweisungen ausweist |
@@ -6546,3 +6557,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
 | 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und schreibende Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum bei nicht beendeten Verhältnissen nur, wenn jedes eines trägt, bei allen beendeten immer; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
 | 0.93.0 | 2026-12-02 | Durchsetzung der Architekturkonformität vor der Übernahme einer Änderung in den Hauptzweig (LH-QA-04, LH-QA-19) | — |
+| 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz vor der Rücknahme lässt das Merkmal des Restores bis zur Rückkehr bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
