@@ -123,6 +123,7 @@ am OIDC-Adapter, DF-01/02):
 |---|---|---|---|
 | NS5-H-1 | `THR-090` | **gemindert** | `SPEC-480` Nr. 6 f), `SPEC-497`, `SEC-111`; Code und Fall: Zeile `wave-006-adapter` der Roadmap (`blf-security-oidc`), Port: `wave-002-ports` |
 | NS5-H-1, Rest „Aufrufer lässt `acceptsTenant` aus“ | `THR-090` | **gemindert** | Ohne genannten Mandanten prüft der Adapter mit dem größeren Wert aus `TOKEN_RSA_MIN_BITS` und dem des Ausstellers (`SPEC-480` Nr. 6 f) (5)); ein Token ohne Mandanten wirkt für keinen Mandanten mit einer lockernden Abweichung, die angehobene Mindestlänge bleibt gehalten; Fälle `SEC-111` (e) und (g); Register, Plan und ADR sagen dasselbe |
+| NS5-H-1, Rest „Last des Abrufs je Token“ | `THR-094` | **akzeptiert** | Hinnahme in [`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) (Tabelle der Hinnahmen: Warum, Grenze `ARC-055`, Trigger „Abrufe je Sekunde der Datenhaltung im Lasttest (`SPEC-203`) belastend“); Register `THR-094` (Mittel), kein Fall prüft die Last |
 | NS5-H-1, Rest „Ereignis selbst geschrieben“ | `THR-090` „Nicht verhindert“ | **bestehende Bedrohung** | `THR-003` (Anm. 1 des Registers) mit `SEC-03`, `SEC-13`; kein neuer Ausgang nötig |
 
 **Gewählte Lösung (genau eine):** Prüfung je Mandant am Adapter (A). Der Adapter fragt vor der Annahme die Kette des

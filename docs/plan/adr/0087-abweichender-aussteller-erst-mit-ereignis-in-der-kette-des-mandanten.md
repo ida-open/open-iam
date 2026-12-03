@@ -93,6 +93,16 @@ gehalten.
 - Folgepflicht: Port `IssuerKeyRecordPort` mit seiner Umsetzung, die Prüfung je Mandant und der Fall `SEC-111`
   bekommen ihre Träger in der Roadmap; die Spezifikation führt sie bereits.
 
+## Hinnahmen
+
+Das Register führt das **inhärente** Risiko: `THR-094` steht auf „Mittel“. Die Hinnahme ist **keine Risikoakzeptanz**
+des Security Owners und ersetzt keine; sie hält fest, dass das Framework die Last nicht beseitigt und warum das
+tragbar ist.
+
+| Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Erschöpfung: Ein Mandant ohne Ereignis löst je Token einen vollen Lauf über Online-Speicher und Archiv aus (`THR-094`, Mittel) | `ARC-055` | Der Zustand besteht nur bis zur nächsten Initialisierung mit der Abweichung und nur für einen abweichenden Aussteller; eine verneinende Antwort zu behalten hieße, ein später angefügtes Ereignis zu übersehen (Heilung ohne Neustart wäre nicht mehr gegeben); die bestätigte Antwort kostet den Lauf nur einmal je Mandant, Aussteller und Wert; ein Zwischenspeicher mit Frist verlängerte die Abweisung eines Mandanten über das Anfügen hinaus | die Abrufe je Sekunde der Datenhaltung im Lasttest ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) belastend sind |
+
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
