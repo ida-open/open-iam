@@ -14,7 +14,7 @@ Herkunft: Review und Verifikation von
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 10 · `SPEC-365` Nr. 3 · `SPEC-138` Nr. 5 · `SPEC-451` Nr. 6 ·
 `SPEC-450` Nr. 2 — alle gelesen, nicht geändert; Grenze der Bedrohung (Punkt 2): `ARC-095` und `ARC-049`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w3 (Agent), Zweig slice-114.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
