@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`MR-004`](../../../../harness/conventions/MR-004-bedrohungsregister.md).
 
-**Berührte Spec-Stellen:** `SPEC-300`, `SPEC-352`, `SPEC-213`, `SPEC-241`, Bedrohungsregister; `ARC-056`.
+**Berührte Spec-Stellen:** `SPEC-300`, `SPEC-301`, `SPEC-352`, `SPEC-213`, `SPEC-241`, Bedrohungsregister;
+`ARC-056`, `ARC-082`.
 
 **Verantwortlich:** —
 
@@ -45,6 +46,14 @@ Ausgang in der Spezifikation.
   Frist unbegrenzt. Die Kette wächst ohne Grenze, und am Kettenkopf stauen sich auch die Ereignisse der
   Initialisierung und der Aufbewahrung. Das Bedrohungsregister nennt dafür keinen Ausgang; `SPEC-300` Nr. 11 nennt
   allein geteilte Betriebsmittel.
+- **`THR-047`, dieselbe Klasse wie NS2-M-1.** Abgewiesene Aufrufe gegen nicht vorhandene Mandanten lassen die Kette der
+  Installation unbegrenzt wachsen: Jede abgewiesene Aktion der Mandantenverwaltung gegen einen nicht vorhandenen
+  Mandanten erzeugt ein `TENANT_CHANGE` mit `REJECTED` in der Kette der Installation (`SPEC-301` Nr. 4, `SPEC-352`
+  Nr. 6), mindestens 12 Monate aufbewahrt, ohne regulatorische Frist unbegrenzt (`SPEC-123`). Grenze: `ARC-056`
+  (Audit-Komponente) und `ARC-082` (Autorisierungsschritt, der die Aktion abweist). Beide Wege tragen einen Ausgang:
+  Die Entscheidung der Minderung (Aggregation, Begrenzung, Aufbewahrung nach
+  [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) trifft dieser Slice mit
+  dem Architect; eine Hinnahme per ADR trägt nicht, weil die Kette ohne Grenze wächst.
 - **NS2-M-2, abschließende Ausnahmeliste.** Das Lastenheft führt abschließend, welche Aufrufe eines Driving Ports ohne
   Mandantenkontext in Eingabe und Sicherheitskontext sind. Ein Driving Adapter erfasst eine Abweisung über
   `IssuerRejectionPort.record`, ohne Sicherheitskontext und mit wahlfreiem Mandanten; die Liste nennt diesen Aufruf
@@ -68,8 +77,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] NS2-M-1: Das Bedrohungsregister führt die Bedrohung mit einem der drei Ausgänge (gemindert, akzeptiert, offen);
-      bei „gemindert“ mit Pflichtfall.
+- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1, `THR-047`): Das Bedrohungsregister führt
+      jede mit einem der drei Ausgänge (gemindert, akzeptiert mit ADR, offen); bei „gemindert“ mit Pflichtfall.
 - [ ] NS2-M-2: Die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
       Verträge nennen dieselben Aufrufe ohne Mandantenkontext.
