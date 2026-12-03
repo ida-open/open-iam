@@ -1004,6 +1004,11 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    - e) `TenantRegistry.list` liefert die Mandantensätze im Zustand `state`, ohne `state` alle, auch die in `DELETED`,
      aufsteigend nach der Bytefolge von `tenantId` in UTF-8; was der Aufrufer nicht braucht, lässt er selbst aus (etwa
      SPEC-486 Nr. 1 a)).
+   - f) **Geltungsraum** (Nr. 2 g)): Der Mandantensatz gehört zur Installation (SPEC-301 Nr. 1 d)). `find`, `insert` und
+     `update` laufen im Geltungsraum `INSTALLATION` für jeden Satz und im Geltungsraum `TENANT(t)` allein für den
+     Satz von `t` (bei `insert` und `update` ist es `tenant.tenantId`); `list` läuft allein im Geltungsraum
+     `INSTALLATION`. Jeder andere Aufruf ist der Fehler nach Nr. 2 g), und er verrät nichts über den Satz eines anderen
+     Mandanten (SPEC-300 Nr. 6).
 4. **Objekte und Relationen:**
 
    ```text
@@ -1113,7 +1118,9 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    ```
 
    `due` liefert fällige Aufträge in `PENDING` und solche in `IN_PROGRESS` mit abgelaufener Lease; übernommen ist ein
-   Auftrag erst mit gelungenem `update` auf seine `leaseVersion` (SPEC-004, SPEC-213). Wer einen Auftrag ändert, liest
+   Auftrag erst mit gelungenem `update` auf seine `leaseVersion` (SPEC-004, SPEC-213); `due` ordnet aufsteigend nach
+   `nextRunAt`, bei Gleichstand nach `jobId` (Ordnung der Kennung nach Nr. 4 e)), und `limit` nennt die ersten dieser
+   Ordnung, sodass ein früher fälliger Auftrag nicht hinter später fälligen wartet. Wer einen Auftrag ändert, liest
    ihn zuvor in derselben Transaktion mit `forUpdate`, sodass vereinigte Urheber nicht verloren gehen. `attachJobs` und
    `completeJob` wirken nach SPEC-386 Nr. 8 e). `ActivationJob` ist je `(tenantId, packageId, sequence, typeId)` einmal
    vorhanden; `insertActivation` legt je betroffenem Typ einen an ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4),
@@ -7194,7 +7201,11 @@ PortContractFixture {
 
 Für identische fachliche Eingaben gelten identische Invarianten; Unterschiede bei technischen IDs/Uhrzeiten werden
 kanonisiert. `tenantId` nennt den Mandanten, in dem das Fixture läuft; für jeden Port mit mandantengebundenen Daten
-gehören die Isolationsfälle `ISO-01` bis `ISO-07` dazu (SPEC-304 Nr. 1).
+gehören die Isolationsfälle `ISO-01` bis `ISO-07` dazu (SPEC-304 Nr. 1). Die Felder nennen, woraus ein Fall besteht,
+nicht die Form, in der er vorliegt: Ein Fall darf als Code vorliegen, der den Zustand herstellt, den Aufruf ausführt und
+das Orakel prüft (SPEC-299 Nr. 2 d)); er muss kein Datensatz dieser Felder sein. Aufbau und Orakel eines Falls
+bestimmen die Tabellen der Abschnitte der Ports und SPEC-304 Nr. 1; der Bericht nennt je Fall Fixture-Kennung, Adapter
+und Ergebnis (SPEC-299 Nr. 2 c), SPEC-081).
 
 Bezug: [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) (Adapter-Vertragskonformität
 und ABI-Stabilität): den ABI-Vergleich regelt SPEC-079, die isolierten Consumer-Tests SPEC-064.
@@ -19972,3 +19983,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Bindung der Worker, Zweitlesen: Die Verbotsliste der Pakete `adapter.driving` nennt jeden Driven Port aus SPEC-279 Nr. 1 statt aller Ports außer dem eigenen, Speicher in Nr. 1 benannt, Form `api.<Name>`, Grenzen und Lesart zu Nr. 2 d) Satz 1, je Schicht ein Beispiel zu `ARCH-NEG-23` und `ARCH-NEG-24`, Regel `HEX-03` statt eigener Zeile (SPEC-279 Nr. 4, SPEC-082); Signaturstand der Ports: Ableitung festgelegt (Lesen, Zeilen, Sichtbarkeit, Rümpfe), Importe und Annotationen im Stand, Baum mit beiden Modulen und Soll-Text, Pflichtfälle `SIG-01` bis `SIG-08` je Abweichungsklasse, Grenze ohne Lesart zu Versionierung, Rückverfolgbarkeit zu [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) zurückgenommen (SPEC-532) |
 | 2026-12-03 | Negative Fixtures: Fälle `ARCH-NEG-25` (Kubernetes-Client im Kern, SPEC-076 a)) und `ARCH-NEG-26` (Kante auf `blf-policy`, SPEC-076 f)) mit Zeile in der Beispiel-Tabelle, Aufbau und Gegenprobe; Zeile von `HEX-02` in SPEC-279 Nr. 4 |
 | 2026-12-03 | Nachzug zu den Fixtures `ARCH-NEG-25` und `ARCH-NEG-26`: Zeile der Kante im Beispiel, Rückverfolgbarkeit zu den Anforderungen der Architekturprüfung bis `ARCH-NEG-26` |
+| 2026-12-03 | Persistenz-Ports, Zweitlesen der Fälle: Ordnung von `due` (SPEC-441 Nr. 6), Geltungsraum von `TenantRegistry` (Nr. 3 f)), Fälle als Code zulässig (SPEC-078) |
