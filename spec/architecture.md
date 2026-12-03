@@ -2795,8 +2795,9 @@ stateDiagram-v2
 
 Je Quelle läuft höchstens ein Lauf in `RUNNING` oder `APPLYING`; ein Probelauf zählt dabei nicht und läuft ohne Wirkung
 daneben ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING`, der kein
-Probelauf ist, plant nach abgelaufener Lease erneut; ein Lauf in `APPLYING` liest die Quelle erneut und setzt die
-offenen Einträge fort, wenn der Stand der Quelle derselbe ist
+Probelauf ist, plant nach abgelaufener Lease erneut; ein Probelauf führt keine Lease und plant nicht erneut, bricht
+sein Worker ab, bleibt er ohne Wirkung in `RUNNING` und blockiert nichts; ein Lauf in `APPLYING` liest die Quelle
+erneut und setzt die offenen Einträge fort, wenn der Stand der Quelle derselbe ist
 ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 8). Die Gründe zum Anhalten nennt
 [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 4; trifft einer zu,
 ist der Lauf `HELD` ([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr.
