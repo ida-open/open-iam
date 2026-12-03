@@ -126,6 +126,17 @@ schreibt. Prüfen Sie auch,
 
 **Hinweis:** Vorlegende und freigebende Person werden nicht auf eigene Vorteile geprüft; sie stehen gemeinsam dafür ein.
 Ohne Identitätsverwaltung vergleicht das Framework nur Principals: Eine Person mit zwei Principals ändert dann allein.
+Mit Identitätsverwaltung erkennt es dieselbe Person nur über die
+[Zuordnung der Principals](autorisierung-einrichten.md#principals-identitäten-zuordnen): Zwei nicht zugeordnete
+Identitäten oder Principals eines Menschen legen vor und geben frei.
+
+**Betreiberpflicht (neues Abgleichsmerkmal):** Ein Attribut ist erst mit der freigegebenen Abbildung als
+Abgleichsmerkmal geschützt. Ein Wert, den jemand vorher an der eigenen Identität gesetzt hat, gilt weiter und trifft
+danach jedes Konto des Ziels, das ihm gleicht. Macht eine Abbildung ein Attribut erstmals zum Abgleichsmerkmal, prüfen
+Sie vor der Freigabe, wer es bisher setzen durfte, und geben Sie es
+[nicht zur Selbstpflege frei](autorisierung-einrichten.md#festlegen-welche-attribute-niemand-selbst-pflegt); lesen
+Sie die vorhandenen Werte durch, besonders bei eingeschalteter
+[Erstübernahme](#die-automatische-erstübernahme-ein--oder-ausschalten).
 
 ## Ein gesperrtes Feld freischalten
 

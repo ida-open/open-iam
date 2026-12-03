@@ -109,7 +109,10 @@ keine Vertretung ihrer Verantwortlichen. Ist auch deren Zugang betroffen,
 
 **Voraussetzungen:** `identity.lifecycle.release-hold`, die die Policy allein dem Security Officer und seiner
 benannten Vertretung zuteilt. Wer die Sperre ausgelöst hat, auch über einen zweiten Principal, und die gesperrte
-Person selbst heben sie nicht auf. Der Aufhebende hat eine zugeordnete, aktive Identität der Art `PERSON`.
+Person selbst heben sie nicht auf. Der Aufhebende hat eine zugeordnete, aktive Identität der Art `PERSON`. Das gilt
+für Identitäten und Principals, die Sie
+[derselben Person zugeordnet](autorisierung-einrichten.md#principals-identitäten-zuordnen) haben; zwei nicht
+zugeordnete eines Menschen unterscheidet das Framework nicht.
 
 **Schritte:**
 
@@ -169,6 +172,13 @@ es zulässt; sonst bleiben sie deaktiviert.
 Sie), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 
 **Grenzen:** Während einer Sperre des Mandanten bleiben die Konten in den Zielen aktiv.
+
+**Betreiberpflicht:** Wer `identity.lifecycle.deactivate` für eine Identität hat, löst mit `LEFT` allein die Löschung
+ihrer Konten aus; das Framework verlangt dafür keine zweite Person. Teilen Sie die Berechtigung nur der
+Personalverwaltung zu, überwachen Sie `IdentityLifecycleChanged.v1` ([Ereignisse](betrieb-messaging.md)) auf Austritte,
+die niemand erwartet, und wählen Sie `LIFECYCLE_DELETION_PERIOD` so, dass Sie einen solchen Austritt vor Fristablauf
+bemerken. `REACTIVATE` bis dahin stellt dieselben Konten wieder her
+([reaktivieren](#eine-ausgetretene-identität-reaktivieren)), danach entstehen neue.
 
 ## Eine ausgetretene Identität reaktivieren
 

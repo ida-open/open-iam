@@ -100,7 +100,10 @@ Berichte zeigen auch Prüfenden nur das Pseudonym.
 
 **Voraussetzungen:** ein `TOKENIZED`-Attribut; **zwei verschiedene Principals** (mit Identitätsverwaltung zwei
 Personen): einer mit `pseudonym.reidentify.request` und Leserecht auf das Attribut, einer mit
-`pseudonym.reidentify.approve`. Teilen Sie beides nicht derselben Person für dieselben Objekte zu.
+`pseudonym.reidentify.approve`. Teilen Sie beides nicht derselben Person für dieselben Objekte zu. Das Framework
+erkennt dieselbe Person nur über Ihre
+[Zuordnung der Principals](autorisierung-einrichten.md#principals-identitäten-zuordnen); ohne Identitätsverwaltung
+unterscheidet es allein Principals.
 
 **Schritte** (`ReidentificationPort`, auch ohne Identitätsverwaltung nutzbar):
 

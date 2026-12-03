@@ -119,6 +119,11 @@ Eine Anforderung verfällt nach der Antragsfrist und entfällt, wenn der Anforde
 
 **Erfolg:** Audit `PRINCIPAL_LINK_CHANGE`; lesbar mit `principal.link.read`.
 
+**Betreiberpflicht:** Als dieselbe Person erkennt das Framework nur, was Sie zugeordnet haben. Ordnen Sie jedem Menschen
+genau eine Identität der Art `PERSON` und alle seine Principals dieser zu. Zwei Identitäten oder Principals eines
+Menschen ohne diese Zuordnung bestehen jede Vier-Augen-Regel wie zwei Personen: Sicherheitssperre auslösen und
+aufheben, Rückführung anfordern und freigeben, Quellenkonfiguration und Abbildung vorlegen und freigeben.
+
 **Wenn es scheitert:** `PRINCIPAL_APPROVAL_REQUIRED` (direkte Änderung außerhalb von Startzustand und Öffnung),
 `PRINCIPAL_LINK_CONFLICT` (schon zugeordnet), `FOUR_EYES_VIOLATION`, `PRINCIPAL_KEY_UNAVAILABLE` (Schlüssel fehlt).
 
