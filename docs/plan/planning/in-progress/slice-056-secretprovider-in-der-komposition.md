@@ -211,8 +211,8 @@ dasteht.
 - **Lücke der Spezifikation (für den Architect):** `SPEC-095` f) (2) verlangt, dass ein scheiterndes `resolve` einen
   Auftrag als `RETRYABLE` enden lässt (nie `TRANSPORT_NOT_SECURED`); der Port nennt keinen Fehlertyp für „`resolve`
   scheitert“, und `KeycloakTarget` fängt die Ausnahme des Providers nicht (`SecretUnavailable` verlässt `readState`
-  und `apply` unverändert, nach dem Lesen des Codes; kein Fall hält es). **Ausgang:** bei Closure; Träger offen (Spezifikation: Fehlertyp des Ports, danach ein
-  Slice für den Connector).
+  und `apply` unverändert, nach dem Lesen des Codes; kein Fall hält es). **Ausgang:** bei Closure; Träger offen
+  (Spezifikation: Fehlertyp des Ports, danach ein Slice für den Connector).
 - **Lücke der Spezifikation (für den Architect):** `SPEC-187` Nr. 13 lässt eine Referenz ohne Pfad die Initialisierung
   mit `PORT_NOT_CONFIGURED` beenden; der Port `SecretProvider` kennt nur `resolve` und keine Frage „kennst du die
   Referenz“. Die Komposition prüft die Pfade allein beim `DateiSecretProvider`; ein anderer Provider wird nicht
