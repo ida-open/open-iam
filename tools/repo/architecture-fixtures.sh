@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# architecture-fixtures.sh — die negativen Beispiele von architecture-check (SPEC-082; ADR-0069 Nr. 4).
+# architecture-fixtures.sh — die negativen Beispiele von architecture-check (SPEC-082; Menge: ADR-0069 Nr. 4 fuer
+# B01 bis B19, ADR-0073 Nr. 1 fuer B20 bis B28).
 # Aufruf: architecture-fixtures.sh
 # Zusage: Exit 0 genau dann, wenn
 #   (1) ein Lauf von tools/repo/architecture-check.sh ueber eine Kopie des Arbeitsbaums, ueber die
@@ -20,7 +21,8 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
-# Bestand nach ADR-0069 Nr. 4; ein Beispiel mehr oder weniger aendert diese Zahl.
+# Bestand: B01 bis B19 nach ADR-0069 Nr. 4, B20 bis B28 nach ADR-0073 Nr. 1; ein Beispiel mehr oder weniger aendert
+# diese Zahl.
 beispiele_soll=28
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das a-check v0.24.0 annimmt.
 schluessel=(

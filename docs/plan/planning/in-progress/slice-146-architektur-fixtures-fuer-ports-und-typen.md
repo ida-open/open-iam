@@ -48,10 +48,10 @@ Kubernetes im Kern und die Abhängigkeit auf `blf-policy` (`SPEC-076` a) und f))
 `SPEC-080` ist durch die Schlüsselprobe und `ARCH-NEG-06` an `solid-check` belegt und wird gegen den Bestand nur
 gelesen.
 
-Bestand bei der Planung: Der Port-Namen-Ausdruck führt acht Namen der geschlossenen Liste nicht (`CounterStore`,
-`ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `CommandStore`, `IssuerKeyRecordPort`,
-`IamBackgroundWorkPort`). `RecalculationWorker` und `ProcessWorker` importieren allein `BackgroundWorkPort` aus
-`blf-api`; `ProvisioningWorker` bindet `slice-072`.
+Bestand bei der Planung: Der Port-Namen-Ausdruck führt sieben Namen der geschlossenen Liste nicht (`CounterStore`,
+`ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `CommandStore`, `IssuerKeyRecordPort`).
+`RecalculationWorker` und `ProcessWorker` importieren allein `BackgroundWorkPort` aus `blf-api`;
+`ProvisioningWorker` bindet `slice-072`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -105,7 +105,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/architecture-fixtures.sh` | update | die Zahl der Beispiele (`beispiele_soll`) |
 | `repo.mk` | update | die Hilfezeile von `architecture-fixtures` nennt keine Zahl |
 | `harness/sensors/architecture-check.md`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Beschreibung ohne Zahl aus dem Bestand (`AGENTS.md` §4); `SPEC-279` Nr. 2 d) ist nicht mehr „nicht geprüft“ |
-| `stempel/fixtures-architecture-check`, `stempel/test-*` | Lauf | schreibt allein der Lauf; `repo.mk` ist Eingang des Rahmens, die Hilfezeile ändert darum jeden Test-Stempel |
+| `harness/sensors/architecture-check.md` (Tabelle der Beispiele) | update | Spalte „Fall“ der Nr. 27 und 28: `ARCH-NEG-25`, `ARCH-NEG-26` |
+| `.harness/skills/reviewer.md` | update | Zeile der Regeln ohne Gate (LOW): Ränder der Worker-Regel, `SPEC-279` Nr. 4 e) und f) |
+| `wave-002-ports.md` | update | §2 trägt die Abweichung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4, die allein [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) deckt |
+| `stempel/fixtures-architecture-check`, `stempel/test-*` | Lauf | schreibt allein der Lauf; zwei Anlässe: (a) `repo.mk` ist Eingang des Rahmens, die Hilfezeile ändert jeden Test-Stempel; (b) der Rebase auf `slice-071` ändert Quellen, die ein Teil der Test-Einheiten als Eingang hat |
 
 - Messung vor dem Code: `make architecture-check` am gepinnten Stand (a-check v0.26.0) über den Bestand, im Worktree:
   0 Befunde. Port-Namen: Der Ausdruck führt `IamBackgroundWorkPort` schon; es fehlen sieben: `CounterStore`,
@@ -119,9 +122,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Mutationen (Wegwerfkopie des committeten Stands, nie der Arbeitsbaum): je Zeile die Zeile entfernen bzw. den Namen
   in die Allowlist nehmen; je Schicht der Worker-Regel eine Quelldatei mit einem verbotenen Namen; je neuem Namen eine
   Schnittstelle in einem Adaptermodul; `api.Clock` ohne Präfix `api.`.
-- Spec-Lücken, nicht im Slice geschlossen: `SPEC-082` führt für `SPEC-076` a) (Kubernetes im Kern, als Import) und f)
-  (Kante auf `blf-policy`) keinen `ARCH-NEG`-Fall und keine Zeile der Beispiel-Tabelle; die Beispiele `B22` und `B23`
-  tragen als Fall die Stelle von `SPEC-076`.
+- Spec-Lücken: `SPEC-082` führt `ARCH-NEG-25` (Kubernetes im Kern, `SPEC-076` a)) und `ARCH-NEG-26` (Kante auf
+  `blf-policy`, `SPEC-076` f)) mit Tabellenzeile, Aufbau und Gegenprobe; die Beispiele `B27` und `B28` tragen sie als
+  Fall. Offen ist keine.
 - Gelesen wurden: `SPEC-279`, `SPEC-082`, `SPEC-076`, `SPEC-441` (Namen der Speicher), `SPEC-486`, `SPEC-531`.
 
 ## 4. Trigger
@@ -177,9 +180,23 @@ dasteht.
   **Ausgang:** bei Closure.
 - [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) steht auf `Proposed`; ohne Annahme
   ist ein weiteres Beispiel eine Änderung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
-  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
-- Review F-1: B27 und B28 liefen ohne Fall-Kennung in `SPEC-082` — **Ausgang:** Lücke geschlossen in `SPEC-082`
-  (`ARCH-NEG-25` und `ARCH-NEG-26` mit Tabellenzeile, Aufbau und Gegenprobe).
+  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** weiter offen; Träger: `wave-002-ports` §2 (die
+  Abweichung ist dort genannt, die ADR gehört nicht zu den achtzehn der Roadmap-Zeile); Trigger:
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) wird angenommen, bei anderer
+  Annahme Nacharbeit der Beispiele B20 bis B28. Die DoD hängt nicht an der Annahme.
+- Review F-1: B27 und B28 liefen ohne Fall-Kennung in `SPEC-082` — **Ausgang:** entfallen; `SPEC-082` führt
+  `ARCH-NEG-25` und `ARCH-NEG-26` mit Tabellenzeile, Aufbau und Gegenprobe, die Tabelle des Sensors nennt sie.
+- Review F-4: Je Schicht trägt allein `api.UnitOfWork` einen Fall, und vom Port-Namen-Ausdruck belegt allein `B10` einen
+  Namen; kein Lauf gleicht die Listen gegen `SPEC-279` Nr. 1 ab — **Ausgang:** weiter offen, akzeptiert als benannte
+  Grenze (Sensor-Beschreibung, Grenze 8 und Nr. 5); das Review liest die Listen (Zeile im Reviewer-Skill); Trigger: ein
+  Driven Port fehlt in einer Liste, die ein Review oder ein Befund findet.
+- Review F-5: Sternimport des Port-Pakets, Port ohne Namen, Port-Name im Unterpaket und weiterer Driving Port
+  (`SPEC-279` Nr. 4 e) und f)) hält das Review — **Ausgang:** weiter offen, akzeptiert; Träger: Zeile im Reviewer-Skill
+  (LOW, `seit slice-146`); Trigger:
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) wird angenommen und benennt einen
+  Träger für Nr. 4 e) und f).
+- Review F-3, F-6, F-7: Abweichung gedeckt von `Proposed` (oben), Plan nach der Neunummerierung bereinigt, Anlass des
+  Stempel-Wechsels in §3 in zwei Teilen — **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 

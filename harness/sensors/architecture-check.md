@@ -91,8 +91,8 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 24 | `ARCH-NEG-24` | `B24Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-access`) | `forbidden-construct` |
 | 25 | `ARCH-NEG-24` | `B25Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-governance`) | `forbidden-construct` |
 | 26 | `ARCH-NEG-24` | `B26Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
-| 27 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) a), Kubernetes im Kern | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
-| 28 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) f), Kante auf `blf-policy` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
+| 27 | `ARCH-NEG-25` | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
+| 28 | `ARCH-NEG-26` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 

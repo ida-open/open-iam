@@ -62,6 +62,9 @@ Abhängigkeit auf `blf-policy`, Architektur-Ausnahme nach `SPEC-080`)
   wenn eine ADR anders angenommen wird;** ein Slice, der mit einer Abweichung schließt, die allein eine
   `Proposed`-ADR deckt, folgt dem Ausgang des Schritts im Command `implement-slice` (Beobachtung
   `abweichung-gedeckt-von-proposed-adr`). Die Zeile im Drift-Log der Roadmap hält die Abweichung fest.
+  Dazu kommt [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md), nicht eine der ADRs der
+  Roadmap-Zeile: Sie steht auf `Proposed` und deckt die Beispiele B20 bis B28 von `slice-146`. Trigger: ihre Annahme;
+  wird sie anders angenommen, ist das Nacharbeit an diesen Beispielen.
 
 ## 3. Closure-Trigger (Welle schließt)
 
@@ -74,7 +77,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Ports liegt auf `main`.
 - `make gates` ist grün.
 - Der Trigger-Audit der ADRs der Roadmap-Zeile ist gelaufen: Für jede, die bei der Eröffnung `Proposed` war, steht
-  der Stand und, wo sie anders angenommen wurde, der Slice mit der Nacharbeit in der Closure-Notiz.
+  der Stand und, wo sie anders angenommen wurde, der Slice mit der Nacharbeit in der Closure-Notiz; dasselbe gilt für
+  [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 - Closure-Notiz `wave-002-ports-results.md` mit Lerneintrag.
 
 ## 4. Slices in dieser Welle
