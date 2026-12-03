@@ -712,8 +712,9 @@ Die Übernahme erhöht `leaseVersion` und `attempts`; `attempts` wird vor der Ve
 ein Absturz oder ein Lease-Ablauf einen Versuch zählt ([SPEC-004](specification.md#spec-004--recalculation-job) b)).
 `COMPLETED` setzt eine eigene Transaktion je Auftrag per Compare-and-Set auf die `leaseVersion` der Übernahme
 ([SPEC-004](specification.md#spec-004--recalculation-job) j), [SPEC-213](specification.md#3-defaults-und-konstanten)).
-Die Wiederaufnahme aus `QUARANTINED` verlangt die Berechtigung `recalculation.resume`, wird als `RECALCULATION_DECISION`
-auditiert und setzt den Versuchszähler zurück; der Driving Port `RecalculationJobPort` führt sie aus
+Die Wiederaufnahme aus `QUARANTINED` verlangt die Berechtigung `recalculation.resume` zusätzlich zu `object.read`,
+wird als `RECALCULATION_DECISION` auditiert und setzt den Versuchszähler zurück; der Driving Port
+`RecalculationJobPort` führt sie aus
 ([SPEC-004](specification.md#spec-004--recalculation-job) f),
 [SPEC-489](specification.md#spec-489--port-der-neuberechnungsaufträge)). Das Verwerfen aus `QUARANTINED` verlangt
 dieselbe Berechtigung und ist ebenfalls eine auditierte `RECALCULATION_DECISION`; `DISCARDED` ist endgültig. Der Wert
