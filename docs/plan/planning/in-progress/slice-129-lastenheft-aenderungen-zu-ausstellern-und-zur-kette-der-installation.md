@@ -155,6 +155,10 @@ Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt
 **und** der Version-Bump des Lastenhefts (Stand 0.93.0; die nächste Version trägt der Kopf nach der Freigabe) ist als
 eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
+**Stand (2026-12-03):** Freigabe des Operators vom 2026-12-03 (NATS, „Freigabe von 126-129, 131“). (a) freigegeben
+und umgesetzt (Option 1, Lastenheft 0.97.0); (b), (c): Rückfrage an den Operator vom 2026-12-03 mit Vorschlag
+Option 1/N=100/1 h bzw. Option 2/1 %, Lastenheft folgt nach Antwort in einem weiteren Bump.
+
 **Rückführungen — vorab benennen:**
 
 - `in-progress` → `next` (zu groß): (b) wählt Option 2 oder 3 und zieht eine Änderung weiterer Zusagen nach sich —
