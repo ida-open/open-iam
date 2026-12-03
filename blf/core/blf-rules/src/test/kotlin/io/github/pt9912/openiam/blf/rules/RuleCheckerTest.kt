@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -114,5 +115,103 @@ class RuleCheckerTest {
         assertEquals(listOf("display_name"), graph.map { it.ruleId })
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("display_name", attr("${'$'}id")), snapshots) })
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots) })
+    }
+
+    private fun literal(type: String, value: String) = """{"op": "literal", "type": "$type", "value": "$value"}"""
+
+    private fun call(op: String, vararg args: String) = """{"op": "$op", "args": [${args.joinToString()}]}"""
+
+    private val id = """{"op": "attr", "source": "resource", "name": "${'$'}id"}"""
+
+    private fun graphOf(attributeId: String, value: String) = RuleChecker.check(pkg(rule("r", attributeId, value)), snapshots)
+
+    /** Meldung der Abweisung eines Wertausdrucks für [attributeId]: Paket/Regel, Pfad und Grund. */
+    private fun rejection(attributeId: String, value: String): String =
+        assertThrows<BlfException> { graphOf(attributeId, value) }.message!!
+
+    private fun assertRejected(message: String, attributeId: String, value: String) {
+        val actual = rejection(attributeId, value)
+        assertEquals("p/r $message", actual)
+    }
+
+    @Test
+    fun `coalesce, eq und ne verlangen Argumente gleichen Typs`() {
+        val text = attr("given_name")
+        val flag = attr("active")
+        assertEquals(1, graphOf("display_name", call("coalesce", text, literal("TEXT", "x"))).size)
+        assertEquals(1, graphOf("flag", call("eq", flag, flag)).size)
+        assertEquals(1, graphOf("flag", call("ne", text, text)).size)
+        assertRejected(
+            "${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "display_name", call("coalesce", text, flag),
+        )
+        assertRejected("${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "flag", call("eq", text, flag))
+        assertRejected("${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "flag", call("ne", flag, text))
+    }
+
+    @Test
+    fun `coalesce hat den Typ seiner Argumente, eq und ne haben BOOLEAN`() {
+        val text = attr("given_name")
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "flag", call("coalesce", text, text))
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("eq", text, text))
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("ne", text, text))
+    }
+
+    @Test
+    fun `if verlangt eine BOOLEAN-Bedingung und Zweige gleichen Typs und hat den Typ der Zweige`() {
+        val text = attr("given_name")
+        val flag = attr("active")
+        assertEquals(1, graphOf("display_name", call("if", flag, text, text)).size)
+        assertEquals(1, graphOf("flag", call("if", flag, flag, flag)).size)
+        assertRejected(
+            "${'$'}.rules[0].effect.value.args[0]: Bedingung ist nicht BOOLEAN", "display_name", call("if", text, text, text),
+        )
+        assertRejected("${'$'}.rules[0].effect.value: Zweige verschiedenen Typs", "display_name", call("if", flag, text, flag))
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "flag", call("if", flag, text, text))
+    }
+
+    @Test
+    fun `and, or und not verlangen BOOLEAN und haben den Typ BOOLEAN`() {
+        val text = attr("given_name")
+        val flag = attr("active")
+        for (op in listOf("and", "or")) {
+            assertEquals(1, graphOf("flag", call(op, flag, flag)).size)
+            assertRejected("${'$'}.rules[0].effect.value: Argument ist nicht BOOLEAN", "flag", call(op, flag, text))
+            assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call(op, flag, flag))
+        }
+        assertEquals(1, graphOf("flag", call("not", flag)).size)
+        assertRejected("${'$'}.rules[0].effect.value: Argument ist nicht BOOLEAN", "flag", call("not", text))
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("not", flag))
+    }
+
+    @Test
+    fun `isNull und exists haben den Typ BOOLEAN, exists verlangt einen attr-Knoten`() {
+        val text = attr("given_name")
+        assertEquals(1, graphOf("flag", call("isNull", text)).size)
+        assertEquals(1, graphOf("flag", call("exists", text)).size)
+        assertRejected("${'$'}.rules[0].effect.value: Typ passt nicht zum Attribut", "display_name", call("isNull", text))
+        assertRejected(
+            "${'$'}.rules[0].effect.value.args[0]: exists verlangt einen attr-Knoten", "flag", call("exists", call("trim", text)),
+        )
+        assertRejected(
+            "${'$'}.rules[0].effect.value.args[0]: kein Attribut des Typs", "flag", call("exists", attr("unknown")),
+        )
+    }
+
+    @Test
+    fun `ein Fehler in einem verschachtelten Argument nennt seinen Pfad`() {
+        val text = attr("given_name")
+        assertRejected(
+            "${'$'}.rules[0].effect.value.args[1].args[1]: kein Attribut des Typs",
+            "display_name",
+            call("concat", text, call("concat", text, attr("unknown"))),
+        )
+    }
+
+    @Test
+    fun `das Attribut id hat den Typ UUID und gilt nicht als gelesenes Attribut`() {
+        val graph = graphOf("flag", call("eq", id, id))
+        assertEquals(emptySet<AttributeRef>(), graph.single().reads)
+        assertRejected("${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "flag", call("eq", id, attr("given_name")))
+        assertTrue(rejection("display_name", id).endsWith("Typ passt nicht zum Attribut"))
     }
 }
