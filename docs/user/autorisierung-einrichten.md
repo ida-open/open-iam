@@ -255,7 +255,8 @@ trägt, auch eine leere Seite mit `nextCursor` ist noch nicht das Ende.
 `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PORT_NOT_CONFIGURED` (eigene Policy).
 
 **Grenzen:** Für abwesende Identitäten bleiben Regeln über Principal und Aufruf unberücksichtigt; `POSSIBLE` ist dann
-keine Erlaubnis. Erlaubt ist allein `ALLOW`; wer nur `complete` liest, hält `POSSIBLE` fälschlich für eine Erlaubnis.
+keine Erlaubnis. Erlaubt ist allein `ALLOW`; ein Aufrufer, der `complete` übergeht, hält `POSSIBLE`
+fälschlich für eine Erlaubnis.
 `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` unterscheiden ein vorhandenes von einem nicht vorhandenen Objekt, auch
 eines, das Sie nicht lesen dürfen; geben Sie diese Fehlerkennungen nicht ungeprüft an Dritte weiter. Rechte aus
 Beziehungen oder Bedingungen erfassen **weder Funktionstrennung noch Rezertifizierung noch Berechtigungsbericht**;

@@ -21,9 +21,9 @@ bleiben leer.
 
 **Berührte Spec-Stellen:** `SPEC-057`, `SPEC-113`, `SPEC-126`, `SPEC-313`, `SPEC-387`; `ARC-080`, `ARC-082`, `ARC-084`.
 
-**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-008`)
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-008-nachr`)
 
-**Autor:** Claude Code. **Datum:** 2026-11-29.
+**Autor:** Claude Code. **Datum:** 2026-11-29, fortgeschrieben 2026-12-03.
 
 ---
 
@@ -92,8 +92,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Stand:** `THR-048` (zweimal) und `THR-035` sind hingenommen in
 [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md) (Proposed,
-`44eeb28d`); die Spec zieht nach in `957fc61c` (`SPEC-126`), `70b8bd37` und `4d3fdd2e` (`SPEC-113`) und `86539982`
-(`SPEC-057`), die Anwenderdoku in `1adedbb9`. Das Wachstum der Kette ist offen und liegt bei `slice-028`.
+`44eeb28d`); die Spec zieht vor der Annahme der ADR nach in `957fc61c` (`SPEC-126`), `70b8bd37` und `4d3fdd2e`
+(`SPEC-113`) und `86539982` (`SPEC-057`), die Anwenderdoku in `1adedbb9`. Das Wachstum der Kette ist offen und
+liegt bei `slice-028`.
 
 ## 4. Trigger
 
@@ -124,15 +125,15 @@ dasteht.
 
 - Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** weiter offen: Ob
   [`LH-FA-51`](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) die Fehlerkennung der Policy meint,
-  entscheidet der Operator als Klarstellung (vorgelegt mit
-  [`slice-126`](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)). Bis dahin trägt
+  entscheidet der Operator als Klarstellung; Träger
+  [`slice-126`](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3). Bis
+  dahin trägt
   [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
   die Gleichheit nur über die Mandantengrenze.
 - Ein Nachweis des Abrufs oder eine Kennzeichnung des Exports (`THR-035`) braucht eine Zusage im Lastenheft. —
-  **Ausgang:** weiter offen, Träger der Operator-Entscheid (vorgelegt mit
-  [`slice-126`](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md));
-  [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
-  trägt den Trigger.
+  **Ausgang:** entfallen: Die ADR wählt sie nicht (Alternative B); sie widerspricht `SPEC-313` Nr. 6, nach der Lesen
+  keine Änderung ist. Der Trigger bleibt in
+  [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md).
 - Die Kette der Installation wächst durch abgewiesene Aufrufe gegen nicht vorhandene Mandanten (Klasse NS2-M-1). —
   **Ausgang:** weiter offen, Träger
   [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).

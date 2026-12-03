@@ -17,6 +17,8 @@
 **Schärft:** [`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-084`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
 [`SPEC-126`](../../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute),
 [`SPEC-313`](../../../spec/specification.md#spec-313--berechtigungsberichte),
 [`SPEC-387`](../../../spec/specification.md#spec-387--berechtigungsabfragen)
