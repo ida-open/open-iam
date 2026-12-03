@@ -5,9 +5,10 @@
 Open IAM ist als quelloffenes IAM-/IGA-Library-Framework für Kotlin- und Java-Anwendungen geplant. Man bettet es in die
 eigene Anwendung ein; ein eigener IAM-Server ist dafür nicht nötig.
 
-> **Stand: Spezifikation, noch kein fachlicher Code.** Es gibt nichts zu installieren. Dieses Repository enthält
-> Anforderungen, Spezifikation, Entscheidungen, Planung, Anleitungen zum geplanten Verhalten und ein leeres
-> Build-Gerüst der Module.
+> **Stand: Spezifikation; der Code ist ein erster Durchstich, kein Release.** Es gibt nichts zu installieren. Dieses
+> Repository enthält Anforderungen, Spezifikation, Entscheidungen, Planung, Anleitungen zum geplanten Verhalten, den
+> Build aller Module und Code für Kern, PostgreSQL-Persistenz, Provisionierung und das Keycloak-Ziel, der einen Weg von
+> der Identität bis zum Ziel trägt.
 
 ## Was es können soll
 
@@ -55,8 +56,8 @@ Den Modulzuschnitt legt die [Spezifikation](spec/specification.md) fest, die Str
 - Das Lastenheft ist ein Entwurf und nicht abgenommen.
 - Die Architekturentscheidungen unter [`docs/plan/adr/`](docs/plan/adr/) tragen dort ihren Status; die meisten
   sind noch vorgeschlagen.
-- Die Gates prüfen Dokumente und Werkzeuge und übersetzen und testen das Modulgerüst. Architektur- und API-Gates
-  entstehen mit dem Code.
+- Die Gates prüfen Dokumente und Werkzeuge, übersetzen und testen die Module und prüfen Architektur- und
+  Entwurfsregeln (a-check, Detekt). Das Gate zur API-Kompatibilität kommt mit dem ersten Release.
 - Die Reihenfolge steht in der [Roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Anleitungen

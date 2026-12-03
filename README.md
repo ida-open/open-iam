@@ -5,9 +5,10 @@
 Open IAM is planned as an open-source IAM/IGA library framework for Kotlin and Java applications. You embed it into your
 own application; no separate IAM server is required.
 
-> **Status: specification stage, no functional code yet.** There is nothing to install. This repository contains
-> requirements, specification, decisions, planning, guides describing the intended behaviour, and an empty build
-> skeleton for the modules. Those documents are written in German.
+> **Status: specification stage; the code is a first vertical slice, not a release.** There is nothing to install.
+> This repository contains requirements, specification, decisions, planning, guides describing the intended behaviour,
+> the build for all modules, and code for the core, PostgreSQL persistence, provisioning and the Keycloak target that
+> carries one path from identity to target. Those documents are written in German.
 
 ## What it is meant to do
 
@@ -54,8 +55,8 @@ The module layout is defined in the [technical specification](spec/specification
 
 - The requirements specification is a draft and has not been accepted.
 - The architecture decisions in [`docs/plan/adr/`](docs/plan/adr/) carry their status there; most are still proposed.
-- The gates check documents and tools, and compile and test the module skeleton. Architecture and API gates will
-  come with the code.
+- The gates check documents and tools, compile and test the modules, and check architecture and design rules
+  (a-check, Detekt). The API compatibility gate will come with the first release.
 - The order of work is described in the [roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Guides
