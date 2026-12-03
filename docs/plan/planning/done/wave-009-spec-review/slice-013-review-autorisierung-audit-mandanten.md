@@ -15,5 +15,5 @@
 [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
 [`BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie`](../../observations/BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie/observation.md)
 · [slice-028](../../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md) ·
-[slice-029](../../in-progress/slice-029-schluesselwechsel-vernichtung-sperre.md) ·
+[slice-029](../../next/slice-029-schluesselwechsel-vernichtung-sperre.md) ·
 [slice-030](../../open/slice-030-abweichung-signaturschluessel-neue-mandanten.md)
