@@ -62,26 +62,26 @@ zweimal.
 
 ## 2. Definition of Done
 
-- [ ] Punkt 1: M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`)
+- [x] Punkt 1: M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`)
       haben je Befund einen Ausgang (Fassung in der Spezifikation, Slice, oder entfallen mit Grund); `customPageSize`
       und die Grenze von 300 000 Sätzen stehen im Einklang mit dem abgelegten Auszug, oder der Wert nennt seinen
       anderen Grund; der Beleg zu `belege/0066` nennt die Grenze seiner Neuerzeugung oder ist mit Erzeugungsweg
       abgelegt.
-- [ ] Punkt 2: B-1, B-2, B-5 und B-7 haben ihre Fassung und ihren Fall (`endDate` als letzter Tag, `runDate` an Quelle
+- [x] Punkt 2: B-1, B-2, B-5 und B-7 haben ihre Fassung und ihren Fall (`endDate` als letzter Tag, `runDate` an Quelle
       und Connector, feste Eigenschaften fail-closed, Eintritt vom vorrangigen Verhältnis).
-- [ ] Punkt 3: B-3, B-4, B-6 und B-13 haben ihre Fassung und ihren Fall (Ausnahme für `defect` nach dem Wortlaut des
+- [x] Punkt 3: B-3, B-4, B-6 und B-13 haben ihre Fassung und ihren Fall (Ausnahme für `defect` nach dem Wortlaut des
       Lastenhefts, Ränder, kein Lesen bei `DISABLED`).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -228,12 +228,123 @@ O-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Bau, Review, Verifikation und diese Closure liefen als Subagenten derselben Maschine (w2) in
+getrennten Kontexten; kein unabhängiger Mensch hat gebaut, gelesen oder geprüft. **Review und Verifikation = gleiche
+Maschine, anderer Kontext** ([Review](../../../reviews/2026-12-03-slice-102.md),
+[Verifikation](../../../reviews/2026-12-03-slice-102-verifikation.md)); ein blinder Fleck des gemeinsamen Modells
+kann allen Läufen entgehen. **Die Nacharbeit nach der Verifikation hat niemand nachgelesen:** die sechs Commits
+`c5ae454a` (Tag des Versuchs im `TargetRef`), `c651a447` (Vorrang der Fehlerkennung, Orakel mit `seqNumber`),
+`e4dc68aa` (Anwenderdoku zur Ausnahme für `defect`), `4a594bcc` (Nachzug von
+[ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), `Proposed`), `fdfc17a0` (`slice-131`, Zone als
+dritter Punkt) und `51a0fcdd` (dieser Plan auf drei Liefer-Punkte) sind auf V-1, V-3 bis V-7 gerichtet, und weder ein
+anderer Kontext noch ein Mensch hat sie gegen den Text gelesen. Die Haken der DoD zu Punkt 2 (Connector, feste
+Eigenschaften) und Punkt 3 (Ausnahme für `defect`, Anwenderdoku) tragen den Stand der Verifikation, nicht den der
+Nacharbeit; Punkt 1 trägt die Verifikation, soweit sie ihn bestätigte (`SF-E2E-003` (3) ist Nacharbeit zu V-5). Dazu
+kein zweiter Leser **einer anderen Maschine** für die Spec-Commits nach dem Review (`implement-slice` verkörpert die
+Regel seit `slice-116`; hier las allein die Verifikation auf w2). Auch die Änderungen dieser Closure (Plan §2, §7,
+Register) hat kein Review nachgelesen. **Ob jede Konstruktion von `TargetRef` in den Verträgen der anderen Ziele
+`runDate` nachzieht, hat kein Bericht und diese Closure nicht gelesen.**
+
+- **Ergebnis:** Die Befunde von `slice-037` (V-2, V-5, V-6) und der Nachschau von `slice-103` Teil B (B-1 bis B-7, B-13)
+  haben je einen Ausgang (unten): `endDate` als letzter Tag, `runDate` an Quelle und Connector (im `TargetRef`, vom
+  Framework je Aufruf gebildet), feste Eigenschaften als `SOURCE_UNAVAILABLE`, Eintritt vom vorrangigen Verhältnis,
+  Ausnahme für `defect` allein beim ausgelieferten Adapter, die zwei Zahlen von `SPEC-505` gegen den Auszug, der Beleg
+  mit seiner Grenze; Prüffälle `SF-E2E-009`, `-011`, `-012`, `-015` bis `-019`. Review: 0 HIGH, 5 MEDIUM, 8 LOW,
+  2 INFO; Verifikation: 0 HIGH, 3 MEDIUM, 4 LOW, 6 INFO. Alle Funde (F-1 bis F-15, V-1 bis V-7) sind auf `main`
+  eingearbeitet oder tragen einen Ausgang. Kein Produktcode, das Lastenheft ist unberührt; Durchstiche entfallen
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)). `make gates` fuhr die
+  Closure im eigenen Arbeitsbaum auf dem Stand `53df7445`: Exit 0, ohne Pipe gelesen.
+- **Was hat funktioniert:** Die Fassung nach dem Wortlaut von
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) und c) trug bis zum
+  Ende: Review und Verifikation lasen die Ausnahme für `defect`, den Eintritt und `endDate` dagegen und fanden keinen
+  Widerspruch zum Lastenheft; es blieb unberührt. Die Verifikation las die Nacharbeit gegen den Text und fand mit V-1,
+  was das Review nicht sehen konnte (der Connector hat keinen Weg zur Zone des Mandanten) und mit V-3 die dritte
+  Frage ohne Träger.
+- **Was ging anders als geplant:**
+  - Drei Läufe des Baus statt einem: (1) V-2, V-5, V-6 von `slice-037`; (2) B-1 bis B-7 der Nachschau; (3) die
+    Funde F-1 bis F-15 des Reviews. Jeder Lauf kam mit Funden zurück, die der nächste eingearbeitet hat.
+  - V-1 (Verifikation): Der Connector sollte den Tag des Versuchs in der Zone des Mandanten bilden, aber die Zone
+    steht allein im IAM-Modul; `TargetRef`, `ProvisioningCommand` und `Clock` tragen sie nicht, der Fall `SF-E2E-018`
+    (7) war nicht herstellbar. Behoben: `TargetRef.runDate`, das Framework bildet den Tag je Aufruf (`c5ae454a`),
+    Nachzug von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md). **Diese Fassung ist die
+    ungeprüfte** (Vorbehalt oben).
+  - V-2 (Verifikation): Die DoD trug sechs Liefer-Punkte bei höchstens drei. Die Rückführung „zu groß“ stand in §4,
+    gezogen wurde sie nie, und nach dem zweiten Lauf war sie nicht mehr nachzuholen (alles geliefert und geprüft).
+    Fehlerklasse: **Die DoD wächst mit jedem Lauf über die Grenze der Liefer-Punkte.** Der Plan fasst sie jetzt auf
+    drei; der Umfang der Prüfung bleibt der von sechs.
+  - V-3 (Verifikation): Die Lesart-Frage zur Zone stand allein in §6, ohne Träger außerhalb des Plans, der mit der
+    Closure nach `done/` geht; dieselbe Klasse wie F-4 des Reviews, eine Frage weiter. Sie ist O-3 in `slice-131`
+    mit Zeile in der Roadmap.
+  - V-4 bis V-7: zwei Fehlerkennungen für dieselbe Lage, das Orakel zu `seqNumber` ohne Gegenprobe, die Anwenderdoku nur
+    zur Hälfte nachgezogen, der Kopf wieder unvollständig; alle in der Nacharbeit behoben, ungelesen.
+- **Ausgang je Befund:**
+  - M2, M4 bis M6, M9, L1, L4, N4, V-6, B-1 bis B-7: **Fassung** in der Spezifikation und der Anwenderdoku, mit
+    Prüffall; damit gegenstandslos. F-1 bis F-15 und V-1 bis V-7: am Text auf `main` eingearbeitet (V-4 bis V-7 und V-1
+    in der Nacharbeit oben); I-1 (`runDate` in der Zeile `SPEC-231`) ist nachgezogen, I-2, I-3, I-5 und I-6 hat diese
+    Closure nicht neu gelesen.
+  - B-13: **akzeptiert** (Lesehilfe), kein Träger. Die Strenge von `SPEC-453` Nr. 2 geht in die sichere Richtung, die
+    Voraussetzung steht richtig im Lastenheft; wer `SPEC-453` Nr. 2 ändert, liest es mit.
+  - M3, M7: Die Fassung (`SPEC-507` Nr. 5, `SPEC-225` Nr. 8) hängt an der Entscheidung über die Abschwächung von
+    [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p); **weiter offen**, Träger
+    [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`): Sie gilt erst mit deren Annahme.
+    Die DoD-Zeile von Punkt 1 verlangt den Ausgang je Befund, nicht die Annahme.
+  - L2: **weiter offen**, Träger `slice-120`. L5 und der Beleg zu S. 624 und S. 651: **weiter offen**, Träger
+    `wave-006-adapter` (Roadmap), Trigger der Slice von `open-iam-source-successfactors` in `in-progress/`. L6 und die
+    Annahme zu `endDate` (B-1): **weiter offen**, Träger
+    [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), Trigger „Test-Mandant“.
+  - V-5 (Beleg nicht bitgleich erzeugbar): **akzeptiert** mit Grund aus §6; Träger der Ablage `wave-006-adapter`.
+  - B-7 Rest (verborgenes `endDate`, `THR-061`): **weiter offen**, Träger `wave-008-release` (Entscheidung des
+    Security Owners vor dem Release-Gate); Trigger der Re-Evaluierung im Register.
+  - I-3 (Tag des Versuchs bei `listAccounts` und `readState`): **weiter offen**, Träger `wave-006-adapter` (im Bau);
+    I-4 (Abschnitt „Stufe und Weg“ in der ADR): **weiter offen**, Träger
+    [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), bei der Annahme.
+- **Offen für den Operator (Lastenheft-Bedarf, nicht entschieden):** O-1 (Verweis für das Eintrittsdatum), O-2 (feste
+  Eigenschaften, Schutzschwelle für ausbleibende Austritte), O-3 (Zone des Tags des Laufs). **Träger
+  [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md), Trigger:
+  die Antwort des Operators.** Bis dahin gilt `SPEC-506` Nr. 5 wie geschrieben; die DoD verlangt keine der drei.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Wächst die DoD durch Funde über drei
+  Liefer-Punkte, zieht der Planner die Rückführung „zu groß“ vor dem nächsten Lauf, nicht nach dem dritten; eine
+  Nacharbeit nach der Verifikation liest ein anderer Kontext, bevor die Closure sie zählt; die Haken tragen sonst
+  allein den Stand der Verifikation. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`. **Benannte
+  Spec-Lücke:** O-1 bis O-3 (oben).
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-102.md`, kein Zähler gesetzt:
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (V-1, V-4 bis V-6)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (B-3, F-5, V-5)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-3, F-4, V-3)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-15, V-7)
+  - `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (F-10, V-6; die Stellen stehen auf einer Anwenderseite)
+  - `BEO-ALL/zugesagte-handlung-ohne-port` (F-1, V-1; passt die Klasse „Port-Änderung nicht an allen Aufrufern“? Nein,
+    die Lücke war ein fehlender Weg, kein nicht nachgezogener Aufrufer; eine eigene Klasse legt diese Closure nicht an)
+  - `BEO-ALL/spec-commit-nach-dem-review` (Regel trug nicht: kein zweiter Leser einer anderen Maschine)
+  - `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (V-2; **neu**, keine vorhandene Klasse trifft:
+    `gebiet-fuer-einen-lauf-zu-gross` meint den Umfang eines Review-Laufs, nicht die Zahl der Liefer-Punkte der DoD)
+  Nicht angefallen: `dod-vor-review-abgehakt` (kein Haken stand vor Review und Verifikation),
+  `trigger-nicht-beobachtbar` (kein Bericht nennt den Trigger aus §4). **Keine Klasse erreicht mit diesem Slice neu
+  3×:** die sieben vorhandenen sind verkörpert, die neue steht bei 1×.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice: `slice-131`
+  und `slice-120` liegen in `open/`, `slice-103` in `in-progress/`; (c) Register: die acht Verzeichnisse oben, jedes mit
+  `evidence/slice-102.md`.
+- **Folge-Slices:**
+  [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)
+  (Lastenheft, O-1 bis O-3), [`slice-120`](../open/slice-120-adr-0066-folgepflicht-und-schaerft.md) (berührt
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md): `Schärft:`, Folgepflicht gegenüber
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md)). **`slice-103` (Nachschau) ist mit dieser Closure fällig:**
+  die Roadmap macht ihn von `slice-101` und `slice-102` in `done/` abhängig, beide stehen dort; er liest die Nacharbeit
+  oben mit (§6, `BEO-ALL/korrektur-erzeugt-neue-luecke`). **Carveouts:** keiner; kein Gate ist rot. **Validation:**
+  nicht nötig, interne Spezifikation ohne End-Nutzer-Wert.
+- **Risiken aus §6:**
+  1. Die Korrektur erzeugt eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`): **eingetreten**
+     (V-1, V-4 bis V-6), im Slice behoben; die Fassung der Nacharbeit liest `slice-103`.
+  2. M3/M7 hängen an V-3 von `slice-037` (Abschwächung von
+     [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)): **weiter offen**, Träger
+     [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`).
+  3. Das Audit unterscheidet `VERIFIED` ohne Lesen nicht von dem nach Lesen: **akzeptiert** (§6), Grund: Sperre und
+     Austritt bewirken in diesem Ziel nichts.
+  4. L5, S. 624 und S. 651, L6, V-5, B-1 (Annahme), B-7 (Rest), B-13, O-1 bis O-3, L2: Ausgang je Zeile oben; keine
+     ohne Träger außer B-13 (akzeptiert).
+  5. Die Zone des Tags des Laufs (F-6, O-3): **weiter offen**, Träger `slice-131`; bis zur Antwort gilt die engere
+     Lesart (Zone des Mandanten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
