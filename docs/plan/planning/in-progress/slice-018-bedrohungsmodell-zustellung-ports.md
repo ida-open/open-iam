@@ -92,15 +92,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: gemindert (Anforderung oder Kriterium mit Prüfung, bei
       Architektur-Wirkung mit ADR), hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung
       weiter offen in einem Folge-Slice.
-- [ ] Bedrohungsregister, Datenflüsse und Negativtests entsprechen dem Ausgang.
-- [ ] Die Security-Impact-Bewertung zu den Änderungen liegt vor.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
+- [x] Bedrohungsregister, Datenflüsse und Negativtests entsprechen dem Ausgang.
+- [x] Die Security-Impact-Bewertung zu den Änderungen liegt vor.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -141,7 +141,8 @@ Der Ausgang „hingenommen“ gilt erst mit der Annahme von
 durch den Operator, der Ausgang zu `THR-066` mit der Annahme von
 [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md); bis dahin stehen
 Spezifikation, Register und Anwenderdokumentation den ADRs voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
-Kein Ausgang ist „weiter offen“: Roadmap und `open/` bleiben unberührt.
+Kein Punkt der Liste ist „weiter offen“ in einem Folge-Slice; die Entscheidung des Security Owners zu den fünf
+Hoch-Resten trägt die Zeile `wave-008-release` der Roadmap (Nachzug der Closure).
 
 **Nachzug nach der Verifikation** (`docs/reviews/2026-12-03-slice-018-verifikation.md`): `reviewer` und `reviewedAt`
 der Bewertung stehen; die Vorschlagsliste verweist auf die ADR; `THR-066` nennt allein `SEC-89`; `THR-075` nennt den
@@ -260,17 +261,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Ausgang verlangt eine Änderung der Mechanik, die dieser Slice ausschließt. — **Ausgang:** bei Closure.
+- Ein Ausgang verlangt eine Änderung der Mechanik, die dieser Slice ausschließt. — **Ausgang:** entfallen. Kein Punkt
+  verlangte sie; die zwei Optionen, die das Lastenheft oder die Mechanik änderten (`recalculation.resume` als
+  entscheidende Handlung, Bindung der Warteschritte an Urheber oder Objekt), sind nicht gewählt, ihre Reste stehen als
+  Hinnahme (g) und (d) in
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md);
+  die Hinnahme gilt erst mit der Annahme (nächster Punkt).
 - Die Ausgänge „hingenommen“ gelten erst mit der Annahme von
   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md),
   der zu `THR-066` mit der Annahme von
-  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)
-  (beide `Proposed`). — **Ausgang:** bei Closure.
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (beide `Proposed`). —
+  **Ausgang:** weiter offen bis zur Annahme durch den Operator; die erste DoD-Zeile bleibt bis dahin offen. Träger: die
+  Entscheidung über
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) und
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
 - Die Pflichtfälle `SEC-87` bis `SEC-98` sind beschrieben, nicht gebaut; `E2E-038` trägt die Verschärfung von `SPEC-489`
-  schon in der Zeile, offen ist der Bau, der den Fall erfüllt. — **Ausgang:** bei Closure.
+  schon in der Zeile, offen ist der Bau, der den Fall erfüllt. — **Ausgang:** weiter offen. Träger: die Zeile
+  `wave-007-kompositionen` der Roadmap (Umfang „E2E“ und „Sicherheitsfälle“); die Fälle laufen gegen Code, den die
+  Wellen davor bauen.
 - Für `THR-068`, `THR-071`, `THR-073`, `THR-075` und `THR-076` (Stufe Hoch) steht die Entscheidung des Security Owners
   über `residualRisk` bzw. eine befristete Risikoakzeptanz aus; ohne sie blockiert das Release-Gate (`SPEC-114` Nr. 4).
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** weiter offen. Träger: die Entscheidung des Security Owners, geführt in
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+  („Offen“) und im Halbsatz der Zeile `wave-008-release` der Roadmap samt Eintrag im Drift-Log; ein Slice entsteht dafür
+  nicht, weil keine Arbeit anfällt, die ein Lauf tut.
 
 ## 7. Closure-Notiz
 
@@ -286,7 +300,68 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Plan, Entscheidung und Spezifikation sind vor dem Code geschnitten; es gibt keinen
+  Produktcode im Diff. Review ([Review](../../../reviews/2026-12-03-slice-018.md), w2, Stand `3ce4510b`) und
+  Verifikation ([Verifikation](../../../reviews/2026-12-03-slice-018-verifikation.md), w3, Stand `c5aafdd9`) liefen auf
+  anderen Maschinen als der Bau (w1). Alle 13 Punkte aus §1 haben einen Ausgang mit Ort. `make gates` ist im
+  Closure-Lauf auf `0a1b922f` mit dem Inhalt der Closure grün (Exit 0).
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-8 (3 MEDIUM, 5 LOW): Hinnahme einer Hoch-Bedrohung ohne den Weg des Lastenhefts, der Rest einer
+    gemilderten Hoch-Zeile ohne Ausgang, eine Ursache von `THR-075` ohne Maßnahme, ein Logfeld der Installation ohne
+    Eintrag in der Feldliste, Scope gegen Lauf, Zuordnung nur in einer Richtung, Trigger ohne Schwelle, ein Ausgang ohne
+    auflösbaren Ort. Eingearbeitet; aus der Hinnahme der Reste entstand die Grenze (g) bis (j) in
+    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md).
+  - Verifikation M-1 (MEDIUM): `reviewer` und `reviewedAt` der Security-Impact-Bewertung fehlten; nachgetragen.
+    L-1 bis L-6 (LOW) und I-1 bis I-6 sind eingearbeitet bis `0a1b922f`; L-6 (Historie-Zeile nachträglich geändert) ist
+    ein Protokollbruch geringen Schadens und bleibt, die Zeile ist zweizellig.
+  - **Offen geblieben:** (a)
+    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+    und [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) sind `Proposed`; die
+    Annahme liegt beim Operator. Deshalb bleibt die erste DoD-Zeile offen: „hingenommen“ gilt erst mit der Annahme, bis
+    dahin stehen Spezifikation, Register und Anwenderdokumentation den ADRs voraus. Lehnt der Operator ab, stehen die
+    Grenzen ohne ADR dort. (b) Für `THR-068`, `THR-071`, `THR-073`, `THR-075` und `THR-076` (Hoch) entscheidet der
+    Security Owner über `residualRisk` oder eine befristete Risikoakzeptanz; Träger:
+    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+    („Offen“) und der Halbsatz der Zeile `wave-008-release` der Roadmap, die das Release-Gate (`SPEC-114` Nr. 4) trägt.
+    Kein Slice. (c) `SEC-87` bis `SEC-98` und `E2E-038` sind Soll, kein Code fährt sie; Träger: Zeile
+    `wave-007-kompositionen` der Roadmap.
+  - **Akzeptiertes Negativ, ohne Träger** (INFO, keine Lücke): Verifikation I-5 und Review I-2 — `THR-076` nennt den
+    untergeschobenen Schlüssel als Grenze ohne Fall, `THR-070` und `THR-074` (Mittel) tragen „Nicht verhindert“ ohne
+    eigene Hinnahme; [`LH-QA-12`](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates)
+    verlangt sie nur für Hoch und Kritisch. Verifikation I-6 — die Zahlen im Summary des Reviews gelten für den Stand
+    `89d449f1`; ein Report ist ein Protokoll und wird nicht nachgeführt.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-018.md) (0 HIGH, 3 MEDIUM, 5 LOW, 7 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-018-verifikation.md) (0 HIGH, 1 MEDIUM, 6 LOW, 6 INFO). Die
+  Closure ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Folge-Slices:** keiner. **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; der Slice ändert
+  Spezifikation, Entscheidung und Anleitung, ein Wert für End-Nutzer entsteht erst mit dem Code.
+- **Risiken aus §6:** (1) Änderung der Mechanik: entfallen. (2) Annahme von
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) und
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md): weiter offen bis zur
+  Annahme. (3) Pflichtfälle `SEC-87` bis `SEC-98` nicht gebaut: weiter offen, Träger `wave-007-kompositionen`. (4)
+  Entscheidung des Security Owners zu fünf Hoch-Resten: weiter offen, Träger
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) und
+  `wave-008-release`.
+- **Beobachtungs-Register** (Zähler folgen den Evidence-Dateien; nichts gesetzt): fünf vorhandene Klassen zitiert, je
+  `evidence/slice-018.md`:
+  [`BEO-ALL/abweichung-gedeckt-von-proposed-adr`](../observations/BEO-ALL/abweichung-gedeckt-von-proposed-adr/observation.md)
+  (6×, `verkörpert`),
+  [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md) (27×,
+  `verkörpert`),
+  [`BEO-ALL/kopf-des-plans-hinter-diff-und-dod`](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/observation.md)
+  (11×, `verkörpert`), [`BEO-ALL/zusage-ohne-prueffall`](../observations/BEO-ALL/zusage-ohne-prueffall/observation.md)
+  (11×, `verkörpert`) und
+  [`BEO-ALL/kennung-der-bedrohung-fuehrt-auf-anderen-gegenstand`](../observations/BEO-ALL/kennung-der-bedrohung-fuehrt-auf-anderen-gegenstand/observation.md)
+  (3×, Stand `offen`, erreicht mit diesem Slice 3×). Keine neue Klasse.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine ADR, die den
+  Rest einer Bedrohung der Stufe Hoch hinnimmt, nennt in derselben Entscheidung den Weg des Lastenhefts (Security Owner
+  setzt `residualRisk` herab oder führt eine befristete Risikoakzeptanz) und den Träger dieser Entscheidung als Kennung;
+  das Lastenheft wird mit Stufe und Frist wiedergegeben, nicht auf „je Bedrohung“ gekürzt (F-1, F-2). Verkörpert wurde
+  davon nur der Träger dieses Falls (Halbsatz und Drift-Log-Zeile der Roadmap, Zeile `wave-008-release`); keine Datei
+  einer Regel. **Benannte Lücke:** Die Entscheidung des Security Owners hat bis zum Gate `threat-model-check`
+  (`SPEC-049`, `wave-008-release`) keinen Sensor; bis dahin hält sie nur der Trigger-Audit der Welle-Closure.
+  **Beobachtung:** Das Einarbeiten eines Befunds ließ in vier Fällen die Nachbarstelle stehen (L-1, L-2, L-4, L-6): vor
+  dem Nachzug eines Befunds dieselbe Klasse in der ganzen Datei suchen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
