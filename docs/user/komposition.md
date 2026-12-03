@@ -527,7 +527,7 @@ ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Ausstell
 | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
 | `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
 | `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation | Claim beim Provider bzw. `tenants` korrigieren |
-| `PERSISTENCE_UNAVAILABLE`, ohne dass ein Sicherheitskontext entsteht | Die Abweisung am Aussteller ließ sich nicht erfassen | Datenhaltung prüfen |
+| `PERSISTENCE_UNAVAILABLE`, ohne dass ein Sicherheitskontext entsteht | Die Abweisung am Aussteller ließ sich nicht erfassen, oder die Kette des Mandanten ließ sich nicht lesen (Prüfung der abweichenden Mindestlänge, für diesen Mandanten wird kein Token angenommen) | Datenhaltung prüfen |
 | Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
 
 **Grenzen:** Wer beim Provider die genannten Claims setzt, bestimmt diese Eingaben, den Mandanten unter denen, für die
@@ -551,7 +551,8 @@ veröffentlichten Schlüsseln Ihres Ausstellers.
 
 **Erfolg:** Der Bericht der Initialisierung nennt die Abweichung in `tokenKeyDeviations`, und je betroffenem Mandanten
 sowie im Audit der Installation steht `SECURITY_POLICY_RELAXED` mit altem und neuem Wert, auch bei einer Anhebung. Auch
-ein später angelegter Mandant, für den der Aussteller gilt, erhält das Ereignis, gleich welcher Prozess ihn anlegt.
+ein später angelegter Mandant, für den der Aussteller gilt, erhält das Ereignis, wenn die Abweichung bei seiner Anlage
+in der Installation steht; legt ihn ein Prozess ohne die Abweichung an, gilt die Grenze unten.
 
 **Wenn es scheitert:** `OIDC_CONFIGURATION_INVALID` (Wert außerhalb, Begründung fehlt oder steht ohne abweichenden
 Wert), `INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt).
@@ -568,7 +569,8 @@ wenn dessen Kette `SECURITY_POLICY_RELAXED` mit dem Wert des Adapters trägt. Be
 Werten für denselben Aussteller, etwa während einer schrittweisen Umstellung, kann ein Mandant, den ein Prozess ohne die
 Abweichung anlegt, das Ereignis nicht tragen; der abweichende Prozess weist dessen Tokens dann ab, auch solche mit 3000
 Bit und mehr, bis ein Prozess mit der Abweichung initialisiert und das Ereignis anfügt. Der Adapter legt es nie selbst
-an. Ein Aufruf ohne Mandanten unterliegt dieser Prüfung nicht.
+an. Ohne genannten Mandanten gilt die Abweichung nie: Der Adapter prüft mit 3000 Bit und weist ein Token mit weniger
+Bit ab, auch wenn Sie den Mandanten danach setzen.
 
 Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
 behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie zusätzlich die
