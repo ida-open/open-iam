@@ -28,12 +28,14 @@
 [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema),
 [`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)
-(Nr. 1 `writtenFields`, Nr. 2 `runDate`),
+(Nr. 1 Typ von `writtenFields`, Nr. 2 `runDate`, Nr. 3 Bedeutung von `writtenFields`),
 [`SPEC-359`](../../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) (Nr. 8 `runDate` des Laufs),
-[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) (i) (4)),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) i) (4),
 [`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) (Nr. 10, Zeile SuccessFactors),
 [`SPEC-451`](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz)
 (Nr. 4, `targetType` des Paars),
+[`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)
+(Zeile SuccessFactors, Pflichtkonfiguration des OAuth-Clients),
 `ARC-113`, `ARC-114`
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -123,16 +125,20 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 - Folgepflicht: Adapter, Connector, Emulation und die Targets `successfactors-e2e-embedded` und
   `successfactors-e2e-distributed` entstehen im Adapter-Slice.
 - Folgepflicht gegenüber [ADR-0018](0018-provisionierungsziele-connector-vertrag.md) und
-  [ADR-0026](0026-lebenszyklus-der-identitaet.md): Die Ausnahmen aus Nr. 5 qualifizieren für das Ziel `successfactors`
-  - ADR-0018 Nr. 1 (ein Vertrag für alle Familien: Dieses Ziel ändert allein, ohne Anlage, Deaktivierung und Löschung),
+  [ADR-0026](0026-lebenszyklus-der-identitaet.md): Nr. 4 und die Ausnahmen aus Nr. 5 qualifizieren für das Ziel
+  `successfactors`
+  - ADR-0018 Nr. 1 (ein Vertrag für alle Familien: Dieses Ziel ändert allein, ohne Anlage, Deaktivierung und Löschung;
+    Grundlage ist Nr. 4),
   - ADR-0018 Nr. 31 (die Rücknahme eines Werts ist ein Entzug: Dieses Ziel entfernt keinen Wert),
   - ADR-0026 Nr. 2 und Nr. 4 (Übergänge und Ableitung: Der Lebenszyklus wirkt in diesem Ziel nicht),
   - ADR-0026 Nr. 8 (Löschen mit verwalteten Konten: Die Konten dieses Ziels hindern das Löschen nicht).
 
   Beide ADRs nennen die Pflicht von ihrer Seite und treffen die Ausnahmen nicht. Wird ADR-0066 vor ihnen angenommen,
   trägt sie die Qualifikation. Ist eine von ihnen vorher angenommen, geschieht die Qualifikation ihrer Nummern durch
-  eine Folge-ADR mit `Supersedes`; eine angenommene ADR wird nicht überschrieben. Entfällt die Ausnahme (Nr. 5),
-  entfällt auch die Pflicht.
+  eine Folge-ADR, die die Vorgängerin mit diesen Nummern ausdrücklich nennt; sie löst die ADR nicht ab, `Supersedes`
+  trägt sie nur, wenn sie die ganze ADR ablöst. Eine angenommene ADR wird nicht überschrieben. Entfallen die
+  Ausnahmen aus Nr. 5, bleibt die Qualifikation von ADR-0018 Nr. 1 bestehen (sie beruht auf Nr. 4); die der übrigen
+  Nummern beruht auf Nr. 5 und entfällt mit ihr.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -158,7 +164,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | — |
-| 2026-12-03 | Nachzug, weiter Proposed: Folgepflicht gegenüber ADR-0018 und ADR-0026 mit Nummern; `Schärft:` um SPEC-450, SPEC-359, SPEC-125, SPEC-137, SPEC-451 | — |
+| 2026-12-03 | Nachzug, weiter Proposed: Folgepflicht gegenüber ADR-0018 und ADR-0026 mit Nummern; `Schärft:` um SPEC-450, SPEC-359, SPEC-125, SPEC-137, SPEC-451, SPEC-212 | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
