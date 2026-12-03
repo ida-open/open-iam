@@ -32,7 +32,7 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-110`](../planning/done/slice-110-kanonische-base64-form-im-freigabenachweis.md),
 [`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md),
 [`slice-116`](../planning/done/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md),
-[`slice-118`](../planning/in-progress/slice-118-standard-rolle-ausserhalb-der-positivliste.md);
+[`slice-118`](../planning/done/slice-118-standard-rolle-ausserhalb-der-positivliste.md);
 Träger ohne Slice sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md) (`wave-002-ports`,
 `wave-005-iam`, `wave-006-adapter`).
 

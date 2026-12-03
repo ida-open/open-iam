@@ -140,7 +140,7 @@ Lerneintrag.
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang: eingetreten, Folge-Slice
   `slice-118`.** Die Fassung von `SPEC-220` Nr. 6 a) ließ `PRIVILEGE_EXCEEDED` vor `MAPPING_VIOLATION` gehen, der Code
   liefert im Teilfall ohne Treffer und ohne ausstehenden Entzug noch `MAPPING_VIOLATION` (Verifikation V-1); die Spec
-  gilt, der Code folgt in [slice-118](../in-progress/slice-118-standard-rolle-ausserhalb-der-positivliste.md).
+  gilt, der Code folgt in [slice-118](../done/slice-118-standard-rolle-ausserhalb-der-positivliste.md).
 - Pflichtfälle `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)) und Weiterleitung mit zwei Verstößen
   (`SPEC-141` Nr. 5) (Review F-4) — **Ausgang: weiter offen.** Träger: die Roadmap-Zeilen von `wave-004-kern`
   (`revokedAt`) und `wave-006-adapter` (Weiterleitung); dieser Slice baut keine Fälle.
