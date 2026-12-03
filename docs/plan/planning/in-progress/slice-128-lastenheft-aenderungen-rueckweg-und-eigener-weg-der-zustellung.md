@@ -135,12 +135,12 @@ Review F-2, Vorbehalt von
 
 ## 2. Definition of Done
 
-- [ ] C: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar
+- [x] C: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar
       „Audit der Installation“ nennen das Ereignis der Rückkehr im Wortlaut der Freigabe.
-- [ ] D: [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt den
+- [x] D: [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt den
       ausdrücklich erklärten Verbraucher als Ausnahme im Wortlaut der Freigabe (bei D2 steht keine Lastenheft-Änderung,
       die Entscheidung steht in der Review-Notiz).
-- [ ] E: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+- [x] E: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
       [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
       (Vorgabe und Nachweis) und
       [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
@@ -148,9 +148,9 @@ Review F-2, Vorbehalt von
       (bei E-b ändert
       [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)
       die Form, die Entscheidung steht in der Review-Notiz).
-- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
+- [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün.
+- [x] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-492` Nr. 8 (unverändert bei D1,
@@ -186,6 +186,11 @@ die Closure benennt.
 **Start** (`open` → `next`): Der Operator hat C, D und E entschieden — beobachtbar als Entscheidung in einer
 Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option zu D und E — **und** der Version-Bump des
 Lastenhefts ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
+
+**Entscheidung (Quelle: Operator, 2026-12-03, per NATS):** C: ja, im Wortlaut des Vorschlags. D: D1 und D-c, im
+Wortlaut der Vorschläge; die Spezifikation bleibt. E: E-a, im Wortlaut des Vorschlags; die Spezifikation bleibt
+(`SPEC-042` h)). Der Version-Bump des Lastenhefts (Draft 0.93.0 auf 0.94.0, Historienzeile mit Datum 2026-12-03) ist
+als eigene Änderung freigegeben.
 
 **Rückführungen — vorab benennen:**
 
