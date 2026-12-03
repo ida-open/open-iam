@@ -4175,7 +4175,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-325` | `GOVERNANCE_DUE_CHECK_INTERVAL` | 60 s (mindestens 1 s) | Abstand, in dem die Worker der Governance fällige Übergänge ausführen, zusätzlich zum Lauf nach der Initialisierung (SPEC-315 Nr. 5) |
 | `SPEC-326` | `GOVERNANCE_DUE_BATCH_SIZE` | 500 (mindestens 1) | Höchstzahl der Datensätze je Gruppe eines Laufs der Zeitsteuerung und der Neuberechnung einer Rolle (SPEC-308 Nr. 5 b), SPEC-315 Nr. 5) |
 | `SPEC-353` | `PRINCIPAL_CHANGE_MAX_ENTRIES` | 100; fest | Höchstzahl der Einträge einer Anforderung der Principal-Zuordnung (SPEC-346 Nr. 5); mehr Einträge sind `PRINCIPAL_LINK_INVALID` |
-| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)) oder ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam oder ein Messaging-Adapter gebunden ist, bei der Initialisierung (SPEC-428 Nr. 3 a)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
+| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)), ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5) oder die Rückkehr zur Zustellung im Prozess angegeben ist (SPEC-492 Nr. 7 e)). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam, ein Messaging-Adapter gebunden oder die Rückkehr angegeben ist, bei der Initialisierung (SPEC-428 Nr. 3 a)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
 | `SPEC-355` | `PRINCIPAL_BOOTSTRAP_MAX_DURATION` | 24 h; fest | Höchste Dauer einer Öffnung des Startzustands ab dem Übernehmen (SPEC-347) |
 | `SPEC-369` | `SOURCE_LOSS_PERCENT` | 5 | Voreinstellung der Verlustschwelle einer Quelle in Prozent (SPEC-356 Nr. 3 e), SPEC-360) |
 | `SPEC-370` | `SOURCE_CHANGE_PERCENT` | 20 | Voreinstellung der Änderungsschwelle in Prozent (SPEC-360) |
@@ -4489,7 +4489,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `NOT_INITIALIZED` | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Aufruf eines Driving Ports, während `state` nicht `READY` ist (SPEC-428 Nr. 2) | Abgewiesen vor jeder anderen Prüfung: keine Mutation, kein Audit, kein Ereignis |
 | `INITIALIZATION_STATE_INVALID` | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | `initialize` während `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage; ungültige `restoreId` (SPEC-428 Nr. 5 und Nr. 6) | Aufruf ohne Wirkung |
 | `PORT_UNAVAILABLE` | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Datenhaltung bei der Initialisierung nicht erreichbar (SPEC-428 Nr. 3 c)) | Initialisierung scheitert mit Nennung des Ports; Bootstrap-Fehler |
-| `MESSAGING_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Mehr als ein Messaging-Adapter, ein Ziel fehlt oder seine Konfiguration genügt SPEC-429 nicht oder ist nicht lesbar, auch eine Bedingung der Dauerhaftigkeit, oder die Angaben der Abweichung sind ungültig (SPEC-429 Nr. 1, Nr. 9, Nr. 12 und Nr. 13, SPEC-430, SPEC-431) | Initialisierung scheitert mit Nennung von Ziel und Einstellung, nichts wird angelegt oder geändert; Bootstrap-Fehler. Wird der Broker erst nach `READY` erreichbar, wird nichts versandt (SPEC-429 Nr. 9 d)) |
+| `MESSAGING_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Mehr als ein Messaging-Adapter, ein Ziel fehlt oder seine Konfiguration genügt SPEC-429 nicht oder ist nicht lesbar, auch eine Bedingung der Dauerhaftigkeit, oder die Angaben der Abweichung sind ungültig, oder die Angabe der Rückkehr zur Zustellung im Prozess nennt keine gültige Begründung oder trifft auf einen gebundenen Messaging-Adapter (SPEC-429 Nr. 1, Nr. 9, Nr. 12 und Nr. 13, SPEC-430, SPEC-431, SPEC-492 Nr. 7 e)) | Initialisierung scheitert mit Nennung von Ziel und Einstellung, nichts wird angelegt oder geändert; Bootstrap-Fehler. Wird der Broker erst nach `READY` erreichbar, wird nichts versandt (SPEC-429 Nr. 9 d)) |
 | `OBJECT_REFERENCED` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Löschung eines Objekts, auf das noch eingehende Referenzen bestehen (SPEC-125) | Löschung abgelehnt, alle beteiligten Objekte unverändert |
 | `RELATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Relation verletzt die veröffentlichte Kardinalität oder verweist auf ein nicht existentes Ziel (SPEC-125) | Änderung vollständig abgelehnt, weder Relation noch Outbox-Ereignis |
 | `AUDIT_EVENT_IMMUTABLE` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Änderung oder Löschung eines bestehenden Audit-Ereignisses über den Anwendungspfad (SPEC-123) | Abgelehnt, Ereignis unverändert; der Versuch wird als Audit-Ereignis erfasst |
@@ -4623,7 +4623,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
 | `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId`, ein öffentlicher Schlüssel mit verschiedenen Principals oder ein nicht kanonisch kodierter `publicKey` (SPEC-336 Nr. 1) |
-| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494) ist ungültig, oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
+| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494) ist ungültig, oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
 
 ### SPEC-368 — Fehlercodes zu Quellen, Bestandsaufnahme und Betreiberbindung
 
@@ -5599,7 +5599,7 @@ LocalEventConsumer {                            // Vertrag in blf-api
    `blf_installation_messaging` (Modul `blf-engine`).
    - a) Die Initialisierung eines Prozesses mit gebundenem Messaging-Adapter legt ihn an, wenn er fehlt, als letzten
      Schritt, der scheitern kann (SPEC-428 Nr. 3 h)), in einer Transaktion, die seinen Schlüssel ausschließlich sperrt
-     und keine andere Sperre hält. Keine Operation entfernt ihn.
+     und keine andere Sperre hält. Allein die Rückkehr nach e) entfernt ihn.
      - Mit dem Commit ist die Initialisierung erfolgreich abgeschlossen; sie liefert danach keinen Fehler. Erst danach
        nimmt der Prozess Aufrufe an, versendet und empfängt.
      - Eine vorher gescheiterte, abgebrochene oder zurückgerollte Initialisierung hinterlässt keinen.
@@ -5611,9 +5611,37 @@ LocalEventConsumer {                            // Vertrag in blf-api
      protokolliert das als `WARN`, bei der Initialisierung bzw. wenn er den Datensatz erstmals antrifft.
    - c) Jede Transaktion, die ohne Messaging-Adapter `handledAt` oder `sentAt` setzt, sperrt zuvor den Schlüssel
      geteilt (Platz: SPEC-386 Nr. 6) und schreibt nichts, wenn der Datensatz besteht. Nach seinem Commit gilt so keine
-     Zeile mehr ohne Broker als zugestellt, auch durch schon laufende Prozesse nicht.
-   - d) Was vor dem Anlegen als zugestellt festgeschrieben ist, geht nicht an den Broker. Einen Weg zurück zur
-     Zustellung im Prozess gibt es nicht.
+     Zeile mehr ohne Broker als zugestellt, auch durch schon laufende Prozesse nicht, bis e) ihn entfernt.
+   - d) Was vor dem Anlegen als zugestellt festgeschrieben ist, geht nicht an den Broker.
+   - e) **Rückkehr zur Zustellung im Prozess:** Allein der Betreiber stellt eine Installation, die einen Broker nutzt,
+     wieder auf die Zustellung im Prozess, ausdrücklich und für die ganze Installation. Er nennt es bei der
+     Initialisierung eines Prozesses ohne Messaging-Adapter: `InitializationRequest.deliveryReturn { justification }`
+     (SPEC-428 Nr. 1). Die Begründung ist ein Verweis auf die Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`,
+     kein Freitext. Das Framework kehrt nie von selbst zurück.
+     - Wer: Die Angabe nimmt allein `FrameworkLifecycle` (kein Principal, keine Policy, keine Systemrolle; wie die
+       Restore-Angabe, SPEC-428 Nr. 6), und sie gilt allein für diese Initialisierung. Den Aufruf so abzusichern, dass
+       ihn nur der Betreiber auslöst, ist eine Pflicht, die die Anwenderdokumentation nennt (SPEC-101).
+     - Abweisung (SPEC-428 Nr. 3 a)): Ein gebundener Messaging-Adapter und eine ungültige Begründung sind
+       `MESSAGING_CONFIGURATION_INVALID`, eine fehlende oder ungültige `INSTALLATION_ID` ist
+       `INSTALLATION_CONFIGURATION_INVALID` (SPEC-354); nichts wird entfernt. Kein anderer Driving Port, keine
+       Konfiguration und keine Policy bewirkt die Rückkehr.
+     - Wirkung: als letzter Schritt, der scheitern kann (SPEC-428 Nr. 3 h)), in einer Transaktion, die den Schlüssel
+       ausschließlich sperrt und danach den Kettenkopf des Audits der Installation (SPEC-386 Nr. 6). Sie entfernt den
+       Datensatz und hängt das Ereignis `MESSAGING_DELIVERY_RETURN` an (SPEC-123); beides gelingt oder keines. Besteht
+       kein Datensatz, entfernt sie nichts und erzeugt kein Ereignis: Der Bericht nennt `NONE_RECORDED`, sonst
+       `RETURNED` mit der Begründung; bei mehreren Prozessen mit der Angabe entfernt ihn genau einer. Bleibt der
+       Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), scheitert die Initialisierung mit `PERSISTENCE_UNAVAILABLE`;
+       die Wiederholung ist ohne Schaden.
+     - Danach stellen Prozesse ohne Messaging-Adapter nach b) wieder im Prozess zu, die laufenden mit dem nächsten
+       Auslöser nach Nr. 6, ohne Neustart. Ein Prozess mit Messaging-Adapter, dessen Initialisierung danach gelingt,
+       legt den Datensatz nach a) erneut an.
+     - Ereignisse im Ausgang: Die Rückkehr ändert keine Zeile der Outbox und liefert nichts an den Broker nach. Eine
+       Zeile mit `sentAt` ist zugestellt und bleibt es; eine Zeile ohne `sentAt` stellen die Prozesse nach Nr. 3 im
+       Prozess zu, und der Broker erhält sie nie. Ein Dienst, der sie über den Broker erwartet, erhält sie nicht.
+       Mindestens einmal gilt weiter: Eine Zeile, deren Versand der Broker schon angenommen hat, ohne dass `sentAt`
+       entstand, kann zusätzlich im Prozess zugestellt werden (Nr. 3 c)).
+     - Voraussetzung des Betreibers: Alle Instanzen laufen ohne Messaging-Adapter (Nr. 3 g)). Das Framework prüft es
+       nicht; versendet ein Prozess mit Adapter weiter, stellen die übrigen im Prozess zu, und Zeilen gehen doppelt.
 8. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045 und E2E-047 (SPEC-085).
 
 ### SPEC-430 — Messaging-Adapter für Apache Kafka
@@ -8890,10 +8918,12 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       shutdown(timeout?): ShutdownReport
       state(): CREATED | INITIALIZING | READY | SHUTTING_DOWN | CLOSED
     }
-    InitializationRequest { restore?: RestoreNotice }
+    InitializationRequest { restore?: RestoreNotice, deliveryReturn?: DeliveryReturn }
     RestoreNotice         { restoreId, restoredAt, lastKnownSequences, installationSequence? }
+    DeliveryReturn        { justification }
     InitializationReport  { archive: ENABLED { reenabled } | DISABLED { justification }, pendingArchiveEntries,
                             brokerDurability?: REQUIRED | DEVIATION { justification },
+                            deliveryReturn?: RETURNED { justification } | NONE_RECORDED,
                             unreachable[], restoreId?, auditVerification[]?: ChainVerification,
                             tlsDeviations[] { parameter, scope, value, defaultValue, justification },
                             pendingTenantDeletions[]: tenantId,
@@ -8906,7 +8936,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     ausdrücklich auf; weder Konstruktion noch Verdrahtung initialisieren. `tlsDeviations` nennt die wirksamen
     Abweichungen der Transportabsicherung (SPEC-267 Nr. 11 f) und g)), `pendingTenantDeletions` die Mandanten, die die
     Löschung nach dem Löschprotokoll sperrt und die noch nicht `DELETED` sind (SPEC-301 Nr. 7), `tokenKeyDeviations` die
-    abweichenden Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b)).
+    abweichenden Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b)), `deliveryReturn` die Rückkehr zur Zustellung im
+    Prozess (SPEC-492 Nr. 7 e)); es fehlt ohne die Angabe.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
    `FrameworkLifecycle` mit `NOT_INITIALIZED` ab.
     - a) Das ist die erste Prüfung, vor Mandantenkontext, Policy und jedem Zugriff auf die Datenhaltung: keine
@@ -8922,7 +8953,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       (Nr. 10), dann der Transaktionsadapter
       (`TRANSACTION_ADAPTER_NOT_CONFIGURED`), dann jeder verlangte Port und Vertrag (`PORT_NOT_CONFIGURED` mit seinem
       Namen) und jeder Konfigurationswert (der jeweilige `…_CONFIGURATION_INVALID` mit dem Parameter), darunter die
-      Abschaltung der Ablage (SPEC-411 Nr. 10) und die Abweichung der Dauerhaftigkeit im Broker (SPEC-429 Nr. 13 a)).
+      Abschaltung der Ablage (SPEC-411 Nr. 10), die Abweichung der Dauerhaftigkeit im Broker (SPEC-429 Nr. 13 a)) und
+      die Angabe der Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)).
     - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11).
     - c) **Verbindungen:** Datenhaltung und Ablage (SPEC-411 Nr. 7) müssen erreichbar sein, sonst `PORT_UNAVAILABLE`
       bzw. `ARCHIVE_UNAVAILABLE`; eine nicht absicherbare Verbindung ist `TRANSPORT_NOT_SECURED`. Danach prüft
@@ -8948,7 +8980,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
       `auditVerification` (SPEC-482 Nr. 5).
     - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers, als letzter Schritt,
-      der scheitern kann (SPEC-492 Nr. 7 a)). Dann wird `state` `READY`; dann starten Worker, die Zustellung ohne
+      der scheitern kann (SPEC-492 Nr. 7 a)). Mit `deliveryReturn` und ohne Messaging-Adapter entfällt es an derselben
+      Stelle (SPEC-492 Nr. 7 e)). Dann wird `state` `READY`; dann starten Worker, die Zustellung ohne
       Messaging-Adapter (SPEC-492), Outbox-Versand, Consumer (beide erst nach bestandener Prüfung nach SPEC-429 Nr. 9)
       und das Schreiben in die Ablage
       und nehmen die offene Arbeit wieder auf: Aufträge der Neuberechnung und Aktivierung samt Nachholen, das Entfernen
@@ -8958,9 +8991,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Abschluss.
 4. **Fehler:** `InitializationFailed` nennt Code und Gegenstand der Ursache, ohne Secrets und Werte. `state` ist wieder
    `CREATED`, nichts wird bedient und kein Worker läuft. Festgeschriebene Schritte bleiben; jeder ist idempotent. Das
-   Merkmal des Brokers entsteht erst mit Nr. 3 h); eine gescheiterte Initialisierung hinterlässt keines, außer bei
-   unbekanntem Ausgang seines Commits (SPEC-492 Nr. 7 a)). Das Framework wiederholt nicht selbst und beendet den Prozess
-   nicht.
+   Merkmal des Brokers entsteht erst mit Nr. 3 h); eine gescheiterte Initialisierung hinterlässt keines und entfernt
+   keines, außer bei unbekanntem Ausgang seines Commits (SPEC-492 Nr. 7 a) und e)). Das Framework wiederholt nicht
+   selbst und beendet den Prozess nicht.
 5. **Wiederholung und Nebenläufigkeit:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle
    Schritte laufen erneut. Nach `READY` liefert derselbe Aufruf den ersten Bericht ohne Wirkung. Ein Aufruf während
    `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage ist `INITIALIZATION_STATE_INVALID`. Mehrere
@@ -18594,3 +18627,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `SPEC-365` Nr. 4 f): die Prüfreihenfolge der Freigabe steht in `SPEC-408` Nr. 5 b) |
 | 2026-12-03 | `SPEC-348` Nr. 13: zwei Identitäten der Art `PERSON` und nicht zugeordnete Principals, keine Zuordnung zweier Identitäten |
 | 2026-12-03 | `sameGrant` im Port des Ziels als Maß für Zuordnungen; `ACCOUNT_MISSING` ohne Identität (SPEC-450 Nr. 1 und Nr. 2, SPEC-123 g)) |
+| 2026-12-03 | Rückkehr einer Installation mit Broker zur Zustellung im Prozess: allein der Betreiber, mit `InitializationRequest.deliveryReturn` bei der Initialisierung eines Prozesses ohne Messaging-Adapter, mit Begründung, ohne Nachliefern an den Broker (SPEC-492 Nr. 7, SPEC-428 Nr. 1, Nr. 3 und Nr. 4, SPEC-354) |
