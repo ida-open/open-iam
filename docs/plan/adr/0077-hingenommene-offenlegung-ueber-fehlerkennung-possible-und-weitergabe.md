@@ -111,4 +111,4 @@ Erneut prüfen, wenn eine Bedingung der Spalte „Erneut prüfen, wenn“ der Ta
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-03 | Proposed | [`slice-008`](../planning/in-progress/slice-008-offenlegung-und-erschoepfung.md) |
+| 2026-12-03 | Proposed | [`slice-008`](../planning/done/slice-008-offenlegung-und-erschoepfung.md) |
