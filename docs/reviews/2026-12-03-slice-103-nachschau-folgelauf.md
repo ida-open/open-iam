@@ -256,7 +256,7 @@ verifizierbar: nein | klasse: Ausnahme hängt an einer Voraussetzung, die nur da
 hinter
 Diff und DoD
 
-- pfad: `docs/plan/planning/next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` ·
+- pfad: `docs/plan/planning/in-progress/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` ·
   „Beides ist eine Änderung des Lastenhefts“; ebenda · „über die zwei Punkte hinaus“; ebenda · „einen der zwei Punkte
   zurück“.
 - befund: Ziel, „Ausdrücklich NICHT“ und Rückführung nennen zwei Punkte, DoD, §3 und §4 führen drei (O-1, O-2, O-3);
