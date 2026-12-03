@@ -301,6 +301,8 @@ gelesen. Gebaut hat den Slice open-iam-w3, das Review schrieb w2, die Verifikati
   [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md): weiter offen bis zur Annahme. (4)
   Klasse XX: entfallen. (5) Vault und Kubernetes ohne Version: weiter offen, Trigger der ADR. (6) Pflichtfälle
   `CLOUD-E2E-006` (d) und `JDBC-E2E-018` (b) nicht gelaufen: weiter offen, Träger die Connector-Slices der Welle.
+  (7) Weitere SQLStates (Klassen 53, 57): akzeptiertes Negativ; sie folgen der Auffangregel von `SPEC-139`
+  (`OPERATION_REJECTED`), ohne eigenen Fall; Entscheidung des Architects vom 2026-12-03.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
