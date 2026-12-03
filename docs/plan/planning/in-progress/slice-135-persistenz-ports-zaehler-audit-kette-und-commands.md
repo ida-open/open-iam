@@ -95,19 +95,76 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`, `Audit.kt`) | update | drei neue Ports, Rest der Signaturen |
-| `blf-api` (`Process.kt`), Handler und Prozesskern | update | `CommandRejected` nach `SPEC-401` Nr. 3 e): `event` optional, Folge je Wirkung zu Gunsten bzw. Versuch |
-| `blf-model` | update | Datensätze der Kette und der Aufzeichnungen, soweit Domain-Modell |
-| Aufrufer in Kern, IAM-Modulen, `referenzanwendung` | update | mechanisch, eine Ursache: Signaturänderung |
-| `blf-testing` | update | Doubles und Fälle dieser Ports im Gerüst von `slice-134` |
+| `blf-api` (`Persistence.kt`) | update | `CounterStore`, `CommandStore` mit `CounterKey`, `CommandKey`, `CommandRecord`, `CommandCaller`; `TenantRegistry.update` mit `Tenant.locks`; deklarierte Fehlertypen `ScopeViolation` und `StoreViolation` |
+| `blf-api` (`Audit.kt`) | update | `AuditChainStore`, `AuditCheckpoint`, `AuditGap` |
+| `blf-api` (`Process.kt`) | update | `CommandRejected.event` ist optional (`SPEC-401` Nr. 3 e)); der Prozesskern liest es schon als optional |
+| `blf-model` | keine Änderung | Jeder neue Typ steht in einer Signatur der Ports und liegt nach `SPEC-279` Nr. 2 e) in `blf-api`; ein Datensatz ohne Port-Signatur entsteht nicht |
+| Implementierer von `TenantRegistry` (`blf-persistence-postgresql`, Testdoubles in `blf-engine`, `blf-process`, `blf-security`, `open-iam-provisioning`) | update | mechanisch, eine Ursache: die neue Operation `update` |
+| `blf/testing/blf-testing/src/main` | neu und update | neu: Fälle von `CounterStore`, `AuditChainStore`, `CommandStore`; update: `TenantRegistry` (`update`, `locks`, `ISO-07` mit `SUSPEND`), `UnitOfWork` (`ISO-07`), Orakel des Geltungsraums gegen `ScopeViolation` |
+| `blf/testing/blf-testing/src/test` | neu und update | neu: Doubles der drei Ports; update: `Defect`, `MemoryPersistence`, `MemoryContracts`, Katalog der Verletzungen, Beobachter des Geltungsraums aller Doubles |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Ausnahme „ein Timeout, den der Fall selbst hält“ in den beiden Zeilen von `make contract-test` (Verifikation V-3) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Aufbau des Schnitts (Entscheidung dieses Laufs):** Die DoD hat drei Liefer-Punkte, jeder trägt aber den Umfang
+mehrerer Slices (elf Ports, über sechzig Operationen, rund zwanzig Implementierer der Ports in Test und Adapter). Dieser
+Lauf baut ein in sich geschlossenes Stück: Liefer-Punkt 1 vollständig, dazu `TenantRegistry.update` und die Fälle der
+drei neuen Ports samt `ISO-07`. Den Rest trägt ein **Folge-Slice, den der Planner schneidet** (Kennung vergibt er; die
+Kennungen ab `slice-148` sind der Lastenheft-Änderung vorbehalten, Roadmap, Drift-Log 2026-12-03).
+
+**Gebaut in diesem Lauf** (je Fall eine Verletzung, die ihn rot färbt):
+
+| Port (`portId`) | Fälle |
+|---|---|
+| `counter-store` | `PERS-CT-01`, `PERS-CT-02`, `ISO-01`, `ISO-03` |
+| `audit-chain-store` | `PERS-CT-01`, `PERS-CT-07`, `ISO-01`, `ISO-03`, `ISO-06` (Kettenkopf) |
+| `command-store` | `PERS-CT-01`, `PERS-CT-08`, `ISO-01`, `ISO-03` |
+| `tenant-registry` | `PERS-CT-11` (mit `update`, `version`, `locks`), `ISO-07` mit `SUSPEND` |
+| `unit-of-work` | `ISO-07` mit `SUSPEND` |
+| `audit-log` | `PERS-CT-07` ohne Vermerk (`AuditChainStore` steht) |
+
+**Benannt statt gebaut (die DoD sagt es in dieser Fassung nicht zu; Träger: der Folge-Slice des Planners, Rest von
+`slice-135`):**
+
+- Signaturen von `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446` der vorhandenen Speicher: `ObjectStore` (`typeOf`, `delete`,
+  `versions`, `page`, `pageByValue`, `removeForms`, Löschprotokoll, `eraseTenant`, `equalityForms`), `RelationStore`
+  (`find`, `between`, `byTarget` mit `after`, `eraseTenant`), `OutboxStore` (`unsent`, `unhandled`, `markHandled`,
+  `markSent`, `trace`, `purgeSent`, `eraseTenant`, `OutboxPosition`, `OutboxTrace`, `handledAt`, `traceContext`),
+  `RecalculationStore` (Aktivierungsaufträge, offene Urheber, Vermerke, `list`, `unattachedCauses`, `countPending`,
+  `countQuarantined`, `unfinished`, `completeJob`, `attachJobs`), `RecordStore` (`insertIfAbsent`, `delete`, `count`,
+  `from`, `after`, `descending`, `next`, `eraseTenant`, `RecordViolation`) und die übrigen Felder von `Tenant`
+  (`since`, `deletionDueAt`, `erasureStartedAt`, `keyDestructionPending`, `recordedDestroyedKeys`).
+- Die Fälle, die diese Signaturen verlangen: `PERS-CT-05`, `PERS-CT-12` (Rest), `PERS-CT-13`, `ISO-04`, `ISO-05`,
+  `ISO-06` für Löschprotokoll, Aufträge und Outbox (`unsent`), die Teile von `PERS-CT-04`, `-09`, `-10`, `-14`, die
+  Spalte „nicht baubar“ von `slice-134` §3 für diese Ports, und `ISO-02` für `RecordStore`/`RecalculationStore` mit den
+  neuen Abfragen.
+- Der Wert `uuid` und die weiteren Typen von `Value` — `slice-059` (`TypedValue`, `Objects.kt` gehört dort zu einem
+  parallelen Lauf); `PERS-CT-14` Teil `uuid` hängt daran.
+- Die Folge je Wirkung („zu Gunsten“ bzw. Versuch) beim Abweisen eines Befehls (`SPEC-401` Nr. 3 e) (3)): Sie gehört dem
+  Prozesskern (`wave-004-kern`); der Typ trägt `event?`, ob der Befehl zu Gunsten wirkt, trägt er nicht.
+- Umsetzung der drei neuen Ports durch den PostgreSQL-Adapter und `CommandLedger` — `wave-003-persistenz`.
+
+**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`):**
+
+- `SPEC-441` Nr. 2 g) nennt „ein Fehler“, keinen Typ; `ScopeViolation` ist die Wahl der Deklaration in `blf-api`.
+- Rückgabewert von `CounterStore.lock` mit `ADVANCE` (Stand vor oder nach der Erhöhung): offen; der Fall liest den Stand
+  mit `READ`.
+- Typ und Bedeutung von `after` in `AuditChainStore.records` und Ordnung von `checkpoints`: offen; `after` ist die
+  `auditId`, die Fälle ordnen `checkpoints` nach `sequence`.
+- Der Prüfpunkt der Kette der Installation (`AuditCheckpoint.tenantId`, `SPEC-222` Nr. 2) trägt keinen Mandanten; `null`.
+- `CommandStore.purge`: ob eine Aufzeichnung von genau `createdUntil` entfernt wird (Gleichheit der Grenze); der Fall
+  prüft Aufzeichnungen davor und danach und `limit` auf der Grenze.
+- Verhalten von `archive`/`remove` mit unbekannter `throughAuditId` und von `lockHead` nach `remove` der ganzen Kette.
+
+**Gelesen wurden (nicht geändert):** `SPEC-441` Nr. 2 bis Nr. 9, `SPEC-446` Nr. 1 bis Nr. 3, `SPEC-443` Nr. 2 und Nr. 7
+bis Nr. 9, `SPEC-222` Nr. 2 und Nr. 5, `SPEC-300` Nr. 3 e) und Nr. 4, `SPEC-301` Nr. 1, `SPEC-304` Nr. 1, `SPEC-279`
+Nr. 2 e), `SPEC-401` Nr. 3 e) samt Zweitlesen (`docs/reviews/2026-12-03-spec-401-commandrejected-zweitlesen.md`),
+`SPEC-446` Nr. 5. Der Diff ändert keine Stelle der Spezifikation.
 
 - Bekannte Begrenzung des Entwurfs aus [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md):
   `AuditEventDraft` trägt kein Ereignis der Installation (`installationId`) und nicht die übrigen Felder von
   `SPEC-123` (§3 dort, Träger benannt).
 - Die Spalte „nicht baubar“ der Tabelle in `slice-134` §3 ist die Liste der Fall-Teile, die dieser Slice zu den
   vorhandenen Fällen nachträgt; ein Fall bleibt unter seiner Kennung, bis alle seine Teile stehen.
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
 
 ## 4. Trigger
 
