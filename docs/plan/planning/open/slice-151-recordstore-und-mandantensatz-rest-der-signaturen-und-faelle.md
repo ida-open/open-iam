@@ -42,7 +42,7 @@ und die Fälle, die ihn verlangen, laufen im Gerüst von `slice-134` gegen Testd
 `descending` und Seiten; für `Tenant` die Felder `since`, `deletionDueAt`, `erasureStartedAt`, `keyDestructionPending`
 und `recordedDestroyedKeys`. Dazu der Geltungsraum-Fall
 `PERS-CT-18` (`SPEC-441` Nr. 9) für den `RecordStore`. Der Slice ist Rest von
-[`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
+[`slice-135`](../done/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
 schließt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
