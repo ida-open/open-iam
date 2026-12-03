@@ -55,8 +55,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `SecretValue` führt `PASSWORD`, `BEARER_TOKEN`, `CLIENT_CREDENTIALS` und `KEY_AND_CERTIFICATE_CHAIN`; keine
-      Textform nennt einen geheimen Wert (`SPEC-095` f) (3); die `clientId` ist die öffentliche Kennung des Clients
-      und kein geheimer Wert); Fall je Art.
+      Textform nennt einen Wert (`SPEC-095` f) (3)); Fall je Art.
 - [ ] Die Basiskomposition nimmt den `SecretProvider` an und reicht ihn an die Connectoren; nennt die Konfiguration eine
       Referenz und ist kein Provider angebunden, endet die Initialisierung mit `PORT_NOT_CONFIGURED`; Fall rot unter
       Mutation. Der Provider der Referenzanwendung liest nach [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md)
@@ -113,7 +112,8 @@ Ansatz:
   Textform. Dafür gibt es je einen Fall unten; was dort keinen Träger hat, steht in „Benannt statt gebaut“.
 - `SecretValue`: `Password(password)`, `BearerToken(token)`, `ClientCredentials(clientId, clientSecret)`,
   `KeyAndCertificateChain(privateKey: PrivateKey, certificateChain: List<X509Certificate>)`; keine ist eine
-  `data class`, jede `toString` nennt die Art und nie einen Wert (bei `ClientCredentials` die `clientId`, wie bisher).
+  `data class`, jede `toString` nennt die Art und nie einen Wert, auch keine `clientId` (Entscheid: sie gehört zu den
+  Zugangsdaten eines Clients).
 - `DateiSecretProvider(files: Map<SecretRef, SecretFile>)` mit `SecretFile(path, kind)`: Der Betrieb nennt Pfad und Art
   je Referenz. `resolve` liest die Datei bei jedem Aufruf als UTF-8 (strikt) mit `JsonReader` und verlangt genau die
   Schlüssel der Art, jeder Wert eine nicht leere Zeichenkette, und bei `KEY_AND_CERTIFICATE_CHAIN` PEM: ein Block
@@ -158,6 +158,7 @@ danach verworfen. „Rot“ zählt die verschiedenen roten Fälle.
 | M2 | `BearerToken.toString` nennt das Token | Textform ohne Wert | 1: `SecretValueTest` (BEARER_TOKEN) |
 | M3 | `ClientCredentials.toString` nennt `clientSecret` | Textform ohne Wert | 1: `SecretValueTest` (CLIENT_CREDENTIALS) |
 | M4 | `KeyAndCertificateChain.toString` nennt den Schlüssel | Textform ohne Wert | 1: `SecretValueTest` (KEY_AND_CERTIFICATE_CHAIN) |
+| M3b | `ClientCredentials.toString` nennt die `clientId` | Textform ohne Wert, auch keine `clientId` | 1: `SecretValueTest` (CLIENT_CREDENTIALS) |
 | M5 | `resolve` merkt sich den ersten Wert | Rotation ab dem nächsten `resolve` | 1: `DateiSecretProviderTest` (Tausch) |
 | M6 | Feld mit leerer Zeichenkette angenommen | nur ein vollständiger Wert | 1: `DateiSecretProviderTest` (Abweichungen je Art) |
 | M7 | zusätzlicher Schlüssel angenommen | genau die Schlüssel der Art | 1: `DateiSecretProviderTest` (Abweichungen je Art) |
@@ -258,8 +259,9 @@ bestätigt.
 - **Datei der Durchstiche im gemounteten Verzeichnis:** Die Datei liegt im Laufverzeichnis, das in `keytool` und
   Keycloak eingebunden ist (Rechte 0600, je Lauf neu, vom `trap` des Skripts entfernt). **Ausgang:** akzeptiert;
   Trigger: die Datei bleibt nach dem Lauf liegen.
-- **Textform von `ClientCredentials`:** Sie nennt die `clientId`, die öffentliche Kennung des Clients; die DoD sagt
-  „keinen geheimen Wert“. **Ausgang:** geklärt (Entscheid des Architects); die Closure bestätigt.
+- **Textform von `ClientCredentials`:** Sie nennt allein die Art, keine `clientId`: Das Lastenheft nennt die
+  Zugangsdaten ohne Ausnahme, und die `clientId` gehört zu ihnen. **Ausgang:** entfallen (Entscheid des Architects,
+  Spezifikation und DoD wieder „kein Wert“); die Closure bestätigt.
 - Der Lauf wählte für `KEY_AND_CERTIFICATE_CHAIN` die Typen `PrivateKey` und `X509Certificate` im Port `blf-api`; die
   Spezifikation nennt sie jetzt (`SPEC-095` f)). **Ausgang:** entfallen.
 
