@@ -8,7 +8,7 @@
 **Modell:** claude-sonnet-5-5.
 
 **Gegenstand:** Plan
-`docs/plan/planning/in-progress/slice-122-erkennung-ueberschneidender-ldap-basen-mehrerer-mandanten.md`, Review
+`docs/plan/planning/done/slice-122-erkennung-ueberschneidender-ldap-basen-mehrerer-mandanten.md`, Review
 `docs/reviews/2026-12-03-slice-122.md` (F-1 bis F-13), Diff `63fdccaf..5c58ddc1` (Spezifikation, Anwenderdoku, Plan,
 slice-132; fünf Commits `c03d1560`, `691c682a`, `6234d151`, `8c6bc2c3`, `5c58ddc1`).
 
