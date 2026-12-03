@@ -159,7 +159,7 @@ dasteht.
 - Die Grundeinstellung von `PERSISTENCE_CONNECTIONS` ist kleiner als die Zahl der Fäden, die ein Replikat gleichzeitig
   Transaktionen führen lässt; dann misst die Skalierung das Warten am Vorrat statt der Arbeit — **Ausgang: weiter
   offen**, Register `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl`, Träger
-  [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) (Fäden je Replikat im Protokoll).
+  [slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) (Fäden je Replikat im Protokoll).
   Die Grundeinstellung hat zehn Verbindungen und einen Faden je Replikat; das Risiko tritt bei dieser Zahl nicht auf,
   ein Messwert mit Protokoll im Repo liegt nicht vor.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
@@ -187,7 +187,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Planänderung 2026-12-02 (Architect): Der Liefer-Punkt „`make skalierungsmessung` läuft auf der Grundeinstellung und
     nennt die Größe des Vorrats im Protokoll“ entfällt aus §2. Der Messbericht mit Protokoll im Repo entfällt hier,
     weil die Messung mit rechterelevanten Werten und dem Vorrat als Größe in
-    [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) liegt; slice-050 liefert die
+    [slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) liegt; slice-050 liefert die
     Größe und die Grundeinstellung im Protokollkopf, die Zahlen des Bauers sind nicht belegt.
   - F-1 bis F-3 (MEDIUM): Obergrenze der Wartegrenze, Ersatz im Platz, doppelte Rückgabe, Rollback-Fehler der Rückgabe,
     Ausnahme von `isValid`, Abweisung nach `close` und Interrupt-Flag hatten keinen Fall; die Fälle stehen.
@@ -228,7 +228,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Keine Klasse trifft: F-5 als eigene Klasse (die Konstante ohne Spec-Stelle ist mit F-4 geschlossen).
     `BEO-ALL/messaufbau-legt-offene-entscheidung-fest` ist der Anlass dieses Slice, kein neues Auftreten.
 - **Folge-Slices:** Kein neuer Slice. Träger:
-  [slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)
+  [slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md)
   (Messung mit Protokoll im Repo, Fäden je Replikat gegen die Größe des Vorrats), `wave-007-kompositionen` (Quelle der
   Konfiguration).
 - **Validation:** nicht nötig. Der Slice ändert die Verbindungsführung des Adapters; ein End-Nutzer-Wert entsteht nicht.
