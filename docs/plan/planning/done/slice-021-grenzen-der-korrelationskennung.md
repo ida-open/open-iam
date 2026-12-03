@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Lastenheft und Spezifikation nehmen dieselben UUIDs an (`T-3`, in der Spezifikation erledigt), und der
 Bedarf von `T-2` steht mit Träger fest (offen,
-[slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E).
+[slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E).
 Dass das Lastenheft zur Korrelationskennung an jeder berührten Zusage dasselbe sagt wie an
 [`LH-FA-08`](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), liefert
 dieser Slice nicht.
@@ -61,7 +61,7 @@ Szenario im Wortlaut:
 
 - Die Änderung des Lastenhefts (`T-2`: die Grenze an jeder Zusage, die sie einschränkt, oder eine Form, die keine
   Grenze braucht) — eine eigene, reviewte Änderung mit Entscheid des Operators und Version-Bump; Träger
-  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E.
+  [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E.
 - Die Entscheidung, eine andere Form festlegen zu können — sie ist getroffen; zu klären sind allein ihre Sätze.
 - `T-4` bis `T-7` — LOW und INFO bleiben nach dem Leitfaden.
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.
@@ -74,7 +74,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `T-2`: Der Ausgang steht fest: offen, Träger
-      [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E
+      [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E
       (Lastenheft-Bedarf: die Grenze an jeder Zusage, die sie einschränkt, oder eine Form, die keine Grenze braucht;
       eine eigene, reviewte Änderung mit Entscheid des Operators). Der Wortlaut-Vorschlag liegt in slice-128 Punkt E,
       nicht hier; dieser Slice ändert das Lastenheft nicht.
@@ -189,7 +189,7 @@ dasteht.
   Betreiber, `THR-067` führt den Rest als „Nicht verhindert“); die Lockerung ist legitim, steht aber nicht an den
   eingeschränkten Zusagen und wird dort nachgezogen (dritte Möglichkeit des Konflikt-Pfads). — **Ausgang:** weiter
   offen, Lastenheft-Bedarf; Träger:
-  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E (Entscheid
+  [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E (Entscheid
   von w1; Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Der Wortlaut-Vorschlag
   (E-a, empfohlen: Ausnahme an [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
   e), [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
@@ -226,7 +226,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 Verifikation (`a864f0ac`, `3a8f8d41`, `f40a56b1` und die Plan-Änderungen dieser Closure) hat kein Nach-Review.
 
 - **Ergebnis:** `T-3` ist geliefert (Spezifikation, Pflichtfälle, Anwenderdoku); `T-2` bleibt offen mit Träger
-  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E, das
+  [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E, das
   Lastenheft ist unberührt. Kein Produktcode im Diff; die Durchstiche nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 entfallen. Review
   ([w3](../../../reviews/2026-12-03-slice-021.md), 0 HIGH, 3 MEDIUM, 2 LOW, 4 INFO) und Verifikation
@@ -280,7 +280,7 @@ Verifikation (`a864f0ac`, `3a8f8d41`, `f40a56b1` und die Plan-Änderungen dieser
 - **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice:
   slice-128 Punkt E liegt in `open/` und nennt `T-2`; (c) Register: die vier Verzeichnisse liegen unter
   `BEO-ALL/`, jedes mit der Datei `evidence/slice-021.md`.
-- **Folge-Slices:** [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+- **Folge-Slices:** [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt E (`T-2`). **Carveouts:** keiner; kein Gate ist rot.
 - **Validation:** nicht nötig. Der Slice ändert Spezifikation und Anwenderdoku; Wert für End-Nutzer entsteht mit dem
   Code der Fälle.
