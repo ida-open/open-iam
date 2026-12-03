@@ -213,6 +213,9 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     Folge-Slice mit ID · *entfallen* → gestrichen **mit Begründung** · *weiter offen* → wandert ins
     Beobachtungs-Register (Schritt 25). Ein Slice geht nicht nach `done/`, während ein Risiko ohne
     Ausgang dasteht.
+    **Ein Ausgang „hingenommen“ oder eine Abweichung, die allein eine `Proposed`-ADR trägt, gilt erst mit deren Annahme:**
+    die Closure-Notiz sagt es in derselben Zeile, und die DoD-Zeile, die an der Annahme hängt, bleibt offen, bis der
+    Operator entschieden hat. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-009
     **In diesem Repo:** Was die Closure-Notiz nicht selbst schließt — ein Befund mit „weiter offen“, eine benannte
     Spec-Lücke, eine fällige Folgepflicht einer ADR —, nennt seinen Träger als Kennung: Slice, Welle, Carveout oder ADR.
     Fehlt einer, legt die Closure den Slice in `open/` an; „übergeben an“ eine Rolle oder eine Closure ohne Kennung
