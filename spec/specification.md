@@ -3456,7 +3456,15 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 3. **Systemrolle:** Der Driven Port `SystemRoleProvider { roles(tenantId, issuer, principalId): Set<SystemRole> }`
    (`blf-api`) nennt die Systemrollen eines Principals; die Menge ist geschlossen und führt allein `security-officer`.
    Das Framework fragt ihn je Entscheidung. Wer die Rolle wem zuteilt, bestimmt der Provider; ist keiner angebunden,
-   hält niemand sie. Weder eine Katalogrolle noch eine ihrer Berechtigungen, `permissions` oder ein Modell verleiht sie.
+   hält niemand sie. **Ausfall:** Wirft er, überschreitet der Aufruf `POLICY_MAX_DURATION` (SPEC-393) oder liefert er
+   keine Menge, ist die Policy nicht auswertbar: Der Schritt weist die Operation mit `POLICY_UNAVAILABLE` ab, bei einer
+   vorbehaltenen Aktion an Schritt d), sonst an Schritt e), ohne den Port zu fragen. Daraus folgt nie `ACCESS_DENIED`,
+   nie eine leere Menge als Ersatz und nie `ALLOW`. Die Abweisung lässt den Zustand unverändert, zählt nicht als Versuch
+   (Nr. 7) und erzeugt wie ein `FAILED` ohne `rejectedStand` (Nr. 1 b)) kein Audit-Ereignis; das Log nennt `outcome`
+   `FAILED` und `code` (SPEC-128). Der Ausfall wird nicht gehalten (Nr. 6): Der nächste Aufruf fragt den Provider neu,
+   und der Aufrufer wiederholt ihn. Die Schritte a) bis c) gehen voraus und bleiben unberührt; ein Systemkontext fragt
+   den Provider nie (Nr. 4). Weder eine Katalogrolle noch eine ihrer Berechtigungen, `permissions` oder ein Modell
+   verleiht sie.
 4. **Systemkontexte:** Worker, Zeitsteuerung, Prozesse und Neuberechnung handeln in einem eigenen Typ `SystemContext`,
    den allein das Framework erzeugt und den kein öffentlicher Driving Port annimmt. Ein `SecurityContext` mit
    `issuer = "system"` ist ungültig: Jeder Driving Port weist ihn mit `ACCESS_DENIED` ab, bevor er die Zuordnung
@@ -3537,6 +3545,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    | `POL-CT-17` | Erlaubnis allein für den Prozess X (`attribute.write`); Anfrage mit `process` X, mit `process` Y und eines Principals | `ALLOW` allein für X |
    | `POL-CT-18` | Erlaubnis für jeden Principal ohne `process`, Anfrage mit `process`; danach nicht auswertbar | `DENY`; `FAILED` |
    | `POL-CT-19` | Verbot bzw. allein Erlaubnis, die den Wert eines Attributs braucht; Anfrage `NEW`, die das Attribut in `proposedProtected` nennt | `DENY` in beiden Fällen |
+   | `POL-CT-20` | Autorisierungsschritt mit dieser Umsetzung; Principal mit Erlaubnis für eine Aktion und für eine vorbehaltene, `SystemRoleProvider` teilt ihm `security-officer` zu; je Aktion ein Aufruf, während der Provider wirft, über `POLICY_MAX_DURATION` blockiert und keine Menge liefert (Fehlerinjektion, SPEC-087); danach erreichbar | je Aufruf `POLICY_UNAVAILABLE`, nie `ACCESS_DENIED` oder `ALLOW`, Port nicht gefragt, keine Wirkung, kein Audit-Ereignis; danach `ALLOW` für beide |
 
 ### SPEC-383 — Aktionen
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) und
@@ -20336,3 +20345,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Form der Typdeklaration als öffentliche API von `blf-api` (SPEC-253 Nr. 12): Kennzeichnungen der verwalteten Typen und Relationen als Annotationen und Elemente von `@Relation`, nur an den genannten Typen und Relationen; `max` ohne Obergrenze fehlt im Snapshot, Grenzen von `@Range` als Dezimaltext, `@Pseudonymized(value)`; Typ ohne Konstruktorfeld, `state` Pflicht und `activationPending` nullbar, Untergrenze von `maxAssignmentDays` und `maxAccessDays` vom Anwendungsfall geprüft als Lesart; Pflichtfall E2E-060 ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
 | 2026-12-03 | Prozess-, Messaging- und Observability-Port, Lücken der ersten Umsetzung: Typ und Lesart von `delay` und `WAIT` ohne `delay`, Wirkung von `cancel` (SPEC-454 Nr. 1, Nr. 4), Zahlen, Wartezeit und Untergrenzen der Fälle `PRC-CT`, Szenarien der Driving Ports (Nr. 12); Typen von `key`, `headers`, `body`, Fehler von `publish` und `verify`, Kennungen `MSG-CT-01` bis `MSG-CT-15`, Zahlen, Backoff, Prüfwert-Fall und Namen (SPEC-429 Nr. 1, Nr. 9, Nr. 11); Typen von `end`, `Registration`, `LogEntry.timestamp`, laufender Kontext, Span ohne Elternkontext, Mittel und Orakel der Fälle `OBS-CT` (SPEC-455 Nr. 1, Nr. 3, Nr. 7); Rückverfolgbarkeit von SPEC-491 und SPEC-454 zu `SEC-93` und `SEC-95` |
 | 2026-12-03 | Pseudonymisierung und Ablage, Signaturen: Tresor und Schlüsselsatz mit Fehlerformen (SPEC-236 Nr. 8, Fälle `PKP-CT-05` und `VLT-CT-06`), Zeitgrenze der Freigabe, Aufruf der Abweisung mit `REIDENTIFICATION_NOT_POSSIBLE` und Ordnung der Prüfung von `execute` (SPEC-239 Nr. 3 g), Nr. 4), Typen der Kennungen und Ordnung der Läufe (SPEC-484), Typen der Ablage (SPEC-411 Nr. 1); Typen der Ergebnisse der Berechtigungsabfragen: `PackageRef`, `ModelCheckReport`, `SimulationResult`, `limits`, `path`, `unconsidered`, `model` (SPEC-387 Nr. 9) |
+| 2026-12-03 | Ausfall von `SystemRoleProvider` am Autorisierungsschritt: `POLICY_UNAVAILABLE` ohne Frage an den Port, ohne Versuch und Audit-Ereignis, nie `ACCESS_DENIED` (SPEC-382 Nr. 3), Fall `POL-CT-20` |
