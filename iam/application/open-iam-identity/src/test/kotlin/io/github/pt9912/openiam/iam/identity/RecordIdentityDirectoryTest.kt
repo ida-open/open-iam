@@ -51,8 +51,9 @@ class RecordIdentityDirectoryTest {
         override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int) =
             throw UnsupportedOperationException()
 
-        override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int) =
-            all.filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId }.take(limit)
+        override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int) =
+            all.filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || it.relationId > after) }
+                .sortedBy { it.relationId }.take(limit)
     }
 
     /** Datensätze einer Tabelle nach `identity_id`; mehr braucht der Vertrag nicht. */

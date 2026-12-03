@@ -98,8 +98,28 @@ class ProvisionierungsspeicherTest {
         tx(a) { relations.insert(it, a, own) }
         tx(b) { relations.insert(it, b, relation(b)) }
 
-        assertEquals(listOf(own), tx(a) { relations.bySource(it, a, "role_assignment", role, 10) })
-        assertTrue(tx(a) { relations.bySource(it, a, "role_assignment", identity, 10) }.isEmpty())
+        assertEquals(listOf(own), tx(a) { relations.bySource(it, a, "role_assignment", role, null, 10) })
+        assertTrue(tx(a) { relations.bySource(it, a, "role_assignment", identity, null, 10) }.isEmpty())
+    }
+
+    @Test
+    fun `bySource blättert mit after aufsteigend nach relationId, ohne den Cursor und ohne Wiederholung`() {
+        val a = tenant()
+        val b = tenant()
+        val ids = List(5) { UUID(0, it + 1L) }
+        tx(a) { tx -> ids.reversed().forEach { relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1)) } }
+        tx(b) { tx -> ids.forEach { relations.insert(tx, b, RelationInstance(b, it, "role_assignment", role, identity, 1)) } }
+        fun page(after: UUID?) = tx(a) { relations.bySource(it, a, "role_assignment", role, after, 2) }.map { it.relationId }
+
+        val first = page(null)
+        val second = page(first.last())
+        val third = page(second.last())
+
+        assertEquals(listOf(ids[0], ids[1]), first)
+        assertEquals(listOf(ids[2], ids[3]), second)
+        assertEquals(listOf(ids[4]), third)
+        assertTrue(page(third.last()).isEmpty())
+        assertEquals(listOf(ids[3]), tx(a) { relations.bySource(it, a, "role_assignment", role, ids[2], 1) }.map { it.relationId })
     }
 
     @Test

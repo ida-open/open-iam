@@ -161,9 +161,10 @@ class MemoryRelationStore : RelationStore, Snapshottable {
         relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId }
             .sortedBy { it.relationId }.take(limit)
 
-    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance> =
-        relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.sourceId == sourceId }
-            .sortedBy { it.relationId }.take(limit)
+    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
+        relations.filter {
+            it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.sourceId == sourceId && (after == null || it.relationId > after)
+        }.sortedBy { it.relationId }.take(limit)
 }
 
 class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {

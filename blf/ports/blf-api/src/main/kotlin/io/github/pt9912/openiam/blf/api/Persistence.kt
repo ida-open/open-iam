@@ -145,11 +145,17 @@ interface RelationStore {
     /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
     fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean
 
-    /** Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit]. */
+    /**
+     * Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit].
+     * Grenze: Die Signatur der Spezifikation führt dazu den Cursor `after?`, den `byTarget` nicht trägt; kein Aufrufer blättert.
+     */
     fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance>
 
-    /** Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]. */
-    fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance>
+    /**
+     * Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; mit [after] allein die mit
+     * einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang.
+     */
+    fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance>
 }
 
 /** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */

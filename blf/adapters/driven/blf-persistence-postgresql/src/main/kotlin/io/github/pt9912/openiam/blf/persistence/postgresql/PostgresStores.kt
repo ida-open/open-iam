@@ -451,14 +451,16 @@ class PostgresRelationStore : RelationStore {
             }
         }
 
-    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, limit: Int): List<RelationInstance> =
+    override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
         tx.jdbc(tenantId).prepareStatement(
             "SELECT relation_id, source_id, target_id, version FROM ${table(relationTypeId)} " +
-                "WHERE tenant_id = ? AND source_id = ? ORDER BY relation_id LIMIT ?",
+                "WHERE tenant_id = ? AND source_id = ?" + (if (after == null) "" else " AND relation_id > ?") +
+                " ORDER BY relation_id LIMIT ?",
         ).use {
             it.setString(1, tenantId.value)
             it.setObject(2, sourceId)
-            it.setInt(3, limit)
+            if (after != null) it.setObject(3, after)
+            it.setInt(if (after == null) 3 else 4, limit)
             it.executeQuery().use { rows ->
                 buildList {
                     while (rows.next()) {

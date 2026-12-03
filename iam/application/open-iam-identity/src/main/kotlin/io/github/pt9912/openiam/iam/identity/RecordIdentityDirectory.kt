@@ -36,7 +36,7 @@ class RecordIdentityDirectory(private val records: RecordStore, private val rela
         val kind = records.get(tx, tenantId, IdentityLifecycleRecorder.TABLE, listOf(TypedValue.Text(identityId.toString())), LockMode.NONE)
             ?.fields?.get("kind")?.let { (it as TypedValue.Text).value }
         val responsible = if (kind == IdentityKind.SERVICE.name) {
-            relations.bySource(tx, tenantId, IDENTITY_RESPONSIBLE, identityId, 1).firstOrNull()?.targetId
+            relations.bySource(tx, tenantId, IDENTITY_RESPONSIBLE, identityId, after = null, limit = 1).firstOrNull()?.targetId
         } else {
             null
         }
