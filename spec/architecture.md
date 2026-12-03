@@ -1091,7 +1091,7 @@ sequenceDiagram
       Note over P,J: ab dem Commit kein Schritt der abzubrechenden Instanzen festgeschrieben, keine Activity gestartet
       W->>P: runDue PROCESS_ABORT, betroffene Instanzen in Gruppen
       P->>U: PROCESS_INSTANCE_ABORT je Instanz einmal, Instanz nach ABORTED
-      W->>J: runDue RULE_ACTIVATION, Aufgaben je Objekt in Gruppen anlegen
+      W->>J: runDue RULE_ACTIVATION, Aufgaben je Objekt seines Typs in Gruppen anlegen
     else abgewiesen
       K->>U: RULE_PACKAGE_CHANGE mit REJECTED
       K-->>C: Fehlercode, aktiver Stand unverändert
@@ -1158,20 +1158,21 @@ sequenceDiagram
   participant K as Schlüsselverwaltung der Prüfpunkte (AuditKeyProvider)
   participant O as ARC-058 ObservabilityPort
   rect rgb(241,245,255)
+    Note over W,A: fällig: Abstand, Aufbewahrungsverfahren, Restore, Löschlauf, compromisedFrom eines Schlüssels
     W->>A: runDue AUDIT_CHECKPOINT, fälliger Prüfpunkt eines Mandanten oder der Installation
-    A->>A: Kettenkopf sperren, Kopf lesen
-    A->>K: keys, vor jedem Signieren
-    A->>K: sign mit dem gewählten Schlüssel des Bereichs
-    alt Schlüssel erreichbar, Signatur gelungen
-      A->>A: Prüfpunkt speichern, Ereignis AUDIT_CHECKPOINT anfügen
-      A->>O: Metrik blf.audit.checkpoint, Logeintrag INFO
-    else Schlüssel nicht erreichbar
-      Note over A: die Appends laufen weiter
-      A->>O: Ausfall als Befund, Metrik blf.audit.checkpoint.age, Logeintrag WARN je Versuch
-      loop im Abstand AUDIT_CHECKPOINT_RETRY, bis die Signatur gelingt
-        A->>K: keys und sign
+    loop je Versuch, bei Ausfall im Abstand AUDIT_CHECKPOINT_RETRY, bis die Signatur gelingt
+      A->>A: Kettenkopf sperren, Kopf lesen
+      A->>K: keys, vor jedem Signieren
+      A->>K: sign mit dem gewählten Schlüssel des Bereichs
+      alt Schlüssel erreichbar, Signatur gelungen
+        A->>A: Prüfpunkt speichern, Ereignis AUDIT_CHECKPOINT anfügen, Sperre fällt mit dem Commit
+        A->>O: Metrik blf.audit.checkpoint, Logeintrag INFO
+      else Schlüssel nicht erreichbar
+        A->>A: Versuch endet, Sperre fällt
+        A->>O: Ausfall als Befund, Metrik blf.audit.checkpoint.age, Logeintrag WARN je Versuch
+        Note over A: zwischen den Versuchen keine Sperre, die Appends laufen weiter
+        Note over A: gelingt ein späterer Versuch, deckt der nachgeholte Prüfpunkt das Fenster ab, CHECKPOINT_OVERDUE
       end
-      Note over A: der nachgeholte Prüfpunkt deckt das Fenster ab, die Prüfung weist CHECKPOINT_OVERDUE aus
     end
   end
 ```
@@ -1179,23 +1180,28 @@ sequenceDiagram
 Ein Prüfpunkt je Mandant entsteht im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` (höchstens 24 Stunden), bei jedem Lauf des
 Aufbewahrungsverfahrens, nach einem Restore und mit dem Löschlauf des Mandanten
 ([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 3), dazu
-unverzüglich, wenn der Betreiber `compromisedFrom` eines Schlüssels setzt (Nr. 6 a)); der Worker führt mit
-`AUDIT_CHECKPOINT` den fälligen Prüfpunkt aus, je Mandant oder für die Installation
+unverzüglich, wenn der Betreiber `compromisedFrom` eines Schlüssels setzt (Nr. 6 a)); sieht das Framework beim Lesen von
+`keys` ein `compromisedFrom` ohne folgenden Prüfpunkt, erzeugt es einen
+([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) Nr. 3), und der erste Prüfpunkt
+nach einem Restore entsteht sofort und trägt das Feld `gap`
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 5 (d), Nr. 2 c)).
+Der Worker führt mit `AUDIT_CHECKPOINT` den fälligen Prüfpunkt aus, je Mandant oder für die Installation
 ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Die Erzeugung sperrt den
-Kettenkopf, liest den Kopf, signiert, speichert den Prüfpunkt und fügt das Ereignis `AUDIT_CHECKPOINT` an; sie ist
-damit selbst eine Audit-Aktion
+Kettenkopf, liest den Kopf, signiert, speichert den Prüfpunkt und fügt das Ereignis `AUDIT_CHECKPOINT` an; sie ist damit
+selbst eine Audit-Aktion
 ([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 2 d)). Das
-Framework liest `keys` vor jedem Signieren und signiert mit dem Schlüssel ohne `revokedAt` und `compromisedFrom`,
-dessen Gültigkeit `now` enthält, unter mehreren mit dem spätesten `validFrom`; gibt es keinen oder wirft `sign`, ist
-der Schlüssel nicht erreichbar ([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte)
-Nr. 2 und Nr. 3). Jeden Prüfpunkt meldet es zusätzlich über die Metrik `blf.audit.checkpoint` und einen Logeintrag der
-Stufe `INFO`; diese Meldung liegt außerhalb der Audit-Datenhaltung
+Framework liest `keys` vor jedem Signieren und signiert mit dem Schlüssel ohne `revokedAt` und `compromisedFrom`, dessen
+Gültigkeit `now` enthält, unter mehreren mit dem spätesten `validFrom`; gibt es keinen oder wirft `sign`, ist der
+Schlüssel nicht erreichbar ([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) Nr. 2
+und Nr. 3). Jeden Prüfpunkt meldet es zusätzlich über die Metrik `blf.audit.checkpoint` und einen Logeintrag der Stufe
+`INFO`; diese Meldung liegt außerhalb der Audit-Datenhaltung
 ([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 2 e)).
 
 Fällt die Signatur zum Fälligkeitszeitpunkt aus, laufen die Appends weiter; das Framework wiederholt die Signatur im
 Abstand `AUDIT_CHECKPOINT_RETRY`, bis sie gelingt, meldet den Ausfall als Befund und über die Metrik
 `blf.audit.checkpoint.age` und, je gescheitertem Versuch, über einen Logeintrag der Stufe `WARN`; der nachgeholte
-Prüfpunkt deckt das Fenster ab, das die Prüfung als `CHECKPOINT_OVERDUE` ausweist. Nicht erreichbar ist auch der
+Prüfpunkt deckt das Fenster ab, das die Prüfung als `CHECKPOINT_OVERDUE` ausweist. Die Sperre des Kettenkopfs gilt je
+Versuch und fällt mit seinem Ende; zwischen den Versuchen hält die Erzeugung keine. Nicht erreichbar ist auch der
 Schlüssel eines Mandanten, den der Betreiber noch nicht angelegt hat; die Schlüssel anderer Mandanten ersetzen ihn
 nie. Ein Lauf des Aufbewahrungsverfahrens entfernt bei nicht erreichbarem Schlüssel nichts und endet mit dem Befund
 `CHECKPOINT_SIGNING_UNAVAILABLE`
@@ -2463,7 +2469,7 @@ sequenceDiagram
     end
     M->>R: start
     alt autoRevoke nicht festgelegt
-      R->>R: DRAFT nach RUNNING, je Zuweisung und Zugriff des Umfangs eine Position OPEN
+      R->>R: DRAFT nach RUNNING, je Zuweisung und Zugriff des Umfangs eine Position OPEN, ohne Position nach CLOSED
       R->>U: RECERTIFICATION_CHANGE, Start
     else autoRevoke festgelegt
       R->>R: DRAFT nach PENDING, Vorlage mit startedBy
@@ -2472,7 +2478,7 @@ sequenceDiagram
       R-->>Z: gezeigter Umfang, previewDigest über den ganzen Umfang
       alt APPROVE mit dem Digest dieses Stands
         Z->>R: decideStart APPROVE mit previewDigest
-        R->>R: in einer Transaktion approvedBy setzen, Positionen anlegen, nach RUNNING
+        R->>R: in einer Transaktion approvedBy setzen, Positionen anlegen, nach RUNNING, ohne Position nach CLOSED
         R->>U: RECERTIFICATION_CHANGE, Zustimmung
       else Zustimmung abgewiesen
         R->>U: RECERTIFICATION_CHANGE, abgewiesene Zustimmung, Kampagne bleibt PENDING
@@ -2503,11 +2509,12 @@ ist die Kampagne `CLOSED` ([SPEC-312](specification.md#spec-312--rezertifizierun
 Mit `autoRevoke` führt der Start von `DRAFT` nach `PENDING`; die Zustimmende ruft vorher den Umfang ab, gefiltert auf
 das, was sie lesen darf, mit einer Prüfsumme über den ganzen Umfang
 ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 g)). `APPROVE` setzt in einer Transaktion `approvedBy`,
-legt die Positionen an und führt die Kampagne nach `RUNNING`; von gleichzeitiger Zustimmung, Ablehnung, Rücknahme und
-Verfall, auch dem am Fristende, wirkt genau einer (Compare-and-Set auf `version`). Eine abgewiesene Zustimmung,
-Ablehnung oder Rücknahme lässt den Zustand der Kampagne unverändert; die Rücknahme gehört allein dem Principal in
-`startedBy`. Der Verfall nach einem Restore führt `open-iam-governance` über `InitializationParticipant` aus, der am
-Fristende die Zeitsteuerung ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 a), b), c) und e),
+legt die Positionen an und führt die Kampagne nach `RUNNING`, ohne Position nach `CLOSED`; von gleichzeitiger
+Zustimmung, Ablehnung, Rücknahme und Verfall, auch dem am Fristende, wirkt genau einer (Compare-and-Set auf `version`).
+Eine abgewiesene Zustimmung, Ablehnung oder Rücknahme lässt den Zustand der Kampagne unverändert; die Rücknahme gehört
+allein dem Principal in `startedBy`. Der Verfall nach einem Restore führt `open-iam-governance` über
+`InitializationParticipant` aus, der Verfall am Fristende die Zeitsteuerung
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 a), b), c) und e),
 [SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 4).
 
 Entscheidung und Fristende einer laufenden Kampagne ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3,
@@ -2528,10 +2535,12 @@ sequenceDiagram
     alt CONFIRM
       R->>R: Position CONFIRMED, Gültigkeit unverändert
     else REVOKE
+      Note over R,G: Entzug und Position REVOKED in derselben Transaktion, Reihenfolge der Kanten nicht festgelegt
       R->>G: Zuweisung bzw. Zugriff beenden mit RECERTIFICATION, mit Provisionierung
       R->>R: Position REVOKED
     end
     R->>U: RECERTIFICATION_CHANGE, Entscheidung
+    R->>R: Kampagne CLOSED, sobald keine Position OPEN oder OVERDUE ist, auch vor deadline
     T->>R: Fristende einer Kampagne in RUNNING, now ab deadline
     Note over R,G: mit autoRevoke vorher Sperre des Mandanten und Restore prüfen
     loop je Position OPEN
@@ -2549,7 +2558,8 @@ sequenceDiagram
       R->>R: Kampagne CLOSED
     else eine Position bleibt OVERDUE
       R->>R: Kampagne ESCALATED
-      R->>U: Ereignis der Eskalation und RecertificationEscalated.v1
+      R->>U: Audit-Ereignis der Eskalation
+      R->>R: RecertificationEscalated.v1 in die Outbox, atomar mit der Änderung
       S->>R: decide über eine Position OVERDUE, nicht über die eigene
       R->>R: Kampagne CLOSED, sobald keine Position OPEN oder OVERDUE ist
     end
@@ -3558,6 +3568,7 @@ sequenceDiagram
     B->>K: Schlüssel aktivieren, zweiter Schritt
     W->>R: runDue PSEUDONYMIZATION_RUN, Abgleich des Schlüsselbestands
     Note over R,D: je Mandant eine eigene Transaktion, Mandantensatz geteilt gesperrt
+    Note over R,D: Reihenfolge der Kanten nur zu Teilen festgelegt, die Siegelzeile vor dem Kettenkopf des Audits
     R->>K: keys und activeKeyId
     R->>D: erfassten Stand fortschreiben, Compare-and-Set auf version
     R->>D: Siegelzeile ändern oder anlegen, soweit nötig, unter ausschließlicher Sperre
