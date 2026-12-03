@@ -36,7 +36,9 @@ oder eine benannte Grenze mit ihrem Verhalten. Es sind drei Gruppen.
    die Lease; ein überholter Lauf kann ein Kennzeichen speichern, sein `beforeWrite` scheitert danach am
    Compare-and-Set. F-15: `permissions`, das kein JSON-Array aus Texten ist, und mehr als `MAX_ASSIGNMENTS` Zuweisungen
    brechen `changed` mit einer Ausnahme in der Transaktion der Zuweisung — fail-closed, die Form wird beim Schreiben
-   der Rolle nicht geprüft.
+   der Rolle nicht geprüft. N-4: `Revocations.pending` zählt eine Differenz der Art `ATTRIBUTE` nicht, `outstanding`
+   zählt sie; heute wirkt das nicht, weil `TargetObject` keine Attribute führt. Der Slice führt beide Zähler auf ein Maß
+   oder benennt die Grenze im KDoc.
 2. **Bedrohung F-14 (Ausgang „offen“, hier zum Träger gemacht).** Bedrohung, im Wortlaut: *Ein `account`-Objekt mit
    einer fremden `external_id` — geschrieben von einem Weg, der `account` schreiben darf — würde der Auftrag als
    verwaltet führen (Fund über `EXTERNAL_ID`, ohne Kennzeichen); er läse, deaktivierte oder entzöge dann ein Konto, das

@@ -10582,7 +10582,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      attributes: Map<name, TypedValue>,
      assignments[] { grant: TargetGrant, externalId?, marker? },
      differences[] { kind: ATTRIBUTE | ASSIGN | REVOKE | ACTIVATE | DEACTIVATE | DELETE, name, grant?: TargetGrant,
-                     old?, new? }
+                     old?: List<TypedValue>, new?: List<TypedValue> }
    }
 
    ProvisioningCommand {
@@ -10608,6 +10608,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - a) `TargetGrant`, `TargetMapping` (SPEC-452) und die übrigen Typen der Signaturen liegen mit dem Port in
      `open-iam-api` (SPEC-279 Nr. 2 e)), `TypedValue` und `SecretRef` (SPEC-095 f)) in `blf-api`. Version der Commands
      und Results ist die der öffentlichen API (SPEC-079). Die Werte der Aufzählungen sind geschlossen (SPEC-121 Nr. 1).
+   - a1) `old` und `new` einer Differenz sind `List<TypedValue>?`: die Werte eines Attributs, einwertig als
+     Liste mit einem Element; null heißt „nicht vorhanden".
    - b) `TargetAccount` führt die Felder nach SPEC-363 Nr. 1, `attributes` als `Map<name, TypedValue>` und
      `memberships` als `List<TargetGrant>`.
    - c) `TargetObject` ist die Zielvorgabe (SPEC-408 Nr. 7 d) (2)): Das Framework bildet sie aus Sollzustand
@@ -18445,3 +18447,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Entzüge in `differences` und `rejectedRevocations` führen den `TargetGrant` (Art, Client, Name) und zählen in allen vier Arten; Vergleich nach Art, Client und Name (SPEC-450 Nr. 2 h), Nr. 5, SPEC-137 Nr. 11 c) (3), SPEC-138 Nr. 7) |
 | 2026-12-03 | Ein Wert aus `old`, der in `new` fehlt, ist ein Entzug in `differences`, auch bei zugleich hinzukommenden Werten; Pflichtfall mehrwertiges Feld; `grant` bei `ASSIGN` und `REVOKE` Pflicht, sonst null; Vergleichsregel allein in SPEC-138 Nr. 7 (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3), TGT-CT-14) |
 | 2026-12-03 | Eine Differenz und ein abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen (SPEC-138 Nr. 7) |
+| 2026-12-03 | Typ von `old` und `new` einer Differenz festgelegt: `List<TypedValue>?` (SPEC-450 Nr. 2 a1)) |
