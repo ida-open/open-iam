@@ -9,12 +9,15 @@
 **Bezug:** [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)
 
 **Schärft:** [`ARC-055`](../../../spec/architecture.md#arc-055),
 [`SPEC-480`](../../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext),
 [`SPEC-497`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
+[`SPEC-481`](../../../spec/specification.md#spec-481--port-zum-lesen-der-audit-ereignisse),
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
 [`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
@@ -45,9 +48,10 @@ Richtung. Das geschieht bei einem gewöhnlichen rollierenden Update. Grenze: das
 ([`ARC-055`](../../../spec/architecture.md#arc-055)).
 
 Der Weg hat Architektur-Wirkung: ein lesender Driving Port in `blf-api` und eine Leseabhängigkeit des Adapters auf die
-Ketten. Zwei Reste der Bedrohung sind kein Teil dieser Entscheidung: Ein Aufruf ohne Mandanten berührt keine Kette, die
-Abweichung steht im Audit der Installation; ein selbst geschriebenes Ereignis fällt unter die bestehende Bedrohung
-`THR-003`.
+Ketten. Der Port liest die Kette, die [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) an
+`AuditChainStore` bindet; `SPEC-441` Nr. 7 nennt ihn unter den Nutzern, und `SPEC-481` Nr. 2 legt fest, was das Lesen
+liefert (Online-Speicher und Archiv). Ein Rest der Bedrohung ist kein Teil dieser Entscheidung: Ein selbst
+geschriebenes Ereignis fällt unter die bestehende Bedrohung `THR-003`.
 
 ## Entscheidung
 
@@ -56,8 +60,13 @@ angenommen, wenn dessen Kette (Online-Speicher und Archiv) `SECURITY_POLICY_RELA
 Der Adapter liest sie über den lesenden Port `IssuerKeyRecordPort.isRecorded(tenantId, issuer, minBits)`; fehlt das
 Ereignis, weist er mit `TOKEN_REJECTED` ab, auch bei 3000 Bit und mehr. Er legt das Ereignis nie an; es entsteht allein
 bei der Initialisierung eines Prozesses mit der Abweichung. Der Port nimmt keinen Sicherheitskontext und ändert nichts;
-eine bestätigte Antwort darf der Adapter je Mandant, Aussteller und Wert bis zum Ende des Prozesses behalten, eine
-verneinende nicht.
+eine bestätigte Antwort (ein Ereignis steht in der Kette, und die Kette entfernt keines vor Ablauf der Aufbewahrung)
+darf der Adapter je Mandant, Aussteller und Wert bis zum Ende des Prozesses behalten, eine verneinende nicht.
+
+Nennt der Aufrufer den Mandanten, prüft der Aufrufer die Mandanten des Ausstellers selbst, der Adapter allein die
+Erfassung über `acceptsTenant`. Ohne genannten Mandanten gilt die Abweichung des Ausstellers nie, der Adapter prüft mit
+der Voreinstellung: Der Rest „Aufrufer lässt `acceptsTenant` aus“ ist damit gemindert, denn ein Token ohne Mandanten
+wirkt für keinen Mandanten mit der Abweichung.
 
 ## Verglichene Alternativen
 
@@ -73,9 +82,11 @@ verneinende nicht.
 
 - Positiv: Kein Token wirkt für einen Mandanten ohne Ereignis; das Lastenheft bleibt unverändert; die Prüfung liegt
   am Adapter, der Rest der Initialisierung ändert sich nicht.
-- Negativ: Ein Mandant, den ein Prozess ohne die Abweichung anlegt, bleibt bei den Prozessen mit Abweichung abgewiesen,
-  bis eine Initialisierung mit der Abweichung das Ereignis anfügt; der Betreiber liest das in der Anleitung zur
-  Komposition. Ist die Kette nicht lesbar, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`.
+- Negativ: Jedes Token eines Mandanten ohne Ereignis löst einen Abruf der Kette aus, denn die verneinende Antwort wird
+  nicht behalten; der Re-Evaluierungs-Trigger nennt die Grenze. Ein Mandant, den ein Prozess ohne die Abweichung
+  anlegt, bleibt bei den Prozessen mit Abweichung abgewiesen, bis eine Initialisierung mit der Abweichung das Ereignis
+  anfügt; der Betreiber liest das in der Anleitung zur Komposition. Ist die Kette nicht lesbar, endet der Aufruf mit
+  `PERSISTENCE_UNAVAILABLE`.
 - Folgepflicht: Port `IssuerKeyRecordPort` mit seiner Umsetzung, die Prüfung je Mandant und der Fall `SEC-111`
   bekommen ihre Träger in der Roadmap; die Spezifikation führt sie bereits.
 
@@ -86,8 +97,10 @@ verneinende nicht.
 | Sicherheitsfall `SEC-111` | Mit Aussteller I (`rsaMinBits = 2048`) in Prozess P1 und ohne Abweichung in P2 nimmt P1 nach der Anlage eines Mandanten durch P2 kein Token von I für ihn an, bis eine Initialisierung von P1 das Ereignis anfügt | `make oidc-security-check` |
 
 Rot wäre der Fall, wenn der Adapter allein die Zeile der Installation befragte: P1 nähme dann das Token für den
-Mandanten an. **Nicht rot gesehen:** Es gibt noch keinen Code; der Fall liegt in der Spezifikation fest, und das Target
-steht als Soll-Zustand, bis der Code ihn trägt.
+Mandanten an. Weitere Fälle von `SEC-111`: ein Aufruf ohne Mandanten mit abweichendem Wert wird nicht angenommen, und
+zwei Prozesse mit verschiedenen abweichenden Werten lassen den Mandanten bei dem Prozess abgewiesen, dessen Wert die
+Kette nicht trägt. **Nicht rot gesehen:** Es gibt noch keinen Code; der Fall liegt in der Spezifikation fest, und das
+Target steht als Soll-Zustand, bis der Code ihn trägt.
 
 ## Re-Evaluierungs-Trigger
 
@@ -96,7 +109,9 @@ Erneut prüfen, wenn
 - `SEC-111` an einem Adapter scheitert;
 - ein Register laufender Prozesse entsteht (dann ist B neu zu bewerten);
 - ein Betreiber eine Heilung ohne Neustart verlangt (dann ist C neu zu bewerten);
-- die Abrufe die Datenhaltung belasten (Messgröße: Abrufe der Kette je Sekunde im Probelauf).
+- die Abrufe die Datenhaltung belasten (Messgröße: Abrufe je Sekunde der Datenhaltung im Lasttest nach
+  [`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)
+  belastend).
 
 ## Geschichte
 
