@@ -113,16 +113,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-072` liegt in `done/` (Bindung der IAM-Worker), die Messung des Bestands
-steht im Plan, und der Architect hat die Spec-Lücke zu `SPEC-279` Nr. 2 d) beantwortet; ist der Bestand rot, liegt die
-Entscheidung des Menschen vor: Umbau im Slice, befristete Ausnahme mit Folge-Slice oder Carveout.
+steht im Plan, und die Spec-Lücke zu `SPEC-279` Nr. 2 d) ist beantwortet: `SPEC-279` Nr. 4 (Zeile „Nr. 2 d)“ mit
+Absatz) legt die Regel fest, `SPEC-082` die Fälle `ARCH-NEG-23` (Kern-Worker, Beispiel in `blf-engine`) und
+`ARCH-NEG-24` (IAM-Worker, Beispiel in `open-iam-provisioning`) mit Aufbau und Gegenprobe. Der Architect hat die Regel
+mit a-check v0.26.0 über eine Kopie des Arbeitsbaums durchgerechnet: Der Bestand (`RecalculationWorker`,
+`ProcessWorker`, `ProvisioningWorker`) trägt 0 Funde; je Beispiel genau ein Fund in Zeile 3 (`forbidden-construct`),
+und ohne die Zeile der Schicht entfällt er. Die Regel ist ein Eintrag je Schicht unter `forbidden_constructs`, ein
+Schlüssel, den `.a-check.yml` noch nicht führt; ist der Bestand dennoch rot, liegt die Entscheidung des Menschen vor:
+Umbau im Slice, befristete Ausnahme mit Folge-Slice oder Carveout.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Regel zur Worker-Bindung lässt sich mit a-check nicht
   ausdrücken; sie wandert in einen Slice mit einem anderen Prüfer.
 - `in-progress` → `open` (blockiert — Carveout?):
-  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) wird anders angenommen oder
-  `SPEC-279` Nr. 2 d) bleibt ohne Antwort.
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) wird anders angenommen.
 
 ## 5. Closure-Trigger
 
@@ -143,6 +148,12 @@ dasteht.
   dritter Fall in dieser Welle macht den Eintrag zur Lücke — **Ausgang:** bei Closure.
 - Eine Mutation der neuen Zeile bleibt wirkungslos (`BEO-ALL/fitness-mutation-wirkungslos`); der Nachweis im Slice zeigt
   den roten Fall unter Mutation — **Ausgang:** bei Closure.
+- `forbidden_constructs` prüft einen Teilstring je Schicht: Ein Typ, dessen Name einen Port-Namen enthält, ist ein
+  Fehlbefund ohne Ausnahmeweg (`IamBackgroundWorkPort` enthält `BackgroundWorkPort`; die Listen der IAM-Module nennen
+  den Port des Kerns voll qualifiziert, `SPEC-279` Nr. 4) — **Ausgang:** bei Closure.
+- Die Verbotslisten der sieben Schichten führen die Namen der Zeile `HEX-05` ohne den erlaubten, und die geschlossene
+  Liste aus `SPEC-279` Nr. 1 (§1 Punkt 2) hat denselben Bestand: Wächst der Ausdruck der Port-Namen, wächst jede Liste
+  mit, sonst bleibt ein Name ungeprüft — **Ausgang:** bei Closure.
 - [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) steht auf `Proposed`; ohne Annahme
   ist ein weiteres Beispiel eine Änderung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
   (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
