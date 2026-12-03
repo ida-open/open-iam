@@ -1,8 +1,8 @@
 # CO-007: SecretProvider ohne alle Arten und ohne Anbindung in der Komposition
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-03. **Aufgelöst:** 2026-12-03.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -62,10 +62,10 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Fall je Art und Fall `PORT_NOT_CONFIGURED`, rot unter Mutation (Review von `slice-056`).
-- [ ] `slice-056` liegt in `done/`.
-- [ ] `make gates` grün.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [x] Fall je Art und Fall `PORT_NOT_CONFIGURED`, rot unter Mutation (Review und Verifikation von `slice-056`).
+- [x] `slice-056` liegt in `done/`. <!-- d-check:ignore (Move folgt) -->
+- [x] `make gates` grün.
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
 
 ## Geschichte
 
@@ -75,3 +75,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | 2026-12-02 | Bedingung des Starts ist [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 statt einer Ergänzung von [ADR-0062](../adr/0062-zugangsdaten-ueber-secretprovider.md) | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-18 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
 | 2026-12-02 | Statusvermerk der Entscheidung entfällt: [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) ist angenommen, das Format steht in der Spezifikation; die Bedingung des Starts ist erfüllt | — |
+| 2026-12-03 | Aufgelöst, `slice-056` in `done/`: `SecretValue` führt die vier Arten, die Basiskomposition nimmt den `SecretProvider` an, eine Referenz ohne Provider oder ohne Pfad endet mit `PORT_NOT_CONFIGURED`; der Provider der Referenzanwendung liest aus Dateien des Betriebs ([ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9) | [Review](../../reviews/2026-12-03-slice-056.md), [Verifikation](../../reviews/2026-12-03-slice-056-verifikation.md), Closure-Notiz von [`slice-056`](../planning/in-progress/slice-056-secretprovider-in-der-komposition.md) |

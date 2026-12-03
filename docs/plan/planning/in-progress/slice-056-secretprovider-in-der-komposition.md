@@ -54,23 +54,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SecretValue` führt `PASSWORD`, `BEARER_TOKEN`, `CLIENT_CREDENTIALS` und `KEY_AND_CERTIFICATE_CHAIN`; keine
+- [x] `SecretValue` führt `PASSWORD`, `BEARER_TOKEN`, `CLIENT_CREDENTIALS` und `KEY_AND_CERTIFICATE_CHAIN`; keine
       Textform nennt einen Wert (`SPEC-095` f) (3)); Fall je Art.
-- [ ] Die Basiskomposition nimmt den `SecretProvider` an und reicht ihn an die Connectoren; nennt die Konfiguration eine
+- [x] Die Basiskomposition nimmt den `SecretProvider` an und reicht ihn an die Connectoren; nennt die Konfiguration eine
       Referenz und ist kein Provider angebunden, endet die Initialisierung mit `PORT_NOT_CONFIGURED`; Fall rot unter
       Mutation. Der Provider der Referenzanwendung liest nach [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md)
       Nr. 9 aus Dateien des Betriebs.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -234,41 +234,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) wird anders angenommen als mit Nr. 9, sodass die
-  Komposition keinen Provider annimmt — **Ausgang:** bei Closure; Vorschlag: entfallen, denn die ADR steht auf
-  `Accepted` mit Nr. 9 und die Komposition nimmt den Provider an.
-
+  Komposition keinen Provider annimmt — **Ausgang:** entfallen; die ADR steht auf `Accepted` mit Nr. 9, und die
+  Komposition nimmt den Provider an (`Basiskomposition.binden`).
 - **Ausnahme des Providers:** `SecretUnavailable` verlässt `KeycloakTarget` unklassifiziert; `RETRYABLE` bzw.
   `OUTCOME_UNKNOWN` entsteht im Fang des Aufrufers (`OrderProcessor.read` und `execute`,
   [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 a)). Das ist keine Lücke der Spezifikation:
-`SPEC-095` f) (2) ist damit erfüllt, und es entsteht weder ein Fehlertyp am Port noch eine Abbildung im Connector. Ein
-Fall auf Auftragsebene und das Log halten es (Review F-1). **Ausgang:** entfallen als Lücke, begründet; die Closure
-bestätigt.
+  `SPEC-095` f) (2) ist damit erfüllt, und es entsteht weder ein Fehlertyp am Port noch eine Abbildung im Connector.
+  **Ausgang:** entfallen als Lücke; der Pflichtfall steht (`ProviderAusfallTest`: Lesen, vor und nach dem
+  schreibenden Aufruf, Log mit der Klasse der Ausnahme), P1 bis P4 sind rot.
 - **Referenz ohne Pfad bei anderen Providern:** Der Port kennt nur `resolve`; die Komposition prüft die Pfade allein
-  beim `DateiSecretProvider`. Akzeptiertes Negativ, Träger der Provider selbst. **Ausgang:** akzeptiert; Trigger: ein
-  zweiter Provider-Typ wird gebaut.
+  beim `DateiSecretProvider`. **Ausgang:** weiter offen; Trigger: ein zweiter Provider-Typ wird gebaut; Träger:
+  [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9, die den Provider der Referenzanwendung festlegt.
 - **Schlüssel gehört zum ersten Zertifikat und Signatur von `KEY_AND_CERTIFICATE_CHAIN`:** in der Spezifikation
   festgeschrieben (`SPEC-187` Nr. 13 a), `SPEC-095` f)). **Ausgang:** entfallen.
 - **Ein `HttpClient` je Zielkonfiguration:** Jede `ZielKonfiguration` baut einen eigenen `KeycloakTarget` mit eigenem
-  `HttpClient` (26 im Durchstich), wo vorher ein Connector alle Mandanten bediente. **Ausgang:** akzeptiert; Trigger:
-  die Laufzeit der Durchstiche steigt spürbar
-  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) nennt keine Zahl; Messgröße offen, dem
-  Planner gemeldet).
+  `HttpClient` (26 im Durchstich), wo vorher ein Connector alle Mandanten bediente. **Ausgang:** weiter offen;
+  Trigger: die Laufzeit der Durchstiche steigt spürbar; Träger:
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), die keine Grenze nennt — die
+  Messgröße ist offen (§7).
 - **Belegung der Zugangsdaten je Mandant** (`SPEC-357` Nr. 2 a); Review von `slice-048` F-1): Der Slice berührt sie
   nicht; `binden` und `DateiSecretProvider` führen `SecretRef` ohne Mandanten, der Durchstich bindet 26 Ziele an
-  dieselbe Referenz. **Ausgang:** weiter offen; Träger: Roadmap, Zeile `wave-003-persistenz`.
+  dieselbe Referenz. **Ausgang:** weiter offen; Träger: Roadmap, Zeile `wave-003-persistenz` („die Belegung der
+  Zugangsdaten je Mandant“).
 - **Datei der Durchstiche im gemounteten Verzeichnis:** Die Datei liegt im Laufverzeichnis, das in `keytool` und
   Keycloak eingebunden ist (Rechte 0600, je Lauf neu, vom `trap` des Skripts entfernt). **Ausgang:** akzeptiert;
   Trigger: die Datei bleibt nach dem Lauf liegen.
 - **Textform von `ClientCredentials`:** Sie nennt allein die Art, keine `clientId`: Das Lastenheft nennt die
   Zugangsdaten ohne Ausnahme, und die `clientId` gehört zu ihnen. **Ausgang:** entfallen (Entscheid des Architects,
-  Spezifikation und DoD wieder „kein Wert“); die Closure bestätigt.
+  Spezifikation und DoD wieder „kein Wert“); `M3b` ist rot.
 - Der Lauf wählte für `KEY_AND_CERTIFICATE_CHAIN` die Typen `PrivateKey` und `X509Certificate` im Port `blf-api`; die
   Spezifikation nennt sie jetzt (`SPEC-095` f)). **Ausgang:** entfallen.
-
 - **Rückruf `OFF` am Aufruf von `keycloak(...)`:** Der Parameter `revocation` ist ohne Begründung und Audit-Ereignis
   setzbar, obwohl `SPEC-293` `OFF` als Lockerung mit beidem nennt; ein Fall hält allein Voreinstellung `REQUIRE` und
-  Weitergabe. **Ausgang:** weiter offen; Träger: Roadmap, Zeile `wave-006-adapter` („Sichtbarkeit des abgeschalteten
-  Rückrufs“), Trigger wie dort.
+  Weitergabe. **Ausgang:** weiter offen; Träger: Roadmap, Zeile `wave-006-adapter` („die Sichtbarkeit des
+  abgeschalteten Rückrufs“), Trigger wie dort.
 - **Negativfälle je Art:** Der Pfad bis `JsonReader` ist für alle Arten derselbe (`load`); jede Art trägt leere,
   abgeschnittene und ungültige Dateien, eine art-spezifische Mutation fuhr der Lauf nicht. **Ausgang:** hingenommen.
 - **Fall `/dev/zero`:** Er hält das begrenzte Lesen als Absturz des Test-Executors, nicht als Zusicherung
@@ -288,12 +287,101 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `SecretValue` führt die vier Arten, die Basiskomposition nimmt den `SecretProvider` an, und
+  eine Referenz ohne Provider oder ohne Pfad endet vor dem ersten Zugriff auf die Datenhaltung mit
+  `PORT_NOT_CONFIGURED`; der `DateiSecretProvider` der Referenzanwendung liest nach
+  [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 aus Dateien des Betriebs. Review
+  (`docs/reviews/2026-12-03-slice-056.md`, `7112ee0b`: 0 HIGH, 3 MEDIUM, 2 LOW, 5 INFO) und Verifikation
+  (`docs/reviews/2026-12-03-slice-056-verifikation.md`, `27d67aa0`: 0 HIGH, 1 MEDIUM, 3 LOW, 5 INFO) fuhren die
+  Mutationen in Wegwerfkopien nach, statt der Tabelle des Bauers zu glauben: Das fand Stellen, die hielten, ohne dass
+  ein Fall rot wurde (N2, N4, N8, N17, N19, N21, N26, P1, P2). Alle haben jetzt einen Fall und sind je rot.
+- **Was ging anders als geplant:** (1) Der Plan nannte den Ausfall des Providers eine Lücke der Spezifikation (Fehlertyp
+  am Port); der Review (F-1) zeigte, dass es ein fehlender Fall war: Der Fang des Aufrufers erfüllt `SPEC-095` f) (2),
+  `ProviderAusfallTest` und ein Log mit der Klasse der Ausnahme schließen es. Die Entscheidung „kein Connector-Mapping“
+  steht: Nur der Aufrufer weiß, ob ein schreibender Aufruf gesendet ist; w1 zog die Gegenentscheidung zurück.
+  (2) Voreinstellung `REQUIRE` für den Rückruf, `OFF` nur ausdrücklich (F-2). (3) Begrenztes Lesen der Datei, Rechte
+  0600 für die Datei der Durchstiche (F-9, F-10). (4) **F-8, die Textform von `ClientCredentials`, wurde zweimal
+  entschieden.** Erst nannte der Architect die `clientId` die öffentliche Kennung des Clients und kein Geheimnis: DoD
+  Zeile 1 sagte „geheimen Wert“ (Präzisierung vor der Closure), und `8f27d768` nahm die `clientId` aus `SPEC-095` f) (3)
+  aus. Dann nahm w1 es zurück, fail-closed und „Lastenheft sticht“:
+  [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) und die Zusagen der übrigen
+  Ziele nennen Zugangsdaten ohne Ausnahme, und die `clientId` gehört zu den Zugangsdaten eines Clients. Jetzt nennt die
+  Textform allein die Art (`4e5bddbd`, `M3b` rot), `SPEC-095` f) (3) steht wieder bei „Kein Wert erscheint …“ mit
+  der Historie-Zeile „auch keine clientId“ (`9459082f`; die Zeile von `8f27d768` bleibt als Protokoll), und DoD Zeile 1
+  sagt wieder „keine Textform nennt einen Wert“ (`41dc38b5`). (5) Verifikation V-1 (Mutationstabelle: acht Zeilen mit
+  zerstörtem Ende, drei Zählungen unter dem Lauf) berichtigte der Bauer vor der Closure; ich las die Tabelle gegen die
+  Läufe der Verifikation (P1 bis P4, N17, N19, N21, M14 bis M17, M20, M3, M4, M11, N2, N4, N8, N26, F9a, F9b, L1):
+  stimmig.
+  V-2 (Negativfälle je Art) trägt die Nacharbeit, V-3 (121 Zeichen) ebenso. (6) Die Grenze von 200 Zeichen je Zelle in
+  `harness/README.md` §Sensors (d-check `cell-max-chars`) kostete in den zwei Zeilen der Durchstiche eine
+  Fall-Aufzählung: „Realm ohne Attribut“ steht in der Beschreibung nicht mehr, die Prüfung bleibt.
+- **Belege der Closure:** Die Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+  liefen auf dem Hauptzweig-Commit `c67fb01f` je mit Exit 0, Docker davor leer (Meldung des Architects; ich habe sie
+  nicht neu gefahren, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b)). Der
+  Beleg des Bauers (`f10747b6`, Vorgänger von `39ca097a`) gilt nicht mehr: Seit `39ca097a` änderten sich außer
+  Markdown allein `blf/ports/blf-api/src/main/kotlin/.../Secrets.kt` (`toString`),
+  `blf/ports/blf-api/src/test/kotlin/.../SecretValueTest.kt`,
+  `referenzanwendung/src/test/kotlin/.../DateiSecretProviderTest.kt` und die Stempel unter `stempel/`; nach `c67fb01f`
+  keine Nicht-Markdown-Datei (`git diff --name-only c67fb01f HEAD`). `make gates`: im Closure-Arbeitsbaum auf `5b6ca55c`
+  mit dem Inhalt dieser Closure Exit 0 (35 s; die Stempel unter `stempel/` wurden übernommen, keiner änderte sich).
+- **Vorbehalte:** Review und Verifikation sind „gleiche Maschine, anderer Kontext“ (Modul 8): Bauer, Reviewer und
+  Verifier sind Subagenten derselben Maschine, ein blinder Fleck aus derselben Quelle ist nicht ausgeschlossen. Die
+  Closure-Notiz liest kein Reviewer der eigenen Notiz (der Planner schrieb sie). **Nacharbeit nach der Verifikation hat
+  niemand nachgelesen:** `8f27d768` (zurückgenommen), `deadfdbe` (Fälle, Plan, Sensors-Zeilen), `4e5bddbd` (Code und
+  Test der Textform; `M3b` fuhr nur der Bauer), `41dc38b5` (Plan). Der Review las `5da73d7a`, die Verifikation
+  `39ca097a`.
+- **Zweitleser der Spec-Commits** (`implement-slice.md` Schritt 21): `66becb33` (Signatur der vierten Art, Paarung nicht
+  geprüft; zwei Sätze): von der Verifikation gelesen und von w1 zweitgelesen (Angabe des Auftrags der Closure; im Repo
+  steht dazu kein Report, `git log` ohne Eintrag). `9459082f` (Spec-Revert: „Kein Wert erscheint …“): von w1
+  zweitgelesen, kein Befund, deckt die Zusagen des Lastenhefts (Quelle: Kanalmeldung des Zweitlesers, kein Report).
+  `8f27d768` (`clientId` ausgenommen) hatte keinen Zweitleser; `9459082f` nimmt ihn zurück.
+- **Doku-Update:** ja. `docs/developer/bauen-und-testen.md` nennt die Quelle der Zugangsdaten der Durchstiche (Datei des
+  Laufs, Eigenschaft `openiam.keycloak.secretFile`) und `PORT_NOT_CONFIGURED`; `harness/README.md` §Sensors trägt in den
+  Zeilen von `make durchstich-keycloak` und `make durchstich-ganzer-weg` die Bindung an
+  [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md). Die Nutzerdoku nennt die vier Arten schon.
+- **Benannt statt gebaut (`dod-sagt-ungebautes-zu`):** Ich las jede DoD-Zeile gegen „Benannt statt gebaut“ und §1:
+  keine sagt zu, was dort steht. Nicht gebaut und nicht zugesagt: die Weitergabe von `trustAnchors` an den Connector
+  (kein Fall beobachtet sie), die Weitergabe an andere Provider-Typen (§6, weiter offen), der Executor-Absturz bei F9b
+  statt einer Zusicherung (§6, hingenommen), ein Connector, der `RETRYABLE` selbst meldet, die Port-Contract-Fixtures
+  (`wave-006-adapter`), die Prüfung der Paarung von Schlüssel und Zertifikat (`SPEC-187` Nr. 13 a)). Die Klasse trifft
+  nicht zu.
+- **CO-007:** aufgelöst. Der Trigger ist eingetreten (`slice-056` in `done/`, vier Arten, Anbindung,
+  `PORT_NOT_CONFIGURED`); Status, Verifikationskästchen, Geschichte und die Register der Carveouts im README sind
+  nachgezogen, die Datei geht per reinem `git mv` nach `docs/plan/carveouts/done/`. `CO-008` nennt weder `CO-007` noch
+  `slice-056` (grep: 0 Treffer).
+- **Steering-Loop-Eintrag:** Keine neue Regel, kein neuer Sensor, eine benannte Spec-Lücke offen (Messgröße unten).
+  Sieben Fälle tragen vorhandene, verkörperte Klassen; die Zahl der Belege steht dahinter:
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-3 bis F-5; nun 37 Belege: die Regel trug, der Review fuhr die Mutationen),
+  `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (F-2; 6), `BEO-ALL/zusage-ohne-prueffall` (F-1, V-2; 16),
+  `BEO-ALL/plan-tabelle-neben-dem-code` (V-1; 18), `BEO-ALL/uebergebener-befund-ohne-traeger` (F-6, F-7; 27),
+  `BEO-ALL/spec-commit-nach-dem-review` (drei Spec-Commits; 17), `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-5; 7).
+  **Über der Schwelle und nicht verkörpert:** `BEO-ALL/randwert-ohne-fall` erreicht mit diesem Slice **3** Belege
+  (`slice-066`, `slice-108`, `slice-056`: Größengrenze `MAX_BYTES`, F-9), Stand offen. Ich verkörpere sie nicht: Der
+  Lese-Schritt (Modul 6, `/close-welle` Schritt 3; ohne laufende Welle löst ihn nach `implement-slice.md` Schritt 25 die
+  Slice-Closure selbst aus, Herkunfts-Anker dann `seit slice-056`) gehört dem Operator zur Entscheidung; Träger bis
+  dahin: die Closure der nächsten Welle (Roadmap, `wave-002-ports`). Zuordnung nach der Definition der Klasse: Der
+  Review nannte F-4 und F-5 `randwert-ohne-fall`; sie zählen hier unter `tragende-stelle-ohne-fall`, weil nur F-9 eine
+  Grenze betrifft.
+- **Neue Beobachtung:** `BEO-ALL/spec-satz-lockert-zusage-des-lastenhefts` (F-8: Ein Satz der Spezifikation nahm die
+  `clientId` von der Zusage aus, die das Lastenheft für Zugangsdaten ohne Ausnahme nennt; erst w1 las gegen das
+  Lastenheft und nahm ihn zurück). Die nächste vorhandene Klasse, `spezifikation-ueber-das-lastenheft-gebaut`, hat
+  ein Gate zum Gegenstand; ich habe sie nicht ausgedehnt. Ein Beleg, Stand offen.
+- **Beobachtungs-Register (`../observations/`):** neun Belege `evidence/slice-056.md`, je einer in den acht genannten
+  Klassen und der neuen. Keine weitere Beobachtung.
+- **Die drei Paarungen:** (a) *Anker*: kein Eintrag trägt `liegt in`, nichts ist verkörpert, die Prüfung ist leer;
+  (b) *Folge-Slice*: keiner genannt; die Träger der „weiter offen“-Ausgänge sind Roadmap-Zeilen von
+  `wave-003-persistenz` und `wave-006-adapter` (beide vorhanden, Wortlaut geprüft),
+  [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) und
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md);
+  (c) *Register*: alle genannten `BEO-ALL/…` existieren als Verzeichnis, jedes trägt ein nicht leeres `evidence/`.
+  Das Kästchen steht nach [ADR-0075](../../adr/0075-offene-dod-haken-in-abgeschlossenen-plaenen-als-gate.md) Nr. 5
+  gesetzt; die Welle-Closure prüft die Paarungen in der Sache.
+- **Folge-Slices:** keiner angelegt; kein „weiter offen“ ohne Träger. Zu klären (Operator): die Messgröße für den
+  Trigger des `HttpClient` je Zielkonfiguration
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) nennt keine Zahl)
+  und der Lese-Schritt zu `randwert-ohne-fall`.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt (fünf entfallen, vier weiter offen mit Träger, eines
+  akzeptiert mit Trigger, zwei hingenommen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
