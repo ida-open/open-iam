@@ -67,7 +67,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Gebaute:** Die Atomarität bei Quarantäne und Verwerfen belegen Fälle gegen das Double `RecordingAuditWriter`,
       nicht gegen PostgreSQL, und `GanzerWegTest` belegt dort allein `VERIFIED`; `SOURCE_OBJECT_DELETED` und
       `TARGET_REMOVED` als Gründe des Verwerfens sind nicht gebaut. Träger beider Grenzen ist die Zeile
-      `wave-005-iam` der [Roadmap](roadmap.md), §6 führt sie.
+      `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), §6 führt sie.
 - [x] `verification.assignments` führt allein gelesene Zuordnungen innerhalb der Positivliste (`SPEC-451` Nr. 3); Fall
       mit einer Rolle außerhalb im Ziel. Ob eine Zuordnung zur Positivliste gehört, entscheiden die Vergleichsregeln des
       Ziels (`SPEC-452` Nr. 2 e)), nicht die Gleichheit von `TargetGrant`, auch vor dem Aufruf.
@@ -255,22 +255,22 @@ dasteht.
   Prüfung gegen die Menge), F-7 und Verifikation V-4 (`SCOPE_VIOLATION` und fünf weitere Codes der Menge ohne Fall;
   V16 und V17 blieben grün) fanden sie; Fälle und Mutationen M22 bis M34 liegen im Code (`3f976afa`, `e580a332`,
   `bbdd4da6`, `1ba43ad6`, `4c1165f9`). Der Fall zu `SCOPE_VIOLATION` ist gebaut. Register: `evidence/slice-051.md`.
-- Grenze: `GanzerWegTest` belegt gegen PostgreSQL allein `VERIFIED`, Quarantäne und Verwerfen belegt das Double
-  (siehe „Benannt statt gebaut“) — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md) („der Atomarität von Quarantäne und Verwerfen mit dem Ereignis gegen PostgreSQL, dem
-  Ergebnis-Audit im ganzen Weg über `VERIFIED` hinaus“).
+- Grenze: `GanzerWegTest` belegt gegen PostgreSQL allein `VERIFIED`, Quarantäne und Verwerfen belegt das Double (siehe
+  „Benannt statt gebaut“) — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md) („der Atomarität von Quarantäne und Verwerfen mit dem Ereignis gegen PostgreSQL,
+  dem Ergebnis-Audit im ganzen Weg über `VERIFIED` hinaus“).
 - Grenze: `SOURCE_OBJECT_DELETED` und `TARGET_REMOVED` beim Verwerfen fehlen — **Ausgang: weiter offen**, Träger die
-  Zeile `wave-005-iam` der [Roadmap](roadmap.md) („den Übergängen `SOURCE_OBJECT_DELETED` und `TARGET_REMOVED` im
-  Ergebnis-Audit der Aufträge“).
+  Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) („den Übergängen `SOURCE_OBJECT_DELETED` und
+  `TARGET_REMOVED` im Ergebnis-Audit der Aufträge“).
 - Grenze: Der Auftrag speichert einen fremden `reasonCode` eines Connectors unverändert (`lastReasonCode`); allein das
-  Ereignis begrenzt ihn auf die Menge nach `SPEC-139` — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam`
-  der [Roadmap](roadmap.md) (mit dieser Closure nachgezogen: „der Begrenzung von `lastReasonCode` des Auftrags auf die
-  Menge nach `SPEC-139`“). Trigger: ein Connector meldet einen Code außerhalb der Menge.
-- Bei der Closure aufgenommen (Verifikation V-5): Der Wächter `current.state != next.state` in `OrderWriter` hat
-  keinen Fall; die Mutation ist äquivalent, weil kein Weg einen Auftrag von `VERIFIED`, `QUARANTINED` oder `DISCARDED`
-  auf denselben Zustand schreibt — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md) (mit dieser Closure nachgezogen: „einem Fall zum Wächter `current.state != next.state` in
-  `OrderWriter` mit der Wiederaufnahme eines Auftrags“).
+  Ereignis begrenzt ihn auf die Menge nach `SPEC-139` — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md) (mit dieser Closure nachgezogen: „der Begrenzung von `lastReasonCode` des
+  Auftrags auf die Menge nach `SPEC-139`“). Trigger: ein Connector meldet einen Code außerhalb der Menge.
+- Bei der Closure aufgenommen (Verifikation V-5): Der Wächter `current.state != next.state` in `OrderWriter` hat keinen
+  Fall; die Mutation ist äquivalent, weil kein Weg einen Auftrag von `VERIFIED`, `QUARANTINED` oder `DISCARDED` auf
+  denselben Zustand schreibt — **Ausgang: weiter offen**, Träger die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md) (mit dieser Closure nachgezogen: „einem Fall zum Wächter `current.state !=
+  next.state` in `OrderWriter` mit der Wiederaufnahme eines Auftrags“).
 
 ## 7. Closure-Notiz
 
@@ -355,10 +355,10 @@ gelesen. Gebaut hat den Slice open-iam-w3, das Review schrieb w2, die Verifikati
   - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-1, F-6: Grenzen mit dem Träger „Roadmap-Zeile“, die sie nicht nannte)
   - `BEO-ALL/spec-commit-nach-dem-review` (V-2: `fbe6ea33` ohne Leser, bis w2 zweitlas)
   - `BEO-ALL/plan-tabelle-neben-dem-code` (F-5: Mutationstabelle zerfällt; V-6: Zahlen vom ersten Stand)
-  - Keine Klasse trifft: F-8, V-5, V-7 und V-8 (INFO, benannte Grenzen und Beschreibungen).
+  - Keine Klasse trifft: F-8, V-7 und V-8 (INFO, benannte Grenzen und Beschreibungen).
   - Schwelle 3: Alle sechs stehen darüber und sind verkörpert; der Lese-Schritt hat nichts Neues zuzuweisen.
-- **Folge-Slices:** keine neuen. Träger der Grenzen ist die Zeile `wave-005-iam` der [Roadmap](roadmap.md) (kein
-  Slice, keine Datei).
+- **Folge-Slices:** keine neuen. Träger der Grenzen ist die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md) (kein Slice, keine Datei).
 - **Carveouts:** [CO-005](../../carveouts/CO-005-provisionierung-ohne-audit.md) ist aufgelöst (Trigger eingetreten mit
   diesem Slice in `done/`) und liegt in `carveouts/done/`; in
   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-9 aufgelöst.
