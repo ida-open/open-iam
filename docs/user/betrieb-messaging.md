@@ -191,6 +191,7 @@ die Zustellung nach dem dauerhaften Verlust eines Knotens samt Datenträger weit
 |---|---|---|
 | `recalculation` | Neuberechnungsaufträge aus Änderungen anlegen | im JVM-Prozess, der diesen Verbraucher bindet |
 | `process` | Prozesse auslösen und auf Ereignisse warten; sie erhält alle Ereignistypen | im JVM-Prozess, der die Prozessausführung bindet |
+| `consumer` | die ausdrücklich [erklärten Verbraucher](komposition.md#verbraucher-neben-dem-broker-ausdrücklich-erklären) der Anwendung; sie erhält die Typen dieser Verbraucher | im JVM-Prozess, der Verbraucher bei der Initialisierung erklärt |
 
 ### Nachschlagen: Rechte am Broker
 

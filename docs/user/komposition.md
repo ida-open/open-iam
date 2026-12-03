@@ -340,7 +340,9 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 
 1. Binden Sie einen Messaging-Adapter (`blf-messaging-kafka`, `blf-messaging-nats` oder Ihren eigenen). Ein Prozess
    bindet höchstens einen, und alle Prozesse verwenden denselben Broker. Melden Sie dabei keinen `LocalEventConsumer`
-   an: Die Initialisierung scheitert sonst mit `EVENT_CONFIGURATION_INVALID`.
+   an, außer Sie erklären ihn ausdrücklich
+   ([Verbraucher neben dem Broker](#verbraucher-neben-dem-broker-ausdrücklich-erklären)): Die Initialisierung scheitert
+   sonst mit `EVENT_CONFIGURATION_INVALID`.
 2. Setzen Sie `INSTALLATION_ID` und
    [richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
    sich mit einer eigenen Identität (mTLS oder gleichwertig), deren Rechte allein seine Ziele und Abonnements umfassen.
@@ -367,6 +369,48 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 
 **Grenzen:** Ein Prozess wartet nicht darauf, was ein anderer mit weiteren Modulen anwendet. Wie Sie die Services
 bereitstellen (Container, Orchestrierung), entscheidet Ihre Plattform; das Framework schreibt sie nicht vor.
+
+## Verbraucher neben dem Broker ausdrücklich erklären
+
+**Anlass:** Ihr Prozess hat einen Messaging-Adapter und soll trotzdem in der eigenen Anwendung auf Ereignisse reagieren.
+Ohne Erklärung scheitert die Initialisierung mit `EVENT_CONFIGURATION_INVALID`, sobald ein `LocalEventConsumer`
+angemeldet ist.
+
+**Voraussetzungen:** ein gebundener Messaging-Adapter und `INSTALLATION_ID`; Sie dürfen im Broker die Rechte für das
+Abonnement der Rolle `consumer` vergeben
+([Rollen](betrieb-messaging.md#nachschlagen-verbraucherrollen)).
+
+**Schritte:**
+
+1. Melden Sie jeden Verbraucher wie sonst vor `initialize` an (`consumerId`, Ereignistypen).
+2. Nennen Sie bei `initialize` alle angemeldeten Verbraucher in `InitializationRequest.brokerConsumers { consumerIds }`.
+   Die Liste ist nicht leer und stimmt genau mit den angemeldeten Verbrauchern überein: Fehlt einer, oder nennt sie eine
+   Kennung ohne Verbraucher, scheitert `initialize` mit `EVENT_CONFIGURATION_INVALID`, und nichts wird angelegt.
+3. Erklären Sie in jedem Prozess dieselben Verbraucher. Das Framework vergleicht es nicht über Prozesse hinweg.
+4. Machen Sie die Verbraucher idempotent.
+
+**Erfolg:** Der Bericht nennt die Verbraucher in `brokerConsumers`; der Broker führt das Abonnement
+`blf_<INSTALLATION_ID>_consumer`. Jedes Ereignis erreicht Ihre Verbraucher, nachdem der Broker den Versand bestätigt
+hat: mindestens einmal, ohne zugesagte Reihenfolge, auf **einem** Prozess, der die Erklärung abgegeben hat, nicht auf
+allen. Der Versand der Zeile hängt nicht von Ihren Verbrauchern ab.
+
+**Nicht zugesagt:**
+
+- Ein Ereignis, solange der Broker nicht erreichbar ist.
+- Ein Ereignis, das vor Ihrer Erklärung versandt wurde. Legt erst diese Initialisierung das Abonnement an, liest es ab
+  der ältesten bewahrten Nachricht; später hinzugefügte Verbraucher erhalten Früheres nicht.
+- Dass ein Verbraucher den anderen nicht aufhält: Ein Verbraucher, der dauerhaft nicht annimmt, hält spätere
+  Nachrichten der Rolle auf, auch für die übrigen. Prozesse und Neuberechnung bleiben unberührt. Überwachen Sie
+  `blf.events.delivery.failed` und die Warnungen im Protokoll.
+- Eine Zustellung an einen Prozess ohne Messaging-Adapter: Dort wirkt die Erklärung nicht, und die Verbraucher stellen
+  wie im [Betrieb in einem JVM-Prozess](#alles-in-einem-jvm-prozess-betreiben) zu.
+
+**Wenn es scheitert:** `EVENT_CONFIGURATION_INVALID` (Verbraucher und Erklärung stimmen nicht überein),
+`INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt). Ein Ereignis mit verändertem Inhalt oder nach Ablauf
+der Aufbewahrungsfrist erreicht keinen Verbraucher; es zählt in `blf.events.rejected`.
+
+**Rückzug:** Nennt eine spätere Initialisierung keine Erklärung, nimmt der Prozess das Abonnement nicht mehr; es bleibt
+beim Broker, bis Sie es entfernen.
 
 ## Den Mandanten eines Aufrufs bestimmen
 
@@ -575,28 +619,42 @@ auslösende Person geht in die Urheber der Instanz ein.
 aufgerufen wird, und erhält allein Mandant, Instanz- und Korrelationskennung. Ist sie nicht erreichbar, warten die
 Instanzen. **Gegen Code im selben Prozess ist die Fortsetzung nicht geschützt:** Er kann sie auslösen.
 
-## Gescheiterte Neuberechnungen wiederaufnehmen
+## Gescheiterte Neuberechnungen wiederaufnehmen oder verwerfen
 
 **Anlass:** Ein Neuberechnungsauftrag hat seine Versuche erschöpft und steht in `QUARANTINED`; die Metrik
 `blf.recalculation.quarantined` zählt solche Aufträge.
 
-**Voraussetzungen:** Sie dürfen `recalculation.resume` am Objekt des Auftrags
-([Aktionen](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung)) und das Objekt
-lesen (`object.read`); ohne Leserecht fehlt der Auftrag in `list`, und `resume` ist `ACCESS_DENIED`.
+**Voraussetzungen:** Sie dürfen `recalculation.resume` am Objekt des Auftrags, für die Wiederaufnahme und das
+Verwerfen, und das Objekt lesen (`object.read`)
+([Aktionen](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung)); ohne
+Leserecht fehlt der Auftrag in `list`, und `resume` und `discard` sind `ACCESS_DENIED`.
 
 **Schritte (`RecalculationJobPort`):**
 
 1. Listen Sie die Aufträge mit `list`, etwa gefiltert nach `QUARANTINED`.
 2. Beheben Sie die Ursache.
 3. Nehmen Sie den Auftrag mit `resume` und einer `commandId` wieder auf.
+4. Lässt sich die Ursache nicht beheben, verwerfen Sie den Auftrag mit `discard` und einer `commandId`. Verwerfen Sie
+   nur, wenn Sie den Wert danach selbst bestimmen oder bestimmen lassen können: Ein verworfener Auftrag rechnet nie.
 
-**Erfolg:** Der Auftrag steht wieder an, mit zurückgesetztem Versuchszähler; die Wiederaufnahme steht im Audit.
+**Erfolg:** Nach `resume` steht der Auftrag wieder an, mit zurückgesetztem Versuchszähler. Nach `discard` steht er in
+`DISCARDED`, und kein Aufruf nimmt ihn wieder auf. Beides steht im Audit als `RECALCULATION_DECISION` (`RESUMED`
+bzw. `DISCARDED`).
 
-**Grenze:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
+**Grenze der Wiederaufnahme:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
 Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
 
-**Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag),
-`RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`). Verwerfen lässt sich ein Auftrag nicht.
+**Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach
+den Wert `UndeterminedValue`. Auf ihm beruht weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das
+ihn liest, trifft zu. Das gilt, bis die nächste Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe)
+oder eine berechtigte Person den Wert bestätigt, wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht,
+wer zu den Urhebern gehört; sind die Urheber unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass
+nach dem Verwerfen eine Berechnung ansteht: Ohne Änderung einer Eingabe rechnet nichts.
+
+**Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag; bei einem vorhandenen Auftrag
+erfasst das Audit die Ablehnung), `RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`, auch
+ein verworfener nicht), `PERSISTENCE_UNAVAILABLE` (nichts ist geändert, der Auftrag bleibt in `QUARANTINED`; wiederholen
+Sie mit derselben `commandId`). Das Framework verwirft nie von selbst, auch nach keiner Frist.
 
 ## Telemetrie und Protokoll anbinden
 
@@ -786,6 +844,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |
+| `EVENT_CONFIGURATION_INVALID` | Ein ungültig angemeldeter Verbraucher; mit Messaging-Adapter ein angemeldeter Verbraucher, den die [Erklärung](#verbraucher-neben-dem-broker-ausdrücklich-erklären) nicht nennt, oder eine Erklärung ohne ihn | Verbraucher und Erklärung angleichen |
 | `MESSAGING_CONFIGURATION_INVALID` | Ein erreichbarer Broker verletzt eine Anforderung (nennt Ziel und Einstellung) | [Broker korrigieren](betrieb-messaging.md#eine-gescheiterte-prüfung-des-brokers-beheben) |
 | `NOT_INITIALIZED` | Ein Aufruf eines Driving Ports, bevor der Zustand `READY` ist | Erst initialisieren |
 | `INITIALIZATION_STATE_INVALID` | Aufruf während der Initialisierung, nach dem Abschalten oder nach `READY` mit anderer Anfrage; ungültige `restoreId` | Nur einmal je Komposition mit gleicher Anfrage rufen |
