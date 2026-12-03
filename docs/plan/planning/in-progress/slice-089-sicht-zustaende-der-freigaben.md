@@ -128,19 +128,17 @@ Kanten und ihre Stütze in der Spezifikation:
   Nr. 5 f); „alle Endzustände sind endgültig“ und „jeder andere Übergang ist `PRINCIPAL_REQUEST_STATE_INVALID`“: unter
   der Tabelle.
 
-Lücken der Spezifikation (nicht Diagramminhalt; Träger: ein eigener Slice in `open/`, den die Closure anlegt):
+Lücken der Spezifikation (nicht Diagramminhalt): Lücke 1 bis 3 sind in der Spezifikation geschlossen (Stand 2026-12-03),
+ohne Träger-Slice; der Plan führt sie nicht fort.
 
-1. `SPEC-356` Nr. 4 nennt den Zustand nicht, in dem ein Vorschlag einer Quellenkonfiguration entsteht, und ordnet die
-   Zielzustände von `approve`, `reject` und Rücknahme nicht zu; sie ergeben sich allein aus den Namen der Zustandsmenge
-   (Nr. 1) und der Audit-Zeile `SOURCE_CHANGE` (`SPEC-366` Nr. 3). Das Diagramm zeichnet die drei Übergänge nach den
-   Namen und **keine Anfangskante**.
-2. `SPEC-346` Nr. 5 g), Satz „Ebenso entfallen: eine offene Anforderung, deren Principal oder Zeile eine andere
-   wirksame Änderung betrifft, beim Löschen einer betroffenen Identität (Nr. 7) und nach einem Restore (Nr. 8)“,
-   nennt für die erste Alternative den Auslöser nicht ausdrücklich; `GOV-E2E-017` („Änderung eines Principals zwischen
-   Anforderung und Zustimmung … die betroffene Anforderung ist `LAPSED`“) stützt die Kante, die das Diagramm trägt.
-3. `SPEC-408` Nr. 8 und `SPEC-357` Nr. 4 b) setzen bei `TARGET_REMOVED` „die offene Änderung“ auf `EXPIRED`, ohne die
-   Art zu nennen; mit Nr. 2 d) (höchstens eine `PENDING` je Ziel) ist es die eine offene Änderung. Das Diagramm zeichnet
-   die Kante ohne Einschränkung auf eine Art, wie Nr. 8 sie führt.
+1. `SPEC-356` Nr. 4 nannte den Zustand nicht, in dem ein Vorschlag einer Quellenkonfiguration entsteht, und die
+   Zielzustände von `approve`, `reject` und Rücknahme: in der Spezifikation geschlossen (Stand 2026-12-03). Das Diagramm
+   zeichnet die drei Übergänge nach den Namen und **keine Anfangskante**.
+2. `SPEC-346` Nr. 5 g) nannte für „eine andere wirksame Änderung“ den Auslöser nicht: in der Spezifikation geschlossen
+   (Stand 2026-12-03); er ist die Änderung der Zuordnung des Principals oder der Zeile.
+3. `SPEC-408` Nr. 8 und `SPEC-357` Nr. 4 b) nannten bei `TARGET_REMOVED` die Art der offenen Änderung nicht: in der
+   Spezifikation geschlossen (Stand 2026-12-03); jede offene Änderung des Ziels wird `EXPIRED`, gleich welcher Art. Das
+   Diagramm zeichnet die Kante ohne Einschränkung auf eine Art.
 4. Keine Aussage der Spezifikation zu offenen Vorschlägen von Rolle, Angebot oder Quelle bei Restore: keine Kante
    gezeichnet.
 
