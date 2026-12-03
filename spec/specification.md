@@ -11487,7 +11487,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
        | Hilfsklasse | Felder, die die Abbildung nennt |
        |---|---|
        | `posixAccount` | `uid`, `uidNumber`, `gidNumber`, `homeDirectory` |
-       | `ldapPublicKey` | `sshPublicKey` |
+       | `ldapPublicKey` | `uid`, `sshPublicKey` |
 
      - (2) **Gesperrt** ist jede andere Klasse, ohne Freischaltung: auch eine, die Zustand, Anmeldung oder
        Mitgliedschaft steuert (etwa `shadowAccount`, `sambaSamAccount`, `krbPrincipalAux`, `simpleSecurityObject`),
