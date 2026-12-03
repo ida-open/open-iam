@@ -124,7 +124,10 @@ emittierten Durchsetzungsschicht):
 
 ## Implementieren und gaten (Modul 9, Schritte 5–6)
 
-14. Die kleinste sinnvolle Änderung implementieren.
+14. Die kleinste sinnvolle Änderung implementieren. **In diesem Repo:** Neue und geänderte Kotlin-Zeilen in `src/main`
+    unter `blf/` und `iam/` sind höchstens 120 Zeichen lang, bis ein Gate die Grenze hält (die Regel `MaxLineLength` folgt
+    der Annahme von
+    [ADR-0076](../../docs/plan/adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md)); Durchsetzung: Review. · seit slice-111
 15. Zuerst den engsten nützlichen Gate laufen lassen (z. B. eine Testdatei / ein Gate).
 16. `make gates` laufen lassen.
 

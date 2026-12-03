@@ -117,6 +117,11 @@ Tippfehler, unbenutzte Imports.
   ersetzte oder der nur lokal lag (`git merge-base --is-ancestor <hash> origin/main` scheitert); genannt wird ein Hash
   auf `main` oder ein Pfad (AGENTS.md §3.7, „ein auflösbares Feld“). · seit slice-082
 
+- **Kotlin-Zeile über 120 Zeichen** — eine neue oder geänderte Zeile in `src/main` unter `blf/` oder `iam/` ist länger
+  als 120 Zeichen (Zeichen, nicht Bytes; Importe zählen). Kein Gate hält die Grenze, bis die Regel `MaxLineLength` nach
+  der Annahme von ADR-0076 eingeschaltet ist; bis dahin hält sie das Review. Durchsetzung: Review; Auflösungs-Trigger:
+  ADR-0076 `Accepted`. · seit slice-111
+
 **INFO** — Hinweis ohne erwartete Aktion (z. B. „diese Stelle hat ein passendes
 ArchUnit-Pendant, das du nicht kennst").
 
