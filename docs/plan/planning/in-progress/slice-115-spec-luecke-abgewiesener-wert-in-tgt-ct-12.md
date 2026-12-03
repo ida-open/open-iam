@@ -77,9 +77,10 @@ Port-Vertrag bleibt.
 | Ziel | Gegenstand schreibt Werte | Feld als `attributes[].target` zulässig | Fall 1, abgewiesener Wert |
 |---|---|---|---|
 | `azure`, `kubernetes` | Zuordnungen allein (`SPEC-146` Nr. 1) | nein: jedes Attribut fest gesperrt | `notApplicable` |
-| `jdbc:postgresql` `ACCOUNTS_AND_ROLES` | Konten und Rollen | nein: jedes Feld einer Rolle fest gesperrt | `notApplicable` |
-| `aws-identity-center`, `vault` | Identitäten | ja: die Tabelle sperrt nur die genannten Felder | führt den Fall |
-| `keycloak`, `scim`, `ldap`, `active-directory`, `aws-iam`, `google`, `successfactors`, `jdbc:postgresql` `APPLICATION_TABLES` | Stammdaten, Attribute, Spalten | ja | führt den Fall | `PROV-E2E-019` (c) sagt schon „Ziel ohne … Attribute“ und braucht keine Änderung: Dasselbe Kriterium, in anderen
+| `aws-identity-center`, `vault`, `jdbc:postgresql` `ACCOUNTS_AND_ROLES` | Identitäten bzw. Konten und Rollen | ja: die Tabelle sperrt nur die genannten Felder | führt den Fall |
+| `keycloak`, `scim`, `ldap`, `active-directory`, `aws-iam`, `google`, `successfactors`, `jdbc:postgresql` `APPLICATION_TABLES` | Stammdaten, Attribute, Spalten | ja | führt den Fall |
+
+`PROV-E2E-019` (c) sagt schon „Ziel ohne … Attribute“ und braucht keine Änderung: Dasselbe Kriterium, in anderen
 Worten. Alle Stellen mit `TGT-CT-12` und `notApplicable` in `spec/` und `docs/` nach der Änderung gegrept: keine weitere
 nennt den Fall 1; im Code stehen zwei Kommentare, siehe §6.
 
