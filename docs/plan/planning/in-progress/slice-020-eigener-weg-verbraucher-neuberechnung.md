@@ -158,7 +158,7 @@ dasteht.
   einen ausdrücklich erklärten Verbraucher zu. Plan-Annahme (dritte Möglichkeit des Konflikt-Pfads, vom Review
   bestätigt): Die Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter
   offen; Träger:
-  [slice-128](../next/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D;
+  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D;
   die Closure wartet auf die Freigabe des Operators (D1) oder die Rücknahme der Ausnahme (D2). Bis dahin ist `SPEC-492`
   Nr. 8 eine Festlegung der Spezifikation über den Wortlaut hinaus, und `E2E-049` prüft sie.
 - Die abschließende Liste der Ereignisse der Installation in
