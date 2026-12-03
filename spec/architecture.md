@@ -1144,16 +1144,16 @@ sequenceDiagram
     L->>D: c) erreichbar und abgesichert
     L->>A: c) erreichbar, außer abgeschaltet
     L-)B: c) verbinden, nicht erreichbar ist kein Fehler
-    L->>D: d) nur mit Restore-Angabe: bei Messaging-Adapter zuerst das Merkmal des Brokers, dann die Schritte des Restores
+    L->>D: d) nur mit Restore-Angabe: zuerst Merkmal des Brokers (mit Adapter), dann die Schritte des Restores
     L->>D: e) Einstellungen der Installation erfassen
     A->>L: f) Löschprotokoll und Vermerke lesen
     L->>D: f) anwenden
     L->>D: g) nur mit Restore-Angabe: Prüfoperation der Audit-Ketten
-    L->>D: h) Merkmal des Brokers anlegen (ohne Restore-Angabe) oder bei der Rückkehr entfernen
+    L->>D: h) Merkmal des Brokers anlegen (mit Restore-Angabe: wenn es fehlt) oder bei der Rückkehr entfernen
     alt Fehler in a) bis h)
       L-->>K: InitializationFailed mit Code und Ursache, Zustand CREATED
     else gelungen
-      L->>W: h) READY, dann starten und offene Arbeit aufnehmen
+      L->>W: danach READY, dann starten und offene Arbeit aufnehmen
       L-->>K: InitializationReport (Ablage, Offenes, Befunde der Restore-Prüfung, Abweichungen, Mandantenlöschungen)
     end
   end
