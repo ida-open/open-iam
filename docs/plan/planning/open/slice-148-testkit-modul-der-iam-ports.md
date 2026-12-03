@@ -40,16 +40,19 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Das Modul `open-iam-testing` besteht nach `SPEC-110` und
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md): als Artefakt der IAM-Linie mit den Kanten der
 Allowlist, in `settings.gradle.kts` und `.a-check.yml`, und `make contract-test` führt seine Tests neben denen von
-`blf-testing` in einem Lauf mit einem Bericht — damit die Fälle der IAM-Ports (`slice-141` bis `slice-143`) einen Ort
-haben, den `blf-testing` nicht erreichen darf.
+`blf-testing` in einem Lauf mit einem Bericht — damit die Fälle der IAM-Ports (`slice-152`, `slice-142`, `slice-143`)
+einen Ort
+haben, den `blf-testing` nicht erreichen darf; die Fälle `TGT-CT`, `REF-CT`, `SRC-CT` trägt
+[`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Fälle und Doubles der IAM-Ports (`TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`/`ISO-09` für IAM-Driving-Adapter) —
-  `slice-141` bis `slice-143` je nach Familie; dieser Slice legt allein den Ort an.
+- Fälle und Doubles der IAM-Ports — `TGT-CT`, `REF-CT`, `SRC-CT`:
+  [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); `ISO-08`/`ISO-09` für
+  IAM-Driving-Adapter: `slice-142`, `slice-143`; dieser Slice legt allein den Ort an.
 - Die Vollständigkeit der Portliste gegen `SPEC-279` Nr. 1 für die Ports von `open-iam-api` — `slice-147`; bis dahin
   ist ein Lauf von `open-iam-testing` ohne Fall kein Fehler, solange der Bericht in Summe Fälle trägt.
-- Der Beispiel-Adapter `OWN-ADAPTER-06` (`SPEC-299` Nr. 5) — er braucht `SRC-CT` aus `slice-141`; `slice-147` führt die
+- Der Beispiel-Adapter `OWN-ADAPTER-06` (`SPEC-299` Nr. 5) — er braucht `SRC-CT` aus `slice-152`; `slice-147` führt die
   Beispiel-Adapter.
 - Veröffentlichung, BOM-Einträge und Release-Manifest — `wave-007-release`; die BOM-Datei trägt heute keine Einträge.
 
@@ -118,8 +121,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`), und kein Slice, der
 `.a-check.yml`, `settings.gradle.kts` oder `tools/repo/contract-test.sh` ändert, liegt in `in-progress/`.
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; ihr Bau trägt das Risiko
-`BEO-ALL/abweichung-gedeckt-von-proposed-adr`. Der Slice geht `slice-141` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`),
-`slice-142` und `slice-143` voraus, soweit sie Fälle liefern.
+`BEO-ALL/abweichung-gedeckt-von-proposed-adr`. Der Slice geht `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`),
+`slice-142` und `slice-143` voraus, soweit sie Fälle liefern; `slice-152` nennt ihn als Voraussetzung, er nennt
+`slice-152`
+nur als Folge.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -106,7 +106,7 @@ vergessen wird.
 | [slice-138](in-progress/slice-138-pseudonymisierung-und-ablage-ports.md) | Ports der Pseudonymisierung und der Ablage außerhalb der Datenhaltung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-139](in-progress/slice-139-prozess-messaging-und-observability-ports.md) | Ports von Prozess, Messaging und Observability | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-140](open/slice-140-einstiegs-ports-des-kerns.md) | Einstiegs-Ports des Kerns: `BusinessLogicRuntime`, `FrameworkLifecycle`, Katalog, Neuberechnung | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
-| [slice-141](in-progress/slice-141-iam-ports-fuer-ziele-und-quellen.md) | IAM-Ports für Ziele und Quellen: `ProvisioningTarget`, `TargetReferences`, `IdentitySource` | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-141](in-progress/slice-141-iam-ports-fuer-ziele-und-quellen.md) | IAM-Ports für Ziele und Quellen, gebaut: `TargetReferences`, `TargetReferencePort`, `FieldKey`, `FieldFlowDirectory`, vier `ErrorCode`; `IdentitySource` und vier `SOURCE_*`-Codes liegen in `slice-142`, `TGT-CT`/`REF-CT`/`SRC-CT` in `slice-152`, die Angleichung von `ProvisioningTarget` in den Zeilen `wave-005-iam`, `wave-006-adapter` der Roadmap | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-142](open/slice-142-iam-use-case-ports-identitaet-mandant-und-zuordnung.md) | IAM-Use-Case-Ports von Identität, Mandant, Zuordnung und Quellen | [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) |
 | [slice-143](open/slice-143-iam-use-case-ports-zugriff-governance-und-provisionierung.md) | IAM-Use-Case-Ports von Zugriff, Governance und Provisionierung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | [slice-144](in-progress/slice-144-typdeklaration-annotationen-und-iam-typartefakte.md) | Typdeklaration: Annotationen und `TypeModuleProvider` in `blf-api`, die drei IAM-Typartefakte | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
@@ -117,6 +117,7 @@ vergessen wird.
 | [slice-149](open/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md) | Objekt- und Relationsspeicher: Rest der Signaturen, Löschprotokoll, Fälle `ISO-04`, `-05`, `-06` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-150](open/slice-150-outbox-und-neuberechnungsspeicher-rest-der-signaturen-und-faelle.md) | Outbox- und Neuberechnungsspeicher: Rest der Signaturen, Fälle `PERS-CT-05`, `-12`, `-13` | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-151](open/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md) | `RecordStore` und Mandantensatz: Rest der Signaturen, Fälle `PERS-CT-09`, `-10`, `-14` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-152](open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md) | IAM-Vertragsfälle `TGT-CT`, `REF-CT`, `SRC-CT` und ihre Doubles in `open-iam-testing` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -124,16 +125,20 @@ Mandantensatz) liegt in `slice-149` bis `slice-151`. Die Slices `slice-134` bis 
 der Roadmap-Zeile (siehe §1) nach Familie: ein
 Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration, Testdoubles und Fälle (`slice-135` bis
 `slice-143`), Typdeklaration und Typregistratur mit Snapshot (`slice-144`, `slice-145`), die Architektur-Fixtures
-(`slice-146`) und der Signaturstand mit der Vollständigkeit des Prüfaufbaus (`slice-147`).
+(`slice-146`) und der Signaturstand mit der Vollständigkeit des Prüfaufbaus (`slice-147`). Die Vertragsfälle `TGT-CT`,
+`REF-CT`, `SRC-CT` mit ihren Doubles trägt `slice-152`.
 
 Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`; die Rest-Slices `slice-149` bis `slice-151` gehen ihr nicht voraus), `slice-141`
-geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
+geht `slice-143` voraus (Verweis-Typen und `FieldKey`; die Typen von `ProvisioningTarget` nach `SPEC-450` liefert er
+nicht), `slice-144` geht
 `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-148`
 (Testkit-Modul der IAM-Ports,
-[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-141`
-bis `slice-143` voraus; `slice-149` bis `slice-151` (Rest von `slice-135`, `Persistence.kt` in `blf-api`) laufen
+[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152`,
+`slice-142` und `slice-143` voraus; `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT` und Doubles) folgt `slice-148`,
+`slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis `slice-151` (Rest von `slice-135`,
+`Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-147`
 folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`,

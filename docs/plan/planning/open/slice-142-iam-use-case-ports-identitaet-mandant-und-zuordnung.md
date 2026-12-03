@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
 **Berührte Spec-Stellen:** `SPEC-301` · `SPEC-341` · `SPEC-224` · `SPEC-349` · `SPEC-347` · `SPEC-366` · `SPEC-362` ·
-`SPEC-104` · `SPEC-279` · `SPEC-304` · `SPEC-299`
+`SPEC-104` · `SPEC-279` · `SPEC-304` · `SPEC-299` · `SPEC-358` · `SPEC-357`
 
 **Verantwortlich:** —
 
@@ -39,14 +39,19 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Driving Ports und Verträge des Moduls `open-iam-identity` stehen in `open-iam-api`:
 `TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort`,
 `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, die Verträge `IdentityLifecycleParticipant`,
-`IdentityRemovalParticipant` und `DurableMarkLedger`; das vorhandene `IdentityDirectory` ist gegen `SPEC-341` Nr. 1 a)
+`IdentityRemovalParticipant` und `DurableMarkLedger`, dazu der Driven Port `IdentitySource` mit `SourceRequest`,
+`SourceSnapshot`, `SourceRecord` und den vier Fehlercodes `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`,
+`SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING` in `ErrorCode` (`SPEC-358` Nr. 1); das vorhandene `IdentityDirectory` ist gegen `SPEC-341` Nr. 1 a)
 gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`). Dazu stehen im Gerüst von `slice-134`
 die Vertragsfälle `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter: ein Einstieg, den
 ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Umsetzung in `open-iam-identity` und Typartefakte — `wave-005-iam` bzw. `slice-144`.
+- Umsetzung in `open-iam-identity` und Typartefakte — `wave-005-iam` bzw. `slice-144`; Quell-Adapter, die `IdentitySource`
+  umsetzen — `wave-006-adapter`.
+- Die Vertragsfälle `SRC-CT-01` bis `-05` und das Double von `IdentitySource` —
+  [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
 - Ports von Zugriff, Governance und Provisionierung — `slice-143`.
 - Contract-Szenarien einer Komposition (REST und In-Process, `SPEC-102`) — `wave-007-kompositionen`.
 - Ein Driving Adapter, der `ISO-08` oder `ISO-09` besteht (REST-Adapter, OIDC-Adapter) — `wave-006-adapter` bzw.
@@ -59,7 +64,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ports und Verträge stehen mit den Typen ihrer Signaturen in `open-iam-api`; `IdentityDirectory` ist gegen
+- [ ] Die Ports und Verträge stehen mit den Typen ihrer Signaturen in `open-iam-api`, darunter `IdentitySource` mit
+      seinen Typen und die vier `SOURCE_*`-Codes in `ErrorCode` von `blf-api`; `IdentityDirectory` ist gegen
       `SPEC-341` Nr. 1 a) abgeglichen (dort legt der Bau die Signaturen fest, sie gehen in den Signaturstand).
 - [ ] Port-Namen ohne Operationen oder Typen in der Spezifikation (Prüfung beim Lesen, Kandidat `DurableMarkLedger` mit
       `record` und `closed` in `SPEC-362` Nr. 5 a)) sind im Bericht als Spec-Lücke benannt, nichts erfunden.
@@ -88,7 +94,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`IdentityDirectory.kt`, neue Dateien) | update | Ports, Verträge, Typen |
+| `open-iam-api` (`IdentityDirectory.kt`, neue Dateien) | update | Ports, Verträge, Typen, `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` |
+| `blf-api` (`Errors.kt`, `src/test`) | update | vier `SOURCE_*`-Codes in `ErrorCode`; der Test von `ErrorCode` hält sie in der Menge |
 | `open-iam-domain` | update | Datensätze, soweit Domain-Modell (nur `blf-model`/`blf-api` als Kanten, `SPEC-076` g)) |
 | Aufrufer in `open-iam-identity`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
 | `blf-testing` | update | Einstieg und Fälle `ISO-08`, `ISO-09` für Driving Adapter, Doubles |
@@ -104,6 +111,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`) und `slice-072`
 ebenso (er ändert `open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in
 `in-progress/`.
+
+**Vorbedingung von `IdentitySource`:** [`slice-140`](slice-140-einstiegs-ports-des-kerns.md) liegt in `done/`:
+`IdentitySource.open` nimmt `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1), den Typ von `OperatorBindingPort`. Bis
+dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
 
 **Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
 Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
@@ -133,6 +144,9 @@ dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+- `SourceRecord.defect` ist ein Wahrheitswert; `IdentitySource.open` wirft eine `BlfException` mit einem der vier
+  `SOURCE_*`-Codes, auch beim Durchlauf von `records()`, und liefert nie einen Teilinhalt (`SPEC-358` Nr. 1): Der Bau
+  hält das in KDoc und `ErrorCode`, der Fall folgt in `slice-152` — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
   erfunden — **Ausgang:** bei Closure.
 - Die Lesart-Fragen `LF-123-1` und `LF-094-1` bis `-4` (Operator) berühren Stellen dieser Ports; eine abweichende

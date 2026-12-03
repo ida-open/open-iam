@@ -53,7 +53,10 @@ Spec-Lücke zum Architect — er erfindet keine Operation.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung in den drei Modulen — `wave-005-iam`.
-- Ports von Identität und Mandant — `slice-142`; Ports der Ziele — `slice-141`.
+- Ports von Identität, Mandant und Quellen (`IdentitySource`) — `slice-142`; Verweisfunktionen der Ziele
+  (`TargetReferencePort`, `TargetReferences`) und `FieldKey` — `slice-141` (gebaut); die Angleichung von
+  `ProvisioningTarget` und `TargetMapping` an `SPEC-450`, `SPEC-452` — `wave-005-iam` und `wave-006-adapter` (Zeilen der
+  Roadmap).
 - Die Wertemengen und Fehlercodes der Berechtigungen (`SPEC-314` Nr. 2) — bleiben Spezifikation; hier allein Port und
   Typ.
 
@@ -65,7 +68,10 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die dreizehn Ports und `MatchAttributeDirectory` stehen mit den Typen ihrer Signaturen in `open-iam-api`;
-      `ProvisioningOrderPort` nutzt die Typen von `slice-141`.
+      `ProvisioningOrderPort` nutzt die Typen von `slice-141` (`FieldKey`, Verweis-Typen), soweit `SPEC-483` sie
+      nennt, und
+      die vorhandenen Typen von `Provisioning.kt`; Typen von `SPEC-450`, die noch nicht angeglichen sind, nennt der
+      Bericht.
 - [ ] Je Port nennt der Bericht die `SPEC-*`-Stelle jeder Operation; Ports oder Operationen ohne Stelle sind als
       Spec-Lücke mit Träger benannt (Architect), nichts erfunden.
 - [ ] `make gates` grün.
@@ -102,7 +108,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`), `slice-141` ebenso
-(Typen der Ziele) und `slice-072` (`open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api`
+(`TargetReferencePort`, `TargetReferences`, `FieldKey`; die Typen von `ProvisioningTarget` nach `SPEC-450` liefert er
+nicht) und `slice-072` (`open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api`
 ändert, liegt in `in-progress/`.
 
 **Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
