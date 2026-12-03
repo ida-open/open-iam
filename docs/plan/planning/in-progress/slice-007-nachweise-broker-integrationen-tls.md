@@ -85,9 +85,39 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/belege/` | neu | Proben zu Brokern, Micronaut und TLS |
-| `docs/plan/adr/` | update | Entscheidungen 0030, 0055, 0056, 0058 |
-| `spec/specification.md` | update | nur wo ein Ergebnis eine Festlegung ändert |
+| `docs/plan/adr/belege/0058/p4-nats-quorum/` | neu | Punkt 1: Bestätigung, Führung ohne Lücke, Nachbildung eines Stromausfalls | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| `docs/plan/adr/belege/0058/p5-nats-client/` | neu | Punkt 2 (NATS): Nachweise nach `SPEC-431` Nr. 7 a), c), d), e) mit dem Client `jnats` | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| `docs/plan/adr/belege/0058/p6-kafka-client/` | neu | Punkt 2 (Kafka): Nachweise nach `SPEC-430` Nr. 8 a) bis c) mit `kafka-clients` | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| `docs/plan/adr/belege/0030/p2-clients-tls-parameter/` | neu | Punkt 4: angebotene Gruppen und Signaturverfahren der Clients (`SPEC-267` Nr. 1 b)) | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| `docs/plan/adr/belege/0057/p2-micronaut-und-laufzeiten/` | neu | Punkt 3: Startereignis, Kotlin-Verarbeitung und Laufzeitachsen (`SPEC-432` Nr. 8) | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| `docs/plan/adr/belege/<NNNN>/README.md` | update | je Probe Image, Pin, Inhalt und „Was nicht belegt ist“ | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
+| [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md), [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) | update | nur Abschnitt „Belege“ und Geschichte; Inhalt einer `Accepted`-ADR bleibt (Nachzug) |
+| `docs/plan/adr/` | neu | eine ADR `Proposed` je Ausgang „hingenommen“ |
+| `spec/specification.md` | update | nur wo ein Ergebnis eine Festlegung ändert; je Änderung eine Historie-Zeile |
+| `docs/plan/planning/in-progress/roadmap.md`, `docs/plan/planning/open/` | update, neu | Träger je Ausgang „weiter offen“ |
+
+Gelesen wurden: `spec/lastenheft.md` (Bezug des Kopfes), `SPEC-298`, `SPEC-199`, `SPEC-184`; die Belege `0057/` und
+`0058/`; [`MR-001`](../../../../harness/conventions/MR-001-belege-der-adrs.md).
+
+**Plan je Punkt.** Gepinnt ist jedes Image per Digest, jede Client-Bibliothek per Version und SHA-256 der Jar-Datei im
+Skript der Probe (`jars.txt`, geholt von Maven Central, die Signatur nicht geprüft). Die Skripte laufen allein mit
+Docker, mit Namenspräfix `slice007-`, seriell, mit Zeitlimit; kein Gate führt sie aus, und `harness/README.md`
+§Sensors bekommt keine Zeile. Eine Probe, die nicht läuft, ist das Ergebnis des Punktes.
+
+| Punkt | geplanter Nachweis | Voraussetzung | Ausgang, wenn der Nachweis trägt / nicht trägt |
+|---|---|---|---|
+| 1 Bestätigung und Führung bei NATS | `p4`: drei Knoten, einer steht; Versand wird bestätigt; Führung fällt nach dem Ausfall des Führenden und dem Start des zurückliegenden auf den Knoten mit allen Ereignissen (drei Drehungen); Versand ohne Mehrheit bleibt ohne Bestätigung | NATS 2.15.3 aus [`belege/0058`](../../adr/belege/0058/README.md) | gemindert: `SPEC-431` Nr. 8 nennt das geprüfte Verhalten mit der Version / weiter offen mit Träger |
+| 1 Stromausfall vor `fsync` | `p4`: Nachbildung, der Datenträger eines Knotens trägt den Stand vor dem Versand zurück; ein Strom­ausfall selbst ist in Docker nicht herstellbar | wie oben | hingenommen (ADR `Proposed`, Trigger: Beleg am echten Datenträger) |
+| 2 Empfang und Rechte NATS | `p5`: `jnats` mit eigenem Antwortpräfix und den Rechten nach `SPEC-431` Nr. 6; Zuordnung der Verletzung; Nak mit Frist, unbegrenzte Zustellung, `max_ack_pending`; Antworten ohne Mehrheit und nach Neustart; Verlust eines Knotens samt Datenträger | `jnats`, JDK 21 (Digest) | gemindert: Nr. 6/7 an das Ergebnis angeglichen / weiter offen |
+| 2 Empfang und Rechte Kafka | `p6`: `kafka-clients` mit ACLs nach `SPEC-430` Nr. 5; Lesen der Werte, Unterscheidung von Nichterreichbarkeit; Gruppe, Empfang, Festschreiben; Verlust eines Brokers samt Datenträger | Kafka 4.3.1 aus [`belege/0058`](../../adr/belege/0058/README.md), `kafka-clients` | wie oben |
+| 3 Micronaut und Laufzeiten | `p2` unter `belege/0057/`: Micronaut 5.2.26 mit JDK 25, Kotlin-Verarbeitung der Annotationen, Startereignis und Fehlerweg; Achsen von `SUPPORTED_RUNTIMES` für Micronaut und Spring Boot | JDK-25-Image, Netz zu Maven Central | gemindert / weiter offen mit Träger |
+| 4 Gruppen und Signaturverfahren | `p2` unter `belege/0030/`: ein Server, der allein das `ClientHello` liest; angeboten werden Versionen, Suites, Gruppen und Signaturverfahren je Client in der Voreinstellung und mit der Einstellung des Frameworks (Broker-Clients; die Engine: Temporal-SDK, soweit es sich ohne Adapter-Code ansprechen lässt) | `jnats`, `kafka-clients`, Temporal-SDK | gemindert (`SEC-17` bleibt der Lauf) / weiter offen mit Träger |
+
+Ein Ausgang „hingenommen“ gilt mit Annahme durch den Operator; bis dahin steht die Spezifikation voraus, und DoD-Zeile 1
+bleibt offen.
+
+**Benannt statt gebaut:** Produktcode, Adapter, Compose-Dateien des Repos und Gates; die Proben liegen als Skripte unter
+`docs/plan/adr/belege/`.
 
 ## 4. Trigger
 
