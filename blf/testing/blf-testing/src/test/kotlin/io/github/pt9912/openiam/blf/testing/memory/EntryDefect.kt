@@ -1,0 +1,255 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+/**
+ * Eingespielte Verletzung des Vertrags der Einstiegs-Ports des Kerns (`BackgroundWorkPort`, `RecalculationJobPort`,
+ * `FrameworkLifecycle`). Ein Double ohne [EntryDefect] erfüllt ihn; mit einem bricht es genau die Zusage, die der Name
+ * nennt, und der Fall, der sie prüft, muss rot werden (EntryViolationTest). Eigene Liste, damit die gemeinsame
+ * [Defect] der Persistenz-Ports nicht wächst.
+ */
+enum class EntryDefect {
+    /** `runDue` bearbeitet alle fälligen Einheiten, nicht eine Gruppe. */
+    WORK_PROCESSES_ALL,
+
+    /** `more` ist wahr, sobald eine ganze Gruppe bearbeitet wurde, auch ohne Rest. */
+    WORK_MORE_AT_EXACT_GROUP,
+
+    /** `more` ist immer wahr. */
+    WORK_MORE_ALWAYS,
+
+    /** `more` ist immer falsch. */
+    WORK_MORE_NEVER,
+
+    /** Zwei gleichzeitige Aufrufe nehmen dieselbe Gruppe. */
+    WORK_NO_LEASE,
+
+    /** `TENANT(a)` bearbeitet auch Einheiten anderer Mandanten. */
+    WORK_TENANT_SCOPE_LEAKS,
+
+    /** Die Neuberechnung ruht im gesperrten Mandanten nicht. */
+    WORK_SUSPENDED_PROCESSES,
+
+    /** Im gesperrten Mandanten ruht jede Arbeit, auch Zustellung und Entfernen. */
+    WORK_SUSPENDED_STOPS_ALL,
+
+    /** Im gesperrten Mandanten endet `runDue` mit `TENANT_SUSPENDED`. */
+    WORK_SUSPENDED_THROWS,
+
+    /** Allein `SUSPENDED` ruht, nicht `DELETION_PENDING`. */
+    WORK_DELETION_PENDING_PROCESSES,
+
+    /** Eine fremde Arbeit liefert (0, falsch). */
+    WORK_FOREIGN_ACCEPTED,
+
+    /** `INSTALLATION` gilt für jede Arbeit. */
+    WORK_SCOPE_UNCHECKED,
+
+    /** `AUDIT_CHECKPOINT` weist `INSTALLATION` ab. */
+    WORK_INSTALLATION_REFUSED,
+
+    /** `ALL_TENANTS` bearbeitet auch einen gelöschten Mandanten. */
+    WORK_ALL_PROCESSES_DELETED,
+
+    /** `ALL_TENANTS` bearbeitet auch einen gesperrten Mandanten. */
+    WORK_ALL_PROCESSES_SUSPENDED,
+
+    /** `ALL_TENANTS` bearbeitet die Mandanten in der Reihenfolge ihrer Anlage. */
+    WORK_ALL_UNORDERED,
+
+    /** `ALL_TENANTS` bearbeitet insgesamt eine Gruppe, nicht eine je Mandant. */
+    WORK_ALL_ONE_GROUP_TOTAL,
+
+    /** `ALL_TENANTS` bearbeitet jede Einheit im Kontext des ersten Mandanten. */
+    WORK_ALL_MIXES_TENANTS,
+
+    /** `ALL_TENANTS` endet beim ersten ausgefallenen Mandanten, ohne die übrigen zu bearbeiten. */
+    WORK_ALL_STOPS_AT_FAILURE,
+
+    /** `ALL_TENANTS` meldet den Ausfall eines Mandanten nicht. */
+    WORK_ALL_SWALLOWS_FAILURE,
+
+    /** `ALL_TENANTS` meldet `processed` allein des letzten Mandanten. */
+    WORK_ALL_PROCESSED_LAST_ONLY,
+
+    /** `ALL_TENANTS` meldet `more` allein des letzten Mandanten. */
+    WORK_ALL_MORE_LAST_ONLY,
+
+    /** `runDue` bearbeitet vor `READY`. */
+    WORK_READY_UNCHECKED,
+
+    /** `runDue` prüft den Mandanten vor `READY`. */
+    WORK_READY_AFTER_TENANT,
+
+    /** `runDue` prüft die Arbeit vor `READY`. */
+    WORK_READY_AFTER_WORK,
+
+    /** Ein unbekannter Mandant liefert (0, falsch). */
+    WORK_UNKNOWN_TENANT_SILENT,
+
+    /** Ein gelöschter Mandant liefert (0, falsch). */
+    WORK_DELETED_TENANT_SILENT,
+
+    /** `list` nennt die Aufträge aller Mandanten. */
+    JOB_LIST_IGNORES_TENANT,
+
+    /** `list` ordnet nach der vorzeichenbehafteten Kennung. */
+    JOB_LIST_SIGNED_ORDER,
+
+    /** `list` ordnet nicht. */
+    JOB_LIST_UNSORTED,
+
+    /** `list` nennt den Auftrag `cursor` noch einmal. */
+    JOB_LIST_CURSOR_INCLUSIVE,
+
+    /** `list` beachtet `limit` nicht. */
+    JOB_LIST_IGNORES_LIMIT,
+
+    /** `list` prüft `limit` nicht. */
+    JOB_LIST_LIMIT_UNCHECKED,
+
+    /** Die Voreinstellung von `limit` ist 50. */
+    JOB_LIST_DEFAULT_LIMIT_WRONG,
+
+    /** Jede nicht leere Seite trägt `nextCursor`. */
+    JOB_LIST_CURSOR_ALWAYS,
+
+    /** `nextCursor` steht auch, wenn allein ein nicht erlaubter Auftrag folgt. */
+    JOB_LIST_CURSOR_FOR_FORBIDDEN,
+
+    /** Der Filter nennt Aufträge, die eine der beiden Angaben erfüllen. */
+    JOB_LIST_FILTER_EITHER,
+
+    /** Der Filter `status` gilt nicht. */
+    JOB_LIST_IGNORES_STATUS,
+
+    /** Der Filter `objectId` gilt nicht. */
+    JOB_LIST_IGNORES_OBJECT_FILTER,
+
+    /** `list` nennt auch nicht erlaubte Aufträge. */
+    JOB_LIST_SHOWS_FORBIDDEN,
+
+    /** `list` verlangt allein `recalculation.resume`. */
+    JOB_LIST_RESUME_RIGHT_ONLY,
+
+    /** `list` verlangt allein `object.read`. */
+    JOB_LIST_READ_RIGHT_ONLY,
+
+    /** `restrictedToReadable` ist immer falsch. */
+    JOB_LIST_RESTRICTED_NEVER,
+
+    /** `restrictedToReadable` ist immer wahr. */
+    JOB_LIST_RESTRICTED_ALWAYS,
+
+    /** `resume` und `discard` prüfen den Zustand vor der Berechtigung. */
+    JOB_ACT_STATE_BEFORE_PERMISSION,
+
+    /** `resume` und `discard` verlangen allein `recalculation.resume`. */
+    JOB_ACT_RESUME_RIGHT_ONLY,
+
+    /** `resume` und `discard` verlangen allein `object.read`. */
+    JOB_ACT_READ_RIGHT_ONLY,
+
+    /** `resume` und `discard` genügt ein Recht an irgendeinem Objekt. */
+    JOB_ACT_RIGHT_AT_ANY_OBJECT,
+
+    /** `resume` und `discard` finden einen Auftrag eines anderen Mandanten. */
+    JOB_ACT_IGNORES_TENANT,
+
+    /** Eine unbekannte oder fremde Kennung ist `OBJECT_NOT_FOUND`. */
+    JOB_ACT_UNKNOWN_IS_NOT_FOUND,
+
+    /** Die Meldung von `ACCESS_DENIED` nennt, ob die Kennung unbekannt, fremd oder nicht erlaubt ist. */
+    JOB_ACT_MESSAGE_REVEALS_REASON,
+
+    /** `resume` nimmt jeden Zustand wieder auf. */
+    JOB_RESUME_ANY_STATE,
+
+    /** `discard` verwirft jeden Zustand. */
+    JOB_DISCARD_ANY_STATE,
+
+    /** `resume` setzt `attempts` nicht zurück. */
+    JOB_RESUME_KEEPS_ATTEMPTS,
+
+    /** `resume` nimmt einen verworfenen Auftrag wieder auf. */
+    JOB_RESUME_DISCARDED,
+
+    /** `discard` eines verworfenen Auftrags gelingt. */
+    JOB_DISCARD_DISCARDED_SUCCEEDS,
+
+    /** `discard` ändert den Zustand nicht. */
+    JOB_DISCARD_NOT_APPLIED,
+
+    /** Die Wiederholung einer `commandId` prüft den Zustand erneut. */
+    JOB_CMD_NOT_RECORDED,
+
+    /** Dieselbe `commandId` für einen anderen Auftrag wirkt. */
+    JOB_CMD_CONFLICT_IGNORED,
+
+    /** Eine `commandId` gilt über `resume` und `discard`. */
+    JOB_CMD_SHARED_ACROSS_OPERATIONS,
+
+    /** Eine `commandId` gilt über Principals. */
+    JOB_CMD_SHARED_ACROSS_PRINCIPALS,
+
+    /** Eine `commandId` gilt für dieselbe `principalId` verschiedener Aussteller. */
+    JOB_CMD_IGNORES_ISSUER,
+
+    /** Eine `commandId` gilt über Mandanten. */
+    JOB_CMD_IGNORES_TENANT,
+
+    /** Auch eine Abweisung zeichnet die `commandId` auf. */
+    JOB_CMD_RECORDS_REJECTION,
+
+    /** Die Form der `commandId` wird nicht geprüft. */
+    JOB_CMD_FORM_UNCHECKED,
+
+    /** Eine `commandId` hat höchstens 127 Zeichen. */
+    JOB_CMD_LENGTH_127,
+
+    /** Ein Aufruf eines anderen Ports ist vor `READY` möglich. */
+    LIFE_PROBE_OPEN,
+
+    /** Der zweite Aufruf liefert einen neuen Bericht. */
+    LIFE_REPORT_NOT_KEPT,
+
+    /** Der zweite Aufruf mit derselben Anfrage ist `INITIALIZATION_STATE_INVALID`. */
+    LIFE_SAME_REQUEST_INVALID,
+
+    /** Nach `READY` gelingt eine andere Anfrage. */
+    LIFE_OTHER_REQUEST_ACCEPTED,
+
+    /** Nach einem Fehler bleibt `state` `INITIALIZING`. */
+    LIFE_FAILURE_KEEPS_INITIALIZING,
+
+    /** Nach einem Fehler ist `state` `CLOSED`. */
+    LIFE_FAILURE_CLOSES,
+
+    /** Der Fehler nennt allein den Code. */
+    LIFE_FAILURE_DROPS_SUBJECT,
+
+    /** Nach `shutdown` bleibt `state` `READY`. */
+    LIFE_SHUTDOWN_KEEPS_READY,
+
+    /** `unfinished` ist immer 0. */
+    LIFE_UNFINISHED_ZERO,
+
+    /** `unfinished` zählt eine Einheit zu viel. */
+    LIFE_UNFINISHED_OFF_BY_ONE,
+
+    /** Ein zweites `shutdown` endet mit einer Ausnahme. */
+    LIFE_SHUTDOWN_TWICE_THROWS,
+
+    /** `initialize` nach `CLOSED` gelingt. */
+    LIFE_REINIT_AFTER_CLOSED,
+
+    /** Ein zweiter Aufruf während `INITIALIZING` gelingt. */
+    LIFE_DURING_INITIALIZING_ACCEPTED,
+
+    /** `state` ist während der Initialisierung `READY`. */
+    LIFE_READY_EARLY,
+
+    /** Der Bericht nennt `restoreId` nicht. */
+    LIFE_REPORT_DROPS_RESTORE_ID,
+
+    /** Der Bericht nennt `brokerConsumers` nicht. */
+    LIFE_REPORT_DROPS_CONSUMERS,
+}
