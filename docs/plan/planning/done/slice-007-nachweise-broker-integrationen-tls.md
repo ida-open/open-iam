@@ -167,26 +167,34 @@ dasteht.
   Ursache ist geklärt. Register:
   [`BEO-ALL/probe-bricht-ab-beleg-ist-der-zweite-lauf`](../observations/BEO-ALL/probe-bricht-ab-beleg-ist-der-zweite-lauf/observation.md)
   (1×). Kein Slice und keine Zeile der Roadmap trägt die dreimalige Wiederholung; bis dahin stützen sich `SPEC-430`
-  Nr. 5 und Nr. 8 auf einen Lauf.
+  Nr. 5 und Nr. 8 auf einen Lauf. **Berichtigung 2026-12-03** (Entscheid des Architects): Die Zeile `wave-006-adapter`
+  der Roadmap trägt die dreimalige Wiederholung von `p6`, falls sie flackert; kein Slice.
 - Die Proben nutzen neben den Werkzeugen der Images die Standardwerkzeuge `od`, `head`, `seq`, `sleep`, `tr` am
   Rechner; das Inventar führt sie nicht, kein Gate fährt die Skripte. — **Ausgang:** weiter offen; Trigger: eine
   Probe scheitert an einem fehlenden Standardwerkzeug, oder der Architect nimmt Coreutils in `AGENTS.md` §3.1 aus oder
   ins Inventar auf. Register:
   [`BEO-ALL/werkzeug-eines-skripts-ohne-inventar`](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/observation.md)
-  (mit F-5 dieses Slice, `jq` und `bc` sind behoben).
+  (mit F-5 dieses Slice, `jq` und `bc` sind behoben). **Berichtigung 2026-12-03** (Entscheid des Architects):
+  `tools/repo/environment-inventory.txt` führt `od`, `head`, `seq` und `sleep` (`tr` stand schon dort); das Risiko ist
+  behoben.
 - Der dritte Trigger von
   [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) (neue Hauptversion
   des Servers) hat als Träger die Wiederholung der Probe je Release (Roadmap, `wave-006-adapter`). — **Ausgang:**
   weiter offen; Träger: Zeile `wave-006-adapter`. Die Zeile nennt `belege/0058/p5-nats-client`; das
   Bestätigungsverhalten
   und `sync_interval`, auf die der Trigger zielt, belegen P2 bis P4, und die wiederholt keine Zeile. Der Architect
-  entscheidet, ob die Zeile um P4 wächst.
+  entscheidet, ob die Zeile um P4 wächst. **Berichtigung 2026-12-03** (Entscheid des Architects): Die Zeile
+  `wave-006-adapter` wiederholt je Release P2 bis P5 mit der gepinnten Version des Servers, und der Wortlaut des
+  Triggers in [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) nennt es;
+  dass die ADR auf `Proposed` steht, ändert die Folgepflicht nicht.
 - Nicht belegt, ohne Punkt in §1: Verhalten unter Last und mit gebündelten Nachrichten, bei Netztrennung, Kafka mit
   TLS statt `SASL_PLAINTEXT`, ein gemeinsamer Stromausfall mehrerer Knoten, JDK 25 für die Clients von
   [`belege/0030`](../../adr/belege/0030/README.md). — **Ausgang:** weiter offen; Träger-Vorschlag, in der Roadmap
   nicht als Satz geführt: Leistungs- und Wiederherstellungsmessung von `wave-008-release` (Last, Netztrennung,
   gemeinsamer Stromausfall) und die Adapter-Slices von `wave-006-adapter` (Kafka mit TLS); Trigger für das JDK: Wechsel
-  des Pins `jdk25`. Der gemeinsame Stromausfall steht zudem als Trigger in
+  des Pins `jdk25`. **Berichtigung 2026-12-03** (Entscheid des Architects): Die Zeile `wave-008-release` ordnet Last,
+  Netztrennung und den gemeinsamen Stromausfall der Leistungs- und Wiederherstellungsmessung zu; kein neuer Slice.
+  Der gemeinsame Stromausfall steht zudem als Trigger in
   [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md).
 - Die Hinnahme zu `THR-058` und die Spezifikation, die ihr vorausgeht, gelten erst mit der Annahme von
   [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) (`Proposed`). —
@@ -277,6 +285,16 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md): weiter offen, Träger
   die Entscheidung
   des Operators.
+- **Berichtigung 2026-12-03** (Entscheide des Architects nach dieser Closure; die Aussagen oben bleiben als Protokoll):
+  (2) `p6`: Die Zeile `wave-006-adapter` trägt die dreimalige Wiederholung, falls die Probe flackert. (4)
+  [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md):
+  Die Zeile wiederholt je Release P2 bis P5, nicht allein `p5`; der Wortlaut des Triggers in der ADR (`Proposed`)
+  ist angeglichen. (5) Last, Netztrennung und gemeinsamer Stromausfall: Träger ist `wave-008-release`.
+  (3) Standardwerkzeuge: im Inventar eingetragen. Die Klasse
+  [`BEO-ALL/folgepflicht-einer-adr-ohne-traeger`](../observations/BEO-ALL/folgepflicht-einer-adr-ohne-traeger/observation.md)
+  trägt mit `evidence/slice-007.md` einen weiteren Beleg; Lese-Schritt: bei der nächsten Closure verkörpern.
+  Die benannte Spec-Lücke unten bleibt als Lerneintrag stehen; der Architect hat sie mit diesen Entscheiden
+  geschlossen.
 - **Die drei Paarungen:** (a) Anker: keiner, denn der Steering-Loop-Eintrag trägt kein Feld `liegt in`; (b) Folge-Slice:
   keiner genannt; (c) Register: Alle genannten Kennungen `BEO-ALL/<slug>` liegen als Verzeichnis im Register, jedes mit
   nicht leerem `evidence/` (je `slice-007.md`).
