@@ -2164,8 +2164,9 @@ der Abweichung (SPEC-267 Nr. 11 b), SPEC-480 Nr. 1) und enthält weder Zugangsda
 Ereignis `PROVISIONING_RESULT`:
 
 - a) `VERIFIED` (erfolgreich);
-- b) `PERMANENT_FAILURE` (dauerhafter Fehler mit `lastErrorCode` und `reasonCode` nach SPEC-139, auch bei Verstößen, die
-  vor dem Aufruf erkannt werden; der Auftrag steht in `QUARANTINED`);
+- b) `PERMANENT_FAILURE` (dauerhafter Fehler mit `reasonCode` nach SPEC-139, auch bei Verstößen, die vor dem Aufruf
+  erkannt werden; der Auftrag steht in `QUARANTINED`; `lastErrorCode` ist dabei stets `CONNECTOR_PERMANENT_FAILURE` und
+  steht nicht im Ereignis);
 - c) `QUARANTINED` (erschöpfte Wiederholungen oder nicht aufklärbarer Zielzustand, `reasonCode` `RETRIES_EXHAUSTED`,
   `VERIFICATION_MISMATCH` bzw. `MATCH_AMBIGUOUS`).
 - d) Das Ergebnis folgt allein dem `reasonCode` (SPEC-139).
@@ -2174,6 +2175,10 @@ Ereignis `PROVISIONING_RESULT`:
   berechtigte Entscheidung erzeugt dasselbe Ereignis mit `REJECTED` und lässt den Auftrag unverändert (SPEC-119 Nr. 3).
   Ein Verwerfen ohne manuelle Entscheidung erzeugt dasselbe Ereignis mit `DISCARDED` und dem `reasonCode`
   `SOURCE_OBJECT_DELETED` (SPEC-125), `TARGET_REMOVED` (SPEC-357 Nr. 4) bzw. `SUPERSEDED` (SPEC-225 Nr. 3 b)).
+- e1) **Handelnder:** `actor { issuer = "system", principalId = "provisioning-worker" }` trägt jedes Ereignis nach a)
+  bis e), das die Provisionierung ohne manuelle Entscheidung erzeugt, auch das Verwerfen als überholt, das in der
+  Transaktion der Änderung geschieht; die Ursache steht in `correlationId` und im `CauseSet` der Änderung (SPEC-402).
+  Das ist ein Eintrag im Audit, keine Frage an den Port (SPEC-382 Nr. 4).
 - f) Vorlegen, Freigeben, Ablehnen, Zurückziehen und Verfall einer Änderung der Abbildung erzeugen `MAPPING_CHANGE`, die
   der Erstübernahme und ihr Ausschalten `TARGET_SETTING_CHANGE`, jede Abweisung mit `REJECTED` (SPEC-408 Nr. 9).
 - g) Eine festgestellte Drift erzeugt je nach Drift-Policy (SPEC-182) `DRIFT_DETECTED` (verwaltetes Zielobjekt;
@@ -18448,3 +18453,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ein Wert aus `old`, der in `new` fehlt, ist ein Entzug in `differences`, auch bei zugleich hinzukommenden Werten; Pflichtfall mehrwertiges Feld; `grant` bei `ASSIGN` und `REVOKE` Pflicht, sonst null; Vergleichsregel allein in SPEC-138 Nr. 7 (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3), TGT-CT-14) |
 | 2026-12-03 | Eine Differenz und ein abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen (SPEC-138 Nr. 7) |
 | 2026-12-03 | Typ von `old` und `new` einer Differenz festgelegt: `List<TypedValue>?` (SPEC-450 Nr. 2 a1)) |
+| 2026-12-03 | Handelnder des Ergebnis-Audits der Provisionierung festgelegt; `lastErrorCode` steht nicht im Ereignis (SPEC-123 b), e1)) |
