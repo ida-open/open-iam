@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung).
 
 **Berührte Spec-Stellen:** `SPEC-308` Nr. 2 · `SPEC-423` · `SPEC-408` · `SPEC-356` · `SPEC-346` Nr. 5 · `ARC-075` ·
-`ARC-109` · `ARC-096` · `ARC-093` · `ARC-089`
+`ARC-109` · `ARC-096` · `ARC-093` · `ARC-089` · `SPEC-308` Nr. 3 c) und e) und Nr. 5 · `SPEC-348` Nr. 12 ·
+`SPEC-357` Nr. 4 b) · `SPEC-366` Nr. 8 · `SPEC-346` Nr. 7 und Nr. 8
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-089.
 
@@ -95,6 +96,58 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
   Anfangszustand offen lässt, ist eine Lücke und kein Diagramminhalt.
 - Die Diagramme folgen der Form der vorhandenen Zustandsdiagramme und Sequenzen der Sicht (Mermaid, Zeilen ≤ 120
   Zeichen).
+
+**Stand der Umsetzung:** Die fünf Diagramme stehen in `spec/architecture.md`, je im Abschnitt ihrer Komponente: die
+Rolle in Governance (nach dem Diagramm der Zugriffsanfrage), das Angebot in Zugriffsangebote (nach dem Ablauf des
+Antrags), die Zuordnung in Identitäten (nach dem Ablauf der Zuordnung, vor der Öffnung des Startzustands), die Quelle in
+Führende Quellen (nach dem Ablauf) und die Zielkonfiguration in Bestandsaufnahme und Zielkonfiguration (nach dem
+Ablauf). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die Prosa unter jedem Diagramm verlinkt die
+Abschnitte in der Form von `slice-077`.
+
+Kanten und ihre Stütze in der Spezifikation:
+
+- Rolle (`ARC-075`): `PROPOSE` (— → `PENDING`), `APPROVE`, `REJECT` und `WITHDRAW` (nur `requestedBy`) stehen in der
+  Tabelle von `SPEC-308` Nr. 2; „Jeder andere Übergang ist `ROLE_CHANGE_STATE_INVALID`“ steht in Nr. 2 a) und ist die
+  Stütze der Aussage in der Prosa; keine andere Nummer von `SPEC-308` führt einen weiteren Übergang (gegen Nr. 1 bis
+  Nr. 8 gehalten). Die abgewiesene Freigabe lässt `PENDING`: Nr. 3 c) und e), `SPEC-348` Nr. 12 (dort auch: `REJECT`
+  und `WITHDRAW` prüfen nicht).
+- Angebot (`ARC-109`): `SPEC-423` Nr. 2 setzt Zustände und Übergänge „wie `SPEC-308` Nr. 2“, zurückziehen darf nur
+  `requestedBy`, jeder andere Übergang ist `ACCESS_OFFER_CHANGE_STATE_INVALID`; Wirkung erst mit `APPLIED`: Nr. 4;
+  abgewiesene Freigabe: Nr. 3 c) und `SPEC-348` Nr. 12.
+- Zielkonfiguration (`ARC-096`): `PROPOSE`, `APPROVE`, `REJECT`, `WITHDRAW` in der Tabelle von `SPEC-408` Nr. 4;
+  `EXPIRED` über `DISABLE` (Nr. 4 a), nur die Art `AUTO_ADOPT`), `TARGET_REMOVED` (Nr. 8, `SPEC-357` Nr. 4 b)) und
+  `RESTORE` (Nr. 8, `SPEC-366` Nr. 8); Zustandsmenge und `expiredBy` in Nr. 2 a); höchstens eine Änderung `PENDING` über
+  beide Arten: Nr. 2 d); Abweisungen lassen die Änderung unverändert: Nr. 5. Die Neuableitung (`TargetDerivation`,
+  Nr. 7 d)) ist eine eigene Zustandsmaschine und steht außerhalb von §1.
+- Quelle (`ARC-093`): Zustandsmenge in `SPEC-356` Nr. 1; `approve` und `reject` setzen `PENDING` voraus (Nr. 4 a)),
+  die Rücknahme durch den Vorschlagenden steht in Nr. 4, `LAPSED` mit dem Entfernen der Quelle in Nr. 6. **Keine
+  Anfangskante** (Lücke 1).
+- Zuordnung (`ARC-089`): `REQUEST`, `APPROVE`, `REJECT`, `WITHDRAW`, `EXPIRE` (`now` ≥ `dueAt`) und `LAPSE` in der
+  Tabelle von `SPEC-346` Nr. 5; Auslöser von `LAPSE`: Nr. 5 g) (Sicherheitssperre des Anfordernden; andere wirksame
+  Änderung, Lücke 2), Nr. 7 (Löschen einer betroffenen Identität) und Nr. 8 (Restore); Verfall durch den Worker:
+  Nr. 5 f); „alle Endzustände sind endgültig“ und „jeder andere Übergang ist `PRINCIPAL_REQUEST_STATE_INVALID`“: unter
+  der Tabelle.
+
+Lücken der Spezifikation (nicht Diagramminhalt; Träger: ein eigener Slice in `open/`, den die Closure anlegt):
+
+1. `SPEC-356` Nr. 4 nennt den Zustand nicht, in dem ein Vorschlag einer Quellenkonfiguration entsteht, und ordnet die
+   Zielzustände von `approve`, `reject` und Rücknahme nicht zu; sie ergeben sich allein aus den Namen der Zustandsmenge
+   (Nr. 1) und der Audit-Zeile `SOURCE_CHANGE` (`SPEC-366` Nr. 3). Das Diagramm zeichnet die drei Übergänge nach den
+   Namen und **keine Anfangskante**.
+2. `SPEC-346` Nr. 5 g), Satz „Ebenso entfallen: eine offene Anforderung, deren Principal oder Zeile eine andere
+   wirksame Änderung betrifft, beim Löschen einer betroffenen Identität (Nr. 7) und nach einem Restore (Nr. 8)“,
+   nennt für die erste Alternative den Auslöser nicht ausdrücklich; `GOV-E2E-017` („Änderung eines Principals zwischen
+   Anforderung und Zustimmung … die betroffene Anforderung ist `LAPSED`“) stützt die Kante, die das Diagramm trägt.
+3. `SPEC-408` Nr. 8 und `SPEC-357` Nr. 4 b) setzen bei `TARGET_REMOVED` „die offene Änderung“ auf `EXPIRED`, ohne die
+   Art zu nennen; mit Nr. 2 d) (höchstens eine `PENDING` je Ziel) ist es die eine offene Änderung. Das Diagramm zeichnet
+   die Kante ohne Einschränkung auf eine Art, wie Nr. 8 sie führt.
+4. Keine Aussage der Spezifikation zu offenen Vorschlägen von Rolle, Angebot oder Quelle bei Restore: keine Kante
+   gezeichnet.
+
+Gelesen wurden `SPEC-308` Nr. 1 bis Nr. 8, `SPEC-423` Nr. 1 bis Nr. 6, `SPEC-408` Nr. 1 bis Nr. 11, `SPEC-356` Nr. 1 bis
+Nr. 7, `SPEC-346` Nr. 1 bis Nr. 11, `SPEC-347` Nr. 1 bis Nr. 7, `SPEC-348` Nr. 1 bis Nr. 13, `SPEC-349` Nr. 1 bis Nr. 6,
+`SPEC-357` Nr. 2 bis Nr. 4, `SPEC-366` Nr. 3 und Nr. 8, `SPEC-360` Nr. 4 und das Lastenheft zu
+[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d) bis h).
 
 ## 4. Trigger
 
