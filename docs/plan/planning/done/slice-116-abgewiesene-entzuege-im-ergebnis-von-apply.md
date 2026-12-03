@@ -64,8 +64,9 @@ Sichtbarkeitsfenster (`TARGET_VISIBILITY_WINDOW`) wird nicht befragt.
       wenn jeder noch sichtbare Entzug abgewiesen ist. Die Spezifikation nennt weder Slice noch ADR.
       *Beleg:* neun Spec-Commits `a69221c`, `ce03426`, `679af90`, `267ff9e`, `50d5ade` (vor dem Code), `442485b`,
       `4a689c5`, `807364f`, `323c42d` (nach Review, Verifikation und Nachschau; Randformen kamen nach und nach, §7).
-      Zweiter Leser w2; die ersten sieben nennen Nachschau und Verifikation als gelesen, bei `807364f` und `323c42d`
-      stützt sich die Closure auf die Angabe im Auftrag der Closure, ein Bericht belegt es nicht (§7).
+      Zweiter Leser w2; die ersten sieben nennen Nachschau und Verifikation als gelesen. `323c42d` las w2 vor dem
+      Code (Nachricht im Kanal, kein Befund); `807364f` las w2 erst nach dem Code-Review und nach dieser Closure
+      (Nachricht im Kanal am 2026-12-03, kein Befund, Wortlaut gleich der Entscheidung von w1).
 - [x] **(2) Code:** `ProvisioningResult` trägt die abgewiesenen Entzüge; `KeycloakTarget` füllt sie aus den
       Antworten des Ziels; `readBeforeEnd` wertet sie wie in §1 und beachtet `TARGET_VISIBILITY_WINDOW`. Ein Ziel
       ohne Angabe verhält sich wie bisher. *Grenze:* Für ein Ziel mit `null` gilt P-1 nicht; Träger `wave-006-adapter`
