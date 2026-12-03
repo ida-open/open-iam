@@ -92,7 +92,7 @@ steht im Gesamtdiff, stammt aber von `a668ba4` (slice-066).
 | Befund | Klasse | Ausgang | Beleg |
 |---|---|---|---|
 | F-1 | HIGH | geschlossen im Code | B1, B4 rot; `a8ed2e9` |
-| F-2 | MEDIUM | Träger R-34 in [CO-008](../plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md), Folge-Slice [slice-083](../plan/planning/next/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | Zeile R-34 und Datei in `open/` gelesen |
+| F-2 | MEDIUM | Träger R-34 in [CO-008](../plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md), Folge-Slice [slice-083](../plan/planning/in-progress/slice-083-rueckrufpruefung-des-keycloak-ziels.md) | Zeile R-34 und Datei in `open/` gelesen |
 | F-3 | MEDIUM | Fall | A6 rot |
 | F-4 | MEDIUM | Fall | D2 rot |
 | F-5 | MEDIUM | Fall | D9, D10 rot |
