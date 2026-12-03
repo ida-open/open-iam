@@ -15,8 +15,14 @@
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#arc-061),
 [`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
 [`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
-[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore)
+[`SPEC-242`](../../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates),
+[`SPEC-252`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
+[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
+[`SPEC-484`](../../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR) und §Bedrohung, Grenze, Ausgang.
@@ -46,7 +52,10 @@ mindern. Zwei Reste bleiben, beide mit Grenze `ARC-061` (Vertrauensgrenze der Ve
   ([`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 3 d)) und die Zeile in der
   Sperrreihenfolge.
 
-Diese ADR nimmt den Rest hin; der Ausgang „akzeptiert“ gilt erst mit ihrer Annahme. Der Rest ist je Zeile:
+Diese ADR nimmt den Rest hin; der Ausgang „akzeptiert“ gilt erst mit ihrer Annahme und mit der von
+[ADR-0027](0027-pseudonymisierung-im-framework.md) und
+[ADR-0081](0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md), auf die sie
+baut (alle `Proposed`). Der Rest ist je Zeile:
 
 | Rest | Eigenschaft |
 |---|---|
@@ -79,8 +88,16 @@ Diese ADR setzt weder Stufe noch Datum noch Person.
 | (a) Vernichtung des Tresorschlüssels trotz Anzeige, oder bei aufbewahrten Sicherungen, die Einträge unter ihm führen (`THR-095`, Hoch) | `ARC-061` | [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) lässt Verwahrung und Vernichtung beim Betreiber und verlangt die Vernichtung einzelner Schlüssel nicht vom Framework; der Port nennt den Wechsel, und die Bedingung steht am Lauf ([`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 3) und in der Anleitung; ein Zwang scheiterte an Verwahrungen, deren Vernichtung ein Mensch auslöst, und die Sicherungen des Betreibers sieht das Framework nicht | ein Verlust eines Eintrags durch zu frühe Vernichtung eintritt (Messgröße: ein Fall); das Lastenheft die Vernichtung einzelner Schlüssel durch das Framework verlangt |
 | (b) Der Abgleich der Zeile wartet auf haltende Transaktionen; bis zum Wechsel scheitert das Ablegen rückführbarer Werte auf umgestellten Instanzen (`THR-096`, Mittel) | `ARC-061` | Das Scheitern ist fail-closed ohne Objekt, Tresoreintrag und Ereignis, es verliert keine Daten ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute): ohne Zusatzwissen scheitert die Mutation); der Vorrang der wartenden Sperre bindet die Wartezeit an die früheren Transaktionen, spätere Schreiber verlängern sie nicht; eine Transaktion zu verdrängen verletzte ihre Isolation | ein Adapter den Vertragsfall `PERS-CT-09` an einer unterstützten Datenhaltung nicht besteht; ein Betreiber einen Wechsel meldet, der wegen lang gehaltener Sperren ausbleibt |
 
-Die Zeile `THR-096` ist die Erfüllung von (b) durch die Spezifikation, nicht durch diese ADR: Sie nimmt allein hin, dass
-der Abgleich wartet.
+Die Gegenmaßnahme zu `THR-096` steht in der Spezifikation (Vorrang der wartenden Sperre, Zeile in der
+Sperrreihenfolge), nicht in dieser ADR: Sie nimmt allein hin, dass der Abgleich wartet.
+
+**Beleg des Vorrangs.** [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt den Vorrang einer
+wartenden ausschließlichen Sperre allein für die Zählersperre, eine Advisory-Sperre
+(Beleg unter `docs/plan/adr/belege/0023/`); der Beleg sagt selbst, ein Adapter mit Zeilensperren verhalte sich
+anders. Für Zeilensperren je Schlüssel
+([`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 3 d)) ist der Vorrang am Adapter
+zu prüfen; `THR-096` ist erst mit bestandenem `PERS-CT-09` gemindert. Der Trigger
+dafür steht unten.
 
 ## Verglichene Alternativen
 
@@ -99,15 +116,19 @@ der Abgleich wartet.
   wer vernichtet, solange Sicherungen Einträge unter dem Schlüssel führen. Eine lange gehaltene Sperre verzögert den
   Wechsel, und bis dahin scheitert das Ablegen auf umgestellten Instanzen.
 - Offen: Für `THR-095` (inhärent „Hoch“) setzt der Security Owner `residualRisk` herab oder führt eine befristete
-  Risikoakzeptanz; bleibt es hoch, blockiert das Release-Gate.
-- Folgepflicht: Die Anwenderdokumentation (`pseudonymisierung.md`) nennt dem Betreiber dieselbe Bedingung wie
+  Risikoakzeptanz; bleibt es hoch, blockiert das Release-Gate. Träger: der Abschnitt „Stufe und Weg“ und die
+  Release-Zeile der Roadmap.
+- Folgepflicht: Die Annahme dieser ADR setzt die von [ADR-0027](0027-pseudonymisierung-im-framework.md) und
+  [ADR-0081](0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) voraus,
+  beide `Proposed`. Die Anwenderdokumentation (`pseudonymisierung.md`) nennt dem Betreiber dieselbe Bedingung wie
   [`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 3 und
   dass Sicherungen vor der Vernichtung zu bedenken sind.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 Geprüft ist, was die Gegenmaßnahmen halten; die hingenommene Eigenschaft selbst hat keinen Fall. Die Fälle laufen mit
-dem Code, den ein späterer Slice liefert; bis dahin sind sie festgelegt, nicht ausgeführt.
+dem Code, den ein späterer Slice liefert, `PERS-CT-09` mit dem Adapter, den die Persistenz-Zeile der Roadmap
+trägt; bis dahin sind sie festgelegt, nicht ausgeführt.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
