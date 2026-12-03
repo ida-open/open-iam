@@ -141,6 +141,6 @@ Die akzeptierten Negative aus
    (`SPEC-279` Nr. 4 zu `HEX-03`). Der Eintrag hat die Form `api.<Name>`. Nicht geprüft sind ein Sternimport des
    Port-Pakets, ein Port ohne Namen (inferierter Typ), ein Port-Name in einem Unterpaket, der Worker eines
    Prozess-Adapters und der Consumer eines Messaging-Adapters; ein Typ des Port-Pakets, dessen Name mit einem Eintrag
-   beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die sieben Listen unter
+   beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die Listen unter
    `forbidden_constructs` sind dieselbe Menge; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1 ab, das
    Review hält sie.

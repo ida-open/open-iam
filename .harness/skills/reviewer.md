@@ -126,7 +126,7 @@ Tippfehler, unbenutzte Imports.
   Teilstring und sieht nicht: einen Sternimport des Port-Pakets, einen Port ohne Namen (inferierter Typ), einen
   Port-Namen in einem Unterpaket und einen weiteren Driving Port im Worker; und er trifft fälschlich einen Typ des
   Port-Pakets, dessen Name mit einem Driven-Port-Namen beginnt. Der Reviewer sucht diese Formen im Diff der Pakete
-  `adapter.driving` und liest die sieben Listen unter `forbidden_constructs` gegen `SPEC-279` Nr. 1; der Bestand ist
+  `adapter.driving` und liest die Listen unter `forbidden_constructs` gegen `SPEC-279` Nr. 1; der Bestand ist
   gelesen und ohne Fund. Durchsetzung: Review; Auflösungs-Trigger: ADR-0073 `Accepted` und ein Träger für `SPEC-279`
   Nr. 4 e) und f) benannt. · seit slice-146
 

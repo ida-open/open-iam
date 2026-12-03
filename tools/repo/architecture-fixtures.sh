@@ -24,7 +24,7 @@ pruefer="$root/tools/repo/architecture-check.sh"
 # Bestand: B01 bis B19 nach ADR-0069 Nr. 4, B20 bis B28 nach ADR-0073 Nr. 1; ein Beispiel mehr oder weniger aendert
 # diese Zahl.
 beispiele_soll=28
-# Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das a-check v0.24.0 annimmt.
+# Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'
 	'"allow": []'
