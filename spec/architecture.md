@@ -916,22 +916,27 @@ sequenceDiagram
   participant T as ARC-017 Zielsystem
   participant U as ARC-056 Audit-Komponente
   rect rgb(241,245,255)
-    W->>V: runDue DRIFT_CHECK, fällige Prüfung eines Paars aus Ziel und Abbildung
+    W->>V: IamBackgroundWorkPort runDue DRIFT_CHECK, fällige Prüfung eines Paars aus Ziel und Abbildung
     V->>P: readState je Paar mit verifiziertem Auftrag
     V->>P: listAccounts ohne serviceMatchValues und serviceExternalIds, Vollinventar
     P->>T: Lesen
-    Note over V,T: eine Teilmenge gilt nie als Istzustand
-    V->>V: Istzustand mit Sollzustand vergleichen
-    opt Zielobjekte oder Zuordnungen außerhalb der Abbildung, bei jeder DRIFT_POLICY
-      V->>U: DRIFT_REPORTED, Zielobjekte bleiben unverändert
-    end
-    opt Abweichung bei einem verwalteten Zielobjekt
-      alt DRIFT_POLICY RECONCILE_MANAGED
-        V->>V: neuer Auftrag in PENDING mit neuer Command-ID
-        V->>U: DRIFT_DETECTED mit dem neuen Auftrag
-        Note over V,T: die Bearbeitung liest den Istzustand und führt ihn über RECONCILING mit apply zurück
-      else DRIFT_POLICY REPORT_ONLY
-        V->>U: Abweichung nur auditiert, kein Auftrag
+    Note over V,T: Zielobjekte ohne Konto und ohne Auftrag, etwa fremde Gruppen, bleiben ungelesen
+    alt Lesen einer Seite scheitert
+      Note over V,T: eine Teilmenge gilt nie als Istzustand, kein Auftrag, kein Ereignis, kein Fehlercode
+    else Lesen vollständig
+      V->>V: Istzustand mit Sollzustand vergleichen
+      opt Konten oder Zuordnungen außerhalb der Abbildung, bei jeder DRIFT_POLICY
+        V->>U: DRIFT_REPORTED, Zielobjekte bleiben unverändert
+      end
+      opt Abweichung bei einem verwalteten Zielobjekt
+        alt DRIFT_POLICY RECONCILE_MANAGED
+          Note over V,U: eine Transaktion
+          V->>V: neuer Auftrag in PENDING mit neuer Command-ID
+          V->>U: DRIFT_DETECTED mit dem neuen Auftrag
+          Note over V,T: die Bearbeitung liest den Istzustand und führt ihn über RECONCILING mit apply zurück
+        else DRIFT_POLICY REPORT_ONLY
+          V->>U: DRIFT_DETECTED mit der Abbildung, kein Auftrag
+        end
       end
     end
   end
@@ -950,15 +955,20 @@ Vollinventar des Zielbestands im Geltungsbereich der Abbildung, und eine Teilmen
 Abbildung ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
 Nr. 7).
 
-Ein Zielobjekt außerhalb der Abbildung ändert die Prüfung in keiner Ausprägung; sie meldet es als `DRIFT_REPORTED` mit
-`finding` `OUTSIDE_MAPPING` und der Zahl der Zielobjekte und Zuordnungen, `objectRef` ist die abgeglichene Abbildung
+Ein Konto oder eine Zuordnung außerhalb der Abbildung ändert die Prüfung in keiner Ausprägung; sie meldet es als
+`DRIFT_REPORTED` mit `finding` `OUTSIDE_MAPPING` und der Zahl der Zielobjekte und Zuordnungen, `objectRef` ist die
+abgeglichene Abbildung. Ein Zielobjekt, das weder ein Konto ist noch ein Auftrag führt, etwa eine fremde Gruppe als
+Objekt, liest und meldet sie nicht
 ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6,
-[SPEC-123](specification.md#spec-123--audit-ereignis) g)). Bei `RECONCILE_MANAGED`, der Voreinstellung, entsteht für
-ein verwaltetes Zielobjekt mit Abweichung ein neuer Auftrag in `PENDING` mit neuer Command-ID und `DRIFT_DETECTED` mit
-`objectRef` auf diesen Auftrag; seine Bearbeitung liest den Istzustand und führt ihn bei abweichendem Istzustand über
-`RECONCILING` mit einem `apply` auf den Sollzustand zurück, die Zustände zeigt [`ARC-043`](#arc-043). Bei
-`REPORT_ONLY` bleibt es bei der Auditierung, es entsteht kein Auftrag
-([SPEC-182](specification.md#3-defaults-und-konstanten),
+[SPEC-123](specification.md#spec-123--audit-ereignis) g)). Scheitert das Lesen eines Paars, entsteht weder Auftrag noch
+Ereignis; der Aufruf von `DRIFT_CHECK` endet ohne Fehlercode, und die Prüfung liest beim nächsten Aufruf erneut
+([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 8). Bei
+`RECONCILE_MANAGED`, der Voreinstellung, entsteht für ein verwaltetes Zielobjekt mit Abweichung ein neuer Auftrag in
+`PENDING` mit neuer Command-ID und, in derselben Transaktion, `DRIFT_DETECTED` mit `objectRef` auf diesen Auftrag;
+`actor` ist wie bei jedem Ereignis der Provisionierung ohne Entscheidung der Systemkontext. Seine Bearbeitung liest den
+Istzustand und führt ihn bei abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den Sollzustand zurück,
+die Zustände zeigt [`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung: `DRIFT_DETECTED` ohne
+Auftrag, mit der Abbildung als `objectRef` und ohne `drift` ([SPEC-182](specification.md#3-defaults-und-konstanten),
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3). Daneben
 meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED` und ein
 verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand `DISABLED` oder `DELETED` kein Auftrag entsteht
@@ -1008,10 +1018,12 @@ sequenceDiagram
           V->>U: PROVISIONING_DECISION mit REJECTED
           V-->>C: Fehlercode der Abweisung, Auftrag unverändert
         else RESUME
+          Note over V,U: eine Transaktion
           V->>V: beide Zähler zurücksetzen, QUARANTINED nach RECONCILING
           V->>U: PROVISIONING_DECISION mit RESUMED
           Note over V: zuerst wird der Istzustand gelesen
         else DISCARD
+          Note over V,U: eine Transaktion
           V->>V: QUARANTINED nach DISCARDED, danach kein Zielaufruf
           V->>U: PROVISIONING_DECISION mit DISCARDED
         else RENEW
@@ -1021,6 +1033,8 @@ sequenceDiagram
         end
       end
     end
+  end
+  rect rgb(241,245,255)
     C->>V: resumeTarget mit targetId und commandId
     V->>Y: provisioning.order.decide als ANY_OF_TYPE für einen Quelltyp einer Abbildung des Ziels
     alt ohne diese Berechtigung
@@ -1035,14 +1049,17 @@ sequenceDiagram
         alt aufgenommen
           V->>V: beide Zähler zurücksetzen, QUARANTINED nach RECONCILING
           V->>U: PROVISIONING_DECISION mit RESUMED
-        else nicht berechtigt, Bedingung verfehlt oder eigene Person
+        else nicht berechtigt, Bedingung verfehlt, eigene Person oder überholter Auftrag
           V->>U: PROVISIONING_DECISION mit REJECTED, der Auftrag bleibt QUARANTINED
-        else überholter Auftrag
-          Note over V: der Auftrag bleibt QUARANTINED, die Antwort nennt ihn mit REJECTED
         end
       end
-      Note over V,C: für keinen Auftrag berechtigt ACCESS_DENIED, alle zur eigenen Person FOUR_EYES_VIOLATION
-      V-->>C: ResumeResult mit RESUMED oder REJECTED je lesbarem Auftrag
+      alt Bedingung des Principals verfehlt
+        V-->>C: IDENTITY_CONTEXT_MISSING oder ACCESS_DENIED ohne ResumeResult
+      else für keinen Auftrag berechtigt oder alle zur eigenen Person
+        V-->>C: ACCESS_DENIED bzw. FOUR_EYES_VIOLATION
+      else
+        V-->>C: ResumeResult mit RESUMED oder REJECTED je lesbarem Auftrag
+      end
     end
   end
 ```
@@ -1056,32 +1073,37 @@ eingebundener Identitätsverwaltung die Bedingung entscheidender Handlungen (`ID
 `ACCESS_DENIED`) und der Ausschluss der eigenen Person (`FOUR_EYES_VIOLATION`), bei `RESUME` zuletzt die Abweisung eines
 Auftrags mit `reasonCode` `PRIVILEGE_EXCEEDED` oder `SCOPE_VIOLATION`, eines überholten und eines mit entfallener
 Zuordnung (`PROVISIONING_RESUME_REJECTED`); jede dieser Abweisungen lässt den Auftrag unverändert und wird als
-`PROVISIONING_DECISION` mit `REJECTED` erfasst. Ohne Identitätsverwaltung genügt die Berechtigung
+`PROVISIONING_DECISION` mit `REJECTED` erfasst. Ohne Identitätsverwaltung entfallen die Bedingung und der Ausschluss
+der eigenen Person; die Abweisung bei `RESUME` gilt in jeder Konfiguration. Der Aufruf kann außerdem mit
+`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und `COMMAND_ID_CONFLICT` enden
 ([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 1 und Nr. 5,
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 a) bis c) und
 e), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 2 und Nr. 3).
 
 Die Wiederaufnahme setzt den Versuchszähler und den Zähler der lesenden Wiederholungen zurück und führt über
 `RECONCILING`: Zuerst wird der Istzustand gelesen, ein `apply` folgt nur bei Abweichung. Das Verwerfen beendet den
-Auftrag; danach findet kein Zielaufruf für ihn mehr statt. Das Neustellen legt in einer Transaktion `desiredVersion`
-plus 1, einen Auftrag in `PENDING` mit der heute geltenden Zielvorgabe und `PROVISIONING_DECISION` mit `RESUMED` und
-`reasonCode` `RENEWED` an; der verworfene Auftrag bleibt `DISCARDED`. Der neue Auftrag liest zuerst den Istzustand und
-endet ohne schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und keine nötige Auflösung offen ist
-([SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 b) und f)).
-Die Übergänge zeigt [`ARC-043`](#arc-043).
+Auftrag; danach findet kein Zielaufruf für ihn mehr statt. Zustandswechsel und `PROVISIONING_DECISION` entstehen bei
+beiden in einer Transaktion und gelingen gemeinsam oder gar nicht. Das Neustellen legt in einer Transaktion
+`desiredVersion` plus 1, einen Auftrag in `PENDING` mit der heute geltenden Zielvorgabe und `PROVISIONING_DECISION` mit
+`RESUMED` und `reasonCode` `RENEWED` an; der verworfene Auftrag bleibt `DISCARDED`. Der neue Auftrag liest zuerst den
+Istzustand und endet ohne schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und keine nötige Auflösung
+offen ist ([SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 b)
+und f)). Die Übergänge zeigt [`ARC-043`](#arc-043).
 
 `resumeTarget` verlangt zuerst, auch bei leerer Menge, `provisioning.order.decide` als `ANY_OF_TYPE` für wenigstens
 einen `sourceTypeId` einer gespeicherten Abbildung des Ziels, sonst `ACCESS_DENIED`. Es wirkt auf die Aufträge des Ziels
 in `QUARANTINED` mit `RETRIES_EXHAUSTED`; die Berechtigung gilt je Auftrag. Ein Auftrag, für den sie fehlt, ein
-überholter und einer zu einer Identität der eigenen Person bleiben `QUARANTINED` und sind `REJECTED`
-(`ACCESS_DENIED`, `PROVISIONING_RESUME_REJECTED`, `FOUR_EYES_VIOLATION`), jeder aufgenommene verhält sich wie bei der
-Einzel-Wiederaufnahme. Ist die Berechtigung für keinen Auftrag einer nicht leeren Menge erteilt, lautet das Ergebnis
-`ACCESS_DENIED`; betreffen alle die eigene Person, `FOUR_EYES_VIOLATION`. `ResumeResult` nennt je lesbarem Auftrag
-`RESUMED` oder `REJECTED` und bei `REJECTED` den Fehlercode
+überholter und einer zu einer Identität der eigenen Person bleiben `QUARANTINED`, sind `REJECTED` (`ACCESS_DENIED`,
+`PROVISIONING_RESUME_REJECTED`, `FOUR_EYES_VIOLATION`) und tragen `PROVISIONING_DECISION` mit `REJECTED`; jeder
+aufgenommene verhält sich wie bei der Einzel-Wiederaufnahme. Ist die Berechtigung für keinen Auftrag einer nicht leeren
+Menge erteilt, lautet das Ergebnis `ACCESS_DENIED`; betreffen alle die eigene Person, `FOUR_EYES_VIOLATION`. Verfehlt
+der Principal bei eingebundener Identitätsverwaltung die Bedingung entscheidender Handlungen, endet der Aufruf mit
+`IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne `ResumeResult`, und alle Aufträge bleiben unverändert.
+`ResumeResult` nennt je lesbarem Auftrag `RESUMED` oder `REJECTED` und bei `REJECTED` den Fehlercode
 ([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 6,
-[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 d),
-[SPEC-219](specification.md#6-externe-verträge)). Die Entscheidung über einen
-quarantänierten Neuberechnungsauftrag zeigt [`ARC-003`](#arc-003).
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 b) und d),
+[SPEC-219](specification.md#6-externe-verträge)). Die Entscheidung über einen quarantänierten Neuberechnungsauftrag
+zeigt [`ARC-003`](#arc-003).
 
 Spezifikation zum Diagramm:
 [SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge),
