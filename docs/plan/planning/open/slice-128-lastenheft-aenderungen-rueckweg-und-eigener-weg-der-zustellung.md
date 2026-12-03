@@ -64,7 +64,15 @@ Review F-2, Vorbehalt von
      beeinflussen.“ Lastenheft-Änderung; die Spezifikation bleibt.
    - D2: die Ausnahme in der Spezifikation zurücknehmen — kein Lastenheft-Eingriff, aber ein Folge-Slice für die
      Spezifikation, und eine Anwendung neben dem Broker behielte keinen Weg.
-   Empfehlung: D1; ohne sie ist `SPEC-492` Nr. 8 eine Festlegung über den Wortlaut hinaus.
+   - D-c (zu D1 oder D2, gehört zur Klarstellung von
+     [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)
+     „eine gescheiterte oder abgebrochene Initialisierung ändert daran nichts“): Ein Absturz des Prozesses ist ein
+     Abbruch, den das Framework nicht zurücknehmen kann. Die Spezifikation legt beim Restore das Merkmal des Brokers
+     als ersten Schritt an und nimmt es bei Scheitern und Abbruch zurück (`SPEC-428` Nr. 3 d)). Wortlaut-Vorschlag:
+     „Ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur Rückkehr bestehen.“
+     Damit hängt die Hinnahme von „Absturz vor der Rücknahme“ am Lastenheft.
+   Empfehlung: D1 und D-c; ohne sie ist `SPEC-492` Nr. 8 eine Festlegung über den Wortlaut hinaus, und der Absturz
+   vor der Rücknahme steht neben der Zusage des Lastenhefts.
 3. **E, Korrelationskennung festgelegter Form (`T-2`):** Die Grenze steht allein bei
    [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung):
    Dass eine Kennung der bei der Initialisierung festgelegten Form keine Personendaten trägt, auch in Ereignissen,

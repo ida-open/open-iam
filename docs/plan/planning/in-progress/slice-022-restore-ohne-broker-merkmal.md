@@ -164,6 +164,11 @@ mit Adapter startet, und der Absturz des Prozesses vor der Rücknahme des Merkma
 vorgeschlagen in [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md). Die ADR ist
 `Proposed`; die Hinnahme gilt erst mit ihrer Annahme durch den Operator, und bis dahin hat der Rest keinen gültigen
 Ausgang. Träger der Reihenfolge der Starts ist die Pflicht des Betreibers (`SPEC-202` Nr. 6) und die Anleitung.
+Der Absturz vor der Rücknahme ist ein Abbruch im Sinn von
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen);
+der Wortlaut-Vorschlag dazu steht in
+[slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D (D-c), Träger
+bis zur Freigabe des Operators.
 
 **Security-Impact-Bewertung** (Form `SPEC-040`; der Reviewer trägt `reviewer` und `reviewedAt` ein, der Lauf schreibt
 sie nicht selbst):
