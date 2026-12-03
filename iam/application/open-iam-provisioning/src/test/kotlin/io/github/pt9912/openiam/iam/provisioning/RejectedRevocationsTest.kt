@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -109,7 +110,9 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     /**
      * PROV-E2E-022, fünfter Fall (P-2): Das Ziel zeigt die angenommenen Entzüge im Sichtbarkeitsfenster noch nicht. Der Auftrag
      * bleibt offen (`RECONCILING`), ruft im Fenster nicht erneut, die Wiederholungen dort zählen nicht als Versuch; nach dem
-     * Fenster endet er mit dem `reasonCode` der Abweisung.
+     * Fenster endet er mit dem `reasonCode` der Abweisung. `RECONCILING` im Fenster nach SPEC-138 Nr. 5 (`visibilityWait`):
+     * `RETRYABLE` riefe im nächsten Lauf sofort wieder `apply` und ginge über das Fenster hinweg. `CONNECTOR_RETRYABLE` ist die
+     * Klassifikation nach SPEC-139, kein gespeichertes Feld; `lastErrorCode` setzt allein `quarantine`.
      */
     @Test
     fun `PROV-E2E-022 zeigt das Ziel einen angenommenen Entzug im Fenster noch nicht, bleibt der Auftrag bis zum Ende des Fensters offen`() {
@@ -215,5 +218,34 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         )
         assertEndedWith("INSUFFICIENT_RIGHTS")
         assertEquals(held, roles(), "beide abgewiesen")
+    }
+
+    /**
+     * Ein abgewiesener Entzug und ein angenommener, der nach jeder Annahme am Ziel wieder gesetzt wird: Jede Wiederholung sendet
+     * beide Entzüge und liest; der Auftrag bleibt `RETRYABLE` und läuft nicht endlos, sondern bis zur Erschöpfung der Versuche
+     * (SPEC-165): `QUARANTINED` mit `RETRIES_EXHAUSTED`, nie `VERIFIED`, nie früher. Ob der `reasonCode` der Abweisung bei
+     * erschöpften Versuchen den Code `RETRIES_EXHAUSTED` ersetzt, legt die Spezifikation nicht fest; der Fall hält allein den
+     * Wortlaut von SPEC-165.
+     */
+    @Test
+    fun `PROV-E2E-022 bleibt der angenommene Entzug wirkungslos, läuft der Auftrag bis zur Erschöpfung der Versuche`() {
+        pendingRevocations()
+        target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")
+        reinstatesViewer()
+
+        var rounds = 0
+        while (orders().single().state != OrderState.QUARANTINED) {
+            check(++rounds <= 2 * ProvisioningLimits.MAX_ATTEMPTS) { "der Auftrag endet nicht: ${orders().single()}" }
+            if (rounds > 1) later()
+            worker.runOnce()
+            assertNotEquals(OrderState.VERIFIED, orders().single().state)
+        }
+
+        val order = orders().single()
+        assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, order.lastReasonCode)
+        assertEquals(ProvisioningLimits.MAX_ATTEMPTS, order.attempts)
+        assertEquals(ProvisioningLimits.MAX_ATTEMPTS, rounds, "jede Wiederholung ruft apply, bis die Versuche erschöpft sind")
+        assertEquals(ProvisioningLimits.MAX_ATTEMPTS, target.applied.size)
+        assertEquals(0, order.readRetries)
     }
 }

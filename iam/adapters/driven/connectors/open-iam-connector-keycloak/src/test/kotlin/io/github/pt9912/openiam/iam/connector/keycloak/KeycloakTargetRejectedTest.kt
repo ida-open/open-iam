@@ -151,4 +151,77 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         }
         assertEquals(emptyList<RejectedRevocation>(), collected.rejected())
     }
+
+    private val opsRealm = TargetGrant("REALM_ROLE", "Ops")
+    private val opsClient = TargetGrant("CLIENT_ROLE", "Ops", "app")
+    private val teamUpper = TargetGrant("GROUP", "/Team/A")
+    private val naming = ref.copy(mapping = ref.mapping.copy(positiveList = listOf(opsRealm, opsClient, teamUpper)))
+    private val namingGoal = TargetObject(
+        UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = TargetObjectState.DISABLED, assignments = emptyList(),
+    )
+
+    /** Konto `u-1`, das die Realm-Rolle `Ops`, die Client-Rolle `Ops` des Clients `app` und die Gruppe `/Team/A` trägt. */
+    private fun holdingNamed() {
+        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET $u1/role-mappings/realm", 200, """[{"id":"r-1","name":"Ops"}]""")
+        answer("GET /admin/realms/ziel/clients?clientId=app&first=0&max=100", 200, """[{"id":"c-1","clientId":"app"}]""")
+        answer("GET $u1/role-mappings/clients/c-1", 200, """[{"id":"r-2","name":"Ops"}]""")
+        answer("GET $u1/groups", 200, """[{"id":"g-1","path":"/Team/A"}]""")
+    }
+
+    private fun named(entries: Iterable<Pair<DifferenceKind, String>>) = entries.map { "${it.first}:${it.second}" }.sorted()
+
+    /**
+     * `apply` und `readState` nennen denselben Entzug unter demselben Namen: Das Deaktivieren, die Realm-Rolle, die Client-Rolle und
+     * die Gruppe, in der Schreibweise des Ziels. Das Ziel weist jeden Aufruf ab; was `apply` als abgewiesen nennt, ist das, was
+     * das Lesen als Entzug zeigt, sonst bliebe ein abgewiesener Entzug „ausstehend“.
+     */
+    @Test
+    fun `TGT-CT-14 nennen apply und das Lesen jeden Entzug unter demselben Namen`() {
+        holdingNamed()
+        answer(deactivate, 403)
+        answer(revokeRealm, 403)
+        answer("DELETE $u1/role-mappings/clients/c-1", 403)
+        answer("DELETE $u1/groups/g-1", 403)
+        val applied = connector.apply(ProvisioningCommand("cmd", "corr", naming, namingGoal), Session())
+
+        holdingNamed()
+        val observed = connector.readState(naming, namingGoal).matches.single().differences
+
+        assertEquals(4, applied.rejectedRevocations!!.size, "Deaktivieren, Realm-Rolle, Client-Rolle, Gruppe")
+        assertEquals(
+            named(observed.map { it.kind to it.name }),
+            named(applied.rejectedRevocations!!.map { it.kind to it.name }),
+        )
+    }
+
+    /** Der Pfad `ALREADY_PRESENT` und der Pfad `STOPPED` vor jedem Entzug nennen die Liste, angegeben und leer. */
+    @Test
+    fun `TGT-CT-14 nennen die Pfade ALREADY_PRESENT und STOPPED die leere Liste`() {
+        val creating = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE, assignments = emptyList())
+        answer("POST /admin/realms/ziel/users", 409)
+
+        val present = connector.apply(ProvisioningCommand("cmd", "corr", ref, creating), Session())
+        val stopped = connector.apply(ProvisioningCommand("cmd", "corr", ref, creating), Session(stopAt = 0))
+
+        assertEquals(Outcome.ALREADY_PRESENT, present.outcome)
+        assertEquals(emptyList<RejectedRevocation>(), present.rejectedRevocations)
+        assertEquals(Outcome.STOPPED, stopped.outcome)
+        assertEquals(emptyList<RejectedRevocation>(), stopped.rejectedRevocations)
+    }
+
+    /** Eine Weiterleitung auf `http` ist `TRANSPORT_NOT_SECURED`, keine Abweisung: `apply` bricht ab und nennt keinen abgewiesenen Entzug. */
+    @Test
+    fun `TGT-CT-14 bricht eine Weiterleitung auf http beim Deaktivieren den Aufruf ab, ist sie keine Abweisung`() {
+        holding()
+        redirect(deactivate, 302, "http://127.0.0.1:1/x")
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+
+        val result = disabling()
+
+        assertEquals("TRANSPORT_NOT_SECURED", result.failure!!.reasonCode)
+        assertEquals(emptyList<RejectedRevocation>(), result.rejectedRevocations)
+        assertEquals(listOf(deactivate), calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") }, "kein weiterer Entzug nach dem Abbruch")
+    }
 }
