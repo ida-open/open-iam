@@ -97,9 +97,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/user/` | neu (Seite) | Wegweiser je Auftragsart: Zustandsnamen, Zeiger auf die Handlung |
+| `docs/user/auftraege-und-warteschlangen.md` | neu (Seite) | Wegweiser je Auftragsart: Zustandsnamen, Zeiger auf die Handlung |
 | `docs/user/README.md` | ändern | Eintrag im Wegweiser „Ich will …“ |
-| `docs/developer/` | neu (Seite) | Kennungen je Eintrag von `SPEC-486` und `SPEC-531` |
+| `docs/developer/auftraege-und-warteschlangen.md` | neu (Seite) | Kennungen je Eintrag von `SPEC-486` und `SPEC-531` |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. `spec/` (auch `architecture.md`), Lastenheft und ADRs
 bleiben unberührt; es entstehen keine `THR-`, `SEC-`, `E2E-` und keine ADR (Begründung in §6).
