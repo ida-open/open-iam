@@ -4494,7 +4494,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED`; in der Referenzanwendung auch eine `SecretRef` ohne Pfad (SPEC-187 Nr. 13) | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
 | `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7); Abschaltung ohne gültige Begründung, widersprüchliche Angaben (SPEC-411 Nr. 10 a)) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `ARCHIVE_UNAVAILABLE` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Ablage bei der Initialisierung nicht lesbar, beim Verbinden oder beim Anwenden (SPEC-411 Nr. 7 und Nr. 8) | Es wird nichts bedient (fail-closed) |
-| `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Ein deklarierter Ereignistyp ist ungültig, doppelt oder gleicht einem des Frameworks (SPEC-005 Nr. 5 a)), ein Verbraucher ist ungültig angemeldet (SPEC-492 Nr. 1), oder `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` bzw. `EVENT_CAUSES_CLEANUP_BATCH_SIZE` liegt außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
+| `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Ein deklarierter Ereignistyp ist ungültig, doppelt oder gleicht einem des Frameworks (SPEC-005 Nr. 5 a)), ein Verbraucher ist ungültig angemeldet (SPEC-492 Nr. 1) oder erklärt (SPEC-492 Nr. 8 a)), oder `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` bzw. `EVENT_CAUSES_CLEANUP_BATCH_SIZE` liegt außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `TRANSACTION_ADAPTER_NOT_CONFIGURED` | [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Bei der Initialisierung ist kein Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork` (SPEC-026, [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith)) | Initialisierung scheitert (fail-closed), bevor eine Anfrage angenommen wird; kein Zugriff auf die Datenhaltung; Bootstrap-Fehler |
 | `NOT_INITIALIZED` | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | Aufruf eines Driving Ports, während `state` nicht `READY` ist (SPEC-428 Nr. 2) | Abgewiesen vor jeder anderen Prüfung: keine Mutation, kein Audit, kein Ereignis |
 | `INITIALIZATION_STATE_INVALID` | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | `initialize` während `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage; ungültige `restoreId` (SPEC-428 Nr. 5 und Nr. 6) | Aufruf ohne Wirkung |
@@ -5433,11 +5433,12 @@ hinzukommen, und jeder eigene Adapter erfüllt denselben Vertrag (SPEC-299).
       Wie, legt der Adapter fest.
     - c) Der Adapter legt es mit der Prüfung nach Nr. 9 an, bevor ein Versand beginnt.
     - d) **Rollen:** eine geschlossene Menge (SPEC-121 Nr. 1) mit fester Kennung aus `[a-z0-9-]`: `recalculation`
-      (Calculation-Consumer, SPEC-026) und `process` (Auslöser und `WAIT_FOR_EVENT` der Prozesse,
-      [LH-FA-04.a](#lh-fa-04a--prozessausführung)). Ein Prozess nennt dem Adapter allein die Rollen, deren Teilnehmer
-      er bindet. `recalculation` nennt `ObjectChanged.v2` und `RelationChanged.v2`, `process` jeden Typ nach SPEC-005
-      Nr. 5; ein Ereignis, auf das keine wirksame Definition und keine wartende Instanz passt, startet und weckt nichts
-      und wird quittiert (Nr. 6), nachdem es nach SPEC-462 Nr. 6 c) festgehalten ist.
+      (Calculation-Consumer, SPEC-026), `process` (Auslöser und `WAIT_FOR_EVENT` der Prozesse,
+      [LH-FA-04.a](#lh-fa-04a--prozessausführung)) und `consumer` (die erklärten Verbraucher, SPEC-492 Nr. 8). Ein
+      Prozess nennt dem Adapter allein die Rollen, deren Teilnehmer er bindet. `recalculation` nennt
+      `ObjectChanged.v2` und `RelationChanged.v2`, `process` jeden Typ nach SPEC-005 Nr. 5, `consumer` die Typen der
+      erklärten Verbraucher; ein Ereignis, auf das keine wirksame Definition und keine wartende Instanz passt, startet
+      und weckt nichts und wird quittiert (Nr. 6), nachdem es nach SPEC-462 Nr. 6 c) festgehalten ist.
     - e) **Abonnementname:** `blf_<INSTALLATION_ID>_<Rolle>`, mit der Kennung der Installation (SPEC-354) unverändert,
       auch in der Schreibweise. Die Kennung der Rolle enthält kein `_`, der Name ist also eindeutig zerlegbar. Der
       Adapter verwendet ihn unverändert; legt er je Ziel mehr an, nennt seine Dokumentation, wie diese Namen
@@ -5573,8 +5574,8 @@ LocalEventConsumer {                            // Vertrag in blf-api
 
 1. **Anmeldung:** Die Komposition meldet jeden Verbraucher vor `initialize` an. `consumerId` entspricht
    `[a-z0-9-]{1,64}` und ist eindeutig, `types` ist eine nicht leere Teilmenge der Typen nach SPEC-005 Nr. 5. Ein
-   Verstoß und ein angemeldeter Verbraucher bei gebundenem Messaging-Adapter sind `EVENT_CONFIGURATION_INVALID`
-   (SPEC-428 Nr. 3 a)).
+   Verstoß und ein angemeldeter Verbraucher bei gebundenem Messaging-Adapter ohne die Erklärung nach Nr. 8 sind
+   `EVENT_CONFIGURATION_INVALID` (SPEC-428 Nr. 3 a)).
 2. **Hülle:** `InboundMessage` nach SPEC-429 Nr. 1 mit `type`, den Headern `tenantId`, `messageId` und Trace-Kontext
    und `body` byte-gleich wie in der Zeile der Outbox (SPEC-465 Nr. 2), ohne Urheber.
 3. **Zustellung:** nach dem Commit je Zeile in zwei voneinander unabhängigen Teilen. Aufträge der Neuberechnung und
@@ -5658,7 +5659,39 @@ LocalEventConsumer {                            // Vertrag in blf-api
        entstand, kann zusätzlich im Prozess zugestellt werden (Nr. 3 c)).
      - Voraussetzung des Betreibers: Alle Instanzen laufen ohne Messaging-Adapter (Nr. 3 g)). Das Framework prüft es
        nicht; versendet ein Prozess mit Adapter weiter, stellen die übrigen im Prozess zu, und Zeilen gehen doppelt.
-8. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047 und E2E-048 (SPEC-085), SEC-86 bis SEC-89 (SPEC-057).
+8. **Verbraucher neben einem Messaging-Adapter:** Mit gebundenem Messaging-Adapter läuft ein Verbraucher allein, wenn
+   die Komposition ihn ausdrücklich erklärt; ohne Erklärung gilt Nr. 1.
+   - a) **Erklärung:** `InitializationRequest.brokerConsumers { consumerIds[] }` (SPEC-428 Nr. 1) nennt jeden
+     angemeldeten Verbraucher; die Liste ist nicht leer, jede Kennung genügt Nr. 1. Ein angemeldeter Verbraucher, den
+     sie nicht nennt, eine genannte Kennung ohne angemeldeten Verbraucher und eine ungültige Angabe sind
+     `EVENT_CONFIGURATION_INVALID` (SPEC-428 Nr. 3 a)); nichts wird angelegt. Sie gilt allein für diese
+     Initialisierung. Ohne gebundenen Messaging-Adapter hat sie keine Wirkung und wird nicht geprüft; die Verbraucher
+     stellen nach Nr. 3 zu.
+   - b) **Zustellweg:** Die erklärten Verbraucher sind Teilnehmer der Rolle `consumer` (SPEC-429 Nr. 5 d)), die der
+     Prozess dem Adapter nennt, solange er welche erklärt. Nr. 3 und Nr. 6 bleiben ohne Wirkung: Das Framework liest
+     die Outbox nicht für sie, und `sentAt` entsteht allein mit der Bestätigung des Brokers (SPEC-402 Nr. 3 b)), nie
+     durch einen Verbraucher.
+   - c) **Empfang:** Er prüft wie jeder Consumer des Frameworks Frist, Zeile und Prüfwert (SPEC-402 Nr. 3 c), e) und
+     h)), ruft danach jeden erklärten Verbraucher des Typs der Nachricht mit der Hülle nach Nr. 2 und liefert
+     `ACKNOWLEDGE`, wenn jeder `ACKNOWLEDGE` geliefert hat, sonst `RETRY` (SPEC-429 Nr. 6 a)). Eine abgewiesene
+     Nachricht erreicht keinen Verbraucher.
+   - d) **Welche Instanz:** Die Instanzen der Rolle teilen das Abonnement (SPEC-429 Nr. 5 a)); eine Nachricht ruft die
+     Verbraucher auf der Instanz, die sie erhält, nicht auf allen. Voraussetzung: Alle Instanzen erklären dieselben
+     Verbraucher (Nr. 3 g)). Das Framework prüft es nicht; eine Instanz, die den Typ nicht führt, quittiert ihn ohne
+     Wirkung (SPEC-429 Nr. 6).
+   - e) **Zugesagt:** mindestens einmal, nach der Bestätigung des Brokers, mit erneuter Zustellung bei `RETRY`, einer
+     Ausnahme und einem Abbruch; Verbraucher sind idempotent (SPEC-094). Jeder gescheiterte Versuch zählt in
+     `blf.events.delivery.failed` und erzeugt den Logeintrag nach Nr. 3 e).
+   - f) **Nicht zugesagt:** eine Reihenfolge; ein Ereignis, solange der Broker oder die Prüfung nach SPEC-429 Nr. 9
+     fehlt; ein Ereignis, das vor der Erklärung des Verbrauchers versandt wurde (legt erst diese Initialisierung das
+     Abonnement an, liest es ab der ältesten bewahrten Nachricht, SPEC-429 Nr. 5 b)); dass ein Verbraucher einen
+     anderen nicht aufhält: Ein dauerhaft scheiternder hält spätere Nachrichten der Rolle auf, auch für die übrigen
+     erklärten, aber weder Prozesse noch Neuberechnung (eigene Abonnements).
+   - g) **Mandant:** In einem gesperrten Mandanten gilt wie für den Empfang SPEC-301 Nr. 6 a).
+   - h) **Rückzug:** Nennt eine spätere Initialisierung keine Erklärung, nimmt der Prozess das Abonnement nicht mehr;
+     es bleibt beim Broker, bis der Betreiber es entfernt (SPEC-429 Nr. 5 g)).
+9. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047, E2E-048 und E2E-049 (SPEC-085), SEC-86 bis SEC-89 und
+   SEC-99 (SPEC-057).
 
 ### SPEC-430 — Messaging-Adapter für Apache Kafka
 Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
@@ -8954,12 +8987,15 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       shutdown(timeout?): ShutdownReport
       state(): CREATED | INITIALIZING | READY | SHUTTING_DOWN | CLOSED
     }
-    InitializationRequest { restore?: RestoreNotice, deliveryReturn?: DeliveryReturn }
+    InitializationRequest { restore?: RestoreNotice, deliveryReturn?: DeliveryReturn,
+                            brokerConsumers?: BrokerConsumers }
     RestoreNotice         { restoreId, restoredAt, lastKnownSequences, installationSequence? }
     DeliveryReturn        { justification }
+    BrokerConsumers       { consumerIds[] }
     InitializationReport  { archive: ENABLED { reenabled } | DISABLED { justification }, pendingArchiveEntries,
                             brokerDurability?: REQUIRED | DEVIATION { justification },
                             deliveryReturn?: RETURNED { justification } | NONE_RECORDED,
+                            brokerConsumers?: consumerIds[],
                             unreachable[], restoreId?, auditVerification[]?: ChainVerification,
                             tlsDeviations[] { parameter, scope, value, defaultValue, justification },
                             pendingTenantDeletions[]: tenantId,
@@ -8973,7 +9009,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     Abweichungen der Transportabsicherung (SPEC-267 Nr. 11 f) und g)), `pendingTenantDeletions` die Mandanten, die die
     Löschung nach dem Löschprotokoll sperrt und die noch nicht `DELETED` sind (SPEC-301 Nr. 7), `tokenKeyDeviations` die
     abweichenden Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b)), `deliveryReturn` die Rückkehr zur Zustellung im
-    Prozess (SPEC-492 Nr. 7 e)); es fehlt ohne die Angabe.
+    Prozess (SPEC-492 Nr. 7 e)), `brokerConsumers` die erklärten Verbraucher neben dem Broker (SPEC-492 Nr. 8); beide
+    fehlen ohne die Angabe.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
    `FrameworkLifecycle` mit `NOT_INITIALIZED` ab.
     - a) Das ist die erste Prüfung, vor Mandantenkontext, Policy und jedem Zugriff auf die Datenhaltung: keine
@@ -8990,7 +9027,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       (`TRANSACTION_ADAPTER_NOT_CONFIGURED`), dann jeder verlangte Port und Vertrag (`PORT_NOT_CONFIGURED` mit seinem
       Namen) und jeder Konfigurationswert (der jeweilige `…_CONFIGURATION_INVALID` mit dem Parameter), darunter die
       Abschaltung der Ablage (SPEC-411 Nr. 10), die Abweichung der Dauerhaftigkeit im Broker (SPEC-429 Nr. 13 a)) und
-      die Angabe der Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)).
+      die Angabe der Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)) und die Erklärung der Verbraucher neben dem
+      Broker (SPEC-492 Nr. 8 a)).
     - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11).
     - c) **Verbindungen:** Datenhaltung und Ablage (SPEC-411 Nr. 7) müssen erreichbar sein, sonst `PORT_UNAVAILABLE`
       bzw. `ARCHIVE_UNAVAILABLE`; eine nicht absicherbare Verbindung ist `TRANSPORT_NOT_SECURED`. Danach prüft
@@ -18747,3 +18785,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | JDBC: `DROP OWNED` und `REASSIGN OWNED` setzt der Connector nicht ab (SPEC-148 Nr. 3); Pflichtfälle `JDBC-E2E-017` um das Nachlesen mit vorhandener Rolle und den dauerhaften Fehler der Klasse XX (`notApplicable`), `JDBC-E2E-018` um `2BP01` beim Entzug erweitert |
 | 2026-12-03 | AWS: `CLOUD-E2E-015` trennt AWS IAM (falsches Sitzungstoken `CREDENTIALS_INVALID`) von AWS IAM Identity Center (403 ohne zugeordneten Code, `OPERATION_REJECTED` nach der Interimsregel von SPEC-146); Wortlaut zur alten Kennung in SPEC-206 Nr. 6 a) |
 | 2026-12-03 | Bedrohungsregister `THR-020` nennt beim Mitglied ohne Benutzer den Angriffsweg, die erneute Vergabe der `id` (SPEC-142 Nr. 2) |
+| 2026-12-03 | Verbraucher neben einem gebundenen Messaging-Adapter nur mit ausdrücklicher Erklärung `InitializationRequest.brokerConsumers`, Zustellung über die Rolle `consumer` nach der Bestätigung des Brokers, ohne Wirkung auf `sentAt` (SPEC-492 Nr. 8, SPEC-428 Nr. 1 und Nr. 3 a), SPEC-429 Nr. 5 d)) |
