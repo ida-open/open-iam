@@ -168,6 +168,11 @@ ist eine Lifecycle-Rücksprungkante (11).
     **Ein neuer Fall und sein Testdouble werden gegen die Spezifikationsstelle gelesen, nicht allein gegen den Plan:**
     die Reihenfolge und die Form, die der Fall festhält, stehen dort; eine Folge, die nur der Plan nennt, ist keine
     Zusage des Falls. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-030
+    **Ein Satz in Doku, Kommentar oder Anleitung mit „allein“, „nur“, „immer“ oder „ohne“ wird gegen die tragende Stelle
+    (Spec-Nummer, Code) auf jede Bedingung, jeden verbleibenden Vergleich und jede Abbruchbedingung gelesen und nennt die
+    Bedingung im Satz:** wahr für den Fall vor Augen heißt nicht wahr für den anderen; steht derselbe Satz auf
+    Nachbarseiten, wird nach ihm gesucht, nicht nur die verlinkte Stelle gelesen. Durchsetzung: Review und Verifikation;
+    Auflösungs-Trigger: permanent. · seit slice-124
     **Eine Lücke der Spezifikation, die beim Zeichnen oder Lesen einer Sicht auffällt, wird in der Spezifikation
     geschlossen oder trägt eine Kennung (Slice in `open/`); die Sicht schweigt sie nicht aus, und §3 nennt sie nicht
     ohne Träger. Ein Diagramm der Sicht wird nach jeder Änderung der Spezifikation gegen deren Stelle gelesen, Kante für
