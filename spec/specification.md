@@ -8954,7 +8954,7 @@ Der Connector ordnet jede Antwort der Admin API einer Klasse zu (SPEC-139); die 
 | Selbsttest nicht bestanden (SPEC-220 Nr. 9) | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `INSUFFICIENT_RIGHTS`, Zustand `QUARANTINED`; kein schreibender Aufruf |
 | 404 auf eine bekannte externe Kennung eines Benutzers oder einer Zuordnung | Zustand lesen | Fehlt das verwaltete Konto, gilt SPEC-450 Nr. 2 g): bei `DISABLED` und `DELETED` `VERIFIED` ohne schreibenden Aufruf, auch wenn ein anderer Benutzer gefunden wird. Bei `ACTIVE` folgt ein über das Abgleichsmerkmal gefundener anderer Benutzer SPEC-365 Nr. 2; ohne ihn fährt der Auftrag mit dem Vorab-Abgleich fort, also mit der Anlage (SPEC-138 Nr. 3), nie bei einem Service-Account (SPEC-220 Nr. 8 c)). Fehlt allein die Zuordnung beim Lesen, gilt sie als nicht vorhanden |
 | 404 auf einen in der Abbildung benannten Realm, eine Rolle oder eine Gruppe | Dauerhaft | `TARGET_DEFINITION_MISSING`; eine fehlende Rolle oder Gruppe wird nicht angelegt und nicht zugeordnet |
-| 409, weil der Benutzer mit dem Abgleichsmerkmal oder die Zuordnung bereits vorhanden ist | Zustand bereits erreicht | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED`, sonst `RECONCILING` |
+| 409, weil der Benutzer mit dem Abgleichsmerkmal oder die Zuordnung bereits vorhanden ist | Zustand bereits erreicht | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)), sonst `RECONCILING` |
 | 409 wegen Eindeutigkeit eines anderen Attributs oder eines anderen Zielobjekts als dem über das Abgleichsmerkmal gefundenen | Nicht aufklärbar (Quarantäne, kein dauerhafter Fehler) | `MATCH_AMBIGUOUS`, Zustand `QUARANTINED` |
 | Zuordnung, die die Abbildung nicht kennt (Art oder Form außerhalb von SPEC-452 Nr. 3) | Dauerhaft, vor dem Aufruf | `MAPPING_VIOLATION`; die Zuordnung wird nie aufgerufen, ein verlangter Entzug geht vorher raus (SPEC-137 Nr. 10, Nr. 11) |
 | Übrige 4xx (dauerhafter Validierungsfehler) | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `OPERATION_REJECTED`, Zustand `QUARANTINED` |
@@ -10926,7 +10926,7 @@ und Keycloak
 |---|---|---|
 | Temporär, ohne Zielwirkung | `CONNECTOR_RETRYABLE` | `RETRYABLE` |
 | Temporär, Ausgang unbekannt (schreibender Aufruf) | `CONNECTOR_RETRYABLE` | `RECONCILING` |
-| Ziel meldet, der Zustand sei bereits erreicht | kein Fehler | Istzustand lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst nach SPEC-138 Nr. 7 mit dem Sollzustand vergleichen; Übereinstimmung: `VERIFIED`, sonst `RECONCILING` |
+| Ziel meldet, der Zustand sei bereits erreicht | kein Fehler | Istzustand lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst nach SPEC-138 Nr. 7 mit dem Sollzustand vergleichen; Übereinstimmung: `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)), sonst `RECONCILING` |
 | Dauerhaft | `CONNECTOR_PERMANENT_FAILURE` | `QUARANTINED` (Audit-Ergebnis `PERMANENT_FAILURE`) |
 | Nicht aufklärbar: mehrere Zielobjekte zum Abgleichsmerkmal, Eindeutigkeitsverletzung, erschöpfte Versuche oder abweichender Zielzustand nach erschöpften Versuchen | kein Fehlercode des Ziels (`lastErrorCode` nur bei `RETRIES_EXHAUSTED` der des letzten Versuchs) | `QUARANTINED` (Audit-Ergebnis `QUARANTINED`) |
 
@@ -11684,7 +11684,7 @@ sind `User` und `Group`; weitere Typen und Schemaerweiterungen gibt es nicht.
 | 408, 412 | Temporär, ohne Zielwirkung | `RETRYABLE`; vor dem Wiederholen wird der Istzustand neu gelesen (bei 412 ist das ETag veraltet) |
 | Timeout, 5xx, Verbindungsabbruch bei einem schreibenden Aufruf | Temporär, Ausgang unbekannt | `RECONCILING` |
 | Timeout, 5xx, Verbindungsabbruch bei einem lesenden Aufruf | Temporär, ohne Zielwirkung | `RETRYABLE` |
-| 409 mit `scimType` `uniqueness` | Zustand bereits erreicht, soweit das Zielobjekt über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst Wiederverwenden: entspricht der Istzustand dem Sollzustand, `VERIFIED`; betrifft die Verletzung ein anderes Attribut oder Zielobjekt: Quarantäne mit `MATCH_AMBIGUOUS` |
+| 409 mit `scimType` `uniqueness` | Zustand bereits erreicht, soweit das Zielobjekt über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst Wiederverwenden: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)); betrifft die Verletzung ein anderes Attribut oder Zielobjekt: Quarantäne mit `MATCH_AMBIGUOUS` |
 | 401 | Einmalige Erneuerung der Zugangsdaten, soweit das Verfahren sie zulässt | Erneut 401: dauerhaft, `CREDENTIALS_INVALID` |
 | 403 | Dauerhaft | `INSUFFICIENT_RIGHTS` |
 | Gruppe, die ein Auftrag als Zuordnung (`GROUP`) nennt, ohne sie anzulegen, und die das Ziel nicht führt: Suche über das Abgleichsmerkmal ohne Treffer oder 404 auf ihre `id`; die Zeile geht der folgenden vor | Dauerhaft | `TARGET_DEFINITION_MISSING`; die Gruppe wird nicht angelegt und kein Mitglied gesetzt; Entzüge sind gesendet (SPEC-450 Nr. 6 f)) |
@@ -11782,8 +11782,8 @@ Namensattribut und Basis-DN benennt die Abbildung je Ziel, zusätzliche Klassen 
 | `busy`, `unavailable`, `timeLimitExceeded` bei jeder Operation (der Server hat die Operation nicht ausgeführt) | Temporär, ohne Zielwirkung | `RETRYABLE` |
 | Timeout oder Verbindungsabbruch während Add, Modify, Delete oder ModifyDN | Temporär, Ausgang unbekannt | `RECONCILING` |
 | Timeout oder Verbindungsabbruch während Bind oder Search | Temporär, ohne Zielwirkung | `RETRYABLE` |
-| `entryAlreadyExists` bei Add | Zustand bereits erreicht, soweit der Eintrag über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED`; gehört der Eintrag unter dem Namen zu einem anderen Objekt: Quarantäne mit `MATCH_AMBIGUOUS` |
-| `attributeOrValueExists`, `noSuchAttribute` beim Entfernen eines nicht vorhandenen Werts | Zustand bereits erreicht | Lesen; entspricht der Istzustand dem Sollzustand, `VERIFIED` |
+| `entryAlreadyExists` bei Add | Zustand bereits erreicht, soweit der Eintrag über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)); gehört der Eintrag unter dem Namen zu einem anderen Objekt: Quarantäne mit `MATCH_AMBIGUOUS` |
+| `attributeOrValueExists`, `noSuchAttribute` beim Entfernen eines nicht vorhandenen Werts | Zustand bereits erreicht | Lesen; entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)) |
 | `noSuchObject` bei Modify, Delete, ModifyDN | Zustand lesen | Auflösung nach SPEC-144 Nr. 3 |
 | `noSuchObject` bei Add (Eltern-Eintrag fehlt) | Dauerhaft | `TARGET_DEFINITION_MISSING` |
 | `sizeLimitExceeded` bei einer Suche | Dauerhaft | `OPERATION_UNSUPPORTED` (SPEC-144 Nr. 5) |
@@ -12105,7 +12105,7 @@ Die Fehler jedes Ziels werden nach HTTP-Status bzw. gleichwertigem Fehlercode de
 | Parallelzugriffskonflikt (409 mit Versionsangabe wie `resourceVersion`, abweichendes ETag, gleichwertiger Fehler) | Temporär, ohne Zielwirkung | `RETRYABLE`; vor dem Wiederholen wird der Istzustand neu gelesen |
 | Timeout, 5xx, Verbindungsabbruch bei einem schreibenden Aufruf | Temporär, Ausgang unbekannt | `RECONCILING` |
 | Timeout, 5xx, Verbindungsabbruch bei einem lesenden Aufruf | Temporär, ohne Zielwirkung | `RETRYABLE` |
-| 409 bzw. gleichwertig: Zuordnung bereits vorhanden | Zustand bereits erreicht | Lesen; eine nicht verwaltete Zuordnung folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED`; betrifft die Eindeutigkeitsverletzung ein anderes Attribut oder Zielobjekt: Quarantäne mit `MATCH_AMBIGUOUS` |
+| 409 bzw. gleichwertig: Zuordnung bereits vorhanden | Zustand bereits erreicht | Lesen; eine nicht verwaltete Zuordnung folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)); betrifft die Eindeutigkeitsverletzung ein anderes Attribut oder Zielobjekt: Quarantäne mit `MATCH_AMBIGUOUS` |
 | 401 oder abgelaufene Zugangsdaten | Einmalige Erneuerung, soweit das Verfahren sie zulässt | Danach dauerhaft, `CREDENTIALS_INVALID` |
 | 403 bzw. Zugriff verweigert, auch durch den Eskalationsschutz des Ziels | Dauerhaft | `INSUFFICIENT_RIGHTS`; `PRIVILEGE_EXCEEDED` allein für den Verstoß gegen die Positivliste, den die Software vor dem Aufruf feststellt (SPEC-146 Nr. 2); bei AWS gilt für die Codes SPEC-146 |
 | 404 auf eine Definition der Positivliste | Dauerhaft | `TARGET_DEFINITION_MISSING` |
@@ -12211,7 +12211,7 @@ PostgreSQL.
 | Klasse 40 (Serialisierungsfehler, Deadlock) und Sperr-Timeout, Transaktion zurückgerollt | Temporär, ohne Zielwirkung | `RETRYABLE` |
 | Verbindungsaufbau schlägt fehl (Klasse 08 vor der ersten Anweisung); Timeout oder Verbindungsabbruch bei einer lesenden Anweisung | Temporär, ohne Zielwirkung | `RETRYABLE` |
 | Verbindungsabbruch oder Timeout während einer schreibenden Transaktion oder nach gesendetem Commit | Temporär, Ausgang unbekannt | `RECONCILING` |
-| Klasse 23: Eindeutigkeitsverletzung bei vorhandenem Datensatz; `ACCOUNTS_AND_ROLES`: `42710` (Rolle besteht) und `23505` bei gleichzeitiger Anlage derselben Rolle | Zustand bereits erreicht, soweit der Datensatz über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwalteter Datensatz folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED`; betrifft die Verletzung ein anderes Attribut oder einen anderen Datensatz: Quarantäne mit `MATCH_AMBIGUOUS` |
+| Klasse 23: Eindeutigkeitsverletzung bei vorhandenem Datensatz; `ACCOUNTS_AND_ROLES`: `42710` (Rolle besteht) und `23505` bei gleichzeitiger Anlage derselben Rolle | Zustand bereits erreicht, soweit der Datensatz über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwalteter Datensatz folgt zuerst SPEC-365 Nr. 2; sonst: entspricht der Istzustand dem Sollzustand, `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)); betrifft die Verletzung ein anderes Attribut oder einen anderen Datensatz: Quarantäne mit `MATCH_AMBIGUOUS` |
 | Klasse 23: übrige Integritätsverletzung (Fremdschlüssel, `NOT NULL`, `CHECK`) | Dauerhaft | `OPERATION_REJECTED` |
 | `42704` (Rolle fehlt, `ACCOUNTS_AND_ROLES`) | Zustand lesen, in einer neuen Transaktion | Fehlt eine Rolle der Positivliste: dauerhaft, `TARGET_DEFINITION_MISSING`, nichts wird angelegt (SPEC-146 Nr. 1). Fehlt das Konto: SPEC-450 Nr. 2 g). Bestehen beide, hat sie ein anderer zwischenzeitlich angelegt: `RETRYABLE`. Den Meldungstext wertet der Connector nicht aus |
 | Klasse XX (interner Fehler des Servers), etwa `XX000` bei gleichzeitiger Änderung derselben Rolle | Temporär, ohne Zielwirkung (die Transaktion ist zurückgerollt, SPEC-148 Nr. 4) | `RETRYABLE`; vor dem Wiederholen wird der Istzustand neu gelesen; erschöpfte Versuche enden in der Quarantäne nach SPEC-139 |
@@ -17728,7 +17728,8 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
        SPEC-237 Nr. 5, SPEC-240 Nr. 3), führt der Auftrag allein seine Entzüge aus und endet danach dauerhaft mit
        `MAPPING_VIOLATION`, nie `VERIFIED`, ohne Wiederholung. Eine Wiederaufnahme führt dorthin zurück, solange
        Eintrag oder Schlüssel fehlt. Ein Entzug, der dabei unterbleibt, weil er die Form braucht (a)), steht nicht aus
-       im Sinn von SPEC-137 Nr. 11 c) (1): Der Auftrag endet trotzdem mit `MAPPING_VIOLATION`.
+       im Sinn von SPEC-137 Nr. 11 c) (1) und (3) (dort bestimmt (3), was ausstehend heißt): Der Auftrag endet
+       trotzdem mit `MAPPING_VIOLATION`.
      - (2) Ist die Policy nicht auswertbar, gilt SPEC-119 Nr. 3 (Policy nicht auswertbar): Die Entzüge wirken, der
        Auftrag ist nie `VERIFIED` und wird wiederholt.
      - (3) **Teilausfall:** Sind mehrere Formen nötig, auch unter verschiedenen Schlüsseln, unterbleibt ein Entzug
@@ -19447,3 +19448,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Bestandsaufnahme: Die Lesart zu [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) a) für den Lauf, der nie abschließt, nennt allein den fehlenden unvollständigen Bericht; das Ende mit Entfernen des Ziels oder Restore setzt den Lauf `FAILED` (SPEC-363 Nr. 2) |
 | 2026-12-03 | SAP SuccessFactors: `runDate` von Quelle und Connector gilt in der Zeitzone der Installation (`LIFECYCLE_TIME_ZONE`), nicht in der je Mandant erfassten; Aufbau von `SF-E2E-018` (2) herstellbar (SPEC-358 Nr. 1, SPEC-507 Nr. 4, SPEC-231, SF-E2E-018) |
 | 2026-12-03 | Port `ProvisioningTarget`: `runDate` ist der Tag der Übernahme eines Auftrags, gebildet von `open-iam-provisioning` bei jeder Übernahme und in allen Aufrufen dieser Übernahme gleich; ein Connector ohne Auswertung ignoriert es; Vertragsfall `TGT-CT-15` und Prüffall `SF-E2E-018` (9) (SPEC-450 Nr. 2 i), Nr. 10, SPEC-507 Nr. 4) |
+| 2026-12-03 | Die Fehlerklassen der Familien lassen `VERIFIED` aus „Zustand bereits erreicht“ nur mit dem Vorbehalt von Tresor und Policy folgen (SPEC-135, SPEC-139, SPEC-143, SPEC-145, SPEC-147, SPEC-149, SPEC-239 Nr. 2 d) und e)) |
+| 2026-12-03 | Ausnahme in SPEC-239 Nr. 2 e) (1) nennt die Bestimmung von „ausstehend“ in SPEC-137 Nr. 11 c) (3) mit (SPEC-239 Nr. 2 e), SPEC-137 Nr. 11 c)) |
