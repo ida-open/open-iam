@@ -80,7 +80,7 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 - Offen, Lastenheft-Änderung nötig: N-L-2 (Boundary „Entzug ohne Erlaubnis“ in
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) und N-L-3 (Audit über der Höchstzahl in
   [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)). Träger ist
-  [slice-126](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md); `SPEC-501` Nr. 7 d)
+  [slice-126](../done/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md); `SPEC-501` Nr. 7 d)
   bleibt bis dahin unverändert.
 - N-I-2: entschieden, kein eigenes Kriterium. Beleg und Begründung: Closure-Notiz (§7), sie nennt auch die Anfrage der
   Freigabe und die Antwort des Architects.
@@ -105,7 +105,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 - Eine Korrektur der Pflichtfälle öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei
   Closure.
 - Lastenheft-Freigabe: N-L-2 und N-L-3 brauchen eine Änderung des Lastenhefts — **Ausgang:** weiter offen, Träger:
-  [slice-126](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)
+  [slice-126](../done/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)
   (Entscheidung des Operators zu N-L-2/N-L-3, danach Lastenheft-Änderung als eigene reviewte Änderung).
 
 ## 7. Closure-Notiz
@@ -150,7 +150,7 @@ gesetzt. Erreichte Schwelle: alle sechs Klassen liegen über 3× und stehen auf 
 eine Regel schärft, entscheidet nicht diese Notiz.
 
 **Folge-Slices.** Keiner neu. N-L-2 und N-L-3 trägt
-[slice-126](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md). **Carveouts:** keine.
+[slice-126](../done/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md). **Carveouts:** keine.
 
 **Validation:** n/a, der Slice ändert Spezifikation und Anwenderdoku eines Ziels, das es als Code nicht gibt; ein
 End-Nutzer-Wert, gegen den sich die Fälle prüfen ließen, entsteht erst mit dem Bau (`wave-006-adapter`).
@@ -162,7 +162,7 @@ End-Nutzer-Wert, gegen den sich die Fälle prüfen ließen, entsteht erst mit de
   (`BEO-ALL/korrektur-erzeugt-neue-luecke`), ein Folge-Slice ist nicht nötig.
 - Lastenheft-Freigabe (N-L-2: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); N-L-3:
   [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)): *weiter offen*; Träger
-  [slice-126](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md), Entscheidung des
+  [slice-126](../done/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md), Entscheidung des
   Operators, danach die Änderung des Lastenhefts als eigene, reviewte Änderung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
