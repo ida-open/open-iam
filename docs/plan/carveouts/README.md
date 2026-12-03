@@ -14,15 +14,15 @@ und Verifikation fangen.
 | [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-048`, `slice-058` | beide in `done/`; Testinstanz ohne `manage-users` | 2026-12-02 |
 | [CO-003](CO-003-signaturen-der-persistenz-ports.md) | Signaturen von RecordStore und TenantRegistry | `slice-052` | in `done/`; Signaturen nach Spezifikation | 2026-12-02 |
 | [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | `slice-053`, `slice-055` | je Teil eigener Trigger; nach `done/`, wenn alle vier aufgelöst | 2026-12-02 |
-| [CO-005](CO-005-provisionierung-ohne-audit.md) | Provisionierung ohne Audit, Nachweis über die Positivliste hinaus | `slice-051` | in `done/`; Ereignisse in der Kette geprüft | 2026-12-02 |
 | [CO-007](CO-007-secretprovider-ohne-arten-und-anbindung.md) | SecretProvider ohne alle Arten und ohne Anbindung in der Komposition | `slice-056` | in `done/`; Start setzt [ADR-0037](../adr/0037-aufbau-der-referenzanwendung.md) Nr. 9 voraus | 2026-12-02 |
-| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-051`, `slice-052`, `slice-055`, `slice-057`, `slice-059`, `slice-060`, `slice-062`, `slice-071`, `slice-072`, `slice-073` | je Punkt eigener Trigger; R-10b und R-23 bedingt | 2026-12-02 |
+| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-052`, `slice-055`, `slice-057`, `slice-059`, `slice-060`, `slice-062`, `slice-071`, `slice-072`, `slice-073` | je Punkt eigener Trigger; R-10b und R-23 bedingt | 2026-12-02 |
 
 ## Aufgelöste Carveouts
 
 | ID | Titel | Gate | aufgelöst durch |
 |---|---|---|---|
 | [CO-001](done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) | architecture-fixtures außerhalb von `make gates` | `architecture-fixtures` | `slice-047`: Beispiele in einem Lauf wieder in `GATE_CHECKS`; Trigger vollständig eingetreten mit `slice-047` in `done/` |
+| [CO-005](done/CO-005-provisionierung-ohne-audit.md) | Provisionierung ohne Audit, Nachweis über die Positivliste hinaus | keines (Konformität gegen die Spezifikation) | `slice-051`: je Ausgang eines Auftrags ein Ereignis in der Transaktion des Übergangs, Nachweis allein innerhalb der Positivliste nach `sameGrant` des Ziels; Trigger vollständig eingetreten mit `slice-051` in `done/` |
 | [CO-006](done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) | Keycloak-Ziel ohne Trust-Manager des Frameworks, Entzug allein und konfigurierbares Schreibbudget | keines (Konformität gegen die Spezifikation) | `slice-054`: Entzug allein, Vertrauensanker statt `SSLContext`, Zeitgrenzen an einer Stelle; Trigger vollständig eingetreten mit `slice-054` in `done/` |
 
 ## Konventionen

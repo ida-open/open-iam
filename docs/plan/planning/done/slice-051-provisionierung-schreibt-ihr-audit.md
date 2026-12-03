@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) c)), und der Nachweis eines Auftrags führt allein
 Zuordnungen der Positivliste.
 
-Löst [CO-005](../../carveouts/CO-005-provisionierung-ohne-audit.md) auf. Befunde: Verifikation von `slice-044` V-7,
+Löst [CO-005](../../carveouts/done/CO-005-provisionierung-ohne-audit.md) auf. Befunde: Verifikation von `slice-044` V-7,
 Verifikation von `slice-041` V-1; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-9.
 Dazu N-M-8 der Nachschau zu `slice-031` (Rest von H-4 des Reviews zu `slice-015`): `SPEC-123` g) bindet die Meldung
 `ACCOUNT_MISSING` an eine Identität, und ein verschwundenes Konto kann zu einem Quellobjekt ohne Identität gehören.
@@ -359,8 +359,8 @@ gelesen. Gebaut hat den Slice open-iam-w3, das Review schrieb w2, die Verifikati
   - Schwelle 3: Alle sechs stehen darüber und sind verkörpert; der Lese-Schritt hat nichts Neues zuzuweisen.
 - **Folge-Slices:** keine neuen. Träger der Grenzen ist die Zeile `wave-005-iam` der
   [Roadmap](../in-progress/roadmap.md) (kein Slice, keine Datei).
-- **Carveouts:** [CO-005](../../carveouts/CO-005-provisionierung-ohne-audit.md) ist aufgelöst (Trigger eingetreten mit
-  diesem Slice in `done/`) und liegt in `carveouts/done/`; in
+- **Carveouts:** [CO-005](../../carveouts/done/CO-005-provisionierung-ohne-audit.md) ist aufgelöst (Trigger
+  eingetreten mit diesem Slice in `done/`) und liegt in `carveouts/done/`; in
   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-9 aufgelöst.
 - **Risiken aus §6:** alle mit Ausgang (siehe §6): eines eingetreten und behoben (Sicherung ohne Fall), vier weiter
   offen mit Träger `wave-005-iam` (PostgreSQL und ganzer Weg, `SOURCE_OBJECT_DELETED`/`TARGET_REMOVED`, fremder
