@@ -30,6 +30,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
+| `make contract-test` | fährt die Fälle der Driven Ports aus `blf-testing` gegen Testdoubles im Speicher; Bericht JSON und JUnit XML unter `build/reports/contract-test/`, Exit 0, 1 oder 2; fährt vorher `make test`; Teil von `make gates` | nein |
 | `make a-check-fetch` | holt das Image von a-check unter dem Digest aus `a-check.mk` | ja |
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |

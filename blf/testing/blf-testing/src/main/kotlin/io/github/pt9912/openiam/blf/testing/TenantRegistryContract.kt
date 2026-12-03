@@ -57,7 +57,10 @@ object TenantRegistryContract {
         acquire = { tx, mode -> store.find(tx, A, mode) },
     )
 
-    /** Jeder Mandantensatz unverändert gelesen, Sperren halten einander an, Vorrang der wartenden ausschließlichen. */
+    /**
+     * Jeder Mandantensatz unverändert gelesen, Sperren halten einander an, Vorrang der wartenden ausschließlichen (Teil
+     * von `PERS-CT-11`: ohne `update`, `version` und `locks`, die der Port nicht trägt).
+     */
     private fun recordsAndLocks(subject: TenantRegistrySubject) = with(subject) {
         val stored = TenantState.entries.mapIndexed { index, state ->
             Tenant(TenantId("contract-state-${state.name.lowercase().replace('_', '-')}"), state, index + 1L)

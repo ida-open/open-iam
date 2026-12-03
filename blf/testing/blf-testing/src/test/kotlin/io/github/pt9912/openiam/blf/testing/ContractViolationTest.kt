@@ -47,6 +47,7 @@ class ContractViolationTest {
         v("recalculation-store", Defect.IGNORES_TENANT_WRITE, "ISO-03"),
         v("record-store", Defect.NO_ROLLBACK, "PERS-CT-01"),
         v("record-store", Defect.STALE_VERSION_ACCEPTED, "PERS-CT-09"),
+        v("record-store", Defect.UPDATE_CREATES_RECORD, "PERS-CT-09"),
         v("record-store", Defect.LOCK_NOT_HELD, "PERS-CT-09"),
         v("record-store", Defect.LOCK_NO_PRIORITY, "PERS-CT-09"),
         v("record-store", Defect.LOCK_NO_REENTRY, "PERS-CT-09"),

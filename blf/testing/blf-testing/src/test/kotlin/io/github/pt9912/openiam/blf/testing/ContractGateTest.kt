@@ -11,16 +11,20 @@ import org.junit.jupiter.api.Test
  * `contract-test.json` und `contract-test.xml`.
  */
 class ContractGateTest {
+    private companion object {
+        val report: ContractReport by lazy {
+            MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
+        }
+    }
+
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
-        val report = MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
         System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it), report) }
         report.assertPassed()
     }
 
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen, die der Port fuehrt`() {
-        val report = MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
         assertEquals(MemoryContracts.ports.keys, byPort.keys)
         byPort.forEach { (portId, ids) -> assertEquals(ids.toSet().size, ids.size, "doppelter Fall in $portId") }

@@ -20,6 +20,9 @@ enum class Defect {
     /** Die Versionsprüfung (`expectedVersion`, `leaseVersion`, `expected`) entfällt. */
     STALE_VERSION_ACCEPTED,
 
+    /** `update` auf einen Schlüssel ohne Datensatz legt ihn an. */
+    UPDATE_CREATES_RECORD,
+
     /** Ein gespeicherter Wert weicht von dem ab, der geschrieben wurde. */
     CHANGES_VALUE,
 

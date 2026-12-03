@@ -97,10 +97,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/main` | neu | Berichtsform (`SPEC-081`), Fallform, Fehlerinjektion, Parallelläufer; je Port ein Einstieg mit Fällen (öffentliche API des Testkits, `SPEC-299` Nr. 2 d)) |
-| `blf/testing/blf-testing/src/test` | neu | Testdoubles der zehn Ports samt eingespielter Verletzungen; Lauf der Fälle gegen die vertragskonformen Doubles (Berichtsquelle von `make contract-test`) und je Verletzung gegen den Fall, der rot werden muss |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles der zehn Ports samt eingespielter Verletzungen (`Defect`); `ContractGateTest` fährt die Fälle gegen die vertragskonformen Doubles (Berichtsquelle von `make contract-test`), `ContractViolationTest` je Verletzung gegen die Fälle, die rot werden müssen, `ContractReportTest` die Berichtsform |
 | `tools/repo/contract-test.sh` | neu | Aufrufskript: ruft Gradle, liest den Bericht, bildet Exit 0, 1 oder 2 nach `SPEC-121` Nr. 4 |
 | `tools/repo/gradle.sh` | update | Aufruf `contract`: Test-Task des Testkits ohne Netz, Ablage des Berichts |
 | `repo.mk`, `harness/README.md` | update | Target `contract-test` in `make gates`; Zeile in §Sensors im selben Commit (`AGENTS.md` §4) |
+| `docs/developer/bauen-und-testen.md` | update | Zeile des Targets in der Tabelle der Targets (öffentlicher Vertrag des Repos für Entwickler) |
 | `harness/sensors/` | keine Änderung | Eine Sensor-Beschreibung je Target ist keine Pflicht des Doku-Gates; die Zeile in §Sensors trägt den Vertrag |
 | `stempel/` | update | Stempel der neuen Prüfeinheiten `test-blf-testing-jdk21` und `-jdk25` schreibt allein der Lauf (`AGENTS.md` §3.8, [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); `repo.mk`, `gradle.sh` und die Sensor-Zeile sind Eingang des Rahmens, die übrigen Stempel ändern sich mit |
 | `blf/testing/blf-testing/build.gradle.kts` | keine Änderung | Die Allowlist nach `SPEC-061` nennt allein Projektkanten; JUnit kommt aus `openiam.library` |
@@ -117,7 +118,7 @@ außerhalb von `make gates`.
 | `UnitOfWork` (`unit-of-work`) | `PERS-CT-01`, `-03`, `ISO-07` | Abbruch, Fehlerinjektion beim Commit, Sperre des Mandanten (Zusammenspiel mit `TenantRegistry`) | Zustandswechsel `SUSPEND` von `ISO-07` (`TenantRegistry.update`) |
 | `ObjectStore` (`object-store`) | `PERS-CT-01`, `-04`, `ISO-01`, `-03` | Abbruch von `insert` und `update`, veraltete `expectedVersion`, Lesen und Ändern über die Mandantengrenze | Historie, Gleichheitsformen, `@Unique`, `delete`, `UNIQUENESS_VIOLATED`, `OBJECT_REFERENCED` (`PERS-CT-04`, `ISO-02`, `-04`) |
 | `RelationStore` (`relation-store`) | `PERS-CT-01`, `-04`, `ISO-01`, `-03` | Abbruch von `insert` und `delete`, veraltete `expectedVersion`, `bySource` und `byTarget` über die Mandantengrenze | `RELATION_INVALID` für fehlendes Ziel, `max` 1 und Ziel in B (`PERS-CT-04`, `ISO-05`), `after` von `byTarget` |
-| `OutboxStore` (`outbox-store`) | `PERS-CT-01`, `-05`, `-13`, `ISO-01`, `-06` | Abbruch von `append`, Werte unverändert, gleiche `eventId` in zwei Mandanten | `markSent`, `markHandled`, `unsent`, `unhandled`, `trace` (`PERS-CT-05`, `-13`) |
+| `OutboxStore` (`outbox-store`) | `PERS-CT-01`, `-05`, `-13`, `ISO-01`, `-06` | Abbruch von `append`, Werte unverändert, gleiche `eventId` in zwei Mandanten | `markSent`, `markHandled`, `unsent`, `unhandled`, `trace` (`PERS-CT-05`, `-13`; `ISO-06`: der Worker von A liest über `unsent`) |
 | `RecalculationStore` (`recalculation-store`) | `PERS-CT-01`, `-06`, `-12`, `ISO-01` bis `-03`, `-06` | Abbruch, veraltete `leaseVersion`, `find`, `findByCause`, `due` je Mandant, Auswahl und Ordnung von `due` | Vereinigung der Urheber, `list`, `unattachedCauses`, `countQuarantined`, Aktivierungsaufträge (`PERS-CT-06`, `-12`) |
 | `RecordStore` (`record-store`) | `PERS-CT-01`, `-09`, `-10`, `-14`, `ISO-01` bis `-04` | Abbruch, `update` mit abweichendem `expected`, Sperren von `get` (Warten, Vorrang, Wiedereintritt), `find` über Primärschlüssel und Index mit `equals`, `to`, `limit`, Schreibweise von `TEXT`-Werten | `delete`, `insertIfAbsent`, `RecordViolation`, `count`, `from`, `after`, `descending`, Seiten, `eraseTenant`, Typ `uuid` (`PERS-CT-09`, `-10`, `-14`, `ISO-04`) |
 | `TenantRegistry` (`tenant-registry`) | `PERS-CT-01`, `-11`, `ISO-07` | Abbruch von `insert`, `find` nach `insert` unverändert, Sperren `SHARED` und `EXCLUSIVE` (Warten, Vorrang), Sperre eines Mandanten betrifft den anderen nicht | `update` samt `version`, Einträge von `locks` (`PERS-CT-11`), Zustandswechsel (`ISO-07`) |
@@ -136,7 +137,8 @@ sein Orakel steht in dieser Tabelle als nicht gebaut.
 - `ISO-08`, `ISO-09` und die Contract-Szenarien der Driving Ports (`SPEC-299` Nr. 2 b)) — `slice-140` bis `slice-143`.
 - `ISO-04` für `ObjectStore` und `RecordStore` (zweiter Wert in A ist `UNIQUENESS_VIOLATED` bzw. `RecordViolation`) und
   `ISO-05` — `slice-135`; der Teil „je Mandant einmal zulässig“ von `ISO-04` ist für `RecordStore` gebaut.
-- Prüfung der Vollständigkeit gegen `SPEC-279` Nr. 1 und `OWN-ADAPTER-01` bis `-05` — `slice-147`.
+- Prüfung der Vollständigkeit gegen `SPEC-279` Nr. 1 und `OWN-ADAPTER-01` bis `-05` sowie die Anwenderdokumentation
+  (`SPEC-299` Nr. 4) — `slice-147`.
 - `ISO-06` für Löschprotokoll, Tresor und Schlüsselsatz sowie für den Kettenkopf des `AuditChainStore` — Ports ohne
   Deklaration, `slice-135` und `slice-138`.
 - Fälle gegen PostgreSQL — `wave-003-persistenz`; `PersistenceSubject` und die Fabriken des Aufrufers sind dafür der
@@ -154,6 +156,10 @@ sein Orakel steht in dieser Tabelle als nicht gebaut.
   Aufrufer einen Leser (`OutboxReader`, `AuditReader`); für `RecordStore` nennt der Aufrufer die Tabelle, die er
   deklariert hat (Spalten und Index stehen in der KDoc des Einstiegs).
 - Die Mandanten der Fälle heißen `contract-a` und `contract-b`; der Aufrufer legt sie in seiner Datenhaltung an.
+- Offene Lücke der Spezifikation ohne Träger (im Bericht der Implementierung gemeldet, der Planner legt den Slice an):
+  `SPEC-441` Nr. 2 g) nennt den Geltungsraum eines `insert` auf `TenantRegistry` nicht; die Fälle legen Mandantensätze
+  im Geltungsraum der Installation an und lesen und sperren im Geltungsraum des Mandanten. Ebenso nennt `SPEC-441`
+  Nr. 7 kein `tenantId` für das Ereignis der Kette der Installation; der Fall setzt im Entwurf den Mandanten A.
 - Ein Fall „wartet“, wenn er nach `ContractTiming.waitWindow` nicht fertig ist; das Fenster ist die einzige Wartezeit
   ohne Zustandsabfrage und für die negative Aussage nicht vermeidbar (`SPEC-087`); jede positive Aussage wartet auf
   eine Frist (`deadline`), nie auf eine feste Zeit.

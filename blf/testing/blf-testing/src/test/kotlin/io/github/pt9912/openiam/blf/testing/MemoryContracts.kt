@@ -7,7 +7,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 internal object MemoryContracts {
     val fastTiming = ContractTiming(waitWindow = java.time.Duration.ofMillis(150), deadline = java.time.Duration.ofSeconds(2))
 
-    /** `portId` und Einstieg, je Port einer der zehn Ports des Bestands. */
+    /** `portId` und der Einstieg des Ports gegen das Testdouble. */
     val ports: Map<String, (Defect?, ContractTiming) -> ContractReport> = linkedMapOf(
         UnitOfWorkContract.PORT_ID to { defect, timing ->
             UnitOfWorkContract.run(adapter(UnitOfWorkContract.PORT_ID)) { MemoryPersistence(defect, timing).unitOfWork() }

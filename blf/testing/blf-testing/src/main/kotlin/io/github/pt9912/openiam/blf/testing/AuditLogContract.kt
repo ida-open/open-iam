@@ -96,7 +96,10 @@ object AuditLogContract {
         }
     }
 
-    /** Zwei gleichzeitige `append` ergeben eine Kette ohne Verzweigung; ein Abbruch lässt den Kopf unverändert. */
+    /**
+     * Zwei gleichzeitige `append` ergeben eine Kette ohne Verzweigung; ein Abbruch lässt den Kopf unverändert (Teil von
+     * `PERS-CT-07`: `AuditChainStore` hat der Bestand nicht).
+     */
     private fun chainHasNoFork(subject: AuditLogSubject) = with(subject) {
         concurrentAppends()
         val before = headOf(tenantA)

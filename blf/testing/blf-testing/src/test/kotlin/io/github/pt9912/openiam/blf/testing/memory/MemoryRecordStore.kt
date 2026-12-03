@@ -45,7 +45,8 @@ class MemoryRecordStore(private val defect: Defect?, private val table: RecordCo
         val stored = key(tenantId, idOf(key))
         val foreign = rows(tx, tenantId, true).keys.firstOrNull { it.id == stored.id }
         val target = if (defect == Defect.IGNORES_TENANT_WRITE) foreign ?: stored else stored
-        val current = tx.memory().get(target) as Record? ?: return false
+        val current = tx.memory().get(target) as Record?
+            ?: if (defect == Defect.UPDATE_CREATES_RECORD) Record(emptyMap()) else return false
         val matches = expected.fields.all { (column, value) -> current.fields[column] == value }
         if (!matches && defect != Defect.STALE_VERSION_ACCEPTED) return false
         val merged = current.fields.toMutableMap()

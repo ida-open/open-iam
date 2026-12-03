@@ -106,7 +106,10 @@ object RecordStoreContract {
         },
     )
 
-    /** `update` mit abweichendem `expected`; Sperren: Schlüssel ohne Datensatz, Warten, Vorrang, Wiedereintritt. */
+    /**
+     * `update` mit abweichendem `expected`; Sperren: Schlüssel ohne Datensatz, Warten, Vorrang, Wiedereintritt
+     * (Teil von `PERS-CT-09`: ohne `delete`, `insertIfAbsent` und `RecordViolation`, die der Port nicht trägt).
+     */
     private fun compareAndSetAndLocks(subject: RecordStoreSubject) = with(subject) {
         val original = record("cas", "g1", null, "alt")
         insert(A, original)
@@ -122,6 +125,12 @@ object RecordStoreContract {
             oracle(missing) { "ein fehlender Wert in expected gleicht dem fehlenden nicht" }
         }
         oracle(get(A, "cas")?.get("note") == text("neu")) { "update mit passendem expected schrieb nicht" }
+        unitOfWork.inTenant(A) { tx ->
+            val absent = Record(mapOf("rank" to null))
+            val created = store.update(tx, A, table.name, listOf(text("absent")), absent, note("angelegt"))
+            oracle(!created) { "update auf einen Schlüssel ohne Datensatz ist true" }
+        }
+        oracle(get(A, "absent") == null) { "update legte einen Datensatz an" }
         lockWithoutRecord()
         val locks = lockSubject("cas")
         locks.sharedHoldsExclusive()
@@ -162,6 +171,10 @@ object RecordStoreContract {
         }
     }
 
+    /**
+     * `find` über Primärschlüssel und Index mit `equals`, `to`, `limit`, fehlenden Werten und der Ordnung (Teil von
+     * `PERS-CT-10`: ohne `from`, `after`, `descending`, Seiten, `count` und `eraseTenant`, die der Port nicht trägt).
+     */
     private fun queriesOrderTheRecords(subject: RecordStoreSubject) = with(subject) {
         insert(
             A,
@@ -189,7 +202,10 @@ object RecordStoreContract {
         oracle(found == expected) { "Index $what: $found, erwartet $expected" }
     }
 
-    /** Zwei Schreibweisen derselben Zeichen sind zwei Datensätze, auch für Schlüssel, `equals` und Sperre. */
+    /**
+     * Zwei Schreibweisen derselben Zeichen sind zwei Datensätze, auch für Schlüssel, `equals` und Sperre (Teil von
+     * `PERS-CT-14`: ohne `insertIfAbsent` und den Typ `uuid`, die der Port nicht trägt).
+     */
     private fun textIsCaseSensitive(subject: RecordStoreSubject) = with(subject) {
         insert(A, record("Abc-1", "G", 1, "gross"), record("abc-1", "g", 1, "klein"))
         oracle(get(A, "Abc-1") == record("Abc-1", "G", 1, "gross").set()) { "get auf Abc-1 trifft nicht allein Abc-1" }
