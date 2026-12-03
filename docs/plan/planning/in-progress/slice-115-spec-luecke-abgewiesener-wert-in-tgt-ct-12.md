@@ -44,15 +44,15 @@ Annahme „Keycloak führt keine Attribute“ trägt die Spezifikation nicht (`S
 
 Ein Liefer-Punkt:
 
-- [ ] **(1) `TGT-CT-12` Fall 1, „abgewiesener Wert“:** Die Zeile `TGT-CT-12` in `SPEC-450` legt je Ziel fest, ob es den
+- [x] **(1) `TGT-CT-12` Fall 1, „abgewiesener Wert“:** Die Zeile `TGT-CT-12` in `SPEC-450` legt je Ziel fest, ob es den
       Fall „abgewiesener Wert“ im ersten Fall als `notApplicable` führt, und sagt, wie das Ziel das belegt (Tabelle
       der gesperrten Felder, nicht der Kommentar eines Tests); sie nennt auch, was für den dritten bis achten Fall bei
       `keycloak` gilt. Der Wortlaut folgt dem Satz zum dritten
       bis achten Fall; die Festlegung erweitert keinen Port-Vertrag.
-- [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag (benannte Spec-Lücke geschlossen).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag (benannte Spec-Lücke geschlossen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -110,23 +110,82 @@ Lerneintrag.
 
 - Die Fassung ändert den Gehalt der Zeile statt ihres Wortlauts (die Spezifikation erweitert dann) — **Ausgang:** bei
   Closure; der Review liest gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und den Satz
-  zum dritten bis achten Fall; es gilt die Konfliktregel Lastenheft › Spezifikation.
+  zum dritten bis achten Fall; es gilt die Konfliktregel Lastenheft › Spezifikation. **Ausgang (Closure): entfallen.**
+  Review und Verifikation lasen die Zeile gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
+  und den Satz zum dritten bis achten Fall; die Festlegung erweitert den Port-Vertrag nicht, die Port-Operationen
+  bleiben unverändert.
 - **Weiter offen:** Der Test von `TGT-CT-12` Fall 1 mit abgewiesenem Wert für den Keycloak-Connector fehlt; der
   Kommentar in `KeycloakTargetKindsTest.kt` nennt Fall 1 und Fall 3 bis 8 `notApplicable` („kein freischaltbares
   Feld“), und `RevocationOutcomeTest.kt` nennt `PROV-E2E-019` (c) so („das Ziel führt keine Attribute“, ein Zieldouble:
   der Satz stimmt dort, sagt aber nichts über `keycloak`); die Spezifikation trägt das für `keycloak` nicht. Das ist
   Code, nicht dieser Slice. **Träger:** Zeile `wave-006-adapter` der Wellentabelle der Roadmap (Umfang: beide Dateien),
-  Trigger: Start dieser Welle, sonst der Code-Slice, der den Keycloak-Test baut.
+  Trigger: Start dieser Welle, sonst der Code-Slice, der den Keycloak-Test baut. **Ausgang (Closure): weiter offen.**
+  Die Zeile steht in der Wellentabelle der Roadmap mit Umfang und Trigger; im Register trägt
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (`evidence/slice-115.md`) den Fund, dass der Träger zuerst allein im
+  Drift-Log stand.
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
+  **Ausgang (Closure): eingetreten und behoben.** Die Einarbeitung des Reviews nannte für `jdbc:postgresql`
+  `ACCOUNTS_AND_ROLES` „jedes Feld“ fest gesperrt, die Tabelle führt dort nur benannte Felder (Verifikation F-1,
+  MEDIUM); das Ziel führt den Fall jetzt wie `aws-identity-center` und `vault`. Die Register-Datei
+  `evidence/slice-115.md` liegt unter der Klasse.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen. Die Korrekturen nach dem Review las der Planner nach (Zeile `TGT-CT-12` und Historie gegen `SPEC-452` Nr. 2 l)
+und `SPEC-146` Nr. 1, `make docs-check-host`): ein Nachlesen des Planners in der Orchestrierung, auf derselben Maschine
+und kein Review eines anderen Kontexts.
+
+- **Ergebnis:** Der Liefer-Punkt (1) ist geliefert: Die Zeile `TGT-CT-12` führt den abgewiesenen Wert im ersten Fall als
+  `notApplicable` genau dann, wenn die Abbildung kein Feld als `attributes[].target` nennen darf (`azure`,
+  `kubernetes`); jedes andere Ziel führt den Fall, auch `keycloak`. Den Beleg liefert die Tabelle, und für `keycloak`
+  steht im dritten bis achten Fall `notApplicable` allein aus einer der genannten Eigenschaften. Review
+  (`docs/reviews/2026-12-03-slice-115.md`: 0 HIGH, 3 MEDIUM, 3 LOW, 2 INFO) und Verifikation
+  (`docs/reviews/2026-12-03-slice-115-verifikation.md`: bestätigt, F-1 MEDIUM, F-2 und F-3 LOW) liegen vor; `make gates`
+  entfällt, es gibt keinen Code.
+- **Was hat funktioniert:** Der Review las die Festlegung gegen die Tabelle und gegen den Code und fand die zweite
+  Fundstelle der Annahme im Code (F-3, F-4), die der Plan mit „alle Stellen gegrept“ nicht trug. Die Verifikation hielt
+  jede Zielfamilie gegen `SPEC-452` Nr. 2 l) und `SPEC-146` Nr. 1 und fand das Ziel, dessen Aussage die Tabelle nicht
+  trug.
+- **Was ging anders als geplant:** Die Annahme des Plans von `slice-107` („Keycloak führt keine Attribute“) war falsch:
+  `keycloak` führt den Fall, und im dritten bis achten Fall bleibt `emailVerified` als freischaltbares Feld. Die
+  Korrektur des Reviews schrieb eine neue Lücke (`jdbc:postgresql` `ACCOUNTS_AND_ROLES`), die die Verifikation fand; sie
+  ist behoben (§6). Der Plan widersprach sich zwischen §1/DoD und §3 (Review F-5) und trug in §3 eine überzählige
+  Tabellenzelle (Verifikation F-2); beides ist berichtigt. Die Kommentare im Code (F-3, F-4) ändert dieser Slice
+  nicht, sie liegen beim Träger.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Eine Zeile der Spezifikation, die
+  Ziele auf Fälle verteilt, braucht je Ziel eine tragende Stelle in der Tabelle, auf die sie zeigt; eine Aussage mit
+  „jedes“ („jedes Feld fest gesperrt“) steht nur, wo die Tabelle selbst „jedes“ sagt, sonst nennt sie die benannten
+  Felder. Der Sensor ist das Review, kein Gate (`BEO-ALL/spec-zeile-sagt-mehr-als-ihre-tragende-stelle`, 1×). **Benannte
+  Spec-Lücke, jetzt geschlossen:** der abgewiesene Wert im ersten Fall von `TGT-CT-12` je Ziel (`SPEC-450`, Nr. 10).
+  **Benannte Grenze:** Der Beleg einer `notApplicable`-Ausnahme ist Prosa, die kein Gate liest (Review F-8;
+  `BEO-ALL/ausnahme-beleg-ohne-pruefung`, 1×). Der Träger des Tests von Fall 1 für den Keycloak-Connector ist die Zeile
+  `wave-006-adapter` der [Roadmap](roadmap.md). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** je Klasse eine Datei `evidence/slice-115.md`, kein Zähler gesetzt:
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (Verifikation F-1: Zielliste der Einarbeitung trug `jdbc:postgresql`
+    `ACCOUNTS_AND_ROLES` nicht)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (Review F-2, F-3, F-4: Träger nur im Drift-Log, Kommentare ohne Träger)
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Review F-3, F-4)
+  - `BEO-ALL/spec-zeile-sagt-mehr-als-ihre-tragende-stelle` (neu; Verifikation F-1; nahe bei
+    `rang-zeiger-traegt-aussage-nicht`, dessen Gegenstand ein Kommentar ist)
+  - `BEO-ALL/ausnahme-beleg-ohne-pruefung` (neu; Review F-8)
+  - Keine Klasse trifft: Review F-1 (zwei Lesarten der Regel „über den Gegenstand“;
+    `regel-verweist-auf-fehlende-zuordnung` liegt nah, meint aber eine Zuordnung, die einen Teil nicht führt), F-5, F-6,
+    F-7 und Verifikation F-2 (Plan-Wortlaut,
+    Wiederholung, Tabellenzelle; `plan-tabelle-neben-dem-code` meint Module, die der Lauf nicht ändert).
+  - Lese-Schritt: keine Klasse erreicht mit diesem Slice neu die Schwelle von drei Dateien ohne Ausgang; „kein Eintrag
+    über der Schwelle“.
+- **Folge-Slices:** keine. Der Test von `TGT-CT-12` Fall 1 für `keycloak` und die beiden Kommentare tragen die Zeile
+  `wave-006-adapter` der Roadmap.
+- **Carveouts:** keine berührt.
+- **Risiken aus §6:** alle mit Ausgang: eines entfallen (Gehalt statt Wortlaut), eines weiter offen mit Träger
+  (Test, Zeile `wave-006-adapter`), eines eingetreten und behoben (neue Lücke bei `jdbc:postgresql`
+  `ACCOUNTS_AND_ROLES`).
+- **Belege der Korrekturen auf dem Hauptzweig:** `1b8765d5` (Zeile je Ziel eindeutig, Fall 3 bis 8 bei `keycloak`),
+  `954c7c99` (Träger und Trigger in der Wellenzeile), `22c034ef` (`jdbc:postgresql` `ACCOUNTS_AND_ROLES`), `434a7373`
+  und `281d6c43` (Plan).
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner, der Träger ist eine Zeile
+  der Roadmap, kein Slice. Register: die Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
