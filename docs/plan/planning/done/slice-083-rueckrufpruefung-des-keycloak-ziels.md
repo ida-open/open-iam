@@ -162,7 +162,7 @@ steht in der KDoc.
   Mutation `endpointIdentificationAlgorithm = null` macht allein den Fall der JDK-Eigenschaft in `KeycloakTargetTest`
   rot, nicht den Fall „`OFF` mit falschem Namen“. Grenze, in der KDoc genannt.
 - **`OFF` ohne Nr. 11 (F-3).** Grenze in der KDoc; Träger ist die Zeile `wave-006-adapter` der
-  [Roadmap](roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“). Nichts gebaut.
+  [Roadmap](../in-progress/roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“). Nichts gebaut.
 
 **Mutationen** (je in einer Wegwerfkopie des committeten Stands, JDK 21; „rot“ zählt die Fälle der Klasse
 `KeycloakTargetRevocationTest` von 21, JDK 21):
@@ -239,7 +239,7 @@ Träger, ohne eigene Registerzeile.
   eigene Frist für die Statusabfrage gibt es nicht (F-1: drei Fälle, KDoc stimmt). Trigger: ein Betreiber braucht eine
   eigene Frist für die Statusabfrage — **Ausgang: weiter offen.**
 - `OFF` am Konstruktor ist ohne Begründung, Audit und `tlsDeviations` setzbar (F-3); Träger ist die Zeile
-  `wave-006-adapter` der [Roadmap](roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“), in
+  `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“), in
   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) als R-34b — **Ausgang: weiter offen,
   Träger `wave-006-adapter`.** R-34 selbst ist aufgelöst.
 - Ein schreibender Aufruf mit neuem Handshake gegen einen langsamen Statusdienst endet als `OUTCOME_UNKNOWN`, ohne
