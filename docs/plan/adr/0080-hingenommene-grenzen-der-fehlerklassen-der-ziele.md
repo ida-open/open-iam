@@ -14,6 +14,7 @@
 
 **Schärft:** [`ARC-051`](../../../spec/architecture.md#arc-051),
 [`ARC-053`](../../../spec/architecture.md#arc-053),
+[`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren),
 [`SPEC-142`](../../../spec/specification.md#spec-142--scim-operationen-abgleich-und-paginierung),
 [`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich),
 [`SPEC-147`](../../../spec/specification.md#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen)
@@ -54,16 +55,16 @@ Annahmen, die die Entscheidung tragen: Der Betreiber verantwortet die Definition
 Identität im Ziel; die Antwort von Vault und Kubernetes unterscheidet beide Fälle nicht in einer Form, die ein
 Connector auswerten kann; ein SCIM-Dienst vergibt die `id` eines gelöschten Benutzers nicht erneut.
 
-**Lesart von [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (Annahme; die Entscheidung trifft
-der Architect).** Das Negativ-Kriterium verlangt, dass ein Auftrag, der im Zielsystem Rechte erweitern würde, das Ziel
-nicht erreicht und nicht wiederaufnehmbar endet. Diese ADR liest e) so: Beides hält der Bau für den Verstoß gegen die
-Positivliste, den die Software vor dem Aufruf feststellt (`PRIVILEGE_EXCEEDED`, nie am Ziel, keine Wiederaufnahme).
-Verweigert das Ziel die Operation selbst (`INSUFFICIENT_RIGHTS`), hat das Ziel nichts erweitert: Das Kriterium ist
-erfüllt, weil nichts erreicht wurde, und die Wiederaufnahme nach der Behebung der Rechte der technischen Identität ist
-zulässig, weil kein Eskalationsversuch vorliegt. Der Fall einer Rolle der Positivliste, die das Ziel der Identität nicht
-zu vergeben erlaubt, ist danach keine Verletzung der Rechtegrenze. Liest der Architect e) anders, trägt Alternative D
-nicht: Der Fall wäre eine Verletzung, die das Ziel erreicht, und die Hinnahme bräuchte eine Lastenheft-Änderung oder
-Alternative B oder C.
+**Lesart von [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (Entscheidung vom 2026-12-03).**
+Das Negativ-Kriterium verlangt, dass ein Auftrag, der im Zielsystem Rechte erweitern würde, das Ziel nicht erreicht
+und nicht wiederaufnehmbar endet. Diese ADR liest e) so, und der Architect hat sie so entschieden: Beides hält der Bau
+für den Verstoß gegen die Positivliste, den die Software vor dem Aufruf feststellt (`PRIVILEGE_EXCEEDED`, nie am Ziel,
+keine Wiederaufnahme). Verweigert das Ziel die Operation selbst (`INSUFFICIENT_RIGHTS`), hat das Ziel nichts
+erweitert: Das Kriterium ist erfüllt, weil nichts erreicht wurde, und die Wiederaufnahme nach der Behebung der Rechte
+der technischen Identität ist zulässig, weil kein Eskalationsversuch vorliegt. Der Fall einer Rolle der Positivliste,
+die das Ziel der Identität nicht zu vergeben erlaubt, ist danach keine Verletzung der Rechtegrenze. Liest das
+Lastenheft e) anders, trägt Alternative D nicht: Der Fall wäre eine Verletzung, die das Ziel erreicht, und die
+Hinnahme bräuchte eine Lastenheft-Änderung oder Alternative B oder C.
 
 **Nicht Gegenstand, offen:** die Codes des Identity Store bei ungültigen Zugangsdaten und das Anlegen einer Bindung in
 einem fehlenden Namespace. Beide brauchen eine Erprobung gegen das Ziel; die Roadmap trägt sie. Bis dahin gilt für
@@ -134,7 +135,7 @@ Erneut prüfen, wenn
 - ein Betreiber meldet, dass eine ersetzte Definition über eine Zuordnung Rechte vergab, die er nicht wollte
   (Messgröße: ein Fall), oder das Lastenheft für AWS eine Begrenzung zusagt;
 - das Lastenheft e) so fasst, dass die Verweigerung durch das Ziel einen Eskalationsversuch trifft, den die Software
-  verhindern muss, oder der Architect e) anders liest als die Annahme oben;
+  verhindern muss, oder e) anders liest als die Lesart oben;
 - ein SCIM-Dienst die `id` eines gelöschten Benutzers erneut vergibt oder ein Benutzer über ein Mitglied ohne Benutzer
   ein Recht erhält (Messgröße: ein Fall).
 

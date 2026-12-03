@@ -15,8 +15,8 @@ bleiben leer.
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md).
 
-**Berührte Spec-Stellen:** `SPEC-142`, `SPEC-143`, `SPEC-146`, `SPEC-147`, `SPEC-148`, `SPEC-149`, `SPEC-151`,
-`SPEC-153`, `SPEC-154`, `SPEC-156`, `SPEC-205`, `SPEC-206`; `ARC-051`, `ARC-053`, `ARC-054`.
+**Berührte Spec-Stellen:** `SPEC-139`, `SPEC-142`, `SPEC-143`, `SPEC-146`, `SPEC-147`, `SPEC-148`, `SPEC-149`,
+`SPEC-151`, `SPEC-153`, `SPEC-154`, `SPEC-156`, `SPEC-205`, `SPEC-206`; `ARC-051`, `ARC-053`, `ARC-054`.
 
 **Verantwortlich:** w3 (Zweig slice-010)
 
