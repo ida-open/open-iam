@@ -60,24 +60,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Spezifikation.** `SPEC-004`, `SPEC-124` und `SPEC-239` Nr. 3 nennen je den Zustand, in dem Auftrag, Instanz
+- [x] **Spezifikation.** `SPEC-004`, `SPEC-124` und `SPEC-239` Nr. 3 nennen je den Zustand, in dem Auftrag, Instanz
   bzw. Freigabe entstehen, mit der Stelle des Abschnitts, die ihn setzt.
-- [ ] **Wartende Instanz.** `SPEC-454` Nr. 7 oder `SPEC-462` Nr. 6 legen fest, ob ein vorgemerktes Ereignis die
+- [x] **Wartende Instanz.** `SPEC-454` Nr. 7 oder `SPEC-462` Nr. 6 legen fest, ob ein vorgemerktes Ereignis die
   Instanz ohne Prozess-Adapter vor `nextRunAt` fällig macht; die Sequenz an `ARC-004` zeigt die Festlegung statt des
   Hinweises auf die offene Frage.
-- [ ] **Sicht.** Die drei Zustandsdiagramme der Sicht (`ARC-003`, `ARC-004`, `ARC-061`) tragen die Kante vom Anfang zu
+- [x] **Sicht.** Die drei Zustandsdiagramme der Sicht (`ARC-003`, `ARC-004`, `ARC-061`) tragen die Kante vom Anfang zu
   diesem Zustand.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — nicht anwendbar, begründet in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -149,7 +149,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung weicht vom gebauten Verhalten ab, sobald der Code der Abschnitte besteht. — **Ausgang:** bei Closure.
+- Die Festlegung weicht vom gebauten Verhalten ab, sobald der Code der Abschnitte besteht. —
+  **Ausgang:** weiter offen, Träger `wave-004-kern` (Prozess, `SPEC-124`, `SPEC-454` Nr. 7) und `wave-005-iam`
+  (Freigabe der Re-Identifizierung, `SPEC-239` Nr. 3 f)): Der Code der Abschnitte besteht noch nicht; der Abgleich
+  steht in deren Roadmap-Zeilen.
 
 ## 7. Closure-Notiz
 
@@ -165,12 +168,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die drei Liefer-Punkte sind in der Verifikation bestätigt: Jede Kante der Sicht hat eine
+  Spec-Stütze, die Festlegung zu `SPEC-454` Nr. 7 widerspricht weder `SPEC-462` Nr. 6 a) noch `SPEC-454` Nr. 4;
+  `make architecture-check` und `make docs-check-host` melden 0 Befunde. Das Review (w2) fand die zweite Lesart von
+  „die auf es wartet“ vor dem Bau des Codes, nicht erst an ihm.
+- **Was ging anders als geplant:** Die Festlegung zu `SPEC-454` Nr. 7 stand zuerst nur als Pflichtfall in der Roadmap
+  (Review F-1, MEDIUM); sie steht nun in der Spezifikation, mit dem Verbot für Backoff und `WAIT_FOR_TIMER`. Die
+  Anlagepfade, `nextRunAt`, Lease und `expiresAt` kamen nach (F-2, F-4), die Latenz-Zusage entfiel (F-3). §3 des
+  Plans blieb hinter dem Stand (V-1) und ist nachgeführt; der Kopf nennt `SPEC-454` Nr. 3 und `SPEC-462` Nr. 6
+  weiter, weil die DoD sie zitiert und die Festlegung gegen sie gelesen ist, geändert sind sie nicht. Die
+  Roadmap-Zeile von `wave-004-kern`
+  nennt jetzt auch den positiven Fall (V-4).
+- **Auslegung der DoD:** „Die Sequenz an `ARC-004` zeigt die Festlegung“ ist durch die Prosa unter dem Diagramm
+  erfüllt; das Diagramm ist unverändert (V-2). „Doku-Update in `docs/user/`“ ist nicht anwendbar: Spezifikation und
+  Sicht ändern kein Nutzerverhalten, die Nutzerdokumentation hat nichts nachzuziehen. Am Beleg des Gates: `make gates`
+  lief im Closure-Arbeitsbaum grün.
+- **Steering-Loop-Eintrag:** Geschärfte Regel, nicht verkörpert: Wer nach einem Review den Diff nachführt, führt Kopf
+  (Bezug, Berührte Spec-Stellen) und §3 „Stand der Umsetzung“ im selben Zug nach und gleicht beide gegen die
+  geänderten Stellen ab, bevor der Slice in die Verifikation geht. Die Klasse „Kopf des Plans hinter dem Diff“ tritt
+  zum dritten Mal auf (`slice-076`, `slice-088`, hier V-1); sie hat nun drei Evidence-Dateien. Der Zähler ist nicht
+  gesetzt, kein Eintrag in `state.md`. Benannte Spec-Lücke: keine; die Lücke aus dem Review von `slice-076` (F-2)
+  ist durch `SPEC-454` Nr. 7 geschlossen.
+- **Beobachtungs-Register (`../observations/`):** zwei Belege nach vorhandenen Klassen, keine neue:
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-1) und `BEO-ALL/dod-sagt-ungebautes-zu` (V-2); je eine Datei
+  `evidence/slice-093.md`.
+- **Folge-Slices:** keiner. V-3 (INFO): Der Beleg am Code der Freigabe einer Re-Identifizierung
+  (`REIDENTIFICATION_GRANT_TTL`, `SPEC-239` Nr. 3 f)) hat Träger `wave-005-iam`, benannt in deren Roadmap-Zeile; der
+  `COMPLETED`-Zweig von `ProcessKernel.start` ist für gültige Definitionen unerreichbar (`SPEC-462` Nr. 3), `SPEC-124`
+  „allein `RUNNING`“ stimmt für jede zulässige Eingabe; der Beleg am Code der Instanz ist der Fall in `wave-004-kern`.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
