@@ -5664,23 +5664,37 @@ LocalEventConsumer {                            // Vertrag in blf-api
    (SPEC-428). Mit Messaging-Adapter sind sie ohne Wirkung.
 7. **Installation mit Broker:** Die Installation hält fest, ob sie einen Broker nutzt: ein Datensatz in
    `blf_installation_messaging` (Modul `blf-engine`).
-   - a) Die Initialisierung eines Prozesses mit gebundenem Messaging-Adapter legt ihn an, wenn er fehlt, als letzten
-     Schritt, der scheitern kann (SPEC-428 Nr. 3 h)), in einer Transaktion, die seinen Schlüssel ausschließlich sperrt
-     und keine andere Sperre hält. Das Framework entfernt ihn allein durch die Rückkehr nach e); ein Restore auf einen
-     Stand ohne ihn lässt ihn fehlen.
-     - Mit dem Commit ist die Initialisierung erfolgreich abgeschlossen; sie liefert danach keinen Fehler. Erst danach
-       nimmt der Prozess Aufrufe an, versendet und empfängt.
-     - Eine vorher gescheiterte, abgebrochene oder zurückgerollte Initialisierung hinterlässt keinen.
+   - a) Die Initialisierung eines Prozesses mit gebundenem Messaging-Adapter legt ihn an, wenn er fehlt, ohne
+     `RestoreNotice` als letzten Schritt, der scheitern kann (SPEC-428 Nr. 3 h)), mit ihr als ersten Schritt des
+     Restores, vor der Ablage (SPEC-428 Nr. 3 d)), jeweils in einer Transaktion, die seinen Schlüssel ausschließlich
+     sperrt und keine andere Sperre hält. Das Framework entfernt ihn allein durch die Rückkehr nach e); ein Restore auf
+     einen Stand ohne ihn lässt ihn fehlen, und die Initialisierung mit `RestoreNotice` legt ihn dann an, bevor sie die
+     Ablage anwendet. Ohne Zurücksetzen ändert das Anwenden der Ablage nichts (SPEC-411 Nr. 8); erst nach einem Restore
+     erzeugt es Zeilen der Outbox (SPEC-125 g)).
+     - Ohne `RestoreNotice` ist die Initialisierung mit dem Commit erfolgreich abgeschlossen; sie liefert danach keinen
+       Fehler. Erst danach nimmt der Prozess Aufrufe an, versendet und empfängt. Mit `RestoreNotice` ist sie es mit dem
+       Ende von SPEC-428 Nr. 3 h); der Datensatz besteht schon seit Nr. 3 d).
+     - Eine ohne `RestoreNotice` vorher gescheiterte, abgebrochene oder zurückgerollte Initialisierung hinterlässt
+       keinen. Mit `RestoreNotice` hinterlässt sie ihn, wenn sie nach seinem Commit scheitert, abgebrochen oder durch
+       `shutdown` beendet wird (SPEC-428 Nr. 7); er besteht dann, bis die Rückkehr nach e) ihn entfernt, und die
+       Wiederholung legt ihn nicht erneut an. Scheitert oder bricht sie vor seinem Commit, besteht er nicht, und kein
+       Schritt des Restores hat gewirkt.
      - Bleibt der Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), liest die Initialisierung den Datensatz: Besteht
-       er, ist sie erfolgreich, sonst scheitert sie mit `PERSISTENCE_UNAVAILABLE`. Lässt er sich nicht lesen, kann er
-       trotz des Fehlers bestehen.
+       er, ist sie erfolgreich bzw. fährt mit `RestoreNotice` mit dem Restore fort, sonst scheitert sie mit
+       `PERSISTENCE_UNAVAILABLE`. Lässt er sich nicht lesen, kann er trotz des Fehlers bestehen.
+     - Nicht erfasst ist ein Zurücksetzen ohne `RestoreNotice`: Das Merkmal entsteht dann erst nach der Ablage, und was
+       ein Prozess ohne Messaging-Adapter bis dahin zustellt, steht unter d). Dasselbe gilt für einen Restore, den ein
+       Prozess ohne Adapter vor dem Prozess mit Adapter durchläuft, dessen Merkmal die Sicherung nicht trug. Der
+       Betreiber startet deshalb nach dem Restore einer Installation mit Broker die Prozesse mit Adapter zuerst
+       (SPEC-202 Nr. 6); das Framework prüft es nicht.
    - b) Besteht er, stellt ein Prozess ohne Messaging-Adapter nicht zu: `EVENT_PROCESSING` und `EVENT_DELIVERY` sind
      ohne Wirkung, und kein Verbraucher wird gerufen. Die Zeilen bleiben für den Versand über den Broker. Der Prozess
      protokolliert das als `WARN`, bei der Initialisierung bzw. wenn er den Datensatz erstmals antrifft.
    - c) Jede Transaktion, die ohne Messaging-Adapter `handledAt` oder `sentAt` setzt, sperrt zuvor den Schlüssel
      geteilt (Platz: SPEC-386 Nr. 6) und schreibt nichts, wenn der Datensatz besteht. Nach seinem Commit gilt so keine
      Zeile mehr ohne Broker als zugestellt, auch durch schon laufende Prozesse nicht, bis e) ihn entfernt.
-   - d) Was vor dem Anlegen als zugestellt festgeschrieben ist, geht nicht an den Broker.
+   - d) Was vor dem Anlegen als zugestellt festgeschrieben ist, geht nicht an den Broker; das gilt auch für Zeilen,
+     die ein Prozess ohne Messaging-Adapter nach einem Restore vor dem Anlegen zugestellt hat.
    - e) **Rückkehr zur Zustellung im Prozess:** Allein der Betreiber stellt eine Installation, die einen Broker nutzt,
      wieder auf die Zustellung im Prozess, ausdrücklich und für die ganze Installation. Er nennt es bei der
      Initialisierung eines Prozesses ohne Messaging-Adapter: `InitializationRequest.deliveryReturn { justification }`
@@ -5699,7 +5713,16 @@ LocalEventConsumer {                            // Vertrag in blf-api
        kein Datensatz, entfernt sie nichts und erzeugt kein Ereignis: Der Bericht nennt `NONE_RECORDED`, sonst
        `RETURNED` mit der Begründung; bei mehreren Prozessen mit der Angabe entfernt ihn genau einer. Bleibt der
        Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), scheitert die Initialisierung mit `PERSISTENCE_UNAVAILABLE`;
-       die Wiederholung ist ohne Schaden.
+       die Wiederholung ist ohne Schaden. Scheitert das Anhängen des Ereignisses, scheitert sie ebenso, und der
+       Datensatz besteht.
+     - Mit `RestoreNotice` in derselben Anfrage: Die Rückkehr wirkt nach den Schritten SPEC-428 Nr. 3 d) bis g) und
+       nie davor. Eine Abweisung nach Nr. 3 a) geschieht vor jedem Schritt des Restores. Das Ereignis
+       `MESSAGING_DELIVERY_RETURN` steht in der Kette der Installation hinter ihrem Ereignis `AUDIT_RESTORE`
+       (SPEC-222 Nr. 5 (c)). Trägt der wiederhergestellte Stand den Datensatz nicht, ist der Bericht
+       `NONE_RECORDED`, ohne Ereignis. Scheitert die Initialisierung in d) bis g), bleibt der Datensatz, und kein
+       Ereignis der Rückkehr entsteht; die Wiederholung mit derselben `restoreId` wiederholt die Schritte des
+       Restores nicht (SPEC-428 Nr. 6) und kehrt zurück. Die Zeilen, die die Ablage dabei erzeugt, stellen die Prozesse
+       ohne Adapter nach der Rückkehr im Prozess zu (Nr. 3).
      - Audit und Meldung: Das Ereignis `MESSAGING_DELIVERY_RETURN` steht im Audit der Installation (SPEC-352) mit
        `objectRef { kind = MESSAGING, id = installationId }`, `messagingChange { justification }`, `outcome`
        `EXECUTED` und `actor { issuer = "system", principalId = "bootstrap" }`; es trägt weder Zeilen noch Inhalte der
@@ -5749,8 +5772,8 @@ LocalEventConsumer {                            // Vertrag in blf-api
      es bleibt beim Broker, bis der Betreiber es entfernt (SPEC-429 Nr. 5 g)).
    - i) **Kein Audit:** Die Erklärung ändert keinen Zustand der Installation und erzeugt kein Audit-Ereignis, weder im
      Audit der Installation noch in dem eines Mandanten (SPEC-123, SPEC-352).
-9. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047, E2E-048 und E2E-049 (SPEC-085), SEC-86 bis SEC-89 und
-   SEC-99 (SPEC-057).
+9. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047, E2E-048, E2E-049, E2E-051 und E2E-052 (SPEC-085),
+   SEC-86 bis SEC-89, SEC-99 und SEC-101 (SPEC-057).
 
 ### SPEC-430 — Messaging-Adapter für Apache Kafka
 Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
@@ -8049,8 +8072,9 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
    außerdem die Datenbank der Ablage außerhalb der Datenhaltung (SPEC-411): ihr Schema, ihre beiden Rollen und deren
    Zugangsdaten, ihre eigene Sicherung und dass sie nicht zusammen mit der Datenhaltung zurückgesetzt wird, oder die
    Entscheidung, die Ablage abzuschalten, mit ihren Folgen (SPEC-411 Nr. 10), außerdem die Restore-Angabe (SPEC-428 Nr.
-   6) und die Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)); bei einem Messaging-Adapter den Broker mit seinen
-   Zielen, Einstellungen, Rechten und dem Schreibzeitpunkt
+   6), bei einer Installation mit Broker nach einem Restore den Start der Prozesse mit Messaging-Adapter vor denen
+   ohne (SPEC-492 Nr. 7 a)) und die Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)); bei einem
+   Messaging-Adapter den Broker mit seinen Zielen, Einstellungen, Rechten und dem Schreibzeitpunkt
    (SPEC-429 Nr. 12) oder die Entscheidung, davon abzuweichen (SPEC-429 Nr. 13). Das ist keine Rolle des Repositories,
    und der Security Owner führt sie nicht.
 7. Zurückgezogen.
@@ -9179,7 +9203,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       beim Messaging mit `target` und der Einstellung in `parameter`, SPEC-429 Nr. 9; `TRANSPORT_NOT_SECURED`).
       Zielsysteme, führende Quellen, Aussteller und Telemetrie prüft die Initialisierung nicht; ihr Ausfall ist ein
       Fehler des jeweiligen Auftrags oder Aufrufs.
-    - d) **Restore,** allein mit `RestoreNotice` und vor jedem anderen Schreiben, sodass kein Ereignis vor
+    - d) **Restore,** allein mit `RestoreNotice`. Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des
+      Brokers (SPEC-492 Nr. 7 a)), sodass kein Prozess ohne Adapter eine Zeile im Prozess zustellt, die die folgenden
+      Schritte und die Ablage (f)) erzeugen. Danach, vor jedem anderen Schreiben, sodass kein Ereignis vor
       `AUDIT_RESTORE` steht: Lücke und Prüfpunkt der Audit-Ketten (SPEC-222 Nr. 5), Entfall offener Anforderungen der
       Principal-Zuordnung (SPEC-346 Nr. 8), Schließen offener Öffnungen (SPEC-347 Nr. 6), Verwerfen von Läufen, offenen
       Zuordnungen und Bindungen (SPEC-366 Nr. 8), Verfall vorgelegter Kampagnenstarts (SPEC-312 Nr. 7 e)) und Sperren
@@ -9191,11 +9217,12 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - f) **Ablage anwenden,** bei jeder Initialisierung, außer sie ist abgeschaltet (SPEC-411 Nr. 8).
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
       `auditVerification` (SPEC-482 Nr. 5).
-    - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers, als letzter Schritt,
-      der scheitern kann (SPEC-492 Nr. 7 a)). Mit `deliveryReturn` und ohne Messaging-Adapter entfällt es an derselben
-      Stelle (SPEC-492 Nr. 7 e)). Dann wird `state` `READY`; dann starten Worker, die Zustellung ohne
-      Messaging-Adapter (SPEC-492), Outbox-Versand, Consumer (beide erst nach bestandener Prüfung nach SPEC-429 Nr. 9)
-      und das Schreiben in die Ablage
+    - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers, ohne `RestoreNotice`
+      als letzter Schritt, der scheitern kann; mit ihr besteht es seit d) und entsteht hier nicht erneut (SPEC-492
+      Nr. 7 a)). Mit `deliveryReturn` und ohne Messaging-Adapter entfällt es an derselben Stelle, auch mit
+      `RestoreNotice` und damit nach den Schritten d) bis g) (SPEC-492 Nr. 7 e)). Dann wird `state` `READY`; dann
+      starten Worker, die Zustellung ohne Messaging-Adapter (SPEC-492), Outbox-Versand, Consumer (beide erst nach
+      bestandener Prüfung nach SPEC-429 Nr. 9) und das Schreiben in die Ablage
       und nehmen die offene Arbeit wieder auf: Aufträge der Neuberechnung und Aktivierung samt Nachholen, das Entfernen
       abgelaufener erwarteter Ereignisse, Prozessinstanzen und ihr Abbruch, Provisionierungsaufträge und Neuableitungen,
       nicht versandte Ereignisse, ausstehende Einträge der Ablage, Läufe der Quellen, der Bestandsaufnahme und der
@@ -9203,9 +9230,10 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Abschluss.
 4. **Fehler:** `InitializationFailed` nennt Code und Gegenstand der Ursache, ohne Secrets und Werte. `state` ist wieder
    `CREATED`, nichts wird bedient und kein Worker läuft. Festgeschriebene Schritte bleiben; jeder ist idempotent. Das
-   Merkmal des Brokers entsteht erst mit Nr. 3 h); eine gescheiterte Initialisierung hinterlässt keines und entfernt
-   keines, außer bei unbekanntem Ausgang seines Commits (SPEC-492 Nr. 7 a) und e)). Das Framework wiederholt nicht
-   selbst und beendet den Prozess nicht.
+   Merkmal des Brokers entsteht mit Nr. 3 h), mit `RestoreNotice` schon mit Nr. 3 d); eine gescheiterte
+   Initialisierung hinterlässt keines, außer das nach Nr. 3 d) entstandene, und entfernt keines, außer bei unbekanntem
+   Ausgang seines Commits (SPEC-492 Nr. 7 a) und e)). Das Framework wiederholt nicht selbst und beendet den Prozess
+   nicht.
 5. **Wiederholung und Nebenläufigkeit:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle
    Schritte laufen erneut. Nach `READY` liefert derselbe Aufruf den ersten Bericht ohne Wirkung. Ein Aufruf während
    `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage ist `INITIALIZATION_STATE_INVALID`. Mehrere
@@ -9217,16 +9245,20 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    aber keine Lücke des Audits und verwirft weder Öffnungen noch Anforderungen, Läufe, Bindungen und vorgelegte
    Kampagnenstarts, sperrt keinen automatischen Entzug und schiebt keine zeitgesteuerten Übergänge auf (SPEC-226 Nr. 6);
    eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere diese Schritte beendet hat.
+   Ohne die Angabe entsteht das Merkmal des Brokers erst mit Nr. 3 h), und was ein Prozess ohne Messaging-Adapter bis
+   dahin im Prozess zustellt, geht nicht an den Broker (SPEC-492 Nr. 7 d)).
 7. **Abschalten:** `shutdown(timeout)` setzt `SHUTTING_DOWN`; neue Aufrufe sind `NOT_INITIALIZED`, Worker und Consumer
    übernehmen keine Arbeit mehr, laufende Aufrufe und Transaktionen enden bis zur Frist (Default
    `FRAMEWORK_SHUTDOWN_TIMEOUT`, SPEC-434). Was dann offen ist, wird nicht bestätigt und nach Ablauf der Lease bzw.
    durch erneute Zustellung wieder aufgenommen; `unfinished` zählt es. Danach ist `state` `CLOSED`; ein weiterer Aufruf
    hat keine Wirkung. Während `INITIALIZING` bricht `shutdown` die Initialisierung nach dem laufenden Schritt ab, außer
-   das Merkmal des Brokers (Nr. 3 h)) ist festgeschrieben: Dann schließt sie ab, und `shutdown` wirkt wie nach `READY`.
+   das Merkmal des Brokers ist mit Nr. 3 h) festgeschrieben: Dann schließt sie ab, und `shutdown` wirkt wie nach
+   `READY`. Das nach Nr. 3 d) entstandene hält sie nicht an; es besteht danach weiter.
    Erneut initialisiert wird allein eine neue Komposition.
 8. **Aufteilung auf Prozesse:** Jeder Prozess initialisiert seine Komposition und wendet an, was seine registrierten
    Typen und Module verlangen. Er wartet nicht darauf, was allein ein anderer Prozess mit weiteren Modulen anwendet.
-9. **Nachweis:** E2E-028 und E2E-029 (SPEC-085), `START-E2E-003` und `START-E2E-004` (SPEC-307), `SEC-70` (SPEC-057).
+9. **Nachweis:** E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085), `START-E2E-003` und `START-E2E-004` (SPEC-307),
+   `SEC-70` und `SEC-101` (SPEC-057).
 10. **Modulversionen:** Das Framework liest die Versionsangaben (SPEC-062), die der Class Loader seines Moduls
     `blf-engine` sieht. Unverträglich ist:
     - a) die Angabe von `blf-engine` fehlt;
@@ -19002,3 +19034,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Zuordnung der Verletzung der Berechtigung bei NATS bindet den Adapter an das Ereignis des Clients, nicht an den Text des Servers (SPEC-431 Nr. 7 a)) |
 | 2026-12-03 | TLS-Profil: Schnittmengenregel für Gruppen, Verfahren und Suiten, die die Plattform nicht anbietet, am Abgleich ausgewiesen (SPEC-267 Nr. 1 b), SPEC-251 Nr. 28) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Ohne Teilnahme an der Initialisierung wird jedes Token eines Ausstellers mit ungültigem Wert abgewiesen (SPEC-480 Nr. 6 d)); `SEC-82` (f) prüft von J auch 2048 Bit |
+| 2026-12-03 | Restore mit gebundenem Messaging-Adapter: Das Merkmal des Brokers entsteht vor den Schritten des Restores und vor der Ablage, ohne `RestoreNotice` wie bisher als letzter Schritt; Restore und Rückkehr in einer Initialisierung wirken nacheinander, die Rückkehr zuletzt; Folgen für Scheitern und `shutdown` (SPEC-428 Nr. 3 d), Nr. 3 h), Nr. 4, Nr. 6 und Nr. 7, SPEC-492 Nr. 7 a), Nr. 7 d) und Nr. 7 e), SPEC-202 Nr. 6) |
