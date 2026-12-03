@@ -407,7 +407,11 @@ jeder betroffene Aufruf verweigert (`POLICY_UNAVAILABLE`).
 
 **Was dann fehlt:** Berechtigungsmodell, Prüffälle, `checkModel` und Simulation; die Berechtigungsabfragen
 (`PolicyQueryPort` ist nicht angebunden); die Prüfung auf eigene Vorteile bei den Änderungen eines Principals, für
-Rechte wie für Konten und Zuordnungen. **Diesen Schutz stellt das Framework dann nicht her.**
+Rechte wie für Konten und Zuordnungen. **Diesen Schutz stellt das Framework dann nicht her.** Für Rechte heißt das:
+Die Verarbeitung nach freigegebenen Regeln (Prozesse und Neuberechnung) kann Werte und Beziehungen ändern, aus denen
+Ihre Policy Rechte ableitet, auch für die Person, die sie ausgelöst hat; ob sie sich damit etwas verschafft, prüft das
+Framework nicht. Prüfen Sie vor jeder Freigabe eines Regelpakets, welche Werte und Beziehungen es ändert und ob Ihre
+Policy daraus Rechte macht, und geben Sie keines frei, das auslösenden Personen so Rechte verschaffen kann.
 
 **Was weiter gilt:** die Vier-Augen-Regeln, die Bedingung entscheidender Handlungen, das Verbot der Selbstbenennung und
 der direkten Selbstzuweisung und der Ausschluss auslösender Personen. Die Hintergrundverarbeitung verschafft ihnen auch
