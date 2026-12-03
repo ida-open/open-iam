@@ -151,14 +151,14 @@ Review F-2, Vorbehalt von
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [x] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-492` Nr. 8 (unverändert bei D1,
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-492` Nr. 8 (unverändert bei D1,
       Spezifikations-Commit bei D2) und für `SPEC-042` h) (unverändert bei E-a, eigener Lauf bei E-b) als
       Folge-Slice oder „keine“.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -206,12 +206,20 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 ## 6. Risiken und offene Punkte
 
 - Das Lastenheft wird zwischen Plan und Start abgenommen: Dann ist die Änderung ein Change Request statt einer
-  Draft-Änderung — **Ausgang:** bei Closure; die Rückführung nach `open` in §4 ist der Weg.
+  Draft-Änderung — **Ausgang:** entfallen; das Lastenheft blieb Draft (Kopf 0.94.0), die Rückführung
+  nach `open` war nicht nötig.
 - Bis zur Freigabe von D1 ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation über den Wortlaut von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) hinaus; `slice-020`
-  schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
+  schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** entfallen; D1 steht im freigegebenen Wortlaut
+  in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), `SPEC-492`
+  Nr. 8 geht nicht mehr über das Lastenheft hinaus.
 - Bis zur Freigabe von E-a hängt die Abnahme an der Lesart zweier Sätze des Lastenhefts und kann je nach Anforderung
-  verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. — **Ausgang:** bei Closure.
+  verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. —
+  **Ausgang:** entfallen für die Zusagen: E-a steht im
+  freigegebenen Wortlaut in [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse); was an der Abnahme hängen
+  bleibt (Orte des Nachweises, Kriterien), tragen die beiden folgenden Ausgänge.
 - Wortlautfrage zu D-c: Der Satz in
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) steht im
   freigegebenen Wortlaut („Ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur
@@ -240,12 +248,46 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Entscheidung des Operators (C, D1 und D-c, E-a, Bump 0.94.0) trug den Schnitt: Das
+  Lastenheft änderte sich in eigenen Commits, getrennt von Plan und Closure, und die Decken-Regel hielt (keine ADR-,
+  Slice-, `SPEC-`-Kennung im Lastenheft; Review, Nachtrag und Verifikation fanden 0 HIGH). Review, Zweitlesen durch
+  einen zweiten Kontext, Nachtrag und Verifikation fanden zusammen, was ein Leser allein nicht fand: die Lücke der
+  Kriterien und die Lesbarkeit des Absturz-Satzes.
+- **Was ging anders als geplant:**
+  - Der Rebase auf `main` änderte die Hashes; Review und Zweitlesen prüften `7938e07a`, das Nachtrags-Review `1b22fc54`.
+    Die Verifikation (MEDIUM-3) stellte fest, dass das Häkchen „Review durchgeführt“ einem Vorstand galt. Der letzte
+    Lastenheft-Commit (`fb6e3d51`) liegt nach dem Nachtrags-Review und steht in keinem der vier Reports; er stellt den
+    freigegebenen Wortlaut wieder her, ein Review nach der Wortlaut-Änderung fehlt.
+  - Die Nacharbeit aus Review und Verifikation führte eigenen Wortlaut ein: D-c wurde „selbsttragend“ umformuliert,
+    der Nachweis von [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) nannte
+    zusätzlich Ereignisse und Protokoll. Beides weicht von der Freigabe ab und ist zurückgenommen; die Fragen gehen als
+    `LF-128-1` und `LF-128-2` an den Operator (§6).
+  - Das Zweitlesen und die Verifikation ergaben drei Wortlautfragen (Orte des Nachweises, Lesbarkeit des Absturz-Satzes,
+    Kriterien), die ohne den Operator nicht schließen; der Slice endet mit ihnen als „weiter offen“.
+- **Steering-Loop-Eintrag (geschärfte Regel):** (1) Nach jeder Änderung des Wortlauts am Lastenheft liest ein Review
+  den neuen Stand neu — ein Report gilt für den Stand, den er nennt, nicht für den Zweig danach. (2) Ein Wortlaut,
+  den der Operator freigegeben hat, wird nie ohne Freigabe geändert; was der Lauf für lesbarer oder vollständiger hält,
+  geht als Lesart-Frage an den Operator, der Text bleibt im freigegebenen Wortlaut. Träger: das Register
+  (`BEO-ALL/wortlaut-weicht-von-der-freigabe-ab`, 1×, offen) und `BEO-ALL/review-zitiert-stand-vor-dem-rebase`
+  (verkörpert im Reviewer-Skill, 4× mit diesem Slice); eine Hard Rule in `AGENTS.md` entsteht erst mit dem 3× des
+  neuen Eintrags.
+- **Beobachtungs-Register (`../observations/`):** Neu: `BEO-ALL/wortlaut-weicht-von-der-freigabe-ab` (Beleg
+  `evidence/slice-128.md`). Vorhandene Klassen zitiert, je mit weiterer Datei in `evidence/`:
+  `BEO-ALL/zusage-ohne-prueffall` (Kriterien zu den neuen Sätzen, `LF-128-1`) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (Reports zu Ständen vor dem Rebase). Kein Zähler gesetzt.
+- **Folge-Slices:** keine Datei. `LF-128-1` und `LF-128-2` tragen den Operator; mit seiner Antwort folgt ein Slice der
+  Lastenheft-Änderung ab `slice-148`. Für `SPEC-492` Nr. 8 (D1) und `SPEC-042` h) (E-a) folgt kein
+  Spezifikations-Commit: beide bleiben unverändert (Verifikation INFO-3).
+- **Paarungen (Anker · Folge-Slice · Register):** Anker sind die Sätze des Lastenhefts 0.94.0
+  ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)); der Folge-Slice ist der
+  Slice der Lastenheft-Änderung ab `slice-148` zu `LF-128-1` und `LF-128-2`; das Register sind die drei Klassen oben.
+  Die Zeile der DoD bleibt offen: Die Paarungen trägt die nächste Welle-Closure.
+- **Risiken aus §6:** Die ersten drei sind entfallen (Lastenheft blieb Draft; D1 und E-a im freigegebenen Wortlaut);
+  die drei weiteren (Wortlautfrage zu D-c, Abweichung E-a, fehlende Kriterien) sind weiter offen mit Träger Operator
+  (`LF-128-1`, `LF-128-2`, Zeilen im Drift-Log der Roadmap, Trigger: die Antwort des Operators).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
