@@ -73,17 +73,17 @@ data class ProcessInstance(
  * Prozesskern ohne Prozess-Adapter (SPEC-124, SPEC-454 Nr. 3 und 7) über `RecordStore` in `blf_process_instance`.
  *
  * [start] legt in der Transaktion der Mutation je Definition eines aktiven Stands, deren Auslöser das Ereignis trifft,
- * genau eine Instanz an: `instanceId` folgt aus Mandant, Definition und Ereignis, ein schon bestehender Datensatz bleibt.
- * Die Instanz bindet den Stand (SPEC-005 Nr. 3) und beginnt beim ersten Schritt.
+ * genau eine Instanz an: `instanceId` folgt aus Mandant, Definition und Ereignis, ein schon bestehender Datensatz
+ * bleibt. Die Instanz bindet den Stand (SPEC-005 Nr. 3) und beginnt beim ersten Schritt.
  *
  * `runDue(PROCESS_STEP)` übernimmt je Mandant in einer Transaktion bis zu [claimSize] fällige Instanzen — Lease per
  * Compare-and-Set auf `leaseVersion`, `stepAttempts` + 1, Lease für den Timeout des Schritts — und schreibt fest; eine
  * Instanz, deren Versuche erschöpft sind, geht statt dessen nach `FAILED`. Danach führt je Instanz eine Transaktion den
- * offenen Schritt aus, mit Befehl und allem, was sein Handler schreibt, und schaltet die Instanz per Compare-and-Set auf
- * die eigene `leaseVersion` weiter; ein folgendes `BRANCH` entscheidet dieselbe Transaktion. Scheitert etwas, rollt alles
- * zurück; eine eigene Transaktion erfasst dann das Ereignis einer [CommandRejected] und setzt das Backoff bzw. `FAILED`.
- * Ein Absturz zählt als Versuch: Die Lease läuft ab, und die nächste Übernahme setzt am offenen Schritt fort. In einem
- * Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
+ * offenen Schritt aus, mit Befehl und allem, was sein Handler schreibt, und schaltet die Instanz per Compare-and-Set
+ * auf die eigene `leaseVersion` weiter; ein folgendes `BRANCH` entscheidet dieselbe Transaktion. Scheitert etwas, rollt
+ * alles zurück; eine eigene Transaktion erfasst dann das Ereignis einer [CommandRejected] und setzt das Backoff bzw.
+ * `FAILED`. Ein Absturz zählt als Versuch: Die Lease läuft ab, und die nächste Übernahme setzt am offenen Schritt fort.
+ * In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
  *
  * Grenze: ohne Warteschritte, Activities, Abbruch, `ExpectedEvent`, Sperre der `correlationId`, Wirkbeginn und Audit
  * beim Übergang nach `FAILED`.
@@ -118,7 +118,8 @@ class ProcessKernel(
                 .filter { it.trigger.change == null || it.trigger.change == event.change }
                 .forEach { definition ->
                     val instanceId = UUID.nameUUIDFromBytes("$tenantId|${definition.id}|${event.eventId}".toByteArray())
-                    if (records.get(tx, tenantId, TABLE, listOf(text(instanceId.toString())), LockMode.NONE) != null) return@forEach
+                    if (records.get(tx, tenantId, TABLE, listOf(text(instanceId.toString())), LockMode.NONE) != null)
+                        return@forEach
                     val first = settle(definition, definition.steps.first().stepId, emptyMap())
                     val fields = mapOf(
                         "instance_id" to text(instanceId.toString()),
@@ -159,7 +160,8 @@ class ProcessKernel(
                 }
                 WorkResult(processed, more)
             }
-            WorkScope.Installation -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
+            WorkScope.Installation ->
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
         }
     }
 
@@ -174,15 +176,24 @@ class ProcessKernel(
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             if (!active(tx, tenantId)) return@retrying emptyList()
             val now = clock.now()
-            val due = RecordQuery(DUE_INDEX, listOf(text(RUNNING)), Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true), claimSize)
+            val due = RecordQuery(
+                DUE_INDEX,
+                listOf(text(RUNNING)),
+                Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                claimSize,
+            )
             records.find(tx, tenantId, TABLE, due).records.map { instance(tenantId, it) }.mapNotNull { instance ->
                 val definition = definition(tx, instance)
                 if (instance.stepAttempts >= (definition.maxAttempts ?: MAX_ATTEMPTS)) {
                     write(tx, instance, mapOf("status" to text(FAILED), "lease_until" to null))
                     null
                 } else {
-                    val leaseUntil = now.plus(definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT).toEpochMilli()
-                    val taken = instance.copy(stepAttempts = instance.stepAttempts + 1, leaseVersion = instance.leaseVersion + 1)
+                    val leaseUntil =
+                        now.plus(definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT).toEpochMilli()
+                    val taken = instance.copy(
+                        stepAttempts = instance.stepAttempts + 1,
+                        leaseVersion = instance.leaseVersion + 1,
+                    )
                     val changes = mapOf(
                         "step_attempts" to TypedValue.Integer(taken.stepAttempts),
                         "lease_version" to TypedValue.Integer(taken.leaseVersion),
@@ -202,7 +213,9 @@ class ProcessKernel(
             val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
             val definition = definition(tx, current)
             val step = definition.step(current.currentStep)
-            val ref = StepRef(current.packageId, current.definitionVersion, current.packageDigest, current.definitionId, step.stepId)
+            val ref = StepRef(
+                current.packageId, current.definitionVersion, current.packageDigest, current.definitionId, step.stepId,
+            )
             var results = current.results
             val next = when (step) {
                 is Step.EvaluateRule -> {
@@ -224,7 +237,17 @@ class ProcessKernel(
             val changes = mapOf(
                 "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
                 "current_step" to text(following),
-                "results" to text(CanonicalJson.write(results.map { mapOf("stepId" to it.stepId, "matched" to it.matched, "decisionId" to it.decisionId.toString()) })),
+                "results" to text(
+                    CanonicalJson.write(
+                        results.map {
+                            mapOf(
+                                "stepId" to it.stepId,
+                                "matched" to it.matched,
+                                "decisionId" to it.decisionId.toString(),
+                            )
+                        },
+                    ),
+                ),
                 "step_attempts" to TypedValue.Integer(0),
                 "lease_until" to null,
                 "next_run_at" to TypedValue.Integer(clock.now().toEpochMilli()),
@@ -242,7 +265,9 @@ class ProcessKernel(
         }
     }
 
-    /** Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört. */
+    /**
+     * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört.
+     */
     private fun fail(claimed: ProcessInstance, rejected: AuditEventDraft?): StepOutcome = try {
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
             if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
@@ -252,7 +277,10 @@ class ProcessKernel(
             val changes = if (exhausted) {
                 mapOf("status" to text(FAILED), "lease_until" to null)
             } else {
-                mapOf("lease_until" to null, "next_run_at" to TypedValue.Integer(clock.now().plus(backoff(current.stepAttempts)).toEpochMilli()))
+                mapOf(
+                    "lease_until" to null,
+                    "next_run_at" to TypedValue.Integer(clock.now().plus(backoff(current.stepAttempts)).toEpochMilli()),
+                )
             }
             when {
                 !write(tx, current, changes) -> StepOutcome.DISCARDED
@@ -292,14 +320,15 @@ class ProcessKernel(
     }
 
     /** Schreibt [changes] per Compare-and-Set auf die `leaseVersion` von [current]. */
-    private fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, TypedValue?>): Boolean = records.update(
-        tx,
-        current.tenantId,
-        TABLE,
-        listOf(text(current.instanceId.toString())),
-        Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion))),
-        Record(changes),
-    )
+    private fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, TypedValue?>): Boolean =
+        records.update(
+            tx,
+            current.tenantId,
+            TABLE,
+            listOf(text(current.instanceId.toString())),
+            Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion))),
+            Record(changes),
+        )
 
     private fun definition(tx: Transaction, instance: ProcessInstance): ProcessDefinition =
         definitions(tx, instance.tenantId, instance.packageId, instance.definitionVersion, instance.packageDigest)
@@ -307,7 +336,13 @@ class ProcessKernel(
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${instance.packageId}/${instance.definitionId}")
 
     /** Definitionen des Stands; die gespeicherte kanonische Form muss den Digest des Stands haben (SPEC-463 Nr. 4). */
-    private fun definitions(tx: Transaction, tenantId: TenantId, packageId: String, version: String, digest: String): List<ProcessDefinition> =
+    private fun definitions(
+        tx: Transaction,
+        tenantId: TenantId,
+        packageId: String,
+        version: String,
+        digest: String,
+    ): List<ProcessDefinition> =
         loaded["$tenantId|$packageId|$version|$digest"] ?: run {
             val content = catalog.standContent(tx, tenantId, packageId, version)
                 ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "$packageId: Stand fehlt")
@@ -316,17 +351,23 @@ class ProcessKernel(
             } catch (failure: PackageFormatException) {
                 throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "$packageId: ${failure.message}")
             }
-            if (content.stand.digest != digest || read.digest != digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, packageId)
+            if (content.stand.digest != digest || read.digest != digest)
+                throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, packageId)
             read.content.processes.also { loaded["$tenantId|$packageId|$version|$digest"] = it }
         }
 
     private fun instance(tenantId: TenantId, record: Record): ProcessInstance {
         fun str(column: String) = (record.fields[column] as TypedValue.Text).value
         fun long(column: String) = (record.fields[column] as TypedValue.Integer).value
-        val causes = (JsonReader.read(str("causes")) as List<*>).map { (it as List<*>).let { (kind, id) -> CauseSet.Cause(kind as String, id as String) } }
+        val causes = (JsonReader.read(str("causes")) as List<*>)
+            .map { (it as List<*>).let { (kind, id) -> CauseSet.Cause(kind as String, id as String) } }
         val results = (JsonReader.read(str("results")) as List<*>).map {
             val result = it as Map<*, *>
-            ProcessInstance.StepResult(result["stepId"] as String, result["matched"] as Boolean, UUID.fromString(result["decisionId"] as String))
+            ProcessInstance.StepResult(
+                result["stepId"] as String,
+                result["matched"] as Boolean,
+                UUID.fromString(result["decisionId"] as String),
+            )
         }
         return ProcessInstance(
             tenantId = tenantId,
