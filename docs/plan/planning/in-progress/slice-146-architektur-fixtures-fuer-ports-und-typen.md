@@ -99,15 +99,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `.a-check.yml` | update | Regel zur Worker-Bindung, Port-Namen, ggf. Allowlist-Zeile für `blf-policy` |
-| `tools/repo/architecture/beispiele/` | update | Beispiele im Baum, Zeilen in `erwartet.txt` |
-| `tools/repo/architecture-fixtures.sh` | update | nur die Zahl der Beispiele, falls das Skript sie hält |
-| `harness/sensors/architecture-check.md`, `harness/README.md` | update | Beschreibung ohne Zahl aus dem Bestand (`AGENTS.md` §4) |
+| `.a-check.yml` | update | Schlüssel `forbidden_constructs` mit sieben Einträgen (Worker-Schichten), sieben Namen mehr im Port-Namen-Ausdruck |
+| `tools/repo/architecture/beispiele/baum/` | update | vier Beispiele (Worker Kern, Worker IAM, Kubernetes im Kern, Kante auf `blf-policy`) |
+| `tools/repo/architecture/beispiele/erwartet.txt` | update | vier Kennungen, je eine erwartete Zeile |
+| `tools/repo/architecture-fixtures.sh` | update | die Zahl der Beispiele (`beispiele_soll`) |
+| `repo.mk` | update | die Hilfezeile von `architecture-fixtures` nennt keine Zahl |
+| `harness/sensors/architecture-check.md`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Beschreibung ohne Zahl aus dem Bestand (`AGENTS.md` §4); `SPEC-279` Nr. 2 d) ist nicht mehr „nicht geprüft“ |
+| `stempel/fixtures-architecture-check`, `stempel/test-*` | Lauf | schreibt allein der Lauf; `repo.mk` ist Eingang des Rahmens, die Hilfezeile ändert darum jeden Test-Stempel |
 
-- Messung vor dem Code: ein Lauf von `make architecture-check` am gepinnten Stand mit der neuen Regel über den Bestand
-  (Worker aller Module, Port-Namen in Test- und Kompositions-Quellen); die Zahl der Funde steht im Plan.
-- `SPEC-279` Nr. 2 d) hat weder einen Fall in `SPEC-082` noch eine Zeile in der Prüfmatrix von Nr. 4; die Spec-Lücke
-  geht an den Architect, der Slice baut das Beispiel erst nach seiner Antwort.
+- Messung vor dem Code: `make architecture-check` am gepinnten Stand (a-check v0.26.0) über den Bestand, im Worktree:
+  0 Befunde. Port-Namen: Der Ausdruck führt `IamBackgroundWorkPort` schon (der Bestand der Planung ist darin überholt);
+  es fehlen sieben: `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
+  `CommandStore`, `IssuerKeyRecordPort`. Die sieben Listen von `forbidden_constructs` führen die geschlossene Liste
+  ohne den erlaubten Namen; die der IAM-Schichten nennen den Port des Kerns voll qualifiziert.
+- Beispiele: `B20` (Kern-Worker, `blf-engine`, Import von `ObjectCommandPort`), `B21` (IAM-Worker,
+  `open-iam-provisioning`, Import von `BackgroundWorkPort`), `B22` (Import eines Kubernetes-Clients in `blf-rules`),
+  `B23` (Build-Datei von `blf-catalog` mit Kante auf `blf-policy`). `B22` trifft die Zeile `io.kubernetes` unter
+  `tech`, `B23` die Allowlist der Zeile von `blf-catalog` unter `shapes`.
+- Mutationen (Wegwerfkopie des committeten Stands, nie der Arbeitsbaum): je Zeile die Zeile entfernen bzw. den Namen
+  in die Allowlist nehmen; je Schicht der Worker-Regel eine Quelldatei mit einem verbotenen Namen; je neuem Namen eine
+  Schnittstelle in einem Adaptermodul; der Name `BackgroundWorkPort` unqualifiziert in der IAM-Liste.
+- Spec-Lücken, nicht im Slice geschlossen: `SPEC-082` führt für `SPEC-076` a) (Kubernetes im Kern, als Import) und f)
+  (Kante auf `blf-policy`) keinen `ARCH-NEG`-Fall und keine Zeile der Beispiel-Tabelle; die Beispiele `B22` und `B23`
+  tragen als Fall die Stelle von `SPEC-076`.
+- Gelesen wurden: `SPEC-279`, `SPEC-082`, `SPEC-076`, `SPEC-441` (Namen der Speicher), `SPEC-486`, `SPEC-531`.
 
 ## 4. Trigger
 

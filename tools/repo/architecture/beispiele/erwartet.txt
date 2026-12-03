@@ -21,3 +21,7 @@ B18 iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/iam
 B18 iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/iam/identity/types/beispiel/B18Datei.kt:3: construct-leak
 B18 iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/types/beispiel/B18Prozess.kt:4: construct-leak
 B19 blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/B19ZweiteRolle.kt:3: construct-leak
+B20 blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/beispiel/B20WorkerKern.kt:3: forbidden-construct
+B21 iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/adapter/driving/beispiel/B21WorkerIam.kt:3: forbidden-construct
+B22 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B22Kubernetes.kt:3: app-impurity
+B23 blf/core/blf-catalog/build.gradle.kts:5: shape-unlisted

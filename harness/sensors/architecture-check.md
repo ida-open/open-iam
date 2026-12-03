@@ -19,7 +19,8 @@ Exit-Codes nach
 Bericht: je Befund eine Zeile `pfad:zeile: regel: meldung` auf stdout und in
 `build/reports/architecture-check/a-check.txt`, Hinweise von a-check in `a-check.err` daneben
 ([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)). Die Regel ist der Regelname von a-check
-(`app-impurity`, `wrong-direction`, `lateral-adapter`, `construct-leak`, `shape-unlisted`, `shape-differs` u. a.), keine
+(`app-impurity`, `wrong-direction`, `lateral-adapter`, `construct-leak`, `forbidden-construct`, `shape-unlisted`,
+`shape-differs` u. a.), keine
 Kennung `HEX-nn`. Eine Ausnahme gibt es nicht
 ([`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag)).
 
@@ -32,6 +33,7 @@ Ein Prüfer, a-check (Image per Digest aus `a-check.mk`, mit der UID des Aufrufe
 | Schichten und Kanten | Importe gegen die Richtung der Schichten (`HEX-01`, `-03`, `-04`, Kanten in Typmodule) | `layers`, `edges` |
 | Technik | Importe von Frameworks, Treibern, Clients und Exportern außerhalb ihres Adapters (`HEX-02`) | `tech` |
 | Port-Namen | Schnittstelle mit einem Namen aus `SPEC-279` Nr. 1 außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
+| Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Port-Name aus `SPEC-279` Nr. 1 außer dem des Moduls (`SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/` | `constructs` |
@@ -61,9 +63,9 @@ Zeilen `pfad:zeile: regel` mit `tools/repo/architecture/beispiele/erwartet.txt`;
 Beispiel. Eine Build-Datei im Baum ersetzt die des Moduls ganz; jedes Beispiel bringt die Klassen mit, auf die es zeigt.
 Danach endet das Aufrufskript für sechs Schreibweisen von `allow` und `markers.ignore_symbols` (ungequotet, in doppelten
 und einfachen Anführungszeichen, als Escape, als Flow-Mapping) vor dem Start von a-check mit Exit 2 (Schlüsselprobe).
-Der Bestand ist fest: `erwartet.txt` führt genau B01 bis B19 (Konstante im Skript), jede Datei `B<nr>*` im Baum gehört
-zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Zeile. Fall nach
-[`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
+Der Bestand ist fest: `erwartet.txt` führt genau die Kennungen B01 bis B<n> (`n` ist `beispiele_soll` im Skript), jede
+Datei `B<nr>*` im Baum gehört zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Zeile.
+Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
 
 | Nr. | Fall | Datei (Modul) | Befund |
 |---|---|---|---|
@@ -82,6 +84,10 @@ zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Ze
 | 17 | JDK-Technik ohne Import | `B17JdbcOhneImport.kt` (`blf-engine`) | `construct-leak` |
 | 18 | `ARCH-NEG-12` | `B18Datei.kt`, `B18Netz.kt`, `B18Prozess.kt` (je Typmodul) | `construct-leak` |
 | 19 | zweite Rolle | `B19ZweiteRolle.kt` (`blf-engine`) | `construct-leak` |
+| 20 | `ARCH-NEG-23` | `B20WorkerKern.kt` (Paket `adapter.driving` von `blf-engine`) | `forbidden-construct` |
+| 21 | `ARCH-NEG-24` | `B21WorkerIam.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
+| 22 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) a), Kubernetes im Kern | `B22Kubernetes.kt` (`blf-rules`) | `app-impurity` |
+| 23 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) f), Kante auf `blf-policy` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -124,5 +130,11 @@ Die akzeptierten Negative aus
    nur einen Diff neben `.a-check.yml`. Rollen und Port-Namen gleicht kein Lauf gegen die Spezifikation ab.
 6. **Ausnahmen:** Geprüft werden nur die Schlüssel `allow` (oberste Ebene) und `markers.ignore_symbols`; ein `exclude`,
    eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
-7. **Nicht geprüft:** `HEX-06` und `SPEC-279` Nr. 2 d); dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
+7. **Nicht geprüft:** `HEX-06`; dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
    schreibt (`SPEC-076` e)): Das hält das Review.
+8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf (`SPEC-279` Nr. 4 zu Nr. 2 d)). Ein Worker, der einen
+   Port ohne dessen Namen erreicht (inferierter Typ), der Worker eines Prozess-Adapters und der Consumer eines
+   Messaging-Adapters liegen außerhalb. In den Listen der IAM-Module steht der Port des Kerns voll qualifiziert: Ein
+   Worker, der `io.github.pt9912.openiam.blf.api.*` importiert und `BackgroundWorkPort` unqualifiziert nennt, bleibt
+   ohne Befund. Die sieben Listen unter `forbidden_constructs` pflegt das Review gegen den Ausdruck der Port-Namen
+   unter `constructs`; kein Lauf gleicht sie ab.

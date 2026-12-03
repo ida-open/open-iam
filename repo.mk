@@ -77,7 +77,7 @@ export A_CHECK_REF
 architecture-check: ## Importe, Textmuster und Allowlists der Build-Dateien mit a-check; Bericht in build/reports — in gates
 	@bash tools/repo/architecture-check.sh
 
-architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082); passender Stempel wird uebernommen — in gates
+architecture-fixtures: ## Die Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082); passender Stempel wird uebernommen — in gates
 	@bash tools/repo/stempel.sh satz fixtures-architecture-check
 
 architecture-check architecture-fixtures: | a-check-verify
