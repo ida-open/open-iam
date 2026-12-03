@@ -5841,10 +5841,10 @@ Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-nats`.
     - a) dass der Client die Verletzung der Berechtigung beim Lesen des Streams dem Aufruf zuordnen lässt, sodass sie
       nicht als Nichterreichbarkeit gilt (SPEC-429 Nr. 9 b)). Festgestellt mit `jnats` 2.27.0 und NATS-Server 2.15.3:
       Der Aufruf endet nach seiner Frist mit `IOException` (Timeout), nicht mit einer Antwort der Berechtigung; die
-      Meldung des Servers `Permissions Violation for Publish to "<Subject>"` erreicht allein den `ErrorListener` der
-      Verbindung, mit dem Subject (hier `$JS.API.STREAM.INFO.<Stream>`). Der Adapter ordnet sie über das Subject dem
-      Aufruf zu und bricht ihn dann als abgewiesen ab (Vertragsfall `MSG-CT`); eine Frist ohne diese Meldung gilt als
-      Nichterreichbarkeit;
+      Verletzung meldet der Client allein dem `ErrorListener` der Verbindung, mit dem betroffenen Subject (hier
+      `$JS.API.STREAM.INFO.<Stream>`). Der Adapter ordnet das gemeldete Ereignis über das Subject dem Aufruf zu und
+      bricht ihn als abgewiesen ab (Vertragsfall `MSG-CT` mit einer Identität ohne Leserecht, SPEC-429 Nr. 11 a)); eine
+      Frist ohne gemeldetes Ereignis gilt als Nichterreichbarkeit;
     - b) dass der Client die Protokolle, Suites, Gruppen und Signaturverfahren des TLS-Profils einstellen lässt
       (SPEC-267 Nr. 1 b)). Festgestellt mit `jnats` 2.27.0: über `Options.sslContext` mit einem `SSLContext`, dessen
       Sockets die Parameter des Profils tragen; alle vier Mengen erscheinen im `ClientHello` wie gesetzt;
@@ -18994,3 +18994,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | TLS-Profil: Gruppen und Signaturverfahren der Clients von Broker und Workflow-Engine über `SSLContext` bzw. Engine-Fabrik; Abgleich Zeile 28 nennt sie konform, soweit die Plattform sie anbietet (SPEC-267 Nr. 1 b), SPEC-251 Nr. 28) |
 | 2026-12-03 | Bedrohung `THR-058` nennt als „Nicht verhindert“ den Stromausfall eines NATS-Knotens mit anschließendem Ausfall des anderen Halters (SPEC-431 Nr. 8) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Ein Mandant wird erst angenommen, wenn seine Kette die Abweichung trägt; `IssuerKeyRecordPort`, `acceptsTenant` (SPEC-480 Nr. 6 f), SPEC-497), `THR-090`, `SEC-111` |
+| 2026-12-03 | Zuordnung der Verletzung der Berechtigung bei NATS bindet den Adapter an das Ereignis des Clients, nicht an den Text des Servers (SPEC-431 Nr. 7 a)) |
