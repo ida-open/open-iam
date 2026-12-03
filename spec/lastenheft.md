@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.94.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.95.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-03
 
@@ -2235,7 +2235,8 @@ LH-RB-09).
   und so, dass sich ein Name oder Distinguished Name in der Schreibweise zuordnen lässt, in der der Aufruf ihn nennt,
   solange die Schlüsselverwaltung den verwendeten Schlüssel führt. Nicht zugesagt ist die Zuordnung in anderer
   Schreibweise. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System nichts; diese Abweisung ist ohne diese
-  Angaben auditiert. Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn,
+  Angaben auditiert. Nennt ein abgewiesener Aufruf mehr als die festgelegte Zahl, nennt das Audit seine Einträge nicht.
+  Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn,
   und diese Verweise entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird
   selbsttätig gesucht oder entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute,
   auch in anderen Datenbanken des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und Verweise außerhalb
@@ -4930,7 +4931,8 @@ Beziehungen und Bedingungen entscheidet.
   Konto darin und ein aktives Modell ohne Erlaubnis für die Rückführung bzw. eine nicht auswertbare Policy. Wenn: das
   Konto deaktiviert, gelöscht, eine Zuordnung entzogen oder, wo das Ziel ein freischaltbares Feld hat, ein Wert daraus
   entfernt oder ersetzt wird, auch neben einem anderen Entzug. Dann: wirkt jeder Entzug im Ziel, kein neuer Wert wird
-  geschrieben, und jede Rückführung ist auditiert.
+  geschrieben, und jede Rückführung ist auditiert. Einen Wert, den das Ziel nicht ohne Nachfolger entfernt, ersetzt das
+  System nach LH-FA-05 erst, wenn die übrigen Entzüge ausgeführt sind.
 - **Negative (auslösende Person):** Gegeben: Freigegebene Prozesse, von denen einer der auslösenden Person eine Rolle
   zuweist, einer für eine andere Identität eine Zugriffsanfrage anlegt und einer ein Abgleichsmerkmal einer anderen
   Identität ändert, und ein aktives Modell ohne ausdrückliche Erlaubnis für den dritten. Wenn: die Person sie auslöst
@@ -6558,3 +6560,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und schreibende Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum bei nicht beendeten Verhältnissen nur, wenn jedes eines trägt, bei allen beendeten immer; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
 | 0.93.0 | 2026-12-02 | Durchsetzung der Architekturkonformität vor der Übernahme einer Änderung in den Hauptzweig (LH-QA-04, LH-QA-19) | — |
 | 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur Rückkehr bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
+| 0.95.0 | 2026-12-03 | Entzug ohne Erlaubnis: ein Wert, den das Ziel nicht ohne Nachfolger entfernt, wird erst ersetzt, wenn die übrigen Entzüge ausgeführt sind; Verweisfunktionen bei LDAP: das Audit eines abgewiesenen Aufrufs mit mehr als der festgelegten Zahl von Verweisen nennt seine Einträge nicht (LH-FA-50, LH-FA-29) | — |
