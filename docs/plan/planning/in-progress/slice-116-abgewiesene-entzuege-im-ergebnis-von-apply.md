@@ -156,7 +156,8 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 - **Gleichnamige Zuordnungen und mehrwertiges Feld (P-3).** Fälle in `RejectedRevocationsTest` (Realm-Rolle und
   Client-Rolle `ops`, mehrwertiges Feld) und `KeycloakTargetRejectedTest` (derselbe Name in `apply` und `readState`).
 
-**Mutationen** (Wegwerfkopie des Stands `757c65f` als `git worktree` außerhalb des Repos, die Tests von
+**Mutationen** (Wegwerfkopie des Stands `e9d2500` als `git worktree` außerhalb des Repos, gefahren auf dem Vorgänger
+vor dem Rebase auf `807364f`, der allein `spec/` ändert, die Tests von
 `open-iam-provisioning` bzw. `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks, die
 Zahl nennt die roten Fälle, jeder einmal gezählt, mit vollem Fallnamen unterschieden). Ohne Mutation sind alle Fälle
 der beiden Module grün; jede Mutation übersetzt. Reihe M und E und G-1, G-2, G-7, G-9 bis G-13 ändern
