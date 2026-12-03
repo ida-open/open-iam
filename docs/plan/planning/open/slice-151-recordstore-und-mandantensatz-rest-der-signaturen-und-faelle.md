@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und die Fälle, die ihn verlangen, laufen im Gerüst von `slice-134` gegen Testdoubles: für den `RecordStore`
 `insertIfAbsent`, `delete`, `count`, `next`, `eraseTenant`, `RecordViolation` und `RecordQuery` mit `from`, `after`,
 `descending` und Seiten; für `Tenant` die Felder `since`, `deletionDueAt`, `erasureStartedAt`, `keyDestructionPending`
-und `recordedDestroyedKeys`. Der Slice ist Rest von
+und `recordedDestroyedKeys`. Dazu der Geltungsraum-Fall
+`PERS-CT-18` (`SPEC-441` Nr. 9) für den `RecordStore`. Der Slice ist Rest von
 [`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
 schließt.
 
@@ -63,9 +64,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `RecordStore` und `Tenant` tragen die Operationen, Typen und Felder der genannten Liste (`RecordQuery` mit `from`,
   `after`, `descending` und Seiten); die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und
   der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [ ] Die Fälle `PERS-CT-09`, `-10`, `-14` (ohne den Teil `uuid`), `ISO-02` und `ISO-04` (`RecordViolation`) für den
-  `RecordStore` laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung (je
-  Fall eine), dazu die Teile, die `slice-134` §3 für `RecordStore` und `TenantRegistry` als „nicht baubar“ führt.
+- [ ] Die Fälle `PERS-CT-09`, `-10`, `-14` (ohne den Teil `uuid`), `ISO-02`, `ISO-04` (`RecordViolation`) und
+  `PERS-CT-18` (Geltungsraum, `ScopeViolation`) für den `RecordStore` laufen grün gegen ein vertragskonformes Testdouble
+  und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für `RecordStore`
+  und `TenantRegistry` als „nicht baubar“ führt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -90,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`Persistence.kt`) | update | Rest von `RecordStore` (`RecordQuery`, `RecordViolation`) und die übrigen Felder von `Tenant` |
 | Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen und Felder |
-| `blf/testing/blf-testing/src/main` | update | Fälle für `record-store` und `tenant-registry`, Katalog der Verletzungen |
+| `blf/testing/blf-testing/src/main` | update | Fälle (auch `PERS-CT-18`) für `record-store` und `tenant-registry`, Katalog der Verletzungen |
 | `blf/testing/blf-testing/src/test` | update | Doubles (Records, Mandantensatz), Beobachter des Geltungsraums für die neuen Operationen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
