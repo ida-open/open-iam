@@ -45,9 +45,10 @@ unter seinen eigenen Konto-Basen; überschneiden sich auch diese, schützt nicht
 Übergabe darauf hin, verhindert es aber nicht: Zwei Zielbindungen verschiedener Mandanten, die denselben Namen der
 Gegenstelle in `endpoints` führen (Groß- und Kleinschreibung gilt gleich, Schema und Port zählen nicht), überschneiden
 sich, wenn eine Such-Basis der einen mit einer Such-Basis der anderen oder eine Konto-Basis mit einer Konto-Basis
-überlappt, also gleich ist oder die eine unter der anderen liegt. Die Übergabe wird angenommen; für jede betroffene
-Zielbindung, auch die des anderen Mandanten, schreibt das Framework einen Logeintrag `WARN` mit `bindingId`, `targetId`
-und `kind` (`SEARCH` oder `ACCOUNT`), ohne Basen und ohne den anderen Mandanten; Sie lesen ihn im Log der Installation.
+überlappt, also gleich ist oder die eine unter der anderen liegt. Die Übergabe wird angenommen; sobald sie
+übernommen ist, schreibt das Framework für jede betroffene Zielbindung, auch die des anderen Mandanten, einen
+Logeintrag `WARN` mit `bindingId`, `targetId` und `kind` (`SEARCH` oder `ACCOUNT`), ohne Basen und ohne den anderen
+Mandanten; eine abgewiesene Übergabe schreibt keinen. Sie lesen ihn im Log der Installation.
 `find` und `remove` arbeiten unverändert: Sie weisen wegen einer Überschneidung nichts ab, und der Hinweis erreicht
 keinen Principal. Wollen Sie die Überschneidung nicht, ändern Sie die Basen mit einer Übergabe. Nicht erkannt wird
 dasselbe Verzeichnis unter verschiedenen Namen der Gegenstelle (Alias, Lastverteiler, Replikat); nennen zwei Bindungen
