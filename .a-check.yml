@@ -142,97 +142,68 @@ edges:
   - {from: open-iam-access-driving, to: iam-types}
   - {from: open-iam-governance-driving, to: iam-types}
   - {from: open-iam-provisioning-driving, to: iam-types}
-# Worker-Bindung: In den Paketen adapter.driving der sieben Module mit Workern steht kein Port-Name ausser dem des
-# Moduls, im Quelltext ausserhalb von Kommentaren. Je Schicht die Namen unter constructs ohne den erlaubten; ein
-# Teilstring trifft auch einen laengeren Typnamen und eine Zeichenkette, ohne Ausnahmeweg. IamBackgroundWorkPort
-# enthaelt BackgroundWorkPort: Die Listen der IAM-Schichten nennen den Port des Kerns voll qualifiziert, die der
-# Kern-Schichten fuehren IamBackgroundWorkPort. Kopplung: Ein neuer Name im Ausdruck der Port-Namen kommt in alle
-# sieben Listen; eine neue Schicht mit Workern bekommt ihre Liste.
+# Worker-Bindung: In den Paketen adapter.driving der sieben Module mit Workern steht kein Driven Port aus der Liste
+# der Begriffe, im Quelltext ausserhalb von Kommentaren; jeder Driving Port ist zulaessig. Der Eintrag ist ein
+# Teilstring der Form api.<Name> (das Port-Paket endet auf api): java.time.Clock trifft nicht, ein Typ des Port-Pakets,
+# dessen Name mit einem Eintrag beginnt, und eine Zeichenkette mit der Form treffen ohne Ausnahmeweg; ein Sternimport
+# bleibt unentdeckt. Alle sieben Listen sind dieselbe Menge. Kopplung: Ein neuer Driven Port kommt in alle sieben.
 forbidden_constructs:
   blf-engine-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IamBackgroundWorkPort",
-     "IdentitySource", "IssuerKeyRecordPort", "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort",
-     "MessagePublisher", "ObjectCommandPort", "ObjectQueryPort", "ObjectStore", "ObservabilityPort",
-     "OperatorBindingPort", "OutboxStore", "PolicyDataSource", "PolicyPort", "PolicyQueryPort",
-     "ProcessExecution", "ProcessInstanceQueryPort", "ProcessStepPort", "ProvisioningOrderPort",
-     "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault", "PseudonymizationRunPort",
-     "RecalculationJobPort", "RecalculationStore", "RecordStore", "ReidentificationPort", "RelationStore",
-     "RuleCatalogPort", "SchemaQueryPort", "SecretProvider", "SystemRoleProvider", "TargetReferences",
-     "TenantRegistry", "UndeterminedValuePort", "UnitOfWork"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   blf-process-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IamBackgroundWorkPort",
-     "IdentitySource", "IssuerKeyRecordPort", "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort",
-     "MessagePublisher", "ObjectCommandPort", "ObjectQueryPort", "ObjectStore", "ObservabilityPort",
-     "OperatorBindingPort", "OutboxStore", "PolicyDataSource", "PolicyPort", "PolicyQueryPort",
-     "ProcessExecution", "ProcessInstanceQueryPort", "ProcessStepPort", "ProvisioningOrderPort",
-     "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault", "PseudonymizationRunPort",
-     "RecalculationJobPort", "RecalculationStore", "RecordStore", "ReidentificationPort", "RelationStore",
-     "RuleCatalogPort", "SchemaQueryPort", "SecretProvider", "SystemRoleProvider", "TargetReferences",
-     "TenantRegistry", "UndeterminedValuePort", "UnitOfWork"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   blf-security-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IamBackgroundWorkPort",
-     "IdentitySource", "IssuerKeyRecordPort", "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort",
-     "MessagePublisher", "ObjectCommandPort", "ObjectQueryPort", "ObjectStore", "ObservabilityPort",
-     "OperatorBindingPort", "OutboxStore", "PolicyDataSource", "PolicyPort", "PolicyQueryPort",
-     "ProcessExecution", "ProcessInstanceQueryPort", "ProcessStepPort", "ProvisioningOrderPort",
-     "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault", "PseudonymizationRunPort",
-     "RecalculationJobPort", "RecalculationStore", "RecordStore", "ReidentificationPort", "RelationStore",
-     "RuleCatalogPort", "SchemaQueryPort", "SecretProvider", "SystemRoleProvider", "TargetReferences",
-     "TenantRegistry", "UndeterminedValuePort", "UnitOfWork"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   open-iam-identity-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IdentitySource", "IssuerKeyRecordPort",
-     "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort", "MessagePublisher", "ObjectCommandPort",
-     "ObjectQueryPort", "ObjectStore", "ObservabilityPort", "OperatorBindingPort", "OutboxStore",
-     "PolicyDataSource", "PolicyPort", "PolicyQueryPort", "ProcessExecution", "ProcessInstanceQueryPort",
-     "ProcessStepPort", "ProvisioningOrderPort", "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault",
-     "PseudonymizationRunPort", "RecalculationJobPort", "RecalculationStore", "RecordStore",
-     "ReidentificationPort", "RelationStore", "RuleCatalogPort", "SchemaQueryPort", "SecretProvider",
-     "SystemRoleProvider", "TargetReferences", "TenantRegistry", "UndeterminedValuePort", "UnitOfWork",
-     "io.github.pt9912.openiam.blf.api.BackgroundWorkPort"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   open-iam-access-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IdentitySource", "IssuerKeyRecordPort",
-     "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort", "MessagePublisher", "ObjectCommandPort",
-     "ObjectQueryPort", "ObjectStore", "ObservabilityPort", "OperatorBindingPort", "OutboxStore",
-     "PolicyDataSource", "PolicyPort", "PolicyQueryPort", "ProcessExecution", "ProcessInstanceQueryPort",
-     "ProcessStepPort", "ProvisioningOrderPort", "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault",
-     "PseudonymizationRunPort", "RecalculationJobPort", "RecalculationStore", "RecordStore",
-     "ReidentificationPort", "RelationStore", "RuleCatalogPort", "SchemaQueryPort", "SecretProvider",
-     "SystemRoleProvider", "TargetReferences", "TenantRegistry", "UndeterminedValuePort", "UnitOfWork",
-     "io.github.pt9912.openiam.blf.api.BackgroundWorkPort"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   open-iam-governance-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IdentitySource", "IssuerKeyRecordPort",
-     "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort", "MessagePublisher", "ObjectCommandPort",
-     "ObjectQueryPort", "ObjectStore", "ObservabilityPort", "OperatorBindingPort", "OutboxStore",
-     "PolicyDataSource", "PolicyPort", "PolicyQueryPort", "ProcessExecution", "ProcessInstanceQueryPort",
-     "ProcessStepPort", "ProvisioningOrderPort", "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault",
-     "PseudonymizationRunPort", "RecalculationJobPort", "RecalculationStore", "RecordStore",
-     "ReidentificationPort", "RelationStore", "RuleCatalogPort", "SchemaQueryPort", "SecretProvider",
-     "SystemRoleProvider", "TargetReferences", "TenantRegistry", "UndeterminedValuePort", "UnitOfWork",
-     "io.github.pt9912.openiam.blf.api.BackgroundWorkPort"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   open-iam-provisioning-driving:
-    ["AllowlistPort", "AuditChainStore", "AuditKeyProvider", "AuditLog", "AuditQueryPort", "AuditRetention",
-     "AuditVerifier", "BusinessLogicRuntime", "Clock", "CommandStore", "CounterStore", "CursorKeyProvider",
-     "DeletionLogArchive", "DurableMarkArchive", "FrameworkLifecycle", "IdentitySource", "IssuerKeyRecordPort",
-     "IssuerRejectionPort", "LookupKeyProvider", "MessageIntakePort", "MessagePublisher", "ObjectCommandPort",
-     "ObjectQueryPort", "ObjectStore", "ObservabilityPort", "OperatorBindingPort", "OutboxStore",
-     "PolicyDataSource", "PolicyPort", "PolicyQueryPort", "ProcessExecution", "ProcessInstanceQueryPort",
-     "ProcessStepPort", "ProvisioningOrderPort", "ProvisioningTarget", "PseudonymKeyProvider", "PseudonymVault",
-     "PseudonymizationRunPort", "RecalculationJobPort", "RecalculationStore", "RecordStore",
-     "ReidentificationPort", "RelationStore", "RuleCatalogPort", "SchemaQueryPort", "SecretProvider",
-     "SystemRoleProvider", "TargetReferences", "TenantRegistry", "UndeterminedValuePort", "UnitOfWork",
-     "io.github.pt9912.openiam.blf.api.BackgroundWorkPort"]
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
 tech:
   - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
   - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}

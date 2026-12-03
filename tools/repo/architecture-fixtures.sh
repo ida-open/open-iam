@@ -21,7 +21,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Bestand nach ADR-0069 Nr. 4; ein Beispiel mehr oder weniger aendert diese Zahl.
-beispiele_soll=23
+beispiele_soll=28
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das a-check v0.24.0 annimmt.
 schluessel=(
 	'allow: []'

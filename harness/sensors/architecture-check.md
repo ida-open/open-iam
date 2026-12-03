@@ -33,7 +33,7 @@ Ein Prüfer, a-check (Image per Digest aus `a-check.mk`, mit der UID des Aufrufe
 | Schichten und Kanten | Importe gegen die Richtung der Schichten (`HEX-01`, `-03`, `-04`, Kanten in Typmodule) | `layers`, `edges` |
 | Technik | Importe von Frameworks, Treibern, Clients und Exportern außerhalb ihres Adapters (`HEX-02`) | `tech` |
 | Port-Namen | Schnittstelle mit einem Namen aus `SPEC-279` Nr. 1 außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
-| Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Port-Name aus `SPEC-279` Nr. 1 außer dem des Moduls (`SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
+| Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1 (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/` | `constructs` |
@@ -84,10 +84,15 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 17 | JDK-Technik ohne Import | `B17JdbcOhneImport.kt` (`blf-engine`) | `construct-leak` |
 | 18 | `ARCH-NEG-12` | `B18Datei.kt`, `B18Netz.kt`, `B18Prozess.kt` (je Typmodul) | `construct-leak` |
 | 19 | zweite Rolle | `B19ZweiteRolle.kt` (`blf-engine`) | `construct-leak` |
-| 20 | `ARCH-NEG-23` | `B20WorkerKern.kt` (Paket `adapter.driving` von `blf-engine`) | `forbidden-construct` |
-| 21 | `ARCH-NEG-24` | `B21WorkerIam.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
-| 22 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) a), Kubernetes im Kern | `B22Kubernetes.kt` (`blf-rules`) | `app-impurity` |
-| 23 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) f), Kante auf `blf-policy` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
+| 20 | `ARCH-NEG-23` | `B20Worker<Modul>.kt` (Paket `adapter.driving` von `blf-engine`) | `forbidden-construct` |
+| 21 | `ARCH-NEG-23` | `B21Worker<Modul>.kt` (Paket `adapter.driving` von `blf-process`) | `forbidden-construct` |
+| 22 | `ARCH-NEG-23` | `B22Worker<Modul>.kt` (Paket `adapter.driving` von `blf-security`) | `forbidden-construct` |
+| 23 | `ARCH-NEG-24` | `B23Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-identity`) | `forbidden-construct` |
+| 24 | `ARCH-NEG-24` | `B24Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-access`) | `forbidden-construct` |
+| 25 | `ARCH-NEG-24` | `B25Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-governance`) | `forbidden-construct` |
+| 26 | `ARCH-NEG-24` | `B26Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
+| 27 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) a), Kubernetes im Kern | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
+| 28 | [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) f), Kante auf `blf-policy` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -132,9 +137,10 @@ Die akzeptierten Negative aus
    eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
 7. **Nicht geprüft:** `HEX-06`; dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
    schreibt (`SPEC-076` e)): Das hält das Review.
-8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf (`SPEC-279` Nr. 4 zu Nr. 2 d)). Ein Worker, der einen
-   Port ohne dessen Namen erreicht (inferierter Typ), der Worker eines Prozess-Adapters und der Consumer eines
-   Messaging-Adapters liegen außerhalb. In den Listen der IAM-Module steht der Port des Kerns voll qualifiziert: Ein
-   Worker, der `io.github.pt9912.openiam.blf.api.*` importiert und `BackgroundWorkPort` unqualifiziert nennt, bleibt
-   ohne Befund. Die sieben Listen unter `forbidden_constructs` pflegt das Review gegen den Ausdruck der Port-Namen
-   unter `constructs`; kein Lauf gleicht sie ab.
+8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf, und nur der Driven Port; jeder Driving Port ist zulässig
+   (`SPEC-279` Nr. 4 zu `HEX-03`). Der Eintrag hat die Form `api.<Name>`. Nicht geprüft sind ein Sternimport des
+   Port-Pakets, ein Port ohne Namen (inferierter Typ), ein Port-Name in einem Unterpaket, der Worker eines
+   Prozess-Adapters und der Consumer eines Messaging-Adapters; ein Typ des Port-Pakets, dessen Name mit einem Eintrag
+   beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die sieben Listen unter
+   `forbidden_constructs` sind dieselbe Menge; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1 ab, das
+   Review hält sie.
