@@ -78,10 +78,11 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
   Anwenderdoku `ziele-und-quellen.md` zu `accountRef` nachgezogen.
 - Offen, Lastenheft-Änderung nötig: N-L-2 (Boundary „Entzug ohne Erlaubnis“ in
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) und N-L-3 (Audit über der Höchstzahl in
-  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)). Die Freigabe des Operators ist
-  bei w1 angefragt; `SPEC-501` Nr. 7 d) bleibt bis dahin unverändert.
-- N-I-2: entschieden, kein eigenes Kriterium; die Begründung steht in der Closure-Notiz (Bestätigung des Architects
-  w1, 2026-12-03).
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)). Träger ist
+  [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md); `SPEC-501` Nr. 7 d)
+  bleibt bis dahin unverändert.
+- N-I-2: entschieden, kein eigenes Kriterium. Beleg und Begründung: Closure-Notiz (§7), sie nennt auch die Anfrage der
+  Freigabe und die Antwort des Architects.
 
 ## 4. Trigger
 
@@ -103,7 +104,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 - Eine Korrektur der Pflichtfälle öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei
   Closure.
 - Lastenheft-Freigabe: N-L-2 und N-L-3 brauchen eine Änderung des Lastenhefts — **Ausgang:** weiter offen, Träger:
-  Entscheidung des Operators (N-L-2/N-L-3), danach Lastenheft-Änderung als eigene reviewte Änderung.
+  [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)
+  (Entscheidung des Operators zu N-L-2/N-L-3, danach Lastenheft-Änderung als eigene reviewte Änderung).
 
 ## 7. Closure-Notiz
 
