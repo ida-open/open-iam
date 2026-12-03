@@ -60,9 +60,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Wechsel der erfassten Zeile ist über einen Port lesbar, und Spezifikation und Anwenderdokumentation nennen
+- [x] Der Wechsel der erfassten Zeile ist über einen Port lesbar, und Spezifikation und Anwenderdokumentation nennen
       dieselbe Vernichtungsbedingung.
-- [ ] Die Sperre steht in der Sperrreihenfolge, und der Wechsel unter überlappenden Schreibern, solange die
+- [x] Die Sperre steht in der Sperrreihenfolge, und der Wechsel unter überlappenden Schreibern, solange die
       Transaktionen enden, die die Zeile halten, ist festgelegt samt Pflichtfall, auch für den Wiedereintritt eines
       Halters (ohne Frist: Grenze mit Trigger „gemeldete Wartezeit des Abgleichs“, §1); der Beleg am Adapter steht aus
       (`PERS-CT-09`, Träger Roadmap `wave-003-persistenz`).
@@ -70,18 +70,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) und die
       ADRs, auf die sie baut, [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
       [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
-      angenommen (alle `Proposed`). Die Zeile bleibt bis dahin offen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      angenommen (alle `Proposed`). Die Zeile bleibt bis dahin offen (bewusst, siehe §7).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -198,8 +198,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung behält der Betreiber jeden alten Tresorschlüssel, auch einen kompromittierten. — **Ausgang:** bei
-  Closure.
+- Bis zur Umsetzung behält der Betreiber jeden alten Tresorschlüssel, auch einen kompromittierten. — **Ausgang:**
+  weiter offen. Die Anleitung nennt dem Betreiber die Bedingung, die Vernichtung bleibt seine; ob sie zu früh
+  geschieht, liegt hinter dem Port (`THR-095`, „Nicht verhindert“). Träger:
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Annahme,
+  Trigger je Zeile).
 - Die Ausgänge „akzeptiert“ zu `THR-095` und `THR-096` gelten erst mit der Annahme von
   [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md), die auf
   [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
@@ -228,12 +231,67 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Slice liefert allein Spezifikation, Fälle, Anleitung, ADR-Vorschlag und Roadmap-Träger;
+  es gibt keinen Produktcode im Diff. Die Bedingung zum Vernichten ist an den Folgen V0, V1, V2 und am Szenario des
+  Reviews von drei Seiten durchgespielt (Verifikation, Abschnitt 2). Review
+  ([Review](../../../reviews/2026-12-03-slice-029.md), w2, Stand `48d34763`) und Verifikation
+  ([Verifikation](../../../reviews/2026-12-03-slice-029-verifikation.md), w3, Stand `3298311a`) liefen auf anderen
+  Maschinen als der Bau (w1). Spec-Commits `96c7ad61`, `3e82af64`, `0916d96d`, `0550aa5a`, `a6eec387`, `509169c7`;
+  `make gates` ist im Closure-Arbeitsbaum mit dem Inhalt der Closure grün.
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-11 (1 HIGH, 4 MEDIUM, 3 LOW, 3 INFO): Die Bedingung hieß „ungleich V“ und gab bei Zeile V1 und
+    Läufen aus der V0-Zeit V1 zu früh frei (F-1, HIGH); der Halter hinter der wartenden ausschließlichen Sperre und die
+    Ordnung der Objektzeilen fehlten (F-2); `THR-096` stand „gemindert“ ohne Träger und Beleg der Sperrart (F-3);
+    „akzeptiert“ stand auf `Proposed`-ADRs, der offene Punkt der Hoch-Bedrohung ohne Träger (F-4); die DoD sagte
+    „unter Dauerlast“ zu (F-5). Eingearbeitet bis `3298311a`; F-10 (kein Nummernblock) ist ohne Kollision geblieben.
+  - Verifikation L-1 (PSEUDO-E2E-020 (f) ohne die Instanz, die V2 führt), L-2 (DoD Zeile 2 sagte „kommt zustande“),
+    L-3 (Überschneidung mit `slice-028` fehlte in §3): in drei eigenen Commits vor dieser Closure nachgezogen. I-1 ist
+    mit §6 Risiko 1 gesetzt; I-2 und I-3 ohne Folge.
+  - **Nicht gelaufen:** Kein Fall (`PSEUDO-E2E-020`, `-021`, `SEC-116`, `SEC-117`, `PERS-CT-09`) ist gefahren; sie
+    brauchen Code und Testumgebung. Belegt ist allein, dass das Doku-Gate Festlegung und Fälle annimmt. Träger der
+    Adapterfälle: Zeile `wave-003-persistenz` der Roadmap.
+  - **Hingenommen, gilt erst mit der Annahme:** Die Ausgänge „akzeptiert“ zu `THR-095` und `THR-096` tragen allein
+    [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md),
+    [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md),
+    alle `Proposed`. DoD Zeile 3 bleibt bewusst offen, bis der Operator über die drei entschieden hat.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-029.md) (1 HIGH, 4 MEDIUM, 3 LOW, 3 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-029-verifikation.md) (0 HIGH, 0 MEDIUM, 3 LOW, 3 INFO). Die Closure
+  ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Folge-Slices:** keiner neu; die Träger sind Zeilen der Roadmap und die Entscheidung über die ADRs.
+  **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; der Slice ändert Spezifikation und Anleitung,
+  ein Wert für End-Nutzer entsteht erst mit dem Code.
+- **Risiken aus §6:** (1) Betreiber behält jeden alten Tresorschlüssel: weiter offen, Träger
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Annahme,
+  Trigger je Zeile). (2) Ausgänge „akzeptiert“ gelten erst mit der Annahme: weiter offen, Träger die Entscheidung des
+  Operators über
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md),
+  [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md).
+  (3) `THR-095` inhärent „Hoch“: weiter offen, Träger
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md)
+  („Stufe und Weg“) und Zeile `wave-008-release` der Roadmap; die Entscheidung des Security Owners ist nicht
+  getroffen. (4) Vorrang der Zeilensperren ungemessen: weiter offen, Träger Zeile `wave-003-persistenz` der
+  Roadmap (`PERS-CT-09`).
+- **Beobachtungs-Register** (Zähler folgen den Evidence-Dateien; nichts gesetzt): sechs vorhandene Klassen zitiert, je
+  `evidence/slice-029.md`:
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md),
+  [`BEO-ALL/dod-sagt-ungebautes-zu`](../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md),
+  [`BEO-ALL/abweichung-gedeckt-von-proposed-adr`](../observations/BEO-ALL/abweichung-gedeckt-von-proposed-adr/observation.md),
+  [`BEO-ALL/uebergebener-befund-ohne-traeger`](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/observation.md),
+  [`BEO-ALL/kopf-des-plans-hinter-diff-und-dod`](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/observation.md)
+  und
+  [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md);
+  alle stehen schon auf `verkörpert`. Neu, Stand `offen` (1×):
+  [`BEO-ALL/bedingung-ohne-zeitbezug-gibt-zu-frueh-frei`](../observations/BEO-ALL/bedingung-ohne-zeitbezug-gibt-zu-frueh-frei/observation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine Bedingung,
+  die einen unumkehrbaren Schritt freigibt, wird an einer Folge von mindestens drei Zuständen (V0, V1, V2) und an
+  Läufen aus der Zeit vor dem Zustand durchgespielt, bevor sie als festgelegt gilt (F-1); „gemindert“ nennt den Träger
+  des Belegs, und steht er aus, sagt die DoD-Zeile „festgelegt“, nicht „kommt zustande“ (F-3, L-2). Verkörpert wurde
+  davon nichts; keine Datei einer Regel. **Benannte Lücke:** Ob der Vorrang einer wartenden ausschließlichen Sperre für
+  Zeilensperren je Schlüssel an einer unterstützten Datenhaltung trägt, ist ungemessen (Trigger `PERS-CT-09`).
+  **Beobachtung:** Der Review fand die Bedingung erst bei der Folge V0, V1; das Szenario mit Läufen vor dem Schlüssel
+  stand im Plan nicht.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
