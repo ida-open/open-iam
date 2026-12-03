@@ -107,9 +107,10 @@ unter jedem Diagramm verlinkt sie in der Form von `slice-077`.
 - Öffnung: `OPEN` mit `open`, `CLOSED` mit `close` und mit dem Restore nach `SPEC-347` Nr. 6. Der Ablauf von `until`
   ist kein Übergang des Datensatzes, den die Spezifikation nennt; er steht als Wirkungsende in der Prosa, nicht im
   Diagramm.
-- Lücke in der Spezifikation, nicht gezeichnet: Ob der Datensatz einer Öffnung nach `until` den Zustand `OPEN` behält,
-  sagt `SPEC-347` nicht ausdrücklich; die Sicht behauptet es nicht. Ein Folge-Slice ist dafür nicht angelegt, weil die
-  Wirkung (keine Öffnung nach `until`) eindeutig festgelegt ist.
+- Der Zustand des Datensatzes nach `until` ist in `SPEC-347` Nr. 6 festgelegt: Er bleibt `OPEN`, bis `close` oder der
+  Restore ihn auf `CLOSED` setzt. Die Sicht zeichnet keinen Übergang für den Ablauf; er steht als Wirkungsende in der
+  Prosa. Nachgezogen nach dem Review: der Restore-Übergang des Mandanten (`SPEC-301` Nr. 7) und das Wirkungsende der
+  Öffnung; der Frische-Marker der Sicht steht auf dem Tag der Änderung.
 
 ## 4. Trigger
 
