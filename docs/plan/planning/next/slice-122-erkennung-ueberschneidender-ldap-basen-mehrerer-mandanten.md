@@ -17,7 +17,7 @@ zu `THR-060` der hingenommenen Bedrohungen).
 [SPEC-357](../../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) ·
 [SPEC-156](../../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)
 
-**Verantwortlich:** —
+**Verantwortlich:** w1 (Zweig slice-122)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
