@@ -12,5 +12,5 @@
 · [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
 [`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) ·
 [slice-018](../../open/slice-018-bedrohungsmodell-zustellung-ports.md) ·
-[slice-019](../../next/slice-019-rueckweg-zustellung-im-prozess.md) ·
+[slice-019](../../in-progress/slice-019-rueckweg-zustellung-im-prozess.md) ·
 [slice-020](../../open/slice-020-eigener-weg-verbraucher-neuberechnung.md)
