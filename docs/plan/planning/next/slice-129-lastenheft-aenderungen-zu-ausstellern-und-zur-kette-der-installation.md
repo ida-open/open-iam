@@ -14,7 +14,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 `SPEC-123` · Bedrohungsregister (`THR-091`, `THR-092`) · `ARC-056` · `ARC-082` · `SPEC-203` (Nr. 1) ·
 `PERF-GATE` (nach der Entscheidung zu Punkt 3)
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Zweig slice-129)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
