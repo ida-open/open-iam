@@ -140,7 +140,7 @@ ADR-Vorschläge ADR 0087 und ADR 0088; keine Nummer ist vergeben, weil der Archi
 
 | Finding | Ausgang | Träger | Zustand |
 |---|---|---|---|
-| NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commit `e547f95a` |
+| NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commit `fe2cc105` |
 | NS2-M-2 | gemindert, wartet auf das Lastenheft | Satz in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) | **nicht umgesetzt:** verlangt eine Änderung des Lastenhefts (Option 1 unten) |
 | NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | offen, bis der Architect eine der Optionen wählt | dieser Slice (`in-progress`); kein neuer Slice | **nicht umgesetzt:** Register und Spec bleiben unverändert (Anweisung: Entscheidung vor der Spec-Änderung) |
 
