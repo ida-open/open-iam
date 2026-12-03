@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-182` · `SPEC-183` · `SPEC-531` · `SPEC-138` Nr. 6 · `SPEC-219` ·
 `SPEC-483` · `SPEC-123` · `ARC-005` · `ARC-006` · `ARC-008` · `ARC-043`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-105`)
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
