@@ -13,7 +13,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 die Freigabe der Quellenkonfiguration hin, nicht die zwei Punkte dieses Slice).
 
 **Berührte Spec-Stellen:** `SPEC-356` (Nr. 3 f)) · `SPEC-362` (Nr. 3) · `SPEC-348` (Nr. 8) · `SPEC-361` (Nr. 6) ·
-`SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 7) · `ARC-093`
+`SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 1, Nr. 7 und Nr. 8) · `ARC-093`
 
 **Verantwortlich:** —
 
@@ -25,13 +25,14 @@ die Freigabe der Quellenkonfiguration hin, nicht die zwei Punkte dieses Slice).
 
 **Ziel:** Das Lastenheft trägt die zwei Entscheidungen des Operators aus `slice-009` zu führenden Quellen: wann ein
 Wechsel des Korrelationsmerkmals gelöschte Identitäten wieder anlegt (A, `THR-043`) und ob eine Person die eigene
-Identität entknüpfen darf (B, `source.unlink`). Beides ist eine Änderung des Lastenhefts (Draft 0.93.0) und damit
-eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe, hier steht
-keine Nummer (`harness/README.md` §Safety).
+Identität entknüpfen darf (B, `source.unlink`). Dazu kommen C (Ereignis der Rückkehr) und D (ausdrücklich erklärter
+Verbraucher neben einem Messaging-Adapter). Alles ist eine Änderung des Lastenhefts (Draft 0.93.0) und damit eine
+eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe, hier steht keine
+Nummer (`harness/README.md` §Safety).
 
 Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu `slice-031`, Plan `slice-009` §3.
 
-**Liefer-Punkte (drei):**
+**Liefer-Punkte (vier):**
 
 1. **A, `THR-043`:**
    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
@@ -63,6 +64,18 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
    Messaging-Brokers zur Zustellung im Prozess“ neben der Abweichung der Dauerhaftigkeit
    ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) lässt die
    Rückkehr offen; die Spezifikation füllt sie).
+4. **D, Verbraucher neben einem Messaging-Adapter:**
+   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) sagt: „Mit
+   Messaging-Adapter gibt es diese Zustellung nicht; ein dennoch angemeldeter Verbraucher lässt die Initialisierung
+   scheitern.“ Der Satz nennt keine Ausnahme; die Spezifikation lässt einen Verbraucher zu, den die Komposition bei der
+   Initialisierung ausdrücklich erklärt, und stellt ihm über den Broker zu (`SPEC-492` Nr. 8); ohne Erklärung scheitert
+   die Initialisierung wie bisher (`SPEC-492` Nr. 1). Optionen:
+   - D1: den Satz um die Ausnahme ergänzen. Wortlaut-Vorschlag: „…; ausgenommen ist ein Verbraucher, den die Komposition
+     bei der Initialisierung ausdrücklich erklärt: Er empfängt über den Messaging-Broker, ohne den Versand zu
+     beeinflussen.“ Lastenheft-Änderung; die Spezifikation bleibt.
+   - D2: die Ausnahme in der Spezifikation zurücknehmen — kein Lastenheft-Eingriff, aber ein Folge-Slice für die
+     Spezifikation, und eine Anwendung neben dem Broker behielte keinen Weg.
+   Empfehlung: D1; ohne sie ist `SPEC-492` Nr. 8 eine Festlegung über den Wortlaut hinaus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -70,7 +83,7 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 - [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) — sie trägt die
   Hinnahme der Freigabe der Quellenkonfiguration (`THR-043`), nicht diese zwei Punkte; sie bleibt unverändert und
   steht auf `Proposed`.
-- Eine Änderung des Lastenheft-Umfangs über die drei Punkte hinaus — jede weitere Zusage braucht ihre eigene
+- Eine Änderung des Lastenheft-Umfangs über die vier Punkte hinaus — jede weitere Zusage braucht ihre eigene
   Freigabe des Operators.
 - Die Folgen in Spezifikation, `SEC-43` und Anwenderdokumentation — die Spezifikation präzisiert das Lastenheft und
   greift ihm nicht vor; sie folgen nach der Änderung in eigenen Commits bzw. einem Folge-Slice.
@@ -83,6 +96,9 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
       Lastenheft-Änderung, die Entscheidung steht in der Review-Notiz).
 - [ ] C: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar
       „Audit der Installation“ nennen das Ereignis der Rückkehr im Wortlaut der Freigabe.
+- [ ] D: [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt den
+      ausdrücklich erklärten Verbraucher als Ausnahme im Wortlaut der Freigabe (bei D2 steht keine Lastenheft-Änderung,
+      die Entscheidung steht in der Review-Notiz).
 - [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
@@ -102,6 +118,7 @@ Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau 
 | `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i)) | update | A3: Begrenzung auf den Korrelationswert, den der Vermerk trifft |
 | `spec/lastenheft.md` ([LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) j)) | update | B1: Negativ-Kriterium zum Entknüpfen der eigenen Identität |
 | `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | C: Ereignis der Rückkehr nennen |
+| `spec/lastenheft.md` ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)) | update | D: Ausnahme für den ausdrücklich erklärten Verbraucher neben einem Messaging-Adapter |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-127-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -112,7 +129,7 @@ Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3). Die Spezifikations-F
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Der Operator hat A, B und C entschieden — beobachtbar als Entscheidung in einer
+**Start** (`open` → `next`): Der Operator hat A, B, C und D entschieden — beobachtbar als Entscheidung in einer
 Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt — **und** der Version-Bump des
 Lastenhefts ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
