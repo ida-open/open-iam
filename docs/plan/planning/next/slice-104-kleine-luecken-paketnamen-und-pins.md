@@ -18,7 +18,7 @@
 Tabelle der Module mit zweiter Rolle) — Abschnitt `specification.md` §3 und das Modulverzeichnis zu `SPEC-279`.
 `AGENTS.md` §3.1 ist keine Spec-Stelle, sondern eine Hard Rule.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-104`)
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
