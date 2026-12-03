@@ -265,7 +265,8 @@ Lesart) um; das Lastenheft sagt zum Tag des Laufs nichts, und die Wahl trägt al
 - **Offen für den Operator (Lesart-Fragen, nicht entschieden):** A-4 (trägt das Negative-Kriterium von
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) das Ergebnis „nie `VERIFIED`“ bei einem Auftrag
   mit `TOKENIZED`-Attribut; Träger: Zeile `wave-005-iam`) und O-3 (Zone des Tags des Laufs, siehe oben; Träger
-  [`slice-131`](../in-progress/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)). Trigger:
+  [`slice-131`](../in-progress/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)).
+  Trigger:
   die Antwort des Operators. Kein Haken der DoD verlangt sie.
 - **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Ein Aufbau, den eine Schließung für
   einen Fall schreibt, wird gegen die Zustände gelesen, die die Spezifikation zulässt (`SPEC-339` Nr. 2, `SPEC-428`),
