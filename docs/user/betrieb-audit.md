@@ -62,6 +62,9 @@ die Metriken; dann steht jeder Prüfpunkt als Logeintrag `INFO` mit `tenant_id` 
 angelegten Schlüssel zeigt sich so.
 
 **Grenzen:** Für einen gelöschten Mandanten gibt es keine regelmäßigen Prüfpunkte und diese Alters-Metrik mehr.
+Mit Adapter gehen Metrik und Logeintrag über denselben begrenzten Puffer; ist der Empfänger nicht erreichbar und der
+Puffer voll, entfallen die Meldung jedes Prüfpunkts, die des Signaturausfalls und das Alter zugleich. Alarmieren Sie
+deshalb auch darauf, dass die Metrik ausbleibt.
 
 ## Die Audit-Kette prüfen
 
