@@ -19,14 +19,17 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten).
 
-**Berührte Spec-Stellen:** `SPEC-041` · `SPEC-005` Nr. 4 · `SPEC-222` Nr. 3 · `SPEC-236` Nr. 4 · `SPEC-241` ·
-`SPEC-363` · `SPEC-312` · `ARC-025` · `ARC-056` · `ARC-062` · `ARC-095` · `ARC-079`; dazu die Stellen, auf die
-Diagramme und Prosa der Sicht sich zusätzlich stützen: `SPEC-005` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 6 g) ·
-`SPEC-486` · `SPEC-531` · `SPEC-458` · `SPEC-222` Nr. 2 und Nr. 6 a) · `SPEC-236` Nr. 3 d) und Nr. 7 d) · `SPEC-239`
-Nr. 7 b) · `SPEC-140` c) · `SPEC-366` Nr. 3 · `SPEC-314` Nr. 4 · `SPEC-315` Nr. 4 und Nr. 5 · `ARC-061` · `ARC-098`;
-geändert in der Spezifikation (§3):
-[`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 · `SPEC-441` Nr. 6 · `SPEC-363` Nr. 2 ·
-`SPEC-531` Nr. 1 · `SPEC-085` · `SPEC-367`
+**Berührte Spec-Stellen:** `SPEC-041` · `SPEC-005` Nr. 4 · `SPEC-222` Nr. 3 · `SPEC-236` Nr. 4 · `SPEC-241` · `SPEC-363`
+· `SPEC-312` · `ARC-025` · `ARC-056` · `ARC-062` · `ARC-095` · `ARC-079`; dazu die Stellen, auf die Diagramme und Prosa
+der Sicht sich zusätzlich stützen: `SPEC-005` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 6 g) · `SPEC-486` · `SPEC-531` ·
+`SPEC-458` · `SPEC-222` Nr. 2 und Nr. 6 a) · `SPEC-236` Nr. 3 d) und Nr. 7 d) · `SPEC-239` Nr. 7 b) · `SPEC-140` c) ·
+`SPEC-366` Nr. 3 · `SPEC-314` Nr. 4 · `SPEC-315` Nr. 4 und Nr. 5 · `ARC-061` · `ARC-098`; geändert in der Spezifikation
+(§3): [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 · `SPEC-441` Nr. 6 samt
+Vertragsfall `PERS-CT-12` · `SPEC-222` Nr. 3 · `SPEC-363` Nr. 2 · `SPEC-531` Nr. 1 · `SPEC-085` (`E2E-053`) · `SPEC-367`
+(`BES-E2E-014`) · `SPEC-057` (`SEC-97`) · die Zeilen der Rückverfolgung zu
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) · die
+Historie der Spezifikation
 
 **Verantwortlich:** w1 (Zweig slice-092)
 
@@ -52,8 +55,9 @@ Lücke; die Sicht führt für diesen Gegenstand kein Diagramm.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Änderungen an `spec/specification.md` — die Sicht ist abgeleitet; wo die Spezifikation etwas offen lässt, steht das
-  als Lücke im Plan und führt zu einem eigenen Slice, nicht in das Diagramm.
+- Ein Diagramm, das etwas zeichnet, was die Spezifikation nicht sagt — die Sicht ist abgeleitet. Eine Lücke der
+  Spezifikation, die beim Zeichnen auffällt, schließt der Slice in `spec/specification.md` (Regel „Lücke in der
+  Spezifikation schließen“, nicht Gegenstand der Sicht); sie steht in §3 als Lücke, nicht im Diagramm.
 - Die Verlinkung der `SPEC-*`- und `ARC-*`-Nennungen — Gegenstand von `slice-077-sicht-verlinkung-der-kennungen`; die
   Prosa unter den neuen Diagrammen folgt der dort gesetzten Form.
 - Zustandsmaschinen und Abläufe, die dieser Slice nicht nennt — sie stehen im Abgleich von
@@ -77,7 +81,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
+- [ ] Doku-Update in `docs/user/`: `auftraege-und-warteschlangen.md` (Aktivierungsauftrag je betroffenem Typ, je Objekt
+  seines Typs) und `ziele-und-quellen.md` (verwaister Lauf der Bestandsaufnahme) sind nachgeführt; die Prüfung gegen die
+  übrigen Seiten und das Häkchen folgen bei der Closure.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -96,9 +102,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Sequenzdiagramme der Abläufe samt Verweisen auf die Abschnitte |
-| `spec/specification.md` ([`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4, `SPEC-441` Nr. 6, `SPEC-363` Nr. 2, `SPEC-531` Nr. 1, `E2E-053`, `BES-E2E-014`) | update | die zwei Lücken unten, in der Spezifikation geschlossen |
+| `spec/specification.md` ([`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4, `SPEC-441` Nr. 6, `PERS-CT-12`, `SPEC-222` Nr. 3, `SEC-97`, `SPEC-363` Nr. 2, `SPEC-531` Nr. 1, `E2E-053`, `BES-E2E-014`) | update | die drei Lücken unten, in der Spezifikation geschlossen (Regel „Lücke in der Spezifikation schließen“, §1) |
 
-Kein Code, keine Testdatei; die Änderung an `spec/specification.md` betrifft allein die zwei Lücken unten; geprüft
+Kein Code, keine Testdatei; die Änderung an `spec/specification.md` betrifft allein die drei Lücken unten; geprüft
 wird mit `make gates`.
 
 - Vor jedem Diagramm wird der Abschnitt der Spezifikation vollständig gelesen; was er zu einem Zustand, Übergang oder
@@ -113,22 +119,34 @@ Zustandsdiagramm des Laufs, vor dem Ablauf der Zielkonfiguration), der Schlüsse
 in Pseudonymisierung (nach dem Zustandsdiagramm des Laufs) und die Rezertifizierung als zwei Diagramme in Governance
 (Anlegen und Start; Entscheidung und Fristende), vor dem Ablauf der Zugriffsanfrage. Der Frische-Marker `Letzte
 Änderung` steht auf `2026-12-03`. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von `slice-077`.
-Zwei Lücken der Spezifikation hat die Zeichnung gefunden; beide sind in der Spezifikation geschlossen, in einem
-eigenen Spec-Commit außerhalb der Lieferung dieses Slice (§1), und die Sicht folgt ihnen:
+Drei Lücken der Spezifikation hat die Zeichnung gefunden; alle drei sind in der Spezifikation geschlossen (Regel „Lücke
+in der Spezifikation schließen“, §1), und die Sicht folgt ihnen:
 
 - **Befund 1, Aktivierungsauftrag je Typ:**
   [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 legt den Auftrag je betroffenem
   Typ an; der Datensatz `ActivationJob` trägt `typeId` und ist je `(packageId, sequence, typeId)` einmal vorhanden
   (`SPEC-441` Nr. 6). Die Aufträge eines Stands schließen unabhängig ab, und die Aktivierung wartet auf keinen;
-  Pflichtfall `E2E-053`. Die Sicht sagt „je Objekt seines Typs“ (`ARC-025`).
+  Pflichtfall `E2E-053`, Eindeutigkeit je Schlüssel im Vertragsfall `PERS-CT-12`. Die Sicht sagt „je Objekt seines Typs“
+  in Nachricht und Prosa (`ARC-025`).
 - **Befund 2, Lauf der Bestandsaufnahme ohne Worker:** `SPEC-531` Nr. 1 sagt „beginnt oder setzt fort“, der Datensatz
   `InventoryRun` führt weder Lease noch Cursor. Den verwaisten Lauf in `RUNNING` beginnt der nächste Aufruf von vorn
-  (`SPEC-363` Nr. 2, `SPEC-531` Nr. 1); Pflichtfall `BES-E2E-014`. Die Sicht nennt das im Abschnitt der
-  Bestandsaufnahme (`ARC-095`).
+  (`SPEC-363` Nr. 2, `SPEC-531` Nr. 1); Pflichtfall `BES-E2E-014`. Die Lease nach `SPEC-486` Nr. 1 gilt nicht für
+  `InventoryRun` (`SPEC-531` Nr. 1). Die Sicht nennt das im Abschnitt der Bestandsaufnahme (`ARC-095`). Die Grenze des
+  Laufs, der den Worker jedes Mal abstürzen lässt, steht in §6.
+- **Befund 3, Sperre des Kettenkopfs bei Signaturausfall:** `SPEC-222` Nr. 2 d) sperrt den Kettenkopf bis zum Commit,
+  Nr. 3 lässt die Appends weiterlaufen und sagt nicht, wann die Sperre fällt. Sie gilt je Versuch und fällt mit seinem
+  Ende; zwischen den Versuchen der Wiederholung hält die Erzeugung keine (`SPEC-222` Nr. 3, Folge des „Appends laufen
+  weiter“, kein neuer Mechanismus); Pflichtfall `SEC-97` fügt einen Append in der Pause ein. Das Diagramm des Prüfpunkts
+  zeichnet die Wiederholung als Schleife über ganze Versuche.
 
 Die Reihenfolge der Schritte innerhalb der Transaktion der Aktivierung legt die
 Spezifikation nur zu Teilen fest (Rechtezähler als erste Anweisung, Kettenkopf des Audits zuletzt); das Diagramm sagt
-das in seiner Notiz.
+das in seiner Notiz. Dieselbe Notiz tragen der Entzug in der Entscheidung der Rezertifizierung (`SPEC-312` Nr. 3 b):
+in derselben Transaktion, Reihenfolge nicht festgelegt) und der Abgleich des Schlüsselwechsels (`SPEC-236` Nr. 7 e):
+Siegelzeile vor dem Kettenkopf). `RecertificationEscalated.v1` ist ein Ereignis der Outbox, das `open-iam-governance`
+atomar mit der Änderung schreibt (`SPEC-314` Nr. 5), und steht deshalb als Kante der Rezertifizierung neben dem
+Audit-Ereignis; die Beschriftungen des Starts, der Zustimmung und der Entscheidung nennen `CLOSED` ohne Position bzw.
+sobald keine Position `OPEN` oder `OVERDUE` ist, auch vor `deadline` (`SPEC-312` Nr. 2 b), Nr. 4 b), Nr. 7).
 
 Kanten und ihre Stütze in der Spezifikation (Sicht gegen Stelle gelesen, Beschriftung gegen Beschriftung):
 
@@ -141,12 +159,14 @@ Kanten und ihre Stütze in der Spezifikation (Sicht gegen Stelle gelesen, Beschr
   [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 („je betroffenem Typ“);
   `RULE_PACKAGE_CHANGE` `ACTIVATED` nach h). Nach dem Commit: kein Schritt der Instanzen nach `SPEC-005` Nr. 4 b);
   `PROCESS_ABORT` mit `PROCESS_INSTANCE_ABORT` und `ABORTED` nach Nr. 4 c) und `SPEC-486`; `RULE_ACTIVATION` mit
-  Aufgaben je Objekt nach [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4.
-- Prüfpunkt (`ARC-056`): `runDue` `AUDIT_CHECKPOINT` nach `SPEC-486`; Kettenkopf sperren, lesen, signieren, speichern,
-  `AUDIT_CHECKPOINT` anfügen nach `SPEC-222` Nr. 2 d); `keys` vor jedem Signieren und Wahl des Schlüssels nach
-  `SPEC-458` Nr. 2 und Nr. 3; Metrik und `INFO` nach `SPEC-222` Nr. 2 e); Ausfall nach Nr. 3 (Appends laufen weiter,
-  Wiederholung im Abstand `AUDIT_CHECKPOINT_RETRY`, Befund, Metrik `blf.audit.checkpoint.age`, `WARN` je Versuch,
-  nachgeholter Prüfpunkt, `CHECKPOINT_OVERDUE`).
+  Aufgaben je Objekt seines Typs nach [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4.
+- Prüfpunkt (`ARC-056`): `runDue` `AUDIT_CHECKPOINT` nach `SPEC-486` für den fälligen Prüfpunkt; die Fälligkeit
+  (Abstand, Aufbewahrungsverfahren, Restore, Löschlauf) nach `SPEC-222` Nr. 3, `compromisedFrom` nach Nr. 6 a) und
+  `SPEC-458` Nr. 3, der Restore sofort mit `gap` nach Nr. 5 (d); je Versuch Kettenkopf sperren, lesen, signieren,
+  speichern, `AUDIT_CHECKPOINT` anfügen nach `SPEC-222` Nr. 2 d); `keys` vor jedem Signieren und Wahl des Schlüssels
+  nach `SPEC-458` Nr. 2 und Nr. 3; Metrik und `INFO` nach `SPEC-222` Nr. 2 e); Ausfall nach Nr. 3 (Appends laufen
+  weiter, Wiederholung als weiterer Versuch im Abstand `AUDIT_CHECKPOINT_RETRY`, Befund, Metrik
+  `blf.audit.checkpoint.age`, `WARN` je Versuch, nachgeholter Prüfpunkt, `CHECKPOINT_OVERDUE`).
 - Schlüsselwechsel (`ARC-062`, `ARC-061`): Einführen und Aktivieren als zwei Schritte nach `SPEC-236` Nr. 3 d);
   Abgleich durch den Worker `PSEUDONYMIZATION_RUN` (`SPEC-486`) je Mandant in eigener Transaktion mit geteilt
   gesperrtem Mandantensatz, Compare-and-Set auf `version`, `PSEUDONYM_KEY_CHANGE` nach Nr. 4 a) und c); Siegelzeile
@@ -168,21 +188,22 @@ Kanten und ihre Stütze in der Spezifikation (Sicht gegen Stelle gelesen, Beschr
   Kampagne geht nach der Entscheidung des Security Officers nach `CLOSED` nach Nr. 4 b).
 
 Gelesen wurden `SPEC-041` a) bis i), `SPEC-336` Nr. 1, `SPEC-005` Nr. 1 bis Nr. 6, `SPEC-004` a) bis l),
-[`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis Nr. 5, `SPEC-440` Nr. 5 und Nr.
-6, `SPEC-441` Nr. 6 und Nr. 7, `SPEC-386` Nr. 6 bis Nr. 8, `SPEC-402` Nr. 2 und Nr. 3, `SPEC-486` und `SPEC-531` im
-Ganzen, `SPEC-222` Nr. 1 bis Nr. 7, `SPEC-458`, `SPEC-352` Nr. 1 bis Nr. 6, `SPEC-236` Nr. 1 bis Nr. 7, `SPEC-241` Nr.
-1 bis Nr. 3, `SPEC-239` Nr. 4 bis Nr. 7, `SPEC-363` Nr. 1 bis Nr. 9, `SPEC-140`, `SPEC-366` Nr. 3, `SPEC-450` (die
-Zeile `AccountListRequest`), `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-314` Nr. 4, `SPEC-315` Nr. 1 bis Nr. 8, die Sicht in
-den Abschnitten der sechs Diagramme samt ihrer Nachbardiagramme sowie
+[`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 bis Nr. 5, `SPEC-440` Nr. 5 und Nr. 6,
+`SPEC-441` Nr. 6 und Nr. 7, `SPEC-386` Nr. 6 bis Nr. 8, `SPEC-402` Nr. 2 und Nr. 3, `SPEC-486` und `SPEC-531` im Ganzen,
+`SPEC-420`, `SPEC-175`, `SEC-97` und `SEC-98` in `SPEC-057`, `PERS-CT-12` in `SPEC-441`, `E2E-053` und `BES-E2E-014`,
+`SPEC-314` Nr. 5, `SPEC-222` Nr. 1 bis Nr. 7, `SPEC-458`, `SPEC-352` Nr. 1 bis Nr. 6, `SPEC-236` Nr. 1 bis Nr. 7,
+`SPEC-241` Nr. 1 bis Nr. 3, `SPEC-239` Nr. 4 bis Nr. 7, `SPEC-363` Nr. 1 bis Nr. 9, `SPEC-140`, `SPEC-366` Nr. 3,
+`SPEC-450` (die Zeile `AccountListRequest`), `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-314` Nr. 4, `SPEC-315` Nr. 1 bis Nr. 8,
+die Sicht in den Abschnitten der sechs Diagramme samt ihrer Nachbardiagramme sowie
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Beschreibung),
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (Beschreibung und a)
 bis c)), [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) (Beschreibung und a) bis i)),
-[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)
-(Beschreibung und a) bis e)) und
-[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
-(a) bis f)). Nicht gelesen wurden die Akzeptanzkriterien dieser Anforderungen im Ganzen und
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) (Beschreibung
+und a) bis e)) und
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) (a)
+bis f)). Nicht gelesen wurden die Akzeptanzkriterien dieser Anforderungen im Ganzen und
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
 ## 4. Trigger
@@ -217,6 +238,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
+- Giftlauf der Bestandsaufnahme: Ein Lauf, der den Worker jedes Mal abstürzen lässt, bleibt `RUNNING`; jede neue
+  Anforderung für das Ziel ist `INVENTORY_RUN_ACTIVE`, und der Datensatz zählt keine Versuche (`SPEC-363` Nr. 2). —
+  **Ausgang:** akzeptiertes Negativ; die Spezifikation hält den Fall fest und erfindet keine Versuchsgrenze. Grund: Der
+  Lauf liest nur, speichert bis zum Abschluss nichts und ändert kein Ziel (`SPEC-363` Nr. 3, Nr. 8); es ist ein Ziel
+  betroffen, und Entfernen des Ziels oder Restore beenden den Lauf. **Re-Evaluierung:** die Meldung eines Betreibers
+  über einen dauernd laufenden Lauf, oder eine Versuchsgrenze wird ohnehin für andere Läufe festgelegt.
 
 ## 7. Closure-Notiz
 
