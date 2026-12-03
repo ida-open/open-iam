@@ -65,10 +65,11 @@ danach und einem Audit-Ereignis der Neuberechnung in derselben Transaktion**.
    eine Abweisung ohne Berechtigung ist dasselbe Ereignis mit `REJECTED`.
 4. **Wert.** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, erhält den Vermerk des Verwerfens und
    den Wert `UndeterminedValue`, soweit der Wert noch aus dem verworfenen Stand stammt; einen Wert, den ein Auftrag
-   desselben Objekts mit gleicher Ursache, nicht älterer Version der Ursache und nicht älterer Regelversion schon
-   geschrieben hat, lässt es unverändert (kein Vergleich der `jobId`). Auf dem alten Wert beruht kein Recht, kein Konto,
-   keine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Der Vermerk endet mit der nächsten Berechnung des
-   Attributs, die zurückgeschrieben wird, oder mit dem Bestätigen durch eine berechtigte Person.
+   desselben Objekts mit gleicher Ursache und nicht älterer Version der Ursache schon geschrieben hat, lässt es
+   unverändert (kein Vergleich von `jobId` und Regelversion; die Version eines Pakets hat keine Ordnung). Auf dem alten
+   Wert beruht kein Recht, kein Konto, keine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Der Vermerk endet mit
+   der nächsten Berechnung des Attributs, die zurückgeschrieben wird, oder mit dem Bestätigen durch eine berechtigte
+   Person.
 5. **Atomar.** Zustand, Eintrag der offenen Urheber, Vermerk, Wert und Ereignis in einer Transaktion; scheitert ein
    Schritt, auch das Anhängen des Ereignisses, bleibt der Auftrag `QUARANTINED` mit `PERSISTENCE_UNAVAILABLE`.
 
