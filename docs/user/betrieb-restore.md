@@ -182,14 +182,19 @@ getrennt zurückholen.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
    `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
    [unterbleibt](#ohne-die-restore-angabe): Manches lässt sich danach nicht zurücknehmen.
+6. Nutzt Ihre Installation einen Broker, legen Sie fest, dass die Prozesse **mit** Messaging-Adapter vor denen ohne
+   starten. Das Framework prüft die Reihenfolge nicht.
 
 **Wiederanlauf:**
 
-6. Reichen Sie die Angabe an `initialize` weiter, bei den Integrationen als `restore.*`. **Alle Instanzen erhalten
+7. Reichen Sie die Angabe an `initialize` weiter, bei den Integrationen als `restore.*`. **Alle Instanzen erhalten
    dieselbe Angabe.**
 
 Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 
+- Ein Prozess mit gebundenem Messaging-Adapter legt zuerst das Merkmal an, dass die Installation einen Broker nutzt,
+  falls der wiederhergestellte Stand es nicht trägt (nur mit Restore-Angabe). Ab da stellt kein Prozess ohne Adapter im
+  Prozess zu, auch nicht die Zeilen, die das erneute Anwenden der Ablage erzeugt; sie gehen an den Broker.
 - Sie erfasst den Restore je Mandant im Audit mit der Lücke und sichert neu ab (nur mit Restore-Angabe).
 - Offene Anforderungen zur Principal-Zuordnung entfallen, Öffnungen des Startzustands werden geschlossen; laufende und
   angehaltene Quellenläufe, Bestandsaufnahmen, offene Zuordnungen, Zieländerungen und die Bindungen werden verworfen,
@@ -210,7 +215,10 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 [Werten Sie danach die Befunde aus](#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten).
 
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `INITIALIZATION_STATE_INVALID` (ungültige
-`restoreId`).
+`restoreId`). Scheitert ein Prozess mit Messaging-Adapter nach dem Anlegen des Merkmals, besteht es weiter: Prozesse
+ohne Adapter stellen nicht im Prozess zu, bis die Wiederholung gelingt oder Sie
+[zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die Wiederholung
+mit derselben `restoreId` wiederholt die Schritte des Restores nicht und legt das Merkmal nicht erneut an.
 
 **Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
 Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
@@ -227,7 +235,11 @@ Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
   Verlorene Bestätigungen können Sie nicht mehr rechtzeitig wiederholen,
 - **aktivierende und löschende Übergänge laufen sofort** (Rückkehr, Eintritt, Wiedereintritt, Löschen von Konten):
   Verlorene Änderungen können Sie nicht mehr rechtzeitig wiederholen,
-- eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere die Schritte beendet hat.
+- eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere die Schritte beendet hat,
+- das Merkmal, dass die Installation einen Broker nutzt, entsteht erst nach dem Anwenden der Ablage: Stellt ein Prozess
+  ohne Messaging-Adapter bis dahin im Prozess zu, **erhält der Broker diese Zeilen nie.** Dasselbe gilt für einen
+  Prozess ohne Adapter, der nach einem Restore vor dem Prozess mit Adapter startet, wenn die Sicherung das Merkmal nicht
+  trägt.
 
 ### Die Befunde der Audit-Prüfung nach einem Restore auswerten
 

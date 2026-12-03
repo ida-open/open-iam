@@ -259,7 +259,7 @@ Broker nutzte.
 |---|---|---|
 | `MESSAGING_CONFIGURATION_INVALID` | Ein Messaging-Adapter ist gebunden, oder die Begründung fehlt oder ist ungültig | Prozess ohne Adapter starten, Begründung korrigieren |
 | `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` fehlt oder ist ungültig | Kennung setzen |
-| `PERSISTENCE_UNAVAILABLE` | Der Ausgang des Commits ist unbekannt | Initialisierung wiederholen; die Wiederholung schadet nicht |
+| `PERSISTENCE_UNAVAILABLE` | Der Ausgang des Commits ist unbekannt, oder das Anhängen des Ereignisses scheiterte | Initialisierung wiederholen; die Wiederholung schadet nicht |
 
 **Folgen für Ereignisse im Ausgang:** Die Rückkehr liefert nichts an den Broker nach und ändert keine Zeile.
 
@@ -274,6 +274,18 @@ Broker nutzte.
 
 **Rückfall:** Initialisiert danach ein Prozess mit Messaging-Adapter erfolgreich, gilt die Installation wieder als
 Broker nutzend, und kein Prozess ohne Adapter stellt im Prozess zu.
+
+**Zusammen mit einem Restore:** Geben Sie die Rückkehr und die
+[Restore-Angabe](betrieb-restore.md#datenhaltung-wiederherstellen) in derselben Initialisierung eines Prozesses ohne
+Adapter, wirkt die Rückkehr nach den Schritten des Restores.
+
+- Das Ereignis `MESSAGING_DELIVERY_RETURN` steht in der Kette der Installation hinter ihrem Ereignis `AUDIT_RESTORE`.
+- Trägt der wiederhergestellte Stand das Merkmal nicht, berichtet der Prozess `NONE_RECORDED`, ohne Ereignis.
+- Scheitert die Initialisierung in den Schritten des Restores, besteht das Merkmal weiter, und kein Ereignis der
+  Rückkehr entsteht. Wiederholen Sie mit derselben `restoreId`: Die Schritte des Restores wirken kein zweites Mal, und
+  die Rückkehr folgt.
+- Scheitert das Anhängen des Ereignisses, ist es `PERSISTENCE_UNAVAILABLE`; das Merkmal besteht weiter.
+- Die Zeilen, die das Anwenden der Ablage erzeugt, stellen die Prozesse ohne Adapter nach der Rückkehr im Prozess zu.
 
 ## Rückstände und Aufbewahrung versandter Ereignisse überwachen
 
