@@ -61,22 +61,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Quelle und Bestand.** Zustandsdiagramme des Laufs einer Quelle (`ARC-093`, `SPEC-359`, `SPEC-360`) und der
+- [x] **Quelle und Bestand.** Zustandsdiagramme des Laufs einer Quelle (`ARC-093`, `SPEC-359`, `SPEC-360`) und der
   Bestandsaufnahme (`ARC-095`, `SPEC-363`).
-- [ ] **Neuableitung.** Zwei Zustandsdiagramme, Neuableitung und Fehleintrag (`ARC-096`, `SPEC-408`).
-- [ ] **Pseudonymisierung.** Ein Zustandsdiagramm des Laufs der Pseudonymisierung (`ARC-061`, `SPEC-241`) mit
+- [x] **Neuableitung.** Zwei Zustandsdiagramme, Neuableitung und Fehleintrag (`ARC-096`, `SPEC-408`).
+- [x] **Pseudonymisierung.** Ein Zustandsdiagramm des Laufs der Pseudonymisierung (`ARC-061`, `SPEC-241`) mit
   `PENDING`, `RUNNING`, `COMPLETED` und `QUARANTINED`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — berichtigt in `138432fe`, Begründung in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -201,7 +201,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
+- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. —
+  **Ausgang:** eingetreten und behoben: `5f8d82f1`, `76c9185f` und `1f7e1ffc` änderten die Spezifikation nach den
+  Diagrammen, und die Sicht trägt die Beschriftungen und Kanten der Stände (die Verifikation las alle 44 Kanten gegen
+  den Stand `3ba41e9e`; `1f7e1ffc` änderte keine Kante). Kein Folge-Slice; die Gefahr bleibt dieselbe und trägt die
+  Register-Klasse `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`.
 
 ## 7. Closure-Notiz
 
@@ -217,12 +221,66 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die fünf Diagramme tragen: Review und Verifikation lasen die 44 Kanten (Quelle 15,
+  Bestandsaufnahme 5, Neuableitung 10, Fehleintrag 6, Pseudonymisierung 8) je gegen die Stelle der Spezifikation, keine
+  ist erfunden, keine Kante aus einem Endzustand, kein Übergang fehlt. DoD (1) bis (3), `make gates` (Exit 0) und der
+  Review sind bestätigt; `make docs-check-host` meldet 0 Befunde. Acht Lücken schloss die Spezifikation selbst
+  (Anfangszustände der fünf Maschinen, Entfernen des Ziels während der Bestandsaufnahme, Probelauf, Ausschalten der
+  Erstübernahme).
+- **Was ging anders als geplant:** Die Entscheidung zu Lücke 7 wurde zweimal gefasst. `5f8d82f1` machte den Probelauf in
+  `RUNNING` zum Lauf; der Review fand, dass das Freigabe und Zeitplan widerspricht (F-1, F-2), und
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) sagt „ein
+  Probelauf zählt nicht“. `76c9185f` nahm die Entscheidung zurück: Der Probelauf zählt nicht als Lauf. Die Ränder, die
+  die Verifikation fand (V-1 bis V-5), schloss `1f7e1ffc` (Entfernen neben einem Probelauf, keine Lease, Fälle zu
+  Ausschalten und Zeitplan, Code der Bestandsaufnahme). Der Plan nannte „Sechs Diagramme“ und „Lücken 1 bis 7“; §3 und
+  die Beschriftung der DoD sind nachgezogen. Offen und ohne Handlung bleiben INFO-Befunde: Mermaid nicht gerendert (kein
+  Renderer, kein Gate), die Historie der Spezifikation nennt den Zwischenstand „Probelauf ist ein Lauf“ (Protokoll,
+  nicht rückwirkend geändert).
+- **Zweitleser der Spec-Commits** (`implement-slice.md` Schritt 21): **ohne zweiten Leser einer anderen Maschine; das
+  Zweitlesen steht aus** für `45653eba`, `5f8d82f1`, `76c9185f` und `1f7e1ffc`. Gelesen haben sie allein Kontexte der
+  Maschine w1: den Review (`45653eba`, `5f8d82f1`), die Verifikation (`76c9185f`) und keinen Lauf (`1f7e1ffc`, nach der
+  Verifikation entstanden, die Befunde V-1 bis V-5 schließt er ohne Gegenlesen). Die Closure fragt nicht selbst; der
+  Operator fragt über NATS.
+- **Lesart des Lastenhefts (Verifikation I-2), weiter offen:**
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c) („höchstens
+  ein Lauf zugleich“) schweigt zum Probelauf; `SPEC-359` Nr. 3 liest ihn nicht hinein, gestützt auf e), f) und g). Wer
+  c) mit dem Probelauf liest, findet Nr. 3 zu weit. **Träger: Operator-Entscheidung.** Bestätigt er die Lesart, entfällt
+  der Vermerk; weicht er ab, ist es ein Change Request am Lastenheft (eigener Lastenheft-Slice, hier nicht angelegt) und
+  zieht `SPEC-359` Nr. 3 und Nr. 4, `SPEC-356` Nr. 6, die Fälle `QUE-E2E-007`, `-008`, `-010` und die Prosa des
+  Diagramms der Quelle nach.
+- **Kennung `slice-130`:** entfallen, nie in `done/`. Der Entwurf lag nach `9e9e5a51` kurz in `open/` und wurde mit
+  `5f8d82f1` gelöscht (Review F-5, Verifikation V-6); der Ausgang des Regelwerks (`git mv` nach `done/` mit
+  `Gegenstand:`) wird hier nicht nachgeholt, weil die Datei nie in einem Zustand lag, den ein Verweis nennt (grep im
+  Baum: 0 Treffer) und kein Gegenstand an einen anderen Slice ging: Die Lücken schloss dieser Slice selbst. Die Kennung
+  bleibt unvergeben (Plan §3); zwei Betreffzeilen (`9e9e5a51`, `5f8d82f1`) nennen sie. Hingenommen vom Operator
+  (Beauftragung der Closure).
+- **Doku-Update in `docs/user/`:** berichtigt in `138432fe` (`docs/user/ziele-und-quellen.md`). Die Sicht ändert kein
+  Verhalten, aber die Spec-Sätze präzisieren es, und die Anleitung widersprach in einem Punkt: „abgelöst … durch … das
+  Ausschalten“ nannte das Ausschalten für jede Neuableitung, `SPEC-408` Nr. 7 d) (4) setzt nur die der Erstübernahme ab.
+  Ergänzt sind drei Sätze, die der Spezifikation folgen: Ein Probelauf zählt nicht als Lauf (Schritte des Laufs und
+  `SOURCE_RUN_ACTIVE`), und eine laufende Bestandsaufnahme endet beim Entfernen des Ziels mit `INVENTORY_FAILED`.
+  Geprüft ohne Widerspruch: „Probelauf … endet in `PROBED`“, die Freigabe des angehaltenen Laufs, Zeitplan, die Läufe
+  der Pseudonymisierung (`docs/user/pseudonymisierung.md`: `RUNNING` zurück auf `PENDING`, `QUARANTINED`).
+- **Steering-Loop-Eintrag:** Keine neue Regel, kein neuer Sensor, eine benannte Spec-Lücke offen (Lesart des
+  Lastenhefts, oben). Vier Fälle tragen vorhandene Klassen: (1) Eine Entscheidung der Spezifikation, die über das
+  Lastenheft hinausging, wurde getroffen („Probelauf ist ein Lauf“ gegen
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e)) und erst im
+  Review gefunden und zurückgenommen: `BEO-ALL/spezifikation-ueber-das-lastenheft-gebaut`, Stand offen, nun **drei**
+  Belege (`slice-004`, `slice-090`, `slice-091`) — die Zahl ist gemeldet, die Klasse ist **nicht** verkörpert; der
+  Operator entscheidet. (2) Der Plan blieb hinter dem Diff (Sechs/fünf Diagramme, Ein/zwei in der DoD, Lücken 1 bis 7
+  gegen 8): `BEO-ALL/kopf-des-plans-hinter-diff-und-dod`, verkörpert seit slice-093, nun 21 Belege; die Regel trug
+  nicht, weil der Abgleich nach den Spec-Commits nicht wiederholt wurde. (3) Spec-Sätze und Aufbauten ohne Fall oder
+  ohne tragendes Orakel: `BEO-ALL/zusage-ohne-prueffall`, verkörpert, nun 15 Belege; hier trug allein der Lauf der
+  Verifikation (V-3, V-4) und der Review (F-10, F-11). (4) Vier Spec-Commits nach oder ohne Zweitleser anderer Maschine:
+  `BEO-ALL/spec-commit-nach-dem-review`, verkörpert, nun 16 Belege; die Regel trug, der Bericht nennt jeden Commit mit
+  Hash. Kein Eintrag erreicht mit diesem Slice erstmals 3×, ausgenommen `spezifikation-ueber-das-lastenheft-gebaut` (3,
+  offen, nicht zugewiesen).
+- **Beobachtungs-Register (`../observations/`):** vier Belege nach vorhandenen Klassen, keine neue:
+  `BEO-ALL/spezifikation-ueber-das-lastenheft-gebaut`, `BEO-ALL/kopf-des-plans-hinter-diff-und-dod`,
+  `BEO-ALL/zusage-ohne-prueffall`, `BEO-ALL/spec-commit-nach-dem-review`; je eine Datei `evidence/slice-091.md`.
+- **Folge-Slices:** keiner angelegt. Die Lesart des Lastenhefts trägt die Operator-Entscheidung; ein Change Request am
+  Lastenheft bekäme bei abweichender Lesart einen eigenen Lastenheft-Slice.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
