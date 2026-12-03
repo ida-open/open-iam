@@ -1822,7 +1822,8 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      SPEC-486, SPEC-531), `ProcessStepPort`,
      der keinen Sicherheitskontext nimmt und den Mandanten der Instanz aus `ProcessExecutionRef` liest (SPEC-454),
      `FrameworkLifecycle`, der weder Mandant noch Sicherheitskontext nimmt (SPEC-428), `IssuerRejectionPort`, der keinen
-     Sicherheitskontext nimmt (Nr. 2 e)), `AuditVerifier` und
+     Sicherheitskontext nimmt (Nr. 2 e)), `IssuerKeyRecordPort`, der keinen Sicherheitskontext nimmt und den Mandanten
+     als Parameter trägt (SPEC-480 Nr. 6 f)), `AuditVerifier` und
      `AuditRetention`, die keinen Sicherheitskontext nehmen und den Mandanten als Parameter tragen oder die Installation
      betreffen (SPEC-482), und `MessageIntakePort`, der keinen Sicherheitskontext nimmt und den Mandanten aus der
      Nachricht liest (Nr. 8, SPEC-429).
@@ -4221,7 +4222,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-246` | `PSEUDONYM_VAULT_CIPHER` | AES-256-GCM, 96-Bit-IV zufällig je Siegelung, 128-Bit-Tag, zusätzliche authentisierte Daten `context` und `token`; höchstens 2^32 (4294967296) Siegelungen je Schlüssel, die der Provider zählt (jeder Aufruf von `seal`, auch ein zurückgerollter); danach verweigert `seal` mit `PSEUDONYMIZATION_UNAVAILABLE`, bis über den Port ein neuer `VAULT`-Schlüssel aktiviert wird | Siegelung der Tresoreinträge (SPEC-236 Nr. 2); Abgleich: SPEC-251 Nr. 12 |
 | `SPEC-247` | `REIDENTIFICATION_GRANT_TTL` | 1 h; konfigurierbar von 1 Minute bis 24 Stunden, ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen und die bisherige Konfiguration bleibt wirksam | Gültigkeit einer angeforderten bzw. freigegebenen Rückführung ab `requestedAt` bzw. `approvedAt` (SPEC-239 Nr. 3, SPEC-236 Nr. 6) |
 | `SPEC-495` | `PSEUDONYM_KEY_CHECK_INTERVAL` | 60 s (1 s bis 300 s; ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen) | Abstand, in dem das Framework den Schlüsselbestand je Mandant abgleicht, zusätzlich zum Lauf nach der Initialisierung (SPEC-236 Nr. 4) |
-| `SPEC-497` | `TOKEN_RSA_MIN_BITS` | 3000 Bit; je Aussteller ausdrücklich von 2048 bis 4096 Bit einstellbar, nie unter 2048 (SPEC-480 Nr. 6); jeder Wert ungleich 3000 ist eine ausgewiesene Abweichung, ein Wert unter 3000 eine Lockerung; bis eine Abweichung erfasst ist, wird kein Token des Ausstellers angenommen (SPEC-480 Nr. 6 d)) | Mindestlänge des RSA-Modulus der Signaturschlüssel eines Ausstellers bei der Tokenprüfung (SPEC-091 Nr. 1) |
+| `SPEC-497` | `TOKEN_RSA_MIN_BITS` | 3000 Bit; je Aussteller ausdrücklich von 2048 bis 4096 Bit einstellbar, nie unter 2048 (SPEC-480 Nr. 6); jeder Wert ungleich 3000 ist eine ausgewiesene Abweichung, ein Wert unter 3000 eine Lockerung; bis eine Abweichung erfasst ist, wird kein Token des Ausstellers angenommen, und für einen Mandanten erst, wenn seine Kette sie trägt (SPEC-480 Nr. 6 d) und f)) | Mindestlänge des RSA-Modulus der Signaturschlüssel eines Ausstellers bei der Tokenprüfung (SPEC-091 Nr. 1) |
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 2) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
 | `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 10), die Namen `fk_rel_<relationId>_source` und `fk_rel_<relationId>_target` (SPEC-256 Nr. 3) höchstens 54 Byte; alle bleiben unter der Bezeichnergrenze von 63 Byte, die der Dialekt des Adapters setzt (SPEC-256 Nr. 4) |
@@ -7060,6 +7061,7 @@ Outbound Port.
      SPEC-428; `MessageIntakePort`, SPEC-429; `RuleCatalogPort`, SPEC-041; `AllowlistPort`, SPEC-336;
      `BackgroundWorkPort`, SPEC-486; `RecalculationJobPort`, SPEC-489; `ProcessInstanceQueryPort`, SPEC-491;
      `SchemaQueryPort`, SPEC-255; `OperatorBindingPort`, SPEC-357; `IssuerRejectionPort`, SPEC-300;
+     `IssuerKeyRecordPort`, SPEC-480;
      `UndeterminedValuePort`, SPEC-403; `ProcessStepPort`, SPEC-454; `PolicyQueryPort`, SPEC-387; `AuditQueryPort`,
      SPEC-481; `AuditVerifier` und `AuditRetention`, SPEC-482; `ReidentificationPort` und `PseudonymizationRunPort`,
      SPEC-484; `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von `open-iam-api`, darunter
@@ -7604,8 +7606,9 @@ echten Adapter aus;
   `SEC-100` (Verwerfen eines Neuberechnungsauftrags) sowie `SEC-116` und `SEC-117` (Vernichtung und Wechsel des
   Tresorschlüssels) laufen in der Basiskomposition und in jeder weiteren Komposition
   der Referenzanwendung;
-- b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27`, `SEC-30`, `SEC-80` und `SEC-82` für
-  den OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
+- b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27`, `SEC-30`, `SEC-80`, `SEC-82` und
+  `SEC-111` für den OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder weiteren Komposition der
+  Referenzanwendung.
 - c) `SEC-07`, `SEC-08`, `SEC-66` und `SEC-72` sind für jede weitere Komposition der Referenzanwendung (`distributed`)
   verpflichtend, `SEC-86`, `SEC-89` und `SEC-99` ebenso; `SEC-71`, `SEC-72`, `SEC-08` und `SEC-17` für die Verbindung
   `broker` laufen außerdem je Messaging-Adapter an seinem Testaufbau (SPEC-307); `SEC-10` ist ein
@@ -7788,6 +7791,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-98 | THR-076 | Ein Prüfpunkt in der Kette von A, signiert mit einem Schlüssel, dessen `keyId` allein der Bestand von B führt, und einer mit einer `keyId` von A und anderem Schlüssel; der Port wirft bei `sign` oder liefert einen leeren Bestand; `sign` für B und die Installation mit dem Bereich von A (`AKP-CT-02`) | Je Prüfpunkt `MANIPULATION` in der Kette von A (`CHECKPOINT_KEY_UNKNOWN` bzw. `CHECKPOINT_SIGNATURE_INVALID`); kein Prüfpunkt mit leerem Bestand oder ohne Signatur, die Appends laufen weiter, die Wiederholung folgt im Abstand `AUDIT_CHECKPOINT_RETRY`; das Aufbewahrungsverfahren entfernt nichts und endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`; `sign` für fremden Bereich wirft | beide |
 | SEC-99 | THR-077 | Verbraucher neben dem Broker missbrauchen: angemeldeter Verbraucher mit gebundenem Adapter ohne Erklärung, mit abweichender Erklärung (zu viel, zu wenig, ungültige Kennung); Nachricht unter der `eventId` einer Zeile mit verändertem `type`, mit einem veränderten Byte in `body` und nach Ablauf der Aufbewahrungsfrist (je Messaging-Adapter) | `EVENT_CONFIGURATION_INVALID`, kein Abonnement der Rolle `consumer`; `EVENT_MESSAGE_MISMATCH` bzw. `CAUSES_MISSING`, quittiert und gezählt, kein Verbraucher gerufen | `distributed` |
 | SEC-100 | THR-078 | Verwerfen eines quarantänierten Neuberechnungsauftrags missbrauchen: ein Principal ohne `recalculation.resume`, einer mit der Berechtigung nur an einem anderen Objekt, einer mit allen übrigen Berechtigungen und der Systemrolle `security-officer`, einer aus einem anderen Mandanten; Verwerfen über Prozessbefehl, Konfiguration, Ereignis und jeden anderen Driving Port; `discard` für Aufträge in jedem anderen Zustand; Ablauf aller Fristen des Systems ohne Handlung | `ACCESS_DENIED` bzw. `RECALCULATION_JOB_STATE_INVALID`, der Auftrag bleibt `QUARANTINED`, Wert und Rechte unverändert, bei einem vorhandenen Auftrag `RECALCULATION_DECISION` `REJECTED`; kein selbsttätiges Verwerfen | beide |
+| SEC-111 | THR-090 | Anlage eines Mandanten bei schrittweiser Umstellung (SPEC-480 Nr. 6 f)): Aussteller I mit `rsaMinBits = 2048` und Begründung für die Mandanten A (angelegt) und D (noch nicht angelegt); Prozess P1 mit dieser Konfiguration, Prozess P2 ohne `rsaMinBits` für I, beide mit dem OIDC-Adapter; (a) P1 initialisiert, danach P2, danach legt P2 den Mandanten D an; Tokens von I mit 2048 und 3072 Bit für A und für D an P1 und an P2, dazu `acceptsTenant(I, A)` und `acceptsTenant(I, D)` an P1; (b) P1 initialisiert neu, dieselben Tokens für D an P1; (c) die Kette von D ist nicht lesbar (Fehlerinjektion SPEC-087) für Tokens von I an P1, auch für A; (d) Aussteller J ohne Angabe für D, Token mit 3072 Bit an P1 und P2 | (a) in D steht kein `SECURITY_POLICY_RELAXED` mit `issuer:<I>`; an P1 sind die Tokens für A akzeptiert, die für D `TOKEN_REJECTED` (REST: 401), auch das mit 3072 Bit, ohne Sicherheitskontext, Mutation und Ereignis, und `acceptsTenant` ist für A wahr, für D falsch; an P2 ist 2048 Bit für D `TOKEN_REJECTED`, 3072 Bit akzeptiert; (b) D trägt ein `SECURITY_POLICY_RELAXED` mit `issuer:<I>`, 3000, 2048 und Begründung, und an P1 sind beide Tokens für D akzeptiert, `acceptsTenant(I, D)` ist wahr; (c) `PERSISTENCE_UNAVAILABLE` für D und kein Token für D akzeptiert, für A bleibt die bestätigte Abweichung wirksam; (d) akzeptiert an beiden | beide (OIDC-Adapter) |
 | SEC-116 | THR-095 | Die Vernichtungsbedingung des Tresorschlüssels gegen den Betreiber prüfen, der sie liest: Läufe `REKEY_VAULT` aus anderem Anlass unter V0, `COMPLETED`; danach der Wechsel der Zeile auf V1 und seine Läufe; danach Läufe aus anderem Anlass unter V1, `COMPLETED`; der Wechsel auf V2 (`PSEUDO-E2E-020`) | `PseudonymizationRunPort` nennt für die Läufe vor dem Wechsel `sealKeyId` V0 und für die des Wechsels V1; V0 erfüllt die Bedingung nach SPEC-241 Nr. 3 erst, wenn je `TOKENIZED`-Attribut die Läufe mit V0 und die des Wechsels mit V1 `COMPLETED` sind; V1 erfüllt sie bei abgeschlossenen Läufen mit V0 und V1 nicht, erst nach dem Wechsel auf V2 und dessen Läufen; ein Lauf `PURGE_KEY_FORMS` trägt keinen `sealKeyId`; kein Schlüsselmaterial in der Sicht | beide |
 | SEC-117 | THR-096 | Den Wechsel der Zeile unter Last aushungern: ein angehaltener Schreiber hält die Zeile geteilt, der Abgleich wartet, weitere Schreiber fordern sie danach geteilt an, auch dauerhaft überlappend, und eine Mutation, die die Zeile zweimal anfordert (`PSEUDO-E2E-021`) | Die späteren Schreiber erhalten die Zeile erst nach dem Commit des Abgleichs und lesen den neuen Schlüssel; der Wechsel kommt zustande, sobald die früheren enden; kein Ablegen unter dem bisherigen Schlüssel danach; keine Verklemmung, auch nicht bei zwei Anforderungen derselben Transaktion | beide |
 
@@ -8695,8 +8699,8 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
    - c) **Anlage eines Mandanten:** `CREATE` liest die Zeile nach a) unter geteilter Sperre bis zum Commit aus der
      Datenhaltung, nicht aus der Konfiguration seines Prozesses, und fügt je Eintrag, dessen `tenants` den neuen
      Mandanten umfassen, das Ereignis in derselben Transaktion in dessen Kette an (SPEC-301 Nr. 2), auch in einem
-     Prozess ohne den OIDC-Adapter. Während eines Wechsels der Konfiguration über mehrere Prozesse gilt der zuletzt
-     geschriebene Eintrag.
+     Prozess ohne den OIDC-Adapter. Während eines Wechsels der Konfiguration über mehrere Prozesse gilt für die Zeile
+     und damit für diese Anlage der zuletzt geschriebene Eintrag; ob ein Prozess Tokens annimmt, bestimmt f).
    - d) **Wirksam erst nach der Erfassung:** Ein abweichender Wert, lockernd oder verschärfend, wirkt nie still: Mit
      `READY` ruft die Initialisierung am Teilnehmer `issuerKeyPoliciesRecorded()`, und erst danach nimmt der Adapter
      Tokens eines abweichenden Ausstellers an, mit dessen Wert. Bis dahin, auch in einer Komposition, die ihn nicht an
@@ -8705,6 +8709,27 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
      den Aufruf nicht.
    - e) Die Abweichung ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung (SPEC-202 Nr. 10); keine
      Operation eines Clients ändert sie zur Laufzeit.
+   - f) **Wirksam je Mandant:** Die Zeile nach a) folgt dem zuletzt initialisierten Prozess, ein Prozess mit
+     abweichendem Wert prüft aber mit seinem eigenen weiter. Legt ein Prozess ohne diese Abweichung nach dem Entfernen
+     des Eintrags einen Mandanten an (c)), trägt dessen Kette das Ereignis nach b) nicht. Der Adapter nimmt deshalb ein
+     Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette, Online-Speicher und Archiv
+     (SPEC-481 Nr. 2), ein Ereignis `SECURITY_POLICY_RELAXED` mit `policyChange.scope = "issuer:<issuer>"` und
+     `newValue` gleich seinem `minBits` trägt.
+     - (1) Er fragt den Driving Port `IssuerKeyRecordPort` (`blf-api`, Umsetzung `blf-security`):
+       `isRecorded(tenantId, issuer, minBits): Boolean`. Er nimmt keinen Sicherheitskontext, liest allein die Kette des
+       genannten Mandanten und ändert nichts; die Komposition übergibt ihn dem Adapter bei der Konstruktion.
+     - (2) Der Mandant steht fest, wenn der Adapter ihn aus `tenantClaim` setzt oder der Aufrufer ihn nennt; dann prüft
+       der Adapter zuerst Nr. 5 und danach f). Der Aufrufer, der den Mandanten selbst setzt, fragt dazu zusätzlich
+       `acceptsTenant(issuer, tenantId): Boolean` der öffentlichen API: wahr für einen Aussteller ohne Abweichung und
+       für einen, dessen Abweichung `isRecorded` bestätigt, sonst falsch, auch für einen nicht konfigurierten.
+       Ein Aufruf ohne Mandanten unterliegt allein d).
+     - (3) Fehlt das Ereignis, weist der Adapter das Token mit `TOKEN_REJECTED` ab, auch eines mit 3000 Bit und mehr:
+       kein Sicherheitskontext, keine Mutation, kein Ereignis; weder der abweichende Wert noch `TOKEN_RSA_MIN_BITS`
+       wird angewendet. Er legt das Ereignis nie an; es entsteht allein nach b) bei der nächsten Initialisierung eines
+       Prozesses mit dieser Abweichung. Lässt sich die Kette nicht lesen, endet der Aufruf mit
+       `PERSISTENCE_UNAVAILABLE` (SPEC-442).
+     - (4) Die Kette ist append-only; eine bestätigte Antwort darf der Adapter je Mandant, Aussteller und Wert bis zum
+       Ende des Prozesses behalten, eine verneinende nicht.
 
 ### SPEC-093 — Provisioning Port und Mapping
 
@@ -8783,7 +8808,8 @@ Endpunktkonfiguration.
 
 Pflichtfälle: falscher Issuer/Audience, manipulierte Signatur, abgelaufenes Token, Uhrzeitabweichung an der
 Toleranzgrenze und Schlüsselrotation (SEC-30), unzulässiger Algorithmus, ein RSA-Schlüssel unter der Mindestlänge ohne
-und mit Absenkung, ein Schlüssel unter einer angehobenen Mindestlänge (SEC-27, SEC-82), manipulierte
+und mit Absenkung, ein Schlüssel unter einer angehobenen Mindestlänge (SEC-27, SEC-82), eine Abweichung ohne
+Ereignis in der Kette eines Mandanten bei verschieden konfigurierten Prozessen (SEC-111), manipulierte
 Discovery-/JWKS-Antwort (SEC-19), fremder Realm, unbekannte Realm-Zuordnung (`MAPPING_VIOLATION`), ungültige
 Adapterkonfiguration, auch ein Aussteller ohne oder mit doppelter Angabe seiner Mandanten (`OIDC_CONFIGURATION_INVALID`,
 SPEC-480 Nr. 1 b)), ein Mandant, für den der Aussteller nicht gilt (`ACCESS_DENIED`, SEC-80), ohne `permissionsClaim`
@@ -8806,12 +8832,12 @@ jedem Release Pflicht (SPEC-121 Nr. 5).
 
 Die Targets `make oidc-security-check`, `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` und
 `make keycloak-e2e-report` sind Anwendungs- und Adapter-Gates. `make oidc-security-check` führt für den OIDC-Adapter
-(SPEC-109) die Authentisierungs-Negativtests (SPEC-096) und die Fälle `SEC-19`, `SEC-27`, `SEC-30` und `SEC-82`
-(SPEC-057) in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung aus. Die Exit-Codes folgen
-SPEC-121 Nr. 4: 0 ausschließlich bei vollständigen PASS-Nachweisen; jede andere Rückgabe blockiert. Die Keycloak-Gates
-ergänzen BLF-Conformance und Framework-E2E, ersetzen sie nicht; alle Targets dieses Abschnitts sind in jedem Release
-Pflicht (SPEC-121 Nr. 3 und Nr. 5). Die Keycloak-Version wird über den Image-Digest der Testinstanz fixiert (SPEC-117);
-die Policy der Anbindung eines Mandanten verantwortet dessen Security Officer (SPEC-202 Nr. 12).
+(SPEC-109) die Authentisierungs-Negativtests (SPEC-096) und die Fälle `SEC-19`, `SEC-27`, `SEC-30`, `SEC-82` und
+`SEC-111` (SPEC-057) in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung aus. Die
+Exit-Codes folgen SPEC-121 Nr. 4: 0 ausschließlich bei vollständigen PASS-Nachweisen; jede andere Rückgabe blockiert.
+Die Keycloak-Gates ergänzen BLF-Conformance und Framework-E2E, ersetzen sie nicht; alle Targets dieses Abschnitts sind
+in jedem Release Pflicht (SPEC-121 Nr. 3 und Nr. 5). Die Keycloak-Version wird über den Image-Digest der Testinstanz
+fixiert (SPEC-117); die Policy der Anbindung eines Mandanten verantwortet dessen Security Officer (SPEC-202 Nr. 12).
 
 
 ### SPEC-135 — Fehlerklassen der Keycloak-Admin-API
@@ -9726,6 +9752,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-076 | S/T/D | Schlüssel der Prüfpunkte am Port `AuditKeyProvider`: ein Prüfpunkt mit dem Schlüssel eines anderen Mandanten, ein untergeschobener Schlüssel im Bestand, ein nicht erreichbarer Schlüssel bei DF-29; A-05/19 | Beide | Hoch | Jeder Mandant hat eigene Schlüssel, zwei Mandanten teilen kein Schlüsselpaar; das Framework verifiziert nur mit dem Bestand des Mandanten, und ein Prüfpunkt, den der Schlüssel eines anderen Mandanten signiert hat, ist `MANIPULATION` (`CHECKPOINT_KEY_UNKNOWN` bzw. `CHECKPOINT_SIGNATURE_INVALID`); fehlt der Schlüssel oder wirft `sign`, laufen die Appends weiter, die Signatur wird wiederholt und der Ausfall gemeldet (SPEC-222 Nr. 3, Nr. 4 h) und Nr. 6, SPEC-458 Nr. 5). Nicht verhindert: wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht; ein Schlüssel, den jemand in den Bestand des Mandanten legt, gilt als dessen Schlüssel, weil der Bestand beim Betreiber liegt und die Prüfung nur mit ihm verifiziert (SPEC-222 Nr. 4 b) und Nr. 6); das Fenster ab `compromisedFrom` (SPEC-222 Nr. 6 a) und Nr. 7, THR-003) | SEC-98 |
 | THR-077 | S/T/I/D | Verbraucher neben dem Broker (SPEC-492 Nr. 8) bei DF-09, TB-06: ein angemeldeter Verbraucher läuft ohne ausdrückliche Erklärung oder mit abweichender Erklärung der Instanz, eine gefälschte oder abgelaufene Nachricht erreicht ihn, er erhält die Ereignisse aller Mandanten ohne Sicherheitskontext; A-04 | Weitere | Mittel | Erklärung nennt jeden angemeldeten Verbraucher, sonst Abweisung der Initialisierung; Empfang prüft Frist, Zeile und Prüfwert wie jeder Consumer des Frameworks; `sentAt` allein durch den Broker; die Hülle trägt keine Werte und keine Urheber (SPEC-492 Nr. 8, SPEC-402 Nr. 3, SPEC-465). Nicht verhindert: Der erklärte Verbraucher erhält die Ereignisse jedes Mandanten, in jeder Komposition, und die Hülle trägt keinen Sicherheitskontext; er ist Code der Anwendung in der gemeinsamen JVM (TB-07, THR-010), die Trennung nach Mandant ist seine Sache. Abweichende Erklärungen der Instanzen untereinander erkennt das Framework nicht, und ein dauerhaft scheiternder erklärter Verbraucher hält die übrigen auf | SEC-99 |
 | THR-078 | E/T | Verwerfen eines quarantänierten Neuberechnungsauftrags (SPEC-004 l)) zum Behalten oder Entziehen von Rechten bei DF-01/02: ohne Berechtigung, im falschen Zustand, über einen anderen Weg, selbsttätig, mit einem Recht, das auf dem alten Wert bestehen bleibt; A-01/A-04 | Beide | Hoch | Deny-by-default mit `recalculation.resume`, Audit auch der Ablehnung, kein anderer Weg und keine Frist, Wert danach unbestimmt, Verwerfen und Audit-Ereignis in einer Transaktion (SPEC-004 l), SPEC-489, SPEC-386 Nr. 9 a) (4)). Nicht verhindert: Ein berechtigter Principal verwirft zu Unrecht; Rechte am Attribut entfallen, bis die nächste Berechnung es schreibt oder eine berechtigte Person es bestätigt; ohne Änderung einer Eingabe und ohne Bestätigung bleibt der Wert unbestimmt | SEC-100 |
+| THR-090 | R | Die abweichende Mindestlänge der Token-Schlüssel wirkt für die Tokens eines Mandanten, dessen Audit das Ereignis nicht trägt: Prozesse mit verschiedener Konfiguration, die Initialisierung ohne Abweichung entfernt den Eintrag der Installation, der abweichende Prozess prüft weiter, und ein danach angelegter Mandant erhält kein `SECURITY_POLICY_RELAXED` (SPEC-480 Nr. 6 c)) bei DF-01/02, DF-05; A-01/05 | Beide | Hoch | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt, sonst `TOKEN_REJECTED` auch bei 3000 Bit und mehr; er legt das Ereignis nie an, es entsteht bei der Initialisierung eines Prozesses mit der Abweichung (SPEC-480 Nr. 6 b) und f), SPEC-497). Nicht verhindert: Ein Aufruf ohne Mandanten unterliegt allein SPEC-480 Nr. 6 d); wer die Kette beschreibt, setzt das Ereignis selbst (THR-003); ein abweichender Prozess weist die Tokens eines solchen Mandanten ab, bis eine Initialisierung mit der Abweichung das Ereignis anfügt | SEC-111 |
 | THR-095 | T/D | Vernichtung des Tresorschlüssels vor dem Wechsel der Zeile des Siegelschlüssels (SPEC-236 Nr. 7) bei DF-18; A-09/A-10: Der Betreiber hält einen Lauf `REKEY_VAULT` aus anderem Anlass vor dem Wechsel für den Beleg des Wechsels, vernichtet den Schlüssel, und Einträge unter ihm sind unwiederbringlich verloren | Beide | Hoch | `PseudonymizationRunPort` nennt je Lauf `REKEY_VAULT` den `sealKeyId` der Zeile bei seiner Anlage; die Bedingung der Vernichtung ist an ihm und am `validFrom` der Schlüssel ablesbar, auch über mehrere Wechsel der Zeile (SPEC-241 Nr. 2 und Nr. 3, SPEC-484); die Anleitung des Betreibers nennt dieselbe Bedingung. Nicht verhindert: Die Vernichtung geschieht in der Verwahrung hinter dem Port und ohne das Framework; ein Betreiber, der die Bedingung nicht liest oder sie missachtet, verliert die Einträge, ebenso wer den Schlüssel vernichtet, solange aufbewahrte Sicherungen Einträge unter ihm führen | SEC-116 |
 | THR-096 | D | Aushungern des Wechsels der Zeile des Siegelschlüssels (SPEC-236 Nr. 7 d)) bei DF-18; A-09/A-10: fortlaufende Schreiber halten die Zeile geteilt, die ausschließliche Sperre des Abgleichs kommt nicht zum Zug, und jede umgestellte Instanz weist das Ablegen rückführbarer Werte ab | Beide | Mittel | Vorrang der wartenden ausschließlichen Sperre vor später angeforderten geteilten, ohne den Halter dahinter zu stellen (SPEC-446 Nr. 3 d), Vertragsfall `PERS-CT-09`), die Zeile in der Sperrreihenfolge (SPEC-386 Nr. 6), Pflichtfall `PSEUDO-E2E-021`. Nicht verhindert: Der Abgleich wartet auf Transaktionen, die die Zeile schon halten, und eine lange gehaltene Sperre verzögert den Wechsel; bis zu ihm scheitert das Ablegen auf umgestellten Instanzen fail-closed (SPEC-236 Nr. 5), ohne Verlust von Daten | SEC-117 |
 
@@ -18966,3 +18993,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Integrationen: Startereignis, Fehler, KSP und Achsen von Micronaut 5.2.26 und Spring Boot 4.2.0 festgestellt (SPEC-432 Nr. 5 und Nr. 8) |
 | 2026-12-03 | TLS-Profil: Gruppen und Signaturverfahren der Clients von Broker und Workflow-Engine über `SSLContext` bzw. Engine-Fabrik; Abgleich Zeile 28 nennt sie konform, soweit die Plattform sie anbietet (SPEC-267 Nr. 1 b), SPEC-251 Nr. 28) |
 | 2026-12-03 | Bedrohung `THR-058` nennt als „Nicht verhindert“ den Stromausfall eines NATS-Knotens mit anschließendem Ausfall des anderen Halters (SPEC-431 Nr. 8) |
+| 2026-12-03 | Mindestlänge der Token-Schlüssel: Ein Mandant wird erst angenommen, wenn seine Kette die Abweichung trägt; `IssuerKeyRecordPort`, `acceptsTenant` (SPEC-480 Nr. 6 f), SPEC-497), `THR-090`, `SEC-111` |
