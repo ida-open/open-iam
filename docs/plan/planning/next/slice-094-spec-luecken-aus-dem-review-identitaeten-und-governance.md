@@ -20,7 +20,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Berührte Spec-Stellen:** `SPEC-312` Nr. 2 a) · `SPEC-363` Nr. 8 · `SPEC-461` Nr. 3 d) · `SPEC-361` Nr. 2 ·
 `SPEC-125` h) · `SPEC-308` Nr. 3 d) · `SPEC-224` Nr. 3 · `SPEC-311` Nr. 4 c) · `IDN-E2E-015` · `ARC-109` · `ARC-111`
 
-**Verantwortlich:** —
+**Verantwortlich:** w2 (Claude Code), Zweig slice-094
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
