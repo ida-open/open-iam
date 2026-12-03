@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** — (nur gelesen)
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-119`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
