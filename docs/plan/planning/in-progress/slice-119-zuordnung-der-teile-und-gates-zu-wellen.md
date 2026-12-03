@@ -64,6 +64,63 @@ soweit ihn kein Slice trägt). Ausgang je Befund: eine Zeile im Abgleich der Clo
 | `docs/plan/planning/done/wave-009-spec-review-results.md` | update | Nachtrag zu „Zuordnung Teil → Welle“ |
 | `docs/reviews/<datum>-slice-119-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
+### Ist-Stand der Zuordnung
+
+Quelle der Befunde: Berichte zu `slice-014` bis `slice-017` und Nachschau zu `slice-031` (Archiv von
+`wave-009-spec-review`), Liste der Teile in der Ergebnisnotiz. Die Roadmap-Zeilen und der Nachtrag der Ergebnisnotiz
+sind geschrieben; der Abgleich der Closure-Notiz übernimmt diese Tabelle.
+
+**Die sieben Gates.** Alle in `wave-008-release`: Die Release-Stufe von `SPEC-088` nennt `library-first-e2e`,
+`dependency-check` und `release-evidence-check`; `SPEC-065` nennt `publication-check` und `api-compatibility-check`
+als Pflichtcheck des Release; `wave-008-release` trägt
+[ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md)
+(`threat-model-check`), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md) (`supply-chain-check`)
+und [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) in ihrem Trigger, und
+`slice-069` nennt `api-compatibility-check` dort schon.
+
+| Befund | Gegenstand | Träger | Begründung der Welle |
+|---|---|---|---|
+| 014 M-1 bis M-10 | Identitäten, Governance | `slice-094` (open) | Slice trägt |
+| 015 M-3 | AD: Wortlaut Sollzustand | `wave-006-adapter` | Connector Active Directory |
+| 015 M-4, M-5, M-8, M-10 | Drift-Prüfung, Metrik, Klassenwechsel | `wave-005-iam` | `open-iam-provisioning` |
+| 015 M-6 | unbekannter Ausgang | `slice-060` (done) | erledigt |
+| 015 M-11 | Fremdbestand, SCIM-`members` | `wave-006-adapter` | Connectoren SCIM und AD |
+| 031 N-M-1 | `reasonCode` bei zwei Teilen | `slice-065` (done) | erledigt |
+| 031 N-M-5 | Rücknahme eines Werts | `slice-034` (done) | erledigt |
+| 031 N-M-8 | Bezug der Meldung | `slice-051` (open) | Slice trägt |
+| 031 N-M-10 | Anleitung `refint` | `slice-096` (open) | Slice trägt |
+| 016 M-1 | Felder der Gate-Berichte | `slice-069` (done), Rest `wave-008-release` | Rest: Berichtsform nach `SPEC-065` |
+| 016 M-2, M-8, M-9, M-10 | Lieferkette, Ablage, Neubewertung | `wave-008-release` | `supply-chain-check`, Publikation |
+| 016 M-3 | Fixtures der Architekturprüfung | `wave-002-ports`, Nr. 13 `wave-005-iam` | Kern, `blf-policy`; Nr. 13 braucht ein IAM-Modul |
+| 016 M-4, M-5 | `e2e-conformance`, Schema des Fixtures | `wave-007-kompositionen` | E2E und Konformität |
+| 017 M-1, M-4 | Frist, Signatur fremder Identität | `wave-008-release` | `supply-chain-check` |
+| 031 N-M-2 | Felder der Berichte | `slice-069` (done) | erledigt |
+| 031 N-M-3, N-M-9 | Ablage der Nachweise, Anker | `slice-098` (open) | Slice trägt |
+| 016 M-6, 017 M-11 | Schemadatei auf leerer Datenbank | `wave-003-persistenz` | Schemaableitung, Persistenzadapter |
+| 017 M-10 | Restore-Test als Gate | `wave-008-release` | Wiederherstellungsmessung der Zeile |
+| 017 M-13 | Abgleich der Verfahren | `wave-003`, `wave-004`, `wave-005` | je Verfahren die Welle, die es baut |
+| 017 M-5 | Gegenprobe `threat-model-check` | `wave-008-release` | das Gate |
+| 017 M-7, M-16 | Bedrohungsmodell, Prüfpunkte | `slice-018` (open) | Slice trägt |
+| 017 M-8, M-14 | Secrets im Audit, REST-Adapter | `wave-007-kompositionen` | Sicherheitsfälle, Referenzanwendung |
+| 017 M-9 | Fehlerrate der Lastmessung | `slice-097` (open) | Slice trägt |
+| 017 M-12 | `usability-check` | `wave-008-release` | Release-Nachweis nach `SPEC-204`; offen, siehe unten |
+| 017 M-15, M-17 | OTLP-Adapter, Keycloak-Runner | `wave-006-adapter` | `blf-observability-otel`, Keycloak-Connector |
+| 017 X-1 | Anleitung eigene Policy | `slice-096` (open) | Slice trägt |
+
+**Offene Fragen an den Architect:**
+
+- `threat-model-check` steht nach `SPEC-054` in der Stufe „Gate-Lauf“ (`make gates`), nicht im Release; die Zeile
+  führt es unter `wave-008-release`, weil dort die Annahme von
+  [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) im Trigger steht. Bis dahin läuft jede
+  Übernahme ohne das Gate. Soll es früher (etwa `wave-002-ports`) entstehen?
+- `usability-check` (017 M-12) ist keines der sieben Gates; `SPEC-204` nennt keine Stufe für die Fehlerkatalog-Prüfung.
+- 017 M-13 betrifft eine Tabelle der Spezifikation und vier Wellen; ein Spec-Slice könnte sie vorab schließen.
+- Die Gates nennen [ADR-0017](../../adr/0017-open-iam-library-first.md),
+  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
+  [ADR-0064](../../adr/0064-betriebsart-der-genehmigungen.md); der Trigger von `wave-008-release` führt sie nicht
+  ([ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) prüft `slice-121`). Die Zeile ist hier nicht
+  geändert.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Kein anderer Slice in `in-progress/` ändert `roadmap.md` (beobachtbar: keine
