@@ -2765,6 +2765,63 @@ Nr. 6).
 Spezifikation zum Diagramm: [SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe),
 [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
 
+Ein Lauf einer Quelle ([`ARC-093`](#arc-093)) trägt genau einen Zustand aus `RUNNING`, `HELD`, `APPLYING`, `APPLIED`,
+`PROBED`, `FAILED`, `EXPIRED` und `SUPERSEDED`; er entsteht in `RUNNING`, gleich ob angefordert, zeitgesteuert oder als
+Probelauf ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 1 und Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : angefordert, zeitgesteuert oder Probelauf
+    RUNNING --> HELD : ein Grund zum Anhalten trifft zu, kein Probelauf
+    RUNNING --> APPLYING : kein Grund zum Anhalten, kein Probelauf
+    RUNNING --> PROBED : Probelauf, Bericht ohne Wirkung
+    RUNNING --> FAILED : Fehler des ganzen Laufs
+    RUNNING --> EXPIRED : Restore (RESTORE)
+    HELD --> APPLYING : Freigabe nach der Vier-Augen-Regel vor dueAt
+    HELD --> EXPIRED : dueAt erreicht (HOLD_PERIOD, System)
+    HELD --> EXPIRED : Löschen einer Identität des Laufs (DATA_DELETED)
+    HELD --> EXPIRED : Entfernen der Quelle (SOURCE_REMOVED)
+    HELD --> EXPIRED : Restore (RESTORE)
+    HELD --> SUPERSEDED : angeforderter Lauf derselben Quelle
+    APPLYING --> APPLIED : alle Einträge angewandt oder mit CONFLICT ausgewiesen
+    APPLYING --> FAILED : Quelle geändert oder Versuche erschöpft (SOURCE_APPLY_INCOMPLETE)
+    APPLYING --> EXPIRED : Restore (RESTORE)
+  }
+```
+
+Je Quelle läuft höchstens ein Lauf in `RUNNING` oder `APPLYING`
+([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING` plant nach
+abgelaufener Lease erneut; ein Lauf in `APPLYING` liest die Quelle erneut und setzt die offenen Einträge fort, wenn der
+Stand der Quelle derselbe ist ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 8). Die Gründe zum
+Anhalten nennt [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 4;
+trifft einer zu, ist der Lauf `HELD`
+([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 5). Die Transaktion,
+die den geplanten Lauf auf `HELD` oder `APPLYING` setzt, prüft die Schwellen über das Zeitfenster
+([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 3 d)); ein Probelauf
+rechnet ebenso und endet in `PROBED` ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 9).
+
+Die Freigabe setzt `HELD` und `now` vor `dueAt` voraus, ist eine entscheidende Handlung mit Vier-Augen-Regel und setzt
+den Lauf per Compare-and-Set auf `APPLYING`; jede Abweisung lässt ihn `HELD`
+([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 7). Ein angeforderter
+Lauf setzt den angehaltenen auf `SUPERSEDED`, ein Probelauf nicht
+([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3 und Nr. 9). Der Worker setzt einen
+angehaltenen Lauf nach `dueAt` auf `EXPIRED`
+([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 8); ebenso enden das
+Löschen einer Identität des Laufs
+([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 10) und das Entfernen
+der Quelle ([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 6) einen
+angehaltenen Lauf in `EXPIRED`, ein Restore
+([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 8) einen Lauf in `RUNNING`, `HELD` oder `APPLYING`. Aus `APPLIED`, `PROBED`, `FAILED`, `EXPIRED` und `SUPERSEDED`
+nennt die Spezifikation keinen Übergang.
+
+Spezifikation zum Diagramm: [SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle),
+[SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall),
+[SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe),
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze).
+
 ## Bestandsaufnahme und Zielkonfiguration — [ARC-095](#arc-095) und [ARC-096](#arc-096)
 
 - a) **Bestandsaufnahme ([`ARC-095`](#arc-095)).** Sie liest die Konten eines Ziels allein über `listAccounts`
@@ -2800,6 +2857,35 @@ Spezifikation zum Diagramm: [SPEC-356](specification.md#spec-356--führende-quel
   [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) Nr. 10), in der Bindung
   auch die Erklärung zur Eindeutigkeit der Benutzer bzw. Entities eines Ziels
   ([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7).
+
+Ein Lauf der Bestandsaufnahme ([`ARC-095`](#arc-095)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED` und `FAILED`;
+die Anforderung legt ihn in `RUNNING` an, und je Ziel ist höchstens ein Lauf `RUNNING`
+([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 1 und Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : Anforderung (InventoryPort)
+    RUNNING --> COMPLETED : alle Seiten gelesen, Bericht des Ziels ersetzt
+    RUNNING --> FAILED : Seitenfehler, erschöpfte Wiederholungen oder mehr als INVENTORY_MAX_ACCOUNTS Konten
+    RUNNING --> FAILED : Restore (RESTORE)
+  }
+```
+
+Mit `FAILED` wird kein Eintrag gespeichert, und der frühere Bericht bleibt; `COMPLETED` ersetzt ihn als Ganzes, es gibt
+nur den jüngsten ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 3 und Nr. 8). In einem
+gesperrten Mandanten ruht der Lauf ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 2). Ein
+Restore setzt Läufe in `RUNNING` auf `FAILED`
+([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 8). Aus `COMPLETED` und `FAILED` nennt die Spezifikation keinen Übergang; was mit einem Lauf in `RUNNING` geschieht,
+wenn der Betreiber sein Ziel entfernt
+([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4), legt sie nicht fest,
+und das Diagramm zeichnet dafür keine Kante.
+
+Spezifikation zum Diagramm: [SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
+[SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -2870,6 +2956,64 @@ Spezifikation zum Diagramm:
 [SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
 [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
 [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze).
+
+Die Neuableitung ([`ARC-096`](#arc-096)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `INCOMPLETE` und
+`SUPERSEDED`; die Freigabe legt sie in ihrer Transaktion in `RUNNING` an
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : Freigabe (APPROVE), auch der ersten Abbildung
+    RUNNING --> COMPLETED : cursor am Ende, kein Fehleintrag
+    RUNNING --> INCOMPLETE : cursor am Ende, jeder verbliebene Fehleintrag QUARANTINED
+    INCOMPLETE --> RUNNING : Wiederaufnahme (resumeDerivation)
+    RUNNING --> SUPERSEDED : spätere Freigabe derselben Art für das Ziel
+    INCOMPLETE --> SUPERSEDED : spätere Freigabe derselben Art für das Ziel
+    RUNNING --> SUPERSEDED : Entfernen des Ziels durch den Betreiber
+    INCOMPLETE --> SUPERSEDED : Entfernen des Ziels durch den Betreiber
+    RUNNING --> SUPERSEDED : Ausschalten der Erstübernahme, auch durch Restore, nur die Art AUTO_ADOPT
+    INCOMPLETE --> SUPERSEDED : Ausschalten der Erstübernahme, auch durch Restore, nur die Art AUTO_ADOPT
+  }
+```
+
+Die Neuableitung arbeitet in Gruppen und setzt nach einem Abbruch oder Restore am `cursor` fort; in einem gesperrten
+Mandanten ruht sie ([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7
+d) (3)). Setzt eine spätere Freigabe, das Entfernen des Ziels oder das Ausschalten sie auf `SUPERSEDED`, entfernt
+dieselbe Transaktion ihre Fehleinträge
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d) (4)).
+`resumeDerivation` setzt sie von `INCOMPLETE` auf `RUNNING`; ohne einen Fehleintrag in `QUARANTINED` oder bei
+`SUPERSEDED` ist der Aufruf `TARGET_CHANGE_STATE_INVALID`
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d) (6)). Aus
+`COMPLETED` und `SUPERSEDED` nennt die Spezifikation keinen Übergang.
+
+Der Fehleintrag eines Paars (`TargetDerivationFailure`) trägt genau einen Zustand aus `PENDING` und `QUARANTINED`; er
+entsteht in `PENDING`, wenn die Ableitung des Paars scheitert
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d) (5)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Ableitung eines Paars scheitert
+    PENDING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht (TARGET_DERIVATION_FAILED)
+    QUARANTINED --> PENDING : Wiederaufnahme (resumeDerivation), Zähler zurückgesetzt
+    PENDING --> [*] : Wiederholung gelingt, der Fehleintrag entfällt
+    PENDING --> [*] : Neuableitung SUPERSEDED, Fehleinträge entfernt
+    QUARANTINED --> [*] : Neuableitung SUPERSEDED, Fehleinträge entfernt
+  }
+```
+
+Ein Fehleintrag wird mit dem Backoff wiederholt; ein Ausfall der Datenhaltung und ein verlorenes Compare-and-Set zählen
+nicht als Versuch, und der `cursor` rückt über das Paar hinweg, sodass kein anderes Paar wartet
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d) (5)). Ist die
+Identitätsverwaltung eingebunden, setzt `resumeDerivation` keinen Fehleintrag zurück, dessen Subjekt eine Identität der
+Person des Aufrufers ist; er bleibt `QUARANTINED`
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 7 d) (6)).
+
+Spezifikation zum Diagramm:
+[SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme).
 
 ## Dauerhafte Vermerke und Restore — [ARC-097](#arc-097)
 
@@ -3008,6 +3152,40 @@ Zeitpunkt der Freigabe plus diese Dauer ([SPEC-247](specification.md#3-defaults-
 `USED` per Compare-and-Set auf `APPROVED` und liefert den Klartext genau einmal; eine Wiederholung ist
 `REIDENTIFICATION_GRANT_INVALID`. Jede Abweisung lässt Zustand und Freigabe unverändert, außer dem Übergang nach
 `EXPIRED` ([SPEC-239](specification.md#spec-239--rückführung) Nr. 3 d) und Nr. 4).
+
+Ein Lauf der Pseudonymisierung (`PseudonymizationRun`, [`ARC-061`](#arc-061)) mit der Art `REKEY_VAULT` oder
+`PURGE_KEY_FORMS` trägt genau einen Zustand aus `PENDING`, `RUNNING`, `COMPLETED` und `QUARANTINED` und entsteht in
+`PENDING`; für seine Übergänge steht `RUNNING` für `IN_PROGRESS` des Auftrags der Neuberechnung
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2,
+[SPEC-004](specification.md#spec-004--recalculation-job) b) bis f)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Erfassung einer Änderung der Schlüssel
+    PENDING --> RUNNING : Worker übernimmt den fälligen Lauf mit Lease
+    RUNNING --> COMPLETED : Lauf abgeschlossen
+    RUNNING --> PENDING : Fehler mit Backoff oder Lease abgelaufen
+    RUNNING --> PENDING : Instanz nennt den erfassten aktiven Schlüssel nicht, zählt nicht als Versuch
+    PENDING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
+    RUNNING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
+    QUARANTINED --> PENDING : Wiederaufnahme (resume), Versuchszähler zurückgesetzt
+  }
+```
+
+Der Lauf verarbeitet die Objekte in Gruppen, je Gruppe in einer Transaktion, und ist idempotent; sein Fortschritt ist
+abfragbar, und er wird am Anfang und am Ende erfasst
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und c)). Ein Versuch
+auf einer Instanz, die den erfassten aktiven Schlüssel nicht nennt, zählt nicht gegen `MAX_RECALC_ATTEMPTS`
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 b)). Die Wiederaufnahme
+verlangt `pseudonymization.run.resume`, ist keine entscheidende Handlung und setzt `QUARANTINED` voraus, sonst ist der
+Aufruf `PSEUDONYMIZATION_RUN_STATE_INVALID`
+([SPEC-484](specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) Nr. 3 und Nr. 4). Aus
+`COMPLETED` nennt die Spezifikation keinen Übergang.
+
+Spezifikation zum Diagramm: [SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
+[SPEC-484](specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung).
 
 ## Mandantenfähigkeit — [ARC-071](#arc-071) bis [ARC-073](#arc-073)
 
