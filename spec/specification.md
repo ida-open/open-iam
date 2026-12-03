@@ -6097,7 +6097,9 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
      stellt es über denselben `SSLContext` bzw. dieselbe Engine-Fabrik ein (`jnats` über `Options.sslContext`,
      `kafka-clients` über `ssl.engine.factory.class`, das Temporal-SDK über `setSslContext` mit einem `JdkSslContext`);
      `SEC-17` prüft die angebotenen Parameter dieser Verbindungen in jedem Lauf (ein Parameter außerhalb des Profils ist
-     `FAIL`).
+     `FAIL`). Bietet die Plattform eine Gruppe, ein Verfahren oder eine Suite des
+     Profils nicht an (JDK 21.0.13.1: Brainpool-Gruppen und -Verfahren, CCM-Suiten), gilt die Schnittmenge; der Abgleich
+     weist das als konform aus, soweit die Plattform sie anbietet (SPEC-251 Nr. 28).
    - c) Die Zertifikatsprüfung gilt immer (SPEC-141 Nr. 3; die Rückrufprüfung in der Voreinstellung, Nr. 7 a)), und der
      Abgleich weist diese Verbindungen gesondert aus (SPEC-251 Nr. 28).
 2. **Versionen:** TLS 1.3 (RFC 8446) wird bevorzugt; TLS 1.2 (RFC 5246) ist die Untergrenze `TRANSPORT_TLS_MIN_VERSION`
@@ -18995,3 +18997,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Bedrohung `THR-058` nennt als „Nicht verhindert“ den Stromausfall eines NATS-Knotens mit anschließendem Ausfall des anderen Halters (SPEC-431 Nr. 8) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Ein Mandant wird erst angenommen, wenn seine Kette die Abweichung trägt; `IssuerKeyRecordPort`, `acceptsTenant` (SPEC-480 Nr. 6 f), SPEC-497), `THR-090`, `SEC-111` |
 | 2026-12-03 | Zuordnung der Verletzung der Berechtigung bei NATS bindet den Adapter an das Ereignis des Clients, nicht an den Text des Servers (SPEC-431 Nr. 7 a)) |
+| 2026-12-03 | TLS-Profil: Schnittmengenregel für Gruppen, Verfahren und Suiten, die die Plattform nicht anbietet, am Abgleich ausgewiesen (SPEC-267 Nr. 1 b), SPEC-251 Nr. 28) |
