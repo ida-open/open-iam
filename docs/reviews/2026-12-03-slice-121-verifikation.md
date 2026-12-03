@@ -5,7 +5,7 @@ frischem Kontext (Baseline-Regelwerk `modul-08-agentenrollen.md`). Der Report ü
 ungeprüft: Die Fundstellen sind erneut geöffnet, die Make-Targets mit `make -n` gefragt, `make docs-check-host` ist
 gefahren. Kein `make gates`, kein Docker.
 
-**Gegenstand:** `docs/plan/planning/in-progress/slice-121-trigger-audit-adr-0012-und-adr-0057.md` auf `origin/main`
+**Gegenstand:** `docs/plan/planning/done/slice-121-trigger-audit-adr-0012-und-adr-0057.md` auf `origin/main`
 `e3250472` (Commits `4d15a7d5`, `e01aba8d`, `e3250472`); Review:
 [`2026-12-03-slice-121.md`](2026-12-03-slice-121.md) (HIGH 0 · MEDIUM 4 · LOW 2 · INFO 2). Frage: Bauen wir es richtig,
 gegen DoD und Plan — kein zweites Review.
