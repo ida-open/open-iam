@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
 **Berührte Spec-Stellen:** `SPEC-501` Nr. 7 a) · `SEC-24` (e) · `SEC-83` · `LDAP-E2E-013` ·
-`PSEUDO-E2E-007` · `docs/user/betrieb-rechte-im-ziel.md`
+`PSEUDO-E2E-007` · `docs/user/betrieb-rechte-im-ziel.md` · `docs/user/ziele-und-quellen.md`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-100`)
 
@@ -68,6 +68,7 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 | `spec/specification.md` (`SPEC-501`, `SEC-24`, `SEC-83`, `LDAP-E2E-013`, `PSEUDO-E2E-007`) | update | Wortlaut und Pflichtfälle nach den drei Liefer-Punkten |
 | `spec/lastenheft.md` ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) | update, nur wenn Punkt 1 es verlangt | eigene reviewte Änderung, nicht Nebenprodukt |
 | `docs/user/betrieb-rechte-im-ziel.md` | update | Schritt 3 |
+| `docs/user/ziele-und-quellen.md` | update | `accountRef` im Audit nur mit früherem DN, nach `SPEC-501` Nr. 7 a) (Review L-2) |
 
 **Stand der Umsetzung (2026-12-03):**
 
