@@ -9,7 +9,7 @@ Kette neu gesucht.
 **Stand:** Commit `972b9cbd` auf `origin/main` (Arbeitsbaum `ver125code`, detached, nach dem Lauf entfernt; ein
 zweiter auf `04e36b00` für den Vektor, ebenfalls entfernt). **Modell:** claude-sonnet-5-5.
 
-**Gegenstand:** Plan `docs/plan/planning/in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md`;
+**Gegenstand:** Plan `docs/plan/planning/done/slice-125-eigentumsnachweis-bei-vorhandenem-account.md`;
 Code-Commits `239cb870`, `a0ffe3e4`, Nacharbeit `972b9cbd`; Review `docs/reviews/2026-12-03-slice-125-code.md`;
 frühere Verifikation und Zweitlesen zu slice-125.
 

@@ -9,7 +9,7 @@ sind an der Stelle der Spezifikation geöffnet, nicht aus dem Plan übernommen.
 **Stand:** Commit `1f26121a` auf `origin/main` (Arbeitsbaum `../open-iam-ver125`, detached, nach dem Lauf entfernt).
 **Modell:** claude-sonnet-5-5.
 
-**Gegenstand:** Plan `docs/plan/planning/in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md`; Review
+**Gegenstand:** Plan `docs/plan/planning/done/slice-125-eigentumsnachweis-bei-vorhandenem-account.md`; Review
 `docs/reviews/2026-12-03-slice-125.md`; Commits `df48e231`, `330b2c1c`, `ce12e332`, `3c5e1ef2`, `4ad15de1`,
 `6da7ddd4` (alle auf `origin/main`, `git merge-base --is-ancestor` je Treffer). Der Diff enthält keinen Code.
 
