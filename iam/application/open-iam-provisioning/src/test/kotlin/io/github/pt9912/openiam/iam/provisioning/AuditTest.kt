@@ -30,8 +30,9 @@ import java.util.UUID
 
 /**
  * Jeder Ausgang eines Auftrags steht in derselben Transaktion als genau ein Ereignis in der Kette des Mandanten, und der
- * Nachweis eines Auftrags führt allein Zuordnungen der Positivliste (LH-FA-05 c)): Die Fälle vergleichen das ganze Ereignis
- * mit dem erwarteten, bis auf die Kennung des Ereignisses.
+ * Nachweis eines Auftrags führt allein Zuordnungen der Positivliste (LH-FA-05 c)): Die Fälle zu den Ausgängen vergleichen
+ * das ganze Ereignis mit dem erwarteten, bis auf die Kennung des Ereignisses; die Fälle zu Nachweis, Entzugsvorgabe und
+ * `sameGrant` vergleichen Auftrag und Vorgabe.
  */
 class AuditTest : ProvisioningFixture() {
     private val noId = UUID(0, 0)
@@ -311,5 +312,27 @@ class AuditTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertEquals(listOf(viewer), target.applied.single().assignments)
+    }
+
+    private fun permanentWith(code: String): Pair<ProvisioningOrder, List<AuditEventDraft>> {
+        target.rejectApply = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, code)
+        assign()
+        worker.runOnce()
+        return orders().single() to events()
+    }
+
+    @Test
+    fun `TARGET_DEFINITION_MISSING endet als PERMANENT_FAILURE mit seinem Code`() {
+        val (order, events) = permanentWith("TARGET_DEFINITION_MISSING")
+
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "TARGET_DEFINITION_MISSING")), events)
+    }
+
+    @Test
+    fun `ein Code außerhalb der Menge nach SPEC-139 steht nie im Ereignis, ein Antworttext wird OPERATION_REJECTED`() {
+        val (order, events) = permanentWith("Zugriff verweigert fuer ada@example.org")
+
+        assertEquals("Zugriff verweigert fuer ada@example.org", order.lastReasonCode)
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_REJECTED")), events)
     }
 }

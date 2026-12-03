@@ -19,7 +19,7 @@ import java.util.UUID
  * Provisionierung"): `PROVISIONING_RESULT` mit `VERIFIED`, `PERMANENT_FAILURE` oder `QUARANTINED`, bei einem überholten
  * Auftrag `PROVISIONING_DECISION` mit `DISCARDED`. Das Ergebnis folgt allein dem `reasonCode`: `RETRIES_EXHAUSTED`,
  * `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` sind `QUARANTINED`, jeder andere `PERMANENT_FAILURE`; ohne `reasonCode` des
- * Ziels steht `OPERATION_REJECTED` im Ereignis. Handelnder ist
+ * Ziels oder mit einem außerhalb der Menge nach SPEC-139 steht `OPERATION_REJECTED` im Ereignis. Handelnder ist
  * `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten,
  * Attributwerte oder Zielantworttexte. Das Anfügen ist der letzte Schritt nach dem Schreiben des Auftrags und seiner
  * Begleitwirkung; scheitert der Compare-and-Set, entsteht kein Ereignis.
@@ -62,9 +62,10 @@ internal class OrderWriter(
     }
 
     private fun event(tenantId: TenantId, order: ProvisioningOrder, correlationId: String): AuditEventDraft? {
+        val reasonCode = reasonCode(order)
         val (action, outcome) = when (order.state) {
             OrderState.VERIFIED -> RESULT to "VERIFIED"
-            OrderState.QUARANTINED -> RESULT to if (order.lastReasonCode in UNCLEAR) "QUARANTINED" else "PERMANENT_FAILURE"
+            OrderState.QUARANTINED -> RESULT to if (reasonCode in UNCLEAR) "QUARANTINED" else "PERMANENT_FAILURE"
             OrderState.DISCARDED -> DECISION to "DISCARDED"
             else -> return null
         }
@@ -77,14 +78,17 @@ internal class OrderWriter(
             occurredAt = clock.now(),
             correlationId = correlationId,
             outcome = outcome,
-            reasonCode = reasonCode(order),
+            reasonCode = reasonCode,
         )
     }
 
-    /** Eine Quarantäne ohne `reasonCode` des Ziels ist eine nicht klassifizierbare Antwort: `OPERATION_REJECTED` (SPEC-139). */
+    /**
+     * Der `reasonCode` des Ereignisses: bei `VERIFIED` keiner, bei einer Quarantäne ein Wert der geschlossenen Menge
+     * (SPEC-139); fehlt er oder liegt er außerhalb, ist es eine nicht klassifizierbare Antwort: `OPERATION_REJECTED`.
+     */
     private fun reasonCode(order: ProvisioningOrder): String? = when (order.state) {
         OrderState.VERIFIED -> null
-        OrderState.QUARANTINED -> order.lastReasonCode ?: OPERATION_REJECTED
+        OrderState.QUARANTINED -> order.lastReasonCode?.takeIf { it in UNCLEAR || it in PERMANENT } ?: OPERATION_REJECTED
         else -> order.lastReasonCode
     }
 
@@ -93,6 +97,11 @@ internal class OrderWriter(
 
         const val RESULT = "PROVISIONING_RESULT"
         const val DECISION = "PROVISIONING_DECISION"
+        val PERMANENT = setOf(
+            "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", OPERATION_REJECTED, "OPERATION_UNSUPPORTED", "TARGET_DEFINITION_MISSING",
+            OrderStateMachine.PRIVILEGE_EXCEEDED, "TRANSPORT_NOT_SECURED", OrderStateMachine.MAPPING_VIOLATION,
+            OrderStateMachine.SCOPE_VIOLATION, "BINDING_VIOLATION",
+        )
         val UNCLEAR = setOf(OrderStateMachine.RETRIES_EXHAUSTED, OrderStateMachine.VERIFICATION_MISMATCH, OrderStateMachine.MATCH_AMBIGUOUS)
     }
 }
