@@ -322,7 +322,7 @@ dasteht.
   **Ausgang:** benannte Grenze (§3), ohne Träger; die Quarantäne begrenzt es nach `SPEC-210`.
 - `KontoTest` prüft jetzt `lastFailure` statt des Weiterwerfens: der Worker wirft die Ausnahme eines Mandanten nicht
   mehr — **Ausgang:** eingetreten, Verhaltensänderung benannt.
-  [slice-114](../open/slice-114-nacharbeit-zu-konto-und-sollzustand.md)
+  [slice-114](../next/slice-114-nacharbeit-zu-konto-und-sollzustand.md)
   Gruppe 1 (F-11) führt das Fangen der Ausnahme im Konto-Pfad noch als offen; der Planner von `slice-114` liest es bei
   Start nach (Aufnahme durch w1, nicht hier geändert).
 - Ein `Error` bricht den Worker weiter ab (Verifikation V-3) — **Ausgang:** benannte Grenze, bewusst: fail-closed,
