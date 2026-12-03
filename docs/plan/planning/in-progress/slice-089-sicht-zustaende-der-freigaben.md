@@ -60,23 +60,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Rollen und Angebote.** Zustandsdiagramme der Änderung eines Rollenkatalogs (`ARC-075`, `SPEC-308` Nr. 2) und
+- [x] **Rollen und Angebote.** Zustandsdiagramme der Änderung eines Rollenkatalogs (`ARC-075`, `SPEC-308` Nr. 2) und
   eines Zugriffsangebots (`ARC-109`, `SPEC-423`) mit den Übergängen der Spezifikation.
-- [ ] **Abbildung und Quelle.** Zustandsdiagramme der Freigabe von Abbildung und Erstübernahme (`ARC-096`, `SPEC-408`)
+- [x] **Abbildung und Quelle.** Zustandsdiagramme der Freigabe von Abbildung und Erstübernahme (`ARC-096`, `SPEC-408`)
   und der Änderung einer Quelle (`ARC-093`, `SPEC-356`).
-- [ ] **Zuordnung.** Ein Zustandsdiagramm der Anforderung zur Zuordnung eines Principals (`ARC-089`, `SPEC-346` Nr. 5)
+- [x] **Zuordnung.** Ein Zustandsdiagramm der Anforderung zur Zuordnung eines Principals (`ARC-089`, `SPEC-346` Nr. 5)
   mit den Zuständen `OPEN`, `APPLIED`, `REJECTED`, `WITHDRAWN`, `EXPIRED` und `LAPSED`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — nicht anwendbar, Begründung in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -101,8 +101,11 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 Rolle in Governance (nach dem Diagramm der Zugriffsanfrage), das Angebot in Zugriffsangebote (nach dem Ablauf des
 Antrags), die Zuordnung in Identitäten (nach dem Ablauf der Zuordnung, vor der Öffnung des Startzustands), die Quelle in
 Führende Quellen (nach dem Ablauf) und die Zielkonfiguration in Bestandsaufnahme und Zielkonfiguration (nach dem
-Ablauf). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die Prosa unter jedem Diagramm verlinkt die
-Abschnitte in der Form von `slice-077`.
+Ablauf). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Der Nachzug zur Verifikation (`5a6f25a5`,
+Verifikation F-1 und I-1) zeichnet die Anfangskante `[*] → PENDING` der Quelle nach `SPEC-356` Nr. 4 und fasst die
+Beschriftung der Kante `OPEN → LAPSED` für die andere wirksame Änderung enger („Änderung der Zuordnung des Principals
+oder der Zeile“, `SPEC-346` Nr. 5 g)); die drei Lücken 1 bis 3 schloss die Spezifikation in `44e566e1`.
+Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von `slice-077`.
 
 Kanten und ihre Stütze in der Spezifikation:
 
@@ -129,7 +132,7 @@ Kanten und ihre Stütze in der Spezifikation:
   der Tabelle.
 
 Lücken der Spezifikation (nicht Diagramminhalt): Lücke 1 bis 3 sind in der Spezifikation geschlossen (Stand 2026-12-03),
-ohne Träger-Slice; der Plan führt sie nicht fort.
+ohne Träger-Slice; der Plan führt sie nicht fort. Lücke 4 ist gestrichen (siehe dort).
 
 1. `SPEC-356` Nr. 4 nannte den Zustand nicht, in dem ein Vorschlag einer Quellenkonfiguration entsteht, und die
    Zielzustände von `approve`, `reject` und Rücknahme: in der Spezifikation geschlossen (Stand 2026-12-03). Das Diagramm
@@ -139,8 +142,12 @@ ohne Träger-Slice; der Plan führt sie nicht fort.
 3. `SPEC-408` Nr. 8 und `SPEC-357` Nr. 4 b) nannten bei `TARGET_REMOVED` die Art der offenen Änderung nicht: in der
    Spezifikation geschlossen (Stand 2026-12-03); jede offene Änderung des Ziels wird `EXPIRED`, gleich welcher Art. Das
    Diagramm zeichnet die Kante ohne Einschränkung auf eine Art.
-4. Keine Aussage der Spezifikation zu offenen Vorschlägen von Rolle, Angebot oder Quelle bei Restore: keine Kante
-   gezeichnet.
+4. Gestrichen (Review I-1, Verifikation F-2): Das war keine Lücke der Spezifikation. Eine Spezifikation, die einen
+   Übergang nicht nennt, hat ihn nicht; ein Restore stellt den Stand der Sicherung wieder her, und ein Vorschlag von
+   Rolle, Angebot oder Quelle bleibt, was er dort war (`SPEC-366` Nr. 8: „Eine im Verlustfenster geänderte
+   Quellenkonfiguration gilt wieder im früheren Stand“). Anders als bei Zuordnung (`SPEC-346` Nr. 8) und
+   Zielkonfiguration (`SPEC-408` Nr. 8) setzt die Spezifikation hier nichts aktiv; das Diagramm zeichnet deshalb
+   keine Kante, und ein Träger entfällt.
 
 Gelesen wurden `SPEC-308` Nr. 1 bis Nr. 8, `SPEC-423` Nr. 1 bis Nr. 6, `SPEC-408` Nr. 1 bis Nr. 11, `SPEC-356` Nr. 1 bis
 Nr. 7, `SPEC-346` Nr. 1 bis Nr. 11, `SPEC-347` Nr. 1 bis Nr. 7, `SPEC-348` Nr. 1 bis Nr. 13, `SPEC-349` Nr. 1 bis Nr. 6,
@@ -178,7 +185,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
+- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** eingetreten und
+  behoben: `44e566e1` änderte die Spezifikation nach dem Review, die Verifikation fand die fehlende Anfangskante, und
+  `5a6f25a5` zog das Diagramm nach; kein Folge-Slice. Die Gefahr bleibt dieselbe und trägt die Register-Klasse
+  `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`.
 
 ## 7. Closure-Notiz
 
@@ -194,12 +204,44 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Abgleich jeder Kante und jedes „jeder andere Übergang“-Satzes gegen alle Nummern der
+  Abschnitte im Review und in der Verifikation; die Sicht zeichnet nichts, was die Spezifikation nicht trägt. DoD (1)
+  bis (3), `make gates` (Exit 0) und der Review sind bestätigt; `make docs-check-host` meldet 0 Befunde. Drei Lücken
+  schloss die Spezifikation selbst (`44e566e1`, Option A des Reviews), ohne Träger-Slice.
+- **Was ging anders als geplant:** Der Plan nannte als Träger der Lücken „ein eigener Slice in `open/`, den die Closure
+  anlegt“; das trug nichts (Review F-1) und wich der Festlegung in der Spezifikation. Lücke 4 war keine Lücke (Review
+  I-1) und ist in §3 gestrichen. Nach `44e566e1` war die Sicht schmaler als die Spezifikation: Die Anfangskante der
+  Quelle fehlte (Verifikation F-1), die Beschriftung einer Kante war weiter gefasst als `SPEC-346` Nr. 5 g) (I-1);
+  `5a6f25a5` zog beides nach. Offen und ohne Handlung bleiben INFO-Befunde: Mermaid nicht gerendert (kein Renderer, kein
+  Gate), Prosa „einer Handlung“ enger als `SPEC-408` Nr. 4, 121 Zeichen in einer Link-Zeile, Reichweite einiger
+  Stützen, und die Pflichtfall-Reichweite der Quellen-Zustände (Verifikation I-2: `APPROVED`, `LAPSED` und „entsteht
+  in `PENDING`“ haben in `QUE-E2E-014` kein Orakel; keine Zusage dieses Slice, Altbestand).
+- **Zweitleser des Spec-Commits `44e566e1`** (Spec-Commit nach dem Review, `implement-slice.md` Schritt 21): w3 hat ihn
+  zweitgelesen, ohne Befund; ein Bericht dazu liegt nicht auf `main`, die Zeile stützt sich auf die Auskunft im Auftrag
+  dieser Closure. **w2 steht aus.** Verifikation und Review liefen auf derselben Maschine (open-iam-w1), in anderem
+  Kontext als der Implementer: „gleiche Maschine, anderer Kontext“ ersetzt den Zweitleser einer anderen Maschine nicht.
+  Verifikation I-4: `44e566e1` hat kein eigenes Review; Lücke 3 entscheidet Verhalten (jede offene Änderung verfällt),
+  ohne Entscheidung des Menschen als Beleg im Repo.
+- **Doku-Update in `docs/user/`:** nicht anwendbar. Die Sicht zeichnet Zustände nach, die die Spezifikation festlegt,
+  und ändert kein Verhalten. Geprüft: `docs/user/` nennt die Zustände der Freigaben nirgends so, dass es der
+  Sicht widerspricht (`zugriffe-verwalten.md`: Zurückziehen nur durch den Vorlegenden, außerhalb von `PENDING`
+  ein `*_STATE_INVALID`; `ziele-und-quellen.md`: höchstens eine offene Änderung je Ziel, `TARGET_CHANGE_STATE_INVALID`);
+  was die Spezifikation neu festlegt (Verfall offener Änderungen beim Entfernen des Ziels, Zustand eines neuen
+  Vorschlags einer Quelle), steht dort nicht, und die Nutzerdokumentation hat nichts nachzuziehen.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke, nicht verkörpert: Eine Lücke der Spezifikation, die beim Zeichnen
+  auffällt, bekommt ihren Träger **vor** dem Review — eine Spec-Änderung (eigene, reviewte Änderung) oder einen Slice
+  in `open/` mit Kennung in §3; „die Closure legt an“ ist keine Adresse. Die Klasse
+  `BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt` tritt zum dritten Mal auf (`slice-076`, `slice-088`, hier Review
+  F-1), und `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` ebenso (`slice-076`, `slice-088`, hier
+  Verifikation F-1:
+  Kante schmaler als die Festlegung, nachdem die Spezifikation nach dem Review geändert wurde). Beide Zähler stehen nach
+  dieser Closure auf drei; ob und wo der Lese-Schritt sie verkörpert, entscheidet der Operator, die Closure setzt weder
+  einen Eintrag nach `state.md` noch einen Zähler.
+- **Beobachtungs-Register (`../observations/`):** zwei Belege nach vorhandenen Klassen, keine neue:
+  `BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt` (Review F-1; die Spezifikation schloss die Lücken),
+  `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` (Verifikation F-1, I-1). Je eine Datei `evidence/slice-089.md`.
+- **Folge-Slices:** keiner; kein Befund hat einen offenen Rest mit Handlung.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
