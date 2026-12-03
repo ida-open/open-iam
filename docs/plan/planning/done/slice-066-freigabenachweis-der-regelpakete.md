@@ -199,7 +199,8 @@ dasteht.
   erzeugt sein Ereignis) und R-20 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md).
 - Die Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung ist in `SPEC-185` Anm. 2 und `SPEC-041` e) nicht
   festgelegt; der Katalog weist den Schlüssel ab und kein Fall hält den Rand — **Ausgang:** weiter offen, Träger
-  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (führt `SPEC-185` Anm. 2 und `SPEC-041` e)
+  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md)
+  (führt `SPEC-185` Anm. 2 und `SPEC-041` e)
   unter seinen Spec-Stellen; die Fassung in der Spezifikation kommt vor der Übernahme der Allowlist).
 - Die Entgegennahme dekodiert Base64 ohne Auffüllzeichen, obwohl `SPEC-463` Nr. 6 c) sie verlangt, und vergleicht
   Unterschriften als Zeichenkette; eine anders kodierte oder (ECDSA) gespiegelte, weiter gültige Unterschrift gilt als

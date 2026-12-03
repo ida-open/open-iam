@@ -119,7 +119,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md).
 - Auslegung von `retryAfter` bei `OUTCOME_UNKNOWN` und beim nicht lesbaren Istzustand nach `ACCEPTED` (Review F-4, die
   Spezifikation nennt keine Fehlerklasse) — **Ausgang:** offen, Träger
-  [`slice-108`](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz in `SPEC-166`, Liefer-Punkt
+  [`slice-108`](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md)
+  (Halbsatz in `SPEC-166`, Liefer-Punkt
   (1); dort schon aufgenommen).
 - X12 (`r` gleich 0 gilt als „kein `r`“) — **Ausgang:** entfallen; die Mutation ist äquivalent, `max(Backoff, 0)` ist
   `Backoff` (Review F-7), kein Fall nötig.

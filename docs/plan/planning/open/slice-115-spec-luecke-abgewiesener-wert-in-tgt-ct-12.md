@@ -34,7 +34,8 @@ das belegt.
 - **Lastenheft und Sicht** — die Sicht ist abgeleitet und ändert sich nicht; das Lastenheft sagt zu, was gilt, und
   verlangt hier nichts Neues (Konfliktregel Lastenheft › Spezifikation › Architektur: die Spezifikation präzisiert).
 - **Die anderen Spec-Lücken aus dem Review von `slice-065`** — Gegenstand eines anderen Slice,
-  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md); die Abgrenzung nach Zeile und Fall bleibt: dieser
+  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md);
+  die Abgrenzung nach Zeile und Fall bleibt: dieser
   Slice berührt allein `TGT-CT-12`, jener `SPEC-137`, `SPEC-220`, `SPEC-185`, `SPEC-041` und `SPEC-450` Nr. 2.
 - **Weitere Findings des Reviews zu `slice-107`** — Nr. 1 bis 4 und 6 tragen ihren Ausgang im Review und in der
   Closure von `slice-107`; sie sind keine Spec-Lücke.
@@ -68,7 +69,8 @@ die Festlegung ihn verlangt.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `slice-107` liegt in `done/` (erfüllt). Der Slice berührt dieselbe Zeile
-`TGT-CT-12` wie [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) über `SPEC-450`; laufen beide
+`TGT-CT-12` wie [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md)
+über `SPEC-450`; laufen beide
 zugleich, liest der spätere den Stand des früheren.
 
 **Rückführungen — vorab benennen:**
