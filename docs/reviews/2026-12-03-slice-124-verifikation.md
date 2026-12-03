@@ -7,7 +7,7 @@
 **Stand:** Commit `dd7cb09f` auf `origin/main` (Arbeitsbaum `../open-iam-ver124`, Handprobe im eigenen Klon
 `../open-iam-ver124-klon`, beide nach dem Lauf entfernt). **Modell:** claude-sonnet-5-5.
 
-**Gegenstand:** Plan `docs/plan/planning/in-progress/slice-124-viper-sh-vergleicht-keine-version-nach-dem-ablegen.md`,
+**Gegenstand:** Plan `docs/plan/planning/done/slice-124-viper-sh-vergleicht-keine-version-nach-dem-ablegen.md`,
 Review `docs/reviews/2026-12-03-slice-124.md`.
 
 ## Gefahrene Läufe
