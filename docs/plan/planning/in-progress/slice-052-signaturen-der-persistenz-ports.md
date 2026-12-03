@@ -37,8 +37,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `wave-002-ports`; die Welle nimmt ihn bei ihrer Eröffnung auf, bevor sie den Signaturstand der Ports ablegt.
 
 Löst [CO-003](../../carveouts/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
-Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-12, R-13,
-R-18 und R-27 (Review der Closure von `wave-010-durchstich` F-2).
+Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-13,
+R-18 und R-27 (Review der Closure von `wave-010-durchstich` F-2); R-12 (`CommandRejected`) trägt
+[`slice-135`](../open/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -53,26 +54,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `RecordStore` führt ein `find(tx, tenantId, table, query)` mit `RecordQuery.index?`, ohne Angabe gilt der
+- [x] `RecordStore` führt ein `find(tx, tenantId, table, query)` mit `RecordQuery.index?`, ohne Angabe gilt der
       Primärschlüssel (`SPEC-446` Nr. 3 f)); Aufrufer und `blf-persistence-postgresql` folgen; Fall je Form.
-- [ ] `TenantRegistry.list(tx, state?)` nach `SPEC-441` Nr. 3 und 3 e): ohne `state` alle, auch `DELETED`, aufsteigend
+- [x] `TenantRegistry.list(tx, state?)` nach `SPEC-441` Nr. 3 und 3 e): ohne `state` alle, auch `DELETED`, aufsteigend
       nach `tenantId`; die Worker lassen selbst aus, was sie nicht brauchen; Fall je Form, rot unter Mutation.
-- [ ] Die übrigen Deklarationen des Wegs folgen der Spezifikation: `CauseSet` mit `origins` und `actors` (`SPEC-402`
-      Nr. 1, 2), `CommandRejected` (`SPEC-401` Nr. 3), `StepEvaluation.evaluate` mit `correlationId` und die Felder der
+- [x] Die übrigen Deklarationen des Wegs folgen der Spezifikation: `CauseSet` mit `origins` und `actors` (`SPEC-402`
+      Nr. 1, 2), `StepEvaluation.evaluate` mit `correlationId` und die Felder der
       Befehle aus `ProcessDeclarations` statt `RulePackage.COMMANDS` (`SPEC-457`). Die Typdeklaration der
       Referenzanwendung besteht die Registratur nach `SPEC-253` Nr. 8 c): Erweiterungen von `identity` mit Präfix
       `x_` und ohne Pflichtattribut; `durchstich.sql` und `anzeigename.json` ziehen nach.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -97,10 +98,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Ausdrücklich NICHT gebaut** — je Punkt mit Begründung, über §1 hinaus:
 
-- `CommandRejected` (`SPEC-401` Nr. 3): Die Spezifikation führt keinen Typ der Abweisung. `CommandResult` kennt allein
-  `APPLIED` und `NO_EFFECT`, und was das Ereignis `REJECTED` der Abweisung trägt, legt kein Satz fest; was an die Stelle
-  tritt, wäre eine Festlegung ohne Grundlage. Träger: keiner — die Lücke steht im Bericht an den Planner und braucht
-  einen Spec-Slice oder eine Entscheidung (`open/`).
+- `CommandRejected` (`SPEC-401` Nr. 3): Die Lücke ist in `SPEC-401` Nr. 3 e) geschlossen (Spec-Commit ae3dbc37);
+  Träger der Umsetzung ist [`slice-135`](../open/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md),
+  CO-008 R-12 verweist dorthin.
 - `eventTypes` und `activities` von `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE`
   (`SPEC-401` Nr. 1, `SPEC-457`): Der Weg liest sie nicht.
 - `StepInputs.trace` statt `decisionId` (`SPEC-457`): Abweichung, die die DoD nicht nennt.
@@ -147,7 +147,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Worker verlässt sich auf die heutige Auswahl ohne `DELETED` und übersieht sie beim Umstellen
-  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** entfallen; `ProcessKernel` und `RecalculationRunner` fragen
+  `ACTIVE`, `OrderProcessor` ebenfalls (Fall je Worker, rot unter Mutation).
+- `ORDER BY convert_to(tenant_id, 'UTF8')` hat keinen Fall, der ihn hält: Unter dem Testimage fällt die Byteordnung
+  für ASCII-`TenantId` mit der Ordnung der Datenbank zusammen (Review M-4). — **Ausgang:** weiter offen; Trigger: ein
+  Test mit einer PostgreSQL, deren Kollation von der Byteordnung abweicht, oder eine nicht ASCII-konforme `TenantId`.
+- `CauseSetCodec.read` weist Alttexte und von Hand veränderte Texte als `CAUSES_MISSING` ab; bestehende Daten werden
+  nicht migriert (Review L-5). — **Ausgang:** weiter offen; Trigger: der Slice, der die Spalten auf `json` stellt
+  (`slice-059`), trägt die Migration.
+- `CauseSet` trägt `onlyBy`, `checked`, `exemptAt`; gesetzt wird keines. Die Vereinigung, `unknown` mit
+  `CAUSES_UNKNOWN` und `PrincipalIdentity` (`SPEC-348` Nr. 7) fehlen. — **Ausgang:** weiter offen; Träger: Zeile
+  `wave-004-kern` der Roadmap (trägt der Planner ein); Trigger: Start des Slice, der einen Erzeuger außer `COMMAND`
+  baut.
+- `StepInputs.trace` statt `decisionId`, `eventTypes` und `activities` von `ProcessDeclarations`, `validFrom?` und
+  `validTo?` von `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1) fehlen; der Weg liest sie nicht. — **Ausgang:** weiter
+  offen; Träger: Zeile `wave-004-kern` der Roadmap (trägt der Planner ein); Trigger: Start des Slice, der sie liest.
+- Die Typregistratur nach `SPEC-253` Nr. 8 fehlt; die Erweiterungen der Referenzanwendung halten ein Test der
+  Deklaration und die Fälle des Durchstichs. — **Ausgang:** weiter offen; Träger: `slice-145`; Trigger: Start von
+  `slice-145`.
+- `CommandRejected` (`SPEC-401` Nr. 3) ist nicht gebaut. — **Ausgang:** eingetreten und übergeben; die Lücke ist in
+  `SPEC-401` Nr. 3 e) geschlossen, Träger `slice-135`.
 
 ## 7. Closure-Notiz
 
@@ -163,12 +182,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Der Code zu `CommandRejected` (`SPEC-401` Nr. 3) geht an `slice-135`; die Spec-Lücke ist in `SPEC-401`
+Nr. 3 e) geschlossen (Spec-Commit ae3dbc37), CO-008 R-12 verweist dorthin.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review, Verifikation und Zweitlesen der Spec-Lücke je in
+  frischem Kontext. Die Mutationen der Fälle zu `CauseSet`, Reader, Prüfer, `find`, `list` und Codec sind rot. Die
+  drei Durchstich-Targets enden auf `main` (f12a9391) mit Exit 0, `make gates` mit Exit 0.
+- **Was ging anders als geplant:** Der Plan (§3) wurde nach dem Code geschrieben, nicht davor (Review L-2).
+  `CommandRejected` ließ sich nicht bauen: `SPEC-401` Nr. 3 führte keinen Typ der Abweisung; der Architect schloss die
+  Lücke in der Spezifikation, der Code kommt mit `slice-135`. Der Review fand fehlende Adapter-Fälle
+  (Outbox, Neuberechnungsauftrag), ein veraltetes KDoc, drei Zeilen über 120 Zeichen,
+  einen zu lockeren `CauseSetCodec.read` und `list(tx, null)` im `OrderProcessor`; alles ist behoben. `origin_causes`
+  hat keinen Adapter-Fall (nur `AssignmentGate` schreibt die Spalte, kein Code liest sie).
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-052-review.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-052-verifikation.md),
+  [Zweitlesen der Spec-Lücke](../../../reviews/2026-12-03-spec-401-commandrejected-zweitlesen.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Verlangt die DoD
+  einen Typ, den die Spezifikation nicht führt, meldet der Lauf die Lücke vor dem Bau an den Architect; der Plan
+  schreibt §3 vor dem Code, nicht danach. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** keine neue Beobachtung; `BEO-ALL/tragende-stelle-ohne-fall` traf
+  M-2 und M-4 des Reviews, M-2 ist behoben, M-4 steht in §6.
+- **Folge-Slices:** `slice-135` (CommandRejected, R-12), `slice-145` (Typregistratur); die übrigen Punkte stehen mit
+  Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
