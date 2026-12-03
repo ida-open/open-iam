@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -154,6 +155,18 @@ class ProzessTest {
         tenant, outcome,
     )
 
+    /** `transition` der Ereignisse `ROLE_ASSIGNMENT_CHANGE` in der Reihenfolge der Kette. */
+    private fun auditTransitions(tenant: TenantId) = query(
+        "SELECT governance FROM blf_audit WHERE tenant_id = ? AND action = 'ROLE_ASSIGNMENT_CHANGE' ORDER BY sequence",
+        tenant.value,
+    ) { AuditJson.readGovernance(it.getString(1))?.transition }
+
+    /** Der Inhalt der Ereignisse `RoleAssignmentChanged.v1` in der Reihenfolge der Ausgangsablage. */
+    private fun eventBodies(tenant: TenantId) = query(
+        "SELECT body FROM blf_outbox WHERE tenant_id = ? AND type = 'RoleAssignmentChanged.v1' ORDER BY occurred_at, event_id",
+        tenant.value,
+    ) { JsonReader.read(String(it.getBytes(1), Charsets.UTF_8)) as Map<*, *> }
+
     private fun orders(tenant: TenantId) = count("SELECT count(*) FROM iam_provisioning_order WHERE tenant_id = ?", tenant)
 
     @Test
@@ -205,6 +218,17 @@ class ProzessTest {
         assertNull(ended.liveKey)
         assertEquals(listOf(0, 2, 2), listOf(relations(tenant), events(tenant), orders(tenant)))
         assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status })
+        assertEquals(
+            listOf("CREATE", "END"),
+            auditTransitions(tenant),
+            "Zuweisung und Entzug unterscheiden sich in transition",
+        )
+        val validFrom = query("SELECT valid_from FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) { it.getString(1) }.single()
+        assertEquals(
+            listOf(AuditJson.timestamp(Instant.parse(validFrom)), AuditJson.timestamp(Instant.parse(validFrom))),
+            eventBodies(tenant).map { it["validFrom"] },
+            "validFrom beider Ereignisse ist der Beginn der Zuweisung in der Form nach SPEC-268",
+        )
     }
 
     @Test
