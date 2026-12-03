@@ -146,43 +146,70 @@ object RuleChecker {
         fun args(call: Expr.Call): List<AttributeType> =
             call.args.mapIndexed { index, arg -> typeOf(arg, snapshot, reads) { p, r -> fail(".args[$index]$p", r) } }
 
-        fun all(types: List<AttributeType>, expected: AttributeType, result: AttributeType): AttributeType =
-            if (types.all { it == expected }) result else fail("", "Argument ist nicht $expected")
-
         return when (expr) {
             is Expr.Literal -> expr.type
-            is Expr.Attr -> if (expr.name == Expr.Attr.ID) {
-                AttributeType.UUID
-            } else {
-                val declaration = snapshot.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
-                reads += AttributeRef(snapshot.typeId, expr.name)
-                declaration.type
-            }
-            is Expr.Call -> when (expr.op) {
-                "concat" -> all(args(expr), AttributeType.TEXT, AttributeType.TEXT)
-                "trim", "lower", "upper" -> all(args(expr), AttributeType.TEXT, AttributeType.TEXT)
-                "and", "or", "not" -> all(args(expr), AttributeType.BOOLEAN, AttributeType.BOOLEAN)
-                "isNull" -> args(expr).let { AttributeType.BOOLEAN }
-                "exists" -> {
-                    if (expr.args.single() !is Expr.Attr) fail(".args[0]", "exists verlangt einen attr-Knoten")
-                    args(expr).let { AttributeType.BOOLEAN }
-                }
-                "eq", "ne" -> args(expr).let { (left, right) ->
-                    if (left != right) fail("", "Argumente verschiedenen Typs")
-                    AttributeType.BOOLEAN
-                }
-                "coalesce" -> args(expr).let { types ->
-                    if (types.toSet().size != 1) fail("", "Argumente verschiedenen Typs")
-                    types.first()
-                }
-                "if" -> args(expr).let { (condition, then, otherwise) ->
-                    if (condition != AttributeType.BOOLEAN) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
-                    if (then != otherwise) fail("", "Zweige verschiedenen Typs")
-                    then
-                }
-                else -> fail("", "unbekannte Operation")
-            }
+            is Expr.Attr -> attrType(expr, snapshot, reads, fail)
+            is Expr.Call -> callType(expr, { args(expr) }, fail)
         }
+    }
+
+    private fun attrType(
+        expr: Expr.Attr,
+        snapshot: SchemaSnapshot,
+        reads: MutableSet<AttributeRef>,
+        fail: (String, String) -> Nothing,
+    ): AttributeType {
+        if (expr.name == Expr.Attr.ID) return AttributeType.UUID
+        val declaration = snapshot.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
+        reads += AttributeRef(snapshot.typeId, expr.name)
+        return declaration.type
+    }
+
+    /** Typ eines Aufrufs; [args] wertet die Argumente erst aus, wenn die Operation bekannt ist. */
+    private fun callType(
+        call: Expr.Call,
+        args: () -> List<AttributeType>,
+        fail: (String, String) -> Nothing,
+    ): AttributeType = when (call.op) {
+        "concat", "trim", "lower", "upper" -> allOf(args(), AttributeType.TEXT, fail)
+        "and", "or", "not" -> allOf(args(), AttributeType.BOOLEAN, fail)
+        "isNull" -> args().let { AttributeType.BOOLEAN }
+        "exists" -> existsType(call, args, fail)
+        "eq", "ne" -> comparisonType(args(), fail)
+        "coalesce" -> coalesceType(args(), fail)
+        "if" -> ifType(args(), fail)
+        else -> fail("", "unbekannte Operation")
+    }
+
+    private fun allOf(types: List<AttributeType>, expected: AttributeType, fail: (String, String) -> Nothing) =
+        if (types.all { it == expected }) expected else fail("", "Argument ist nicht $expected")
+
+    private fun existsType(
+        call: Expr.Call,
+        args: () -> List<AttributeType>,
+        fail: (String, String) -> Nothing,
+    ): AttributeType {
+        if (call.args.single() !is Expr.Attr) fail(".args[0]", "exists verlangt einen attr-Knoten")
+        args()
+        return AttributeType.BOOLEAN
+    }
+
+    private fun comparisonType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+        val (left, right) = types
+        if (left != right) fail("", "Argumente verschiedenen Typs")
+        return AttributeType.BOOLEAN
+    }
+
+    private fun coalesceType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+        if (types.toSet().size != 1) fail("", "Argumente verschiedenen Typs")
+        return types.first()
+    }
+
+    private fun ifType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+        val (condition, then, otherwise) = types
+        if (condition != AttributeType.BOOLEAN) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
+        if (then != otherwise) fail("", "Zweige verschiedenen Typs")
+        return then
     }
 
     private fun reject(pkg: RulePackage, ruleId: String?, path: String, reason: String): Nothing =
