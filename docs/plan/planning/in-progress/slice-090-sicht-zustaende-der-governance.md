@@ -48,8 +48,9 @@ Lücke; die Sicht führt für diesen Gegenstand kein Diagramm. Das Zustandsdiagr
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Änderungen an `spec/specification.md` — die Sicht ist abgeleitet; wo die Spezifikation etwas offen lässt, steht das
-  als Lücke im Plan und führt zu einem eigenen Slice, nicht in das Diagramm.
+- Ein Diagramm, das etwas zeichnet, was die Spezifikation nicht sagt — die Sicht ist abgeleitet. Eine Lücke der
+  Spezifikation, die beim Zeichnen auffällt, schließt der Slice in `spec/specification.md` (Regel „Lücke in der
+  Spezifikation schließen“, nicht Gegenstand der Sicht); sie steht in §3 als Lücke, nicht im Diagramm.
 - Die Verlinkung der `SPEC-*`- und `ARC-*`-Nennungen — Gegenstand von `slice-077-sicht-verlinkung-der-kennungen`; die
   Prosa unter den neuen Diagrammen folgt der dort gesetzten Form.
 - Zustandsmaschinen und Abläufe, die dieser Slice nicht nennt — sie stehen im Abgleich von
@@ -92,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Zustandsdiagramme der Governance samt Verweisen auf die Abschnitte |
-| `spec/specification.md` | update | vier Lücken der Zustände geschlossen (Anfangszustände, anderweitig beendete Position), in zwei Spec-Commits außerhalb der DoD; Lücken unten |
+| `spec/specification.md` | update | vier Lücken der Zustände geschlossen (Anfangszustände, anderweitig beendete Position), in drei Spec-Commits außerhalb der DoD; Lücken unten |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -106,8 +107,10 @@ Zuweisung, Ausnahme, Kampagne und Position in Governance (nach dem Diagramm der 
 Zugriffsanfrage), Zugriff und Vertretung in Zugriffsangebote, Bestellkatalog und Vertretung (nach dem Diagramm des
 Angebots). Das Diagramm der Zugriffsanfrage trägt die Kante `beantragt → beantragt` für `APPROVAL_LAPSED`; die Kante
 `genehmigt → beantragt` stand dort schon. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von
-`slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Vier Lücken der Spezifikation schlossen zwei
-Spec-Commits außerhalb der DoD (Lücke 1 bis 3 und Lücke 4 unten); die Datei-Tabelle nennt die Spezifikation.
+`slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Vier Lücken der Spezifikation schlossen drei
+Spec-Commits außerhalb der DoD (Lücke 1 bis 3 und Lücke 4 unten); die Datei-Tabelle nennt die Spezifikation. Der
+Aufbau von `GOV-E2E-010` (zwei Aufbauten) und das Wort „Kennzahl“ in `SPEC-312` Nr. 5 sind im Commit nachgezogen, der
+diesen Plan nachzieht.
 
 Kanten und ihre Stütze in der Spezifikation:
 
