@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`MR-004`](../../../../harness/conventions/MR-004-bedrohungsregister.md).
 
-**Berührte Spec-Stellen:** `SPEC-300`, `SPEC-301`, `SPEC-352`, `SPEC-213`, `SPEC-241`, Bedrohungsregister;
+**Berührte Spec-Stellen:** `SPEC-241` (geändert), `SPEC-300`, `SPEC-301`, `SPEC-352`, `SPEC-213`, Bedrohungsregister
+(gelesen, nicht geändert, siehe §3);
 `ARC-056`, `ARC-082`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-028.
@@ -112,6 +113,111 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/architecture.md`, `docs/plan/adr/`, `docs/user/` | update | soweit eine Korrektur in `spec/` sie berührt |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+
+### Fortschreibung des Plans (Implementer)
+
+**Gelesen wurden:** `AGENTS.md`, `harness/README.md`, `harness/conventions.md` (Adaptions-Block), `MR-004`, im
+Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md`, `modul-09-implementierung.md`,
+`modul-01-entwicklungszyklus.md`; der Bericht der zweiten Nachschau zu `slice-013` (Archiv von
+`wave-009-spec-review`); im Lastenheft
+[`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und Boundary,
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) a), b), f), n),
+[`LH-FA-37`](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Negative und e),
+[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Rückführung und
+c), Glossar *Audit der Installation*; in der Spezifikation `SPEC-300` (Nr. 2 e), Nr. 3 f), Nr. 11), `SPEC-301` Nr. 4,
+`SPEC-352`, `SPEC-123` (Aktionen, `objectRef`), `SPEC-004`, `SPEC-007`, `SPEC-213`, `SPEC-236` Nr. 5 und Nr. 7,
+`SPEC-241`, `SPEC-495`, `PSEUDO-E2E-009`, `-014`, `-017`, das Bedrohungsregister (`THR-012`, `THR-072`, `THR-077`,
+`THR-078`), `docs/user/pseudonymisierung.md`; [`ADR-0027`](../../adr/0027-pseudonymisierung-im-framework.md) (nur
+Treffer zu `REKEY_VAULT`),
+[`ADR-0077`](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md) und
+[`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+nur dem Titel nach (Muster der Hinnahme).
+
+**Nummernblock dieses Slice:** `THR-090` bis `THR-094`, `SEC-111` bis `SEC-115`, `E2E-056` bis `E2E-058`,
+ADR-Vorschläge ADR 0087 und ADR 0088; keine Nummer ist vergeben, weil der Architect zuerst entscheidet.
+
+**Ausgang je Finding** (Stand dieser Fortschreibung):
+
+| Finding | Ausgang | Träger | Zustand |
+|---|---|---|---|
+| NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commit `e547f95a` |
+| NS2-M-2 | gemindert, wartet auf das Lastenheft | Satz in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) | **nicht umgesetzt:** verlangt eine Änderung des Lastenhefts (Option 1 unten) |
+| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | offen, bis der Architect eine der Optionen wählt | dieser Slice (`in-progress`); kein neuer Slice | **nicht umgesetzt:** Register und Spec bleiben unverändert (Anweisung: Entscheidung vor der Spec-Änderung) |
+
+Beide Wachstumswege sind **ein** Mechanismus (eine Kette, ein Kettenkopf, ein Ereignis je Abweisung); ein Ausgang
+„akzeptiert" per ADR trägt nicht, weil die Kette ohne Grenze wächst (§1).
+
+**NS2-M-2, Optionen (Lastenheft-Änderung):** Die Liste in
+[`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) ist abschließend;
+`IssuerRejectionPort` steht nicht darunter, `SPEC-300` Nr. 3 f) führt ihn. Eine Spec-Änderung allein behebt es nicht.
+
+1. **Eine Klausel in der Ausnahmeliste:** „die Erfassung einer Abweisung am Aussteller, die ohne Sicherheitskontext
+   den Mandanten, soweit der Aufrufer einen nennt, als Eingabe nimmt". Ändert das Lastenheft (Draft; eigene, reviewte
+   Änderung, Historie, Version). Trade-off: eine Zeile, Spec und Sicht bleiben.
+2. **Den Port mit Sicherheitskontext:** Der Adapter bildet einen Kontext aus dem abgewiesenen Principal. Trade-off:
+   der Kontext trägt dann einen unverifizierten Mandanten, den `SPEC-042` ausschließt; widerspricht dem Zweck der
+   Abweisung.
+3. **Die Erfassung aus dem Driving Port nehmen** (Adapter ruft einen Treiber im Kern ohne Port). Trade-off: der
+   Adapter braucht eine zweite Schnittstelle, `ISO-09` ist nicht mehr der Vertragsfall eines Ports.
+
+Empfehlung: **Option 1.**
+
+**NS2-M-1 und Klasse, Optionen der Minderung des Wachstums.** Das Lastenheft sagt: „Jede Abweisung am Aussteller steht
+im Audit der Installation"
+([`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary, a));
+Glossar und [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) führen die
+abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten als Ereignisse der Installation
+([`LH-FA-37`](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) verlangt für sie selbst nichts, nur für
+vorhandene Mandanten); [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) a)
+und b) verlangen append-only und 12 Monate online, ohne regulatorische Frist unbegrenzt. Jede Option, die ein Ereignis
+je Abweisung ersetzt, ändert damit
+[`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (und
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar); **keine Option
+wächst ohne Lastenheft-Änderung zu schließen**, außer die Option 0.
+
+0. **Hinnahme** (Muster ADR 0081 und ADR 0077). Keine Änderung. Trade-off: Der Ausgang trägt nicht (Kette ohne Grenze,
+   Stau am Kettenkopf mit Initialisierung und Aufbewahrung); nicht empfohlen.
+1. **Obergrenze je Fenster mit Sammelereignis:** je Aussteller und Fenster (Vorschlag 1 Stunde) die ersten N
+   (Vorschlag 100) Abweisungen einzeln, danach ein Sammelereignis je Fenster mit Anzahl und Zeitbereich, ohne
+   Principal; ein Zähler (Metrik) zählt jede. Gleiche Regel für die Mandantenverwaltung gegen nicht vorhandene
+   Mandanten (Schlüssel: Aussteller des Principals). Wachstum höchstens (N+1) je Aussteller und Fenster, unabhängig
+   vom Angreifer, weil die Aussteller konfiguriert sind. Verlust: Principal und Mandant der Abweisungen oberhalb N.
+   Lastenheft: [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und
+   Boundary („Jede Abweisung … steht im Audit" wird „… steht im Audit, oberhalb der Grenze je Fenster als Anzahl"),
+   [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar. Zählerstand
+   je Fenster in der Transaktion, die den Kettenkopf ohnehin sperrt.
+2. **Zusammenfassung je Principal und Fenster ohne feste Obergrenze:** ein Ereignis je Aussteller, Principal und
+   Fenster mit Anzahl, erstem und letztem Zeitpunkt. Behält, wer es war. Wachstum: Principals × Fenster, also vom
+   Aussteller bestimmt und nicht vom Angreifer begrenzt (ein Aussteller mit vielen Principals, ein Angreifer mit
+   vielen Mandantenkennungen im Aufruf bleibt in einem Ereignis, weil der Mandant nicht im Schlüssel steht); die
+   Kennungen der angefragten Mandanten gehen verloren. Lastenheft wie Option 1.
+3. **Zähler statt Ereignis** für Abweisungen gegen nicht vorhandene Mandanten (Mandantenverwaltung) und ungültige
+   `tenantId`; die Abweisung am Aussteller bleibt je Aufruf, aber nur bis N je Fenster wie Option 1. Metrik und
+   Protokoll tragen den Rest. Verlust: Nachweis des Versuchs gegen einen nicht vorhandenen Mandanten in der Kette,
+   ohne Manipulationserkennung. Lastenheft:
+   [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar, dazu wie
+   Option 1.
+
+Empfehlung: **Option 1 für beide Wege** — ein Mechanismus, ein Parameter-Paar (N, Fenster), Wachstum je Aussteller
+begrenzt, der Verlust (Principal oberhalb N) ist benannt und über Zähler und die ersten N je Fenster eingegrenzt, und
+der Nachweis, dass geprobt wurde, bleibt in der Kette. Option 2 lässt das Wachstum beim Aussteller; Option 3 trennt
+die zwei Wege und lässt Spuren aus der Kette.
+
+**Folge einer Wahl (nicht umgesetzt):** je Weg eine Bedrohung im Register (`THR-090`, `THR-091`), Pflichtfälle
+(`SEC-111` bis `SEC-113`, `E2E-056`), Änderung in `SPEC-300` Nr. 2 e) und Nr. 11, `SPEC-301` Nr. 4, `SPEC-352` Nr. 6,
+`SPEC-123` (Aktion des Sammelereignisses), dazu Lastenheft. **ADR-Vorschläge** (der Architect schreibt sie): ADR 0087
+— Obergrenze der Ereignisse für Abweisungen am Aussteller und gegen nicht vorhandene Mandanten (Schärft `SPEC-352`,
+`ARC-056`; Bezug [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
+Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar); ADR 0088 — der Zwischenzustand der
+Schlüsselumstellung zählt nicht als Fehlversuch (Schärft `SPEC-241`; Bezug
+[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute); Trigger: der
+Prozess-Adapter für Läufe entfällt oder ein Lauf bleibt über `PSEUDONYM_KEY_CHECK_INTERVAL` hinaus ohne umgestellte
+Instanz beobachtet).
+
+**Gegenbeispiel zu NS2-M-3:** Eine Umsetzung, die einen Versuch auf der Instanz mit dem früheren Schlüssel zählt,
+lässt `PSEUDO-E2E-017` (g) nach der achten Übernahme in `QUARANTINED` enden und damit rot. Gesehen wurde das nicht:
+kein Code, kein Lauf des Falls (der Fall braucht Code und Testumgebung). Belegt ist allein, dass `make
+docs-check-host` die Festlegung und die Fälle als Dokument annimmt.
 
 ## 4. Trigger
 
