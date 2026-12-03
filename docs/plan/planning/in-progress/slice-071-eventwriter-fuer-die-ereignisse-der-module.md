@@ -151,6 +151,14 @@ dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition (zweiter Liefer-Punkt der DoD)
+  ist nicht gebaut: `RulePackageReader` und `RuleChecker` tragen den Auslöser nicht (§3, „Benannt statt gebaut“);
+  gebaut und gefallen ist das Objekt aus der Nachricht (`EventTriggerTest`) — **Ausgang:** Rückführung nach §4, Träger
+  entscheidet der Planner.
+- `ProcessKernel.start` verlässt sich auf `subjectId ?: return` für ein Ereignis ohne Objekt; die Mutation, die den
+  Rückgabewert streicht, färbt keinen Fall rot (`ProcessKernelTest`): Heute liest der Weg allein
+  `ObjectChanged.v2`, das immer ein Objekt hat, und der Typfilter hält jeden anderen Typ vor dem Guard ab —
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
