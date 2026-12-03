@@ -102,6 +102,29 @@ Kein Code, keine Testdatei, kein Eingriff in `spec/specification.md` und `spec/l
 - Die Diagramme folgen der Form der vorhandenen Zustandsdiagramme und Sequenzen der Sicht (Mermaid, Zeilen ≤ 120
   Zeichen).
 
+**Stand der Umsetzung:** Zwei Sequenzdiagramme stehen in `spec/architecture.md` unter „4. Sequenz-Diagramme“, nach der
+Sequenz der Provisionierung und vor `ARC-004`, je als Abschnitt `Use-Case` zu
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Drift-Prüfung und Drift-Policy;
+Entscheidung über einen quarantänierten Auftrag), ohne neue Kennung. Das Worker-Bild von `ARC-008` und die Prosa von
+`ARC-043` verweisen mit je einem Satz auf sie; die Kante `DRIFT_CHECK` und die Zustandsdiagramme bleiben unverändert.
+Die Prosa unter den Diagrammen verlinkt die Abschnitte in der Form von `slice-077`. Der Frische-Marker `Letzte
+Änderung` steht auf `2026-12-03`; `spec/specification.md` und das Lastenheft sind unberührt.
+
+**Gegenlesen der Kanten** (jede Nachricht gegen ihre tragende Stelle):
+
+| Ablauf | Kanten | Tragende Stelle |
+|---|---|---|
+| Drift | `runDue DRIFT_CHECK`, Prüfung je Paar aus Ziel und Abbildung | `SPEC-531` Tabelle und Nr. 1, `SPEC-183` |
+| Drift | `readState` je Paar mit verifiziertem Auftrag, `listAccounts` als Vollinventar, Teilmenge nie Istzustand | `SPEC-450` Nr. 8, `SPEC-140` c) |
+| Drift | `DRIFT_REPORTED` außerhalb der Abbildung bei jeder Ausprägung, Zielobjekte unverändert | `SPEC-138` Nr. 6, `SPEC-182`, `SPEC-123` g) |
+| Drift | `RECONCILE_MANAGED`: neuer Auftrag in `PENDING` mit neuer Command-ID, `DRIFT_DETECTED`, Rückführung über `RECONCILING` mit `apply` | `SPEC-119` Nr. 3 (Schluss), `SPEC-182`, `SPEC-123` g) |
+| Drift | `REPORT_ONLY`: nur auditiert, kein Auftrag | `SPEC-119` Nr. 3 (Schluss), `SPEC-182` |
+| Entscheidung | Berechtigung `provisioning.order.decide`, `ACCESS_DENIED` mit `REJECTED` bei vorhandenem Auftrag | `SPEC-483` Nr. 1 und Nr. 5, `SPEC-119` Nr. 3 a) |
+| Entscheidung | Version, dann Zustand, ohne Audit-Ereignis | `SPEC-483` Nr. 5 |
+| Entscheidung | Bedingung entscheidender Handlungen, eigene Person, bei `RESUME` `PROVISIONING_RESUME_REJECTED`, je `REJECTED` | `SPEC-119` Nr. 3 b), c), e), `SPEC-348` Nr. 2 und Nr. 3 |
+| Entscheidung | `RESUME` nach `RECONCILING`, beide Zähler zurück, zuerst lesen; `DISCARD`; `RENEW` in einer Transaktion mit `RENEWED` | `SPEC-119` Nr. 3 (Übergänge, b), f)), `SPEC-123` e) |
+| Entscheidung | `resumeTarget`: Berechtigung zuerst, je Auftrag, Menge `RETRIES_EXHAUSTED`, überholt `REJECTED`, `ResumeResult` | `SPEC-483` Nr. 6, `SPEC-119` Nr. 3 d), `SPEC-219` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -134,9 +157,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
+- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** weiter offen,
+  ohne Träger im Slice: Das Risiko ist die Pflege der Sicht, die Regel „ein Diagramm der Sicht wird nach jeder Änderung
+  der Spezifikation gegen deren Stelle gelesen“ (`.claude/commands/implement-slice.md`) hält sie.
 - `slice-091` ändert die Zustandsdiagramme der Aufträge, auf die die Sequenz der Entscheidung verweist. — **Ausgang:**
-  bei Closure.
+  entfallen: `slice-091` liegt in `done/`; die Sequenz ist gegen `ARC-043` in seinem Stand gelesen
+  (`QUARANTINED → RECONCILING`, `QUARANTINED → DISCARDED`).
+- **Lücken der Spezifikation**, die die Zeichnung gefunden hat; keine steht im Diagramm, keine ändert die Sicht, und die
+  Spezifikation bleibt unberührt. — **Ausgang:** weiter offen, Träger ist ein Punkt für den Operator und `w1` (kein
+  neuer Slice aus diesem Lauf; Nummern vergibt `w1`):
+  1. **Ereignis bei `REPORT_ONLY` und verwaltetem Zielobjekt:** `SPEC-119` Nr. 3 sagt „bleibt es bei der
+     Auditierung“, `SPEC-123` g) nennt `DRIFT_DETECTED` allein mit dem neuen Auftrag als `objectRef`, den es hier nicht
+     gibt, und `DRIFT_REPORTED` allein mit der Abbildung. Welches Ereignis die Abweichung trägt, ist offen; das
+     Diagramm schreibt „nur auditiert“.
+  2. **Feld `drift` bei `DRIFT_DETECTED`:** `SPEC-123` a) sagt, `drift` stehe nur bei `DRIFT_REPORTED`, g) gibt
+     `drift { ... }` für beide Ereignisse. Das Diagramm nennt das Feld nicht.
+  3. **Atomarität und Handelnder der Drift-Ereignisse:** Ob `DRIFT_DETECTED` und das Anlegen des neuen Auftrags in einer
+     Transaktion entstehen und wer `actor` ist, sagt `SPEC-123` g) nicht (e1 deckt a) bis e)). Das Diagramm zeigt
+     keine Reihenfolge.
+  4. **Ausgang der Drift-Prüfung bei gescheitertem Lesen:** `SPEC-140` c) sagt, eine Teilmenge gelte nie als Istzustand;
+     was mit dem Aufruf von `DRIFT_CHECK` danach geschieht (erneut fällig, Befund), legt `SPEC-531` nicht fest.
+  5. **Zwei Bedeutungen von „Paar“:** `SPEC-531` Nr. 1 meint „Paar aus Ziel und Abbildung“, `SPEC-450` Nr. 8 „Paar mit
+     verifiziertem Auftrag“ (Identität und Ziel). Das Diagramm führt beide Wörter getrennt.
+  6. **Atomarität von `PROVISIONING_DECISION` bei `RESUME` und `DISCARD`:** Für `RENEW` steht „in einer Transaktion“;
+     für die beiden anderen sagt `SPEC-123` e) es nicht ausdrücklich (die Einleitung von „Ergebnis-Audit“ sagt
+     „atomar mit der Zustandsänderung“ für Ausgänge von Aufträgen). Das Diagramm schreibt „eine Transaktion“
+     allein bei `RENEW`.
+  7. **Sammel-Wiederaufnahme, Einzelheiten:** Ob für einen überholten Auftrag ein `PROVISIONING_DECISION` mit `REJECTED`
+     entsteht (`SPEC-119` Nr. 3 d) nennt nur die Antwort), und welchen Fehlercode je Auftrag eine verfehlte Bedingung
+     nach `SPEC-348` Nr. 2 trägt (`SPEC-483` Nr. 6 c) nennt drei Codes ohne `IDENTITY_CONTEXT_MISSING`). Das Diagramm
+     nennt das Ereignis für den überholten Auftrag nicht.
+  8. **Neuberechnungsaufträge:** Wiederaufnahme und Verwerfen eines quarantänierten Neuberechnungsauftrags (`SPEC-004`
+     f) und l), Berechtigung `recalculation.resume`, `RECALCULATION_DECISION`) zeigt dieser Slice nicht als Sequenz; sie
+     stehen in der Prosa von `ARC-003`, und die Sequenz folgt dem Plan (`ARC-043`, `ARC-006`, `PROVISIONING_DECISION`).
+     Ob sie eine eigene Sequenz bekommen, entscheidet der Operator.
 
 ## 7. Closure-Notiz
 
