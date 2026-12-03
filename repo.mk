@@ -104,6 +104,11 @@ contract-test: ## Faelle der Driven Ports aus dem Testkit gegen Testdoubles, Ber
 contract-test: | test
 GATE_CHECKS += contract-test
 
+.PHONY: contract-test-probe
+
+contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen einen Stub statt Gradle, ohne Netz und Docker — KEIN Gate
+	@bash tools/repo/contract-test-probe.sh
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.

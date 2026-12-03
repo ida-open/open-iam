@@ -16,16 +16,16 @@
 # Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
-# `contract` faehrt die Tests des Testkits (Projekt blf-testing) ohne Stempel auf der JDK `default`; die Umgebungsvariable
-# OPENIAM_CONTRACT_BERICHT nennt das Verzeichnis, in das die Faelle ihren Bericht schreiben (SPEC-081). Aufrufer ist
-# tools/repo/contract-test.sh.
+# `contract` faehrt die Tests des Testkits (Projekt blf-testing) ohne Stempel auf der JDK `default`; die
+# Umgebungsvariable OPENIAM_CONTRACT_BERICHT nennt das Verzeichnis, in das die Faelle ihren Bericht schreiben
+# (SPEC-081). Aufrufer ist tools/repo/contract-test.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
 # Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
 # tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
-# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung`, `contract` und `solid` holen nichts aus dem Netz: HTTP und
-# HTTPS des Wrappers zeigen auf einen geschlossenen Port.
+# `test`, `version`, `durchstich`, `keycloak`, `ganzer-weg`, `messung`, `contract` und `solid` holen nichts aus dem
+# Netz: HTTP und HTTPS des Wrappers zeigen auf einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
 # die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner

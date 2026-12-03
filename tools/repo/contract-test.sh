@@ -3,11 +3,13 @@
 # Aufruf: contract-test.sh
 # Zusage: tools/repo/gradle.sh contract faehrt die Tests des Testkits (Projekt blf-testing); der Test ContractGateTest
 # fuehrt die Faelle jedes registrierten Ports gegen dessen vertragskonformes Testdouble aus und schreibt den Bericht
-# build/reports/contract-test/contract-test.json (gate, status, befunde[] mit ruleId, modul, ergebnis, exceptionId) und
-# contract-test.xml (JUnit). Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot sieht,
-# ist ein Befund.
+# build/reports/contract-test/contract-test.json (gate, status, befunde[] mit ruleId, portId, modul, ergebnis, art,
+# teil, exceptionId) und contract-test.xml (JUnit). Ein Test des Testkits, der einen Fall unter eingespielter
+# Verletzung nicht rot sieht, ist ein Befund.
 # Exit 0: Bericht PASS und Gradle gruen. Exit 1: ein Fall FAIL, oder Gradle rot bei Bericht PASS. Exit 2: der Bericht
-# fehlt oder traegt keinen Status PASS oder FAIL (kein Fall lief, Uebersetzung oder Gradle scheitern vor dem Bericht).
+# fehlt oder traegt keinen Status PASS oder FAIL (kein Fall lief, ein Fall war nicht beobachtbar — Frist oder nicht
+# erreichbare Infrastruktur, Status ERROR —, Uebersetzung oder Gradle scheitern vor dem Bericht).
+# Probe der Zweige: tools/repo/contract-test-probe.sh (make contract-test-probe).
 # Kopplung: der Bericht entsteht in blf/testing/blf-testing/src/test (ContractGateTest) ueber die Umgebungsvariable
 # OPENIAM_CONTRACT_BERICHT; Aufruf von Gradle in tools/repo/gradle.sh (Kommando contract).
 set -euo pipefail
@@ -39,6 +41,7 @@ FAIL)
 	exit 1
 	;;
 *)
+	grep '"ergebnis":"FAIL"' "$json" >&2 || true
 	echo "contract-test: Status $status ist weder PASS noch FAIL" >&2
 	exit 2
 	;;
