@@ -30,23 +30,25 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
          * Kanonischer Inhalt eines Ereignisses mit `previousHash`, ohne `eventHash`; `rulePackageId` und
          * `rulePackageVersion` gehen ein, wo das Ereignis sie führt (SPEC-123 a)), `governance`, wo es nicht leer ist.
          */
-        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any?> = rulePackage(draft) + governance(draft) + mapOf(
-            "tenantId" to draft.tenantId.value,
-            "auditId" to draft.auditId.toString(),
-            "actor" to mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId),
-            "action" to draft.action,
-            "objectRef" to mapOf(
-                "kind" to draft.objectRef.kind,
-                "typeId" to draft.objectRef.typeId,
-                "id" to draft.objectRef.id,
-                "version" to draft.objectRef.version,
-            ),
-            "occurredAt" to draft.occurredAt.toString(),
-            "correlationId" to draft.correlationId,
-            "outcome" to draft.outcome,
-            "reasonCode" to draft.reasonCode,
-            "previousHash" to previousHash,
-        )
+        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any?> = rulePackage(draft) +
+            governance(draft) +
+            mapOf(
+                "tenantId" to draft.tenantId.value,
+                "auditId" to draft.auditId.toString(),
+                "actor" to mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId),
+                "action" to draft.action,
+                "objectRef" to mapOf(
+                    "kind" to draft.objectRef.kind,
+                    "typeId" to draft.objectRef.typeId,
+                    "id" to draft.objectRef.id,
+                    "version" to draft.objectRef.version,
+                ),
+                "occurredAt" to draft.occurredAt.toString(),
+                "correlationId" to draft.correlationId,
+                "outcome" to draft.outcome,
+                "reasonCode" to draft.reasonCode,
+                "previousHash" to previousHash,
+            )
 
         private fun rulePackage(draft: AuditEventDraft): Map<String, Any?> =
             if (draft.rulePackageId == null) {

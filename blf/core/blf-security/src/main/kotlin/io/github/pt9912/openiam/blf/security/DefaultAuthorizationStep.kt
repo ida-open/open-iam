@@ -21,13 +21,13 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 
 /**
- * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage der
- * `PolicyPort`. `FAILED` weist mit seinem Code ab, `DENY` mit `ACCESS_DENIED`; `HIDE` gilt allein bei `attribute.read`,
- * bei jeder anderen Aktion wie `FAILED` mit `POLICY_UNAVAILABLE`; `FAILED` mit einem anderen Code als
+ * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage
+ * der `PolicyPort`. `FAILED` weist mit seinem Code ab, `DENY` mit `ACCESS_DENIED`; `HIDE` gilt allein bei
+ * `attribute.read`, bei jeder anderen Aktion wie `FAILED` mit `POLICY_UNAVAILABLE`; `FAILED` mit einem anderen Code als
  * `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` ebenso (SPEC-382 Nr. 1 b)).
  *
- * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt allein
- * den Principal.
+ * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt
+ * allein den Principal.
  */
 class DefaultAuthorizationStep(
     private val tenants: TenantRegistry,
