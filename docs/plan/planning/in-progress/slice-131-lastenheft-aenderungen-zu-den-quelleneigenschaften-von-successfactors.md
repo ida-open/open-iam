@@ -21,8 +21,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Ziel:** Das Lastenheft trägt die drei Entscheidungen des Menschen zu dem, was der Adapter von SAP SuccessFactors
 liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl und die Zone des Tags des Laufs.
-Alle drei sind Änderungen des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump;
-die nächste Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety).
+Alle drei sind Änderungen des Lastenhefts (Draft, Stand vor der Änderung 0.96.0) und damit eine eigene, reviewte
+Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe (0.97.0, §4), der Plan legt sie nicht
+fest (`harness/README.md` §Safety).
 Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review
 `docs/reviews/2026-12-03-slice-102.md` (F-3, F-4) und Verifikation
 `docs/reviews/2026-12-03-slice-102-verifikation.md` (V-3); die Fragen heißen in
@@ -100,6 +101,7 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
       keine Änderung.
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
+      Hinweis: Die Nummer 0.97.0 gilt, wenn dieser Slice zuerst in den Hauptzweig kommt (§6).
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
@@ -127,8 +129,8 @@ der reine `git mv` (`AGENTS.md` §3.3).
 
 **Start** (`open` → `next`): Der Operator hat O-1, O-2 und O-3 entschieden, je Punkt mit der gewählten Option —
 beobachtbar als Entscheidung in einer Review-Notiz oder in diesem §4 nachgetragen — **und** der Version-Bump des
-Lastenhefts (Stand 0.93.0) ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`; bis
-dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
+Lastenhefts (Stand vor der Änderung 0.96.0) ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der
+Slice in `open/`; bis dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
 
 **Entscheidung (Start erfüllt):** Quelle: Operator, Freigabe „126–129, 131“ vom 2026-12-03 über NATS; gewählt gilt je
 Punkt die Empfehlung des Architects im Wortlaut des Vorschlags: O-1 Option 1, O-2 Option 1, O-3 Option 1. Der
@@ -153,6 +155,34 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - O-2 Option 1 nimmt den Rest „verborgenes `endDate`“ hin: Austritte bleiben aus, ohne Fehler und ohne Bericht. —
   **Ausgang:** weiter offen; Träger `THR-061` im Register mit `residualRisk` hoch, die Entscheidung des Security Owners
   trägt die Roadmap-Zeile `wave-008-release`.
+- Der Zweig `slice-129` trägt im Kopf des Lastenhefts ebenfalls 0.97.0; beim Merge kollidieren Kopf und letzte
+  Historienzeile. — **Ausgang:** entfallen mit Reihenfolge: Dieser Slice kommt zuerst als 0.97.0 in den Hauptzweig,
+  `slice-129` bumpt danach neu; Träger ist der Koordinator beim Merge.
+- Lesart-Fragen an den Operator aus Review und Zweitlesen
+  (`docs/reviews/2026-12-03-slice-131.md`, `docs/reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md`); der Wortlaut
+  des Lastenhefts bleibt bis zur Antwort unverändert. Jede ist **weiter offen**; Träger: Entscheidung des Operators und
+  die Zeile gleicher Kennung im Drift-Log der Roadmap; Trigger: die Antwort des Operators, dann folgt ein Slice der
+  Lastenheft-Änderung ab `slice-148`. Keine neue Slice-Datei.
+  - `LF-131-1` (O-2, Schutzschwellen): ob „das zählen die Schutzschwellen nicht“ allein den ausbleibenden Austritt bei
+    verborgenem Enddatum meint („ihr“ ist doppeldeutig) oder auch verborgene abgebildete Felder, für die bisher
+    „begrenzt durch die Schutzschwellen“ stand, und ob das eine Abschwächung der Zusage aus
+    [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) ist,
+    die über
+    [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) a) und d) erreichbar
+    bleibt.
+  - `LF-131-2` (O-2, Aufzählung): ob „Kennzeichen“ in der Aufzählung `isECRecord` oder das Kennzeichen des Bewerbers
+    meint, und ob bei einem nicht lesbaren Enddatum der Lauf scheitert („fehlt eine dieser Eigenschaften“) oder kein
+    Austritt entsteht („ein verborgener Wert kann wie ein leerer wirken“).
+  - `LF-131-3` (Akzeptanzkriterien): Kriterien zur Zone des Tags des Laufs (Boundary kurz nach lokaler Mitternacht, Tag
+    bei Beginn oder beim Lesen des Laufs), zum Scheitern bei fehlender fester Eigenschaft und zum Eintritt vom
+    vorrangigen Verhältnis; ob „sofort der neuen Zone“ nach einer Änderung der Zone (nur in §1 dieses Plans, nicht im
+    Lastenheft) zugesagt wird; ob der Tag der Übernahme beim Connector
+    ([LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel)) im Lastenheft
+    steht.
+  - `LF-131-4` (Nachzug der Spezifikation nach der Antwort, ohne Slice-Datei): `SPEC-358` Nr. 1 nennt eine Lesart, weil
+    das Lastenheft keine Zone nenne, und stimmt nach 0.97.0 nicht mehr; `SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4,
+    `SPEC-231`, `SF-E2E-018` und die Historie der Spezifikation tragen dieselbe Lesart; `SPEC-506` Nr. 9 und `THR-061`
+    sind enger als das Lastenheft (nur `endDate`). Träger: Nachzug der Spezifikation nach der Antwort des Operators.
 
 ## 7. Closure-Notiz
 
