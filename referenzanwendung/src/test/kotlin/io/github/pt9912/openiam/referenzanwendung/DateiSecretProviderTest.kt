@@ -102,7 +102,8 @@ class DateiSecretProviderTest {
 
     @Test
     fun `eine fehlende, eine nicht lesbare und eine nicht UTF-8 Datei lassen resolve ohne Wert scheitern`() {
-        val invalid = directory.resolve("bytes.json").also { Files.write(it, byteArrayOf(0x7b, -1, -2, 0x7d)) }
+        val bytes = "{\"password\":\"".toByteArray() + byteArrayOf(-1, -2) + "\"}".toByteArray()
+        val invalid = directory.resolve("bytes.json").also { Files.write(it, bytes) }
 
         assertUnavailable("fehlende Datei", SecretKind.PASSWORD, directory.resolve("fehlt.json"))
         assertUnavailable("Verzeichnis", SecretKind.PASSWORD, directory)
@@ -122,6 +123,7 @@ class DateiSecretProviderTest {
             "Text vor dem Schluessel" to (leak + "\n" + own.keyPem to own.certificatePem),
             "Kette ohne Block" to (own.keyPem to leak),
             "Kette ohne Zertifikat" to (own.keyPem to own.keyPem),
+            "Kette nur Leerraum" to (own.keyPem to " \n"),
             "Zertifikat unlesbar" to (own.keyPem to garbageCertificate),
             "Text hinter der Kette" to (own.keyPem to own.certificatePem + leak),
         )
