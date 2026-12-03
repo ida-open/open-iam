@@ -5432,7 +5432,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 Die Adapter-Module des Frameworks (SPEC-107) binden die folgenden Produkte; welche davon die Referenzanwendung bindet,
 steht in SPEC-187 (SPEC-283 Nr. 2). Der BLF-Kern und die IAM-Module der Anwendungsschicht kennen keines davon (SPEC-061,
 SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Das Framework liefert
-keine Komposition (SPEC-101); die Bestückung der Referenzanwendung steht in SPEC-187.
+keine Komposition (SPEC-101): Die Bestückung der Referenzanwendung, auch ihrer weiteren Komposition, steht in SPEC-187,
+die einer anderen Komposition bestimmt die Anwendung. Nr. 1 bis 5 nennen je Port das Produkt und was ohne Adapter
+gilt, Nr. 6 die übrigen Adapter.
 1. **Web-Framework:** keines im Framework. Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht an einem
    Web-Framework; den REST-Driving-Adapter einer Komposition setzt das Web-Framework um, das die Komposition wählt, die
    Referenzanwendung mit Ktor (SPEC-187 Nr. 1). Die Integrationen für Spring Boot und Micronaut (SPEC-432) sind Adapter
@@ -5440,23 +5442,34 @@ keine Komposition (SPEC-101); die Bestückung der Referenzanwendung steht in SPE
 2. **Persistenz:** über den Persistenzadapter `blf-persistence-postgresql` (SPEC-107), den Adapter für PostgreSQL; sein
    Dialekt (SPEC-254 Nr. 3) ist eine feste Eigenschaft des Adapters. Das Framework bindet die Persistenz der Anwendung
    über die `UnitOfWork` und die Persistenz-Ports ein (SPEC-441, SPEC-446) und ist nicht auf ein Produkt festgelegt. Ein
-   Adapter für ein anderes Datenbankprodukt gehört nicht zur Lieferung; ihn schreibt ein Anwender selbst (SPEC-299), und
-   er gilt, sobald er die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale
+   Adapter für ein anderes Datenbankprodukt gehört nicht zur Lieferung; ihn schreibt ein Anwender selbst (SPEC-299). Er
+   weist seine Konformität mit den Port-Contract-Fixtures (SPEC-078) nach; sein Schema leitet er selbst ab und führt nie
+   DDL aus, und beides prüfen die Fixtures nicht (SPEC-299 Nr. 3). Eine Installation hat genau eine transaktionale
    Datenhaltung für Objekt-, Auftrags-, Outbox- und Audit-Speicher; die Mandanten der Installation und die Services
    einer Komposition aus mehreren Services teilen sie, und nur so bleibt der Audit-Append in der Transaktion der
    Mutation (SPEC-122, SPEC-222 Nr. 1).
 3. **Messaging:** Apache Kafka (`blf-messaging-kafka`, SPEC-430) und NATS (`blf-messaging-nats`, SPEC-431) für den
    Outbox-Relay und die Zustellung der Ereignisse hinter dem produktneutralen Vertrag nach SPEC-429; keiner ist
-   bevorzugt. Ist kein Messaging-Adapter gebunden, verwendet das Framework die persistente lokale Queue und braucht
-   keinen Broker (SPEC-026).
+   bevorzugt. Ein Prozess bindet höchstens einen Adapter, und alle Prozesse einer Installation verwenden denselben
+   Broker (SPEC-429 Nr. 1); das Framework vergleicht das nicht. In einer Installation, die keinen Broker nutzt,
+   verwendet das Framework ohne Adapter die persistente lokale Queue und braucht keinen Broker (SPEC-026, SPEC-492); in
+   einer Installation, die einen Broker nutzt, stellt ein Prozess ohne Adapter nicht zu (SPEC-492 Nr. 7 b)).
 4. **Workflow-Engine:** Temporal, ausschließlich im Adapter-Modul `blf-process-temporal` als
    Driven Adapter hinter dem Prozess-Port für die Ausführung von Prozessinstanzen (SPEC-454). Status, Idempotenz und
    Fortsetzung der Instanz bleiben nach SPEC-124 maßgeblich; der Zustand der Engine ersetzt sie nicht. Ist kein
-   Prozess-Adapter gebunden, führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge
-   im selben Commit, SPEC-026); der Prozesskern `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
+   Prozess-Adapter gebunden, führt ein Worker des Frameworks die Instanzen aus; die Instanz ist der persistente Auftrag
+   und entsteht im Commit ihres Auslösers (SPEC-454 Nr. 7). Alle Prozesse einer Installation, die Instanzen anlegen oder
+   ausführen, binden denselben Adapter oder keinen; das Framework vergleicht das nicht. Der Prozesskern `blf-process`
+   enthält keine konkrete Workflow-Engine (SPEC-107).
 5. **Ablage außerhalb der Datenhaltung:** über den Adapter `blf-archive-postgresql` (SPEC-411) in eine eigene
    PostgreSQL-Datenbank, getrennt von der Datenhaltung nach Nr. 2; ein Adapter für eine andere Ablage gehört nicht zur
-   Lieferung und gilt, sobald er die Port-Contract-Fixtures (SPEC-078) besteht.
+   Lieferung und weist seine Konformität mit den Port-Contract-Fixtures (SPEC-078) nach. Dass ein eigener Adapter
+   außerhalb der wiederherzustellenden Datenhaltung ablegt, prüfen diese nicht, und das System prüft es nicht
+   (SPEC-411 Nr. 3).
+6. **Übrige Adapter:** `blf-observability-otel` bindet OpenTelemetry mit dem Export per OTLP (SPEC-455, SPEC-132),
+   `blf-security-oidc` den OIDC-Standard (SPEC-109), `blf-spring-boot-starter` und `blf-micronaut` die Frameworks, deren
+   Namen sie tragen (SPEC-432); die Quell-Adapter binden CSV-Dateien (SPEC-358) bzw. SAP SuccessFactors (SPEC-506), die
+   Connectoren je ein Provisionierungsziel (SPEC-137).
 
 ### SPEC-429 — Messaging-Port: Vertrag und Adapter
 Technische Ausführung von
@@ -6205,8 +6218,8 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    - d) **Vertrauensanker:** Den Trust Store legt der Betreiber schreibgeschützt ab (SPEC-251 Nr. 27).
 
    Unterstützt das Ziel gegenseitige Authentisierung (mTLS), wird sie verwendet (SPEC-141 Nr. 3); am Broker gilt mTLS
-   oder eine gleichwertige Service-Authentisierung (SPEC-298 Nr. 3). Private Schlüssel und Client-Zertifikate bezieht
-   das Framework über den Port `SecretProvider` (SPEC-095 f)).
+   oder eine gleichwertige Service-Authentisierung (SPEC-430 Nr. 5, SPEC-431 Nr. 6). Private
+   Schlüssel und Client-Zertifikate bezieht das Framework über den Port `SecretProvider` (SPEC-095 f)).
 8. **Erweiterungen und Verhalten:** Die Erweiterung Extended Master Secret (RFC 7627) wird in TLS 1.2 angeboten; eine
    Neuverhandlung erfolgt nur nach RFC 5746, und eine vom Client eingeleitete Neuverhandlung weist ein Endpunkt ab, den
    das System terminiert. Heartbeat (RFC 6520), `truncated_hmac` und die TLS-Kompression werden nicht verwendet; Early
@@ -8428,7 +8441,7 @@ der Policy und das Testkit hat in jedem Release seine Testumgebung und seine E2E
 | `blf-archive-postgresql` | Eigene PostgreSQL-Testinstanz der Ablage neben der Testdatenbank (SPEC-086) | E2E-025, E2E-026 (SPEC-085), beide Läufe |
 | `blf-security-oidc` | Keycloak-Testinstanz als Issuer (SPEC-117) | KC-E2E-001, KC-E2E-002 (SPEC-117), beide Läufe |
 | `blf-observability-otel` | OpenTelemetry Collector als Test-Empfänger (SPEC-132) | E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7), beide Läufe |
-| `blf-messaging-kafka` | Broker der weiteren Komposition und Testaufbau mit Kafka, je drei Broker (SPEC-298 Nr. 3) | E2E-002, E2E-005 (SPEC-085), `MSG-E2E-001` bis `MSG-E2E-010` (unten), Lauf `distributed` |
+| `blf-messaging-kafka` | Broker der weiteren Komposition und Testaufbau mit Kafka, je drei Broker (SPEC-187 Nr. 10) | E2E-002, E2E-005 (SPEC-085), `MSG-E2E-001` bis `MSG-E2E-010` (unten), Lauf `distributed` |
 | `blf-messaging-nats` | Eigener Testaufbau mit drei NATS-Servern im Cluster (JetStream, TLS) und Testdatenbank | `MSG-E2E-001` bis `MSG-E2E-010` (unten) |
 | `blf-process-temporal` | Workflow-Engine der weiteren Komposition (SPEC-298 Nr. 4) | E2E-004, E2E-005 (SPEC-085), `PRC-E2E-001` (unten), Lauf `distributed` |
 | `blf-spring-boot-starter` | Testaufbau mit Spring Boot und Testdatenbank | `START-E2E-001` bis `START-E2E-004` (unten) |
@@ -18561,7 +18574,7 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 3. **Dialekt:** Der Dialekt des Persistenzadapters `blf-persistence-postgresql` ist PostgreSQL; er ist eine feste
    Eigenschaft des Adapters und kein Parameter, und die Spaltentypen je Typ des Formats stehen in SPEC-470 Nr. 4. Jeder
    Persistenzadapter gibt seinen Dialekt an. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt
-   mit eigener Zuordnung der Spaltentypen und gilt nach SPEC-298 Nr. 2, sobald er die Port-Contract-Fixtures besteht.
+   mit eigener Zuordnung der Spaltentypen und weist seine Konformität nach SPEC-298 Nr. 2 nach.
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
 
@@ -19026,7 +19039,7 @@ Framework.
 ### SPEC-187 — Referenzbestückung der Referenzanwendung
 Die Referenzanwendung nutzt die folgenden Produkte. Der BLF-Kern und die IAM-Module der Anwendungsschicht kennen keines
 davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Die
-Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen steht in SPEC-298.
+Produktbindung der Adapter-Module steht in SPEC-298; die Bestückung einer anderen Komposition bestimmt die Anwendung.
 1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) der Referenzanwendung
    (SPEC-298 Nr. 1).
 2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-postgresql` (SPEC-107) in der
@@ -19149,7 +19162,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 2. **Rolle im E2E:** Sie ist die Testanwendung des Laufs `embedded` (SPEC-086) und die Anwendung der Anwendungs- und
    Adapter-E2E (SPEC-090, SPEC-155, SPEC-234, SPEC-317, SPEC-344), darunter die Governance-E2E und die
    Active-Directory-E2E; Principals melden sich in ihr über den Identity Provider nach SPEC-335 an. Sie bildet in jedem
-   Release die Basiskomposition und die weitere Komposition, diese mit den Produkten nach SPEC-298 und mit dem
+   Release die Basiskomposition und die weitere Komposition, diese mit den Produkten nach SPEC-187 und mit dem
    Kubernetes-Deployment (SPEC-086). Die Szenarien laufen in der Basiskomposition und in jeder weiteren Komposition
    (SPEC-121 Nr. 3), mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug, wo das Szenario sie nennt
    (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090). Abbildung und Erstübernahme ihrer Ziele
@@ -19519,3 +19532,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Fälle zum Hinweis auf Überschneidung: eigene Referenzen je Mandant und Ziel in `LDAP-E2E-021` und `LDAP-E2E-022`, Such-Basis in Übergabe (3) von `LDAP-E2E-021`, abgewiesene Übergabe, scheiternde Übernahme und entfernter Stand in `LDAP-E2E-023` (SPEC-152, SPEC-501 Nr. 10) |
 | 2026-12-03 | Port `ProvisioningTarget`: `TGT-CT-12` führt den abgewiesenen Wert im ersten Fall je Ziel als `notApplicable` nach der Tabelle in SPEC-452 Nr. 2 l); bei `keycloak` ist ein fehlendes Feld kein Grund dafür im dritten bis achten Fall (SPEC-450 Nr. 10) |
 | 2026-12-03 | Port `ProvisioningTarget`: `TGT-CT-12` im ersten Fall allein bei `azure` und `kubernetes` `notApplicable`; `jdbc:postgresql` `ACCOUNTS_AND_ROLES` führt den Fall wie `aws-identity-center` und `vault` (SPEC-450 Nr. 10, SPEC-452 Nr. 2 l)) |
+| 2026-12-03 | Produktbindung der Adapter: Ohne Adapter gelten lokale Zustellung und Ausführung allein in einer Installation ohne Broker, alle Prozesse binden denselben Broker bzw. Prozess-Adapter, und das Framework vergleicht das nicht; ein eigener Adapter weist seine Konformität mit den Fixtures nach, die Schema, DDL und Ablageort nicht prüfen; neu Nr. 6 für die übrigen Adapter; Verweise auf den tragenden Abschnitt bei Typabbildung, Transportabsicherung, Testmatrix, Referenzbestückung und Referenzanwendung (SPEC-298 Nr. 2 bis Nr. 6, SPEC-254 Nr. 3, SPEC-187, SPEC-283 Nr. 2) |

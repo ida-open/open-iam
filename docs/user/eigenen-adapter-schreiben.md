@@ -31,7 +31,10 @@ Für `SecretProvider`, `AuditKeyProvider`, `LookupKeyProvider`, `CursorKeyProvid
 ihn ([Besonderheiten je Port](#nachschlagen-besonderheiten-je-port)).
 
 Ein Adapter ist **austauschbar**: Kern und IAM-Module bleiben unverändert, auch für die Mandanten. Dieselben Typmodule
-und Regelpakete laufen mit Ihrem Adapter wie mit dem mitgelieferten, sobald er die Vertragsfälle besteht.
+und Regelpakete laufen mit Ihrem Adapter wie mit dem mitgelieferten, sobald er die Vertragsfälle besteht. Was die
+Fälle nicht prüfen, bleibt Ihre Sache: das Schema und das DDL eines
+[Datenbankprodukts](#ein-anderes-datenbankprodukt-anbinden) und dass ein eigener Ablageort außerhalb der Datenhaltung
+liegt.
 
 ## Port, Modul und Vertrag finden
 
