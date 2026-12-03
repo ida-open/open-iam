@@ -2687,9 +2687,9 @@ Spezifikation zum Diagramm: [SPEC-300](specification.md#spec-300--mandantenkonte
 
 Ein Mandant ([`ARC-073`](#arc-073)) trägt genau einen Zustand aus `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` und
 `DELETED`; zulässig sind nur die Übergänge des Diagramms ([SPEC-301](specification.md#spec-301--mandantenverwaltung)
-Nr. 2) und einer: Nach einem Restore setzt das Framework einen Mandanten, den das Löschprotokoll als gelöscht
-ausweist, nach `DELETION_PENDING` (Nr. 7). Gesperrt ist der Mandant in `SUSPENDED` und `DELETION_PENDING`, und
-`DELETED` ist der Endzustand; der Mandantensatz bleibt bestehen.
+Nr. 2) und einer: Nach einem Restore setzt das Framework einen Mandanten, den das Löschprotokoll als gelöscht ausweist
+und den der wiederhergestellte Stand nicht als `DELETED` führt, nach `DELETION_PENDING` (Nr. 7). Gesperrt ist der
+Mandant in `SUSPENDED` und `DELETION_PENDING`, und `DELETED` ist der Endzustand; der Mandantensatz bleibt bestehen.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%

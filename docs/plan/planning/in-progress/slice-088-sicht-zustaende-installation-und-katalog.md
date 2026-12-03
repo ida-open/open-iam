@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung).
 
 **Berührte Spec-Stellen:** `SPEC-301` Nr. 1 und Nr. 2 · `SPEC-027` · `SPEC-008` · `SPEC-347` Nr. 2 d) · `ARC-073` ·
-`ARC-025` · `ARC-090`
+`ARC-025` · `ARC-090` · `SPEC-041` f) und g) · `SPEC-301` Nr. 3 d), Nr. 5 und Nr. 7 · `SPEC-347` Nr. 3 bis Nr. 6
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-088.
 
