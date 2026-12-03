@@ -46,7 +46,8 @@ Ausgang in der Spezifikation.
   Frist unbegrenzt. Die Kette wächst ohne Grenze, und am Kettenkopf stauen sich auch die Ereignisse der
   Initialisierung und der Aufbewahrung. Das Bedrohungsregister nennt dafür keinen Ausgang; `SPEC-300` Nr. 11 nennt
   allein geteilte Betriebsmittel.
-- **`THR-047`, dieselbe Klasse wie NS2-M-1.** Abgewiesene Aufrufe gegen nicht vorhandene Mandanten lassen die Kette der
+- **Kette der Installation, Klasse NS2-M-1, ohne Eintrag im Bedrohungsregister.**
+  Abgewiesene Aufrufe gegen nicht vorhandene Mandanten lassen die Kette der
   Installation unbegrenzt wachsen: Jede abgewiesene Aktion der Mandantenverwaltung gegen einen nicht vorhandenen
   Mandanten erzeugt ein `TENANT_CHANGE` mit `REJECTED` in der Kette der Installation (`SPEC-301` Nr. 4, `SPEC-352`
   Nr. 6), mindestens 12 Monate aufbewahrt, ohne regulatorische Frist unbegrenzt (`SPEC-123`). Grenze: `ARC-056`
@@ -77,7 +78,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1, `THR-047`): Das Bedrohungsregister führt
+- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Das Bedrohungsregister führt
       jede mit einem der drei Ausgänge (gemindert, akzeptiert mit ADR, offen); bei „gemindert“ mit Pflichtfall.
 - [ ] NS2-M-2: Die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
