@@ -7531,9 +7531,10 @@ echten Adapter aus;
 - b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27`, `SEC-30`, `SEC-80` und `SEC-82` für
   den OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
 - c) `SEC-07`, `SEC-08`, `SEC-66` und `SEC-72` sind für jede weitere Komposition der Referenzanwendung (`distributed`)
-  verpflichtend, `SEC-86`, `SEC-89` und `SEC-99` ebenso; `SEC-71`, `SEC-72`, `SEC-08` und `SEC-17` für die Verbindung `broker`
-  laufen außerdem je Messaging-Adapter an seinem Testaufbau (SPEC-307); `SEC-10` ist ein Supply-Chain-/Architekturreview
-  für die gemeinsame JVM mit prüfbarem Nachweis, **kein technisch durchführbarer Sandbox-Escape-Test**.
+  verpflichtend, `SEC-86`, `SEC-89` und `SEC-99` ebenso; `SEC-71`, `SEC-72`, `SEC-08` und `SEC-17` für die Verbindung
+  `broker` laufen außerdem je Messaging-Adapter an seinem Testaufbau (SPEC-307); `SEC-10` ist ein
+  Supply-Chain-/Architekturreview für die gemeinsame JVM mit prüfbarem Nachweis, **kein technisch durchführbarer
+  Sandbox-Escape-Test**.
 - d) Für die Basiskomposition wird Replay/Idempotenz zusätzlich im Rahmen von `SEC-07E` auf lokaler Outbox/Worker-Ebene
   geprüft.
 - e) `SEC-12` prüft die Mandantentrennung in einer Installation mit mehreren Mandanten (SPEC-300) und `SEC-31` die

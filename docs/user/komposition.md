@@ -641,7 +641,7 @@ Leserecht fehlt der Auftrag in `list`, und `resume` und `discard` sind `ACCESS_D
 `DISCARDED`, und kein Aufruf nimmt ihn wieder auf. Beides steht im Audit als `RECALCULATION_DECISION` (`RESUMED`
 bzw. `DISCARDED`).
 
-**Grenze der Wiederaufnahme:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
+**Grenze:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
 Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
 
 **Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach

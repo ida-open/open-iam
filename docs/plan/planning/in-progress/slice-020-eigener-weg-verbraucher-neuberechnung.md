@@ -142,7 +142,7 @@ dasteht.
   dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern“ nennt keine Ausnahme; `SPEC-492` Nr. 8 lässt
   einen ausdrücklich erklärten Verbraucher zu. Verdikt des Architects (dritte Möglichkeit des Konflikt-Pfads): Die
   Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter offen; Träger:
-  Lastenheft-Change (Vorschlag: neuer Punkt in
+  Lastenheft-Change, Punkt D in
   [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md), Entscheid
   des Operators); Wortlaut-Vorschlag: „Ausgenommen ist ein Verbraucher, den die Komposition bei der Initialisierung
   ausdrücklich erklärt; er empfängt über den Broker.“ Bis dahin ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation
@@ -157,20 +157,20 @@ dasteht.
   Recht, kein Konto, keine Zuordnung auf einem Wert, den die Regel nicht mehr ergibt). — **Ausgang:** entfallen; kein
   Change des Lastenhefts nötig. `E2E-050` in der Release-Stufe prüft eine Festlegung der Spezifikation, keine Zusage des
   Lastenhefts.
-- Die Nummern `THR-077`, `THR-078`, `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050` und die ADR-Nummern 0082 und 0083 waren zum
-  Stand `5b377dbd` frei. [slice-018](slice-018-bedrohungsmodell-zustellung-ports.md) (Bedrohungen zur Zustellung im
-  Prozess und zur Liste der Neuberechnungsaufträge) kann dieselben Nummern nehmen;
-  [slice-105](../open/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt Zustandsbilder an `ARC-003` an. —
-  **Ausgang:** weiter offen; Träger: der später nach `main` integrierende Lauf vergibt neu, die Slices bleiben
-  unverändert.
+- Die Nummern `THR-077`, `THR-078`, `SEC-99`, `SEC-100` und die ADR-Nummern 0082 und 0083 folgen auf die Nummern, die
+  `main` mit [slice-018](slice-018-bedrohungsmodell-zustellung-ports.md) und slice-010 trägt (`THR-076`, `SEC-98`,
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md));
+  `E2E-049` und `E2E-050` waren frei. [slice-105](../open/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt
+  Zustandsbilder an `ARC-003` an. — **Ausgang:** entfallen; kein Doppelter im Bestand (geprüft am Stand von `main` bei
+  der Integration), die Sicht bleibt dem späteren Slice zum Abgleich.
 - Der Wert nach dem Verwerfen bleibt unbestimmt, wenn weder eine Eingabe sich ändert noch eine Person ihn bestätigen
   kann (keine eingebundene Identitätsverwaltung, unbekannte Urheber). — **Ausgang:** akzeptiert ohne Folge-Slice
   (Entscheid des Architects): fail-closed und im Anwenderdokument genannt; Träger: der Trigger von
   [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md).
 
 Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): `THR-077` und
-`THR-078` sind gemindert (`SEC-99`, `E2E-049` bzw. `SEC-100`, `E2E-050`). Hingenommen vorgeschlagen sind die abweichenden
-Erklärungen der Instanzen und der erklärte Verbraucher, der die übrigen aufhält, in
+`THR-078` sind gemindert (`SEC-99`, `E2E-049` bzw. `SEC-100`, `E2E-050`). Hingenommen vorgeschlagen sind die
+abweichenden Erklärungen der Instanzen und der erklärte Verbraucher, der die übrigen aufhält, in
 [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md), und das
 Verwerfen eines Auftrags durch einen Berechtigten zu Unrecht in
 [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md). Beide ADRs sind
