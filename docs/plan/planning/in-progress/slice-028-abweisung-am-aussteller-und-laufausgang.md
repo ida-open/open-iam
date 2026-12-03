@@ -87,30 +87,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Der Plan (§3) führt jede mit dem Ausgang
+- [x] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Der Plan (§3) führt jede mit dem Ausgang
       „offen“ und dem Träger
       [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
       b). Eintrag im Bedrohungsregister und Lastenheft-Gleichstand zu den Wachstumswegen: weiter offen, Träger
       [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
-- [ ] NS2-M-2: Der Plan (§3) führt die Ausnahmeliste von
+      **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht Register und Lastenheft.
+- [x] NS2-M-2: Der Plan (§3) führt die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
       Verträge mit dem Ausgang „offen“ und dem Träger
       [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
       a). Lastenheft-Gleichstand: weiter offen, Träger
       [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
-- [ ] NS2-M-3: Spezifikation und Anleitung nennen, was ein Versuch auf einer noch nicht umgestellten Instanz für den
+      **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht die Lastenheft-Änderung.
+- [x] NS2-M-3: Spezifikation und Anleitung nennen, was ein Versuch auf einer noch nicht umgestellten Instanz für den
       Lauf bedeutet, mit Pflichtfall.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`, soweit sich beschriebenes Verhalten ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`, soweit sich beschriebenes Verhalten ändert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -304,13 +306,14 @@ dasteht.
   [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-2 und die zwei Wachstumswege (NS2-M-1) hängen an der Lastenheft-Änderung. — **Ausgang:** weiter offen,
   Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
-- NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze, Trigger „ein Betreiber meldet
-  stehendes `processed`“). — **Ausgang:** gemindert durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die
-  Grenze bleibt benannt. Das Dauer-Nichtnennen braucht keine ADR: Es ist eine Grenze der Zusage mit Trigger, kein
-  Ausgang „akzeptiert“ einer Bedrohung.
+- NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze). — **Ausgang:** gemindert
+  durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die Grenze bleibt benannt, ihr Trigger „ein Betreiber
+  meldet stehendes `processed` bei `REKEY_VAULT`“ steht in der Zeile `wave-005-iam` der
+  [Roadmap](roadmap.md), weil dieser Plan mit dem Move zum Zeitdokument wird. Das Dauer-Nichtnennen braucht keine ADR:
+  Es ist eine Grenze der Zusage mit Trigger, kein Ausgang „akzeptiert“ einer Bedrohung (Entscheidung des Architects).
 - Ein fehlgeschlagener Aufruf des Providers oder des Tresors und die Siegelungsgrenze zählen weiter als Versuch,
   kein eigener Fall (benannte Grenze; `SPEC-241` Nr. 2 b)). — **Ausgang:** gemindert durch die Zählregel; kein Fall
-  prüft es.
+  prüft es, die Grenze ist benannt, ihr Trigger ist derselbe der Zeile `wave-005-iam`.
 
 ## 7. Closure-Notiz
 
@@ -326,12 +329,60 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Slice liefert allein Spezifikation, Fälle und Anleitung; es gibt keinen Produktcode im
+  Diff. Der Architect hat die zwei Optionen zur Lastenheft-Änderung vor der Closure entschieden (Option 1), der
+  Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+  liegt in `open/`. Review ([Review](../../../reviews/2026-12-03-slice-028.md), w2, Stand `04caecba`) und Verifikation
+  ([Verifikation](../../../reviews/2026-12-03-slice-028-verifikation.md), w3, Stand `f8e4fe89`) liefen auf anderen
+  Maschinen als der Bau (w1). Spec-Commits `fe2cc105`, `98b8c2f5`, `859a4d26`; `make gates` ist im Closure-Arbeitsbaum
+  mit dem Inhalt der Closure grün (Exit 0).
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-8 (6 MEDIUM, 2 LOW; dazu 4 INFO): Auslöser der Ausnahme galt dem einen Schlüsselzweck, der Fall dem
+    anderen (F-1); zwei Zählregeln ohne Vorrang (F-2); das Dauer-Nichtnennen ohne benannte Grenze (F-3); `slice-129`
+    fehlte als Träger (F-4); zwei DoD-Zeilen sagten zu, was §3 als „nicht umgesetzt“ führte (F-5); Option 1 begrenzt die
+    Rate, nicht die Summe (F-6); Zitat und Übergang `RUNNING` nach `PENDING` (F-7, F-8). Eingearbeitet.
+  - Verifikation M-1 (§1 hinter §3), L-1 (Plan beschreibt die Spec falsch), L-2 (Fall (g) ohne die Siegelzeile), L-3 (§6
+    ohne Punkt zu Providerfehler und Siegelungsgrenze), I-2, I-3, I-4: eingearbeitet bis `4256451e`. I-6 (der Trigger
+    stand allein im Plan) ist mit dieser Closure getragen: Halbsatz in der Zeile `wave-005-iam` der Roadmap.
+  - **Nicht gelaufen:** Kein Fall von `PSEUDO-E2E-014` oder `-017` (g) ist gefahren; er braucht Code und Testumgebung.
+    Belegt ist allein, dass das Doku-Gate Festlegung und Fälle annimmt. Träger der Pflichtfälle: Zeile `wave-005-iam`
+    der Roadmap.
+  - **Weiter offen:** NS2-M-2 und die zwei Wachstumswege (NS2-M-1, Klasse): Register, Lastenheft und Spezifikation
+    zum Wachstum warten auf die Freigabe der Lastenheft-Änderung durch den Operator; Träger
+    [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Deshalb
+    sind die DoD-Zeilen 1 und 2 eingeschränkt gesetzt: gebaut sind Plan, Ausgang und Träger.
+  - **Benannte Grenzen mit Trigger, keine Bedrohungsausgänge, keine ADR:** Dauer-Nichtnennen (Lauf bleibt `PENDING`)
+    und Providerfehler/Siegelungsgrenze zählen als Versuch; Trigger: ein Betreiber meldet stehendes `processed` bei
+    `REKEY_VAULT`, geführt in der Roadmap, Zeile `wave-005-iam`.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-028.md) (0 HIGH, 6 MEDIUM, 2 LOW, 4 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-028-verifikation.md) (0 HIGH, 1 MEDIUM, 3 LOW, 6 INFO). Die
+  Closure ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Folge-Slices:**
+  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+  **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; der Slice ändert Spezifikation und Anleitung,
+  ein Wert für End-Nutzer entsteht erst mit dem Code.
+- **Risiken aus §6:** (1) Verlust von Nachweisen durch eine Begrenzung: weiter offen, Träger `slice-129`. (2)
+  Lastenheft-Änderung zu NS2-M-2 und NS2-M-1: weiter offen, Träger `slice-129`. (3) Lauf bleibt `PENDING`: gemindert,
+  benannte Grenze, Trigger in der Roadmap (`wave-005-iam`). (4) Providerfehler und Siegelungsgrenze zählen als Versuch:
+  gemindert, benannte Grenze, derselbe Trigger.
+- **Beobachtungs-Register** (Zähler folgen den Evidence-Dateien; nichts gesetzt): sieben vorhandene Klassen zitiert, je
+  `evidence/slice-028.md`:
+  [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md),
+  [`BEO-ALL/zusage-ohne-prueffall`](../observations/BEO-ALL/zusage-ohne-prueffall/observation.md),
+  [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md),
+  [`BEO-ALL/kopf-des-plans-hinter-diff-und-dod`](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/observation.md),
+  [`BEO-ALL/uebergebener-befund-ohne-traeger`](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/observation.md),
+  [`BEO-ALL/dod-sagt-ungebautes-zu`](../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md) und
+  [`BEO-ALL/auslassung-ohne-benennung`](../observations/BEO-ALL/auslassung-ohne-benennung/observation.md). Alle stehen
+  schon auf `verkörpert`; keine neue Klasse.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Der Trigger einer
+  benannten Grenze steht nicht allein im Slice-Plan; mit dem Move nach `done/` wird der Plan Zeitdokument. Die Closure
+  setzt den Trigger als Halbsatz in die Zeile der Roadmap, deren Welle die Stelle liest (I-6). Eine Zählregel mit
+  Ausnahme je Zweck nennt Auslöser, Vorrang und Fall für jeden Zweck (`MAC`, `VAULT`) einzeln (F-1, F-2, I-2).
+  Verkörpert wurde davon nur der Träger dieses Falls (Halbsatz der Roadmap); keine Datei einer Regel. **Benannte
+  Lücke:** Für das Dauer-Nichtnennen gibt es kein Signal außer dem stehenden `processed`; ein Sensor dafür steht nicht
+  in der Spezifikation. **Beobachtung:** Wer §3 nach einem Befund nachzieht, zieht §1 und §6 nicht von selbst nach
+  (M-1, L-3).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
