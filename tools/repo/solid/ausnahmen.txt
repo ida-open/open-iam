@@ -1,6 +1,5 @@
 # Ausnahmen von make solid-check nach SPEC-080; Form und Pruefung in tools/repo/solid-check.sh.
 # exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue
-AUS-004|MAX_CYCLOMATIC_COMPLEXITY|blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-005|MAX_CYCLOMATIC_COMPLEXITY|iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-006|MAX_CYCLOMATIC_COMPLEXITY|referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064
 AUS-007|MAX_LINES_PER_FUNCTION|referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/Steuerung.kt|operator|Bestand vor dem Gate, Umbau in slice-064|operator|2027-03-31|slice-064

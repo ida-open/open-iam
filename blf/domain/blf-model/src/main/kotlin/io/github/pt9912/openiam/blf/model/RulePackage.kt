@@ -199,25 +199,38 @@ object RulePackageReader {
         val effectPath = "$path.effect"
         val effect = obj(fields["effect"] ?: throw PackageFormatException(effectPath, "fehlt"), effectPath)
         val kind = str(effect, "kind", effectPath)
-        if (kind == "DECIDE") {
-            known(effect, setOf("kind", "decision", "explanation"), effectPath)
-            val decision = str(effect, "decision", effectPath).also { matches(it, CONSTANT, "$effectPath.decision") }
-            val explanation = str(effect, "explanation", effectPath)
-            if (explanation.length !in 1..2000)
-                throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
-            val condition = fields["when"]?.let { expr(it, "$path.when") }
-            if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
-                throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
-            }
-            return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition)
-        }
+        if (kind == "DECIDE") return decideRule(fields, effect, ruleId, typeId, path)
         if ("when" in fields) throw PackageFormatException("$path.when", "allein bei DECIDE")
-        if (kind != "SET_CALCULATED_ATTRIBUTE") {
-            if (kind in setOf("REJECT", "REQUEST_ACTION")) {
-                throw PackageFormatException("$effectPath.kind", "$kind ist auf diesem Weg nicht unterstützt")
-            }
-            throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
+        if (kind != "SET_CALCULATED_ATTRIBUTE") unsupportedEffect(kind, effectPath)
+        return setCalculatedRule(effect, ruleId, typeId, effectPath)
+    }
+
+    private fun decideRule(
+        fields: Map<String, JsonValue>,
+        effect: Map<String, JsonValue>,
+        ruleId: String,
+        typeId: String,
+        path: String,
+    ): Rule {
+        val effectPath = "$path.effect"
+        known(effect, setOf("kind", "decision", "explanation"), effectPath)
+        val decision = str(effect, "decision", effectPath).also { matches(it, CONSTANT, "$effectPath.decision") }
+        val explanation = str(effect, "explanation", effectPath)
+        if (explanation.length !in 1..2000)
+            throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
+        val condition = fields["when"]?.let { expr(it, "$path.when") }
+        if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
+            throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
         }
+        return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition)
+    }
+
+    private fun setCalculatedRule(
+        effect: Map<String, JsonValue>,
+        ruleId: String,
+        typeId: String,
+        effectPath: String,
+    ): Rule {
         known(effect, setOf("kind", "attributeId", "value"), effectPath)
         val attributeId = str(effect, "attributeId", effectPath)
             .also { matches(it, IDENTIFIER, "$effectPath.attributeId") }
@@ -227,6 +240,13 @@ object RulePackageReader {
             throw PackageFormatException("$effectPath.value", "tiefer als MAX_EXPRESSION_DEPTH")
         }
         return Rule(ruleId, typeId, Effect.SetCalculated(attributeId, value))
+    }
+
+    private fun unsupportedEffect(kind: String, effectPath: String): Nothing {
+        if (kind in setOf("REJECT", "REQUEST_ACTION")) {
+            throw PackageFormatException("$effectPath.kind", "$kind ist auf diesem Weg nicht unterstützt")
+        }
+        throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
     }
 
     private fun expr(json: JsonValue, path: String): Expr {
@@ -293,38 +313,14 @@ object RulePackageReader {
         val fields = obj(json, path)
         known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
         val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
-        val triggerPath = "$path.trigger"
-        val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
-        known(trigger, setOf("eventType", "typeId", "change"), triggerPath)
-        if (str(trigger, "eventType", triggerPath) != OBJECT_CHANGED) {
-            throw PackageFormatException("$triggerPath.eventType", "auf diesem Weg allein $OBJECT_CHANGED")
-        }
-        val typeId = str(trigger, "typeId", triggerPath).also { matches(it, IDENTIFIER, "$triggerPath.typeId") }
-        val change = trigger["change"]?.let { strValue(it, "$triggerPath.change") }
-        if (change != null && change !in CHANGES)
-            throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
+        val trigger = trigger(fields, path)
         val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
             .mapIndexed { index, item -> step(item, "$path.steps[$index]") }
         if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
         steps.groupBy { it.stepId }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$path.steps", "stepId $it ist doppelt")
         }
-        steps.forEachIndexed { index, step ->
-            val later = steps.drop(index + 1).map { it.stepId }.toSet() + ProcessDefinition.END
-            val targets = when (step) {
-                is Step.EvaluateRule -> listOfNotNull(step.next)
-                is Step.ApplyCommand -> listOfNotNull(step.next)
-                is Step.Branch -> {
-                    val on = steps.take(index).firstOrNull { it.stepId == step.on }
-                    if (on !is Step.EvaluateRule)
-                        throw PackageFormatException("$path.steps[$index].on", "kein früheres EVALUATE_RULE")
-                    listOf(step.then, step.otherwise)
-                }
-            }
-            targets.firstOrNull { it !in later }?.let {
-                throw PackageFormatException("$path.steps[$index]", "Sprung auf $it ist kein späterer Schritt")
-            }
-        }
+        steps.forEachIndexed { index, step -> checkJumps(steps, index, step, path) }
         val maxAttempts = fields["retryPolicy"]?.let { policy ->
             val policyPath = "$path.retryPolicy"
             known(obj(policy, policyPath), setOf("maxAttempts"), policyPath)
@@ -340,7 +336,39 @@ object RulePackageReader {
                 "$policyPath.stepTimeoutSeconds",
             )
         }
-        return ProcessDefinition(id, Trigger(OBJECT_CHANGED, typeId, change), steps, maxAttempts, stepTimeout)
+        return ProcessDefinition(id, trigger, steps, maxAttempts, stepTimeout)
+    }
+
+    private fun trigger(fields: Map<String, JsonValue>, path: String): Trigger {
+        val triggerPath = "$path.trigger"
+        val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
+        known(trigger, setOf("eventType", "typeId", "change"), triggerPath)
+        if (str(trigger, "eventType", triggerPath) != OBJECT_CHANGED) {
+            throw PackageFormatException("$triggerPath.eventType", "auf diesem Weg allein $OBJECT_CHANGED")
+        }
+        val typeId = str(trigger, "typeId", triggerPath).also { matches(it, IDENTIFIER, "$triggerPath.typeId") }
+        val change = trigger["change"]?.let { strValue(it, "$triggerPath.change") }
+        if (change != null && change !in CHANGES)
+            throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
+        return Trigger(OBJECT_CHANGED, typeId, change)
+    }
+
+    /** Jeder Sprung des Schritts [step] an Stelle [index] nennt einen späteren Schritt oder `END`. */
+    private fun checkJumps(steps: List<Step>, index: Int, step: Step, path: String) {
+        val later = steps.drop(index + 1).map { it.stepId }.toSet() + ProcessDefinition.END
+        val targets = when (step) {
+            is Step.EvaluateRule -> listOfNotNull(step.next)
+            is Step.ApplyCommand -> listOfNotNull(step.next)
+            is Step.Branch -> {
+                val on = steps.take(index).firstOrNull { it.stepId == step.on }
+                if (on !is Step.EvaluateRule)
+                    throw PackageFormatException("$path.steps[$index].on", "kein früheres EVALUATE_RULE")
+                listOf(step.then, step.otherwise)
+            }
+        }
+        targets.firstOrNull { it !in later }?.let {
+            throw PackageFormatException("$path.steps[$index]", "Sprung auf $it ist kein späterer Schritt")
+        }
     }
 
     private fun step(json: JsonValue, path: String): Step {
