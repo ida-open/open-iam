@@ -1063,6 +1063,149 @@ Stand, dessen `sequence` nicht größer ist als die jedes je aktivierten Stands,
 späterer Stand mit anderem `packageId` den aktiven ab
 ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)).
 
+Die Aktivierung eines Stands eines Regelpakets eines Mandanten läuft über den Driving Port `RuleCatalogPort`
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) g)). Ihre Folgen für Instanzen und berechnete
+Attribute entstehen in ihrer Transaktion und wirken über Worker nach dem Commit:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant C as Aufrufer (Anwendung)
+  participant K as ARC-025 Katalog (RuleCatalogPort)
+  participant Y as ARC-082 Autorisierungsschritt
+  participant P as ARC-004 Process-Komponente (ActivationParticipant)
+  participant U as ARC-056 Audit
+  participant W as ARC-101 Worker des Kerns
+  participant J as ARC-003 Calculation-Komponente
+  rect rgb(241,245,255)
+    C->>K: activate(Kontext, packageId, version, digest)
+    K->>Y: rulepackage.activate, geprüft vor den Inhalten
+    K->>K: Digest, Installation, scope, Unterschriften gegen die Allowlist, Ersteller und Freigebender, sequence
+    alt berechtigt und Prüfung bestanden
+      Note over K,U: Transaktion der Aktivierung, Rechtezähler zuerst, Audit zuletzt, dazwischen ohne Reihenfolge
+      K->>K: aktiven Stand und höchste sequence per Compare-and-Set setzen, bisherigen Stand auf RETIRED
+      K->>P: activated, Abbrüche aus processAborts und Wirkbeginn festhalten
+      Note over K,P: je betroffenem Typ ein Aktivierungsauftrag, wenn neue oder geänderte Regeln berechneter Attribute
+      K->>U: RULE_PACKAGE_CHANGE mit ACTIVATED
+      K-->>C: aktiviert
+      Note over P,J: ab dem Commit kein Schritt der abzubrechenden Instanzen festgeschrieben, keine Activity gestartet
+      W->>P: runDue PROCESS_ABORT, betroffene Instanzen in Gruppen
+      P->>U: PROCESS_INSTANCE_ABORT je Instanz einmal, Instanz nach ABORTED
+      W->>J: runDue RULE_ACTIVATION, Aufgaben je Objekt in Gruppen anlegen
+    else abgewiesen
+      K->>U: RULE_PACKAGE_CHANGE mit REJECTED
+      K-->>C: Fehlercode, aktiver Stand unverändert
+    end
+  end
+```
+
+`activate` verlangt `rulepackage.activate`, geprüft vor den Inhalten
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) g) (4)). Die Prüfung von Digest, Installation,
+`scope`, beiden Unterschriften gegen die übernommene Allowlist und der Bedingungen an Ersteller und Freigebenden sowie
+die Reihenfolge der `sequence` weisen mit den Codes von e) ab; jede Abweisung lässt den aktiven Stand unverändert und
+wird als `RULE_PACKAGE_CHANGE` mit `REJECTED` erfasst
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) d) bis f) und h)). Die Aktivierung des schon
+aktiven Stands hat keine Wirkung ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f)). Für das
+Berechtigungsmodell gilt die Berechtigung nicht in dieser Form, und Pakete der Installation sind allein ihr Modell
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) g) (4)); beide führen keine Prozessdefinitionen
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 1).
+
+In der Transaktion der Aktivierung erhöht die Aktivierung den Rechtezähler als erste Anweisung, und der Kettenkopf des
+Audits wird zuletzt gesperrt
+([SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 6); die Kanten
+dazwischen zeigen keine Reihenfolge. Der Katalog setzt den aktiven Stand und die höchste je aktivierte `sequence` per
+Compare-and-Set und den bisher aktiven Stand auf `RETIRED`
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)). `ActivationParticipant` ruft
+`blf-catalog` in der Transaktion der Aktivierung eines Pakets eines Mandanten, und `blf-process` hält darin die
+Abbrüche und den Wirkbeginn fest ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
+[SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a) und Nr. 6). Aktiviert ein Regelpaket neue oder
+geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffenem Typ einen Aktivierungsauftrag an
+([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4).
+
+Ab dem Commit wird keine Transaktion eines Schritts der abzubrechenden Instanzen festgeschrieben und keine ihrer
+Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätestens durch den nächsten Schritt, Timer
+oder das nächste Ereignis, das sie träfe, genau einmal nach `ABORTED`, mit dem Ereignis `PROCESS_INSTANCE_ABORT`,
+dessen `actor` der aktivierende Principal ist ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
+c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt Aufgaben mit `causeId` gleich `packageId`
+und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
+abgeschlossen, wenn für jedes Objekt die Aufgabe angelegt ist
+([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im Prozess der Anwendung, im
+Systemkontext des Mandanten, nach dem Commit und nach der Initialisierung für jeden offenen Auftrag bzw. jeden Abbruch
+mit noch nicht beendeten Instanzen; in einem gesperrten Mandanten ruhen sie
+([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Mit einem Prozess-Adapter
+beendet das Framework die Ausführung in der Engine; maßgeblich ist der Datensatz
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 c)).
+
+Spezifikation zum Diagramm: [SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis),
+[SPEC-005](specification.md#spec-005--prozessdefinition),
+[SPEC-440](specification.md#spec-440--objekt--und-relationsports),
+[SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
+[`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation).
+
+### [ARC-056](#arc-056) — Prüfpunkt der Audit-Kette
+
+Die Audit-Komponente ([`ARC-056`](#arc-056)) hängt Ereignisse in einer Hash-Kette je Mandant und in einer Kette der
+Installation an und sichert den Kopf der Kette mit signierten Prüfpunkten. Den Signaturschlüssel erreicht sie über den
+Driven Port `AuditKeyProvider`; die privaten Schlüssel liegen außerhalb der Audit-Datenhaltung
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 6,
+[SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte)). Der Prüfpunkt entsteht so:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant W as ARC-101 Worker des Kerns
+  participant A as ARC-056 Audit-Komponente
+  participant K as Schlüsselverwaltung der Prüfpunkte (AuditKeyProvider)
+  participant O as ARC-058 ObservabilityPort
+  rect rgb(241,245,255)
+    W->>A: runDue AUDIT_CHECKPOINT, fälliger Prüfpunkt eines Mandanten oder der Installation
+    A->>A: Kettenkopf sperren, Kopf lesen
+    A->>K: keys, vor jedem Signieren
+    A->>K: sign mit dem gewählten Schlüssel des Bereichs
+    alt Schlüssel erreichbar, Signatur gelungen
+      A->>A: Prüfpunkt speichern, Ereignis AUDIT_CHECKPOINT anfügen
+      A->>O: Metrik blf.audit.checkpoint, Logeintrag INFO
+    else Schlüssel nicht erreichbar
+      Note over A: die Appends laufen weiter
+      A->>O: Ausfall als Befund, Metrik blf.audit.checkpoint.age, Logeintrag WARN je Versuch
+      loop im Abstand AUDIT_CHECKPOINT_RETRY, bis die Signatur gelingt
+        A->>K: keys und sign
+      end
+      Note over A: der nachgeholte Prüfpunkt deckt das Fenster ab, die Prüfung weist CHECKPOINT_OVERDUE aus
+    end
+  end
+```
+
+Ein Prüfpunkt je Mandant entsteht im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` (höchstens 24 Stunden), bei jedem Lauf des
+Aufbewahrungsverfahrens, nach einem Restore und mit dem Löschlauf des Mandanten
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 3), dazu
+unverzüglich, wenn der Betreiber `compromisedFrom` eines Schlüssels setzt (Nr. 6 a)); der Worker führt mit
+`AUDIT_CHECKPOINT` den fälligen Prüfpunkt aus, je Mandant oder für die Installation
+([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Die Erzeugung sperrt den
+Kettenkopf, liest den Kopf, signiert, speichert den Prüfpunkt und fügt das Ereignis `AUDIT_CHECKPOINT` an; sie ist
+damit selbst eine Audit-Aktion
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 2 d)). Das
+Framework liest `keys` vor jedem Signieren und signiert mit dem Schlüssel ohne `revokedAt` und `compromisedFrom`,
+dessen Gültigkeit `now` enthält, unter mehreren mit dem spätesten `validFrom`; gibt es keinen oder wirft `sign`, ist
+der Schlüssel nicht erreichbar ([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte)
+Nr. 2 und Nr. 3). Jeden Prüfpunkt meldet es zusätzlich über die Metrik `blf.audit.checkpoint` und einen Logeintrag der
+Stufe `INFO`; diese Meldung liegt außerhalb der Audit-Datenhaltung
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 2 e)).
+
+Fällt die Signatur zum Fälligkeitszeitpunkt aus, laufen die Appends weiter; das Framework wiederholt die Signatur im
+Abstand `AUDIT_CHECKPOINT_RETRY`, bis sie gelingt, meldet den Ausfall als Befund und über die Metrik
+`blf.audit.checkpoint.age` und, je gescheitertem Versuch, über einen Logeintrag der Stufe `WARN`; der nachgeholte
+Prüfpunkt deckt das Fenster ab, das die Prüfung als `CHECKPOINT_OVERDUE` ausweist. Nicht erreichbar ist auch der
+Schlüssel eines Mandanten, den der Betreiber noch nicht angelegt hat; die Schlüssel anderer Mandanten ersetzen ihn
+nie. Ein Lauf des Aufbewahrungsverfahrens entfernt bei nicht erreichbarem Schlüssel nichts und endet mit dem Befund
+`CHECKPOINT_SIGNING_UNAVAILABLE`
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 3).
+
+Spezifikation zum Diagramm:
+[SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte),
+[SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns).
+
 ### [ARC-058](#arc-058) — Weg der Telemetrie
 
 Der Kern meldet Telemetrie allein über den Driven Port `ObservabilityPort` ([`ARC-058`](#arc-058)); der OTLP-Adapter
@@ -2297,6 +2440,146 @@ und eine Position `LAPSED` zählt ab dem Entfall nie als überfällig, ein vorhe
 Spezifikation zum Diagramm: [SPEC-312](specification.md#spec-312--rezertifizierung),
 [SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung).
 
+Anlegen und Start einer Kampagne ([`ARC-079`](#arc-079)); eine angelegte Kampagne wird nicht geändert
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 und Nr. 7):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant M as Anlegende und Vorlegende (recertification.manage)
+  participant Z as Zustimmende (recertification.approve)
+  participant R as ARC-079 Rezertifizierung
+  participant Y as ARC-006 Policy
+  participant U as ARC-056 Audit
+  rect rgb(241,245,255)
+    M->>R: Kampagne anlegen
+    R->>R: Eingaben prüfen, danach prüfen, dass kein Prüfender der Anlegende selbst ist
+    R->>Y: je Prüfendem recertification.decide ausdrücklich erlaubt?
+    alt Eingaben, Benennung und Erlaubnis in Ordnung
+      R->>R: Kampagne in DRAFT anlegen
+      R->>U: RECERTIFICATION_CHANGE, Anlage
+    else abgewiesen
+      R->>U: RECERTIFICATION_CHANGE, abgewiesene Anlage
+    end
+    M->>R: start
+    alt autoRevoke nicht festgelegt
+      R->>R: DRAFT nach RUNNING, je Zuweisung und Zugriff des Umfangs eine Position OPEN
+      R->>U: RECERTIFICATION_CHANGE, Start
+    else autoRevoke festgelegt
+      R->>R: DRAFT nach PENDING, Vorlage mit startedBy
+      R->>U: RECERTIFICATION_CHANGE, Vorlage
+      Z->>R: previewStart
+      R-->>Z: gezeigter Umfang, previewDigest über den ganzen Umfang
+      alt APPROVE mit dem Digest dieses Stands
+        Z->>R: decideStart APPROVE mit previewDigest
+        R->>R: in einer Transaktion approvedBy setzen, Positionen anlegen, nach RUNNING
+        R->>U: RECERTIFICATION_CHANGE, Zustimmung
+      else Zustimmung abgewiesen
+        R->>U: RECERTIFICATION_CHANGE, abgewiesene Zustimmung, Kampagne bleibt PENDING
+      else Ablehnung
+        Z->>R: decideStart REJECT
+        R->>R: PENDING nach DRAFT
+        R->>U: RECERTIFICATION_CHANGE, Ablehnung
+      else Rücknahme
+        M->>R: withdrawStart, nur der Principal in startedBy
+        R->>R: PENDING nach DRAFT
+        R->>U: RECERTIFICATION_CHANGE, Rücknahme
+      else Fristende oder Restore
+        Note over R,U: durch das System PENDING nach DRAFT, Verfall der Vorlage, auditiert
+      end
+    end
+  end
+```
+
+Das Anlegen verlangt `recertification.manage` und erzeugt die Kampagne in `DRAFT`. Geprüft werden zuerst die Eingaben
+(`CAMPAIGN_INVALID`), danach, dass kein Prüfender der Anlegende selbst ist (`SELF_APPOINTMENT_REJECTED`), und zuletzt,
+dass die Policy jedem Prüfenden `recertification.decide` ausdrücklich erlaubt (`CAMPAIGN_INVALID` ohne Datensatz);
+eine abgewiesene Anlage ist auditiert ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 a), c) und d),
+[SPEC-314](specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) Nr. 4 a)). Der
+Start ohne `autoRevoke` führt von `DRAFT` nach `RUNNING` und legt je Zuweisung des Umfangs, die dann `SCHEDULED` oder
+`ACTIVE` ist, und je Zugriff des Umfangs, der dann besteht oder vorgemerkt ist, eine Position `OPEN` an; ohne Position
+ist die Kampagne `CLOSED` ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 b)).
+
+Mit `autoRevoke` führt der Start von `DRAFT` nach `PENDING`; die Zustimmende ruft vorher den Umfang ab, gefiltert auf
+das, was sie lesen darf, mit einer Prüfsumme über den ganzen Umfang
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 g)). `APPROVE` setzt in einer Transaktion `approvedBy`,
+legt die Positionen an und führt die Kampagne nach `RUNNING`; von gleichzeitiger Zustimmung, Ablehnung, Rücknahme und
+Verfall, auch dem am Fristende, wirkt genau einer (Compare-and-Set auf `version`). Eine abgewiesene Zustimmung,
+Ablehnung oder Rücknahme lässt den Zustand der Kampagne unverändert; die Rücknahme gehört allein dem Principal in
+`startedBy`. Der Verfall nach einem Restore führt `open-iam-governance` über `InitializationParticipant` aus, der am
+Fristende die Zeitsteuerung ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 a), b), c) und e),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 4).
+
+Entscheidung und Fristende einer laufenden Kampagne ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3,
+Nr. 4 und Nr. 8):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant P as Prüfende (recertification.decide)
+  participant S as Security Officer (recertification.escalation.decide)
+  participant R as ARC-079 Rezertifizierung
+  participant G as ARC-076 Zuweisungsschranke bzw. ARC-109 Zugriffsschranke
+  participant T as ARC-081 Zeitsteuerung der Governance
+  participant U as ARC-056 Audit
+  rect rgb(241,245,255)
+    P->>R: decide CONFIRM oder REVOKE über eine Position OPEN, vor deadline
+    R->>R: Prüfreihenfolge der Entscheidung, die erste Entscheidung gilt
+    alt CONFIRM
+      R->>R: Position CONFIRMED, Gültigkeit unverändert
+    else REVOKE
+      R->>G: Zuweisung bzw. Zugriff beenden mit RECERTIFICATION, mit Provisionierung
+      R->>R: Position REVOKED
+    end
+    R->>U: RECERTIFICATION_CHANGE, Entscheidung
+    T->>R: Fristende einer Kampagne in RUNNING, now ab deadline
+    Note over R,G: mit autoRevoke vorher Sperre des Mandanten und Restore prüfen
+    loop je Position OPEN
+      alt Zuweisung bzw. Zugriff beendet
+        R->>R: Position LAPSED
+      else autoRevoke ohne autoRevokeBlocked
+        R->>R: overdueAt setzen
+        R->>G: Entzug mit RECERTIFICATION
+        R->>R: Position REVOKED, decidedBy System
+      else
+        R->>R: overdueAt setzen, Position OVERDUE
+      end
+    end
+    alt keine Position OVERDUE
+      R->>R: Kampagne CLOSED
+    else eine Position bleibt OVERDUE
+      R->>R: Kampagne ESCALATED
+      R->>U: Ereignis der Eskalation und RecertificationEscalated.v1
+      S->>R: decide über eine Position OVERDUE, nicht über die eigene
+      R->>R: Kampagne CLOSED, sobald keine Position OPEN oder OVERDUE ist
+    end
+  end
+```
+
+Vor `deadline` entscheidet in `RUNNING` eine Position `OPEN` nur, wer in `reviewers` steht und dem die Policy
+`recertification.decide` ausdrücklich erlaubt; in `ESCALATED` entscheidet eine Position `OVERDUE` allein, wem die
+Policy `recertification.escalation.decide` ausdrücklich erlaubt. Die erste Entscheidung gilt (Compare-and-Set), und
+eine abgewiesene Entscheidung ist auditiert; `REVOKE` beendet die Zuweisung über die Schranke bzw. den Zugriff über
+`AccessGate` mit `RECERTIFICATION` in derselben Transaktion, mit Provisionierung und ohne Anfrage
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 a) bis c)).
+
+Ab `deadline` bearbeitet die Zeitsteuerung jede Kampagne in `RUNNING`: Eine Position `OPEN`, deren Zuweisung beendet
+ist, wird `LAPSED`; die übrigen erhalten `overdueAt` und werden bei `autoRevoke` ohne `autoRevokeBlocked` entzogen
+(`REVOKED`, `decidedBy` System), sonst `OVERDUE`. Bleibt eine Position `OVERDUE`, ist die Kampagne `ESCALATED`, mit
+dem Audit-Ereignis der Eskalation und `RecertificationEscalated.v1`; sonst ist sie `CLOSED`. Der zeitgesteuerte
+Fristablauf wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 4,
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 4 und Nr. 5). Jede Transaktion des
+Laufs an einer Kampagne mit `autoRevoke` sperrt zuerst den Rechtezähler und liest danach den Mandantensatz; ist der
+Mandant nicht `ACTIVE`, schreibt sie nichts, und liegt `deadline` in einer Sperre des Mandanten und fehlt
+`autoRevokeBlocked`, setzt sie es vor dem ersten Entzug. Bei einem Restore mit `RestoreNotice` setzt
+`open-iam-governance` es an jeder Kampagne mit `autoRevoke`, die nicht `CLOSED` ist; mit `autoRevokeBlocked` behandelt
+der Lauf die Kampagne wie ohne `autoRevoke` ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 8 a) bis c)).
+
+Spezifikation zu den Diagrammen: [SPEC-312](specification.md#spec-312--rezertifizierung),
+[SPEC-314](specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung).
+
 ### Use-Case: LH-FA-39 — Zugriffsanfrage
 
 ```mermaid
@@ -2892,6 +3175,66 @@ Spezifikation zum Diagramm: [SPEC-363](specification.md#spec-363--bestandsaufnah
 [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
 [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
 
+Die Anforderung und der Lauf einer Bestandsaufnahme ([`ARC-095`](#arc-095), [`ARC-098`](#arc-098)); der Lauf liest und
+schreibt nie ins Ziel ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 2 und Nr. 3):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant A as Anfordernder (inventory.run)
+  participant I as ARC-095 Bestandsaufnahme (InventoryPort)
+  participant D as ARC-013 Datenhaltung
+  participant U as ARC-056 Audit
+  participant W as ARC-098 Worker der Bestandsaufnahme
+  participant C as ARC-049 Provisionierungs-Port (ProvisioningTarget)
+  participant T as ARC-017 Zielsystem
+  rect rgb(241,245,255)
+    A->>I: request(targetId, commandId)
+    alt angenommen
+      I->>D: Lauf in RUNNING anlegen
+      I->>U: INVENTORY_RUN, Anforderung
+    else abgewiesen
+      I-->>A: Fehlercode, kein Lauf
+    end
+    W->>I: runDue INVENTORY_RUN, angeforderte Läufe, ruht im gesperrten Mandanten
+    loop alle Seiten des Ziels
+      I->>C: listAccounts mit serviceMatchValues und serviceExternalIds
+      C->>T: lesende Aufrufe
+      C-->>I: AccountPage
+    end
+    alt alle Seiten gelesen
+      I->>I: Konten einstufen
+      I->>D: in einer Transaktion Bericht des Ziels als Ganzes ersetzen, Lauf aus RUNNING nach COMPLETED
+      I->>U: INVENTORY_RUN, Abschluss
+    else Seitenfehler, erschöpfte Wiederholungen oder mehr als INVENTORY_MAX_ACCOUNTS Konten
+      I->>D: Lauf nach FAILED mit INVENTORY_FAILED, kein Eintrag, früherer Bericht bleibt
+      I->>U: INVENTORY_RUN, Scheitern
+    end
+  end
+```
+
+Die Anforderung verlangt `inventory.run`; ein Ziel eines anderen Mandanten ist `OBJECT_NOT_FOUND`, ein Ziel ohne
+freigegebene Abbildung `CONNECTOR_CONFIGURATION_INVALID`, und je Ziel ist höchstens ein Lauf `RUNNING`
+(`INVENTORY_RUN_ACTIVE`); die Anforderung legt den Lauf in `RUNNING` an, und ein Worker führt ihn aus, in einem
+gesperrten Mandanten ruht er ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 2); er ruft
+dafür `INVENTORY_RUN` über `IamBackgroundWorkPort`
+([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module)). Gelesen
+wird allein mit `listAccounts` und lesenden Operationen, alle Seiten; ein Seitenfehler, erschöpfte Wiederholungen oder
+mehr als `INVENTORY_MAX_ACCOUNTS` Konten enden in `FAILED` mit `INVENTORY_FAILED`, ohne dass ein Eintrag gespeichert
+wird, und der frühere Bericht bleibt ([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 3,
+[SPEC-140](specification.md#spec-140--paginierung-des-zielbestands) c)). Mit `COMPLETED` ersetzt eine Transaktion den
+Bericht des Ziels als Ganzes und setzt den Lauf nur aus `RUNNING` unter seiner `version` um
+([SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme) Nr. 8). Anforderung, Abschluss und Scheitern
+sind als `INVENTORY_RUN` auditiert, jede Änderung in ihrer Transaktion
+([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 3). Restore und das Entfernen des Ziels setzen einen Lauf in `RUNNING` auf `FAILED`; beides zeigt das
+Zustandsdiagramm oben.
+
+Spezifikation zum Diagramm: [SPEC-363](specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
+[SPEC-140](specification.md#spec-140--paginierung-des-zielbestands),
+[SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
+[SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module).
+
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
@@ -3192,6 +3535,84 @@ Aufruf `PSEUDONYMIZATION_RUN_STATE_INVALID`
 
 Spezifikation zum Diagramm: [SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
 [SPEC-484](specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung).
+
+Ein neuer Schlüssel steht in `keys` jeder Instanz, bevor `activeKeyId` auf einer ihn nennt: Der Betreiber führt ihn in
+der Schlüsselverwaltung ([`ARC-062`](#arc-062)) zuerst ein und aktiviert ihn in einem zweiten Schritt
+([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 3 d)). Das Framework erkennt
+jede Änderung am Bestand, den `keys` und `activeKeyId` nennen, und erfasst sie allein im Abgleich nach der
+Initialisierung und im Abstand `PSEUDONYM_KEY_CHECK_INTERVAL`; der Abgleich legt die Läufe an, die der Wechsel
+verlangt:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant B as Betreiber
+  participant K as ARC-062 Schlüsselverwaltung (PseudonymKeyProvider)
+  participant W as ARC-101 Worker des Kerns
+  participant R as ARC-061 Pseudonymisierung
+  participant D as ARC-013 Datenhaltung
+  participant U as ARC-056 Audit
+  rect rgb(241,245,255)
+    B->>K: neuen Schlüssel einführen, in keys jeder Instanz
+    B->>K: Schlüssel aktivieren, zweiter Schritt
+    W->>R: runDue PSEUDONYMIZATION_RUN, Abgleich des Schlüsselbestands
+    Note over R,D: je Mandant eine eigene Transaktion, Mandantensatz geteilt gesperrt
+    R->>K: keys und activeKeyId
+    R->>D: erfassten Stand fortschreiben, Compare-and-Set auf version
+    R->>D: Siegelzeile ändern oder anlegen, soweit nötig, unter ausschließlicher Sperre
+    R->>D: Läufe in PENDING anlegen, soweit die Änderung sie verlangt
+    R->>U: PSEUDONYM_KEY_CHANGE je Änderung
+    W->>R: runDue PSEUDONYMIZATION_RUN, fälliger Lauf
+    R->>D: Lauf mit Lease übernehmen, PENDING nach RUNNING
+    R->>U: PSEUDONYMIZATION_RUN, Anfang des Laufs
+    loop je Gruppe von PSEUDONYM_REKEY_BATCH_SIZE Objekten, je Gruppe eine Transaktion
+      R->>K: keys und activeKeyId
+      alt ein als gebraucht erfasster Schlüssel fehlt
+        R->>D: Versuch endet mit PSEUDONYMIZATION_UNAVAILABLE und zählt
+      else die Instanz nennt den erfassten aktiven Schlüssel nicht
+        R->>D: Gruppe freigeben, Lauf nach PENDING, der Versuch zählt nicht
+      else Bestand der Instanz passt
+        R->>K: Eintrag mit dem alten Schlüssel öffnen, mit dem aktiven VAULT-Schlüssel siegeln
+        R->>K: Suchschlüssel je lesbarem MAC-Schlüssel bilden
+        R->>D: reseal, Siegelung und Suchschlüssel des Eintrags ersetzen
+      end
+    end
+    R->>D: nach der letzten Gruppe Lauf COMPLETED
+    R->>U: PSEUDONYMIZATION_RUN, Ende, und REIDENTIFICATION mit objectCount
+  end
+```
+
+Der Abgleich läuft je Mandant in eigener Transaktion, die den Mandantensatz geteilt sperrt; von gleichzeitigen
+Abgleichen eines Mandanten wirkt je Änderung einer (Compare-and-Set auf `version`). Dieselbe Transaktion schreibt den
+Stand fort, legt die Läufe nach
+[SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) an und erfasst jede
+Änderung als `PSEUDONYM_KEY_CHANGE`; die Aktivierung allein ist kein Ereignis
+([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 4 a) und c)). Die Zeile des
+Siegelschlüssels ändert allein der Abgleich, unter ausschließlicher Sperre und nur auf den Schlüssel, den seine Sicht
+als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasstes `retiredAt`, `revokedAt`,
+`compromisedFrom` oder `destroyedAt`; fehlt sie, legt er sie an
+([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 7 d)).
+
+Das Diagramm zeigt den Lauf `REKEY_VAULT`; `PURGE_KEY_FORMS` löscht die Gleichheitsformen eines vernichteten
+`MAC`-Schlüssels ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und
+b)). `REKEY_VAULT` entsteht in `PENDING` und verarbeitet die Objekte aufsteigend nach Kennung in Gruppen von
+`PSEUDONYM_REKEY_BATCH_SIZE`, je Gruppe in einer Transaktion; er öffnet jeden Eintrag mit dem alten Schlüssel, siegelt
+ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne
+den Objektzustand zu berühren. Eine Gruppe läuft nur, wenn `activeKeyId` den erfassten aktiven `MAC`-Schlüssel nennt
+und kein als gebraucht erfasster Schlüssel fehlt. Fehlt ein als gebraucht erfasster Schlüssel, endet der Versuch mit
+`PSEUDONYMIZATION_UNAVAILABLE` und zählt; fehlt keiner und nennt die Instanz den erfassten aktiven Schlüssel nicht,
+geht der Lauf nach `PENDING` zurück, ohne gegen `MAX_RECALC_ATTEMPTS` zu zählen
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und b)). Ein Lauf
+wird als `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst; in der Transaktion, in der er endet, entsteht genau ein
+Ereignis `REIDENTIFICATION` mit `objectCount`
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 c),
+[SPEC-239](specification.md#spec-239--rückführung) Nr. 7 b)). Ein `MAC`-Schlüssel darf erst nach `COMPLETED`
+vernichtet werden ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 3).
+
+Spezifikation zum Diagramm: [SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
+[SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
+[SPEC-239](specification.md#spec-239--rückführung),
+[SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns).
 
 ## Mandantenfähigkeit — [ARC-071](#arc-071) bis [ARC-073](#arc-073)
 
