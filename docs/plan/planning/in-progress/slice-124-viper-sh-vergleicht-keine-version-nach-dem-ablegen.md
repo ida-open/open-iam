@@ -88,7 +88,7 @@ Ein Liefer-Punkt:
       `VIPER_HOME` und `VIPER_BIN` ein zweiter Lauf lädt nichts neu („vorhanden“); ein Verzeichnis mit
       geänderter gemeldeter Version wird neu geladen. Sie braucht Netz und läuft darum nicht in `make gates`; die
       Closure-Notiz nennt Ergebnis und Stand.
-- [ ] **(4) [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
+- [x] **(4) [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
       Nr. 2:** Die Entscheidung des Architects steht in §1 (gilt unverändert, keine Folge-ADR); der Verifier setzt das
       Häkchen nach Bestätigung.
 - [ ] `make gates` grün (`make docs-check-host` für die Dokumente).
