@@ -64,11 +64,14 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
    Installation“ und lässt eine Änderung „für noch nicht wirksame Daten“ gelten; für den Tag, nach dem
    [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c) „beendet“ entscheidet
    (`runDate` bei der Quelle, `TargetRef.runDate` beim Connector), sagt das Lastenheft nichts. Die Spezifikation führt
-   die Zone des Mandanten (engere Lesart). Optionen:
-   - 1: Zone des Mandanten lassen; Wortlaut-Vorschlag für c): „Der Tag des Laufs ist der Kalendertag in der Zeitzone des
-     Mandanten.“ Beide Zonen sind gleich, solange keine Änderung der Zone aussteht.
-   - 2: Zone der Installation; dann ist `SPEC-358` Nr. 1 und `SPEC-507` Nr. 4 zu ändern, und der Tag des Laufs weicht
-     nach einer Änderung der Zone von den Daten des Mandanten ab, bis sie angepasst sind.
+   die Zone der Installation (Wortlaut von
+   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)). Optionen:
+   - 1: Zone der Installation lassen; Wortlaut-Vorschlag für c): „Der Tag des Laufs ist der Kalendertag in der
+     Zeitzone der Installation.“ Der Tag des Laufs folgt damit auch nach einer Änderung der Zone sofort der neuen, die
+     Daten des Mandanten erst nach ihrer Anpassung.
+   - 2: Zone des Mandanten; dann sind `SPEC-358` Nr. 1, `SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4, `SPEC-231` und der Aufbau
+     von `SF-E2E-018` zu ändern, und die Provisionierung braucht einen Port zur erfassten Zone, die allein in
+     `open-iam-identity` liegt.
    - 3: nichts sagen; die Spezifikation gilt als Lesart.
    Empfehlung (Architect, 2026-12-03): Option 1.
 
