@@ -2718,8 +2718,8 @@ sequenceDiagram
 ```
 
 Das Anlegen verlangt `recertification.manage` und erzeugt die Kampagne in `DRAFT`. Geprüft werden zuerst die Eingaben
-(`CAMPAIGN_INVALID`, bei einem Prüfenden mit einer Dienstidentität `ACCESS_DENIED`), danach, dass kein Prüfender der
-Anlegende selbst ist (`SELF_APPOINTMENT_REJECTED`), und zuletzt, dass die Policy jedem Prüfenden
+(`CAMPAIGN_INVALID`), danach, dass kein Prüfender der Anlegende selbst ist (`SELF_APPOINTMENT_REJECTED`), dass kein
+Prüfender eine Dienstidentität hat (`ACCESS_DENIED`), und zuletzt, dass die Policy jedem Prüfenden
 `recertification.decide` ausdrücklich erlaubt (`CAMPAIGN_INVALID` ohne Datensatz); eine abgewiesene Anlage ist
 auditiert ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 a), c) und d),
 [SPEC-314](specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) Nr. 4 a)). Der
