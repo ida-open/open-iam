@@ -13,7 +13,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 `SPEC-041` e) · `SPEC-141` Nr. 5 · `SPEC-220` Nr. 6 a) · `SPEC-450` Nr. 2 (`differences`) ·
 `SPEC-452` Nr. 3 (`kind` der Zuordnung) — alle in `spec/specification.md`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-108.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
