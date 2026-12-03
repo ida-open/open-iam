@@ -697,7 +697,7 @@ Ein Auftrag der Neuberechnung ([`ARC-003`](#arc-003)) trägt genau einen Zustand
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
-    [*] --> PENDING : Anlage im Commit der Mutation
+    [*] --> PENDING : Anlage
     PENDING --> IN_PROGRESS : Worker übernimmt den fälligen Auftrag mit Lease
     IN_PROGRESS --> COMPLETED : Werte zurückgeschrieben
     IN_PROGRESS --> PENDING : Fehler mit Backoff, oder Lease nach Worker-Absturz abgelaufen
@@ -964,8 +964,9 @@ jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält 
 ([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7). Ein Ereignis, das eine Instanz erwartet, merkt die
 Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht
 ([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6). Das
-Vormerken setzt `nextRunAt` der wartenden Instanz auf `now`, auch ohne Prozess-Adapter; der Worker führt sie dann so
-schnell aus, wie `wake` es mit Adapter erreicht ([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7).
+Vormerken setzt `nextRunAt` einer Instanz auf `now`, die an einem Schritt `WAIT_FOR_EVENT` auf den Typ wartet, auch
+ohne Prozess-Adapter; der Worker nimmt sie beim nächsten Lauf auf, andere Instanzen behalten ihr `nextRunAt`
+([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7).
 Den Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list`
 ([SPEC-491](specification.md#spec-491--port-zum-lesen-der-prozessinstanzen)).
 
