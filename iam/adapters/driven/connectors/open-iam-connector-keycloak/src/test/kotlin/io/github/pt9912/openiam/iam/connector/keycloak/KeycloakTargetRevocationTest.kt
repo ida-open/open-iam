@@ -334,7 +334,7 @@ class KeycloakTargetRevocationTest {
     private fun failureWith(leaf: TestPki.Leaf, revocation: RevocationCheck?, timeouts: TargetTimeouts = TargetTimeouts()): ConnectorFailure? {
         val server = serve(leaf.keys(PASSWORD.toCharArray()))
         val secrets = { _: SecretRef -> SecretValue.ClientCredentials("c", "s") }
-        val target = KeycloakTarget(secrets, pki.anchors(), timeouts, revocation ?: RevocationCheck.REQUIRE)
+        val target = if (revocation == null) KeycloakTarget(secrets, pki.anchors(), timeouts) else KeycloakTarget(secrets, pki.anchors(), timeouts, revocation)
         return target.readState(ref(server), obj()).failure
     }
 
