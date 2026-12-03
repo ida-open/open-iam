@@ -15,7 +15,7 @@ Herkunft: Bedrohung F-14 aus Review und Verifikation von
 `SPEC-451` Nr. 6 · `SPEC-450` Nr. 2 — gelesen; die Festlegung des Eigentumsnachweises bei einem vorhandenen `account`
 steht noch aus (Architect). Grenze der Bedrohung: `ARC-095` (Eigentumsnachweis) und `ARC-049` (Provisionierungs-Port).
 
-**Verantwortlich:** —
+**Verantwortlich:** w2 (Claude Code), Zweig slice-125
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
