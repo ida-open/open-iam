@@ -77,7 +77,8 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    Installation einen Broker, stellt kein Prozess mehr im Prozess zu. Das hält sie als letzten Schritt der ersten
    erfolgreichen Initialisierung eines Prozesses mit Messaging-Adapter fest, vor dessen erstem Aufruf: Eine gescheiterte
    Initialisierung ändert so nichts, und der Prozess schreibt nichts fest, während andere noch im Prozess zustellen
-   dürfen.
+   dürfen. Mit Restore-Angabe entsteht das Merkmal früher, vor den Schritten des Restores, und die Initialisierung nimmt
+   es bei Scheitern zurück ([ADR-0084](0084-merkmal-der-installation-vor-den-schritten-des-restores.md)).
 6. **Namen, die der Betreiber vorab kennt.** Die Verbraucherrollen haben feste Kennungen, und der Name eines Abonnements
    ist `blf_<INSTALLATION_ID>_<Rolle>`; je Ziel kommt bei NATS ein konfigurierter Kurzname hinzu. Die Kennung der
    Installation ist mit jedem Messaging-Adapter Pflicht. Die Zeichen sind so gewählt, dass beide Broker den Namen
