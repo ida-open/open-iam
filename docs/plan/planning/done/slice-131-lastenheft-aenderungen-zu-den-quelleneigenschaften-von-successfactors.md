@@ -204,13 +204,14 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   (`BEO-ALL/wortlaut-weicht-von-der-freigabe-ab`): Hier liegt keine Abweichung vor, also keine weitere Evidenz zu dieser
   Klasse.
 - **Was ging anders als geplant:**
-  - Die Commits des Slice liegen in drei Ständen, weil `main` zweimal weiterging. Gleiche Änderung (`git range-diff`
-    und `git patch-id` je Paar identisch): Lastenheft-Commit 717df6e9 (Basis d3ab8afc) = 0261acca (Basis d31055a7) =
-    4527edb1 (Basis 2506481a); §4-Commit eec028ae = 6364ba71 = 6909a283. Der Review-Report nennt 717df6e9 und eec028ae
-    und ordnet sie 0261acca und 6364ba71 zu, das Zweitlesen nennt sie ohne Zuordnung, die Verifikation den Stand
-    eaf6a233 (jetzt cef29bc8). Keiner der Hashes bis 6364ba71 liegt auf dem Hauptzweig; maßgeblich ist der Vorgänger auf
-    dem Hauptzweig, 2506481a, und die Dateien: `spec/lastenheft.md` (Lastenheft-Commit) und die Slice-Datei (§4-Commit);
-    seit dem letzten Stand ändern sich allein diese beiden Dateien. Der Inhalt der Reports ist davon nicht berührt.
+  - Die Commits des Slice liegen in vier Ständen, weil `main` dreimal weiterging. Gleiche Änderung (`git patch-id`
+    je Gruppe identisch): Lastenheft-Commit 717df6e9 (Basis d3ab8afc) = 0261acca (Basis d31055a7) = 4527edb1 (Basis
+    2506481a) = 43cdd098 (Basis 9934a9f9); §4-Commit eec028ae = 6364ba71 = 6909a283 = 27b064cb; Stand der Verifikation
+    eaf6a233 = cef29bc8 = 114d3819. Der Review-Report nennt 717df6e9 und eec028ae und ordnet sie 0261acca und 6364ba71
+    zu, das Zweitlesen nennt sie ohne Zuordnung, die Verifikation den Stand eaf6a233. Keiner der Hashes liegt auf dem
+    Hauptzweig; maßgeblich sind der Vorgänger auf dem Hauptzweig, 9934a9f9, und die Dateien: `spec/lastenheft.md`
+    (Lastenheft-Commit) und die Slice-Datei (§4-Commit). Der Inhalt der Reports ist davon nicht berührt; ein weiterer
+    Rebase ändert die Hashes erneut, den Vorgänger-Anker und die Dateien nicht.
   - Verifikation V-1: §6 setzte die Versionskollision auf „entfallen“, bevor die Reihenfolge entschieden war, und §4
     sagte „der Koordinator legt die Nummer beim Merge fest“. Die Reihenfolge ist entschieden (§4, §6 sagen dasselbe).
   - Verifikation V-3: Die Aussage in `SPEC-358` Nr. 1 („das Lastenheft nennt keine Zone“) ist seit 0.97.0 falsch, von
