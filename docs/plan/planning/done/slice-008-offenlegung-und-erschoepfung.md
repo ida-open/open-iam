@@ -197,7 +197,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `Proposed`-ADR deckt)
   Ein Fund ohne Klasse im Register: die Kennung einer Bedrohung führt auf einen anderen Gegenstand (F-2); einmal
   aufgetreten, keine neue Beobachtung angelegt.
-- **Folge-Slices:** [slice-028](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md) (Wachstum der Kette der
+- **Folge-Slices:** [slice-028](../in-progress/slice-028-abweisung-am-aussteller-und-laufausgang.md)
+  (Wachstum der Kette der
   Installation, Klasse NS2-M-1);
   [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3,
   Klarstellung zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)).
