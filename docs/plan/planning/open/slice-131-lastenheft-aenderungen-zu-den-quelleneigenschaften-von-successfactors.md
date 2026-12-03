@@ -8,8 +8,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Bezug:** [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle).
 
-**Berührte Spec-Stellen:** `SPEC-506` (Nr. 5, Nr. 8, Nr. 9) · Bedrohungsregister (`THR-061`) · `SPEC-508`
-(`SF-E2E-018`, `SF-E2E-019`)
+**Berührte Spec-Stellen:** `SPEC-358` (Nr. 1) · `SPEC-507` (Nr. 4) · `SPEC-506` (Nr. 5, Nr. 8, Nr. 9) ·
+Bedrohungsregister (`THR-061`) · `SPEC-508` (`SF-E2E-018`, `SF-E2E-019`)
 
 **Verantwortlich:** —
 
@@ -19,14 +19,14 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Das Lastenheft trägt die zwei Entscheidungen des Menschen zu den Eigenschaften, die der Adapter von SAP
-SuccessFactors liest: den Verweis für das Eintrittsdatum und die festen Eigenschaften der Auswahl. Beides ist eine
-Änderung des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version
-trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Herkunft: Nachschau
+**Ziel:** Das Lastenheft trägt die drei Entscheidungen des Menschen zu dem, was der Adapter von SAP SuccessFactors
+liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl und die Zone des Tags des Laufs. Beides
+ist eine Änderung des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste
+Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Herkunft: Nachschau
 `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review `docs/reviews/2026-12-03-slice-102.md` (F-3,
 F-4); die Fragen heißen in [slice-102](../in-progress/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
 
-**Liefer-Punkte (zwei):**
+**Liefer-Punkte (drei):**
 
 1. **O-1, Eintrittsdatum.**
    [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) sagt „Eintritts- und
@@ -58,6 +58,19 @@ F-4); die Fragen heißen in [slice-102](../in-progress/slice-102-successfactors-
      Anleitung verlangt.
    Empfehlung (Architect, 2026-12-03): Option 1.
 
+3. **O-3, Zone des Tags des Laufs.**
+   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) sagt „einer Zeitzone der
+   Installation“ und lässt eine Änderung „für noch nicht wirksame Daten“ gelten; für den Tag, nach dem
+   [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c) „beendet“ entscheidet
+   (`runDate` bei der Quelle, `TargetRef.runDate` beim Connector), sagt das Lastenheft nichts. Die Spezifikation führt
+   die Zone des Mandanten (engere Lesart). Optionen:
+   - 1: Zone des Mandanten lassen; Wortlaut-Vorschlag für c): „Der Tag des Laufs ist der Kalendertag in der Zeitzone des
+     Mandanten.“ Beide Zonen sind gleich, solange keine Änderung der Zone aussteht.
+   - 2: Zone der Installation; dann ist `SPEC-358` Nr. 1 und `SPEC-507` Nr. 4 zu ändern, und der Tag des Laufs weicht
+     nach einer Änderung der Zone von den Daten des Mandanten ab, bis sie angepasst sind.
+   - 3: nichts sagen; die Spezifikation gilt als Lesart.
+   Empfehlung (Architect, 2026-12-03): Option 1.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Code — der Slice ändert Text des Lastenhefts.
@@ -71,6 +84,8 @@ F-4); die Fragen heißen in [slice-102](../in-progress/slice-102-successfactors-
 - [ ] O-1: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe).
 - [ ] O-2: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
       keine Änderung, die Entscheidung steht in der Review-Notiz.
+- [ ] O-3: Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe); bei Option 3 steht
+      keine Änderung.
 - [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
@@ -88,6 +103,7 @@ F-4); die Fragen heißen in [slice-102](../in-progress/slice-102-successfactors-
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b), c)) | update | O-1: Verweis streichen bzw. Regel zusagen |
 | `spec/lastenheft.md` ([LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e)) | update | O-2: feste Eigenschaften nennen |
+| `spec/lastenheft.md` ([LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c)) | update | O-3: Zone des Tags des Laufs |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-131-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -97,10 +113,10 @@ der reine `git mv` (`AGENTS.md` §3.3).
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Der Operator hat O-1 und O-2 entschieden, je Punkt mit der gewählten Option — beobachtbar
-als Entscheidung in einer Review-Notiz oder in diesem §4 nachgetragen — **und** der Version-Bump des Lastenhefts (Stand
-0.93.0) ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`; bis dahin gilt
-`SPEC-506` Nr. 5 wie geschrieben.
+**Start** (`open` → `next`): Der Operator hat O-1, O-2 und O-3 entschieden, je Punkt mit der gewählten Option —
+beobachtbar als Entscheidung in einer Review-Notiz oder in diesem §4 nachgetragen — **und** der Version-Bump des
+Lastenhefts (Stand 0.93.0) ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`; bis
+dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
 
 **Rückführungen — vorab benennen:**
 
