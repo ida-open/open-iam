@@ -128,6 +128,47 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 - Ausdrücklich nicht in diesem Lauf: `spec/`, Backoff, Zahl der Versuche, ein Lease-Fall nach `apply` (V-5, N-1: die
   Grenze bleibt benannt, §6), andere Ziele als Keycloak.
 
+**Mutationen** (Wegwerfkopie des Stands `23560de` als `git worktree` außerhalb des Repos, die Tests von
+`open-iam-provisioning` bzw. `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks mit den
+genannten Fällen, jeder rote Fall einmal gezählt). Ohne Mutation sind alle 476 Fälle der beiden Module grün; jede
+Mutation übersetzt. Reihe M ändert `OrderProcessor.kt` und `Revocations.kt`, Reihe K `KeycloakTarget.kt`,
+`Rejections.kt` und `Grants.kt`.
+
+| # | Mutation | Ergebnis |
+|---|---|---|
+| M-1 | „abgewiesen“ gilt als „ausstehend“ (`outstanding` filtert die abgewiesenen nicht) | rot, 10 Fälle: P-1, Fenster-Fall, erster Eintrag der Liste, `RevocationsTest` (2), vier Fälle von `RevocationOutcomeTest`, ein Fall von `ProvisioningTest` |
+| M-2a | „ausstehend“ gilt als „abgewiesen“ (Filter umgekehrt: nur abgewiesene stehen aus) | rot, 12 Fälle |
+| M-2b | jeder sichtbare Entzug gilt als abgewiesen (`outstanding` leer) | rot, 7 Fälle |
+| M-3 | `null` wird wie die leere Liste gelesen (`orEmpty()` bei der Weitergabe) | rot, 1 Fall (Ziel ohne Angabe endet mit der Abweisung) |
+| M-4 | die leere Liste wird wie `null` gelesen | rot, 1 Fall (leere Liste, Rückfall erst ohne Entzug) |
+| M-5a | `reasonCode` des letzten statt des ersten Eintrags | rot, 1 Fall (erster Eintrag der Liste) |
+| M-5b | `reasonCode` aus `failure` statt aus der Liste | rot, 1 Fall (derselbe) |
+| M-6 | Sichtbarkeitsfenster ignoriert (Zweig `waitsForVisibility()` entfernt) | rot, 1 Fall (P-2) |
+| M-7a | Versuchszählung im Fenster falsch (im Fenster `attempts + 1`) | rot, 1 Fall (P-2, `attempts` 1 im Fenster) |
+| M-7b | Lesen außerhalb des Fensters zählt als lesende Wiederholung (`writeSent = false`) | rot, 2 Fälle (P-1, Abgrenzung außerhalb des Fensters) |
+| M-8 | Rückfall auf `failure` zu früh (leere Liste beendet sofort) | rot, 1 Fall (leere Liste) |
+| M-9a | Weitergabe Ergebnis → `readBeforeEnd`: `null` statt der Liste | rot, 5 Fälle |
+| M-9b | Weitergabe Ergebnis → `readBeforeEnd`: leere Liste statt der Liste | rot, 9 Fälle |
+| M-10 | Weitergabe `readBeforeEnd` → `afterRead`: Liste verworfen (`null`) | rot, 5 Fälle |
+| M-11 | Zuordnen (`ASSIGN`) zählt als Entzug | rot, 5 Fälle (darunter leere Liste, `RevocationsTest`) |
+| M-12 | Löschen (`DELETE`) zählt nicht als Entzug | rot, 1 Fall (`RevocationsTest`) |
+| M-13 | Deaktivieren (`DEACTIVATE`) zählt nicht als Entzug | rot, 1 Fall (`RevocationsTest`) |
+| K-1 | `KeycloakTarget` füllt die Liste nicht (`null`) | rot, 5 Fälle |
+| K-2 | Liste im Pfad `FAILED` leer | rot, 4 Fälle |
+| K-3 | Reihenfolge der Einträge vertauscht (`asReversed()`) | rot, 2 Fälle (Reihenfolge der Entzüge, gemeinsamer Aufruf) |
+| K-4 | `reasonCode` je Eintrag vertauscht (der erste Code für alle) | rot, 2 Fälle (`reasonCode` je Eintrag, fehlender `reasonCode`) |
+| K-5 | vorübergehender Fehler gilt als Abweisung | rot, 1 Fall (vorübergehend, danach abgewiesen) |
+| K-6 | gemeinsamer Aufruf der Realm-Rollen nennt nur den ersten Entzug | rot, 1 Fall (gemeinsamer Aufruf) |
+| K-7 | Deaktivieren geht nicht als Entzug in die Liste | rot, 1 Fall (`reasonCode` je Eintrag) |
+| K-8 | fehlender `reasonCode` ergibt keine `null`-Liste | rot, 1 Fall (fehlender `reasonCode`) |
+| K-9 | leere Liste wird `null` | rot, 2 Fälle (ohne abgewiesenen Entzug, fehlende Anmeldung) |
+| K-10 | fehlende Anmeldung gilt als Abweisung | rot, 2 Fälle (fehlende Anmeldung; `KeycloakTargetTest`) |
+| N-1 | Lease-Verlust im zusätzlichen Lesen nach `apply` | nicht gefahren, Grenze: kein Fall stellt die Lease innerhalb eines Laufs ab (V-5, N-1 von `slice-113`); das Lesen hat kein eigenes Lease-Budget |
+
+Ziel → Ergebnis (K-1, K-2), Ergebnis → `readBeforeEnd` (M-9a, M-9b) und `readBeforeEnd` → Auswertung (M-10) tragen
+je einen roten Fall. Das Ziel-Double `FakeTarget` ist nicht mutiert; die Fälle von `open-iam-provisioning` halten
+die Wertung gegen sein Ergebnis, die von `open-iam-connector-keycloak` das Füllen gegen einen HTTPS-Server.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):
