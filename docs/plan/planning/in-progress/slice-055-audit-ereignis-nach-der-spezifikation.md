@@ -48,10 +48,10 @@ nicht leer ist, die Spalte `drift` von `blf_audit` und die vier Leser der Kette 
 `ChainedAuditWriter.content`.
 
 Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) Teil 4 für den gebauten Umfang
-auf: `governance` samt `transition`, Rückgabe aus `blf_audit`, `content` für die Felder von `AuditEventDraft`. Was Teil 4
-nicht trägt (Ereignis der Installation, übrige Felder von `AuditEvent`), steht dort als Rest mit Träger.
-Befunde: Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2,
-Review von `slice-039` F-10.
+auf: `governance` samt `transition`, Rückgabe aus `blf_audit`, `content` für die Felder von `AuditEventDraft`. Was Teil
+4 nicht trägt (Ereignis der Installation, übrige Felder von `AuditEvent`), steht dort als Rest mit Träger. Befunde:
+Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2, Review
+von `slice-039` F-10.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -77,11 +77,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-268`; die Hüllform nach `SPEC-465` Nr. 1 und 2 (`payload`, `aggregateVersion`, `occurredAt`) liegt bei
       [`slice-071`](../open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§1 und §2 dort).
 - [x] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3) für
-      die Felder, die `AuditEventDraft` trägt: kein Schlüssel ohne Wert, auch verschachtelt, `occurredAt` nach
-      `SPEC-268`, Maskierung nach RFC 8785; `drift` trägt `count` als Zahl und `found` als Wahrheitswert (`SPEC-123` g));
-      Fall mit festem Testvektor, rot unter Mutation. Ein Ereignis der
-      Installation (`installationId` statt `tenantId`) und die übrigen Felder von `AuditEvent` sind nicht Gegenstand
-      (§3 Benannt statt gebaut, mit Träger).
+  die Felder, die `AuditEventDraft` trägt: kein Schlüssel ohne Wert, auch verschachtelt, `occurredAt` nach `SPEC-268`,
+  Maskierung nach RFC 8785; `drift` trägt `count` als Zahl und `found` als Wahrheitswert (`SPEC-123` g)); Fall mit
+  festem Testvektor, rot unter Mutation. Ein Ereignis der Installation (`installationId` statt `tenantId`) und die
+  übrigen Felder von `AuditEvent` sind nicht Gegenstand (§3 Benannt statt gebaut, mit Träger).
 - [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -214,15 +213,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Was hat funktioniert:** `AuditEventDraft` führt `governance` nach `SPEC-314` Nr. 4 b) und c) mit `transition` (auch
-  bei einer Abweisung) und `drift` mit `count` als Zahl und `found` als Wahrheitswert; `PostgresAuditLog` speichert beide
-  als kanonisches JSON, `ChainedAuditWriter.content` und `CanonicalJson` folgen `SPEC-123` Manipulationserkennung a)
-  (1) bis (3), `GanzerWegTest` unterscheidet Zuweisung und Entzug an `transition`. Review
+  bei einer Abweisung) und `drift` mit `count` als Zahl und `found` als Wahrheitswert; `PostgresAuditLog` speichert
+  beide als kanonisches JSON, `ChainedAuditWriter.content` und `CanonicalJson` folgen `SPEC-123` Manipulationserkennung
+  a) (1) bis (3), `GanzerWegTest` unterscheidet Zuweisung und Entzug an `transition`. Review
   (`docs/reviews/2026-12-03-slice-055.md`: 0 HIGH, 3 MEDIUM, 3 LOW, 5 INFO) und Verifikation
-  (`docs/reviews/2026-12-03-slice-055-verifikation.md`: 0 HIGH, 4 MEDIUM, 3 LOW, 3 INFO) rechneten nach, statt dem
-  Bauer zu glauben: der Review fuhr zehn Mutationen (neun rot, M7 äquivalent) und rechnete beide festen Vektoren mit
-  `jq -cjS` und `sha256sum` unabhängig nach; das fand die Auslassung leerer Felder nur an der Oberfläche (F-1) und eine
-  Sicherung ohne Fall (F-7). Die Verifikation hielt DoD, Plan und Code gegeneinander (V-9: alle 26 Felder von
-  `Governance`, `transition` immer, Rest ohne Wert fehlt samt Schlüssel).
+  (`docs/reviews/2026-12-03-slice-055-verifikation.md`: 0 HIGH, 4 MEDIUM, 3 LOW, 3 INFO) rechneten nach, statt dem Bauer
+  zu glauben: der Review fuhr zehn Mutationen (neun rot, M7 äquivalent) und rechnete beide festen Vektoren mit `jq -cjS`
+  und `sha256sum` unabhängig nach; das fand die Auslassung leerer Felder nur an der Oberfläche (F-1) und eine Sicherung
+  ohne Fall (F-7). Die Verifikation hielt DoD, Plan und Code gegeneinander (V-9: alle 26 Felder von `Governance`,
+  `transition` immer, Rest ohne Wert fehlt samt Schlüssel).
 - **Was ging anders als geplant:** (1) Die DoD sagte mehr zu als der Plan baut: Zeile 3 den Spec-Absatz ganz, obwohl
   Ereignis der Installation und die übrigen Felder von `AuditEvent` fehlen (F-2); Zeile 2 berief sich auf `SPEC-465`
   Nr. 4, dessen Hüllform §3 ausschließt (F-3); `CO-004` Teil 4 war weiter als gebaut (V-4). Eingeschränkt vor der
@@ -238,63 +237,65 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Commit ohne Platz auf dem Hauptzweig (V-1); die Verifikation fuhr neu.
 - **Belege der Closure:** Die Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
   liefen auf dem Hauptzweig-Commit `48157c18` je mit Exit 0, `make gates` ebenfalls (Verifikation von w3, Hauptbaum,
-  V-1; ich habe die Durchstiche nicht neu gefahren, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
-  Nr. 3 b)). Seit `48157c18` änderte sich auf `origin/main` keine Nicht-Markdown-Datei
-  (`git diff --name-only 48157c18 origin/main`, ohne `.md`: leer); der Beleg gilt damit für den Stand dieser Closure.
-  Die Mutation der Zusagen am `AssignmentGate`, die die Verifikation nicht fuhr (V-4, F-7), fuhr ich in einer
-  Wegwerfkopie von `origin/main` `d3438292` (Code gleich `48157c18`), eine je Lauf mit `make test`: `Governance(CREATE, …)`
-  der Abweisung als `END` — rot, `AssignmentGateTest` (Abweisung nennt `CREATE`); `validFrom` des Ereignisses `now` statt
-  Beginn der Zuweisung — rot, `AssignmentGateTest` (Beenden, „nicht das Ende, der Beginn“); `Change(…, CREATE)` bei
-  `assign` als `END` — rot, `AssignmentGateTest` (Zuweisen und Beenden). `make gates`: im Closure-Arbeitsbaum mit dem
-  Inhalt dieser Closure Exit 0 (siehe unten).
-- **Vorbehalte:** Der Review ist „gleiche Maschine, anderer Kontext“ (Modul 8: w1, Subagent). Die Verifikation lief
-  auf w3, einer anderen Maschine als der Bauer. Die Closure-Notiz liest kein Reviewer der eigenen Notiz (der Planner
-  schrieb sie). **Nacharbeit nach der Verifikation hat niemand nachgelesen:** die Änderungen dieser Closure an §1 bis
-  §3 und §6 dieses Plans (DoD Zeile 3 mit `drift`, Träger, Lesart), an `slice-071` (dritter Punkt), `CO-004` (Teil 4b),
-  `CO-008` (R-14, R-14b), der Roadmap und `slice-125` §7 — sie sind Zusagen, die erst der Slice mit Code löst. Der Review
-  las `358aad7e`, die Verifikation `d55af845`.
+  V-1; ich habe die Durchstiche nicht neu gefahren,
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 b)). Seit `48157c18` änderte sich
+  auf `origin/main` keine Nicht-Markdown-Datei (`git diff --name-only 48157c18 origin/main`, ohne `.md`: leer); der
+  Beleg gilt damit für den Stand dieser Closure. Die Mutation der Zusagen am `AssignmentGate`, die die Verifikation
+  nicht fuhr (V-4, F-7), fuhr ich in einer Wegwerfkopie von `origin/main` `d3438292` (Code gleich `48157c18`), eine je
+  Lauf mit `make test`: `Governance(CREATE, …)` der Abweisung als `END` — rot, `AssignmentGateTest` (Abweisung nennt
+  `CREATE`); `validFrom` des Ereignisses `now` statt Beginn der Zuweisung — rot, `AssignmentGateTest` (Beenden, „nicht
+  das Ende, der Beginn“); `Change(…, CREATE)` bei `assign` als `END` — rot, `AssignmentGateTest` (Zuweisen und Beenden).
+  `make gates`: im Closure-Arbeitsbaum auf `2506481a` mit dem Inhalt dieser Closure Exit 0.
+- **Vorbehalte:** Der Review ist „gleiche Maschine, anderer Kontext“ (Modul 8: w1, Subagent). Die Verifikation lief auf
+  w3, einer anderen Maschine als der Bauer. Die Closure-Notiz liest kein Reviewer der eigenen Notiz (der Planner schrieb
+  sie). **Nacharbeit nach der Verifikation hat niemand nachgelesen:** die Änderungen dieser Closure an §1 bis §3 und §6
+  dieses Plans (DoD Zeile 3 mit `drift`, Träger, Lesart), an `slice-071` (dritter Punkt), `CO-004` (Teil 4b), `CO-008`
+  (R-14, R-14b), der Roadmap und `slice-125` §7 — sie sind Zusagen, die erst der Slice mit Code löst. Der Review las
+  `358aad7e`, die Verifikation `d55af845`.
 - **Zweitleser der Spec-Commits** (`implement-slice.md` Schritt 21): keiner; der Diff des Slice ändert weder die
   Spezifikation noch die Sicht (Review, Negativbefund „Decken-Regel“), und diese Closure ändert sie nicht.
-- **Doku-Update:** nein. Kein Dokument unter `docs/user`, `docs/developer` oder `harness/` nennt die Form von `governance`
-  oder `drift` (`grep`: kein Treffer); die Spezifikation führt sie (`SPEC-123`, `SPEC-314`), und der Slice ändert sie
-  nicht.
+- **Doku-Update:** nein. Kein Dokument unter `docs/user`, `docs/developer` oder `harness/` nennt die Form von
+  `governance` oder `drift` (`grep`: kein Treffer); die Spezifikation führt sie (`SPEC-123`, `SPEC-314`), und der Slice
+  ändert sie nicht.
 - **Benannt statt gebaut (`dod-sagt-ungebautes-zu`):** Ich las jede DoD-Zeile gegen „Benannt statt gebaut“ und §1. Zwei
   Zeilen sagten zu, was dort steht: Zeile 3 (Ereignis der Installation, übrige Felder von `AuditEvent`) und Zeile 2
   (Hüllform von `RoleAssignmentChanged.v1`); beide sind eingeschränkt oder tragen den Rest mit Träger (§3). Nicht gebaut
   und nicht zugesagt: `fromState` und `toState`, Felder von `governance` außer den fünf, die ein Weg setzt, Zahlen über
   2^53 und einzelne Surrogate in `CanonicalJson`, Umrechnen bestehender Ketten.
-- **Lesarten und Spec-Lücken** (Review F-9, Spec-Lücken 1 bis 6 des Auftrags): `auditId` und die Kennungen in `governance`
-  sind `UUID.toString()` (Kleinbuchstaben); eine sofort `ACTIVE` gesetzte Zuweisung bekommt ein Ereignis `CREATE`; leere
-  Objekte und Listen in `before` und `after` entfallen auf jeder Tiefe. Keine verengt oder erweitert einen Satz des
-  Lastenhefts, es sind Lücken der Spezifikation; die Frage an den Operator entfällt, die Lesarten stehen in §3 und
-  tragen ihren Träger (Prüfoperation, Zeile `wave-004-kern`).
+- **Lesarten und Spec-Lücken** (Review F-9, Spec-Lücken 1 bis 6 des Auftrags): `auditId` und die Kennungen in
+  `governance` sind `UUID.toString()` (Kleinbuchstaben); eine sofort `ACTIVE` gesetzte Zuweisung bekommt ein Ereignis
+  `CREATE`; leere Objekte und Listen in `before` und `after` entfallen auf jeder Tiefe. Keine verengt oder erweitert
+  einen Satz des Lastenhefts, es sind Lücken der Spezifikation; die Frage an den Operator entfällt, die Lesarten stehen
+  in §3 und tragen ihren Träger (Prüfoperation, Zeile `wave-004-kern`).
 - **CO-004:** Teil 4 aufgelöst für die Felder von `AuditEventDraft`; Teil 4b (Installation, übrige Felder von
-  `AuditEvent`) trägt die Zeile `wave-003-persistenz` der Roadmap. Der Carveout bleibt aktiv (Teile 1 bis 3: `slice-053`);
-  die Verifikationskästchen zu `slice-055` und Mutationen stehen in seiner Datei, Geschichte nachgezogen. **CO-008:** R-14
-  aufgelöst für `validFrom`, Rest als R-14b (Träger `slice-071`).
+  `AuditEvent`) trägt die Zeile `wave-003-persistenz` der Roadmap. Der Carveout bleibt aktiv (Teile 1 bis 3:
+  `slice-053`); die Verifikationskästchen zu `slice-055` und Mutationen stehen in seiner Datei, Geschichte nachgezogen.
+  **CO-008:** R-14 aufgelöst für `validFrom`, Rest als R-14b (Träger `slice-071`).
 - **Steering-Loop-Eintrag:** Eine geschärfte Regel (Planner-Griff, kein Sensor), eine benannte Spec-Lücke; sechs Fälle
   tragen vorhandene, verkörperte Klassen, die Zahl der Belege steht dahinter:
   1. **Geschärfte Regel (Klasse `uebergebener-befund-ohne-traeger`, schon verkörpert):** Ein Satz „Träger: `slice-N`“
      trägt die Zusage erst, wenn §1, §2 oder §3 von `slice-N` das Feld nennt. Beim Benennen eines Trägers `git grep` des
      Feldes in `docs/plan/planning/` und im Träger lesen; zwei Slices, die einander einen Gegenstand zuweisen, sind ein
-     Kreis, kein Träger (`slice-055` und `slice-071`, `slice-136`). Hat der Träger keinen Platz (≤ 3 Liefer-Punkte), geht
-     der Halbsatz in die Roadmap-Zeile der Welle mit Trigger. Kein Sensor; Träger der Regel bleiben Review und
+     Kreis, kein Träger (`slice-055` und `slice-071`, `slice-136`). Hat der Träger keinen Platz (≤ 3 Liefer-Punkte),
+     geht der Halbsatz in die Roadmap-Zeile der Welle mit Trigger. Kein Sensor; Träger der Regel bleiben Review und
      Verifikation, die Prüffrage bleibt Handgriff des Planners beim Schnitt.
   2. **Benannte Spec-Lücke:** `SPEC-314` Nr. 4 c) sagt nicht, welche Felder von `before` und `after` optional sind
-     (`permissions`, `owners`, `approvers`); `SPEC-123` a) (2) streicht allein „optionale“. Der Code streicht jedes leere
-     Objekt und jede leere Liste auf jeder Tiefe; weicht die Prüfoperation ab, entsteht ein Hashfehler an unverändertem
-     Ereignis. Die Lücke ist benannt, nicht geschlossen; Träger: Zeile `wave-004-kern` der Roadmap (Trigger: Start des
-     Slice, der `AuditVerifier` umsetzt), dort wird sie in der Spezifikation geschlossen oder trägt eine Kennung.
-  Fälle je Klasse (Evidenz `evidence/slice-055.md`): `BEO-ALL/tragende-stelle-ohne-fall` (F-7; 42 Belege),
-  `BEO-ALL/dod-sagt-ungebautes-zu` (F-2, F-3, V-4; 18), `BEO-ALL/uebergebener-befund-ohne-traeger` (V-2, V-3, V-7; 32),
-  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-1; 9), `BEO-ALL/auslassung-ohne-benennung` (F-1, V-5; 13),
-  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-4, F-6; 12). Alle sechs stehen auf `verkörpert`; die Schwelle von
-  drei ist lange überschritten, es ist kein Ausgang zu vergeben und kein Lese-Schritt fällig.
+     (`permissions`, `owners`, `approvers`); `SPEC-123` a) (2) streicht allein „optionale“. Der Code streicht jedes
+     leere Objekt und jede leere Liste auf jeder Tiefe; weicht die Prüfoperation ab, entsteht ein Hashfehler an
+     unverändertem Ereignis. Die Lücke ist benannt, nicht geschlossen; Träger: Zeile `wave-004-kern` der Roadmap
+     (Trigger: Start des Slice, der `AuditVerifier` umsetzt), dort wird sie in der Spezifikation geschlossen oder trägt
+     eine Kennung.
+
+  Fälle je Klasse (Evidenz `evidence/slice-055.md`): `BEO-ALL/tragende-stelle-ohne-fall` (F-7; 42
+  Belege), `BEO-ALL/dod-sagt-ungebautes-zu` (F-2, F-3, V-4; 18), `BEO-ALL/uebergebener-befund-ohne-traeger` (V-2,
+  V-3, V-7; 32), `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-1; 9), `BEO-ALL/auslassung-ohne-benennung` (F-1,
+  V-5; 13), `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-4, F-6; 12). Alle sechs stehen auf `verkörpert`; die
+  Schwelle von drei ist lange überschritten, es ist kein Ausgang zu vergeben und kein Lese-Schritt fällig.
 - **Beobachtungs-Register (`../observations/`):** sechs Dateien `evidence/slice-055.md`, je eine in den genannten
-  Klassen; keine neue Klasse. `BEO-ALL/abweichung-gedeckt-von-proposed-adr` trifft nicht zu: [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md)
-  steht auf `Accepted`, keine Abweichung hängt an einer `Proposed`-ADR. Die Evidenz zu `slice-125`
-  (`uebergebener-befund-ohne-traeger`) trägt einen datierten Zusatz: Vorarbeit und Träger des Typs von `drift` stehen in
-  §1 und §3, nicht in §6.
+  Klassen; keine neue Klasse. `BEO-ALL/abweichung-gedeckt-von-proposed-adr` trifft nicht zu:
+  [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) steht auf `Accepted`, keine Abweichung
+  hängt an einer `Proposed`-ADR. Die Evidenz zu `slice-125` (`uebergebener-befund-ohne-traeger`) trägt einen datierten
+  Zusatz: Vorarbeit und Träger des Typs von `drift` stehen in §1 und §3, nicht in §6.
 - **Die drei Paarungen:** (a) *Anker*: kein Eintrag trägt `liegt in`, nichts ist verkörpert, die Prüfung ist leer; (b)
   *Folge-Slice*: `slice-071` (Hüllform, dritter Punkt) und `slice-053` (`CO-004` Teile 1 bis 3); die Träger der „weiter
   offen“-Ausgänge sind Zeilen der Roadmap (`wave-003-persistenz`, `wave-004-kern`, `wave-005-iam`, Wortlaut geprüft);

@@ -112,7 +112,8 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 - [ ] Jeder der vier Teile und Teil 4b ist nach seinem Trigger aufgelöst und in der Geschichte vermerkt (Teil 4 ist es).
 - [ ] Je Zusage ein Fall, rot unter Mutation (Review von `slice-053`).
-- [x] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`: M1 bis M10; Closure: drei Mutationen am `AssignmentGate`).
+- [x] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`: M1 bis M10; Closure: drei
+      Mutationen am `AssignmentGate`).
 - [ ] `slice-053` und `slice-055` liegen in `done/`.
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
