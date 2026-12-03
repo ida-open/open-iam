@@ -108,7 +108,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `THR-029` Rückführung über zwei Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `pseudonymisierung.md` |
 | `THR-052` Zieländerung über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `ziele-und-quellen.md` |
 | Wert vor der Abbildung des Abgleichsmerkmals | hingenommen, Vorschlag 3 | `SPEC-365` Nr. 4 f), Register `THR-044`, `ziele-und-quellen.md` |
-| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken | **Entscheidung offen** (A) | nichts geändert |
+| `THR-043` Freigabe der Quellenkonfiguration über zwei nicht zugeordnete Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register `THR-043` („Nicht verhindert“), `autorisierung-einrichten.md` |
+| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | **Entscheidung offen** (A) | Register `THR-043` („Offen“); sonst nichts geändert |
 | `source.unlink` der eigenen Identität | **Entscheidung offen** (B) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
 
 Kein Pflichtfall für die hingenommenen Punkte: Zwei nicht zugeordnete Identitäten eines Menschen sind für das Framework

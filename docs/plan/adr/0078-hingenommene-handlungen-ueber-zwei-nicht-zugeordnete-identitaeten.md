@@ -40,7 +40,7 @@ Zeile die Komponente aus `Schärft:`.
 - **Zieländerung (`THR-052`).** Wer unter einem Principal eine Änderung der Abbildung oder der Erstübernahme eines Ziels
   vorlegt, gibt sie unter dem anderen frei.
 - **Quellenkonfiguration (`THR-043`, Freigabe).** Dasselbe gilt für Vorlage und Freigabe der Konfiguration einer
-  führenden Quelle.
+  führenden Quelle. Das Register führt `THR-043` mit zwei Teilen: dieser hingenommenen und dem offenen Teil unten.
 
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) bestimmt, was dieselbe Person
 ist: eine Identität der Art `PERSON`, die Dienstidentitäten in ihrer Verantwortung und alle Principals dieser
@@ -102,8 +102,8 @@ nicht.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtests | `SEC-20` (Sicherheitssperre), `SEC-24` (Rückführung) und `SEC-61` (Zielkonfiguration): Selbstfreigabe über denselben oder einen zweiten Principal derselben Person endet mit der Abweisung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Governance-E2E | `GOV-E2E-021`: Person mit zwei Principals und Dienstidentität in ihrer Verantwortung; keine entscheidende Handlung gelingt als dieselbe Person | `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtests | `SEC-61` (Zielkonfiguration): Selbstfreigabe über denselben oder einen zweiten Principal derselben Person endet mit der Abweisung; `SEC-20` (a), (c) und `SEC-24` (b) führen den Fall desselben Principals bei Sperre und Rückführung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Governance-E2E | `GOV-E2E-021`: Person mit zwei Principals und Dienstidentität in ihrer Verantwortung; Sperre aufheben, Rückführung und Quellenkonfiguration über den zweiten Principal freigeben gelingt nicht als dieselbe Person | `make e2e-embedded`, `make e2e-distributed` |
 
 Die **nicht erkannte** Variante hat keine Prüfung: Zwei Identitäten oder Principals eines Menschen, die die Anwendung
 nicht derselben Person zugeordnet hat, sind für das Framework zwei Personen; ein Test dafür belegte nur, dass das
