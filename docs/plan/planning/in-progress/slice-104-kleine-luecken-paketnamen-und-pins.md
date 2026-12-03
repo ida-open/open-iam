@@ -50,7 +50,7 @@ Build-Konfiguration als Ort der Pins (Z-77).
 
 Zwei Liefer-Punkte:
 
-- [ ] **(1) Paketnamen je Modul (Z-10, 003 L-4):** `spec/specification.md` führt je Modul den Paketnamen als Tabelle
+- [x] **(1) Paketnamen je Modul (Z-10, 003 L-4):** `spec/specification.md` führt je Modul den Paketnamen als Tabelle
       (Modul → Basispaket) bei `SPEC-279` Nr. 2, geliefert als Nr. 2 f), unter einer eigenen `SPEC-<NNN>` oder dort
       als Tabelle; die
       Zeilen sind aus dem Code gelesen (z. B. `blf-api` → `io.github.pt9912.openiam.blf.api`, `blf-model` →
@@ -58,7 +58,7 @@ Zwei Liefer-Punkte:
       Quelltext hat; Module ohne Code stehen mit „kein Code“ oder fehlen mit Grund. `SPEC-201` („Basispaket gleich der
       Group-ID“) bleibt gültig und die Tabelle widerspricht ihr nicht (Basispaket des Moduls ist ein Unterpaket der
       Group-ID). Die Spec nennt keinen Slice und keine ADR.
-- [ ] **(2) `AGENTS.md` §3.1 (Z-77, 038 L-1):** der erste Absatz nennt die Build-Konfiguration als vierten Ort der Pins:
+- [x] **(2) `AGENTS.md` §3.1 (Z-77, 038 L-1):** der erste Absatz nennt die Build-Konfiguration als vierten Ort der Pins:
       „…steht im Repo: `d-check.mk`, `tools/repo/tool-pins.txt`, die Inventare der Umgebungsprüfung und die
       Build-Konfiguration (`gradle/libs.versions.toml`, `gradle/jvm-targets.properties`,
       `gradle/wrapper/gradle-wrapper.properties`, `gradle/verification-metadata.xml`).“ Der Absatz zu
@@ -66,12 +66,12 @@ Zwei Liefer-Punkte:
 
 Dazu, ohne zu zählen:
 
-- [ ] `make gates` und `make docs-check` grün.
-- [ ] Review durchgeführt (Reviewer-Skill), Report unter `docs/reviews/`; für Punkt (2) mit dem Architect als
+- [x] `make gates` und `make docs-check` grün.
+- [x] Review durchgeführt (Reviewer-Skill), Report unter `docs/reviews/`; für Punkt (2) mit dem Architect als
       Gegenleser, kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; Z-10 und Z-77 sind damit geschlossen — der Lerneintrag nennt die
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; Z-10 und Z-77 sind damit geschlossen — der Lerneintrag nennt die
       `LH-*`-Kennung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -109,16 +109,57 @@ Closure-Notiz geschrieben. Lerneintrag: benannte Spec-Lücke geschlossen (Paketn
 
 ## 6. Risiken und offene Punkte
 
-- Ein Modul hat mehrere Basispakete oder keines einheitlich — **Ausgang:** offen bis zum Lesen des Codes; entfällt
-  mit der Tabelle oder wird ein Folge-Slice.
+- Ein Modul hat mehrere Basispakete oder keines einheitlich — **Ausgang:** entfallen; der Review las jede
+  `package`-Zeile unter `src/main`: ein Modulpaket je Modul, keines uneinheitlich (die Annahme trat nicht ein).
 - Neue `SPEC-<NNN>` oder Tabelle in `SPEC-279`: Eine Änderung an der Nummerierung kann Verweise verschieben —
-  **Ausgang:** entfällt, die Tabelle steht bei `SPEC-279` Nr. 2 f), keine neue Kennung.
+  **Ausgang:** entfallen, die Tabelle steht bei `SPEC-279` Nr. 2 f), keine neue Kennung.
 - Beobachtung (kein Befund an der Tabelle): `blf-security` steht in Tabelle b) mit `adapter.driving`, im Quelltext
   fehlt das Paket; b) ist Zielbild, f) nennt das Modulpaket. **Ausgang:** akzeptiert; das Paket kommt mit dem Worker.
+- Der Wächter für Paketnamen bleibt ungebaut (§3, benannt statt gebaut) — **Ausgang:** weiter offen; Trigger: ein
+  Review oder eine Verifikation findet zum zweiten Mal ein Modul, dessen Modulpaket oder dessen „kein Code“ nicht
+  mehr zum Quelltext passt. Bis dahin hält das Review die Tabelle.
 
 ## 7. Closure-Notiz
 
-*(wird bei Closure gefüllt)*
+- **Was hat funktioniert:** `SPEC-279` Nr. 2 f) führt je Modul das Modulpaket (16 Module mit Code, 28 Zeilen „kein
+  Code“, zusammen die 44 Module der Settings-Liste); Review und Verifikation lasen die Tabelle gegen den Quelltext, alle
+  Zeilen stimmen. `AGENTS.md` §3.1 nennt die Build-Konfiguration als vierten Ort der Pins, mit vier Dateien
+  (`gradle/jvm-targets.properties` kam mit `1fcd4dea` zu den drei der ersten Fassung; alle vier existieren und tragen
+  Pins). Der Architect (w1) las `AGENTS.md` gegen: stimmig; die Einarbeitung der Spezifikation las er ohne Befund.
+- **Was ging anders als geplant:** Die Spezifikation brauchte eine Einarbeitung (`b2035eaa`, siehe die zwei MEDIUM);
+  `AGENTS.md` wurde in zwei Commits geliefert (`0f8a5d85`, `1fcd4dea`). Der Plan nannte Nr. 2 a) als Ort, geliefert ist
+  Nr. 2 f) (Review INFO-1).
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-104.md) (w3; 0 HIGH, 2 MEDIUM, 0 LOW, 2 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-104-verifikation.md) (w1; 0 HIGH, 0 MEDIUM, 0 LOW, 3 INFO).
+- **Review-Funde und ihre Behebung (`b2035eaa`):**
+  - MEDIUM „Basispaket“ trug zwei Bedeutungen (`SPEC-201`: das Paket der Group-ID; Nr. 2 a): das Paket des Moduls):
+    Nr. 2 f) heißt jetzt „Modulpaket je Modul“; das Basispaket nach `SPEC-201` ist das Group-ID-Paket, das Modulpaket
+    das „Basispaket des Moduls“ nach a) und liegt darunter. `SPEC-201` bleibt unverändert.
+  - MEDIUM Die Zeilen „kein Code“ standen als Zustand in einer Spec-Tabelle ohne Kennzeichnung: Nr. 2 f) trägt „Stand
+    des Quelltexts“ im Kopf und sagt, dass die Tabelle den Stand gibt, ein Modul ohne Code mit „kein Code“ steht und ein
+    abweichendes Modulpaket ein Befund dieser Tabelle ist, den kein Gate hält.
+- **Verifikation:** N-1 (Wortlaut der Regel) und N-2 (Zusatz `jvm-targets.properties`) ohne Folge; N-3 (offene
+  Nebenpunkte) ist mit dieser Notiz geliefert. Die Verifikation fuhr `make docs-check-host`; `make gates` fährt der
+  Closure-Lauf (siehe unten).
+- **Z-10 und Z-77** aus `docs/plan/planning/nacharbeit-dod-2026-12-02.md` sind geschlossen (Z-10 durch `5750a237` und
+  `b2035eaa`, Z-77 durch `0f8a5d85` und `1fcd4dea`); die Liste führt weder Kästchen noch Zustandsspalte und bleibt
+  unberührt.
+- **Steering-Loop-Eintrag (gezählt, nicht verkörpert; benannte Spec-Lücke geschlossen, Paketnamen,
+  [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)):**
+  (a) Benutzt ein neuer Satz
+  der Spezifikation einen Begriff, den eine andere Stelle schon belegt („Basispaket“), sucht der Schreiber vorher mit
+  einer Suche über `spec/` nach den Stellen und benennt den Gegenstand neu, statt das Wort zu teilen. (b) Eine Zeile in
+  einer Spec-Tabelle, die einen Zustand nennt („kein Code“), trägt im Satz davor die Kennzeichnung als Stand und sagt,
+  was bei Abweichung gilt; sonst liest sie sich als Zusage. Verkörpert ist nichts, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen; keine der bestehenden Klassen trifft
+  die beiden MEDIUM, und ein Wiederauftreten ist nicht belegt, deshalb keine neue Klasse und keine Evidenz-Datei.
+- **Folge-Slices:** Keiner. Der Wächter für Paketnamen ist benannt, nicht gebaut (§6).
+- **Carveouts:** keine.
+- **Validation:** nicht nötig. Der Slice ändert zwei Dokumente (Tabelle der Modulpakete, Ort der Pins); ein
+  End-Nutzer-Wert, gegen den sich das Richtige prüfen ließe, entsteht nicht.
+- **Risiken aus §6:** alle mit Ausgang: „mehrere Basispakete“ entfallen (der Review fand je Modul genau ein Modulpaket;
+  der Begriff „Basispaket“ ist seither getrennt), „Nummerierung“ entfallen, `blf-security` `adapter.driving` akzeptiert
+  (kommt mit dem Worker), Wächter für Paketnamen weiter offen mit Trigger.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
