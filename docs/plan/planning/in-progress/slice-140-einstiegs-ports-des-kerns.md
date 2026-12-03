@@ -89,12 +89,105 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Objects.kt`, `Rules.kt`, `Work.kt`, neue Dateien) | update | Ports und Typen, Abgleich |
-| `blf-testing` | update | Szenarien der Driving Ports |
-| Aufrufer in Kern und `referenzanwendung` | update | Signaturänderung, eine Ursache |
+| `blf/ports/blf-api/src/main` | neu | sechs Dateien: Runtime (`BusinessLogicRuntime` mit den Typen aus `SPEC-025`, `SPEC-456`, `SPEC-461` Nr. 5), Lifecycle (`FrameworkLifecycle`, `InitializationFailed`), Allowlist, Neuberechnungsaufträge, Betreiberbindung, unbestimmte Werte; `ErrorCode` um die Codes der sechs Ports ergänzt, `BlfException` wird `open` |
+| `blf/ports/blf-api/src/test` | neu | Fälle der Typen mit Form oder Verbergen: Grenzen von `restoreId`, `toString` der Vorschau |
+| `blf/testing/blf-testing/src/main` | neu | Szenarien von `BackgroundWorkPort`, `RecalculationJobPort` und `FrameworkLifecycle` mit je einer Fixture-Schnittstelle |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles (`memory/`), eigener Katalog `EntryDefect`, Einstieg `EntryMemoryContracts`, `EntryViolationTest`; `ContractGateTest` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen) |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die neuen Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| Aufrufer in Kern und `referenzanwendung` | keine Änderung | die drei vorhandenen Ports behalten ihre Signatur (siehe Abgleich); es gibt keinen Aufrufer nachzuziehen |
+| `blf-model`, `blf-engine`, `blf-catalog`, `blf-security` | keine Änderung | Umsetzung der Ports ist `wave-004-kern` (§1) |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+**Gemessen vor dem Code (Bestand und Spezifikation):** `blf-api` führt keinen der sechs neuen Ports; `AllowlistEntry`
+liegt in `Rules.kt`, `RuleVersion` und `RecalculationStatus` in `Persistence.kt`, `Actor` in `Audit.kt`, `Durability` in
+`Messaging.kt`, `ObjectPage` fehlt. Die geschlossene Liste (`SPEC-279` Nr. 1) nennt alle neun Ports; `.a-check.yml`
+bindet ihre Deklaration an `blf-api`.
+
+**Abgleich der vier vorhandenen Ports gegen die Spezifikation** (jede Abweichung behoben oder benannt; die Deklaration
+bleibt, weil `blf-engine` sie umsetzt und die Umsetzung weiterer Operationen `wave-004-kern` ist, ein Default-Rumpf
+wäre ein Ersatz des Pflichtvertrags):
+
+| Port | Ergebnis |
+|---|---|
+| `BackgroundWorkPort` | stimmt mit `SPEC-486` überein: zwölf Arbeiten, `WorkScope` mit den drei Armen, `WorkResult { processed, more }`, ohne Sicherheitskontext; keine Änderung |
+| `RuleCatalogPort` | stimmt mit `SPEC-041` g) und `SPEC-463` Nr. 7 überein (`submit`, `activate`; `author?` und `approver?`); keine Änderung |
+| `ObjectCommandPort` | weicht ab (benannt, Träger siehe unten): `delete`, `createRelation`, `deleteRelation` fehlen; `ObjectCreation` ohne `schemaVersion?` und `relations[]`, `ObjectUpdate` ohne `schemaVersion?`, `addRelations[]`, `removeRelations[]`; `ObjectDeletion`, `RelationCreation`, `RelationDeletion`, `RelationWriteResult` fehlen; `ObjectWriteResult` ohne `schemaVersion`, `relations[]`, `decisions[]` |
+| `ObjectQueryPort` | weicht ab (benannt): `list`, `getRelation`, `listRelations` fehlen, `RelationQuery` und `RelationPage` fehlen; `ObjectPage` entsteht in diesem Slice für `findByAttribute` |
+| `ObjectInstance` (`SPEC-001`) | weicht ab (benannt): Feld `objectId` statt `id`, ohne `tenantId` und `schemaVersion` |
+
+**Gebaut — Ports und Typen der Signaturen:**
+
+| Port | Spezifikation | Typen |
+|---|---|---|
+| `BusinessLogicRuntime` | `SPEC-025`, `SPEC-456`, `SPEC-461` Nr. 5, `SPEC-029` | `ValidationRequest` und `-Result`, `EvaluationRequest` und `-Result`, `DecisionTrace`, `Effect`, `DependencyRequest` und `DependencyGraph`, `AttributeQuery`, `ObjectPage` |
+| `FrameworkLifecycle` | `SPEC-428` Nr. 1 | `InitializationRequest`, `RestoreNotice`, `DeliveryReturn`, `BrokerConsumers`, `InitializationReport`, `ShutdownReport`, `LifecycleState`, `InitializationFailed` |
+| `AllowlistPort` | `SPEC-336` Nr. 1 | `AllowlistState` (`AllowlistEntry` liegt vor) |
+| `RecalculationJobPort` | `SPEC-489` | `RecalculationJobFilter`, `-View`, `-Page` |
+| `OperatorBindingPort` | `SPEC-357` Nr. 1 | `OperatorBinding` samt `Endpoint` und `SingleHolder` |
+| `UndeterminedValuePort` | `SPEC-403` Nr. 1 | `UndeterminedPage`, `UndeterminedPreview` |
+
+**Gebaut — Szenarien (Fixture-Kennung, `portId`):** Die Szenarien laufen gegen ein Testdouble in `blf-testing/src/test`
+(die DoD legt das fest; `SPEC-102` nennt keine, Lücke G-7). Eine Verletzung je Zusage in eigenem Katalog `EntryDefect`
+(Vorbild `PolicyDefect`, `PseudonymDefect`), je Fall mindestens eine Verletzung, die ihn und nur die Fälle rot färbt,
+die dieselbe Zusage prüfen.
+
+| `portId` | Szenarien | Quelle |
+|---|---|---|
+| `background-work` | `BGW-SC-01` kein Fälliges, `-02` Gruppe mit Rest (Grenze: genau die Gruppengröße, eine mehr), `-03` zwei gleichzeitige Aufrufe, `-04` gesperrter Mandant, `-05` fremde Arbeit und fremder Geltungsraum, `-06` `ALL_TENANTS` mit gesperrtem und gelöschtem Mandanten, `-07` Ausfall eines Mandanten (`SPEC-486` Nr. 1 b)), `-08` vor `READY` | `SPEC-486` Nr. 1, 3 und 4 |
+| `recalculation-job` | `RJP-SC-01` Seiten und Reihenfolge, `-02` `limit` (Ränder), `-03` Filter zugleich, `-04` nicht lesbare Aufträge und `restrictedToReadable`, `-05` Berechtigung vor Zustand, `-06` fremde und unbekannte Kennung, `-07` Zustand, `-08` `commandId` | `SPEC-489` Nr. 1 bis 3; `E2E-038`, `SEC-93`, `SEC-100` am Port |
+| `framework-lifecycle` | `FLC-SC-01` vor `initialize`, `-02` Bericht und `READY`, `-03` zweiter Aufruf, `-04` Fehler und erneuter Aufruf, `-05` `shutdown`, `-06` während `INITIALIZING` | `SPEC-428` Nr. 2, 4, 5, 7; `E2E-028` am Port |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- `InitializationParticipant`: `SPEC-428` Nr. 1 nennt den Vertrag mit vier Aufgaben in Prosa und, für den OIDC-Adapter,
+  `issuerKeyPolicies()` und `issuerKeyPoliciesRecorded()`, ohne Operation, Parameter und Rückgabe; der Typ wird nicht
+  deklariert (Lücke G-1). Die erste Zeile der DoD gilt ohne ihn.
+- `InitializationReport.auditVerification`: sein Typ `ChainVerification` (`SPEC-482` Nr. 4) gehört zum Audit-Port
+  (Lücke G-2, Träger `slice-136`).
+- Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und `UndeterminedValuePort`: ihr
+  Abschnitt nennt keine (`SPEC-025`, `SPEC-336`, `SPEC-357`, `SPEC-403`); `REG-E2E-017` (`analyzeDependencies`)
+  braucht die Regelsprache (`wave-004-kern`).
+- Engine-Anteile von `E2E-028`, `E2E-029`, `E2E-038`, `E2E-050`, `E2E-051`, `E2E-052`, `SEC-70`, `SEC-93` bis `SEC-101`:
+  Auslösung der Neuberechnung, Audit-Ereignisse, Restore, Broker; sie hängen an der Umsetzung (`wave-004-kern`).
+  Die Szenarien tragen Teil-Vermerke.
+- `ISO-08` und `ISO-09`: `slice-142` (§1).
+- Die Abweichungen der Objekt-Ports (Abgleich oben) und die Umsetzung aller Ports: `wave-004-kern`.
+
+**Spec-Lücken (nicht erfunden; Träger-Vorschlag je Lücke):**
+
+- G-1 `InitializationParticipant` (Operationen und Typen). Vorschlag: Änderung von `SPEC-428` Nr. 1 durch den Architect,
+  danach ein Slice in `open/`, der den Typ deklariert; Module und Adapter, die an der Initialisierung teilnehmen
+  (`SPEC-428` Nr. 1), brauchen ihn.
+- G-2 `ChainVerification` im Bericht: `slice-136` deklariert `AuditVerifier` mit dem Typ; der Bericht trägt das Feld
+  danach.
+- G-3 `RestoreNotice.lastKnownSequences`: Elementform nicht genannt (gewählt: `Map<String, Long>`, Schlüssel
+  `tenantId`).
+- G-4 `InitializationReport`: Elementtypen von `unreachable[]` (gewählt `List<String>`, Namen der Ports), `value` und
+  `defaultValue` von `tlsDeviations` (gewählt `String`), `pendingArchiveEntries` (gewählt `Long`).
+- G-5 `InitializationFailed.code`: die Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a) offen; `ErrorCode`
+  führt die Codes, die der Abschnitt namentlich nennt.
+- G-6 `OperatorBinding`: Elementtypen von `technicalAccounts[]` und `workloadIdentity` (gewählt `String`), Verhältnis
+  von `apply(tenantId, …)` zu `OperatorBinding.tenantId` (Abweisung bei Abweichung ohne Code), Elementform von
+  `secretRefs` (gewählt: `SecretRef` aus `Secrets.kt`).
+- G-7 `SPEC-102` und `SPEC-299` Nr. 2 b) legen keine Kennung (`portId`, Fixture-Kennung) der Szenarien der Driving Ports
+  fest: gewählt `background-work` und `BGW-SC-nn`, `recalculation-job` und `RJP-SC-nn`, `framework-lifecycle` und
+  `FLC-SC-nn`. Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+- G-8 `RecalculationJobPort`: Form des Cursors (gewählt `String`); `RecalculationStatus` führt `DISCARDED` nicht
+  (`SPEC-004` a)); `Persistence.kt` gehört `slice-135`: Sicht und Filter können `DISCARDED` nicht nennen,
+  `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). Vorschlag: der Slice des
+  Neuberechnungsspeichers (`slice-150`).
+- G-9 `UndeterminedPreview.previewDigest`: Kodierung nicht genannt (gewählt `String`); `blockVersion` (gewählt `Long`).
+- G-10 `ValidationResult.schemaViolations[].code`: Menge der Codes nicht genannt (gewählt `String`).
+- G-11 Ordnung der `jobId` in `list` (`SPEC-489` Nr. 2 „aufsteigend“): gewählt die vorzeichenlose Ordnung der
+  Kennungen (`SPEC-441` Nr. 4 e)); das Szenario trennt die Lesarten.
+
+**Rollen der Fabrikmittel (Aufbau der Fälle, `SPEC-299` Nr. 2 d)):** je Driving Port ein `...Fixture` für den Zustand,
+den der Port nicht herstellt (fällige Arbeit, Mandanten, Aufträge, Principals, Ausfall, Initialisierungsfehler).
+
+**Gelesen wurden (nicht geändert):** `SPEC-001`, `SPEC-004`, `SPEC-025`, `SPEC-029`, `SPEC-033`, `SPEC-041`, `SPEC-102`,
+`SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2 und 3, `SPEC-336`, `SPEC-357`, `SPEC-358` Nr. 1, `SPEC-403`,
+`SPEC-428`, `SPEC-440` Nr. 1 bis 4, `SPEC-443` Nr. 1, `SPEC-456`, `SPEC-461` Nr. 5, `SPEC-482` Nr. 4, `SPEC-486`,
+`SPEC-489`. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
