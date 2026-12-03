@@ -156,7 +156,7 @@ dasteht.
   [Roadmap](../in-progress/roadmap.md); der Trigger steht in
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
 - Überschneidung mit offenen Slices, hier nur vermerkt, die Slices bleiben unverändert:
-  [slice-022](../next/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
+  [slice-022](../in-progress/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
   Spezifikation (`SPEC-428` Nr. 3 h), `SPEC-492` Nr. 7 a)); der neue Satz zum Entfernen nennt den Restore, die Angabe
   von Restore und Rückkehr in einer Initialisierung regelt keiner der beiden.
   [slice-018](../done/slice-018-bedrohungsmodell-zustellung-ports.md)
@@ -227,7 +227,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt C (Ereignis der Rückkehr in der Liste der Installation in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar);
-  [slice-022](../next/slice-022-restore-ohne-broker-merkmal.md) (Überschneidung im Absatz zu Ablage und Merkmal;
+  [slice-022](../in-progress/slice-022-restore-ohne-broker-merkmal.md) (Überschneidung im Absatz zu Ablage und Merkmal;
   Restore und Rückkehr in einer Initialisierung regelt keiner).
 - **Carveouts:** keiner.
 - **Validation:** nicht nötig. Der Slice ändert Spezifikation und Dokumente; Wert für End-Nutzer entsteht mit dem
