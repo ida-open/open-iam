@@ -7,8 +7,9 @@ enum class ApprovalRole { AUTHOR, APPROVER }
 
 /**
  * Unterschriebene Bytes einer Rolle (SPEC-463 Nr. 6): die kanonische Form des Arrays
- * `["rule-package", role, installationId, scope.kind, scope.tenantId, packageId, version, digest, approvalPolicyVersion,
- * signedAt]`; bei `scope` der Installation fehlt `scope.tenantId` (Nr. 6 a)). Unterzeichner und Prüfer bilden sie gleich.
+ * `["rule-package", role, installationId, scope.kind, scope.tenantId, packageId, version, digest,
+ * approvalPolicyVersion, signedAt]`; bei `scope` der Installation fehlt `scope.tenantId` (Nr. 6 a)). Unterzeichner und
+ * Prüfer bilden sie gleich.
  */
 data class ApprovalTuple(
     val installationId: String,

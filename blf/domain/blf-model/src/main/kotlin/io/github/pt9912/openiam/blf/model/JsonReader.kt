@@ -5,8 +5,8 @@ import java.math.BigDecimal
 /**
  * Liest JSON (RFC 8259) in die Werte, die [CanonicalJson] schreibt: `String`, `Long`, `Boolean`, `null`,
  * `Map<String, Any?>` und `List<Any?>`; eine Zahl mit Bruch oder Exponent wird `BigDecimal`. Eingaben gelten als
- * unvertrauenswürdig: Verschachtelung über [MAX_DEPTH], ein doppelter Schlüssel, ein ungültiges Zeichen und Text nach dem
- * Wert sind ein Fehler ([IllegalArgumentException]); die Meldung nennt die Stelle, nicht den Inhalt.
+ * unvertrauenswürdig: Verschachtelung über [MAX_DEPTH], ein doppelter Schlüssel, ein ungültiges Zeichen und Text nach
+ * dem Wert sind ein Fehler ([IllegalArgumentException]); die Meldung nennt die Stelle, nicht den Inhalt.
  */
 object JsonReader {
     const val MAX_DEPTH = 64

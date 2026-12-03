@@ -3,9 +3,9 @@ package io.github.pt9912.openiam.blf.model
 import java.security.MessageDigest
 
 /**
- * Kanonisches JSON (Form wie SPEC-255 Nr. 2): Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine Leerzeichen, Zahlen
- * als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge. Werte: `String`, `Long`, `Int`, `Boolean`, `null`,
- * `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
+ * Kanonisches JSON (Form wie SPEC-255 Nr. 2): Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine Leerzeichen,
+ * Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge. Werte: `String`, `Long`, `Int`, `Boolean`,
+ * `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
  */
 object CanonicalJson {
     fun write(value: Any?): String = StringBuilder().also { append(it, value) }.toString()

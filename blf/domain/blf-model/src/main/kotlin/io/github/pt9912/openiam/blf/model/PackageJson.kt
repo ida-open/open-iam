@@ -176,7 +176,8 @@ object PackageJson {
                 val c = value[i]
                 when {
                     c == '\u007F' -> throw PackageFormatException(path, "U+007F in einer Zeichenkette")
-                    Character.isHighSurrogate(c) && i + 1 < value.length && Character.isLowSurrogate(value[i + 1]) -> i++
+                    Character.isHighSurrogate(c) && i + 1 < value.length && Character.isLowSurrogate(value[i + 1]) ->
+                        i++
                     Character.isSurrogate(c) -> throw PackageFormatException(path, "einzelnes Surrogat")
                 }
                 i++
@@ -189,8 +190,8 @@ object PackageJson {
 }
 
 /**
- * Kanonische Form nach RFC 8785 für die Werte der Paketdatei (SPEC-463 Nr. 3): ohne Leerraum, Schlüssel aufsteigend nach
- * UTF-16-Codeeinheiten (bei Schlüsseln aus `[A-Za-z0-9_]` gleich der Bytefolge), Listen in ihrer Reihenfolge; in
+ * Kanonische Form nach RFC 8785 für die Werte der Paketdatei (SPEC-463 Nr. 3): ohne Leerraum, Schlüssel aufsteigend
+ * nach UTF-16-Codeeinheiten (bei Schlüsseln aus `[A-Za-z0-9_]` gleich der Bytefolge), Listen in ihrer Reihenfolge; in
  * Zeichenketten allein `"`, `\` und die Zeichen unter U+0020 maskiert, diese als `\b`, `\t`, `\n`, `\f`, `\r` oder
  * `\u00xx`.
  */

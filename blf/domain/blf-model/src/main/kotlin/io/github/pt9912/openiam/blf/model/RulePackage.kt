@@ -38,7 +38,12 @@ sealed interface Step {
 
     data class Branch(override val stepId: String, val on: String, val then: String, val otherwise: String) : Step
 
-    data class ApplyCommand(override val stepId: String, val next: String?, val commandType: String, val fields: Map<String, Expr>) : Step
+    data class ApplyCommand(
+        override val stepId: String,
+        val next: String?,
+        val commandType: String,
+        val fields: Map<String, Expr>,
+    ) : Step
 }
 
 /** Prozessdefinition (SPEC-005, SPEC-462); `maxAttempts` und `stepTimeoutSeconds` fehlen ohne Policy. */
@@ -120,7 +125,8 @@ object RulePackageReader {
         "END_ASSIGNMENT" to setOf("identityId", "roleId"),
     )
 
-    private val TOP_LEVEL = setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
+    private val TOP_LEVEL =
+        setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "WAIT_FOR_EVENT", "WAIT_FOR_TIMER", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
@@ -176,7 +182,8 @@ object RulePackageReader {
             throw PackageFormatException("$.rules", "ruleId $it ist doppelt")
         }
         val processes = top["processes"]?.let { value ->
-            invalidProcess { arr(value, "$.processes") }.mapIndexed { index, item -> invalidProcess { process(item, "$.processes[$index]") } }
+            invalidProcess { arr(value, "$.processes") }
+                .mapIndexed { index, item -> invalidProcess { process(item, "$.processes[$index]") } }
         }.orEmpty()
         processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
@@ -196,7 +203,8 @@ object RulePackageReader {
             known(effect, setOf("kind", "decision", "explanation"), effectPath)
             val decision = str(effect, "decision", effectPath).also { matches(it, CONSTANT, "$effectPath.decision") }
             val explanation = str(effect, "explanation", effectPath)
-            if (explanation.length !in 1..2000) throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
+            if (explanation.length !in 1..2000)
+                throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
             val condition = fields["when"]?.let { expr(it, "$path.when") }
             if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
                 throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
@@ -211,8 +219,10 @@ object RulePackageReader {
             throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
         }
         known(effect, setOf("kind", "attributeId", "value"), effectPath)
-        val attributeId = str(effect, "attributeId", effectPath).also { matches(it, IDENTIFIER, "$effectPath.attributeId") }
-        val value = expr(effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value")
+        val attributeId = str(effect, "attributeId", effectPath)
+            .also { matches(it, IDENTIFIER, "$effectPath.attributeId") }
+        val value =
+            expr(effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value")
         if (depth(value) > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException("$effectPath.value", "tiefer als MAX_EXPRESSION_DEPTH")
         }
@@ -224,12 +234,17 @@ object RulePackageReader {
         return when (val op = str(fields, "op", path)) {
             "literal" -> {
                 known(fields, setOf("op", "type", "value"), path)
-                literal(str(fields, "type", path), fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"), path)
+                literal(
+                    str(fields, "type", path),
+                    fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"),
+                    path,
+                )
             }
             "attr" -> {
                 if ("path" in fields) throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
                 known(fields, setOf("op", "source", "name"), path)
-                if (str(fields, "source", path) != "resource") throw PackageFormatException("$path.source", "nicht resource")
+                if (str(fields, "source", path) != "resource")
+                    throw PackageFormatException("$path.source", "nicht resource")
                 val name = str(fields, "name", path)
                 if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
                 Expr.Attr(name)
@@ -249,7 +264,9 @@ object RulePackageReader {
         "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
         "BOOLEAN" -> Expr.Literal(
             AttributeType.BOOLEAN,
-            TypedValue.Bool((value as? JsonValue.Bool)?.value ?: throw PackageFormatException("$path.value", "kein Wahrheitswert")),
+            TypedValue.Bool(
+                (value as? JsonValue.Bool)?.value ?: throw PackageFormatException("$path.value", "kein Wahrheitswert"),
+            ),
         )
         "INTEGER" -> {
             val text = strValue(value, "$path.value")
@@ -284,7 +301,8 @@ object RulePackageReader {
         }
         val typeId = str(trigger, "typeId", triggerPath).also { matches(it, IDENTIFIER, "$triggerPath.typeId") }
         val change = trigger["change"]?.let { strValue(it, "$triggerPath.change") }
-        if (change != null && change !in CHANGES) throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
+        if (change != null && change !in CHANGES)
+            throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
         val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
             .mapIndexed { index, item -> step(item, "$path.steps[$index]") }
         if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
@@ -298,7 +316,8 @@ object RulePackageReader {
                 is Step.ApplyCommand -> listOfNotNull(step.next)
                 is Step.Branch -> {
                     val on = steps.take(index).firstOrNull { it.stepId == step.on }
-                    if (on !is Step.EvaluateRule) throw PackageFormatException("$path.steps[$index].on", "kein früheres EVALUATE_RULE")
+                    if (on !is Step.EvaluateRule)
+                        throw PackageFormatException("$path.steps[$index].on", "kein früheres EVALUATE_RULE")
                     listOf(step.then, step.otherwise)
                 }
             }
@@ -309,12 +328,17 @@ object RulePackageReader {
         val maxAttempts = fields["retryPolicy"]?.let { policy ->
             val policyPath = "$path.retryPolicy"
             known(obj(policy, policyPath), setOf("maxAttempts"), policyPath)
-            bounded(str(obj(policy, policyPath), "maxAttempts", policyPath), 1L..100L, "$policyPath.maxAttempts").toInt()
+            bounded(str(obj(policy, policyPath), "maxAttempts", policyPath), 1L..100L, "$policyPath.maxAttempts")
+                .toInt()
         }
         val stepTimeout = fields["timeoutPolicy"]?.let { policy ->
             val policyPath = "$path.timeoutPolicy"
             known(obj(policy, policyPath), setOf("stepTimeoutSeconds"), policyPath)
-            bounded(str(obj(policy, policyPath), "stepTimeoutSeconds", policyPath), 1L..86_400L, "$policyPath.stepTimeoutSeconds")
+            bounded(
+                str(obj(policy, policyPath), "stepTimeoutSeconds", policyPath),
+                1L..86_400L,
+                "$policyPath.stepTimeoutSeconds",
+            )
         }
         return ProcessDefinition(id, Trigger(OBJECT_CHANGED, typeId, change), steps, maxAttempts, stepTimeout)
     }
@@ -326,7 +350,11 @@ object RulePackageReader {
         return when (val type = str(fields, "type", path)) {
             "EVALUATE_RULE" -> {
                 known(fields, setOf("stepId", "type", "next", "ruleId"), path)
-                Step.EvaluateRule(stepId, next, str(fields, "ruleId", path).also { matches(it, RULE_ID, "$path.ruleId") })
+                Step.EvaluateRule(
+                    stepId,
+                    next,
+                    str(fields, "ruleId", path).also { matches(it, RULE_ID, "$path.ruleId") },
+                )
             }
             "BRANCH" -> {
                 known(fields, setOf("stepId", "type", "on", "then", "otherwise"), path)
@@ -335,12 +363,21 @@ object RulePackageReader {
             "APPLY_COMMAND" -> {
                 known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
                 val commandType = str(fields, "commandType", path)
-                val names = COMMANDS[commandType] ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
-                val values = obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
-                if (values.keys != names) throw PackageFormatException("$path.fields", "nennt nicht genau die Felder von $commandType")
-                Step.ApplyCommand(stepId, next, commandType, values.mapValues { (name, value) -> expr(value, "$path.fields.$name") })
+                val names = COMMANDS[commandType]
+                    ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
+                val values =
+                    obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
+                if (values.keys != names)
+                    throw PackageFormatException("$path.fields", "nennt nicht genau die Felder von $commandType")
+                Step.ApplyCommand(
+                    stepId,
+                    next,
+                    commandType,
+                    values.mapValues { (name, value) -> expr(value, "$path.fields.$name") },
+                )
             }
-            in NOT_SUPPORTED_STEPS -> throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
+            in NOT_SUPPORTED_STEPS ->
+                throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
         }
     }
@@ -376,7 +413,8 @@ object RulePackageReader {
         (json as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette")
 
     private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
-        fields.keys.firstOrNull { it !in allowed }?.let { throw PackageFormatException("$path.$it", "unbekanntes Feld") }
+        fields.keys.firstOrNull { it !in allowed }
+            ?.let { throw PackageFormatException("$path.$it", "unbekanntes Feld") }
     }
 
     private fun matches(value: String, form: Regex, path: String) {
