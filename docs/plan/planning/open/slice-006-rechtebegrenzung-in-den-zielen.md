@@ -40,6 +40,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Für das, was an der Rechtebegrenzung und den Pflichtkonfigurationen der Ziele noch offen ist, steht ein
 Ausgang fest.
 
+Ein Vorschlag, die Liste nach Zielfamilie zu schneiden, steht im
+[Schnittvorschlag](../../../reviews/2026-12-03-slice-006-zerlegung.md) (Entwurf, kein Review).
+
 Bedrohung an der Grenze zum Zielsystem (`THR-020`, `THR-037`): Die technische Identität kann mehr, als die Positivliste
 nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht begrenzt ist, nimmt
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) hin. Offen ist:
