@@ -179,7 +179,8 @@ dasteht.
 - Die Zeile `blf-testing` in §3 und die Fälle in §2 sind so zu lesen, dass sie `open-iam-testing` meinen
   ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
   dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** weiter offen; Träger:
-  [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) und der Slice, den der Architect benennt; Trigger: Annahme der ADR.
+  [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)
+  und der Slice, den der Architect benennt; Trigger: Annahme der ADR.
 
 ## 7. Closure-Notiz
 
