@@ -10,7 +10,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
 **Berührte Spec-Stellen:** `SPEC-300` (Nr. 2 e), Nr. 3 f), Nr. 11) · `SPEC-301` (Nr. 4) · `SPEC-352` (Nr. 6) ·
-`SPEC-123` · Bedrohungsregister (`THR-090`, `THR-091`) · `ARC-056` · `ARC-082`
+`SPEC-123` · Bedrohungsregister (`THR-091`, `THR-092`) · `ARC-056` · `ARC-082`
 
 **Verantwortlich:** —
 
@@ -69,7 +69,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Code — der Slice ändert Text des Lastenhefts; Code folgt in einem eigenen Slice, wenn die Entscheidung ihn verlangt.
-- Die Spec-Änderung zum Wachstum (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087 zur
+- Die Spec-Änderung zum Wachstum (Register `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, ADR 0088 zur
   Obergrenze, Werte von N und Fenster) — die Spezifikation präzisiert das Lastenheft und greift ihm nicht vor; sie
   folgt **nach** der Freigabe in einem eigenen Lauf.
 - Lastenheft-Umfang über die zwei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe des Operators.
@@ -109,6 +109,12 @@ Die Reihenfolge der Commits: Lastenheft-Änderung als eigener Commit (Kennung
 dann der reine `git mv` (`AGENTS.md` §3.3). Die Spec-Änderung zum Wachstum folgt nach der Freigabe in einem eigenen
 Lauf; `slice-028` trägt sie, bis sie liegt.
 
+**Nummern:** Der Block, den `slice-028` für die Spec-Änderung zum Wachstum reserviert hat (`THR-090`, `THR-091`,
+`SEC-111` bis `SEC-113`, ADR 0087), ist verschoben: `slice-030` hat `THR-090`, `SEC-111` und
+[`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) vergeben. Die
+Spec-Änderung zum Wachstum nimmt `THR-091` und `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056` und ADR 0088; `slice-028`
+liegt in `done/` und bleibt unverändert.
+
 ## 4. Trigger
 
 **Start** (`open` → `next`): Der Operator hat (a) und (b) entschieden — beobachtbar als Entscheidung in einer
@@ -134,6 +140,9 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - Die Obergrenze verliert Principal und Mandant der Abweisungen oberhalb N, die
   [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) bisher je Aufruf
   zusagt. — **Ausgang:** bei Closure; der Operator nimmt den Verlust mit der Freigabe hin.
+
+- Die Nummern des Wachstums verschieben sich gegenüber `slice-028` (siehe §3, Nummern); der Lauf der Spec-Änderung
+  prüft sie vor dem Vergeben gegen den Bestand. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
