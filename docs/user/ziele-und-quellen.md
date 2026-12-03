@@ -37,10 +37,25 @@ Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutz
 
 Nennen Sie in `referenceSearchBaseDns` die Teilbäume des Mandanten und eine Gruppe außerhalb allein dann, wenn er dort
 aufräumen soll, möglichst als einzelnen DN der Gruppe. In `referenceAccountBaseDns` gehören allein Teilbäume mit Konten
-dieses Mandanten. **Überschneidungen zwischen Mandanten erkennt das Framework nicht:** In einer Gruppe, die Sie für
-mehrere nennen oder in der Konten mehrerer stehen, kann jeder von ihnen Verweise nach Namen entfernen, auch die der
-anderen. Verweise nach DN entfernt er allein auf DN unter seinen eigenen Konto-Basen; überschneiden sich auch diese,
-schützt nichts.
+dieses Mandanten.
+
+**Überschneidungen zwischen Mandanten:** In einer Gruppe, die Sie für mehrere nennen oder in der Konten mehrerer stehen,
+kann jeder von ihnen Verweise nach Namen entfernen, auch die der anderen. Verweise nach DN entfernt er allein auf DN
+unter seinen eigenen Konto-Basen; überschneiden sich auch diese, schützt nichts. Das Framework erkennt die
+Überschneidung bei der Übergabe: Zwei Zielbindungen verschiedener Mandanten, die denselben Namen der Gegenstelle in
+`endpoints` führen (Groß- und Kleinschreibung gilt gleich, Schema und Port zählen nicht), überschneiden sich, wenn eine
+Such-Basis der einen mit einer Such-Basis der anderen oder eine Konto-Basis mit einer Konto-Basis überlappt, also gleich
+ist oder die eine unter der anderen liegt. Die Übergabe wird angenommen; für jede betroffene Zielbindung, auch die des
+anderen Mandanten, schreibt das Framework einen Logeintrag `WARN` mit `bindingId`, `targetId` und `kind` (`SEARCH` oder
+`ACCOUNT`), ohne Basen und ohne den anderen Mandanten. Bis Sie die Überschneidung bestätigt haben, weist `remove` ab
+(`REFERENCE_SCOPE_OVERLAP`, nichts wird geändert, die Abweisung steht im Audit); `find` arbeitet weiter. Bestätigen Sie
+in `settings` der Zielbindung mit dem Eintrag `referenceScopeOverlapConfirmed` die Basen, die Sie bewusst gemeinsam
+nutzen: je ein DN, der einer Basis aus `referenceScope` gleicht. Die Bestätigung gilt für die Basis und damit für jeden
+anderen Mandanten, der später dieselbe Basis überlappt. Nehmen Sie den Eintrag mit einer Übergabe zurück, wirkt die
+Abweisung wieder. Ein Mandant kann den Eintrag nicht setzen: In der Zielkonfiguration ist er
+`CONNECTOR_CONFIGURATION_INVALID`. Nicht erkannt wird dasselbe Verzeichnis unter verschiedenen Namen der Gegenstelle
+(Alias, Lastverteiler, Replikat); nennen zwei Bindungen denselben Namen für verschiedene Verzeichnisse, melden sie eine
+Überschneidung, die keine ist.
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
@@ -1177,6 +1192,7 @@ geht nur, solange der Schlüssel besteht; vernichten Sie ihn nicht, bevor Sie so
 |---|---|
 | `REFERENCE_STATE_CHANGED` | Der Stand hat sich geändert: erneut suchen und prüfen |
 | `REFERENCE_NAME_IN_USE` | Ein anderes Konto trägt den Wert: Verweise prüfen, dann bewusst mit `includeHeld` |
+| `REFERENCE_SCOPE_OVERLAP` | Eine Basis überlappt die eines anderen Mandanten: Betreiber prüft und bestätigt sie mit `referenceScopeOverlapConfirmed` |
 | `KEPT` | Das Verzeichnis lässt den Wert nicht entfernen, etwa den einzigen `member` einer Gruppe: von Hand ersetzen |
 | `ACCESS_DENIED` | Berechtigung fehlt, oder eine Basis bzw. `formerDn` liegt außerhalb der festgelegten Basen |
 | `SCHEMA_VALIDATION_FAILED` | Anfrage unvollständig, Name mit `=`, keine Attributbezeichnung, mehr als 1000 Verweise oder ein Verweis, den `find` nicht so geliefert hat |
