@@ -648,6 +648,9 @@ bzw. `DISCARDED`).
 
 **Grenze:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
 Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
+Die Prüfung rechnet mit den Urhebern des Auftrags und den Entscheidenden. Nützt der Wert einer anderen Person, und
+haben sich zwei Personen abgesprochen, erkennt das Framework die Absprache nicht; die Wiederaufnahme steht im Audit
+(`RECALCULATION_DECISION`).
 
 **Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach
 den Wert `UndeterminedValue`, soweit er noch aus dem verworfenen Stand stammt; hat ihn ein Auftrag desselben Objekts mit

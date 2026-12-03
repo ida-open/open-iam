@@ -37,6 +37,9 @@ Kompromittierung.
 `AUDIT_CHECKPOINT_RETRY` (60 s) wiederholt, und die Prüfung weist das Fenster als `CHECKPOINT_OVERDUE` aus.
 
 **Grenzen:** Wer Datenhaltung, Schlüssel und Prüfung zugleich beherrscht, kann Kette und Prüfpunkte neu berechnen.
+Bestand und Verwahrung der Schlüssel sind Ihre Pflicht: Die Prüfung verifiziert allein mit dem Bestand des
+Mandanten, und ein Schlüssel, den jemand dort ablegt, gilt für sie. Das Framework prüft nicht, von wem er stammt;
+legen Sie Schlüssel nur selbst an, und halten Sie fest, welche `keyId` Sie angelegt haben.
 
 ## Die Prüfpunkte überwachen
 
