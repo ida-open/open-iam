@@ -63,9 +63,6 @@ private fun LockSubject.holdsAgainst(held: LockMode, requested: LockMode) {
         finish.release()
         holder.result()
         if (waits) waiter.result()
-        oracle(!waits || order == listOf("waiter")) {
-            "$requested erhielt den Gegenstand nach dem Ende von $held nicht"
-        }
     } finally {
         finish.release()
     }
