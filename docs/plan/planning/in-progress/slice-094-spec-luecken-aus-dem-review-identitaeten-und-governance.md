@@ -18,9 +18,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt).
 
 **Berührte Spec-Stellen:** `SPEC-312` Nr. 2 · `SPEC-314` Nr. 4 a) · `SPEC-359` Nr. 7 a) · `SPEC-363` Nr. 8 ·
-`SPEC-361` Nr. 2 · `SPEC-125` h) · `SPEC-308` Nr. 3 d) · `SPEC-224` Nr. 3 (die vier letzten nur mit einem Pflichtfall) ·
-`IDN-E2E-015` · `IDN-E2E-051` · `QUE-E2E-051` · `QUE-E2E-052` · `BES-E2E-051` · `BES-E2E-052` · `GOV-E2E-051` bis
-`GOV-E2E-053` · `ARC-109` · `ARC-111`
+`SPEC-361` Nr. 2 · `SPEC-125` h) · `SPEC-308` Nr. 3 d) · `SPEC-224` Nr. 3 (die drei letzten nur mit einem
+Pflichtfall; `SPEC-361` Nr. 2 mit einer Klarstellung) · `IDN-E2E-015` · `IDN-E2E-051` · `IDN-E2E-052` · `QUE-E2E-051`
+· `QUE-E2E-052` · `BES-E2E-051` · `BES-E2E-052` · `GOV-E2E-051` bis `GOV-E2E-053` · `ARC-109` · `ARC-111`
 
 **Verantwortlich:** w2 (Claude Code), Zweig slice-094
 
@@ -67,9 +67,11 @@ Zusage berühren oder keine Fassung brauchen.
       Maskierung des Bestandsberichts; Zurückhalten bei nicht bestimmbarem Vorteil; Löschen der Begründungen;
       Freigabe gleichzeitig mit Zuweisung; Befehle bei fälligem Austritt), jeder mit Verweis auf die Anforderung des
       Kriteriums. Beleg: `GOV-E2E-051` (M-4), `BES-E2E-052` (M-5), `QUE-E2E-052` (M-6), `GOV-E2E-052` (M-7),
-      `GOV-E2E-053` (M-8), `IDN-E2E-051` (M-9); dazu `QUE-E2E-051` (M-1) und `BES-E2E-051` (M-2).
-- [x] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · eigener Slice in `open/` ·
-      entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeilen „Ausgang je Befund“ in §7.
+      `GOV-E2E-053` (M-8), `IDN-E2E-051` (M-9); dazu `QUE-E2E-051` (M-1), `BES-E2E-051` (M-2) und `IDN-E2E-052`
+      (Vorrang zu M-3).
+- [ ] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · eigener Slice in `open/` ·
+      entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeilen „Ausgang je Befund“ in §7,
+      sobald die Closure-Notiz sie trägt (jetzt Entwurf, daher nicht gehakt).
 - [x] `make gates` grün. Beleg: Lauf im Worktree nach dem letzten Spec-Stand, Exit 0.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -91,7 +93,7 @@ Zusage berühren oder keine Fassung brauchen.
 | `spec/specification.md` (Pflichtfall-Reihen) | update | Punkt 2: M-4 bis M-9 in `IDN-`, `GOV-`, `BES-`, `QUE-E2E` |
 | `spec/specification.md`, `spec/architecture.md` | update | Punkt 3: L-1 (Diagramm), Sequenztext zu M-3, Zuordnungstabelle der Pflichtfälle |
 | `docs/user/zugriffe-verwalten.md` | update | M-3: Fehlerkennung beim Anlegen einer Kampagne |
-| `docs/plan/planning/open/slice-133-*.md` | neu | Punkt 3: ein Slice für M-10, I-1, I-2 und die Frage zu M-2 — eine Antwort des Menschen je Frage, kein Code |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Punkt 3: Drift-Zeile zu `LF-094-1` bis `LF-094-4` mit Trigger |
 
 ## 4. Trigger
 
@@ -121,41 +123,69 @@ Festlegung, nichts darüber hinaus):
 - **M-3:** Die „eindeutige Zugriffsverweigerungs-Fehlerkennung“ von
   [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) ist `ACCESS_DENIED`, die
   Fehlerkennung, die dieselbe Anforderung für jede andere Handlung des Principals mit Dienstidentität nennt.
+  **Vorrang** (Review F-1, F-12; das Lastenheft ordnet die Prüfungen nicht): Eingaben (`CAMPAIGN_INVALID`), dann die
+  Selbstbenennung (`SELF_APPOINTMENT_REJECTED`), dann die Dienstidentität (`ACCESS_DENIED`), dann die Erlaubnis der
+  Policy. Die verantwortete Dienstidentität ist nach
+  [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) c) dieselbe Person wie der
+  Anlegende; die Selbstbenennung ist die speziellere Abweisung und hatte den Code schon vor dieser Änderung
+  (`SPEC-348` Nr. 10, `SEC-50`). `IDN-E2E-052` legt die Reihenfolge fest.
 - **M-1:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)
   nennt als Ausnahme von der Abweisung allein die Validierungsregel; jede andere Abweisung (Wert, Pflichtattribut,
   `@Unique`, Austritt vor Eintritt, Verweis, Konflikt) wendet kein Austrittsdatum an. Die Stelle steht in `SPEC-359`
-  Nr. 7 a), nicht in `SPEC-461` Nr. 3 d), auf die der Befund nur zeigt.
-- **M-2:** Siehe `LF-094-1` unten.
+  Nr. 7 a), nicht in `SPEC-461` Nr. 3 d), auf die der Befund nur zeigt. **Folge** (Review I-1), als akzeptiertes
+  Negativ benannt: Das Austrittsdatum in einem aus anderem Grund abgewiesenen Datensatz bleibt ohne Wirkung und ist
+  allein als `REJECTED` mit seinem Grund im Bericht sichtbar; die Identität bleibt aktiv, bis ein Datensatz zulässig
+  ist. Grund: Das Lastenheft nennt allein die Validierungsregel, und eine weitere Ausnahme wäre eine Änderung des
+  Lastenhefts. Re-Evaluierungs-Trigger: ein Betreiber meldet eine Identität, die wegen eines abgewiesenen Datensatzes
+  nicht austrat; dann steht die Frage an den Operator, ob die Ausnahme weiter reichen soll.
+- **M-2** (Review F-2, F-9): Die Spezifikation folgt dem Wortlaut von
+  [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e):
+  Kontoname und Distinguished Name stehen im Klartext, auch beim Lesen ohne Leserecht; maskiert sind die übrigen
+  Felder aus pseudonymisierten Attributen und der Abgleichswert. Die Gegenlesart steht allein in `LF-094-1`.
 
-**Lesart-Fragen** (ohne Änderung des Lastenhefts nicht zu entscheiden; Träger `slice-133`, dort mit derselben
-Kennung): `LF-094-1` (M-2) Gilt die Ausnahme der Maskierung für „Kontonamen“ auch, wenn die Abbildung den Namen aus
-einem pseudonymisierten Attribut füllt? Die Spezifikation maskiert ihn, und das schränkt die wörtliche Ausnahme ein.
-`LF-094-2` (I-1) Gehören Zugriffe aus Zugriffsangeboten zu „neue Zuweisungen und Verlängerungen“ in
-[LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)? Die Spezifikation sagt nichts,
-und der Slice nimmt nichts vorweg. `LF-094-3` (M-10) Soll es einen Widerruf der Ausnahme der Funktionstrennung geben?
-`LF-094-4` (I-2) Soll es einen Abbruch eines Laufs einer führenden Quelle geben? — **Ausgang:** weiter offen, bei
-Closure getragen von `slice-133`.
+**Lesart-Fragen** (ohne Änderung des Lastenhefts nicht zu entscheiden; die Spezifikation nimmt keine vorweg):
+
+- `LF-094-1` (M-2): Soll ein Kontoname oder Distinguished Name, den die Abbildung aus einem pseudonymisierten Attribut
+  füllt, maskiert sein, auch beim Lesen ohne Leserecht an diesem Attribut (Gegenlesart zur wörtlichen Ausnahme;
+  Datenschutz nach [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute))?
+  Die Spezifikation hat den Klartext (`SPEC-363` Nr. 8, `BES-E2E-051`, `BES-E2E-052`).
+- `LF-094-2` (I-1): Gehören Zugriffe aus Zugriffsangeboten zu „neue Zuweisungen und Verlängerungen“ in
+  [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b)? Die Spezifikation sagt
+  nichts; die Zugriffsschranke prüft es nicht.
+- `LF-094-3` (M-10): Soll es einen Widerruf einer Ausnahme der Funktionstrennung geben? Heute nicht
+  (`SPEC-311` Nr. 4 c)); das wäre eine neue Zusage.
+- `LF-094-4` (I-2): Soll es einen Abbruch eines Laufs einer führenden Quelle geben? Heute allein die Sperre des
+  Mandanten (`SPEC-359` Nr. 8); das wäre eine neue Zusage.
+
+**Ausgang je Frage:** weiter offen, Träger Operator-Entscheidung (Lesart-Frage `LF-094-n`, Trigger: die Antwort des
+Operators; bei abweichender Lesart folgt ein Slice der Lastenheft-Änderung ab `slice-134`). Die Drift-Zeile der
+Roadmap trägt die Kennungen mit dem Trigger.
 
 **Risiken des Slice:**
 
-- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure. Stand:
+- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure. Stand
+  nach dem Review: Die Fassung zu M-3 hat den Vorrang gegen `SPEC-348` Nr. 10 geöffnet (F-1), nachgezogen in
+  `SPEC-312` Nr. 2 d), `SPEC-314` Nr. 4 a), der Sicht und `IDN-E2E-052`. Davor:
   Die Fassung zu M-3 ändert den Code im Audit (`reasonCode` `ACCESS_DENIED`), die zu M-1 setzt „Austritt“ gegen
   `HELD_BACK` und `EXIT_APPLIED`; beides ist in den neuen Fällen geprüft, das Review liest sie gegen.
 - Die Stellen überschneiden sich mit `slice-009` (`SPEC-224`, `SPEC-361`), `slice-060` und `slice-089` (`SPEC-308`)
   sowie `slice-062` (`SPEC-461`) — **Ausgang:** bei Closure; läuft einer davon, liest der spätere den Stand des
   früheren.
+- Die Fälle tragen Nummern ab 051 je Präfix (`GOV-E2E-051`, `IDN-E2E-051`, `QUE-E2E-051`, `BES-E2E-051`): Das ist
+  der Nummernblock 051 bis 055, den dieser Lauf neben anderen parallelen Läufen führt, kein Sprung in der Zählung;
+  die Lücke zu 043 bzw. 017 ist gewollt (Review I-2) — **Ausgang:** entfallen, mit dieser Erklärung.
 - Die Umordnung der Buchstaben in `SPEC-312` Nr. 2 (L-2) bricht Verweise „Nr. 2 b)“ — **Ausgang:** entfallen; die
   Buchstaben bleiben, allein ihre Reihenfolge im Text wechselte, und `make docs-check-host` ist grün.
 
 ## 7. Closure-Notiz
 
 - **Ausgang je Befund (Entwurf, gilt mit der Closure):** M-1 Fassung (`SPEC-359` Nr. 7 a), `QUE-E2E-051`) · M-2
-  Fassung als Lesart, Frage `LF-094-1` an `slice-133` (`SPEC-363` Nr. 8, `BES-E2E-051`) · M-3 Fassung (`SPEC-312`
-  Nr. 2 a), `SPEC-314` Nr. 4 a), `IDN-E2E-015`) · M-4 `GOV-E2E-051` · M-5 `BES-E2E-052` · M-6 `QUE-E2E-052` · M-7
-  `GOV-E2E-052` · M-8 `GOV-E2E-053` · M-9 `IDN-E2E-051` · M-10 eigener Slice in `open/` (`slice-133`, `LF-094-3`):
-  keine zugesagte Eigenschaft verlangt einen Widerruf, er wäre eine neue Zusage · I-1 `slice-133` (`LF-094-2`): das
-  Lastenheft nennt Zugriffe nicht · I-2 `slice-133` (`LF-094-4`): wie M-10 · L-1 Fassung (Diagramm zum Lebenszyklus
-  nennt `ARC-109` und `ARC-111`) · L-2 Fassung (Buchstaben in der Folge a) bis d)).
+  Fassung nach dem Wortlaut (`SPEC-363` Nr. 8, `BES-E2E-051`); Gegenlesart `LF-094-1` · M-3 Fassung (`SPEC-312` Nr. 2
+  d), `SPEC-314` Nr. 4 a), `IDN-E2E-015`, `IDN-E2E-052`) · M-4 `GOV-E2E-051` · M-5 `BES-E2E-052` · M-6 `QUE-E2E-052`
+  · M-7 `GOV-E2E-052` · M-8 `GOV-E2E-053` · M-9 `IDN-E2E-051` · M-10 Lesart-Frage `LF-094-3`: keine zugesagte
+  Eigenschaft verlangt einen Widerruf, er wäre eine neue Zusage · I-1 Lesart-Frage `LF-094-2`: das Lastenheft nennt
+  Zugriffe nicht · I-2 Lesart-Frage `LF-094-4`: wie M-10 · L-1 Fassung (Diagramm zum Lebenszyklus nennt `ARC-109` und
+  `ARC-111`) · L-2 Fassung (Buchstaben in der Folge a) bis d)).
 - **Was hat funktioniert:** offen bis zur Closure.
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
