@@ -94,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` — Register (`THR-090`), `SEC-111`, `SPEC-053`, `SPEC-096`, `SPEC-098` | update | Registerzeile und Pflichtfall der schrittweisen Umstellung; `SEC-111` steht dort, wo `SEC-82` steht |
 | `spec/architecture.md` — `ARC-055`, Zeile „Driving Ports“ | update | die Annahme je Mandant und der Port, in der Aufzählung der Driving Ports neben `IssuerRejectionPort` |
 | `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Ursache (Kette nicht lesbar), Grenze bei Prozessen mit verschiedenen Werten, Aufruf ohne Mandanten |
-| `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`); die TLS-Frage und `NS5-L-1` als „liest vor dem Bauen“ in `wave-006-adapter` |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`, Umsetzung in `blf-security`: `wave-003-persistenz`); die TLS-Frage und `NS5-L-1` als „liest vor dem Bauen“ in `wave-006-adapter` |
 | `spec/specification.md` — `SEC-82` (f), `SPEC-480` Nr. 1 b) und Nr. 6 d) | update | `NS5-L-2` und `NS5-I-1`, je ein Satz (Tabelle unten); (f) führt einen Aussteller mit ungültigem Wert |
 
 **Nummern:** `THR-090`, `SEC-111` und
