@@ -419,7 +419,9 @@ Gruppen im Identity Store (`identitystore:DeleteUser`, `identitystore:DeleteGrou
 Berechtigungssätzen.
 
 Was AWS davon durchsetzt, sagt das Framework nicht zu. Prüfen Sie es in Ihrer Instanz und behandeln Sie die Identität
-wie einen Administrator der Instanz und der genannten Konten.
+wie einen Administrator der Instanz und der genannten Konten. Ersetzen Sie einen Berechtigungssatz der Positivliste
+durch einen gleichnamigen, gilt die Zuordnung für den neuen, auch mit anderem Inhalt; das Framework liest den Inhalt
+einer Definition nicht.
 
 ### Kubernetes RBAC (`kubernetes`)
 

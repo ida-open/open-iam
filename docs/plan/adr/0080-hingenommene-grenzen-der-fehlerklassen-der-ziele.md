@@ -43,17 +43,33 @@ nimmt sie hin. Grenze ist je Zeile die Komponente aus `Schärft:`. Die Proben st
   Policies ihre ARN (`p2-moto-lauf-5.2.6/run.out`, R-role und R-policy); bei Kubernetes und Vault führt
   [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)
   dasselbe unter „Nicht begrenzt“.
-- **Mitglied ohne Benutzer (`THR-020`, Teil: Zuordnung wirkt über den Benutzer hinaus).** Beide SCIM-Testinstanzen
-  nehmen eine `id` als Mitglied an, die es nicht gibt, und führen die `id` eines gelöschten Benutzers weiter
-  (`scim-kennungen/run.out`, M2 und M5). Der Connector entfernt keine `id`, die er nicht als Zuordnung führt
-  ([`SPEC-142`](../../../spec/specification.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 2).
+- **Mitglied ohne Benutzer (`THR-020`).** Angriffsweg: Vergibt ein Dienst die `id` eines gelöschten Benutzers erneut,
+  erhält ein neuer Benutzer, auch einer, den ein Angreifer anlegt, die Mitgliedschaft in den Gruppen. Beide
+  SCIM-Testinstanzen nehmen eine `id` als Mitglied an, die es nicht gibt, und führen die `id` eines gelöschten
+  Benutzers weiter (`scim-kennungen/run.out`, M2 und M5). Der Connector entfernt keine `id`, die er nicht als
+  Zuordnung führt ([`SPEC-142`](../../../spec/specification.md#spec-142--scim-operationen-abgleich-und-paginierung)
+  Nr. 2).
 
 Annahmen, die die Entscheidung tragen: Der Betreiber verantwortet die Definitionen und die Rechte der technischen
 Identität im Ziel; die Antwort von Vault und Kubernetes unterscheidet beide Fälle nicht in einer Form, die ein
 Connector auswerten kann; ein SCIM-Dienst vergibt die `id` eines gelöschten Benutzers nicht erneut.
 
+**Lesart von [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (Annahme; die Entscheidung trifft
+der Architect).** Das Negativ-Kriterium verlangt, dass ein Auftrag, der im Zielsystem Rechte erweitern würde, das Ziel
+nicht erreicht und nicht wiederaufnehmbar endet. Diese ADR liest e) so: Beides hält der Bau für den Verstoß gegen die
+Positivliste, den die Software vor dem Aufruf feststellt (`PRIVILEGE_EXCEEDED`, nie am Ziel, keine Wiederaufnahme).
+Verweigert das Ziel die Operation selbst (`INSUFFICIENT_RIGHTS`), hat das Ziel nichts erweitert: Das Kriterium ist
+erfüllt, weil nichts erreicht wurde, und die Wiederaufnahme nach der Behebung der Rechte der technischen Identität ist
+zulässig, weil kein Eskalationsversuch vorliegt. Der Fall einer Rolle der Positivliste, die das Ziel der Identität nicht
+zu vergeben erlaubt, ist danach keine Verletzung der Rechtegrenze. Liest der Architect e) anders, trägt Alternative D
+nicht: Der Fall wäre eine Verletzung, die das Ziel erreicht, und die Hinnahme bräuchte eine Lastenheft-Änderung oder
+Alternative B oder C.
+
 **Nicht Gegenstand, offen:** die Codes des Identity Store bei ungültigen Zugangsdaten und das Anlegen einer Bindung in
-einem fehlenden Namespace. Beide brauchen eine Erprobung gegen das Ziel; die Roadmap trägt sie. Ob Gruppennamen im
+einem fehlenden Namespace. Beide brauchen eine Erprobung gegen das Ziel; die Roadmap trägt sie. Bis dahin gilt für
+einen 403 des Identity Store mit nicht zugeordnetem Code `OPERATION_REJECTED`
+([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)):
+dauerhaft und ohne falsche Zusage, aber im Ursachencode ungenau. Ob Gruppennamen im
 Identity Store eindeutig sind und Benutzernamen die Groß-/Kleinschreibung unterscheiden, ändert keine Festlegung:
 [`SPEC-206`](../../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) Nr. 3 a)
 gilt zeichengenau und führt mehrere Treffer in die Quarantäne.
@@ -71,7 +87,7 @@ Mitglied ohne Benutzer bleibt stehen und zählt nicht.
 |---|---|---|---|
 | Eskalationsversuch erscheint als `INSUFFICIENT_RIGHTS` (`THR-020`) | `ARC-053` | Das Ziel verweigert in beiden Fällen, im Ziel ändert sich nichts, und der Auftrag endet in der Quarantäne; allein der Ursachencode bleibt ungenau, und die Betreiberanleitung nennt beide Ursachen | ein Betreiber meldet, dass er einen Eskalationsversuch am Auftrag nicht vom fehlenden Recht unterscheiden konnte (Messgröße: ein Fall), oder eine Version von Vault oder Kubernetes liefert ein maschinenlesbares Merkmal, das beide unterscheidet |
 | Zuordnung gilt für eine ersetzte Definition mit neuem Inhalt (`THR-020`) | `ARC-053` | Definitionen gehören dem Betreiber; der Connector legt und ändert keine ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich) Nr. 1) und hat kein Recht, ihren Inhalt zu lesen; wer sie ersetzt, hat das Recht dazu im Konto | ein Betreiber meldet, dass eine ersetzte Definition über eine Zuordnung Rechte vergab, die er nicht wollte (Messgröße: ein Fall), oder das Lastenheft sagt für AWS eine Begrenzung zu |
-| Mitglied ohne Benutzer bleibt in der SCIM-Gruppe (`THR-020`) | `ARC-051` | Ohne erneute Vergabe der `id` erhält kein Benutzer über das Mitglied Rechte; der Connector entfernt keine fremde `id` ([`SPEC-138`](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6); die Verifikation zählt es nicht als Zuordnung | ein Dienst vergibt die `id` eines gelöschten Benutzers erneut, oder ein Benutzer erhält über ein Mitglied ohne Benutzer ein Recht (Messgröße: ein Fall) |
+| Mitglied ohne Benutzer bleibt in der SCIM-Gruppe; erneute Vergabe der `id` gäbe einem neuen Benutzer die Mitgliedschaft (`THR-020`) | `ARC-051` | Ohne erneute Vergabe der `id` erhält kein Benutzer über das Mitglied Rechte; der Connector entfernt keine fremde `id` ([`SPEC-138`](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6); die Verifikation zählt es nicht als Zuordnung | ein Dienst vergibt die `id` eines gelöschten Benutzers erneut, oder ein Benutzer erhält über ein Mitglied ohne Benutzer ein Recht (Messgröße: ein Fall) |
 
 ## Verglichene Alternativen
 
@@ -80,7 +96,7 @@ Mitglied ohne Benutzer bleibt stehen und zählt nicht.
 | A — Nichts festschreiben | Kein Aufwand | Die Spezifikation sagt `PRIVILEGE_EXCEEDED` für etwas zu, das kein Connector aus der Antwort erkennt; der nächste Lauf liest die Grenze als Lücke |
 | B — Mindern: Meldungstext auswerten, Inhalt der Definition vergleichen, fremde `id` aus der Gruppe entfernen | Schließt jede der drei Zeilen | Der Meldungstext von Kubernetes ist kein Vertrag der API und Vault unterscheidet gar nicht; der Inhaltsvergleich braucht Leserechte auf Definitionen, die [`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich) Nr. 4 ausschließt; das Entfernen fremder `id` bricht [`SPEC-138`](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6 |
 | C — Vorab prüfen: Rechte der Identität und Zustand der Gruppe je Ziel zusätzlich lesen | Unterscheidet, bevor geschrieben wird | Ein zusätzlicher Aufruf je Ziel außerhalb der geschlossenen Menge der Operationen; die Prüfung kann sich zwischen Lesen und Schreiben ändern; sie liefert nicht den Grund der Verweigerung |
-| **D — Hinnehmen und festschreiben** | Folgt dem Lastenheft ohne Änderung; die Spezifikation sagt zu, was der Connector erkennt; jeder Fall hat einen Pflichtfall | Der Ursachencode eines Eskalationsversuchs ist `INSUFFICIENT_RIGHTS`, und die Wiederaufnahme ist anders als bei `PRIVILEGE_EXCEEDED` möglich; das Ziel verweigert sie dann erneut |
+| **D — Hinnehmen und festschreiben** | Folgt dem Lastenheft ohne Änderung, nach der Lesart von e) oben (das Ziel erweitert bei seiner Verweigerung nichts); die Spezifikation sagt zu, was der Connector erkennt; jeder Fall hat einen Pflichtfall | Der Ursachencode eines Eskalationsversuchs ist `INSUFFICIENT_RIGHTS`, und die Wiederaufnahme ist anders als bei `PRIVILEGE_EXCEEDED` möglich; das Ziel verweigert sie dann erneut |
 
 ## Konsequenzen
 
@@ -117,6 +133,8 @@ Erneut prüfen, wenn
   Abweichung der Fehlerform);
 - ein Betreiber meldet, dass eine ersetzte Definition über eine Zuordnung Rechte vergab, die er nicht wollte
   (Messgröße: ein Fall), oder das Lastenheft für AWS eine Begrenzung zusagt;
+- das Lastenheft e) so fasst, dass die Verweigerung durch das Ziel einen Eskalationsversuch trifft, den die Software
+  verhindern muss, oder der Architect e) anders liest als die Annahme oben;
 - ein SCIM-Dienst die `id` eines gelöschten Benutzers erneut vergibt oder ein Benutzer über ein Mitglied ohne Benutzer
   ein Recht erhält (Messgröße: ein Fall).
 
