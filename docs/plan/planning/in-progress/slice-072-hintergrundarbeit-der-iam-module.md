@@ -210,21 +210,24 @@ keine zweite Maschine.
   - Vor dieser Closure lag kein Beleg im Repo: Die Verifikation fuhr `make gates` und die Durchstiche nicht (gemeinsamer
     Nachweis unter `.harness/state/`, Docker bei anderen Läufen), und kein Artefakt nannte einen Lauf des Bauers.
   - Gefahren in dieser Closure im Arbeitsbaum außerhalb des Repos (`git worktree` von `origin/main`), Commit
-    `620049cb` auf dem Hauptzweig, Arbeitsbaum sauber vor und nach den Läufen, nacheinander: `make gates`,
-    `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, je Exit 0; `docker ps` vor dem Lauf
-    ohne Container. Ein Vorlauf auf `dfb1fe8c` (vor dem Rebase auf `620049cb`) endete ebenso mit Exit 0 bei allen vier
-    Targets; dabei stand beim Start der Durchstiche der Container eines fremden Durchstichs (`openiam-durchstich-…`)
-    in `docker ps`, den der Lauf nicht abwartete (jeder Lauf trägt einen eigenen Compose-Namen mit Prozesskennung, er
-    berührte ihn nicht); als Beleg gilt deshalb der zweite Lauf bei freiem Docker.
-  - Änderungen seit dem Stand der Verifikation (`644324ee`) bis `620049cb` in `blf/`, `iam/` und `referenzanwendung/`
-    (`git diff --name-only 644324ee..620049cb`): Außer Markdown und den Stempeln unter `stempel/` ändern sich
-    `PostgresRecalculationStore.kt`, `CauseSetCodec.kt`, `Causes.kt`, `CauseSetTest.kt` (alle `slice-052`),
-    `OrderProcessor.kt`, `IamBackgroundWorkPortTest.kt` und `PersistenzSignaturenTest.kt`. In
-    `OrderProcessor.allTenants` liest `tenants.list` jetzt mit `TenantState.ACTIVE`, und ein Fall hält, dass ein
-    gelöschter Mandant mit Ausfall `ALL_TENANTS` nicht scheitern lässt: Beides ist Nacharbeit von `slice-052`
-    (`ec9b4da3`) an der Signatur von `list`; Review und Verifikation dieses Slice haben sie nicht gelesen. Die
-    Läufe oben decken den Stand mit dieser Änderung, das Urteil über sie fällt der Review von `slice-052`. Der Beleg
-    gilt, solange sich `iam/` und `blf/` auf dem Hauptzweig bis zur Übernahme nicht weiter ändern.
+    `d31055a7` auf dem Hauptzweig (der Code gleich dem von `d3438292`, dem Stand beim Push: dieser Commit ändert allein
+    Markdown), Arbeitsbaum sauber vor und nach den Läufen, nacheinander: `make gates`, `make durchstich`,
+    `make durchstich-keycloak`, `make durchstich-ganzer-weg`, je Exit 0; `docker ps` vor dem Lauf ohne Container. Zwei
+    Vorläufe auf `dfb1fe8c` und `620049cb` endeten ebenso mit Exit 0 bei allen vier Targets; beim Start der
+    Durchstiche des ersten stand der Container eines fremden Durchstichs (`openiam-durchstich-…`) in `docker ps`, den
+    der Lauf nicht abwartete (jeder Lauf trägt einen eigenen Compose-Namen mit Prozesskennung, er berührte ihn nicht);
+    als Beleg gilt deshalb der Lauf auf `d31055a7` bei freiem Docker.
+  - Änderungen seit dem Stand der Verifikation (`644324ee`) bis `d31055a7` in `blf/`, `iam/` und `referenzanwendung/`
+    (`git diff --name-only 644324ee..d31055a7`), außer Markdown und Stempeln unter `stempel/`, aus zwei Slices fremder
+    Hand: `slice-052` (`ec9b4da3`) in `PostgresRecalculationStore.kt`, `CauseSetCodec.kt`, `Causes.kt`,
+    `CauseSetTest.kt`, `OrderProcessor.kt`, `IamBackgroundWorkPortTest.kt` und `PersistenzSignaturenTest.kt`;
+    `slice-055` in `PostgresStores.kt`, `PostgresAuditLogTest.kt`, `AuditJson.kt`, `CanonicalJson.kt`,
+    `AuditJsonTest.kt` und `AssignmentGateTest.kt`. Davon berührt `slice-072` allein die Änderung in
+    `OrderProcessor.allTenants`: `tenants.list` liest jetzt mit `TenantState.ACTIVE`, und ein Fall hält, dass ein
+    gelöschter Mandant mit Ausfall `ALL_TENANTS` nicht scheitern lässt; beides ist Nacharbeit von `slice-052` an der
+    Signatur von `list`, Review und Verifikation dieses Slice haben sie nicht gelesen. Die Läufe oben decken den Stand
+    mit diesen Änderungen, das Urteil über sie fällt der Review von `slice-052` bzw. `slice-055`. Der Beleg gilt,
+    solange sich `iam/` und `blf/` auf dem Hauptzweig bis zur Übernahme nicht weiter ändern.
 - **Was hat funktioniert:** Die Mutationstabelle des Reviews (elf) und die der Verifikation (neun) fuhren in
   Wegwerfkopien statt der Zusage des Plans („rot unter Mutation“) zu glauben: Das fand drei Stellen, die hielten, ohne
   dass ein Fall rot wurde (M5, M8, M11), und nach der Nacharbeit sind alle rot. Der Plan nannte die Abweichung des
