@@ -24,11 +24,11 @@ import java.util.UUID
  * Ein vorhandenes `account` macht der Auftrag nicht zum verwalteten. Eine Kennung aus `account` gilt allein bei einem
  * Paar mit `everManaged`.
  * Grenze: Der Nachweis der Anlage entfällt nicht mit dem Konto, der `RecordStore` kennt kein Löschen; `serviceAccount` ist
- * `false`, weil das Lesen es nicht meldet. Ein `account` mit fremder `external_id` bei einem verwalteten Paar führt den
- * Auftrag auf das fremde Objekt, solange `MANAGED_TYPE_WRITE_REJECTED` (SPEC-253 Nr. 10 d)) nicht gebaut ist; die
- * Referenzanwendung gibt `account` keinem Weg zum Schreiben frei. Ein vorhandenes `account` ohne `everManaged` lässt nach
- * einer Änderung des Abgleichsmerkmals ein zweites Zielobjekt entstehen, das erste bleibt aktiv. Auflösung beider: die
- * Zeile `wave-005-iam` der Roadmap (Eigentumsnachweis bei vorhandenem `account`).
+ * `false`, weil das Lesen es nicht meldet. Zwei Grenzen gelten, weil kein Weg `account` schreibt: Ein `account` mit fremder
+ * `external_id` bei einem verwalteten Paar führt den Auftrag auf das fremde Objekt, und ein vorhandenes `account` ohne
+ * `everManaged` lässt nach einer Änderung des Abgleichsmerkmals ein zweites Zielobjekt entstehen, das erste bleibt aktiv.
+ * Trigger: ein Weg kann `account` schreiben; Träger: die Zeile `wave-005-iam` der Roadmap (Eigentumsnachweis bei einem
+ * vorhandenen `account`, `MANAGED_TYPE_WRITE_REJECTED`, SPEC-253 Nr. 10 d)).
  */
 internal class Accounts(
     private val objects: ObjectStore,

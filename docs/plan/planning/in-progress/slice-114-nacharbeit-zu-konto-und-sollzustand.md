@@ -160,17 +160,18 @@ Jeder Satz nennt, was der Fall hält; die Mutation dazu steht in der Tabelle dar
   Nachweis an (ein Nachweis, ein Objekt), und ein fremdes Objekt mit gleichem Abgleichsmerkmal endet
   `SCOPE_VIOLATION`.
 - **`account` mit fremder `external_id` (F-14).** Ein `account` ohne verwaltetes Paar führte den Auftrag auf das
-  fremde Objekt (Fall rot); `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit `everManaged`. Der
-  Zweig `existing != null` von `Accounts.verified` überschreibt `external_id` mit der Kennung des eigenen
-  Zielobjekts und setzt weder `everManaged` noch `account_of`: Ein vorhandenes `account` macht der Auftrag nicht zum
-  verwalteten. **Benannte Grenzen (Auflösungs-Trigger: ein Weg kann `account` schreiben,
-  `MANAGED_TYPE_WRITE_REJECTED` ist gebaut; Träger die Zeile `wave-005-iam` der Roadmap, „Eigentumsnachweis bei
-  vorhandenem account“):** (a) Nach einer Änderung des Abgleichsmerkmals legt der Auftrag bei einem vorhandenen
-  `account` ein zweites Zielobjekt an, das erste bleibt aktiv und verwaist (Fall `Grenze bis zum Eigentumsnachweis
-  bei vorhandenem account …`). (b) Ein geänderter `external_id` eines `account` bei einem verwalteten Paar wird
-  befolgt; ein Fund über `EXTERNAL_ID` gilt als verwaltet, ohne Kennzeichen (Fall `Grenze bis
-  MANAGED_TYPE_WRITE_REJECTED …`). Kein Weg der Referenzanwendung schreibt `account`; die Festlegung des
-  Eigentumsnachweises bei vorhandenem `account` in der Spezifikation kommt mit der Welle.
+  fremde Objekt (Fall rot); `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit `everManaged`. Der Zweig
+  `existing != null` von `Accounts.verified` überschreibt `external_id` mit der Kennung des eigenen Zielobjekts und
+  setzt weder `everManaged` noch `account_of`: Ein vorhandenes `account` macht der Auftrag nicht zum verwalteten.
+  **Benannte Grenzen (Auflösungs-Trigger: ein Weg kann `account` schreiben; Träger die Zeile `wave-005-iam` der
+  Roadmap, „Eigentumsnachweis bei vorhandenem account“):** (a) Nach einer Änderung des Abgleichsmerkmals legt der
+  Auftrag bei einem vorhandenen `account` ein zweites Zielobjekt an, das erste bleibt aktiv und verwaist (Fall `Grenze
+  bis zum Eigentumsnachweis bei vorhandenem account …`). (b) Ein geänderter `external_id` eines `account` bei einem
+  verwalteten Paar wird befolgt; ein Fund über `EXTERNAL_ID` gilt als verwaltet, ohne Kennzeichen (Fall `Grenze bis
+  MANAGED_TYPE_WRITE_REJECTED …`). Gebaut ist die Prüfung auf `everManaged`; `account_of` plus Kennzeichen (die
+  kleinste Minderung, die DoD Punkt 2 nennt) bleibt Träger `wave-005-iam`. Kein Weg der Referenzanwendung schreibt
+  `account`; die Festlegung des Eigentumsnachweises bei vorhandenem `account` in der Spezifikation kommt mit der
+  Welle.
 - **`permissions` und `MAX_ASSIGNMENTS` (F-15).** Ein Text ohne JSON-Array aus Texten (`kein json`, `{}`, `null`,
   `[1]`, ein Array mit einem Nicht-Text neben einem Text) bricht die Meldung mit einer Ausnahme; die Zuweisung der
   Meldung bleibt nicht stehen, kein Auftrag entsteht, nichts wird abgeschnitten. **Ab** `MAX_ASSIGNMENTS` (1000)
@@ -192,12 +193,17 @@ Jeder Satz nennt, was der Fall hält; die Mutation dazu steht in der Tabelle dar
   Kennungen `5e1f0002-…`, User Profile ohne `openiam_owner`); der Fall liest nach der Anlage kein Kennzeichen, der
   Auftrag endet `QUARANTINED` mit `TARGET_DEFINITION_MISSING`, kein Konto entsteht, der erste Realm bleibt unberührt.
 
+Die Commits `f2e3e43`, `489bfc6`, `743a9dd` und `92598f0` hatte kein Reviewer; die Verifikation hat sie gelesen und
+gefahren, ein Review gab es nicht.
+
 ### Mutationen — gesehen in einer Wegwerfkopie des committeten Stands
 
-Jede Mutation einzeln, danach `git checkout -- .`; Stand der Kopie `c284ac5` (M1 bis M17) bzw. `81abc89` (M18 bis
-M22), beide auf dem Hauptzweig; zwischen beiden ändert sich allein `RelationStoreBlaetternTest.kt`. Die Zeilen ab R-4
-liefen auf `fd1af9a` (R-32 gegen PostgreSQL mit `make durchstich`). Spalte „rot“: Zahl der roten Fälle von allen der
-Einheit (Provisionierung 182, Durchstich 34 bzw. 13).
+Jede Mutation einzeln, danach `git checkout -- .`. Stand der Kopie: M1 bis M17 auf `c284ac5`, M18 bis M22 auf
+`81abc89` (beide auf dem Hauptzweig; dazwischen ändert sich allein `RelationStoreBlaetternTest.kt`), R-1 bis R-32
+auf `f2e3e43`, R-4 und R-4b auf `743a9dd`, N9, N10 und N17 auf dem Commit „Fälle zur Ordnung der Kennung in beiden
+Doppeln …“; alle liegen auf dem Hauptzweig. Spalte „rot“: Zahl der roten Fälle zum Stand des Laufs; zuletzt zählt
+die Provisionierung 191 Fälle, die Identitätsverwaltung 7, der Durchstich 35 und der Lauf gegen Keycloak 13. Die
+Zahlen der Zeilen M5, M11, M13, M14, M16 und M18 stehen auf dem Stand nach dem Nachtrag zu den Befunden des Reviews.
 
 | Nr. | Mutation | rot | Fälle |
 |---|---|---|---|
@@ -205,26 +211,25 @@ Einheit (Provisionierung 182, Durchstich 34 bzw. 13).
 | M2 | Grenze der lesenden Wiederholungen `>` → `>=` | 1 | Grenze `MAX_READ_RETRIES` |
 | M3 | der nicht lesbare Istzustand zählt nicht | 3 | beide Fälle zu F-8, Grenze |
 | M4 | der nicht lesbare Istzustand ignoriert `Retry-After` | 4 | zwei bestehende, zwei zu F-8 |
-| M5 | `store` fängt die Ausnahme nicht | 3 | zwei zu F-11, der geänderte `KontoTest` |
+| M5 | `store` fängt die Ausnahme nicht | 5 | vier zu F-11 und Log, der geänderte `KontoTest` |
 | M6 | die Ausnahme wird gefangen, aber nicht gezählt | 3 | wie M5 |
 | M7 | ein `TransactionFailed` zählt wie die andere Ausnahme | 1 | Grenze `TransactionFailed` |
 | M8 | `beforeWrite` sendet trotz verlorener Lease | 3 | ein bestehender, zwei zu F-12 |
 | M9 | `recordCreation` speichert nichts | 3 | zwei bestehende, einer zu F-12 |
 | M10 | `managed`: jeder Nachweis des Paars genügt | 2 | ein bestehender, einer zu F-12 |
-| M11 | Fund über `EXTERNAL_ID` ohne die Prüfung des Paars | 2 | beide Fälle zu F-14 |
+| M11 | Fund über `EXTERNAL_ID` ohne die Prüfung des Paars | 3 | die Fälle zu F-14 |
 | M12 | die Prüfung des Paars umgekehrt | 82 | verwaltete Konten gehen nicht mehr durch |
-| M13 | `check` `<` → `<=` | 1 | ab `MAX_ASSIGNMENTS` |
-| M14 | `check` entfällt | 1 | ab `MAX_ASSIGNMENTS` |
+| M13 | `check` `<` → `<=` | 2 | ab `MAX_ASSIGNMENTS`, Meldung und Entzug |
+| M14 | `check` entfällt | 2 | ab `MAX_ASSIGNMENTS`, Meldung und Entzug |
 | M15 | `check` `< MAX - 1` | 1 | unterhalb `MAX_ASSIGNMENTS` |
-| M16 | `permissions` tolerant, schneidet ab | 1 | Text ohne JSON-Array |
+| M16 | `permissions` tolerant, schneidet ab | 2 | Text ohne JSON-Array, Entzug |
 | M17 | `pending` zählt `ATTRIBUTE` | 2 | Grenze in `RevocationsTest` und im Lauf |
-| M18 | Doppel ignoriert `after` | 3 | `RelationStoreBlaetternTest` |
+| M18 | Doppel ignoriert `after` | 4 | `RelationStoreBlaetternTest` |
 | M18b | Doppel nimmt den Cursor mit (`>=`) | 3 | `RelationStoreBlaetternTest` |
 | M19 | PostgreSQL ignoriert `after` | 1 | `bySource blättert mit after …` |
 | M20 | PostgreSQL nimmt den Cursor mit (`>=`) | 1 | `bySource blättert mit after …` |
 | M21 | die Prüfung des fehlenden Kennzeichens entfällt | 1 | Fall zum zweiten Realm |
 | M22 | der zweite Realm deklariert `openiam_owner` | 1 | Fall zum zweiten Realm |
-
 | R-4 | der Zweig `existing != null` setzt `everManaged` | 1 | Grenze bei vorhandenem `account` |
 | R-4b | der Zweig `existing != null` legt `account_of` an | 1 | Grenze bei vorhandenem `account` |
 | R-1 | `store` verschluckt Ausnahmen anderer Übergänge | 1 | Ausnahme eines anderen Übergangs |
@@ -235,7 +240,9 @@ Einheit (Provisionierung 182, Durchstich 34 bzw. 13).
 | R-26 | `unreadable`: `version` ohne Zunahme | 1 | Fall zur lesenden Wiederholung |
 | R-30 | Doppel ordnet vorzeichenbehaftet (`UUID.compareTo`) | 1 | Fall mit gesetztem höchsten Bit |
 | R-32 | PostgreSQL ordnet absteigend | 2 | beide `bySource`-Fälle |
-| M14, M16 | wie oben, nun mit dem Entzug | je 2 | Meldung und Entzug |
+| N9 | Doppel `byTarget` nach `UUID.compareTo` | 1 | `byTarget` mit gesetztem höchsten Bit |
+| N10 | Doppel in `RecordIdentityDirectoryTest` vorzeichenbehaftet | 1 | `identity_responsible` mit gesetztem höchsten Bit |
+| N17 | `stored &&` in `OrderProcessor.store` entfällt | 1 | Lauf ohne Lease schreibt kein Konto |
 
 Eine Mutation am Port gibt es nicht: `bySource` ist eine Deklaration, ein Weglassen von `after` bricht die Übersetzung
 aller Umsetzungen.
@@ -264,13 +271,15 @@ und die Closure-Notiz nennt den Lerneintrag.
 
 - Ein Fall pinnt Verhalten, das die Spezifikation nicht festlegt (F-8, F-11) — **Ausgang:** bei Closure; legt der
   Architect anders fest, folgt der Fall der Festlegung, nicht umgekehrt.
-- Die Bedrohung F-14 bleibt nach dem Fall mit „gilt nur, weil niemand `account` schreibt“ stehen — **Ausgang:** bei
-  Closure; dann weiter offen als benannte Grenze mit Träger `wave-005-iam`, Trigger „`MANAGED_TYPE_WRITE_REJECTED`
-  gebaut“; die Roadmap-Zeile `wave-005-iam` führt den Trägertext. Ob das Bedrohungsregister
+- Die Bedrohung F-14 bleibt nach den Fällen mit zwei benannten Grenzen stehen: (a) Nach einer Änderung des
+  Abgleichsmerkmals legt der Auftrag bei einem vorhandenen `account` ein zweites Zielobjekt an, das erste bleibt
+  aktiv und verwaist; (b) ein geänderter `external_id` eines `account` bei einem verwalteten Paar wird befolgt, und
+  ein Fund über `EXTERNAL_ID` gilt als verwaltet, ohne Kennzeichen. Beide gelten, weil kein Weg `account` schreibt —
+  **Ausgang:** bei Closure; dann weiter offen mit Trigger „ein Weg kann `account` schreiben“ und Träger die Zeile
+  `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) („Eigentumsnachweis bei einem vorhandenen `account`“); die
+  Spezifikation legt ihn mit der Welle fest. Ob das Bedrohungsregister
   ([MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md)) sie unter einer vorhandenen Kennung führt
-  (Kontoübernahme), liest der Plan bei Start nach. Stand nach dem Bau (§3): Ein `account` ohne verwaltetes Paar führt
-  den Auftrag auf kein fremdes Objekt mehr; das Ändern von `external_id` bei einem verwalteten Paar bleibt bis zu
-  diesem Trigger offen, der Fall hält es.
+  (Kontoübernahme), liest der Plan bei Start nach.
 - Ein Betreiber meldet einen blockierten Entzug: `permissions` einer anderen zugewiesenen Rolle ist defekt oder die
   Identität trägt ab `MAX_ASSIGNMENTS` Zuweisungen, und der Entzug einer Rolle scheitert (fail-closed, die
   Spezifikation legt es nicht fest; zulässig, keine Änderung der Spezifikation) — **Ausgang:** bei Closure; weiter
