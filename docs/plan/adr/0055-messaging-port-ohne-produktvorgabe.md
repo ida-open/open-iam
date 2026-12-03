@@ -128,7 +128,7 @@ Zu einem Prozess ohne Messaging-Adapter in einer Installation mit Broker:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Merkmal der Installation, geprüft in der Transaktion des Abschlusses (gewählt)** | Kein Ereignis gilt ohne Broker als zugestellt, auch nicht durch schon laufende Prozesse | Der Weg zurück zur Zustellung im Prozess ist allein die ausdrückliche Handlung des Betreibers ([ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)); eine Sperre je Abschluss |
+| **A — Merkmal der Installation, geprüft in der Transaktion des Abschlusses (gewählt)** | Kein Ereignis gilt ohne Broker als zugestellt, auch nicht durch schon laufende Prozesse | Der Weg zurück zur Zustellung im Prozess ist allein die ausdrückliche Handlung des Betreibers ([ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)); mit Restore-Angabe entsteht das Merkmal vor den Schritten des Restores ([ADR-0084](0084-merkmal-der-installation-vor-den-schritten-des-restores.md)); eine Sperre je Abschluss |
 | B — Benannte Grenze ohne Prüfung | Nichts zusätzlich | Ein falsch konfigurierter Prozess entzöge dem Broker Ereignisse, ohne dass es auffällt |
 | C — Initialisierung eines Prozesses ohne Adapter abweisen | Früh sichtbar | Wirkt nicht auf schon laufende Prozesse und verhindert Wartungsläufe |
 
