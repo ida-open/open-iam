@@ -2780,6 +2780,7 @@ stateDiagram-v2
     RUNNING --> PROBED : Probelauf, Bericht ohne Wirkung
     RUNNING --> FAILED : Fehler des ganzen Laufs
     RUNNING --> EXPIRED : Restore (RESTORE)
+    RUNNING --> EXPIRED : Entfernen der Quelle, nur Probelauf (SOURCE_REMOVED)
     HELD --> APPLYING : Freigabe nach der Vier-Augen-Regel vor dueAt
     HELD --> EXPIRED : dueAt erreicht (HOLD_PERIOD, System)
     HELD --> EXPIRED : Löschen einer Identität des Laufs (DATA_DELETED)
@@ -2793,13 +2794,13 @@ stateDiagram-v2
 ```
 
 Je Quelle läuft höchstens ein Lauf in `RUNNING` oder `APPLYING`; ein Probelauf zählt dabei nicht und läuft ohne Wirkung
-daneben ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING` plant nach
-abgelaufener Lease erneut; ein Lauf in `APPLYING` liest die Quelle erneut und setzt die offenen Einträge fort, wenn der
-Stand der Quelle derselbe ist ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 8). Die Gründe zum
-Anhalten nennt [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 4;
-trifft einer zu, ist der Lauf `HELD`
-([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 5). Die Transaktion,
-die den geplanten Lauf auf `HELD` oder `APPLYING` setzt, prüft die Schwellen über das Zeitfenster
+daneben ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING`, der kein
+Probelauf ist, plant nach abgelaufener Lease erneut; ein Lauf in `APPLYING` liest die Quelle erneut und setzt die
+offenen Einträge fort, wenn der Stand der Quelle derselbe ist
+([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 8). Die Gründe zum Anhalten nennt
+[SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 4; trifft einer zu,
+ist der Lauf `HELD` ([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr.
+5). Die Transaktion, die den geplanten Lauf auf `HELD` oder `APPLYING` setzt, prüft die Schwellen über das Zeitfenster
 ([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 3 d)); ein Probelauf
 rechnet ebenso und endet in `PROBED` ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 9).
 
@@ -2813,7 +2814,7 @@ angehaltenen Lauf nach `dueAt` auf `EXPIRED`
 Löschen einer Identität des Laufs
 ([SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 10) und das Entfernen
 der Quelle ([SPEC-356](specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 6) einen
-angehaltenen Lauf in `EXPIRED`, ein Restore
+angehaltenen Lauf und einen Probelauf in `RUNNING` in `EXPIRED`, ein Restore
 ([SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
 Nr. 8) einen Lauf in `RUNNING`, `HELD` oder `APPLYING`. Aus `APPLIED`, `PROBED`, `FAILED`, `EXPIRED` und `SUPERSEDED`
 nennt die Spezifikation keinen Übergang.
