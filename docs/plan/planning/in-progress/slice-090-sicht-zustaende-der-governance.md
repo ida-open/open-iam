@@ -18,7 +18,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte).
 
 **Berührte Spec-Stellen:** `SPEC-309` Nr. 2 · `SPEC-424` · `SPEC-311` · `SPEC-312` · `SPEC-412` · `SPEC-310` Nr. 2 ·
-`ARC-076` · `ARC-077` · `ARC-078` · `ARC-079` · `ARC-109` · `ARC-111`
+`ARC-076` · `ARC-077` · `ARC-078` · `ARC-079` · `ARC-109` · `ARC-111` · `SPEC-309` Nr. 1 b) und c), Nr. 5 und Nr. 6 ·
+`SPEC-315` Nr. 3 bis Nr. 6 · `SPEC-311` Nr. 4 c) und e), Nr. 6 · `SPEC-312` Nr. 2 b), Nr. 3, Nr. 4, Nr. 5, Nr. 7 und
+Nr. 8 c) · `SPEC-412` Nr. 3 c), Nr. 4 und Nr. 5 · `SPEC-424` Nr. 1, Nr. 4 und Nr. 6 · `SPEC-317` (`GOV-E2E-008`,
+`GOV-E2E-010`, `GOV-E2E-026`)
 
 **Verantwortlich:** w1 (Zweig slice-090).
 
@@ -96,6 +99,57 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
   Anfangszustand offen lässt, ist eine Lücke und kein Diagramminhalt.
 - Die Diagramme folgen der Form der vorhandenen Zustandsdiagramme und Sequenzen der Sicht (Mermaid, Zeilen ≤ 120
   Zeichen).
+
+**Stand der Umsetzung:** Die sechs Diagramme stehen in `spec/architecture.md`, je im Abschnitt ihrer Komponente:
+Zuweisung, Ausnahme, Kampagne und Position in Governance (nach dem Diagramm der Rolle, vor dem Ablauf der
+Zugriffsanfrage), Zugriff und Vertretung in Zugriffsangebote, Bestellkatalog und Vertretung (nach dem Diagramm des
+Angebots). Das Diagramm der Zugriffsanfrage trägt die Kante `beantragt → beantragt` für `APPROVAL_LAPSED`; die Kante
+`genehmigt → beantragt` stand dort schon. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von
+`slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Drei Lücken der Spezifikation schloss ein
+eigener Spec-Commit außerhalb der DoD (Lücke 1 bis 3 unten); Lücke 4 ist offen und beim Operator.
+
+Kanten und ihre Stütze in der Spezifikation:
+
+- Zuweisung (`ARC-076`): Anfangszustände, `SCHEDULED → ACTIVE` und „`ENDED` ist terminal“ in `SPEC-309` Nr. 2;
+  `endReason` in Nr. 1 a); `REVOKED` in Nr. 5 (Entzug aus `SCHEDULED` oder `ACTIVE`); `LIFECYCLE` in Nr. 6 (auch noch
+  nicht begonnene); `EXPIRED` in `SPEC-315` Nr. 4 und Nr. 5 c); `RECERTIFICATION` in `SPEC-312` Nr. 3 b). Dass ein
+  Entzug durch Anfrage `REVOKED` trägt, folgt aus der geschlossenen Menge (Nr. 1 a)) und aus Nr. 5 („dieselbe
+  Schranke“), nicht aus einem Satz mit dem Grund.
+- Zugriff (`ARC-109`): Zustandsmenge und `endReason` in `SPEC-424` Nr. 1 a); Anfangszustände aus der Ausführung in Nr.
+  4; die direkt angelegte Beziehung ist `ACTIVE`, weil eine vorgemerkte nicht direkt angelegt wird (Nr. 3) und bei
+  `ACTIVE` die Beziehung besteht (Nr. 1 b), c)); Beginn und `EXPIRED` in Nr. 4 und `SPEC-315` Nr. 5 c); `REVOKED` in Nr.
+  1 d) und Nr. 4 a) (vorgemerkt oder bestehend); `LIFECYCLE` für `origin.kind` `REQUEST` in Nr. 6 a); `TARGET_DELETED`
+  in Nr. 6 c); `RECERTIFICATION` in `SPEC-312` Nr. 3 b). Aus `ENDED` nennt die Spezifikation keinen Übergang, das
+  Diagramm zeichnet keinen.
+- Ausnahme (`ARC-078`): Zustandsmenge in `SPEC-311` Nr. 4; `ACTIVE` bei der Genehmigung nach Nr. 4 c) (Lücke 1);
+  `EXPIRED` mit `validUntil` in Nr. 4 c) und `SPEC-315` Nr. 4; `ENDED` in Nr. 4 e) (Austritt, Personenwechsel).
+- Kampagne (`ARC-079`): Zustandsmenge in `SPEC-312` Nr. 1; `DRAFT` beim Anlegen nach Nr. 2 (Lücke 2); `START` in Nr. 2
+  b); die sechs Zeilen der Tabelle in Nr. 7; Fristende nach Nr. 4 (`ESCALATED`, `CLOSED`); `CLOSED` ohne offene Position
+  nach Nr. 4 b); Restore nach Nr. 7 e).
+- Position (`ARC-079`): Statusmenge in `SPEC-312` Nr. 1; `OPEN` beim Übergang nach `RUNNING` (Nr. 2 b)); `CONFIRM` und
+  `REVOKE` in Nr. 3 b); `REVOKED` am Fristende (`decidedBy` System), `OVERDUE` und `LAPSED` in Nr. 4; Entscheidung der
+  Position `OVERDUE` durch den Security Officer in Nr. 3 und Nr. 4 a); `LAPSED` bei der Entscheidung in Nr. 3 a).
+- Vertretung (`ARC-111`): Zustandsmenge und `endReason` in `SPEC-412` Nr. 1; `ACTIVE` beim Festlegen nach Nr. 3 (Lücke
+  3); `TERMINATED` in Nr. 4 a); `LIFECYCLE` in Nr. 4 b) und e); `MANAGER_CHANGED` in Nr. 4 d); `EXPIRED` in Nr. 4 c).
+- Anfrage (`ARC-077`): `APPROVAL_LAPSED` von `REQUESTED` und von `APPROVED` nach `REQUESTED` in der Tabelle von
+  `SPEC-310` Nr. 2 und in Nr. 9 d).
+
+Lücken der Spezifikation (nicht Diagramminhalt):
+
+1. `SPEC-311` Nr. 4 nannte den Zustand einer neuen Ausnahme nicht: in der Spezifikation geschlossen (Spec-Commit, ohne
+   Träger-Slice); das Diagramm zeichnet `[*] → ACTIVE`.
+2. `SPEC-312` nannte den Zustand einer angelegten Kampagne nicht: in der Spezifikation geschlossen; das Diagramm
+   zeichnet `[*] → DRAFT`.
+3. `SPEC-412` Nr. 3 nannte den Zustand einer festgelegten Vertretung nicht: in der Spezifikation geschlossen; das
+   Diagramm zeichnet `[*] → ACTIVE`.
+4. Offen, beim Operator: `SPEC-312` Nr. 5 sagt „Endet die Zuweisung bzw. der Zugriff einer Position sonst …, wird die
+   Position `LAPSED`“ und nennt nicht, ob das auch eine Position trifft, die schon `CONFIRMED` ist. Das ist eine
+   Verhaltensentscheidung (Status im Bericht), keine Formulierung; die Sicht zeichnet keine Kante aus `CONFIRMED`,
+   `REVOKED` und `LAPSED` und sagt dazu nichts. Träger bis zur Entscheidung des Operators: keiner.
+
+Gelesen wurden `SPEC-309` Nr. 1 bis Nr. 8, `SPEC-310` Nr. 1 bis Nr. 9, `SPEC-424` Nr. 1 bis Nr. 7, `SPEC-425` Nr. 1 bis
+Nr. 3, `SPEC-311` Nr. 1 bis Nr. 7, `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-412` Nr. 1 bis Nr. 6, `SPEC-315` Nr. 1 bis Nr. 8
+und die Pflichtfälle `GOV-E2E-004` und `GOV-E2E-008` bis `GOV-E2E-011`, `GOV-E2E-026`, `GOV-E2E-030`.
 
 ## 4. Trigger
 
