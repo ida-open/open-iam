@@ -11,7 +11,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-501` Nr. 4, 7, 9 · `SEC-24` (e) · `SEC-83` · `LDAP-E2E-013` ·
+**Berührte Spec-Stellen:** `SPEC-501` Nr. 7 a) · `SEC-24` (e) · `SEC-83` · `LDAP-E2E-013` ·
 `PSEUDO-E2E-007` · `docs/user/betrieb-rechte-im-ziel.md`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-100`)
@@ -72,8 +72,10 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 **Stand der Umsetzung (2026-12-03):**
 
 - Geschrieben und auf `main`: `SEC-24` (e) (`4b5a2acb`), `SEC-83` (`1e4a1c8c`), `SPEC-501` Nr. 7 a) mit
-  `LDAP-E2E-013` (`8e1afb97`), Anwenderdoku Schritt 3 (`328ca7e1`); `PSEUDO-E2E-007` mit demselben Wortlaut wie
-  `SEC-24` (e) in einem eigenen Commit nach diesem Stand.
+  `LDAP-E2E-013` (`8e1afb97`), Anwenderdoku Schritt 3 (`328ca7e1`); `PSEUDO-E2E-007` mit der gleichen Aussage
+  wie `SEC-24` (e) (`a967fb4a`). Aus dem Review: Wortlaut von `SEC-24` (e) und `PSEUDO-E2E-007` angeglichen, ein Fall
+  mit Entzug neben einem der drei Verstöße ergänzt, `valueRef` ohne früheren DN nach dem Attribut gefasst,
+  Anwenderdoku `ziele-und-quellen.md` zu `accountRef` nachgezogen.
 - Offen, Lastenheft-Änderung nötig: N-L-2 (Boundary „Entzug ohne Erlaubnis“ in
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) und N-L-3 (Audit über der Höchstzahl in
   [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)). Die Freigabe des Operators ist
