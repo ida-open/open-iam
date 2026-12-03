@@ -37,8 +37,11 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die drei MEDIUM der zweiten Nachschau zu `slice-013`
-(`2026-11-30-slice-013-nachschau-2.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`)) haben einen
-Ausgang in der Spezifikation.
+(`2026-11-30-slice-013-nachschau-2.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`)) haben
+einen Ausgang: NS2-M-3 in der Spezifikation; NS2-M-2 und die Kette der Installation als Lastenheft-Entscheidung des
+Operators bei
+[`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Optionen
+und Empfehlung dort).
 
 **Szenarien je Finding:**
 
@@ -55,8 +58,10 @@ Ausgang in der Spezifikation.
   Nr. 6), mindestens 12 Monate aufbewahrt, ohne regulatorische Frist unbegrenzt (`SPEC-123`). Grenze: `ARC-056`
   (Audit-Komponente) und `ARC-082` (Autorisierungsschritt, der die Aktion abweist). Beide Wege tragen einen Ausgang:
   Die Entscheidung der Minderung (Aggregation, Begrenzung, Aufbewahrung nach
-  [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) trifft dieser Slice mit
-  dem Architect; eine Hinnahme per ADR trägt nicht, weil die Kette ohne Grenze wächst.
+  [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) trifft der Architect nach
+  dem Bericht (2026-12-03: Option 1); die Lastenheft-Änderung trägt
+  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Eine
+  Hinnahme per ADR trägt nicht, weil die Kette ohne Grenze wächst.
 - **NS2-M-2, abschließende Ausnahmeliste.** Das Lastenheft führt abschließend, welche Aufrufe eines Driving Ports ohne
   Mandantenkontext in Eingabe und Sicherheitskontext sind. Ein Driving Adapter erfasst eine Abweisung über
   `IssuerRejectionPort.record`, ohne Sicherheitskontext und mit wahlfreiem Mandanten; die Liste nennt diesen Aufruf
@@ -72,6 +77,8 @@ Ausgang in der Spezifikation.
 - NS2-H-1 (Siegeln unter einem früheren Schlüssel) — in `slice-013` behoben.
 - Die LOW der Berichte zu `slice-013` — sie bleiben nach dem Leitfaden in den Berichten.
 - Code und Testdateien — dieser Slice ändert allein Verträge und Anleitung.
+- Die Lastenheft-Änderung zu NS2-M-1 und NS2-M-2 — sie trägt `slice-129` und wartet auf die Freigabe des Operators.
+- Registereinträge und Spezifikation zum Wachstum der Kette — sie folgen nach der Freigabe.
 
 ## 2. Definition of Done
 
@@ -163,12 +170,11 @@ dort steht die Freigabe als Start-Trigger. Für den
 Zwischenzustand von NS2-M-3 gibt es keine ADR: Die Festlegung in `SPEC-241` Nr. 2 b) genügt als Spec-Festlegung.
 
 **Abweichung von `SPEC-004` b) (NS2-M-3):** Die Rückführung von `attempts` weicht für den Lauf `REKEY_VAULT` von
-`SPEC-004` b) ab, wonach jede Übernahme einen Versuch zählt; `SPEC-241` Nr. 2 b) trägt die Ausnahme (die Stelle nennt
-`SPEC-004` b) nicht beim Namen; `SPEC-004` b) und `SPEC-213` bleiben unverändert, die Ausnahme steht allein in
-`SPEC-241`, entschieden vom Architect). **Benannte Grenze:** Ein Lauf darf
-unbegrenzt `PENDING` bleiben, ohne `QUARANTINED`, wenn keine Instanz je umstellt; der Auflösungs-Trigger ist „ein
-Betreiber meldet stehendes `processed`“, und die Anwenderdokumentation (`docs/user/pseudonymisierung.md`) weist darauf
-hin.
+`SPEC-004` b) ab, wonach jede Übernahme einen Versuch zählt; `SPEC-241` Nr. 2 b) trägt die Ausnahme und nennt sie beim
+Namen („Ausnahme zu SPEC-004 b) für diesen Lauf“); `SPEC-004` b) und `SPEC-213` bleiben unverändert, die Ausnahme
+steht allein in `SPEC-241`, entschieden vom Architect. **Benannte Grenze:** Ein Lauf darf unbegrenzt `PENDING`
+bleiben, ohne `QUARANTINED`, wenn keine Instanz je umstellt; der Auflösungs-Trigger ist „ein Betreiber meldet
+stehendes `processed`“, und die Anwenderdokumentation (`docs/user/pseudonymisierung.md`) weist darauf hin.
 
 Beide Wachstumswege sind **ein** Mechanismus (eine Kette, ein Kettenkopf, ein Ereignis je Abweisung); ein Ausgang
 „akzeptiert" per ADR trägt nicht, weil die Kette ohne Grenze wächst (§1).
@@ -251,6 +257,19 @@ Zwischenzustand vor dem fehlenden gebrauchten Schlüssel prüft, lässt den zwei
 kein Code, kein Lauf des Falls (der Fall braucht Code und Testumgebung). Belegt ist allein, dass `make
 docs-check-host` die Festlegung und die Fälle als Dokument annimmt.
 
+**Fall (g), Siegelzeile:** Die Zeile `PseudonymSealState` (`SPEC-236` Nr. 7) ändert allein der Abgleich einer
+Instanz, deren Sicht V2 als aktiven nennt (Nr. 7 d)). Der Fall nennt das jetzt: Die Zeile steht auf V2, weil ein
+solcher Abgleich sie gesetzt und den Lauf angelegt hat. Nennt keine Instanz V2 als aktiven, bleibt die Zeile auf V1
+und es entsteht kein Lauf aus dem Wechsel; eine Regel, die sie weiterschiebt, gibt es nicht, und der Fall prüft das
+nicht.
+
+**`PSEUDO-E2E-014`:** Der Vorrang (ein fehlender gebrauchter Schlüssel geht dem nicht genannten aktiven vor) ist für
+`MAC` wie für `VAULT` mit „zählt“ gepinnt.
+
+**Überschneidung mit `slice-029`:** Beide Slices haben `SPEC-241` und `SPEC-236` geändert (`slice-029` Absatz vor a)
+von Nr. 2 und Nr. 7 e), dieser Nr. 2 b)); die Stellen berühren sich in der Historie-Tabelle, ein Rebase-Konflikt
+dort ist zu erwarten (beide Zeilen bleiben). Ein Widerspruch im Wortlaut besteht nicht.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -287,7 +306,11 @@ dasteht.
   Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze, Trigger „ein Betreiber meldet
   stehendes `processed`“). — **Ausgang:** gemindert durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die
-  Grenze bleibt benannt.
+  Grenze bleibt benannt. Das Dauer-Nichtnennen braucht keine ADR: Es ist eine Grenze der Zusage mit Trigger, kein
+  Ausgang „akzeptiert“ einer Bedrohung.
+- Ein fehlgeschlagener Aufruf des Providers oder des Tresors und die Siegelungsgrenze zählen weiter als Versuch,
+  kein eigener Fall (benannte Grenze; `SPEC-241` Nr. 2 b)). — **Ausgang:** gemindert durch die Zählregel; kein Fall
+  prüft es.
 
 ## 7. Closure-Notiz
 
@@ -323,5 +346,8 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/zugesagte-handlung-ohne-port` liegt im Umfeld von
 NS2-M-2.
+
+**Überschneidung mit `slice-029`:** `SPEC-241` und `SPEC-236` ändern beide Slices; die Historie-Tabelle der
+Spezifikation trägt beide Zeilen, kein Widerspruch (§3).
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
