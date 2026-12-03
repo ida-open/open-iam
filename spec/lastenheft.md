@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.95.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.96.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-03
 
@@ -4163,20 +4163,21 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   mehrere Objekte trifft oder einen Zyklus ergäbe, weist den Datensatz ab. Das Ergebnis hängt nicht von der Reihenfolge
   der Datensätze ab.
 - i) [Sperrvermerk](#glossar-sperrvermerk): Wird eine mit einer führenden Quelle verknüpfte Identität gelöscht
-  (LH-FA-02), bleibt je Mandant ein Sperrvermerk: Kein Lauf legt sie neu an oder verknüpft sie, und ein Datensatz,
-  dessen Korrelationsmerkmal er trifft, wird als gesperrt abgewiesen. Der Vermerk enthält das Korrelationsmerkmal weder
-  im Klartext noch in einer Form, aus der es sich zurückrechnen lässt (LH-RB-12). Er entsteht auch, wenn die Löschung
-  nach einem Restore erneut angewendet wird. Lässt sich ein Vermerk nicht prüfen, wendet der Lauf nichts an. Ein
-  berechtigter Principal kann ihn aufheben (auditiert); er bleibt beim Entfernen der Quelle bestehen und wird mit dem
-  Mandanten gelöscht (LH-FA-37). Sperrvermerke und die Sperren nach j) führt das Framework samt ihrem Aufheben wie das
-  Löschprotokoll außerhalb der wiederherzustellenden Datenhaltung; nach einem Restore wendet es diesen Stand an, bevor
-  es Anfragen bedient oder ein Lauf stattfindet.
+  (LH-FA-02), bleibt je Mandant ein Sperrvermerk: Kein Lauf legt sie neu an oder verknüpft sie über einen Datensatz,
+  dessen Korrelationsmerkmal der Vermerk trifft, und ein solcher Datensatz wird als gesperrt abgewiesen. Der Vermerk
+  enthält das Korrelationsmerkmal weder im Klartext noch in einer Form, aus der es sich zurückrechnen lässt (LH-RB-12).
+  Er entsteht auch, wenn die Löschung nach einem Restore erneut angewendet wird. Lässt sich ein Vermerk nicht prüfen,
+  wendet der Lauf nichts an. Ein berechtigter Principal kann ihn aufheben (auditiert); er bleibt beim Entfernen der
+  Quelle bestehen und wird mit dem Mandanten gelöscht (LH-FA-37). Sperrvermerke und die Sperren nach j) führt das
+  Framework samt ihrem Aufheben wie das Löschprotokoll außerhalb der wiederherzustellenden Datenhaltung; nach einem
+  Restore wendet es diesen Stand an, bevor es Anfragen bedient oder ein Lauf stattfindet.
 - j) Das Entknüpfen einer Identität von ihrer Quelle und das Entfernen einer Quelle sind berechtigt (Deny-by-default,
   LH-FA-06) und auditiert; die Identitäten bleiben unverändert, und ihre geführten Attribute sind wieder änderbar. Nach
   dem Entknüpfen verknüpft kein Lauf derselben Quelle diese Identität erneut und legt zu ihrem Datensatz keine neue an,
   bis ein berechtigter Principal diese Sperre aufhebt (auditiert); sie hält das Korrelationsmerkmal wie ein
   Sperrvermerk, und wird die Identität gelöscht, während die Sperre gilt, bleibt sie als Sperrvermerk nach i). Beim
-  Entfernen einer Quelle enden alle ihre Verknüpfungen ohne Lauf, und ein angehaltener Lauf verfällt.
+  Entfernen einer Quelle enden alle ihre Verknüpfungen ohne Lauf, und ein angehaltener Lauf verfällt. Das Entknüpfen
+  einer Identität der eigenen Person wird abgewiesen (LH-FA-06 k)).
 - k) Freigabe der Konfiguration: Das Anlegen und jede Änderung der Konfiguration einer führenden Quelle, auch der
   Abbildung, der Schutzschwellen, der Mindestzahl, des Zeitfensters, der Haltefrist, des Verhaltens beim Verschwinden
   und des Zeitplans, werden erst wirksam, wenn eine andere Person als die ändernde sie freigibt (LH-FA-06 k)); ist einem
@@ -4273,6 +4274,9 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
 - **Negative (Aufheben und Entfernen ohne Berechtigung):** Gegeben: Ein Principal ohne Erlaubnis der Policy. Wenn: er
   entknüpft, eine Quelle entfernt oder eine Sperre oder einen Sperrvermerk aufhebt. Dann: wird jede Anfrage mit einer
   eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Änderung abgewiesen und auditiert.
+- **Negative (Entknüpfen der eigenen Identität):** Gegeben: Ein Principal mit der Erlaubnis der Policy zum Entknüpfen
+  und eine mit einer Quelle verknüpfte Identität seiner eigenen Person. Wenn: er sie entknüpft. Dann: wird die Anfrage
+  mit einer eindeutigen Fehlerkennung ohne Änderung abgewiesen und auditiert.
 - **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird
   und die Pflichtkonfiguration „Quelldatei schützen“ fehlt. Dann: schlägt das Release-Gate fehl.
 - **Negative (Neuanlagen und Daten):** Gegeben: Eine Quelle, deren erster Lauf angewandt ist, 100 verknüpfte
@@ -6561,3 +6565,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.93.0 | 2026-12-02 | Durchsetzung der Architekturkonformität vor der Übernahme einer Änderung in den Hauptzweig (LH-QA-04, LH-QA-19) | — |
 | 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur Rückkehr bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
 | 0.95.0 | 2026-12-03 | Entzug ohne Erlaubnis: ein Wert, den das Ziel nicht ohne Nachfolger entfernt, wird erst ersetzt, wenn die übrigen Entzüge ausgeführt sind; Verweisfunktionen bei LDAP: das Audit eines abgewiesenen Aufrufs mit mehr als der festgelegten Zahl nennt seine Einträge nicht; Berechtigungsabfragen: die Fehlerkennung nach LH-FA-50 g) ist von der Gleichbehandlung einer Abfrage zu einem nicht lesbaren Objekt mit einer zu einem nicht vorhandenen Ziel ausgenommen (LH-FA-50, LH-FA-29, LH-FA-51) | — |
+| 0.96.0 | 2026-12-03 | Führende Quellen: ein Sperrvermerk sperrt allein Datensätze, deren Korrelationsmerkmal er trifft; das Entknüpfen einer Identität der eigenen Person wird abgewiesen, mit Akzeptanzkriterium (LH-FA-45) | — |
