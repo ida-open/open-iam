@@ -324,8 +324,11 @@ Ein später angemeldeter Verbraucher erhält bereits zugestellte Ereignisse nich
 - **Nutzt die Installation einen Broker**, stellt kein Prozess im Prozess zu, auch keiner ohne Adapter; er warnt im
   Protokoll, und die Ereignisse bleiben für den Broker liegen. Genutzt ist er, sobald `initialize` eines Prozesses mit
   Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, und auch dann, wenn Ihre Anwendung erst
-  danach scheitert. Ein gescheitertes `initialize` ändert nichts. Nur wenn der Prozess oder die Verbindung zur
-  Datenhaltung beim Abschluss abbricht, kann die Installation dennoch als nutzend gelten. Das gilt, bis der Betreiber
+  danach scheitert. Ein gescheitertes `initialize` ändert nichts. Mit Restore-Angabe legt ein Prozess mit Adapter das
+  Merkmal schon vor dem Anwenden der Ablage an und nimmt es zurück, wenn die Initialisierung danach scheitert oder
+  abbricht; gelingt die Rücknahme nicht, ist es `PERSISTENCE_UNAVAILABLE`, und der nächste Versuch beginnt wie beim
+  ersten Mal. Nur wenn der Prozess oder die Verbindung zur Datenhaltung beim Abschluss oder vor der Rücknahme abbricht,
+  kann die Installation dennoch als nutzend gelten. Das gilt, bis der Betreiber
   ausdrücklich zurückkehrt; wie, steht in der
   [Angabe des Betreibers](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren).
 
