@@ -109,8 +109,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Anlage einer Instanz je Ereignistyp **mit Definition** für `RoleAssignmentChanged.v1`: `RulePackageReader` liest
   allein den Auslöser `ObjectChanged.v2` mit `typeId` (KDoc, „Grenze“), und `RuleChecker` prüft `trigger.typeId`
   gegen `schemaRefs`; eine Definition mit diesem Auslöser ist heute `PROCESS_DEFINITION_INVALID`. Der Slice liefert
-  für `RoleAssignmentChanged.v1` das Objekt aus der Nachricht (`EventTriggerTest`), nicht die Instanz — Rückführung
-  nach §4, Träger offen (Bericht an den Planner).
+  für `RoleAssignmentChanged.v1` das Objekt aus der Nachricht (`EventTriggerTest`), nicht die Instanz; Träger ist die
+  Zeile `wave-004-kern` der Roadmap.
 - `schemaVersion` in `ObjectChanged.v2` (`SPEC-465` Nr. 1): `SchemaSnapshot` trägt keine Version.
 - `validTo` in `RoleAssignmentChanged.v1`: der Weg schreibt keine Gültigkeit (`AssignmentGate`, „Grenze“).
 - die Typen von `SPEC-465` Nr. 4, die heute kein Modul schreibt (`RelationChanged.v2` u. a.): ohne Erzeuger kein Fall;
