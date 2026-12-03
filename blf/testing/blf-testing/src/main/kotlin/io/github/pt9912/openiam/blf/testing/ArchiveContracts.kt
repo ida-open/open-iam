@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Instant
+import java.util.UUID
 
 /** Fehlerinjektion des Aufrufers für eine Ablage (SPEC-087): Schreiben scheitert, Lesen scheitert. */
 interface ArchiveFaults {
@@ -82,13 +83,14 @@ object DeletionLogContract {
         val e5 = entry(A, 5, 3)
         val e7 = entry(A, 7, 4)
         val e6 = entry(A, 6, 4)
+        val high = DeletionEntry(A, UUID(Long.MIN_VALUE, 1), at(4))
         val duplicates = listOf(e2, e2, e3.copy(deletedAt = at(30)), entry(B, 2, 1))
-        (listOf(e7, e5, e3, e1, tenantEntry, e6) + duplicates).forEach(archive::append)
-        val expected = listOf(e1, e2, e3, tenantEntry, e5, e6, e7)
+        (listOf(e7, high, e5, e3, e1, tenantEntry, e6) + duplicates).forEach(archive::append)
+        val expected = listOf(e1, e2, e3, tenantEntry, e5, e6, e7, high)
         val (all, pages) = list(A, epoch, 2)
         oracle(all == expected) { "list nennt $all, erwartet $expected" }
-        oracle(pages == 4) { "list bildet bei limit 2 über 7 Einträge $pages Seiten, erwartet 4" }
-        oracle(list(A, epoch, 7) == expected to 1) {
+        oracle(pages == 4) { "list bildet bei limit 2 über 8 Einträge $pages Seiten, erwartet 4" }
+        oracle(list(A, epoch, 8) == expected to 1) {
             "list mit limit gleich der Zahl der Einträge bildet nicht genau eine Seite"
         }
         oracle(list(A, e3.deletedAt, 10).first == expected.drop(2)) {

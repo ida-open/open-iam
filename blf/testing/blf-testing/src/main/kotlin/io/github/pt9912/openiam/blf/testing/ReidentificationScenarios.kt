@@ -30,10 +30,16 @@ interface ReidentificationFixture {
     fun stableObject(tenantId: TenantId, attributeId: String, plain: String): GrantObject
 
     /**
-     * Ein Principal des Mandanten mit den Berechtigungen [permissions] (SPEC-239 Nr. 1); das Lesen der Attribute der
-     * Objekte der Fixture ist erlaubt.
+     * Ein Principal `(issuer, principalId)` des Mandanten mit den Berechtigungen [permissions] (SPEC-239 Nr. 1); mit
+     * [canRead] darf er die Attribute der Objekte der Fixture lesen (SPEC-484 Nr. 1).
      */
-    fun principal(tenantId: TenantId, principalId: String, permissions: Set<String>): SecurityContext
+    fun principal(
+        tenantId: TenantId,
+        principalId: String,
+        permissions: Set<String>,
+        canRead: Boolean = true,
+        issuer: String = "contract-issuer",
+    ): SecurityContext
 
     /** Stellt die Uhr um [by] vor. */
     fun advance(by: Duration)
@@ -53,6 +59,7 @@ object ReidentificationScenarios {
     private val millisecond = Duration.ofMillis(1)
     private val plain = mapOf("email" to "klartext-1@example.invalid", "phone" to "klartext-2")
     private val purpose = ReidentificationPurpose.DATA_SUBJECT_REQUEST
+    private const val MAX_COMMAND_ID = 128
     private const val SEEN = "ohne die Ereignisse REIDENTIFICATION, den Scanner und SEC-24 (am Port nicht sichtbar)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
@@ -68,6 +75,9 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.6", SEEN, ::stableAttributeIsNotPossible),
         ContractCase("PSEUDO-E2E-006.7", SEEN, ::rejectedGrantIsFinal),
         ContractCase("PSEUDO-E2E-006.8", SEEN, ::unknownAndForeignGrantsAreDenied),
+        ContractCase("PSEUDO-E2E-006.9", "$SEEN; Leserecht nur als Gesamtrecht", ::needsTheReadRight),
+        ContractCase("PSEUDO-E2E-006.10", SEEN, ::comparesIssuerAndPrincipal),
+        ContractCase("PSEUDO-E2E-006.11", SEEN, ::repeatsByCommandId),
     )
 
     private class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
@@ -144,6 +154,17 @@ object ReidentificationScenarios {
         subject.fixture.advance(ttl.plus(millisecond))
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute nach expiresAt") {
             subject.port.execute(requester, approvedOnly)
+        }
+        val atLimit = request()
+        decide(approver, atLimit)
+        subject.fixture.advance(ttl)
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute bei now gleich expiresAt") {
+            subject.port.execute(requester, atLimit)
+        }
+        val rejectAtLimit = request()
+        subject.fixture.advance(ttl)
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "REJECT bei now gleich expiresAt") {
+            decide(approver, rejectAtLimit, GrantDecision.REJECT)
         }
         oracle(status(approvedOnly) == GrantStatus.EXPIRED) {
             "die abgelaufene Freigabe ist ${status(approvedOnly)}, erwartet EXPIRED"
@@ -243,5 +264,67 @@ object ReidentificationScenarios {
             subject.port.decide(inB, grantId, GrantDecision.APPROVE, "cmd-b")
         }
         oracle(status(grantId) == GrantStatus.REQUESTED) { "ein Aufruf unter B ändert die Freigabe von A" }
+    }
+
+    /** Ein Principal ohne Leserecht und ein Objekt, das er nicht lesen kann oder das es nicht gibt: `ACCESS_DENIED`. */
+    private fun needsTheReadRight(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val blind = subject.fixture.principal(A, "requester", setOf(REQUEST), canRead = false)
+        expectDenied(ErrorCode.ACCESS_DENIED, "request ohne Leserecht") {
+            subject.port.request(blind, objectRef.typeId, objectRef.id, plain.keys.toList(), purpose, "cmd-b1")
+        }
+        val grantId = request()
+        decide(approver, grantId)
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Leserecht") { subject.port.execute(blind, grantId) }
+        oracle(status(grantId) == GrantStatus.APPROVED) { "ein abgewiesenes execute ändert den Zustand" }
+        expectDenied(ErrorCode.ACCESS_DENIED, "request für ein unbekanntes Objekt") {
+            subject.port.request(requester, objectRef.typeId, UUID(9L, 9L), plain.keys.toList(), purpose, "cmd-b2")
+        }
+        val foreign = subject.fixture.tokenizedObject(B, plain)
+        expectDenied(ErrorCode.ACCESS_DENIED, "request für ein Objekt eines anderen Mandanten") {
+            subject.port.request(requester, foreign.typeId, foreign.id, plain.keys.toList(), purpose, "cmd-b3")
+        }
+    }
+
+    /** Gleiche `principalId` bei anderem Aussteller ist ein anderer Principal (SPEC-239 Nr. 3 c), d)). */
+    private fun comparesIssuerAndPrincipal(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val grantId = request()
+        val sameIdElsewhere = subject.fixture.principal(A, "requester", setOf(APPROVE), issuer = "other-issuer")
+        decide(sameIdElsewhere, grantId)
+        oracle(status(grantId) == GrantStatus.APPROVED) { "die Freigabe durch anderen Aussteller ist nicht APPROVED" }
+        val executorElsewhere = subject.fixture.principal(A, "requester", setOf(REQUEST), issuer = "other-issuer")
+        expectFailure("execute durch gleiche principalId bei anderem Aussteller") {
+            subject.port.execute(executorElsewhere, grantId)
+        }
+        oracle(status(grantId) == GrantStatus.APPROVED) { "ein abgewiesenes execute ändert den Zustand" }
+        oracle(subject.port.execute(requester, grantId).values.isNotEmpty()) {
+            "execute durch den Anfordernden liefert nichts"
+        }
+    }
+
+    /** Dieselbe `commandId` mit gleichem Inhalt liefert das Ergebnis, mit anderem `COMMAND_ID_CONFLICT` (SPEC-443). */
+    private fun repeatsByCommandId(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val attributes = listOf("email")
+        val first = subject.port.request(requester, objectRef.typeId, objectRef.id, attributes, purpose, "same.id")
+        val again = subject.port.request(requester, objectRef.typeId, objectRef.id, attributes, purpose, "same.id")
+        oracle(first == again) { "die Wiederholung von request legt eine zweite Freigabe an" }
+        expectDenied(ErrorCode.COMMAND_ID_CONFLICT, "request mit derselben commandId und anderem Inhalt") {
+            subject.port.request(requester, objectRef.typeId, objectRef.id, listOf("phone"), purpose, "same.id")
+        }
+        val other = subject.fixture.principal(A, "other", setOf(REQUEST))
+        val independent = subject.port.request(other, objectRef.typeId, objectRef.id, attributes, purpose, "same.id")
+        oracle(independent != first) { "dieselbe commandId eines anderen Principals ist nicht unabhängig" }
+        subject.port.decide(approver, first, GrantDecision.APPROVE, "decide-1")
+        subject.port.decide(approver, first, GrantDecision.APPROVE, "decide-1")
+        oracle(status(first) == GrantStatus.APPROVED) { "die Wiederholung von decide ändert den Zustand" }
+        expectDenied(ErrorCode.COMMAND_ID_CONFLICT, "decide mit derselben commandId und anderer Entscheidung") {
+            subject.port.decide(approver, first, GrantDecision.REJECT, "decide-1")
+        }
+        val valid = "a".repeat(MAX_COMMAND_ID)
+        subject.port.request(requester, objectRef.typeId, objectRef.id, listOf("phone"), purpose, valid)
+        for (invalid in listOf("", "a".repeat(MAX_COMMAND_ID + 1), "mit Leerzeichen")) {
+            expectDenied(ErrorCode.SCHEMA_VALIDATION_FAILED, "request mit commandId '${invalid.take(8)}'") {
+                subject.port.request(requester, objectRef.typeId, objectRef.id, attributes, purpose, invalid)
+            }
+        }
     }
 }

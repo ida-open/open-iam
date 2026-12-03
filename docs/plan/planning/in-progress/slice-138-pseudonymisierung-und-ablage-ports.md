@@ -37,12 +37,14 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Ports der Pseudonymisierung und der Ablage stehen nach der Spezifikation in `blf-api`:
-`PseudonymKeyProvider`, `PseudonymVault`, `LookupKeyProvider` (mit `PrincipalIdentity`), `DeletionLogArchive`,
+`PseudonymKeyProvider`, `PseudonymVault`, `LookupKeyProvider`, `DeletionLogArchive`,
 `DurableMarkArchive` sowie die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` (`SPEC-484`). Die
 Fälle `PKP-CT`, `VLT-CT`, `LKP-CT`, `DLA-CT` und `DMA-CT` laufen gegen Testdoubles.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `PrincipalIdentity` (`SPEC-348` Nr. 7): Die Spezifikation nennt keine Operation und keinen Typ, nur Aufgaben in Prosa
+  (Spec-Lücke G-1); der Folge-Slice in `open/` kommt mit der Closure.
 - Das Verfahren der Pseudonymisierung, der Tresor im Persistenzadapter und der Adapter `blf-archive-postgresql` —
   `wave-003-persistenz` und `wave-004-kern`.
 - Die Läufe und die Rückführung selbst (`blf-security`) — `wave-004-kern`; hier die Szenarien der Driving Ports gegen
@@ -59,8 +61,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-*`.
 - [ ] `PKP-CT` (`SPEC-236` Nr. 1), `VLT-CT-01` bis `-05`, `LKP-CT-01` bis `-03`, `DLA-CT-01` bis `-02`, `DMA-CT-01` bis
       `-03` laufen im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble, rot gegen eines mit
-      Verletzung; dazu `ISO-01` bis `ISO-07` für diese Ports, darunter `ISO-06` für Tresor und Schlüsselsatz des
-      `PseudonymVault` und für `DeletionLogArchive` (`SPEC-304` Nr. 1).
+      Verletzung; dazu die `ISO-*`, die für diese Ports gelten (`ISO-01` bis `-04` und `-06`; `ISO-05`, `-07`, `-08`,
+      `-09` gelten ihnen nicht), darunter `ISO-06` für Tresor, Schlüsselsatz und `DeletionLogArchive`
+      (`SPEC-304` Nr. 1).
 - [ ] Zu `ReidentificationPort` und `PseudonymizationRunPort` stehen die Szenarien, die `SPEC-484` nennt; wo er keine
       nennt, steht die Spec-Lücke im Bericht.
 - [ ] `make gates` grün.
@@ -103,8 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `LookupKeyProvider` (`lookup-key`) | `LKP-CT-01` bis `-03`; `ISO-01` | alle; `ISO-06` ist das Orakel von `LKP-CT-03` |
 | `DeletionLogArchive` (`deletion-log-archive`) | `DLA-CT-01`, `-02`; `ISO-01`, `-04`, `-06` | alle; `ISO-04`: Idempotenz statt Verletzung (`SPEC-411` Nr. 5) |
 | `DurableMarkArchive` (`durable-mark-archive`) | `DMA-CT-01` bis `-03`; `ISO-01`, `-03`, `-04` | alle; `ISO-03` ist `purge` |
-| `ReidentificationPort` | kein Fall; `SPEC-484` verweist auf `PSEUDO-E2E-006` (`SPEC-242`) und `SEC-24` | Szenarien `PSEUDO-E2E-006.1` bis `.8`, soweit am Port sichtbar |
-| `PseudonymizationRunPort` | kein Fall; `SPEC-484` verweist auf `PSEUDO-E2E-009` | Szenarien `PSEUDO-E2E-009.1` bis `.4`, soweit am Port sichtbar |
+| `ReidentificationPort` | kein Fall; `SPEC-484` verweist auf `PSEUDO-E2E-006` (`SPEC-242`) und `SEC-24` | Szenarien `PSEUDO-E2E-006.1` bis `.11`, soweit am Port sichtbar |
+| `PseudonymizationRunPort` | kein Fall; `SPEC-484` verweist auf `PSEUDO-E2E-009` | Szenarien `PSEUDO-E2E-009.1` bis `.5`, soweit am Port sichtbar |
 
 `ISO-02` und `ISO-03` gelten den Ports, die eine Auswahl bzw. ein Ändern tragen (Tresor; `purge`); `ISO-05` (Relation),
 `ISO-07` (`UnitOfWork`, `TenantRegistry`), `ISO-08` und `ISO-09` (Driving Adapter) gelten diesen Ports nicht.
@@ -119,19 +122,25 @@ Aussagen-Berührung steht hier gar nicht.
 - Szenarien ohne Port-Anteil: `PSEUDO-E2E-009` über 501 Objekte und `REKEY_VAULT` selbst (`wave-004-kern`).
 - Fälle gegen PostgreSQL und gegen `blf-archive-postgresql` — `wave-003-persistenz`.
 
-**Spec-Lücken (nicht erfunden, im Bericht):** G-1 `PrincipalIdentity`; G-2 Tresor: Parameter und Rückgabe von `find`,
-`get`, `insert`, `addRef`, `release`, `reseal`, `eraseTenant` stehen nur über `VaultEntry` und `VLT-CT`, die Form der
-Abweisung eines doppelten `insert` und das Verhalten für einen unbekannten Eintrag nennt keine Stelle (der Fall nimmt
-jede Ausnahme bzw. jedes Ergebnis hin und prüft den Zustand); G-3 `activeKeyId` ohne aktiven Schlüssel, `keyState` für
-einen unbekannten Schlüssel (der Fall nimmt Ausnahme oder `null` hin, nie einen Zustand); G-4 Typ von `grantId`,
-`runId`, `cursor`, `markId` und `payload` (gewählt: `UUID`, `UUID`, `String`, `String`, kanonisches JSON als `String`);
-G-5 Gleichheit bei `expiresAt` (kein Fall auf der Gleichheit; Fälle bei `expiresAt` minus und plus 1 ms); G-6 Aufruf, an
-dem ein stabiles Attribut `REIDENTIFICATION_NOT_POSSIBLE` ist (`request`, `decide` oder `execute`: das Szenario nimmt
-den ersten, der abweist); G-7 „Freigabe für ein anderes Objekt oder Attribut“ ist am Port nicht ausdrückbar, `execute`
-nimmt allein `grantId`; G-8 Seitengröße des Laufports (`SPEC-484` Nr. 3 verweist auf `SPEC-288`: Voreinstellung 100,
-Höchstwert 1000, außerhalb `SCHEMA_VALIDATION_FAILED`; gebaut nach dieser Lesart); G-9 Code der Abweisung von `execute`
-durch einen anderen Principal als den Anfordernden und von `execute` in `REQUESTED` und `REJECTED` (das Szenario nimmt
-jede Abweisung hin und prüft den Zustand).
+**Spec-Lücken (nicht erfunden; je Lücke ein Slice in `open/`, den die Closure anlegt):** G-1 `PrincipalIdentity`;
+G-2 Tresor: Parameter und Rückgabe von `find`, `get`, `insert`, `addRef`, `release`, `reseal`, `eraseTenant` stehen nur
+über `VaultEntry` und `VLT-CT`, die Form der Abweisung eines doppelten `insert` und das Verhalten für einen
+unbekannten Eintrag nennt keine Stelle (der Fall nimmt jede Ausnahme bzw. jedes Ergebnis hin und prüft den Zustand);
+G-3 `activeKeyId` ohne aktiven Schlüssel, `keyState` für einen unbekannten Schlüssel (der Fall nimmt Ausnahme oder
+`null` hin, nie einen Zustand); G-4 Typ von `grantId`, `runId`, `cursor`, `markId` und `payload` (gewählt: `UUID`,
+`UUID`, `String`, `String`, kanonisches JSON als `String`); G-5 allein der Übergang nach `EXPIRED` („verstrichen“,
+`SPEC-239` Nr. 3 a)): Das Szenario prüft für `execute` und `REJECT` „vor `expiresAt`“, bei Gleichheit also die
+Abweisung; G-6 Aufruf, an dem ein stabiles Attribut `REIDENTIFICATION_NOT_POSSIBLE` ist (`request`, `decide` oder
+`execute`: das Szenario nimmt den ersten, der abweist); G-9a Code der Abweisung von `execute` durch einen anderen
+Principal als den Anfordernden (das Szenario nimmt jede Abweisung hin und prüft den Zustand); `execute` in `REQUESTED`
+und `REJECTED` ebenso. Keine Lücke: „Freigabe für ein anderes Objekt oder Attribut“ ist am Port nicht ausdrückbar
+(`execute` nimmt allein `grantId`, Teil-Vermerk); die Seitengröße des Laufports legt `SPEC-288` fest (Voreinstellung
+100, Höchstwert 1000), das Szenario `.2` prüft beide Ränder und die Voreinstellung. Weitere Teil-Vermerke: Das Leserecht
+je Attribut kennt die Fixture nur als Gesamtrecht; die Ordnung der Läufe nach `runId` ist nur auf Kennungen mit
+niedrigem höchsten Bit geprüft (Ordnungsform der Kennung nicht festgelegt); die Berechtigung bei der Wiederholung einer
+`commandId` (`SPEC-443` Nr. 4) und das Ergebnis aus der Aufzeichnung bei mehreren Principals sind nicht geprüft.
+Die Fixture-Kennungen `PSEUDO-E2E-006.n` und `-009.n` unterteilen die Szenarien von `SPEC-242`; der Bericht führt sie
+so.
 
 **Rollen der Fabrikmittel (Aufbau der Fälle, `SPEC-299` Nr. 2 d)):** Der Aufrufer reicht je Port ein Mittel, das den
 Zustand herstellt, den der Port nicht herstellt (`PseudonymKeyCustody`: Schlüssel einführen, ruhen, widerrufen,

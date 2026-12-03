@@ -49,7 +49,7 @@ class MemoryPseudonymizationRuns(
     @Synchronized
     override fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage {
         require(context, READ)
-        val size = limit ?: DEFAULT_LIMIT
+        val size = limit ?: if (defect == PseudonymDefect.RUN_DEFAULT_LIMIT_WRONG) DEFAULT_LIMIT / 2 else DEFAULT_LIMIT
         if ((size < 1 || size > MAX_LIMIT) && defect != PseudonymDefect.RUN_LIMIT_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
@@ -68,8 +68,25 @@ class MemoryPseudonymizationRuns(
         return find(context, runId)
     }
 
+    private class Recorded(val runId: UUID)
+
+    private val commands = HashMap<List<String>, Recorded>()
+
     @Synchronized
     override fun resume(context: SecurityContext, runId: UUID, commandId: String) {
+        val key = listOf(context.tenantId.orEmpty(), context.issuer, context.principalId, commandId)
+        val recorded = commands[key]
+        if (recorded != null && defect != PseudonymDefect.RUN_COMMAND_ID_IGNORED) {
+            if (recorded.runId != runId && defect != PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED) {
+                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+            }
+            return
+        }
+        applyResume(context, runId)
+        commands[key] = Recorded(runId)
+    }
+
+    private fun applyResume(context: SecurityContext, runId: UUID) {
         val tenantId = tenantOf(context)
         if (defect == PseudonymDefect.RUN_LOOKUP_BEFORE_PERMISSION) find(context, runId)
         val allowed = RESUME in context.permissions ||

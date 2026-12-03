@@ -198,6 +198,39 @@ enum class PseudonymDefect {
     /** Eine Kennung eines anderen Mandanten wird gefunden. */
     REID_IGNORES_TENANT,
 
+    /** Die Frist gilt erst nach `expiresAt`, bei Gleichheit noch nicht. */
+    REID_EXPIRY_INCLUSIVE,
+
+    /** `request` und `execute` verlangen das Leserecht nicht. */
+    REID_READ_NOT_REQUIRED,
+
+    /** `request` findet das Objekt eines anderen Mandanten. */
+    REID_OBJECT_TENANT_IGNORED,
+
+    /** Anfordernder und Freigebender werden allein über die `principalId` verglichen. */
+    REID_COMPARES_ID_ONLY,
+
+    /** `request` und `decide` zeichnen die `commandId` nicht auf. */
+    REID_COMMAND_ID_IGNORED,
+
+    /** Eine Wiederholung mit anderem Inhalt liefert das frühere Ergebnis statt `COMMAND_ID_CONFLICT`. */
+    REID_COMMAND_CONFLICT_IGNORED,
+
+    /** Die Form der `commandId` wird nicht geprüft. */
+    COMMAND_ID_FORM_UNCHECKED,
+
+    /** `resume` zeichnet die `commandId` nicht auf. */
+    RUN_COMMAND_ID_IGNORED,
+
+    /** `resume` liefert bei anderem Inhalt der `commandId` das frühere Ergebnis. */
+    RUN_COMMAND_CONFLICT_IGNORED,
+
+    /** `list` ohne `limit` bildet Seiten zu 50 statt 100. */
+    RUN_DEFAULT_LIMIT_WRONG,
+
+    /** `list` des Löschprotokolls ordnet bei gleichem Zeitpunkt nach `UUID.compareTo` statt nach dem Text. */
+    ARCHIVE_TIE_BY_SIGNED_UUID,
+
     /** `read` ist jedem Principal erlaubt. */
     REID_READ_WITHOUT_PERMISSION,
 

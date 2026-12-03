@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ArchiveFaults
 import java.security.MessageDigest
 import java.time.Instant
+import java.util.UUID
 
 /** Fehler der Ablage im Speicher: Schreiben oder Lesen scheitert (SPEC-087). */
 class MemoryArchiveUnavailable(what: String) : IllegalStateException("Ablage nicht verfügbar: $what")
@@ -83,10 +84,11 @@ class MemoryDeletionLog(private val defect: PseudonymDefect?) : MemoryArchive(de
         }
             .filter { !exclusive || it.second.deletedAt.isAfter(since) }
         val byTime = compareBy<Pair<String, DeletionEntry>> { it.second.deletedAt }
-        val ordered = if (defect == PseudonymDefect.ARCHIVE_TIE_BY_INSERTION) {
-            inRange.sortedWith(byTime)
-        } else {
-            inRange.sortedWith(byTime.thenBy { it.first })
+        val signed = compareBy<Pair<String, DeletionEntry>, UUID?>(nullsFirst()) { it.second.objectId }
+        val ordered = when (defect) {
+            PseudonymDefect.ARCHIVE_TIE_BY_INSERTION -> inRange.sortedWith(byTime)
+            PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID -> inRange.sortedWith(byTime.then(signed))
+            else -> inRange.sortedWith(byTime.thenBy { it.first })
         }
         return page(ordered.map { it.second }, cursor, limit)
     }

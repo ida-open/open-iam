@@ -94,7 +94,7 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_EXPIRED_NOT_MARKED, "PSEUDO-E2E-006.3"),
         v("reidentification", PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY, "PSEUDO-E2E-006.3"),
         v("reidentification", PseudonymDefect.REID_EXECUTE_REPEATABLE, "PSEUDO-E2E-006.1", "PSEUDO-E2E-006.4"),
-        v("reidentification", PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL, "PSEUDO-E2E-006.5"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL, "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.10"),
         v("reidentification", PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION, "PSEUDO-E2E-006.5"),
         v("reidentification", PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION, "PSEUDO-E2E-006.5"),
         v("reidentification", PseudonymDefect.REID_APPROVE_AFTER_REJECT, "PSEUDO-E2E-006.7"),
@@ -110,6 +110,17 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.RUN_RESUME_WITH_READ_PERMISSION, "PSEUDO-E2E-009.3"),
         v("pseudonymization-run", PseudonymDefect.RUN_RESUME_ANY_STATE, "PSEUDO-E2E-009.4"),
         v("pseudonymization-run", PseudonymDefect.RUN_RESUME_RESETS_PROCESSED, "PSEUDO-E2E-009.4"),
+        v("reidentification", PseudonymDefect.REID_EXPIRY_INCLUSIVE, "PSEUDO-E2E-006.3"),
+        v("reidentification", PseudonymDefect.REID_READ_NOT_REQUIRED, "PSEUDO-E2E-006.9"),
+        v("reidentification", PseudonymDefect.REID_OBJECT_TENANT_IGNORED, "PSEUDO-E2E-006.9"),
+        v("reidentification", PseudonymDefect.REID_COMPARES_ID_ONLY, "PSEUDO-E2E-006.10"),
+        v("reidentification", PseudonymDefect.REID_COMMAND_ID_IGNORED, "PSEUDO-E2E-006.11"),
+        v("reidentification", PseudonymDefect.REID_COMMAND_CONFLICT_IGNORED, "PSEUDO-E2E-006.11"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_FORM_UNCHECKED, "PSEUDO-E2E-006.11"),
+        v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_ID_IGNORED, "PSEUDO-E2E-009.5"),
+        v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED, "PSEUDO-E2E-009.5"),
+        v("pseudonymization-run", PseudonymDefect.RUN_DEFAULT_LIMIT_WRONG, "PSEUDO-E2E-009.2"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID, "DLA-CT-01"),
     )
 
     @TestFactory

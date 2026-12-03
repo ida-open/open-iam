@@ -5,9 +5,8 @@ enum class LookupPurpose { PRINCIPAL_LINK, SOURCE_CORRELATION, ACCOUNT_EXEMPTION
 
 /**
  * Driven Port der Suchschlüssel (SPEC-346 Nr. 2): Die Schlüssel haben 256 Bit und gehören je einem Mandanten. Ein
-  * Aufruf für einen Schlüssel eines anderen Mandanten wirft; ist die Verwahrung nicht erreichbar, wirft
-  * [readableKeyIds],
- * nie ein leerer Bestand als Erfolg.
+ * Aufruf für einen Schlüssel eines anderen Mandanten wirft; ist die Verwahrung nicht erreichbar, werfen
+ * [readableKeyIds] und [mac], nie ein leerer Bestand als Erfolg.
  */
 interface LookupKeyProvider {
     /** Der aktive Schlüssel des [purpose]; wirft, wenn keiner aktiv ist. */

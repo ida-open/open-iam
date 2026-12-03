@@ -61,7 +61,7 @@ object PseudonymKeyContract {
         custody.introduce(tenantId, vaultId, KeyPurpose.VAULT, 256, start)
     }
 
-    /** Die Operationen laufen vor der Vernichtung: sonst wäre „wirft nach der Vernichtung“ leer. */
+    /** Führt `seal`, `open` und `mac` des Mandanten aus und liefert den `mac` der Eingabe. */
     private fun PseudonymKeySubject.worksFor(tenantId: TenantId, macId: String, vaultId: String): ByteArray {
         val sealed = provider.seal(tenantId, vaultId, bytes("klartext"), aad)
         val opened = provider.open(tenantId, vaultId, sealed, aad)

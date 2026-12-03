@@ -33,6 +33,7 @@ object PseudonymizationRunScenarios {
     private const val READ = "pseudonymization.run.read"
     private const val RESUME = "pseudonymization.run.resume"
     private const val MAX_LIMIT = 1000
+    private const val DEFAULT_LIMIT = 100
     private val started = Instant.parse("2030-01-01T00:00:00Z")
     private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
 
@@ -45,6 +46,7 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.2", SEEN, ::limitsThePage),
         ContractCase("PSEUDO-E2E-009.3", SEEN, ::checksThePermissionFirst),
         ContractCase("PSEUDO-E2E-009.4", SEEN, ::resumesAQuarantinedRun),
+        ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
     )
 
     private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
@@ -106,6 +108,10 @@ object PseudonymizationRunScenarios {
         for (limit in listOf(0, MAX_LIMIT + 1, -1)) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list mit limit $limit") { port.list(context, null, limit) }
         }
+        (3L..DEFAULT_LIMIT + 1L).forEach { seed(A, run(it, PseudonymizationRunStatus.PENDING)) }
+        oracle(pages(context, null).map { it.size } == listOf(DEFAULT_LIMIT, 1)) {
+            "list ohne limit bildet nicht die Seiten zu 100 und 1 Lauf (Voreinstellung 100, SPEC-288)"
+        }
     }
 
     /** Berechtigung vor Lauf vor Zustand: ohne Berechtigung `ACCESS_DENIED`, auch für einen unbekannten Lauf. */
@@ -157,6 +163,23 @@ object PseudonymizationRunScenarios {
         fixture.seed(B, run(5, PseudonymizationRunStatus.QUARANTINED))
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "resume der runId von B unter A") {
             port.resume(resumer, UUID(0L, 5L), "cmd-10")
+        }
+    }
+
+    /** Dieselbe `commandId` mit gleichem Inhalt liefert das Ergebnis, mit anderem `COMMAND_ID_CONFLICT` (SPEC-443). */
+    private fun repeatsResumeByCommandId(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, run(1, PseudonymizationRunStatus.QUARANTINED), run(2, PseudonymizationRunStatus.QUARANTINED))
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        port.resume(resumer, UUID(0L, 1L), "same.id")
+        port.resume(resumer, UUID(0L, 1L), "same.id")
+        oracle(port.read(resumer, UUID(0L, 1L)).status == PseudonymizationRunStatus.PENDING) {
+            "die Wiederholung von resume ändert den Lauf"
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit derselben commandId für einen anderen Lauf") {
+            port.resume(resumer, UUID(0L, 2L), "same.id")
+        }
+        oracle(port.read(resumer, UUID(0L, 2L)).status == PseudonymizationRunStatus.QUARANTINED) {
+            "resume mit COMMAND_ID_CONFLICT ändert den Lauf"
         }
     }
 }
