@@ -129,46 +129,99 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 - Ausdrücklich nicht in diesem Lauf: `spec/`, Backoff, Zahl der Versuche, ein Lease-Fall nach `apply` (V-5, N-1: die
   Grenze bleibt benannt, §6), andere Ziele als Keycloak.
 
-**Mutationen** (Wegwerfkopie des Stands `23560de` als `git worktree` außerhalb des Repos, die Tests von
-`open-iam-provisioning` bzw. `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks mit den
-genannten Fällen, jeder rote Fall einmal gezählt). Ohne Mutation sind alle 476 Fälle der beiden Module grün; jede
-Mutation übersetzt. Reihe M ändert `OrderProcessor.kt` und `Revocations.kt`, Reihe K `KeycloakTarget.kt`,
-`Rejections.kt` und `Grants.kt`.
+**Fortschreibung nach Review und Verifikation (Schritt 4, 6→4):**
+
+- **Typänderung am Port (F-8).** `Difference` trägt zusätzlich `grant: TargetGrant?`, `old` und `new` (je
+  `List<TypedValue>?`), `RejectedRevocation` trägt `grant`; `ProvisioningResult` bekam `rejectedRevocations`.
+  Konstruktor und `copy` der drei Typen in `open-iam-api` ändern sich, binär inkompatibel (quellkompatibel durch
+  Vorgabewerte `null`); ein eigener Connector braucht eine Neuübersetzung. Die Spezifikation legt den Typ von `old`
+  und `new` nicht fest; gewählt ist `List<TypedValue>?`, weil ein Feld mehrwertig sein kann.
+- **Vergleich (F-1).** Die Wertung vergleicht `Revocations.outstanding` im Framework nach `kind`, `name` und `grant`
+  (Art, `qualifier`, Name der Zuordnung); der Connector vergleicht nichts neu, er nennt `kind`, `name` und `grant` in
+  `readState` (bei `ASSIGN` und `REVOKE`) und in der Liste (bei `REVOKE`). Nennt ein abgewiesener `REVOKE` kein
+  `grant`, liefert `KeycloakTarget` `null` für die Liste.
+- **Alle vier Arten (F-2).** `outstanding` zählt auch `ATTRIBUTE`, wenn ein Wert aus `old` in `new` fehlt (ohne `new`:
+  jeder Wert); allein Hinzufügen ist kein Entzug. Grenze: Kein Ziel im Repo liefert `ATTRIBUTE`-Differenzen; die Fälle
+  laufen über `FakeTarget.extraDifferences`. `Revocations.pending` (Entscheidung vor `apply`) zählt `ATTRIBUTE` weiter
+  nicht und bleibt unverändert.
+- **Zustand im Fenster.** Gewählt ist `RECONCILING` nach `SPEC-138` Nr. 5 (`visibilityWait`), weil `RETRYABLE` im
+  nächsten Lauf sofort wieder `apply` riefe und das Fenster übergehen würde. `CONNECTOR_RETRYABLE` ist die
+  Klassifikation nach `SPEC-139`, kein gespeichertes Feld; `lastErrorCode` bleibt in offenen Pfaden `null`, nur
+  `quarantine` setzt ihn.
+- **Lücke der Spezifikation (F-4), nichts Geratenes.** Bleibt ein nicht abgewiesener Entzug wirkungslos, endet der
+  Auftrag nach `PROVISIONING_MAX_ATTEMPTS` Versuchen mit `QUARANTINED` und `RETRIES_EXHAUSTED` (`SPEC-165`); der Fall
+  hält allein das. Ob stattdessen der `reasonCode` der Abweisung gilt (`SPEC-137` Nr. 11 c) (1)) und ob bei einem Ziel
+  mit Sichtbarkeitsfenster `VERIFICATION_MISMATCH` gilt (`SPEC-138` Nr. 5), legt die Spezifikation nicht fest;
+  Entscheidung beim Architect.
+- **Gleichnamige Zuordnungen und mehrwertiges Feld (P-3).** Fälle in `RejectedRevocationsTest` (Realm-Rolle und
+  Client-Rolle `ops`, mehrwertiges Feld) und `KeycloakTargetRejectedTest` (derselbe Name in `apply` und `readState`).
+
+**Mutationen** (Wegwerfkopie des Stands `757c65f` als `git worktree` außerhalb des Repos, die Tests von
+`open-iam-provisioning` bzw. `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks, die
+Zahl nennt die roten Fälle, jeder einmal gezählt, mit vollem Fallnamen unterschieden). Ohne Mutation sind alle Fälle
+der beiden Module grün; jede Mutation übersetzt. Reihe M und E und G-1, G-2, G-7, G-9 bis G-13 ändern
+`open-iam-provisioning`, die übrigen `open-iam-connector-keycloak`. Frühere Zählung (Stand `65b4c47`): M-1 nannte 10
+Fälle, gezählt wurde nach dem auf 100 Zeichen gekürzten Fallnamen, zwei Fälle mit gleichem Anfang fielen zusammen;
+alle Zahlen dieser Tabelle sind ungekürzt gezählt, die Zahlen der Reihe E, G-1, G-2, G-7 und G-9 bis G-13 ohne die Fälle
+des zuvor gefahrenen Keycloak-Moduls.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
-| M-1 | „abgewiesen“ gilt als „ausstehend“ (`outstanding` filtert die abgewiesenen nicht) | rot, 10 Fälle: P-1, Fenster-Fall, erster Eintrag der Liste, `RevocationsTest` (2), vier Fälle von `RevocationOutcomeTest`, ein Fall von `ProvisioningTest` |
-| M-2a | „ausstehend“ gilt als „abgewiesen“ (Filter umgekehrt: nur abgewiesene stehen aus) | rot, 12 Fälle |
-| M-2b | jeder sichtbare Entzug gilt als abgewiesen (`outstanding` leer) | rot, 7 Fälle |
-| M-3 | `null` wird wie die leere Liste gelesen (`orEmpty()` bei der Weitergabe) | rot, 1 Fall (Ziel ohne Angabe endet mit der Abweisung) |
-| M-4 | die leere Liste wird wie `null` gelesen | rot, 1 Fall (leere Liste, Rückfall erst ohne Entzug) |
-| M-5a | `reasonCode` des letzten statt des ersten Eintrags | rot, 1 Fall (erster Eintrag der Liste) |
-| M-5b | `reasonCode` aus `failure` statt aus der Liste | rot, 1 Fall (derselbe) |
-| M-6 | Sichtbarkeitsfenster ignoriert (Zweig `waitsForVisibility()` entfernt) | rot, 1 Fall (P-2) |
-| M-7a | Versuchszählung im Fenster falsch (im Fenster `attempts + 1`) | rot, 1 Fall (P-2, `attempts` 1 im Fenster) |
-| M-7b | Lesen außerhalb des Fensters zählt als lesende Wiederholung (`writeSent = false`) | rot, 2 Fälle (P-1, Abgrenzung außerhalb des Fensters) |
-| M-8 | Rückfall auf `failure` zu früh (leere Liste beendet sofort) | rot, 1 Fall (leere Liste) |
-| M-9a | Weitergabe Ergebnis → `readBeforeEnd`: `null` statt der Liste | rot, 5 Fälle |
-| M-9b | Weitergabe Ergebnis → `readBeforeEnd`: leere Liste statt der Liste | rot, 9 Fälle |
-| M-10 | Weitergabe `readBeforeEnd` → `afterRead`: Liste verworfen (`null`) | rot, 5 Fälle |
-| M-11 | Zuordnen (`ASSIGN`) zählt als Entzug | rot, 5 Fälle (darunter leere Liste, `RevocationsTest`) |
-| M-12 | Löschen (`DELETE`) zählt nicht als Entzug | rot, 1 Fall (`RevocationsTest`) |
-| M-13 | Deaktivieren (`DEACTIVATE`) zählt nicht als Entzug | rot, 1 Fall (`RevocationsTest`) |
-| K-1 | `KeycloakTarget` füllt die Liste nicht (`null`) | rot, 5 Fälle |
-| K-2 | Liste im Pfad `FAILED` leer | rot, 4 Fälle |
-| K-3 | Reihenfolge der Einträge vertauscht (`asReversed()`) | rot, 2 Fälle (Reihenfolge der Entzüge, gemeinsamer Aufruf) |
-| K-4 | `reasonCode` je Eintrag vertauscht (der erste Code für alle) | rot, 2 Fälle (`reasonCode` je Eintrag, fehlender `reasonCode`) |
-| K-5 | vorübergehender Fehler gilt als Abweisung | rot, 1 Fall (vorübergehend, danach abgewiesen) |
-| K-6 | gemeinsamer Aufruf der Realm-Rollen nennt nur den ersten Entzug | rot, 1 Fall (gemeinsamer Aufruf) |
-| K-7 | Deaktivieren geht nicht als Entzug in die Liste | rot, 1 Fall (`reasonCode` je Eintrag) |
-| K-8 | fehlender `reasonCode` ergibt keine `null`-Liste | rot, 1 Fall (fehlender `reasonCode`) |
-| K-9 | leere Liste wird `null` | rot, 2 Fälle (ohne abgewiesenen Entzug, fehlende Anmeldung) |
-| K-10 | fehlende Anmeldung gilt als Abweisung | rot, 2 Fälle (fehlende Anmeldung; `KeycloakTargetTest`) |
+| M-1 | „abgewiesen“ gilt als „ausstehend“ (`outstanding` filtert die abgewiesenen nicht) | rot, 14 Fälle |
+| M-2a | „ausstehend“ gilt als „abgewiesen“ (Filter umgekehrt) | rot, 18 Fälle |
+| M-2b | jeder sichtbare Entzug gilt als abgewiesen | rot, 12 Fälle |
+| M-3 | `null` wird wie die leere Liste gelesen | rot, 2 Fälle |
+| M-4 | die leere Liste wird wie `null` gelesen | rot, 2 Fälle |
+| M-5a | `reasonCode` des letzten statt des ersten Eintrags | rot, 1 Fall |
+| M-5b | `reasonCode` aus `failure` statt aus der Liste | rot, 1 Fall |
+| M-6 | Sichtbarkeitsfenster ignoriert (Zweig `waitsForVisibility()` entfernt) | rot, 1 Fall |
+| M-7a | Versuchszählung im Fenster falsch (`attempts + 1`) | rot, 1 Fall |
+| M-7b | Lesen außerhalb des Fensters zählt als lesende Wiederholung (`writeSent = false`) | rot, 3 Fälle |
+| M-8 | Rückfall auf `failure` zu früh (leere Liste beendet sofort) | rot, 2 Fälle |
+| M-9a | Weitergabe Ergebnis → `readBeforeEnd`: `null` statt der Liste | rot, 8 Fälle |
+| M-9b | Weitergabe Ergebnis → `readBeforeEnd`: leere Liste statt der Liste | rot, 12 Fälle |
+| M-10 | Weitergabe `readBeforeEnd` → `afterRead`: Liste verworfen | rot, 8 Fälle |
+| M-11 | Zuordnen (`ASSIGN`) zählt als Entzug | rot, 6 Fälle |
+| M-12 | Löschen (`DELETE`) zählt nicht als Entzug | rot, 1 Fall |
+| M-13 | Deaktivieren (`DEACTIVATE`) zählt nicht als Entzug | rot, 1 Fall |
+| K-1 | `KeycloakTarget` füllt die Liste nicht (`null`) | rot, 8 Fälle |
+| K-2 | Liste im Pfad `FAILED` leer | rot, 5 Fälle |
+| K-3 | Reihenfolge der Einträge vertauscht | rot, 2 Fälle |
+| K-4 | `reasonCode` je Eintrag vertauscht (der erste Code für alle) | rot, 1 Fall |
+| K-5 | vorübergehender Fehler gilt als Abweisung | rot, 1 Fall |
+| K-6 | gemeinsamer Aufruf der Realm-Rollen nennt nur den ersten Entzug | rot, 1 Fall |
+| K-7 | Deaktivieren geht nicht als Entzug in die Liste | rot, 2 Fälle |
+| K-8 | fehlender `reasonCode` ergibt keine `null`-Liste | rot, 2 Fälle |
+| K-9 | leere Liste wird `null` | rot, 4 Fälle |
+| K-10 | fehlende Anmeldung gilt als Abweisung | rot, 3 Fälle |
+| Y-8 | Entzug einer Client-Rolle ohne Eintrag in `Write.revokes` (F-3) | rot, 1 Fall |
+| Y-9 | Name in `Write.revokes` klein geschrieben (F-3) | rot, 1 Fall |
+| Y-10 | `TRANSPORT_NOT_SECURED` gilt als Abweisung (F-7) | rot, 1 Fall |
+| Y-12a | `ALREADY_PRESENT` ohne Liste (F-7) | rot, 1 Fall |
+| Y-12b | `STOPPED` vor den Entzügen ohne Liste (F-7) | rot, 1 Fall |
+| Y-16 | Name des Deaktivierens in `differences` abweichend (F-3) | rot, 2 Fälle |
+| Y-20 | Name des Deaktivierens in der Liste abweichend (F-3) | rot, 2 Fälle |
+| E-1 | Erschöpfung: der offene Entzug zählt als lesende Wiederholung (F-4) | rot, 3 Fälle |
+| E-2 | Erschöpfung: ein nicht abgewiesener Entzug endet sofort mit der Abweisung (F-4) | rot, 7 Fälle |
+| G-1 | Vergleich nur nach `name` (F-1) | rot, 3 Fälle |
+| G-2 | Vergleich nur nach `kind` und `name`, ohne `grant` (F-1) | rot, 2 Fälle |
+| G-3 | Weitergabe Ziel → Ergebnis: `grant` nicht in der Liste | rot, 6 Fälle |
+| G-4 | Weitergabe Ziel → Lesen: `REVOKE` ohne `grant` | rot, 2 Fälle |
+| G-5 | Lesen: `ASSIGN` ohne `grant` | rot, 1 Fall |
+| G-6 | `Write.revokes` ohne `grant` | rot, 5 Fälle |
+| G-7 | Weitergabe Ergebnis → `readBeforeEnd`: `grant` entfernt | rot, 10 Fälle |
+| G-8 | abgewiesener `REVOKE` ohne `grant` ergibt keine `null`-Liste | rot, 1 Fall |
+| G-9 | `ATTRIBUTE` zählt nie als Entzug (F-2) | rot, 2 Fälle |
+| G-10 | `ATTRIBUTE` zählt immer als Entzug (F-2) | rot, 2 Fälle |
+| G-11 | `ATTRIBUTE`: Hinzufügen zählt als Entzug (F-2) | rot, 2 Fälle |
+| G-12 | `ATTRIBUTE`: Wegfall mit Zugang zählt nicht (F-2) | rot, 2 Fälle |
+| G-13 | `ATTRIBUTE` ohne `new`: nicht alle Werte (F-2) | rot, 1 Fall |
 | N-1 | Lease-Verlust im zusätzlichen Lesen nach `apply` | nicht gefahren, Grenze: kein Fall stellt die Lease innerhalb eines Laufs ab (V-5, N-1 von `slice-113`); das Lesen hat kein eigenes Lease-Budget |
 
-Ziel → Ergebnis (K-1, K-2), Ergebnis → `readBeforeEnd` (M-9a, M-9b) und `readBeforeEnd` → Auswertung (M-10) tragen
-je einen roten Fall. Das Ziel-Double `FakeTarget` ist nicht mutiert; die Fälle von `open-iam-provisioning` halten
-die Wertung gegen sein Ergebnis, die von `open-iam-connector-keycloak` das Füllen gegen einen HTTPS-Server.
+Jede Weitergabe trägt rote Fälle: Ziel → Ergebnis (K-1, K-2, G-3), Ergebnis → `readBeforeEnd` (M-9a, M-9b, G-7),
+`readBeforeEnd` → Auswertung (M-10, G-1, G-2). Das Ziel-Double `FakeTarget` ist nicht mutiert; die Fälle von
+`open-iam-provisioning` halten die Wertung gegen sein Ergebnis, die von `open-iam-connector-keycloak` das Füllen gegen
+einen HTTPS-Server. Grenzen: `ATTRIBUTE` läuft allein über das Double; `DELETE` ist allein in `RevocationsTest` belegt.
 
 ## 4. Trigger
 
