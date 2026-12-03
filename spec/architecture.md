@@ -1686,12 +1686,12 @@ stateDiagram-v2
   state " " as BGBOX {
     [*] --> PENDING : Auftrag angelegt
     PENDING --> IN_PROGRESS : Worker übernimmt den Auftrag mit Lease
-    IN_PROGRESS --> VERIFIED : Istzustand entspricht dem Sollzustand
+    IN_PROGRESS --> VERIFIED : Istzustand entspricht dem Sollzustand, keine nötige Auflösung offen
     IN_PROGRESS --> RETRYABLE : temporärer Fehler ohne Zielwirkung
     IN_PROGRESS --> RECONCILING : Ausgang unbekannt, Istzustand weicht ab oder Lease abgelaufen
     RETRYABLE --> IN_PROGRESS : Backoff abgelaufen
     RETRYABLE --> RECONCILING : überholter Auftrag mit unbekanntem Ausgang
-    RECONCILING --> VERIFIED : Istzustand entspricht dem Sollzustand
+    RECONCILING --> VERIFIED : Istzustand entspricht dem Sollzustand, keine nötige Auflösung offen
     RECONCILING --> IN_PROGRESS : Istzustand weicht ab, erneutes apply mit derselben Command-ID
     RECONCILING --> RECONCILING : Sichtbarkeitsfenster läuft oder Lease des Lesenden abgelaufen
     RECONCILING --> RETRYABLE : Istzustand wegen eines temporären Fehlers nicht lesbar
@@ -1717,7 +1717,8 @@ unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie na
 `QUARANTINED`, entscheidet die Policy-Komponente [`ARC-006`](#arc-006) über Wiederaufnahme oder Verwerfen, auditiert;
 ein gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
 `VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor gilt
-[SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c). Zustände, Übergänge, Fencing und Versuche:
+[SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c) und d): `VERIFIED` nie, solange eine nötige Auflösung
+fehlt. Zustände, Übergänge, Fencing und Versuche:
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3.
 
 <a id="arc-044"></a>
