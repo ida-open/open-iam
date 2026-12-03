@@ -72,7 +72,7 @@ in der Closure-Notiz dieses Slice.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-071` Nr. 2 c), neu Nr. 3) | update | N-M-3: Ablage `release-nachweise/<version>.json` und Liste `versionen.txt`; das Gate liest allein sie, ohne Netz; `ERROR` bei Version ohne Datei, nicht lesbarer Datei, Record ohne `record` |
+| `spec/specification.md` (`SPEC-071` Nr. 2 c), neu Nr. 3) | update | N-M-3: Ablage `release-nachweise/<linie>/<version>.json` und Liste `versionen.txt` je Versionslinie (`blf`, `iam`); das Gate liest allein sie, ohne Netz; `ERROR` bei Version ohne Datei, nicht lesbarer Datei, Record ohne `record` |
 | `spec/specification.md` (`SPEC-498` Nr. 5, `SPEC-090`) | update | N-M-3: Feld `record` je angewandter Genehmigung im Nachweis; Abgleich und Gegenprobe führen es |
 | `spec/specification.md` (`SPEC-116` `SC-17`, Verzeichnis der Anforderungen) | update | N-M-3: Pflichtfall der Ablage: Zählung einmal, Verbot, widerrufener Schlüssel, `RiskAcceptance`, drei Negativfälle |
 | `spec/specification.md` (`SPEC-115` `THR-017`, `THR-080`, `THR-081`) | update | Ausgang der Bedrohungen zu Ablage und Eintrag des Ankers; `THR-017` nennt die nicht erneute Prüfung |
@@ -115,11 +115,13 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   je eine Zeile des Registers (`THR-080`, `THR-081`, Hoch) mit Gegenmaßnahme, Fall (`SC-17`, `SC-14`, `SC-18`), „Nicht
   verhindert“ und dem Weg nach
   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates); Träger der
-  Entscheidung des Security Owners ist die Zeile `wave-008-release` der Roadmap. Schreibweg der Ablage: eigene Änderung
-  nach dem Release, die `make gates` durchläuft (der Hook `.githooks/pre-push` weist eine JSON-Datei ohne Gate-Lauf ab);
-  das nächste Release beginnt erst nach ihrer Übernahme, `make release-evidence-check` hält es über `previousVersion`.
-  Der fehlende Record ist am früheren Release `ERROR` (fehlender Nachweis, Exit 2), am laufenden ein Befund (`FAIL`,
-  Exit 1).
+  Entscheidung des Security Owners ist die Zeile `wave-008-release` der Roadmap. Die Ablage führt die Versionslinie
+  (`blf`, `iam`, getrennt versioniert nach `SPEC-200`) als Unterverzeichnis, damit zwei Linien mit gleicher Nummer nicht
+  dieselbe Datei wählen. Schreibweg der Ablage: eigene Änderung nach dem Release, die `make gates` durchläuft (der Hook
+  `.githooks/pre-push` weist eine JSON-Datei ohne Gate-Lauf ab; er ist ein Stolperdraht, seine Grenzen stehen in
+  `harness/README.md` §Sensors); das nächste Release beginnt erst nach ihrer Übernahme, `make release-evidence-check`
+  hält es über `previousVersion`. Der fehlende Record ist am früheren Release `ERROR` (fehlender Nachweis, Exit 2), am
+  laufenden ein Befund (`FAIL`, Exit 1).
 - Verglichene Wege, N-M-3 (Ablage): **(A, gewählt)** Datei und Liste im Repository, vom Release-Prozess nach der
   Veröffentlichung abgelegt — ohne Netz lesbar, kein neuer Berichtstyp, kein neues Gate. (B) Ablage des
   Release-Prozesses wie der Advisory-Snapshot, Ort offen — löst N-M-3 nicht. (C) Nachweis als veröffentlichte Datei der
@@ -144,9 +146,9 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   Schlüssel `threatId` plus `scope` ließe die Grenze mit jedem neuen Wert umgehen; (2) Schlüssel `threatId` plus `scope`
   mit geschlossener Menge — lockert allein, wo der `scope` eine echte Einheit benennt; (3) Zähler zurücksetzen, wenn die
   Bedrohung zwischenzeitlich `MITIGATED` war — ändert die Lebenszeit-Aussage. Entscheidung des Architects: Option 1. —
-  **Ausgang:** entfallen, Fassung unverändert. Die Annahme kippt beobachtbar mit der ersten zweiten Akzeptanz mit
-  anderem `scope`, die abläuft, ohne dass die Gegenmaßnahme steht; dann ist das eine neue Entscheidung über (2) oder
-  (3), nicht Teil dieses Slice; ein Träger-Slice entsteht nicht.
+  **Ausgang:** akzeptiert mit dieser Begründung, Fassung unverändert; die Annahme braucht keinen Träger. Sie kippt
+  beobachtbar mit der ersten zweiten Akzeptanz mit anderem `scope`, die abläuft, ohne dass die Gegenmaßnahme steht; dann
+  ist das eine neue Entscheidung über (2) oder (3), nicht Teil dieses Slice.
 - **N-I-2 — Vault, Form N mit `deny` nicht als eine Form gemessen; kein Pflichtfall zur Eskalation am Ziel.** Beides
   nennen schon [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Option N: „N mit `deny` ist nicht
   als eine Form gemessen“; die Probe `vault-varianten-2.2.2` misst `deny` an den Formen P und T) und `SPEC-212` („Für …
