@@ -57,23 +57,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Mandant.** Ein Zustandsdiagramm an `ARC-073` zeigt `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` und `DELETED` mit
+- [x] **Mandant.** Ein Zustandsdiagramm an `ARC-073` zeigt `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` und `DELETED` mit
   den Übergängen der Tabelle in `SPEC-301` Nr. 2 und nennt den Abschnitt.
-- [ ] **Regelpaket.** Ein Zustandsdiagramm an `ARC-025` zeigt `DRAFT`, `PUBLISHED` und `RETIRED` mit den Übergängen
+- [x] **Regelpaket.** Ein Zustandsdiagramm an `ARC-025` zeigt `DRAFT`, `PUBLISHED` und `RETIRED` mit den Übergängen
   nach `SPEC-027` und `SPEC-008`.
-- [ ] **Öffnung.** Ein Zustandsdiagramm an `ARC-090` zeigt `OPEN` und `CLOSED` der Öffnung des Startzustands nach
+- [x] **Öffnung.** Ein Zustandsdiagramm an `ARC-090` zeigt `OPEN` und `CLOSED` der Öffnung des Startzustands nach
   `SPEC-347`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/` — nicht anwendbar, Begründung in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -143,7 +143,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. — **Ausgang:** bei Closure.
+- Die Diagramme veralten, wenn sich Zustände oder Abläufe in der Spezifikation ändern. —
+  **Ausgang:** weiter offen. Im Review und in der Verifikation sind zwei Fälle dieser Art
+  aufgefallen (F-1, F-2) und eingearbeitet; kein Gate liest Zustände oder Kanten. Das trägt
+  das Beobachtungs-Register mit `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation`.
 
 ## 7. Closure-Notiz
 
@@ -159,12 +162,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Abgleich jeder Kante gegen die Tabelle in `SPEC-301` Nr. 2, `SPEC-027` und
+  `SPEC-347` im Review und in der Verifikation; alle drei Liefer-Punkte sind bestätigt, `make architecture-check` und
+  `make docs-check-host` melden 0 Befunde. Die Lücke zum Zustand nach `until` schloss die Spezifikation selbst, nicht
+  die Sicht.
+- **Was ging anders als geplant:** Die Sicht war an zwei Stellen schmaler oder weiter als die Spezifikation: Der
+  Restore-Übergang des Mandanten (`SPEC-301` Nr. 7) fehlte und die Prosa schloss ihn aus (Review F-1, Verifikation V-1:
+  Bedingung zu eng); die Prosa zur Öffnung machte den Neustart zum Ende der Wirkung (F-2). Der Kopf des Plans blieb
+  zweimal hinter dem Diff (F-5, V-2). Alle Befunde sind eingearbeitet. V-3 (INFO, „Installationsverwalter“ ohne
+  Definition in der Spezifikation) bleibt als Altbestand-Begriff der Sicht stehen, ohne Träger: Er trägt keine
+  Aussage, die die Spezifikation anders sagt.
+- **Doku-Update in `docs/user/`:** nicht anwendbar. Die Sicht zeichnet Zustände nach, die die Spezifikation schon
+  festlegt, und ändert kein Verhalten; die Nutzerdokumentation hat nichts nachzuziehen.
+- **Steering-Loop-Eintrag:** Geschärfte Regel, nicht verkörpert: Wer eine Aussage der Form „nur diese Übergänge“ in die
+  Sicht schreibt, hält sie gegen *alle* Nummern des Abschnitts der Spezifikation, nicht gegen die Tabelle allein; und
+  der Kopf des Plans (Bezug, Berührte Spec-Stellen) wird mit §3 „Gelesen wurden“ abgeglichen, bevor der Slice
+  in Review geht. Die Klasse „Kopf des Plans hinter dem Diff“ tritt zum dritten Mal auf (`slice-076` F-4 und F-5,
+  hier F-5 und V-2); der Zähler des Registers zählt Dateien und steht nach dieser Closure auf zwei, die Schwelle 3
+  ist nach dem Register nicht erreicht. Kein Eintrag nach `state.md`, kein Zähler gesetzt.
+- **Beobachtungs-Register (`../observations/`):** drei Belege nach vorhandenen Klassen, keine neue:
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-5, V-2),
+  `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` (F-1, F-2, V-1),
+  `BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt` (F-3; die Lücke ist durch die Spezifikation geschlossen).
+  Je eine Datei `evidence/slice-088.md`.
+- **Folge-Slices:** keiner; kein Befund bleibt offen.
+- **Risiken aus §6:** siehe dort, Ausgang gesetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
