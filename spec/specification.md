@@ -12852,37 +12852,42 @@ voraus.
    `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die
    Geschäftsschlüssel. XML wird ohne externe Entitäten und DTD gelesen. `refreshMetadata` ruft kein Artefakt auf; nach
    Änderungen am Datenmodell führt es der Betreiber aus.
-5. **Seiten:** Jede Aufzählung nutzt die Seitenfolge des Servers: `paging=snapshot`, bei `User` `paging=cursor`, mit
-   `customPageSize` 1000 bei der Quelle und `TARGET_READ_PAGE_SIZE` (SPEC-160), höchstens 1000, beim Connector, ohne
-   `$top` und `$skip`. Der Verweis `__next` wird unverändert gefolgt. Außer bei `User`
+5. **Seiten:** Jede Aufzählung nutzt die Seitenfolge des Servers: `paging=snapshot`, bei `User` `paging=cursor`, bei
+   der Quelle ohne `customPageSize` (das Handbuch nennt 1000 als Voreinstellung und als Höchstwert), beim Connector mit
+   `customPageSize` aus `TARGET_READ_PAGE_SIZE` (SPEC-160), höchstens 999 (das Handbuch verlangt weniger als 1000),
+   ohne `$top` und `$skip`. Der Verweis `__next` wird unverändert gefolgt. Außer bei `User`
    muss jede erste Antwort `X-SF-Paging: snapshot` tragen; fehlt der Kopf oder nennt er `offset`, gilt die Entität als
    nicht lesbar. Eine fehlende, doppelte oder außerhalb von `endpoints` liegende Folgeseite verwirft das Ergebnis.
-6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der
-   Installation) und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer
-   Person bzw. einem Beschäftigungsverhältnis dabei ein Satz, folgt eine zweite Abfrage allein mit
-   `toDate=9999-12-31`, gefiltert mit `in` in Blöcken von höchstens 1000 Werten. Es zählt der heute geltende Satz, sonst
-   der früheste künftige, sonst der jüngste vergangene; bei mehreren Änderungen an einem Tag der mit der höchsten
-   `seqNumber`. `User` ist nicht zeitlich gestaffelt. Ein Datum wird als Kalendertag seines Zeitpunkts in UTC gelesen.
-7. **Grenzen und Fehler:** Auf `429` wartet das Artefakt bei lesenden Aufrufen die Zeit aus `Retry-After`, höchstens
-   300 Sekunden und höchstens fünfmal je Aufruf; danach ist das Ergebnis ein vorübergehender Fehler. Ein anderer 4xx
-   wird nicht unverändert wiederholt, außer nach einmaliger Erneuerung des Tokens bei `401`. Ein `upsert` trägt
-   höchstens einen Satz, ein `in`-Filter höchstens 1000 Werte. Liefert eine Abfrage 300 000 Sätze oder mehr, gilt sie
-   als unvollständig. Antworttexte und `message` einzelner Sätze erreichen weder Logs noch Audit noch Aufträge.
+6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der Installation)
+   und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer Person bzw.
+   einem Beschäftigungsverhältnis dabei ein Satz, folgt eine zweite Abfrage allein mit `toDate=9999-12-31`, gefiltert
+   mit `in` in Blöcken von höchstens 1000 Werten. Es zählt der heute geltende Satz, sonst der früheste künftige, sonst
+   der jüngste vergangene; bei mehreren Änderungen an einem Tag der mit der höchsten `seqNumber`; fehlt sie an einem
+   dieser Sätze oder ist die höchste nicht eindeutig, wählt der Adapter nicht, und SPEC-506 Nr. 6 gilt. `User` ist nicht
+   zeitlich gestaffelt. Ein Datum wird als Kalendertag seines Zeitpunkts in UTC gelesen.
+7. **Grenzen und Fehler:** Auf `429` wartet das Artefakt bei lesenden Aufrufen die Zeit aus `Retry-After`, höchstens 300
+   Sekunden und höchstens fünfmal je Aufruf; danach ist das Ergebnis ein vorübergehender Fehler. Ein anderer 4xx wird
+   nicht unverändert wiederholt, außer nach einmaliger Erneuerung des Tokens bei `401`. Ein `upsert` trägt höchstens
+   einen Satz, ein `in`-Filter höchstens 1000 Werte. Liefert eine Abfrage 300 000 Sätze oder mehr, gilt sie als
+   unvollständig: eine Schutzschwelle dieser Spezifikation, keine Grenze der Schnittstelle (das Handbuch nennt 300 000
+   als Höchstzahl der in einer Abfrage ausgeklappten Sätze; Nr. 8). Antworttexte und `message` einzelner Sätze erreichen
+   weder Logs noch Audit noch Aufträge.
 8. **Nicht dokumentiert** und deshalb nicht vorausgesetzt; die Emulation (SPEC-508) nimmt dafür den genannten Fall an:
    ob `EmpEmployment` künftig eintretende und beendete Beschäftigungsverhältnisse liefert (angenommen: beide); ob ein
-   künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `endDate` der letzte Tag der Beschäftigung ist
-   (nicht angenommen, die Abbildung wählt das Feld); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector
-   liest vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert (der Connector liest vorher); ob ein
-   verborgenes Feld als leer oder als Fehler erscheint; ob `isPrimary` je Person eindeutig ist (nicht angenommen;
-   SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); das
-   Verhalten jenseits der Grenze von 300 000 Sätzen; welcher HTTP-Status bei ungültigem Token und fehlendem Recht
-   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein
-   Mandant ohne Employee Central erkennbar ist (angenommen: `EmpEmployment` fehlt in den Metadaten oder liefert
-   niemanden); ob Sätze aus dem
-   Onboarding `isECRecord` und eine Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie
-   aus); ob `hiringNotCompleted` an älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert);
-   ob das System die Bindung des OAuth-Clients so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer
-   auch für `MERGE` gilt (der Connector schreibt sie nie).
+   künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `endDate` der letzte Tag der Beschäftigung ist (nicht
+   angenommen, die Abbildung wählt das Feld); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector liest
+   vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus (der Connector
+   liest vorher und legt nie eine Person an); ob ein verborgenes Feld als leer oder als Fehler erscheint; ob jede
+   Entität mit mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob `isPrimary` je Person
+   eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen sichtbar ist
+   (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer Abfrage mit 300 000 oder mehr Sätzen liefert
+   (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht kommt (angenommen: `401`, `403`); in welcher
+   Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central erkennbar ist (angenommen: `EmpEmployment`
+   fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem Onboarding `isECRecord` und eine Klasse aus
+   `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie aus); ob `hiringNotCompleted` an älteren
+   Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob das System die Bindung des OAuth-Clients
+   so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer auch für `MERGE` gilt (der Connector schreibt
+   sie nie).
 
 ### SPEC-507 — Connector für SAP SuccessFactors
 Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Artefakt
@@ -12974,7 +12979,7 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 |---|---|---|
 | `SF-E2E-001` | Quelle nach angewandtem erstem Lauf: neue Person mit künftigem Eintritt, geänderte E-Mail-Adresse der gewählten Art, geändertes eigenes Feld; verknüpfte Person mit künftigem Austritt im abgebildeten Feld; zeitlich gestaffelte Angabe allein künftig bzw. heute und künftig; zwei Läufe | Identität `PLANNED`, beide Änderungen übernommen; Austrittsdatum gesetzt, bis dahin `ACTIVE`; künftige bzw. heutige Angabe; zweiter Lauf alle unverändert |
 | `SF-E2E-002` | Person mit beendetem und laufendem Beschäftigungsverhältnis; Person mit zwei laufenden ohne vorrangiges und verschiedenem Wert; Person mit zwei laufenden und vorrangigem; nur beendete, Austrittsspalte `lastDateWorked` mit und ohne Wert; Angehörige ohne Beschäftigungsverhältnis; Klasse außerhalb von `assignmentClasses`; zwei Sätze mit `isPrimary`; zwei laufende, allein das vorrangige mit Wert in der Austrittsspalte (`endDate`, eigenes Feld, `EmpEmploymentTermination.endDate`); Austrittsspalte je Person geführt; Bewerber mit `hiringNotCompleted` `true`, leer bzw. nicht lesbar; leere Grundmenge und Metadaten ohne `EmpEmployment`; wiedereingestellt (altes beendet ohne Wert, neues beendet mit Datum); zwei laufende, eines mit Datum; alle beendet ohne Wert; beendetes und künftiges ohne Wert; alle beendet, mit Wert allein am älteren; alle beendet und eine andere Angabe nicht eindeutig; Austrittsspalte kein Datum | Ein Datensatz ohne Austrittsdatum; `INVALID`, nicht verschwunden; Wert des vorrangigen; Austrittsdatum aus dem abgebildeten Feld bzw. aus `endDate`; keine Datensätze; `INVALID`; kein Austrittsdatum; `SOURCE_COLUMN_MISSING`; Bewerber ohne Datensatz bzw. `SOURCE_UNAVAILABLE`; `SOURCE_UNAVAILABLE`, nie ein leerer Erfolg; Datum des neuen; keines; spätestes `endDate`; keines; das spätere `endDate`; `INVALID` mit `EXIT_APPLIED`; `SOURCE_FORMAT_INVALID` |
-| `SF-E2E-003` | Mehr als 1000 Personen; Zukunfts- und Vergangenheitssätze; `429` einmal und dauerhaft | Jede Person einmal, Satz nach SPEC-505 Nr. 6; Warten nach `Retry-After`; danach `SOURCE_UNAVAILABLE` ohne Änderung |
+| `SF-E2E-003` | Mehr als 1000 Personen; Zukunfts- und Vergangenheitssätze; zwei Änderungen eines Tages mit `seqNumber` und ohne; `429` einmal und dauerhaft | Jede Person einmal, Satz nach SPEC-505 Nr. 6, bei fehlender `seqNumber` der Datensatz mit `defect`; Warten nach `Retry-After`; danach `SOURCE_UNAVAILABLE` ohne Änderung |
 | `SF-E2E-004` | Fehlende Folgeseite; Folgeseite auf fremden Host; Kopf `offset` bzw. keiner; unbekanntes Feld; falscher Schlüssel; 300 000 Sätze | `SOURCE_UNAVAILABLE`, `SOURCE_COLUMN_MISSING` bzw. `SOURCE_LIMIT_EXCEEDED`; keine Änderung, niemand verschwunden; keine Zugangsdaten an fremden Host |
 | `SF-E2E-005` | Journal aller Läufe der Quelle; Zielkonfiguration bzw. Quellbindung mit Benutzername und Passwort in `settings`; Aufruf ohne gültiges Token; Verbindung ohne TLS | Außer dem Token allein `GET`; `CONNECTOR_CONFIGURATION_INVALID` (SPEC-453 Nr. 3) bzw. `SOURCE_UNAVAILABLE`; abgewiesen; keine Verbindung |
 | `SF-E2E-006` | Abbildung ohne `correlation.target`; Auftrag mit E-Mail-Adresse einer Art (Satz fehlt), eigenem Feld und freigeschaltetem `User.username`; Wiederholung nach Timeout | Person über `PerPerson.personIdExternal` gefunden; Werte gesetzt und gelesen verifiziert; ein Satz, kein zweiter; kein anderer Satz und keine Zeitscheibe geändert; nie `purgeType`, `operation`, `PUT` oder `upsert` auf `User` |
@@ -19283,3 +19288,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors: Attribut ohne Wert fehlt in der Zielvorgabe und ist kein Entzug, der Auftrag bleibt seinetwegen `VERIFIED`; `VERIFIED` bei `DISABLED` und `DELETED` heißt „nichts verlangt“, die Drift-Prüfung liest nicht; Prüffall `SF-E2E-011` (SPEC-507 Nr. 5, SPEC-225 Nr. 8) |
 | 2026-12-03 | Führende Quelle: Die Sperre gegen gelesene Angaben nennt die Angaben nach SPEC-509 Nr. 2; ein nicht geführtes, nur beim Anlegen gesetztes Attribut gehört nicht dazu; Prüffall `SF-E2E-012` (SPEC-356 Nr. 3 g)) |
 | 2026-12-03 | SAP SuccessFactors: Eigene Objekte gehören zum Gegenstand, soweit `personIdExternal` im Schlüssel steht; ein inaktiver Benutzer gehört zu den Prüfungen vor dem ersten Schreiben und nimmt den ganzen Auftrag aus; Prüffälle `SF-E2E-009`, `SF-E2E-015`; die Unterpunkte von Nr. 2 stehen in der Folge a), b), c) (SPEC-507 Nr. 2, Nr. 6, Nr. 7 a), SPEC-505 Nr. 2) |
+| 2026-12-03 | SAP SuccessFactors: Seitengröße ohne `customPageSize` bei der Quelle und höchstens 999 beim Connector, die Grenze von 300 000 Sätzen ist eine Schutzschwelle; ohne eindeutige `seqNumber` wählt der Adapter nicht; Prüffall `SF-E2E-003` (SPEC-505 Nr. 5 bis Nr. 8) |
