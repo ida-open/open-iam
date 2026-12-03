@@ -167,13 +167,13 @@ drei Durchstiche. Reihenfolge: Spezifikation zuerst, reviewt, dann Code.
 **Mutationen** (Wegwerfkopie als `git worktree` außerhalb des Repos, die Tests von `open-iam-provisioning` bzw.
 `open-iam-connector-keycloak` auf beiden JDKs; rot heißt Exit 1 des Test-Tasks, die Zahl nennt die roten Fälle, jeder
 einmal gezählt, mit vollem Fallnamen unterschieden). Stand: alle Zeilen außer Mc und G-9 bis G-13 auf `e9d2500`
-(gefahren vor dem Rebase auf `807364f`, der allein `spec/` ändert); Mc und G-9 bis G-13 auf `68e3c80`, nach Entfernen
-der ohne Wirkung gebliebenen Bedingung `new == null ||` in `outstanding`. Ohne Mutation sind alle Fälle der beiden
-Module grün; jede Mutation übersetzt. Reihe M, E, G-1, G-2, G-7 und G-9 bis G-13 ändern `open-iam-provisioning`, die
-übrigen `open-iam-connector-keycloak`. Frühere Zählung (Stand `65b4c47`): M-1 nannte 10 Fälle, gezählt wurde nach dem
-auf 100 Zeichen gekürzten Fallnamen, zwei Fälle mit gleichem Anfang fielen zusammen; die Zahlen dieser Tabelle sind
-ungekürzt gezählt, die der Reihe E, G-1, G-2, G-7 und G-9 bis G-13 ohne die Fälle des zuvor gefahrenen
-Keycloak-Moduls.
+(gefahren vor dem Rebase auf `807364f`, der allein `spec/` ändert); Mc und G-9 bis G-13 auf `a81dbe1` (gefahren vor
+dem Rebase auf `323c42d`, der keinen Code ändert), nach Entfernen der ohne Wirkung gebliebenen Bedingung `new == null
+||` in `outstanding`. Ohne Mutation sind alle Fälle der beiden Module grün; jede Mutation übersetzt. Reihe M, E, G-1,
+G-2, G-7 und G-9 bis G-13 ändern `open-iam-provisioning`, die übrigen `open-iam-connector-keycloak`. Frühere Zählung
+(Stand `65b4c47`): M-1 nannte 10 Fälle, gezählt wurde nach dem auf 100 Zeichen gekürzten Fallnamen, zwei Fälle mit
+gleichem Anfang fielen zusammen; die Zahlen dieser Tabelle sind ungekürzt gezählt, die der Reihe E, G-1, G-2, G-7 und
+G-9 bis G-13 ohne die Fälle des zuvor gefahrenen Keycloak-Moduls.
 
 | # | Mutation | Ergebnis |
 |---|---|---|
@@ -225,7 +225,7 @@ Keycloak-Moduls.
 | G-10 | `ATTRIBUTE` zählt immer als Entzug (F-2) | rot, 2 Fälle |
 | G-11 | `ATTRIBUTE`: Hinzufügen zählt als Entzug (F-2) | rot, 2 Fälle |
 | G-12 | `ATTRIBUTE`: Wegfall mit Zugang zählt nicht (F-2) | rot, 2 Fälle |
-| G-13 | `ATTRIBUTE` ohne `new`: nicht alle Werte (F-2; seit `68e3c80` über `new != null &&`) | rot, 1 Fall |
+| G-13 | `ATTRIBUTE` ohne `new`: nicht alle Werte (F-2; seit `a81dbe1` über `new != null &&`) | rot, 1 Fall |
 | Mc | `ASSIGN` einer Client-Rolle ohne `qualifier` im `grant` (N-2) | rot, 1 Fall (`ASSIGN` einer Client-Rolle) |
 | N-1 | Lease-Verlust im zusätzlichen Lesen nach `apply` | nicht gefahren, Grenze: kein Fall stellt die Lease innerhalb eines Laufs ab (V-5, N-1 von `slice-113`); das Lesen hat kein eigenes Lease-Budget |
 
