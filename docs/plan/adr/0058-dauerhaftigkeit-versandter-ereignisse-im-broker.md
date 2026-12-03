@@ -105,7 +105,8 @@ Erneut prüfen, wenn
 ## Belege
 
 [`belege/0058/`](belege/0058/README.md): Vorgaben, Rechte und Ausfälle bei Kafka und NATS sowie die Schreib- und
-`fsync`-Aufrufe von NATS bei drei Kopien.
+`fsync`-Aufrufe von NATS bei drei Kopien (P1 bis P3); P4 bis P6 (2026-12-03): Bestätigung und Führung bei
+NATS, die Nachbildung eines Stromausfalls und die Nachweise nach den beiden Adaptern mit den Clients.
 
 ## Geschichte
 

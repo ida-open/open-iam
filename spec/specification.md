@@ -5765,8 +5765,8 @@ Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
 5. **Zugang:** mTLS oder SASL über TLS, Rechte je Identität als ACLs auf Topics und Gruppen; Protokolle und Suites über
    `ssl.enabled.protocols` und `ssl.cipher.suites`, die Prüfung des Servernamens bleibt eingeschaltet. Für Versand und
    Prüfung braucht die Identität je Ziel `Write`, `Describe` und `DescribeConfigs` allein auf dem Topic, kein Recht auf
-   dem Cluster; die Konfiguration der Broker liest der Adapter nicht. Zum Empfang kommen `Read` und `Describe` auf jedem
-   Topic und auf der Gruppe mit dem Abonnementnamen hinzu; Nachweis: Nr. 8 c).
+   dem Cluster; die Konfiguration der Broker liest der Adapter nicht. Zum Empfang kommt `Read` auf jedem Topic und auf
+   der Gruppe mit dem Abonnementnamen hinzu (`Describe` ist in `Read` enthalten); Nachweis: Nr. 8 c).
 6. **Betreiber:** Er legt Topics, ihre Einstellungen und die Haltezeit der Offsets fest. Laufen Offsets ab, liest die
    Gruppe erneut ab dem Anfang; die Verarbeitung ist idempotent (SPEC-429 Nr. 3), und eine später wirksame
    Prozessdefinition beginnt dabei nichts (SPEC-005 Nr. 6). Er verantwortet außerdem, was die Prüfung nicht liest:
@@ -5785,9 +5785,17 @@ Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
    dafür nötigen Rechte: Ohne Nachweis ist der Release blockiert (SPEC-121 Nr. 4), auch eine Risikoakzeptanz (SPEC-056)
    hebt das nicht auf.
     - a) dass der Client die Werte nach Nr. 7 mit den Rechten nach Nr. 5 liest und Nichterreichbarkeit, auch eine
-      vorübergehende Antwort, von einer abweisenden unterscheidbar macht (SPEC-429 Nr. 9 b));
-    - b) dass nach dem dauerhaften Verlust eines Knotens samt Datenträger die Zustellung an die Gruppe weiterläuft;
+      vorübergehende Antwort, von einer abweisenden unterscheidbar macht (SPEC-429 Nr. 9 b)). Festgestellt mit
+      `kafka-clients` 4.3.1 und Kafka 4.3.1: Eine fehlende Berechtigung ist `AuthorizationException` (auch für ein
+      nicht vorhandenes Topic, dessen `Describe` fehlt), ein falsches Kennwort `AuthenticationException`, beide nicht
+      wiederholbar; ohne Antwort der Broker ist es `TimeoutException`, wiederholbar (`RetriableException`). Der Adapter
+      ordnet nach dieser Klasse ein;
+    - b) dass nach dem dauerhaften Verlust eines Knotens samt Datenträger die Zustellung an die Gruppe weiterläuft.
+      Festgestellt mit drei Brokern, `min.insync.replicas` 2 und `offsets.topic.replication.factor` 3: Nach dem
+      Verlust des Führenden der Partition und, getrennt, des Koordinators der Gruppe stellt die Gruppe 80 von 80
+      Ereignissen zu, ohne Doppelte (beim Koordinator mit einer wiederholbaren `TimeoutException` des Empfangs);
     - c) dass die Rechte nach Nr. 5 zum Anlegen der Gruppe, zum Empfang und zum Festschreiben der Offsets genügen.
+      Festgestellt: `Read` auf Topic und Gruppe genügt; ohne Recht auf die Gruppe ist es `GroupAuthorizationException`.
 
 ### SPEC-431 — Messaging-Adapter für NATS
 Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-nats`.
@@ -5830,21 +5838,41 @@ Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-nats`.
    (SPEC-056) hebt das nicht auf. Allein bei b) ist, was sich nicht nachweisen lässt, eine Anforderung an den Adapter
    bzw. eine Angabe im Release-Nachweis, keine Zusage.
     - a) dass der Client die Verletzung der Berechtigung beim Lesen des Streams dem Aufruf zuordnen lässt, sodass sie
-      nicht als Nichterreichbarkeit gilt (SPEC-429 Nr. 9 b));
-    - b) dass der Client die Protokolle und Suites des TLS-Profils einstellen lässt und ob auch Gruppen und
-      Signaturverfahren (SPEC-267 Nr. 1 b));
+      nicht als Nichterreichbarkeit gilt (SPEC-429 Nr. 9 b)). Festgestellt mit `jnats` 2.27.0 und NATS-Server 2.15.3:
+      Der Aufruf endet nach seiner Frist mit `IOException` (Timeout), nicht mit einer Antwort der Berechtigung; die
+      Meldung des Servers `Permissions Violation for Publish to "<Subject>"` erreicht allein den `ErrorListener` der
+      Verbindung, mit dem Subject (hier `$JS.API.STREAM.INFO.<Stream>`). Der Adapter ordnet sie über das Subject dem
+      Aufruf zu und bricht ihn dann als abgewiesen ab (Vertragsfall `MSG-CT`); eine Frist ohne diese Meldung gilt als
+      Nichterreichbarkeit;
+    - b) dass der Client die Protokolle, Suites, Gruppen und Signaturverfahren des TLS-Profils einstellen lässt
+      (SPEC-267 Nr. 1 b)). Festgestellt mit `jnats` 2.27.0: über `Options.sslContext` mit einem `SSLContext`, dessen
+      Sockets die Parameter des Profils tragen; alle vier Mengen erscheinen im `ClientHello` wie gesetzt;
     - c) dass verzögertes Zurückweisen und unbegrenzte Zustellungen sich wie in Nr. 5 verhalten, auch beim Erreichen der
-      Höchstzahl unbestätigter Nachrichten;
+      Höchstzahl unbestätigter Nachrichten. Festgestellt: `nakWithDelay` stellt nach der Frist erneut zu
+      (nach 1001 ms bei 1 s, 3002 ms bei 3 s), auch wenn alle Plätze der Höchstzahl belegt sind; mit `max_deliver` -1
+      steigt die Zahl der Zustellungen über 60 hinaus, und ohne `inactive_threshold` bleibt der Consumer bestehen;
     - d) welche Antworten JetStream gibt, solange er nicht bereit ist (etwa ohne Mehrheit oder nach einem Neustart),
       sodass sie als Nichterreichbarkeit gelten, und dass nach dem dauerhaften Verlust eines Knotens samt Datenträger
-      der Consumer weiter zustellt;
+      der Consumer weiter zustellt. Festgestellt: Ohne Mehrheit und in den ersten Sekunden nach dem Start antworten die
+      Aufrufe der Consumer-API mit `JetStreamApiException` (`errorCode` 503, `apiErrorCode` 10008), der Versand endet
+      nach der Frist mit `IOException`, und beim Wechsel der Führung des Streams mit „503 No Responders Available“;
+      diese Antworten gelten als Nichterreichbarkeit. Das Lesen des Streams kann gelingen, solange der Knoten noch die
+      Führung hält, und sagt allein nichts über die Erreichbarkeit des Versands. Nach dem Verlust eines Knotens samt
+      Datenträger stellt der Consumer 80 von 80 Ereignissen zu, ohne Doppelte; der Ersatz mit leerem Datenträger
+      holt auf;
     - e) dass die Rechte nach Nr. 6 b) und c) mit einem eigenen Antwortpräfix je Identität genügen, um den Consumer
-      anzulegen, abzuholen und zu bestätigen.
+      anzulegen, abzuholen und zu bestätigen. Festgestellt mit `jnats` 2.27.0 (`Options.inboxPrefix`): Sie genügen; ein
+      anderes Präfix lässt sich nicht abonnieren.
 8. **Bestätigung, Führung und Schreibzeitpunkt:** Für SPEC-429 Nr. 12 b) und c) führt der Stream keine Einstellung, die
    die Prüfung läse. Vorausgesetzt ist als Eigenschaft des Servers, dass er bei `num_replicas` mindestens 3 erst
    bestätigt, wenn mindestens zwei Kopien das Ereignis haben, und allein einen Knoten führen lässt, dem kein bestätigtes
-   Ereignis fehlt. Die Fälle nach SPEC-429 Nr. 11 c) und d) prüfen die Folgen dieser Eigenschaft. Wann der Server auf
-   den Datenträger schreibt, bestimmt der Betreiber (`sync_interval`); der Adapter prüft es nicht.
+   Ereignis fehlt; beides ist mit NATS-Server 2.15.3 festgestellt (die Bestätigung bleibt aus, solange nur eine Kopie
+   läuft; nach dem Ausfall des Führenden führt der Knoten mit allen Ereignissen, nie der zurückliegende). Verliert
+   ein Knoten bei einem Stromausfall, was er noch nicht auf den Datenträger geschrieben hat, und fällt danach der andere
+   Halter des Ereignisses aus, bevor jener aufgeholt hat, ist ein bestätigtes Ereignis verloren;
+   ein einzelner Stromausfall verlor in der Nachbildung keines. Die Fälle nach SPEC-429 Nr. 11 c) und d) prüfen die
+   Folgen dieser Eigenschaft. Wann der Server auf den Datenträger schreibt, bestimmt der Betreiber (`sync_interval`);
+   der Adapter prüft es nicht.
 
 ### SPEC-432 — Integrationen für Spring Boot und Micronaut
 Technische Ausführung von
@@ -5863,7 +5891,8 @@ Technische Ausführung von
    keiner (SPEC-428 Nr. 3 c)). Beim Anhalten rufen sie `shutdown`.
 4. **Spring Boot:** Die Verdrahtung ist eine Auto-Konfiguration.
 5. **Micronaut:** Verdrahtet wird zur Übersetzungszeit: Die Bean-Definitionen entstehen beim Bau des Artefakts, und die
-   Verdrahtung braucht weder Reflexion noch ein Durchsuchen des Classpath zur Laufzeit. Das Laden der Typmodule
+   Verdrahtung braucht weder Reflexion noch ein Durchsuchen des Classpath zur Laufzeit. Für Kotlin verarbeitet KSP
+   (`micronaut-inject-kotlin`) die Annotationen. Das Laden der Typmodule
    (SPEC-253 Nr. 4) ist davon unberührt.
 6. **Versionen:** Je Integration ist eine Hauptversion ihres Frameworks unterstützt, gepinnt in der
    Harness-Konfiguration; sie läuft je Achse von `SUPPORTED_RUNTIMES` (SPEC-199), die sie unterstützt. `blf-micronaut`
@@ -5873,6 +5902,16 @@ Technische Ausführung von
 8. **Nachweise vor der Umsetzung** zu Micronaut: an welchem Startereignis `initialize` hängt, ob ein dort geworfener
    Fehler den Start abbricht und wie es zum Start des HTTP-Servers liegt; welche Verarbeitung der Annotationen für
    Kotlin gilt; ob die gepinnte Hauptversion alle Achsen von `SUPPORTED_RUNTIMES` trägt (dies auch zu Spring Boot).
+   Festgestellt mit Micronaut 5.2.26 (Gradle 9.9.3, JDK 25.0.5.1) und Spring Boot 4.2.0:
+    - a) `initialize` hängt am `StartupEvent` (`@EventListener`); es kommt, bevor der HTTP-Server Verbindungen annimmt,
+      das `ServerStartupEvent` danach;
+    - b) ein in einem der beiden Listener geworfener Fehler bricht den Start ab: `Micronaut.run` meldet ihn mit der
+      Meldung der Ausnahme (dort stehen Code und Gegenstand nach Nr. 3) und beendet den Prozess mit Exit 1, ohne
+      Ausnahme an den Aufrufer;
+    - c) für Kotlin gilt KSP, mit Kotlin 2.3.21 und 2.4.21; der HTTP-Server braucht einen JSON-Anbieter
+      (`micronaut-jackson-databind`);
+    - d) Micronaut 5.2.26 trägt allein JDK 25: Gradle scheitert mit JDK 21 beim Auflösen. Spring Boot 4.2.0
+      übersetzt und startet mit JDK 21 und 25 und mit Kotlin 2.3.21 und 2.4.21.
 
 ### SPEC-454 — Prozess-Port
 Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
@@ -6053,9 +6092,11 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
      `setSslContext`. Was ein Client darüber hinaus beschneidet, bleibt innerhalb des Profils: Der OTLP-Exporter über
      OkHttp bietet nur die Schnittmenge mit seiner eigenen Suite-Liste an und damit keine CCM-Suite.
    - b) Für den Broker und die Workflow-Engine stellt das Framework Protokolle und Suites über die TLS-Konfiguration
-     ihrer Clients ein (Messaging-Adapter: SPEC-430 Nr. 5, SPEC-431 Nr. 7 b)). Für Gruppen und Signaturverfahren gilt
-     auch dort das Profil; `SEC-17` prüft die angebotenen Parameter dieser Verbindungen in jedem Lauf (ein Parameter
-     außerhalb des Profils ist `FAIL`).
+     ihrer Clients ein (Messaging-Adapter: SPEC-430 Nr. 5, SPEC-431 Nr. 7 b)). Gruppen und Signaturverfahren
+     stellt es über denselben `SSLContext` bzw. dieselbe Engine-Fabrik ein (`jnats` über `Options.sslContext`,
+     `kafka-clients` über `ssl.engine.factory.class`, das Temporal-SDK über `setSslContext` mit einem `JdkSslContext`);
+     `SEC-17` prüft die angebotenen Parameter dieser Verbindungen in jedem Lauf (ein Parameter außerhalb des Profils ist
+     `FAIL`).
    - c) Die Zertifikatsprüfung gilt immer (SPEC-141 Nr. 3; die Rückrufprüfung in der Voreinstellung, Nr. 7 a)), und der
      Abgleich weist diese Verbindungen gesondert aus (SPEC-251 Nr. 28).
 2. **Versionen:** TLS 1.3 (RFC 8446) wird bevorzugt; TLS 1.2 (RFC 5246) ist die Untergrenze `TRANSPORT_TLS_MIN_VERSION`
@@ -9664,7 +9705,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-055 | T/D/I | Manipulation, Verlust, Ausfall oder Gleichschaltung der Ablage mit der Datenhaltung: gelöschte Daten leben auf oder Fremdeinträge löschen Objekte bei DF-24; A-18 | Beide | Hoch | Eigene Datenbank, nur anhängende Rolle, getrennte Löschrolle, TLS, `SecretProvider`, Start und Restore fail-closed (SPEC-411) | SEC-65 |
 | THR-056 | E | Zugriff auf einzelne Objekte ohne die vorgesehene Genehmigung: direktes Anlegen, selbst bestimmte Verantwortliche, Änderung oder Löschen des Angebots, Vorteil aus der Genehmigung bei DF-01/02; A-13/A-01 | Beide | Hoch | Zugriffsschranke auf jedem Weg, Angebotsänderung durch zweite Person, Herkunft und Ausschluss der Setzenden, Selbstbenennung abgewiesen, Prüfung auf eigene Vorteile, Audit (SPEC-423 bis SPEC-425) | SEC-67, SEC-68, SEC-69 |
 | THR-057 | T/I/E | Betrieb mit ungeprüftem oder zurückgesetztem Stand: Aufruf vor der Initialisierung, still abgeschaltete Ablage, Restore ohne Angabe bei DF-01/02, DF-24; A-18/A-15 | Beide | Hoch | Abweisung vor der Initialisierung, ausdrückliche Abschaltung mit Begründung, Meldung und Audit, Anwenden der Ablage bei jeder Initialisierung (SPEC-428, SPEC-411) | SEC-70 |
-| THR-058 | T/D/S | Verlust, Verwerfen oder Fälschen von Ereignissen durch Konfiguration oder Zugang des Brokers bei DF-08/09, TB-06; A-04/A-06 | Weitere | Hoch | Bestätigter Versand, Quittieren nach dem Commit, geprüfte Konfiguration der Ziele einschließlich Kopien, Bestätigung und Führung, Abweichung nur ausdrücklich mit Meldung und Audit, eigene Identität je Dienst, Urheber allein aus der Outbox, Inhalt gegen den Prüfwert der Zeile (SPEC-429, SPEC-402 Nr. 3 h)) | SEC-71, SEC-72 |
+| THR-058 | T/D/S | Verlust, Verwerfen oder Fälschen von Ereignissen durch Konfiguration oder Zugang des Brokers bei DF-08/09, TB-06; A-04/A-06 | Weitere | Hoch | Bestätigter Versand, Quittieren nach dem Commit, geprüfte Konfiguration der Ziele einschließlich Kopien, Bestätigung und Führung, Abweichung nur ausdrücklich mit Meldung und Audit, eigene Identität je Dienst, Urheber allein aus der Outbox, Inhalt gegen den Prüfwert der Zeile (SPEC-429, SPEC-402 Nr. 3 h)). Nicht verhindert: Fällt bei NATS ein Knoten durch Stromausfall aus und danach der andere Halter eines bestätigten Ereignisses, bevor der erste aufgeholt hat, ist das Ereignis verloren, weil der Server vor dem Schreiben auf den Datenträger bestätigt (SPEC-431 Nr. 8) | SEC-71, SEC-72 |
 | THR-059 | E | Rechte an einem mehrfach genutzten Zielobjekt (Mehrnutzerklasse, SPEC-452 Nr. 3) über die dafür stehende Identität: Wer es mitnutzt, weist ihr allein eine Rolle zu, auch über einen Prozess oder über die Reihenfolge aus Zuweisung, Rollenänderung und Abbildung, bei DF-01/02, DF-05; A-13/A-01 | Beide | Hoch | Genehmigungspflicht jeder Rolle mit Mehrnutzer- oder Service-Account-Rechten, geprüft in der Zuweisungsschranke, in beiden Freigaben und beim Zuordnen eines Service-Accounts unter dem Rechtezähler, Erklärung allein durch den Betreiber, Audit (SPEC-309 Nr. 8, SPEC-357 Nr. 7) | SEC-81 |
 | THR-060 | E/T | Missbrauch der Verweisfunktionen (SPEC-501) bei DF-07/DF-11: Entfernen fremder Mitgliedschaften ohne Berechtigung, mit einem nicht zum Konto gehörenden Wert oder eines neu vergebenen Namens, Lesen oder Entfernen über die Grenze eines Mandanten, Ausweiten der Rechte des Servicekontos; A-01 | Beide | Hoch | Eigene Berechtigungen, Basen allein durch den Betreiber, allein Werte des genannten Kontos, Abweisung bei neu vergebenem Namen ohne ausdrückliche Angabe, getrennte Anmeldung, Audit mit Suchwerten, kein selbsttätiger Aufruf (SPEC-501) | SEC-83 |
 | THR-061 | I/T/D | Führende Quelle SAP SuccessFactors bei DF-21: Zugriffstoken oder privater Schlüssel an eine fremde Gegenstelle (Folgeseite, Weiterleitung), Teilbestand oder verborgene Felder, die als Austritt oder leerer Wert wirken, fremder Mandant der Schnittstelle, mehr Rechte als zum Lesen, auch durch eine Assertion für einen anderen Benutzer bei ungebundenem OAuth-Client; Bewerber als Identität; A-15/A-03 | Beide | Hoch | Bindung des Betreibers samt `endpoints`, TLS, Seitenfolge des Servers mit Verwerfen bei Lücke, Schutzschwellen, Pflichtkonfigurationen „Rechte im Quellsystem begrenzen“ und „OAuth-Client an die technische Identität binden“ (SPEC-505, SPEC-506) | SEC-84 |
@@ -17838,7 +17879,7 @@ TR-02102-2 ändert das nicht: Sie lässt `secp256r1` nur im Rahmen von TLS und n
 | 25 | Authentisierung der Partner (SPEC-267 Nr. 7) | Zertifikat der Gegenstelle immer geprüft; mTLS, wo das Ziel es unterstützt, und am Broker | Abschnitt 3.5: im Web ist mindestens die Authentisierung des Servers nötig, in geschlossenen Systemen in der Regel beidseitige; für Vorhaben der Bundesregierung gilt TR-03116-4 | konform zu Abschnitt 3.5. TR-03116-4 gilt für Vorhaben der Bundesregierung und ist keine Quelle nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben); zur Information: konform sind Versionen, Pflicht-Suites, Kurven und Signaturen (Tabellen 1 und 5 bis 9), kein 0-RTT (2.3.1) und die Rückrufprüfung aller Zertifikate der Kette in der Voreinstellung (6.1.3, SPEC-267 Nr. 7 a)); abweichend sind Platzhalter (6.1.2, SPEC-267 Nr. 7 c)), Zertifikatssignaturen mit PKCS#1 v1.5 und RSA unter 3072 Bit (6.1.4, Tabellen 29 und 31; Nr. 22 und Nr. 23); nicht festgelegt ist die Sitzungsdauer von höchstens 48 Stunden (2.1.1) |
 | 26 | Zertifikatspfadvalidierung und Schlüssellängen der Zwischen- und Wurzelzertifikate (SPEC-267 Nr. 6 und Nr. 7) | Pfadkonstruktion und Pfadvalidierung nach RFC 5280 bis zu einem Vertrauensanker, Rückrufprüfung jedes Zertifikats im Pfad (abschaltbar als Abweichung, SPEC-293), Key Usage, Extended Key Usage, Name nach RFC 6125, Ablehnung bei Fehlern, Platzhalter im linken Label; Schlüssellängen der Zwischen- und Wurzelzertifikate nicht gemessen (SPEC-267 Nr. 6 und Nr. 7) | TR-02103 Kapitel 8: Pfadvalidierung nach RFC 5280, Rückrufprüfung jedes Zertifikats im Pfad (8.5), Key Usage, Extended Key Usage `serverAuth` und Name nach RFC 6125, Empfehlung, Platzhalter nicht zu unterstützen (8.6.1), Fehler führen zur Ablehnung (8.1.2), Vertrauensanker schreibgeschützt (8.2.2.2); Schlüssellängen der zertifikatssignierenden Schlüssel nach TR-02102-2 Abschnitt 3.6, Tabelle 14 | konform: Pfadvalidierung, Gültigkeit, Rückrufprüfung in der Voreinstellung (`TRANSPORT_TLS_REVOCATION_CHECK = REQUIRE`, SPEC-293), Key Usage, Extended Key Usage, Namensprüfung und Ablehnung bei Fehlern (SPEC-267 Nr. 7); abweichend: die Abschaltung der Rückrufprüfung (`OFF`), die der Anwender mit Begründung einstellen kann und die ausgewiesen ist (Audit-Ereignis `SECURITY_POLICY_RELAXED`, `tlsDeviations`, SPEC-267 Nr. 11), ohne Konformitätsaussage für sie; Platzhalter im äußersten linken Label (SPEC-267 Nr. 7 c)) und die nicht gemessenen Schlüssellängen der Zwischen- und Wurzelzertifikate (SPEC-267 Nr. 6; die Ketten verbreiteter Gegenstellen tragen RSA 2048 Bit); Vertrauensanker: Nr. 27 |
 | 27 | Schlüsselspeicherung, ephemere Schlüssel und Zufallszahlen der TLS-Verbindung (SPEC-267 Nr. 7) | private Schlüssel in der Secret-Verwaltung (über einen Port bezogen); ephemere Schlüssel und Zufall durch die TLS-Bibliothek der Plattform | Abschnitt 4.1: private Schlüssel gegen Kopieren, Missbrauch und Manipulation schützen, Vertrauensanker manipulationssicher ablegen; 4.2: ephemere Schlüssel nur für eine Verbindung verwenden und nach der Nutzung unwiderruflich löschen; 4.3: Zufallszahlengenerator DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1; TR-02103 8.2.2.2 und TR-03116-4 Kapitel 7.3 und 7.4 inhaltsgleich | konform, soweit die Plattform die Bedingungen erfüllt (Pflicht des Betreibers): private Schlüssel und Client-Zertifikate in der Secret-Verwaltung geschützt gegen Kopieren, Missbrauch und Manipulation (4.1), Trust Store schreibgeschützt (4.1, SPEC-267 Nr. 7 d)), eine TLS-Bibliothek, die ephemere Schlüssel nur für eine Verbindung verwendet, nicht persistiert und nach der Nutzung löscht (4.2), und ein Zufallszahlengenerator nach Nr. 13 (4.3); das Framework hält keinen privaten Schlüssel außerhalb dieser Verwaltung (SPEC-141 Nr. 1) |
-| 28 | Verbindungen über Clients mit eigener TLS-Einstellung: Datenhaltung, JDBC-Connector, LDAPS und StartTLS, Broker, Workflow-Engine, OTLP-Export (SPEC-267 Nr. 1 (c)) | das Profil über eine Socket-Fabrik bzw. einen `SSLContext` des Frameworks (JDBC-Treiber über seine Socket-Fabrik und die Einstellung für TLS mit Prüfung, Treiber der Referenz: SPEC-282, JNDI über `java.naming.ldap.factory.socket` und `StartTlsResponse.negotiate`, OTLP-Exporter 1.68.0 über `setSslContext`); Broker und Workflow-Engine: Protokolle und Suites über die Konfiguration ihrer Clients; die Zertifikatsprüfung immer | Abschnitte 3.2 bis 3.6 | konform für Datenhaltung, JDBC-Connector, LDAPS, StartTLS und OTLP-Export (der OTLP-Exporter über OkHttp bietet nur eine Teilmenge der Suites an, keine CCM-Suite); Broker und Workflow-Engine: Protokolle und Suites konform, Gruppen und Signaturverfahren am Client ohne Konformitätsaussage, in jedem Lauf von `SEC-17` geprüft (SPEC-267 Nr. 1 (c) b)) |
+| 28 | Verbindungen über Clients mit eigener TLS-Einstellung: Datenhaltung, JDBC-Connector, LDAPS und StartTLS, Broker, Workflow-Engine, OTLP-Export (SPEC-267 Nr. 1 (c)) | das Profil über eine Socket-Fabrik bzw. einen `SSLContext` des Frameworks (JDBC-Treiber über seine Socket-Fabrik und die Einstellung für TLS mit Prüfung, Treiber der Referenz: SPEC-282, JNDI über `java.naming.ldap.factory.socket` und `StartTlsResponse.negotiate`, OTLP-Exporter 1.68.0 über `setSslContext`); Broker und Workflow-Engine: Protokolle, Suites, Gruppen und Signaturverfahren über den `SSLContext` bzw. die Engine-Fabrik ihrer Clients; die Zertifikatsprüfung immer | Abschnitte 3.2 bis 3.6 | konform für Datenhaltung, JDBC-Connector, LDAPS, StartTLS und OTLP-Export (der OTLP-Exporter über OkHttp bietet nur eine Teilmenge der Suites an, keine CCM-Suite); Broker und Workflow-Engine: Protokolle, Suites, Gruppen und Signaturverfahren konform, soweit die Plattform sie anbietet (das JDK 21.0.13.1 bietet keine Brainpool-Gruppen und -Verfahren und keine CCM-Suiten an, die Schnittmenge gilt nach SPEC-267), die angebotenen Werte in jedem Lauf von `SEC-17` geprüft (SPEC-267 Nr. 1 (c) b)) |
 | 29 | Prüfsummendateien der Veröffentlichung (SPEC-065) | Keine Festlegung: Integrität und Herkunft der veröffentlichten Dateien sichern ihr SHA-256 im Release-Manifest (Nr. 9, SPEC-065 (b)) und die Signatur (Nr. 15, Nr. 16); Prüfsummendateien, die Werkzeuge oder das Repository neben den Dateien führen, sind kein Nachweis | — | nicht Gegenstand |
 | 30 | Unterschriften der Genehmigungen (SPEC-498, SPEC-499) | Losgelöste Signatur Ed25519 oder ECDSA P-256 mit SHA-256, Verfahren je Schlüssel | wie Nr. 4 und Nr. 5 | nicht geregelt |
 
@@ -18920,3 +18961,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Wiedereintritt unter wartender ausschließlicher Sperre: ein Halter erhält die geteilte Sperre erneut ohne Warten; die Objektzeilen stehen aufsteigend in der Sperrreihenfolge (SPEC-446 Nr. 3 d), SPEC-236 Nr. 7 e), SPEC-386 Nr. 6), `PERS-CT-09`, `PSEUDO-E2E-021`, `SEC-117` |
 | 2026-12-03 | `PSEUDO-E2E-020` nennt den Weg in die Quarantäne und die Anlage der Objekte, `PSEUDO-E2E-021` die Korrelationskennungen im Fall unter Last |
 | 2026-12-03 | Zuordnung von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) und Abgleich mit DSGVO Art. 32 Abs. 2 nennen `SEC-116`, `SEC-117`, `PERS-CT-09` und `THR-095` |
+| 2026-12-03 | Kafka-Adapter: `Read` genügt zum Empfang, Festgestellt zu Einordnung der Ausnahmen, Verlust eines Brokers samt Datenträger und Rechten (SPEC-430 Nr. 5 und Nr. 8) |
+| 2026-12-03 | NATS-Adapter: Festgestelltes zu Zuordnung der Verletzung der Berechtigung, Einstellung von Gruppen und Signaturverfahren, Zurückweisen mit Frist, Antworten ohne Mehrheit, Verlust eines Knotens und Antwortpräfix; Bestätigung und Führung mit Server 2.15.3 festgestellt (SPEC-431 Nr. 7 und Nr. 8) |
+| 2026-12-03 | Integrationen: Startereignis, Fehler, KSP und Achsen von Micronaut 5.2.26 und Spring Boot 4.2.0 festgestellt (SPEC-432 Nr. 5 und Nr. 8) |
+| 2026-12-03 | TLS-Profil: Gruppen und Signaturverfahren der Clients von Broker und Workflow-Engine über `SSLContext` bzw. Engine-Fabrik; Abgleich Zeile 28 nennt sie konform, soweit die Plattform sie anbietet (SPEC-267 Nr. 1 b), SPEC-251 Nr. 28) |
+| 2026-12-03 | Bedrohung `THR-058` nennt als „Nicht verhindert“ den Stromausfall eines NATS-Knotens mit anschließendem Ausfall des anderen Halters (SPEC-431 Nr. 8) |

@@ -63,7 +63,8 @@ lässt Abweichungen global, je Zielsystem oder je Verbindung ohne Zielsystem zu;
 einstellbar ist, lockerte für eine solche Verbindung alle übrigen Verbindungen ohne Zielsystem mit.
 
 **Belege.** Die Angaben zu den Ketten fremder Endpunkte sind am 2026-11-24 mit einem Handshake geprüft
-([`belege/0030/`](belege/0030/README.md), P1); die Richtlinien beruhen auf den Lesungen vom 2026-11-22, eine erneute
+([`belege/0030/`](belege/0030/README.md), P1; P2 vom 2026-12-03 zeigt die Gruppen und Signaturverfahren, die die
+Clients von Broker und Workflow-Engine anbieten); die Richtlinien beruhen auf den Lesungen vom 2026-11-22, eine erneute
 Abfrage liegt nicht vor.
 
 | Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |

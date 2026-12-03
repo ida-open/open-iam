@@ -130,6 +130,10 @@ Erneut prüfen, wenn
   [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) verfehlt;
 - das Lastenheft eine weitere Integration oder eine Komposition als Lieferung verlangt.
 
+## Belege
+
+[`belege/0057/`](belege/0057/README.md), P2: Startereignis, Fehlerweg und Kotlin-Verarbeitung von Micronaut 5.2.26.
+
 ## Geschichte
 
 | Datum | Ereignis | Verweis |

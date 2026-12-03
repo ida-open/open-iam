@@ -79,7 +79,8 @@ Integration, deren Anwendungsframework sie verlangt**.
 
 ## Belege
 
-[`belege/0057/`](belege/0057/README.md): verlangte Java-Version in den veröffentlichten Artefakten von Micronaut.
+[`belege/0057/`](belege/0057/README.md): verlangte Java-Version in den veröffentlichten Artefakten von Micronaut;
+P2 (2026-12-03): Übersetzen und Starten von Micronaut 5.2.26 und Spring Boot 4.2.0 je Achse von JDK und Kotlin.
 
 ## Geschichte
 

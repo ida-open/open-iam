@@ -100,6 +100,9 @@ Wann der Broker auf den Datenträger schreibt, bestimmen Sie; der Adapter prüft
      diesen auch dann unverändert an, wenn `always` gilt.
 
   Auch mit `always` sagt das System nicht zu, dass bestätigte Ereignisse einen Stromausfall überstehen.
+  In der Vorgabe geht ein bestätigtes Ereignis verloren, wenn ein Knoten durch einen Stromausfall verliert, was er
+  noch nicht geschrieben hat, und danach der andere Halter des Ereignisses ausfällt, bevor jener aufgeholt hat. Ein
+  einzelner Stromausfall verlor in der Nachbildung keines.
 
 ### Prüfen, dass der Broker die Anforderungen erfüllt
 
@@ -198,8 +201,9 @@ die Zustellung nach dem dauerhaften Verlust eines Knotens samt Datenträger weit
 **Kafka** (mTLS oder SASL über TLS, ACLs je Identität; kein Recht auf dem Cluster):
 
 1. Versand und Prüfung je Topic: `Write`, `Describe`, `DescribeConfigs`.
-2. Empfang zusätzlich: `Read` und `Describe` auf jedem Topic und auf der Gruppe mit dem Abonnementnamen. **Prüfen Sie
-   an Ihrem Broker,** dass diese Rechte zum Anlegen der Gruppe, zum Empfang und zum Festschreiben der Offsets genügen.
+2. Empfang zusätzlich: `Read` auf jedem Topic und auf der Gruppe mit dem Abonnementnamen (`Describe` ist in `Read`
+   enthalten). Mit Kafka 4.3.1 genügt das zum Anlegen der Gruppe, zum Empfang und zum Festschreiben der Offsets;
+   **prüfen Sie es an Ihrer Version.**
 
 **NATS** (TLS mit mTLS, Kennwort oder Token; Rechte auf Subjects):
 

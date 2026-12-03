@@ -92,26 +92,26 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/belege/0057/p2-micronaut-und-laufzeiten/` | neu | Punkt 3: Startereignis, Kotlin-Verarbeitung und Laufzeitachsen (`SPEC-432` Nr. 8) | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
 | `docs/plan/adr/belege/<NNNN>/README.md` | update | je Probe Image, Pin, Inhalt und „Was nicht belegt ist“ | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
 | [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md), [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) | update | nur Abschnitt „Belege“ und Geschichte; Inhalt einer `Accepted`-ADR bleibt (Nachzug) |
-| `docs/plan/adr/` | neu | eine ADR `Proposed` je Ausgang „hingenommen“ |
-| `spec/specification.md` | update | nur wo ein Ergebnis eine Festlegung ändert; je Änderung eine Historie-Zeile |
-| `docs/plan/planning/in-progress/roadmap.md`, `docs/plan/planning/open/` | update, neu | Träger je Ausgang „weiter offen“ |
+| [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) | neu | Ausgang „hingenommen“: Stromausfall eines NATS-Knotens, `Proposed` |
+| `spec/specification.md` | update | `SPEC-267`, `SPEC-251`, `SPEC-430`, `SPEC-431`, `SPEC-432`, `THR-058`; je Änderung eine Historie-Zeile |
+| `docs/user/betrieb-messaging.md` | update | Rechte zum Empfang bei Kafka, Folge des Schreibzeitpunkts bei NATS |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Halbsatz zu `wave-006-adapter` für den Rest, der Code braucht |
 
 Gelesen wurden: `spec/lastenheft.md` (Bezug des Kopfes), `SPEC-298`, `SPEC-199`, `SPEC-184`; die Belege `0057/` und
 `0058/`; [`MR-001`](../../../../harness/conventions/MR-001-belege-der-adrs.md).
 
-**Plan je Punkt.** Gepinnt ist jedes Image per Digest, jede Client-Bibliothek per Version und SHA-256 der Jar-Datei im
-Skript der Probe (`jars.txt`, geholt von Maven Central, die Signatur nicht geprüft). Die Skripte laufen allein mit
-Docker, mit Namenspräfix `slice007-`, seriell, mit Zeitlimit; kein Gate führt sie aus, und `harness/README.md`
-§Sensors bekommt keine Zeile. Eine Probe, die nicht läuft, ist das Ergebnis des Punktes.
+**Gepinnt** ist jedes Image per Digest und jede Client-Bibliothek per Version und SHA-256 der Jar-Datei (`jars.sha256`
+der Probe, geholt von Maven Central, die Signatur nicht geprüft). Die Skripte laufen allein mit Docker, mit
+Namenspräfix `slice007-`, seriell; kein Gate führt sie aus, und `harness/README.md` §Sensors bekommt keine Zeile.
 
-| Punkt | geplanter Nachweis | Voraussetzung | Ausgang, wenn der Nachweis trägt / nicht trägt |
+| Punkt | Nachweis | Ausgang | Ort |
 |---|---|---|---|
-| 1 Bestätigung und Führung bei NATS | `p4`: drei Knoten, einer steht; Versand wird bestätigt; Führung fällt nach dem Ausfall des Führenden und dem Start des zurückliegenden auf den Knoten mit allen Ereignissen (drei Drehungen); Versand ohne Mehrheit bleibt ohne Bestätigung | NATS 2.15.3 aus [`belege/0058`](../../adr/belege/0058/README.md) | gemindert: `SPEC-431` Nr. 8 nennt das geprüfte Verhalten mit der Version / weiter offen mit Träger |
-| 1 Stromausfall vor `fsync` | `p4`: Nachbildung, der Datenträger eines Knotens trägt den Stand vor dem Versand zurück; ein Strom­ausfall selbst ist in Docker nicht herstellbar | wie oben | hingenommen (ADR `Proposed`, Trigger: Beleg am echten Datenträger) |
-| 2 Empfang und Rechte NATS | `p5`: `jnats` mit eigenem Antwortpräfix und den Rechten nach `SPEC-431` Nr. 6; Zuordnung der Verletzung; Nak mit Frist, unbegrenzte Zustellung, `max_ack_pending`; Antworten ohne Mehrheit und nach Neustart; Verlust eines Knotens samt Datenträger | `jnats`, JDK 21 (Digest) | gemindert: Nr. 6/7 an das Ergebnis angeglichen / weiter offen |
-| 2 Empfang und Rechte Kafka | `p6`: `kafka-clients` mit ACLs nach `SPEC-430` Nr. 5; Lesen der Werte, Unterscheidung von Nichterreichbarkeit; Gruppe, Empfang, Festschreiben; Verlust eines Brokers samt Datenträger | Kafka 4.3.1 aus [`belege/0058`](../../adr/belege/0058/README.md), `kafka-clients` | wie oben |
-| 3 Micronaut und Laufzeiten | `p2` unter `belege/0057/`: Micronaut 5.2.26 mit JDK 25, Kotlin-Verarbeitung der Annotationen, Startereignis und Fehlerweg; Achsen von `SUPPORTED_RUNTIMES` für Micronaut und Spring Boot | JDK-25-Image, Netz zu Maven Central | gemindert / weiter offen mit Träger |
-| 4 Gruppen und Signaturverfahren | `p2` unter `belege/0030/`: ein Server, der allein das `ClientHello` liest; angeboten werden Versionen, Suites, Gruppen und Signaturverfahren je Client in der Voreinstellung und mit der Einstellung des Frameworks (Broker-Clients; die Engine: Temporal-SDK, soweit es sich ohne Adapter-Code ansprechen lässt) | `jnats`, `kafka-clients`, Temporal-SDK | gemindert (`SEC-17` bleibt der Lauf) / weiter offen mit Träger |
+| 1 Bestätigung nach zwei Kopien, Führung ohne Lücke bei NATS | `p4` A, F1 bis F3 | gemindert: festgestellt mit Server 2.15.3 | `SPEC-431` Nr. 8; [`belege/0058`](../../adr/belege/0058/README.md) |
+| 1 Stromausfall vor `fsync` | `p4` S1 bis S4 (Nachbildung; ein echter Stromausfall ist in Docker nicht herstellbar) | hingenommen: ein einzelner Stromausfall verliert nichts, der Stromausfall eines Knotens mit dem Ausfall des anderen Halters danach verliert das Ereignis; **gilt mit Annahme von [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md), bis dahin steht die Spezifikation voraus**; DoD-Zeile 1 bleibt offen | `SPEC-431` Nr. 8, `THR-058`, [`docs/user`](../../../user/betrieb-messaging.md) |
+| 2 Kafka: Werte, Rechte, Verlust eines Brokers | `p6` A bis E | gemindert: `Read` genügt statt `Read` und `Describe`; Einordnung nach der Klasse der Ausnahme; Zustellung läuft nach Verlust des Führenden und des Koordinators weiter | `SPEC-430` Nr. 5 und Nr. 8 |
+| 2 NATS: Rechte mit eigenem Antwortpräfix, Zurückweisen, Antworten ohne Bereitschaft, Verlust eines Knotens | `p5` B bis G | gemindert: die Rechte genügen; die Verletzung der Berechtigung erreicht allein den `ErrorListener` (Anforderung an den Adapter, Vertragsfall `MSG-CT`); Rest für den Code in der Roadmap | `SPEC-431` Nr. 7, Roadmap `wave-006-adapter` |
+| 3 Micronaut und Laufzeitachsen | `0057/p2` A, B | gemindert: `StartupEvent` vor dem HTTP-Server, ein Fehler beendet den Prozess mit Exit 1, KSP, Micronaut nur JDK 25, Spring Boot alle vier Achsen | `SPEC-432` Nr. 5 und Nr. 8 |
+| 4 Gruppen und Signaturverfahren der Clients | `0030/p2` | gemindert: `jnats`, `kafka-clients` und das Temporal-SDK bieten sie wie gesetzt an (über `SSLContext` bzw. Engine-Fabrik); die Plattform kennt keine Brainpool-Gruppen und keine CCM-Suiten; der Handshake gegen echte Server läuft mit `SEC-17` | `SPEC-267` Nr. 1, `SPEC-251` Nr. 28 |
 
 Ein Ausgang „hingenommen“ gilt mit Annahme durch den Operator; bis dahin steht die Spezifikation voraus, und DoD-Zeile 1
 bleibt offen.
