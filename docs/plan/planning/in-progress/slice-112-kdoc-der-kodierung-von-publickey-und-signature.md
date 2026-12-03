@@ -11,7 +11,7 @@ Herkunft: Verifikation und Closure von [slice-110](../done/slice-110-kanonische-
 
 **Berührte Spec-Stellen:** `SPEC-463` Nr. 6 c) · `SPEC-336` Nr. 1 — beide nur gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-112.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
