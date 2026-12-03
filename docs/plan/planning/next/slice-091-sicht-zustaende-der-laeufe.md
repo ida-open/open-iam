@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-359` · `SPEC-360` · `SPEC-363` · `SPEC-408` · `SPEC-241` · `ARC-093` · `ARC-095` ·
 `ARC-096` · `ARC-061`
 
-**Verantwortlich:** —
+**Verantwortlich:** w1 (Zweig slice-091)
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
