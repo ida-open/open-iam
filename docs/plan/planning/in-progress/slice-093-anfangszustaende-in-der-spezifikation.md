@@ -97,6 +97,21 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 - Der Anfangszustand folgt aus dem Verhalten, das die Abschnitte und ihre Nachweise schon beschreiben; wo das
   Verhalten zwei Lesarten zulässt, geht der Slice zurück zum Planner.
 
+**Stand der Umsetzung (2026-12-03).**
+
+- Geliefert in `spec/specification.md`: Anfangszustand von `SPEC-004` (neuer Punkt k), `SPEC-124` (`RUNNING`, erster
+  Schritt, `stepAttempts` 0, sofort fälliges `nextRunAt` nach `SPEC-454` Nr. 11) und `SPEC-239` Nr. 3 (neuer Punkt f),
+  `REQUESTED`), je mit der Stelle, die ihn setzt; eine Historie-Zeile. `make gates` grün.
+- Nicht geliefert, zurück zum Planner: die Fälligkeit bei vorgemerktem Ereignis (`SPEC-454` Nr. 7, `SPEC-462` Nr. 6).
+  Zwei Lesarten: Der Eintrag in `SPEC-454` Nr. 11 setzt `nextRunAt` eines Warteschritts auf `waitUntil`, und kein Satz
+  der Spezifikation hebt es bei einem vorgemerkten Ereignis auf; `SPEC-454` Nr. 3 b) nennt allein „Ereignis fehlt und
+  die Frist läuft“ als nicht fällig, und mit Prozess-Adapter weckt das Eintreffen die Instanz ohne Verzögerung
+  (Nr. 4). Beides trägt eine Festlegung in beide Richtungen; sie ist eine Entscheidung, keine Ableitung.
+- Nicht angefasst: die Sicht (`spec/architecture.md`, `ARC-003`, `ARC-004`, `ARC-061`); sie folgt der Festlegung.
+- Gelesen wurden: `spec/specification.md` (`SPEC-004`, `SPEC-026`, `SPEC-124`, `SPEC-239`, `SPEC-440` Nr. 6 h),
+  `SPEC-454`, `SPEC-462`, `SPEC-005` Nr. 4), `spec/lastenheft.md` (Warten auf ein Ereignis, Fortsetzung durch einen
+  Prozess-Adapter), `spec/architecture.md` (Sequenz zu `ARC-004`), `docs/reviews/2026-12-02-slice-076.md` (F-2).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
