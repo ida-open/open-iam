@@ -114,7 +114,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ebenso (er ändert `open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in
 `in-progress/`.
 
-**Vorbedingung von `IdentitySource`:** [`slice-140`](../next/slice-140-einstiegs-ports-des-kerns.md) liegt in `done/`:
+**Vorbedingung von `IdentitySource`:** [`slice-140`](../in-progress/slice-140-einstiegs-ports-des-kerns.md) liegt in `done/`:
 `IdentitySource.open` nimmt `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1), den Typ von `OperatorBindingPort`.
 Bis
 dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
