@@ -498,6 +498,8 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    Fragen Sie danach `acceptsTenant(issuer, tenantId)`: Bei `false` weisen Sie mit `TOKEN_REJECTED` ab, ohne Erfassung.
    Es ist `false`, solange die Kette des Mandanten die
    [abweichende Mindestlänge](#die-mindestlänge-der-signaturschlüssel-ändern) des Ausstellers nicht trägt.
+   Lässt sich die Kette nicht lesen, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`, ohne `true` oder `false`:
+   Nehmen Sie das Token dann nicht an.
 6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.

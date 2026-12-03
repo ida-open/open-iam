@@ -117,7 +117,8 @@ Rot wäre der Fall, wenn der Adapter allein die Zeile der Installation befragte:
 Mandanten an. Weitere Fälle von `SEC-111`: ein Aufruf ohne Mandanten mit lockerndem Wert nimmt kein Token unter 3000
 Bit an, einer mit angehobenem Wert (4096) keines unter diesem, und zwei Prozesse mit verschiedenen abweichenden Werten
 lassen den Mandanten bei dem Prozess abgewiesen, dessen Wert die
-Kette nicht trägt. **Nicht rot gesehen:** Es gibt noch keinen Code; der Fall liegt in der Spezifikation fest, und das
+Kette nicht trägt; bei nicht lesbarer Kette endet `acceptsTenant` mit `PERSISTENCE_UNAVAILABLE` und nimmt das Token
+nicht an. **Nicht rot gesehen:** Es gibt noch keinen Code; der Fall liegt in der Spezifikation fest, und das
 Target steht als Soll-Zustand, bis der Code ihn trägt.
 
 ## Re-Evaluierungs-Trigger
