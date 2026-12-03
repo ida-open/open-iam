@@ -8,12 +8,14 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningTarget
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
@@ -285,5 +287,29 @@ class AuditTest : ProvisioningFixture() {
         assertFalse(plain.sameGrant(client, client.copy(name = "Viewer")))
         assertFalse(plain.sameGrant(client, client.copy(qualifier = "other")))
         assertFalse(plain.sameGrant(client, client.copy(kind = "REALM_ROLE")))
+    }
+
+    @Test
+    fun `ein dauerhafter Fehler ohne reasonCode des Ziels steht als OPERATION_REJECTED im Ereignis`() {
+        target.rejectApply = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT)
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertNull(order.lastReasonCode)
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", "OPERATION_REJECTED")), events())
+    }
+
+    @Test
+    fun `die Zielvorgabe der Entzüge führt eine getragene Zuordnung nach dem sameGrant des Ziels`() {
+        target.grantsIgnoreCase = true
+        val viewer = TargetGrant("REALM_ROLE", "VIEWER")
+        managedGrants(true, setOf("viewer", "editor"), emptySet(), TargetObjectState.ACTIVE, listOf(viewer, TargetGrant("REALM_ROLE", "admin")))
+
+        worker.runOnce()
+
+        assertEquals(listOf(viewer), target.applied.single().assignments)
     }
 }

@@ -190,7 +190,7 @@ class OrderProcessor(
                 return execute(current.desired, match, blocked = null)
             }
             if (match == null) return finish { blockedBy(it, blocked) }
-            val revocations = Revocations.goal(current.desired, match, ref.mapping)
+            val revocations = Revocations.goal(current.desired, match, ref.mapping, binding.target::sameGrant)
             if (!Revocations.pending(revocations, match)) return finish { blockedBy(it, blocked) }
             if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now(), random) }
             execute(revocations, match, blocked)
@@ -210,7 +210,7 @@ class OrderProcessor(
         /** Ruft `apply` mit [goal]; [blocked] ist der Grund aus [blockedReason], nach dem Lesen danach endet der Auftrag mit ihm. */
         private fun execute(goal: TargetObject, match: ObservedObject?, blocked: String?) {
             val command = ProvisioningCommand(current.commandId, current.correlationId, ref, goal.copy(externalId = match?.externalId, creation = creations))
-            val revoking = match != null && Revocations.pending(Revocations.goal(current.desired, match, ref.mapping), match)
+            val revoking = match != null && Revocations.pending(Revocations.goal(current.desired, match, ref.mapping, binding.target::sameGrant), match)
             val result = try {
                 binding.target.apply(command, this)
             } catch (failure: Exception) {
@@ -272,7 +272,7 @@ class OrderProcessor(
         private fun afterRead(order: ProvisioningOrder, match: ObservedObject, rejection: ConnectorFailure, rejected: List<RejectedRevocation>?): ProvisioningOrder =
             when {
                 rejected == null -> unsettled(order, rejection)
-                Revocations.outstanding(match, rejected).isEmpty() ->
+                Revocations.outstanding(match, rejected, binding.target::sameGrant).isEmpty() ->
                     unsettled(order, rejection.copy(reasonCode = rejected.firstOrNull()?.reasonCode ?: rejection.reasonCode))
                 waitsForVisibility() -> OrderStateMachine.visibilityWait(order, clock.now(), random)
                 else -> unsettled(order, ConnectorFailure(ErrorClass.RETRYABLE))

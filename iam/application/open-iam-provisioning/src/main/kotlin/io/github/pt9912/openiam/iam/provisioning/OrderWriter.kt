@@ -18,7 +18,8 @@ import java.util.UUID
  * `QUARANTINED` oder `DISCARDED` in derselben Transaktion genau ein Audit-Ereignis (SPEC-123, „Ergebnis-Audit der
  * Provisionierung"): `PROVISIONING_RESULT` mit `VERIFIED`, `PERMANENT_FAILURE` oder `QUARANTINED`, bei einem überholten
  * Auftrag `PROVISIONING_DECISION` mit `DISCARDED`. Das Ergebnis folgt allein dem `reasonCode`: `RETRIES_EXHAUSTED`,
- * `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` sind `QUARANTINED`, jeder andere `PERMANENT_FAILURE`. Handelnder ist
+ * `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` sind `QUARANTINED`, jeder andere `PERMANENT_FAILURE`; ohne `reasonCode` des
+ * Ziels steht `OPERATION_REJECTED` im Ereignis. Handelnder ist
  * `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten,
  * Attributwerte oder Zielantworttexte. Das Anfügen ist der letzte Schritt nach dem Schreiben des Auftrags und seiner
  * Begleitwirkung; scheitert der Compare-and-Set, entsteht kein Ereignis.
@@ -76,11 +77,20 @@ internal class OrderWriter(
             occurredAt = clock.now(),
             correlationId = correlationId,
             outcome = outcome,
-            reasonCode = order.lastReasonCode.takeIf { order.state != OrderState.VERIFIED },
+            reasonCode = reasonCode(order),
         )
     }
 
+    /** Eine Quarantäne ohne `reasonCode` des Ziels ist eine nicht klassifizierbare Antwort: `OPERATION_REJECTED` (SPEC-139). */
+    private fun reasonCode(order: ProvisioningOrder): String? = when (order.state) {
+        OrderState.VERIFIED -> null
+        OrderState.QUARANTINED -> order.lastReasonCode ?: OPERATION_REJECTED
+        else -> order.lastReasonCode
+    }
+
     private companion object {
+        const val OPERATION_REJECTED = "OPERATION_REJECTED"
+
         const val RESULT = "PROVISIONING_RESULT"
         const val DECISION = "PROVISIONING_DECISION"
         val UNCLEAR = setOf(OrderStateMachine.RETRIES_EXHAUSTED, OrderStateMachine.VERIFICATION_MISMATCH, OrderStateMachine.MATCH_AMBIGUOUS)

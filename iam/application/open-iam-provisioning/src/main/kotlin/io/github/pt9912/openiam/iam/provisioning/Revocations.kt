@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
+import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
@@ -13,16 +14,21 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
  * `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` allein `DISABLED` oder, wenn die
  * Abbildung Löschen zulässt, `DELETED`. Ein Aktivieren und eine neue Zuordnung enthält sie nie (Nr. 11 e)). Sie nennt
  * jedes Feld einzeln; ein Feld, das `TargetObject` dazubekommt, fehlt in ihr, bis diese Stelle es zulässt.
- * Grenze: Zuordnungen vergleicht sie nach Gleichheit von `TargetGrant`, nicht nach den Vergleichsregeln des Ziels.
+ * Zuordnungen vergleicht sie allein über `same`, das `sameGrant` des Ziels (SPEC-138 Nr. 7).
  */
+/** Maß zweier Zuordnungen, `ProvisioningTarget.sameGrant`. */
+internal typealias GrantEquality = (TargetGrant, TargetGrant) -> Boolean
+
 internal object Revocations {
-    fun goal(desired: TargetObject, observed: ObservedObject, mapping: TargetMapping): TargetObject = TargetObject(
+    private fun sameOrAbsent(a: TargetGrant?, b: TargetGrant?, same: GrantEquality): Boolean = if (a == null || b == null) a == b else same(a, b)
+
+    fun goal(desired: TargetObject, observed: ObservedObject, mapping: TargetMapping, same: GrantEquality): TargetObject = TargetObject(
         subjectId = desired.subjectId,
         objectClass = desired.objectClass,
         matchValue = desired.matchValue,
         externalId = desired.externalId,
         state = desired.state?.takeIf { it == TargetObjectState.DISABLED || it == TargetObjectState.DELETED && mapping.allowDelete },
-        assignments = desired.assignments?.filter { it in observed.assignments },
+        assignments = desired.assignments?.filter { wanted -> observed.assignments.any { same(wanted, it) } },
     )
 
     /**
@@ -39,9 +45,9 @@ internal object Revocations {
      * (3)): das Entziehen einer Zuordnung, das Deaktivieren, das Löschen und das Entfernen eines Werts aus einem Feld. Zwei
      * Entzüge sind gleich nach `kind`, `name` und `grant` (Art, `qualifier`, Name der Zuordnung; SPEC-138 Nr. 7).
      */
-    fun outstanding(observed: ObservedObject, rejected: List<RejectedRevocation>): List<Difference> =
+    fun outstanding(observed: ObservedObject, rejected: List<RejectedRevocation>, same: GrantEquality): List<Difference> =
         observed.differences.filter { difference ->
-            revokes(difference) && rejected.none { it.kind == difference.kind && it.name == difference.name && it.grant == difference.grant }
+            revokes(difference) && rejected.none { it.kind == difference.kind && it.name == difference.name && sameOrAbsent(it.grant, difference.grant, same) }
         }
 
     /** `ATTRIBUTE` ist ein Entzug, wenn ein Wert aus `old` in `new` fehlt (ohne `new`: jeder Wert, `new.orEmpty()` ist leer); allein Hinzufügen ist keiner. */

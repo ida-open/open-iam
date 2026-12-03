@@ -38,48 +38,50 @@ class RevocationsTest {
         differences = emptyList(),
     )
 
+    private val equal: GrantEquality = { a, b -> a == b }
+
     private fun desired(state: TargetObjectState?, vararg roles: String) =
         TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), state = state, assignments = roles.map { TargetGrant("REALM_ROLE", it) })
 
     @Test
     fun `DISABLED bleibt, ACTIVE und ein fehlender Zustand ergeben keinen`() {
-        assertEquals(TargetObjectState.DISABLED, Revocations.goal(desired(TargetObjectState.DISABLED), held, mapping).state)
-        assertNull(Revocations.goal(desired(TargetObjectState.ACTIVE), held, mapping).state)
-        assertNull(Revocations.goal(desired(null), held, mapping).state)
+        assertEquals(TargetObjectState.DISABLED, Revocations.goal(desired(TargetObjectState.DISABLED), held, mapping, equal).state)
+        assertNull(Revocations.goal(desired(TargetObjectState.ACTIVE), held, mapping, equal).state)
+        assertNull(Revocations.goal(desired(null), held, mapping, equal).state)
     }
 
     @Test
     fun `DELETED allein, wenn die Abbildung Löschen zulässt`() {
-        assertNull(Revocations.goal(desired(TargetObjectState.DELETED), held, mapping).state)
-        assertEquals(TargetObjectState.DELETED, Revocations.goal(desired(TargetObjectState.DELETED), held, mapping.copy(allowDelete = true)).state)
+        assertNull(Revocations.goal(desired(TargetObjectState.DELETED), held, mapping, equal).state)
+        assertEquals(TargetObjectState.DELETED, Revocations.goal(desired(TargetObjectState.DELETED), held, mapping.copy(allowDelete = true), equal).state)
     }
 
     @Test
     fun `Zuordnungen allein, die das Objekt trägt, ohne Angabe bleibt es ohne`() {
-        assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), Revocations.goal(desired(null, "viewer", "admin", "editor"), held, mapping).assignments)
-        assertNull(Revocations.goal(desired(null).copy(assignments = null), held, mapping).assignments)
+        assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), Revocations.goal(desired(null, "viewer", "admin", "editor"), held, mapping, equal).assignments)
+        assertNull(Revocations.goal(desired(null).copy(assignments = null), held, mapping, equal).assignments)
     }
 
     @Test
     fun `Zuordnungen gleichen Namens in anderer Art oder für anderen Client sind andere`() {
         val client = TargetGrant("CLIENT_ROLE", "viewer", "app")
         val observed = held.copy(assignments = listOf(client, TargetGrant("GROUP", "/viewer")))
-        val goal = Revocations.goal(desired(null, "viewer").copy(assignments = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("CLIENT_ROLE", "viewer", "anderer"))), observed, mapping)
+        val goal = Revocations.goal(desired(null, "viewer").copy(assignments = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("CLIENT_ROLE", "viewer", "anderer"))), observed, mapping, equal)
         assertEquals(emptyList<TargetGrant>(), goal.assignments)
-        assertEquals(listOf(client), Revocations.goal(desired(null).copy(assignments = listOf(client)), observed, mapping).assignments)
+        assertEquals(listOf(client), Revocations.goal(desired(null).copy(assignments = listOf(client)), observed, mapping, equal).assignments)
     }
 
     @Test
     fun `ein Gruppenpfad in anderer Schreibweise ist eine andere Zuordnung`() {
         val observed = held.copy(assignments = listOf(TargetGrant("GROUP", "/Team/A")))
-        val goal = Revocations.goal(desired(null).copy(assignments = listOf(TargetGrant("GROUP", "/team/a"))), observed, mapping)
+        val goal = Revocations.goal(desired(null).copy(assignments = listOf(TargetGrant("GROUP", "/team/a"))), observed, mapping, equal)
         assertEquals(emptyList<TargetGrant>(), goal.assignments)
     }
 
     @Test
     fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sieben Felder`() {
         val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
-        val goal = Revocations.goal(desired, held, mapping)
+        val goal = Revocations.goal(desired, held, mapping, equal)
         assertEquals(listOf(desired.subjectId, desired.objectClass, desired.matchValue, desired.externalId), listOf(goal.subjectId, goal.objectClass, goal.matchValue, goal.externalId))
         val fields = TargetObject::class.java.methods.map { it.name }.filter { Regex("component[0-9]+").matches(it) }
         assertEquals(7, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
@@ -98,7 +100,7 @@ class RevocationsTest {
     @Test
     fun `Grenze - ein Wert, der aus einem Feld fällt, ist ein Entzug nach outstanding, nicht nach pending`() {
         val shown = showing(Difference(DifferenceKind.ATTRIBUTE, "groups", old = listOf(TypedValue.Text("a"), TypedValue.Text("b")), new = listOf(TypedValue.Text("a"))))
-        assertEquals(1, Revocations.outstanding(shown, emptyList()).size)
+        assertEquals(1, Revocations.outstanding(shown, emptyList(), equal).size)
         assertFalse(Revocations.pending(desired(null), shown), "die Vorgabe der Entzüge trägt keine Felder, ein apply sendet ihn nicht")
     }
 
@@ -111,9 +113,9 @@ class RevocationsTest {
 
         assertEquals(
             listOf(Difference(DifferenceKind.REVOKE, "viewer")),
-            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"))),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS")), equal),
         )
-        assertEquals(observed.differences, Revocations.outstanding(observed, emptyList()), "die leere Liste weist keinen ab")
+        assertEquals(observed.differences, Revocations.outstanding(observed, emptyList(), equal), "die leere Liste weist keinen ab")
     }
 
     @Test
@@ -122,7 +124,7 @@ class RevocationsTest {
 
         assertEquals(
             listOf(Difference(DifferenceKind.REVOKE, "enabled")),
-            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS"))),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS")), equal),
         )
     }
 
@@ -136,7 +138,7 @@ class RevocationsTest {
             Difference(DifferenceKind.ACTIVATE, "e"),
         )
 
-        assertEquals(listOf("a", "b", "c"), Revocations.outstanding(observed, emptyList()).map { it.name })
+        assertEquals(listOf("a", "b", "c"), Revocations.outstanding(observed, emptyList(), equal).map { it.name })
     }
 
     private val realmOps = TargetGrant("REALM_ROLE", "ops")
@@ -150,11 +152,11 @@ class RevocationsTest {
 
         assertEquals(
             listOf(clientOps, otherClientOps),
-            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", realmOps))).map { it.grant },
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", realmOps)), equal).map { it.grant },
         )
         assertEquals(
             listOf(realmOps, otherClientOps),
-            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", clientOps))).map { it.grant },
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", clientOps)), equal).map { it.grant },
         )
     }
 
@@ -168,7 +170,7 @@ class RevocationsTest {
     /** Das Entfernen eines Werts aus einem Feld ist ein Entzug (SPEC-137 Nr. 11 c) (3)); allein Hinzufügen ist keiner. */
     @Test
     fun `ein Wert aus old, der in new fehlt, macht die Differenz ATTRIBUTE zum Entzug, allein Hinzufügen nicht`() {
-        fun outstanding(difference: Difference) = Revocations.outstanding(showing(difference), emptyList()).size
+        fun outstanding(difference: Difference) = Revocations.outstanding(showing(difference), emptyList(), equal).size
 
         assertEquals(1, outstanding(attribute(listOf("a", "b"), listOf("a"))), "ein Wert fällt weg")
         assertEquals(1, outstanding(attribute(listOf("a", "b"), null)), "ohne new fallen alle Werte weg")
@@ -185,7 +187,19 @@ class RevocationsTest {
 
         assertEquals(
             0,
-            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.ATTRIBUTE, "groups", "INSUFFICIENT_RIGHTS"))).size,
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.ATTRIBUTE, "groups", "INSUFFICIENT_RIGHTS")), equal).size,
         )
+    }
+
+    @Test
+    fun `ein abgewiesener Entzug gilt nach dem Maß des Ziels, nicht nach Gleichheit`() {
+        val ignoreCase: GrantEquality = { a, b -> a.kind == b.kind && a.qualifier == b.qualifier && a.name.equals(b.name, ignoreCase = true) }
+        val shown = held.copy(differences = listOf(Difference(DifferenceKind.REVOKE, "editor", TargetGrant("REALM_ROLE", "editor"))))
+        val rejected = listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", TargetGrant("REALM_ROLE", "editor")))
+        val spelled = listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", TargetGrant("REALM_ROLE", "Editor")))
+
+        assertEquals(emptyList<Difference>(), Revocations.outstanding(shown, spelled, ignoreCase))
+        assertEquals(shown.differences, Revocations.outstanding(shown, spelled, equal))
+        assertEquals(emptyList<Difference>(), Revocations.outstanding(shown, rejected, equal))
     }
 }
