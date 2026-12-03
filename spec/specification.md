@@ -555,6 +555,9 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
+- k) **Anfang:** Ein Auftrag entsteht allein in `PENDING` mit `attempts` 0, in der Anlage nach SPEC-026 (im Commit der
+  Mutation bzw. durch den Calculation-Consumer); ein Auftrag entsteht in keinem anderen Zustand. Von dort gelten b)
+  bis f).
 
 ### SPEC-489 — Port der Neuberechnungsaufträge
 Technische Ausführung von
@@ -2613,7 +2616,10 @@ Ein Befehl, der zu Gunsten wirkt, führt ohne Wiederholung nach `FAILED` (SPEC-3
 `RUNNING → COMPLETED`, `RUNNING → FAILED` und `RUNNING → ABORTED` (SPEC-005 Nr. 4), alle Endzustände sind terminal.
 Wiederholungen und Timeouts nach Retry-/Timeout-Policy (SPEC-005) laufen innerhalb von `RUNNING`; erschöpfte Policy oder
 Timeout führt nach `FAILED`. Je Mandant und `(definitionId, triggerEventId)` entsteht genau eine Instanz; ein doppelt
-zugestelltes Ereignis legt keine zweite an. Nach einem Absturz wird die Instanz aus `currentStep` und dem persistierten
+zugestelltes Ereignis legt keine zweite an. Eine Instanz entsteht allein in `RUNNING`, in der Anlage durch
+`ProcessStarter` (SPEC-440 Nr. 6 h), SPEC-462 Nr. 2) bzw. die Verarbeitung der Rolle `process`: mit `currentStep` am
+ersten Schritt (SPEC-462 Nr. 1), `stepAttempts` 0 und sofort fälligem `nextRunAt` (SPEC-454 Nr. 11); von dort gelten die
+Übergänge oben. Nach einem Absturz wird die Instanz aus `currentStep` und dem persistierten
 Zustand fortgesetzt. Eine Erweiterung der Statusmenge erfordert eine Änderung dieser Spezifikation.
 
 ### SPEC-491 — Port zum Lesen der Prozessinstanzen
@@ -17052,6 +17058,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `REIDENTIFICATION_GRANT_INVALID`.
    - e) Der Klartext erscheint nur in der Antwort der Ausführung, die weder geloggt noch getraced noch im Nachweis
      gespeichert wird (SPEC-128).
+   - f) **Anfang:** Eine Freigabe entsteht allein in `REQUESTED`, mit der Anforderung (Nr. 5, `phase` `REQUESTED`): mit
+     `requestedBy` und `requestedAt`; `approvedBy`, `approvedAt` und `usedAt` fehlen. Von dort gelten die Übergänge
+     nach a).
 4. **Abweisungen:** Ohne Berechtigung `ACCESS_DENIED` (SPEC-126, Existenzaussagen: für ein nicht lesbares Objekt
    `ACCESS_DENIED`); ein stabiles Attribut, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag
    `REIDENTIFICATION_NOT_POSSIBLE`; ein Attribut außerhalb der Freigabe oder eine Freigabe für ein anderes Objekt
@@ -18518,3 +18527,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN` und wird von `close` und Restore auf `CLOSED` gesetzt (SPEC-347 Nr. 6) |
 | 2026-12-03 | Modulpaket und Group-ID-Paket getrennt benannt (SPEC-279 Nr. 2 f), SPEC-201) |
 | 2026-12-03 | Standard-Rolle in `assignments`: `MAPPING_VIOLATION` nur bei Nennung in der Positivliste, sonst zuerst `PRIVILEGE_EXCEEDED` (SPEC-220 Nr. 6 a)) |
+| 2026-12-03 | Anfangszustand von Neuberechnungsauftrag (`PENDING`), Prozessinstanz (`RUNNING`) und Freigabe (`REQUESTED`) |
