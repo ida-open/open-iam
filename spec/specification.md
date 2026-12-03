@@ -13011,7 +13011,7 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 | `SF-E2E-016` | (1) Nach `VERIFIED` ändert der Test am Ziel einen geschriebenen Wert einer verwalteten Person; Reconciliation mit `DRIFT_POLICY` `RECONCILE_MANAGED`; (2) derselbe Fall mit `REPORT_ONLY` (SPEC-182); (3) bei einer nicht verwalteten Person liegt ein anderer Wert im selben Feld; Reconciliation; (4) ein Auftrag auf die nicht verwaltete Person, danach seine Wiederaufnahme; (5) ein Auftrag in Quarantäne durch erschöpfte Wiederholungen, je Wiederaufnahme und Verwerfen durch berechtigte Principals | (1) `DRIFT_DETECTED`, ein neuer Auftrag mit neuer Command-ID führt den Wert durch Schreiben des einen Satzes zurück, durch Lesen verifiziert; (2) erkannt und gemeldet, kein Auftrag, kein schreibender Aufruf; (3) die nicht verwaltete Person ist vor und nach den Läufen gleich, das Journal zeigt keinen schreibenden Aufruf auf sie; (4) `QUARANTINED` mit `SCOPE_VIOLATION`, die Wiederaufnahme `PROVISIONING_RESUME_REJECTED`; (5) `PROVISIONING_DECISION` mit `RESUMED` bzw. `DISCARDED` (SPEC-123) |
 | `SF-E2E-017` | (1) Abgleichs- und Auswahlwert mit `'`, `)`, `%27` und dem Bruchstück eines `$filter`, bei Quelle und Connector; (2) ein Wert mit einem Steuerzeichen; (3) Antwort auf die Metadaten mit DTD und externer Entität; (4) zwei Aufträge zugleich für dieselbe Person; (5) Log, Audit und Aufträge aller Läufe nach Token, Assertion und privatem Schlüssel durchsucht | (1) der Wert geht als Literal in Filter und Schlüssel (`'` verdoppelt) und trifft allein die gemeinte Person; (2) der Wert wird nicht gesendet, der Lauf bzw. der Auftrag scheitert ohne Änderung; (3) die Entität der DTD wird nicht aufgelöst, die Antwort ist nicht auswertbar (`SOURCE_FORMAT_INVALID`, beim Connector endet der Auftrag ohne Schreiben dauerhaft); (4) das Journal zeigt nie zwei zugleich laufende Schreibaufrufe für eine Person; (5) keine Funde (SEC-84, SEC-85) |
 | `SF-E2E-018` | (1) Austritt am Rand, Uhr des Frameworks fixiert: Verhältnis mit `endDate` gleich dem Tag des Laufs; (2) Lauf um 00:30 Ortszeit in der Zeitzone des Mandanten `Europe/Berlin` (in UTC noch der Vortag) mit `endDate` gleich diesem Vortag; (3) Person mit zwei nicht beendeten Verhältnissen, beide mit verschiedenem Wert in der Austrittsspalte; (4) Wiedereinstellung: ein beendetes ohne Wert neben einem laufenden mit künftigem Wert; (5) Metadaten bzw. Antwort ohne `endDate`, ohne `isECRecord`, ohne `assignmentClass`; (6) `endDate` leer an allen Verhältnissen; (7) Auftrag des Connectors um 00:30 Ortszeit des Mandanten `Europe/Berlin` (in UTC noch der Vortag), Person mit zwei Verhältnissen: das als vorrangig gekennzeichnete mit `endDate` gleich diesem Vortag, das andere laufend ohne `endDate`; (8) Lauf in `APPLYING`, der nach Mitternacht erneut liest | (1) Nicht beendet, kein Rückfall auf `endDate`; (2) beendet nach dem Ortstag, nicht nach UTC; (3) das späteste der beiden Daten; (4) das künftige Datum des laufenden; (5) je `SOURCE_UNAVAILABLE` ohne Änderung, nie ein leerer Erfolg; (6) alle laufend, kein Austrittsdatum (Grenze, SPEC-506 Nr. 9); (7) der Auftrag schreibt auf den Benutzer des anderen Verhältnisses (nach dem Ortstag beendet ist das erste), nicht auf den des als vorrangig gekennzeichneten; (8) dasselbe `runDate` und derselbe `digest`, kein `SOURCE_APPLY_INCOMPLETE` |
-| `SF-E2E-019` | (1) Datensatz mit `defect` und Austritt, Rand der Auswahl und Eintritt: zwei laufende, beide mit Datum in der Austrittsspalte, und eine andere Angabe nicht eindeutig; (2) ein nicht beendetes Verhältnis mit zwei verschiedenen Werten in der Austrittsspalte neben einem mit Wert; (3) dasselbe bei allen beendet; (4) Datensatz mit `defect` und Wert in `exitDateColumn` eines eigenen Adapters; (5) Korrelationsspalte (`User.username`) selbst nicht eindeutig bei Datum in der Austrittsspalte; (6) zwei laufende mit gesetztem `User.isPrimaryAssignment`, verschiedener bzw. gleicher Wert; (7) zwei beendete mit gleichem spätestem `endDate`, verschiedener bzw. gleicher Wert; (8) zwei laufende ohne vorrangiges mit verschiedenem `startDate`, mit vorrangigem, ohne laufendes | (1) `INVALID` mit `EXIT_APPLIED` und dem spätesten Datum; (2) `INVALID` mit `EXIT_APPLIED`, spätester Wert; (3) dasselbe; (4) `INVALID`, kein Austritt, kein Austrittsdatum aus dem Datensatz; (5) `INVALID`, keine Identität getroffen, kein Austritt; (6) `defect` bzw. der Wert; (7) `defect` bzw. der Wert; (8) `defect` und `INVALID`, `startDate` des vorrangigen, `startDate` des vorrangigen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)) |
+| `SF-E2E-019` | (1) Datensatz mit `defect` und Austritt, Rand der Auswahl und Eintritt: zwei laufende, beide mit Datum in der Austrittsspalte, und eine andere Angabe nicht eindeutig; (2) ein nicht beendetes Verhältnis mit zwei verschiedenen Werten in der Austrittsspalte neben einem mit Wert; (3) dasselbe bei allen beendet; (4) Datensatz mit `defect` und Wert in `exitDateColumn` eines eigenen Adapters; (5) Korrelationsspalte (`User.username`) selbst nicht eindeutig bei Datum in der Austrittsspalte; (6) zwei laufende mit gesetztem `User.isPrimaryAssignment`, verschiedener bzw. gleicher Wert; (7) zwei beendete mit gleichem spätestem `endDate`, verschiedener bzw. gleicher Wert; (8) zwei laufende ohne vorrangiges mit verschiedenem `startDate`, mit vorrangigem, ohne laufendes; (9) Datensatz mit `defect` und einem Austrittsdatum, das die Identität schon trägt | (1) `INVALID` mit `EXIT_APPLIED` und dem spätesten Datum; (2) `INVALID` mit `EXIT_APPLIED`, spätester Wert; (3) dasselbe; (4) `INVALID`, kein Austritt, kein Austrittsdatum aus dem Datensatz; (5) `INVALID` (nicht `CORRELATION_MISSING`), keine Identität getroffen, kein Austritt; (6) `defect` bzw. der Wert; (7) `defect` bzw. der Wert; (8) `defect` und `INVALID`, `startDate` des vorrangigen, `startDate` des vorrangigen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)); (9) `INVALID` ohne `EXIT_APPLIED`, nichts angewandt |
 
 ## 14. Lebenszyklus der Identität und Governance
 
@@ -16387,9 +16387,9 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    `companyId`, `clientId`, `technicalUserId` und optional `assignmentClasses`. Fehlt eine Angabe, steht dort ein
    anderer Schlüssel oder passt `location` nicht zu `companyId` und `endpoints`, ist der Lauf `SOURCE_UNAVAILABLE`.
 2. **Spalten:** Jede Spalte der Abbildung (SPEC-356 Nr. 2) ist eine Feldadresse. Lesbar ist jede Entität, die
-   `personIdExternal` oder `userId` führt, auch mit eigenen Feldern; verbunden wird eine Entität mit
-   `personIdExternal` über die Person, sonst über das Beschäftigungsverhältnis. Die übliche Wahl des
-   Korrelationsmerkmals ist `EmpEmployment.personIdExternal`. Eine Entität oder Eigenschaft, die die Metadaten nicht
+   `personIdExternal` oder `userId` führt, auch mit eigenen Feldern; verbunden wird eine Entität mit `personIdExternal`
+   über die Person, sonst über das Beschäftigungsverhältnis. Die übliche Wahl des Korrelationsmerkmals ist
+   `EmpEmployment.personIdExternal`. Eine Entität oder Eigenschaft einer Spalte der Abbildung, die die Metadaten nicht
    führen, ist `SOURCE_COLUMN_MISSING`.
 3. **Personen:** Grundmenge ist `EmpEmployment` mit `isECRecord eq true`, davon die Beschäftigungsverhältnisse mit
    `assignmentClass` aus `assignmentClasses` (Voreinstellung `ST`, `GA`) und `hiringNotCompleted` gleich `false`; je
@@ -16399,7 +16399,7 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    oder die Grundmenge leer ist, etwa an einem Mandanten ohne Employee Central; die Regel zur leeren Quelle (SPEC-360)
    kommt damit bei diesem Adapter nicht zur Anwendung. Dasselbe gilt für die festen Eigenschaften `isECRecord`,
    `assignmentClass` und `endDate` von `EmpEmployment`: Fehlen sie in den Metadaten oder in einer Antwort (nicht: sind
-   sie leer), scheitert der Lauf; ein Verhältnis mit leerem `endDate` ist laufend.
+   sie leer), ist der Lauf `SOURCE_UNAVAILABLE`; ein Verhältnis mit leerem `endDate` ist laufend.
 4. **Vorrangiges Beschäftigungsverhältnis:** Laufend ist eines ohne `endDate` oder mit `endDate` ab `runDate` (SPEC-358
    Nr. 1). Vorrangig ist das einzige laufende; bei mehreren laufenden das einzige unter ihnen, dessen
    `User.isPrimaryAssignment` wahr ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt,
@@ -16420,7 +16420,8 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    - d) Die Spalte muss je Beschäftigungsverhältnis geführt sein (Entität mit `userId`), eine je Person geführte ist
      `SOURCE_COLUMN_MISSING`, und nach den Metadaten ein Datum, sonst ist der Lauf `SOURCE_FORMAT_INVALID`. Hat ein
      Verhältnis, im Fall b) wie im Fall c), mehrere verschiedene Werte, trägt der Datensatz `defect`; das Datum bleibt
-     das späteste ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) und c)).
+     das, was Fall b) bzw. c) liefert, auch keines
+     ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) und c)).
    - e) Ein Datensatz mit `defect` führt die Spalte trotzdem (SPEC-359 Nr. 7 a)).
 6. **Auswahl:** Trifft eine Feldadresse für eine Person nach Auswahl und Zeitbezug (SPEC-505 Nr. 6) mehrere Sätze mit
    verschiedenen Werten, trägt der Datensatz `defect`; er ist `INVALID` (SPEC-359). Kein Satz ist ein leeres Feld.
@@ -16428,10 +16429,10 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
 7. **Werte:** Der Adapter gibt Werte in den Textformen nach SPEC-358 Nr. 6 zurück, Daten als `YYYY-MM-DD`.
    `position` ist die Stelle in der nach `personIdExternal` sortierten Folge, `digest` SHA-256 über diese Folge.
 8. **Fehler:** Nicht erreichbar, abgewiesene Anmeldung, fehlendes Recht, erschöpfte Wartezeit, eine nicht lesbare
-   Entität, eine verworfene Seitenfolge, ein nicht erkennbares `hiringNotCompleted`, ein fehlendes `EmpEmployment` und
-   eine leere Grundmenge (Nr. 3) sind `SOURCE_UNAVAILABLE`; eine nicht auswertbare Antwort ist
-   `SOURCE_FORMAT_INVALID`; die Grenzen nach SPEC-358 Nr. 5 und SPEC-505 Nr. 7 sind `SOURCE_LIMIT_EXCEEDED`. Ein
-   Teilbestand wird nie zurückgegeben.
+   Entität, eine verworfene Seitenfolge, ein nicht erkennbares `hiringNotCompleted`, eine fehlende feste Eigenschaft
+   (Nr. 3), ein fehlendes `EmpEmployment` und eine leere Grundmenge (Nr. 3) sind `SOURCE_UNAVAILABLE`; eine nicht
+   auswertbare Antwort ist `SOURCE_FORMAT_INVALID`; die Grenzen nach SPEC-358 Nr. 5 und SPEC-505 Nr. 7 sind
+   `SOURCE_LIMIT_EXCEEDED`. Ein Teilbestand wird nie zurückgegeben.
 9. **Pflichtkonfiguration „Rechte im Quellsystem begrenzen“:** Die technische Identität erhält allein Ansichtsrechte an
    den abgebildeten Entitäten und Feldern und an den festen Eigenschaften nach Nr. 3 bis 5 (`isECRecord`,
    `assignmentClass`, `endDate`, `User.isPrimaryAssignment`) aller betroffenen Personen, für inaktive Benutzer das Recht
@@ -16506,10 +16507,10 @@ f), g) und h).
      `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_BLOCK_UNVERIFIABLE`, `PSEUDONYMIZATION_UNAVAILABLE`)
      endet in `FAILED` ohne Änderung.
    - b) Korrelationsmerkmal `v` je Datensatz: leer ist `CORRELATION_MISSING`, ein dem Datentyp widersprechender Wert
-     `INVALID`, ebenso ein Datensatz mit `defect` (SPEC-358 Nr. 1). `v` ist die kanonische Textform des gelesenen Werts:
-     `TEXT` in NFC ohne Angleichen der Groß- und Kleinschreibung, `INTEGER` dezimal ohne führende Nullen und ohne `-0`,
-     `UUID` in Kleinbuchstaben. Mit ihr rechnen Treffermenge, `DUPLICATE`, Verschwinden und Suchwert. Steht `v` in
-     mehreren Datensätzen, sind alle `DUPLICATE`.
+     `INVALID`, ebenso ein Datensatz mit `defect` (SPEC-358 Nr. 1), auch wenn dabei die Korrelationsspalte leer bleibt.
+     `v` ist die kanonische Textform des gelesenen Werts: `TEXT` in NFC ohne Angleichen der Groß- und Kleinschreibung,
+     `INTEGER` dezimal ohne führende Nullen und ohne `-0`, `UUID` in Kleinbuchstaben. Mit ihr rechnen Treffermenge,
+     `DUPLICATE`, Verschwinden und Suchwert. Steht `v` in mehreren Datensätzen, sind alle `DUPLICATE`.
    - c) Treffermenge `M(v)`: die Identitäten jedes Zustands, deren Korrelationsattribut `v` gleicht (Gleichheitsauswahl,
      bei pseudonymisierten Attributen über die Gleichheitsformen, SPEC-238 Nr. 3), und die mit dieser Quelle verknüpften
      Identitäten mit dem Suchwert von `v` (SPEC-362 Nr. 2).
@@ -16578,12 +16579,12 @@ f), g) und h).
      oder nach Nr. 5 d) zu verknüpfen, ein Austrittsdatum erstmals oder zieht er es vor und weist eine Validierung seine
      übrigen Änderungen ab, gleich ob sie zutrifft, ihr Ergebnis fehlt oder ihre Auswertung scheitert, wird allein das
      Austrittsdatum mit seinen Folgen (SPEC-339 Nr. 4) angewandt, in der Planung wie beim Anwenden. Ebenso, wenn der
-     Datensatz des Adapters `successfactors` `defect` trägt (SPEC-358 Nr. 1) und sein Korrelationsmerkmal, das nicht
-     selbst nicht eindeutig ist, die Identität nach Nr. 5 trifft. Der Datensatz ist `REJECTED` mit `INVALID` und dem
-     Kennzeichen `EXIT_APPLIED`; eine noch unverknüpfte Identität wird in derselben Transaktion verknüpft (zusätzlich
-     `LINKED`). Die übrigen Änderungen unterbleiben, und für Schutzschwellen und `planDigest` zählen Austritt und
-     Verknüpfung wie jede andere. Bei jedem anderen Adapter und bei nicht eindeutigem Korrelationsmerkmal wird kein
-     Austritt angewandt.
+     Datensatz des ausgelieferten Adapters `successfactors` `defect` trägt (SPEC-358 Nr. 1), sein Korrelationsmerkmal,
+     das nicht selbst nicht eindeutig ist, die Identität nach Nr. 5 trifft und er ein Austrittsdatum erstmals setzt oder
+     vorzieht. Der Datensatz ist `REJECTED` mit `INVALID` und dem Kennzeichen `EXIT_APPLIED`; eine noch unverknüpfte
+     Identität wird in derselben Transaktion verknüpft (zusätzlich `LINKED`). Die übrigen Änderungen unterbleiben, und
+     für Schutzschwellen und `planDigest` zählen Austritt und Verknüpfung wie jede andere. Bei jedem anderen Adapter und
+     bei nicht eindeutigem Korrelationsmerkmal wird kein Austritt angewandt.
 8. **Abbruch und Wiederaufnahme:** Ein Lauf in `RUNNING`, der kein Probelauf ist, plant nach abgelaufener Lease erneut;
    ein Probelauf führt keine Lease (Nr. 3) und wird nicht erneut geplant: Bricht sein Worker ab, bleibt er ohne Wirkung
    in `RUNNING`, bis ihn das Entfernen der Quelle (SPEC-356 Nr. 6) oder ein Restore (SPEC-366 Nr. 8) `EXPIRED` setzt.
@@ -19390,3 +19391,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors: Abläufe und Orakel der Prüffälle `SF-E2E-002`, `-003`, `-004`, `-011`, `-012`, `-016` bis `-019` tragen dieselben Ziffern, je Orakel die Ziffern der Abläufe, die es bewertet; kein Fall ändert sich inhaltlich (SPEC-508) |
 | 2026-12-03 | SAP SuccessFactors: `runDate` gilt in der Zeitzone des Mandanten, wird beim Planen im `SourceRun` festgehalten und beim erneuten Lesen in `APPLYING` wiederverwendet; der Connector bildet den Tag des Versuchs aus `Clock`, den ihm die Komposition übergibt; Prüffall `SF-E2E-018` (SPEC-358 Nr. 1, SPEC-359 Nr. 1 und Nr. 8, SPEC-505 Nr. 6, SPEC-507 Nr. 4) |
 | 2026-12-03 | Port der führenden Quelle: Die `adapterType` der ausgelieferten Adapter sind ihnen vorbehalten, eine eigene Implementierung unter diesem Wert erkennt das Framework nicht; die Ausnahme für `defect` gilt damit allein für den ausgelieferten Adapter (SPEC-358 Nr. 1) |
+| 2026-12-03 | SAP SuccessFactors, Quelle: Das Fehlen einer festen Eigenschaft ist `SOURCE_UNAVAILABLE`; Ränder der Ausnahme für `defect`: nicht eindeutige Austrittsspalte bleibt gefüllt, Austritt nur erstmals oder vorgezogen, leere Korrelationsspalte durch `defect` ist `INVALID`, Datum folgt Fall b) bzw. c); Prüffall `SF-E2E-019` (SPEC-506 Nr. 2, Nr. 3, Nr. 5, Nr. 8, SPEC-359 Nr. 5 b), Nr. 7 a)) |
