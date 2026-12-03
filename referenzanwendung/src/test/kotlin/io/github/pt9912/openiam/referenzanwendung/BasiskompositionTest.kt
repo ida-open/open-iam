@@ -3,9 +3,12 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
+import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -94,5 +97,39 @@ class BasiskompositionTest {
         val bindings = Basiskomposition.binden(listOf(Basiskomposition.keycloak(TenantId("t-1"), endpoint)), files)
 
         assertEquals(listOf(TenantId("t-1")), bindings.map { it.tenantId })
+    }
+
+    @Test
+    fun `der Rueckruf des Ziels keycloak ist ohne Angabe REQUIRE und folgt der Angabe`() {
+        val tenant = TenantId("t-1")
+        val standard = Basiskomposition.keycloak(tenant, endpoint).bind(provider).target as KeycloakTarget
+        val lockerung = Basiskomposition.keycloak(tenant, endpoint, revocation = RevocationCheck.OFF).bind(provider)
+            .target as KeycloakTarget
+
+        assertEquals(RevocationCheck.REQUIRE, standard.revocation)
+        assertEquals(RevocationCheck.OFF, lockerung.revocation)
+    }
+
+    @Test
+    fun `eine abgeleitete Zielkonfiguration nennt dieselben Referenzen und braucht denselben Provider`() {
+        val derived = Basiskomposition.keycloak(TenantId("t-1"), endpoint).mit { it.copy(targetId = "anders") }
+
+        assertEquals(listOf(Basiskomposition.KEYCLOAK_SECRET), derived.secretRefs)
+        val failure = assertThrows<BlfException> { Basiskomposition.binden(listOf(derived), null) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        assertEquals("anders", derived.bind(provider).targetId)
+    }
+
+    @Test
+    fun `die Referenz des Ziels keycloak steht in der Konfiguration und in der Bindung`() {
+        val own = SecretRef("test", "anderes-ziel")
+
+        val configuration = Basiskomposition.keycloak(TenantId("t-1"), endpoint, secret = own)
+
+        assertEquals(listOf(own), configuration.secretRefs)
+        assertEquals(listOf(own), configuration.bind(provider).access.secretRefs)
+        val file = SecretFile(Path.of("x"), SecretKind.PASSWORD)
+        val files = DateiSecretProvider(mapOf(Basiskomposition.KEYCLOAK_SECRET to file))
+        assertThrows<BlfException> { Basiskomposition.binden(listOf(configuration), files) }
     }
 }

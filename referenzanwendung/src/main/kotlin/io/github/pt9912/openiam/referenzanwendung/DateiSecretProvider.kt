@@ -40,16 +40,25 @@ class SecretUnavailable(message: String) : RuntimeException(message)
  * außerhalb der Blöcke. Jede Abweichung, auch eine fehlende oder nicht lesbare Datei, ist eine [SecretUnavailable]
  * ohne Ursache.
  * Grenze: Er prüft nicht, ob Schlüssel und erstes Zertifikat zusammengehören; eine Datei über [MAX_BYTES] gilt als
- * ungültig.
+ * ungültig, und er liest höchstens [MAX_BYTES] Bytes mehr eins. Scheitert `resolve`, nennt das Log Referenz und Pfad.
  */
-class DateiSecretProvider(private val files: Map<SecretRef, SecretFile>) : SecretProvider {
+class DateiSecretProvider(
+    private val files: Map<SecretRef, SecretFile>,
+    private val log: System.Logger = System.getLogger("open-iam.secrets"),
+) : SecretProvider {
     /** Wahr, wenn die Betriebskonfiguration zu [ref] einen Pfad nennt. */
     fun knows(ref: SecretRef): Boolean = ref in files
 
     override fun resolve(ref: SecretRef): SecretValue {
         val name = "${ref.scope}/${ref.name}"
-        val file = files[ref] ?: throw SecretUnavailable("Secret $name hat keinen Pfad")
-        return load(file) ?: throw SecretUnavailable("Secret $name aus ${file.path} ist kein gültiger Wert")
+        val file = files[ref] ?: throw unavailable("Secret $name hat keinen Pfad")
+        return load(file) ?: throw unavailable("Secret $name aus ${file.path} ist kein gültiger Wert")
+    }
+
+    /** Meldung und Log (Stufe `WARNING`) nennen Referenz und Pfad, nie einen Teil der Datei. */
+    private fun unavailable(message: String): SecretUnavailable {
+        log.log(System.Logger.Level.WARNING, message)
+        return SecretUnavailable(message)
     }
 
     private fun load(file: SecretFile): SecretValue? = try {
@@ -66,10 +75,12 @@ class DateiSecretProvider(private val files: Map<SecretRef, SecretFile>) : Secre
 
     private fun readText(path: Path): String? {
         if (Files.size(path) > MAX_BYTES) return null
+        val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_BYTES.toInt() + 1) }
+        if (bytes.size > MAX_BYTES) return null
         val strict = Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
-        return strict.decode(ByteBuffer.wrap(Files.readAllBytes(path))).toString()
+        return strict.decode(ByteBuffer.wrap(bytes)).toString()
     }
 
     private fun fields(kind: SecretKind, json: Any?): Map<String, String>? {

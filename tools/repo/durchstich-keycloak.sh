@@ -53,12 +53,13 @@ OPENIAM_KEYCLOAK_TLS_DIR="$tls"
 export OPENIAM_KEYCLOAK_CLIENT_SECRET OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD OPENIAM_KEYCLOAK_TLS_DIR
 
 # Datei des Betriebs fuer den SecretProvider der Referenzanwendung (ADR-0037 Nr. 9): ein JSON-Objekt der Art
-# CLIENT_CREDENTIALS, nur fuer den Besitzer lesbar, im Verzeichnis des Laufs.
+# CLIENT_CREDENTIALS, Rechte 0600, im Verzeichnis des Laufs (das Verzeichnis ist in keytool und Keycloak eingebunden).
 secret_file="$tls/keycloak-zugang.json"
 (
 	umask 077
 	printf '{"clientId":"openiam-provisioning","clientSecret":"%s"}' "$OPENIAM_KEYCLOAK_CLIENT_SECRET" >"$secret_file"
 )
+chmod 600 "$secret_file"
 
 keytool=("${compose[@]}" run --rm --no-deps --user "$(id -u):$(id -g)" -v "$tls:/tls" --entrypoint keytool keycloak)
 "${keytool[@]}" -genkeypair -alias keycloak -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -dname CN=localhost \

@@ -214,6 +214,7 @@ class OrderProcessor(
             val result = try {
                 binding.target.apply(command, this)
             } catch (failure: Exception) {
+                targetThrew(failure)
                 val errorClass = if (writeSent) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE
                 ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = ConnectorFailure(errorClass))
             }
@@ -352,7 +353,18 @@ class OrderProcessor(
         private fun read(obj: TargetObject): TargetState = try {
             binding.target.readState(ref, permitted(obj).copy(externalId = obj.externalId ?: known, creation = creations))
         } catch (failure: Exception) {
+            targetThrew(failure)
             TargetState(emptyList(), ConnectorFailure(ErrorClass.RETRYABLE))
+        }
+
+        /**
+         * Eine Ausnahme aus dem Ziel, etwa weil sein `SecretProvider` keinen Wert lieferte, endet den Aufruf als
+         * `RETRYABLE`, nach einem gesendeten schreibenden Aufruf als `OUTCOME_UNKNOWN` (ADR-0037 Nr. 9 a)); das Log
+         * (Stufe `WARNING`) nennt Auftrag, Mandant, Ziel und die Klasse der Ausnahme, nie ihre Meldung.
+         */
+        private fun targetThrew(failure: Exception) {
+            val where = "Auftrag ${current.orderId} im Mandanten ${current.tenantId.value}: Ziel ${current.targetId}"
+            log.log(System.Logger.Level.WARNING, "$where: Aufruf endete mit ${failure::class.java.name}")
         }
 
         /**

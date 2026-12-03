@@ -185,7 +185,7 @@ class RecordingLogger : System.Logger {
         entries += Entry(level, msg.orEmpty(), thrown)
     }
 
-    override fun log(level: System.Logger.Level, bundle: java.util.ResourceBundle?, format: String?, vararg params: Any?) {
+    override fun log(level: System.Logger.Level, bundle: java.util.ResourceBundle?, format: String?, params: Array<out Any?>?) {
         entries += Entry(level, format.orEmpty(), null)
     }
 }

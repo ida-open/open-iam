@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.SecretValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.ResourceBundle
 
 /** `DateiSecretProvider` nach SPEC-187 Nr. 13 a) bis d): ein Fall je Art, je Abweichung, Meldung und Rotation. */
 class DateiSecretProviderTest {
@@ -88,7 +90,8 @@ class DateiSecretProviderTest {
             "falscher Schluessel" to json("token" to leak),
             "Feld fehlt" to "{}",
             "Feld leer" to json("password" to ""),
-            "Feld kein Text" to "{\"password\":42,\"x\":\"$leak\"}",
+            "Feld kein Text" to "{\"password\":42}",
+            "Feld Liste" to "{\"password\":[\"$leak\"]}",
             "Feld null" to "{\"password\":null}",
             "zusaetzlicher Schluessel" to json("password" to leak, "extra" to "x"),
             "doppelter Schluessel" to "{\"password\":\"a\",\"password\":\"$leak\"}",
@@ -96,6 +99,17 @@ class DateiSecretProviderTest {
             "zu gross" to json("password" to "a".repeat(DateiSecretProvider.MAX_BYTES.toInt())),
         )
         for ((name, content) in passwords) assertUnavailable(name, SecretKind.PASSWORD, file(content))
+
+        val tokens = mapOf(
+            "leer" to "",
+            "abgeschnitten" to "{\"token\":\"$leak",
+            "Text nach dem Objekt" to json("token" to leak) + " x",
+            "falscher Schluessel" to json("password" to leak),
+            "Feld leer" to json("token" to ""),
+            "Feld kein Text" to "{\"token\":true}",
+            "zusaetzlicher Schluessel" to json("token" to leak, "extra" to "x"),
+        )
+        for ((name, content) in tokens) assertUnavailable("BEARER_TOKEN $name", SecretKind.BEARER_TOKEN, file(content))
 
         val clients = mapOf(
             "clientSecret fehlt" to json("clientId" to leak),
@@ -158,6 +172,79 @@ class DateiSecretProviderTest {
         Files.move(next, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 
         assertEquals("test-neu-4711", (provider.resolve(ref) as SecretValue.Password).password)
+    }
+
+    @Test
+    fun `ein RSA-Schluessel mit Kette wird angenommen`() {
+        val own = TestZertifikate.erzeugen("rsa-eigenes", directory, rsa = true)
+        val content = json("privateKey" to own.keyPem, "certificateChain" to own.certificatePem)
+
+        val value = provider(SecretKind.KEY_AND_CERTIFICATE_CHAIN, file(content)).resolve(ref)
+
+        assertEquals(own.key, (value as SecretValue.KeyAndCertificateChain).privateKey)
+    }
+
+    @Test
+    fun `jede Referenz liefert allein die Datei ihres Pfads, auch ohne Pfad nie die einer anderen`() {
+        val other = SecretRef("test", "anderes")
+        val unknown = SecretRef("test", "unbekannt")
+        val provider = DateiSecretProvider(
+            mapOf(
+                ref to SecretFile(file(json("password" to "test-eins-4711"), "eins.json"), SecretKind.PASSWORD),
+                other to SecretFile(file(json("token" to "test-zwei-4711"), "zwei.json"), SecretKind.BEARER_TOKEN),
+            ),
+        )
+
+        assertEquals("test-eins-4711", (provider.resolve(ref) as SecretValue.Password).password)
+        assertEquals("test-zwei-4711", (provider.resolve(other) as SecretValue.BearerToken).token)
+        val failure = assertThrows<SecretUnavailable> { provider.resolve(unknown) }
+        assertTrue(failure.message.orEmpty().contains("test/unbekannt"))
+        assertTrue(provider.knows(ref) && provider.knows(other) && !provider.knows(unknown))
+    }
+
+    @Test
+    fun `eine Datei mit genau MAX_BYTES wird gelesen, eine mit einem Byte mehr nicht`() {
+        val padding = " ".repeat(DateiSecretProvider.MAX_BYTES.toInt() - json("password" to "test-4711").length)
+        val atLimit = file(json("password" to "test-4711") + padding, "grenze.json")
+        val over = file(json("password" to "test-4711") + padding + " ", "darueber.json")
+
+        val value = provider(SecretKind.PASSWORD, atLimit).resolve(ref)
+        assertEquals("test-4711", (value as SecretValue.Password).password)
+        assertUnavailable("ein Byte zu gross", SecretKind.PASSWORD, over)
+    }
+
+    @Test
+    fun `ein Pfad auf ein Geraet ohne Ende laesst resolve ohne Wert scheitern`() {
+        val device = Path.of("/dev/zero")
+        assumeTrue(Files.exists(device))
+
+        assertUnavailable("Geraet", SecretKind.PASSWORD, device)
+    }
+
+    @Test
+    fun `scheitert resolve, nennt das Log Referenz und Pfad und keinen Inhalt`() {
+        val entries = mutableListOf<String>()
+        val logger = object : System.Logger {
+            override fun getName() = "test"
+
+            override fun isLoggable(level: System.Logger.Level) = true
+
+            override fun log(level: System.Logger.Level, bundle: ResourceBundle?, msg: String?, thrown: Throwable?) {
+                entries += "$level $msg ${thrown?.message}"
+            }
+
+            override fun log(level: System.Logger.Level, bundle: ResourceBundle?, format: String?, p: Array<out Any?>?) {
+                entries += "$level $format"
+            }
+        }
+        val path = file(json("password" to leak, "extra" to "x"))
+
+        val files = mapOf(ref to SecretFile(path, SecretKind.PASSWORD))
+        assertThrows<SecretUnavailable> { DateiSecretProvider(files, logger).resolve(ref) }
+
+        val entry = entries.single()
+        assertTrue(entry.startsWith("WARNING") && entry.contains("test/ziel") && entry.contains(path.toString()), entry)
+        assertFalse(entry.contains(leak), entry)
     }
 
     private fun assertUnavailable(name: String, kind: SecretKind, path: Path) {
