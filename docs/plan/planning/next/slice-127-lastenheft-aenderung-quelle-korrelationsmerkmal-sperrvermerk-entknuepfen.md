@@ -13,7 +13,7 @@ die Freigabe der Quellenkonfiguration hin, nicht die zwei Punkte dieses Slice).
 **Berührte Spec-Stellen:** `SPEC-356` (Nr. 3 f)) · `SPEC-362` (Nr. 3) · `SPEC-348` (Nr. 8) · `SPEC-361` (Nr. 6) ·
 `ARC-093`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Zweig slice-127)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
