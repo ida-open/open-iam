@@ -179,6 +179,13 @@ ist eine Lifecycle-Rücksprungkante (11).
     Kante und Beschriftung für Beschriftung, und nachgezogen:** keine Kante schmaler oder weiter als die Festlegung, und
     die Mermaid-Blöcke sind gelesen, denn kein Gate rendert sie. Durchsetzung: Review und Verifikation; Auflösungs-Trigger:
     permanent. · seit slice-089
+    **Wer in der Spezifikation etwas festlegt, das einen Satz des Lastenhefts berührt (Zeitgrenze, Quantor, Ausnahme,
+    „zählt nicht“), liest vorher alle Buchstaben und Absätze der Lastenheft-Anforderung, nicht nur den, auf den der Slice
+    zeigt, und folgt dem Wortlaut; die Spezifikation verengt oder erweitert ihn nicht (Lastenheft sticht).** Ist der
+    Wortlaut mehrdeutig, wählt der Architect die Lesart, die ihm am nächsten bleibt, benennt sie in der Closure-Notiz als
+    Lesart und stellt dem Operator die Frage (Change Request nur bei dessen abweichender Lesart); ohne diesen Vermerk
+    steht sie nicht als „Festlegung“ im Spec-Satz. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent.
+    · seit slice-091
     **Eine Folgepflicht, die eine ADR nennt (Bedingung, Wiederholung, Neubewertung), hat beim Annehmen oder spätestens
     bei der Closure des auslösenden Slice einen Träger mit Kennung** (Slice, Roadmap-Zeile, Carveout); die ADR allein
     ist keiner, und ein `Proposed`-Status ändert die Pflicht nicht. Durchsetzung: Review und Verifikation;
