@@ -89,6 +89,32 @@ class CauseSetTest {
         ).forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) }, it) }
     }
 
+    @Test
+    fun `ein Text mit fremdem Schluessel, doppeltem Eintrag oder falscher Maskierung ist CAUSES_MISSING`() {
+        val actor = """{"issuer":"i","principalId":"p"}"""
+        val id = UUID.randomUUID()
+        listOf(
+            """{"actors":[$actor],"foo":true,"origins":["COMMAND"]}""",
+            """{"actors":[{"issuer":"i","principalId":"p","foo":"x"}],"origins":["COMMAND"]}""",
+            """{"actors":[{"issuer":"i","onlyBy":{"kind":"ACTIVATION","packageId":"x","foo":"y"},""" +
+                """"principalId":"p"}],"origins":["COMMAND"]}""",
+            """{"actors":[{"exemptAt":{"foo":"x","identityId":"$id","relationTypeId":"r","sourceId":"$id",""" +
+                """"targetId":"$id"},"issuer":"i","principalId":"p"}],"origins":["COMMAND"]}""",
+            """{"actors":[$actor,$actor],"origins":["COMMAND"]}""",
+            """{"actors":[$actor],"origins":["COMMAND","COMMAND"]}""",
+            """{"actors":[{"issuer":"\u-001","principalId":"p"}],"origins":["COMMAND"]}""",
+            """{"actors":[{"issuer":"\u+041","principalId":"p"}],"origins":["COMMAND"]}""",
+        ).forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) }, it) }
+    }
+
+    @Test
+    fun `ein tief geschachtelter Text ist CAUSES_MISSING, kein StackOverflowError`() {
+        val depth = 100_000
+        listOf("[".repeat(depth), "{\"a\":".repeat(depth), "[".repeat(depth) + "]".repeat(depth)).forEach {
+            assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) })
+        }
+    }
+
     private class Handler(override val commandType: String, override val fields: List<FieldDeclaration>) : ProcessCommandHandler {
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>) =
             CommandResult(CommandResult.Outcome.NO_EFFECT)

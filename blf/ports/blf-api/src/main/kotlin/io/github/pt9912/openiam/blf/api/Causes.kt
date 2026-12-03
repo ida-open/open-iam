@@ -41,8 +41,8 @@ data class ExemptAt(val identityId: UUID, val sourceId: UUID, val relationTypeId
 
 /**
  * Stand einer Handlung (SPEC-348 Nr. 4) in der Form, die ein `CauseSet` trägt: Principal, die ihm zugeordnete Identität
- * und deren Person, wahlweise [onlyBy], [checked] und [exemptAt] (SPEC-402 Nr. 1). Die `causes` eines Eintrags trägt der
- * Typ nicht: Die `actors` eines `CauseSet` haben keine eigenen.
+ * und deren Person, wahlweise [onlyBy], [checked] und [exemptAt] (SPEC-402 Nr. 1). Die `causes` eines Eintrags
+ * trägt der Typ nicht: Die `actors` eines `CauseSet` haben keine eigenen.
  */
 data class ActorRecord(
     val issuer: String,
@@ -55,8 +55,8 @@ data class ActorRecord(
 )
 
 /**
- * Urheber eines Eintrags (SPEC-402 Nr. 1): die Erzeuger [origins] und die Handelnden [actors]; [unknown] steht bei einem
- * Entzug ohne Angabe im Datensatz (Nr. 8). Ohne `origins` und mit leeren `actors` ohne `DRIFT`, `OPERATION` oder
+ * Urheber eines Eintrags (SPEC-402 Nr. 1): die Erzeuger [origins] und die Handelnden [actors]; [unknown] steht bei
+ * einem Entzug ohne Angabe im Datensatz (Nr. 8). Ohne `origins` und mit leeren `actors` ohne `DRIFT`, `OPERATION` oder
  * [unknown] lässt er sich nicht bilden: `CAUSES_MISSING` (Nr. 5).
  */
 class CauseSet private constructor(val origins: Set<CauseOrigin>, val actors: Set<ActorRecord>, val unknown: Boolean) {

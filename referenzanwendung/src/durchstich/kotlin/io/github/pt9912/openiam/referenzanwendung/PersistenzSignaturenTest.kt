@@ -5,13 +5,19 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
@@ -30,7 +36,8 @@ import org.junit.jupiter.api.TestInstance
 /**
  * Signaturen der Persistenz-Ports gegen PostgreSQL (LH-FA-02, LH-FA-36): `RecordStore.find` ohne `index` über den
  * Primärschlüssel (SPEC-446 Nr. 3 f)), `TenantRegistry.list` mit und ohne `state` (SPEC-441 Nr. 3 e)) und die Textform
- * des `CauseSet` in `blf_outbox` und den Aufträgen (SPEC-402 Nr. 5).
+ * des `CauseSet` in `blf_outbox`, `blf_recalculation_job` und den Provisionierungsaufträgen (SPEC-402 Nr. 5);
+ * `origin_causes` schreibt allein `AssignmentGate`, einen Leser gibt es nicht.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PersistenzSignaturenTest {
@@ -109,6 +116,53 @@ class PersistenzSignaturenTest {
         }
         assertEquals(causes, ProvisioningRecords.order(a, checkNotNull(read)).causes)
         assertEquals(causes, CauseSetCodec.read(CauseSetCodec.write(causes)))
+    }
+
+    private val causesOf = CauseSet.of(
+        setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL),
+        setOf(
+            ActorRecord("https://idp", "p-1", UUID.randomUUID(), UUID.randomUUID()),
+            ActorRecord("system", "x\"y\\z"),
+        ),
+        unknown = true,
+    )
+
+    @Test
+    fun `die Outbox schreibt das CauseSet in der Textform des Codecs`() {
+        val a = newTenant()
+        val eventId = UUID.randomUUID()
+        tx(a) {
+            val entry = OutboxEntry(
+                eventId, UUID.randomUUID(), Instant.now(), "t", "k", emptyMap(), ByteArray(0), "d", causesOf,
+            )
+            PostgresOutboxStore().append(it, a, entry)
+        }
+
+        val text = connections().use { connection ->
+            connection.prepareStatement("SELECT causes FROM blf_outbox WHERE tenant_id = ? AND event_id = ?").use {
+                it.setString(1, a.value)
+                it.setObject(2, eventId)
+                it.executeQuery().use { rows -> rows.next(); rows.getString(1) }
+            }
+        }
+        assertEquals(CauseSetCodec.write(causesOf), text)
+        assertEquals(causesOf, CauseSetCodec.read(text))
+    }
+
+    @Test
+    fun `der Neuberechnungsauftrag gibt sein CauseSet über find und due unverändert zurück`() {
+        val a = newTenant()
+        val store = PostgresRecalculationStore()
+        val now = Instant.now()
+        val job = RecalculationJob(
+            a, UUID.randomUUID(), UUID.randomUUID(), "identity", RuleVersion("p", "1"), UUID.randomUUID(), 1, causesOf,
+            RecalculationStatus.PENDING, 0, now.minusSeconds(1), 0, null,
+        )
+        tx(a) { store.insert(it, a, job) }
+
+        val found = tx(a) { store.find(it, a, job.jobId, forUpdate = false) }
+        assertEquals(causesOf, checkNotNull(found).causes)
+        assertEquals(listOf(causesOf), tx(a) { store.due(it, a, now, 10) }.map { it.causes })
     }
 
     private fun order(tenant: TenantId, now: Instant, desiredVersion: Long): ProvisioningOrder {

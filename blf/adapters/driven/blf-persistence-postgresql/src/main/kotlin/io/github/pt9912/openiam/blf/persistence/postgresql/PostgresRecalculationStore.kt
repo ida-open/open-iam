@@ -18,7 +18,7 @@ import java.util.UUID
  * Neuberechnungsaufträge in `blf_recalculation_job` (SPEC-441 Nr. 6). Jede Abfrage nennt `tenant_id` (SPEC-300 Nr. 5).
  * `insert` legt einen Auftrag mit schon vorhandener Ursache `(objectId, ruleVersion, causeId, causeVersion)` nicht an.
  * `due` sperrt die gelieferten Zeilen mit `FOR UPDATE SKIP LOCKED`: gleichzeitige Übernahmen erhalten verschiedene.
- * `causes` steht als Text wie in der Outbox (`kind=id` je Zeile).
+ * `causes` steht als `CauseSetCodec`-Text, wie in der Outbox.
  */
 class PostgresRecalculationStore : RecalculationStore {
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? =

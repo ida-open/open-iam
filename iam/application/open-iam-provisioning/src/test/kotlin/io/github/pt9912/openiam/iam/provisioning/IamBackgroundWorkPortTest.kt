@@ -255,6 +255,18 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     }
 
     @Test
+    fun `ein gelöschter Mandant mit Ausfall lässt ALL_TENANTS nicht scheitern, es öffnet für ihn keine Transaktion`() {
+        registry.insert(object : Transaction {
+            override val scope = TransactionScope.Installation
+        }, Tenant(unavailable, TenantState.DELETED, 1))
+        seed(tenant)
+
+        val result = port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+
+        assertEquals(WorkResult(1, more = false), result)
+    }
+
+    @Test
     fun `scheitert die Übernahme der Aufträge eines Mandanten, ist TENANT PERSISTENCE_UNAVAILABLE`() {
         val failure = assertThrows<BlfException> {
             port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(unavailable))

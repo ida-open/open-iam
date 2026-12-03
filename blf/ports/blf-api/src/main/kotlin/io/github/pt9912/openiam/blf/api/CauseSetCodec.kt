@@ -3,11 +3,16 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 
 /**
- * Textform eines `CauseSet` in den Datensätzen der Speicher: ein JSON-Objekt mit den Schlüsseln `origins`, `actors` und,
- * wenn gesetzt, `unknown` (SPEC-402 Nr. 1). Schlüssel stehen aufsteigend, Mengen aufsteigend nach ihrer Textform, ohne
- * Leerraum; `read(write(x))` gleicht `x`. Ein Text, der kein gültiges `CauseSet` ergibt, ist `CAUSES_MISSING`.
+ * Textform eines `CauseSet` in den Datensätzen der Speicher: ein JSON-Objekt mit den Schlüsseln `origins`, `actors`
+ * und, wenn gesetzt, `unknown` (SPEC-402 Nr. 1). Schlüssel stehen aufsteigend, Mengen aufsteigend nach ihrer Textform,
+ * ohne Leerraum; `read(write(x))` gleicht `x`. Ein Text, der kein gültiges `CauseSet` ergibt, ist `CAUSES_MISSING`:
+ * auch einer mit fremdem Schlüssel, mit doppeltem Eintrag in `origins` oder `actors` und einer, der tiefer als
+ * [MAX_DEPTH] schachtelt.
  */
 object CauseSetCodec {
+    /** Tiefste Schachtelung, die `write` bildet: Objekt, `actors`, Handelnder, `exemptAt`. */
+    const val MAX_DEPTH = 4
+
     fun write(causes: CauseSet): String {
         val fields = mutableMapOf<String, Any>(
             "origins" to causes.origins.map { it.name }.sorted(),
@@ -18,10 +23,10 @@ object CauseSetCodec {
     }
 
     fun read(text: String): CauseSet = try {
-        val top = Reader(text).document() as Map<*, *>
+        val top = known(Reader(text).document() as Map<*, *>, "origins", "actors", "unknown")
         CauseSet.of(
-            (top["origins"] as List<*>).map { CauseOrigin.valueOf(it as String) }.toSet(),
-            (top["actors"] as List<*>).map { actor(it as Map<*, *>) }.toSet(),
+            distinct((top["origins"] as List<*>).map { CauseOrigin.valueOf(it as String) }),
+            distinct((top["actors"] as List<*>).map { actor(it as Map<*, *>) }),
             top["unknown"] as Boolean? ?: false,
         )
     } catch (failure: BlfException) {
@@ -29,6 +34,13 @@ object CauseSetCodec {
     } catch (failure: RuntimeException) {
         throw BlfException(ErrorCode.CAUSES_MISSING, "kein gültiges CauseSet")
     }
+
+    private fun known(fields: Map<*, *>, vararg keys: String): Map<*, *> = fields.also {
+        require(it.keys.all { key -> key in keys }) { "fremder Schlüssel" }
+    }
+
+    private fun <T> distinct(items: List<T>): Set<T> =
+        items.toSet().also { require(it.size == items.size) { "doppelt" } }
 
     private class Raw(val text: String)
 
@@ -56,8 +68,11 @@ object CauseSetCodec {
     }
 
     private fun actor(fields: Map<*, *>): ActorRecord {
-        val only = fields["onlyBy"] as Map<*, *>?
-        val exempt = fields["exemptAt"] as Map<*, *>?
+        known(fields, "issuer", "principalId", "identityId", "personId", "onlyBy", "checked", "exemptAt")
+        val only = (fields["onlyBy"] as Map<*, *>?)?.let { known(it, "kind", "requestId", "packageId", "changeId") }
+        val exempt = (fields["exemptAt"] as Map<*, *>?)?.let {
+            known(it, "identityId", "sourceId", "relationTypeId", "targetId")
+        }
         return ActorRecord(
             issuer = fields["issuer"] as String,
             principalId = fields["principalId"] as String,
@@ -103,6 +118,7 @@ object CauseSetCodec {
     /** Liest allein, was [write] schreibt: Objekte, Listen, Texte und Wahrheitswerte. */
     private class Reader(private val text: String) {
         private var at = 0
+        private var depth = 0
 
         fun document(): Any {
             val value = value()
@@ -111,12 +127,17 @@ object CauseSetCodec {
         }
 
         private fun value(): Any = when (text[at]) {
-            '{' -> obj()
-            '[' -> list()
+            '{' -> nested { obj() }
+            '[' -> nested { list() }
             '"' -> string()
             't' -> literal("true", true)
             'f' -> literal("false", false)
             else -> throw IllegalArgumentException("unerwartetes Zeichen")
+        }
+
+        private fun <T> nested(read: () -> T): T {
+            require(++depth <= MAX_DEPTH) { "zu tief" }
+            return read().also { depth-- }
         }
 
         private fun literal(word: String, result: Boolean): Boolean {
@@ -149,6 +170,12 @@ object CauseSetCodec {
             }
         }
 
+        private fun hex4(): Int {
+            val digits = text.substring(at, at + 4)
+            require(digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) { "Maskierung" }
+            return digits.toInt(16)
+        }
+
         private fun string(): String {
             require(text[at++] == '"') { "Text erwartet" }
             val out = StringBuilder()
@@ -159,7 +186,7 @@ object CauseSetCodec {
                 } else {
                     when (val escape = text[at++]) {
                         '"', '\\' -> out.append(escape)
-                        'u' -> out.append(text.substring(at, at + 4).toInt(16).toChar()).also { at += 4 }
+                        'u' -> out.append(hex4().toChar()).also { at += 4 }
                         else -> throw IllegalArgumentException("Maskierung")
                     }
                 }
