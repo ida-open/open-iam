@@ -8766,8 +8766,9 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
        wird angewendet. Er legt das Ereignis nie an; es entsteht allein nach b) bei der nächsten Initialisierung eines
        Prozesses mit dieser Abweichung. Lässt sich die Kette nicht lesen, endet der Aufruf mit
        `PERSISTENCE_UNAVAILABLE` (SPEC-442).
-     - (4) Die Kette ist append-only; eine bestätigte Antwort darf der Adapter je Mandant, Aussteller und Wert bis zum
-       Ende des Prozesses behalten, eine verneinende nicht.
+     - (4) Eine bestätigte Antwort, also ein Ereignis in der Kette, darf der Adapter je Mandant, Aussteller und Wert bis
+       zum Ende des Prozesses behalten: Die Kette entfernt kein Ereignis vor Ablauf der Aufbewahrung (SPEC-441 Nr. 7).
+       Eine verneinende Antwort behält er nicht; jedes Token, das die Kette nicht trägt, fragt sie neu.
      - (5) Ohne genannten Mandanten gilt die Abweichung des Ausstellers nie: Der Adapter prüft mit
        `TOKEN_RSA_MIN_BITS` (SPEC-497) und nimmt ein Token mit weniger Bit nicht an, auch wenn der Aufrufer danach einen
        Mandanten setzt und `acceptsTenant` nicht fragt. Ob der Aussteller als abweichend erfasst ist, bestimmt d)
@@ -19059,3 +19060,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Merkmal des Brokers beim Restore: Die Initialisierung nimmt das in ihr angelegte zurück, wenn sie danach scheitert oder abbricht; Scheitern der Rücknahme ist `PERSISTENCE_UNAVAILABLE`; Anlegen in Nr. 3 h), wenn es fehlt; `E2E-051` mit Haltepunkt, Rücknahme, Absturz und zweitem Prozess; Verweis der Kette der Installation auf SPEC-222 Nr. 5 (f) (SPEC-428 Nr. 3 d), Nr. 3 h), Nr. 4 und Nr. 7, SPEC-492 Nr. 7 a) und e)) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Wer bei vom Aufrufer genanntem Mandanten prüft, ohne Mandanten gilt die Abweichung nie; Fälle von `SEC-111` zu Aufruf ohne Mandanten und zu zwei abweichenden Werten (SPEC-480 Nr. 6 d) und f), SPEC-497, `THR-090`) |
 | 2026-12-03 | `IssuerKeyRecordPort` liest die Kette wie `AuditChainStore.records` und steht unter den Nutzern von `AuditChainStore` (SPEC-441 Nr. 7, SPEC-480 Nr. 6 f)) |
+| 2026-12-03 | Mindestlänge der Token-Schlüssel: Der Adapter behält eine bestätigte Antwort des Ports je Mandant, Aussteller und Wert, eine verneinende nicht (SPEC-480 Nr. 6 f) (4)) |
