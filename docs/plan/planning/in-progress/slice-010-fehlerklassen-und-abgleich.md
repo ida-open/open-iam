@@ -90,6 +90,45 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | update | Fehlerklassen und Testfälle |
 | `docs/plan/adr/` | neu / update | Entscheidungen |
 | `docs/plan/adr/belege/` | neu | Proben |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Träger der Erprobungen, die offen bleiben |
+
+**Fortschreibung (Lauf):** Ausgang je Punkt aus §1, vor den Änderungen festgelegt. Keine neue Erprobung: Dieser Lauf
+wertet die Proben unter `belege/0018/` und `belege/0024/` aus; wo ein Ausgang eine neue brauchte, bleibt der Punkt offen
+und nennt die Erprobung als Voraussetzung.
+
+| Punkt (§1) | Ausgang | Stelle |
+|---|---|---|
+| PostgreSQL: `42710` (Rolle besteht), `42704` (Rolle fehlt) | Festlegung mit Testfall | `SPEC-149`, `JDBC-E2E-017` |
+| PostgreSQL: gleichzeitige Änderung (`23505`, `XX000`) | Festlegung mit Testfall | `SPEC-149`, `JDBC-E2E-017` |
+| PostgreSQL: `2BP01` beim Löschen und beim Entziehen | Festlegung mit Testfall | `SPEC-149`, `SPEC-148` Nr. 10, `JDBC-E2E-018` |
+| SCIM: keine Zeile für eine fehlende Gruppe | Festlegung mit Testfall | `SPEC-143`, `SCIM-E2E-011` |
+| SCIM: Dienst nimmt nicht vorhandene Mitglieder an, führt gelöschte weiter | Festlegung mit Testfall; der Rest hingenommen | `SPEC-142` Nr. 2, `SCIM-E2E-011`; Vorschlag ADR-0080 |
+| SCIM: Dienst behält beim Ersetzen ein entferntes Attribut | Festlegung mit Testfall | `SPEC-143`, `SCIM-E2E-006` |
+| AWS IAM: Codes für ungültige Zugangsdaten | Festlegung mit Testfall | `SPEC-146`, `CLOUD-E2E-008` |
+| AWS Identity Center: Codes für ungültige Zugangsdaten | weiter offen, Träger Roadmap `wave-006-adapter` | Voraussetzung: Erprobung der Codes |
+| AWS: Proxy prüft das Token nur bei der Anmeldung am STS | Festlegung mit Testfall | `SPEC-205`, `CLOUD-E2E-015` |
+| AWS: Emulation führt nach Neuanlage die alte Kennung unter dem Namen | Festlegung mit Testfall | `SPEC-206` Nr. 6, `CLOUD-E2E-020` |
+| AWS: doppelte Zuordnungen, nie angelegte Berechtigungssätze | Festlegung mit Testfall | `SPEC-206` Nr. 6, `CLOUD-E2E-002`, `CLOUD-E2E-007` |
+| AWS: ersetzte Rolle oder Policy behält ARN bzw. Namen | hingenommen | `SPEC-146` Nr. 1; Vorschlag ADR-0080 |
+| AWS: Eindeutigkeit der Gruppennamen, Groß-/Kleinschreibung der Benutzernamen | ohne Folge, nicht belegt | s. u. |
+| Cloud: Eskalationsschutz und fehlendes Recht | Festlegung mit Testfall; hingenommen | `SPEC-146` Nr. 2, `SPEC-147`, `CLOUD-E2E-006`; ADR-0080 |
+| Cloud: fehlender Namespace sieht clusterweit wie „keine Bindungen“ aus | weiter offen, Träger Roadmap `wave-006-adapter` | Voraussetzung: Erprobung des Anlegens |
+
+Der Ausgang „hingenommen“ gilt erst mit der Annahme von ADR-0080 (`Proposed`) durch den Operator; bis dahin steht die
+Spezifikation der ADR voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
+
+**Ohne Folge, nicht belegt (akzeptiertes Negativ):** Ob Gruppennamen im Identity Store eindeutig sind und Benutzernamen
+die Groß-/Kleinschreibung unterscheiden, belegt keine Probe unter `belege/0024/`; die
+Emulation weist einen zweiten Benutzer und eine zweite Gruppe gleichen Namens ab (`R-ic-user-gegenprobe`,
+`R-ic-group-gegenprobe`), AWS ist nicht belegt. `SPEC-206` Nr. 3 a) trägt beide Fälle schon: Das Merkmal gilt
+zeichengenau, mehr als ein Treffer ist `MATCH_AMBIGUOUS`, und eine Anlage, die das Ziel als Namenskonflikt abweist,
+folgt der 409-Zeile von `SPEC-147`. Die Antwort ändert keine Festlegung; ein Lauf gegen ein echtes Konto, das nicht
+bereitsteht, ändert daran nichts.
+
+**Weiter offen, Träger:** Die Erprobungen zu den Codes des Identity Store und zum Anlegen einer Bindung in einem
+fehlenden Namespace gehören in die Slices der Connectoren `aws-identity-center` und `kubernetes` vor dem Code; ihr
+Träger ist der Halbsatz in der Zeile `wave-006-adapter` der Roadmap. Ein eigener Slice entsteht nicht: Beide laufen mit
+den Testumgebungen, die diese Slices ohnehin bauen. Die Codes eines echten AWS-Kontos (§6) bleiben offen.
 
 ## 4. Trigger
 
