@@ -167,7 +167,12 @@ ist eine Lifecycle-Rücksprungkante (11).
     Auflösungs-Trigger: permanent. · seit slice-018
     **Ein neuer Fall und sein Testdouble werden gegen die Spezifikationsstelle gelesen, nicht allein gegen den Plan:**
     die Reihenfolge und die Form, die der Fall festhält, stehen dort; eine Folge, die nur der Plan nennt, ist keine
-    Zusage des Falls. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-030
+    Zusage des Falls. Wer einen Pflichtfall schreibt, rechnet den Aufbau Schritt für Schritt gegen die Spezifikation
+    durch (Zustand nach jedem Schritt, geteilte Schlüssel und Referenzen, Reihenfolge, Grenzen wie die Gruppengröße)
+    und das Orakel aus dem durchgerechneten Zustand; ein Aufbau, den die Spezifikation selbst verhindert
+    (Eindeutigkeit, Fristen, Zustandsfolgen), ist kein Fall. Durchsetzung: Review und Verifikation (der Verifier
+    rechnet den Aufbau nach, er liest ihn nicht nur); Auflösungs-Trigger: permanent. · seit slice-030, Satz zum
+    Aufbau seit slice-122
     **Ein Satz in Doku, Kommentar oder Anleitung mit „allein“, „nur“, „immer“ oder „ohne“ wird gegen die tragende Stelle
     (Spec-Nummer, Code) auf jede Bedingung, jeden verbleibenden Vergleich und jede Abbruchbedingung gelesen und nennt die
     Bedingung im Satz:** wahr für den Fall vor Augen heißt nicht wahr für den anderen; steht derselbe Satz auf
