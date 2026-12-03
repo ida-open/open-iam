@@ -93,8 +93,40 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `open-iam-connector-keycloak` (`KeycloakTarget`: `tls`, Konstruktor) | update | Rückrufprüfer im Trust-Manager, Parameter für `OFF`, KDoc-Grenze Z. 50 entfällt |
-| Test-PKI der Connector-Tests | neu | OCSP und Sperrliste je Zertifikat der Kette; Fälle zurückgerufen, Status nicht ermittelbar, gültig |
+| Test-PKI der Connector-Tests (`TestPki.kt`) | neu | OCSP und Sperrliste je Zertifikat der Kette; Fälle zurückgerufen, Status nicht ermittelbar, gültig |
+| Fälle (`KeycloakTargetRevocationTest.kt`) | neu | je Zusage ein Fall, der unter dem Bruch rot wird (Tabelle unten) |
 | Testinstanz des Durchstichs (`tools/repo/durchstich-keycloak.sh`) | update | selbstsigniertes Zertifikat ohne Verteilpunkt; Status oder `OFF` der Bindung, Entscheidung vor dem Code |
+
+**Schritt 4 — Plan des Laufs** (Stand vor dem Code; Verfeinerungen 5→4 stehen darunter).
+
+- **Trust-Manager.** `RevocationCheck { REQUIRE, OFF }` (Werte nach `SPEC-293`) und ein vierter Konstruktor-Parameter
+  `revocation`, Voreinstellung `REQUIRE`. `REQUIRE`: `PKIXBuilderParameters` über den Ankern (ohne Angabe die
+  `acceptedIssuers` der Plattform), `isRevocationEnabled = false`, dazu der `PKIXRevocationChecker` des
+  `CertPathBuilder` ohne Option (kein `SOFT_FAIL`, kein `ONLY_END_ENTITY`, kein `NO_FALLBACK`), übergeben als
+  `CertPathTrustManagerParameters`. `OFF`: der Trust-Manager von heute. Keine neue Abhängigkeit, kein neues Target.
+- **Test-PKI.** Im Prozess des Tests, ohne Netz und ohne Fremdprozess: ein DER-Schreiber für Zertifikate, Sperrlisten
+  und OCSP-Antworten (JDK-API, `java.security`), je Lauf frische Schlüssel. Wurzel (Anker), zwei Zwischenzertifikate
+  (eines davon zurückgerufen), Blätter mit Verteilpunkten. OCSP-Responder und Sperrlisten-Verteilpunkt je Aussteller als
+  `HttpServer` auf `127.0.0.1`; ein Widerruf wirkt in beiden Wegen zugleich, ein Weg lässt sich ausschalten.
+- **Fälle.** Gültige Kette: angenommen (OCSP; nur Sperrliste; nur OCSP). Blatt zurückgerufen (OCSP, Sperrliste),
+  Zwischenzertifikat zurückgerufen bei gültigem Blatt, Status nicht ermittelbar (kein Verteilpunkt; Verteilpunkt
+  unerreichbar; Antwort `unknown`), je `TRANSPORT_NOT_SECURED` und kein Geheimnis gesendet. Voreinstellung `REQUIRE`
+  (Konstruktor ohne Angabe), `REQUIRE` ausdrücklich, `OFF` nimmt den Rückruf an, `OFF` mit falschem Namen weist weiter
+  ab.
+  Anker als Endzertifikat (Testinstanz des Durchstichs): angenommen.
+- **Testinstanz.** Das selbstsignierte Zertifikat der Testinstanz ist zugleich der Anker; die JDK prüft ein
+  Endzertifikat, das selbst Anker ist, ohne Pfad. Ob das für die Testinstanz gilt, zeigt der Fall „Anker als
+  Endzertifikat“ und `make durchstich-keycloak`; ändert sich nichts, bleibt das Skript unberührt.
+
+**Mutationen** (je in einer Wegwerfkopie des committeten Stands; Ergebnis nach dem Lauf):
+
+| Mutation | Erwartung | Gesehen |
+|---|---|---|
+| Rückrufprüfung entfällt (Trust-Manager ohne Prüfer) | Fälle „zurückgerufen“ und „nicht ermittelbar“ rot | offen |
+| Unbekannter Status wird angenommen (`SOFT_FAIL`) | Fälle „nicht ermittelbar“ rot | offen |
+| Nur das Blatt wird geprüft (`ONLY_END_ENTITY`) | Fall „Zwischenzertifikat zurückgerufen“ rot | offen |
+| `OFF` ist die Voreinstellung | Fall „Konstruktor ohne Angabe weist ab“ rot | offen |
+| Der Modus am Konstruktor wird nicht weitergereicht | Fall „`OFF` nimmt den Rückruf an“ rot | offen |
 
 ## 4. Trigger
 
