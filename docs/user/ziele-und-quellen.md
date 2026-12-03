@@ -993,7 +993,8 @@ entscheidet die Policy auf Typebene.
 [Zurücknehmen eines Werts aus einem freigeschalteten Feld](#ein-gesperrtes-feld-freischalten) führt ein Auftrag auch
 dann aus, wenn ein anderer Teil scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein
 abgewiesener Wert. Er endet trotzdem nie `VERIFIED`. Neue Zuordnungen, das Aktivieren und neue Werte freigeschalteter
-Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, vergibt er in keinem Ziel neue Rechte.
+Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, vergibt der Auftrag in diesem Ziel keine
+neuen Rechte. Das gilt bei jeder Zielart.
 Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Entzüge unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
 Selbsttest oder wenn das Zielsystem ihn abweist.
