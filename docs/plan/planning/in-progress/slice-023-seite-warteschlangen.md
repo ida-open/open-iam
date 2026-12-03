@@ -14,10 +14,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
-[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen).
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen);
+[ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md),
+[ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md) — die drei
+ADRs sind `Proposed` und hier Constraint für das, was die Seiten sagen, nicht Gegenstand.
 
-**Berührte Spec-Stellen:** `SPEC-004`, `SPEC-119`, `SPEC-451`, `SPEC-483`, `SPEC-486`, `SPEC-489`, `SPEC-491`,
-`SPEC-492`.
+**Berührte Spec-Stellen:** nur gelesen, keine Änderung an `spec/` und am Lastenheft: `SPEC-004`, `SPEC-005`,
+`SPEC-119`, `SPEC-451`, `SPEC-483`, `SPEC-486`, `SPEC-489`, `SPEC-490`, `SPEC-491`, `SPEC-492`, `SPEC-493`,
+`SPEC-531`.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-023`)
 
@@ -37,11 +42,27 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Anwender und Entwickler finden an einer Stelle, welche Aufträge und Warteschlangen das Framework führt und wie
 Gescheitertes behandelt wird.
 
+**Aufgabe heißt hier:** ein Eintrag der Hintergrundarbeit, `SPEC-486` für den Kern und `SPEC-531` für die IAM-Module.
+Die Seite für Anwender führt die Auftragsarten mit eigenem Zustand: Neuberechnung (`SPEC-004`, `SPEC-489`),
+Aktivierung von Regelpaketen
+([LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4), Provisionierung
+(`SPEC-119` Nr. 3, `SPEC-483`), Prozessinstanzen (`SPEC-005`, `SPEC-491`) und Zustellung der Ausgangsnachrichten
+(`SPEC-492`). Die Seite für Entwickler führt jeden Eintrag beider Tabellen mit seinen Kennungen.
+Beide Seiten sind **Wegweiser**: Wo eine Anwenderseite Zustände, Fehlercodes und Handlung schon führt
+(`komposition.md`, `ziele-und-quellen.md`, `betrieb-messaging.md`), verlinkt sie dorthin und wiederholt nichts, was dort
+in anderer Form noch einmal stehen und driften könnte.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Ein Vergleich mit fremden IAM-Produkten — die Dokumente verweisen auf keines.
 - Eine gemeinsame Sicht oder Prioritäten über alle Aufträge — das wäre eine neue Anforderung.
-- Das Verwerfen von Neuberechnungsaufträgen — Gegenstand von `slice-020`.
+- Das Verwerfen von Neuberechnungsaufträgen — Gegenstand von `slice-020`; die Seite verlinkt den Abschnitt, der es
+  beschreibt.
+- Handlungen der fälligen Arbeit der IAM-Module außer den Provisionierungsaufträgen (Anträge, Quellen, Läufe) — sie
+  stehen in ihren eigenen Anwenderseiten; die Seite für Entwickler nennt sie nur mit ihren Kennungen.
+- Eine Sicht, Entscheidung oder Metrik, die die Spezifikation nicht führt (Aktivierungsaufträge, Prozessinstanzen in
+  `FAILED`, Quarantäne von Provisionierungsaufträgen): die Seite sagt, dass es sie nicht gibt, und erfindet keine; §6
+  nennt den Ausgang.
 
 ## 2. Definition of Done
 
@@ -50,9 +71,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Seite unter `docs/user/` beschreibt je Aufgabe die Aufträge, ihre Zustände und die Handlungen bei
-      Gescheitertem, ohne Spec-Kennungen.
-- [ ] Eine Seite unter `docs/developer/` führt je Aufgabe die Kennungen aus Lastenheft und Spezifikation.
+- [ ] Eine Seite unter `docs/user/` nennt je Auftragsart nach §1 die Zustände und verweist für die Handlung bei
+      Gescheitertem auf den Abschnitt, der sie führt; wo es keine gibt, sagt sie es. Ohne Spec-Kennungen.
+- [ ] Eine Seite unter `docs/developer/` führt je Eintrag von `SPEC-486` und `SPEC-531` die Kennungen aus Lastenheft
+      und Spezifikation.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -75,9 +97,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/user/`, `docs/developer/` | neu | Seiten zu Aufträgen und Warteschlangen |
+| `docs/user/` | neu (Seite) | Wegweiser je Auftragsart: Zustandsnamen, Zeiger auf die Handlung |
+| `docs/user/README.md` | ändern | Eintrag im Wegweiser „Ich will …“ |
+| `docs/developer/` | neu (Seite) | Kennungen je Eintrag von `SPEC-486` und `SPEC-531` |
 
-Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+Kein Code, keine Testdatei; geprüft wird mit `make gates`. `spec/` (auch `architecture.md`), Lastenheft und ADRs
+bleiben unberührt; es entstehen keine `THR-`, `SEC-`, `E2E-` und keine ADR (Begründung in §6).
 
 ## 4. Trigger
 
@@ -107,7 +132,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Seiten veralten, wenn sich Ports oder Zustände ändern. — **Ausgang:** bei Closure.
+- Die Seiten veralten, wenn sich Ports oder Zustände ändern. — **Ausgang:** bei Closure; vorab entschieden:
+  akzeptiertes Negativ. Ein Gate für die Zustandsmengen läge außer Verhältnis zu einer Seite, die verlinkt statt
+  wiederholt; Träger ist Schritt 7 des Workflows (`AGENTS.md` §6) und das Review des Slice, der einen Port oder
+  Zustand ändert. Trigger: Ein Review findet eine Zeile der Seiten gegen die Spezifikation veraltet.
+
+**Entscheidung des Architekten, 2026-12-03** (Plan gegen Spezifikation, Lastenheft und ADRs gelesen, vor dem Code):
+
+- Der Bezug trägt: Die Spezifikation führt Zustände, Übergänge, Ports, Fehlercodes und Metriken zu den fünf
+  Auftragsarten (§1). Keine Spec-Festlegung, keine ADR, kein neuer Pflichtfall: Die Seiten legen nichts fest, und
+  die Handlungen, die sie nennen, laufen über Ports mit Deny-by-default und Audit. Es entsteht keine Grenze und keine
+  Bedrohung; die Kennungen `THR-080` bis `THR-089`, `SEC-102` bis `SEC-110`, `E2E-053` bis `E2E-055` und die ADR-Nummern
+  `0085` und `0086` bleiben ungenutzt.
+- Die Rückführungen aus §4 sind nicht eingetreten: Die Seiten brauchen keine Angabe, die die Spezifikation nicht trägt,
+  und sie widerspricht sich zu keinem Zustand. Drei Stellen, an denen die Spezifikation **nichts** führt, sagt die Seite
+  als Ist-Zustand; jede ist ein akzeptiertes Negativ ohne eigene Folgepflicht, weil kein Lastenheft-Kriterium mehr
+  verlangt
+  ([LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) fordert Export, nicht je
+  Warteschlange eine Metrik) und die Seite den Befund trägt:
+  - Aktivierungsauftrag: kein Zustand, keine Sicht, keine Entscheidung (`ActivationJob` führt `completed` und
+    `cursor`); der Worker setzt nach einem Abbruch fort.
+  - Prozessinstanz in `FAILED`: Endzustand; `ProcessInstanceQueryPort` liest nur.
+  - Quarantäne von Provisionierungsaufträgen: kein Zähler nach `SPEC-490` (er zählt Neuberechnungsaufträge); die
+    Metrik für Sperraufträge trägt `wave-005-iam` (Zeile der Roadmap, Befund M-8 aus `slice-015`).
+  Trigger für alle drei: Ein Betreiber meldet einen Rückstand, den er ohne Sicht nicht findet.
+- Die Zustellung kennt keine Quarantäne: Nichts wird verworfen, ein Signal gibt `blf.events.delivery.failed`
+  (`SPEC-492` Nr. 3 d) und e)). Die Seite sagt das so und nennt keinen Entscheidungsweg.
+- Aussagen aus `Proposed`-ADRs stehen in den Seiten nur, soweit die Spezifikation sie trägt; keine Ordnung von
+  Paketversionen (`SPEC-004` l), `SPEC-463`).
 
 ## 7. Closure-Notiz
 
