@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-452`, `SPEC-144`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-032.
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.
 
