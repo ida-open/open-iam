@@ -101,8 +101,10 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
 - Gelesen, nicht aufgenommen, Aufzählung oder Verweis ohne eigene Festlegung: SPEC-057 (Prüffälle SEC-84, SEC-85),
   SPEC-113 (Risikoregister), SPEC-110 (Artefaktmatrix), SPEC-150 (Artefaktliste), SPEC-155, SPEC-234, SPEC-242,
   SPEC-279, SPEC-280 (Rückverfolgung), SPEC-307, SPEC-357 (`location`, Verweis auf SPEC-506), SPEC-141, SPEC-500
-  (Vertragsfall `SRC-CT-02`), die Verfeinerungen zu [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle)
-  und [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) (verweisen auf SPEC-505 bis SPEC-509).
+  (Vertragsfall `SRC-CT-02`) und die Verfeinerungen zu
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) und
+  [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), die auf SPEC-505
+  bis SPEC-509 verweisen.
 - `spec/architecture.md`: ARC-113 und ARC-114 sind aufgenommen; ARC-017, ARC-099 und die Diagramme nennen
   SuccessFactors in einer Aufzählung.
 - Die Abschnitte der Historie (Nr. 19) nennen SuccessFactors als Protokoll und sind keine Stelle.
