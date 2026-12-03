@@ -63,6 +63,7 @@ Closure-Notiz von `wave-010-durchstich`.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/reviews/2026-12-03-slice-103-nachschau.md` | neu | ein Bericht in zwei Teilen (Schlussfassung `slice-035`, Korrektur `slice-037`) nach `.harness/skills/reviewer.md`, eigener Kontext |
+| `docs/reviews/2026-12-03-slice-103-nachschau-folgelauf.md` | neu | Folgelauf nach dem Start-Trigger (§4): Ausgang der Befunde an den Stellen von `slice-101` und `slice-102`, ihre Nacharbeit nach der Verifikation, `spec/architecture.md` |
 | `docs/plan/planning/observations/BEO-ALL/` | update | zwei Dateien `evidence/`: `empfehlung-auf-ungepruefter-annahme/evidence/slice-037.md`, `korrektur-erzeugt-neue-luecke/evidence/slice-038.md` |
 
 ## 4. Trigger
