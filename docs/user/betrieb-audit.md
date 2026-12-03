@@ -43,15 +43,17 @@ Kompromittierung.
 **Anlass:** dauerhaft, ab dem ersten Mandanten.
 
 **Voraussetzungen:** ein [Observability-Adapter](komposition.md#telemetrie-und-protokoll-anbinden). Ohne ihn entfallen
-alle Metriken.
+die Metriken; dann steht jeder Prüfpunkt als Logeintrag `INFO` mit `tenant_id` (für die Installation `scope` gleich
+`installation`) und `sequence` im Protokoll (`System.Logger`), und jeder gescheiterte Versuch der Signatur als `WARN`.
 
 **Schritte:**
 
-1. Alarmieren Sie, wenn `blf.audit.checkpoint.age` (Sekunden seit dem jüngsten Prüfpunkt; Attribut `tenant_id`, für die
+1. Alarmieren Sie ohne Adapter auf den `WARN` der Signatur und auf das Ausbleiben des `INFO` je Intervall. Alarmieren
+   Sie sonst, wenn `blf.audit.checkpoint.age` (Sekunden seit dem jüngsten Prüfpunkt; Attribut `tenant_id`, für die
    Installation `scope` = `installation`) das Intervall `AUDIT_CHAIN_SIGNING_INTERVAL` überschreitet (Voreinstellung
    24 h, höchstens 24 h; ein größerer Wert ist `AUDIT_CONFIGURATION_INVALID`).
-2. Halten Sie je Mandant und für die Installation die letzte Nummer aus `blf.audit.checkpoint` (Attribut `sequence`)
-   **außerhalb der Datenhaltung** fest. Sie brauchen sie bei der Prüfung und beim
+2. Halten Sie je Mandant und für die Installation die letzte Nummer aus `blf.audit.checkpoint` bzw. dem Logeintrag
+   (Attribut `sequence`) **außerhalb der Datenhaltung** fest. Sie brauchen sie bei der Prüfung und beim
    [Restore](betrieb-restore.md#datenhaltung-wiederherstellen).
 
 **Erfolg:** Das Alter bleibt unter dem Intervall, und die Nummer steigt.

@@ -519,7 +519,7 @@ Ohne Regel des Modells darf sie niemand.
 | `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten, zusätzlich zu `object.read` | Quellobjekt | [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) |
 | `pseudonymization.run.resume` | Lauf der Pseudonymisierung aus der Quarantäne wiederaufnehmen | mandantenweit | [Läufe](pseudonymisierung.md#die-läufe-verfolgen-und-wiederaufnehmen) |
 | `process.read` | Status der Prozessinstanzen lesen und auflisten | mandantenweit | [Prozesse](komposition.md#prozesse-ausführen) |
-| `recalculation.resume` | Neuberechnungsaufträge auflisten und aus der Quarantäne wiederaufnehmen | Objekt des Auftrags | [Neuberechnungen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen) |
+| `recalculation.resume` | Neuberechnungsaufträge auflisten und aus der Quarantäne wiederaufnehmen, zusätzlich zu `object.read` | Objekt des Auftrags | [Neuberechnungen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen) |
 
 Keine der fünf ist eine entscheidende Handlung. Über Aufträge entscheidet `provisioning.order.decide` am Quellobjekt,
 zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).

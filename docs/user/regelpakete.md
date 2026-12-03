@@ -106,7 +106,9 @@ verschieden und gehören verschiedenen Personen. Sie kennen `INSTALLATION_ID` un
 **Grenzen:** Eine Unterschrift gilt nur für ihre Rolle, die genannte Installation und den genannten Mandanten. Ein
 geänderter Inhalt braucht neue Unterschriften; wurde die `version` schon aktiviert, auch eine neue `version`. Aktiviert
 wird nur, solange beide Schlüssel gültig sind. Scheitert die Prüfung eines gespeicherten Stands beim Laden, steht jeder
-abgewiesene Vorgang als `RULE_PACKAGE_CHANGE` mit `LOADED` und `REJECTED` im Audit.
+abgewiesene Vorgang als `RULE_PACKAGE_CHANGE` mit `LOADED` und `REJECTED` im Audit, **ohne Obergrenze**: Ein
+veränderter gespeicherter Stand füllt das Audit mit jedem Aufruf. Wer ihn verändern kann, schreibt in die Datenhaltung;
+begrenzen Sie diesen Zugriff und die Rate der Aufrufe.
 
 ## Prüfen, was Regeln zu einer Änderung sagen
 

@@ -311,7 +311,14 @@ Ein später angemeldeter Verbraucher erhält bereits zugestellte Ereignisse nich
   Prozesse, binden alle Instanzen den Prozesskern ein.
 - Ein Verbraucher, der dauerhaft nicht annimmt, hält die Prozessinstanzen nicht auf. Überwachen Sie
   `blf.events.delivery.failed` und die Warnungen im Protokoll: Solange er nicht annimmt, bleiben die Ereignisse offen,
-  und andere Verbraucher können sie erneut erhalten.
+  und andere Verbraucher können sie erneut erhalten. **Das Framework setzt keine Obergrenze und verwirft nichts:** Die
+  offenen Ereignisse wachsen mit der Zeit, bis der Verbraucher annimmt. Alarmieren Sie auf den Zähler.
+- **Ihr Verbraucher erhält die Ereignisse aller Mandanten**, ohne Sicherheitskontext. Jede Nachricht trägt `tenantId`,
+  keine Attributwerte und keine Urheber. Er läuft als Code Ihrer Anwendung in derselben JVM; trennen Sie nach Mandant
+  in Ihrem Code.
+- Das Framework hält je verarbeitetem Ereignis einen Eintrag der erwarteten Ereignisse, ohne Inhalt, mit den auslösenden
+  Personen, für `EVENT_CAUSES_RETENTION` (Voreinstellung 30 Tage). Der Bestand wächst mit der Zahl der Ereignisse je
+  Frist; bemessen Sie Datenhaltung und Frist danach.
 - **Nutzt die Installation einen Broker**, stellt kein Prozess im Prozess zu, auch keiner ohne Adapter; er warnt im
   Protokoll, und die Ereignisse bleiben für den Broker liegen. Genutzt ist er, sobald `initialize` eines Prozesses mit
   Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, und auch dann, wenn Ihre Anwendung erst
@@ -556,6 +563,11 @@ Korrelationskennung. Sie brauchen
 [`process.read`](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung);
 das betroffene Objekt nennt die Antwort nur, wenn Sie es lesen dürfen.
 
+**Die Korrelationskennung ist keine Berechtigung:** Eine Instanz wartet auf Ereignisse mit ihrer Kennung. Wer im
+Mandanten ein Ereignis des erwarteten Typs auslösen darf und die Kennung kennt, erfüllt den Warteschritt; die Kennung
+steht in der Sicht auf die Instanz, im Audit und im Protokoll. Ein Ereignis eines anderen Mandanten zählt nie. Die
+auslösende Person geht in die Urheber der Instanz ein.
+
 **Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
 `PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`.
 
@@ -569,7 +581,8 @@ Instanzen. **Gegen Code im selben Prozess ist die Fortsetzung nicht geschützt:*
 `blf.recalculation.quarantined` zählt solche Aufträge.
 
 **Voraussetzungen:** Sie dürfen `recalculation.resume` am Objekt des Auftrags
-([Aktionen](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung)).
+([Aktionen](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung)) und das Objekt
+lesen (`object.read`); ohne Leserecht fehlt der Auftrag in `list`, und `resume` ist `ACCESS_DENIED`.
 
 **Schritte (`RecalculationJobPort`):**
 
@@ -578,6 +591,9 @@ Instanzen. **Gegen Code im selben Prozess ist die Fortsetzung nicht geschützt:*
 3. Nehmen Sie den Auftrag mit `resume` und einer `commandId` wieder auf.
 
 **Erfolg:** Der Auftrag steht wieder an, mit zurückgesetztem Versuchszähler; die Wiederaufnahme steht im Audit.
+
+**Grenze:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
+Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
 
 **Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag),
 `RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`). Verwerfen lässt sich ein Auftrag nicht.
@@ -597,7 +613,8 @@ selbst darauf alarmieren. Eine nicht absicherbare Verbindung behandeln Sie nach 
 
 **Ohne Adapter** ist der Port nicht verlangt: Logeinträge gehen an `System.Logger` des JDK, **Metriken und Spans
 entfallen**, ein mitgeführter Trace-Kontext wird weitergegeben. Alle Alarme dieser Anleitungen auf Metriken wirken dann
-nicht.
+nicht. Die Prüfpunkte der Audit-Kette stehen dann als Logeintrag
+([Prüfpunkte überwachen](betrieb-audit.md#die-prüfpunkte-überwachen)).
 
 **Grenzen:** Telemetrie verändert kein fachliches Ergebnis; ein nicht erreichbarer Empfänger blockiert nichts, und bei
 Überlauf wird verworfen. Audit-Ereignisse laufen nie über diesen Port.

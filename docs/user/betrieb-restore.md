@@ -175,9 +175,9 @@ getrennt zurückholen.
 1. Stellen Sie die Datenhaltung aus der Sicherung wieder her, **nicht** die Ablage.
 2. Stellen Sie sicher, dass die Ablage lesbar ist. Ohne sie bedient das Framework nichts.
 3. Halten Sie je Mandant und für die Installation die letzte bekannte Nummer des Audit-Prüfpunkts bereit (Metrik
-   `blf.audit.checkpoint`); damit wird die Lücke genau ausgewiesen. Ohne sie wählt das Framework die neue Nummer aus
-   `restoredAt` so hoch, dass die Lücke alle verlorenen Nummern umfasst; nennen Sie dann bei jeder späteren Prüfung die
-   jüngste Nummer aus der Metrik.
+   `blf.audit.checkpoint` oder Logeintrag); damit wird die Lücke genau ausgewiesen. Ohne sie wählt das Framework die
+   neue Nummer aus `restoredAt` so hoch, dass die Lücke alle verlorenen Nummern umfasst; nennen Sie dann bei jeder
+   späteren Prüfung die jüngste Nummer aus der Metrik oder dem Logeintrag.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
    `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
