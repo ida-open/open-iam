@@ -1165,7 +1165,7 @@ sequenceDiagram
 
 ## Security Architecture und Threat Modeling
 
-Assets (A-01 bis A-18), Trust Boundaries (TB-01 bis TB-15) und Datenflüsse (DF-01 bis DF-24) sind in
+Assets (A-01 bis A-20), Trust Boundaries (TB-01 bis TB-18) und Datenflüsse (DF-01 bis DF-29) sind in
 [SPEC-112](specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries) und
 [SPEC-115](specification.md#spec-115--supply-chain-flüsse-und-risikoregister) definiert; diese Sicht führt sie nicht
 ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der Spezifikation. TB-07 ist keine Prozessisolierung
@@ -1184,8 +1184,13 @@ flowchart LR
     C -->|"DF-05 (TB-04)"| D[("ARC-013 Persistenz: gemeinsame Tabellen, ARC-072 erzwingt tenant_id")]
     C -->|"DF-05 (TB-04)"| AU["ARC-056 Audit-Komponente: Kette des Mandanten"]
     AU -->|"DF-05 (TB-04)"| D
+    AU -->|"DF-29 (TB-18)"| KP["Schlüsselverwaltung der Prüfpunkte (AuditKeyProvider)"]
+    C -->|"DF-28 (TB-17)"| OT["ARC-058 Observability-Port, Adapter zum ARC-012 Collector"]
     D -->|"DF-06 (TB-04)"| WK["ARC-007 Worker"]
+    D -->|"DF-06 (TB-04)"| RLY["ARC-057 Outbox-Relay"]
+    RLY -->|"DF-26 (TB-07), nur ohne Messaging-Adapter"| LC["Verbraucher der Komposition (LocalEventConsumer)"]
     WK --> W["ARC-004 Prozess, ARC-005 Provisioning"]
+    W <-->|"DF-27 (TB-16)"| WE["ARC-015 Workflow Engine"]
     W --> PT["ARC-049 Provisionierungs-Port"]
     PT --> CN["ARC-050 bis ARC-054, ARC-074, ARC-114 Connector"]
     CN -->|"DF-07 (TB-05)"| T["ARC-017 Zielsystem"]
@@ -1212,6 +1217,12 @@ Anwendung kommt TB-06 für Netzwerk- und Brokergrenzen hinzu. Die Mandantengrenz
 sondern eine Prüfung im Use Case ([`ARC-071`](#arc-071)) und eine Bedingung in jedem Zugriff der Persistenz
 ([`ARC-072`](#arc-072)); sie liegt innerhalb von TB-04. DF-21 trägt Personendaten, deren Werte das Framework als
 unvertraut prüft. TB-14 betrifft eine eigene Umsetzung der Policy, auch außerhalb des Prozesses.
+
+DF-26 gibt es nur ohne Messaging-Adapter: Der Verbraucher ist Code der Anwendung in der gemeinsamen JVM (TB-07), die
+Hülle trägt die Mandantenkennung, keine Attributwerte und keine Urheber, einen Sicherheitskontext trägt sie nicht.
+DF-27 bis DF-29 führen aus dem Framework zu Systemen des Betreibers (Workflow-Engine, Collector, Schlüsselverwaltung der
+Prüfpunkte); an die Engine gehen allein Kennungen (`ProcessExecutionRef`), an den Collector Signale mit Kennungen und
+an die Schlüsselverwaltung die zu signierenden Bytes.
 
 ### Data Flow Diagram — Betrieb mit Messaging-Adapter
 

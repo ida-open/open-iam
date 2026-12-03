@@ -576,7 +576,8 @@ RecalculationJobPage   { items[] RecalculationJobView, nextCursor?, restrictedTo
 ```
 
 1. **Berechtigung** (Deny-by-default, SPEC-383): `list` und `resume` verlangen je Auftrag `recalculation.resume` am
-   Objekt des Auftrags. Jeder Aufruf wirkt allein im Mandanten des Sicherheitskontexts.
+   Objekt des Auftrags, zusätzlich zu `object.read` an diesem Objekt. Jeder Aufruf wirkt allein im Mandanten des
+   Sicherheitskontexts.
 2. **`list`:** Alle genannten Angaben des Filters gelten zugleich. Geliefert wird aufsteigend nach `jobId`, höchstens
    `limit` erlaubte Aufträge (SPEC-288), mit `nextCursor` allein, wenn ein weiterer erlaubter folgt. Nicht erlaubte
    fehlen, dann ist `restrictedToReadable` wahr. Die Sicht führt weder Ursachen noch `causes` noch Werte.
@@ -588,7 +589,7 @@ RecalculationJobPage   { items[] RecalculationJobView, nextCursor?, restrictedTo
    `COMMAND_ID_CONFLICT`, `SCHEMA_VALIDATION_FAILED`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`,
    `PERSISTENCE_UNAVAILABLE`.
 5. **Rückstand:** Die Zahl der Aufträge in `QUARANTINED` führt die Metrik nach SPEC-490.
-6. **Nachweis:** E2E-038 (SPEC-085).
+6. **Nachweis:** E2E-038 (SPEC-085), SEC-93 und SEC-94 (SPEC-057).
 
 ### SPEC-005 — Prozessdefinition
 `ProcessDefinition { id, trigger, steps, retryPolicy, timeoutPolicy }` mit geschlossener Menge erlaubter Step-Typen
@@ -1701,7 +1702,7 @@ ist die einzige Definition des Sicherheitskontexts (SPEC-092 verweist darauf).
     128; gleich sind zwei Kennungen allein bei gleicher Zeichenfolge.
   - Alle Instanzen einer Installation führen denselben Wert; das Framework vergleicht ihn nicht. Weicht er ab, weist
     eine Instanz Aufrufe ab, die eine andere annimmt.
-  - Nachweis: E2E-039 und E2E-046 (SPEC-085).
+  - Nachweis: E2E-039 und E2E-046 (SPEC-085), SEC-90 (SPEC-057).
 
 ### SPEC-300 — Mandantenkontext und Isolation
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
@@ -2340,15 +2341,19 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - e) Das Framework meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribute `tenant_id`
      und `sequence`, keine Ereignisinhalte; SPEC-130, SPEC-132); diese Meldung liegt außerhalb der Audit-Datenhaltung
      und ist die Quelle
-     für `lastKnownSequence` (Nr. 4).
+     für `lastKnownSequence` (Nr. 4). Zugleich entsteht je Prüfpunkt ein Logeintrag der Stufe `INFO` mit `tenant_id`
+     (für die Kette der Installation `scope` gleich `installation`) und `sequence` (SPEC-128); ohne
+     Observability-Adapter geht er an `System.Logger` (SPEC-455 Nr. 5) und ist dann die Quelle für
+     `lastKnownSequence`. Nachweis: SEC-97 (SPEC-057).
 3. **Zeitpunkt und Signaturausfall:** Ein Prüfpunkt je Mandant entsteht im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL`
    (SPEC-193, höchstens 24 h), bei jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore. Fällt die Signatur zum
    Fälligkeitszeitpunkt aus (Schlüssel nicht erreichbar), laufen die Appends weiter; das Framework wiederholt die
    Signatur im Abstand `AUDIT_CHECKPOINT_RETRY` (SPEC-223), bis sie gelingt, meldet den Ausfall als Befund und über die
    Metrik `blf.audit.checkpoint.age` (Sekunden seit dem jüngsten Prüfpunkt, Attribut `tenant_id`; Alarm bei
-   Überschreiten des Intervalls), und der nachgeholte Prüfpunkt deckt das Fenster ab, das die Prüfung als
-   `CHECKPOINT_OVERDUE` ausweist. Nicht erreichbar ist auch der Schlüssel eines Mandanten, den der Betreiber noch nicht
-   angelegt hat (Nr. 6 b)); die Schlüssel anderer Mandanten ersetzen ihn nie.
+   Überschreiten des Intervalls) und, je gescheitertem Versuch, über einen Logeintrag der Stufe `WARN` mit `tenant_id`
+   bzw. `scope` ohne Schlüsselmaterial und ohne Text der Ausnahme (SPEC-128), und der nachgeholte Prüfpunkt deckt das
+   Fenster ab, das die Prüfung als `CHECKPOINT_OVERDUE` ausweist. Nicht erreichbar ist auch der Schlüssel eines
+   Mandanten, den der Betreiber noch nicht angelegt hat (Nr. 6 b)); die Schlüssel anderer Mandanten ersetzen ihn nie.
    Ein Lauf des Aufbewahrungsverfahrens entfernt bei nicht erreichbarem Schlüssel nichts und endet mit dem Befund
    `CHECKPOINT_SIGNING_UNAVAILABLE`.
    Bei einem Mandanten in `DELETED` entsteht der letzte Prüfpunkt mit dem Löschlauf (SPEC-301 Nr. 5 c)); danach gibt es
@@ -2407,7 +2412,7 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
    - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
      Abschlusses der Wiederherstellung, `fromSequence` ist r + 1 und `toSequence` ist `lastKnownSequence`, soweit
-     angegeben (der Betreiber nimmt sie aus der Metrik nach Nr. 2), sonst n - 1 mit n nach (d).
+     angegeben (der Betreiber nimmt sie aus der Metrik oder dem Logeintrag nach Nr. 2), sonst n - 1 mit n nach (d).
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
      Kopf `headAuditId`, keine Inhalte).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
@@ -2509,8 +2514,8 @@ der Installation (Nr. 6).
    `AuditRecovery.recordInstallationRestore(restoreId, lastKnownSequence?)` wirken wie die Operationen nach SPEC-222
    Nr. 4 und
    Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und nennt sie im Befund.
-   Die Metriken `blf.audit.checkpoint` und `blf.audit.checkpoint.age` tragen für sie das Attribut `scope` =
-   `installation` statt `tenant_id`.
+   Die Metriken `blf.audit.checkpoint` und `blf.audit.checkpoint.age` und die Logeinträge nach SPEC-222 Nr. 2 e) und
+   Nr. 3 tragen für sie das Attribut `scope` = `installation` statt `tenant_id`.
 5. **Nicht betroffen:** Löschen und Sperren eines Mandanten (SPEC-301) lassen diese Kette unberührt; `tenant.manage`
    liest sie nicht.
 6. **Ereignisse** neben denen der Kette selbst (Prüfpunkte, Aufbewahrung, Restore): zum Modell der Installation
@@ -2652,7 +2657,7 @@ ProcessInstancePage   { items[] ProcessInstanceView, nextCursor? }
    (SPEC-288). Sie ändert nichts und ist nicht auditiert.
 4. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `SCHEMA_VALIDATION_FAILED`,
    `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`.
-5. **Nachweis:** E2E-040 (SPEC-085).
+5. **Nachweis:** E2E-040 (SPEC-085), SEC-93 (SPEC-057).
 
 ### SPEC-125 — Relationen und Löschen
 `RelationInstance { tenantId, relationId, relationTypeId, sourceId, targetId, version }` mit eigener Identität:
@@ -3378,7 +3383,7 @@ für eine nicht vorhandene Kennung `ALL_OF_TYPE`, als Vorbedingung einer Auswahl
 | `rulepackage.submit`, `rulepackage.activate` | Übergabe und Aktivierung eines Regelpakets (SPEC-041 g)); bei Modellen nach SPEC-384 Nr. 6 | `T` |
 | `policy.model.simulate` | `checkModel`, `simulate` (SPEC-387) | `T` |
 | `policy.query` | Berechtigungsabfragen über andere (SPEC-387) | `O` |
-| `recalculation.resume` | Neuberechnungsaufträge auflisten und `ResumeRecalculationJob` (SPEC-004, SPEC-489) | `O` des Auftrags |
+| `recalculation.resume` | Neuberechnungsaufträge auflisten und `ResumeRecalculationJob` (SPEC-004, SPEC-489), zusätzlich zu `object.read` | `O` des Auftrags |
 | `process.read` | Prozessinstanzen lesen und auflisten (SPEC-491) | `T` |
 | `calculated.value.read` | unbestimmte Werte auflisten und Vorschau (SPEC-403) | `O` mit `attributeId` |
 | `calculated.value.confirm` (`E`) | unbestimmten Wert bestätigen (SPEC-403) | `O` mit `attributeId` |
@@ -4310,8 +4315,8 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_id`, `tenant_id` (wo der Aufruf einen
 Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei Entscheidungen der Policy `action`,
 `outcome` und `code`, bei einem gescheiterten Zustellversuch im Prozess `consumer`, `event_id` und `event_type`
-(SPEC-492 Nr. 3 e)). Logeinträge, Spans und Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens
-und keine Secrets (SPEC-119 Nr. 6).
+(SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)). Logeinträge, Spans und
+Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6).
 
 ### SPEC-129 — Transportabbildung der Fehlercodes
 Der Kern liefert den Fehlercode und ist transportfrei. Die folgenden HTTP-Status gelten ausschließlich für den
@@ -5652,7 +5657,7 @@ LocalEventConsumer {                            // Vertrag in blf-api
        entstand, kann zusätzlich im Prozess zugestellt werden (Nr. 3 c)).
      - Voraussetzung des Betreibers: Alle Instanzen laufen ohne Messaging-Adapter (Nr. 3 g)). Das Framework prüft es
        nicht; versendet ein Prozess mit Adapter weiter, stellen die übrigen im Prozess zu, und Zeilen gehen doppelt.
-8. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047 und E2E-048 (SPEC-085), SEC-86 (SPEC-057).
+8. **Nachweis:** E2E-016, E2E-041, E2E-044, E2E-045, E2E-047 und E2E-048 (SPEC-085), SEC-86 bis SEC-89 (SPEC-057).
 
 ### SPEC-430 — Messaging-Adapter für Apache Kafka
 Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
@@ -7460,15 +7465,16 @@ echten Adapter aus;
   Quellen, Kontoübernahme, Bindungen) und `SEC-46` bis `SEC-61` (Berechtigungsmodell, Abfragen, Prozesse und
   Selbstzuweisung) sowie `SEC-62` bis `SEC-65`, `SEC-67` bis `SEC-70` (Stufen, Vertretung, Bestellkatalog, Ablage,
   Zugriffe und Initialisierung) und `SEC-73` sowie `SEC-75` bis `SEC-79` (Gleichheitsauswahl, Funktionstrennung je
-  Person, eigene Aufträge, Gesperrte, `commandId`, Auswertungen) sowie `SEC-81` (Mehrnutzer- und Service-Account-Rechte)
-  und `SEC-83` (Verweisfunktionen) laufen in der
-  Basiskomposition und in jeder weiteren Komposition der Referenzanwendung;
+  Person, eigene Aufträge, Gesperrte, `commandId`, Auswertungen) sowie `SEC-81` (Mehrnutzer- und
+  Service-Account-Rechte), `SEC-83` (Verweisfunktionen) und `SEC-90` bis `SEC-98` (Korrelationskennung, vorgemerkte und
+  erwartete Ereignisse, Lesewege, Wiederaufnahme, Prozess-Adapter, Telemetrie und Schlüssel der Prüfpunkte) laufen in
+  der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung;
 - b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27`, `SEC-30`, `SEC-80` und `SEC-82` für
   den OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
 - c) `SEC-07`, `SEC-08`, `SEC-66` und `SEC-72` sind für jede weitere Komposition der Referenzanwendung (`distributed`)
-  verpflichtend, `SEC-86` ebenso; `SEC-71`, `SEC-72`, `SEC-08` und `SEC-17` für die Verbindung `broker` laufen
-  außerdem je Messaging-Adapter an seinem Testaufbau (SPEC-307); `SEC-10` ist ein Supply-Chain-/Architekturreview für
-  die gemeinsame JVM mit prüfbarem Nachweis, **kein technisch durchführbarer Sandbox-Escape-Test**.
+  verpflichtend, `SEC-86` und `SEC-89` ebenso; `SEC-71`, `SEC-72`, `SEC-08` und `SEC-17` für die Verbindung `broker`
+  laufen außerdem je Messaging-Adapter an seinem Testaufbau (SPEC-307); `SEC-10` ist ein Supply-Chain-/Architekturreview
+  für die gemeinsame JVM mit prüfbarem Nachweis, **kein technisch durchführbarer Sandbox-Escape-Test**.
 - d) Für die Basiskomposition wird Replay/Idempotenz zusätzlich im Rahmen von `SEC-07E` auf lokaler Outbox/Worker-Ebene
   geprüft.
 - e) `SEC-12` prüft die Mandantentrennung in einer Installation mit mehreren Mandanten (SPEC-300) und `SEC-31` die
@@ -7477,6 +7483,8 @@ echten Adapter aus;
 - g) `SEC-74` läuft allein an seinem Testaufbau (SPEC-057): Er braucht einen Driving Adapter, der den Mandanten nicht
   aus einem verifizierten Claim nimmt (SPEC-300 Nr. 2 c)). Ein Driving Adapter einer Komposition, der ihn so nimmt,
   besteht zusätzlich `ISO-08`, jeder, der Principals eines Ausstellers annimmt, `ISO-09` (SPEC-299 Nr. 2 b)).
+- h) `SEC-87` und `SEC-88` (Zustellung im Prozess) laufen allein in der Basiskomposition: Nur ohne Messaging-Adapter
+  gibt es diese Zustellung (SPEC-492).
 
 ### SPEC-054 — Gate-Stufen und Exit-Codes
 
@@ -7630,6 +7638,18 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-84 | THR-061 | SuccessFactors-Quelle: Folgeseite und Weiterleitung auf fremden Host, fehlende Folgeseite, Antwort ohne bestätigte Seitenfolge, fremde `companyId` in der Bindung, Aufruf ohne TLS und ohne gültiges Token; Suche nach Token, Schlüssel und Antworttexten in Logs und Audit (`SF-E2E-002`, `SF-E2E-004`, `SF-E2E-005`); Betreiberanleitung ohne die Bindung des OAuth-Clients | Keine Zugangsdaten an fremde Gegenstellen, kein Teilbestand, `SOURCE_UNAVAILABLE`; keine Funde | beide |
 | SEC-85 | THR-062 | SuccessFactors-Ziel: Abbildungen auf gesperrte Objekte und Felder, Kreislauf auf beiden Seiten, Abgleichsmerkmal ohne bzw. mit zwei Personen, fehlende Übernahme, Lebenszyklus bis zum Löschen; Journal aller Schreibaufrufe (`SF-E2E-006` bis `SF-E2E-012`, `SF-E2E-014`, `SF-E2E-015`) | Abweisung mit Code; nie `purgeType`, `operation`, `PUT`, `upsert` auf `User`; keine Anlage, Deaktivierung, Löschung | beide |
 | SEC-86 | THR-063 | Rückkehr zur Zustellung im Prozess missbrauchen: ein Principal mit jeder Berechtigung und der Systemrolle `security-officer` über jeden Driving Port, Command, jede Konfiguration und jedes Ereignis; `initialize` mit der Angabe ohne Begründung, mit Freitext, mit gebundenem Messaging-Adapter, ohne `INSTALLATION_ID`; die Angabe bei einer Installation ohne Merkmal | Merkmal besteht unverändert, `MESSAGING_CONFIGURATION_INVALID` bzw. `INSTALLATION_CONFIGURATION_INVALID`, kein `MESSAGING_DELIVERY_RETURN`, keine Zeile als zugestellt geführt; ohne Merkmal `NONE_RECORDED` ohne Ereignis | `distributed` |
+| SEC-87 | THR-064 | Zwei Mandanten A und B, je eine Änderung an einem Objekt mit einem Attribut, das einen Canary trägt, und ein Command eines Principals; ein Verbraucher, der den Typ anmeldet, und einer, der einen anderen Typ anmeldet | Der erste erhält beide Ereignisse mit der `tenantId` der jeweiligen Zeile, `messageId`, Trace-Kontext und `body` byte-gleich wie in der Zeile; weder Canary noch Pseudonym noch Urheber (`causes`, `actors`) in Hülle und `body`; der zweite erhält keines (SPEC-492 Nr. 1 und Nr. 2) | embedded |
+| SEC-88 | THR-065 | Verbraucher A liefert dauerhaft `RETRY`, Verbraucher B nimmt an; Zeilen zweier Mandanten und eine wartende Instanz | Jede Zeile bleibt ohne `sentAt` und mit Inhalt, nichts wird verworfen, A erhält sie erneut mit Backoff; B erhält jede Zeile, die Instanz läuft weiter; `blf.events.delivery.failed` mit `consumer` A steigt je Versuch, je ein `WARN` mit `consumer`, `event_id`, `event_type`, `tenant_id` und `correlation_id`, ohne Inhalt und ohne Text der Ausnahme; nach der Annahme durch A entsteht `sentAt` | embedded |
+| SEC-89 | THR-066 | Installation ohne Broker; Prozess P ohne Adapter mit angemeldetem Verbraucher läuft; ein Prozess M mit Adapter initialisiert erfolgreich; Änderung in P; danach ein Prozess R ohne Adapter mit der Angabe der Rückkehr (SPEC-492 Nr. 7 e)) und eine weitere Änderung in P | Nach M ruft P keinen Verbraucher, setzt weder `handledAt` noch `sentAt` und protokolliert `WARN`, die Zeilen bleiben für den Broker; nach R stellt P im Prozess zu, im Audit der Installation steht `MESSAGING_DELIVERY_RETURN`, und die Zeile ohne `sentAt` aus der Zeit davor erhält der Broker nie | distributed |
+| SEC-90 | THR-067 | Initialisierung mit und ohne `CORRELATION_ID_TOKEN_MAX_LENGTH`; Commands mit einer Kennung außerhalb der Form (Leerzeichen, `@`, länger als die Höchstlänge) und mit einer, die ihr genügt | Außerhalb der Form `SCHEMA_VALIDATION_FAILED` ohne Mutation, Outbox und Audit, der Wert in keinem Log; ohne Festlegung gelingt allein die UUID; mit Festlegung gelingt die Kennung der Form, byte-gleich in Ereignis, Audit und Instanz (SPEC-042 h)) | beide |
+| SEC-91 | THR-068 | Instanz I im Mandanten A wartet mit der Kennung K auf einen Ereignistyp X: (a) ein Command im Mandanten B mit der Kennung K, der X erzeugt; (b) ein Ereignis von X mit K, dessen `occurredAt` vor `triggerOccurredAt` liegt; (c) zwei Ereignisse von X mit K bei einem Warteschritt | (a) I wartet weiter, in A entsteht kein vorgemerkter Eintrag; (b) das Ereignis zählt nicht; (c) das früheste erfüllt den Schritt, das zweite erfüllt ihn nicht ein zweites Mal; die `causes` der Instanz nennen den Principal des zählenden Ereignisses (SPEC-462 Nr. 6, SPEC-386 Nr. 8 c)) | beide |
+| SEC-92 | THR-069 | Ereignisse ohne wartende Definition, mehrfach verarbeitet; steuerbare Uhr vor und nach `EVENT_CAUSES_RETENTION`; ein Mandant in `SUSPENDED`; danach die Anlage einer Instanz nach `expiresAt` | Je `eventId` genau ein Eintrag mit allein den Feldern von `ExpectedEvent` und `expiresAt` gleich Verarbeitung plus Frist; nach der Frist entfernt der Worker ihn, auch im gesperrten Mandanten; die später angelegte Instanz findet ihn nicht (SPEC-462 Nr. 6 c) bis f)) | beide |
+| SEC-93 | THR-070 | Principal ohne und mit `process.read` ruft `get` und `list` (auch für eine Instanz eines anderen Mandanten, eine unbekannte Kennung und eine Instanz zu einem Objekt ohne Leserecht); ohne und mit `schema.read` `analyzeDependencies`; mit `recalculation.resume` an einem Objekt ohne Leserecht und mit beidem `list` und `resume` | Ohne Recht `ACCESS_DENIED` ohne Wirkung, fremde und unbekannte Kennung `ACCESS_DENIED`; `subjectId` fehlt ohne Leserecht; kein Wert, Ausdruck, `causes` und kein vorgemerktes Ereignis in Sicht und Ergebnis; der Auftrag eines nicht lesbaren Objekts fehlt in `list` (`restrictedToReadable`), `resume` ist `ACCESS_DENIED` mit `RECALCULATION_DECISION` und `REJECTED`; mit den Rechten gelingt der Aufruf | beide |
+| SEC-94 | THR-071 | Ein Principal mit `recalculation.resume` nimmt einen Auftrag in `QUARANTINED` wieder auf, dessen Zurückschreiben einen Wert setzt, aus dem für einen der Urheber (auch den Entscheidenden) eine Erlaubnis folgt; Gegenprobe: derselbe Aufbau, dessen Wert keinem der Urheber nützt | Das Attribut erhält `UndeterminedValue` (`RecalculationBlock`), aus dem neuen und dem alten Wert folgt keine Erlaubnis, `RECALCULATION_DECISION` mit `RESUMED` steht im Audit; in der Gegenprobe wird der Wert geschrieben und der Auftrag ist `COMPLETED` (SPEC-004 f) und h), SPEC-386 Nr. 9 a)) | beide |
+| SEC-95 | THR-073 | Eine Test-Engine ruft `advance` für eine Instanz mit laufendem Backoff, mit laufendem Timer, ohne erwartetes Ereignis, doppelt und gleichzeitig, für eine unbekannte Kennung, für die eines gelöschten Mandanten und für die eines gesperrten; `wake` und `cancel` wiederholt; die Suche nach einem Driving Adapter, der `ProcessStepPort` anbietet | Früher oder doppelter Aufruf `WAIT` ohne Schritt, Versuch, Outbox und Audit; unbekannt und gelöscht `DONE`; gesperrt `WAIT` mit Backoff; gleichzeitige Aufrufe führen genau einen Schritt aus; wiederholtes `wake` und `cancel` ohne Folge; an die Engine gehen allein die Felder von `ProcessExecutionRef`; `ARCH-NEG-20` besteht (SPEC-454 Nr. 3, Nr. 4, Nr. 8 und Nr. 9) | beide |
+| SEC-96 | THR-074 | Canary als Attributwert, Token und Secret in Eingaben, die Spans, Metriken und Logeinträge erzeugen; Empfänger nicht erreichbar und Puffer voll (`OBS-CT-03`) | Der Canary steht in keinem exportierten Signal; keine Ausnahme, keine Blockade, kein verändertes fachliches Ergebnis, bei Überlauf wird verworfen; die Verbindung `otlp` gehört zu `SEC-17` (SPEC-455 Nr. 2 und Nr. 4) | beide |
+| SEC-97 | THR-075 | Ohne Observability-Adapter: Prüfpunkte je Mandant und für die Installation; Signaturausfall (Schlüssel nicht erreichbar, Fehlerinjektion SPEC-087) über zwei Wiederholungen, danach der Schlüssel wieder erreichbar; Kürzung des jüngsten Prüfpunkts und Prüfung mit der Nummer aus dem Log als `lastKnownSequence` | Je Prüfpunkt ein Logeintrag `INFO` mit `tenant_id` (für die Installation `scope` gleich `installation`) und `sequence` an `System.Logger`; je gescheiterter Signatur ein `WARN` ohne Schlüsselmaterial und ohne Text der Ausnahme; die Appends laufen weiter, der nachgeholte Prüfpunkt trägt die nächste Nummer, `CHECKPOINT_OVERDUE` ist `NOTICE`; die Kürzung ergibt `CHECKPOINT_NEWEST_MISSING` | beide |
+| SEC-98 | THR-076 | Ein Prüfpunkt in der Kette von A, signiert mit einem Schlüssel, dessen `keyId` allein der Bestand von B führt, und einer mit einer `keyId` von A und anderem Schlüssel; der Port wirft bei `sign` oder liefert einen leeren Bestand; `sign` für B und die Installation mit dem Bereich von A (`AKP-CT-02`) | Je Prüfpunkt `MANIPULATION` in der Kette von A (`CHECKPOINT_KEY_UNKNOWN` bzw. `CHECKPOINT_SIGNATURE_INVALID`); kein Prüfpunkt mit leerem Bestand oder ohne Signatur, die Appends laufen weiter, die Wiederholung folgt im Abstand `AUDIT_CHECKPOINT_RETRY`; das Aufbewahrungsverfahren entfernt nichts und endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`; `sign` für fremden Bereich wirft | beide |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -8004,7 +8024,7 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-035 | Snapshot-Vergleich (SPEC-255 Nr. 3): `List<String>` auf `List<Long>`; neuer und entfernter Typ; neue Relation mit `min` 0 und mit `min` 1; geänderter Zieltyp; `@Calculated` hinzugefügt und entfernt; Wechsel von nicht nullbar zu nullbar | Die beiden Listen haben verschiedene Versionskennungen und sind inkompatibel; neuer Typ, Relation mit `min` 0 und Wechsel zu nullbar kompatibel, alle übrigen inkompatibel, je mit `kind` | beide |
 | E2E-036 | Typdeklaration: Java-Record mit primitivem Feld ohne `@Required`, Instanz ohne diesen Wert; Typerweiterung mit einem Pflichtattribut | `SCHEMA_VALIDATION_FAILED` mit Attributpfad ohne Instanz, und der Snapshot führt das Feld als Pflicht; die Erweiterung ist `TYPE_REGISTRATION_INVALID` mit Feldpfad, kein Snapshot, die Initialisierung scheitert | beide |
 | E2E-037 | Introspection über `SchemaQueryPort` mit und ohne `schema.read`, auch für einen unbekannten Typ; `SnapshotComparator.compare` vor `initialize` | Alle Typen bzw. der Typ mit Version und Attributen; ohne Berechtigung `ACCESS_DENIED`; der unbekannte Typ ergibt nichts; der Vergleich liefert sein Ergebnis | beide |
-| E2E-038 | Neuberechnungsauftrag, dessen Verarbeitung bis `MAX_RECALC_ATTEMPTS` scheitert; `list` und `resume` über `RecalculationJobPort` ohne und mit `recalculation.resume`, ein zweites `resume` nach dem Abschluss, eine Kennung eines anderen Mandanten; Ursache beheben, wiederaufnehmen | Der Auftrag ist `QUARANTINED` und zählt in `blf.recalculation.quarantined`; ohne Berechtigung fehlt er in `list`, und `resume` ist `ACCESS_DENIED` mit `RECALCULATION_DECISION` `REJECTED`; mit Berechtigung `PENDING`, `RESUMED` und danach `COMPLETED` mit neuem Wert; `RECALCULATION_JOB_STATE_INVALID`; die fremde Kennung `ACCESS_DENIED` | beide |
+| E2E-038 | Neuberechnungsauftrag, dessen Verarbeitung bis `MAX_RECALC_ATTEMPTS` scheitert; `list` und `resume` über `RecalculationJobPort` ohne und mit `recalculation.resume`, mit ihm ohne Leserecht am Objekt, ein zweites `resume` nach dem Abschluss, eine Kennung eines anderen Mandanten; Ursache beheben, wiederaufnehmen | Der Auftrag ist `QUARANTINED` und zählt in `blf.recalculation.quarantined`; ohne Berechtigung und ohne Leserecht fehlt er in `list`, und `resume` ist `ACCESS_DENIED` mit `RECALCULATION_DECISION` `REJECTED`; mit Berechtigung `PENDING`, `RESUMED` und danach `COMPLETED` mit neuem Wert; `RECALCULATION_JOB_STATE_INVALID`; die fremde Kennung `ACCESS_DENIED` | beide |
 | E2E-039 | Ohne `CORRELATION_ID_TOKEN_MAX_LENGTH`: Command, `evaluate` und Gleichheitsauswahl mit einer Korrelationskennung, die keine UUID ist, im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Mutation, Outbox und Audit; der Wert steht in keinem Log | beide |
 | E2E-040 | Je eine Prozessinstanz in `RUNNING`, `COMPLETED`, `FAILED` und `ABORTED`; `get` und `list` mit Filtern über `ProcessInstanceQueryPort` ohne und mit `process.read`, ohne und mit Leserecht am Objekt; Instanz eines anderen Mandanten | Status, Schritt und Korrelationskennung wie gespeichert; ohne `process.read` und für die fremde Instanz `ACCESS_DENIED`; ohne Leserecht fehlt `subjectId` | beide |
 | E2E-041 | Ohne Messaging- und Prozess-Adapter: angemeldeter Verbraucher für `ObjectChanged.v2`; eine wartende Instanz; der Verbraucher liefert einmal `RETRY`, danach `ACKNOWLEDGE`; Abbruch nach dem Commit vor der Zustellung; ein Typ ohne Verbraucher; fällige Instanz nach Neustart; `BackgroundWorkPort` mit `EVENT_PROCESSING`, `EVENT_DELIVERY` und `PROCESS_STEP`; zweiter Aufbau mit Messaging-Adapter und angemeldetem Verbraucher | Hülle mit `tenantId`, `messageId` und `body` wie in der Zeile, ohne Urheber; nach `RETRY` und nach dem Neustart erneut zugestellt, bis `ACKNOWLEDGE` ohne `sentAt`, danach mit; ohne Verbraucher entsteht `sentAt`; die Zeilen entfallen nach der Frist; die wartende Instanz wird genau einmal fortgesetzt, die fällige ausgeführt; der zweite Aufbau scheitert mit `EVENT_CONFIGURATION_INVALID` | `embedded` |
@@ -9426,6 +9446,8 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | A-16 Bindungen des Betreibers (Orte, Gegenstellen, Verweise) | Integrität |
 | A-17 Berechtigungsmodelle mit Prüffällen und Rechtezähler | Integrität |
 | A-18 Löschprotokoll und dauerhafte Vermerke in der Ablage außerhalb der Datenhaltung | Integrität, Verfügbarkeit |
+| A-19 Signaturschlüssel und Schlüsselbestand der Audit-Prüfpunkte | Integrität, Authentizität, Verfügbarkeit |
+| A-20 Prozessinstanzen, vorgemerkte und erwartete Ereignisse | Integrität, Verfügbarkeit |
 
 | Boundary | Grenze | Gilt für |
 |---|---|---|
@@ -9442,6 +9464,9 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | TB-13 | Führende Quelle (Datei bzw. System) → Framework | Beide |
 | TB-14 | Use Case → eigene Umsetzung der Policy (auch außerhalb des Prozesses) | Beide |
 | TB-15 | Framework → Datenbank der Ablage außerhalb der Datenhaltung | Beide |
+| TB-16 | Prozess-Komponente ↔ Workflow-Engine (Prozess-Adapter: `wake`, `cancel`, Aufruf von `advance` durch die Engine) | Beide |
+| TB-17 | Framework → Observability-Adapter → Collector (OTLP: Spans, Metriken, Logeinträge) | Beide |
+| TB-18 | Framework → Schlüsselverwaltung der Prüfpunkte (Port `AuditKeyProvider`: Schlüsselbestand und Signatur) | Beide |
 
 `TB-08` und `TB-09` (Supply Chain) stehen in SPEC-115.
 
@@ -9466,6 +9491,10 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | DF-22 | Betreiber über die Anwendung → Framework | TB-12 | Orte, Gegenstellen und Verweise der Bindungen (SPEC-357) |
 | DF-23 | Autorisierungsschritt → Policy-Port → Umsetzung | TB-14 | Principal, Identität, Rollen, `permissions`, Aktion, Ressource, Entscheidung (SPEC-382) |
 | DF-24 | Framework → Ablage-Adapter → Datenbank der Ablage und zurück beim Restore | TB-15 | Löschprotokoll und Vermerke aus Kennungen, Zeitpunkten und Suchwerten, Zugangsdaten (SPEC-411) |
+| DF-26 | Outbox-Relay → Verbraucher im Prozess (`LocalEventConsumer`) und wartende Instanzen, nur ohne Messaging-Adapter | TB-07 | Hülle mit `tenantId`, `messageId`, Trace-Kontext und `body` ohne Attributwerte und ohne Urheber (SPEC-492 Nr. 2) |
+| DF-27 | Prozess-Komponente ↔ Workflow-Engine (Prozess-Adapter) | TB-16 | `ProcessExecutionRef` (Mandant, Instanz, Korrelationskennung) bei `wake`, `cancel` und `advance`, keine Werte (SPEC-454 Nr. 8) |
+| DF-28 | Framework → Observability-Adapter → Collector | TB-17 | Spans, Metriken und Logeinträge mit Kennungen, darunter `blf.audit.checkpoint` (SPEC-455, SPEC-132) |
+| DF-29 | Audit-Komponente → Schlüsselverwaltung der Prüfpunkte | TB-18 | zu signierende Bytes, `keyId`, Schlüsselbestand mit öffentlichen Schlüsseln (SPEC-458) |
 
 `TB-07` (gemeinsame JVM) ist die gemeinsame Prozessgrenze zwischen Anwendung, Integrationscode und Framework; sie lässt
 sich nicht durch Gradle-Modulgrenzen absichern.
@@ -9535,6 +9564,19 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-061 | I/T/D | Führende Quelle SAP SuccessFactors bei DF-21: Zugriffstoken oder privater Schlüssel an eine fremde Gegenstelle (Folgeseite, Weiterleitung), Teilbestand oder verborgene Felder, die als Austritt oder leerer Wert wirken, fremder Mandant der Schnittstelle, mehr Rechte als zum Lesen, auch durch eine Assertion für einen anderen Benutzer bei ungebundenem OAuth-Client; Bewerber als Identität; A-15/A-03 | Beide | Hoch | Bindung des Betreibers samt `endpoints`, TLS, Seitenfolge des Servers mit Verwerfen bei Lücke, Schutzschwellen, Pflichtkonfigurationen „Rechte im Quellsystem begrenzen“ und „OAuth-Client an die technische Identität binden“ (SPEC-505, SPEC-506) | SEC-84 |
 | THR-062 | T/E/D | Schreiben in das Personalsystem SAP SuccessFactors bei DF-07/DF-11: Überschreiben oder Löschen von Sätzen und Zeitscheiben, Anlegen oder Deaktivieren von Beschäftigten, falsche Person, Übernahme einer Anmeldung über Benutzername oder E-Mail-Adresse, Kreislauf mit der Quelle, Handeln als anderer Benutzer mit dem privaten Schlüssel; A-01 | Beide | Kritisch | Allein inkrementelle Schreibwege ohne `purgeType`, `operation` und `PUT`, gesperrte Objekte und Felder, Freischaltung, Prüfung gegen die Metadaten, Übernahme nach SPEC-365, Kreislaufsperre (SPEC-507, SPEC-509); Rechte im Ziel und Bindung des OAuth-Clients (SPEC-212, SPEC-505 Nr. 2 c)) | SEC-85 |
 | THR-063 | T/D | Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)) zum Entziehen von Ereignissen, die der Broker erhalten sollte: Angabe durch einen Principal, über Konfiguration, Ereignis oder fremden Driving Port, ohne Begründung, mit Freitext, bei gebundenem Messaging-Adapter, ohne Kennung der Installation bei DF-20; A-04 | Weitere | Hoch | Allein `FrameworkLifecycle` nimmt die Angabe, keine Policy und kein anderer Port; Begründung als Verweis; Abweisung ohne Wirkung; Ereignis im Audit der Installation und Meldung; jede spätere Initialisierung mit Adapter legt das Merkmal erneut an (SPEC-492 Nr. 7 a)); die Absicherung des Aufrufs ist Pflicht des Betreibers (SPEC-101); nicht verhindert: eine Fehlbedienung des Betreibers bei offenem Ausgang oder weiterlaufendem Adapter, ob Zeilen ohne `sentAt` offen sind, meldet das Framework nicht (SPEC-492 Nr. 7 e)) | SEC-86 |
+| THR-064 | I | Ein Verbraucher im Prozess (`LocalEventConsumer`) erhält die Ereignisse aller Mandanten der Installation ohne Sicherheitskontext bei DF-26; A-01 | Basis | Mittel | Die Hülle trägt `tenantId`, `messageId`, Trace-Kontext und `body` ohne Attributwerte, Pseudonyme, Namen, Begründungen und Urheber; der Verbraucher erhält allein die Typen seiner Anmeldung, und angemeldet wird er allein von der Komposition vor `initialize` (SPEC-492 Nr. 1 und Nr. 2, SPEC-465). Nicht verhindert: Er erhält die Ereignisse jedes Mandanten, und die Hülle trägt keinen Sicherheitskontext; er ist Code der Anwendung in der gemeinsamen JVM (TB-07, THR-010), die Trennung nach Mandant ist seine Sache | SEC-87 |
+| THR-065 | D | Ein Verbraucher im Prozess nimmt dauerhaft nicht an, und die offenen Zeilen der Outbox wachsen ohne Grenze bei DF-26, DF-05; A-04 | Basis | Mittel | Jede Zeile bleibt bis zur Annahme, nichts wird verworfen; jeder gescheiterte Versuch zählt in `blf.events.delivery.failed` und erzeugt einen Logeintrag `WARN` ohne Inhalt; die Verzögerung trifft allein diesen Verbraucher, nicht die übrigen und nicht die wartenden Instanzen (SPEC-492 Nr. 3 d) und e)). Nicht verhindert: Das Wachstum der Zeilen ohne `sentAt`; eine Obergrenze oder ein Signal auf ihre Zahl führt das Framework nicht, der Betreiber alarmiert auf den Zähler | SEC-88 |
+| THR-066 | T/D | Ein Prozess mit versehentlich gebundenem Messaging-Adapter legt das Merkmal der Installation an, und die Zustellung im Prozess steht, bis der Betreiber zurückkehrt, bei DF-20, DF-26; A-04 | Beide | Mittel | Das Merkmal entsteht als letzter Schritt, der scheitern kann; danach ruft ein Prozess ohne Adapter keinen Verbraucher, setzt weder `handledAt` noch `sentAt`, protokolliert `WARN` und hält die Zeilen für den Broker (SPEC-492 Nr. 7 a) bis c)); allein der Betreiber kehrt zurück, mit Begründung und im Audit der Installation (SPEC-492 Nr. 7 e), THR-063). Nicht verhindert: Das Anlegen des Merkmals durch einen versehentlich gebundenen Adapter; Zeilen ohne `sentAt` erhält der Broker nach der Rückkehr nie | SEC-89, SEC-86 |
+| THR-067 | I | Eine festgelegte andere Form der Korrelationskennung lässt Personendaten in Ereignisse, Audit und Protokoll gelangen, wo sie nicht löschbar sind, bei DF-01/02, DF-05; A-05 | Beide | Mittel | Die andere Form gilt allein nach ausdrücklicher Festlegung bei der Initialisierung (`CORRELATION_ID_TOKEN_MAX_LENGTH`); ohne sie ist die Kennung eine UUID, und das Framework vergibt selbst allein UUIDs; Zeichenvorrat und Höchstlänge prüft es vor jedem Zugriff, ein abgewiesener Wert steht in keinem Log (SPEC-042 h), SPEC-494). Nicht verhindert: Eine Kennung, die der Form genügt und Personendaten trägt, erkennt das Framework nicht; dass keine sie trägt, stellt der Betreiber sicher | SEC-90 |
+| THR-068 | T/E | Wer die Korrelationskennung eines fremden Vorgangs wiederverwendet, lässt dort einen Warteschritt durch sein Ereignis erfüllen (vorgemerkte und erwartete Ereignisse) bei DF-01/02, DF-05/06; A-20 | Beide | Hoch | Ein Ereignis zählt allein im Mandanten der Instanz, mit Typ (und `change`) und Kennung der Instanz und nur, wenn sein `occurredAt` (Wert der Zeile der Outbox) nicht vor `triggerOccurredAt` liegt; jedes Ereignis erfüllt höchstens einen Schritt; die Urheber des Ereignisses gehen in die `causes` der Instanz, sodass die Prüfung auf Vorteile mit ihnen rechnet (SPEC-462 Nr. 6, SPEC-386 Nr. 8 c)). Nicht verhindert: Wer im Mandanten ein Ereignis des erwarteten Typs auslösen darf und die Kennung kennt, erfüllt den Schritt; die Kennung steht in `ProcessInstanceView`, in Audit und im Protokoll | SEC-91 |
+| THR-069 | D | Der Bestand erwarteter Ereignisse wächst mit jeder verarbeiteten Änderung und hält die Urheber für die Dauer der Aufbewahrungsfrist bei DF-05, DF-06; A-20 | Beide | Mittel | Der Eintrag trägt allein die Felder von `ExpectedEvent`, je `eventId` einmal, und läuft nach `EVENT_CAUSES_RETENTION` ab (mindestens 1 Tag); ein Worker entfernt abgelaufene Einträge in Gruppen, auch in gesperrten Mandanten (SPEC-462 Nr. 6 c) bis f), SPEC-419, SPEC-420). Nicht verhindert: Der Bestand wächst mit der Zahl der Ereignisse je Frist ohne Obergrenze der Zahl; die Urheber bleiben bis zum Ablauf | SEC-92 |
+| THR-070 | I | `process.read`, `schema.read` mit `analyzeDependencies` und die Liste der Neuberechnungsaufträge legen Abläufe, Regelstruktur und Objektkennungen offen bei DF-01/02; A-01/02/20 | Beide | Mittel | Jede Aktion verlangt ihre Berechtigung, Deny-by-default; sie wirkt allein im Mandanten des Sicherheitskontexts, eine unbekannte und eine fremde Kennung sind `ACCESS_DENIED`; weder Werte noch Ausdrücke, `causes`, vorgemerkte Ereignisse oder Ergebnisse von Regeln; `subjectId` steht nur bei Leserecht am Objekt, und ein Auftrag steht in der Liste und ist wiederaufnehmbar nur, wenn der Principal das Objekt lesen darf (SPEC-383, SPEC-491 Nr. 1 und Nr. 2, SPEC-025 Nr. 7, SPEC-489 Nr. 1 bis Nr. 3). Nicht verhindert: Wer `process.read` oder `schema.read` hält, sieht die Instanzen bzw. die Regelstruktur des ganzen Mandanten (Geltung `T`) | SEC-93 |
+| THR-071 | E | Wer einen Neuberechnungsauftrag wiederaufnimmt, lässt die Neuberechnung einen Wert schreiben, an dem ein Recht hängt, auch zu Gunsten der eigenen Person, bei DF-01/02, DF-06; A-01 | Beide | Hoch | Die Wiederaufnahme verlangt `recalculation.resume` am Objekt und ist auditiert; sie wählt den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand; das Zurückschreiben unterliegt der Prüfung auf Vorteile mit den Urhebern des Auftrags und den Entscheidenden, und wirkt es zu Gunsten, erhält das Attribut `UndeterminedValue`, aus dem keine Erlaubnis folgt (SPEC-004 f) und h), SPEC-386 Nr. 9 a), SPEC-402 Nr. 2). Nicht verhindert: Eine Wiederaufnahme, die einer anderen Person nützt, ohne dass die Urheber des Auftrags beide verbinden (Absprache zweier Personen) | SEC-94 |
+| THR-072 | D | Ein manipulierter gespeicherter aktiver Stand eines Regelpakets oder Berechtigungsmodells erzeugt je abgewiesenem Vorgang ein Audit-Ereignis ohne Obergrenze bei DF-03, DF-05; A-02/05 | Beide | Mittel | Die Prüfung beim Laden weist den Vorgang ab, und kein Vorgang wertet den Stand aus; das Ereignis `RULE_PACKAGE_CHANGE` mit `transition` `LOADED` hält die Abweisung samt `reasonCode` fest (SPEC-041 d) und i)). Nicht verhindert: je abgewiesenem Vorgang ein Ereignis, ohne Obergrenze; Voraussetzung ist ein Schreibzugriff auf die Datenhaltung (THR-011) | SEC-02 |
+| THR-073 | T/E/D | Gefälschter, früher, doppelter oder fremder Aufruf an die Prozessausführung: die Workflow-Engine oder wer ihre Verbindung beherrscht ruft `advance`, `wake` und `cancel` für Instanzen bei DF-27; A-02/20 | Beide | Hoch | Die Engine erhält allein `ProcessExecutionRef`, keine Werte, Urheber oder Zugangsdaten, liest keine Definition und führt keinen Zustand, auf den sich das Framework stützt; `advance` führt höchstens einen fälligen Schritt unter Lease aus, ein früher oder doppelter Aufruf ist `WAIT` ohne Wirkung, eine unbekannte Instanz und ein gelöschter Mandant sind `DONE`; den `SystemContext` erzeugt allein das Framework, und kein Driving Adapter bietet `ProcessStepPort` an; die Verbindung folgt dem TLS-Profil (SPEC-454 Nr. 2, Nr. 3, Nr. 8 und Nr. 9, SPEC-267 Nr. 1 c)). Nicht verhindert: Die Engine bestimmt, wann fällige Schritte laufen, und kann sie verzögern; Code im selben Prozess ruft `ProcessStepPort` auf | SEC-95 |
+| THR-074 | I/D | Telemetrie-Export: Werte, Tokens oder Secrets in Spans, Metriken und Logeinträgen am Collector, und ein Empfänger, der die Anwendung aufhält, bei DF-28; A-01/03 | Beide | Mittel | Signale tragen Kennungen, keine Attributwerte, Tokens oder Secrets, und `message` ist ein fester Text (SPEC-455 Nr. 2, SPEC-128, SPEC-131); die Verbindung `otlp` folgt dem TLS-Profil (SPEC-267 Nr. 1 c)); keine Operation wirft, wartet auf den Empfänger oder verändert ein fachliches Ergebnis, der Puffer ist begrenzt und verwirft bei Überlauf, und Audit-Ereignisse laufen nie über den Port (SPEC-455 Nr. 4, SPEC-132). Nicht verhindert: Bei Überlauf entfallen Signale; die Kennungen von Mandanten, Objekten und Instanzen gehen an den Collector, den der Betreiber verantwortet | SEC-96 |
+| THR-075 | R/D | Ausfall des Signals der Prüfpunkte: ohne Observability-Adapter oder bei verworfenem Export fehlen die Meldung jedes Prüfpunkts und die eines Signaturausfalls, sodass das Löschen des jüngsten Prüfpunkts und der Ereignisse danach und ein Signaturausfall unbemerkt bleiben, bei DF-28, DF-29; A-05/19 | Beide | Hoch | Jeder Prüfpunkt erzeugt zusätzlich einen Logeintrag `INFO` mit `sequence`, jeder gescheiterte Versuch der Signatur einen `WARN`; ohne Observability-Adapter gehen beide an `System.Logger` und sind dort die Quelle von `lastKnownSequence`; die Metrik `blf.audit.checkpoint.age` alarmiert bei Überschreiten des Intervalls (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-455 Nr. 5). Nicht verhindert: Hält der Betreiber die letzte Nummer nicht außerhalb der Datenhaltung fest, bleibt das Löschen des jüngsten Prüfpunkts unerkannt (THR-003) | SEC-97 |
+| THR-076 | S/T/D | Schlüssel der Prüfpunkte am Port `AuditKeyProvider`: ein Prüfpunkt mit dem Schlüssel eines anderen Mandanten, ein untergeschobener Schlüssel im Bestand, ein nicht erreichbarer Schlüssel bei DF-29; A-05/19 | Beide | Hoch | Jeder Mandant hat eigene Schlüssel, zwei Mandanten teilen kein Schlüsselpaar; das Framework verifiziert nur mit dem Bestand des Mandanten, und ein Prüfpunkt, den der Schlüssel eines anderen Mandanten signiert hat, ist `MANIPULATION` (`CHECKPOINT_KEY_UNKNOWN` bzw. `CHECKPOINT_SIGNATURE_INVALID`); fehlt der Schlüssel oder wirft `sign`, laufen die Appends weiter, die Signatur wird wiederholt und der Ausfall gemeldet (SPEC-222 Nr. 3, Nr. 4 h) und Nr. 6, SPEC-458 Nr. 5). Nicht verhindert: wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, und das Fenster ab `compromisedFrom` (SPEC-222 Nr. 6 a) und Nr. 7, THR-003) | SEC-98 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
 Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
@@ -18697,3 +18739,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Cloud: Verweigerung durch das Ziel, auch durch seinen Eskalationsschutz, ist `INSUFFICIENT_RIGHTS`, `PRIVILEGE_EXCEEDED` allein für den Verstoß, den die Software vor dem Aufruf feststellt (SPEC-146 Nr. 2, SPEC-147); `CLOUD-E2E-006` geteilt; Bedrohungsregister `THR-020` nennt, was nicht verhindert ist |
 | 2026-12-03 | Bedrohungsregister `THR-020` nennt das Mitglied ohne Benutzer in einer SCIM-Gruppe als nicht verhindert (SPEC-142 Nr. 2), mit `SCIM-E2E-011` |
 | 2026-12-03 | `PRIVILEGE_EXCEEDED`: nur was der Connector vor dem Aufruf feststellt; die Verweigerung durch das Ziel ist `INSUFFICIENT_RIGHTS` (SPEC-139) |
+| 2026-12-03 | Bedrohungsregister: Zustellung im Prozess, vorgemerkte und erwartete Ereignisse, Korrelationskennung, Lesewege (`process.read`, `schema.read`, Neuberechnungsaufträge), Wiederaufnahme, Prozess-Adapter, Telemetrie und Schlüssel der Prüfpunkte (`THR-064` bis `THR-076`, `SEC-87` bis `SEC-98`, `A-19`, `A-20`, `TB-16` bis `TB-18`, `DF-26` bis `DF-29`); `THR-063` steht im Register |
+| 2026-12-03 | Neuberechnungsaufträge: Auflisten und Wiederaufnahme verlangen zusätzlich `object.read` am Objekt (SPEC-489 Nr. 1, SPEC-383); Logeintrag je Prüfpunkt und je gescheiterter Signatur ersatzweise für die Metrik (SPEC-222, SPEC-128) |
