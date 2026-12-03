@@ -78,8 +78,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-057` bis `LDAP-E2E-060` (`SPEC-152`), `SPEC-280`, Historie |
 | `docs/user/ziele-und-quellen.md`, `docs/user/README.md` | update | Abschnitt zu den Hilfsklassen, Schema der Abbildung, Tabellen der Ziele und der freischaltbaren Felder, Index |
 
-Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; der
-Vorschlag steht unten.
+Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; die
+Folge-ADR steht geschrieben (`Proposed`) im Ausgang unten.
 
 **Fortschreibung (Lauf):** Grenze ist der LDAP-Connector
 ([`ARC-052`](../../../../spec/architecture.md#1-komponenten-übersicht)) zum Verzeichnis. Ausgang je Bedrohung nach
@@ -88,28 +88,15 @@ Vorschlag steht unten.
 | Bedrohung | Ausgang | Träger |
 |---|---|---|
 | `THR-097`: Hilfsklasse mit Wirkung auf Zustand, Anmeldung oder Mitgliedschaft, `extensibleObject` oder `objectClass` als Feld; Freigabe ohne Blick auf die Klasse | gemindert | `SPEC-452` Nr. 2 m), Register `THR-097`, Pflichtfälle `SEC-118`, `SEC-120` |
-| `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, Vorschlag `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) --> | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert |
+| `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) (`Proposed`) | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert |
 | `THR-099`: Klasse an einem Eintrag, den das System nicht angelegt hat | gemindert | `SPEC-144` Nr. 10 b), Register `THR-099`, `SEC-119`, `LDAP-E2E-059` |
 
-Der Ausgang „akzeptiert“ gilt erst mit der Annahme von `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) -->
-(`Proposed`, schreibt der Architect); bis dahin steht die Spezifikation der ADR voraus, und die erste DoD-Zeile ist
-nicht abgeschlossen. Ein Ausgang „offen“ ist nicht entstanden.
-
-**Vorschlag an den Architect** für `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) -->, `Bezug:`
-[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) („Nicht zugesagt“ zu Feldern weiterer
-Schemata), `Schärft:` [`ARC-052`](../../../../spec/architecture.md#1-komponenten-übersicht). Gegenstand: Das System
-prüft den Wert eines freigeschalteten Felds nicht; wer das Quellattribut ändern darf, bestimmt ihn. Zweiter
-Gegenstand: Die Hilfsklassen heben die Sperre des Felds `objectClass` nicht auf, sondern führen daneben eine
-geschlossene Form; die Folge-ADR schärft Entscheidung 22 von
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Accepted), ohne sie zu ändern: Strukturfelder
-bleiben fest gesperrt, die Klassen der Tabelle stehen in `auxiliaryClasses`. Alternativen: (A) hinnehmen, Freigabe und
-Anleitung tragen es; (B) ein Wertebereich je Feld in der Abbildung (etwa `uidNumber` ab einer Untergrenze), mehr
-Mechanik und eine neue Fehlerklasse; (C) `uidNumber` und `gidNumber` auch mit Hilfsklasse sperren, womit der Zweck des
-Slice entfällt. Warum tragbar: Dasselbe gilt schon für jedes freischaltbare Feld, etwa `sshPublicKeys` und
-`posixAccounts` bei `google`; die Freischaltung steht in der offenen Änderung und im Audit, eine zweite Person gibt
-sie frei (`THR-052`), und die Anleitung nennt die Wirkung. Erneut prüfen, wenn ein über das Framework angelegter
-Eintrag `uidNumber` 0 oder die `gidNumber` einer privilegierten Gruppe trägt (Messgröße: ein Fall) oder das Lastenheft
-einen Wertebereich verlangt.
+Der Ausgang „akzeptiert“ gilt erst mit der Annahme von
+[ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+(geschrieben, `Proposed`); bis dahin steht die Spezifikation der ADR voraus, und die erste DoD-Zeile ist nicht
+abgeschlossen. Die ADR trägt beide Gegenstände (Wert nicht geprüft; `auxiliaryClasses` schärft Entscheidung 22 von
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), ohne sie zu ändern) und liest das Lastenheft
+ohne Change Request. Ein Ausgang „offen“ ist nicht entstanden.
 
 **Prüfung der Kriterien im Bezug** (Boundary und Negative der `LH-*`, die der Weg berührt; nicht Genanntes berührt der
 Slice nicht):
