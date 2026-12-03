@@ -409,13 +409,17 @@ jeder betroffene Aufruf verweigert (`POLICY_UNAVAILABLE`).
 (`PolicyQueryPort` ist nicht angebunden); die Prüfung auf eigene Vorteile bei den Änderungen eines Principals, für
 Rechte wie für Konten und Zuordnungen. **Diesen Schutz stellt das Framework dann nicht her.** Für Rechte heißt das:
 Die Verarbeitung nach freigegebenen Regeln (Prozesse und Neuberechnung) kann Werte und Beziehungen ändern, aus denen
-Ihre Policy Rechte ableitet, auch für die Person, die sie ausgelöst hat; ob sie sich damit etwas verschafft, prüft das
-Framework nicht. Prüfen Sie vor jeder Freigabe eines Regelpakets, welche Werte und Beziehungen es ändert und ob Ihre
-Policy daraus Rechte macht, und geben Sie keines frei, das auslösenden Personen so Rechte verschaffen kann.
+Ihre Policy Rechte ableiten kann, auch für die Person, die sie ausgelöst hat. Ändert sie ein geschütztes Merkmal
+(Abgleichsmerkmal eines Ziels) einer Identität dieser Person, weist das Framework das bei jeder Policy ab
+(`FOUR_EYES_VIOLATION`). Ob Ihre Policy aus anderen Werten und Beziehungen Rechte macht und ob die Person sich damit
+etwas verschafft, prüft das Framework nicht. Prüfen Sie vor jeder Freigabe eines Regelpakets, welche Werte und
+Beziehungen es ändert und ob Ihre Policy daraus Rechte macht, und geben Sie keines frei, das auslösenden Personen so
+Rechte verschaffen kann.
 
 **Was weiter gilt:** die Vier-Augen-Regeln, die Bedingung entscheidender Handlungen, das Verbot der Selbstbenennung und
-der direkten Selbstzuweisung und der Ausschluss auslösender Personen. Die Hintergrundverarbeitung verschafft ihnen auch
-kein Konto und keine Zuordnung. Läufe führender Quellen halten für Beteiligte vorsichtshalber mehr zurück.
+der direkten Selbstzuweisung. Bei jeder Policy weist die Verarbeitung auslösenden Personen außerdem keine Rolle zu und
+verschafft ihnen kein Konto und keine Zuordnung. Läufe führender Quellen halten für Beteiligte vorsichtshalber mehr
+zurück.
 
 ## Wenn die Policy ausfällt
 
