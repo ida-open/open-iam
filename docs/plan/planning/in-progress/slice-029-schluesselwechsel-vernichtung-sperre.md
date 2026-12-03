@@ -105,7 +105,8 @@ Verwahrung des Zusatzwissens, DF-18):
 Kein Punkt bleibt offen; ein Lastenheft-Change ist nicht nötig (`SPEC-241` ist fortschreibbar, das Lastenheft nennt den
 Wechsel „über den Port gemeldet“ und verlangt die Vernichtung nicht vom Framework).
 
-**ADR-Vorschlag, Nummer 0089 (gebündelt, vom Menschen zu schreiben; Nummer aus dem Block dieses Slice):** *Die
+**ADR-Vorschlag, Nummer 0089 (gebündelt; geschrieben als
+[ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md)):** *Die
 Vernichtung eines Tresorschlüssels bleibt beim Betreiber, der Wechsel der Zeile wartet auf haltende Transaktionen.*
 - Kontext: [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) legt
   nicht fest, wie Schlüssel verwahrt und vernichtet werden; die Vernichtung geschieht hinter
