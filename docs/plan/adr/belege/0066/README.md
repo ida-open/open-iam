@@ -14,6 +14,19 @@ am 2026-12-01. Weder das PDF noch seine Textfassung liegen im Repository:
   `88ac0d8b755d9c31dacaa1558d98a67b7cdf0fcb1035e8b13513b2599f9ab1af`
 - Der Abruf und der Aufruf, der aus dem PDF die Textfassung erzeugte: nicht abgelegt.
 
+**Grenze: Der Beleg ist nicht bitgleich neu erzeugbar.** Der Konverter der Textfassung ist nicht festgehalten; ein
+anderer setzt andere Zeilenumbrüche, und der SHA-256 der Textfassung wird ein anderer. Prüfbar ist, was darunter liegt:
+Das PDF unter der Adresse oben trägt den genannten SHA-256 (die nachträgliche Prüfung vom 2026-12-02 fand ihn gleich).
+Zu jeder Stelle nennt `auszug.py` Seite, Suchmuster und Zeilenzahl und meldet, was es auf der Seite nicht findet. Mit
+einer Textfassung aus demselben PDF (Seiten durch Seitenvorschubzeichen getrennt, Seite = Index + 1), die alle 96
+Stellen findet, weicht `auszug.out` zu erwarten in Zeilenumbrüchen und im SHA-256 der Textfassung ab; jede andere
+abweichende Zeile ist gegen das Handbuch zu lesen. Das Ablegen der Textfassung mit ihrem Konverter ist als Vorbedingung
+des Baus von `open-iam-source-successfactors` in der Roadmap getragen.
+
+Zwei Stellen, die eine Prüfung nannte und die `auszug.py` nicht führt: S. 624 (Anlegen neuer Personen- und
+Beschäftigungsdaten per `upsert`) und S. 651 (Entität ohne `seqNumber`). Die Spezifikation stützt sich auf keine von
+beiden; sie führt beide Fälle als nicht dokumentiert. Sie kommen mit der Textfassung in `auszug.py`.
+
 `auszug.py` gibt je Stelle die ersten Zeilen ab einem Suchmuster aus und fasst Leerraum zusammen; die Auszüge sind
 damit keine zeichengetreue Wiedergabe des Satzes. Gelesen wurde gezielt, nicht das ganze Handbuch (3236 Seiten):
 „nicht dokumentiert“ in ADR und Spezifikation heißt „an den gelesenen Stellen nicht gefunden“.
@@ -47,8 +60,10 @@ damit keine zeichengetreue Wiedergabe des Satzes. Gelesen wurde gezielt, nicht d
 - Zeitbezug: ohne Angabe der heutige Stand; Bereich über `fromDate`/`toDate` (S. 645, 646, 650, 651).
 - Austritt: `lastDateWorked` ist der letzte Arbeitstag (S. 738, 745), `endDate` heißt „Termination date“ (S. 744);
   `latestTerminationDate` führt allein vergangene (S. 1262).
-- Seiten und Grenzen: Server-Seitenfolge, Kopf `X-SF-Paging`, 1000 je Seite und je `upsert`, 300 000 je Abfrage,
-  Sperre nach wiederholt fehlerhaften Anfragen, `429` mit `Retry-After` (S. 40, 41, 138 bis 144, 262, 665).
+- Seiten und Grenzen: Server-Seitenfolge, Kopf `X-SF-Paging`, 1000 je Seite als Voreinstellung und Höchstwert, eine
+  eigene Seitengröße „muss kleiner als 1000 sein“ (S. 144), 1000 Sätze je `upsert`, 300 000 als Höchstzahl der in einer
+  Abfrage ausgeklappten Sätze (S. 141), Sperre nach wiederholt fehlerhaften Anfragen, `429` mit `Retry-After` (S. 40,
+  41, 138 bis 144, 262, 665).
 - Metadaten: `$metadata` je Teilmenge, Annotationen, `Entity('…')`, `refreshMetadata` (S. 90 bis 93).
 - Rechte: `PerEmail` ist ohne Administrationsmodus per `upsert` änderbar (S. 623); die Administrationsrechte umfassen
   alle HRIS-Objekte (S. 624, 625).
