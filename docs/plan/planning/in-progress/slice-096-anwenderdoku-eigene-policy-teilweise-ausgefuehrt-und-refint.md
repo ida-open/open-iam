@@ -72,6 +72,12 @@ der Nachschau zu `slice-031`. Ausgang je Befund: eine Zeile in der Closure-Notiz
 | `docs/user/ziele-und-quellen.md` | update | N-L-3: Wortlaut von „Teilweise ausgeführt“ |
 | `docs/user/betrieb-rechte-im-ziel.md` | update | N-M-10: Schritt 2 zu `refint`, Prüfschritt |
 
+Geändert wurden allein diese drei Dateien. Tragende Stellen: X-1 folgt
+`SPEC-386` (Kopf: mit eigener Umsetzung entfällt die Prüfung der Rechte) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); N-L-3 `SPEC-137` Nr. 11 e) („bei jedem
+Ziel“); N-M-10 `SPEC-144` Nr. 8 a) (Pflicht gilt für Verweise aus jeder Datenbank, unverändert) und der Beleg zu
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (eine Datenbank gemessen).
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert eine der drei Dateien (beobachtbar: `grep`
