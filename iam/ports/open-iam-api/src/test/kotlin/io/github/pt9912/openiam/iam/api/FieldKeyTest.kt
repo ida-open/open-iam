@@ -107,4 +107,45 @@ class FieldKeyTest {
         assertDistinct(system("\u00E9"), system("e\u0301"))
         assertSame(system("\u00E9"), system("\u00C9"))
     }
+
+    private fun field(name: String) = FieldKey("successfactors", name)
+
+    private fun typed(vararg entries: Pair<String, String>) = base.copy(selector = mapOf(*entries))
+
+    @Test
+    fun `die Randformen gelten fuer field wie fuer system`() {
+        assertSame(field("User.Email"), field("user.email"))
+        assertSame(field("Id"), field("\u0131d"))
+        assertSame(field("Kelvin"), field("\u212Aelvin"))
+        assertDistinct(field("Stra\u00DFe"), field("STRASSE"))
+        assertDistinct(field("\u00E9"), field("e\u0301"))
+    }
+
+    @Test
+    fun `die Randformen von field gelten auch unter tuerkischer Locale`() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertSame(field("User.Email"), field("user.email"))
+            assertSame(field("Id"), field("\u0131d"))
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
+    @Test
+    fun `selector-Namen und Werte zaehlen genau, eine leere Zeichenkette ist ein Wert`() {
+        assertDistinct(typed("type" to "A"), typed("type" to "a"))
+        assertDistinct(typed("type" to "A"), typed("type" to ""))
+        assertSame(typed("type" to "A"), typed("kind" to "A"))
+        assertSame(typed("type" to "A"), typed("Type" to "B"))
+        assertSame(typed("type" to "A"), typed())
+    }
+
+    @Test
+    fun `das Fehlen einer Eigenschaft ist kein Unterschied, verschiedene Werte der Eigenschaft sind einer`() {
+        assertSame(typed("type" to "A"), typed())
+        assertSame(typed(), typed("type" to "B"))
+        assertDistinct(typed("type" to "A"), typed("type" to "B"))
+    }
 }
