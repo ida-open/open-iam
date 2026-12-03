@@ -145,20 +145,11 @@ Ereignis nicht entzieht.
 - Ein neues Audit-Ereignis entsteht nicht: Der Adapter liest und weist mit `TOKEN_REJECTED` ohne Ereignis ab. Der Fall
   „Anhängen scheitert“ gehört darum nicht zu diesem Slice; der Pfad des Anfügens (b), (c) ist unverändert.
 
-**ADR-Vorschlag (nicht geschrieben; Nummer vergibt, wer ihn schreibt, die nächste freie laut ADR-Index):** *Der
-OIDC-Adapter nimmt Tokens eines abweichenden Ausstellers je Mandant erst mit dem Ereignis in dessen Kette an.* Der Weg
-hat Architektur-Wirkung: ein neuer Driving Port `IssuerKeyRecordPort` in `blf-api`, eine Leseabhängigkeit des Adapters
-auf die Ketten.
-- Kontext: [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f),
-  [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i); Befund `NS5-H-1`;
-  [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md) nennt den Fall nicht.
-- Alternativen: (A) bis (E) wie oben.
-- Fitness Function: `SEC-111`.
-- Re-Evaluierungs-Trigger: `SEC-111` scheitert an einem Adapter; oder ein Register laufender Prozesse entsteht (dann ist
-  (B) neu zu bewerten); oder die Abrufe belasten die Datenhaltung (Messgröße: Abrufe je Sekunde im Probelauf).
-- `Bezug:` [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
-  [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung); `Schärft:` `ARC-055`,
-  `SPEC-480`, `SPEC-497`. Eine Hinnahme enthält er nicht.
+**ADR:** geschrieben als
+[`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) (`Proposed`):
+*Ein abweichender Aussteller wird erst angenommen, wenn die Kette des Mandanten das Ereignis trägt.* Der Weg hat
+Architektur-Wirkung (neuer Driving Port `IssuerKeyRecordPort` in `blf-api`, Leseabhängigkeit des Adapters auf die
+Ketten); Alternativen (A) bis (E), Fitness Function `SEC-111` und Re-Evaluierungs-Trigger stehen dort.
 
 **Gelesen wurden:** `AGENTS.md`; `harness/README.md`; `harness/conventions.md` und `MR-004`; Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md` (Straten, Sicht), `modul-09-implementierung.md`;
