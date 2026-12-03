@@ -66,9 +66,8 @@ Befunde: Verifikation `slice-035` MEDIUM-1, LOW-3, LOW-4. Ausgang je Befund: Nac
       `PSEUDO-E2E-018` (g) bis (i), (i) als Gegenprobe ohne Entzug.
 - [ ] Alle Stellen, die `VERIFIED` aus „Istzustand entspricht dem Sollzustand“ erreichen, führen den Vorbehalt des
       Tresorausfalls oder verweisen auf `SPEC-239` Nr. 2 d); Pflichtfall `PSEUDO-E2E-019` (g) für den Weg über
-      `RECONCILING`.
-- [ ] `SPEC-239` Nr. 2 d) bestimmt das Ergebnis jedes Auftrags bei nicht verfügbarem Tresor, ohne das Kriterium
-      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) zu ändern; Gegenprobe
+      `RECONCILING`; `SPEC-239` Nr. 2 d) bestimmt das Ergebnis jedes Auftrags bei nicht verfügbarem Tresor, ohne das
+      Kriterium [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) zu ändern; Gegenprobe
       `PSEUDO-E2E-019` (f). Ob das Kriterium damit nicht erweitert ist, ist die Frage in §6.
 - [ ] `SPEC-239` Nr. 2 e) und `PSEUDO-E2E-022` (Entzug allein bei unverändertem Attribut, fehlender Tresoreintrag,
       Teilausfall); `PSEUDO-E2E-019` (h) bis (k).
