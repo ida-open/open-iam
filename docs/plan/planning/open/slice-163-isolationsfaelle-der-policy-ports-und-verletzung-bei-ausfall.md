@@ -36,10 +36,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Isolationsfälle `ISO-*` aus `SPEC-304` Nr. 1 laufen im Gerüst von `slice-134` je Port der Policy —
 `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider` — in zwei Mandanten A und B, grün gegen
 ein vertragskonformes Testdouble und rot gegen eines, das Mandanten vermischt. Dazu gehört die Schärfung der Verletzung
-`endsUnavailable` im Double von [`slice-137`](../in-progress/slice-137-policy-ports-und-systemrollen.md): Sie lässt
+`endsUnavailable` im Double von [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md): Sie lässt
 bisher jede `RuntimeException` des Adapters als „nicht auswertbar“ gelten.
 
-**Herkunft:** [`slice-137`](../in-progress/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
 (`ISO-*`) und Verifikation V-4. Weder `slice-142` noch `slice-143` noch `slice-147` führen einen dieser Fälle.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -94,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-137`](../in-progress/slice-137-policy-ports-und-systemrollen.md) liegt in
+**Start** (`next` → `in-progress`): [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) liegt in
 `done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die Doubles der Policy.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

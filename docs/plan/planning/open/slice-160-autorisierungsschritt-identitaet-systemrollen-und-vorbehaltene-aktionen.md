@@ -40,7 +40,7 @@ zu fragen; bei einer vorbehaltenen Aktion (`SPEC-383`) ohne die Systemrolle `sec
 bestimmt der Schritt je Entscheidung über `SystemRoleProvider` und trägt sie in `Subject.systemRoles`. Ein Systemkontext
 erhält nie eine vorbehaltene Aktion (`SPEC-382` Nr. 4).
 
-**Herkunft:** [`slice-137`](../in-progress/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
 (Aufruf von `SystemRoleProvider`, Prüfung vorbehaltener Aktionen) und Verifikation V-1, V-2 (Nr. 2 c) war dort nicht
 benannt).
 
@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-137`](../in-progress/slice-137-policy-ports-und-systemrollen.md) liegt in
+**Start** (`next` → `in-progress`): [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) liegt in
 `done/`, `wave-003-persistenz` ist eröffnet, kein Slice in `in-progress/` ändert `DefaultAuthorizationStep`, und der
 Architect hat die Lücke geschlossen, die `SPEC-382` Nr. 3 lässt: Nr. 3 sagt, wer die Rolle zuteilt, nicht, womit der
 Schritt abweist, wenn der Provider nicht antwortet.
