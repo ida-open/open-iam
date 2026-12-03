@@ -220,6 +220,55 @@ abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antwort
 | Logeintrag `WARN` mit Ziel und Einstellung, Anwendung bereit | Die nachgeholte Prüfung scheitert und wird wiederholt | Die genannte Einstellung korrigieren |
 | `MESSAGING_CONFIGURATION_INVALID` | Zwei Messaging-Adapter sind gebunden | Nur einen binden |
 
+## Zur Zustellung im Prozess zurückkehren
+
+**Wann:** Die Installation gilt als Broker nutzend, weil `initialize` eines Prozesses mit Messaging-Adapter erfolgreich
+war, und soll wieder ohne Broker laufen, etwa nach einem versehentlichen Start mit Adapter. Nur ausdrücklich, mit
+Begründung und für die **ganze Installation**; das Framework kehrt nie von selbst zurück.
+
+**Wer:** allein der Betreiber. Dafür gibt es keine Berechtigung, keine Rolle und keine Systemrolle; die Angabe nimmt
+allein `initialize` (`FrameworkLifecycle`) entgegen, kein Command und kein anderer Port. **Betreiberpflicht:** Sichern
+Sie den Aufruf so, dass ihn nur der Betreiber auslöst; wer ihn erreicht, kann der Broker Ereignisse entziehen.
+
+**Voraussetzungen:**
+
+- Kein Prozess der Installation läuft mit Messaging-Adapter. Das Framework prüft es nicht.
+- `INSTALLATION_ID` ist gesetzt.
+- Sie haben eine Begründung als Verweis auf Ihre Entscheidung: 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`, kein Freitext.
+
+1. Beenden Sie jeden Prozess mit Messaging-Adapter oder starten Sie ihn ohne.
+2. Initialisieren Sie einen Prozess **ohne** Messaging-Adapter mit der Angabe
+   `InitializationRequest.deliveryReturn { justification }`. Sie gilt allein für diese Initialisierung.
+3. Starten Sie die übrigen Prozesse ohne Messaging-Adapter.
+
+**Erfolg:** Der Prozess, der den Eintrag der Installation entfernt hat, berichtet `deliveryReturn = RETURNED` mit der
+Begründung, meldet einen Logeintrag `WARN` und schreibt das Ereignis `MESSAGING_DELIVERY_RETURN` in das Audit der
+Installation; es nennt die Begründung, keine Zeilen und keine Inhalte. Prozesse ohne Adapter stellen wieder im Prozess
+zu, laufende mit dem nächsten Auslöser, ohne Neustart. Geben mehrere Prozesse die Angabe, entfernt genau einer den
+Eintrag; die übrigen berichten `NONE_RECORDED`, ohne Ereignis. Dasselbe gilt für eine Installation, die nie einen
+Broker nutzte.
+
+**Wenn es scheitert:** Nichts wird entfernt.
+
+| Fehler | Ursache | Abhilfe |
+|---|---|---|
+| `MESSAGING_CONFIGURATION_INVALID` | Ein Messaging-Adapter ist gebunden, oder die Begründung fehlt oder ist ungültig | Prozess ohne Adapter starten, Begründung korrigieren |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` fehlt oder ist ungültig | Kennung setzen |
+| `PERSISTENCE_UNAVAILABLE` | Der Ausgang des Commits ist unbekannt | Initialisierung wiederholen; die Wiederholung schadet nicht |
+
+**Folgen für Ereignisse im Ausgang:** Die Rückkehr liefert nichts an den Broker nach und ändert keine Zeile.
+
+- Eine Zeile mit `sentAt` ist zugestellt und bleibt es; ein neu angemeldeter Verbraucher erhält sie nicht.
+- Eine Zeile ohne `sentAt` stellen die Prozesse im Prozess zu, und **der Broker erhält sie nie.** Ein Dienst, der sie
+  über den Broker erwartet, erhält sie nicht. Lassen Sie den Ausgang vor der Rückkehr leer laufen, wenn das nicht
+  hinnehmbar ist.
+- Zugestellt wird mindestens einmal: Hat der Broker den Versand einer Zeile schon angenommen, ohne dass `sentAt`
+  entstand, kann dieselbe Zeile zusätzlich im Prozess zugestellt werden. Machen Sie die Verbraucher idempotent.
+- Läuft noch ein Prozess mit Adapter, versendet er weiter, und die übrigen stellen im Prozess zu; Zeilen gehen doppelt.
+
+**Rückfall:** Initialisiert danach ein Prozess mit Messaging-Adapter erfolgreich, gilt die Installation wieder als
+Broker nutzend, und kein Prozess ohne Adapter stellt im Prozess zu.
+
 ## Rückstände und Aufbewahrung versandter Ereignisse überwachen
 
 **Wann:** laufend.
