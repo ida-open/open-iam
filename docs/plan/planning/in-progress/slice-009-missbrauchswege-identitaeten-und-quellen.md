@@ -213,7 +213,9 @@ dasteht.
 - Eine Minderung der Löschung durch eine Person widerspricht dem datierten Austritt aus führenden Quellen. —
   **Ausgang:** bei Closure.
 - Zwei Punkte brauchen eine Entscheidung des Menschen und ein Lastenheft, das sie trägt (§3, A und B). —
-  **Ausgang:** bei Closure.
+  **Ausgang:** bei Closure; Träger von A (Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter
+  Identitäten) nach der Entscheidung des Operators: slice-127. Die Freigabe der Quellenkonfiguration zu `THR-043` ist
+  hingenommen und gehört nicht dazu.
 
 ## 7. Closure-Notiz
 
