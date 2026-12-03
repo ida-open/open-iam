@@ -163,7 +163,7 @@ die dieselbe Zusage prüfen.
 - G-3 `RestoreNotice.lastKnownSequences`: Elementform nicht genannt (gewählt: `Map<String, Long>`, Schlüssel
   `tenantId`).
 - G-4 `InitializationReport`: Elementtypen von `unreachable[]` (gewählt `List<String>`, Namen der Ports), `value` und
-  `defaultValue` von `tlsDeviations` (gewählt `String`), `pendingArchiveEntries` (gewählt `Long`).
+  `defaultValue` von `tlsDeviations` und `scope` (gewählt `String`), `pendingArchiveEntries` (gewählt `Long`).
 - G-5 `InitializationFailed.code`: die Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a) offen; `ErrorCode`
   führt die Codes, die der Abschnitt namentlich nennt.
 - G-6 `OperatorBinding`: Elementtypen von `technicalAccounts[]` und `workloadIdentity` (gewählt `String`), Verhältnis
