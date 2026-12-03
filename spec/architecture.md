@@ -870,7 +870,7 @@ sequenceDiagram
       W->>W: VERIFIED
     else Ausgang unbekannt oder Abweichung
       W->>W: RECONCILING
-    else temporärer Fehler ohne Zielwirkung
+    else temporärer Fehler oder nötige Auflösung offen, Zielwirkung allein ausgeführter Entzüge
       W->>W: RETRYABLE
     else dauerhafter Fehler oder erschöpfte Versuche
       W->>W: QUARANTINED
