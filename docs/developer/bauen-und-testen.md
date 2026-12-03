@@ -161,7 +161,10 @@ Schlüssel der Steuerung unter `MESSUNG_ARBEIT` für die Replikate ab.
 das Kennwort des Keystores und ein selbstsigniertes Zertifikat für `127.0.0.1`; Keycloak spricht allein HTTPS, und der
 Test vertraut allein diesem Zertifikat. Das Geheimnis setzt Keycloak über einen Platzhalter im Realm-Import ein, der
 Test erhält es aus der Umgebung; im Repo steht es nicht. Die Komposition erhält Zugangsdaten über den Port
-`SecretProvider`, nie als Wert in ihrer Konfiguration.
+`SecretProvider`, nie als Wert in ihrer Konfiguration. Den Provider speist eine Datei des Laufs
+(`DateiSecretProvider`, Art `CLIENT_CREDENTIALS`): Das Skript legt sie im Verzeichnis des Laufs außerhalb des
+Arbeitsbaums ab und entfernt sie am Ende; ihren Pfad erhält der Test als Eigenschaft `openiam.keycloak.secretFile`.
+Ohne Provider endet der Bau der Komposition mit `PORT_NOT_CONFIGURED`, sobald ein Ziel eine Referenz nennt.
 
 `make durchstich-ganzer-weg` startet dieselbe Umgebung mit demselben Skript und fährt den Test mit dem Tag
 `ganzer-weg`: Identität anlegen, Anzeigenamen neu rechnen, Rolle über Prozess und Zuweisungsschranke zuweisen, in

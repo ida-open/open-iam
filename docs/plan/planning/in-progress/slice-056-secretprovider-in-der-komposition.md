@@ -136,11 +136,33 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Jede Mutation läuft allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum), eine je Lauf. Die Spalte
-„Rot“ wird nach den Läufen gefüllt.
+Jede Mutation lief allein in einer Wegwerfkopie des committeten Stands (eigener Arbeitsbaum, `make test`), eine je Lauf,
+danach verworfen. „Rot“ zählt die verschiedenen roten Fälle.
 
 | Nr. | Mutation (Stelle) | Zusage | Rot |
 |---|---|---|---|
+| M0 | keine (Kontrolle der Kopie) | — | 0; `make test` grün in der Wegwerfkopie |
+| M1 | `Password.toString` nennt das Passwort | Textform ohne Wert | 1: `SecretValueTest` (PASSWORD) |
+| M2 | `BearerToken.toString` nennt das Token | Textform ohne Wert | 1: `SecretValueTest` (BEARER_TOKEN) |
+| M3 | `ClientCredentials.toString` nennt `clientSecret` | Textform ohne Wert | 1: `SecretValueTest` (CLIENT_CREDENTIALS) |
+| M4 | `KeyAndCertificateChain.toString` nennt den Schlüssel | Textform ohne Wert | 1: `SecretValueTest` (KEY_AND_CERTIFICATE_CHAIN) |
+| M5 | `resolve` merkt sich den ersten Wert | Rotation ab dem nächsten `resolve` | 1: `DateiSecretProviderTest` (Tausch) |
+| M6 | Feld mit leerer Zeichenkette angenommen | nur ein vollständiger Wert | 1: `DateiSecretProviderTest` (Abweichungen je Art) |
+| M7 | zusätzlicher Schlüssel angenommen | genau die Schlüssel der Art | 1: `DateiSecretProviderTest` (Abweichungen je Art) |
+| M8 | Grenze `MAX_BYTES` entfernt | Grenze der Dateigröße | 1: `DateiSecretProviderTest` (Abweichungen je Art, zu groß) |
+| M9 | Meldung hängt den Dateiinhalt an | Meldung ohne Inhalt | 2: `DateiSecretProviderTest` (Abweichungen je Art; Art KEY_AND_CERTIFICATE_CHAIN) |
+| M10 | Datei lenient als UTF-8 gelesen | strikt UTF-8 | 1: `DateiSecretProviderTest` (nicht UTF-8) |
+| M11 | Text außerhalb der PEM-Blöcke angenommen | kein Text außerhalb der Blöcke | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN, Mängel) |
+| M12 | Kette umgekehrt | das eigene Zertifikat zuerst | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN) |
+| M13 | Kette ohne Zertifikat angenommen | mindestens ein Zertifikat | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN, Mängel; „Kette nur Leerraum“) |
+| M22 | Verfahren `EC` aus der Liste der Schlüssel gestrichen | Schlüssel nach PKCS #8 | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN) |
+| M23 | `privateKey` und `certificateChain` vertauscht | Zuordnung der Felder | 1: `DateiSecretProviderTest` (Art KEY_AND_CERTIFICATE_CHAIN) |
+| M24 | `clientId` und `clientSecret` vertauscht | Zuordnung der Felder | 1: `DateiSecretProviderTest` (Art CLIENT_CREDENTIALS) |
+| M14 | `Basiskomposition.binden`: Referenz ohne Provider durchgelassen | `PORT_NOT_CONFIGURED` ohne Provider | 1: `BasiskompositionTest` (ohne Provider) |
+| M15 | `targetBindings` nach dem Vorrat der Verbindungen gebunden | vor dem Zugriff auf die Datenhaltung | 2: `BasiskompositionTest` (ohne Provider; ohne Pfad) |
+| M16 | `binden` reicht einen anderen Provider als den der Komposition | Weitergabe an den Connector | 1: `BasiskompositionTest` (reicht ihren Provider) |
+| M17 | Prüfung der Pfade des `DateiSecretProvider` entfernt | Referenz ohne Pfad | 1: `BasiskompositionTest` (ohne Pfad) |
+| M20 | anderer Fehlercode statt `PORT_NOT_CONFIGURED` | Fehlercode | 2: `BasiskompositionTest` (ohne Provider; ohne Pfad) |
 
 ### Benannt statt gebaut
 
