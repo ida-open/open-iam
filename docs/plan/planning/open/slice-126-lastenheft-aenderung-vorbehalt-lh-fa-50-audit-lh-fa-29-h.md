@@ -1,0 +1,151 @@
+# Slice slice-126: Lastenheft-Änderung: Vorbehalt in LH-FA-50 und Audit bei mehr als 1000 References in LH-FA-29 h)
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
+`in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (`Proposed`; trägt den Connector-Vertrag, auf dem
+die Verweisfunktionen stehen).
+
+**Berührte Spec-Stellen:**
+[SPEC-137](../../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) (Nr. 11 g)) ·
+[SPEC-239](../../../../spec/specification.md#spec-239--rückführung) (Nr. 2 b)) ·
+[SPEC-501](../../../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) (Nr. 7
+d)) ·
+`SPEC-503` (Abschnitt Defaults und Konstanten, `REFERENCE_REMOVAL_MAX_REFERENCES`)
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Das Lastenheft sagt an zwei Stellen, was die Spezifikation schon trägt oder tragen muss: Die Boundary-Zeile
+„Entzug ohne Erlaubnis“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) bekommt den
+Vorbehalt für einen Wert, den das Ziel nicht ohne Nachfolger entfernt (N-L-2), und das Audit einer abgewiesenen
+Verweisfunktion in [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) bekommt die
+Grenze bei mehr References, als ein Audit-Ereignis trägt (N-L-3). Beides ist eine Änderung des Lastenhefts (Draft
+0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump (`harness/README.md` §Safety).
+
+Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
+`docs/reviews/2026-12-02-slice-034-verifikation.md` V-4; übernommen von `slice-100` (DoD-Punkt zum Wortlaut von
+`SPEC-501` Nr. 7 d) und der Boundary-Zeile zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)).
+
+**Liefer-Punkte (zwei):**
+
+1. **N-L-2, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell):** Die Boundary-Zeile „Entzug ohne
+   Erlaubnis“ sagt „wirkt jeder Entzug im Ziel“ ohne Vorbehalt.
+   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Entzüge, Ersetzen in einem Schritt, erst wenn
+   die übrigen Entzüge ausgeführt sind), `SPEC-137` Nr. 11 g) und `SPEC-239` Nr. 2 b) tragen den Vorbehalt schon.
+   Vorschlag (Architect, w1): ein Satz in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell):
+   „einen Wert, den das Ziel nicht ohne Nachfolger entfernt, ersetzt
+   das System nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) erst, wenn die übrigen Entzüge
+   ausgeführt sind“.
+2. **N-L-3, [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h):** Das Audit einer
+   abgewiesenen Verweisfunktion nennt, auf welche Einträge es sich bezieht.
+   `SPEC-503` begrenzt Audit-Ereignisse auf 1000 Einträge, `SPEC-501` Nr. 7 d) weist Aufrufe mit mehr als 1000
+   References ab und lässt `references` weg: Das Audit kann sie nicht tragen. Optionen:
+   - (a) Vorbehalt im Lastenheft: „nennt ein abgewiesener Aufruf mehr als die festgelegte Zahl, nennt das Audit seine
+     Einträge nicht“ — Empfehlung des Architects; deckt den Bestand der Spezifikation, kleinste Änderung des
+     Lastenhefts.
+   - (b) Das Audit führt die ersten 1000 und eine Zahl — hält die Zusage fast ganz, verlangt eine Änderung von
+     `SPEC-501` Nr. 7 d) und ein größeres Ereignis.
+   - (c) Ein Aufruf mit mehr References wird in Stapeln verarbeitet — ändert die Zusage „je Aufruf höchstens eine
+     festgelegte Zahl“ und die Abweisung selbst; der weiteste Eingriff.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Eine Änderung von `SPEC-501` Nr. 7 d) — bleibt bis zur Entscheidung unverändert; die Folge der Entscheidung gehört in
+  einen späteren Spezifikations-Commit **nach** dem Lastenheft, weil die Spezifikation das Lastenheft präzisiert und
+  nicht ihm vorgreift.
+- Eine Änderung des Lastenheft-Umfangs über die zwei Sätze hinaus — jede weitere Zusage braucht ihre eigene Freigabe
+  des Operators.
+- Eine Änderung einer `Accepted`-ADR — [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) steht auf
+  `Proposed` und wird hier nicht berührt (`AGENTS.md` §3.5).
+- Code — der Slice ändert Text des Lastenhefts; Code folgt allein, wenn die Entscheidung (b) oder (c) fällt, in einem
+  eigenen Slice.
+
+## 2. Definition of Done
+
+- [ ] N-L-2: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) trägt den Vorbehalt für einen Wert, den
+      das Ziel
+      nicht ohne Nachfolger entfernt, im Wortlaut der Freigabe; er widerspricht
+      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nicht.
+- [ ] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
+      Operator gewählte Option (a), (b) oder (c) im Wortlaut der Freigabe.
+- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
+      eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
+- [ ] `make docs-check` und `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-501` Nr. 7 d) (unverändert bei (a),
+      Spezifikations-Commit bei (b) oder (c)) als Folge-Slice oder „keine“.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+      gesetzt.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/lastenheft.md` ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Boundary „Entzug ohne Erlaubnis“) | update | N-L-2: ein Satz mit dem Vorbehalt |
+| `spec/lastenheft.md` ([LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h), Audit-Absatz) | update | N-L-3: Vorbehalt oder Zusage nach der Entscheidung |
+| `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
+| `docs/reviews/<datum>-slice-126-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
+
+Die Reihenfolge der Commits: Lastenheft-Änderung als eigener Commit (Kennungen
+`[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)`,
+`[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel)`), dann
+Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3).
+
+## 4. Trigger
+
+**Start** (`open` → `next`): Der Operator gibt beide Punkte frei — beobachtbar als Entscheidung in einer Review-Notiz
+oder in diesem §4 nachgetragen, mit der gewählten Option zu N-L-3 — **und** der Version-Bump des Lastenhefts ist als
+eigene, reviewte Änderung zugesagt. Ohne die Freigabe bleibt der Slice in `open/`.
+
+**Rückführungen — vorab benennen:**
+
+- `in-progress` → `next` (zu groß): Die Entscheidung zu N-L-3 fällt auf (b) oder (c) und zieht eine Änderung von
+  Spezifikation und Code nach sich — dann trennt ein eigener Slice diese Folge ab; das Lastenheft bleibt hier.
+- `in-progress` → `open` (blockiert): Der Operator nimmt einen der beiden Punkte zurück oder das Lastenheft wird
+  abgenommen, bevor der Slice endet — danach gilt allein ein Change Request mit Version-Bump.
+
+## 5. Closure-Trigger
+
+DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` sind grün, die Closure-Notiz steht.
+
+## 6. Risiken und offene Punkte
+
+- Das Lastenheft wird zwischen Plan und Start abgenommen: Dann ist die Änderung ein Change Request statt einer
+  Draft-Änderung — **Ausgang:** bei Closure; die Rückführung nach `open` in §4 ist der Weg.
+- Die Option (a) streicht eine Zusage von
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) für Aufrufe über der Grenze —
+  **Ausgang:** bei Closure; der
+  Operator entscheidet mit der Freigabe, die Entscheidung steht in der Review-Notiz.
+
+## 7. Closure-Notiz
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** keine trifft den Gegenstand.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
