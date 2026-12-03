@@ -402,8 +402,13 @@ allen. Der Versand der Zeile hängt nicht von Ihren Verbrauchern ab.
 - Dass ein Verbraucher den anderen nicht aufhält: Ein Verbraucher, der dauerhaft nicht annimmt, hält spätere
   Nachrichten der Rolle auf, auch für die übrigen. Prozesse und Neuberechnung bleiben unberührt. Überwachen Sie
   `blf.events.delivery.failed` und die Warnungen im Protokoll.
-- Eine Zustellung an einen Prozess ohne Messaging-Adapter: Dort wirkt die Erklärung nicht, und die Verbraucher stellen
-  wie im [Betrieb in einem JVM-Prozess](#alles-in-einem-jvm-prozess-betreiben) zu.
+- Eine Zustellung an einen Prozess ohne Messaging-Adapter: Dort wirkt die Erklärung nicht. In einer Installation ohne
+  Broker stellen die Verbraucher wie im [Betrieb in einem JVM-Prozess](#alles-in-einem-jvm-prozess-betreiben) zu; nutzt
+  die Installation einen Broker, stellt ein solcher Prozess nicht im Prozess zu und ruft keinen Verbraucher.
+- **Die Ereignisse aller Mandanten:** Ihre erklärten Verbraucher erhalten sie ohne Sicherheitskontext, auch neben dem
+  Broker; die Nachricht trägt `tenantId`, keine Werte und keine Urheber. Trennen Sie nach Mandant in Ihrem Code. Auch
+  die Nachricht eines gesperrten Mandanten wird zugestellt; ruft Ihr Verbraucher dort einen Driving Port, ist das
+  `TENANT_SUSPENDED`.
 
 **Wenn es scheitert:** `EVENT_CONFIGURATION_INVALID` (Verbraucher und Erklärung stimmen nicht überein),
 `INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt). Ein Ereignis mit verändertem Inhalt oder nach Ablauf
@@ -645,11 +650,13 @@ bzw. `DISCARDED`).
 Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
 
 **Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach
-den Wert `UndeterminedValue`. Auf ihm beruht weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das
-ihn liest, trifft zu. Das gilt, bis die nächste Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe)
-oder eine berechtigte Person den Wert bestätigt, wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht,
-wer zu den Urhebern gehört; sind die Urheber unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass
-nach dem Verwerfen eine Berechnung ansteht: Ohne Änderung einer Eingabe rechnet nichts.
+den Wert `UndeterminedValue`, soweit er noch aus dem verworfenen Stand stammt; hat ein späterer Auftrag desselben
+Objekts mit gleicher oder neuerer Regelversion ihn schon geschrieben, bleibt er. Auf einem unbestimmten Wert beruht
+weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Das gilt, bis die nächste
+Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe) oder eine berechtigte Person den Wert bestätigt,
+wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht, wer zu den Urhebern gehört; sind die Urheber
+unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass nach dem Verwerfen eine Berechnung ansteht:
+Ohne Änderung einer Eingabe rechnet nichts.
 
 **Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag; bei einem vorhandenen Auftrag
 erfasst das Audit die Ablehnung), `RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`, auch
