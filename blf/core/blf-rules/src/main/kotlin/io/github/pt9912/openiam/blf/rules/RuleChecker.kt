@@ -15,13 +15,18 @@ import io.github.pt9912.openiam.blf.model.Step
 data class AttributeRef(val typeId: String, val attributeId: String)
 
 /** Eintrag des `dependencyGraph` (SPEC-027): was eine Regel liest und schreibt; Pfade gibt es auf diesem Weg nicht. */
-data class RuleDependency(val packageId: String, val ruleId: String, val reads: Set<AttributeRef>, val writes: AttributeRef)
+data class RuleDependency(
+    val packageId: String,
+    val ruleId: String,
+    val reads: Set<AttributeRef>,
+    val writes: AttributeRef,
+)
 
 /**
  * Typprüfung eines Pakets gegen die Snapshots (SPEC-460 Nr. 5, SPEC-461 Nr. 2, SPEC-463 Nr. 1 b) und Nr. 5) und
  * Prüfung der Abhängigkeiten (SPEC-461 Nr. 2 a) und b)). Ein Verstoß ist [BlfException] mit `RULE_PACKAGE_REJECTED`
- * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt ein
- * `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
+ * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt
+ * ein `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`, `EVALUATE_RULE` nennt eine Regel `DECIDE` desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
@@ -53,18 +58,25 @@ object RuleChecker {
                     val type = typeOf(effect.value, snapshot, reads) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
-                    if (type != target.type) reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
+                    if (type != target.type)
+                        reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
                     RuleDependency(pkg.packageId, rule.ruleId, reads, AttributeRef(rule.typeId, effect.attributeId))
                 }
             }
         }
-        pkg.schemaRefs.firstOrNull { snapshots(it) == null }?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
+        pkg.schemaRefs.firstOrNull { snapshots(it) == null }
+            ?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
         pkg.processes.forEachIndexed { index, process -> checkProcess(pkg, process, "$.processes[$index]", snapshots) }
         checkTogether(graph)
         return graph
     }
 
-    private fun checkProcess(pkg: RulePackage, process: ProcessDefinition, path: String, snapshots: (String) -> SchemaSnapshot?) {
+    private fun checkProcess(
+        pkg: RulePackage,
+        process: ProcessDefinition,
+        path: String,
+        snapshots: (String) -> SchemaSnapshot?,
+    ) {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
         val typeId = process.trigger.typeId
@@ -80,7 +92,9 @@ object RuleChecker {
                     }
                 }
                 is Step.ApplyCommand -> step.fields.forEach { (name, expr) ->
-                    val type = typeOf(expr, snapshot, mutableSetOf()) { exprPath, reason -> invalid("$stepPath.fields.$name$exprPath", reason) }
+                    val type = typeOf(expr, snapshot, mutableSetOf()) { exprPath, reason ->
+                        invalid("$stepPath.fields.$name$exprPath", reason)
+                    }
                     if (type != AttributeType.UUID) invalid("$stepPath.fields.$name", "nicht UUID")
                 }
                 is Step.Branch -> Unit
@@ -97,7 +111,8 @@ object RuleChecker {
             val second = writers[1]
             throw BlfException(
                 ErrorCode.RULE_PACKAGE_REJECTED,
-                "${second.packageId}/${second.ruleId}: ${second.writes.typeId}.${second.writes.attributeId} hat schon eine Regel",
+                "${second.packageId}/${second.ruleId}: ${second.writes.typeId}.${second.writes.attributeId} hat " +
+                    "schon eine Regel",
             )
         }
         val byWrite = graph.associateBy { it.writes }
@@ -105,7 +120,10 @@ object RuleChecker {
         fun visit(node: RuleDependency) {
             when (state[node.writes]) {
                 true -> return
-                false -> throw BlfException(ErrorCode.RULE_CYCLE_DETECTED, "${node.packageId}/${node.ruleId}: zyklische Abhängigkeit")
+                false -> throw BlfException(
+                    ErrorCode.RULE_CYCLE_DETECTED,
+                    "${node.packageId}/${node.ruleId}: zyklische Abhängigkeit",
+                )
                 null -> Unit
             }
             state[node.writes] = false
@@ -115,7 +133,10 @@ object RuleChecker {
         graph.sortedWith(compareBy({ it.packageId }, { it.ruleId })).forEach(::visit)
     }
 
-    /** Typ eines Ausdrucks nach SPEC-460 Nr. 5 und 6 in der gelesenen Teilmenge; [reads] sammelt die gelesenen Attribute. */
+    /**
+     * Typ eines Ausdrucks nach SPEC-460 Nr. 5 und 6 in der gelesenen Teilmenge; [reads] sammelt die gelesenen
+     * Attribute.
+     */
     private fun typeOf(
         expr: Expr,
         snapshot: SchemaSnapshot,
