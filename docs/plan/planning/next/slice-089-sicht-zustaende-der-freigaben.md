@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-308` Nr. 2 · `SPEC-423` · `SPEC-408` · `SPEC-356` · `SPEC-346` Nr. 5 · `ARC-075` ·
 `ARC-109` · `ARC-096` · `ARC-093` · `ARC-089`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-089.
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
