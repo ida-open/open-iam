@@ -10253,7 +10253,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      (Nr. 3, Policy nicht auswertbar); das erneute Lesen bei verzögerter Sichtbarkeit (`RECONCILING → RECONCILING`)
      zählt weder als Versuch noch dagegen und ist durch das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` begrenzt
      (SPEC-138 Nr. 5); ein erneutes `apply` nach Ablauf des Fensters zählt als Versuch.
-   - c) Gelingt der letzte zulässige Versuch, endet der Auftrag `VERIFIED` ohne Quarantäne. Scheitert er temporär oder
+   - c) Gelingt der letzte zulässige Versuch, endet der Auftrag `VERIFIED` ohne Quarantäne (mit dem Vorbehalt der
+     Übergänge nach `VERIFIED`). Scheitert er temporär oder
      mit unbekanntem Ausgang, ist der Auftrag nach `QUARANTINED` mit `RETRIES_EXHAUSTED` zu überführen, bei abweichendem
      Istzustand mit `VERIFICATION_MISMATCH`.
    - d) Die Wartezeit zwischen Wiederholungen folgt `PROVISIONING_BACKOFF` (SPEC-166); ein `Retry-After` des Ziels wirkt
@@ -10299,7 +10300,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      (a), b), e)). In einer Transaktion entstehen `desiredVersion` + 1 und ein Auftrag in `PENDING` mit der heute
      geltenden Zielvorgabe (SPEC-225 Nr. 2 und Nr. 3) und `PROVISIONING_DECISION` mit `RESUMED` und `reasonCode`
      `RENEWED` zum verworfenen Auftrag; dieser bleibt `DISCARDED`. Der neue liest zuerst den Istzustand und endet ohne
-     schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht. Er ist der Weg, einen verworfenen Entzug
+     schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und bei nicht verfügbarem Tresor keine nötige
+     Auflösung offen ist (SPEC-239 Nr. 2 d)). Er ist der Weg, einen verworfenen Entzug
      (SPEC-137 Nr. 11) nachzuholen; eine Drift-Prüfung braucht er nicht.
 
    **Begriffe des Lastenhefts:** Der dauerhafte Fehlerstatus ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) ist
@@ -10865,8 +10867,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    Ausgang mit dem Ende des Aufrufs durch Timeout oder Verbindungsabbruch). Innerhalb des Fensters wird der Istzustand
    mit Backoff erneut gelesen, bevor ein erneutes `apply` erfolgt (SPEC-119 Nr. 3, `RECONCILING → RECONCILING`); dieses
    Lesen zählt nicht als Versuch. Nach Ablauf des Fensters wird der Istzustand erneut gelesen: Entspricht er dem
-   Sollzustand, ist der Auftrag `VERIFIED`; weicht er weiter ab, folgt ein erneutes `apply` mit derselben Command-ID
-   (`RECONCILING → IN_PROGRESS`), das als Versuch zählt und ein neues Fenster eröffnet. Erst wenn die Versuche erschöpft
+   Sollzustand, ist der Auftrag `VERIFIED` (bei nicht verfügbarem Tresor nach SPEC-239 Nr. 2 d)); weicht er weiter ab,
+   folgt ein erneutes `apply` mit derselben Command-ID (`RECONCILING → IN_PROGRESS`), das als Versuch zählt und ein
+   neues Fenster eröffnet. Erst wenn die Versuche erschöpft
    sind (`PROVISIONING_MAX_ATTEMPTS`, SPEC-165) und der Istzustand nach dem letzten Fenster weiter abweicht, folgt
    `QUARANTINED` mit `VERIFICATION_MISMATCH`.
 6. **Geltungsbereich:** Der Connector ändert nur Zielobjekte, die der Auftrag adressiert; Zielobjekte außerhalb der
@@ -19345,3 +19348,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Auflösung verweigert oder nicht möglich: Entzug allein bei unverändertem `TOKENIZED`-Attribut, fehlender Tresoreintrag, Teilausfall (SPEC-239 Nr. 2 e)); Prüffall `PSEUDO-E2E-022` |
 | 2026-12-03 | Fälle zu „nie `VERIFIED`“: einschränkendes Feld, Gegenprobe, erster Auftrag ohne `lastVerified`, verschwundenes Konto beim Deaktivieren und Entziehen (SPEC-239 Nr. 2 c) und d), `PSEUDO-E2E-019` (h) bis (k)); Vorbehalt auch beim Lesen nach einem Aufruf (SPEC-137 Nr. 11 c) (4)) |
 | 2026-12-03 | Policy-Fehler zählt weder als Versuch noch gegen die lesenden Wiederholungen, auch in Versuche b) und der Zeile der Höchstzahl (SPEC-119 Nr. 3, SPEC-210, SPEC-382 Nr. 7); `PSEUDO-E2E-018` (g) und (i) mit der Zahl der Wiederholungen |
+| 2026-12-03 | Vorbehalt des Tresorausfalls auch beim letzten zulässigen Versuch, beim Neustellen und beim Lesen nach der Sichtbarkeit (SPEC-119 Nr. 3, SPEC-138 Nr. 5, SPEC-239 Nr. 2 d)) |
