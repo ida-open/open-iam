@@ -8,7 +8,7 @@ ist repariert; der Bericht geht an den Planner.
 Review-Einarbeitung `ca96ae29`, `644324ee`). Seither liegt auf `origin/main` ein weiterer Commit (`36bb5028`), der
 allein Markdown ändert. Gearbeitet wurde im Wegwerf-Arbeitsbaum `open-iam-ver072`, nie im Arbeitsbaum des Repos.
 
-**Eingang:** [Plan](../plan/planning/in-progress/slice-072-hintergrundarbeit-der-iam-module.md) (§1 bis §8),
+**Eingang:** [Plan](../plan/planning/done/slice-072-hintergrundarbeit-der-iam-module.md) (§1 bis §8),
 [Review-Report](2026-12-03-slice-072.md) (0 HIGH, 5 MEDIUM, 2 LOW, 2 INFO), `SPEC-486`, `SPEC-531`, `SPEC-301` Nr. 6 a),
 [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7,
 [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), `git show` der fünf Commits.
