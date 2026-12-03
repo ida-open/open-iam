@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetObjectState.DISABLED
 import java.util.UUID
 
 /**
@@ -49,20 +50,43 @@ internal class Accounts(
 
     /**
      * Führt Kennung und Zustand des verifizierten Zielobjekts im Paar und im `account` nach; mit dem Anlegen oder
-     * Neuschreiben des `account` wird `everManaged` des Paars wahr. Ohne Zielobjekt (`externalId` fehlt) schreibt es
-     * nichts. Der Rückgabewert ist wahr, wenn ein vorhandenes `account`, das nicht geltend war, neu geschrieben wurde.
+     * Neuschreiben des `account` wird `everManaged` des Paars wahr. Trägt die Verifikation keine `externalId`, gilt die
+     * des Paars; trägt auch das Paar keine, schreibt es nichts. Ohne Paar schreibt es nichts. Der Rückgabewert ist
+     * wahr, wenn ein vorhandenes `account`, das nicht geltend war, neu geschrieben wurde.
      */
     fun verified(tx: Transaction, order: ProvisioningOrder): Boolean {
         val verification = order.verification ?: return false
-        val externalId = verification.externalId ?: return false
         val pair = pair(tx, order.tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE) ?: return false
+        val externalId = verification.externalId ?: pair.externalId ?: return false
         val id = accountId(order.targetId, order.subjectId)
         val existing = objects.find(tx, order.tenantId, ACCOUNT, id, forUpdate = true)
         val replaced = existing != null && !valid(tx, order, existing, pair)
-        val another = externalId != pair.externalId
-        val followed = if (another) pair.copy(externalId = externalId, stableId = verification.stableId) else pair
-        val properties = (existing?.properties.orEmpty() - MANAGED) + account(order, followed, verification.state)
+        val followed =
+            if (externalId == pair.externalId) pair
+            else pair.copy(externalId = externalId, stableId = verification.stableId)
+        val written = account(order, followed, state(order, verification))
+        write(tx, order, existing, written, existing == null || replaced)
+        if (existing == null || replaced) ensureAccountOf(tx, order, id)
+        writePair(tx, order, pair, followed.copy(everManaged = pair.everManaged || existing == null || replaced))
+        return replaced
+    }
+
+    /** Der verifizierte Zustand; ohne Zielobjekt in der Verifikation `DISABLED`, wenn der Sollzustand es verlangt. */
+    private fun state(order: ProvisioningOrder, verification: Verification): TargetObjectState? =
+        verification.state
+            ?: if (verification.externalId == null && order.desired.state == DISABLED) DISABLED else null
+
+    /** Legt das `account` an oder schreibt es nach [written]; [all] streicht vorher alle Attribute des Paars. */
+    private fun write(
+        tx: Transaction,
+        order: ProvisioningOrder,
+        existing: ObjectInstance?,
+        written: Map<String, TypedValue>,
+        all: Boolean,
+    ) {
+        val properties = (existing?.properties.orEmpty() - if (all) MANAGED else setOf(STABLE_ID)) + written
         if (existing == null) {
+            val id = accountId(order.targetId, order.subjectId)
             objects.insert(tx, order.tenantId, ObjectInstance(ACCOUNT, id, 1, properties))
         } else if (properties != existing.properties) {
             check(
@@ -76,9 +100,6 @@ internal class Accounts(
                 "Konto änderte sich trotz Sperre"
             }
         }
-        if (existing == null || replaced) ensureAccountOf(tx, order, id)
-        writePair(tx, order, pair, followed.copy(everManaged = pair.everManaged || existing == null || replaced))
-        return replaced
     }
 
     /** Geltend ist [existing] bei `everManaged`, `account_of` auf die Identität des Auftrags und gleicher Kennung. */

@@ -96,7 +96,7 @@ object Pruefung {
         verbindung.prepareStatement(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
                 "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
-                "previous_hash, event_hash, sequence, governance FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+                "previous_hash, event_hash, sequence, governance, drift FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
         ).use { anweisung ->
             anweisung.setString(1, mandant)
             anweisung.fetchSize = 1000
@@ -107,7 +107,8 @@ object Pruefung {
                         TenantId(mandant), zeilen.getObject(1, UUID::class.java), Actor(zeilen.getString(2), zeilen.getString(3)),
                         zeilen.getString(4), ObjectRef(zeilen.getString(5), zeilen.getString(6), zeilen.getString(7), version),
                         Instant.parse(zeilen.getString(9)), zeilen.getString(10), zeilen.getString(11), zeilen.getString(12),
-                        zeilen.getString(13), zeilen.getString(14), governance(zeilen.getString(18)),
+                        zeilen.getString(13), zeilen.getString(14), felder(zeilen.getString(18)),
+                        felder(zeilen.getString(19)),
                     )
                     val sequenz = zeilen.getLong(17)
                     if (sequenz != erwartet && befunde.size < 3) befunde += "kette_sequenz=$sequenz statt $erwartet"
@@ -127,8 +128,8 @@ object Pruefung {
         return (erwartet - 1).toInt() to befunde
     }
 
-    /** `governance` in der Form von `PostgresAuditLog`: je Zeile `schluessel=wert`, leer ohne Angabe. */
-    private fun governance(text: String?): Map<String, String> =
+    /** `governance` und `drift` in der Form von `PostgresAuditLog`: je Zeile `schluessel=wert`, leer ohne Angabe. */
+    private fun felder(text: String?): Map<String, String> =
         text.orEmpty().lines().filter { it.isNotEmpty() }.associate { it.substringBefore("=") to it.substringAfter("=") }
 
     private class Identitaet(val id: UUID, val vorname: String, val familienname: String, val anzeigename: String?, val version: Long)

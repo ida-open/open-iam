@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -256,5 +259,78 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(TypedValue.Text("n"), account()!!.properties["x_note"])
         assertEquals("K1", externalIdOf())
         assertNull(account()!!.properties["activation_pending"])
+    }
+
+    private fun verify(externalId: String?, state: TargetObjectState?): Boolean {
+        val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE)
+        val order = pendingOrder(identity, desired)
+            .copy(state = OrderState.VERIFIED, verification = Verification(clock.now, externalId, emptyList(), state))
+        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).verified(it, order) }
+    }
+
+    @Test
+    fun `ohne externalId der Verifikation gilt die des Paars, ein Sollzustand DISABLED setzt state DISABLED`() {
+        own()
+        account("fremd", stableId = "S1")
+        directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
+        target.users.remove("K1")
+        reportChange()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state, orders().single().lastReasonCode)
+        assertNull(orders().single().verification!!.externalId, "das Zielobjekt fehlt, die Verifikation trägt keine Kennung")
+        assertEquals("K1", externalIdOf())
+        assertEquals(TypedValue.Text("DISABLED"), account()!!.properties["state"])
+        assertEquals(1, replaced().size)
+        assertEquals(0, target.writes)
+    }
+
+    @Test
+    fun `ohne externalId der Verifikation und des Paars schreibt VERIFIED das account nicht`() {
+        pairOf(null)
+        account("fremd")
+
+        assertFalse(verify(null, null))
+
+        assertEquals("fremd", externalIdOf())
+        assertEquals(1, account()!!.version)
+    }
+
+    @Test
+    fun `ein geltendes account behält seinen state, wenn die Verifikation keinen trägt, ein ersetztes führt keinen`() {
+        own()
+        assertFalse(verify("K1", null))
+        assertEquals(TypedValue.Text("ACTIVE"), account()!!.properties["state"], "geltend: unverändert")
+        assertEquals(1, account()!!.version)
+
+        account("fremd")
+        assertTrue(verify("K1", null))
+        assertNull(account()!!.properties["state"], "ersetzt: ohne verifizierten Wert entfällt der state")
+    }
+
+    @Test
+    fun `fehlt das Paar bei VERIFIED, schreibt das Modul kein account`() {
+        assertFalse(verify("K1", TargetObjectState.ACTIVE))
+
+        assertNull(account())
+        assertEquals(0, accountRelations().size)
+    }
+
+    @Test
+    fun `scheitert das Anfügen von ACCOUNT_REPLACED, bleiben account, Paar und Auftrag unverändert`() {
+        target.users["fremd"] = foreign
+        account("fremd")
+        accountOf()
+        assign()
+        audit.failOn = { if (it.action == "DRIFT_REPORTED") IllegalStateException("Anfügen") else null }
+
+        worker.runOnce()
+
+        assertEquals(OrderState.RETRYABLE, orders().single().state, "VERIFIED ist nicht geschrieben")
+        assertEquals("fremd", externalIdOf())
+        assertEquals(1, account()!!.version)
+        assertEquals(listOf(null, false), pair().let { listOf(it.externalId, it.everManaged) })
+        assertEquals(0, audit.events.size, "kein Ereignis ohne die Wirkung")
     }
 }

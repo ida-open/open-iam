@@ -99,7 +99,7 @@ class DurchstichTest {
     private fun chain(tenant: String): List<AuditEventDraft> {
         val rows = query(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
-                "object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, event_hash " +
+                "object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, event_hash, drift " +
                 "FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
             tenant,
         ) {
@@ -114,6 +114,7 @@ class DurchstichTest {
                 it.getString(10),
                 it.getString(11),
                 it.getString(12),
+                drift = driftFelder(it.getString(15)),
             )
             Triple(draft, it.getString(13), it.getString(14))
         }

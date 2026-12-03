@@ -132,7 +132,7 @@ class NeuberechnungTest {
         val rows = query(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
                 "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
-                "previous_hash, event_hash FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+                "previous_hash, event_hash, drift FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
             tenant,
         ) {
             val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
@@ -140,6 +140,7 @@ class NeuberechnungTest {
                 TenantId(tenant), it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
                 ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
                 it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14),
+                drift = driftFelder(it.getString(17)),
             )
             Triple(draft, it.getString(15), it.getString(16))
         }

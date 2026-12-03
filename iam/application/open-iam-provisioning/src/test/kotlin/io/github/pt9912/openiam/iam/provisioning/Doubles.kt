@@ -161,8 +161,12 @@ class RecordingAuditWriter : AuditWriter, Snapshottable {
         return { events = copy }
     }
 
+    /** Das Anfügen eines Ereignisses scheitert mit der Ausnahme, die diese Funktion für es liefert. */
+    var failOn: (AuditEventDraft) -> RuntimeException? = { null }
+
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
         failAppends?.let { throw it }
+        events.firstNotNullOfOrNull(failOn)?.let { throw it }
         check(scope == tx.scope) { "Kette eines anderen Mandanten" }
         this.events = this.events + events
     }

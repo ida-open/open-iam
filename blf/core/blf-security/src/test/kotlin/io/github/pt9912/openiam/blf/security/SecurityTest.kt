@@ -139,7 +139,7 @@ class SecurityTest {
     }
 
     @Test
-    fun `drift geht in den Hash ein, ein Ereignis ohne drift behaelt seinen Hash`() {
+    fun `drift geht in den Hash ein, der Hash ohne drift gleicht dem festen Vektor`() {
         fun draft(drift: Map<String, String>) = AuditEventDraft(
             TenantId("a"), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
             "DRIFT_REPORTED", ObjectRef("MAPPING", null, "kc", 1), Instant.EPOCH, "corr", "EXECUTED", drift = drift,
@@ -150,6 +150,11 @@ class SecurityTest {
         assertEquals(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc"), ChainedAuditWriter.content(
             draft(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc")), "h",
         )["drift"])
+        assertEquals("b39b3cb08035b1096fc30c000266b1d28fea804724fc56a4371005e5b1584fd9", ChainedAuditWriter.eventHash(without, "h"))
+        assertEquals(
+            "bfc177a1dd69ee367b282894a58c9a37508098eebe7f366a1560c0a6153fdf20",
+            ChainedAuditWriter.eventHash(draft(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc")), "h"),
+        )
         val hashes = listOf(without, draft(mapOf("finding" to "ACCOUNT_REPLACED")), draft(mapOf("finding" to "ACCOUNT_MISSING")))
             .map { ChainedAuditWriter.eventHash(it, "h") }
         assertEquals(3, hashes.toSet().size)
