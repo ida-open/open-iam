@@ -111,20 +111,29 @@ Drei Liefer-Punkte:
 
 ## 3. Plan (vor Code)
 
-| Datei / Komponente | Änderungs-Art | Begründung |
+Stand des Plans: vor dem ersten Diff; je Zeile der rote Fall, der die Änderung am Produktcode verlangt. Eine Zeile ohne
+roten Fall ändert keinen Produktcode (Test, Kommentar oder Grenze).
+
+| Datei / Komponente | Änderungs-Art | Begründung und roter Fall |
 |---|---|---|
-| `open-iam-provisioning/src/test/…` (Fälle zu `mismatch`, Konto-Schreiben, Lease, `permissions`) | update | Punkt 1 |
-| `open-iam-provisioning/src/main/…` (`OrderProcessor.kt`, `Accounts.kt`) | update, nur bei rotem Fall | Punkte 1 und 2 |
-| `open-iam-provisioning/src/test/…` (Fall zum Fund über `EXTERNAL_ID`) | update | Punkt 2 |
-| `referenzanwendung/src/durchstich/…` und Realm-Datei der zweiten Instanz | update | Punkt 3: Realm ohne Attribut |
-| `blf/ports/blf-api/…/Persistence.kt`, `PostgresStores.kt`, Doppel | update | Punkt 3: `after?` |
-| `harness/README.md` §Sensors | update, falls ein Target neue Fälle fährt | `AGENTS.md` §4 |
-| `docs/reviews/<datum>-slice-114-….md` | neu | Review-Report |
+| `OrderStateMachine.kt` (`mismatch`) | update | F-8: SPEC-210 nennt den nicht lesbaren Istzustand als lesende Wiederholung; `mismatch(readable = false)` zählt sie nicht. Fall `ein nicht lesbarer Istzustand im Sichtbarkeitsfenster …` (`readRetries` + 1, Frist aus `retryAfter`, Erschöpfung nach `MAX_READ_RETRIES`) |
+| `OrderProcessor.kt` (`store`) | update | F-11: Eine andere Ausnahme als `TransactionFailed` beim Schreiben des Kontos verlässt `runDue`; der Auftrag bleibt `IN_PROGRESS` ohne Zählung. Fall `ein dauerhafter Fehler beim Schreiben des Kontos endet in der Quarantäne`: Fangen, Lesefehler `RETRYABLE` über `readFailed` (zählt, quarantänisiert nach `MAX_READ_RETRIES`) |
+| `Accounts.kt` (`externalId`) | update | F-14: Ein `account` ohne verwaltetes Paar (`everManaged`) führt den Auftrag auf ein fremdes Objekt. Fall `ein account ohne verwaltetes Paar …` (rot vor der Prüfung) |
+| `Accounts.kt`, `OrderProcessor.kt` (KDoc von `recordCreation`) | update, Kommentar | F-12: benannte Grenze; der Fall hält sie, kein roter Fall |
+| `DesiredStateRecorder.kt` (KDoc von `entitlements`, `permissions`) | update, Kommentar | F-15: fail-closed, Grenze benannt; die Fälle halten sie, kein roter Fall |
+| `Revocations.kt` (KDoc von `pending`) | update, Kommentar | N-4: `pending` und `outstanding` führen nicht auf ein Maß, weil `pending` das Entfernen eines Werts aus einem Feld nicht zählt und ein Gleichziehen den Auftrag nach `apply` ohne Wirkung in die Wiederholung schickt; Grenze mit Fall |
+| `open-iam-provisioning/src/test/…` (`FehlerwegeKontoTest`, `KontoEigentumTest`, `OrderStateMachineTest`, `RevocationsTest`, `KontoTest`, `Doubles`) | neu/update | Fälle F-8, F-11, F-12, F-14, F-15, N-4 |
+| `blf/ports/blf-api/…/Persistence.kt`, `PostgresStores.kt`, `RecordIdentityDirectory.kt`, Doppel (`Doubles.kt`, `RecordIdentityDirectoryTest`) | update | Punkt 3: `bySource` führt `after?`; Fälle am Doppel und am PostgreSQL (`ProvisionierungsspeicherTest`); der Port ist eine Deklaration, seinen Vertrag halten die beiden Fälle |
+| `referenzanwendung/keycloak/realm-openiam-ohne-kennzeichen.json`, `compose-keycloak.yaml`, `KeycloakDurchstichTest` | neu/update | Punkt 3: zweiter Realm der Instanz ohne `openiam_owner`; Fall gegen Keycloak |
+| `harness/README.md` §Sensors | update | Zeile von `make durchstich-keycloak` nennt den neuen Fall (`AGENTS.md` §4) |
+| `docs/reviews/<datum>-slice-114-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
 Test: Der engste Sensor ist je Punkt die Testklasse der Stelle; dann `make gates` und die drei Durchstiche.
 
 **Benannt statt gebaut:** der Schreibschutz verwalteter Typen (`MANAGED_TYPE_WRITE_REJECTED`) bleibt bei
-`wave-005-iam`; die Prüfung der Form von `permissions` beim Schreiben der Rolle gehört in dieselbe Welle.
+`wave-005-iam`; die Prüfung der Form von `permissions` beim Schreiben der Rolle gehört in dieselbe Welle;
+`RelationStore.byTarget` führt `after?` nicht (die Signatur der Spezifikation nennt ihn; DoD Punkt 3 nennt allein
+`bySource`, kein Verbraucher blättert).
 
 ## 4. Trigger
 
