@@ -91,18 +91,10 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-052](open/slice-052-signaturen-der-persistenz-ports.md) | Signaturen der Persistenz- und Prozess-Ports nach der
-Spezifikation (`find` mit `index?`, `list(tx, state?)`) |
-[LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
-[LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
-| [slice-055](in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md) | Audit-Ereignis nach der Spezifikation:
-`governance`, `transition`, kanonischer Inhalt (`AuditEventDraft`) |
-[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
-[LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
-| [slice-071](open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) | `EventWriter` für die Ereignisse der
-Module | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
-| [slice-072](in-progress/slice-072-hintergrundarbeit-der-iam-module.md) | Hintergrundarbeit der IAM-Module über
-`IamBackgroundWorkPort` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-052](open/slice-052-signaturen-der-persistenz-ports.md) | Signaturen der Persistenz- und Prozess-Ports nach der Spezifikation (`find` mit `index?`, `list(tx, state?)`) | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-055](in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md) | Audit-Ereignis nach der Spezifikation: `governance`, `transition`, kanonischer Inhalt (`AuditEventDraft`) | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
+| [slice-071](open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) | `EventWriter` für die Ereignisse der Module | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
+| [slice-072](in-progress/slice-072-hintergrundarbeit-der-iam-module.md) | Hintergrundarbeit der IAM-Module über `IamBackgroundWorkPort` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 Offen bei der Eröffnung: Slices für den übrigen Umfang der Roadmap-Zeile (siehe §1) sind noch zu schneiden; sie
 werden hier nachgetragen, bevor einer von ihnen startet. Reihenfolge der vier: `slice-052` und `slice-055` ändern
