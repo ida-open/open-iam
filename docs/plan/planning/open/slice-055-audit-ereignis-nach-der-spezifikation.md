@@ -40,6 +40,13 @@ Manipulationserkennung a) (1) bis (3). Der Slice gehört zum Umfang von `wave-00
 `open-iam-access`, weil Form, Speicherung und Hash eines Ereignisses nur zusammen nachrechenbar sind: Wer allein die
 Form ändert, bricht die Nachrechnung der Kette.
 
+Vorarbeit durch [`slice-125`](../in-progress/slice-125-eigentumsnachweis-bei-vorhandenem-account.md): Das Feld
+`drift` von `AuditEventDraft` (Typ `Map<String, String>`), seine Aufnahme in den kanonischen Inhalt nur dort, wo es
+nicht leer ist, die Spalte `drift` von `blf_audit` und die vier Leser der Kette (`DurchstichTest`, `NeuberechnungTest`,
+`GanzerWegTest`, `Pruefung.kt`) stehen dort schon. Offen für diesen Slice: der Typ von `count` (Zahl) und `found`
+(Wahrheitswert) nach `SPEC-123` g) gegen die Zeichenketten der Map; Merge-Pfad für `AuditEventDraft` und
+`ChainedAuditWriter.content`.
+
 Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinem Teil 4 auf.
 Befunde: Verifikation von `slice-042` V-1 und V-2, Verifikation von `slice-044` V-1 und V-2, Review von `slice-044` F-2,
 Review von `slice-039` F-10.
