@@ -369,5 +369,5 @@ in keinem Befund von der Spezifikation ab, ein Carveout entsteht nicht.
   zu Detekt trat in `wave-001-geruest-und-gates` ein (gebaut ist Detekt, die ADR nennt Konsist); ob dafür eine
   Folge-ADR nötig ist, entscheidet er.
 - `slice-038` I-4: [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) und
-  [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen in keinem Trigger-Audit; der nächste Audit einer
-  Welle-Closure nimmt sie auf.
+  [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen in keinem Trigger-Audit der Welle; `slice-121`
+  trägt ihn.

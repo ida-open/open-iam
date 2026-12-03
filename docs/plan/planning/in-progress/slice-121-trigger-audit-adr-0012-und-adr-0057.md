@@ -43,7 +43,7 @@ Befunde: Nachverifikation `slice-038` I-4. Rolle: Architect.
 - [ ] Je Trigger beider ADRs eine Zeile in der Closure-Notiz: Messgröße, gelesener Bestand, Ergebnis (bestätigt ·
       eingetreten · nicht prüfbar mit Bedingung).
 - [ ] Ist ein Trigger eingetreten, liegt die Folge-ADR vor; sonst nennt die Closure-Notiz „bestätigt“.
-- [ ] Der Satz zu `slice-038` I-4 in `done/wave-010-durchstich-results.md` nennt `slice-121` statt „nächster Audit“.
+- [x] Der Satz zu `slice-038` I-4 in `done/wave-010-durchstich-results.md` nennt `slice-121` statt „nächster Audit“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -59,6 +59,41 @@ Befunde: Nachverifikation `slice-038` I-4. Rolle: Architect.
 | `docs/plan/planning/done/wave-010-durchstich-results.md` | update | Satz zu `slice-038` I-4 nennt den Träger |
 | `docs/plan/adr/NNNN-….md` | neu, nur bei eingetretenem Trigger | Folge-ADR mit `Supersedes`, Index nachziehen |
 | `docs/reviews/<datum>-slice-121-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
+
+### Audit am Bestand vom 2026-12-03
+
+Gelesen auf `20c0f9e6`; nur Gelesenes steht hier. Start-Bedingung (§4) hält: Keine ADR unter `docs/plan/adr/` nennt
+im Kopf ein `Supersedes` auf [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) oder
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md). Das Ergebnis je Trigger ist eines von: nicht
+eingetreten · eingetreten · nicht prüfbar mit Bedingung.
+
+**[ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md)**, vier Trigger:
+
+| Nr. | Trigger (Messgröße) | Gelesener Bestand | Ergebnis |
+|---|---|---|---|
+| 1 | Anteil unveränderter, neu veröffentlichter Artefakte über der Hälfte in zwei aufeinanderfolgenden Releases | `git tag` und `git ls-remote --tags origin` liefern nichts; kein Release-Manifest, kein Gate dafür im `Makefile` | nicht prüfbar; Bedingung: Releases. Der Anteil braucht je Release einen Vorgänger, zwei Werte also drei Releases |
+| 2 | `breakingChanges` von `make api-compatibility-check` für ein Artefakt in zwei aufeinanderfolgenden Releases | `make -n api-compatibility-check`: „No rule to make target“; kein Release | nicht prüfbar; Bedingung: das Gate (`wave-008-release`) und zwei aufeinanderfolgende Releases |
+| 3 | Consumer-Konflikt im `make consumer-smoke`, nur durch Pinnen einer Drittanbieter-Version im BOM lösbar | `make -n consumer-smoke`: „No rule to make target“; `blf/bom/blf-bom/build.gradle.kts` trägt allein das Plugin `openiam.bom`, `openiam.bom.gradle.kts` nutzt `java-platform` ohne Constraints | nicht prüfbar; Bedingung: `consumer-smoke` (`wave-008-release`). Heute pinnt das BOM nichts Fremdes |
+| 4 | `SPEC-200` oder `SPEC-199` trägt ein Artefakt nicht im gemeinsamen Release-Train | `gradle/jvm-targets.properties:5-7`: `supported=21,25`, `default=21`, eine Ausnahme `blf-micronaut=25`; `openiam.library.gradle.kts` bricht den Build, wenn ein Ziel nicht in `supported` steht; `spec/specification.md` führt die Ausnahme in `SPEC-199` namentlich | nicht eingetreten: Auch die Ausnahme steht im Train, ihre Zeile trägt die Supportmatrix |
+
+Ausgang: bestätigt, soweit prüfbar (Nr. 4); Nr. 1 bis 3 sind ohne Release und ohne ihr Gate nicht messbar (§1, zweiter
+Punkt) und bleiben mit ihrer Bedingung offen. Eine Folge-ADR entsteht nicht.
+
+**[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md)**, vier Trigger:
+
+| Nr. | Trigger (Messgröße) | Gelesener Bestand | Ergebnis |
+|---|---|---|---|
+| 1 | Die ältere der beiden JDK-LTS-Versionen erreicht die Version der Ausnahme | `gradle/jvm-targets.properties:5-6`: `supported=21,25`, `default=21`; `tools/repo/tool-pins.txt` führt `jdk21` und `jdk25` | nicht eingetreten: Die ältere Version ist 21, die Ausnahme verlangt 25 |
+| 2 | Ein Artefakt außerhalb der Integrationen braucht eine höhere Version | `gradle/jvm-targets.properties:7`: genau eine Ausnahme, `blf-micronaut`; `grep -rn blf-micronaut --include=*.kts` findet nur `settings.gradle.kts:49` und `tools/repo/architecture-settings.gradle.kts:49`, kein Artefakt hängt von ihm ab | nicht eingetreten: Kein Artefakt außer `blf-micronaut` trägt ein Ziel über `default` |
+| 3 | `blf-micronaut` verlangt eine Kotlin-Version über der vorherigen Minor-Version; Prüfung vor der ersten Übersetzung gegen Micronaut | `gradle/libs.versions.toml:4`: `kotlin = "2.4.21"`, vorherige Minor ist 2.3; `belege/0057/p2-micronaut-und-laufzeiten/ausgabe.txt:39-42`: Micronaut 5.2.26 übersetzt und startet mit Kotlin 2.3.21 auf JDK 25; `blf/adapters/driving/blf-micronaut/build.gradle.kts` trägt allein `api(project(":blf-api"))`, übersetzt also noch nicht gegen Micronaut | nicht eingetreten für Micronaut 5.2.26: P2 ist die vorgeschriebene Prüfung. Grenze: P2 baut eine Minimalanwendung, nicht die Integration; eine andere Version prüft die Folgepflicht der ADR |
+| 4 | Ein Verbraucher-Nachweis mit dem älteren JDK zeigt, dass ein Build-Werkzeug `blf-micronaut` ohne Fehler auflöst und der Hinweis nicht genügt (ein gemeldeter Fall) | `ausgabe.txt:49-53`: Gradle 9.9.3 auf JDK 21 bricht das Auflösen der Micronaut-Module ab („only compatible with JVM runtime version 25 or newer“); Maven ist nicht belegt (`belege/0057/README.md`, „Was P2 nicht belegt“); kein Release, kein Verbraucher | nicht prüfbar für den Fall: Es liegt keiner vor. Gradle-Hälfte nicht eingetreten (P2); Bedingung für Maven und gemeldete Fälle: erstes Release mit `blf-micronaut` |
+
+Ausgang: bestätigt für Nr. 1 bis 3; Nr. 4 bleibt bis zum ersten Release mit `blf-micronaut` offen, seine Maven-Hälfte
+braucht dann eine Probe. Eine Folge-ADR entsteht nicht.
+
+**Träger der offenen Messungen:** Die Trigger stehen in den ADRs selbst; das Trigger-Audit jeder Welle-Closure liest sie
+(`modul-06-roadmap.md` §Trigger-Audit der Welle). Ein eigener Slice für die Messungen entsteht nicht: Sie hängen an
+Gates und Releases von `wave-008-release`, das Gate fehlt noch, und eine Messung davor gäbe nichts her.
 
 ## 4. Trigger
 
