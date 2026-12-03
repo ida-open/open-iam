@@ -142,7 +142,8 @@ keine Gegenaussage und keinen Verweis nach unten; offen bleibt der fehlende Fehl
 **INFO**
 
 - **I-1** `SPEC-492` Nr. 7 a) „ein Restore auf einen Stand ohne ihn lässt ihn fehlen“ nimmt einen Teil von
-  [slice-022](../plan/planning/in-progress/slice-022-restore-ohne-broker-merkmal.md) vorweg; dieser Slice ist in §6 vermerkt,
+  [slice-022](../plan/planning/in-progress/slice-022-restore-ohne-broker-merkmal.md) vorweg; dieser Slice ist in §6
+  vermerkt,
   die Angabe von Restore und Rückkehr in einer Initialisierung regelt weiterhin keiner.
 - **I-2** Die Messgröße der Anleitung („zählen Sie diese Zeilen vorher“) hat keinen Gegenwert in der Spezifikation; der
   Trigger der ADR greift erst nach einer Meldung. Im Plan als „weiter offen“ mit Träger Architect bzw. Operator geführt;
