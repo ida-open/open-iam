@@ -718,8 +718,9 @@ wird als `RECALCULATION_DECISION` auditiert und setzt den Versuchszähler zurüc
 ([SPEC-004](specification.md#spec-004--recalculation-job) f),
 [SPEC-489](specification.md#spec-489--port-der-neuberechnungsaufträge)). Das Verwerfen aus `QUARANTINED` verlangt
 dieselbe Berechtigung und ist ebenfalls eine auditierte `RECALCULATION_DECISION`; `DISCARDED` ist endgültig. Der Wert
-der berechneten Attribute des Auftrags ist danach unbestimmt, bis die nächste Berechnung ihn schreibt oder eine
-berechtigte Person ihn bestätigt
+der berechneten Attribute des Auftrags ist danach unbestimmt, soweit er noch aus dem verworfenen Stand stammt (was ein
+Auftrag mit gleicher Ursache und nicht älterer Version der Ursache schon geschrieben hat, bleibt), bis die nächste
+Berechnung ihn schreibt oder eine berechtigte Person ihn bestätigt
 ([SPEC-004](specification.md#spec-004--recalculation-job) l),
 [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 9). Verwerfen und
 Audit-Ereignis gelingen gemeinsam oder gar nicht.
