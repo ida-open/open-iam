@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung);
 [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md).
 
-**Berührte Spec-Stellen:** `SPEC-480`, `SPEC-497` samt Pflichtfall `SEC-82`.
+**Berührte Spec-Stellen:** `SPEC-480` Nr. 6 c) und f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279`, `SPEC-053`,
+`SPEC-096`, `SPEC-098`, `SPEC-113` (`THR-090`), `SPEC-057` (`SEC-111`, neben `SEC-82`), `ARC-055`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-030.
 
@@ -46,6 +47,9 @@ Bevorzugte Lösung: Eine abweichende Instanz nimmt Tokens eines Mandanten erst a
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen offenen Befunde zum Aussteller — Gegenstand von `slice-028`.
+- Die gleichartige Frage für die globalen und verbindungsbezogenen TLS-Abweichungen bei verschieden konfigurierten
+  Prozessen (`SPEC-267` Nr. 11 i)): Der Bericht nennt sie als nicht geprüft (Grenzen), sie ist kein Befund dieses
+  Slice. Ob sie einen Slice in `open/` braucht, entscheidet der Planner (Bericht des Implementers).
 
 ## 2. Definition of Done
 
@@ -79,9 +83,101 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/`, `docs/user/` | update | Prüfung je Mandant samt Pflichtfall |
+| `spec/specification.md` — `SPEC-480` Nr. 6 c) und neu f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279` (Port-Verzeichnis) | update | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt; neuer lesender Port `IssuerKeyRecordPort`, `acceptsTenant` für Aufrufer, die den Mandanten selbst setzen |
+| `spec/specification.md` — Register (`THR-090`), `SEC-111`, `SPEC-053`, `SPEC-096`, `SPEC-098` | update | Registerzeile und Pflichtfall der schrittweisen Umstellung; `SEC-111` steht dort, wo `SEC-82` steht |
+| `spec/architecture.md` — `ARC-055` | update | die Annahme je Mandant und der Port |
+| `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Grenze bei Prozessen mit verschiedenen Werten |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`) |
 
-Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+Kein Code, keine Testdatei; geprüft wird mit `make gates`. Der Pflichtfall `SEC-111` läuft mit dem Code, den ein
+späterer Slice liefert; dieser Slice legt ihn fest. Das Lastenheft bleibt unverändert:
+[`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i) sagt „Solange sie nicht so
+erfasst ist, nimmt das Framework kein Token dieses Ausstellers an“, und
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) nennt das Ereignis für
+jeden nicht gelöschten Mandanten, für den der Aussteller gilt; die Festlegung je Mandant liest beide Sätze genau, sie
+erweitert sie nicht. Der Slice führt einen Port ein (Rückführung nach `next` bei mehr als einem, §4).
+
+**Tests-Zeile:** gemessen an [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i)
+(Kriterium „Negative (nicht erfasste Abweichung)“) und
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f); Fälle `SEC-111` (neu) und
+`SEC-82` (unverändert, bleibt ohne Widerspruch lesbar: dort läuft ein Prozess, und der Mandant D trägt das Ereignis aus
+`SPEC-480` Nr. 6 c)).
+
+**Ausgang je Punkt** (Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang; Grenze: `ARC-055`, Token des Ausstellers
+am OIDC-Adapter, DF-01/02):
+
+| Punkt | Bedrohung | Ausgang | Träger |
+|---|---|---|---|
+| NS5-H-1 | `THR-090` | **gemindert** | `SPEC-480` Nr. 6 f), `SPEC-497`, `SEC-111`; Code und Fall: Zeile `wave-006-adapter` der Roadmap (`blf-security-oidc`), Port: `wave-002-ports` |
+| NS5-H-1, Rest „Aufruf ohne Mandanten“ | `THR-090` „Nicht verhindert“ | **entfällt als Rest** | Ein Aufruf ohne Mandanten berührt keine Kette; die Abweichung steht im Audit der Installation (`SPEC-480` Nr. 6 b)), gehalten von Nr. 6 d) |
+| NS5-H-1, Rest „Ereignis selbst geschrieben“ | `THR-090` „Nicht verhindert“ | **bestehende Bedrohung** | `THR-003` (Anm. 1 des Registers) mit `SEC-03`, `SEC-13`; kein neuer Ausgang nötig |
+
+**Gewählte Lösung (genau eine):** Prüfung je Mandant am Adapter (A). Der Adapter fragt vor der Annahme die Kette des
+Mandanten und legt das Ereignis nie an; es entsteht allein bei der Initialisierung eines Prozesses mit der Abweichung
+(`SPEC-480` Nr. 6 b): „erzeugt dieselbe Initialisierung ein Audit-Ereignis“, also bei jeder Initialisierung, in der
+Kette jedes nicht gelöschten Mandanten, für den der Aussteller gilt). Gelesen wird die Kette in Online-Speicher und
+Archiv (`SPEC-481` Nr. 2, `AuditChainStore.records`, `SPEC-441` Nr. 7), sodass die Aufbewahrung des Online-Speichers das
+Ereignis nicht entzieht.
+
+- Wer legt das Ereignis an? `CREATE` aus dem Eintrag der Installation (c) und jede Initialisierung mit der Abweichung
+  (b); nie der Adapter beim Prüfen.
+- Was geschieht beim Entfernen des Eintrags durch einen Prozess ohne Abweichung? Die Zeile verliert ihn (a), die Ketten
+  vorhandener Mandanten behalten ihr Ereignis, ein danach angelegter Mandant erhält keines; der abweichende Prozess
+  weist dessen Tokens des Ausstellers ab (`TOKEN_REJECTED`, auch bei 3000 Bit und mehr, gespiegelt zu d)), bis eine
+  Initialisierung mit der Abweichung es anfügt. Der Prozess ohne Abweichung nimmt Tokens mit 3000 Bit und mehr an und
+  weist die kürzeren ab, wie bisher.
+- Alternativen (je mit Trade-off): (A) wie beschrieben (gewählt: kein Lastenheft-Change, die Zeile bleibt, wie sie ist;
+  kostet einen lesenden Port und einen Abruf je Mandant, Aussteller und Wert und Prozess, und ein Mandant bleibt bis zur
+  nächsten Initialisierung mit der Abweichung abgewiesen); (B) den Eintrag der Installation nicht entfernen, solange ein
+  Prozess ihn braucht (bräuchte ein Register laufender Prozesse mit Anmeldung, Lebenszeichen und Ablauf, einen neuen
+  Datensatz mit Zeitverhalten; ohne es entfernt keine Initialisierung den Eintrag mehr, und der Rückbau braucht eine
+  neue Operation des Betreibers; zwei verschiedene Werte desselben Ausstellers passen nicht in einen Eintrag je
+  Aussteller); (C) der Adapter legt das fehlende Ereignis beim ersten Token selbst an (heilt sofort, schreibt aber im
+  Pfad der Authentisierung, braucht einen schreibenden Port auf der Driving-Seite, einen Akteur ohne Initialisierung und
+  hat bei zwei Adaptern einen Wettlauf); (D) gleiche Werte erzwingen, die Initialisierung scheitert bei abweichender
+  Zeile (verbietet die schrittweise Umstellung, und ein Prozess sieht nicht, ob der andere noch läuft); (E) Hinnahme
+  (widerspricht der unbedingten Zusage von
+  [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und bräuchte
+  einen Change Request des Lastenhefts).
+- Fitness Function: `SEC-111` (`make oidc-security-check`, sobald Code vorliegt); rot würde sie, wenn der Adapter allein
+  die Zeile der Installation befragte: dann nähme P1 in (a) das Token für D an. Das ist **nicht rot gesehen**, weil es
+  keinen Code gibt; der Fall liegt fest, bis der Code ihn trägt.
+- Ein neues Audit-Ereignis entsteht nicht: Der Adapter liest und weist mit `TOKEN_REJECTED` ohne Ereignis ab. Der Fall
+  „Anhängen scheitert“ gehört darum nicht zu diesem Slice; der Pfad des Anfügens (b), (c) ist unverändert.
+
+**ADR-Vorschlag (nicht geschrieben; Nummer vergibt, wer ihn schreibt, die nächste freie laut ADR-Index):** *Der
+OIDC-Adapter nimmt Tokens eines abweichenden Ausstellers je Mandant erst mit dem Ereignis in dessen Kette an.* Der Weg
+hat Architektur-Wirkung: ein neuer Driving Port `IssuerKeyRecordPort` in `blf-api`, eine Leseabhängigkeit des Adapters
+auf die Ketten.
+- Kontext: [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f),
+  [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i); Befund `NS5-H-1`;
+  [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md) nennt den Fall nicht.
+- Alternativen: (A) bis (E) wie oben.
+- Fitness Function: `SEC-111`.
+- Re-Evaluierungs-Trigger: `SEC-111` scheitert an einem Adapter; oder ein Register laufender Prozesse entsteht (dann ist
+  (B) neu zu bewerten); oder die Abrufe belasten die Datenhaltung (Messgröße: Abrufe je Sekunde im Probelauf).
+- `Bezug:` [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+  [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung); `Schärft:` `ARC-055`,
+  `SPEC-480`, `SPEC-497`. Eine Hinnahme enthält er nicht.
+
+**Gelesen wurden:** `AGENTS.md`; `harness/README.md`; `harness/conventions.md` und `MR-004`; Baseline-Regelwerk
+`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md` (Straten, Sicht), `modul-09-implementierung.md`;
+`.claude/commands/implement-slice.md`; dieser Slice; der Bericht `2026-11-30-slice-013-nachschau-5` (aus
+`wave-009-spec-review`); `SPEC-480` Nr. 1 bis 6, `SPEC-497`, `SPEC-300` Nr. 2 e) und Nr. 3, `SPEC-428` Nr. 1 und Nr. 3,
+`SPEC-442`, `SPEC-481`, `SPEC-123` (`SECURITY_POLICY_RELAXED`), `SPEC-267` Nr. 11 f) und i), `SPEC-279`
+(Port-Verzeichnis), `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-057`/`SPEC-113` (Register, `THR-071` bis `THR-078`,
+`THR-095`, `THR-096`), `SEC-82`;
+[`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i) samt Kriterien,
+[`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f); `ARC-055`;
+`docs/user/komposition.md`; die Roadmap; der Slice `slice-029` (Form von Ausgang und ADR-Vorschlag);
+[`ADR-0077`](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md),
+[`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) und
+[`ADR-0089`](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Form der
+Hinnahme, nur gelesen; keine gilt hier).
+
+**Mit Einordnung offen gelassen (nicht in §1):** `NS5-L-1`, `NS5-L-2` und `NS5-I-1` stehen im Bericht; keine Datei unter
+`docs/plan/planning/` außer diesem Slice nennt sie (mit `grep` geprüft), und `slice-028`, dem §1 sie zuschreibt, nennt
+keine `NS5-`-Kennung. Ihren Träger bestimmt der Planner. Die TLS-Frage steht in §1.
 
 ## 4. Trigger
 
@@ -112,7 +208,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis zur Umsetzung kann das Audit eines neuen Mandanten die wirkende Abweichung nicht nennen. — **Ausgang:** bei
-  Closure.
+  Closure; Träger des Codes: Zeile `wave-006-adapter` der Roadmap.
+- Ein Mandant, den ein Prozess ohne die Abweichung anlegt, bleibt bei den Prozessen mit Abweichung abgewiesen, bis eine
+  Initialisierung mit der Abweichung das Ereignis anfügt (Verfügbarkeit, nicht Sicherheit; in `docs/user/komposition.md`
+  genannt). — **Ausgang:** bei Closure; weiter offen, falls der Betrieb eine Heilung ohne Neustart verlangt (dann
+  Alternative (C) neu bewerten).
 
 ## 7. Closure-Notiz
 
