@@ -32,8 +32,8 @@ Anwenderdoku `docs/user/ziele-und-quellen.md` (Verweise entfernen)
 
 **Ziel:** Das System erkennt, wenn die Basen der Verweisfunktionen zweier Bindungen verschiedener Mandanten dasselbe
 Verzeichnis überschneiden, und weist den Betreiber bei der Übergabe darauf hin (Logeintrag `WARN`). Es verhindert
-nichts: `remove` und `find` bleiben unberührt. Das ist eine Minderung der Grenze „gemeinsame LDAP-Gruppe zweier Mandanten“
-(`THR-060`), die [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) heute **akzeptiert**, mit dem
+nichts: `remove` und `find` bleiben unberührt. Das ist eine Minderung der Grenze „gemeinsame LDAP-Gruppe zweier
+Mandanten“ (`THR-060`), die [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) heute **akzeptiert**, mit dem
 Trigger „ein Betreiber nutzt ein Verzeichnis für mehrere Mandanten, oder die Erkennung überschneidender Festlegungen
 wird billig“: Ausgang offen → gemindert, getragen von slice-132.
 
