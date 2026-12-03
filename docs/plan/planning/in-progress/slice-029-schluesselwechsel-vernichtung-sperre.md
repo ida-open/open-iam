@@ -136,7 +136,8 @@ dieser Slice; der Bericht `2026-11-30-slice-013-nachschau-3` (aus `wave-009-spec
 `docs/user/pseudonymisierung.md`; [`ADR-0027`](../../adr/0027-pseudonymisierung-im-framework.md),
 [`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
 (Form der Hinnahme),
-[`ADR-0077`](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md) (Kopf und Form von `Schärft:`).
+[`ADR-0077`](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
+(Kopf und Form von `Schärft:`).
 
 **Mit Einordnung offen gelassen (nicht in §1):** `NS3-L-1` bis `NS3-L-4` und `NS3-I-1` bleiben im Bericht.
 
