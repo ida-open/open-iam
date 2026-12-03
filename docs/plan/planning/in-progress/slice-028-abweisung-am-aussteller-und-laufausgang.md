@@ -173,7 +173,7 @@ und b) verlangen append-only und 12 Monate online, ohne regulatorische Frist unb
 je Abweisung ersetzt, ändert damit
 [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (und
 [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar); **keine Option
-wächst ohne Lastenheft-Änderung zu schließen**, außer die Option 0.
+begrenzt das Wachstum ohne Lastenheft-Änderung**, außer die Hinnahme (Option 0), die es nicht begrenzt.
 
 0. **Hinnahme** (Muster ADR 0081 und ADR 0077). Keine Änderung. Trade-off: Der Ausgang trägt nicht (Kette ohne Grenze,
    Stau am Kettenkopf mit Initialisierung und Aufbewahrung); nicht empfohlen.
@@ -210,9 +210,8 @@ die zwei Wege und lässt Spuren aus der Kette.
 `ARC-056`; Bezug [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar); ADR 0088 — der Zwischenzustand der
 Schlüsselumstellung zählt nicht als Fehlversuch (Schärft `SPEC-241`; Bezug
-[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute); Trigger: der
-Prozess-Adapter für Läufe entfällt oder ein Lauf bleibt über `PSEUDONYM_KEY_CHECK_INTERVAL` hinaus ohne umgestellte
-Instanz beobachtet).
+[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute); Trigger: ein
+Lauf bleibt länger als das Zehnfache von `PSEUDONYM_KEY_CHECK_INTERVAL` ohne umgestellte Instanz `PENDING`).
 
 **Gegenbeispiel zu NS2-M-3:** Eine Umsetzung, die einen Versuch auf der Instanz mit dem früheren Schlüssel zählt,
 lässt `PSEUDO-E2E-017` (g) nach der achten Übernahme in `QUARANTINED` enden und damit rot. Gesehen wurde das nicht:
