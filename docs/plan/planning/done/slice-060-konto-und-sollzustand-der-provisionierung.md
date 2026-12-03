@@ -339,7 +339,7 @@ dasteht.
   [Roadmap](../in-progress/roadmap.md) (Schemadatei, `SPEC-282`).
 - `AUS-005` deckt nach dem Umbau von `run()` keinen Befund mehr und deckt `OrderProcessor.kt` ohne Obergrenze (F-9,
   `BEO-ALL/ausnahme-deckt-mehr-als-ihren-befund`) — **Ausgang:** weiter offen, Träger
-  [slice-064](../open/slice-064-bestand-unter-die-solid-schwellen.md) (Frist 2027-03-31).
+  [slice-064](../next/slice-064-bestand-unter-die-solid-schwellen.md) (Frist 2027-03-31).
 - Grenzen des Reviews ohne eigenen Träger: F-12 (Lease zwischen `recordCreation` und Senden; höchstens ein Nachweis ohne
   Objekt), F-14 (`account` mit fremder `external_id` gälte als verwaltet, `MANAGED_TYPE_WRITE_REJECTED` nirgends gebaut;
   Wächter-Rand), F-15 (`permissions` und `MAX_ASSIGNMENTS` werfen in der Transaktion, fail-closed) — **Ausgang:** weiter
@@ -399,7 +399,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** Kein neuer Slice. Träger:
   [slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) (R-41),
   [slice-108](../done/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42),
-  [slice-064](../open/slice-064-bestand-unter-die-solid-schwellen.md) (`AUS-005`). Zeilen der
+  [slice-064](../next/slice-064-bestand-unter-die-solid-schwellen.md) (`AUS-005`). Zeilen der
   [Roadmap](../in-progress/roadmap.md) ohne Slice: `wave-002-ports` (R-36, R-38), `wave-003-persistenz` (Migration),
   `wave-005-iam` (R-37, R-38, R-40, V-8, F-14), `wave-006-adapter` (R-6b `lockShared`, R-39). Ohne Träger, Frage an
   w1: F-8, F-11, F-12, F-15, Realm ohne Attribut, `bySource` mit `after?`.

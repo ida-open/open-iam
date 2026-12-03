@@ -7,7 +7,7 @@
 **Welle:** [wave-001-geruest-und-gates](wave-001-geruest-und-gates.md)
 **Archiviert mit:** wave-001-geruest-und-gates · **Geschlossen:** 2026-12-02
 **Hervorgegangen:**
-[slice-064](../../open/slice-064-bestand-unter-die-solid-schwellen.md) ·
+[slice-064](../../next/slice-064-bestand-unter-die-solid-schwellen.md) ·
 [slice-069](../../done/slice-069-feldmenge-der-gate-berichte.md) ·
 [BEO-ALL/ausnahme-deckt-mehr-als-ihren-befund](../../observations/BEO-ALL/ausnahme-deckt-mehr-als-ihren-befund/observation.md) ·
 [`BEO-ALL/bestandszahl-ohne-pruefung`](../../observations/BEO-ALL/bestandszahl-ohne-pruefung/observation.md) ·
