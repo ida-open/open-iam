@@ -144,9 +144,11 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Jede Mutation lief allein in einem eigenen Arbeitsbaum auf dem committeten Stand (`1e6dadd8`), eine je Lauf, danach
-zurückgesetzt; `:open-iam-provisioning:test` bzw. `:open-iam-connector-keycloak:test` ohne Netz, D1 mit
-`make durchstich-ganzer-weg`. „Rot“ nennt die verschiedenen roten Fälle (alle in `AuditTest`, wo nicht anders genannt).
+Jede Mutation lief allein in einem eigenen Arbeitsbaum auf dem committeten Stand, eine je Lauf, danach
+zurückgesetzt. Der Stand liegt vor dem Rebase auf `0b68aad0`; Vorgänger auf dem Hauptzweig ist `5404746`, und bis
+`0b68aad0` ändern sich im Code allein `KeycloakTarget.kt` und `KeycloakTargetRevocationTest.kt`. Aufgerufen wurde
+`:open-iam-provisioning:test` bzw. `:open-iam-connector-keycloak:test` ohne Netz, D1 mit `make
+durchstich-ganzer-weg`. „Rot“ nennt die verschiedenen roten Fälle (alle in `AuditTest`, wo nicht anders genannt).
 
 | Nr. | Mutation (Stelle) | Zusage | Rot |
 |---|---|---|---|
