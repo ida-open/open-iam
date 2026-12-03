@@ -16,17 +16,21 @@ bleiben leer.
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
-[LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp);
+[LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp),
+[LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten);
 [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md),
+[ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md),
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
-[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
+[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md),
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md).
 
 **Berührte Spec-Stellen:** `SPEC-042`, `SPEC-053`, `SPEC-057`, `SPEC-085` (`E2E-038`), `SPEC-112`, `SPEC-113`,
 `SPEC-128`, `SPEC-222`, `SPEC-352`, `SPEC-383`, `SPEC-462`, `SPEC-489`, `SPEC-491`, `SPEC-492` (geändert); `SPEC-004`,
 `SPEC-040`, `SPEC-049`, `SPEC-255`, `SPEC-386`, `SPEC-402`, `SPEC-454`, `SPEC-455`, `SPEC-456`, `SPEC-458` (gelesen);
-`ARC-004`, `ARC-012`, `ARC-015`, `ARC-056`, `ARC-057`, `ARC-058` (die Datenfluss-Sicht der Sicherheit zeigt sie neu
-verbunden).
+`ARC-004`, `ARC-008`, `ARC-012`, `ARC-015`, `ARC-056`, `ARC-057`, `ARC-058` (die Datenfluss-Sicht der Sicherheit zeigt
+sie neu verbunden).
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-018.
 
@@ -109,32 +113,35 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | update | Datenflüsse, Register, Negativtests |
 | `spec/architecture.md` | update | Datenfluss der Zustellung im Prozess |
-| `docs/plan/adr/` | Vorschlag, nicht geschrieben | Entscheidung je hingenommener Bedrohung: schreibt der Architect |
+| `docs/plan/adr/` | Vorschlag, geschrieben als [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (`Proposed`) | Entscheidung je hingenommener Bedrohung |
 | `docs/user/` | update | Betreiberpflichten (`komposition.md`, `betrieb-audit.md`, `betrieb-restore.md`, `regelpakete.md`, `autorisierung-einrichten.md`) |
 
 **Fortschreibung (Lauf):** Ausgang je Punkt aus §1; ADRs schreibt der Architect, dieser Lauf nennt sie als Vorschlag.
-Das Register führt die Bedrohungen als `THR-064` bis `THR-076`, die Pflichtfälle als `SEC-87` bis `SEC-98`.
+Das Register führt die Bedrohungen als `THR-064` bis `THR-076`, die Pflichtfälle als `SEC-87` bis `SEC-98`; geschrieben
+ist die ADR, die Spalte „Stelle“ nennt sie je Punkt (Nachzug nach dem Review: F-8).
 
 | Punkt (§1) | Ausgang | Stelle |
 |---|---|---|
-| Verbraucher im Prozess erhält die Ereignisse aller Mandanten | hingenommen, Vorschlag 1 (a) | `THR-064`, `SEC-87`, `komposition.md` |
-| Verbraucher nimmt nicht an, die Outbox wächst | hingenommen, Vorschlag 1 (b) | `THR-065`, `SEC-88`, `komposition.md` |
+| Verbraucher im Prozess erhält die Ereignisse aller Mandanten | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (a) | `THR-064`, `SEC-87`, `komposition.md` |
+| Verbraucher nimmt nicht an, die Outbox wächst | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (b) | `THR-065`, `SEC-88`, `komposition.md` |
 | Versehentlich gebundener Messaging-Adapter | gemindert durch den Weg zurück, den [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (`Proposed`) entscheidet | `THR-066`, `SEC-89`, `SEC-86` |
-| Andere Form der Korrelationskennung | hingenommen, Vorschlag 1 (c) | `THR-067`, `SEC-90`, `komposition.md` (Pflicht bestand) |
-| Wiederverwendete Korrelationskennung erfüllt einen Warteschritt | hingenommen, Vorschlag 1 (d) | `THR-068`, `SEC-91`, `SPEC-462` Nr. 6 c) (Satz zum Mandanten), `komposition.md` |
-| Bestand erwarteter Ereignisse wächst | hingenommen, Vorschlag 1 (e) | `THR-069`, `SEC-92`, `komposition.md` |
+| Andere Form der Korrelationskennung | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (c) | `THR-067`, `SEC-90`, `komposition.md` (Pflicht bestand) |
+| Wiederverwendete Korrelationskennung erfüllt einen Warteschritt | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (d) | `THR-068`, `SEC-91`, `SPEC-462` Nr. 6 c) (Satz zum Mandanten), `komposition.md` |
+| Bestand erwarteter Ereignisse wächst | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (e) | `THR-069`, `SEC-92`, `komposition.md` |
 | `process.read`, `schema.read`, Liste der Neuberechnungsaufträge | gemindert | `THR-070`, `SEC-93`, `SPEC-489` Nr. 1, `SPEC-383`, `E2E-038` |
-| Wiederaufnahme schreibt einen Wert, an dem ein Recht hängt | gemindert, nichts geändert | `THR-071`, `SEC-94`; die Prüfung auf Vorteile steht in `SPEC-004` h) |
-| Audit-Ereignis je abgewiesenem Vorgang ohne Obergrenze | hingenommen, Vorschlag 1 (f) | `THR-072`, `SEC-02`, `regelpakete.md` |
-| M-7: Workflow-Engine | gemindert | `THR-073`, `SEC-95`, `TB-16`, `DF-27` |
+| Wiederaufnahme schreibt einen Wert, an dem ein Recht hängt | gemindert, nichts geändert; Rest hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (g) | `THR-071`, `SEC-94`; die Prüfung auf Vorteile steht in `SPEC-004` h) |
+| Audit-Ereignis je abgewiesenem Vorgang ohne Obergrenze | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (f) | `THR-072`, `SEC-02`, `regelpakete.md` |
+| M-7: Workflow-Engine | gemindert; Rest hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (h) | `THR-073`, `SEC-95`, `TB-16`, `DF-27` |
 | M-7: Telemetrie-Export | gemindert | `THR-074`, `SEC-96`, `TB-17`, `DF-28` |
-| M-7: Schlüssel der Prüfpunkte | gemindert | `THR-076`, `SEC-98`, `A-19`, `TB-18`, `DF-29` |
-| M-16: Ausfall des Signals der Prüfpunkte | gemindert | `THR-075`, `SEC-97`, `SPEC-222` Nr. 2 e) und Nr. 3, `SPEC-128`, `SPEC-352` Nr. 4, `betrieb-audit.md` |
+| M-7: Schlüssel der Prüfpunkte | gemindert; Rest hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (j) | `THR-076`, `SEC-98`, `A-19`, `TB-18`, `DF-29` |
+| M-16: Ausfall des Signals der Prüfpunkte | gemindert; Rest hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (i) | `THR-075`, `SEC-97`, `SPEC-222` Nr. 2 e) und Nr. 3, `SPEC-128`, `SPEC-352` Nr. 4, `betrieb-audit.md` |
 
-Der Ausgang „hingenommen“ gilt erst mit der Annahme des Vorschlags 1 durch den Operator, der Ausgang zu `THR-066` mit
-der Annahme von [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md); bis dahin
-stehen Spezifikation, Register und Anwenderdokumentation den ADRs voraus, und die erste DoD-Zeile ist nicht
-abgeschlossen. Kein Ausgang ist „weiter offen“: Roadmap und `open/` bleiben unberührt.
+Der Ausgang „hingenommen“ gilt erst mit der Annahme von
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+durch den Operator, der Ausgang zu `THR-066` mit der Annahme von
+[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md); bis dahin stehen
+Spezifikation, Register und Anwenderdokumentation den ADRs voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
+Kein Ausgang ist „weiter offen“: Roadmap und `open/` bleiben unberührt.
 
 Kein Code, kein Test gebaut: `SEC-87` bis `SEC-98` sind Pflichtfälle, die der Bau erfüllt, und nichts ist rot gesehen.
 Die Mutation, die einen Fall rot färbte, steht je Fall im Orakel: `SEC-87` wird rot, wenn die Hülle `causes` oder
@@ -143,8 +150,9 @@ einen Attributwert trägt; `SEC-88`, wenn eine Zeile bei `RETRY` entfällt; `SEC
 `SEC-92`, wenn der Eintrag nach der Frist bleibt; `SEC-93`, wenn `list` den Auftrag eines nicht lesbaren Objekts
 nennt; `SEC-94`, wenn die Wiederaufnahme den Urheber nicht in die Prüfung auf Vorteile gibt; `SEC-95`, wenn ein früher
 `advance` einen Schritt ausführt; `SEC-96`, wenn der Export bei vollem Puffer blockiert; `SEC-97`, wenn der Logeintrag
-je Prüfpunkt fehlt; `SEC-98`, wenn die Prüfung einen Prüfpunkt mit fremdem Schlüssel annimmt. Der engste Sensor ist
-`make docs-check-host`; er prüft Form und Verweise, nicht die Wirkung eines Falls.
+je Prüfpunkt fehlt; `SEC-98`, wenn die Prüfung einen Prüfpunkt mit fremdem Schlüssel annimmt; `SEC-02` (zu `THR-072`),
+wenn eine Abweisung kein `RULE_PACKAGE_CHANGE` je Vorgang erzeugt. Der engste Sensor ist `make docs-check-host`; er
+prüft Form und Verweise, nicht die Wirkung eines Falls.
 
 **Boundary und Negative der `LH-*` im Bezug gegen den Weg:**
 [LH-FA-13](../../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling), Negative („eine neue Trust
@@ -152,10 +160,15 @@ Boundary ohne Threat-Model-Eintrag lässt die Freigabe scheitern“): `TB-16` bi
 in mindestens einer Zeile des Registers (`THR-064`, `THR-073` bis `THR-076`); die Gegenprobe ist `TM-01` und `TM-02`
 (`SPEC-049`), die dieser Lauf nicht fährt, weil das Gate noch nicht gebaut ist. Boundary („redaktionelle Änderung, kein
 Modell-Update“): trifft nicht zu, das Modell ändert sich.
-[LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates): jede Bedrohung mit
-Hoch oder Kritisch (`THR-068`, `THR-071`, `THR-073`, `THR-075`, `THR-076`) trägt eine Gegenmaßnahme und einen Fall; der
-Vorbehalt „Nicht verhindert“ bei `THR-068` und `THR-071` steht als Restrisiko, das der Security Owner nach dem Test
-herabsetzt oder als befristete Risikoakzeptanz führt (`SPEC-039`, `SPEC-056`); der Lauf setzt keine.
+[LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates):
+Die Stufe im Register ist die inhärente (`SPEC-113`). Fünf Bedrohungen stehen auf Hoch (`THR-068`, `THR-071`,
+`THR-073`, `THR-075`, `THR-076`), jede trägt Gegenmaßnahme und Fall, und alle fünf tragen „Nicht verhindert“ als Rest;
+jeder Rest hat einen Ausgang in
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+(d, g, h, i, j). Die Hinnahme ist keine Risikoakzeptanz: Ob `residualRisk` nach dem bestandenen Fall hoch bleibt,
+entscheidet der Security Owner nach `SPEC-039`; setzt er es nicht herab, braucht das Release eine befristete,
+signierte Risikoakzeptanz (`SPEC-056`, `SPEC-114` Nr. 4; höchstens 90 Tage, einmal verlängerbar). Der Lauf setzt weder
+Stufe noch Datum noch Person.
 
 **Security-Impact-Bewertung** (Form `SPEC-040`; der Reviewer trägt `reviewer` und `reviewedAt` ein, der Lauf schreibt
 sie nicht selbst):
@@ -170,7 +183,10 @@ sie nicht selbst):
 | `rationale` | Die Zustellung im Prozess, die Vormerkung erwarteter Ereignisse, `ProcessExecution`, `ObservabilityPort` und `AuditKeyProvider` kreuzen Grenzen, die das Modell nicht führte; die Verschärfung der Liste der Aufträge gleicht sie der Regel an, dass ein nicht lesbares Objekt nicht erscheint |
 | `reviewer`, `reviewedAt` | offen: Review nach Handoff |
 
-**Vorschläge an den Architect** (ein Vorschlag, gebündelt; je Hinnahme Grenze, Warum tragbar, Erneut prüfen, wenn):
+**Vorschläge an den Architect** (ein Vorschlag, gebündelt, geschrieben als
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md);
+je Hinnahme Grenze, Warum tragbar, Erneut prüfen, wenn; die Hinnahmen g bis j stehen in der ADR, nicht in dieser
+Liste):
 
 1. Eine ADR (`Proposed`), `Bezug:`
    [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
@@ -209,18 +225,23 @@ sie nicht selbst):
      Platz verliert (Messgröße: ein Fall).
    Geschrieben als
    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
-   (`Proposed`).
+   (`Proposed`); nach dem Review um die Hinnahmen g bis j (`THR-071`, `THR-073`, `THR-075`, `THR-076`) und die Stufe
+   nach
+   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) ergänzt.
    Alternativen: Obergrenze oder Verdichtung je Quelle (verwirft oder verschweigt); Verbraucher je Mandant mit
    gefilterter Hülle (verlässt die Hülle des Brokers); Prüfung der Kennung gegen Muster (Fehltreffer); Bindung der
    Warteschritte an Objekt oder Urheber (ändert die Mechanik, braucht eine eigene Entscheidung); Vormerken nur für
    wartende Typen (verliert später angelegte Instanzen). Fitness Function: `SEC-87`, `SEC-88`, `SEC-90` bis `SEC-92`,
    `SEC-02`.
 
-**Entscheidung des Menschen:** keine nötig. Zwei Optionen, die das Lastenheft ändern würden, sind nicht gewählt:
-`recalculation.resume` als entscheidende Handlung
-([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) führt die Menge
-abschließend) — Empfehlung dagegen, weil die Wiederaufnahme den Wert nicht wählt und die Prüfung auf Vorteile greift
-(`THR-071`); und eine Bindung der Warteschritte an Urheber oder Objekt, die die Mechanik ändert.
+**Entscheidung des Menschen:** Die Annahme von
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+(Operator) und je Hoch-Zeile die Entscheidung des Security Owners über `residualRisk` bzw. eine Risikoakzeptanz;
+dieser Lauf trifft keine. Zwei Optionen, die das Lastenheft ändern würden, sind nicht gewählt: `recalculation.resume`
+als entscheidende Handlung
+([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
+j) führt die Menge abschließend) — Empfehlung dagegen, weil die Wiederaufnahme den Wert nicht wählt und die Prüfung
+auf Vorteile greift (`THR-071`); und eine Bindung der Warteschritte an Urheber oder Objekt, die die Mechanik ändert.
 
 **Gelesen wurden:** `spec/specification.md` (`SPEC-004`, `SPEC-005` Nr. 1 bis Nr. 4, `SPEC-039`, `SPEC-040`,
 `SPEC-041` h) und i), `SPEC-042`, `SPEC-049`, `SPEC-050`, `SPEC-053`, `SPEC-056`, `SPEC-057` (Kopf, `SEC-01` bis
@@ -278,11 +299,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Ausgang verlangt eine Änderung der Mechanik, die dieser Slice ausschließt. — **Ausgang:** bei Closure.
-- Die Ausgänge „hingenommen“ gelten erst mit der Annahme von Vorschlag 1, der zu `THR-066` mit der Annahme von
-  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (beide `Proposed`).
+-  - Die Ausgänge „hingenommen“ gelten erst mit der Annahme von
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md),
+  der zu `THR-066` mit der Annahme von
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)
+  (beide `Proposed`). — **Ausgang:** bei Closure.
+- Die Pflichtfälle `SEC-87` bis `SEC-98` sind beschrieben, nicht gebaut; `E2E-038` trägt die Verschärfung von `SPEC-489`
+  schon in der Zeile, offen ist der Bau, der den Fall erfüllt. — **Ausgang:** bei Closure.
+- Für `THR-068`, `THR-071`, `THR-073`, `THR-075` und `THR-076` (Stufe Hoch) steht die Entscheidung des Security Owners
+  über `residualRisk` bzw. eine befristete Risikoakzeptanz aus; ohne sie blockiert das Release-Gate (`SPEC-114` Nr. 4).
   — **Ausgang:** bei Closure.
-- Die Pflichtfälle `SEC-87` bis `SEC-98` sind beschrieben, nicht gebaut; der Bau führt `E2E-038` mit der Verschärfung
-  von `SPEC-489` nach. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
