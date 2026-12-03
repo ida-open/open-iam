@@ -689,13 +689,15 @@ Der Worker legt ihre Aufgaben aus den offenen Urhebern an, die die Mutation fest
 ### [ARC-003](#arc-003) — Zustandsmaschine des Neuberechnungsauftrags
 
 Ein Auftrag der Neuberechnung ([`ARC-003`](#arc-003)) trägt genau einen Zustand aus `PENDING`, `IN_PROGRESS`,
-`COMPLETED` und `QUARANTINED`; Übergänge, Lease, Backoff und Wiederaufnahme legt
+`COMPLETED` und `QUARANTINED`; ein Auftrag entsteht allein in `PENDING`
+([SPEC-004](specification.md#spec-004--recalculation-job) k)). Übergänge, Lease, Backoff und Wiederaufnahme legt
 [SPEC-004](specification.md#spec-004--recalculation-job) fest.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
+    [*] --> PENDING : Anlage im Commit der Mutation
     PENDING --> IN_PROGRESS : Worker übernimmt den fälligen Auftrag mit Lease
     IN_PROGRESS --> COMPLETED : Werte zurückgeschrieben
     IN_PROGRESS --> PENDING : Fehler mit Backoff, oder Lease nach Worker-Absturz abgelaufen
@@ -883,13 +885,15 @@ hält er den Eigentumsnachweis fest
 
 Eine Prozessinstanz ([`ARC-004`](#arc-004)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und
 `ABORTED`; Wiederholungen und Timeouts nach Retry- und Timeout-Policy laufen innerhalb von `RUNNING`
-([SPEC-124](specification.md#spec-124--prozessinstanz)). Sie entsteht aus dem Stand der Definition, der bei ihrer Anlage
-aktiv ist, und bindet ihn ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3).
+([SPEC-124](specification.md#spec-124--prozessinstanz)). Sie entsteht allein in `RUNNING` und aus dem Stand der
+Definition, der bei ihrer Anlage aktiv ist, und bindet ihn
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
+    [*] --> RUNNING : Anlage mit dem ersten Schritt
     RUNNING --> RUNNING : Schritt, Wiederholung nach Policy, Warten
     RUNNING --> COMPLETED : END erreicht
     RUNNING --> FAILED : Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers
@@ -959,8 +963,9 @@ jede Instanz in `RUNNING`; `cancel` ruft es nach dem Abbruch. Die Instanz hält 
 `blf-process` die fälligen Instanzen mit `PROCESS_STEP`; die Instanz mit `nextRunAt` ist der persistente Auftrag
 ([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7). Ein Ereignis, das eine Instanz erwartet, merkt die
 Verarbeitung vor, auch bevor die Instanz den Warteschritt erreicht
-([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6). Ob ein
-vorgemerktes Ereignis die Instanz ohne Prozess-Adapter vor `nextRunAt` fällig macht, legt die Spezifikation nicht fest.
+([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6). Das
+Vormerken setzt `nextRunAt` der wartenden Instanz auf `now`, auch ohne Prozess-Adapter; der Worker führt sie dann so
+schnell aus, wie `wake` es mit Adapter erreicht ([SPEC-454](specification.md#spec-454--prozess-port) Nr. 7).
 Den Status liest der Driving Port `ProcessInstanceQueryPort` mit `get` und `list`
 ([SPEC-491](specification.md#spec-491--port-zum-lesen-der-prozessinstanzen)).
 
@@ -2578,12 +2583,14 @@ sequenceDiagram
 
 Die Freigabe einer Rückführung (`ReidentificationGrant`) trägt genau einen Zustand aus `REQUESTED`, `APPROVED`,
 `REJECTED`, `USED` und `EXPIRED`; zulässig sind nur die Übergänge des Diagramms
-([SPEC-239](specification.md#spec-239--rückführung) Nr. 3):
+([SPEC-239](specification.md#spec-239--rückführung) Nr. 3); eine Freigabe entsteht allein in `REQUESTED`
+([SPEC-239](specification.md#spec-239--rückführung) Nr. 3 f)):
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
+    [*] --> REQUESTED : Anforderung
     REQUESTED --> APPROVED : Freigabe, Vier-Augen-Regel
     REQUESTED --> REJECTED : Ablehnung
     APPROVED --> USED : Ausführung durch den Anfordernden vor expiresAt
