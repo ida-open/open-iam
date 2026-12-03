@@ -160,7 +160,8 @@ und kein Review eines anderen Kontexts.
   Spec-Lücke, jetzt geschlossen:** der abgewiesene Wert im ersten Fall von `TGT-CT-12` je Ziel (`SPEC-450`, Nr. 10).
   **Benannte Grenze:** Der Beleg einer `notApplicable`-Ausnahme ist Prosa, die kein Gate liest (Review F-8;
   `BEO-ALL/ausnahme-beleg-ohne-pruefung`, 1×). Der Träger des Tests von Fall 1 für den Keycloak-Connector ist die Zeile
-  `wave-006-adapter` der [Roadmap](roadmap.md). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+  `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md). Es wurde nichts verkörpert, deshalb steht kein
+  Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** je Klasse eine Datei `evidence/slice-115.md`, kein Zähler gesetzt:
   - `BEO-ALL/korrektur-erzeugt-neue-luecke` (Verifikation F-1: Zielliste der Einarbeitung trug `jdbc:postgresql`
     `ACCOUNTS_AND_ROLES` nicht)
