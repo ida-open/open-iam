@@ -107,9 +107,9 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
   keinen Beleg.
 - Negativ: Die Kreislaufsperre ist vorsichtig und weist auch Fälle ab, in denen keine Schleife entstünde (etwa die
   Auswahl nach `isPrimary` gegen eine Art). Übertragungen innerhalb des Zielsystems erkennt sie nicht.
-- Negativ: Zwei Stellen des Frameworks ändern sich für alle: `IdentitySource` bekommt `fieldKeys`, die Spalten bei
+- Negativ: Drei Stellen des Frameworks ändern sich für alle: `IdentitySource` bekommt `fieldKeys`, die Spalten bei
   `open` (`SourceRequest` mit der Austrittsspalte und dem Tag des Laufs) und `defect`; `MappingCheck` bekommt
-  `writtenFields`, `TargetPair` `targetType`.
+  `writtenFields`, `TargetPair` `targetType`, `TargetRef` den Tag des Versuchs (`runDate`).
 - Negativ: Die Bindung des OAuth-Clients, die Rechte der Identität und das Ansichtsrecht auf `hiringNotCompleted`
   bleiben Sache des Betreibers. Eine eigene Implementierung unter dem vorbehaltenen `targetType` erkennt das Framework
   nicht. Ein vollständig leerer Mandant ist für den Adapter von einem ohne Employee Central nicht zu unterscheiden.
