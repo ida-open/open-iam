@@ -11,8 +11,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
 [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md).
 
-**Berührte Spec-Stellen:** `SPEC-505` Nr. 5, 7 · `SPEC-507` Nr. 5 · `SPEC-508` · `SPEC-225` Nr. 8 · `SPEC-137` Nr. 11
-· `docs/plan/adr/belege/0066/`
+**Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-507` Nr. 2, 5 bis 7 · `SPEC-508` · `SPEC-225` Nr. 8 ·
+`SPEC-356` Nr. 3 g) · `SPEC-363` Nr. 4 · `SPEC-137` Nr. 11 (nur gelesen) · `docs/plan/adr/belege/0066/`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-102`)
 
@@ -41,13 +41,13 @@ Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in 
 
 ## 2. Definition of Done
 
-- [ ] M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`) haben je
+- [x] M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`) haben je
       Befund einen Ausgang: Fassung in der Spezifikation, Slice, oder entfallen mit Grund. Darunter `SPEC-508` (Fälle
       für OData-Literale, DTD, „höchstens ein Schreiben je Person“), `SPEC-507` Nr. 5 gegen `SPEC-137` Nr. 11,
       `SPEC-225` Nr. 8.
-- [ ] `customPageSize` 1000 (`SPEC-505` Nr. 5) und die Grenze von 300 000 Sätzen je Abfrage (Nr. 7) stehen im Einklang
+- [x] `customPageSize` 1000 (`SPEC-505` Nr. 5) und die Grenze von 300 000 Sätzen je Abfrage (Nr. 7) stehen im Einklang
       mit dem abgelegten Auszug, oder der Wert nennt seinen anderen Grund.
-- [ ] Die Textfassung des Handbuchs, aus der `auszug.py` den Beleg erzeugt, ist mit Erzeugungsweg abgelegt (README von
+- [x] Die Textfassung des Handbuchs, aus der `auszug.py` den Beleg erzeugt, ist mit Erzeugungsweg abgelegt (README von
       `belege/0066`), oder der Beleg nennt die Grenze.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -66,8 +66,11 @@ Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in 
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-505`, `SPEC-507`, `SPEC-508`, `SPEC-225`) | update | Punkte 1 und 2 |
-| `docs/plan/adr/belege/0066/` | update | Punkt 3 |
+| `spec/specification.md` (`SPEC-505`, `SPEC-507`, `SPEC-508`, `SPEC-225`, `SPEC-356`, `SPEC-363`) | update | Punkte 1 und 2 |
+| `docs/plan/adr/belege/0066/README.md` | update | Punkt 3: Grenze der Neuerzeugung; Zahlen nach dem Auszug |
+| `docs/user/ziele-und-quellen.md` | update | Zeile des Ziels in zwei Tabellen, leeres Attribut, `VERIFIED` bei Sperre (Punkt 1: L1, N4) |
+| `docs/plan/adr/0066-sap-successfactors-quelle-und-ziel.md` | update | Nachzug der Bezeichnung der Prüffälle (`Proposed`) |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Träger der Befunde, die die Spezifikation nicht schließt |
 
 ## 4. Trigger
 
@@ -85,6 +88,43 @@ Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in 
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
+
+**Ausgang je Befund** (Prüfung von `slice-037`, M-Nummern nach dem Review, V-Nummern nach der Verifikation):
+
+- **M2** (auch eigene Objekte): Fassung in `SPEC-507` Nr. 2; das Lesen ohne Seitenfolge schließt
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) aus (Out-of-Scope);
+  Pflichtfall `SF-E2E-009`. Keine Änderung des Lastenhefts.
+- **M3** (leeres Attribut) und **M7** (Sperre, `VERIFIED` ohne Lesen): Fassung in `SPEC-507` Nr. 5 und `SPEC-225` Nr. 8;
+  Pflichtfall `SF-E2E-011`. Hängt an der Entscheidung über die Abschwächung von
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) (V-3): Fällt sie anders aus, ist die Fassung
+  zu ändern. Akzeptiert: Das Audit unterscheidet `VERIFIED` ohne Lesen nicht von dem nach Lesen; Grund: Sperre und
+  Austritt bewirken in diesem Ziel nichts, die Anwenderdoku sagt es.
+- **M4** (Kreislaufsperre): Fassung in `SPEC-356` Nr. 3 g); Pflichtfall `SF-E2E-012`.
+- **M5** (Pflichtinhalt von
+  [LH-QA-41](../../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e)) und **M6**
+  (kritische Festlegungen ohne Fall): `SF-E2E-016` und `SF-E2E-017`; `PROV-E2E-006`, `-007`, `-009` stehen für das Ziel
+  ausdrücklich als `notApplicable`.
+- **L1**: Zeile in `SPEC-363` Nr. 4 und in zwei Tabellen der Anwenderdoku. **N4**: Folge der Unterpunkte, Prüfung des
+  Benutzerstatus bei den Prüfungen vor dem Schreiben, Doku-Zeile.
+- **L2** (`Schärft:` der ADR): Träger `slice-120` (`open/`), dort das zweite Kästchen der DoD.
+- **L4** (`seqNumber`): Fassung in `SPEC-505` Nr. 6, Pflichtfall `SF-E2E-003`. **L5** (`upsert` zu fehlender Person) und
+  der Beleg zu S. 624 und S. 651: weiter offen, Träger Roadmap-Zeile `wave-006-adapter` (`slice-037` V-5, L4, L5),
+  Trigger: der Slice von `open-iam-source-successfactors` geht nach `in-progress/`. Grund: Der Wortlaut der Seiten liegt
+  nicht im Repo; ohne ihn bliebe jede Aussage dazu eine Behauptung. Die Spezifikation stützt sich auf keine der beiden.
+- **L6** (Nebenwirkungen eines `upsert`): `SPEC-505` Nr. 8 führt es als nicht dokumentierte Annahme; Träger der Prüfung
+  ist der Trigger „Test-Mandant“ von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md).
+- **V-5** (Beleg neu erzeugbar): Der Beleg nennt die Grenze (`belege/0066/README.md`); die Ablage der Textfassung samt
+  Konverter trägt dieselbe Roadmap-Zeile. Nicht bitgleich erzeugbar bleibt er bis dahin; akzeptiert, weil der Konverter
+  nicht festgehalten ist und eine neue Ablage das Handbuch brauchte.
+- **V-6** (zwei Zahlen): `SPEC-505` Nr. 5 und 7 stimmen mit dem Auszug überein (keine eigene Seitengröße bei der Quelle,
+  höchstens 999 beim Connector; 300 000 als benannte Schutzschwelle).
+- **Nicht Gegenstand, nicht entschieden:** M1 (Voraussetzung Employee Central) und M8 (Rückführungs-Trigger,
+  Abschwächung von [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) liegen bei V-3. M9 (inaktive Benutzer) ist im
+  Text behoben (`SPEC-507` Nr. 4 und Nr. 7 a)).
+
+Weiter offen, Lastenheft-Bedarf: keiner aus diesen Befunden.
 
 - Die Korrektur erzeugt eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`, bei `slice-037` schon zweimal) —
   **Ausgang:** bei Closure; `slice-103` liest die Schlussfassung der Welle der SuccessFactors-Kennungen mit.
