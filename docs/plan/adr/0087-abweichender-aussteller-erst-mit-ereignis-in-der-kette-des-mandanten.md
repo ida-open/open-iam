@@ -64,9 +64,12 @@ eine bestätigte Antwort (ein Ereignis steht in der Kette, und die Kette entfern
 darf der Adapter je Mandant, Aussteller und Wert bis zum Ende des Prozesses behalten, eine verneinende nicht.
 
 Nennt der Aufrufer den Mandanten, prüft der Aufrufer die Mandanten des Ausstellers selbst, der Adapter allein die
-Erfassung über `acceptsTenant`. Ohne genannten Mandanten gilt die Abweichung des Ausstellers nie, der Adapter prüft mit
-der Voreinstellung: Der Rest „Aufrufer lässt `acceptsTenant` aus“ ist damit gemindert, denn ein Token ohne Mandanten
-wirkt für keinen Mandanten mit der Abweichung.
+Erfassung über `acceptsTenant`. Ohne genannten Mandanten prüft der Adapter mit dem größeren Wert aus der Voreinstellung
+(`TOKEN_RSA_MIN_BITS`, 3000) und dem Wert des Ausstellers: Eine lockernde Abweichung entfällt, eine verschärfende gilt
+weiter (fail-closed). Der Rest „Aufrufer lässt `acceptsTenant` aus“ ist damit gemindert: Ein Token ohne Mandanten wirkt
+für keinen Mandanten mit einer lockernden Abweichung, und die angehobene Mindestlänge von
+[`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i) bleibt auch ohne Mandanten
+gehalten.
 
 ## Verglichene Alternativen
 
@@ -97,8 +100,9 @@ wirkt für keinen Mandanten mit der Abweichung.
 | Sicherheitsfall `SEC-111` | Mit Aussteller I (`rsaMinBits = 2048`) in Prozess P1 und ohne Abweichung in P2 nimmt P1 nach der Anlage eines Mandanten durch P2 kein Token von I für ihn an, bis eine Initialisierung von P1 das Ereignis anfügt | `make oidc-security-check` |
 
 Rot wäre der Fall, wenn der Adapter allein die Zeile der Installation befragte: P1 nähme dann das Token für den
-Mandanten an. Weitere Fälle von `SEC-111`: ein Aufruf ohne Mandanten mit abweichendem Wert wird nicht angenommen, und
-zwei Prozesse mit verschiedenen abweichenden Werten lassen den Mandanten bei dem Prozess abgewiesen, dessen Wert die
+Mandanten an. Weitere Fälle von `SEC-111`: ein Aufruf ohne Mandanten mit lockerndem Wert nimmt kein Token unter 3000
+Bit an, einer mit angehobenem Wert (4096) keines unter diesem, und zwei Prozesse mit verschiedenen abweichenden Werten
+lassen den Mandanten bei dem Prozess abgewiesen, dessen Wert die
 Kette nicht trägt. **Nicht rot gesehen:** Es gibt noch keinen Code; der Fall liegt in der Spezifikation fest, und das
 Target steht als Soll-Zustand, bis der Code ihn trägt.
 

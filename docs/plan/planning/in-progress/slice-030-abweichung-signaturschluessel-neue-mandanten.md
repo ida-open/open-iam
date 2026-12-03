@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` — `SPEC-480` Nr. 1 b), Nr. 6 c), d) und neu f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279` (Port-Verzeichnis), `SPEC-441` Nr. 7 (Nutzer von `AuditChainStore`) | update | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt; neuer lesender Port `IssuerKeyRecordPort`; nennt der Aufrufer den Mandanten, prüft er die Mandanten des Ausstellers selbst und der Adapter allein die Erfassung (`acceptsTenant`); ohne genannten Mandanten gilt die Abweichung nie (fail-closed) |
+| `spec/specification.md` — `SPEC-480` Nr. 1 b), Nr. 6 c), d) und neu f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279` (Port-Verzeichnis), `SPEC-441` Nr. 7 (Nutzer von `AuditChainStore`) | update | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt; neuer lesender Port `IssuerKeyRecordPort`; nennt der Aufrufer den Mandanten, prüft er die Mandanten des Ausstellers selbst und der Adapter allein die Erfassung (`acceptsTenant`); ohne genannten Mandanten gilt der größere Wert aus `TOKEN_RSA_MIN_BITS` und dem des Ausstellers (lockernde Abweichung entfällt, verschärfende gilt weiter; fail-closed) |
 | `spec/specification.md` — Register (`THR-090`), `SEC-111`, `SPEC-053`, `SPEC-096`, `SPEC-098` | update | Registerzeile und Pflichtfall der schrittweisen Umstellung; `SEC-111` steht dort, wo `SEC-82` steht |
 | `spec/architecture.md` — `ARC-055`, Zeile „Driving Ports“ | update | die Annahme je Mandant und der Port, in der Aufzählung der Driving Ports neben `IssuerRejectionPort` |
 | `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Ursache (Kette nicht lesbar), Grenze bei Prozessen mit verschiedenen Werten, Aufruf ohne Mandanten |
@@ -122,7 +122,7 @@ am OIDC-Adapter, DF-01/02):
 | Punkt | Bedrohung | Ausgang | Träger |
 |---|---|---|---|
 | NS5-H-1 | `THR-090` | **gemindert** | `SPEC-480` Nr. 6 f), `SPEC-497`, `SEC-111`; Code und Fall: Zeile `wave-006-adapter` der Roadmap (`blf-security-oidc`), Port: `wave-002-ports` |
-| NS5-H-1, Rest „Aufrufer lässt `acceptsTenant` aus“ | `THR-090` | **gemindert** | Ohne genannten Mandanten gilt die Abweichung nie, der Adapter prüft mit der Voreinstellung (`SPEC-480` Nr. 6 f) (5)); ein Token ohne Mandanten wirkt für keinen Mandanten mit der Abweichung; Fall `SEC-111` (e); Register, Plan und ADR sagen dasselbe |
+| NS5-H-1, Rest „Aufrufer lässt `acceptsTenant` aus“ | `THR-090` | **gemindert** | Ohne genannten Mandanten prüft der Adapter mit dem größeren Wert aus `TOKEN_RSA_MIN_BITS` und dem des Ausstellers (`SPEC-480` Nr. 6 f) (5)); ein Token ohne Mandanten wirkt für keinen Mandanten mit einer lockernden Abweichung, die angehobene Mindestlänge bleibt gehalten; Fälle `SEC-111` (e) und (g); Register, Plan und ADR sagen dasselbe |
 | NS5-H-1, Rest „Ereignis selbst geschrieben“ | `THR-090` „Nicht verhindert“ | **bestehende Bedrohung** | `THR-003` (Anm. 1 des Registers) mit `SEC-03`, `SEC-13`; kein neuer Ausgang nötig |
 
 **Gewählte Lösung (genau eine):** Prüfung je Mandant am Adapter (A). Der Adapter fragt vor der Annahme die Kette des

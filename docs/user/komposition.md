@@ -569,8 +569,9 @@ wenn dessen Kette `SECURITY_POLICY_RELAXED` mit dem Wert des Adapters trägt. Be
 Werten für denselben Aussteller, etwa während einer schrittweisen Umstellung, kann ein Mandant, den ein Prozess ohne die
 Abweichung anlegt, das Ereignis nicht tragen; der abweichende Prozess weist dessen Tokens dann ab, auch solche mit 3000
 Bit und mehr, bis ein Prozess mit der Abweichung initialisiert und das Ereignis anfügt. Der Adapter legt es nie selbst
-an. Ohne genannten Mandanten gilt die Abweichung nie: Der Adapter prüft mit 3000 Bit und weist ein Token mit weniger
-Bit ab, auch wenn Sie den Mandanten danach setzen.
+an. Ohne genannten Mandanten gilt der größere Wert aus 3000 Bit und dem des Ausstellers: Eine Absenkung entfällt, der
+Adapter weist ein Token mit weniger als 3000 Bit ab; eine Anhebung gilt weiter, etwa 4096 Bit. Beides gilt auch,
+wenn Sie den Mandanten danach setzen.
 
 Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
 behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie zusätzlich die
