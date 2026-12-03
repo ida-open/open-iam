@@ -49,6 +49,15 @@ Der Kopfkommentar sagt dasselbe als Zusage („… die gepinnte Version meldet, 
   `tool-pins.txt`, und von `SPEC-487` nicht berührt), `traeger-fetch`, `a-check-fetch`, `hooks-install` und
   `build-fetch`.
 
+**Vor und nach dem Ablegen, einmal ausdrücklich:** *Vor* dem Laden vergleicht das Skript die gemeldete Version und
+entscheidet damit, ob ein Werkzeug neu geladen wird. *Nach* dem Ablegen vergleicht es nichts; ob die abgelegte Version
+die gepinnte ist, prüft allein `make build-tools-verify`. Titel und Wortwahl „vergleicht keine Version nach dem
+Ablegen“ meinen den zweiten Fall.
+
+[ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 2 gilt unverändert: Das Skript vergleicht vor
+dem Laden die gemeldete Version und entscheidet darüber, ob neu geladen wird; das ist der Satz der ADR, das Verhalten
+stimmt mit ihm überein. Eine Folge-ADR entsteht nicht (Entscheidung des Architects).
+
 Der Kopfkommentar nennt danach die Zusage des Skripts (legt ab und verknüpft; Exit 0 heißt „abgelegt“, nicht „Version
 geprüft“) und zeigt in der Kopplung auf `make build-tools-verify`. Die Schlussausgabe nennt `make build-tools-verify`
 als den nächsten Schritt.
@@ -80,9 +89,8 @@ Ein Liefer-Punkt:
       geänderter gemeldeter Version wird neu geladen. Sie braucht Netz und läuft darum nicht in `make gates`; die
       Closure-Notiz nennt Ergebnis und Stand.
 - [ ] **(4) [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
-      Nr. 2:** Der Architect entscheidet, ob Nr. 2 („… vergleicht die gemeldete Version“) eine
-      Folge-ADR mit `Supersedes` braucht (Empfehlung des Planners: ja, die Aussage über das Skript ändert sich
-      inhaltlich; ein Pfad- oder Feld-Nachzug ist es nicht) und legt sie an, bevor der Code den Satz widerlegt.
+      Nr. 2:** Die Entscheidung des Architects steht in §1 (gilt unverändert, keine Folge-ADR); der Verifier setzt das
+      Häkchen nach Bestätigung.
 - [ ] `make gates` grün (`make docs-check-host` für die Dokumente).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -99,7 +107,7 @@ Nennung des Skripts in einer Abweisung, nicht um sein Verhalten).
 |---|---|---|
 | `.viper.sh` (Kopfkommentar, Vergleich nach dem Laden, `linked_version`, `checks`, Schleifen zu Version und PATH, Schlussausgabe) | update | Punkt 1; `version_of` und der Vergleich vor dem Laden bleiben |
 | `docs/developer/bauen-und-testen.md` (§Einrichten) | update | Punkt 2 |
-| `docs/plan/adr/NNNN-….md` und `docs/plan/adr/README.md` | neu, falls der Architect Punkt 4 so entscheidet | Folge-ADR mit `Supersedes`, Index nachziehen |
+| `docs/plan/planning/in-progress/slice-124-….md` (dieser Plan: §1, §3, §5, §6) | update | Einarbeitung der Befunde F-1 bis F-4 des Reviews: Entscheidung zu Nr. 2, Anleitung und Beleg der Handprobe, Ausgang der PATH-Verdeckung |
 | `docs/reviews/<datum>-slice-124-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
 Nicht berührt: `spec/`, `tools/repo/build-tools-verify.sh`, `tools/repo/tool-pins.txt`, `harness/README.md`
@@ -141,6 +149,41 @@ folgt ihr.
 
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
+### Handprobe zu DoD (3): Anleitung
+
+Ein eigener Klon (`git clone <Pfad des Repos> <Wegwerfordner>`), kein `git worktree`: `make hooks-install` im Skript
+setzt `core.hooksPath`, und ein Arbeitsbaum teilt diese Einstellung mit dem Klon, in dem geändert wird (AGENTS.md §6).
+Im Klon, mit Wegwerf-Orten:
+
+```bash
+export VIPER_HOME=/Wegwerf/home VIPER_BIN=/Wegwerf/bin VIPER_PINS=/Wegwerf/pins.txt
+# pins.txt: Kopie von tools/repo/tool-pins.txt, gekürzt auf shellcheck und bats (Format name|version|url|sum)
+./.viper.sh          # Lauf 1
+./.viper.sh          # Lauf 2
+# Version von shellcheck ändern: $VIPER_HOME/shellcheck-<version>/shellcheck durch ein Programm ersetzen,
+# dessen `--version` die Zeile `version: 9.9.9` ausgibt
+./.viper.sh          # Lauf 3
+```
+
+Erwartung je Lauf, nur die Zeilen der Schleife (`viper: <name> <version> …`):
+
+1. Lauf 1: je Werkzeug `laden`.
+2. Lauf 2: je Werkzeug `vorhanden`, kein Download.
+3. Lauf 3: `shellcheck <version> laden`, `bats <version> vorhanden`.
+
+Rot wäre: Lauf 2 meldet `laden` (der Vergleich vor dem Laden fehlt oder liest die Version falsch) oder Lauf 3 meldet
+`vorhanden` für shellcheck (der Vergleich sieht die geänderte Version nicht).
+
+### Handprobe zu DoD (3): Beleg
+
+Vom Implementer-Lauf, nicht wiederholt (Netz nötig; die Einarbeitung der Befunde änderte `.viper.sh` nur im
+Kopfkommentar). Stand: Commit `294a1a80`, 2026-12-03.
+
+- Lauf 1: beide Werkzeuge geladen.
+- Lauf 2: beide „vorhanden“.
+- Lauf 3: nach Austausch von shellcheck gegen ein Programm mit Version 9.9.9 lud das Skript shellcheck neu und bats
+  nicht.
+
 ## 6. Risiken und offene Punkte
 
 - **PATH-Verdeckung hat nach dem Slice keinen Träger.** Geprüft ist: `build-tools-verify.sh` vergleicht die Ablage
@@ -150,13 +193,13 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   Nr. 3 und 4 führt beides („Weitere Programme im `PATH` bleiben unbemerkt“). Ein verdecktes Programm sieht damit
   niemand mehr, weder Skript noch Gate. Die Gates fahren Gradle und Maven über `tools/repo/gradle.sh` und den Pfad
   unter `.harness/state/tools`, nicht über den `PATH`; ein verdecktes `java` im `PATH` erreicht den Build also nicht,
-  wohl aber den, der Werkzeuge von Hand aufruft — **Ausgang:** bei Closure; die Closure-Notiz benennt die Grenze als
-  gewollt (`SPEC-487` Anm. 4 verlangt sie nicht) und trägt, falls der Reviewer sie als Lücke wertet, einen Slice in
-  `open/` ein; kein neues Gate in diesem Slice.
+  wohl aber den, der Werkzeuge von Hand aufruft — **Ausgang (Vorschlag, die Closure schreibt ihn):** akzeptiert, mit
+  den Verweisen `SPEC-487` Anm. 4, `build-tools-verify.sh` und `harness/sensors/environment-check.md` §Grenze Nr. 3
+  und 4, ohne neuen Slice. **Trigger:** dieselben Pins auf zwei Rechnern führen zu verschiedenen Gate-Ergebnissen
+  (ein Fall), oder ein Gate nimmt `shellcheck`, `bats` oder `java` aus dem `PATH` auf.
 - [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
-  Nr. 2 sagt „vergleicht die gemeldete Version“ und widerspricht danach dem Skript — **Ausgang:** bei
-  Closure; Folge-ADR mit `Supersedes` (Punkt 4) oder die Entscheidung des Architects in der Closure-Notiz; der Slice
-  schließt nicht ohne eines von beiden.
+  Nr. 2 sagt „vergleicht die gemeldete Version“ — **Ausgang:** entfallen; der Architect entschied, dass
+  Nr. 2 unverändert gilt (§1, Vor und nach dem Ablegen); keine Folge-ADR.
 - Ein Archiv mit richtiger Prüfsumme, aber anderer Version bleibt bis `make build-tools-verify` unbemerkt — **Ausgang:**
   bei Closure; `make gates` fährt das Gate vor jedem inhaltlichen Check, und ein weiterer `.viper.sh`-Lauf lädt es über
   den bleibenden Vergleich neu. Fällt in der Handprobe ein anderer Weg auf, entsteht ein `open/`-Slice.

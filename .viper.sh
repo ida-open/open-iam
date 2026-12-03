@@ -2,7 +2,9 @@
 # .viper.sh — richtet einen Rechner (Linux x86_64) mit den gepinnten Werkzeugen ein.
 # Zusage: Exit 0 heisst "abgelegt": jedes Werkzeug aus tools/repo/tool-pins.txt liegt mit geprueftem Archiv unter
 # seinem Pin-Verzeichnis und ist in ~/.local/bin verknuepft, und, sofern es das Target dcheck-fetch gibt, das abgelegte
-# d-check hat die Version aus d-check.mk. Welche Version ein Werkzeug meldet, prueft allein `make build-tools-verify`.
+# d-check hat die Version aus d-check.mk; passt es nicht, endet das Skript mit Exit 1.
+# Das Skript vergleicht VOR dem Laden die gemeldete Version und laedt nur bei Abweichung neu; ob die abgelegte Version die
+# gepinnte ist, prueft allein `make build-tools-verify`.
 # Fremde Dateien in ~/.local/bin bleiben unberuehrt.
 # Im Klon zeigt .harness/state/tools auf das Werkzeugverzeichnis, und was der Build bezieht, liegt darunter
 # (`make build-fetch`). Kein Aufruf danach braucht eine Variable aus der Shell, in der dieses Skript lief.
