@@ -142,8 +142,10 @@ Zu einem Prozess ohne Messaging-Adapter in einer Installation mit Broker:
 - Negativ: Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
 - Negativ: Im Prozess hält ein dauerhaft scheiternder Verbraucher die Zeilen offen; andere Verbraucher können sie
   erneut erhalten. Die Fehlversuche stehen in Metrik und Log.
-- Negativ: Eine Installation, die einmal einen Broker genutzt hat, kehrt nicht zur Zustellung im Prozess zurück; alle
-  Instanzen ohne Broker müssen dieselben Verbraucher anmelden.
+- Negativ: Eine Installation, die einen Broker nutzt, kehrt nicht von selbst zur Zustellung im Prozess zurück; den Weg
+  zurück öffnet allein die Angabe des Betreibers nach
+  [ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
+  Alle Instanzen ohne Broker müssen dieselben Verbraucher anmelden.
 - Negativ: Eine geänderte Installationskennung oder ein geänderter Kurzname ergibt neue Abonnements, die bewahrte
   Nachrichten erneut lesen; abweichende Kurznamen zwischen Prozessen und doppelte Installationskennungen erkennt das
   System nicht.

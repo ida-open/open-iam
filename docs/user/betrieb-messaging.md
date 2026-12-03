@@ -260,8 +260,9 @@ Broker nutzte.
 
 - Eine Zeile mit `sentAt` ist zugestellt und bleibt es; ein neu angemeldeter Verbraucher erhält sie nicht.
 - Eine Zeile ohne `sentAt` stellen die Prozesse im Prozess zu, und **der Broker erhält sie nie.** Ein Dienst, der sie
-  über den Broker erwartet, erhält sie nicht. Lassen Sie den Ausgang vor der Rückkehr leer laufen, wenn das nicht
-  hinnehmbar ist.
+  über den Broker erwartet, erhält sie nicht. Das Framework meldet keinen Stand des Ausgangs; ob Zeilen ohne `sentAt`
+  offen sind, sehen Sie nur in Ihrer Datenhaltung. Ist es nicht hinnehmbar, dass der Broker sie nie erhält, zählen Sie
+  diese Zeilen vorher dort und kehren erst zurück, wenn keine offen ist, während ein Prozess mit Adapter noch läuft.
 - Zugestellt wird mindestens einmal: Hat der Broker den Versand einer Zeile schon angenommen, ohne dass `sentAt`
   entstand, kann dieselbe Zeile zusätzlich im Prozess zugestellt werden. Machen Sie die Verbraucher idempotent.
 - Läuft noch ein Prozess mit Adapter, versendet er weiter, und die übrigen stellen im Prozess zu; Zeilen gehen doppelt.

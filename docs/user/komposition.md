@@ -312,12 +312,12 @@ Ein später angemeldeter Verbraucher erhält bereits zugestellte Ereignisse nich
 - Ein Verbraucher, der dauerhaft nicht annimmt, hält die Prozessinstanzen nicht auf. Überwachen Sie
   `blf.events.delivery.failed` und die Warnungen im Protokoll: Solange er nicht annimmt, bleiben die Ereignisse offen,
   und andere Verbraucher können sie erneut erhalten.
-- **Hat die Installation einmal einen Broker genutzt**, stellt kein Prozess mehr im Prozess zu, auch keiner ohne
-  Adapter; er warnt im Protokoll, und die Ereignisse bleiben für den Broker liegen. Genutzt ist er, sobald `initialize`
-  eines Prozesses mit Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, und auch dann, wenn
-  Ihre Anwendung erst danach scheitert. Ein gescheitertes `initialize` ändert nichts. Nur wenn der Prozess oder die
-  Verbindung zur Datenhaltung beim Abschluss abbricht, kann die Installation dennoch als nutzend gelten. Zurück zur
-  Zustellung im Prozess führt allein die
+- **Nutzt die Installation einen Broker**, stellt kein Prozess im Prozess zu, auch keiner ohne Adapter; er warnt im
+  Protokoll, und die Ereignisse bleiben für den Broker liegen. Genutzt ist er, sobald `initialize` eines Prozesses mit
+  Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, und auch dann, wenn Ihre Anwendung erst
+  danach scheitert. Ein gescheitertes `initialize` ändert nichts. Nur wenn der Prozess oder die Verbindung zur
+  Datenhaltung beim Abschluss abbricht, kann die Installation dennoch als nutzend gelten. Das gilt, bis der Betreiber
+  ausdrücklich zurückkehrt; wie, steht in der
   [Angabe des Betreibers](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren).
 
 ## Auf mehrere Services verteilen
