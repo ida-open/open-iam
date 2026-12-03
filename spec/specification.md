@@ -8878,7 +8878,9 @@ Endpunktkonfiguration.
   Bindung des Betreibers für ein Ziel bzw. eine Quelle (SPEC-357), nie in der Konfiguration eines Mandanten, bzw. in der
   Konfiguration einer Verbindung der Installation nach SPEC-267 Nr. 1; dort steht nur die Referenz, nie der Wert;
   `SecretValue` ist eines von `PASSWORD`, `BEARER_TOKEN`, `CLIENT_CREDENTIALS { clientId, clientSecret }` und
-  `KEY_AND_CERTIFICATE_CHAIN`. Wie die Secrets verwahrt und rotiert werden, legt das Framework nicht fest.
+  `KEY_AND_CERTIFICATE_CHAIN`. Die Art `KEY_AND_CERTIFICATE_CHAIN` trägt einen `PrivateKey` und eine Liste von
+  `X509Certificate`, das eigene Zertifikat zuerst. Wie die Secrets verwahrt und rotiert werden, legt das Framework nicht
+  fest.
   - (1) Das Framework hält einen Wert nur für einen Auftragsversuch bzw. einen Verbindungsaufbau und ruft `resolve`
     für den nächsten erneut auf; eine Rotation hinter dem Port wirkt ab dem nächsten Versuch bzw. der nächsten
     Verbindung, und die Erneuerung nach SPEC-141 Nr. 4 ist ein erneuter Aufruf.
@@ -18968,7 +18970,8 @@ Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen ste
       leere Zeichenkette; Leerraum um das Objekt, auch `\r\n`, gehört nicht zum Wert. `PASSWORD`: `password`;
       `BEARER_TOKEN`: `token`; `CLIENT_CREDENTIALS`: `clientId` und `clientSecret`; `KEY_AND_CERTIFICATE_CHAIN`:
       `privateKey` (PEM, ein Schlüssel nach PKCS #8) und `certificateChain` (PEM, die Zertifikate der Kette, das eigene
-      zuerst).
+      zuerst). Ob der Schlüssel zum ersten Zertifikat gehört, wird nicht geprüft; eine Fehlpaarung zeigt sich beim
+      Aufbau der TLS-Verbindung.
     - b) **Nur ein vollständiger Wert:** Eine leere, abgeschnittene, nicht lesbare oder sonst von a) abweichende Datei
       lässt `resolve` ohne Wert scheitern (SPEC-095 f) (2)).
     - c) **Meldung ohne Inhalt:** Meldung und Ursachenkette nennen Referenz und Pfad, nie einen Teil des Inhalts; eine
@@ -19375,3 +19378,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Die Übergänge nach `VERIFIED` nennen neben dem Tresor die Policy; Entzug allein mit nötiger Auflösung bei nicht auswertbarer Policy (SPEC-119 Nr. 3, SPEC-138 Nr. 5, SPEC-137 Nr. 11 c) (4), SPEC-239 Nr. 2 e) (2)) |
 | 2026-12-03 | Ausnahme des Weges `DISABLED` und `DELETED` bei `successfactors` in der Regel „nie `VERIFIED`“ (SPEC-239 Nr. 2 d), SPEC-225 Nr. 8); Prüffall `PSEUDO-E2E-019` (l) |
 | 2026-12-03 | `POL-E2E-034` verweist für den Entzug allein bei unverändertem pseudonymisiertem Attribut auf `PSEUDO-E2E-022` |
+| 2026-12-03 | Signatur der Art `KEY_AND_CERTIFICATE_CHAIN` des `SecretValue`: `PrivateKey` und Liste von `X509Certificate`, das eigene Zertifikat zuerst (SPEC-095 f)) |
+| 2026-12-03 | Ob der Schlüssel der Datei zum ersten Zertifikat gehört, wird nicht geprüft; eine Fehlpaarung zeigt sich beim Aufbau der TLS-Verbindung (SPEC-187 Nr. 13 a)) |
