@@ -16,9 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
 
-**Berührte Spec-Stellen:** `SPEC-359` Nr. 2 und Nr. 3 · `SPEC-360` · `SPEC-363` Nr. 2, Nr. 8 und Nr. 9 · `SPEC-357`
-Nr. 4 · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 · `QUE-E2E-007` · `BES-E2E-004` · `BES-E2E-009` · `POL-E2E-055` ·
-`POL-E2E-056` · `PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` · `ARC-061`
+**Berührte Spec-Stellen:** `SPEC-359` Nr. 2, Nr. 3 und Nr. 4 · `SPEC-360` · `SPEC-363` Nr. 2, Nr. 8 und Nr. 9 ·
+`SPEC-357` Nr. 4 · `SPEC-408` Nr. 7 d) · `SPEC-241` Nr. 2 · `QUE-E2E-007` · `QUE-E2E-008` · `BES-E2E-004` ·
+`BES-E2E-009` · `POL-E2E-055` · `POL-E2E-056` · `PSEUDO-E2E-009` · `ARC-093` · `ARC-095` · `ARC-096` · `ARC-061`
 
 **Verantwortlich:** w1 (Zweig slice-091)
 
@@ -62,7 +62,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Quelle und Bestand.** Zustandsdiagramme des Laufs einer Quelle (`ARC-093`, `SPEC-359`, `SPEC-360`) und der
   Bestandsaufnahme (`ARC-095`, `SPEC-363`).
-- [ ] **Neuableitung.** Ein Zustandsdiagramm der Neuableitung und ihrer Fehleinträge (`ARC-096`, `SPEC-408`).
+- [ ] **Neuableitung.** Zwei Zustandsdiagramme, Neuableitung und Fehleintrag (`ARC-096`, `SPEC-408`).
 - [ ] **Pseudonymisierung.** Ein Zustandsdiagramm des Laufs der Pseudonymisierung (`ARC-061`, `SPEC-241`) mit
   `PENDING`, `RUNNING`, `COMPLETED` und `QUARANTINED`.
 - [ ] `make gates` grün.
@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Zustandsdiagramme der Läufe samt Verweisen auf die Abschnitte |
-| `spec/specification.md` | update | Anfangszustand der fünf Maschinen, Ziel entfernt während der Bestandsaufnahme, Probelauf als Lauf: je ein Satz, dazu Pflichtfälle |
+| `spec/specification.md` | update | Anfangszustand der fünf Maschinen, Ziel entfernt während der Bestandsaufnahme, Probelauf zählt nicht als Lauf: je ein Satz, dazu Pflichtfälle |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -97,17 +97,18 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 - Die Diagramme folgen der Form der vorhandenen Zustandsdiagramme und Sequenzen der Sicht (Mermaid, Zeilen ≤ 120
   Zeichen).
 
-**Stand der Umsetzung:** Sechs Zustandsdiagramme stehen in `spec/architecture.md`, je im Abschnitt ihrer Komponente: der
+**Stand der Umsetzung:** Fünf Zustandsdiagramme stehen in `spec/architecture.md`, je im Abschnitt ihrer Komponente: der
 Lauf einer Quelle in Führende Quellen (nach dem Diagramm des Vorschlags), die Bestandsaufnahme in Bestandsaufnahme und
 Zielkonfiguration (nach Punkt d, vor dem Ablauf der Zielkonfiguration), die Neuableitung und ihr Fehleintrag im selben
-Abschnitt (nach dem Diagramm der Änderung der Zielkonfiguration) und der Lauf der Pseudonymisierung in
-Pseudonymisierung (nach dem Diagramm der Rückführung). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die
-Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von `slice-077`. Plan-Änderung gegenüber dem Stand
-beim Anspruch: Die Spezifikation trägt je einen Satz zu den Lücken 1 bis 7, und die Pflichtfälle tragen die Aussage im
-Aufbau und im Orakel (Lücke 6 in `BES-E2E-009`, Lücke 7 in `QUE-E2E-007`); ein Folge-Slice entfällt; die Beauftragung
-des Operators nennt das Schließen dieser Lücken in der Spezifikation, und §1 ist entsprechend gefasst. Das Diagramm
-der Bestandsaufnahme trägt die Kante von `RUNNING` nach `FAILED` beim Entfernen des Ziels. Die Neuableitung und ihr
+Abschnitt (nach dem Diagramm der Änderung der Zielkonfiguration) und der Lauf der Pseudonymisierung in Pseudonymisierung
+(nach dem Diagramm der Rückführung). Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Die Prosa unter jedem
+Diagramm verlinkt die Abschnitte in der Form von `slice-077`. Plan-Änderung gegenüber dem Stand beim Anspruch: Die
+Spezifikation trägt je einen Satz zu den Lücken 1 bis 7, und die Pflichtfälle tragen die Aussage im Aufbau und im Orakel
+(Lücke 6 in `BES-E2E-009`, Lücke 7 in `QUE-E2E-007` und `QUE-E2E-008`); ein Folge-Slice entfällt; die Beauftragung des
+Operators nennt das Schließen dieser Lücken in der Spezifikation, und §1 ist entsprechend gefasst. Das Diagramm der
+Bestandsaufnahme trägt die Kante von `RUNNING` nach `FAILED` beim Entfernen des Ziels. Die Neuableitung und ihr
 Fehleintrag stehen als zwei Diagramme unter einer Überschrift, weil ein `[*]` je Rahmen nur eine Maschine trägt.
+Kennung `slice-130`: Entwurf entfallen, nicht neu vergeben; die Betreffzeilen zweier Commits nennen sie.
 
 Kanten und ihre Stütze in der Spezifikation:
 
@@ -120,19 +121,20 @@ Kanten und ihre Stütze in der Spezifikation:
   angeforderten Lauf, nicht für einen Probelauf (Nr. 9); `APPLYING → APPLIED` und `APPLYING → FAILED` nach Nr. 8.
   Kein Übergang aus den fünf Endzuständen: keine der gelesenen Nummern nennt einen.
 - Bestandsaufnahme (`ARC-095`): `[*] → RUNNING` nach `SPEC-363` Nr. 2 (Lücke 2); `COMPLETED` nach Nr. 8, `FAILED`
-  nach Nr. 3 und, für einen Lauf in `RUNNING`, nach `SPEC-366` Nr. 8.
+  nach Nr. 3, für einen Lauf in `RUNNING` nach `SPEC-366` Nr. 8 (Restore; die Kante nennt keinen Code, die Nummer
+  nennt keinen) und beim Entfernen des Ziels nach `SPEC-357` Nr. 4 d) (Lücke 6).
 - Neuableitung (`ARC-096`): `[*] → RUNNING` nach `SPEC-408` Nr. 7 d) (Lücke 3); `COMPLETED` und `INCOMPLETE` nach (6);
   `INCOMPLETE → RUNNING` durch `resumeDerivation` nach (6); `SUPERSEDED` aus `RUNNING` und `INCOMPLETE` nach (4) mit
-  den drei Auslösern. Lesart: „bei `AUTO_ADOPT` das Ausschalten, auch durch einen Restore“ gilt für die Neuableitung
-  der Art `AUTO_ADOPT`, die Kante trägt das als „nur die Art `AUTO_ADOPT`“; die Lesart ist keine Festlegung der
-  Spezifikation und steht dem Review zur Prüfung.
+  den drei Auslösern; „bei `AUTO_ADOPT` das Ausschalten, auch durch einen Restore“ gilt für die Neuableitung der Art
+  `AUTO_ADOPT`, ausgeschrieben in `SPEC-408` Nr. 7 d) (4) („Das Ausschalten betrifft nur die Art `AUTO_ADOPT`“).
 - Fehleintrag (`ARC-096`): `[*] → PENDING` nach (5) (Lücke 4); `PENDING → QUARANTINED` nach `MAX_RECALC_ATTEMPTS` (5);
   `QUARANTINED → PENDING` durch `resumeDerivation` (6), ausgenommen die Fehleinträge der eigenen Person; Entfallen mit
   dem Erfolg (5) und mit `SUPERSEDED` (4).
 - Lauf der Pseudonymisierung (`ARC-061`): `[*] → PENDING` und die Übernahme der Übergänge von `SPEC-004` b) bis f) nach
-  `SPEC-241` Nr. 2 (Lücke 5); `RUNNING → PENDING` ohne Versuch nach `SPEC-241` Nr. 2 b); `QUARANTINED → PENDING` nach
-  `SPEC-484` Nr. 4. Lesart: `PENDING → QUARANTINED` und `RUNNING → COMPLETED` stehen in `SPEC-004` e) und c), und
-  `SPEC-241` Nr. 2 verweist dafür; sie sind nicht in `SPEC-241` selbst ausgeschrieben.
+  `SPEC-241` Nr. 2 (Lücke 5); `RUNNING → PENDING` ohne Versuch nach `SPEC-241` Nr. 2 b), wenn kein gebraucht erfasster
+  Schlüssel fehlt; `QUARANTINED → PENDING` nach `SPEC-484` Nr. 4. Lesart: `PENDING → QUARANTINED` und `RUNNING →
+  COMPLETED` stehen in `SPEC-004` e) und c), und `SPEC-241` Nr. 2 verweist dafür; sie sind nicht in `SPEC-241` selbst
+  ausgeschrieben.
 
 Lücken der Spezifikation (nicht Diagramminhalt):
 
@@ -148,9 +150,12 @@ Lücken der Spezifikation (nicht Diagramminhalt):
    wird ein Lauf der Bestandsaufnahme in `RUNNING` in derselben Transaktion `FAILED` mit `INVENTORY_FAILED` und
    `failureReason` `TARGET_REMOVED`; ein später fertig werdender Lauf schreibt keinen Bericht, weil der Übergang nach
    `COMPLETED` nur aus `RUNNING` unter der `version` des Laufs geschieht. Das Diagramm zeichnet die Kante.
-7. In der Spezifikation geschlossen (`SPEC-359` Nr. 3): Ein Probelauf in `RUNNING` ist ein Lauf im Sinn der Nummer,
-   jeder Aufruf neben ihm ist `SOURCE_RUN_ACTIVE`. Das Lastenheft nennt je Quelle höchstens einen Lauf zugleich und
-   schweigt zum Probelauf daneben; gewählt ist die Lesart, die keinen zweiten Lauf zulässt.
+7. In der Spezifikation geschlossen (`SPEC-359` Nr. 3 und Nr. 4): Ein Probelauf zählt nicht als Lauf, wie
+   [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) e) („ein
+   Probelauf zählt nicht“) und f) („ohne Wirkung“) es sagen. Er blockiert weder einen angeforderten Lauf noch die
+   Freigabe noch den Zeitplan und läuft ohne Wirkung neben einem Lauf; `SOURCE_RUN_ACTIVE` gilt nur für einen zweiten
+   `requestRun` neben einem Lauf, der kein Probelauf ist. Die frühere Entscheidung „Probelauf ist ein Lauf“ ist
+   zurückgenommen.
 
 Gelesen wurden `SPEC-359` Nr. 1 bis Nr. 10, `SPEC-360` Nr. 1 bis Nr. 10, `SPEC-356` Nr. 4 c) bis Nr. 7, `SPEC-357`
 Nr. 4, `SPEC-363` Nr. 1 bis Nr. 9, `SPEC-366` Nr. 8, `SPEC-408` Nr. 1 bis Nr. 9, `SPEC-241` Nr. 1 bis Nr. 3, `SPEC-484`
