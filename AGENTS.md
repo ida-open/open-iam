@@ -75,7 +75,9 @@ In dieser Reihenfolge:
 ### 3.1 Gepinnte Werkzeuge
 
 Build, Tests und Gates laufen über `make`. Welche Version eines Werkzeugs gilt, steht im Repo: `d-check.mk`,
-`tools/repo/tool-pins.txt` und die Inventare der Umgebungsprüfung. Einen Rechner richtet `./.viper.sh` ein.
+`tools/repo/tool-pins.txt`, die Inventare der Umgebungsprüfung und die Build-Konfiguration
+(`gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`, `gradle/verification-metadata.xml`).
+Einen Rechner richtet `./.viper.sh` ein.
 Testumgebungen (Datenbanken, Keycloak, Broker, Verzeichnisdienste) laufen mit Docker Compose aus per Digest
 gepinnten Images.
 
