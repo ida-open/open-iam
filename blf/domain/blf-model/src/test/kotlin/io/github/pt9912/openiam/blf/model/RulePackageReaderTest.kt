@@ -1,12 +1,25 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class RulePackageReaderTest {
+    /** Die Befehle der Fälle: beide Felder Pflicht. */
+    private val declarations = ProcessDeclarations(
+        listOf(
+            CommandDeclaration(
+                "ASSIGN_ROLE",
+                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)),
+            ),
+        ),
+    )
+
     /** Datei `onboarding.json` aus SPEC-464, Wort für Wort. */
     private val onboarding = """
         {
@@ -73,7 +86,7 @@ class RulePackageReaderTest {
     """.trimIndent()
 
     private fun reject(text: String): PackageFormatException =
-        assertThrows { RulePackageReader.read(text.toByteArray(Charsets.UTF_8)) }
+        assertThrows { RulePackageReader.read(text.toByteArray(Charsets.UTF_8), declarations) }
 
     /** Ersetzt im Paket [calculated] die Zeichenkette [from] durch [to]; die Probe muss genau einmal greifen. */
     private fun variant(from: String, to: String): String {
@@ -94,16 +107,16 @@ class RulePackageReaderTest {
             """"kind":"SET_CALCULATED_ATTRIBUTE","value":{"args":[{"name":"given_name","op":"attr","source":"resource"},""" +
             """{"op":"literal","value":" ","type":"TEXT"},{"op":"attr","source":"resource","name":"family_name"}],""" +
             """"op":"concat"}}}],"schemaRefs":["identity"]}"""
-        val first = RulePackageReader.read(calculated.toByteArray())
-        assertEquals(first.digest, RulePackageReader.read(reordered.toByteArray()).digest)
-        assertEquals(first.digest, RulePackageReader.read(first.canonical.toByteArray()).digest)
-        val other = RulePackageReader.read(variant("\"value\": \" \"", "\"value\": \"-\"").toByteArray())
+        val first = RulePackageReader.read(calculated.toByteArray(), declarations)
+        assertEquals(first.digest, RulePackageReader.read(reordered.toByteArray(), declarations).digest)
+        assertEquals(first.digest, RulePackageReader.read(first.canonical.toByteArray(), declarations).digest)
+        val other = RulePackageReader.read(variant("\"value\": \" \"", "\"value\": \"-\"").toByteArray(), declarations)
         assertEquals(false, first.digest == other.digest)
     }
 
     @Test
     fun `liest Regel des berechneten Attributs`() {
-        val read = RulePackageReader.read(calculated.toByteArray())
+        val read = RulePackageReader.read(calculated.toByteArray(), declarations)
         val rule = read.content.rules.single()
         assertEquals("anzeige", read.content.packageId)
         assertEquals(mapOf("a" to "b"), read.content.metadata)
@@ -140,8 +153,8 @@ class RulePackageReaderTest {
             variant("\"packageId\": \"anzeige\"", "\"packageId\": \"an zeige\"") to "$.packageId",
         )
         cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
-        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + calculated.toByteArray()) }.path)
-        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0x22, 0xC3.toByte(), 0x22)) }.path)
+        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + calculated.toByteArray(), declarations) }.path)
+        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0x22, 0xC3.toByte(), 0x22), declarations) }.path)
         assertEquals("$", reject("$calculated {}").path)
     }
 
@@ -169,7 +182,7 @@ class RulePackageReaderTest {
 
     @Test
     fun `liest Regel DECIDE und Prozessdefinition aus SPEC-464`() {
-        val content = RulePackageReader.read(decide.toByteArray()).content
+        val content = RulePackageReader.read(decide.toByteArray(), declarations).content
         val rule = content.rules.single { it.ruleId == "joins_finance" }
         assertEquals(Effect.Decide("FINANCE", "Abteilung ist finance"), rule.effect)
         val process = content.processes.single()
@@ -190,6 +203,27 @@ class RulePackageReaderTest {
             ),
             process.steps,
         )
+    }
+
+    private fun declaring(vararg fields: FieldDeclaration) =
+        ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields.toList())))
+
+    private val identityId = FieldDeclaration("identityId", AttributeType.UUID, true)
+    private val roleId = FieldDeclaration("roleId", AttributeType.UUID, true)
+
+    @Test
+    fun `die Felder eines Befehls nennt die Deklaration, ein optionales darf fehlen`() {
+        val optional = declaring(identityId, roleId, FieldDeclaration("validFrom", AttributeType.TEXT, false))
+        assertEquals(
+            RulePackageReader.read(decide.toByteArray(), declarations).content,
+            RulePackageReader.read(decide.toByteArray(), optional).content,
+        )
+        fun path(declared: ProcessDeclarations) =
+            assertThrows<PackageFormatException> { RulePackageReader.read(decide.toByteArray(), declared) }.path
+        assertEquals("$.processes[0].steps[2].fields.extra", path(declaring(identityId, roleId, FieldDeclaration("extra", AttributeType.TEXT, true))))
+        assertEquals("$.processes[0].steps[2].fields.roleId", path(declaring(identityId)))
+        assertEquals("$.processes[0].steps[2].fields.identityId", path(declaring(roleId)))
+        assertEquals("$.processes[0].steps[2].commandType", path(ProcessDeclarations(emptyList())))
     }
 
     @Test

@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-446` · `SPEC-441`
+**Berührte Spec-Stellen:** `SPEC-446` · `SPEC-441` · `SPEC-402` · `SPEC-401` · `SPEC-457` · `SPEC-253`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-052`)
 
@@ -84,10 +84,39 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`) | update | Signaturen von `RecordStore.find`, `RecordQuery`, `TenantRegistry.list` |
-| `blf-persistence-postgresql` (`PostgresStores`) | update | Umsetzung der Signaturen |
-| `blf-api` (`Persistence.kt`, `Process.kt`), `blf-model` (`RulePackage.kt`) | update | `CauseSet`, `CommandRejected`, `StepEvaluation`, Felder der Befehle |
-| Aufrufer in `blf-engine`, `blf-process`, `open-iam-provisioning`, `open-iam-identity` | update | folgen mechanisch |
+| `blf-api` (`Persistence.kt`) | update | `RecordStore` führt allein `find(…, query)`; `RecordQuery.index` ist nullbar (ohne Angabe der Primärschlüssel); `TenantRegistry.list(tx, state?)` ohne Voreinstellung, damit jeder Aufrufer die Auswahl nennt |
+| `blf-api` (`Causes.kt`, `CauseSetCodec.kt`) | neu | `CauseSet` mit `origins`, `actors`, `unknown` (`SPEC-402` Nr. 1, 2, 5), `CauseOrigin`, `ActorRecord`, `OnlyBy`, `ExemptAt`; die Textform ersetzt die fünf eigenen Formen der Speicher |
+| `blf-api` (`Process.kt`, `Errors.kt`) | update | `StepEvaluation.evaluate(…, correlationId)`; `FieldDeclaration`, `CommandDeclaration`, `ProcessDeclarations`; `ProcessCommandHandler.fields`; `ErrorCode.CAUSES_MISSING` |
+| `blf-model` (`RulePackage.kt`) | update | `RulePackageReader.read(bytes, declarations)` statt `COMMANDS`; Pflicht und Namen der Felder aus der Deklaration |
+| `blf-rules` (`RuleChecker.kt`) | update | der Typ eines Befehlsfelds aus der Deklaration statt fest `UUID` |
+| `blf-catalog`, `blf-engine` (`RuleStands`), `blf-process` (`ProcessKernel`) | update | reichen die Deklarationen an Reader und Prüfung; `ProcessKernel` bildet sie aus seinen Handlern und gibt `correlationId` der Instanz an die Auswertung |
+| `blf-persistence-postgresql` (`PostgresStores`, `PostgresRecalculationStore`) | update | ein `find`, Primärschlüssel ohne `index`; `list` nach `state?`, geordnet nach den UTF-8-Bytes der Kennung; `CauseSet` in der Textform |
+| `blf-engine` (`ObjectComponent`, `RecalculationRunner`), `blf-process` (`ProcessKernel`), `open-iam-provisioning` (`OrderProcessor`, `ProvisioningOrder`), `open-iam-access` (`AssignmentGate`) | update | folgen: `list` mit `ACTIVE` bzw. ohne `state`; `CauseSet` aus `COMMAND` und `ActorRecord`; `AssignmentGate.DECLARATIONS` |
+| `referenzanwendung` (`Basiskomposition`, `Freigabe`, `durchstich.sql`, `anzeigename.json`, `anzeigename-1.1.0.json`) | update | die Erweiterungen von `identity` mit Präfix `x_`, ohne Pflichtattribut (`SPEC-253` Nr. 8 c)); die Deklarationen an Katalog und Prüfung |
+| Tests der berührten Module | update, neu | `CauseSetTest`, `PersistenzSignaturenTest` (`make durchstich`), Fälle zu Reader, Prüfung, Prozesskern und Neuberechnung; die Testdoubles folgen den Signaturen |
+
+**Ausdrücklich NICHT gebaut** — je Punkt mit Begründung, über §1 hinaus:
+
+- `CommandRejected` (`SPEC-401` Nr. 3): Die Spezifikation führt keinen Typ der Abweisung. `CommandResult` kennt allein
+  `APPLIED` und `NO_EFFECT`, und was das Ereignis `REJECTED` der Abweisung trägt, legt kein Satz fest; was an die Stelle
+  tritt, wäre eine Festlegung ohne Grundlage. Träger: keiner — die Lücke steht im Bericht an den Planner und braucht
+  einen Spec-Slice oder eine Entscheidung (`open/`).
+- `eventTypes` und `activities` von `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE`
+  (`SPEC-401` Nr. 1, `SPEC-457`): Der Weg liest sie nicht.
+- `StepInputs.trace` statt `decisionId` (`SPEC-457`): Abweichung, die die DoD nicht nennt.
+- `CauseSet`: die Vereinigung (Nr. 1), `unknown` mit `CAUSES_UNKNOWN` und Zähler (Nr. 8), die Zuordnung von Principal
+  zu `identityId` und `personId` (`PrincipalIdentity`, `SPEC-348` Nr. 7) und jeder Erzeuger außer `COMMAND` in den
+  Aufrufern; der Typ trägt `onlyBy`, `checked` und `exemptAt`, gesetzt wird keines. Die Nachweise `CAU-E2E-nn` und
+  `PERS-CT-05`, `PERS-CT-06` gehören zu den Slices der Erzeuger bzw. der Contract-Fixtures.
+- `RecordStore.insertIfAbsent`, `delete`, `count`, `eraseTenant`, `tenantId?` und `TenantRegistry.update`: übriger
+  Umfang von `wave-002-ports`.
+- Die Typregistratur nach `SPEC-253` Nr. 8 (`@ExtendsType`, `TYPE_REGISTRATION_INVALID`) gibt es nicht; die
+  Erweiterungen der Referenzanwendung halten ein Test der Deklaration (Präfix, kein Pflichtattribut) und die Fälle des
+  Durchstichs.
+- Die Spalten von `CauseSet` in den Tabellen sind `text`; der Typ `json` nach `SPEC-446` Nr. 3 c) kommt mit `slice-059`.
+
+**Gelesen wurden:** `SPEC-441` Nr. 2 bis 4, `SPEC-348` Nr. 4, `SPEC-402` Nr. 3, 8, 9, `SPEC-401` Nr. 1 bis 3,
+`SPEC-463`, `wave-002-ports`, `CO-003`, `CO-008`.
 
 ## 4. Trigger
 

@@ -22,6 +22,7 @@ enum class ErrorCode {
     EVALUATION_ERROR,
     PROCESS_DEFINITION_INVALID,
     PORT_NOT_CONFIGURED,
+    CAUSES_MISSING,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

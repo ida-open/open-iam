@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -131,7 +132,7 @@ object ProvisioningRecords {
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
             "desired" to text(TargetObjectJson.write(order.desired)),
-            "causes" to text(CanonicalJson.write(order.causes.causes.map { listOf(it.kind, it.id) })),
+            "causes" to text(CauseSetCodec.write(order.causes)),
         ) + mutable(order),
     )
 
@@ -168,7 +169,7 @@ object ProvisioningRecords {
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
             desired = TargetObjectJson.read(f.text("desired")),
-            causes = causes(f.text("causes")),
+            causes = CauseSetCodec.read(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),
             readRetries = f.long("read_retries").toInt(),
@@ -213,13 +214,6 @@ object ProvisioningRecords {
             everManaged = (f["ever_managed"] as TypedValue.Bool).value,
             stableId = f.textOrNull("stable_id"),
         )
-    }
-
-    private fun causes(text: String): CauseSet {
-        val all = (JsonReader.read(text) as List<*>).map { entry ->
-            (entry as List<*>).let { CauseSet.Cause(it[0] as String, it[1] as String) }
-        }
-        return CauseSet.of(all.first(), *all.drop(1).toTypedArray())
     }
 
     private fun verificationJson(v: Verification): String = CanonicalJson.write(

@@ -8,18 +8,21 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepEvaluation
+import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -39,7 +42,6 @@ import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -102,6 +104,7 @@ class ProcessKernel(
     private val transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : ProcessStarter, BackgroundWorkPort {
     private val handlers = handlers.associateBy { it.commandType }
+    private val declarations = ProcessDeclarations.of(handlers)
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
 
     init {
@@ -130,7 +133,7 @@ class ProcessKernel(
                         "trigger_event_id" to text(event.eventId.toString()),
                         "trigger_occurred_at" to text(event.occurredAt.toString()),
                         "subject_id" to text(subjectId.toString()),
-                        "causes" to text(CanonicalJson.write(event.causes.causes.map { listOf(it.kind, it.id) })),
+                        "causes" to text(CauseSetCodec.write(event.causes)),
                         "status" to text(if (first == ProcessDefinition.END) COMPLETED else RUNNING),
                         "correlation_id" to text(event.correlationId),
                         "current_step" to text(first),
@@ -150,10 +153,12 @@ class ProcessKernel(
         return when (scope) {
             is WorkScope.Tenant -> runTenant(scope.tenantId)
             WorkScope.AllTenants -> {
-                val listed = persistence { retrying(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+                val listed = persistence {
+                    retrying(TransactionScope.Installation) { tx -> tenants.list(tx, TenantState.ACTIVE) }
+                }
                 var processed = 0
                 var more = false
-                listed.filter { it.state == TenantState.ACTIVE }.forEach {
+                listed.forEach {
                     val result = runTenant(it.tenantId)
                     processed += result.processed
                     more = more || result.more
@@ -206,6 +211,11 @@ class ProcessKernel(
         }
     }
 
+    private fun evaluate(tx: Transaction, instance: ProcessInstance, ref: StepRef): StepInputs =
+        evaluation.evaluate(
+            tx, instance.tenantId, ref, instance.subjectId, instance.matched(), instance.correlationId,
+        )
+
     /** Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. */
     fun step(claimed: ProcessInstance): StepOutcome = try {
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
@@ -219,13 +229,13 @@ class ProcessKernel(
             var results = current.results
             val next = when (step) {
                 is Step.EvaluateRule -> {
-                    val inputs = evaluation.evaluate(tx, current.tenantId, ref, current.subjectId, current.matched())
+                    val inputs = evaluate(tx, current, ref)
                     results = results.filter { it.stepId != step.stepId } +
                         ProcessInstance.StepResult(step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId))
                     step.next ?: definition.following(step)
                 }
                 is Step.ApplyCommand -> {
-                    val inputs = evaluation.evaluate(tx, current.tenantId, ref, current.subjectId, current.matched())
+                    val inputs = evaluate(tx, current, ref)
                     val handler = handlers[step.commandType]
                         ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
                     handler.execute(tx, context(current, step), inputs.values)
@@ -347,7 +357,7 @@ class ProcessKernel(
             val content = catalog.standContent(tx, tenantId, packageId, version)
                 ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "$packageId: Stand fehlt")
             val read = try {
-                RulePackageReader.read(content.canonical.toByteArray(Charsets.UTF_8))
+                RulePackageReader.read(content.canonical.toByteArray(Charsets.UTF_8), declarations)
             } catch (failure: PackageFormatException) {
                 throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "$packageId: ${failure.message}")
             }
@@ -359,8 +369,6 @@ class ProcessKernel(
     private fun instance(tenantId: TenantId, record: Record): ProcessInstance {
         fun str(column: String) = (record.fields[column] as TypedValue.Text).value
         fun long(column: String) = (record.fields[column] as TypedValue.Integer).value
-        val causes = (JsonReader.read(str("causes")) as List<*>)
-            .map { (it as List<*>).let { (kind, id) -> CauseSet.Cause(kind as String, id as String) } }
         val results = (JsonReader.read(str("results")) as List<*>).map {
             val result = it as Map<*, *>
             ProcessInstance.StepResult(
@@ -377,7 +385,7 @@ class ProcessKernel(
             definitionVersion = str("definition_version"),
             packageDigest = str("package_digest"),
             subjectId = (record.fields["subject_id"] as? TypedValue.Text)?.let { UUID.fromString(it.value) },
-            causes = CauseSet.of(causes.first(), *causes.drop(1).toTypedArray()),
+            causes = CauseSetCodec.read(str("causes")),
             status = str("status"),
             correlationId = str("correlation_id"),
             currentStep = str("current_step"),

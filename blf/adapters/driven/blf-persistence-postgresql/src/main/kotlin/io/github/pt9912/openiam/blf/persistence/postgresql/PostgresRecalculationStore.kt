@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
-import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -68,7 +68,7 @@ class PostgresRecalculationStore : RecalculationStore {
             it.setString(6, job.ruleVersion.version)
             it.setObject(7, job.causeId)
             it.setLong(8, job.causeVersion)
-            it.setString(9, job.causes.causes.joinToString("\n") { cause -> "${cause.kind}=${cause.id}" })
+            it.setString(9, CauseSetCodec.write(job.causes))
             it.setString(10, job.status.name)
             it.setInt(11, job.attempts)
             it.setTimestamp(12, Timestamp.from(job.nextRunAt))
@@ -113,10 +113,6 @@ class PostgresRecalculationStore : RecalculationStore {
         }
 
     private fun job(tenantId: TenantId, rows: ResultSet): RecalculationJob {
-        val causes = rows.getString("causes").split("\n").map {
-            val (kind, id) = it.split("=", limit = 2)
-            CauseSet.Cause(kind, id)
-        }
         return RecalculationJob(
             tenantId = tenantId,
             jobId = rows.getObject("job_id", UUID::class.java),
@@ -125,7 +121,7 @@ class PostgresRecalculationStore : RecalculationStore {
             ruleVersion = RuleVersion(rows.getString("rule_package_id"), rows.getString("rule_package_version")),
             causeId = rows.getObject("cause_id", UUID::class.java),
             causeVersion = rows.getLong("cause_version"),
-            causes = CauseSet.of(causes.first(), *causes.drop(1).toTypedArray()),
+            causes = CauseSetCodec.read(rows.getString("causes")),
             status = RecalculationStatus.valueOf(rows.getString("status")),
             attempts = rows.getInt("attempts"),
             nextRunAt = rows.getTimestamp("next_run_at").toInstant(),

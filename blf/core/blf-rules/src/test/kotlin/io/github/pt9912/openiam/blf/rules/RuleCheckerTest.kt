@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.blf.rules
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -13,6 +16,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class RuleCheckerTest {
+    /** Die Befehle der Fälle: beide Felder Pflicht. */
+    private val declarations = ProcessDeclarations(
+        listOf(
+            CommandDeclaration(
+                "ASSIGN_ROLE",
+                listOf(FieldDeclaration("identityId", AttributeType.UUID, true), FieldDeclaration("roleId", AttributeType.UUID, true)),
+            ),
+        ),
+    )
+
     private val identity = SchemaSnapshot(
         "identity",
         listOf(
@@ -35,6 +48,7 @@ class RuleCheckerTest {
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "$packageId", "version": "1", "schemaRefs": $schemaRefs, "rules": [${rules.joinToString()}]}"""
                 .toByteArray(),
+            declarations,
         ).content
 
     private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
@@ -44,6 +58,7 @@ class RuleCheckerTest {
         val graph = RuleChecker.check(
             pkg(rule("display_name", "display_name", """{"op": "concat", "args": [${attr("given_name")}, ${attr("family_name")}]}""")),
             snapshots,
+            declarations,
         )
         assertEquals(
             listOf(
@@ -69,7 +84,7 @@ class RuleCheckerTest {
             pkg(rule("r", "display_name", text, typeId = "account"), schemaRefs = "[\"identity\", \"account\"]"),
             pkg(rule("r", "display_name", text), schemaRefs = "[]"),
             pkg(rule("r", "flag", """{"op": "exists", "args": [{"op": "trim", "args": [${attr("given_name")}]}]}""")),
-        ).map { code { RuleChecker.check(it, snapshots) } }
+        ).map { code { RuleChecker.check(it, snapshots, declarations) } }
         assertEquals(List(8) { ErrorCode.RULE_PACKAGE_REJECTED }, codes)
     }
 
@@ -80,19 +95,19 @@ class RuleCheckerTest {
             rule("a", "display_name", """{"op": "trim", "args": [${attr("sort_name")}]}"""),
             rule("b", "sort_name", """{"op": "trim", "args": [${attr("display_name")}]}"""),
         )
-        assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_CYCLE_DETECTED), listOf(direct, transitive).map { code { RuleChecker.check(it, snapshots) } })
+        assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_CYCLE_DETECTED), listOf(direct, transitive).map { code { RuleChecker.check(it, snapshots, declarations) } })
         val chain = pkg(
             rule("a", "display_name", """{"op": "trim", "args": [${attr("sort_name")}]}"""),
             rule("b", "sort_name", """{"op": "trim", "args": [${attr("given_name")}]}"""),
         )
-        assertEquals(2, RuleChecker.check(chain, snapshots).size)
+        assertEquals(2, RuleChecker.check(chain, snapshots, declarations).size)
     }
 
     @Test
     fun `ueber mehrere Pakete hoechstens ein Schreiber je Attribut und kein Zyklus`() {
-        val first = RuleChecker.check(pkg(rule("a", "display_name", """{"op": "trim", "args": [${attr("sort_name")}]}"""), packageId = "p1"), snapshots)
-        val sameTarget = RuleChecker.check(pkg(rule("b", "display_name", attr("given_name")), packageId = "p2"), snapshots)
-        val closing = RuleChecker.check(pkg(rule("b", "sort_name", attr("display_name")), packageId = "p2"), snapshots)
+        val first = RuleChecker.check(pkg(rule("a", "display_name", """{"op": "trim", "args": [${attr("sort_name")}]}"""), packageId = "p1"), snapshots, declarations)
+        val sameTarget = RuleChecker.check(pkg(rule("b", "display_name", attr("given_name")), packageId = "p2"), snapshots, declarations)
+        val closing = RuleChecker.check(pkg(rule("b", "sort_name", attr("display_name")), packageId = "p2"), snapshots, declarations)
         assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, code { RuleChecker.checkTogether(first + sameTarget) })
         assertEquals(ErrorCode.RULE_CYCLE_DETECTED, code { RuleChecker.checkTogether(first + closing) })
     }
@@ -100,21 +115,46 @@ class RuleCheckerTest {
     private val decide = """{"ruleId": "berichte", "typeId": "identity", "when": {"op": "eq", "args": [${attr("given_name")},
         {"op": "literal", "type": "TEXT", "value": "Ada"}]}, "effect": {"kind": "DECIDE", "decision": "B", "explanation": "x"}}"""
 
-    private fun process(ruleId: String, identityId: String) = RulePackageReader.read(
+    private fun process(
+        ruleId: String,
+        identityId: String,
+        declared: ProcessDeclarations = declarations,
+    ) = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [$decide,
         ${rule("display_name", "display_name", attr("given_name"))}],
         "processes": [{"id": "zuweisen", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"}, "steps": [
           {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "$ruleId"},
           {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {"identityId": $identityId,
             "roleId": {"op": "literal", "type": "UUID", "value": "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10"}}}]}]}""".toByteArray(),
+        declared,
     ).content
 
     @Test
     fun `DECIDE steht nicht im Graph, eine Definition nennt DECIDE und Felder vom Typ UUID`() {
-        val graph = RuleChecker.check(process("berichte", attr("${'$'}id")), snapshots)
+        val graph = RuleChecker.check(process("berichte", attr("${'$'}id")), snapshots, declarations)
         assertEquals(listOf("display_name"), graph.map { it.ruleId })
-        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("display_name", attr("${'$'}id")), snapshots) })
-        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots) })
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("display_name", attr("${'$'}id")), snapshots, declarations) })
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots, declarations) })
+    }
+
+    private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(
+        listOf(
+            CommandDeclaration(
+                "ASSIGN_ROLE",
+                listOf(FieldDeclaration("identityId", identityId, true), FieldDeclaration("roleId", roleId, true)),
+            ),
+        ),
+    )
+
+    @Test
+    fun `den Typ eines Feldes nennt die Deklaration des Befehls`() {
+        val textual = declaring(AttributeType.TEXT, AttributeType.UUID)
+        // given_name ist TEXT: nach der Deklaration `identityId` TEXT gültig, nach der mit UUID nicht.
+        assertEquals(listOf("display_name"), RuleChecker.check(process("berichte", attr("given_name"), textual), snapshots, textual).map { it.ruleId })
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots, declarations) })
+        // roleId ist ein UUID-Literal: nach der Deklaration TEXT nicht gültig.
+        val wrong = declaring(AttributeType.UUID, AttributeType.TEXT)
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("${'$'}id"), wrong), snapshots, wrong) })
     }
 
     private fun literal(type: String, value: String) = """{"op": "literal", "type": "$type", "value": "$value"}"""
@@ -123,7 +163,7 @@ class RuleCheckerTest {
 
     private val id = """{"op": "attr", "source": "resource", "name": "${'$'}id"}"""
 
-    private fun graphOf(attributeId: String, value: String) = RuleChecker.check(pkg(rule("r", attributeId, value)), snapshots)
+    private fun graphOf(attributeId: String, value: String) = RuleChecker.check(pkg(rule("r", attributeId, value)), snapshots, declarations)
 
     /** Meldung der Abweisung eines Wertausdrucks für [attributeId]: Paket/Regel, Pfad und Grund. */
     private fun rejection(attributeId: String, value: String): String =

@@ -1,23 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.RecalculationJob
-import io.github.pt9912.openiam.blf.api.RecalculationStatus
-import io.github.pt9912.openiam.blf.api.RecalculationStore
-import io.github.pt9912.openiam.blf.api.RuleStand
-import io.github.pt9912.openiam.blf.api.RuleStandContent
-import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.Tenant
-import io.github.pt9912.openiam.blf.api.TenantRegistry
-import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -28,13 +17,25 @@ import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
 
@@ -218,6 +219,9 @@ class InMemoryTenants(
     private val states: MutableMap<TenantId, TenantState>,
     private val beforeFind: (TenantId) -> Unit = {},
 ) : TenantRegistry {
+    /** Die `state` jedes Aufrufs von `list`, in der Reihenfolge. */
+    val listed = mutableListOf<TenantState?>()
+
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
         return states[tenantId]?.let { Tenant(tenantId, it, 1) }
@@ -227,8 +231,11 @@ class InMemoryTenants(
         states[tenant.tenantId] = tenant.state
     }
 
-    override fun list(tx: Transaction) =
-        states.entries.filter { it.value != TenantState.DELETED }.sortedBy { it.key.value }.map { Tenant(it.key, it.value, 1) }
+    override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+        listed += state
+        return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
+            .map { Tenant(it.key, it.value, 1) }
+    }
 }
 
 /** Katalog mit festen Snapshots und je Mandant aktiven Paketen in kanonischer Form. */
@@ -236,7 +243,7 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
     val active = mutableMapOf<TenantId, MutableList<RuleStandContent>>()
 
     fun activate(tenantId: TenantId, packageFile: String): RuleStand {
-        val read = RulePackageReader.read(packageFile.toByteArray())
+        val read = RulePackageReader.read(packageFile.toByteArray(), ProcessDeclarations(emptyList()))
         val stand = RuleStand(read.content.packageId, read.content.version, read.digest, (active[tenantId]?.size ?: 0) + 1L)
         active.getOrPut(tenantId) { mutableListOf() } += RuleStandContent(stand, read.canonical)
         return stand

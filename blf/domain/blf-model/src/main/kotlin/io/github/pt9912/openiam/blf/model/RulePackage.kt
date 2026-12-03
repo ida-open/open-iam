@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
 
 /** Ausdruck (SPEC-460 Nr. 2) in der Teilmenge, die [RulePackageReader] liest. */
@@ -87,7 +88,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
  * außer bei `DECIDE`, `attr` mit `path`, die Literaltypen außer `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` mit `typeId`, Schritte außer `EVALUATE_RULE`, `BRANCH` und
- * `APPLY_COMMAND` und Befehle außer [COMMANDS] ohne `validFrom` und `validTo` weisen das Lesen ab.
+ * `APPLY_COMMAND` und Befehle außerhalb der `ProcessDeclarations` ohne `validFrom` und `validTo` weisen das Lesen ab.
  */
 object RulePackageReader {
     const val OBJECT_CHANGED = "ObjectChanged.v2"
@@ -119,12 +120,6 @@ object RulePackageReader {
         "lt", "le", "gt", "ge", "in", "add", "sub", "mul", "div", "result",
     )
 
-    /** Befehle nach SPEC-401 Nr. 1, die der Weg liest, mit ihren Feldern. */
-    val COMMANDS: Map<String, Set<String>> = mapOf(
-        "ASSIGN_ROLE" to setOf("identityId", "roleId"),
-        "END_ASSIGNMENT" to setOf("identityId", "roleId"),
-    )
-
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
@@ -140,9 +135,10 @@ object RulePackageReader {
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
 
-    fun read(bytes: ByteArray): ReadPackage {
+    /** Liest [bytes]; die Befehle eines `APPLY_COMMAND` und ihre Felder nennt [declarations] (SPEC-457). */
+    fun read(bytes: ByteArray, declarations: ProcessDeclarations): ReadPackage {
         val json = PackageJson.parse(bytes)
-        val content = content(json)
+        val content = content(json, declarations)
         return ReadPackage(content, Jcs.write(json), Jcs.digest(json))
     }
 
@@ -153,7 +149,7 @@ object RulePackageReader {
 
     fun isPackageId(value: String): Boolean = PACKAGE_ID.matches(value)
 
-    private fun content(json: JsonValue): RulePackage {
+    private fun content(json: JsonValue, declarations: ProcessDeclarations): RulePackage {
         val top = obj(json, "$")
         top.keys.firstOrNull { it in NOT_SUPPORTED_TOP_LEVEL }?.let {
             throw PackageFormatException("$.$it", "auf diesem Weg nicht unterstützt")
@@ -183,7 +179,7 @@ object RulePackageReader {
         }
         val processes = top["processes"]?.let { value ->
             invalidProcess { arr(value, "$.processes") }
-                .mapIndexed { index, item -> invalidProcess { process(item, "$.processes[$index]") } }
+                .mapIndexed { index, item -> invalidProcess { process(item, "$.processes[$index]", declarations) } }
         }.orEmpty()
         processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
@@ -309,13 +305,13 @@ object RulePackageReader {
     }
 
     /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
-    private fun process(json: JsonValue, path: String): ProcessDefinition {
+    private fun process(json: JsonValue, path: String, declarations: ProcessDeclarations): ProcessDefinition {
         val fields = obj(json, path)
         known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
         val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
         val trigger = trigger(fields, path)
         val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
-            .mapIndexed { index, item -> step(item, "$path.steps[$index]") }
+            .mapIndexed { index, item -> step(item, "$path.steps[$index]", declarations) }
         if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
         steps.groupBy { it.stepId }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$path.steps", "stepId $it ist doppelt")
@@ -371,7 +367,7 @@ object RulePackageReader {
         }
     }
 
-    private fun step(json: JsonValue, path: String): Step {
+    private fun step(json: JsonValue, path: String, declarations: ProcessDeclarations): Step {
         val fields = obj(json, path)
         val stepId = str(fields, "stepId", path).also { matches(it, RULE_ID, "$path.stepId") }
         val next = fields["next"]?.let { strValue(it, "$path.next") }
@@ -391,12 +387,16 @@ object RulePackageReader {
             "APPLY_COMMAND" -> {
                 known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
                 val commandType = str(fields, "commandType", path)
-                val names = COMMANDS[commandType]
+                val command = declarations.command(commandType)
                     ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
                 val values =
                     obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
-                if (values.keys != names)
-                    throw PackageFormatException("$path.fields", "nennt nicht genau die Felder von $commandType")
+                values.keys.firstOrNull { name -> command.fields.none { it.name == name } }?.let {
+                    throw PackageFormatException("$path.fields.$it", "kein Feld von $commandType")
+                }
+                command.fields.firstOrNull { it.required && it.name !in values.keys }?.let {
+                    throw PackageFormatException("$path.fields.${it.name}", "fehlt")
+                }
                 Step.ApplyCommand(
                     stepId,
                     next,

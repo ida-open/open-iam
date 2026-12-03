@@ -26,12 +26,12 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.Proxy
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class SecurityTest {
     private val tx = object : Transaction {
@@ -43,7 +43,7 @@ class SecurityTest {
 
         override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
-        override fun list(tx: Transaction): List<Tenant> = error("nicht gebraucht")
+        override fun list(tx: Transaction, state: TenantState?): List<Tenant> = error("nicht gebraucht")
     }
 
     private fun context(tenant: String, issuer: String = "https://idp.example") = SecurityContext(

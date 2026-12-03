@@ -99,7 +99,7 @@ class OrderProcessor(
 
     /** SPEC-486 Nr. 1 a) und b): je Mandant eine Gruppe, aufsteigend; ein Ausfall hält die übrigen nicht auf. */
     private fun allTenants(): WorkResult {
-        val listed = persistence { unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+        val listed = persistence { unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx, null) } }
         var processed = 0
         var more = false
         var failed = false

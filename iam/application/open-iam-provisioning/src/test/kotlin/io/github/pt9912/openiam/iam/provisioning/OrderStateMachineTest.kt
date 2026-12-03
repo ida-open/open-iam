@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -8,14 +10,14 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 /** Übergänge nach SPEC-119 Nr. 3 und die Grenzen nach SPEC-164 bis SPEC-166 und SPEC-210. */
 class OrderStateMachineTest {
@@ -32,7 +34,7 @@ class OrderStateMachineTest {
         desiredVersion = 1,
         mappingVersion = 1,
         desired = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
-        causes = CauseSet.of(CauseSet.Cause("test", "schranke")),
+        causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "schranke"))),
         state = OrderState.PENDING,
         attempts = 0,
         readRetries = 0,

@@ -115,7 +115,7 @@ object Steuerung {
             val pool = Executors.newFixedThreadPool(LADE_FAEDEN)
             val aufgaben = (1..anzahl).map { i ->
                 pool.submit {
-                    val werte = mapOf("given_name" to TypedValue.Text("Vorname$i"), "family_name" to TypedValue.Text("Familie$i"))
+                    val werte = mapOf("x_given_name" to TypedValue.Text("Vorname$i"), "x_family_name" to TypedValue.Text("Familie$i"))
                     app.commands.create(kontext(mandant), ObjectCreation("anlage-$i", "identity", werte))
                 }
             }
@@ -316,12 +316,12 @@ object Steuerung {
         val zurueck = "rule_package_id IS NOT NULL AND object_id = $erste::text"
         val faelle = listOf(
             Triple("unveraendert", null, null),
-            Triple("falscher Wert", "UPDATE obj_identity SET display_name = display_name || 'x' WHERE id = $erste", "ergebnisabweichung="),
+            Triple("falscher Wert", "UPDATE obj_identity SET x_display_name = x_display_name || 'x' WHERE id = $erste", "ergebnisabweichung="),
             Triple("zweite wirksame Aenderung (Version)", "UPDATE obj_identity SET version = 3 WHERE id = $erste", "version_nicht_2="),
             Triple(
                 "zweite wirksame Aenderung (Historie)",
-                "INSERT INTO obj_identity_history (tenant_id, id, version, given_name, family_name, email, display_name) " +
-                    "SELECT tenant_id, id, 3, given_name, family_name, email, display_name FROM obj_identity WHERE id = $erste",
+                "INSERT INTO obj_identity_history (tenant_id, id, version, x_given_name, x_family_name, x_email, x_display_name) " +
+                    "SELECT tenant_id, id, 3, x_given_name, x_family_name, x_email, x_display_name FROM obj_identity WHERE id = $erste",
                 "historie_nicht_2=",
             ),
             Triple(

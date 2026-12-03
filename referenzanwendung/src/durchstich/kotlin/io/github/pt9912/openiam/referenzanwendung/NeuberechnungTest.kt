@@ -30,13 +30,6 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.assertThrows
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
@@ -46,10 +39,17 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Regelpaket und dauerhafte Neuberechnung gegen PostgreSQL (LH-FA-03): Das Paket der Referenzanwendung wird übergeben
- * und aktiviert, Anlage und Änderung einer Identität legen im Commit Aufträge an, der Worker schreibt `display_name`
+ * und aktiviert, Anlage und Änderung einer Identität legen im Commit Aufträge an, der Worker schreibt `x_display_name`
  * zurück. Jeder Fall arbeitet in eigenen Mandanten; ein Worker läuft allein innerhalb seines Falls.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -87,7 +87,7 @@ class NeuberechnungTest {
     )
 
     private fun names(given: String, family: String) =
-        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+        mapOf("x_given_name" to TypedValue.Text(given), "x_family_name" to TypedValue.Text(family))
 
     private fun submit(app: Basiskomposition, tenant: String, file: ByteArray, approval: ByteArray = file) =
         app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), approval)).stand
@@ -116,7 +116,7 @@ class NeuberechnungTest {
         }
 
     private fun identity(tenant: String, id: UUID): Pair<String?, Long> =
-        query("SELECT display_name, version FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant, id) {
+        query("SELECT x_display_name, version FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant, id) {
             it.getString(1) to it.getLong(2)
         }.single()
 
@@ -162,15 +162,15 @@ class NeuberechnungTest {
             awaitCompleted(tenant)
             assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
 
-            app.commands.update(context(tenant), ObjectUpdate("u-1", "identity", created.objectId, 2, mapOf("email" to TypedValue.Text("ada@example.org"))))
+            app.commands.update(context(tenant), ObjectUpdate("u-1", "identity", created.objectId, 2, mapOf("x_email" to TypedValue.Text("ada@example.org"))))
             assertEquals(1, jobs(tenant).size)
-            app.commands.update(context(tenant), ObjectUpdate("u-2", "identity", created.objectId, 3, mapOf("family_name" to TypedValue.Text("Byron"))))
+            app.commands.update(context(tenant), ObjectUpdate("u-2", "identity", created.objectId, 3, mapOf("x_family_name" to TypedValue.Text("Byron"))))
             awaitCompleted(tenant)
             assertEquals("Ada Byron" to 5L, identity(tenant, created.objectId))
             assertNull(worker.lastFailure.get())
         }
         val stored = app.queries.get(context(tenant), "identity", created.objectId)
-        assertEquals(TypedValue.Text("Ada Byron"), stored.properties["display_name"])
+        assertEquals(TypedValue.Text("Ada Byron"), stored.properties["x_display_name"])
 
         val chain = chain(tenant)
         assertEquals(
@@ -186,7 +186,7 @@ class NeuberechnungTest {
     @Test
     fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
         val tenant = tenant()
-        val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"given_name\"", "\"name\": \"display_name\"")
+        val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"x_given_name\"", "\"name\": \"x_display_name\"")
         val number = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
         val codes = listOf(cycle, number).map { file ->
             assertThrows<BlfException> { submit(app, tenant, file.toByteArray(), Basiskomposition.anzeigename()) }.code

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -242,7 +244,10 @@ class ObjectComponent(
                 caller.tenantId,
                 Actor(caller.principal.issuer, caller.principal.principalId),
                 caller.call.correlationId,
-                CauseSet.of(CauseSet.Cause("PRINCIPAL", "${caller.principal.issuer}|${caller.principal.principalId}")),
+                CauseSet.of(
+                    setOf(CauseOrigin.COMMAND),
+                    setOf(ActorRecord(caller.principal.issuer, caller.principal.principalId)),
+                ),
                 ruleVersion = null,
             )
         }

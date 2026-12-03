@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.rules
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -30,11 +31,16 @@ data class RuleDependency(
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`, `EVALUATE_RULE` nennt eine Regel `DECIDE` desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
- * ist vom Typ `UUID` über das auslösende Objekt; ein Verstoß ist `PROCESS_DEFINITION_INVALID`.
+ * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen; ein Verstoß ist
+ * `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
-    fun check(pkg: RulePackage, snapshots: (String) -> SchemaSnapshot?): List<RuleDependency> {
+    fun check(
+        pkg: RulePackage,
+        snapshots: (String) -> SchemaSnapshot?,
+        declarations: ProcessDeclarations,
+    ): List<RuleDependency> {
         val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
             if (rule.typeId !in pkg.schemaRefs) reject(pkg, rule.ruleId, "$path.typeId", "fehlt in schemaRefs")
@@ -66,7 +72,9 @@ object RuleChecker {
         }
         pkg.schemaRefs.firstOrNull { snapshots(it) == null }
             ?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
-        pkg.processes.forEachIndexed { index, process -> checkProcess(pkg, process, "$.processes[$index]", snapshots) }
+        pkg.processes.forEachIndexed { index, process ->
+            checkProcess(pkg, process, "$.processes[$index]", snapshots, declarations)
+        }
         checkTogether(graph)
         return graph
     }
@@ -76,6 +84,7 @@ object RuleChecker {
         process: ProcessDefinition,
         path: String,
         snapshots: (String) -> SchemaSnapshot?,
+        declarations: ProcessDeclarations,
     ) {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
@@ -95,7 +104,9 @@ object RuleChecker {
                     val type = typeOf(expr, snapshot, mutableSetOf()) { exprPath, reason ->
                         invalid("$stepPath.fields.$name$exprPath", reason)
                     }
-                    if (type != AttributeType.UUID) invalid("$stepPath.fields.$name", "nicht UUID")
+                    val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
+                        ?: invalid("$stepPath.fields.$name", "kein Feld von ${step.commandType}")
+                    if (type != declared) invalid("$stepPath.fields.$name", "nicht $declared")
                 }
                 is Step.Branch -> Unit
             }

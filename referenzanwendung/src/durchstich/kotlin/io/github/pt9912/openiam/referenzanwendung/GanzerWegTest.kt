@@ -18,12 +18,6 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Tag
-import org.junit.jupiter.api.Test
 import java.io.File
 import java.net.URI
 import java.net.URLEncoder
@@ -41,10 +35,16 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
 
 /**
  * Der ganze Weg der Referenzanwendung gegen PostgreSQL und Keycloak (LH-FA-05, Scope von LH-QA-24): Die Anlage einer
- * Identität der Abteilung `berichte` rechnet `display_name` neu, der Prozess des Pakets weist über die Zuweisungsschranke
+ * Identität der Abteilung `berichte` rechnet `x_display_name` neu, der Prozess des Pakets weist über die Zuweisungsschranke
  * die Rolle zu, die Schranke meldet sie über `DesiredStateParticipant`, und die Provisionierung legt die Realm-Rolle in
  * Keycloak an; die Änderung der Abteilung entzieht sie auf demselben Weg. Neuberechnung, Prozess und Provisionierung
  * laufen nebeneinander in dieser JVM; der Test wartet auf Zustände in der Datenbank und liest Keycloak über eigene
@@ -147,14 +147,14 @@ class GanzerWegTest {
     private fun walk(failures: () -> String): UUID {
         val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
         val properties = mapOf(
-            "given_name" to TypedValue.Text("Ada"),
-            "family_name" to TypedValue.Text("Lovelace"),
-            "email" to TypedValue.Text(username),
-            "department" to TypedValue.Text("berichte"),
+            "x_given_name" to TypedValue.Text("Ada"),
+            "x_family_name" to TypedValue.Text("Lovelace"),
+            "x_email" to TypedValue.Text(username),
+            "x_department" to TypedValue.Text("berichte"),
         )
         val identity = app.commands.create(context, ObjectCreation("anlage-1", "identity", properties)).objectId
 
-        await("display_name zurückgeschrieben", failures) {
+        await("x_display_name zurückgeschrieben", failures) {
             jobs().all { it == "COMPLETED" } && displayName(identity) == "Ada Lovelace"
         }
         await("Zuweisung über den Prozess", failures) {
@@ -165,7 +165,7 @@ class GanzerWegTest {
         assertEquals(setOf("viewer"), realmRoles(username), "Recht in Keycloak, zurückgelesen")
 
         val version = version(identity)
-        app.commands.update(context, ObjectUpdate("aenderung-1", "identity", identity, version, mapOf("department" to TypedValue.Text("vertrieb"))))
+        app.commands.update(context, ObjectUpdate("aenderung-1", "identity", identity, version, mapOf("x_department" to TypedValue.Text("vertrieb"))))
 
         await("Zuweisung beendet", failures) {
             instances().all { it == "COMPLETED" } && assignments().map { it.first to it.second } == listOf("ENDED" to "REVOKED")
@@ -231,7 +231,7 @@ class GanzerWegTest {
     private fun jobs() = query("SELECT status FROM blf_recalculation_job WHERE tenant_id = ? ORDER BY cause_version", tenant.value) { it.getString(1) }
 
     private fun displayName(identity: UUID) =
-        query("SELECT display_name FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant.value, identity) { it.getString(1) }.single()
+        query("SELECT x_display_name FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant.value, identity) { it.getString(1) }.single()
 
     private fun version(identity: UUID) =
         query("SELECT version FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant.value, identity) { it.getLong(1) }.single()

@@ -21,11 +21,11 @@ import io.github.pt9912.openiam.iam.domain.IdentityKind
 import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
 import io.github.pt9912.openiam.iam.domain.LifecycleReason
 import io.github.pt9912.openiam.iam.domain.LifecycleState
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import java.time.Instant
-import java.util.UUID
 
 /** Zustand und Grund aus dem Datensatz des Lebenszyklus (SPEC-224 Nr. 1, SPEC-341 Nr. 1 a)). */
 class RecordIdentityDirectoryTest {
@@ -75,9 +75,6 @@ class RecordIdentityDirectoryTest {
         }
 
         override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record) =
-            throw UnsupportedOperationException()
-
-        override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int) =
             throw UnsupportedOperationException()
 
         override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =

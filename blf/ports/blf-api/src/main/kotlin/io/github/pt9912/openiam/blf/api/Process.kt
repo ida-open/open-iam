@@ -50,7 +50,32 @@ fun interface StepEvaluation {
         step: StepRef,
         subjectId: UUID?,
         results: Map<String, Boolean>,
+        correlationId: String,
     ): StepInputs
+}
+
+/** Feld eines Befehls mit Name, Typ und Pflicht (SPEC-401 Nr. 3). */
+data class FieldDeclaration(val name: String, val type: AttributeType, val required: Boolean)
+
+/** Befehlsart mit ihren Feldern, wie ein [ProcessCommandHandler] sie nennt. */
+data class CommandDeclaration(val commandType: String, val fields: List<FieldDeclaration>)
+
+/**
+ * Was die Teilnehmer an Prozessdefinitionen deklarieren (SPEC-457), in der Teilmenge des Wegs: die Befehle mit ihren
+ * Feldern, ohne `eventTypes` und `activities`. Die Prüfung der Definitionen liest die Felder der Befehle von hier.
+ */
+data class ProcessDeclarations(val commands: List<CommandDeclaration>) {
+    fun command(commandType: String): CommandDeclaration? = commands.firstOrNull { it.commandType == commandType }
+
+    companion object {
+        /** Die Deklarationen der Handler, je Befehlsart höchstens eine. */
+        fun of(handlers: List<ProcessCommandHandler>): ProcessDeclarations =
+            ProcessDeclarations(handlers.map { CommandDeclaration(it.commandType, it.fields) }).also { declarations ->
+                require(declarations.commands.map { it.commandType }.toSet().size == handlers.size) {
+                    "je Befehlsart höchstens ein Handler"
+                }
+            }
+    }
 }
 
 /** Prozess, aus dem ein Befehl stammt (SPEC-401 Nr. 3). */
@@ -82,6 +107,9 @@ data class CommandResult(val outcome: Outcome, val resourceId: UUID? = null) {
  */
 interface ProcessCommandHandler {
     val commandType: String
+
+    /** Felder des Befehls; aus ihnen entsteht [ProcessDeclarations] (SPEC-401 Nr. 3, SPEC-457). */
+    val fields: List<FieldDeclaration>
 
     fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult
 }

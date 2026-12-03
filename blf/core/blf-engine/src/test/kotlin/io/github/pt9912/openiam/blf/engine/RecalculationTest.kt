@@ -1,14 +1,17 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -20,15 +23,15 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.Expr
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
-import kotlin.random.Random
 
 class RecalculationTest {
     private val a = TenantId("a")
@@ -52,7 +55,7 @@ class RecalculationTest {
     )
     private var now = Instant.parse("2026-12-01T10:00:00Z")
     private val clock = io.github.pt9912.openiam.blf.api.Clock { now }
-    private val stands = RuleStands(catalog)
+    private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val jobs = InMemoryJobs(state)
     private val scheduler = RecalculationScheduler(stands, jobs, clock)
     private val component = ObjectComponent(
@@ -140,7 +143,7 @@ class RecalculationTest {
         val created = create()
         val after = stored(created)
         val again = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            scheduler.schedule(tx, a, null, after, CauseSet.of(CauseSet.Cause("PRINCIPAL", "x")))
+            scheduler.schedule(tx, a, null, after, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("PRINCIPAL", "x"))))
         }
         assertEquals(emptyList<Any>(), again)
         assertEquals(1, jobsOf(a).size)
@@ -235,6 +238,17 @@ class RecalculationTest {
         assertEquals(1, runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(b)).processed)
         assertEquals(TypedValue.Text("Ada Lovelace"), stored(ofB, b).properties["display_name"])
         assertEquals(setOf(a, b), state.audit.filter { it.rulePackageId != null }.map { it.tenantId }.toSet())
+    }
+
+    @Test
+    fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
+        val tenants = InMemoryTenants(tenantStates)
+        RecalculationRunner(
+            unitOfWork, tenants, jobs, objects, stands, component, clock, leaseDuration = Duration.ofSeconds(30),
+            random = Random(7),
+        ).runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants)
+
+        assertEquals(listOf<TenantState?>(TenantState.ACTIVE), tenants.listed)
     }
 
     @Test

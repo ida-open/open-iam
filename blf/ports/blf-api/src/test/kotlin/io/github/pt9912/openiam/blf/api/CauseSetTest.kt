@@ -1,0 +1,106 @@
+package io.github.pt9912.openiam.blf.api
+
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** `CauseSet` (SPEC-402 Nr. 1, 2, 5) und seine Textform in den Speichern. */
+class CauseSetTest {
+    private val actor = ActorRecord("https://idp", "p-1")
+
+    private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
+
+    @Test
+    fun `ohne origins oder mit leeren actors ohne DRIFT, OPERATION und unknown ist er nicht zu bilden`() {
+        assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(emptySet(), setOf(actor)) })
+        assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(emptySet(), emptySet(), unknown = true) })
+        assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(setOf(CauseOrigin.COMMAND), emptySet()) })
+        val others = CauseOrigin.entries - setOf(CauseOrigin.DRIFT, CauseOrigin.OPERATION)
+        others.forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSet.of(setOf(it), emptySet()) }, it.name) }
+    }
+
+    @Test
+    fun `DRIFT, OPERATION und unknown lassen leere actors zu`() {
+        CauseSet.of(setOf(CauseOrigin.DRIFT), emptySet())
+        CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        CauseSet.of(setOf(CauseOrigin.SCHEDULE), emptySet(), unknown = true)
+    }
+
+    @Test
+    fun `die Menge der Erzeuger ist abschliessend und umfasst einundzwanzig Arten`() {
+        assertEquals(21, CauseOrigin.entries.size)
+    }
+
+    @Test
+    fun `gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge`() {
+        val first = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))
+        val second = CauseSet.of(setOf(CauseOrigin.APPROVAL, CauseOrigin.COMMAND), setOf(ActorRecord("s", "x"), actor))
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+        assertNotEquals(first, CauseSet.of(first.origins, first.actors, unknown = true))
+        assertNotEquals(first, CauseSet.of(setOf(CauseOrigin.COMMAND), first.actors))
+        assertNotEquals(first, CauseSet.of(first.origins, setOf(actor)))
+    }
+
+    @Test
+    fun `die Textform gibt jedes Feld unveraendert zurueck`() {
+        val full = ActorRecord(
+            "i", "p", UUID.randomUUID(), UUID.randomUUID(), OnlyBy.OwnAssignment("r-1"), checked = true,
+            exemptAt = ExemptAt(UUID.randomUUID(), UUID.randomUUID(), "role_assignment", UUID.randomUUID()),
+        )
+        val actors = listOf(
+            full,
+            full.copy(onlyBy = OnlyBy.Activation("pkg-1"), exemptAt = null),
+            full.copy(onlyBy = OnlyBy.TargetChange("c-1"), checked = false),
+            ActorRecord("x\"\\\n", "ü€"),
+        )
+        actors.forEach {
+            val causes = CauseSet.of(setOf(CauseOrigin.PROCESS), setOf(it), unknown = it === full)
+            assertEquals(causes, CauseSetCodec.read(CauseSetCodec.write(causes)))
+        }
+        val all = CauseSet.of(CauseOrigin.entries.toSet(), actors.toSet(), unknown = true)
+        assertEquals(all, CauseSetCodec.read(CauseSetCodec.write(all)))
+    }
+
+    @Test
+    fun `die Textform ist kanonisch, unabhaengig von der Reihenfolge der Mengen`() {
+        val one = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))
+        val two = CauseSet.of(setOf(CauseOrigin.APPROVAL, CauseOrigin.COMMAND), setOf(ActorRecord("s", "x"), actor))
+        assertEquals(CauseSetCodec.write(one), CauseSetCodec.write(two))
+        assertEquals(
+            """{"actors":[{"issuer":"https://idp","principalId":"p-1"},{"issuer":"s","principalId":"x"}],""" +
+                """"origins":["APPROVAL","COMMAND"]}""",
+            CauseSetCodec.write(one),
+        )
+        assertEquals(true, CauseSetCodec.write(CauseSet.of(one.origins, one.actors, unknown = true)).endsWith(""","unknown":true}"""))
+    }
+
+    @Test
+    fun `ein Text ohne gueltiges CauseSet ist CAUSES_MISSING`() {
+        listOf(
+            "", "[]", "{}", """{"origins":[],"actors":[]}""", """{"origins":["COMMAND"],"actors":[]}""",
+            """{"origins":["NOPE"],"actors":[{"issuer":"i","principalId":"p"}]}""",
+            """{"origins":["COMMAND"],"actors":[{"issuer":"i"}]}""",
+            """{"origins":["COMMAND"],"actors":[{"issuer":"i","principalId":"p","onlyBy":{"kind":"X"}}]}""",
+            """{"origins":["COMMAND"],"actors":[{"issuer":"i","principalId":"p"}]} x""",
+            """{"origins":["COMMAND"],"actors":[{"issuer":"i","principalId":"p","identityId":"kein-uuid"}]}""",
+        ).forEach { assertEquals(ErrorCode.CAUSES_MISSING, code { CauseSetCodec.read(it) }, it) }
+    }
+
+    private class Handler(override val commandType: String, override val fields: List<FieldDeclaration>) : ProcessCommandHandler {
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>) =
+            CommandResult(CommandResult.Outcome.NO_EFFECT)
+    }
+
+    @Test
+    fun `ProcessDeclarations nennt je Handler Befehlsart und Felder, eine Befehlsart hoechstens einmal`() {
+        val field = FieldDeclaration("identityId", AttributeType.UUID, required = true)
+        val declarations = ProcessDeclarations.of(listOf(Handler("A", listOf(field)), Handler("B", emptyList())))
+        assertEquals(listOf(field), declarations.command("A")?.fields)
+        assertEquals(emptyList<FieldDeclaration>(), declarations.command("B")?.fields)
+        assertEquals(null, declarations.command("C"))
+        assertThrows<IllegalArgumentException> { ProcessDeclarations.of(listOf(Handler("A", emptyList()), Handler("A", emptyList()))) }
+    }
+}

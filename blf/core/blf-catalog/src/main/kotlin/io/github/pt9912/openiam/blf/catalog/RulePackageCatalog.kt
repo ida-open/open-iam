@@ -13,8 +13,10 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PackageApproval
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
@@ -74,6 +76,7 @@ class RulePackageCatalog(
     private val authorization: AuthorizationStep,
     private val audit: AuditWriter,
     snapshots: Collection<SchemaSnapshot>,
+    private val declarations: ProcessDeclarations,
     private val clock: Clock,
     installationId: String,
     allowlist: (TenantId) -> List<AllowlistEntry>,
@@ -97,14 +100,14 @@ class RulePackageCatalog(
             approvals.checkForm(approval)
             val rejection = Rejection(caller, RulePackageReader.packageIdOf(packageFile), version = null)
             val read = try {
-                RulePackageReader.read(packageFile)
+                RulePackageReader.read(packageFile, declarations)
             } catch (failure: PackageFormatException) {
                 val code =
                     if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
                     else ErrorCode.RULE_PACKAGE_REJECTED
                 throw rejection.of(code, failure.message)
             }
-            rejection.unless { RuleChecker.check(read.content, ::snapshot) }
+            rejection.unless { RuleChecker.check(read.content, ::snapshot, declarations) }
             val stand = receive(tx, tenantId, read, approval, rejection)
             audit.append(
                 tx,
@@ -268,7 +271,7 @@ class RulePackageCatalog(
     }
 
     override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> =
-        records.find(tx, tenantId, STATE, emptyList(), LIMIT)
+        records.find(tx, tenantId, STATE, RecordQuery(limit = LIMIT)).records
             .filter { it.fields["active_digest"] != null }
             .map {
                 RuleStand(
@@ -291,7 +294,7 @@ class RulePackageCatalog(
         packageId: String,
         version: String,
     ): RuleStandContent? {
-        val digest = records.find(tx, tenantId, LIFECYCLE, listOf(text(packageId), text(version)), LIMIT)
+        val digest = lifecycleOf(tx, tenantId, packageId, version)
             .singleOrNull { it.fields["status"] != text(DRAFT) }
             ?.let { text(it, "digest") } ?: return null
         val receipt =
@@ -319,8 +322,12 @@ class RulePackageCatalog(
         version: String,
         digest: String,
     ): Boolean =
-        records.find(tx, tenantId, LIFECYCLE, listOf(text(packageId), text(version)), LIMIT)
+        lifecycleOf(tx, tenantId, packageId, version)
             .any { it.fields["status"] != text(DRAFT) && it.fields["digest"] != text(digest) }
+
+    private fun lifecycleOf(tx: Transaction, tenantId: TenantId, packageId: String, version: String): List<Record> =
+        RecordQuery(equals = listOf(text(packageId), text(version)), limit = LIMIT)
+            .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
     private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
         val receipt = records.get(
@@ -332,12 +339,12 @@ class RulePackageCatalog(
         )
             ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
         val read = try {
-            RulePackageReader.read(loaded(tenantId, stand, receipt).toByteArray(Charsets.UTF_8))
+            RulePackageReader.read(loaded(tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
         }
         if (read.digest != stand.digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
-        return RuleChecker.check(read.content, ::snapshot)
+        return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 
     private fun nextSequence(tx: Transaction, tenantId: TenantId): Long {

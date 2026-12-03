@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -60,10 +61,12 @@ class PostgresTenantRegistry : TenantRegistry {
         }
     }
 
-    override fun list(tx: Transaction): List<Tenant> =
+    override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
         tx.jdbc(null).prepareStatement(
-            "SELECT tenant_id, state, version FROM blf_tenant WHERE state <> 'DELETED' ORDER BY tenant_id",
+            "SELECT tenant_id, state, version FROM blf_tenant" + (if (state == null) "" else " WHERE state = ?") +
+                " ORDER BY convert_to(tenant_id, 'UTF8')",
         ).use {
+            state?.let { wanted -> it.setString(1, wanted.name) }
             it.executeQuery().use { rows ->
                 buildList {
                     while (rows.next()) add(
@@ -198,7 +201,7 @@ class PostgresOutboxStore : OutboxStore {
             it.setString(7, entry.headers.toSortedMap().entries.joinToString("\n") { (k, v) -> "$k=$v" })
             it.setBytes(8, entry.body)
             it.setString(9, entry.messageDigest)
-            it.setString(10, entry.causes.causes.joinToString("\n") { cause -> "${cause.kind}=${cause.id}" })
+            it.setString(10, CauseSetCodec.write(entry.causes))
             it.executeUpdate()
         }
     }
@@ -353,31 +356,9 @@ class PostgresRecordStore : RecordStore {
         }
     }
 
-    override fun find(
-        tx: Transaction,
-        tenantId: TenantId,
-        table: String,
-        equals: List<TypedValue>,
-        limit: Int,
-    ): List<Record> {
-        val connection = tx.jdbc(tenantId)
-        val columns = keyColumns(connection, table)
-        require(equals.size <= columns.size) { "mehr Werte als Schlüsselspalten" }
-        val where = columns.take(equals.size).joinToString("") { " AND $it = ?" }
-        return connection.prepareStatement(
-            "SELECT * FROM ${identifier(table)} WHERE tenant_id = ?$where ORDER BY ${columns.joinToString(", ")} " +
-                "LIMIT ?",
-        ).use {
-            it.setString(1, tenantId.value)
-            equals.forEachIndexed { index, value -> bind(it, index + 2, value) }
-            it.setInt(equals.size + 2, limit)
-            it.executeQuery().use { rows -> buildList { while (rows.next()) add(record(rows)) } }
-        }
-    }
-
     override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
         val connection = tx.jdbc(tenantId)
-        val columns = indexColumns(connection, table, query.index)
+        val columns = query.index?.let { indexColumns(connection, table, it) } ?: keyColumns(connection, table)
         require(query.equals.size + (if (query.to != null) 1 else 0) <= columns.size) {
             "Abfrage nennt mehr Spalten als der Index"
         }

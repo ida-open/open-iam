@@ -13,9 +13,9 @@ CREATE TABLE IF NOT EXISTS obj_identity (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
     version     bigint NOT NULL,
-    given_name  text,
-    family_name text,
-    email       text,
+    x_given_name  text,
+    x_family_name text,
+    x_email       text,
     PRIMARY KEY (tenant_id, id)
 );
 
@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS obj_identity_history (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
     version     bigint NOT NULL,
-    given_name  text,
-    family_name text,
-    email       text,
+    x_given_name  text,
+    x_family_name text,
+    x_email       text,
     PRIMARY KEY (tenant_id, id, version)
 );
 
@@ -86,8 +86,8 @@ CREATE TABLE IF NOT EXISTS iam_identity_lifecycle (
 -- Regelpakete und Neuberechnung: Tabellen des Katalogs (blf-catalog, SPEC-446 Nr. 5) und der Auftraege
 -- (RecalculationStore, SPEC-441 Nr. 6), das berechnete Attribut der Identitaet und der Stand der Regel im Audit
 -- (SPEC-123 a)).
-ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS display_name text;
-ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS display_name text;
+ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS x_display_name text;
+ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS x_display_name text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_id text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_version text;
 
@@ -306,8 +306,8 @@ CREATE INDEX IF NOT EXISTS iam_provisioning_order_subject_id ON iam_provisioning
 -- Prozess und Zuweisung: das gelesene Attribut der Regel, das Genehmigungskennzeichen der Rolle (approvalRequired,
 -- SPEC-253 Nr. 10 a)), die Kennungen eines Ereignisses der Governance im Audit (SPEC-314 Nr. 4 b)), die Felder von DRIFT_REPORTED (SPEC-123 g)), die stabile Kennung des Paars (SPEC-451 Nr. 4), die Zuweisungen (iam_role_assignment, SPEC-316; live_key ist bei einer nicht beendeten Zuweisung
 -- Identitaet und Rolle, sonst ohne Wert) und die Prozessinstanzen (blf_process_instance, SPEC-446 Nr. 5, SPEC-454 Nr. 11).
-ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS department text;
-ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS department text;
+ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS x_department text;
+ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS x_department text;
 ALTER TABLE obj_role ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE obj_role_history ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;

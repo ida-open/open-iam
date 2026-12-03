@@ -25,11 +25,11 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
-import io.github.pt9912.openiam.iam.api.Difference
-import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
@@ -99,10 +99,10 @@ object AnyTenantActive : TenantRegistry {
 
     override fun insert(tx: Transaction, tenant: Tenant) = error("nicht vorgesehen")
 
-    override fun list(tx: Transaction) = error("nicht vorgesehen")
+    override fun list(tx: Transaction, state: TenantState?) = error("nicht vorgesehen")
 }
 
-/** Mandantensätze des Falls; `list` liefert alle außer `DELETED`, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
+/** Mandantensätze des Falls; `list` liefert die im Zustand, ohne Zustand alle, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
 class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
     private val stored = initial.associateBy { it.tenantId }.toMutableMap()
 
@@ -112,8 +112,8 @@ class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
         stored[tenant.tenantId] = tenant
     }
 
-    override fun list(tx: Transaction) =
-        stored.values.filter { it.state != TenantState.DELETED }.sortedBy { it.tenantId.value }
+    override fun list(tx: Transaction, state: TenantState?) =
+        stored.values.filter { state == null || it.state == state }.sortedBy { it.tenantId.value }
 }
 
 /** Ein Aufruf von `PROVISIONING_ORDER` für einen Mandanten. */
@@ -163,11 +163,8 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         return true
     }
 
-    override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record> =
-        rows.filterKeys { it.first == tenantId && it.second == table && it.third.take(equals.size) == equals }.values.take(limit)
-
     override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
-        val columns = indexes.getValue(query.index)
+        val columns = query.index?.let(indexes::getValue) ?: keys.getValue(table)
         val hits = all(tenantId, table).filter { record ->
             query.equals.withIndex().all { (i, value) -> record.fields[columns[i]] == value } &&
                 (query.to == null || compare(record.fields[columns[query.equals.size]], query.to!!.value).let { if (query.to!!.inclusive) it <= 0 else it < 0 })

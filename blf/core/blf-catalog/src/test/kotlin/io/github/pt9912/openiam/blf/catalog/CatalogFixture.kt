@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -34,13 +35,13 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import org.junit.jupiter.api.assertThrows
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
+import org.junit.jupiter.api.assertThrows
 
 /** Datensätze im Speicher je Mandant und Tabelle; eine Transaktion wird gemeinsam sichtbar oder gar nicht. */
 internal class MemoryRecords(private val keys: Map<String, List<String>>) : RecordStore {
@@ -65,12 +66,14 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         return true
     }
 
-    override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int) =
-        rows[tenantId to table].orEmpty().filterKeys { it.take(equals.size) == equals }.values.take(limit)
-
-    /** Der Katalog fragt über keinen Index; ein Aufruf ist ein Fehler des Tests. */
-    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
-        error("Abfrage über einen Index nutzt der Katalog nicht")
+    /** Der Katalog fragt über den Primärschlüssel; ein Index ist ein Fehler des Tests. */
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+        check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }
+        return RecordPage(
+            rows[tenantId to table].orEmpty().filterKeys { it.take(query.equals.size) == query.equals }.values
+                .take(query.limit),
+        )
+    }
 }
 
 /** Schlüsselpaar, das der Testlauf erzeugt; der private Teil bleibt im Speicher. */
@@ -196,7 +199,7 @@ internal class CatalogFixture {
 
     /** Katalog mit [installationId]; die Allowlist liest er bei jedem Zugriff aus [allowlist]. */
     fun catalog(installationId: String = INSTALLATION) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(IDENTITY), { now }, installationId, { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() },
+        unitOfWork, records, authorization, writer, listOf(IDENTITY), ProcessDeclarations(emptyList()), { now }, installationId, { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() },
     )
 
     fun context(vararg permissions: String = arrayOf("rulepackage.submit", "rulepackage.activate")) = SecurityContext(
@@ -216,7 +219,7 @@ internal class CatalogFixture {
         packageId: String? = null,
         version: String? = null,
     ): PackageApproval {
-        val read = runCatching { RulePackageReader.read(file) }.getOrNull()
+        val read = runCatching { RulePackageReader.read(file, ProcessDeclarations(emptyList())) }.getOrNull()
         val tuple = ApprovalTuple(
             installationId, scope, packageId ?: read?.content?.packageId ?: "unlesbar", version ?: read?.content?.version ?: "1",
             read?.digest ?: ("sha256:" + "0".repeat(64)), "p1",

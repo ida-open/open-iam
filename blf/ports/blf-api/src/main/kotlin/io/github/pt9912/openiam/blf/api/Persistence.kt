@@ -38,8 +38,11 @@ interface TenantRegistry {
 
     fun insert(tx: Transaction, tenant: Tenant)
 
-    /** Alle Mandanten außer denen in `DELETED`, aufsteigend nach Kennung (SPEC-441 Nr. 3, SPEC-486 Nr. 1 a)). */
-    fun list(tx: Transaction): List<Tenant>
+    /**
+     * Die Mandanten im Zustand [state], ohne [state] alle, auch die in `DELETED`; aufsteigend nach der Bytefolge der
+     * Kennung in UTF-8 (SPEC-441 Nr. 3 e)). Was der Aufrufer nicht braucht, lässt er selbst aus.
+     */
+    fun list(tx: Transaction, state: TenantState?): List<Tenant>
 }
 
 /** Objekte mit Historie (SPEC-441 Nr. 4); jede Operation trägt den Mandanten. */
@@ -50,21 +53,6 @@ interface ObjectStore {
 
     /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
     fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean
-}
-
-/** Urheber eines Eintrags; leer lässt er sich nicht bilden (SPEC-402 Nr. 5). */
-class CauseSet private constructor(val causes: List<Cause>) {
-    data class Cause(val kind: String, val id: String)
-
-    companion object {
-        fun of(first: Cause, vararg more: Cause): CauseSet = CauseSet(listOf(first, *more))
-    }
-
-    override fun equals(other: Any?): Boolean = other is CauseSet && other.causes == causes
-
-    override fun hashCode(): Int = causes.hashCode()
-
-    override fun toString(): String = "CauseSet$causes"
 }
 
 /** Zeile der Outbox; den Prüfwert bildet der Kern, der Speicher gibt alle Werte unverändert zurück. */
@@ -112,13 +100,9 @@ interface RecordStore {
     ): Boolean
 
     /**
-     * Datensätze, deren erste Schlüsselspalten `equals` gleichen, geordnet nach dem Primärschlüssel, höchstens `limit`.
-     */
-    fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record>
-
-    /**
-     * Abfrage über einen deklarierten Index (SPEC-446 Nr. 3 f)): `equals` für die ersten Spalten des Index, `to` für
-     * die nächste, geordnet nach den übrigen Spalten des Index und des Primärschlüssels, höchstens `limit`.
+     * Abfrage über den Index der Abfrage, ohne Angabe über den Primärschlüssel (SPEC-446 Nr. 3 f)): `equals` für die
+     * ersten Spalten des Index, `to` für die nächste, geordnet nach den übrigen Spalten des Index und des
+     * Primärschlüssels, höchstens `limit`.
      */
     fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
 }
@@ -126,9 +110,9 @@ interface RecordStore {
 /** Grenze einer Abfrage für die Spalte nach den Werten aus `equals` (SPEC-446 Nr. 3 f)). */
 data class Bound(val value: TypedValue, val inclusive: Boolean)
 
-/** Abfrage über den Index [index] in der Teilmenge des Wegs: ohne `from`, `after` und `descending`. */
+/** Abfrage in der Teilmenge des Wegs: ohne `from`, `after` und `descending`; ohne [index] gilt der Primärschlüssel. */
 data class RecordQuery(
-    val index: String,
+    val index: String? = null,
     val equals: List<TypedValue?> = emptyList(),
     val to: Bound? = null,
     val limit: Int,

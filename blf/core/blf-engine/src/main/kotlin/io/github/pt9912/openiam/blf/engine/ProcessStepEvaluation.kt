@@ -19,7 +19,7 @@ import java.util.UUID
  * `RULE_SNAPSHOT_UNAVAILABLE`; ein anderer Digest `RULE_PACKAGE_INTEGRITY_FAILED`) und das auslösende Objekt im Stand
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es, ist das `EVALUATION_ERROR`. `EVALUATE_RULE` trifft zu, wenn
  * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`; bei `APPLY_COMMAND` fehlt kein Feld, sonst
- * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Sie schreibt nichts.
+ * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Sie schreibt nichts und wertet `correlationId` nicht aus.
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
@@ -32,6 +32,7 @@ class ProcessStepEvaluation(
         step: StepRef,
         subjectId: UUID?,
         results: Map<String, Boolean>,
+        correlationId: String,
     ): StepInputs {
         val stand = stands.of(tx, tenantId, RuleVersion(step.packageId, step.version))
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${step.packageId}: Stand fehlt")

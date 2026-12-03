@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -33,7 +34,7 @@ class LoadedStand(
  *
  * Grenze: ohne Audit-Ereignis beim Scheitern des Ladens (SPEC-041 i)).
  */
-class RuleStands(private val catalog: CatalogView) {
+class RuleStands(private val catalog: CatalogView, private val declarations: ProcessDeclarations) {
     private val loaded = ConcurrentHashMap<String, LoadedStand>()
 
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
@@ -57,7 +58,7 @@ class RuleStands(private val catalog: CatalogView) {
 
     private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
         val read = try {
-            RulePackageReader.read(canonical.toByteArray(Charsets.UTF_8))
+            RulePackageReader.read(canonical.toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
         }
@@ -69,7 +70,7 @@ class RuleStands(private val catalog: CatalogView) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
         val graph = try {
-            RuleChecker.check(read.content, catalog::snapshot)
+            RuleChecker.check(read.content, catalog::snapshot, declarations)
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }

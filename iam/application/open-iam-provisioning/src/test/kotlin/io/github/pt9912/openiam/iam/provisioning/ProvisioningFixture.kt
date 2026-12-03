@@ -1,8 +1,9 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -10,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
-import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
@@ -22,15 +22,8 @@ import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
-import java.time.Duration
-import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Test
 
 /**
  * Gemeinsamer Aufbau der Fälle des Wegs von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel: Testdoubles
@@ -69,7 +62,7 @@ abstract class ProvisioningFixture {
     protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock, audit)
     protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, AnyTenantActive, random = NO_JITTER)
     protected val worker = ProvisioningWorker(processor, { listOf(tenant) })
-    protected val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
+    protected val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "schranke")))
     protected var assignment: RelationInstance? = null
 
     init {

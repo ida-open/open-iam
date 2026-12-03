@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Bound
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -17,16 +19,16 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 
 /**
  * Speicheroperationen der Provisionierung gegen PostgreSQL (LH-FA-36, SPEC-300 Nr. 5, SPEC-446 Nr. 3 e)): Mandantenfilter
@@ -61,7 +63,7 @@ class ProvisionierungsspeicherTest {
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             for (sql in listOf(
-                "INSERT INTO obj_identity (tenant_id, id, version, given_name, family_name) VALUES (?, ?, 1, 'Ada', 'Lovelace')",
+                "INSERT INTO obj_identity (tenant_id, id, version, x_given_name, x_family_name) VALUES (?, ?, 1, 'Ada', 'Lovelace')",
                 "INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, 'berichte')",
             )) {
                 c.prepareStatement(sql).use {
@@ -185,7 +187,7 @@ class ProvisionierungsspeicherTest {
             desiredVersion = 1,
             mappingVersion = 1,
             desired = TargetObject(identity, "user", TypedValue.Text("ada"), state = TargetObjectState.ACTIVE, assignments = emptyList()),
-            causes = CauseSet.of(CauseSet.Cause("test", "speicher")),
+            causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "speicher"))),
             state = OrderState.PENDING,
             attempts = 0,
             readRetries = 0,

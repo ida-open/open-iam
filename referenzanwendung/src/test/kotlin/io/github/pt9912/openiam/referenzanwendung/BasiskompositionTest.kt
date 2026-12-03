@@ -9,19 +9,37 @@ import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
+import java.nio.file.Path
+import java.sql.Connection
+import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.nio.file.Path
-import java.sql.Connection
-import java.time.Duration
 
 /** Konfiguration der Basiskomposition ohne Datenbank. */
 class BasiskompositionTest {
     private val endpoint = Endpoint("https", "ziel.invalid", 443)
     private val provider = SecretProvider { _ -> error("nicht aufgerufen") }
     private val untouched: () -> Connection = { error("Datenhaltung berührt") }
+
+    @Test
+    fun `jedes Attribut der Erweiterung von identity traegt das Praefix x_ und ist kein Pflichtattribut`() {
+        val attributes = Basiskomposition.IDENTITY.attributes.values
+
+        assertEquals(setOf("x_given_name", "x_family_name", "x_email", "x_department", "x_display_name"), attributes.map { it.attributeId }.toSet())
+        assertEquals(emptyList<String>(), attributes.filter { !it.attributeId.startsWith("x_") || it.required }.map { it.attributeId })
+    }
+
+    @Test
+    fun `die Spalten der Tabelle und die Namen im Regelpaket sind die der Erweiterung`() {
+        val schema = Basiskomposition.schema()
+        val rule = Basiskomposition.anzeigename().decodeToString()
+
+        Basiskomposition.IDENTITY.attributes.keys.forEach { assertEquals(true, Regex("\\b$it\\b").containsMatchIn(schema), it) }
+        assertEquals(emptyList<String>(), listOf("given_name", "family_name", "email", "department", "display_name")
+            .filter { Regex("(?<![\\w])$it\\s+text").containsMatchIn(schema) || Regex("\"(attributeId|name)\": \"$it\"").containsMatchIn(rule) })
+    }
 
     @Test
     fun `das Schreibbudget des Ziels keycloak folgt den Zeitgrenzen seines Connectors`() {

@@ -76,11 +76,13 @@ class RecalculationRunner(
 
     /** SPEC-486 Nr. 1 a) und b): je Mandant eine Gruppe; ein Ausfall eines Mandanten hält die übrigen nicht auf. */
     private fun allTenants(): WorkResult {
-        val listed = persistence { retrying(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+        val listed = persistence {
+            retrying(TransactionScope.Installation) { tx -> tenants.list(tx, TenantState.ACTIVE) }
+        }
         var processed = 0
         var more = false
         var failed = false
-        listed.filter { it.state == TenantState.ACTIVE }.forEach { tenant ->
+        listed.forEach { tenant ->
             try {
                 val result = runTenant(tenant.tenantId, unknownIsError = false)
                 processed += result.processed

@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.iam.access
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -14,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -60,14 +65,17 @@ class AssignmentGate(
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
 ) {
-    val assign: ProcessCommandHandler = Handler("ASSIGN_ROLE", ::assign)
+    val assign: ProcessCommandHandler = Handler(ASSIGN_ROLE_DECLARATION, ::assign)
 
-    val end: ProcessCommandHandler = Handler("END_ASSIGNMENT", ::end)
+    val end: ProcessCommandHandler = Handler(END_ASSIGNMENT_DECLARATION, ::end)
 
     private class Handler(
-        override val commandType: String,
+        declaration: CommandDeclaration,
         private val run: (Transaction, ProcessCommandContext, UUID, UUID) -> CommandResult,
     ) : ProcessCommandHandler {
+        override val commandType = declaration.commandType
+        override val fields = declaration.fields
+
         override fun execute(
             tx: Transaction,
             context: ProcessCommandContext,
@@ -106,9 +114,7 @@ class AssignmentGate(
                     "origin_definition_id" to TypedValue.Text(context.process.definitionId),
                     "origin_rule_package_version" to TypedValue.Text(context.process.definitionVersion),
                     "origin_decision_id" to TypedValue.Text(context.decisionId?.toString() ?: context.commandId),
-                    "origin_causes" to TypedValue.Text(
-                        CanonicalJson.write(context.causes.causes.map { listOf(it.kind, it.id) }),
-                    ),
+                    "origin_causes" to TypedValue.Text(CauseSetCodec.write(context.causes)),
                     "live_key" to TypedValue.Text(liveKey(identityId, roleId)),
                     "version" to TypedValue.Integer(1),
                 ),
@@ -274,6 +280,16 @@ class AssignmentGate(
     private fun liveKey(identityId: UUID, roleId: UUID) = "$identityId|$roleId"
 
     companion object {
+        private val FIELDS = listOf(
+            FieldDeclaration("identityId", AttributeType.UUID, required = true),
+            FieldDeclaration("roleId", AttributeType.UUID, required = true),
+        )
+        private val ASSIGN_ROLE_DECLARATION = CommandDeclaration("ASSIGN_ROLE", FIELDS)
+        private val END_ASSIGNMENT_DECLARATION = CommandDeclaration("END_ASSIGNMENT", FIELDS)
+
+        /** Die Befehle von [assign] und [end] mit ihren Feldern; Katalog und Typprüfung der Komposition lesen sie. */
+        val DECLARATIONS = ProcessDeclarations(listOf(ASSIGN_ROLE_DECLARATION, END_ASSIGNMENT_DECLARATION))
+
         const val TABLE = "iam_role_assignment"
         const val LIVE_INDEX = "iam_role_assignment_live_key"
         const val ROLE_ASSIGNMENT = "role_assignment"

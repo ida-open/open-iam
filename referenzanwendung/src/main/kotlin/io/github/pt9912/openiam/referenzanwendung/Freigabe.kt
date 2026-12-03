@@ -5,11 +5,13 @@ import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.iam.access.AssignmentGate
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -22,12 +24,16 @@ import java.util.Base64
  * Ersteller und Freigebender der Referenzanwendung (SPEC-041): je ein Ed25519-Schlüsselpaar, das diese Instanz beim
  * Anlegen erzeugt; der private Teil liegt allein im Speicher. [allowlist] nennt beide öffentlichen Schlüssel mit ihren
  * Principals für jeden Mandanten und ist die Allowlist, die die Komposition dem Katalog übergibt; [nachweis] unterschreibt
- * ein Paket für einen Mandanten der Installation [installationId] (SPEC-463 Nr. 6).
+ * ein Paket für einen Mandanten der Installation [installationId] (SPEC-463 Nr. 6); gelesen wird es mit den
+ * [deklarationen] der Befehle.
  *
  * Die Schlüssel leben so lange wie die Instanz; ihre Gültigkeit reicht von [GUELTIG_AB] bis [GUELTIG_BIS], damit eine
  * Komposition mit gestellter Uhr sie annimmt.
  */
-class Freigabe(private val installationId: String = Basiskomposition.INSTALLATION_ID) {
+class Freigabe(
+    private val installationId: String = Basiskomposition.INSTALLATION_ID,
+    private val deklarationen: ProcessDeclarations = AssignmentGate.DECLARATIONS,
+) {
     private val ersteller = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
     private val freigebender = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
 
@@ -39,7 +45,7 @@ class Freigabe(private val installationId: String = Basiskomposition.INSTALLATIO
 
     /** Nachweis für [paket] im Mandanten [tenantId]; [freigabe] falsch lässt die Unterschrift des Freigebenden weg. */
     fun nachweis(tenantId: TenantId, paket: ByteArray, freigabe: Boolean = true): PackageApproval {
-        val read = RulePackageReader.read(paket)
+        val read = RulePackageReader.read(paket, deklarationen)
         val scope = TransactionScope.Tenant(tenantId)
         val tuple = ApprovalTuple(installationId, scope, read.content.packageId, read.content.version, read.digest, POLICY)
         val signedAt = FORMAT.format(Instant.now())

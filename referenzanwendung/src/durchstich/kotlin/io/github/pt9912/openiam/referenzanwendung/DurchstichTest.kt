@@ -22,12 +22,6 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.assertThrows
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Instant
@@ -35,6 +29,12 @@ import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Durchstich gegen PostgreSQL (LH-FA-02, LH-FA-06, LH-FA-36): Identität anlegen und ändern über die Driving Ports der
@@ -79,12 +79,12 @@ class DurchstichTest {
     )
 
     private fun names(given: String, family: String) =
-        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+        mapOf("x_given_name" to TypedValue.Text(given), "x_family_name" to TypedValue.Text(family))
 
     private fun ada(tenant: String): ObjectWriteResult =
         app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("Ada", "Lovelace")))
 
-    private fun email(value: String) = mapOf("email" to TypedValue.Text(value))
+    private fun email(value: String) = mapOf("x_email" to TypedValue.Text(value))
 
     private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
         connection.prepareStatement(sql).use { statement ->
@@ -199,7 +199,7 @@ class DurchstichTest {
         assertEquals(ErrorCode.OBJECT_NOT_FOUND, change.code)
         assertEquals(
             listOf("Ada" to 1L),
-            query("SELECT given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
+            query("SELECT x_given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
                 it.getString(1) to it.getLong(2)
             },
         )
@@ -225,7 +225,7 @@ class DurchstichTest {
         assertEquals(false, written)
         assertEquals(
             listOf("Ada" to 1L),
-            query("SELECT given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
+            query("SELECT x_given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
                 it.getString(1) to it.getLong(2)
             },
         )

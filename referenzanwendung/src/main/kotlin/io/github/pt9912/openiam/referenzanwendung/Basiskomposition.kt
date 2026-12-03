@@ -4,17 +4,17 @@ import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
-import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.RelationStore
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RuleCatalogPort
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -51,8 +51,8 @@ import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
-import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
@@ -114,8 +114,11 @@ class Basiskomposition(
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), clock)
     private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
-    private val catalog = RulePackageCatalog(unitOfWork, records, authorization, audit, listOf(IDENTITY), clock, installationId, allowlist)
-    private val stands = RuleStands(catalog)
+    private val catalog = RulePackageCatalog(
+        unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
+        allowlist,
+    )
+    private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, audit)
@@ -171,15 +174,15 @@ class Basiskomposition(
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
         const val INSTALLATION_ID = "referenzanwendung"
 
-        /** Typ `identity` mit den Attributen, die die Referenzanwendung ergänzt (SPEC-253 Nr. 8). */
+        /** Typ `identity` mit den Erweiterungen der Referenzanwendung: Präfix `x_`, keines Pflicht (SPEC-253 Nr. 8 c)). */
         val IDENTITY = SchemaSnapshot(
             "identity",
             listOf(
-                AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
-                AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
-                AttributeDeclaration("email", AttributeType.TEXT, required = false),
-                AttributeDeclaration("department", AttributeType.TEXT, required = false),
-                AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
+                AttributeDeclaration("x_given_name", AttributeType.TEXT, required = false),
+                AttributeDeclaration("x_family_name", AttributeType.TEXT, required = false),
+                AttributeDeclaration("x_email", AttributeType.TEXT, required = false),
+                AttributeDeclaration("x_department", AttributeType.TEXT, required = false),
+                AttributeDeclaration("x_display_name", AttributeType.TEXT, required = false, calculated = true),
             ).associateBy { it.attributeId },
         )
 
@@ -187,7 +190,7 @@ class Basiskomposition(
         val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("iam-admin", it, typeId = null) }
 
-        /** Regelpaket der Referenzanwendung: `display_name` aus `given_name` und `family_name` (`regelpakete/`). */
+        /** Regelpaket der Referenzanwendung: `x_display_name` aus `x_given_name` und `x_family_name` (`regelpakete/`). */
         fun anzeigename(): ByteArray =
             checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/anzeigename.json")).readBytes()
 
@@ -268,7 +271,7 @@ class Basiskomposition(
                             "identity",
                             "user",
                             AccountRule(AccountRule.Mode.ENTITLED),
-                            Correlation("username", "email"),
+                            Correlation("username", "x_email"),
                             ownershipMarker = OWNERSHIP_MARKER,
                         ),
                     ),

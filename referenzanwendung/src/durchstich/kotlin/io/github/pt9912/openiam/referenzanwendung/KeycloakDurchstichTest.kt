@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -22,14 +24,6 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Tag
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.assertThrows
 import java.io.File
 import java.net.URI
 import java.net.URLEncoder
@@ -37,15 +31,23 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Path
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-import java.security.KeyStore
-import java.security.cert.CertificateFactory
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Provisionierung einer Rolle gegen Keycloak aus Docker Compose (LH-FA-05, LH-FA-25, LH-QA-24): Die Meldung über
@@ -116,7 +118,7 @@ class KeycloakDurchstichTest {
         secrets = secrets,
         targets = targets,
     )
-    private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zuweisungsschranke")))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
 
     @AfterAll
@@ -156,9 +158,9 @@ class KeycloakDurchstichTest {
         }
         val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
         val properties = mapOf(
-            "given_name" to TypedValue.Text("Ada"),
-            "family_name" to TypedValue.Text("Lovelace"),
-            "email" to TypedValue.Text(username),
+            "x_given_name" to TypedValue.Text("Ada"),
+            "x_family_name" to TypedValue.Text("Lovelace"),
+            "x_email" to TypedValue.Text(username),
         )
         val identity = app.commands.create(context, ObjectCreation("anlage-1", "identity", properties)).objectId
         return Scene(tenant, identity, username)

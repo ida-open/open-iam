@@ -1,15 +1,17 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -22,17 +24,17 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 
 /**
  * Ein Prozess des Regelpakets weist die Rolle zu und entzieht sie (LH-FA-04, LH-FA-38), gegen PostgreSQL: Die Anlage einer
@@ -102,10 +104,10 @@ class ProzessTest {
 
     private fun create(tenant: TenantId, department: String): UUID {
         val properties = mapOf(
-            "given_name" to TypedValue.Text("Ada"),
-            "family_name" to TypedValue.Text("Lovelace"),
-            "email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
-            "department" to TypedValue.Text(department),
+            "x_given_name" to TypedValue.Text("Ada"),
+            "x_family_name" to TypedValue.Text("Lovelace"),
+            "x_email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
+            "x_department" to TypedValue.Text(department),
         )
         return app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", properties)).objectId
     }
@@ -210,7 +212,7 @@ class ProzessTest {
         drain(tenant)
         assertEquals("ACTIVE", assignments(tenant).single().state)
 
-        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("department" to TypedValue.Text("vertrieb"))))
+        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("x_department" to TypedValue.Text("vertrieb"))))
         drain(tenant)
 
         val ended = assignments(tenant).single()
@@ -258,7 +260,7 @@ class ProzessTest {
         val fields = mapOf("identityId" to TypedValue.Text(identity.toString()), "roleId" to TypedValue.Text(Basiskomposition.ROLLE_BERICHTE.toString()))
 
         val again = app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.access.assign.execute(tx, context, fields) }
-        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("given_name" to TypedValue.Text("Ada A."))))
+        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("x_given_name" to TypedValue.Text("Ada A."))))
         drain(tenant)
 
         assertEquals(CommandResult.Outcome.NO_EFFECT, again.outcome)
@@ -351,7 +353,7 @@ class ProzessTest {
                 }
             }
 
-            app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("given_name" to TypedValue.Text("Ada A."))))
+            app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("x_given_name" to TypedValue.Text("Ada A."))))
             drain(tenant)
 
             assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status }, kind)
@@ -391,6 +393,6 @@ class ProzessTest {
     }
 
     private companion object {
-        val CAUSES = CauseSet.of(CauseSet.Cause("test", "zustellung"))
+        val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zustellung")))
     }
 }

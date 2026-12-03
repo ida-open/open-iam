@@ -8,11 +8,11 @@
     {
       "ruleId": "display_name", "typeId": "identity",
       "effect": {
-        "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
+        "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "x_display_name",
         "value": {"op": "concat", "args": [
-          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "given_name"}]},
+          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "x_given_name"}]},
           {"op": "literal", "type": "TEXT", "value": " "},
-          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "family_name"}]}
+          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "x_family_name"}]}
         ]}
       }
     }

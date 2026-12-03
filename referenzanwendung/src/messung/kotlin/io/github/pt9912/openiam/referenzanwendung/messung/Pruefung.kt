@@ -27,7 +27,7 @@ class Pruefergebnis(
  * Prüft den Stand nach einem Lauf mit [anzahl] Aufträgen in dem einen Mandanten der Datenbank, über [verbindung] und
  * ohne Code des Produkts außer der Hash-Bildung der Kette ([ChainedAuditWriter.eventHash]). Befund ist:
  * - ein Auftrag, der nicht `COMPLETED` ist, oder eine andere Zahl von Aufträgen (Restbestand);
- * - ein `display_name`, der nicht `trim(given_name) + " " + trim(family_name)` ist (Ergebnisabweichung);
+ * - ein `x_display_name`, der nicht `trim(x_given_name) + " " + trim(x_family_name)` ist (Ergebnisabweichung);
  * - eine Identität mit anderer Version als 2, anderer Zahl von Historienzeilen als 2 oder anderer Zahl von
  *   Ereignissen des Zurückschreibens als 1 (doppelte oder fehlende wirksame Änderung);
  * - eine Kette, deren Glied nicht an seinen Vorgänger anschließt, deren Hash nicht stimmt oder deren Kopf nicht auf
@@ -54,7 +54,7 @@ object Pruefung {
 
         val identitaeten = abfragen(
             verbindung,
-            "SELECT id, given_name, family_name, display_name, version FROM obj_identity WHERE tenant_id = ? ORDER BY id",
+            "SELECT id, x_given_name, x_family_name, x_display_name, version FROM obj_identity WHERE tenant_id = ? ORDER BY id",
             mandant,
         ) { Identitaet(it.getObject(1, UUID::class.java), it.getString(2), it.getString(3), it.getString(4), it.getLong(5)) }
         if (identitaeten.size != anzahl) befunde += "identitaeten=${identitaeten.size} statt $anzahl"

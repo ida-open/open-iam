@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -24,12 +28,13 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /** Fencing des Prozesskerns über `leaseVersion` (SPEC-454 Nr. 3 c) und Nr. 11), mit Datensätzen im Speicher. */
 class ProcessKernelTest {
@@ -37,12 +42,15 @@ class ProcessKernelTest {
     private var now = Instant.parse("2026-12-01T10:00:00Z")
     private val rows = mutableMapOf<String, Record>()
     private var evaluations = 0
+    private val correlations = mutableListOf<String>()
+    private val listed = mutableListOf<TenantState?>()
 
     private val read = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [{"ruleId": "r",
         "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
         "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
         "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]}]}""".toByteArray(),
+        ProcessDeclarations(emptyList()),
     )
     private val stand = RuleStand("p", "1", read.digest, 1)
 
@@ -62,8 +70,6 @@ class ProcessKernelTest {
             rows[id] = Record(row.fields + changes.fields)
             return true
         }
-
-        override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record> = error("nicht gebraucht")
 
         override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage = RecordPage(
             rows.values.filter {
@@ -95,7 +101,10 @@ class ProcessKernelTest {
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
-            override fun list(tx: Transaction) = listOf(Tenant(tenant, TenantState.ACTIVE, 1))
+            override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+                listed += state
+                return listOf(Tenant(tenant, TenantState.ACTIVE, 1)).filter { state == null || it.state == state }
+            }
         },
         records = records,
         catalog = object : CatalogView {
@@ -105,8 +114,9 @@ class ProcessKernelTest {
 
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) = RuleStandContent(stand, read.canonical)
         },
-        evaluation = StepEvaluation { _, _, _, _, _ ->
+        evaluation = StepEvaluation { _, _, _, _, _, correlationId ->
             evaluations++
+            correlations += correlationId
             StepInputs(true, UUID.randomUUID(), emptyMap())
         },
         handlers = emptyList(),
@@ -118,7 +128,7 @@ class ProcessKernelTest {
 
     @Test
     fun `eine abgelaufene Uebernahme fuehrt keinen Schritt aus, die neue schon`() {
-        val event = TriggerEvent(UUID.randomUUID(), "ObjectChanged.v2", "identity", "CREATED", UUID.randomUUID(), now, "c", CauseSet.of(CauseSet.Cause("test", "x")))
+        val event = TriggerEvent(UUID.randomUUID(), "ObjectChanged.v2", "identity", "CREATED", UUID.randomUUID(), now, "c", CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "x"))))
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
         val stale = kernel.claim(tenant).single()
         now = now.plus(Duration.ofSeconds(301))
@@ -129,5 +139,13 @@ class ProcessKernelTest {
         assertEquals(TypedValue.Text("check"), rows.values.single().fields["current_step"])
         assertEquals(StepOutcome.STEPPED, kernel.step(current))
         assertEquals(TypedValue.Text("COMPLETED"), rows.values.single().fields["status"])
+        assertEquals(listOf("c"), correlations, "die Auswertung erhält die correlationId der Instanz")
+    }
+
+    @Test
+    fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
+        kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
+
+        assertEquals(listOf<TenantState?>(TenantState.ACTIVE), listed)
     }
 }
