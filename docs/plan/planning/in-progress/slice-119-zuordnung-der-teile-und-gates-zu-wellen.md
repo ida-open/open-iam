@@ -35,6 +35,8 @@ soweit ihn kein Slice trägt). Ausgang je Befund: eine Zeile im Abgleich der Clo
   `slice-100`, `slice-101`) — ein zweiter Träger wäre doppelter Anspruch; der Abgleich nennt sie und rührt sie nicht an.
 - Der Bau der Gates — Gegenstand der Welle, der sie zugeordnet werden; hier ändert sich allein die Roadmap.
 - Eine Änderung der Spezifikation — gelesen, nicht geändert.
+- Eine neue Prüfung, ob die Spezifikation einen Befund heute noch zeigt — die Zuordnung ist keine Behebung; die Welle,
+  die den Befund liest, prüft ihn an ihrem Stand, und eine Prüfung hier gäbe einen Stand, der bis dahin altert.
 - Die ungelesenen Teile der Spec-Reviews — Entscheidung des Menschen (E4 der Inventur
   `docs/reviews/2026-12-03-nacharbeit-inventur.md`), nicht dieser Slice.
 
@@ -47,7 +49,8 @@ soweit ihn kein Slice trägt). Ausgang je Befund: eine Zeile im Abgleich der Clo
 - [ ] Roadmap: Die Zeilen der Wellen, die die Teile bauen, tragen „liest vor dem Bauen“ mit den Kennungen; der Umfang
       der Welle, die die sieben Gates baut, nennt sie; eine Zeile im Drift-Log nennt die Umplanung.
 - [ ] Nachtrag in `done/wave-009-spec-review-results.md`, Abschnitt „Zuordnung Teil → Welle“: Die Zuordnung steht
-      dort oder verweist auf die Roadmap, der Satz „steht aus“ entfällt.
+      dort oder verweist auf die Roadmap; der Nachtrag sagt datiert, dass „steht aus“ nicht mehr gilt (der alte Satz
+      bleibt als Historie stehen).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -103,23 +106,32 @@ und [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffe
 | 017 M-7, M-16 | Bedrohungsmodell, Prüfpunkte | `slice-018` (open) | Slice trägt |
 | 017 M-8, M-14 | Secrets im Audit, REST-Adapter | `wave-007-kompositionen` | Sicherheitsfälle, Referenzanwendung |
 | 017 M-9 | Fehlerrate der Lastmessung | `slice-097` (open) | Slice trägt |
-| 017 M-12 | `usability-check` | `wave-008-release` | Release-Nachweis nach `SPEC-204`; offen, siehe unten |
+| 017 M-12 | `usability-check` | `wave-008-release` | Release-Nachweis nach `SPEC-204` Nr. 1; Annahme, Frage 2 |
 | 017 M-15, M-17 | OTLP-Adapter, Keycloak-Runner | `wave-006-adapter` | `blf-observability-otel`, Keycloak-Connector |
 | 017 X-1 | Anleitung eigene Policy | `slice-096` (open) | Slice trägt |
 
-**Offene Fragen an den Architect:**
+**Fragen an den Architect — entschieden am 2026-12-03:**
 
-- `threat-model-check` steht nach `SPEC-054` in der Stufe „Gate-Lauf“ (`make gates`), nicht im Release; die Zeile
-  führt es unter `wave-008-release`, weil dort die Annahme von
-  [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) im Trigger steht. Bis dahin läuft jede
-  Übernahme ohne das Gate. Soll es früher (etwa `wave-002-ports`) entstehen?
-- `usability-check` (017 M-12) ist keines der sieben Gates; `SPEC-204` nennt keine Stufe für die Fehlerkatalog-Prüfung.
-- 017 M-13 betrifft eine Tabelle der Spezifikation und vier Wellen; ein Spec-Slice könnte sie vorab schließen.
-- Die Gates nennen [ADR-0017](../../adr/0017-open-iam-library-first.md),
-  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
-  [ADR-0064](../../adr/0064-betriebsart-der-genehmigungen.md); der Trigger von `wave-008-release` führt sie nicht
-  ([ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) prüft `slice-121`). Die Zeile ist hier nicht
-  geändert.
+1. `threat-model-check` steht nach `SPEC-054` in der Stufe „Gate-Lauf“ (`make gates`), `SPEC-111` nennt die
+   Security-Gates erst im Release. **Entschieden:** `threat-model-check` bleibt in `wave-008-release`
+   ([ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) im Trigger); bis dahin läuft jede
+   Übernahme ohne das Gate. Das ist ein akzeptiertes Negativ: kein Code, den es prüft. Die Stufe ist in der
+   Spezifikation an zwei Stellen verschieden, eine benannte Spec-Lücke; Träger ist ein Spec-Slice des Architects.
+2. `usability-check` (017 M-12) ist keines der sieben Gates. `SPEC-204` Nr. 1 sagt: „Nr. 2 und jeder andere Nachweis
+   gelten für jedes Release“; die Spezifikation trägt also die Stufe Release, allein die Release-Zeile von `SPEC-088`
+   führt das Target nicht. **Entschieden:** `wave-008-release` als Annahme, der Vermerk in der Zeile bleibt; keine
+   Änderung der Spezifikation.
+3. 017 M-13 betrifft eine Tabelle der Spezifikation und vier Wellen. **Entschieden:** kein Spec-Slice vorab; jede Welle
+   liest ihren Teil.
+4. Die Gates nennen [ADR-0017](../../adr/0017-open-iam-library-first.md),
+   [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
+   [ADR-0064](../../adr/0064-betriebsart-der-genehmigungen.md); der Trigger von `wave-008-release` führt sie nicht.
+   **Entschieden:** Trigger unverändert; die Prüfung der ADRs liegt bei `slice-121`
+   ([ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) ebenso).
+5. 016 M-3 liegt bei `wave-002-ports`, Nr. 13 bei `wave-005-iam`. **Entschieden:** so.
+
+**Beobachtung:** [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) ist `Proposed`, der Trigger von
+`wave-008-release` verlangt `Accepted`; die Welle startet erst mit der Annahme. Die Zuordnung ist davon nicht berührt.
 
 ## 4. Trigger
 
