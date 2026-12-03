@@ -64,8 +64,26 @@ ohne Mechanik · Gate-Ergebnis in Zusage und Entscheidung verschieden. Ausgang j
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `BEO-ALL/<slug>/` | neu | je neue Klasse: `observation.md`, `state.md` |
+| `BEO-ALL/<slug>/` für die zwölf Slugs unten | neu | je Klasse: `observation.md`, `state.md` |
 | `BEO-ALL/<slug>/evidence/slice-016.md` | neu | Beleg je Klasse, ein Vorgang zählt einmal |
+
+Die zwölf Klassen sind alle neu; keine deckt sich mit einem vorhandenen Namen. Die Verzeichnisse unter `BEO-ALL/`:
+
+1. `abschliessende-liste-unvollstaendig`
+2. `pruefumfang-kleiner-als-die-zusage`
+3. `pflichtgate-ohne-stufe`
+4. `pflichtfall-widerspricht-der-zusage`
+5. `randfall-einer-schwelle-ohne-ergebnis`
+6. `freigabeweg-an-der-ausnahme-vorbei`
+7. `genehmigung-ohne-pruefbaren-nachweis`
+8. `grenze-ohne-traeger-im-datensatz`
+9. `eingabe-eines-gates-ohne-integritaetspruefung`
+10. `geprueftes-und-veroeffentlichtes-nicht-gebunden`
+11. `zusage-ohne-mechanik`
+12. `gate-ergebnis-in-zusage-und-entscheidung-verschieden`
+
+Gelesen wurden: Verifikation `slice-016` (V-2, P9), der Bericht des Reviews zu `slice-016` aus dem Archiv von
+`wave-009-spec-review` und die vorhandenen Verzeichnisse unter `BEO-ALL/`.
 
 ## 4. Trigger
 
