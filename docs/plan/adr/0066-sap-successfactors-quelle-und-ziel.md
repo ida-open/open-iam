@@ -120,7 +120,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-015`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
+| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-017`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
 
 ## Re-Evaluierungs-Trigger
 
