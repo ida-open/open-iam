@@ -135,6 +135,82 @@ Test: Der engste Sensor ist je Punkt die Testklasse der Stelle; dann `make gates
 `RelationStore.byTarget` führt `after?` nicht (die Signatur der Spezifikation nennt ihn; DoD Punkt 3 nennt allein
 `bySource`, kein Verbraucher blättert).
 
+### Stand nach dem Bau — Verhalten, das die Fälle halten
+
+Jeder Satz nennt, was der Fall hält; die Mutation dazu steht in der Tabelle darunter.
+
+- **Nicht lesbarer Istzustand (F-8).** `OrderStateMachine.mismatch(readable = false)` zählt eine lesende Wiederholung
+  (`readRetries` + 1), im Sichtbarkeitsfenster wie außerhalb; der Auftrag bleibt `RECONCILING` mit unbekanntem
+  Ausgang, wartet `wait(attempts, Retry-After)` und endet nach `MAX_READ_RETRIES` mit `RETRIES_EXHAUSTED`. Das Lesen
+  im Fenster ohne Fehler (`readable = true`) bleibt `visibilityWait` und zählt nicht.
+- **Konto nicht schreibbar (F-11).** Eine andere Ausnahme als `TransactionFailed` beim Schreiben von `VERIFIED` fängt
+  `store`, schreibt `readFailed(RETRYABLE)` (zählt, Backoff) und meldet sie im Log; nach `MAX_READ_RETRIES` ist der
+  Auftrag `QUARANTINED` mit `RETRIES_EXHAUSTED`, ein einmaliger Fehler heilt beim nächsten Lauf ohne zweites Schreiben
+  im Ziel. Ein `TransactionFailed` an dieser Stelle bleibt verlorene Lease: Der Auftrag bleibt `IN_PROGRESS` bzw.
+  `RECONCILING`, die abgelaufene Lease holt ihn zurück, und bei unbekanntem Ausgang zählt keine lesende Wiederholung —
+  Grenze, vom Fall `Grenze - ein TransactionFailed …` gehalten. Eine Ausnahme beim Schreiben eines anderen Übergangs
+  verlässt `runDue`.
+- **Überholter Lauf (F-12).** `recordCreation` prüft die Lease nicht (Grenze, KDoc). Der Fall hält: ein überholter
+  Lauf speichert höchstens einen Nachweis, sendet nichts (`writes` 0), der nächste Lauf legt das Objekt mit diesem
+  Nachweis an (ein Nachweis, ein Objekt), und ein fremdes Objekt mit gleichem Abgleichsmerkmal endet
+  `SCOPE_VIOLATION`.
+- **`account` mit fremder `external_id` (F-14).** Der Fall war rot: Ein `account` ohne verwaltetes Paar führte den
+  Auftrag auf das fremde Objekt. `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit `everManaged`, das
+  allein `Accounts.verified` in derselben Transaktion wie das Konto setzt. **Benannte Grenze (Auflösungs-Trigger
+  `MANAGED_TYPE_WRITE_REJECTED` ist gebaut):** Ein geänderter `external_id` eines `account` bei einem verwalteten Paar
+  wird befolgt; kein Weg der Referenzanwendung schreibt `account`. Der Fall `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`
+  hält es. Offen daneben: Ein vorhandenes, fremd geschriebenes `account` überschreibt `Accounts.verified` mit der
+  Kennung des eigenen Objekts, ohne `everManaged` zu setzen (der Zweig `existing != null` setzt es nicht).
+- **`permissions` und `MAX_ASSIGNMENTS` (F-15).** Ein Text ohne JSON-Array aus Texten (`kein json`, `{}`, `null`,
+  `[1]`, ein Array mit einem Nicht-Text neben einem Text) bricht die Meldung mit einer Ausnahme; die Zuweisung der
+  Meldung bleibt nicht stehen, kein Auftrag entsteht, nichts wird abgeschnitten. **Ab** `MAX_ASSIGNMENTS` (1000)
+  Zuweisungen einer Identität scheitert sie (`check(roles.size < MAX_ASSIGNMENTS)`), nicht erst darüber; 999 gelingen.
+- **N-4.** `Revocations.pending` und `outstanding` bleiben zwei Maße: `pending` zählt das Entfernen eines Werts aus
+  einem Feld nicht, weil `apply` mit der Vorgabe der Entzüge, die keine Felder trägt, ihn nicht sendet. Der Fall hält
+  die Grenze (`pending` falsch, kein `apply`, `PRIVILEGE_EXCEEDED`); das KDoc von `pending` nennt sie.
+- **`bySource`.** `after` ist die letzte `relationId` der vorigen Seite; die Seite liefert allein größere
+  `relationId`, aufsteigend, ohne `after` vom Anfang. Der Port ist eine Deklaration: seinen Vertrag halten die Fälle
+  am Doppel (`RelationStoreBlaetternTest`) und gegen PostgreSQL (`ProvisionierungsspeicherTest`). `byTarget` bleibt
+  ohne Cursor (Grenze im KDoc des Ports; kein Aufrufer blättert).
+- **Zweiter Realm.** `realm-openiam-ohne-kennzeichen.json` wird von derselben Keycloak-Instanz importiert (andere
+  Kennungen `5e1f0002-…`, User Profile ohne `openiam_owner`); der Fall liest nach der Anlage kein Kennzeichen, der
+  Auftrag endet `QUARANTINED` mit `TARGET_DEFINITION_MISSING`, kein Konto entsteht, der erste Realm bleibt unberührt.
+
+### Mutationen — gesehen in einer Wegwerfkopie des committeten Stands
+
+Jede Mutation einzeln, danach `git checkout -- .`; Stand der Kopie `c284ac5` (M1 bis M17) bzw. `81abc89` (M18 bis M22),
+beide auf dem Hauptzweig; zwischen beiden ändert sich allein `RelationStoreBlaetternTest.kt`. Spalte „rot“: Zahl der
+roten Fälle von allen der Einheit (Provisionierung 182, Durchstich 34 bzw. 13).
+
+| Nr. | Mutation | rot | Fälle |
+|---|---|---|---|
+| M1 (N-10) | `mismatch` ohne `readable &&` | 2 | die beiden Fälle zu F-8 |
+| M2 | Grenze der lesenden Wiederholungen `>` → `>=` | 1 | Grenze `MAX_READ_RETRIES` |
+| M3 | der nicht lesbare Istzustand zählt nicht | 3 | beide Fälle zu F-8, Grenze |
+| M4 | der nicht lesbare Istzustand ignoriert `Retry-After` | 4 | zwei bestehende, zwei zu F-8 |
+| M5 | `store` fängt die Ausnahme nicht | 3 | zwei zu F-11, der geänderte `KontoTest` |
+| M6 | die Ausnahme wird gefangen, aber nicht gezählt | 3 | wie M5 |
+| M7 | ein `TransactionFailed` zählt wie die andere Ausnahme | 1 | Grenze `TransactionFailed` |
+| M8 | `beforeWrite` sendet trotz verlorener Lease | 3 | ein bestehender, zwei zu F-12 |
+| M9 | `recordCreation` speichert nichts | 3 | zwei bestehende, einer zu F-12 |
+| M10 | `managed`: jeder Nachweis des Paars genügt | 2 | ein bestehender, einer zu F-12 |
+| M11 | Fund über `EXTERNAL_ID` ohne die Prüfung des Paars | 2 | beide Fälle zu F-14 |
+| M12 | die Prüfung des Paars umgekehrt | 82 | verwaltete Konten gehen nicht mehr durch |
+| M13 | `check` `<` → `<=` | 1 | ab `MAX_ASSIGNMENTS` |
+| M14 | `check` entfällt | 1 | ab `MAX_ASSIGNMENTS` |
+| M15 | `check` `< MAX - 1` | 1 | unterhalb `MAX_ASSIGNMENTS` |
+| M16 | `permissions` tolerant, schneidet ab | 1 | Text ohne JSON-Array |
+| M17 | `pending` zählt `ATTRIBUTE` | 2 | Grenze in `RevocationsTest` und im Lauf |
+| M18 | Doppel ignoriert `after` | 3 | `RelationStoreBlaetternTest` |
+| M18b | Doppel nimmt den Cursor mit (`>=`) | 3 | `RelationStoreBlaetternTest` |
+| M19 | PostgreSQL ignoriert `after` | 1 | `bySource blättert mit after …` |
+| M20 | PostgreSQL nimmt den Cursor mit (`>=`) | 1 | `bySource blättert mit after …` |
+| M21 | die Prüfung des fehlenden Kennzeichens entfällt | 1 | Fall zum zweiten Realm |
+| M22 | der zweite Realm deklariert `openiam_owner` | 1 | Fall zum zweiten Realm |
+
+Eine Mutation am Port gibt es nicht: `bySource` ist eine Deklaration, ein Weglassen von `after` bricht die Übersetzung
+aller Umsetzungen.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `slice-060` liegt in `done/` (erfüllt) und kein anderer Slice in `in-progress/`
@@ -163,6 +239,8 @@ und die Closure-Notiz nennt den Lerneintrag.
   Closure; dann weiter offen als benannte Grenze mit Träger `wave-005-iam`, Trigger „`MANAGED_TYPE_WRITE_REJECTED`
   gebaut“. Ob das Bedrohungsregister ([MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md)) sie unter
   einer vorhandenen Kennung führt (Kontoübernahme), liest der Plan bei Start nach.
+  Stand nach dem Bau (§3): Ein `account` ohne verwaltetes Paar führt den Auftrag auf kein fremdes Objekt mehr; das
+  Ändern von `external_id` bei einem verwalteten Paar bleibt bis zu diesem Trigger offen, der Fall hält es.
 - Eine Korrektur am Fangen der Ausnahme (F-11) ändert das Verhalten des Workers über den Konto-Pfad hinaus —
   **Ausgang:** bei Closure; der Review liest den Diff auf Pfade außerhalb des Kontos.
 - Die zweite Realm-Instanz braucht Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.
