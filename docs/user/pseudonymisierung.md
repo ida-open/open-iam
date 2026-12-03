@@ -152,7 +152,8 @@ an.
      einen neuen ein.
 3. Für **rückführbare** Pseudonyme stellt der Lauf `REKEY_VAULT` Siegelung und Suchschlüssel des Tresors um. Er
    arbeitet nur auf Instanzen, die die neuen Schlüssel als aktive führen. Warten Sie auf `COMPLETED`; die Formen am
-   Objekt ändern sich nicht. Übernimmt eine Instanz, die noch den früheren Schlüssel führt, eine Gruppe, meldet sie
+   Objekt ändern sich nicht. Übernimmt eine Instanz, die den erfassten Schlüssel nicht als aktiven nennt (sie führt
+   noch den früheren, auch nach dem Wechsel der Zeile des Tresors), eine Gruppe, meldet sie
    `PSEUDONYMIZATION_UNAVAILABLE`, zählt das aber nicht als Fehlversuch: Sie gibt die Gruppe frei, der Lauf geht aus
    `RUNNING` zurück auf `PENDING` und kommt nicht in `QUARANTINED`, bis eine umgestellte Instanz ihn fortsetzt. Steht
    `processed` eines Laufs still, stellen Sie die übrigen Instanzen um: Nennt nie eine Instanz den neuen Schlüssel als
