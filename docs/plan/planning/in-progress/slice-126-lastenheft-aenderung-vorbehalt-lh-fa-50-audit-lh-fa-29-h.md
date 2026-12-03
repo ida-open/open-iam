@@ -82,17 +82,17 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
 
 ## 2. Definition of Done
 
-- [ ] N-L-2: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
+- [x] N-L-2: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) trägt den Vorbehalt für einen Wert, den
       das Ziel
       nicht ohne Nachfolger entfernt, im Wortlaut der Freigabe; er widerspricht
       [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nicht.
-- [ ] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
+- [x] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
       Operator gewählte Option (a), (b) oder (c) im Wortlaut der Freigabe.
 - [ ] [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) trägt den Zusatz im Wortlaut der
       Freigabe, oder der Operator
       lehnt ihn ab und die Ablehnung steht in der Review-Notiz.
-- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
+- [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -124,6 +124,13 @@ Closure-Notiz, dann der reine `git mv` (`AGENTS.md` §3.3).
 **Start** (`open` → `next`): Der Operator gibt die Punkte frei — beobachtbar als Entscheidung in einer Review-Notiz
 oder in diesem §4 nachgetragen, mit der gewählten Option zu N-L-3 — **und** der Version-Bump des Lastenhefts ist als
 eigene, reviewte Änderung zugesagt. Ohne die Freigabe bleibt der Slice in `open/`.
+
+**Entscheidung (Operator, 2026-12-03, per NATS, „Freigabe von 126-129, 131“):** N-L-2: ein Satz in
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) wie im Vorschlag. N-L-3: Option (a), der
+Vorbehalt in [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) wie im Vorschlag,
+nach Empfehlung des Architects. Der Version-Bump des Lastenhefts von 0.94.0 auf 0.95.0 ist als eigene Änderung
+freigegeben. Zu [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) (Liefer-Punkt 3) liegt
+keine Entscheidung vor; der Punkt bleibt offen.
 
 **Rückführungen — vorab benennen:**
 
