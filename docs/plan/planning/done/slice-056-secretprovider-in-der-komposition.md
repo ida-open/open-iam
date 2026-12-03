@@ -364,6 +364,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   dahin: die Closure der nächsten Welle (Roadmap, `wave-002-ports`). Zuordnung nach der Definition der Klasse: Der
   Review nannte F-4 und F-5 `randwert-ohne-fall`; sie zählen hier unter `tragende-stelle-ohne-fall`, weil nur F-9 eine
   Grenze betrifft.
+- **Nachtrag 2026-12-03 (Architect w1, nach der Closure):** (1) Messgröße für den Trigger des `HttpClient` je
+  Zielkonfiguration: Die Gesamtlaufzeit der drei Durchstich-Targets steigt über 10 Minuten (heute etwa 2 bis 3);
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) bleibt unverändert. (2) Die unten
+  genannte Beobachtung gehört zur Klasse `spezifikation-ueber-das-lastenheft-gebaut` (verkörpert seit `slice-091`);
+  die Evidence liegt dort als `evidence/slice-056.md`, das Verzeichnis `spec-satz-lockert-zusage-des-lastenhefts`
+  ist entfernt. (3) Den Lese-Schritt zu `randwert-ohne-fall` übernimmt der Architect.
 - **Neue Beobachtung:** `BEO-ALL/spec-satz-lockert-zusage-des-lastenhefts` (F-8: Ein Satz der Spezifikation nahm die
   `clientId` von der Zusage aus, die das Lastenheft für Zugangsdaten ohne Ausnahme nennt; erst w1 las gegen das
   Lastenheft und nahm ihn zurück). Die nächste vorhandene Klasse, `spezifikation-ueber-das-lastenheft-gebaut`, hat
