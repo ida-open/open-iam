@@ -38,10 +38,11 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 
 ## 2. Definition of Done
 
-- [ ] Wortlaut von `SEC-24` (e), `SPEC-501` Nr. 7 d) (über 1000 Verweise, Feld `references` fehlt) und der
-      Boundary-Zeile zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) („Entzug ohne
-      Erlaubnis“) deckt sich je Stelle mit der Zusage oder trägt den Vorbehalt; eine Änderung des Lastenhefts ist eine
-      eigene, reviewte Änderung (`harness/README.md` §Safety).
+- [ ] Wortlaut von `SEC-24` (e) deckt sich mit der Zusage. `SPEC-501` Nr. 7 d) (über 1000 Verweise, Feld `references`
+      fehlt) und die Boundary-Zeile zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
+      („Entzug ohne Erlaubnis“) brauchen eine Änderung des Lastenhefts mit Freigabe des Operators; sie liegen bei
+      `slice-126`, nicht in diesem Slice (eine Änderung des Lastenhefts ist eine eigene, reviewte Änderung,
+      `harness/README.md` §Safety).
 - [ ] Anwenderdoku `betrieb-rechte-im-ziel.md` Schritt 3 prüft das Hinzufügen eines Werts in der eigenen Basis;
       Pflichtfälle für `referenceSearchBaseDns` (öffnet in der Zielkonfiguration nichts, `SEC-83`, einzelner fehlender
       Schlüssel nach `SPEC-501`) und `accountRef` beim Entfernen allein nach Namen (`LDAP-E2E-013` gegen `SPEC-501`
