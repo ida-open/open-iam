@@ -78,15 +78,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: gemindert (Anforderung oder Kriterium mit Prüfung, bei
       Architektur-Wirkung mit ADR), hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung
       weiter offen in einem Folge-Slice.
-- [ ] Bedrohungsregister und Negativtests entsprechen dem Ausgang.
-- [ ] Anwenderdokumentation nennt die Betreiberpflichten, die der Ausgang verlangt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
+- [x] Bedrohungsregister und Negativtests entsprechen dem Ausgang.
+- [x] Anwenderdokumentation nennt die Betreiberpflichten, die der Ausgang verlangt.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -220,9 +220,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Minderung der Löschung durch eine Person widerspricht dem datierten Austritt aus führenden Quellen. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; die Minderung wird nicht gewählt, die Hinnahme steht als Zeile in
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) (`Proposed`) mit Trigger.
 - Zwei Punkte brauchen eine Entscheidung des Menschen und ein Lastenheft, das sie trägt (§3, A und B). —
-  **Ausgang:** bei Closure; Träger von A (Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter
+  **Ausgang:** weiter offen; Träger von A (Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter
   Identitäten) und B (`source.unlink`) nach der Entscheidung des Operators:
   [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
   Die Freigabe der Quellenkonfiguration zu `THR-043` ist hingenommen und gehört nicht dazu.
@@ -241,7 +242,58 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Plan, Entscheidung und Spezifikation sind vor dem Code geschnitten; es gibt keinen
+  Produktcode im Diff. Review ([Review](../../../reviews/2026-12-03-slice-009.md), w2) und Verifikation
+  ([Verifikation](../../../reviews/2026-12-03-slice-009-verifikation.md), w3, Stand `0335da1d`) liefen auf anderen
+  Maschinen als der Bau (w1). `make gates` ist im Closure-Lauf auf `a428180a` grün.
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-5 (3 MEDIUM, 2 LOW): drei Ausgänge für `THR-043` (Freigabe) in ADR, Register und Plan; ein
+    Beleg der Fälle, den `SEC-20` und `SEC-24` nicht führen; eine Betreiberpflicht, die auf ein Ereignis ohne Grund
+    verwies; ein Verweis zu weit; der Wortlaut „Zuordnung zweier Identitäten“. Eingearbeitet.
+  - Verifikation V-1 (MEDIUM): `slice-127` war als Träger genannt, ohne dass die Datei lag, und für `source.unlink`
+    stand keiner da; erledigt, `slice-127` in `open/` trägt A und B. V-2 bis V-4 und V-7 (LOW, INFO) sind im Plan
+    nachgezogen.
+  - **Offen geblieben:** (a) [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
+    [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) und
+    [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) sind `Proposed`;
+    die Annahme liegt beim Operator. Deshalb bleibt die erste DoD-Zeile offen: „hingenommen“ gilt erst mit der
+    Annahme, bis dahin stehen Spezifikation, Register und Anwenderdokumentation den ADRs voraus. Lehnt der Operator
+    ab, stehen die Grenzen ohne ADR dort. (b) A und B tragen
+    [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+    (Ausgang „weiter offen“).
+  - **Akzeptiertes Negativ, ohne Träger** (INFO, keine Lücke): V-5 und Review F-9 — „jedes Konto des Ziels“ in
+    `SPEC-365` Nr. 4 f) und `ziele-und-quellen.md` ist weiter als `SPEC-365` Nr. 2 und damit zu streng, nicht zu
+    mild. V-6 — der Dateiname von
+    [ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md)
+    trägt den alten Wortlaut „nicht-zugeordnete-identitaeten“ und bleibt (eine
+    Umbenennung bräche jeden Link, der Titel ist berichtigt); ein Satz in `autorisierung-einrichten.md` und eine
+    Historie-Zeile der Spezifikation (ein Protokoll, wird nicht geändert) tragen ihn noch. V-8 — zu `THR-027` gibt
+    es keinen Fall zur berechtigten Deaktivierung mit `LEFT`, und kein Gate liest die Betreiberpflicht; das ist die
+    Grenze der Hinnahme.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-009.md) (0 HIGH, 3 MEDIUM, 2 LOW, 4 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-009-verifikation.md) (0 HIGH, 1 MEDIUM, 3 LOW, 4 INFO). Die
+  Closure ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Nennt ein Plan
+  einen Träger für einen Ausgang „weiter offen“, liegt dessen Datei vor dem Handoff an die Verifikation; und schreibt
+  ein Plan „hingenommen“ in die Ausgangs-Spalte, solange die tragende ADR `Proposed` ist, steht der Vorbehalt der
+  Annahme in derselben Zeile (V-1, V-2). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-009.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-2)
+  - `BEO-ALL/zusage-ohne-prueffall` (F-3, V-8)
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-5, V-6)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-3, V-4, V-7)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (V-1, F-8)
+  - `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (F-6, V-2)
+  Funde ohne Klasse im Register, je einmal aufgetreten, keine neue Beobachtung angelegt: ein Ausgang für dieselbe
+  Kennung weicht an drei Orten ab (F-1); ein Verweis trägt weniger als der Satz (F-4).
+- **Folge-Slices:**
+  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md)
+  (A: Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter Identitäten; B: `source.unlink`).
+- **Carveouts:** keiner.
+- **Validation:** nicht nötig. Der Slice ändert Plan und Dokumente; ein Wert für End-Nutzer entsteht nicht.
+- **Risiken aus §6:** (1) Minderung gegen datierten Austritt: entfallen, die Hinnahme steht in
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md).
+  (2) Entscheidungen A und B: weiter offen, Träger slice-127.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
