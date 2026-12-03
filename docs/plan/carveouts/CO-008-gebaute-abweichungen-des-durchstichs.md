@@ -31,7 +31,8 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-107`](../planning/done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md),
 [`slice-110`](../planning/done/slice-110-kanonische-base64-form-im-freigabenachweis.md),
 [`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md),
-[`slice-116`](../planning/done/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md);
+[`slice-116`](../planning/done/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md),
+[`slice-118`](../planning/in-progress/slice-118-standard-rolle-ausserhalb-der-positivliste.md);
 Träger ohne Slice sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md) (`wave-002-ports`,
 `wave-005-iam`, `wave-006-adapter`).
 
@@ -188,3 +189,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-03 | R-6: Träger der Grenzen bei einem vorhandenen `account` ist `slice-125` statt der Zeile `wave-005-iam`; der Rest der Bedrohung ist offen, nicht akzeptiert (Berichtigung der Closure von `slice-114`, `modul-04-adrs.md` verlangt für „akzeptiert“ eine ADR) | [Nachtrag an `slice-114` §7](../planning/done/slice-114-nacharbeit-zu-konto-und-sollzustand.md) |
 | 2026-12-03 | R-34 aufgelöst, Rest als R-34b: `slice-083` schaltet die Rückrufprüfung im Trust-Manager des Keycloak-Ziels ein (`REQUIRE` ist die Voreinstellung; zurückgerufenes Zertifikat und nicht ermittelbarer Status enden `TRANSPORT_NOT_SECURED` vor dem Geheimnis, je rot unter Mutation, Verifikation V1 bis V9); die gestapelte OCSP-Antwort wertet die Plattform, kein Fall hält es. R-34b führt `OFF` am Konstruktor ohne den Weg nach `SPEC-267` Nr. 11 b) bis f), Träger `wave-006-adapter`. | [Verifikation](../../reviews/2026-12-03-slice-083-verifikation.md), [Review](../../reviews/2026-12-03-slice-083.md) F-3 |
 | 2026-12-03 | R-9 aufgelöst: `slice-051` liegt in `done/`; Positivliste, Nachweis, Entzugsvorgabe und abgewiesene Entzüge vergleichen nach `sameGrant` des Ziels (je rot unter Mutation, Verifikation V7 bis V9, V11, V12, V18). Die übrigen Punkte bleiben | [Verifikation von `slice-051`](../../reviews/2026-12-03-slice-051-verifikation.md) |
+| 2026-12-03 | R-30, Rest geschlossen: `slice-118` reicht dem Ziel keine Zuordnung außerhalb der Positivliste, weder zum Lesen noch zum Schreiben; die Standard-Rolle außerhalb endet nach den Entzügen mit `PRIVILEGE_EXCEEDED` (je rot unter Mutation, Verifikation M01, M02, M05, M06). Der Rest „Ausgang am Auftrag“ der Zeile R-30 ist damit erledigt; die Antwort des Connectors auf die Standard-Rolle in der Vorgabe hält kein Durchstich (Träger: Zeile `wave-006-adapter` der Roadmap). Die übrigen Punkte bleiben | [Verifikation von `slice-118`](../../reviews/2026-12-03-slice-118-verifikation.md) |
