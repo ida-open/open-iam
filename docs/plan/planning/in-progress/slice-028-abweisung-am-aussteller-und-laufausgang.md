@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`MR-004`](../../../../harness/conventions/MR-004-bedrohungsregister.md).
 
-**Berührte Spec-Stellen:** `SPEC-241` (geändert), `SPEC-300`, `SPEC-301`, `SPEC-352`, `SPEC-213`, Bedrohungsregister
+**Berührte Spec-Stellen:** `SPEC-241` (geändert), `PSEUDO-E2E-014` und `PSEUDO-E2E-017` (geändert),
+`SPEC-300`, `SPEC-301`, `SPEC-352`, `SPEC-213`, Bedrohungsregister
 (gelesen, nicht geändert, siehe §3);
 `ARC-056`, `ARC-082`.
 
@@ -134,15 +135,31 @@ Treffer zu `REKEY_VAULT`),
 nur dem Titel nach (Muster der Hinnahme).
 
 **Nummernblock dieses Slice:** `THR-090` bis `THR-094`, `SEC-111` bis `SEC-115`, `E2E-056` bis `E2E-058`,
-ADR-Vorschläge ADR 0087 und ADR 0088; keine Nummer ist vergeben, weil der Architect zuerst entscheidet.
+ADR-Vorschlag ADR 0087; keine Nummer ist vergeben, weil die Spec-Änderung zum Wachstum nach der Freigabe des
+Lastenhefts folgt (siehe Tabelle). ADR 0088 entfällt.
 
 **Ausgang je Finding** (Stand dieser Fortschreibung):
 
 | Finding | Ausgang | Träger | Zustand |
 |---|---|---|---|
 | NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commit `fe2cc105` |
-| NS2-M-2 | gemindert, wartet auf das Lastenheft | Satz in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) | **nicht umgesetzt:** verlangt eine Änderung des Lastenhefts (Option 1 unten) |
-| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | offen, bis der Architect eine der Optionen wählt | dieser Slice (`in-progress`); kein neuer Slice | **nicht umgesetzt:** Register und Spec bleiben unverändert (Anweisung: Entscheidung vor der Spec-Änderung) |
+| NS2-M-2 | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) | Klausel in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Option 1, Entscheidung des Architects 2026-12-03) | **nicht umgesetzt:** wartet auf die Freigabe des Operators für die Lastenheft-Änderung |
+| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) | Obergrenze je Aussteller und Fenster (Option 1, Entscheidung des Architects 2026-12-03); die Spec-Änderung (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087, Werte von N und Fenster) folgt nach der Freigabe in einem eigenen Lauf | **nicht umgesetzt:** Register und Spec bleiben unverändert |
+
+**Entscheidung des Architects (2026-12-03):** NS2-M-2: Option 1. Wachstum: Option 1 für beide Wege (je Aussteller und
+Zeitfenster bis N einzeln, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik; N und
+Fenster sind Konfigurationswerte der Spezifikation, Vorschlag 1 Stunde und N = 100, gesetzt nach der Freigabe). Beides
+ändert das Lastenheft und liegt in
+[`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md);
+dort steht die Freigabe als Start-Trigger. Eine ADR für den
+Zwischenzustand von NS2-M-3 (Vorschlag ADR 0088) entfällt: Die Festlegung in `SPEC-241` Nr. 2 b) genügt als
+Spec-Festlegung.
+
+**Abweichung von `SPEC-004` b) (NS2-M-3):** Die Rückführung von `attempts` weicht für den Lauf `REKEY_VAULT` von
+`SPEC-004` b) ab, wonach jede Übernahme einen Versuch zählt; `SPEC-241` Nr. 2 b) trägt die Ausnahme (die Stelle nennt
+`SPEC-004` b) nicht beim Namen; das Nachziehen dort entscheidet der Architect). **Benannte Grenze:** Ein Lauf darf
+unbegrenzt `PENDING` bleiben, wenn keine Instanz je umstellt; der Auflösungs-Trigger ist „ein Betreiber meldet
+stehendes `processed`“, und die Anwenderdokumentation (`docs/user/pseudonymisierung.md`) weist darauf hin.
 
 Beide Wachstumswege sind **ein** Mechanismus (eine Kette, ein Kettenkopf, ein Ereignis je Abweisung); ein Ausgang
 „akzeptiert" per ADR trägt nicht, weil die Kette ohne Grenze wächst (§1).
@@ -208,10 +225,8 @@ die zwei Wege und lässt Spuren aus der Kette.
 `SPEC-123` (Aktion des Sammelereignisses), dazu Lastenheft. **ADR-Vorschläge** (der Architect schreibt sie): ADR 0087
 — Obergrenze der Ereignisse für Abweisungen am Aussteller und gegen nicht vorhandene Mandanten (Schärft `SPEC-352`,
 `ARC-056`; Bezug [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
-Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar); ADR 0088 — der Zwischenzustand der
-Schlüsselumstellung zählt nicht als Fehlversuch (Schärft `SPEC-241`; Bezug
-[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute); Trigger: ein
-Lauf bleibt länger als das Zehnfache von `PSEUDONYM_KEY_CHECK_INTERVAL` ohne umgestellte Instanz `PENDING`).
+Trigger: ein Betreiber meldet den Verlust des Principals oberhalb N als untragbar). ADR 0088 (Zwischenzustand der
+Schlüsselumstellung) entfällt.
 
 **Gegenbeispiel zu NS2-M-3:** Eine Umsetzung, die einen Versuch auf der Instanz mit dem früheren Schlüssel zählt,
 lässt `PSEUDO-E2E-017` (g) nach der achten Übernahme in `QUARANTINED` enden und damit rot. Gesehen wurde das nicht:
@@ -248,7 +263,13 @@ dasteht.
 
 - Eine Begrenzung der Ereignisse zu NS2-M-1 verliert Nachweise von Zugriffsversuchen, die
   [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) zusagt. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen, Träger
+  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+- NS2-M-2 und die zwei Wachstumswege (NS2-M-1) hängen an der Lastenheft-Änderung. — **Ausgang:** weiter offen,
+  Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+- NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze, Trigger „ein Betreiber meldet
+  stehendes `processed`“). — **Ausgang:** gemindert durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die
+  Grenze bleibt benannt.
 
 ## 7. Closure-Notiz
 
