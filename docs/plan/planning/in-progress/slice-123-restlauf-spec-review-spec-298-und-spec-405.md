@@ -16,7 +16,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [SPEC-403](../../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) Nr. 2 bis Nr. 4
 (geändert, die Seiten der Liste, die Vorschau ohne Vermerk und der fehlende Digest, die `SPEC-405` trägt) ·
 Verweise auf `SPEC-298` in `SPEC-187`, `SPEC-254` Nr. 3, `SPEC-283` Nr. 2 und in zwei Zeilen von §Transportabsicherung
-und Testmatrix (geändert) · Register `THR-082`, `THR-083`, `SEC-102`, `E2E-054` (neu).
+und Testmatrix (geändert) · Register `THR-082`, `THR-083`, `SEC-102`, `SEC-110`, `E2E-054` (neu).
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-123`)
 
@@ -68,7 +68,7 @@ einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwur
 | `spec/specification.md` · `SPEC-298` | update | Nr. 2 bis Nr. 5 nennen die Bedingung der Aussage („ohne Adapter“ nur ohne Broker bzw. mit gleichem Adapter aller Prozesse; Konformität eines eigenen Adapters, die Fixtures prüfen Schema, DDL und Ablageort nicht); neu Nr. 6 (übrige Adapter), damit der Satz der Modulmatrix, `SPEC-298` lege das Produkt je Adapter fest, trägt |
 | `spec/specification.md` · `SPEC-187`, `SPEC-254` Nr. 3, `SPEC-283` Nr. 2, Transportabsicherung, Testmatrix | update | Verweise auf `SPEC-298` für Aussagen, die dort nicht stehen (drei Broker, mTLS am Broker, Bestückung der weiteren Komposition, „gilt, sobald“), auf den tragenden Abschnitt gesetzt |
 | `spec/specification.md` · `SPEC-403` Nr. 2 a), Nr. 3, Nr. 4 und die Zeile `SPEC-405` | update | Seiten der Liste (Ordnung, `cursor`, `limit`, nichts Unlesbares), Vorschau ohne Vermerk, fehlender `previewDigest` als Formfehler, `Cache-Control: no-store` an jeder Antwort des REST-Driving-Adapters (`SPEC-129`) |
-| `spec/specification.md` · Register | update | `THR-082` (Hinnahme, `Hoch`), `THR-083` (gemindert, `Hoch`), `SEC-102`, `E2E-054`, Zeilen der Rückverfolgbarkeit zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Historie |
+| `spec/specification.md` · Register | update | `THR-082` (Hinnahme, `Hoch`), `THR-083` (gemindert, `Hoch`), `SEC-102`, `SEC-110`, `E2E-054`, Zeilen der Rückverfolgbarkeit zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), Historie |
 | `spec/architecture.md` · Betriebsmodelle | update | Spalte „ohne Adapter“ nennt die Bedingung „Installation ohne Broker“ |
 | `docs/plan/adr/0086-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Proposed`) zu `THR-082` mit vier Alternativen, herstellbarem Aufbau und Trigger; Index |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/autorisierung-einrichten.md` | update | Ist-Zustand: was die Vertragsfälle nicht prüfen; Seiten, Fehler und Köpfe der unbestimmten Werte |
@@ -76,10 +76,10 @@ einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwur
 | `docs/plan/planning/done/wave-009-spec-review-results.md` | update | Nachtrag zum Stand beider Abschnitte |
 
 **Nummernblock:** die ADR `0086` (siehe §6), `THR-082` bis `THR-089`, `SEC-102` bis `SEC-110`, `E2E-054` und
-`E2E-055`; vergeben sind die ADR `0086`, `THR-082`, `THR-083`, `SEC-102`, `E2E-054`. Am Stand `514b4e60` von `main`
-waren sie frei: Das Register führt `THR-079`, dann `THR-090` (`THR-080` und `THR-081` stehen im Register der
-Lieferkette), `SEC-101`, dann `SEC-111`, `E2E-053` als letzte Zeile, der Index der ADRs `0085`, dann `0087`. `E2E-053`
-war schon vergeben; der Block beginnt deshalb bei `E2E-054`.
+`E2E-055`; vergeben sind die ADR `0086`, `THR-082`, `THR-083`, `SEC-102`, `SEC-110` (`SEC-103` hat ein anderer Slice
+belegt), `E2E-054`. Am Stand `514b4e60` von `main` waren sie frei: Das Register führt `THR-079`, dann `THR-090`
+(`THR-080` und `THR-081` stehen im Register der Lieferkette), `SEC-101`, dann `SEC-111`, `E2E-053` als letzte Zeile,
+der Index der ADRs `0085`, dann `0087`. `E2E-053` war schon vergeben; der Block beginnt deshalb bei `E2E-054`.
 
 ## 4. Trigger
 
@@ -154,13 +154,24 @@ DoD vollständig und `make gates` ist grün.
   waren offen. — **Ausgang:** entfallen; Träger: `SPEC-403` Nr. 2 a), Nr. 3 und Nr. 4, geprüft von `E2E-054`.
 - Antwort der Vorschau und Seiten der Liste verraten oder legen ab, was die Person nicht sehen oder behalten darf
   (`THR-083`). Die Stufe `Hoch` folgt aus der Offenlegung wie bei `THR-048` (Existenz und Werte über Listen und
-  Fehlercodes). — **Ausgang:** gemindert; Träger: `SEC-102` und `E2E-054` (Aufbau: Vermerke an O1 bis O5, Leserecht
-  der Person auf O2 und O4; Gegenprobe: dieselbe Person an O1 und an einer unbekannten Kennung, beide `ACCESS_DENIED`;
-  die Köpfe der Antwort der Vorschau und von `GET /v1/objects/{id}`). Rest: ein Zwischenspeicher oder Client, der
-  `no-store` missachtet bzw. den Wert ablegt (Register: „Nicht verhindert“).
+  Fehlercodes). — **Ausgang:** gemindert; Träger: `SEC-102`, `SEC-110` und `E2E-054` (Aufbau: Vermerke an O1 bis O5,
+  Leserecht der Person auf O2 und O4; Gegenprobe: dieselbe Person an O1 und an einer unbekannten Kennung, beide
+  `ACCESS_DENIED`; `SEC-110` zählt `no-store` über jede Route des Adapters mit einer Gegenprobe). Die geprüfte
+  Gegenmaßnahme deckt die Hoch-Zeile nach
+  [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates). Was ein Client oder
+  Zwischenspeicher mit der Antwort tut, ist eine Grenze der Zusage, die das Framework nicht prüft (wie `THR-048`: „ob
+  ein Aufrufer das beachtet, prüft das Framework nicht“); sie ist keine Hinnahme und braucht keine Risikoakzeptanz.
 - Keine Antwort der Schnittstelle außer der Vorschau trug eine Cache-Regel, auch nicht `GET /v1/objects/{id}` mit
   Attributwerten. — **Ausgang:** entfallen; Träger: `SPEC-129` (jede Antwort des REST-Driving-Adapters trägt
   `Cache-Control: no-store`), geprüft von `SEC-102` und `E2E-054`; das ersetzt das akzeptierte Negativ.
+- `Cache-Control: no-store` an jeder Antwort des REST-Driving-Adapters (`SPEC-129`): Das Lastenheft sagt nichts zu
+  Zwischenspeichern der Antworten; die Regel ist eine technische Festlegung, die die Zusagen zu Berechtigungsisolation
+  und Offenlegung ([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)) schützt. Ob das
+  Präzisierung oder Erweiterung ist, ist eine Lesart-Frage. — **Ausgang:** weiter offen; Träger: die Entscheidung des
+Operators zur Lesart-Frage `LF-123-2` (Wortlaut: Tragen die Berechtigungsisolation oder die Offenlegung der
+Berechtigungen die Regel, dass keine Antwort des REST-Adapters zwischengespeichert wird, oder ist sie eine
+Erweiterung?). Trigger: die Antwort des Operators; ist sie eine Erweiterung, folgt ein Slice der Lastenheft-Änderung
+ab `slice-134` oder die Regel entfällt. Bis dahin gilt die Regel als Technik und wird von `SEC-110` gehalten.
 - Das Glossar des Lastenhefts nennt als IAM-Anwendungsfall das Bestätigen eines unbestimmten Werts
   ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l)) nicht;
   [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) prüft ihn
