@@ -123,6 +123,31 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   Draft-Änderung — **Ausgang:** bei Closure; die Rückführung nach `open` in §4 ist der Weg.
 - Die Bedrohungen selbst (`THR-043` Neuanlage, Entknüpfen der eigenen Identität) stehen in `slice-009` §3 mit dem
   Ausgang „offen, Träger dieser Slice“ und im Register; sie sind kein Risiko dieses Slice.
+- **Lesart-Frage `LF-127-1` an den Operator:** Das Glossar „Sperrvermerk“ sagt unbedingt, der Vermerk verhindere
+  Neuanlage und Verknüpfung durch einen Lauf;
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
+  i) sagt seit 0.96.0, er sperre allein Datensätze, deren Korrelationsmerkmal er trifft. Dazu fehlt ein Kriterium zur
+  Begrenzung (ein Datensatz ohne Treffer wird nicht als gesperrt abgewiesen); der Vorschlag nennt keins.
+  **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein
+  Slice der Lastenheft-Änderung ab `slice-148`.
+- **Lesart-Frage `LF-127-2` an den Operator:** Das Negativ-Kriterium zu
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
+  j) deckt nur den unmittelbaren Principal;
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
+  k) vergleicht über die Person, ein zweiter Principal derselben Person oder eine andere Person, die dieselbe Identität
+  entknüpft, ist nicht benannt. Zwei Stellen weichen vom Vorschlag („Entknüpfen einer Identität der eigenen Person wird
+  abgewiesen“) ab: der Satz im Fließtext von j) mit dem Verweis auf k) und im Kriterium die Zutaten „eindeutige
+  Fehlerkennung“ und „auditiert“. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort
+  des Operators, dann folgt ein Slice der Lastenheft-Änderung ab `slice-148`.
+- **Lesart-Frage `LF-127-3` an den Operator:** Das Entfernen einer Quelle beendet die eigene Verknüpfung ohne
+  Selbstausschluss, und das Anlegen einer Quelle mit anderem Korrelationsmerkmal legt eine gelöschte Identität neu an;
+  `THR-043` bleibt dazu „offen, Entscheidung des Operators“, ohne ADR und ohne Slice. **Ausgang:** weiter offen;
+  Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein Slice der
+  Lastenheft-Änderung ab `slice-148`.
+- **Folge `LF-127-4`, Spezifikations-Nachzug:** `SPEC-361` Nr. 6 (die Grenze zu `source.unlink` widerspricht B1),
+  `SPEC-362` Nr. 4 a), `SPEC-348` Nr. 8 (Vergleichsstelle zum Entknüpfen), `SPEC-356` Nr. 3 f) (Sperrvermerke, A1),
+  `SEC-43` (Pflichtfälle) und `THR-043` (Ausgang). **Ausgang:** weiter offen; Träger: Spezifikations-Nachzug nach der
+  Antwort des Operators, keine Slice-Datei; Trigger: Entscheidung des Operators zu `LF-127-1` bis `LF-127-3`.
 
 ## 7. Closure-Notiz
 
