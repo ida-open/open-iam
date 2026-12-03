@@ -156,9 +156,10 @@ an.
    `PSEUDONYMIZATION_UNAVAILABLE`, zählt das aber nicht als Fehlversuch: Sie gibt die Gruppe frei, der Lauf geht aus
    `RUNNING` zurück auf `PENDING` und kommt nicht in `QUARANTINED`, bis eine umgestellte Instanz ihn fortsetzt. Steht
    `processed` eines Laufs still, stellen Sie die übrigen Instanzen um: Nennt nie eine Instanz den neuen Schlüssel als
-   aktiven, bleibt der Lauf unbegrenzt `PENDING`; das Framework quarantäniert ihn nicht und meldet es nicht. Fehlt ein
-   gebrauchter Schlüssel einer Instanz in `keys` (auch wenn sie den neuen nicht als aktiven nennt), oder fällt der
-   Tresor aus, zählt jeder Versuch, und nach `MAX_RECALC_ATTEMPTS` (8) steht der Lauf in `QUARANTINED`.
+   aktiven, bleibt der Lauf unbegrenzt `PENDING`; das Framework quarantäniert ihn nicht und meldet es nicht, das
+   stehende `processed` ist das einzige Signal. Fehlt ein gebrauchter Schlüssel einer Instanz in `keys` (auch wenn sie
+   den neuen nicht als aktiven nennt), oder fällt der Tresor aus, zählt jeder Versuch, und nach `MAX_RECALC_ATTEMPTS`
+   (8) steht der Lauf in `QUARANTINED`.
 4. **Stabile** Pseudonyme unter einem neuen Schlüssel entstehen nur in Mutationen, die den Wert setzen; bestehende
    bleiben unter dem alten Schlüssel gültig, solange er lesbar ist.
 5. **Vernichten:** **Den alten Tresorschlüssel behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen Sie
