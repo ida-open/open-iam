@@ -161,10 +161,14 @@ an.
    bleiben unter dem alten Schlüssel gültig, solange er lesbar ist.
 5. **Vernichten:** **Den alten Tresorschlüssel behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen Sie
    ihn erst, wenn das Framework den Wechsel erfasst hat und für jedes rückführbare Attribut ein seit dieser Erfassung
-   entstandener Lauf `REKEY_VAULT` `COMPLETED` ist, keiner davon offen oder in `QUARANTINED`. Wann das Framework den
-   Wechsel erfasst hat, können Sie derzeit über keinen Port feststellen; der Zeitpunkt Ihrer Aktivierung und `startedAt`
-   eines Laufs belegen es nicht. **Vernichten Sie ihn früher, können noch Einträge unter ihm liegen, deren Klartext Sie
-   dann unwiederbringlich verlieren.** Einen kompromittierten Schlüssel melden Sie als kompromittiert
+   entstandener Lauf `REKEY_VAULT` `COMPLETED` ist, keiner davon offen oder in `QUARANTINED`. Den Wechsel lesen Sie am
+   Lauf ab: `sealKeyId` nennt den Tresorschlüssel, den das Framework beim Anlegen des Laufs als erfassten führte. Ein
+   Lauf zählt nur, wenn sein `sealKeyId` **nicht** der alte Schlüssel ist; ein Lauf mit dem alten, auch ein
+   abgeschlossener, entstand vor dem Wechsel und belegt ihn nicht. Der Zeitpunkt Ihrer Aktivierung und `startedAt`
+   belegen den Wechsel ebenfalls nicht. Fehlt für ein rückführbares Attribut ein solcher Lauf, ist der Wechsel für
+   dieses Attribut nicht erfasst, und Sie vernichten nichts. Das Framework verhindert die Vernichtung nicht: Sie
+   geschieht in Ihrer Schlüsselverwahrung. **Vernichten Sie ihn früher, können noch Einträge unter ihm liegen, deren
+   Klartext Sie dann unwiederbringlich verlieren.** Einen kompromittierten Schlüssel melden Sie als kompromittiert
    (`compromisedFrom`) und behalten ihn: Sobald das Framework das erfasst hat, legt es nichts mehr unter ihm ab, und er
    öffnet nur noch im Lauf `REKEY_VAULT`. Führt das geltende Release ein Attribut nicht mehr als rückführbar, stellt
    kein Lauf dessen Einträge um: Mit dem Schlüssel verlieren Sie ihre Rückführung.
@@ -205,7 +209,9 @@ mandantenweit. Der Port `PseudonymizationRunPort` ist auch ohne Identitätsverwa
 **Schritte:**
 
 1. Listen Sie die Läufe (`list`, aufsteigend nach `runId`, seitenweise mit `cursor` und `limit`) oder lesen Sie einen
-   (`read`). Je Lauf stehen `runId`, `kind`, `typeId`, `attributeId`, `status`, `processed`, `total` und `startedAt`.
+   (`read`). Je Lauf stehen `runId`, `kind`, `typeId`, `attributeId`, `status`, `processed`, `total` und `startedAt`,
+   bei `REKEY_VAULT` außerdem `sealKeyId`, der Tresorschlüssel, den die Erfassung beim Anlegen des Laufs führte
+   ([Vernichten](#einen-schlüssel-wechseln-oder-vernichten), Schritt 5).
 2. Beheben Sie die Ursache der Quarantäne.
 3. Rufen Sie `resume(runId, commandId)` auf. Der Lauf geht auf `PENDING`, die Versuche beginnen neu, und er setzt dort
    fort, wo er stand.
