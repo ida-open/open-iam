@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 (`2026-11-30-slice-013-nachschau-2.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`)) haben
 einen Ausgang: NS2-M-3 in der Spezifikation; NS2-M-2 und die Kette der Installation als Lastenheft-Entscheidung des
 Operators bei
-[`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Optionen
+[`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Optionen
 und Empfehlung dort).
 
 **Szenarien je Finding:**
@@ -60,7 +60,7 @@ und Empfehlung dort).
   Die Entscheidung der Minderung (Aggregation, Begrenzung, Aufbewahrung nach
   [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) trifft der Architect nach
   dem Bericht (2026-12-03: Option 1); die Lastenheft-Änderung trägt
-  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Eine
+  [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Eine
   Hinnahme per ADR trägt nicht, weil die Kette ohne Grenze wächst.
 - **NS2-M-2, abschließende Ausnahmeliste.** Das Lastenheft führt abschließend, welche Aufrufe eines Driving Ports ohne
   Mandantenkontext in Eingabe und Sicherheitskontext sind. Ein Driving Adapter erfasst eine Abweisung über
@@ -89,16 +89,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Ausgang je Bedrohung der Klasse „Kette wächst ohne Grenze“ (NS2-M-1): Der Plan (§3) führt jede mit dem Ausgang
       „offen“ und dem Träger
-      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
       b). Eintrag im Bedrohungsregister und Lastenheft-Gleichstand zu den Wachstumswegen: weiter offen, Träger
-      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+      [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
       **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht Register und Lastenheft.
 - [x] NS2-M-2: Der Plan (§3) führt die Ausnahmeliste von
       [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und die
       Verträge mit dem Ausgang „offen“ und dem Träger
-      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
+      [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt
       a). Lastenheft-Gleichstand: weiter offen, Träger
-      [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+      [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
       **Eingeschränkt:** gebaut ist der Plan mit Ausgang und Träger, nicht die Lastenheft-Änderung.
 - [x] NS2-M-3: Spezifikation und Anleitung nennen, was ein Versuch auf einer noch nicht umgestellten Instanz für den
       Lauf bedeutet, mit Pflichtfall.
@@ -160,14 +160,14 @@ Lastenhefts folgt (siehe Tabelle).
 | Finding | Ausgang | Träger | Zustand |
 |---|---|---|---|
 | NS2-M-3 | gemindert | `SPEC-241` Nr. 2 b), `PSEUDO-E2E-014`, `PSEUDO-E2E-017` (g), `docs/user/pseudonymisierung.md` | umgesetzt, Spec-Commits `fe2cc105` und `98b8c2f5` |
-| NS2-M-2 | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt a) | Klausel in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Option 1, Entscheidung des Architects 2026-12-03) | **nicht umgesetzt:** wartet auf die Freigabe des Operators für die Lastenheft-Änderung |
-| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | weiter offen, Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt b) | Obergrenze je Aussteller und Fenster (Option 1, Entscheidung des Architects 2026-12-03); die Spec-Änderung (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087, Werte von N und Fenster) folgt nach der Freigabe in einem eigenen Lauf | **nicht umgesetzt:** Register und Spec bleiben unverändert |
+| NS2-M-2 | weiter offen, Träger [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt a) | Klausel in der Ausnahmeliste von [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Option 1, Entscheidung des Architects 2026-12-03) | **nicht umgesetzt:** wartet auf die Freigabe des Operators für die Lastenheft-Änderung |
+| NS2-M-1 (Aussteller) und Klasse NS2-M-1 (Mandantenverwaltung gegen nicht vorhandenen Mandanten) | weiter offen, Träger [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) (Punkt b) | Obergrenze je Aussteller und Fenster (Option 1, Entscheidung des Architects 2026-12-03); die Spec-Änderung (Register `THR-090`, `THR-091`, `SEC-111` bis `SEC-113`, `E2E-056`, ADR 0087, Werte von N und Fenster) folgt nach der Freigabe in einem eigenen Lauf | **nicht umgesetzt:** Register und Spec bleiben unverändert |
 
 **Entscheidung des Architects (2026-12-03):** NS2-M-2: Option 1. Wachstum: Option 1 für beide Wege (je Aussteller und
 Zeitfenster bis N einzeln, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik; N und
 Fenster sind Konfigurationswerte der Spezifikation, Vorschlag 1 Stunde und N = 100, gesetzt nach der Freigabe). Beides
 ändert das Lastenheft und liegt in
-[`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md);
+[`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md);
 dort steht die Freigabe als Start-Trigger. Für den
 Zwischenzustand von NS2-M-3 gibt es keine ADR: Die Festlegung in `SPEC-241` Nr. 2 b) genügt als Spec-Festlegung.
 
@@ -303,9 +303,9 @@ dasteht.
 - Eine Begrenzung der Ereignisse zu NS2-M-1 verliert Nachweise von Zugriffsversuchen, die
   [`LH-FA-36`](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) zusagt. —
   **Ausgang:** weiter offen, Träger
-  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+  [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-2 und die zwei Wachstumswege (NS2-M-1) hängen an der Lastenheft-Änderung. — **Ausgang:** weiter offen,
-  Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+  Träger [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
 - NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze). — **Ausgang:** gemindert
   durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die Grenze bleibt benannt, ihr Trigger „ein Betreiber
   meldet stehendes `processed` bei `REKEY_VAULT`“ steht in der Zeile `wave-005-iam` der
@@ -332,7 +332,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 - **Was hat funktioniert:** Der Slice liefert allein Spezifikation, Fälle und Anleitung; es gibt keinen Produktcode im
   Diff. Der Architect hat die zwei Optionen zur Lastenheft-Änderung vor der Closure entschieden (Option 1), der
-  Träger [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+  Träger [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
   liegt in `open/`. Review ([Review](../../../reviews/2026-12-03-slice-028.md), w2, Stand `04caecba`) und Verifikation
   ([Verifikation](../../../reviews/2026-12-03-slice-028-verifikation.md), w3, Stand `f8e4fe89`) liefen auf anderen
   Maschinen als der Bau (w1). Spec-Commits `fe2cc105`, `98b8c2f5`, `859a4d26`; `make gates` ist im Closure-Arbeitsbaum
@@ -350,7 +350,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     der Roadmap.
   - **Weiter offen:** NS2-M-2 und die zwei Wachstumswege (NS2-M-1, Klasse): Register, Lastenheft und Spezifikation
     zum Wachstum warten auf die Freigabe der Lastenheft-Änderung durch den Operator; Träger
-    [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Deshalb
+    [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md). Deshalb
     sind die DoD-Zeilen 1 und 2 eingeschränkt gesetzt: gebaut sind Plan, Ausgang und Träger.
   - **Benannte Grenzen mit Trigger, keine Bedrohungsausgänge, keine ADR:** Dauer-Nichtnennen (Lauf bleibt `PENDING`)
     und Providerfehler/Siegelungsgrenze zählen als Versuch; Trigger: ein Betreiber meldet stehendes `processed` bei
@@ -359,7 +359,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Verifikation](../../../reviews/2026-12-03-slice-028-verifikation.md) (0 HIGH, 1 MEDIUM, 3 LOW, 6 INFO). Die
   Closure ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt.
 - **Folge-Slices:**
-  [`slice-129`](../open/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
+  [`slice-129`](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md).
   **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; der Slice ändert Spezifikation und Anleitung,
   ein Wert für End-Nutzer entsteht erst mit dem Code.
 - **Risiken aus §6:** (1) Verlust von Nachweisen durch eine Begrenzung: weiter offen, Träger `slice-129`. (2)

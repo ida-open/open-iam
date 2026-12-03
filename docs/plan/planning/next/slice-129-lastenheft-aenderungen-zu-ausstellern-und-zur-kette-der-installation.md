@@ -26,7 +26,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 Abweisung am Aussteller zur abschließenden Ausnahmeliste passt (NS2-M-2) und wie die Kette der Installation gegen
 unbegrenztes Wachstum durch Abweisungen gebremst wird (NS2-M-1 und seine Klasse); dazu die Entscheidung des Menschen
 zur Obergrenze der Fehlerrate der Lastmessung (Träger-Punkt von
-[slice-097](slice-097-obergrenze-der-fehlerrate-der-lastmessung.md)). Alles ist eine Änderung des
+[slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md)). Alles ist eine Änderung des
 Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der
 Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Die Bedrohungen selbst stehen in
 `slice-028` §3 mit dem Ausgang „offen, Träger dieser Slice“; sie sind kein Risiko dieses Slice.
@@ -74,7 +74,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
    nennt weder eine Grenze noch schließt es sie aus: Fehler zählen mit ihrer Dauer in die Perzentile, die Fehlerrate
    steht nur im Ergebnisprotokoll, und das Gate besteht auch einen Lauf, in dem jede Anfrage schnell scheitert. Eine
    Grenze ist eine Zusage mehr; die Entscheidung trifft der Operator, Befund und Herkunft stehen in
-   [slice-097](slice-097-obergrenze-der-fehlerrate-der-lastmessung.md) §1 und §6. Optionen:
+   [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md) §1 und §6. Optionen:
    - 1: keine Grenze. Keine Lastenheft-Änderung, der Punkt entfällt hier; eine ADR „akzeptiert“ mit
      Re-Evaluierungs-Trigger trägt die Hinnahme, die Spezifikation sagt es in `SPEC-203` Nr. 1, ein Pflichtfall belegt
      es (alles in `slice-097`). Preis: Das Gate besteht den Lauf, in dem jede Anfrage schnell scheitert.
@@ -98,7 +98,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
   folgt **nach** der Freigabe in einem eigenen Lauf.
 - Die Spec-Folge zur Fehlerrate (`SPEC-203` Nr. 1, Pflichtfall `PERF-GATE` bei Option 2 beziehungsweise der Satz bei
   Option 1) — die Spezifikation präzisiert das Lastenheft und greift ihm nicht vor; sie folgt **nach** dem Lastenheft
-  im Lauf von [slice-097](slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
+  im Lauf von [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
 - Lastenheft-Umfang über die drei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe des Operators.
 
 ## 2. Definition of Done
@@ -177,7 +177,7 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - Die Obergrenze der Fehlerrate (c) ist eine Zusage über die Zielwerte von
   [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)
   hinaus; die Zahl steht aus. — **Ausgang:** weiter offen bis zur Entscheidung des Operators; Träger dieser Punkt,
-  die Spec-Folge trägt [slice-097](slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
+  die Spec-Folge trägt [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
 - Die Nummern des Wachstums verschieben sich gegenüber `slice-028` (siehe §3, Nummern); der Lauf der Spec-Änderung
   prüft sie vor dem Vergeben gegen den Bestand. — **Ausgang:** bei Closure.
 
