@@ -122,7 +122,7 @@ Zu Ereignissen ohne Messaging-Adapter:
 | **A — Zustellung im Prozess aus der Outbox (gewählt)** | Verbraucher und wartende Instanzen arbeiten ohne Broker mit derselben Hülle; Zeilen werden versandt und entfallen | Ein weiterer Zustellweg mit eigenen Fällen; Verbraucher werden je Bindung verschieden angebunden |
 | B — Ohne Broker keine Zustellung | Nichts zu bauen | Wartende Instanzen und Verbraucher erhalten nichts, und die Outbox wächst |
 | C — Messaging-Adapter für jede Zustellung verlangen | Ein Zustellweg | Widerspricht dem Betrieb ohne Broker nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
-| D — Verbraucher im Prozess auch neben dem Broker | Gleiche Anmeldung in jeder Bindung | Zwei Zustellwege zugleich, deren Quittungen den Versand abschließen müssten |
+| D — Verbraucher im Prozess auch neben dem Broker | Gleiche Anmeldung in jeder Bindung | Zwei Zustellwege zugleich, deren Quittungen den Versand abschließen müssten; ein Verbraucher neben dem Broker läuft allein über den Broker und ohne Einfluss auf den Versand, wenn die Komposition ihn ausdrücklich erklärt ([ADR-0082](0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md)) |
 
 Zu einem Prozess ohne Messaging-Adapter in einer Installation mit Broker:
 
@@ -190,3 +190,4 @@ Kafka und NATS.
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-03 | Nachzug, weiter Proposed: Weg zurück zur Zustellung im Prozess nach [ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) | — |
+| 2026-12-03 | Nachzug, weiter Proposed: Verbraucher neben dem Broker nur mit ausdrücklicher Erklärung nach [ADR-0082](0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) | — |
