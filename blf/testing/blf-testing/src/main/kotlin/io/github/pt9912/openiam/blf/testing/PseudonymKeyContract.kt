@@ -50,6 +50,7 @@ object PseudonymKeyContract {
         ContractCase("PKP-CT-02", ::refusesAKeyOfAnotherTenant),
         ContractCase("PKP-CT-03", ::failsWhenTheCustodyIsUnreachable),
         ContractCase("PKP-CT-04", ::destroysOneTenantOnly),
+        ContractCase("PKP-CT-05", ::namesNoActiveKeyAndNoUnknownState),
         ContractCase("ISO-01", ::resolvesTheKeyIdPerTenant),
     )
 
@@ -119,7 +120,7 @@ object PseudonymKeyContract {
         provision(B, "mac-b", "vault-b")
         val sealed = provider.seal(A, "vault-a", bytes("klartext"), aad)
         oracle("mac-a" !in byId(B) && "vault-a" !in byId(B)) { "keys von B nennt einen Schlüssel von A" }
-        expectNotFound("keyState(B, mac-a)") { provider.keyState(B, "mac-a") }
+        expectFailure("keyState(B, mac-a)") { provider.keyState(B, "mac-a") }
         expectFailure("mac(B, mac-a)") { provider.mac(B, "mac-a", bytes("eingabe")) }
         expectFailure("seal(B, vault-a)") { provider.seal(B, "vault-a", bytes("klartext"), aad) }
         expectFailure("open(B, vault-a)") { provider.open(B, "vault-a", sealed, aad) }
@@ -173,12 +174,47 @@ object PseudonymKeyContract {
         custody.introduce(B, "only-b", KeyPurpose.MAC, 256, start)
         oracle(byId(A).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(A).keys}" }
         oracle(byId(B).keys == setOf("shared", "only-b")) { "keys von B nennt ${byId(B).keys}" }
-        oracle(provider.keyState(A, "shared")?.bits == 256) { "keyState(A, shared) nennt nicht den Schlüssel von A" }
-        oracle(provider.keyState(B, "shared")?.bits == 384) { "keyState(B, shared) nennt nicht den Schlüssel von B" }
-        expectNotFound("keyState(A, only-b)") { provider.keyState(A, "only-b") }
+        oracle(provider.keyState(A, "shared").bits == 256) { "keyState(A, shared) nennt nicht den Schlüssel von A" }
+        oracle(provider.keyState(B, "shared").bits == 384) { "keyState(B, shared) nennt nicht den Schlüssel von B" }
+        expectFailure("keyState(A, only-b)") { provider.keyState(A, "only-b") }
         val input = bytes("eingabe")
         oracle(!provider.mac(A, "shared", input).contentEquals(provider.mac(B, "shared", input))) {
             "dieselbe keyId bildet in A und B denselben MAC"
         }
+    }
+
+    /**
+     * `activeKeyId` für einen Zweck ohne aktiven Schlüssel (widerrufen, kompromittiert oder nie eingeführt) und
+     * `keyState` für einen unbekannten Schlüssel, den eines anderen Mandanten und einen vernichteten
+     * (SPEC-236 Nr. 8 h)).
+     */
+    private fun namesNoActiveKeyAndNoUnknownState(subject: PseudonymKeySubject) = with(subject) {
+        provision(A, "mac-a", "vault-a")
+        custody.introduce(B, "mac-b", KeyPurpose.MAC, 256, start)
+        oracle(provider.activeKeyId(A, KeyPurpose.MAC) == "mac-a") { "activeKeyId(A, MAC) nennt nicht mac-a" }
+        oracle(provider.activeKeyId(A, KeyPurpose.VAULT) == "vault-a") { "activeKeyId(A, VAULT) nennt nicht vault-a" }
+        custody.revoke(A, "mac-a", day(1))
+        custody.compromise(A, "vault-a", day(1))
+        expectFailure("activeKeyId(A, MAC) mit widerrufenem Schlüssel") { provider.activeKeyId(A, KeyPurpose.MAC) }
+        expectFailure("activeKeyId(A, VAULT) mit kompromittiertem Schlüssel") {
+            provider.activeKeyId(A, KeyPurpose.VAULT)
+        }
+        expectFailure("activeKeyId(B, VAULT) ohne Schlüssel dieses Zwecks") {
+            provider.activeKeyId(B, KeyPurpose.VAULT)
+        }
+        oracle(provider.activeKeyId(B, KeyPurpose.MAC) == "mac-b") { "der Widerruf in A ändert activeKeyId von B" }
+        expectFailure("keyState für einen unbekannten Schlüssel") { provider.keyState(A, "unbekannt") }
+        expectFailure("keyState für den Schlüssel von B unter A") { provider.keyState(A, "mac-b") }
+        val before = provider.keyState(A, "mac-a")
+        oracle(before.revokedAt == day(1) && before.destroyedAt == null) { "keyState(A, mac-a) nennt $before" }
+        destroyEverything(A)
+        val destroyed = provider.keyState(A, "mac-a")
+        oracle(destroyed.destroyedAt != null && destroyed.copy(destroyedAt = null) == before) {
+            "keyState nennt für den vernichteten Schlüssel $destroyed statt $before mit destroyedAt"
+        }
+        oracle(provider.keyState(A, "vault-a") == byId(A).getValue("vault-a")) {
+            "keyState(vault-a) weicht von keys ab"
+        }
+        oracle(provider.keyState(B, "mac-b").destroyedAt == null) { "die Vernichtung in A trifft keyState von B" }
     }
 }

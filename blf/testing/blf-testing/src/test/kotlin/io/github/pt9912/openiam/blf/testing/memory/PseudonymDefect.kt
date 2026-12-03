@@ -87,6 +87,54 @@ enum class PseudonymDefect {
     /** `eraseTenant` entfernt die Einträge aller Mandanten. */
     VAULT_ERASE_ALL_TENANTS,
 
+    /** `insert` des Tresors weist ein Duplikat mit einem anderen Code als `UNIQUENESS_VIOLATED` ab. */
+    VAULT_DUPLICATE_WRONG_CODE,
+
+    /** `insert` des Tresors weist ein Duplikat ohne `typeId` und `attributeId` des Kontexts ab. */
+    VAULT_DUPLICATE_WITHOUT_CONTEXT,
+
+    /** `addRef` für einen unbekannten Eintrag kehrt ohne Ausnahme zurück. */
+    VAULT_ADDREF_UNKNOWN_SILENT,
+
+    /** `reseal` für einen unbekannten Eintrag kehrt ohne Ausnahme zurück. */
+    VAULT_RESEAL_UNKNOWN_SILENT,
+
+    /** Die Meldung der Ausnahme für einen unbekannten Eintrag nennt die übergebene Siegelung. */
+    VAULT_FAILURE_MESSAGE_LEAKS_SEALED,
+
+    /** `release` für einen unbekannten Eintrag wirft. */
+    VAULT_RELEASE_UNKNOWN_THROWS,
+
+    /** `release` nimmt den Eintrag zum Token ohne den Attributkontext und senkt dessen `refCount`. */
+    VAULT_RELEASE_IGNORES_ATTRIBUTE,
+
+    /** `reseal` nimmt einen Suchschlüssel an, den ein anderer Eintrag des Kontexts trägt. */
+    VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP,
+
+    /** `eraseTenant` entfernt alle Einträge, ohne `limit` zu beachten. */
+    VAULT_ERASE_IGNORES_LIMIT,
+
+    /** `eraseTenant` nennt immer `limit` statt der Zahl der entfernten Einträge. */
+    VAULT_ERASE_COUNT_IS_LIMIT,
+
+    /** `eraseTenant` entfernt einen Eintrag mehr als `limit`. */
+    VAULT_ERASE_ONE_OVER_LIMIT,
+
+    /** `eraseTenant` entfernt einen Eintrag weniger als `limit`. */
+    VAULT_ERASE_ONE_UNDER_LIMIT,
+
+    /** `activeKeyId` nennt auch einen widerrufenen oder kompromittierten Schlüssel als aktiven. */
+    ACTIVE_KEY_IGNORES_REVOCATION,
+
+    /** `activeKeyId` liefert einen leeren Text, wenn kein Schlüssel aktiv ist. */
+    ACTIVE_KEY_EMPTY_WHEN_NONE,
+
+    /** `keyState` liefert für einen unbekannten Schlüssel einen leeren Zustand statt einer Ausnahme. */
+    KEY_STATE_UNKNOWN_EMPTY,
+
+    /** `keyState` wirft für einen vernichteten Schlüssel, statt den Zustand mit `destroyedAt` zu nennen. */
+    KEY_STATE_DESTROYED_THROWS,
+
     /** `mac` ist nicht stabil. */
     LOOKUP_MAC_NOT_STABLE,
 

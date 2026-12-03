@@ -51,9 +51,9 @@ internal object PseudonymContracts {
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Ports von Pseudonymisierung und Ablage führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
-        "pseudonym-key" to listOf("PKP-CT-01", "PKP-CT-02", "PKP-CT-03", "PKP-CT-04", "ISO-01"),
+        "pseudonym-key" to listOf("PKP-CT-01", "PKP-CT-02", "PKP-CT-03", "PKP-CT-04", "PKP-CT-05", "ISO-01"),
         "pseudonym-vault" to listOf(
-            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05",
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05", "VLT-CT-06",
             "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
         ),
         "lookup-key" to listOf("LKP-CT-01", "LKP-CT-02", "LKP-CT-03", "ISO-01"),

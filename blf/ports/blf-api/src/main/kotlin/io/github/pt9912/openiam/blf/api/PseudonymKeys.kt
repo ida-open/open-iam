@@ -35,13 +35,18 @@ interface PseudonymKeyProvider {
      */
     fun keys(tenantId: TenantId): List<PseudonymKeyState>
 
-    /** Der aktive Schlüssel des [purpose]; wirft, wenn keiner aktiv ist. */
+    /**
+     * Der aktive Schlüssel des [purpose]; eine Ausnahme, wenn für den Zweck keiner aktiv ist (SPEC-236 Nr. 3), nie ein
+     * leerer Text.
+     */
     fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String
 
     /**
-     * Zustand des Schlüssels [keyId] des Mandanten; `null` oder eine Ausnahme bei einem Schlüssel, den er nicht hat.
+     * Zustand des Schlüssels [keyId] des Mandanten, nie `null`: für den vernichteten der Zustand mit `destroyedAt`, für
+     * einen Schlüssel, den der Mandant nie hatte, auch den eines anderen Mandanten, eine Ausnahme (wie [mac], [seal]
+     * und [open]).
      */
-    fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState?
+    fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState
 
     fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray
 

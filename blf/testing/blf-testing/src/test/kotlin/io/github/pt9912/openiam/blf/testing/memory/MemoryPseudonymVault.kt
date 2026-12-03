@@ -2,13 +2,12 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
-
-/** Verletzte Eindeutigkeit des Tresors im Speicher (SPEC-236 Nr. 2), ohne Werte. */
-class MemoryVaultRejection : IllegalStateException("Eintrag abgewiesen")
 
 /** `PseudonymVault` im Speicher: Einträge liegen in der Transaktion des Aufrufers (SPEC-236 Nr. 1). */
 class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVault {
@@ -70,11 +69,19 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         return (sameToken && defect != PseudonymDefect.VAULT_DUPLICATE_TOKEN_REPLACES) || sameLookup
     }
 
+    /** Die Abweisung nach SPEC-236 Nr. 8 c): `UNIQUENESS_VIOLATED` mit `typeId` und `attributeId` des Kontexts. */
+    private fun uniqueness(context: AttributeContext) = when (defect) {
+        PseudonymDefect.VAULT_DUPLICATE_WRONG_CODE ->
+            StoreViolation(StoreViolationCode.OBJECT_REFERENCED, context.typeId, context.attributeId)
+        PseudonymDefect.VAULT_DUPLICATE_WITHOUT_CONTEXT -> StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED)
+        else -> StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, context.typeId, context.attributeId)
+    }
+
     override fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry) {
         tx.requireScope(tenantId)
         if (duplicate(tx, tenantId, entry)) {
             if (defect == PseudonymDefect.VAULT_DUPLICATE_SILENT) return
-            throw MemoryVaultRejection()
+            throw uniqueness(entry.context)
         }
         val first = defect == PseudonymDefect.VAULT_KEEPS_FIRST_LOOKUP_ONLY
         val lookups = if (first) entry.lookups.take(1) else entry.lookups
@@ -89,14 +96,40 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         refCount: Long = entry.refCount,
     ) = VaultEntry(entry.context, entry.token, lookups, sealKeyId, sealed, refCount)
 
+    /** Ein Eintrag mit gleichem Suchschlüssel im Kontext, der nicht [entry] ist (SPEC-236 Nr. 8 f)). */
+    private fun takenByOther(tx: Transaction, tenantId: TenantId, entry: VaultEntry, lookups: List<VaultLookup>) =
+        rows(tx, tenantId).values.any { other ->
+            other.context == entry.context && other.token != entry.token &&
+                other.lookups.any { held -> lookups.any { sameLookup(it, held) } }
+        }
+
+    /** `addRef` und `reseal` für einen Eintrag, den es nicht gibt, sind eine Ausnahme (SPEC-236 Nr. 8 d)). */
+    private fun unknown(silent: Boolean, operation: String, sealed: ByteArray? = null) {
+        if (silent) return
+        val leaked = if (defect == PseudonymDefect.VAULT_FAILURE_MESSAGE_LEAKS_SEALED && sealed != null) {
+            " " + String(sealed, Charsets.UTF_8)
+        } else {
+            ""
+        }
+        throw NoSuchElementException("$operation: kein Eintrag$leaked")
+    }
+
     override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val entry = stored(tx, tenantId, context, token) ?: return
+        val entry = stored(tx, tenantId, context, token)
+            ?: return unknown(defect == PseudonymDefect.VAULT_ADDREF_UNKNOWN_SILENT, "addRef")
         val step = if (defect == PseudonymDefect.VAULT_ADDREF_NO_INCREMENT) 0 else 1
         write(tx, slot(owner(tenantId, context), entry.context, token), copy(entry, refCount = entry.refCount + step))
     }
 
+    private fun releasable(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
+        if (defect != PseudonymDefect.VAULT_RELEASE_IGNORES_ATTRIBUTE) return stored(tx, tenantId, context, token)
+        tx.requireScope(tenantId)
+        return rows(tx, owner(tenantId, context)).values.firstOrNull { it.token == token }
+    }
+
     override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val entry = stored(tx, tenantId, context, token) ?: return
+        val entry = releasable(tx, tenantId, context, token)
+            ?: return unknown(defect != PseudonymDefect.VAULT_RELEASE_UNKNOWN_THROWS, "release")
         val key = slot(owner(tenantId, context), entry.context, token)
         val remaining = entry.refCount - 1
         val gone = if (defect == PseudonymDefect.VAULT_RELEASE_REMOVES_AT_ONE) remaining <= 1 else remaining <= 0
@@ -116,15 +149,27 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         sealed: ByteArray,
         lookups: List<VaultLookup>,
     ) {
-        val entry = stored(tx, tenantId, context, token) ?: return
+        val entry = stored(tx, tenantId, context, token)
+            ?: return unknown(defect == PseudonymDefect.VAULT_RESEAL_UNKNOWN_SILENT, "reseal", sealed)
+        val checked = defect != PseudonymDefect.VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP
+        if (checked && takenByOther(tx, tenantId, entry, lookups)) throw uniqueness(entry.context)
         val kept = if (defect == PseudonymDefect.VAULT_RESEAL_KEEPS_OLD_LOOKUPS) entry.lookups + lookups else lookups
         val refCount = if (defect == PseudonymDefect.VAULT_RESEAL_RESETS_REF_COUNT) 1 else entry.refCount
         write(tx, slot(owner(tenantId, context), entry.context, token), copy(entry, kept, sealKeyId, sealed, refCount))
     }
 
-    override fun eraseTenant(tx: Transaction, tenantId: TenantId) {
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         tx.requireScope(tenantId)
         val all = defect == PseudonymDefect.VAULT_ERASE_ALL_TENANTS
-        rows(tx, tenantId, all).keys.forEach { erase(tx, it) }
+        val held = rows(tx, tenantId, all).keys.toList()
+        val bound = when (defect) {
+            PseudonymDefect.VAULT_ERASE_IGNORES_LIMIT -> held.size
+            PseudonymDefect.VAULT_ERASE_ONE_OVER_LIMIT -> limit + 1
+            PseudonymDefect.VAULT_ERASE_ONE_UNDER_LIMIT -> maxOf(limit - 1, 0)
+            else -> limit
+        }
+        val removed = held.take(bound)
+        removed.forEach { erase(tx, it) }
+        return if (defect == PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT) limit else removed.size
     }
 }
