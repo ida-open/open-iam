@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.96.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.97.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-03
 
@@ -5161,13 +5161,15 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
   scheitert der Lauf ohne Änderung. Gibt es für eine Angabe einer Person mehrere gewählte Sätze mit verschiedenen
   Werten oder mehrere Beschäftigungsverhältnisse ohne ein vorrangiges mit verschiedenen Werten, wird ihr Datensatz
   abgewiesen; geraten wird nicht. Vorrangig ist das einzige laufende Beschäftigungsverhältnis, unter mehreren
-  laufenden das in SAP SuccessFactors als vorrangig gekennzeichnete, ohne laufendes das zuletzt beendete. Eintritts- und
-  Austrittsdatum werden nach c) zusammengefasst.
+  laufenden das in SAP SuccessFactors als vorrangig gekennzeichnete, ohne laufendes das zuletzt beendete. Das
+  Austrittsdatum wird nach c) zusammengefasst; das Eintrittsdatum kommt wie jede andere Angabe vom vorrangigen
+  Beschäftigungsverhältnis.
 - c) Die Quelle liefert Eintritts- und Austrittsdatum, auch künftige, soweit SAP SuccessFactors sie führt. Von zeitlich
   gestaffelten Angaben zählt der heute geltende Stand, ohne einen solchen der nächste künftige, sonst der letzte
   vergangene. Welches Feld das Austrittsdatum trägt, legt die Abbildung fest; es gilt als letzter Tag (LH-FA-48 c)).
   Beendet ist ein Beschäftigungsverhältnis, dessen in Employee Central geführtes Enddatum vor dem Tag des Laufs liegt;
-  maßgeblich dafür ist dieses Enddatum, nicht das gewählte Feld. Solange die Person ein nicht beendetes, auch künftiges,
+  maßgeblich dafür ist dieses Enddatum, nicht das gewählte Feld. Der Tag des Laufs ist der Kalendertag in der
+  Zeitzone der Installation. Solange die Person ein nicht beendetes, auch künftiges,
   Verhältnis hat, liefert der Adapter ein Austrittsdatum nur, wenn jedes nicht beendete im gewählten Feld eines trägt,
   und dann das späteste. Sind alle beendet, liefert er immer eines: das späteste, wobei für ein Verhältnis ohne Wert im
   gewählten Feld sein Enddatum zählt. Das gilt gleich, welches Feld, auch ein eigenes, die Abbildung nennt; ein Feld,
@@ -5187,8 +5189,11 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
   Anmeldung ist in SAP SuccessFactors so gebunden, dass allein für diese eine technische Identität Zugriffstoken zu
   erlangen sind; eine Bindung, die weitere Benutzer zulässt, ist ausgeschlossen. Quelle und Ziel nutzen je
   einen eigenen Client. Voraussetzung ist diese Bindung; das System prüft sie nicht. Voraussetzung ist, dass die
-  technische Identität jedes abgebildete Feld jeder Person lesen darf; ein ihr verborgenes Feld kann wie ein leeres
-  wirken, begrenzt durch die Schutzschwellen (LH-FA-45 e)).
+  technische Identität jedes abgebildete Feld und die Eigenschaften, nach denen der Adapter Personen und
+  Beschäftigungsverhältnisse auswählt (Kennzeichen und Klasse des Beschäftigungsverhältnisses, Enddatum,
+  Kennzeichnung als vorrangig), jeder Person lesen darf; fehlt eine dieser Eigenschaften, scheitert der Lauf; ein ihr
+  verborgener Wert kann wie ein leerer wirken und einen Austritt ausbleiben lassen, das zählen die Schutzschwellen
+  nicht.
 
 **Akzeptanzkriterien:**
 
@@ -6566,3 +6571,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur Rückkehr bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
 | 0.95.0 | 2026-12-03 | Entzug ohne Erlaubnis: ein Wert, den das Ziel nicht ohne Nachfolger entfernt, wird erst ersetzt, wenn die übrigen Entzüge ausgeführt sind; Verweisfunktionen bei LDAP: das Audit eines abgewiesenen Aufrufs mit mehr als der festgelegten Zahl nennt seine Einträge nicht; Berechtigungsabfragen: die Fehlerkennung nach LH-FA-50 g) ist von der Gleichbehandlung einer Abfrage zu einem nicht lesbaren Objekt mit einer zu einem nicht vorhandenen Ziel ausgenommen (LH-FA-50, LH-FA-29, LH-FA-51) | — |
 | 0.96.0 | 2026-12-03 | Führende Quellen: ein Sperrvermerk sperrt allein Datensätze, deren Korrelationsmerkmal er trifft; das Entknüpfen einer Identität der eigenen Person wird abgewiesen, mit Akzeptanzkriterium (LH-FA-45) | — |
+| 0.97.0 | 2026-12-03 | SAP SuccessFactors als führende Quelle: das Eintrittsdatum kommt vom vorrangigen Beschäftigungsverhältnis, nur das Austrittsdatum wird zusammengefasst; der Tag des Laufs ist der Kalendertag in der Zeitzone der Installation; die Voraussetzung der Leserechte nennt die Eigenschaften, nach denen der Adapter auswählt, und ein Fehlen lässt den Lauf scheitern, ein verborgener Wert kann einen Austritt ausbleiben lassen (LH-FA-53) | — |
