@@ -16476,7 +16476,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
    - f) **Grenze:** Ein Attribut ist erst mit der freigegebenen Abbildung geschützt. Ein Wert, den jemand vorher an der
      eigenen Identität gesetzt hat, gilt weiter, und er trifft nach der Freigabe jedes Konto des Ziels, das ihm gleicht:
      bei eingeschalteter Erstübernahme nach Nr. 2 d), sonst über die Bestandsaufnahme mit bestätigter Vorschau durch
-     eine andere Person (SPEC-364 Nr. 4). Die Freigabe der Abbildung prüft keine vorhandenen Werte (SPEC-408 Nr. 6).
+     eine andere Person (SPEC-364 Nr. 4). Die Freigabe der Abbildung prüft keine vorhandenen Werte (SPEC-408 Nr. 5 b)).
 5. **Bestätigte Zuordnung** trägt genau die gezeigten Änderungen:
    - a) Sie gilt allein ihrem Auftrag `orderId`. Ändert sich der abgeleitete Sollzustand des Paars, bevor das Konto
      verwaltet ist, entfernt dieselbe Transaktion die Zuordnung und erhöht `desiredVersion`, auch wenn daraus kein neuer
@@ -18587,3 +18587,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Offenlegung in den Abfragen über andere: bei der Entscheidung `FAILED` gilt der Code nach SPEC-126 |
 | 2026-12-03 | `THR-043`: Freigabe der Quellenkonfiguration über zwei nicht zugeordnete Identitäten als Grenze genannt; Wechsel des Korrelationsmerkmals bei Sperrvermerken und Neuanlage gelöschter Identitäten als offen |
 | 2026-12-03 | Löschen durch Berechtigte (SPEC-226 Nr. 8): der Betreiber liest die Übergänge im Audit statt in der Outbox |
+| 2026-12-03 | `SPEC-365` Nr. 4 f): die Prüfreihenfolge der Freigabe steht in `SPEC-408` Nr. 5 b) |
