@@ -759,8 +759,11 @@ er es vor und weist eine Validierung seine übrigen Änderungen ab, auch weil ih
 scheitert, wendet der Lauf **allein das Austrittsdatum** mit seinen Folgen an. Eine noch unverknüpfte Identität wird
 dabei verknüpft. Der Datensatz steht als `REJECTED` mit Grund `INVALID` und Kennzeichen `EXIT_APPLIED`, bei neuer
 Verknüpfung auch `LINKED`; die übrigen Änderungen unterbleiben, und der Austritt zählt für die Schutzschwellen wie jeder
-andere. Berichtigen Sie die übrigen Werte im Quellsystem.
-**Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt niemanden.
+andere. Dasselbe gilt für einen Datensatz, den `open-iam-source-successfactors` als nicht eindeutig meldet (etwa mehrere
+laufende Beschäftigungsverhältnisse ohne vorrangiges), auch bei laufenden Verhältnissen; ein eigener Adapter hat diese
+Ausnahme nicht, und ist das Korrelationsmerkmal selbst nicht eindeutig, wird kein Austritt angewandt. Berichtigen Sie
+die übrigen Werte im Quellsystem. **Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt
+niemanden.
 
 **Wenn es scheitert:**
 
