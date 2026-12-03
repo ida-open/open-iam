@@ -177,7 +177,7 @@ dasteht.
   `main` mit [slice-018](../done/slice-018-bedrohungsmodell-zustellung-ports.md) und slice-010 trägt (`THR-076`,
   `SEC-98`,
   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md));
-  `E2E-049` und `E2E-050` waren frei. [slice-105](../in-progress/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt
+  `E2E-049` und `E2E-050` waren frei. [slice-105](../done/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt
   Zustandsbilder an `ARC-003` an. — **Ausgang:** entfallen; kein Doppelter im Bestand (geprüft am Stand von `main` bei
   der Integration), die Sicht bleibt dem späteren Slice zum Abgleich.
 - Der Wert nach dem Verwerfen bleibt unbestimmt, wenn weder eine Eingabe sich ändert noch eine Person ihn bestätigen
