@@ -102,7 +102,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Implementierer von `TenantRegistry` (`blf-persistence-postgresql`, Testdoubles in `blf-engine`, `blf-process`, `blf-security`, `open-iam-provisioning`) | update | mechanisch, eine Ursache: die neue Operation `update` |
 | `blf/testing/blf-testing/src/main` | neu und update | neu: Fälle von `CounterStore`, `AuditChainStore`, `CommandStore`; update: `TenantRegistry` (`update`, `locks`, `ISO-07` mit `SUSPEND`), `UnitOfWork` (`ISO-07`), Orakel des Geltungsraums gegen `ScopeViolation` |
 | `blf/testing/blf-testing/src/test` | neu und update | neu: Doubles der drei Ports; update: `Defect`, `MemoryPersistence`, `MemoryContracts`, Katalog der Verletzungen, Beobachter des Geltungsraums aller Doubles |
-| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Ausnahme „ein Timeout, den der Fall selbst hält“ in den beiden Zeilen von `make contract-test` (Verifikation V-3) |
+| `blf-api` (Test `CommandRejectedTest`) | neu | `CommandRejected` ohne und mit `event` |
+| `harness/README.md` | update | Zeile von `make contract-test` nennt die Ausnahme „Timeout, den der Fall selbst hält“ (Verifikation V-3); `docs/developer/bauen-und-testen.md` nennt sie seit `slice-134` |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 **Aufbau des Schnitts (Entscheidung dieses Laufs):** Die DoD hat drei Liefer-Punkte, jeder trägt aber den Umfang
