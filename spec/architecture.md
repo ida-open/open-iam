@@ -1016,6 +1016,29 @@ IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines ander
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 3). Die Worker der
 Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
 
+### [ARC-025](#arc-025) — Lebenszyklus eines Regelpakets
+
+Der Katalog ([`ARC-025`](#arc-025)) führt je Stand eines Regelpakets einen Lifecycle-Status aus `DRAFT`, `PUBLISHED`
+und `RETIRED`, getrennt vom Inhalt; er wird nur vorwärts fortgeschrieben
+([SPEC-027](specification.md#spec-027--regelpaket), [SPEC-008](specification.md#3-defaults-und-konstanten)).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> DRAFT : Entgegennahme mit gültiger Unterschrift des Erstellers
+    DRAFT --> PUBLISHED : activate nach Prüfung beider Unterschriften
+    PUBLISHED --> RETIRED : Aktivierung eines späteren Stands, in derselben Transaktion
+  }
+```
+
+`PUBLISHED` entsteht allein mit `activate`, `RETIRED` allein durch die Aktivierung eines späteren Stands; eine
+Operation, die einen Stand zurückzieht oder beendet, gibt es nicht. Ab `PUBLISHED` ist der Inhalt unveränderlich. Ein
+Stand, dessen `sequence` nicht größer ist als die jedes je aktivierten Stands, wird nicht aktiviert
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) und g)). Beim Berechtigungsmodell löst auch ein
+späterer Stand mit anderem `packageId` den aktiven ab
+([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)).
+
 ### [ARC-058](#arc-058) — Weg der Telemetrie
 
 Der Kern meldet Telemetrie allein über den Driven Port `ObservabilityPort` ([`ARC-058`](#arc-058)); der OTLP-Adapter
@@ -2298,6 +2321,25 @@ sequenceDiagram
   end
 ```
 
+Die Öffnung des Startzustands durch den Betreiber ([`ARC-090`](#arc-090), `PrincipalBootstrapPort`) trägt je
+`openingId` genau einen Zustand aus `OPEN` und `CLOSED`
+([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) Nr. 2 d)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> OPEN : open, Mandant aktiv und until innerhalb der Höchstdauer
+    OPEN --> CLOSED : close(tenantId), erfasst je Öffnung
+    OPEN --> CLOSED : Restore mit RestoreNotice, vor der Annahme von Anfragen
+  }
+```
+
+Eine Öffnung wirkt, solange sie `OPEN` ist und `until` nicht erreicht ist; danach, nach `close` und nach einem Neustart
+wirkt sie nicht wieder. Ein erneutes `open` mit derselben `openingId` und demselben `until` ändert nichts, `close` wirkt
+auch in einem gesperrten Mandanten, und das Framework öffnet nie selbst
+([SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) Nr. 2 bis Nr. 6).
+
 Spezifikation zum Diagramm: [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
 [SPEC-347](specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
 [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
@@ -2642,8 +2684,30 @@ flowchart TD
 Spezifikation zum Diagramm: [SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation),
 [SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns).
 
-Die Zustände eines Mandanten (aktiv, gesperrt, zur Löschung vorgemerkt, gelöscht) und ihre Übergänge sind in der
-Spezifikation festgelegt; die Sicht zeigt nur die Reihenfolge der Aufrufe der Mandantenverwaltung.
+Ein Mandant ([`ARC-073`](#arc-073)) trägt genau einen Zustand aus `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` und
+`DELETED`; zulässig sind nur die Übergänge des Diagramms
+([SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 2). Gesperrt ist der Mandant in `SUSPENDED` und
+`DELETION_PENDING`, und `DELETED` ist der Endzustand; der Mandantensatz bleibt bestehen.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> ACTIVE : CREATE
+    ACTIVE --> SUSPENDED : SUSPEND
+    SUSPENDED --> ACTIVE : RESUME
+    ACTIVE --> DELETION_PENDING : REQUEST_DELETION, Frist beginnt
+    SUSPENDED --> DELETION_PENDING : REQUEST_DELETION, Frist beginnt
+    DELETION_PENDING --> ACTIVE : CANCEL_DELETION vor Fristende und vor Beginn des Löschlaufs
+    DELETION_PENDING --> DELETED : DELETE_DUE nach Fristende, Löschlauf und vernichteten Schlüsseln
+  }
+```
+
+`DELETE_DUE` löst allein das System aus; bei einem Schlüssel, der noch nicht vernichtet ist, bleibt der Mandant
+`DELETION_PENDING` ([SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 5). Den eigenen Mandanten sperrt
+auch ein Principal im Mandantenkontext, alle anderen Übergänge der Installationsverwalter
+([SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 2 und Nr. 3 d)). Die Reihenfolge der Aufrufe der
+Mandantenverwaltung zeigt das folgende Sequenzdiagramm.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
