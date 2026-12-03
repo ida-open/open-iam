@@ -113,18 +113,25 @@ vergessen wird.
 | [slice-145](open/slice-145-typregistratur-snapshot-und-vergleich.md) | Typregistratur, Snapshot-Ableitung und Vergleich in `blf-catalog`, `SchemaQueryPort` | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
 | [slice-146](done/slice-146-architektur-fixtures-fuer-ports-und-typen.md) | Architektur-Fixtures und -Prüfungen für Ports und Typen: Worker-Bindung, Portliste, `slice-016` M-3 | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-147](open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) | Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
+| [slice-162](open/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) | `PolicyQueryPort`: `checkModel`, `simulate`, `limits`, `path[]` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
+| [slice-163](open/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 Die Slices `slice-134` bis `slice-147` schneiden den übrigen Umfang der Roadmap-Zeile (siehe §1) nach Familie: ein
 Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration, Testdoubles und Fälle (`slice-135` bis
 `slice-143`), Typdeklaration und Typregistratur mit Snapshot (`slice-144`, `slice-145`), die Architektur-Fixtures
 (`slice-146`) und der Signaturstand mit der Vollständigkeit des Prüfaufbaus (`slice-147`).
 
+Aus der Closure von `slice-137` kommen `slice-162` (Operationen und Felder von `PolicyQueryPort`, die die
+Spezifikation offen lässt) und `slice-163` (`ISO-*` der Policy-Ports) hinzu. Ihre übrigen Reste liegen außerhalb der
+Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161` (`POL-CT-06`) in `wave-005-iam`.
+
 Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`), `slice-141` geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
 `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-147`
-folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`,
-`slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
+folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
+Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
+von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
 Nicht in der Welle, obwohl nah am Umfang: `slice-075` (Test für Logik im Typmodul) und `slice-078` (Zonenregeln für
 Audit, Pseudonym-Schlüssel und `ProcessStepPort`) liegen ohne Welle in `open/`; ob sie der Welle zugeordnet werden,
