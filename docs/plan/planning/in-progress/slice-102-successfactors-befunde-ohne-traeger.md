@@ -13,7 +13,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-506` Nr. 3 bis 5, 9 · `SPEC-507` Nr. 2, 5 bis 7 ·
 `SPEC-508` · `SPEC-225` Nr. 8 · `SPEC-356` Nr. 3 g) · `SPEC-358` Nr. 1 · `SPEC-359` Nr. 7 a) · `SPEC-363` Nr. 4 ·
-`SPEC-137` Nr. 11 (nur gelesen) · `docs/plan/adr/belege/0066/`
+`SPEC-137` Nr. 11 (nur gelesen) · Rückverfolgung (die Zeilen der drei Anforderungen) · Bedrohungsregister (`THR-061`,
+`SEC-84`, `SEC-85`) · Vertragsfall `SRC-CT-04` · `docs/plan/adr/belege/0066/`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-102`)
 
@@ -135,7 +136,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) liegen bei V-3. M9 (inaktive Benutzer) ist im
   Text behoben (`SPEC-507` Nr. 4 und Nr. 7 a)).
 
-Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden oben.
+Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die zwei Fragen unten (O-1, O-2) sind welcher
+   aus der Nachschau.
 
 **Nachschau `slice-103`, Teil B** (Ausgang je Befund):
 
@@ -168,18 +170,42 @@ Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden oben.
 - **B-13** (Lesehilfe): kein Träger; bei der nächsten Änderung von `SPEC-453` Nr. 2 mitzulesen. Grund: Die Strenge geht
   in die sichere Richtung, die Voraussetzung steht richtig im Lastenheft.
 
-**Operator-Fragen (Lastenheft-Bedarf, nicht entschieden, kein neuer Slice):**
+**Operator-Fragen (Lastenheft-Bedarf, nicht entschieden, kein neuer Slice).** Träger: ein Lastenheft-Slice, dessen
+   Nummer w1 vergibt, im Muster von `slice-129`; Trigger: die Antwort des Operators; getragen in der Roadmap-Zeile
+   `wave-006-adapter` („`slice-102` O-1 und O-2“). Bis zur Antwort gilt `SPEC-506` Nr. 5 wie geschrieben.
 
-1. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) verweist für das
+O-1. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) verweist für das
    Eintrittsdatum auf c), das nichts dazu sagt. Entweder streicht das Lastenheft den Verweis (die Spezifikation gilt
    dann wie jetzt) oder es sagt die Regel „früheste der laufenden“ zu (dann ist `SPEC-506` Nr. 5 zu ändern).
-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e) nennt als
+O-2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e) nennt als
    Voraussetzung allein „jedes abgebildete Feld“; die festen Eigenschaften der Auswahl (`endDate`, `isECRecord`,
    `assignmentClass`, `User.isPrimaryAssignment`) stehen nur in der Spezifikation. Ob das Lastenheft sie nennt, und ob
    ausbleibende Austritte eine Schutzschwelle bekommen sollen, entscheidet der Mensch.
 
 - Die Korrektur erzeugt eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`, bei `slice-037` schon zweimal) —
   **Ausgang:** bei Closure; `slice-103` liest die Schlussfassung der Welle der SuccessFactors-Kennungen mit.
+
+**Funde des Reviews (`docs/reviews/2026-12-03-slice-102.md`), Ausgang je Fund:**
+
+- **F-1** (Connector ohne `runDate`): Fassung. Der Connector bildet den Tag des Versuchs aus dem Port `Clock`, den die
+  Komposition ihm bei der Konstruktion übergibt, in der Zeitzone des Mandanten; Fall `SF-E2E-018` (7).
+- **F-2** (Name des Adapters): Vorbehalt des `adapterType` wie beim `targetType`; die Ausnahme für `defect` gilt allein
+  für den ausgelieferten Adapter.
+- **F-3** (Rest B-7): Das Register nennt ihn als nicht verhindert, mit Re-Evaluierung. **Stufe und Weg** nach
+  [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates): Stufe hoch, weil die
+  Gegenmaßnahmen den Rest nicht decken und das inhärente Risiko hoch ist; Weg: Der Security Owner entscheidet
+  `residualRisk` oder eine befristete Risikoakzeptanz vor dem Release-Gate (Träger: `wave-008-release`). Trigger der
+  Re-Evaluierung: Ein Betreiber meldet einen ausgebliebenen Austritt bei verborgenem `endDate`, oder die Schnittstelle
+  liefert verborgene Felder als Fehler.
+- **F-4**: Die zwei Fragen tragen die Kennungen O-1 und O-2 mit Träger und Trigger (oben); der Widerspruch ist
+   aufgelöst.
+- **F-5** (Sammelzeilen, B-11): Ziffern ordnen Orakel den Abläufen zu, für `SF-E2E-002`, `-003`, `-004`, `-011`,
+  `-012` und `-016` bis `-019`.
+- **F-6**: `runDate` gilt in der Zeitzone des Mandanten und wird beim Planen im `SourceRun` festgehalten. **F-7**:
+  Fehlerkennung `SOURCE_UNAVAILABLE`. **F-8**: die vier Ränder der Ausnahme für `defect` sind festgelegt, ein Fall mehr.
+  **F-9**, **F-10**, **F-14**: Spezifikation und Anwenderdoku nachgezogen. **F-11**: Seitenverweis im Beleg-README.
+  **F-12**: Zuordnung in der Rückverfolgung. **F-13**: `SRC-CT-04` prüft, dass der Adapter keine eigene Uhr liest.
+- **F-15**: Der Kopf nennt die Rückverfolgung, das Register und den Vertragsfall.
 
 ## 7. Closure-Notiz
 
