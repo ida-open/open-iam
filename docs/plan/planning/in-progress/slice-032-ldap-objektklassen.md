@@ -75,7 +75,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-057` bis `LDAP-E2E-060` (`SPEC-152`), `SPEC-280`, Historie |
+| `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-016` bis `LDAP-E2E-019` (`SPEC-152`), `SPEC-280`, Historie |
 | `docs/user/ziele-und-quellen.md`, `docs/user/README.md` | update | Abschnitt zu den Hilfsklassen, Schema der Abbildung, Tabellen der Ziele und der freischaltbaren Felder, Index |
 
 Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; die
@@ -89,7 +89,7 @@ Folge-ADR steht geschrieben (`Proposed`) im Ausgang unten.
 |---|---|---|
 | `THR-097`: Hilfsklasse mit Wirkung auf Zustand, Anmeldung oder Mitgliedschaft, `extensibleObject` oder `objectClass` als Feld; Freigabe ohne Blick auf die Klasse | gemindert | `SPEC-452` Nr. 2 m), Register `THR-097`, Pflichtfälle `SEC-118`, `SEC-120` |
 | `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) (`Proposed`) | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert |
-| `THR-099`: Klasse an einem Eintrag, den das System nicht angelegt hat | gemindert | `SPEC-144` Nr. 10 b), Register `THR-099`, `SEC-119`, `LDAP-E2E-059` |
+| `THR-099`: Klasse an einem Eintrag, den das System nicht angelegt hat | gemindert | `SPEC-144` Nr. 10 b), Register `THR-099`, `SEC-119`, `LDAP-E2E-018` |
 
 Der Ausgang „akzeptiert“ gilt erst mit der Annahme von
 [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
@@ -104,14 +104,14 @@ Slice nicht):
 | Kriterium | Fall, der unter seinem Bruch rot wird |
 |---|---|
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Feld für Zustand oder Rechte), Negative (Kernfeld) für `objectClass` | `SEC-118`: `objectClass` als Attribut, Abgleichsmerkmal, Kennzeichen, mit und ohne Eintrag in `releasedFields` |
-| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Happy Path (Freischaltung) für eine Hilfsklasse | `SEC-120` (offene Änderung, Audit), `LDAP-E2E-057` (Eintrag im Verzeichnis) |
-| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (dauerhafter Validierungsfehler), [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Negative (Schemaverstoß) | `LDAP-E2E-058` |
-| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Boundary (Fremdbestand), Boundary (Drift); [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Boundary (vorhandener Eintrag, Wiederholung) | `LDAP-E2E-059`, `LDAP-E2E-060`, `SEC-119` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Happy Path (Freischaltung) für eine Hilfsklasse | `SEC-120` (offene Änderung, Audit), `LDAP-E2E-016` (Eintrag im Verzeichnis) |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (dauerhafter Validierungsfehler), [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Negative (Schemaverstoß) | `LDAP-E2E-017` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Boundary (Fremdbestand), Boundary (Drift); [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Boundary (vorhandener Eintrag, Wiederholung) | `LDAP-E2E-018`, `LDAP-E2E-019`, `SEC-119` |
 | [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Rechtegrenze) für den Wert eines freigeschalteten Felds | ungehalten: kein Fall, `THR-098` |
 
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
-- Code des Connectors und der Fälle: Die Pflichtfälle `SEC-118` bis `SEC-120` und `LDAP-E2E-057` bis `LDAP-E2E-060`
+- Code des Connectors und der Fälle: Die Pflichtfälle `SEC-118` bis `SEC-120` und `LDAP-E2E-016` bis `LDAP-E2E-019`
   sind Zeilen der Register; kein Fall ist gelaufen und keiner rot gesehen. Träger ist der LDAP-Connector in
   `wave-006-adapter` (`open-iam-connector-ldap`).
 - Hilfsklassen an Gruppen (`groupOfNames`) und weitere Klassen: Die Tabelle von `SPEC-452` Nr. 2 m) (1) führt zwei.
@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Pflichtattribute der Klassen in der Tabelle von `SPEC-452` Nr. 2 m) (1) sind nicht am Verzeichnis gemessen; weicht
-  das Schema der Testinstanz ab, scheitern `LDAP-E2E-057` und `LDAP-E2E-058` am Anlegen. — **Ausgang:** weiter offen;
+  das Schema der Testinstanz ab, scheitern `LDAP-E2E-016` und `LDAP-E2E-017` am Anlegen. — **Ausgang:** weiter offen;
   Träger ist der LDAP-Connector in `wave-006-adapter`, der die Fälle bei seinem Bau fährt und die Tabelle an der
   Testinstanz belegt.
 - Die Pflichtfälle der Hilfsklassen sind Registerzeilen ohne Lauf. — **Ausgang:** bei Closure.
