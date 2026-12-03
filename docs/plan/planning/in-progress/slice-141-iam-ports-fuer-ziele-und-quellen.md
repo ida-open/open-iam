@@ -59,22 +59,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `TargetReferences`, `TargetReferencePort` und ihre Typen stehen nach `SPEC-501` Nr. 1; `FieldKey` mit `sameAs` und
+- [x] `TargetReferences`, `TargetReferencePort` und ihre Typen stehen nach `SPEC-501` Nr. 1; `FieldKey` mit `sameAs` und
       `FieldFlowDirectory` stehen nach `SPEC-509`; der Test von `FieldKey` ist rot unter Mutation des Vergleichs.
-- [ ] `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` und
+- [x] `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` und
       `PRINCIPAL_KEY_UNAVAILABLE` stehen in `ErrorCode` von `blf-api`; der Test hält sie in der Menge und ist rot, wenn
       einer fehlt oder anders heißt.
-- [ ] `make gates` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -169,12 +169,15 @@ dasteht.
 - Der Slice ist auf das Gebaute gekürzt und liegt unter der Aufwandsgrenze — **Ausgang:** entfallen.
 - Der Zugang der IAM-Fälle zu `blf-testing` verlangt eine Entscheidung zu Architekturregel und Modulmatrix (§3,
   „Gemessen vor dem Code“); `TGT-CT`, `REF-CT`, `SRC-CT` und die Doubles stehen aus — **Ausgang:** weiter offen;
-  Träger: Architect (ADR, dann der Slice, den er benennt); Trigger: Annahme der ADR.
-- `IdentitySource` hängt am Typ `OperatorBinding` — **Ausgang:** weiter offen; Träger: `slice-140`, danach `slice-142`
-  oder ein neuer Punkt (w1 ordnet); Trigger: `slice-140` liegt in `done/`.
+  Träger: `slice-152` (`open-iam-testing`, nach `slice-148` und `slice-141`; `SRC-CT-01` bis `-04` zusätzlich nach
+  `slice-142` und `slice-140`, `SRC-CT-05` hängt nur an `FieldKey`); Trigger: Annahme von
+  [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md).
+- `IdentitySource` hängt am Typ `OperatorBinding` — **Ausgang:** weiter offen; Träger: `slice-142` (`IdentitySource`
+  und die vier `SOURCE_*`-Codes); Vorbedingung `slice-140` (`OperatorBinding`); Trigger: `slice-140` liegt in `done/`.
 - Die Angleichung von `ProvisioningTarget` an `SPEC-450` und `SPEC-452` steht aus; der Keycloak-Connector des
-  Durchstichs bleibt unverändert und grün — **Ausgang:** weiter offen; Träger: `wave-005-iam`, `wave-006-adapter`;
-  Trigger: Start des Slice, der den Connector bzw. `open-iam-provisioning` an den Port angleicht.
+  Durchstichs bleibt unverändert und grün — **Ausgang:** weiter offen; Träger: Halbsätze der Zeilen
+  `wave-005-iam` und `wave-006-adapter` der Roadmap; Trigger: Start des Slice, der den Connector bzw.
+  `open-iam-provisioning` an den Port angleicht.
 - `FieldKey` (`SPEC-509` Nr. 1): Die Lesart ist festgelegt (`SPEC-509` Nr. 1 a) bis c)); `FieldKeyTest` deckt sie —
   **Ausgang:** entfallen.
 - Spec-Lücken zu `IdentitySource`, jetzt gelesen: `SourceRecord.defect` ist ein Wahrheitswert (`SPEC-358` Nr. 1);
@@ -186,7 +189,13 @@ dasteht.
   Zeile `blf-testing` in §3 und die Fälle `open-iam-testing`; ein Fall in `blf-testing` oder eine Kante von dort auf
   `open-iam-api` weist heute `make architecture-check` ab — **Ausgang:** weiter offen; Träger:
   [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)
-  und der Slice, den der Architect benennt; Trigger: Annahme der ADR.
+  und `slice-152`; Trigger: Annahme der ADR.
+- Keine Prüfung hält die Signaturen von `TargetReferencePort`, `TargetReferences`, `ReferenceSession` und die Menge von
+  `ReferenceOutcome`; es gibt keinen Aufrufer und keine Umsetzung (Verifikation V-6). — **Ausgang:** weiter offen;
+  Träger: `slice-147` (Signaturstand der Ports) und `slice-152`; Trigger: Start von `slice-147`.
+- Die KDoc von `TargetReferencePort`, `TargetReferences` und `FieldFlowDirectory` nennt Umsetzungen, die es noch nicht
+  gibt (Verifikation V-8). — **Ausgang:** weiter offen; Träger: die Slices der Umsetzungen (`wave-005-iam`,
+  `wave-006-adapter`); Trigger: Start des Slice, der die erste Umsetzung baut.
 
 ## 7. Closure-Notiz
 
@@ -202,12 +211,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle `TGT-CT`, `REF-CT`, `SRC-CT` mit Doubles gehen an `slice-152`, `IdentitySource` mit den
+`SOURCE_*`-Codes an `slice-142`, die Angleichung von `ProvisioningTarget` an die Halbsätze von `wave-005-iam` und
+`wave-006-adapter` der Roadmap.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die Verifikation
+  auf einer anderen Maschine als der Bauer. `FieldKey.sameAs` ist durch Fälle und zehn Mutanten gehalten, die vier
+  `ErrorCode`-Zusätze durch `ErrorCodeTest`. Beleg: Die drei Durchstich-Targets enden auf `main` (3fb5474c) mit Exit 0
+  (`make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`), `make gates` auf dem Closure-Stand mit
+  Exit 0; seit 3fb5474c ändert `src/main` allein KDoc (`Errors.kt`, `FieldFlow.kt`).
+- **Was ging anders als geplant:** Die DoD sagte `TGT-CT`, `REF-CT`, `SRC-CT`, `IdentitySource` und die Angleichung von
+  `ProvisioningTarget` zu. Gebaut ist der Teil, den die Architektur trägt: `blf-testing` darf `open-iam-api` nicht
+  erreichen ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md),
+  `Proposed`), `IdentitySource` braucht `OperatorBinding` aus `slice-140`, die Angleichung ist
+  Connector-Umfang. Der Architect schloss die Spec-Lücken zu `FieldKey`, `SourceRecord.defect` und `IdentitySource.open`
+  nach dem Bau.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-141-review.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-141-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Vor dem Schnitt
+  eines Slice, der Fälle gegen ein Testkit verlangt, prüft der Plan, ob das Testkit den Port erreichen darf
+  (Modulmatrix, `make architecture-check`); die Messung steht in §3 vor dem Code, nicht erst im Lauf. Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` trat wieder auf (DoD sagte
+  `TGT-CT`, `IdentitySource` und die Angleichung zu); der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-142`, `slice-152`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
