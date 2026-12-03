@@ -124,7 +124,7 @@ ist die ADR, die Spalte „Stelle“ nennt sie je Punkt (Nachzug nach dem Review
 |---|---|---|
 | Verbraucher im Prozess erhält die Ereignisse aller Mandanten | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (a) | `THR-064`, `SEC-87`, `komposition.md` |
 | Verbraucher nimmt nicht an, die Outbox wächst | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (b) | `THR-065`, `SEC-88`, `komposition.md` |
-| Versehentlich gebundener Messaging-Adapter | gemindert durch den Weg zurück, den [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (`Proposed`) entscheidet | `THR-066`, `SEC-89`, `SEC-86` |
+| Versehentlich gebundener Messaging-Adapter | gemindert durch den Weg zurück, den [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (`Proposed`) entscheidet | `THR-066`, `SEC-89` |
 | Andere Form der Korrelationskennung | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (c) | `THR-067`, `SEC-90`, `komposition.md` (Pflicht bestand) |
 | Wiederverwendete Korrelationskennung erfüllt einen Warteschritt | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (d) | `THR-068`, `SEC-91`, `SPEC-462` Nr. 6 c) (Satz zum Mandanten), `komposition.md` |
 | Bestand erwarteter Ereignisse wächst | hingenommen, [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) (e) | `THR-069`, `SEC-92`, `komposition.md` |
