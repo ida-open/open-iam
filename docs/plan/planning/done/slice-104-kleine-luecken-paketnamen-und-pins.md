@@ -27,9 +27,9 @@
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Zwei Lücken aus der Nachverifikation (`docs/plan/planning/nacharbeit-dod-2026-12-02.md`, Paket P7) haben
-ihre Lieferung: die Spezifikation nennt den Paketnamen je Modul (Z-10), und `AGENTS.md` §3.1 nennt die
-Build-Konfiguration als Ort der Pins (Z-77).
+**Ziel:** Zwei Lücken aus der Nachverifikation (Nacharbeitsliste vom 2026-12-02, Paket P7; entfernt, Stand in
+`docs/reviews/2026-12-03-nacharbeit-inventur.md`) haben ihre Lieferung: die Spezifikation nennt den
+Paketnamen je Modul (Z-10), und `AGENTS.md` §3.1 nennt die Build-Konfiguration als Ort der Pins (Z-77).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -141,7 +141,8 @@ Closure-Notiz geschrieben. Lerneintrag: benannte Spec-Lücke geschlossen (Paketn
 - **Verifikation:** N-1 (Wortlaut der Regel) und N-2 (Zusatz `jvm-targets.properties`) ohne Folge; N-3 (offene
   Nebenpunkte) ist mit dieser Notiz geliefert. Die Verifikation fuhr `make docs-check-host`; `make gates` fährt der
   Closure-Lauf (siehe unten).
-- **Z-10 und Z-77** aus `docs/plan/planning/nacharbeit-dod-2026-12-02.md` sind geschlossen (Z-10 durch `5750a237` und
+- **Z-10 und Z-77** aus der Nacharbeitsliste vom 2026-12-02 (jetzt
+  `docs/reviews/2026-12-03-nacharbeit-inventur.md`) sind geschlossen (Z-10 durch `5750a237` und
   `b2035eaa`, Z-77 durch `0f8a5d85` und `1fcd4dea`); die Liste führt weder Kästchen noch Zustandsspalte und bleibt
   unberührt.
 - **Steering-Loop-Eintrag (gezählt, nicht verkörpert; benannte Spec-Lücke geschlossen, Paketnamen,

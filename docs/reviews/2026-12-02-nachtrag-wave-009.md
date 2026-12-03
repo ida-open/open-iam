@@ -9,9 +9,8 @@ Kein `make gates`; `make docs-check-host` ist für diese Datei im Arbeitsbaum zu
 Teil → Welle“ in
 [wave-009-spec-review-results.md](../plan/planning/done/wave-009-spec-review-results.md) (Zeilen 158 bis 289).
 
-**Eingang:** die Nacharbeitsliste
-[nacharbeit-dod-2026-12-02.md](../plan/planning/nacharbeit-dod-2026-12-02.md) (Zeilen zu 014 bis 017 und 031, Paket P1,
-P2), die fünf Berichte
+**Eingang:** die Nacharbeitsliste vom 2026-12-02 (entfernt; ihr Stand: die
+[Inventur](2026-12-03-nacharbeit-inventur.md); Zeilen zu 014 bis 017 und 031, Paket P1, P2), die fünf Berichte
 [slice-014](2026-12-02-slice-014-verifikation.md), [slice-015](2026-12-02-slice-015-verifikation.md),
 [slice-016](2026-12-02-slice-016-verifikation.md), [slice-017](2026-12-02-slice-017-verifikation.md),
 [slice-031](2026-12-02-slice-031-verifikation.md), `AGENTS.md` §3.7, die Baseline-Module 4, 5 und 6.

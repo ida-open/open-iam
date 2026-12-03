@@ -52,7 +52,7 @@ Zusage berühren oder keine Fassung brauchen.
   Slice in `open/`“ oder „entfällt“, nie die Funktion.
 - H-1 bis H-4 des Reviews — behoben oder getragen (H-4 von `slice-009`).
 - Die ungelesenen Teile des Gebiets (V-5 der Verifikation) — sie stehen bei der Entscheidung des Menschen E4 der
-  Nacharbeitsliste, nicht bei diesem Slice.
+  Inventur `docs/reviews/2026-12-03-nacharbeit-inventur.md`, nicht bei diesem Slice.
 
 ## 2. Definition of Done
 

@@ -164,12 +164,13 @@ Ausgänge eines Befunds sind eingetreten, entfallen oder offen; offen heißt ein
 dieser Einheiten hatten zunächst keinen Slice; ihn tragen seit `slice-094` bis `slice-098` (siehe „Träger“).
 Kein Befund ist hier geschlossen; ein Slice in `open/` schließt erst mit seiner Closure. Code weicht in keinem Befund
 von der Spezifikation ab, ein Carveout entsteht nicht. Die Aussage „alle 106 Anforderungen mit Befund oder
-Negativbefund“ oben gilt nur für die zählbare Hälfte; die ungelesenen Teile stehen unter E4.
+Negativbefund“ oben gilt nur für die zählbare Hälfte; die ungelesenen Teile stehen unter E4 der
+[Inventur](../../../reviews/2026-12-03-nacharbeit-inventur.md).
 
-Die Nacharbeitsliste vom 2026-12-02 ([nacharbeit-dod-2026-12-02.md](../nacharbeit-dod-2026-12-02.md), Kurzform: die
-Liste) führt Pakete P1 bis P9 und Entscheidungen des Menschen E1 bis E6; E4 betrifft die Teile der Spec-Reviews, die
-kein Lauf gelesen hat. Die Verweise auf Pakete und E4 lösen nur in der Liste auf. Verschwindet sie, verfallen diese
-Verweise; die Ausgänge in diesem Nachtrag bleiben davon unberührt gültig.
+Die Zeilen Z-nn und die Entscheidungen des Menschen E1 bis E6 der Nacharbeitsliste vom 2026-12-02 hält die
+[Inventur](../../../reviews/2026-12-03-nacharbeit-inventur.md) fest (die Liste ist entfernt); E4 betrifft die Teile
+der Spec-Reviews, die kein Lauf gelesen hat. Die Verweise auf Pakete der Liste lösen nicht mehr auf und verfallen;
+die Ausgänge in diesem Nachtrag bleiben davon unberührt gültig.
 
 **Träger: Slice in `open/`** (Commit `a702f6d` vom 2026-12-02 hat die Befunde in fünf Pläne gesetzt; je Plan nennt
 das Ziel oder die DoD den Befund)
@@ -187,7 +188,7 @@ das Ziel oder die DoD den Befund)
   Er gleicht `SPEC-312` nach der Konfliktregel an; will der Mensch stattdessen das Lastenheft ändern, ist das ein
   Change Request und seine Entscheidung, und dieser Teil von `slice-094` wartet darauf.
 - `slice-016` V-2 (zwölf Finding-Klassen im Register): `slice-095`, ein Register-Slice der Planner-Rolle. Das
-  Paket P1 der Liste bleibt kein Träger.
+  Ein Paket der entfernten Liste trägt es nicht.
 - `slice-017` V-3 (X-1, Anleitung zur eigenen Policy): `slice-096`, ein Doku-Slice.
 - `slice-017` V-10 (M-9, keine Obergrenze der Fehlerrate, `SPEC-203` Nr. 1): `slice-097`, ein Spec-Slice. Er läuft
   nach `slice-070`, die beide Nr. 1 ändern; eine Obergrenze braucht die Entscheidung des Menschen, weil sie über
@@ -253,8 +254,8 @@ schreiben, der Bericht der Nachverifikation ist die Nachholung)
   Nachschau gelesen; die Messung in der zweiten Entscheidungstabelle ist in §7 festgehalten; die halbe Gegenlesart trägt
   die Beobachtung `BEO-ALL/empfehlung-auf-ungepruefter-annahme`.
 
-**Offen, Entscheidung des Menschen E4** (ungelesene Teile der Spec-Reviews; die Entscheidung steht in der
-Liste, hier wird kein Ausgang vorgeschrieben)
+**Offen, Entscheidung des Menschen E4** (ungelesene Teile der Spec-Reviews; die Entscheidung steht als E4 in der
+Inventur, hier wird kein Ausgang vorgeschrieben)
 
 - `slice-014` V-5: `SPEC-333`, `SPEC-343`, `SPEC-334`, `SPEC-380`, Fehlercode-Tabellen und ADR-Alternativen.
 - `slice-015` V-10: Negativzeilen zu [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) bis 44 tragen
@@ -296,8 +297,8 @@ bleibt allein 014 H-4, Träger `slice-009`, dort ohne Verantwortlichen und ohne 
 
 ### Zuordnung Teil → Welle
 
-Die Tabelle „Die übrigen für den Bau“ oben nennt Teile, keine Wellen. Die Zuordnung steht aus; sie liegt bei der
-Maschine w1 (Paket P2 (1) der Liste). Nachweisbar sagen die Berichte der Nachverifikation dazu allein dies: Die
+Die Tabelle „Die übrigen für den Bau“ oben nennt Teile, keine Wellen. Die Zuordnung steht aus; sie trägt
+`slice-119`. Nachweisbar sagen die Berichte der Nachverifikation dazu allein dies: Die
 Roadmap führt die Gates `threat-model-check`, `supply-chain-check`, `dependency-check`, `library-first-e2e`,
 `release-evidence-check`, `publication-check` und `api-compatibility-check` unter `wave-008-release` (`slice-016`
 V-8). Das hält die Roadmap nicht: Die Zeile von `wave-008-release` in der Tabelle „Nächste Wellen“ nennt

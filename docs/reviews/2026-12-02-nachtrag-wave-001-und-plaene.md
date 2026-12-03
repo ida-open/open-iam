@@ -12,7 +12,8 @@ gebaut und die Closure gegengelesen; Aussagen zu ihnen und zu `CO-001` kommen in
 dazu entfällt. Die Archiv-Pläne `slice-001` und `slice-036` habe ich aus `archive.zip` in eine Wegwerfablage entpackt.
 
 **Eingangs-Kontext:** die vier Diffs; die Verifikationsberichte zu `slice-001`, `slice-003`, `slice-031`; die Liste
-`docs/plan/planning/nacharbeit-dod-2026-12-02.md` (Z-01, Z-07, Z-08, Z-14, Z-27, Z-43, Z-47, Z-50, Z-51, P1, P2); die
+vom 2026-12-02 (entfernt; Stand in `docs/reviews/2026-12-03-nacharbeit-inventur.md`; Z-01, Z-07, Z-08, Z-14,
+Z-27, Z-43, Z-47, Z-50, Z-51, P1, P2); die
 Results-Notiz von wave-001; Messbericht `docs/plan/adr/belege/0023/messbericht-slice-036.md`;
 [ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md),
 [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md);

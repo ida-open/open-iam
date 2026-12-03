@@ -33,7 +33,8 @@ ohne Mechanik · Gate-Ergebnis in Zusage und Entscheidung verschieden. Ausgang j
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Klassen aus der Verifikation zu `slice-003` (Z-08 der Nacharbeitsliste) — ein anderer Vorgang mit eigenem
+- Die Klassen aus der Verifikation zu `slice-003` (Z-08 der Inventur
+  `docs/reviews/2026-12-03-nacharbeit-inventur.md`) — ein anderer Vorgang mit eigenem
   Beleg `evidence/slice-003.md`; decken sich Namen, legt der zuerst laufende das Verzeichnis an, der zweite ergänzt.
 - Das Zuweisen eines Ausgangs (`verkörpert`, `geplant`, `gestrichen`) bei Erreichen von 3× — das ist der
   Lese-Schritt der Welle- bzw. Slice-Closure; hier wird gezählt, nicht entschieden.
