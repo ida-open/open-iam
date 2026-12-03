@@ -2679,7 +2679,7 @@ sequenceDiagram
   participant U as ARC-056 Audit
   rect rgb(241,245,255)
     M->>R: Kampagne anlegen
-    R->>R: Eingaben prüfen, danach prüfen, dass kein Prüfender der Anlegende selbst ist
+    R->>R: Eingaben prüfen, danach prüfen, dass kein Prüfender der Anlegende selbst ist und keiner eine Dienstidentität hat
     R->>Y: je Prüfendem recertification.decide ausdrücklich erlaubt?
     alt Eingaben, Benennung und Erlaubnis in Ordnung
       R->>R: Kampagne in DRAFT anlegen

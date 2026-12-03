@@ -31,12 +31,12 @@ Pflichtfall; `SPEC-361` Nr. 2 mit einer Klarstellung) · `IDN-E2E-015` · `IDN-E
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Zu jedem der zehn MEDIUM, der beiden LOW und der beiden INFO des Reviews zu `slice-014`, die kein Slice
-trägt, steht eine Antwort: eine Fassung in der Spezifikation, ein Pflichtfall, ein eigener Slice in `open/` oder die
-Feststellung, dass der Befund entfällt. M-3 ist ein Widerspruch zu
-[LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten): Für eine Kampagne mit einer
-Dienstidentität als Prüfendem verlangt das Lastenheft eine Zugriffsverweigerungs-Fehlerkennung, `SPEC-312` Nr. 2 a)
-und `IDN-E2E-015` liefern `CAMPAIGN_INVALID`. Nach der Konfliktregel gilt das Lastenheft; die Spezifikation wird
-angeglichen.
+trägt, steht eine Antwort: eine Fassung in der Spezifikation, ein Pflichtfall, „weiter offen, Träger
+Operator-Entscheidung“ (eine Lesart-Frage mit Kennung und Trigger) oder die Feststellung, dass der Befund entfällt.
+M-3 ist ein Widerspruch zu [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten): Für
+eine Kampagne mit einer Dienstidentität als Prüfendem verlangt das Lastenheft eine
+Zugriffsverweigerungs-Fehlerkennung, `SPEC-312` Nr. 2 a) und `IDN-E2E-015` lieferten `CAMPAIGN_INVALID`. Nach der
+Konfliktregel gilt das Lastenheft; die Spezifikation wird angeglichen.
 
 Befunde: Verifikation `slice-014` V-6 mit M-1 bis M-10, L-1, L-2, I-1 und I-2 des Reviews zu `slice-014` (Bericht im
 Archiv von `wave-009-spec-review`: `unzip -p docs/plan/planning/done/wave-009-spec-review/archive.zip
@@ -50,8 +50,8 @@ Zusage berühren oder keine Fassung brauchen.
   wäre ein Change Request mit Version-Bump und die Entscheidung des Menschen. Will der Mensch das Lastenheft ändern,
   entfällt dieser Teil von Punkt 1 und geht zurück an ihn; ohne Gegenwort gleicht die Spezifikation an.
 - Der Bau eines Widerrufs der Ausnahme der Funktionstrennung (M-10) und eines Abbruchs eines Laufs (I-2) — beides
-  wäre eine neue Zusage über das Lastenheft hinaus; der Slice schreibt für beide höchstens den Ausgang „eigener
-  Slice in `open/`“ oder „entfällt“, nie die Funktion.
+  wäre eine neue Zusage über das Lastenheft hinaus; der Slice schreibt für beide höchstens den Ausgang „weiter
+  offen, Träger Operator-Entscheidung“ (Lesart-Frage) oder „entfällt“, nie die Funktion.
 - H-1 bis H-4 des Reviews — behoben oder getragen (H-4 von `slice-009`).
 - Die ungelesenen Teile des Gebiets (V-5 der Verifikation) — sie stehen bei der Entscheidung des Menschen E4 der
   Inventur `docs/reviews/2026-12-03-nacharbeit-inventur.md`, nicht bei diesem Slice.
@@ -59,19 +59,19 @@ Zusage berühren oder keine Fassung brauchen.
 ## 2. Definition of Done
 
 - [x] Punkt 1, Festlegungen: M-1 (Austritt bei abgewiesenem Datensatz, `SPEC-359` Nr. 7 a)), M-2 (Maskierung des
-      Namens, `SPEC-363` Nr. 8) und M-3 (`SPEC-312` Nr. 2 a) und `IDN-E2E-015` gleich
+      Namens, `SPEC-363` Nr. 8) und M-3 (`SPEC-312` Nr. 2 d) und `IDN-E2E-015` gleich
       [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten)) haben je eine Fassung; L-2
       (Reihenfolge der Buchstaben in `SPEC-312` Nr. 2) bekommt Fassung oder Ausgang „entfällt“. Beleg: `SPEC-359` Nr. 7
-      a) (1), `SPEC-363` Nr. 8, `SPEC-312` Nr. 2 a) und `SPEC-314` Nr. 4 a), Buchstaben a) bis d) in Dateifolge.
+      a) (1), `SPEC-363` Nr. 8, `SPEC-312` Nr. 2 d) und `SPEC-314` Nr. 4 a), Buchstaben a) bis d) in Dateifolge.
 - [x] Punkt 2, Pflichtfälle: M-4 bis M-9 haben je einen Pflichtfall (Lesen von Bericht, Export und Kampagnenbericht;
       Maskierung des Bestandsberichts; Zurückhalten bei nicht bestimmbarem Vorteil; Löschen der Begründungen;
       Freigabe gleichzeitig mit Zuweisung; Befehle bei fälligem Austritt), jeder mit Verweis auf die Anforderung des
       Kriteriums. Beleg: `GOV-E2E-051` (M-4), `BES-E2E-052` (M-5), `QUE-E2E-052` (M-6), `GOV-E2E-052` (M-7),
       `GOV-E2E-053` (M-8), `IDN-E2E-051` (M-9); dazu `QUE-E2E-051` (M-1), `BES-E2E-051` (M-2) und `IDN-E2E-052`
       (Vorrang zu M-3).
-- [ ] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · eigener Slice in `open/` ·
-      entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeilen „Ausgang je Befund“ in §7,
-      sobald die Closure-Notiz sie trägt (jetzt Entwurf, daher nicht gehakt).
+- [ ] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · weiter offen, Träger
+      Operator-Entscheidung · entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeilen „Ausgang je Befund“ in
+      §7, sobald die Closure-Notiz sie trägt (jetzt Entwurf, daher nicht gehakt).
 - [x] `make gates` grün. Beleg: Lauf im Worktree nach dem letzten Spec-Stand, Exit 0.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -107,7 +107,9 @@ und `slice-076` liegt nicht in `in-progress/`, weil es dieselben Abschnitte (`SP
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Mehr als drei Liefer-Punkte werden nötig, etwa weil M-10 oder I-2 eine neue
-  Zusage verlangt — der Punkt geht als eigener Slice nach `open/`.
+  Zusage verlangt — der Punkt wird eine Lesart-Frage mit Kennung und Trigger (Ausgang
+  „weiter offen, Träger Operator-Entscheidung“) oder ein eigener Slice nach `open/`, wenn die Antwort des Menschen
+  Arbeit verlangt.
 - `in-progress` → `open` (blockiert): Der Mensch will M-3 über das Lastenheft lösen — Punkt 1 wartet auf den Change
   Request.
 
