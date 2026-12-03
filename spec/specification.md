@@ -6731,19 +6731,23 @@ freigibt.
      in beiden zählt einmal. Die Unterschrift eines archivierten Records prüft das Gate nicht erneut. Fehlt der Nachweis
      eines veröffentlichten Release, ist das Ergebnis `ERROR` (Exit 2).
 3. **Ablage der Nachweise früherer Releases,** ohne Netz:
-   - a) Nach der Veröffentlichung legt der Release-Prozess den Release-Nachweis (SPEC-090) der Version im Repository
-     ab: als Datei `release-nachweise/<version>.json` und mit der Version als einer weiteren Zeile in
-     `release-nachweise/versionen.txt`. Er tut das als eigene Änderung, die wie jede Änderung `make gates` durchläuft
-     und in den Hauptzweig übernommen wird; das nächste Release beginnt erst danach. Veröffentlicht ist jede Version,
-     die diese Liste führt. Vollständig ist sie, wenn sie jede `previousVersion` der Berichte von
-     `make api-compatibility-check` (SPEC-079) führt; das prüft `make release-evidence-check` (SPEC-090).
+   - a) Nach der Veröffentlichung legt der Release-Prozess den Release-Nachweis (SPEC-090) im Repository ab, je
+     Versionslinie (SPEC-200: `blf` für die Artefakte von SPEC-107, `iam` für die von SPEC-110) unter deren Version: als
+     Datei `release-nachweise/<linie>/<version>.json` und mit der Version als einer weiteren Zeile in
+     `release-nachweise/<linie>/versionen.txt`. Veröffentlicht beide Linien, liegt derselbe Nachweis unter beiden. Er
+     tut das als eigene Änderung, die wie jede Änderung `make gates` durchläuft und in den Hauptzweig übernommen wird;
+     das nächste Release beginnt erst danach. Veröffentlicht ist jede Version, die die Liste ihrer Linie führt.
+     Vollständig ist sie, wenn sie jede `previousVersion` der Berichte von `make api-compatibility-check` (SPEC-079) in
+     der Liste der Linie des Artefakts führt, nicht in der der anderen; das prüft `make release-evidence-check`
+     (SPEC-090).
    - b) Der Nachweis führt je angewandtem Record den Record selbst mit seinen `signatures` (`approvals[].record`,
      SPEC-498 Nr. 5); Schlüssel, `extends`, `approvedAt` und `expiresAt` nach Nr. 2 folgen aus ihm.
-   - c) Das Gate liest allein diese Liste und diese Dateien. Eine Version der Liste ohne Datei, eine nicht lesbare
+   - c) `make supply-chain-check` und `make threat-model-check` lesen allein die Listen und Dateien beider Linien; ein
+     Record zählt einmal, auch wenn mehrere Dateien ihn führen. Eine Version der Liste ohne Datei, eine nicht lesbare
      Datei und ein angewandter Record ohne `record` sind `ERROR` (Exit 2, fehlender Nachweis nach SPEC-121 Nr. 4); am
      Nachweis des laufenden Release ist derselbe Mangel ein Befund von `make release-evidence-check` (`FAIL`).
-   - d) Grenze: Das Gate erkennt nicht, dass eine Version, die kein Bericht als `previousVersion` nennt, nie
-     eingetragen oder samt ihrer Datei entfernt wurde, und es prüft nicht, dass allein der Release-Prozess die Ablage
+   - d) Grenze: Die Gates erkennen nicht, dass eine Version, die kein Bericht als `previousVersion` nennt, nie
+     eingetragen oder samt ihrer Datei entfernt wurde, und sie prüfen nicht, dass allein der Release-Prozess die Ablage
      schreibt.
 
 Bezug: [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) (Supply-Chain-Gates und
@@ -8538,7 +8542,7 @@ zusätzliche Genehmigung, ein abweichendes `selfApproval`, ein abweichender oder
 `previousVersion` ohne Eintrag in der Liste sind je ein Befund (`FAIL`, Exit 1). Gegenprobe: Je ein Release-Nachweis
 ohne `approvalMode`, ohne eine angewandte Genehmigung, ohne `record` bei einer angewandten Genehmigung und mit
 `selfApproval` falsch bei einer Selbstfreigabe, je in beiden Betriebsarten, soweit der Fall in ihr entstehen kann, und
-je ein Lauf mit einer `previousVersion` ohne Eintrag in der Liste der Ablage lässt das Gate fehlschlagen.
+je ein Lauf mit einer `previousVersion` ohne Eintrag in der Liste der Ablage seiner Linie lässt das Gate fehlschlagen.
 
 ### SPEC-399 — Autorisierung: E2E-Szenarien, Messung und Gates
 Technische Ausführung von [LH-QA-40](lastenheft.md#lh-qa-40--nachweis-der-autorisierung) für
@@ -9944,7 +9948,7 @@ Die Tests sind verpflichtende Release-Gates; die Verfahren stehen in SPEC-073 un
 | SC-14 | Gate-Konfiguration (SPEC-127 Nr. 2) setzt Schwelle, Lizenzklassen, Höchstdauer, Höchstalter des Snapshots, SBOM-Schema-Version oder `SIGNING_TRUST_ANCHOR` | je ERROR (Exit 2), keine Publikation |
 | SC-15 | Betriebsart (SPEC-498 Nr. 7): eine gültig unterschriebene Selbstfreigabe einer Ausnahme ohne Einstellung, mit `TWO_PERSON` und mit `SINGLE_PERSON`; `SINGLE_PERSON` ohne Begründung, Begründung ohne `SINGLE_PERSON`, unbekannter Wert, Angabe im geprüften Stand; mit `SINGLE_PERSON` eine Selbstfreigabe mit 91 Tagen, eine zweite Verlängerung, eine für einen KEV-Treffer und eine ohne Unterschrift | ohne Einstellung und mit `TWO_PERSON` FAIL; mit `SINGLE_PERSON` PASS, der Bericht nennt Betriebsart, Begründung und `selfApproval` wahr; die ungültigen Angaben ERROR (Exit 2); die vier letzten FAIL |
 | SC-16 | Wechsel von `SINGLE_PERSON` nach `TWO_PERSON` bei bestehender Selbstfreigabe: Prüfung ohne weiteren Record; mit neuer erster Ausnahme desselben Schlüssels; mit einer Verlängerung durch einen anderen `principal` als den Antragsteller | FAIL; FAIL; PASS |
-| SC-17 | Ablage der Nachweise (SPEC-071 Nr. 3), Lauf ohne Netz, je mit einer Ausnahme der Lieferkette und mit einer `RiskAcceptance` (SPEC-056): (a) die erste steht allein im Nachweis eines früheren Release, dazu eine Verlängerung um 90 Tage; (b) die erste steht im Register und im Nachweis, dazu eine Verlängerung; (c) erste und Verlängerung stehen allein im Nachweis, dazu eine weitere Verlängerung; (d) der Schlüssel der ersten trägt seither `revokedAt`, dazu eine Verlängerung; ferner eine Version in `versionen.txt` ohne Datei, eine nicht lesbare Datei, ein Nachweis mit einem angewandten Record allein mit `recordId` ohne `record` | (a), (b) und (d): PASS, die erste zählt, in (b) einmal; (c): FAIL, keine Publikation; die drei übrigen: ERROR (Exit 2), keine Publikation |
+| SC-17 | Ablage der Nachweise (SPEC-071 Nr. 3), Lauf ohne Netz, je mit einer Ausnahme der Lieferkette und mit einer `RiskAcceptance` (SPEC-056): (a) die erste steht allein im Nachweis eines früheren Release, dazu eine Verlängerung um 90 Tage; (b) die erste steht im Register und im Nachweis, dazu eine Verlängerung; (c) erste und Verlängerung stehen allein im Nachweis, dazu eine weitere Verlängerung; (d) der Schlüssel der ersten trägt seither `revokedAt`, dazu eine Verlängerung; ferner zwei Linien mit derselben Versionsnummer, deren `previousVersion` allein in der Liste der anderen Linie steht, eine Version in `versionen.txt` ohne Datei, eine nicht lesbare Datei, ein Nachweis mit einem angewandten Record allein mit `recordId` ohne `record` | (a), (b) und (d): PASS, die erste zählt, in (b) einmal; (c): FAIL, keine Publikation; die Linien mit gleicher Nummer: `FAIL` des Release-Nachweises (SPEC-090), keine Publikation; die drei übrigen: ERROR (Exit 2), keine Publikation |
 | SC-18 | Vertrauensanker der Release-Signatur (SPEC-198): der Eintrag der Harness-Konfiguration fehlt, ist leer, nennt keinen Aussteller, nennt keine Kennung oder nennt für eine von beiden ein Muster (`*`) | je ERROR (Exit 2), keine Publikation |
 
 ### SPEC-117 — Keycloak-Integrations-E2E: Szenarien und Harness
@@ -19210,6 +19214,7 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ablage der Nachweise früherer Releases: Datei und Liste im Repository, `record` je angewandter Genehmigung, Lauf ohne Netz (SPEC-071 Nr. 2 c) und Nr. 3, SPEC-498 Nr. 5, SPEC-090, `SC-17`) |
 | 2026-12-03 | Ablage der Nachweise: Schreibweg als eigene Änderung, Vollständigkeit der Liste gegen `previousVersion`, Status des fehlenden Records je Gate, Fälle `SC-17` zu Zählung, Verbot und `RiskAcceptance` (SPEC-071 Nr. 3, SPEC-090) |
 | 2026-12-03 | Register der Lieferkette: `THR-080` (Ablage der Nachweise) und `THR-081` (Eintrag des Ankers) mit Gegenmaßnahme, Fall und Nicht verhindert; `THR-017` nennt die nicht erneute Prüfung archivierter Records (SPEC-115) |
+| 2026-12-03 | Ablage der Nachweise je Versionslinie `blf` und `iam`, benannte Gates, Fall `SC-17` mit zwei Linien gleicher Nummer (SPEC-071 Nr. 3, SPEC-090) |
 | 2026-12-03 | Ablageort des Vertrauensankers der Release-Signatur: Eintrag der Harness-Konfiguration, kein Schlüssel der Gate-Konfiguration (SPEC-198, SPEC-127 Nr. 2 a), `SC-14`, `SC-18`) |
 | 2026-12-03 | Anker der Release-Signatur: Werte zeichengenau, Muster ist `ERROR`, Pfad bei der Harness-Konfiguration (SPEC-198, `SC-18`) |
 | 2026-12-03 | Anfangszustand von Ausnahme, Kampagne und Vertretung; Prüffälle `GOV-E2E-008`, `GOV-E2E-010`, `GOV-E2E-026` (SPEC-311 Nr. 4 c), SPEC-312 Nr. 2, SPEC-412 Nr. 3) |
