@@ -212,14 +212,15 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
 - Bis zur Freigabe von E-a hängt die Abnahme an der Lesart zweier Sätze des Lastenhefts und kann je nach Anforderung
   verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. — **Ausgang:** bei Closure.
-- Abweichung vom Wortlaut des Vorschlags (D-c): Der Satz in
-  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt „das beim
-  Restore angelegte Merkmal des Messaging-Brokers“ (Zusatz „des Messaging-Brokers“) und sagt „ein Absturz des Prozesses
-  während der Initialisierung“ statt „vor der Rücknahme“; er ist als Ausnahme von „eine gescheiterte oder abgebrochene
-  Initialisierung ändert daran nichts“ gefasst. „Merkmal“ bleibt im Lastenheft ohne zweite Fundstelle, und „während der
-  Initialisierung“ ist weiter gefasst als „vor der Rücknahme“; der Operator hat diese Fassung nicht gelesen. —
-  **Ausgang:** weiter offen; Träger: Entscheidung des Operators (`LF-128-2`, Zeile im Drift-Log der Roadmap); Trigger:
-  die Antwort des Operators; Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
+- Wortlautfrage zu D-c: Der Satz in
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) steht im
+  freigegebenen Wortlaut („Ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur
+  Rückkehr bestehen.“), ohne Abweichung. Er ist ohne die Spezifikation schwer lesbar: „Restore“, „Merkmal“ und
+  „Rücknahme“ haben im Lastenheft keine zweite Fundstelle, das Zeitfenster „vor der Rücknahme“ ist nicht bestimmt, und
+  der Satz überlappt mit „Endet der Prozess … während dieses Abschlusses“. Der Review empfiehlt, den Wortlaut dem
+  Operator als Frage vorzulegen. — **Ausgang:** weiter offen; Träger: Entscheidung des Operators (`LF-128-2`, Zeile im
+  Drift-Log der Roadmap); Trigger: die Antwort des Operators; Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine
+  neue Slice-Datei.
 - Abweichung vom Wortlaut des Vorschlags (E-a): Ein Zwischenstand nannte im Nachweis von
   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) zusätzlich Ereignisse und
   Protokoll; der Text steht wieder im freigegebenen Wortlaut („Audit, Telemetrie und Fehlermeldungen“). Die Vorgabe
