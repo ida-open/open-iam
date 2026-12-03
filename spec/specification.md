@@ -16330,24 +16330,27 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    SourceRecord    { position, fields: Map<String, String>, defect? }
    ```
 
-   `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration
-   als Austrittsdatum nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt einen
-   Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann; die Spalte, deren Wert nicht eindeutig ist,
-   bleibt in `fields` leer. Allein beim Adapter `successfactors` gilt ein Wert in `exitDateColumn` auch an einem
-   Datensatz mit `defect` ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c), SPEC-359 Nr. 7
-   a), SPEC-506 Nr. 5); an jedem anderen ist er `INVALID` ohne Austritt
+   `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration als Austrittsdatum
+   nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt einen Datensatz, dessen
+   Werte der Adapter nicht eindeutig bestimmen kann; die Spalte, deren Wert nicht eindeutig ist, bleibt in `fields`
+   leer, außer `exitDateColumn` (SPEC-506 Nr. 5). Allein beim ausgelieferten Adapter `successfactors` gilt ein Wert in
+   `exitDateColumn` auch an einem Datensatz mit `defect`
+   ([LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c), SPEC-359 Nr. 7 a), SPEC-506 Nr. 5);
+   an jedem anderen ist er `INVALID` ohne Austritt
    ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)). `runDate` ist der
    Kalendertag des Laufs in der Zeitzone des Mandanten (SPEC-339 Nr. 2; sie ist `LIFECYCLE_TIME_ZONE`, bis eine Änderung
    für den Mandanten angepasst ist), den das Framework beim Planen aus dem Port `Clock` bildet (SPEC-226 Nr. 4) und im
    `SourceRun` festhält; das erneute Lesen nach SPEC-359 Nr. 8 übergibt denselben Tag. Der Adapter liest keine eigene
    Uhr, der CSV-Adapter wertet `runDate` nicht aus.
-   Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und
-   `open-iam-source-successfactors` (Adaptertyp `successfactors`, SPEC-506); weitere Quellen sind eigene Adapter,
-   die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Nr. 2 bis 4 und 7 gelten allein
-   für den CSV-Adapter, die Grenzen nach Nr. 5, soweit sie anwendbar sind, und die Textformen nach Nr. 6 für jeden. Die
-   Daten sind unvertrauenswürdig: Typen und Werte prüft das Framework, nicht der Adapter. Der Adapter meldet
-   `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`. `digest` ist SHA-256 über den gelesenen
-   Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein Teilinhalt wird nie verwendet.
+   Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und `open-iam-source-successfactors`
+   (Adaptertyp `successfactors`, SPEC-506); die `adapterType` der ausgelieferten Adapter sind ihnen vorbehalten, ein
+   eigener Adapter wählt einen anderen, und eine eigene Implementierung unter einem vorbehaltenen Wert erkennt das
+   Framework nicht; weitere Quellen sind eigene Adapter, die die Port-Contract-Fixtures des Testkits bestehen
+   (SPEC-299). Nr. 2 bis 4 und 7 gelten allein für den CSV-Adapter, die Grenzen nach Nr. 5, soweit sie anwendbar sind,
+   und die Textformen nach Nr. 6 für jeden. Die Daten sind unvertrauenswürdig: Typen und Werte prüft das Framework,
+   nicht der Adapter. Der Adapter meldet `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`.
+   `digest` ist SHA-256 über den gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein
+   Teilinhalt wird nie verwendet.
 2. **CSV nach RFC 4180:** Trennzeichen `,`; UTF-8 streng, eine ungültige Folge ist `SOURCE_FORMAT_INVALID`; eine
    führende BOM wird überlesen. Zeilenende CRLF oder LF, das letzte ist optional. Felder in `"` mit `""` als Zeichen
    `"`. Ein `"` in einem Feld ohne Anführungszeichen, ein nicht geschlossenes Anführungszeichen, eine abweichende
@@ -19386,3 +19389,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ob der Schlüssel der Datei zum ersten Zertifikat gehört, wird nicht geprüft; eine Fehlpaarung zeigt sich beim Aufbau der TLS-Verbindung (SPEC-187 Nr. 13 a)) |
 | 2026-12-03 | SAP SuccessFactors: Abläufe und Orakel der Prüffälle `SF-E2E-002`, `-003`, `-004`, `-011`, `-012`, `-016` bis `-019` tragen dieselben Ziffern, je Orakel die Ziffern der Abläufe, die es bewertet; kein Fall ändert sich inhaltlich (SPEC-508) |
 | 2026-12-03 | SAP SuccessFactors: `runDate` gilt in der Zeitzone des Mandanten, wird beim Planen im `SourceRun` festgehalten und beim erneuten Lesen in `APPLYING` wiederverwendet; der Connector bildet den Tag des Versuchs aus `Clock`, den ihm die Komposition übergibt; Prüffall `SF-E2E-018` (SPEC-358 Nr. 1, SPEC-359 Nr. 1 und Nr. 8, SPEC-505 Nr. 6, SPEC-507 Nr. 4) |
+| 2026-12-03 | Port der führenden Quelle: Die `adapterType` der ausgelieferten Adapter sind ihnen vorbehalten, eine eigene Implementierung unter diesem Wert erkennt das Framework nicht; die Ausnahme für `defect` gilt damit allein für den ausgelieferten Adapter (SPEC-358 Nr. 1) |
