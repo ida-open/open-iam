@@ -181,7 +181,8 @@ sie nicht selbst):
 | `changedPermissions` | `recalculation.resume` verlangt zusätzlich `object.read` (`SPEC-489`, `SPEC-383`); sonst keine |
 | `modelUpdateRequired` | ja: `A-19`, `A-20`, `THR-064` bis `THR-076`, `SEC-87` bis `SEC-98` |
 | `rationale` | Die Zustellung im Prozess, die Vormerkung erwarteter Ereignisse, `ProcessExecution`, `ObservabilityPort` und `AuditKeyProvider` kreuzen Grenzen, die das Modell nicht führte; die Verschärfung der Liste der Aufträge gleicht sie der Regel an, dass ein nicht lesbares Objekt nicht erscheint |
-| `reviewer`, `reviewedAt` | offen: Review nach Handoff |
+| `reviewer` | Review zu `slice-018` von `open-iam-w2`, Report `docs/reviews/2026-12-03-slice-018.md`, Stand `3ce4510b` |
+| `reviewedAt` | 2026-12-03 |
 
 **Vorschläge an den Architect** (ein Vorschlag, gebündelt, geschrieben als
 [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md);
