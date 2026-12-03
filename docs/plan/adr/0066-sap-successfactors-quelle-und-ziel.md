@@ -27,6 +27,10 @@
 [`SPEC-358`](../../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter),
 [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema),
+[`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen)
+(Nr. 1 `writtenFields`, Nr. 2 `runDate`),
+[`SPEC-359`](../../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) (Nr. 8 `runDate` des Laufs),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) (i) (4)),
 `ARC-113`, `ARC-114`
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -115,6 +119,17 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
   nicht. Ein vollständig leerer Mandant ist für den Adapter von einem ohne Employee Central nicht zu unterscheiden.
 - Folgepflicht: Adapter, Connector, Emulation und die Targets `successfactors-e2e-embedded` und
   `successfactors-e2e-distributed` entstehen im Adapter-Slice.
+- Folgepflicht gegenüber [ADR-0018](0018-provisionierungsziele-connector-vertrag.md) und
+  [ADR-0026](0026-lebenszyklus-der-identitaet.md): Die Ausnahmen aus Nr. 5 qualifizieren für das Ziel `successfactors`
+  - ADR-0018 Nr. 1 (ein Vertrag für alle Familien: Dieses Ziel ändert allein, ohne Anlage, Deaktivierung und Löschung),
+  - ADR-0018 Nr. 31 (die Rücknahme eines Werts ist ein Entzug: Dieses Ziel entfernt keinen Wert),
+  - ADR-0026 Nr. 2 und Nr. 4 (Übergänge und Ableitung: Der Lebenszyklus wirkt in diesem Ziel nicht),
+  - ADR-0026 Nr. 8 (Löschen mit verwalteten Konten: Die Konten dieses Ziels hindern das Löschen nicht).
+
+  Beide ADRs nennen die Pflicht von ihrer Seite und treffen die Ausnahmen nicht. Wird ADR-0066 vor ihnen angenommen,
+  trägt sie die Qualifikation. Ist eine von ihnen vorher angenommen, geschieht die Qualifikation ihrer Nummern durch
+  eine Folge-ADR mit `Supersedes`; eine angenommene ADR wird nicht überschrieben. Entfällt die Ausnahme (Nr. 5),
+  entfällt auch die Pflicht.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -140,6 +155,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | — |
+| 2026-12-03 | Nachzug, weiter Proposed: Folgepflicht gegenüber ADR-0018 und ADR-0026 mit Nummern; `Schärft:` um SPEC-450, SPEC-359, SPEC-125 | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

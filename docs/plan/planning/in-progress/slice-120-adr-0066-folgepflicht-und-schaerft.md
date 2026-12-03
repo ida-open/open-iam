@@ -47,14 +47,14 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
 
 ## 2. Definition of Done
 
-- [ ] Die Konsequenzen von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) nennen die Folgepflicht
+- [x] Die Konsequenzen von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) nennen die Folgepflicht
       gegenüber [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
       [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) mit den Nummern oben und sagen, was bei Annahme vor
       oder nach den beiden zu tun ist.
 - [ ] `Schärft:` von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) stimmt mit den Stellen der
       Spezifikation überein, die die Entscheidungen Nr. 1 bis Nr. n festlegen; ein Abgleich in der Closure-Notiz nennt
       je Stelle den Beleg.
-- [ ] Der ADR-Index (`docs/plan/adr/README.md`) bleibt stimmig.
+- [x] Der ADR-Index (`docs/plan/adr/README.md`) bleibt stimmig.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -68,8 +68,19 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/adr/0066-sap-successfactors-quelle-und-ziel.md` | update | Konsequenzen und `Schärft:`; Status `Proposed`, Wortlaut änderbar |
-| `docs/plan/adr/README.md` | update, falls eine Zeile abweicht | Index |
+| `docs/plan/adr/README.md` | keine Änderung | Zeile 0066 (Titel, Status, Bezug) bleibt stimmig |
 | `docs/reviews/<datum>-slice-120-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
+
+**Gelesen und festgestellt (Architect):**
+
+| Punkt | Ergebnis | Ort |
+|---|---|---|
+| Status [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) | beide `Proposed`; [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) `Proposed`; keine Hard-Rule-Wirkung heute | Kopf der drei ADRs |
+| Zeiger in [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) | nennen Pflicht und Nummern schon ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1, 31; [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) Nr. 2, 4, 8), keine Änderung nötig | [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) §Kontext, [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) §Kontext |
+| Folgepflicht in [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) | Nummern mit je einem Satz und Regel „vorher angenommen: Folge-ADR“ ergänzt | [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) §Konsequenzen |
+| `Schärft:` ergänzt | SPEC-450 Nr. 1, 2 (`writtenFields`, `runDate`), SPEC-359 Nr. 8 (`runDate` des Laufs), SPEC-125 i) (4) (Löschen) | [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) Kopf |
+| SPEC-231 | nicht aufgenommen: [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) legt keine Zeitzone fest, sie nennt allein den Tag des Laufs und des Versuchs | — |
+| Weitere Stellen mit der Ausnahme | SPEC-137 (Tabelle), SPEC-138, SPEC-451 Nr. 4, SPEC-453 Nr. 2, SPEC-121 Nr. 5: offen, siehe §6 | — |
 
 ## 4. Trigger
 
@@ -92,6 +103,9 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 
 - Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** bei Closure;
   der Nachzug sagt dann, dass keine Qualifikation nötig ist.
+- Weitere Stellen der Spezifikation (SPEC-137, SPEC-138, SPEC-451, SPEC-453, SPEC-121) tragen Ausnahmen oder
+  Festlegungen des Ziels `successfactors`, die `Schärft:` nicht nennt; mehr als drei: Auslöser nach §4 (Rest-Slice) —
+  **Ausgang:** bei Closure.
 - Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** bei Closure; sie wird
   nicht aufgenommen.
 
