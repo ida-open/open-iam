@@ -8,9 +8,10 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.Endpoint
-import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
-import io.github.pt9912.openiam.iam.api.WorkResult
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
@@ -54,7 +55,7 @@ class MandantenbindungTest : ProvisioningFixture() {
         DesiredStateRecorder(objects, relations, records, directory, bindings.toList(), clock, audit)
 
     private fun workerOf(vararg bindings: ProvisioningTargetBinding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, random = NO_JITTER), { listOf(tenant, other) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant, other) })
 
     @Test
     fun `die Meldung eines Mandanten ohne Bindung des Ziels ergibt weder Paar noch Auftrag`() {
@@ -101,7 +102,7 @@ class MandantenbindungTest : ProvisioningFixture() {
     private fun assertOwnTenantServedAndPoisonRetryable(order: List<TenantId>) {
         report(recorderOf(ownBinding), tenant, identity)
         storePoison()
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, random = NO_JITTER), { order })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, AnyTenantActive, random = NO_JITTER), { order })
 
         worker.runOnce()
 
@@ -144,7 +145,8 @@ class MandantenbindungTest : ProvisioningFixture() {
     @Test
     fun `die Ausnahme eines Aufrufs für einen Mandanten beendet nur dessen Lauf`() {
         val served = mutableListOf<TenantId>()
-        val port = ProvisioningWorkPort { tenantId ->
+        val port = IamBackgroundWorkPort { _, scope ->
+            val tenantId = (scope as WorkScope.Tenant).tenantId
             if (tenantId == other) error("Ausfall") else served += tenantId
             WorkResult(1, more = false)
         }

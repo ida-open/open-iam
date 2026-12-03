@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.UUID
 
@@ -231,13 +233,31 @@ fun interface DesiredStateParticipant {
     fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet, correlationId: String)
 }
 
-data class WorkResult(val processed: Int, val more: Boolean)
+/** Arbeit der IAM-Module (SPEC-531); die Menge ist die der Spezifikation, je Modul setzt ihn um, wer die Arbeit führt. */
+enum class IamBackgroundWork {
+    LIFECYCLE_DUE,
+    TENANT_ERASURE,
+    PRINCIPAL_LINK_EXPIRY,
+    SOURCE_RUN,
+    SOURCE_HOLD_EXPIRY,
+    SOURCE_REPORT_CLEANUP,
+    ASSIGNMENT_DUE,
+    ROLE_RECALCULATION,
+    GOVERNANCE_DUE,
+    REQUEST_EXECUTION,
+    PROVISIONING_ORDER,
+    TARGET_DERIVATION,
+    INVENTORY_RUN,
+    DRIFT_CHECK,
+    EXEMPTION_EXPIRY,
+}
 
 /**
- * Driving Port der fälligen Provisionierungsaufträge eines Mandanten; Umsetzung `open-iam-provisioning`, Aufrufer ist
- * der Worker. `runDue` bearbeitet höchstens eine Gruppe; gleichzeitige Aufrufe wirken über Lease und Compare-and-Set je
- * Auftrag einmal (SPEC-119 Nr. 3).
+ * Driving Port der Hintergrundarbeit der IAM-Module (SPEC-531, Form und Regeln von SPEC-486): ohne Sicherheitskontext,
+ * im Systemkontext. `runDue` bearbeitet höchstens eine Gruppe je Mandant; gleichzeitige Aufrufe wirken über Lease und
+ * Compare-and-Set je Einheit einmal. Eine Arbeit eines anderen Moduls und `INSTALLATION` weist die Umsetzung mit
+ * `SCHEMA_VALIDATION_FAILED` ab.
  */
-fun interface ProvisioningWorkPort {
-    fun runDue(tenantId: TenantId): WorkResult
+fun interface IamBackgroundWorkPort {
+    fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult
 }

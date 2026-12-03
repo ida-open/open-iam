@@ -1,34 +1,40 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
-import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetState
-import io.github.pt9912.openiam.iam.api.WorkResult
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import java.util.UUID
 import kotlin.random.Random
@@ -60,11 +66,12 @@ class OrderProcessor(
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
     audit: AuditWriter,
+    private val tenants: TenantRegistry,
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
     ids: () -> UUID = UUID::randomUUID,
-) : ProvisioningWorkPort {
+) : IamBackgroundWorkPort {
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val orders = OrderWriter(records, audit, clock, ids)
     private val accounts = Accounts(objects, relations, records, clock)
@@ -73,25 +80,75 @@ class OrderProcessor(
         require(groupSize >= 1) { "Gruppengröße mindestens 1" }
     }
 
-    override fun runDue(tenantId: TenantId): WorkResult {
+    /**
+     * `PROVISIONING_ORDER` mit `TENANT` und `ALL_TENANTS` (SPEC-531, SPEC-486 Nr. 1); jede andere Arbeit, auch die der
+     * übrigen Module, und `INSTALLATION` ist `SCHEMA_VALIDATION_FAILED`. `TENANT_UNKNOWN` für einen Mandanten, den es
+     * nicht gibt oder in `DELETED`; ein gesperrter Mandant ist kein Fehler, `processed` ist dort 0 (SPEC-301 Nr. 6 a)).
+     */
+    override fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult {
+        if (work != IamBackgroundWork.PROVISIONING_ORDER) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
+        }
+        return when (scope) {
+            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            WorkScope.AllTenants -> allTenants()
+            WorkScope.Installation ->
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
+        }
+    }
+
+    /** SPEC-486 Nr. 1 a) und b): je Mandant eine Gruppe, aufsteigend; ein Ausfall hält die übrigen nicht auf. */
+    private fun allTenants(): WorkResult {
+        val listed = persistence { unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+        var processed = 0
+        var more = false
+        var failed = false
+        listed.forEach { tenant ->
+            try {
+                val result = runTenant(tenant.tenantId, unknownIsError = false)
+                processed += result.processed
+                more = more || result.more
+            } catch (failure: BlfException) {
+                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
+                failed = true
+            }
+        }
+        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        return WorkResult(processed, more)
+    }
+
+    private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
         val now = clock.now()
-        val due = unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
-            OrderStateMachine.DUE_STATES.flatMap { state ->
-                records.find(
-                    tx,
-                    tenantId,
-                    ProvisioningRecords.ORDER_TABLE,
-                    RecordQuery(
-                        index = ProvisioningRecords.DUE_INDEX,
-                        equals = listOf(TypedValue.Text(state.name)),
-                        to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
-                        limit = groupSize,
-                    ),
-                ).records
-            }.map { ProvisioningRecords.order(tenantId, it) }.sortedBy { it.nextRunAt }.take(groupSize)
+        val due = persistence {
+            unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+                val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
+                if (tenant == null || tenant.state == TenantState.DELETED) {
+                    if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@execute emptyList()
+                }
+                if (tenant.state != TenantState.ACTIVE) return@execute emptyList()
+                OrderStateMachine.DUE_STATES.flatMap { state ->
+                    records.find(
+                        tx,
+                        tenantId,
+                        ProvisioningRecords.ORDER_TABLE,
+                        RecordQuery(
+                            index = ProvisioningRecords.DUE_INDEX,
+                            equals = listOf(TypedValue.Text(state.name)),
+                            to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                            limit = groupSize,
+                        ),
+                    ).records
+                }.map { ProvisioningRecords.order(tenantId, it) }.sortedBy { it.nextRunAt }.take(groupSize)
+            }
         }
         val processed = due.count { process(it) }
         return WorkResult(processed, more = due.size == groupSize)
+    }
+
+    private fun <T> persistence(block: () -> T): T = try {
+        block()
+    } catch (failure: TransactionFailed) {
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
     private fun process(candidate: ProvisioningOrder): Boolean {

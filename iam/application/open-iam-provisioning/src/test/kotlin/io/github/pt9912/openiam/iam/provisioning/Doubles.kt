@@ -12,11 +12,16 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
@@ -26,6 +31,8 @@ import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
@@ -85,6 +92,33 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
         }
     }
 }
+
+/** Jeder Mandant ist `ACTIVE`; die Fälle, die den Zustand des Mandanten nicht prüfen, brauchen kein Verzeichnis. */
+object AnyTenantActive : TenantRegistry {
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1)
+
+    override fun insert(tx: Transaction, tenant: Tenant) = error("nicht vorgesehen")
+
+    override fun list(tx: Transaction) = error("nicht vorgesehen")
+}
+
+/** Mandantensätze des Falls; `list` liefert alle außer `DELETED`, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
+class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
+    private val stored = initial.associateBy { it.tenantId }.toMutableMap()
+
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = stored[tenantId]
+
+    override fun insert(tx: Transaction, tenant: Tenant) {
+        stored[tenant.tenantId] = tenant
+    }
+
+    override fun list(tx: Transaction) =
+        stored.values.filter { it.state != TenantState.DELETED }.sortedBy { it.tenantId.value }
+}
+
+/** Ein Aufruf von `PROVISIONING_ORDER` für einen Mandanten. */
+fun IamBackgroundWorkPort.runProvisioning(tenantId: TenantId): WorkResult =
+    runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenantId))
 
 /** `snapshot` liefert die Funktion, die den Stand dieses Augenblicks wiederherstellt. */
 fun interface Snapshottable {

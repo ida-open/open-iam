@@ -17,7 +17,8 @@ class ProviderAusfallTest : ProvisioningFixture() {
     private val logger = RecordingLogger()
     private val own = ProvisioningWorker(
         OrderProcessor(
-            uow, records, objects, relations, listOf(binding), clock, audit, random = NO_JITTER, log = logger,
+            uow, records, objects, relations, listOf(binding), clock, audit, AnyTenantActive, random = NO_JITTER,
+            log = logger,
         ),
         { listOf(tenant) },
     )

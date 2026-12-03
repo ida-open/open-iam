@@ -78,7 +78,7 @@ class AuditTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin"))))),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock, audit)
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, random = NO_JITTER), { listOf(tenant) })
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
 
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
@@ -234,7 +234,7 @@ class AuditTest : ProvisioningFixture() {
         repeat(ProvisioningLimits.MAX_ATTEMPTS - 1) { worker.runOnce() }
         audit.failAppends = IllegalStateException("Kette nicht schreibbar")
 
-        assertThrows<IllegalStateException> { processor.runDue(tenant) }
+        assertThrows<IllegalStateException> { processor.runProvisioning(tenant) }
 
         assertEquals(false, orders().single().state.terminalForPair)
         assertTrue(audit.events.isEmpty())
@@ -260,7 +260,7 @@ class AuditTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "VIEWER"))))),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(grantsViewerInCapitals), clock, audit)
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(grantsViewerInCapitals), clock, audit, random = NO_JITTER), { listOf(tenant) })
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(grantsViewerInCapitals), clock, audit, AnyTenantActive, random = NO_JITTER), { listOf(tenant) })
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
