@@ -10181,8 +10181,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    Wiederaufnahme aus `QUARANTINED` durch eine manuelle Entscheidung. Übergänge:
    - `PENDING → IN_PROGRESS`: Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`, SPEC-279 Nr. 2 b))
      übernimmt den Auftrag.
-   - `IN_PROGRESS → VERIFIED`: Der gelesene Istzustand entspricht dem Sollzustand (SPEC-094), und bei nicht verfügbarem
-     Tresor ist keine für den Auftrag nötige Auflösung offen (SPEC-239 Nr. 2 d)).
+   - `IN_PROGRESS → VERIFIED`: Der gelesene Istzustand entspricht dem Sollzustand (SPEC-094), und keine für den Auftrag
+     nötige Auflösung ist offen, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)).
    - `IN_PROGRESS → RETRYABLE`: Temporärer Fehler ohne Zielwirkung (etwa 429 oder ein Fehler eines lesenden Aufrufs,
      SPEC-135), oder der Tresor ist nicht verfügbar und die gesendeten Entzüge sind durch Lesen verifiziert (SPEC-239
      Nr. 2 c)).
@@ -10190,8 +10190,9 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      Verbindungsabbruch), der gelesene Istzustand weicht ab, oder die Lease ist abgelaufen (Worker-Absturz); bei nicht
      verfügbarem Tresor auch, wenn der Istzustand nach dem Schreiben nicht lesbar ist (SPEC-239 Nr. 2 c)).
    - `RETRYABLE → IN_PROGRESS`: Der Backoff ist abgelaufen.
-   - `RECONCILING → VERIFIED`: Der Istzustand entspricht dem Sollzustand, und bei nicht verfügbarem Tresor ist keine
-     für den Auftrag nötige Auflösung offen (SPEC-239 Nr. 2 d)); es folgt kein weiteres `apply`.
+   - `RECONCILING → VERIFIED`: Der Istzustand entspricht dem Sollzustand, und keine für den Auftrag nötige
+     Auflösung ist offen, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)); es folgt kein
+     weiteres `apply`.
    - `RECONCILING → IN_PROGRESS`: Der gelesene Istzustand weicht ab; ein erneutes `apply` verwendet dieselbe Command-ID.
      Bei einem Ziel mit verzögerter Sichtbarkeit geschieht das erst nach Ablauf des Sichtbarkeitsfensters (SPEC-138 Nr.
      5).
@@ -10300,9 +10301,9 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      (a), b), e)). In einer Transaktion entstehen `desiredVersion` + 1 und ein Auftrag in `PENDING` mit der heute
      geltenden Zielvorgabe (SPEC-225 Nr. 2 und Nr. 3) und `PROVISIONING_DECISION` mit `RESUMED` und `reasonCode`
      `RENEWED` zum verworfenen Auftrag; dieser bleibt `DISCARDED`. Der neue liest zuerst den Istzustand und endet ohne
-     schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und bei nicht verfügbarem Tresor keine nötige
-     Auflösung offen ist (SPEC-239 Nr. 2 d)). Er ist der Weg, einen verworfenen Entzug
-     (SPEC-137 Nr. 11) nachzuholen; eine Drift-Prüfung braucht er nicht.
+     schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und keine nötige Auflösung offen
+     ist, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)). Er ist der Weg, einen verworfenen
+     Entzug (SPEC-137 Nr. 11) nachzuholen; eine Drift-Prüfung braucht er nicht.
 
    **Begriffe des Lastenhefts:** Der dauerhafte Fehlerstatus ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) ist
    der Zustand `QUARANTINED` mit `lastErrorCode = CONNECTOR_PERMANENT_FAILURE`, einem `reasonCode` der dauerhaften
@@ -10320,12 +10321,14 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    behandelt. **Policy nicht auswertbar:** Ein Entzug (SPEC-137 Nr. 11) fragt die Policy nicht (SPEC-239 Nr. 2 a)).
    Scheitert die Entscheidung für das Anlegen oder eine andere Änderung mit `POLICY_UNAVAILABLE` oder
    `POLICY_LIMIT_EXCEEDED`, hat dieser Teil keine Zielwirkung, ein vorangegangener Entzug bleibt (SPEC-239 Nr. 2 b)),
-   und der Auftrag geht nach `RETRYABLE`. Der Fehler selbst erhöht weder den Versuchszähler noch den der lesenden
-   Wiederholungen (SPEC-382 Nr. 7). Hat derselbe Versuch zuvor einen Entzug ausgeführt, zählt dieser schreibende Aufruf
-   als Versuch (Versuche a)); Zustand und letzter Versuch gelten dann wie in SPEC-239 Nr. 2 c) (2): Sind die gesendeten
-   Entzüge durch Lesen verifiziert, `RETRYABLE`; bei unbekanntem Ausgang, nicht lesbarem oder abweichendem Istzustand
-   `RECONCILING`; beim letzten zulässigen Versuch `QUARANTINED` (Versuche c)). Eine Wiederholung, die ohne schreibenden
-   Aufruf allein an der Policy scheitert, zählt weder als Versuch noch gegen die lesenden Wiederholungen.
+   und der Auftrag geht nach `RETRYABLE`; ein Auftrag, der allein Entzüge verlangt, aber eine Auflösung braucht
+   (SPEC-239 Nr. 2 d)), ist bei nicht auswertbarer Policy nie `VERIFIED` und wird wiederholt. Der Fehler selbst erhöht
+   weder den Versuchszähler noch den der lesenden Wiederholungen (SPEC-382 Nr. 7). Hat derselbe Versuch zuvor einen
+   Entzug ausgeführt, zählt dieser schreibende Aufruf als Versuch (Versuche a)); Zustand und letzter Versuch gelten dann
+   wie in SPEC-239 Nr. 2 c) (2): Sind die gesendeten Entzüge durch Lesen verifiziert, `RETRYABLE`; bei unbekanntem
+   Ausgang, nicht lesbarem oder abweichendem Istzustand `RECONCILING`; beim letzten zulässigen Versuch `QUARANTINED`
+   (Versuche c)). Eine Wiederholung, die ohne schreibenden Aufruf allein an der Policy scheitert, zählt weder als
+   Versuch noch gegen die lesenden Wiederholungen.
 
 4. **Ausführungsgrenzen deklarativer Regeln:** Regeln führen keinen Kunden-Kotlin, kein SQL, keine Shell, keine
    Reflection und keinen Netzwerk-I/O aus; die Evaluierung läuft unter dem Budget aus SPEC-043.
@@ -10552,7 +10555,7 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
       - (4) **Wiederholung:** Ein Entzug ist wirkungsgleich wiederholbar. Hat ein Aufruf mit unbekanntem Ausgang
         gewirkt, etwa das Deaktivieren nach einer Zeitüberschreitung, sendet der nächste Versuch ihn nicht erneut: Er
         liest zuerst und sendet allein, was noch fehlt. `VERIFIED` entscheidet das Lesen, nicht die Antwort eines
-        Aufrufs; bei nicht verfügbarem Tresor gilt zusätzlich SPEC-239 Nr. 2 d).
+        Aufrufs; bei Tresor oder Policy gilt zusätzlich SPEC-239 Nr. 2 d) und e).
     - d) **Nicht erfasst:** ein nicht verwaltetes Zielobjekt (auch vor der Bestätigung einer Zuordnung, SPEC-365 Nr. 5
       d)); ein Objekt außerhalb des Geltungsbereichs oder der Abbildung; die technische Identität als Subjekt; ein
       Verzeichnis ohne `entryUUID` (SPEC-144 Nr. 3); keine Verbindung oder Anmeldung (`CREDENTIALS_INVALID`,
@@ -10867,7 +10870,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    Ausgang mit dem Ende des Aufrufs durch Timeout oder Verbindungsabbruch). Innerhalb des Fensters wird der Istzustand
    mit Backoff erneut gelesen, bevor ein erneutes `apply` erfolgt (SPEC-119 Nr. 3, `RECONCILING → RECONCILING`); dieses
    Lesen zählt nicht als Versuch. Nach Ablauf des Fensters wird der Istzustand erneut gelesen: Entspricht er dem
-   Sollzustand, ist der Auftrag `VERIFIED` (bei nicht verfügbarem Tresor nach SPEC-239 Nr. 2 d)); weicht er weiter ab,
+   Sollzustand, ist der Auftrag `VERIFIED` (bei Tresor oder Policy nach SPEC-239 Nr. 2 d) und e)); weicht er weiter ab,
    folgt ein erneutes `apply` mit derselben Command-ID (`RECONCILING → IN_PROGRESS`), das als Versuch zählt und ein
    neues Fenster eröffnet. Erst wenn die Versuche erschöpft
    sind (`PROVISIONING_MAX_ATTEMPTS`, SPEC-165) und der Istzustand nach dem letzten Fenster weiter abweicht, folgt
@@ -19368,3 +19371,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Abbruch des Workers eines Probelaufs und Schutzschwellen-Transaktion neben einem Probelauf in `RUNNING` als dritter Fall von `QUE-E2E-007`; Rezertifizierung: Nr. 5 verweist für `CLOSED` auf Nr. 4 b), Aufbau 1 von `GOV-E2E-010` ohne feste Reihenfolge (SPEC-359 Nr. 8, SPEC-312 Nr. 5) |
 | 2026-12-03 | Nötig ist allein die Auflösung eines `TOKENIZED`-Attributs, das die Abbildung nennt; `DETERMINISTIC` und nicht genannte Attribute machen keine nötig; Beleg `SPEC-237` Nr. 5, Vorrang von Nr. 2 e) (1) (SPEC-239 Nr. 2 d) und e); `PSEUDO-E2E-022` (g)) |
 | 2026-12-03 | Ein Entzug, der bei dauerhaft nicht rückführbarer Form unterbleibt, hält den Auftrag nicht offen (SPEC-239 Nr. 2 e) (1)); Prüffälle `PSEUDO-E2E-022` (h) und (i) |
+| 2026-12-03 | Die Übergänge nach `VERIFIED` nennen neben dem Tresor die Policy; Entzug allein mit nötiger Auflösung bei nicht auswertbarer Policy (SPEC-119 Nr. 3, SPEC-138 Nr. 5, SPEC-137 Nr. 11 c) (4), SPEC-239 Nr. 2 e) (2)) |
