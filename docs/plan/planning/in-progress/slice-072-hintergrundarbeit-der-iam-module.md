@@ -83,25 +83,27 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-provisioning` (`OrderProcessor`) | update | setzt den Port für `PROVISIONING_ORDER` um: Bereich `TENANT` und `ALL_TENANTS` (`SPEC-486` Nr. 1 a), b)), gesperrter Mandant `processed` 0, unbekannter Mandant `TENANT_UNKNOWN`, `INSTALLATION` und jede andere Arbeit `SCHEMA_VALIDATION_FAILED`; liest den Mandanten über `TenantRegistry` |
 | `open-iam-provisioning` (`adapter.driving.ProvisioningWorker`) | update | hängt an `IamBackgroundWorkPort` und ruft `PROVISIONING_ORDER` mit `WorkScope.Tenant` je Mandant des Aufrufers |
 | Basiskomposition (`Basiskomposition.kt`) | update | `provisioningWork` ist `IamBackgroundWorkPort`; reicht `tenants` an `OrderProcessor` |
-| `.a-check.yml` | update | der Name `IamBackgroundWorkPort` kommt in die Liste der Port-Namen unter `constructs` (Folgepflicht Code von `ADR-0060` Nr. 7) |
+| `.a-check.yml` | update | der Name `IamBackgroundWorkPort` kommt in die Liste der Port-Namen unter `constructs` (Folgepflicht Code von [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7) |
 | Tests (`open-iam-provisioning`) | update, neu | `MemoryTenantRegistry` und `AnyTenantActive` als Doubles; Fälle des Ports in `IamBackgroundWorkPortTest`; die Aufrufstellen von `OrderProcessor` tragen die Registry |
 
-**Benannt statt gebaut** (die DoD sagt es nicht zu; Träger `wave-005-iam`, Zeile der Roadmap, soweit nicht anders genannt):
+**Benannt statt gebaut** (die DoD sagt es nicht zu; Träger `wave-005-iam`, Zeile der Roadmap, soweit nicht anders
+genannt):
 
-- `TARGET_DERIVATION`, `INVENTORY_RUN`, `DRIFT_CHECK` und `EXEMPTION_EXPIRY`: eigene Arbeiten von `open-iam-provisioning`,
-  die es noch nicht gibt. Der Port nennt sie (geschlossene Menge), die Umsetzung weist sie mit
+- `TARGET_DERIVATION`, `INVENTORY_RUN`, `DRIFT_CHECK` und `EXEMPTION_EXPIRY`: eigene Arbeiten von
+  `open-iam-provisioning`, die es noch nicht gibt. Der Port nennt sie (geschlossene Menge), die Umsetzung weist sie mit
   `SCHEMA_VALIDATION_FAILED` ab, wie `RecalculationRunner` jede Arbeit außer `RECALCULATION`
   (`SPEC-486` Nr. 3: „die Umsetzung führt `work` nicht“).
 - Die Arbeiten der Module `open-iam-identity`, `open-iam-access` und `open-iam-governance`: ihre Module führen noch
   keinen Code.
-- `ProvisioningWorker` ruft je Mandant des Aufrufers (`WorkScope.Tenant`), nicht `ALL_TENANTS`: `SPEC-486` Nr. 1 a) sagt,
-  die Worker rufen mit `ALL_TENANTS`; der Aufrufer nennt die Mandanten hier weiter, die Aufrufstellen (Tests,
+- `ProvisioningWorker` ruft je Mandant des Aufrufers (`WorkScope.Tenant`), nicht `ALL_TENANTS`: `SPEC-486` Nr. 1 a)
+  sagt, die Worker rufen mit `ALL_TENANTS`; der Aufrufer nennt die Mandanten hier weiter, die Aufrufstellen (Tests,
   Durchstiche) bleiben so je Mandant getrennt, und `lastFailure` hält die Ausnahme je Mandant (`slice-048`). Träger:
   Risiko in §6.
 - Die Einheit „Aufruf beginnt oder setzt je Mandant höchstens eine Gruppe fort“ (`SPEC-531` Nr. 1) gilt für
   `PROVISIONING_ORDER` als Gruppe der Länge `groupSize` (`slice-054`), unverändert.
 
-**Gelesen wurden** (nicht geändert): `SPEC-486`, `SPEC-531`, `SPEC-301` Nr. 6 a), `RecalculationRunner` als Muster der Umsetzung.
+**Gelesen wurden** (nicht geändert): `SPEC-486`, `SPEC-531`, `SPEC-301` Nr. 6 a), `RecalculationRunner` als Muster der
+Umsetzung.
 
 ## 4. Trigger
 
