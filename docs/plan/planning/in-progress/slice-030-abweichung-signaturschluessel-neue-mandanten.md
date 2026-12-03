@@ -15,8 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung);
 [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md).
 
-**Berührte Spec-Stellen:** `SPEC-480` Nr. 6 c) und f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279`, `SPEC-053`,
-`SPEC-096`, `SPEC-098`, `SPEC-113` (`THR-090`), `SPEC-057` (`SEC-111`, neben `SEC-82`), `ARC-055`.
+**Berührte Spec-Stellen:** `SPEC-480` Nr. 1 b) sowie Nr. 6 c), d) und f), `SPEC-497`, `SPEC-441` Nr. 7,
+`SPEC-300` Nr. 3 f), `SPEC-279`, `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-113` (`THR-090`), `SPEC-057` (`SEC-111`,
+neben `SEC-82`), `ARC-055`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-030.
 
@@ -49,8 +50,10 @@ Bevorzugte Lösung: Eine abweichende Instanz nimmt Tokens eines Mandanten erst a
 - Die übrigen offenen Befunde zum Aussteller — Gegenstand von `slice-028`.
 - Die gleichartige Frage für die globalen und verbindungsbezogenen TLS-Abweichungen bei verschieden konfigurierten
   Prozessen (`SPEC-267` Nr. 11 i)): Der Bericht nennt sie als nicht geprüft (Grenzen), sie ist kein Befund dieses
-  Slice. Träger: die Zeile `wave-006-adapter` der Roadmap, „liest vor dem Bauen“ (kein eigener Slice; die Frage wird
-  dort gestellt, wo der Code der TLS-Einstellungen der Adapter entsteht).
+  Slice und kein Bedrohungsausgang: Das Modell behauptet keine Bedrohung, es führt einen **Prüfauftrag**. Träger: die
+  Zeile `wave-006-adapter` der Roadmap mit der Kennung `slice-030` NS5-H-1 und dem Trigger „liest vor dem Bauen“ (wie
+  bei `slice-083`; kein eigener Slice, die Frage wird dort gestellt, wo der Code der TLS-Einstellungen der Adapter
+  entsteht).
 
 ## 2. Definition of Done
 
@@ -60,8 +63,11 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Für jeden Mandanten, für dessen Tokens eine Abweichung wirkt, steht das Ereignis in seinem Audit, auch bei
-      verschieden konfigurierten Prozessen.
-- [ ] Ein Pflichtfall prüft die Anlage eines Mandanten während einer schrittweisen Umstellung.
+      verschieden konfigurierten Prozessen: festgelegt samt Pflichtfall; die Umsetzung im Adapter und der Beleg stehen
+      aus (Träger: Roadmap-Zeile der Welle, die `blf-security` baut, `wave-003-persistenz`, und die Zeile
+      `wave-006-adapter`).
+- [ ] Ein Pflichtfall zur Anlage eines Mandanten während einer schrittweisen Umstellung (`SEC-111`): festgelegt; die
+      Umsetzung im Adapter und der Beleg stehen aus (Träger: Roadmap-Zeile der Welle, die `blf-security` baut).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,12 +90,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` — `SPEC-480` Nr. 6 c) und neu f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279` (Port-Verzeichnis) | update | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt; neuer lesender Port `IssuerKeyRecordPort`, `acceptsTenant` für Aufrufer, die den Mandanten selbst setzen |
+| `spec/specification.md` — `SPEC-480` Nr. 1 b), Nr. 6 c), d) und neu f), `SPEC-497`, `SPEC-300` Nr. 3 f), `SPEC-279` (Port-Verzeichnis), `SPEC-441` Nr. 7 (Nutzer von `AuditChainStore`) | update | Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an, wenn dessen Kette das Ereignis mit dem eigenen Wert trägt; neuer lesender Port `IssuerKeyRecordPort`; nennt der Aufrufer den Mandanten, prüft er die Mandanten des Ausstellers selbst und der Adapter allein die Erfassung (`acceptsTenant`); ohne genannten Mandanten gilt die Abweichung nie (fail-closed) |
 | `spec/specification.md` — Register (`THR-090`), `SEC-111`, `SPEC-053`, `SPEC-096`, `SPEC-098` | update | Registerzeile und Pflichtfall der schrittweisen Umstellung; `SEC-111` steht dort, wo `SEC-82` steht |
-| `spec/architecture.md` — `ARC-055` | update | die Annahme je Mandant und der Port |
-| `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Grenze bei Prozessen mit verschiedenen Werten |
+| `spec/architecture.md` — `ARC-055`, Zeile „Driving Ports“ | update | die Annahme je Mandant und der Port, in der Aufzählung der Driving Ports neben `IssuerRejectionPort` |
+| `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Ursache (Kette nicht lesbar), Grenze bei Prozessen mit verschiedenen Werten, Aufruf ohne Mandanten |
 | `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`); die TLS-Frage und `NS5-L-1` als „liest vor dem Bauen“ in `wave-006-adapter` |
-| `spec/specification.md` — `SEC-82` (f), `SPEC-480` Nr. 6 d) | update | `NS5-L-2` und `NS5-I-1`, je ein Satz (Tabelle unten) |
+| `spec/specification.md` — `SEC-82` (f), `SPEC-480` Nr. 1 b) und Nr. 6 d) | update | `NS5-L-2` und `NS5-I-1`, je ein Satz (Tabelle unten); (f) führt einen Aussteller mit ungültigem Wert |
+
+**Nummern:** `THR-090`, `SEC-111` und
+[`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) gehören diesem
+Slice; `slice-129` (Wachstum der Kette) und die Spec-Änderung dazu nehmen später `THR-091`, `THR-092`, `SEC-112` bis
+`SEC-114`, `E2E-056` und ADR 0088; `slice-028` liegt in `done/` und bleibt unverändert.
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. Der Pflichtfall `SEC-111` läuft mit dem Code, den ein
 späterer Slice liefert; dieser Slice legt ihn fest. Das Lastenheft bleibt unverändert:
@@ -111,7 +122,7 @@ am OIDC-Adapter, DF-01/02):
 | Punkt | Bedrohung | Ausgang | Träger |
 |---|---|---|---|
 | NS5-H-1 | `THR-090` | **gemindert** | `SPEC-480` Nr. 6 f), `SPEC-497`, `SEC-111`; Code und Fall: Zeile `wave-006-adapter` der Roadmap (`blf-security-oidc`), Port: `wave-002-ports` |
-| NS5-H-1, Rest „Aufruf ohne Mandanten“ | `THR-090` „Nicht verhindert“ | **entfällt als Rest** | Ein Aufruf ohne Mandanten berührt keine Kette; die Abweichung steht im Audit der Installation (`SPEC-480` Nr. 6 b)), gehalten von Nr. 6 d) |
+| NS5-H-1, Rest „Aufrufer lässt `acceptsTenant` aus“ | `THR-090` | **gemindert** | Ohne genannten Mandanten gilt die Abweichung nie, der Adapter prüft mit der Voreinstellung (`SPEC-480` Nr. 6 f) (5)); ein Token ohne Mandanten wirkt für keinen Mandanten mit der Abweichung; Fall `SEC-111` (e); Register, Plan und ADR sagen dasselbe |
 | NS5-H-1, Rest „Ereignis selbst geschrieben“ | `THR-090` „Nicht verhindert“ | **bestehende Bedrohung** | `THR-003` (Anm. 1 des Registers) mit `SEC-03`, `SEC-13`; kein neuer Ausgang nötig |
 
 **Gewählte Lösung (genau eine):** Prüfung je Mandant am Adapter (A). Der Adapter fragt vor der Annahme die Kette des
@@ -156,17 +167,17 @@ Ketten); Alternativen (A) bis (E), Fitness Function `SEC-111` und Re-Evaluierung
 **Gelesen wurden:** `AGENTS.md`; `harness/README.md`; `harness/conventions.md` und `MR-004`; Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md` (Straten, Sicht), `modul-09-implementierung.md`;
 `.claude/commands/implement-slice.md`; dieser Slice; der Bericht `2026-11-30-slice-013-nachschau-5` (aus
-`wave-009-spec-review`); `SPEC-480` Nr. 1 bis 6, `SPEC-497`, `SPEC-300` Nr. 2 e) und Nr. 3, `SPEC-428` Nr. 1 und Nr. 3,
-`SPEC-442`, `SPEC-481`, `SPEC-123` (`SECURITY_POLICY_RELAXED`), `SPEC-267` Nr. 11 f) und i), `SPEC-279`
-(Port-Verzeichnis), `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-057`/`SPEC-113` (Register, `THR-071` bis `THR-078`,
-`THR-095`, `THR-096`), `SEC-82`;
+`wave-009-spec-review`); `SPEC-480` Nr. 1 bis 6, `SPEC-497`, `SPEC-441` Nr. 7, `SPEC-300` Nr. 2 e) und Nr. 3,
+`SPEC-428` Nr. 1 und Nr. 3, `SPEC-442`, `SPEC-481`, `SPEC-123` (`SECURITY_POLICY_RELAXED`), `SPEC-267` Nr. 11 f) und
+i), `SPEC-279` (Port-Verzeichnis), `SPEC-053`, `SPEC-096`, `SPEC-098`, `SPEC-057`/`SPEC-113` (Register, `THR-071` bis
+`THR-078`, `THR-095`, `THR-096`), `SEC-82`;
 [`LH-FA-24`](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) i) samt Kriterien,
 [`LH-FA-06`](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f); `ARC-055`;
 `docs/user/komposition.md`; die Roadmap; der Slice `slice-029` (Form von Ausgang und ADR-Vorschlag);
 [`ADR-0077`](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md),
-[`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md) und
-[`ADR-0089`](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Form der
-Hinnahme, nur gelesen; keine gilt hier).
+[`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+und [`ADR-0089`](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Form
+der Hinnahme, nur gelesen; keine gilt hier).
 
 **Weitere Punkte des Berichts** (`NS5-L-1`, `NS5-L-2`, `NS5-I-1`; §1 wies sie `slice-028` zu, der sie nicht nennt und in
 `done/` liegt; keiner ist ein Lastenheft-Bedarf), je genau ein Ausgang:
@@ -211,8 +222,10 @@ dasteht.
   Initialisierung mit der Abweichung das Ereignis anfügt (Verfügbarkeit, nicht Sicherheit; in `docs/user/komposition.md`
   genannt). — **Ausgang:** bei Closure; weiter offen, falls der Betrieb eine Heilung ohne Neustart verlangt (dann
   Alternative (C) neu bewerten).
-- Die TLS-Abweichungen bei verschieden konfigurierten Prozessen (`SPEC-267` Nr. 11 i)) könnten dieselbe Lücke tragen;
-  nicht geprüft. — **Ausgang:** weiter offen; Träger: Zeile `wave-006-adapter` der Roadmap („liest vor dem Bauen“).
+- Prüfauftrag, kein Bedrohungsausgang: Ob die TLS-Abweichungen bei verschieden konfigurierten Prozessen
+  (`SPEC-267` Nr. 11 i)) dieselbe Lücke tragen, ist nicht geprüft; eine Bedrohung wird nicht behauptet. — **Ausgang:**
+  weiter offen; Träger: Zeile `wave-006-adapter` der Roadmap (Kennung `slice-030` NS5-H-1, Trigger „liest vor dem
+  Bauen“).
 
 ## 7. Closure-Notiz
 
