@@ -2092,7 +2092,8 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   nur bei Änderungen aus einem Lauf einer führenden Quelle, `sourceRun`, `inventory`, `targetSetting` und
   `bindingChange` nur bei den Aktionen nach SPEC-366 Nr. 3, `rightsChange` nur bei Änderungen rechterelevanter Werte und
   Beziehungen (SPEC-388 Nr. 3), `archiveChange` nur bei `ARCHIVE_DISABLED` (SPEC-411 Nr. 10), `messagingChange` nur bei
-  `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13), `accountRelease` mit `{ targetIds[] }` nur bei `ACCOUNT_RELEASE`
+  `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13) und `MESSAGING_DELIVERY_RETURN` (SPEC-492 Nr. 7 e)),
+  `accountRelease` mit `{ targetIds[] }` nur bei `ACCOUNT_RELEASE`
   (SPEC-483 Nr. 9; `objectRef` ist `OBJECT` mit der Identität), `drift` nur bei `DRIFT_REPORTED` (g)),
   `referenceRemoval` nur bei `REFERENCE_REMOVAL` (SPEC-501 Nr. 7), `targetChange` nur bei `MAPPING_CHANGE` und
   `TARGET_SETTING_CHANGE` (SPEC-408 Nr. 9, SPEC-366 Nr. 3 b)), `confirmation { attributeId }` nur bei
@@ -2113,7 +2114,8 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   `LIFECYCLE_TIME_ZONE_CHANGE`, `PRINCIPAL_LINK_CHANGE`, `PRINCIPAL_BOOTSTRAP_OPENING`, `IDENTITY_CONTEXT_REJECTED`,
   `SOURCE_CHANGE`, `SOURCE_RUN_CHANGE`, `SOURCE_LINK_CHANGE`, `SOURCE_VALUES_READ`, `INVENTORY_RUN`, `INVENTORY_ACTION`,
   `TARGET_SETTING_CHANGE`, `OPERATOR_BINDING_CHANGE`, `CALCULATION_CONFIRMATION`, `PROCESS_INSTANCE_ABORT`,
-  `CAUSES_UNKNOWN`, `ARCHIVE_DISABLED`, `MESSAGING_DURABILITY_DEVIATION`, `PSEUDONYM_QUERY`, `ACCOUNT_RELEASE`,
+  `CAUSES_UNKNOWN`, `ARCHIVE_DISABLED`, `MESSAGING_DURABILITY_DEVIATION`, `MESSAGING_DELIVERY_RETURN`,
+  `PSEUDONYM_QUERY`, `ACCOUNT_RELEASE`,
   `AUDIT_CHAIN_REMOVED`, `ISSUER_TENANT_REJECTED`, `REFERENCE_REMOVAL`); die Liste ist abschließend.
 - c) `objectRef` benennt, worauf sich die Aktion bezieht: `kind = OBJECT` für Objekte und Relationen (`typeId`, `id`,
   `version`), `PROVISIONING_ORDER` für einen Provisionierungsauftrag (`id` = Auftragskennung), `MAPPING` für eine
@@ -2127,7 +2129,8 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   `attributeId`, ohne `version`; `PSEUDONYM_QUERY`, SPEC-238 Nr. 3 e)) und `AUDIT_CHAIN` für die Kette eines Mandanten
   (`id` = `tenantId`, `version` = `sequence` des Prüfpunkts; `AUDIT_CHECKPOINT` und `AUDIT_RESTORE`), `SECURITY_POLICY`
   für eine TLS-Einstellung (`id` = Parameter), `ARCHIVE` für die Ablage der Installation (`id` = `installationId`,
-  SPEC-411 Nr. 10), `MESSAGING` für das Messaging der Installation (`id` = `installationId`, SPEC-429 Nr. 13) und
+  SPEC-411 Nr. 10), `MESSAGING` für das Messaging der Installation (`id` = `installationId`, SPEC-429 Nr. 13,
+  SPEC-492 Nr. 7 e)) und
   `TENANT` für einen Mandanten (`id` = `tenantId`, `version` = Version des Mandantensatzes, SPEC-301 Nr. 4; bei
   `ISSUER_TENANT_REJECTED` ohne `version`, SPEC-300 Nr. 2 e));
   `ROLE_CHANGE_REQUEST`, `ROLE_ASSIGNMENT`, `ACCESS_REQUEST`, `SOD_EXCEPTION`, `RECERTIFICATION_CAMPAIGN`, `DEPUTYSHIP`,
@@ -2318,7 +2321,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      11 f) und i), SPEC-480 Nr. 6 b) und c)), `AUDIT_CHAIN_REMOVED` (das Aufbewahrungsverfahren, im Audit der
      Installation, SPEC-123 e)), `ISSUER_TENANT_REJECTED` (der `IssuerRejectionPort`, im Audit der Installation,
      SPEC-300 Nr. 2 e)), `ARCHIVE_DISABLED` (die Initialisierung, im Audit der Installation, SPEC-411 Nr. 10 b)),
-     `MESSAGING_DURABILITY_DEVIATION` (ebenso, SPEC-429 Nr. 13 c)) und `REFERENCE_REMOVAL` (SPEC-501 Nr. 7).
+     `MESSAGING_DURABILITY_DEVIATION` (ebenso, SPEC-429 Nr. 13 c)), `MESSAGING_DELIVERY_RETURN` (ebenso, SPEC-492
+     Nr. 7 e)) und `REFERENCE_REMOVAL` (SPEC-501 Nr. 7).
    - c) Eine Aufteilung der Komponenten auf Services (SPEC-122) löst den Append nie aus der Transaktion des Schreibers:
      Jeder Dienst schreibt in dieselbe Datenbank.
 2. **Prüfpunkt:**
@@ -2513,7 +2517,8 @@ der Installation (Nr. 6).
    ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) j)) Übergabe, Aktivierung und jede Abweisung eines Stands,
    auch beim Laden (`RULE_PACKAGE_CHANGE`, SPEC-041 h) und i)) und die Allowlist (`ALLOWLIST_CHANGE`, SPEC-336);
    abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten (SPEC-301 Nr. 4); `ARCHIVE_DISABLED`
-   (SPEC-411 Nr. 10 b)), `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13 c)), `SECURITY_POLICY_RELAXED` zu globalen
+   (SPEC-411 Nr. 10 b)), `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13 c)), `MESSAGING_DELIVERY_RETURN`
+   (SPEC-492 Nr. 7 e)), `SECURITY_POLICY_RELAXED` zu globalen
    und verbindungsbezogenen Abweichungen (SPEC-267 Nr. 11 i)), zu abweichenden Mindestlängen der Token-Schlüssel
    (SPEC-480 Nr. 6 b)), `ISSUER_TENANT_REJECTED` (SPEC-300 Nr. 2 e)) und `AUDIT_CHAIN_REMOVED` (SPEC-123 e)). Die Kette
    verlangt `INSTALLATION_ID` (SPEC-354).
@@ -5632,6 +5637,10 @@ LocalEventConsumer {                            // Vertrag in blf-api
        `RETURNED` mit der Begründung; bei mehreren Prozessen mit der Angabe entfernt ihn genau einer. Bleibt der
        Ausgang des Commits unbekannt (SPEC-441 Nr. 2 e)), scheitert die Initialisierung mit `PERSISTENCE_UNAVAILABLE`;
        die Wiederholung ist ohne Schaden.
+     - Audit und Meldung: Das Ereignis `MESSAGING_DELIVERY_RETURN` steht im Audit der Installation (SPEC-352) mit
+       `objectRef { kind = MESSAGING, id = installationId }`, `messagingChange { justification }`, `outcome`
+       `EXECUTED` und `actor { issuer = "system", principalId = "bootstrap" }`; es trägt weder Zeilen noch Inhalte der
+       Outbox. Dazu ein Logeintrag der Stufe `WARN`. Eine abgewiesene Angabe erzeugt keines von beiden.
      - Danach stellen Prozesse ohne Messaging-Adapter nach b) wieder im Prozess zu, die laufenden mit dem nächsten
        Auslöser nach Nr. 6, ohne Neustart. Ein Prozess mit Messaging-Adapter, dessen Initialisierung danach gelingt,
        legt den Datensatz nach a) erneut an.
@@ -18628,3 +18637,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `SPEC-348` Nr. 13: zwei Identitäten der Art `PERSON` und nicht zugeordnete Principals, keine Zuordnung zweier Identitäten |
 | 2026-12-03 | `sameGrant` im Port des Ziels als Maß für Zuordnungen; `ACCOUNT_MISSING` ohne Identität (SPEC-450 Nr. 1 und Nr. 2, SPEC-123 g)) |
 | 2026-12-03 | Rückkehr einer Installation mit Broker zur Zustellung im Prozess: allein der Betreiber, mit `InitializationRequest.deliveryReturn` bei der Initialisierung eines Prozesses ohne Messaging-Adapter, mit Begründung, ohne Nachliefern an den Broker (SPEC-492 Nr. 7, SPEC-428 Nr. 1, Nr. 3 und Nr. 4, SPEC-354) |
+| 2026-12-03 | Audit-Ereignis `MESSAGING_DELIVERY_RETURN` im Audit der Installation für die Rückkehr zur Zustellung im Prozess, mit `messagingChange { justification }` (SPEC-123 b), SPEC-352, SPEC-492 Nr. 7 e)) |
