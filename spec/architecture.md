@@ -922,7 +922,7 @@ sequenceDiagram
     P->>T: Lesen
     Note over V,T: Zielobjekte ohne Konto und ohne Auftrag, etwa fremde Gruppen, bleiben ungelesen
     alt Lesen einer Seite scheitert
-      Note over V,T: eine Teilmenge gilt nie als Istzustand, kein Auftrag, kein Ereignis, kein Fehlercode
+      Note over V,T: eine Teilmenge gilt nie als Istzustand, für kein Paar ein Auftrag oder Ereignis, kein Fehlercode
     else Lesen vollständig
       V->>V: Istzustand mit Sollzustand vergleichen
       opt Konten oder Zuordnungen außerhalb der Abbildung, bei jeder DRIFT_POLICY
@@ -958,17 +958,19 @@ Nr. 7).
 Ein Konto oder eine Zuordnung außerhalb der Abbildung ändert die Prüfung in keiner Ausprägung; sie meldet es als
 `DRIFT_REPORTED` mit `finding` `OUTSIDE_MAPPING` und der Zahl der Zielobjekte und Zuordnungen, `objectRef` ist die
 abgeglichene Abbildung. Ein Zielobjekt, das weder ein Konto ist noch ein Auftrag führt, etwa eine fremde Gruppe als
-Objekt, liest und meldet sie nicht
+Objekt, liest die Prüfung nicht und meldet es nicht
 ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6,
-[SPEC-123](specification.md#spec-123--audit-ereignis) g)). Scheitert das Lesen eines Paars, entsteht weder Auftrag noch
-Ereignis; der Aufruf von `DRIFT_CHECK` endet ohne Fehlercode, und die Prüfung liest beim nächsten Aufruf erneut
+[SPEC-123](specification.md#spec-123--audit-ereignis) g)). Scheitert das Lesen des Vollinventars, entsteht für kein Paar
+ein Auftrag oder Ereignis; der Aufruf von `DRIFT_CHECK` endet ohne Fehlercode und zählt die Prüfung nicht in
+`processed`, der Fehler steht im Span und im Logeintrag, und die Prüfung liest beim nächsten Aufruf erneut
 ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 8). Bei
 `RECONCILE_MANAGED`, der Voreinstellung, entsteht für ein verwaltetes Zielobjekt mit Abweichung ein neuer Auftrag in
-`PENDING` mit neuer Command-ID und, in derselben Transaktion, `DRIFT_DETECTED` mit `objectRef` auf diesen Auftrag;
-`actor` ist wie bei jedem Ereignis der Provisionierung ohne Entscheidung der Systemkontext. Seine Bearbeitung liest den
-Istzustand und führt ihn bei abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den Sollzustand zurück,
-die Zustände zeigt [`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung: `DRIFT_DETECTED` ohne
-Auftrag, mit der Abbildung als `objectRef` und ohne `drift` ([SPEC-182](specification.md#3-defaults-und-konstanten),
+`PENDING` mit neuer Command-ID und, in derselben Transaktion, das eine Ereignis `DRIFT_DETECTED` mit `objectRef` auf
+diesen Auftrag; `actor` ist wie bei jedem Ereignis der Provisionierung ohne Entscheidung der Systemkontext. Seine
+Bearbeitung liest den Istzustand und führt ihn bei abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den
+Sollzustand zurück, die Zustände zeigt [`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung:
+`DRIFT_DETECTED` ohne Auftrag, mit der Abbildung als `objectRef` und ohne `drift`
+([SPEC-182](specification.md#3-defaults-und-konstanten),
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3). Daneben
 meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED` und ein
 verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand `DISABLED` oder `DELETED` kein Auftrag entsteht
@@ -1053,10 +1055,12 @@ sequenceDiagram
           V->>U: PROVISIONING_DECISION mit REJECTED, der Auftrag bleibt QUARANTINED
         end
       end
-      alt Bedingung des Principals verfehlt
+      alt für keinen Auftrag berechtigt
+        V-->>C: ACCESS_DENIED
+      else Bedingung des Principals nach der Berechtigung verfehlt
         V-->>C: IDENTITY_CONTEXT_MISSING oder ACCESS_DENIED ohne ResumeResult
-      else für keinen Auftrag berechtigt oder alle zur eigenen Person
-        V-->>C: ACCESS_DENIED bzw. FOUR_EYES_VIOLATION
+      else alle Aufträge zur eigenen Person
+        V-->>C: FOUR_EYES_VIOLATION
       else
         V-->>C: ResumeResult mit RESUMED oder REJECTED je lesbarem Auftrag
       end
