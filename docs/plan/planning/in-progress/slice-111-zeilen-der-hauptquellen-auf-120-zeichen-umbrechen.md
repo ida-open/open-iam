@@ -75,10 +75,36 @@ Ausnahmeliste rot.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| 47 Dateien unter `src/main` von `blf/` und `iam/` (Bestand oben) | update | nur Umbruch; die größten fünf zuerst nennen, den Rest in Gruppen je Modul |
+| 46 von 55 Dateien unter `src/main` von `blf/` und `iam/` | update | nur Umbruch; ein Umbruch-Lauf über alle Dateien, danach Handnacharbeit der Fälle, die er nicht trifft |
 | `stempel/` | update | Test-Task-Stempel ändern sich mit dem Eingang; schreibt allein `make test` (AGENTS.md §3.8) |
 
 Dieselbe Ursache für alle Dateien: eine Begründung, keine je Datei.
+
+**Messung vor dem Umbruch** (frischer `main`, Stand `e3ad1744`): Prüfmenge sind 55 Kotlin-Dateien unter `src/main`
+von `blf/` und `iam/` (`git ls-files`), 46 davon tragen Zeilen über 120 Zeichen. Zählweg: Detekt 2.0.0-alpha.6
+`MaxLineLength` 120 mit den Standardwerten der gepinnten Version (`excludeImportStatements: true`,
+`excludePackageStatements: true`, `excludeCommentStatements: false`, `excludeRawStrings: true`), CLI-Lauf über
+`tools/repo/gradle.sh solid` mit einer Konfiguration außerhalb des Repos, Zeichen gezählt; Ergebnis 469 Befunde.
+Die Python-Zählung in Zeichen ohne Raw-String-Ausnahme kommt auf 473 Zeilen (67 über 140, die längste hat 176). Die
+Zahl im Bestand oben (326 bis 343) ist überholt, weil seither Code dazukam; die Messung ist die Quelle. Größte
+Konzentration: `OrderProcessor.kt` 64, `KeycloakTarget.kt` 41, `RulePackageCatalog.kt` 35, `PostgresStores.kt` 31,
+`PackageApprovals.kt` 27.
+
+**Vorgehen:** ein Zug auf `main` mit einem Umbruch-Werkzeug im Scratchpad (nicht im Repo) und Handnacharbeit; Parameter
+und Argumente je Zeile mit Schlusskomma, Verkettungen vor dem Punkt, Bedingungen hinter `||`/`&&`, lange
+Zeichenketten an Leerzeichen mit `+` (derselbe konstante Wert), Kommentare an Wortgrenzen, einzeilige KDoc-Blöcke
+als mehrzeilige. Kein Literal wird verändert.
+
+**Wächter „Umbruch ändert nichts“** (Scratchpad, nicht im Repo): je Datei Fassung vor und nach dem Umbruch
+vergleichen, Leerraum außerhalb von Zeichenketten entfernt, hinzugefügte Schlusskommas vor `)`, `]`, `}` und
+Zeichenketten-Fugen `" +` entfernt, Kommentare getrennt nach Entfernen von Leerraum, `*` und `/`; Ergebnis 55 von 55
+Dateien gleich. Der Wächter ist rot gesehen: Ein Leerzeichen in einer umbrochenen Zeichenkette (`ist mehr` zu
+`istmehr`) färbt ihn rot.
+
+**Mutationsprobe:** keine; der Slice schafft kein Verhalten und keinen neuen Wächter im Repo, die bestehenden Tests
+sind der Beweis. Die Regel `MaxLineLength` schaltet dieser Slice nicht ein (siehe §1, „Ausdrücklich NICHT“); sie
+ist Sache des Slice zur Umsetzung der Entscheidung zu den Detekt-Regeln, die
+[ADR-0076](../../adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md) als `Proposed` führt.
 
 ## 4. Trigger
 
