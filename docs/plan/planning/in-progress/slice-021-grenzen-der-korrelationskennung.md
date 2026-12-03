@@ -166,20 +166,16 @@ dasteht.
   widersprechen sich hier. Verdikt des Architects: Die Entscheidung gilt (die Form ist ausdrücklich festlegbar, die
   Verantwortung liegt beim Betreiber, `THR-067` führt den Rest als „Nicht verhindert“); die Lockerung ist legitim, steht
   aber nicht an den eingeschränkten Zusagen und wird dort nachgezogen (dritte Möglichkeit des Konflikt-Pfads). —
-  **Ausgang:** weiter offen, Lastenheft-Bedarf; Träger: ein Slice in `open/`, dessen Kennung w1 vergibt
-  (Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Die Closure dieses Slice wartet
-  auf diese Freigabe oder die Rücknahme der Form. Bis dahin gilt `SPEC-042` h) wie entschieden, und beide Stellen
-  führen zum selben Verhalten der Umsetzung (Befund der Nachschau).
-  Wortlaut-Vorschlag als Eingabe des Trägers (empfohlen, T-2a): an
-  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e) und der Vorgabe von
-  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) „ausgenommen die
-  Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt
-  ([LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)); sie steht
-  in Ereignissen, Audit und Protokoll auch nach dem Löschen“, an dem Satz „Inhalt der Ereignisse“ von
-  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) dieselbe Ausnahme, und im
-  Nachweis von [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), dass der Scanner
-  diese Kennung nicht als Treffer wertet. Alternative T-2b: die Form auf UUIDs beschränken, sodass keine Grenze nötig
-  ist; das nimmt die Entscheidung zurück, die §1 ausschließt, und gehört dem Operator.
+  **Ausgang:** weiter offen, Lastenheft-Bedarf; Träger:
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E
+  (Entscheid von w1; Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Der Wortlaut-Vorschlag (E-a,
+  empfohlen: Ausnahme an
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) und die Option E-b (Form
+  auf UUIDs beschränken) stehen dort, nicht hier. Die Closure dieses Slice wartet auf die Freigabe oder die Rücknahme
+  der Form. Bis dahin gilt `SPEC-042` h) wie entschieden, und beide Stellen führen zum selben Verhalten der Umsetzung
+  (Befund der Nachschau).
 - Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): Dieser Slice führt
   keine neue. `THR-067` (Personendaten in der festgelegten Form) und `THR-068` (Wiederverwendung einer fremden Kennung)
   bleiben mit ihren Ausgängen und Fällen (`SEC-90`), die Hinnahme steht in
