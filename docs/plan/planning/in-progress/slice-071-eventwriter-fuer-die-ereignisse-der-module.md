@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0021](../../adr/0021-workflow-engine.md),
 [ADR-0006](../../adr/0006-transaktionale-outbox.md).
 
-**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-462` · `SPEC-465`
+**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-462` · `SPEC-465` · `SPEC-268`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-071`)
 
@@ -90,10 +90,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api`, `blf-engine` | neu | `EventWriter` und seine Umsetzung mit `ProcessStarter` |
-| `open-iam-access` (`AssignmentGate`), `blf-engine` (`ObjectComponent`) | update | Anhängen über `EventWriter`; Hüllform von `RoleAssignmentChanged.v1` (`payload`, `aggregateVersion`, `occurredAt`) |
-| `blf-process` (`ProcessStarter`) | update | auslösendes Objekt aus dem Ereignis statt vom Schreiber |
-| Tests | neu / update | Test der Anlage je Ereignistyp |
+| `blf-api` · `Events.kt` | neu | `EventWriter` (`append(tx, tenantId, EventDraft)`) und `EventDraft`: Umschlag und `payload` eines Ereignisses nach `SPEC-465` Nr. 1 und 4, ohne Bytes |
+| `blf-api` · `Process.kt` | update | `ProcessStarter.start(tx, tenantId, entry: OutboxEntry)` mit der Zeile der Outbox; `TriggerEvent` entfällt in `blf-api` (`SPEC-440` Nr. 6 h)) |
+| `blf-engine` · `OutboxEventWriter.kt` | neu | Umsetzung: bildet die Hüllform einmal für alle Schreiber (`SPEC-465` Nr. 1 und 2, `occurredAt` nach `SPEC-268`), ruft `OutboxStore.append`, danach, falls gebunden, `ProcessStarter` mit derselben Zeile |
+| `blf-engine` · `ObjectComponent.kt` | update | hängt `ObjectChanged.v2` allein über `EventWriter` an; Konstruktor `events` statt `outbox` und `processes`; der Body von `ObjectChanged.v2` entsteht damit in Hüllform (`payload` `typeId`, `change`; `aggregateId`; `aggregateVersion`) — er war flach |
+| `blf-process` · `ProcessKernel.kt`, `EventTrigger.kt` (neu) | update / neu | `start` bestimmt Objekt, `typeId` und `change` aus Umschlag und `payload` der Zeile: `ObjectChanged.v2` aus `aggregateId` und `payload`, `RoleAssignmentChanged.v1` aus `payload.identityId` (Typ `identity`); jeder andere Typ hat kein Objekt und legt keine Instanz an |
+| `open-iam-access` · `AssignmentGate.kt` | update | `outbox: OutboxStore` wird `events: EventWriter`; `RoleAssignmentChanged.v1` als `EventDraft`: `aggregateId` `assignmentId`, `aggregateVersion` Version der Zuweisung, `payload` `assignmentId`, `identityId`, `roleId`, `state`, `validFrom`; Schlüssel `identityId` |
+| `referenzanwendung` · `Basiskomposition.kt` | update | bindet `OutboxEventWriter(outbox, processes)` in `ObjectComponent` und `AssignmentGate`; der Prozesskern erreicht den Schreiber über einen `ProcessStarter`, der erst beim Aufruf auf ihn zeigt (Kreis: Kern → Handler → Gate → Schreiber → Kern) |
+| Tests | neu / update | `OutboxEventWriterTest` (Hüllform mit festem Vektor, Reihenfolge, gleiche Transaktion und Zeile, Grenze `aggregateVersion` 0/1), `EventTriggerTest` (Objekt je Typ), `ProcessKernelTest`, `ObjectComponentTest`, `RecalculationTest`, `AssignmentGateTest` (`EventDraft` je Fall), `ProzessTest` (Nachricht aus PostgreSQL mit festem Vektor) |
+
+**Gelesen wurden** (nicht geändert): `SPEC-003` (Umschlag), `SPEC-441` Nr. 5 (`OutboxStore.append`),
+[ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5, [ADR-0006](../../adr/0006-transaktionale-outbox.md),
+`SPEC-005` Nr. 5.
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- Anlage einer Instanz je Ereignistyp **mit Definition** für `RoleAssignmentChanged.v1`: `RulePackageReader` liest
+  allein den Auslöser `ObjectChanged.v2` mit `typeId` (KDoc, „Grenze“), und `RuleChecker` prüft `trigger.typeId`
+  gegen `schemaRefs`; eine Definition mit diesem Auslöser ist heute `PROCESS_DEFINITION_INVALID`. Der Slice liefert
+  für `RoleAssignmentChanged.v1` das Objekt aus der Nachricht (`EventTriggerTest`), nicht die Instanz — Rückführung
+  nach §4, Träger offen (Bericht an den Planner).
+- `schemaVersion` in `ObjectChanged.v2` (`SPEC-465` Nr. 1): `SchemaSnapshot` trägt keine Version.
+- `validTo` in `RoleAssignmentChanged.v1`: der Weg schreibt keine Gültigkeit (`AssignmentGate`, „Grenze“).
+- die Typen von `SPEC-465` Nr. 4, die heute kein Modul schreibt (`RelationChanged.v2` u. a.): ohne Erzeuger kein Fall;
+  `EventTrigger` kennt ihr Objekt nicht und legt für sie keine Instanz an.
+
+**Out-of-Scope-Nachtrag zu §1:** Dass `ObjectChanged.v2` in Hüllform entsteht, ist Folge des einen Schreibers für alle
+Ereignisse (zwei Formen im `ProcessStarter` wären die Alternative); `ObjectChanged.v2` ist nicht Teil der DoD-Zeile
+zur Hüllform und bleibt ohne `schemaVersion`.
 
 ## 4. Trigger
 
