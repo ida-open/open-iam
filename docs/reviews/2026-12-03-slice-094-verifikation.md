@@ -8,7 +8,7 @@ ungeprüft übernommen.
 Plan) und nicht die der Validierung.
 
 **Gegenstand:** Plan
-`docs/plan/planning/in-progress/slice-094-spec-luecken-aus-dem-review-identitaeten-und-governance.md`,
+`docs/plan/planning/done/slice-094-spec-luecken-aus-dem-review-identitaeten-und-governance.md`,
 Stand `16c16dc3` (Kopf von `main` beim Start; `origin/main` ist inzwischen auf `bc13703a`, vier Dokumente ohne
 Bezug zu diesem Slice: `slice-114`, `slice-125`, `CO-008`, Roadmap-Zeile). Commits mit „slice-094“: `61a486c6`,
 `d1792b08`, `02714eca`, `fc2c0dc2`, `0d9fe4e9`, `04840734` (Review-Bericht), `a158e3f8`, `16c16dc3`; dazu `f1d2cbfc`
