@@ -39,14 +39,15 @@ Folgeberichts die Closure-Notiz dieses Slice.
 („nie `VERIFIED`“), `PSEUDO-E2E-019` und der Anwenderdoku (`slice-035`, Closure-Commit `195ab3c`) und zur Korrektur N1
 bis N3 von `slice-037` ([LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c),
 [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) a) und f), `SPEC-506`
-Nr. 5, `SF-E2E-002`) sowie die zwei Register-Dateien (§3).
+Nr. 5, `SF-E2E-002`) sowie die zwei Register-Dateien (§3). Der Review der Schließung
+(`docs/reviews/2026-12-03-slice-103-schliessung.md`, Funde „Schließung F-1“ bis „F-9“) ist in diesen drei Punkten und in
+§6 eingearbeitet.
 
 **Liefer-Punkte (drei)** — die Schließungen des Folgeberichts:
 
 1. **Tag des Versuchs `runDate`** (F-1, F-2, F-5, F-6): Der Tag bleibt über die Aufrufe einer Übernahme gleich; der
    Port-Vertrag nennt, wer ihn bildet und woher die Zone kommt; Quelle und Connector rechnen in der Zeitzone der
-   Installation (Wortlaut von
-   [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)); Vertragsfall `TGT-CT-15` und
+   Installation (Wahl der Spezifikation, siehe Maßstab); Vertragsfall `TGT-CT-15` und
    Prüffall `SF-E2E-018` (9) mit Gegenprobe; der Aufbau von `SF-E2E-018` (2) ist herstellbar.
 2. **Vorbehalt des Tresorausfalls** (F-3, F-12): Die sieben Familienzeilen „Zustand bereits erreicht“ führen den
    Vorbehalt von `SPEC-239` Nr. 2 d) und e); die Ausnahme in `SPEC-239` Nr. 2 e) (1) nennt die Bestimmung von
@@ -55,9 +56,12 @@ Nr. 5, `SF-E2E-002`) sowie die zwei Register-Dateien (§3).
    festen Eigenschaften nennt `User.isPrimaryAssignment`; die übrigen Funde haben Ausgang und Träger (§6).
 
 **Maßstab (w1-Entscheid):** Wo die Spezifikation und die Anwenderdoku sich widersprechen, entscheidet der Wortlaut des
-Lastenhefts; die Anwenderdoku wird nur auf den Ist-Zustand gebracht. Für die Zone nennt
-[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) „einer Zeitzone der Installation“; die
-je Mandant erfasste Zone ist der Zwischenstand bis zur Anpassung. Die Anwenderdoku sagt dasselbe und ändert sich nicht.
+Lastenhefts; die Anwenderdoku wird nur auf den Ist-Zustand gebracht. Die Zone der Installation
+([LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) ist die einzige Zone des
+Lastenhefts; für den Tag des Laufs sagt es nichts, die Spezifikation wählt sie, und
+[ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) hat die Zone je
+Mandant verworfen. Die je Mandant erfasste Zone ist der Zwischenstand bis zur Anpassung. Die Anwenderdoku nennt die
+Zone der Installation und ändert sich nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -109,8 +113,8 @@ je Mandant erfasste Zone ist der Zwischenstand bis zur Anpassung. Die Anwenderdo
 | `spec/specification.md` (`SPEC-135`, `SPEC-139`, `SPEC-143`, `SPEC-145`, `SPEC-147`, `SPEC-149`, `SPEC-239` Nr. 2 e)) | update | Punkt 2: Vorbehalt in den sieben Familienzeilen, Lesehilfe zu „ausstehend“ |
 | `spec/specification.md` (`SPEC-506` Nr. 3, `SF-E2E-018` (5)) | update | Punkt 3: Fehlerregel der festen Eigenschaften |
 | `spec/architecture.md` (`ARC-043`) | update | Punkt 3: Sicht nennt e) |
-| `docs/plan/planning/in-progress/roadmap.md` | update | Punkt 3: Träger mit Kennung und Trigger für I-3 (F-10), Zone der Installation im Halbsatz zu `wave-006-adapter` |
-| `docs/plan/planning/open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` | update | Punkt 1: O-3 nennt den Stand der Spezifikation (Zone der Installation) |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Punkt 3: Träger mit Kennung und Trigger für I-3 (F-10), Zone der Installation im Halbsatz zu `wave-006-adapter`; Rest von F-1 und F-13 in `wave-006-adapter`, A-4 in `wave-005-iam` (Schließung F-3 bis F-5) |
+| `docs/plan/planning/open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` | update | Punkt 1: O-3 nennt den Stand der Spezifikation (Zone der Installation), die Umkehr der Empfehlung, drei Punkte durchgängig (Schließung F-6, F-7) |
 
 Nicht geändert: `docs/user/ziele-und-quellen.md` nennt die Zone der Installation und deckt sich mit der Spezifikation;
 [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`, §6 zu F-13); das Lastenheft.
@@ -146,20 +150,26 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 - Die Schließung erzeugt eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`: Der Wechsel der Zone von Mandant
   zu Installation und die Bildung je Übernahme berühren jede Stelle mit `runDate`) — **Ausgang:** bei Closure; das
   Review liest nach der Änderung jede Stelle (`grep` nach `runDate` und „Zeitzone des Mandanten“ in `spec/`, `docs/`).
-- **F-1, Rest:** Ein Worker, der nach dem schreibenden Aufruf abstürzt und dessen Auftrag nach Mitternacht ein anderer
-  Worker übernimmt, bildet den Tag neu und kann einen anderen Benutzer wählen; die Werte stehen dann an zwei
-  Benutzern derselben Person. **Ausgang:** akzeptiert: Der Fall braucht einen Absturz in der Spanne zwischen Schreiben
-  und Verifikation um Mitternacht; der erste Benutzer gehört zu einem inzwischen beendeten Verhältnis und trägt
-  allein, was ihm der erste Aufruf schrieb; einen Tag im Auftrag zu halten verlangte ein persistiertes Feld in
-  `ProvisioningOrder` und der Schemaressource, mehr als der Fall trägt. Trigger der Neubewertung: Ein Betreiber meldet
-  Werte an einem Benutzer eines beendeten Verhältnisses.
+- **F-1, Rest:** Jede neue Übernahme eines Auftrags nach Mitternacht, die auf einen schreibenden Aufruf folgt (Absturz
+  oder abgelaufene Lease eines Workers, unbekannter Ausgang etwa durch Timeout, abweichender Istzustand, Wiederaufnahme
+  aus `QUARANTINED`, `SPEC-119` Nr. 3), bildet den Tag neu und kann einen anderen Benutzer wählen; die Werte stehen dann
+  an zwei Benutzern derselben Person. **Ausgang:** akzeptiert: Der erste Benutzer gehört zu einem inzwischen beendeten
+  Verhältnis und trägt allein, was ihm der erste Aufruf schrieb; einen Tag im Auftrag zu halten verlangte ein
+  persistiertes Feld in `ProvisioningOrder` und der Schemaressource, mehr als der Fall trägt. Die Spezifikation nennt
+  die Folge als Grenze (`SPEC-450` Nr. 2 i)). Trigger der Neubewertung: Ein Betreiber meldet Werte an einem Benutzer
+  eines beendeten Verhältnisses; Träger: Roadmap, Zeile `wave-006-adapter` (Kennung `slice-103` F-1, Rest).
 - **F-2, Rest:** Den Tag bei `listAccounts` und in der Drift-Prüfung (kein Auftrag, keine Übernahme) legt die
   Spezifikation nicht fest. **Ausgang:** weiter offen, Träger Roadmap, Zeile `wave-006-adapter` (Kennung `slice-102`
   I-3, Trigger: der Slice von `open-iam-connector-successfactors` geht nach `in-progress/`, vor dem ersten Code).
-- **Zone (F-5, F-6):** Die Spezifikation führt die Zone der Installation nach dem Wortlaut von
-  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität); die Entscheidung von `slice-102`
-  F-6 (Zone des Mandanten, engere Lesart) ist damit gewendet. **Ausgang:** weiter offen als Lesart-Frage an den
-  Operator (O-3), Träger `slice-131`, Trigger: die Antwort des Operators; bis dahin gilt die Zone der Installation.
+- **Zone (F-5, F-6):** Die Zone der Installation
+  ([LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität))
+  ist die einzige Zone des Lastenhefts; für den Tag des Laufs sagt es nichts, die Spezifikation wählt sie, und
+  [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) hat die Zone je
+  Mandant verworfen; die Entscheidung von `slice-102` F-6 (Zone des Mandanten, engere Lesart) ist damit gewendet.
+  **Ausgang:** weiter offen als Lesart-Frage an den Operator (O-3), Träger `slice-131`, Trigger: die Antwort des
+  Operators; bis dahin gilt die Zone der Installation. Akzeptiertes Negativ: Kein Fall trennt die zwei Lesarten, denn
+  in einer Instanz im Zustand `READY` trägt jeder Mandant die konfigurierte Zone (`SPEC-450` Nr. 2 i)); der Aufbau mit
+  abweichender erfasster Zone ist nicht herstellbar (Schließung F-1) und entfällt.
 - **F-8** (die Ausnahme für `defect` hängt am Namen des Adapters): **Ausgang:** akzeptiert. Der Wortlaut trägt die
   Reichweite: [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) nennt „einen
   ausgelieferten Adapter“, und
@@ -172,18 +182,21 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   Framework nicht“), ohne eine Zusage zu machen. Trigger der Neubewertung: Eine Änderung von
   [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) durch `slice-131`
   liest den Satz mit, oder ein Betreiber meldet einen eigenen Adapter unter dem Namen.
-- **F-9** (Kopf von `slice-131`): **Ausgang:** entfallen: Der Kopf ist berichtigt, nichts zu ändern.
+- **F-9** (Kopf von `slice-131`): **Ausgang:** behoben: Herkunft nennt O-1 bis O-3 und die Verifikation V-3, die
+  Abgrenzung und die Rückführung sagen „drei Punkte“, der Kopf nennt `SPEC-450` und `SPEC-231` (Schließung F-6, F-7).
 - **F-10** (I-3 ohne Roadmap-Zeile): **Ausgang:** behoben: Die Zeile `wave-006-adapter` führt I-3 mit Trigger (siehe
   F-2, Rest).
-- **F-11** (A-4, die Strenge von `SPEC-239` Nr. 2 d) ohne Satz im Lastenheft): **Ausgang:** weiter offen, Träger der
-  Operator; die Lesart-Frage zu [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) steht in der
-  Closure-Notiz von `slice-101` und hier, ohne Kennung (ausdrücklich so vorgegeben); Trigger: die Antwort des Operators.
-- **F-13** (Das `Schärft:`-Feld von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) nennt `SPEC-450`
-  Nr. 2, `SPEC-231` und `SPEC-359` nicht): **Ausgang:** weiter offen, Träger `slice-120` (offen); Punkt für dessen DoD:
-  `SPEC-450` Nr. 2 i), `SPEC-231`, `SPEC-358` Nr. 1, `SPEC-359` Nr. 7 a) und Nr. 8, `SPEC-507` Nr. 4 und `SPEC-506`
-  Nr. 3 nennen, und die Zahl in der Konsequenz („Drei Stellen“) mit der Aufzählung der vier Typen
-  (`IdentitySource`, `MappingCheck`, `TargetPair`, `TargetRef`) in Einklang bringen. Die ADR selbst ändert dieser Slice
-  nicht.
+- **F-11** (A-4, die Strenge von `SPEC-239` Nr. 2 d) ohne Satz im Lastenheft): **Ausgang:** weiter offen; Träger:
+  Roadmap, Zeile `wave-005-iam` (Kennung `slice-101` A-4); die Lesart-Frage zu
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) steht außerdem in der Closure-Notiz von
+  `slice-101`; Trigger: die Antwort des Operators.
+- **F-13** (Konsequenz und `Schärft:`-Feld von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md)):
+  **Ausgang:** weiter offen. Der Plan von [`slice-120`](slice-120-adr-0066-folgepflicht-und-schaerft.md) nennt den Punkt
+  nicht (Stand `main`), seine DoD trägt ihn nicht; der Träger ist die Roadmap, Zeile `wave-006-adapter` (Kennung
+  `slice-103` F-13), Trigger: [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) wird angenommen. Der Rest
+  nach dem Stand von `slice-120` auf `main`: `SPEC-359` Nr. 7 a) fehlt im Feld, `SPEC-231` ist dort bewusst nicht
+  aufgenommen (§3 von `slice-120`), und die Zahl „Drei Stellen“ der Konsequenz passt nicht zur Aufzählung der vier Typen
+  (`IdentitySource`, `MappingCheck`, `TargetPair`, `TargetRef`). Die ADR selbst ändert dieser Slice nicht.
 
 ## 7. Closure-Notiz
 
