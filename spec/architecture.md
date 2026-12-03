@@ -899,6 +899,80 @@ verwaltetes Objekt übernimmt ein Auftrag nur nach den Regeln von [`ARC-095`](#a
 hält er den Eigentumsnachweis fest
 ([SPEC-365](specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)).
 
+### Use-Case: LH-FA-05 — Drift-Prüfung und Drift-Policy
+
+Die Drift-Prüfung führt die Provisioning-Komponente ([`ARC-005`](#arc-005)) als Arbeit `DRIFT_CHECK` des Workers von
+`open-iam-provisioning` aus ([`ARC-008`](#arc-008),
+[SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module)). Sie liest den Zielbestand
+und weist je nach `DRIFT_POLICY` ([SPEC-182](specification.md#3-defaults-und-konstanten)) einen Auftrag an oder
+meldet nur:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant W as ARC-098 Worker von open-iam-provisioning
+  participant V as ARC-005 Provisioning-Komponente
+  participant P as ARC-049 Provisionierungs-Port und Connector
+  participant T as ARC-017 Zielsystem
+  participant U as ARC-056 Audit-Komponente
+  rect rgb(241,245,255)
+    W->>V: runDue DRIFT_CHECK, fällige Prüfung eines Paars aus Ziel und Abbildung
+    V->>P: readState je Paar mit verifiziertem Auftrag
+    V->>P: listAccounts ohne serviceMatchValues und serviceExternalIds, Vollinventar
+    P->>T: Lesen
+    Note over V,T: eine Teilmenge gilt nie als Istzustand
+    V->>V: Istzustand mit Sollzustand vergleichen
+    opt Zielobjekte oder Zuordnungen außerhalb der Abbildung, bei jeder DRIFT_POLICY
+      V->>U: DRIFT_REPORTED, Zielobjekte bleiben unverändert
+    end
+    opt Abweichung bei einem verwalteten Zielobjekt
+      alt DRIFT_POLICY RECONCILE_MANAGED
+        V->>V: neuer Auftrag in PENDING mit neuer Command-ID
+        V->>U: DRIFT_DETECTED mit dem neuen Auftrag
+        Note over V,T: die Bearbeitung liest den Istzustand und führt ihn über RECONCILING mit apply zurück
+      else DRIFT_POLICY REPORT_ONLY
+        V->>U: Abweichung nur auditiert, kein Auftrag
+      end
+    end
+  end
+```
+
+`DRIFT_CHECK` wird je Ziel und Abbildung im Abstand `DRIFT_CHECK_INTERVAL` fällig
+([SPEC-183](specification.md#3-defaults-und-konstanten)); ein Aufruf prüft ein Paar aus Ziel und Abbildung eines
+Mandanten, im Systemkontext und ohne Frage an die Policy
+([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 1 und Nr. 2). Ein
+Ziel ohne freigegebene Abbildung hat keine Drift-Prüfung
+([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 1). Die Prüfung
+liest je Paar mit verifiziertem Auftrag `readState` und den übrigen Bestand über `listAccounts`; das ist das
+Vollinventar des Zielbestands im Geltungsbereich der Abbildung, und eine Teilmenge gilt nie als Istzustand
+([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 8,
+[SPEC-140](specification.md#spec-140--paginierung-des-zielbestands) c)). Verglichen werden nur die Attribute der
+Abbildung ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
+Nr. 7).
+
+Ein Zielobjekt außerhalb der Abbildung ändert die Prüfung in keiner Ausprägung; sie meldet es als `DRIFT_REPORTED` mit
+`finding` `OUTSIDE_MAPPING` und der Zahl der Zielobjekte und Zuordnungen, `objectRef` ist die abgeglichene Abbildung
+([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6,
+[SPEC-123](specification.md#spec-123--audit-ereignis) g)). Bei `RECONCILE_MANAGED`, der Voreinstellung, entsteht für
+ein verwaltetes Zielobjekt mit Abweichung ein neuer Auftrag in `PENDING` mit neuer Command-ID und `DRIFT_DETECTED` mit
+`objectRef` auf diesen Auftrag; seine Bearbeitung liest den Istzustand und führt ihn bei abweichendem Istzustand über
+`RECONCILING` mit einem `apply` auf den Sollzustand zurück, die Zustände zeigt [`ARC-043`](#arc-043). Bei
+`REPORT_ONLY` bleibt es bei der Auditierung, es entsteht kein Auftrag
+([SPEC-182](specification.md#3-defaults-und-konstanten),
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3). Daneben
+meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED` und ein
+verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand `DISABLED` oder `DELETED` kein Auftrag entsteht
+([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2 f) und g)).
+
+Spezifikation zum Diagramm:
+[SPEC-182](specification.md#3-defaults-und-konstanten),
+[SPEC-183](specification.md#3-defaults-und-konstanten),
+[SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module),
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
+[SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen),
+[SPEC-123](specification.md#spec-123--audit-ereignis).
+
 ### [ARC-004](#arc-004) — Prozessinstanz: Zustände, Start, Warten und Wecken
 
 Eine Prozessinstanz ([`ARC-004`](#arc-004)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und
@@ -1039,6 +1113,8 @@ ist kein Fehler ([SPEC-486](specification.md#spec-486--driving-port-der-hintergr
 IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines anderen Moduls ab
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 3). Die Worker der
 Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
+Den Ablauf von `DRIFT_CHECK` zeigt die Sequenz
+[Drift-Prüfung und Drift-Policy](#use-case-lh-fa-05--drift-prüfung-und-drift-policy).
 
 ### [ARC-025](#arc-025) — Lebenszyklus eines Regelpakets
 
