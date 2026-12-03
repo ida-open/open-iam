@@ -109,6 +109,11 @@ in `in-progress/`.
 - `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
   geändert.
 
+**Vorbedingung der Fälle:** `TGT-CT`, `REF-CT` und `SRC-CT` und ihre Doubles liegen in `open-iam-testing`, nicht in
+`blf-testing` ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); sie warten auf
+[`slice-148`](../open/slice-148-testkit-modul-der-iam-ports.md) in `done/`. Die Deklaration der Ports und Typen (erster
+Liefer-Punkt der DoD) läuft davon unberührt.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -130,6 +135,9 @@ dasteht.
   erfunden — **Ausgang:** bei Closure.
 - Die Angleichung von `ProvisioningTarget` bricht den Keycloak-Connector des Durchstichs; die beiden Durchstich-Targets
   fangen es — **Ausgang:** bei Closure.
+- Die Zeile `blf-testing` in §3 und die Fälle in §2 sind so zu lesen, dass sie `open-iam-testing` meinen
+  ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
+  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

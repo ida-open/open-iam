@@ -105,6 +105,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ebenso (er ändert `open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in
 `in-progress/`.
 
+**Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
+Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
+([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)).
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
@@ -133,6 +137,9 @@ dasteht.
   erfunden — **Ausgang:** bei Closure.
 - Die Lesart-Fragen `LF-123-1` und `LF-094-1` bis `-4` (Operator) berühren Stellen dieser Ports; eine abweichende
   Antwort ändert einen Port — **Ausgang:** bei Closure.
+- Die Zeile `blf-testing` in §3 ist so zu lesen, dass sie `open-iam-testing` meint
+  ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
+  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

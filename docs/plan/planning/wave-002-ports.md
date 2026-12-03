@@ -113,6 +113,7 @@ vergessen wird.
 | [slice-145](open/slice-145-typregistratur-snapshot-und-vergleich.md) | Typregistratur, Snapshot-Ableitung und Vergleich in `blf-catalog`, `SchemaQueryPort` | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
 | [slice-146](done/slice-146-architektur-fixtures-fuer-ports-und-typen.md) | Architektur-Fixtures und -Prüfungen für Ports und Typen: Worker-Bindung, Portliste, `slice-016` M-3 | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-147](open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) | Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
+| [slice-148](open/slice-148-testkit-modul-der-iam-ports.md) | Testkit-Modul `open-iam-testing` für die Ports von `open-iam-api`, `make contract-test` über beide Testkit-Module | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) |
 
 Die Slices `slice-134` bis `slice-147` schneiden den übrigen Umfang der Roadmap-Zeile (siehe §1) nach Familie: ein
 Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration, Testdoubles und Fälle (`slice-135` bis
@@ -122,7 +123,10 @@ Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration
 Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und gehen `slice-134` und dem Ablegen des
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`), `slice-141` geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
-`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-147`
+`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-148`
+(Testkit-Modul der IAM-Ports,
+[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-141`
+bis `slice-143` voraus; `slice-147`
 folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`,
 `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
