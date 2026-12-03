@@ -7496,7 +7496,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-056 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-21` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61 (SPEC-057), E2E-022 bis E2E-024 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030 (SPEC-317) → `governanceCoverage` |
-| [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
+| [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017`, `SF-E2E-018` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
 | [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-017` (SPEC-508), SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
@@ -12858,13 +12858,14 @@ voraus.
    ohne `$top` und `$skip`. Der Verweis `__next` wird unverändert gefolgt. Außer bei `User`
    muss jede erste Antwort `X-SF-Paging: snapshot` tragen; fehlt der Kopf oder nennt er `offset`, gilt die Entität als
    nicht lesbar. Eine fehlende, doppelte oder außerhalb von `endpoints` liegende Folgeseite verwirft das Ergebnis.
-6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der Installation)
-   und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer Person bzw.
-   einem Beschäftigungsverhältnis dabei ein Satz, folgt eine zweite Abfrage allein mit `toDate=9999-12-31`, gefiltert
-   mit `in` in Blöcken von höchstens 1000 Werten. Es zählt der heute geltende Satz, sonst der früheste künftige, sonst
-   der jüngste vergangene; bei mehreren Änderungen an einem Tag der mit der höchsten `seqNumber`; fehlt sie an einem
-   dieser Sätze oder ist die höchste nicht eindeutig, wählt der Adapter nicht, und SPEC-506 Nr. 6 gilt. `User` ist nicht
-   zeitlich gestaffelt. Ein Datum wird als Kalendertag seines Zeitpunkts in UTC gelesen.
+6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute: bei der Quelle `runDate` nach
+   SPEC-358 Nr. 1, beim Connector der Tag in der Zeitzone der Installation) und `toDate=9999-12-31`; ohne Angabe
+   lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer Person bzw. einem Beschäftigungsverhältnis dabei
+   ein Satz, folgt eine zweite Abfrage allein mit `toDate=9999-12-31`, gefiltert mit `in` in Blöcken von höchstens 1000
+   Werten. Es zählt der heute geltende Satz, sonst der früheste künftige, sonst der jüngste vergangene; bei mehreren
+   Änderungen an einem Tag der mit der höchsten `seqNumber`; fehlt sie an einem dieser Sätze oder ist die höchste nicht
+   eindeutig, wählt der Adapter nicht, und SPEC-506 Nr. 6 gilt. `User` ist nicht zeitlich gestaffelt. Ein Datum wird als
+   Kalendertag seines Zeitpunkts in UTC gelesen.
 7. **Grenzen und Fehler:** Auf `429` wartet das Artefakt bei lesenden Aufrufen die Zeit aus `Retry-After`, höchstens 300
    Sekunden und höchstens fünfmal je Aufruf; danach ist das Ergebnis ein vorübergehender Fehler. Ein anderer 4xx wird
    nicht unverändert wiederholt, außer nach einmaliger Erneuerung des Tokens bei `401`. Ein `upsert` trägt höchstens
@@ -12874,16 +12875,19 @@ voraus.
    weder Logs noch Audit noch Aufträge.
 8. **Nicht dokumentiert** und deshalb nicht vorausgesetzt; die Emulation (SPEC-508) nimmt dafür den genannten Fall an:
    ob `EmpEmployment` künftig eintretende und beendete Beschäftigungsverhältnisse liefert (angenommen: beide); ob ein
-   künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `endDate` der letzte Tag der Beschäftigung ist (nicht
-   angenommen, die Abbildung wählt das Feld); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector liest
-   vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus (der Connector
-   liest vorher und legt nie eine Person an); ob ein verborgenes Feld als leer oder als Fehler erscheint; ob jede
-   Entität mit mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob ein `upsert` eines neuen
-   E-Mail-Satzes weitere Sätze oder Felder ändert, etwa `isPrimary` anderer Sätze oder `User.email` (angenommen: nein;
-   die Emulation belegt es nicht); ob `isPrimary` je Person eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es);
-   wann ein Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer
-   Abfrage mit 300 000 oder mehr Sätzen liefert (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht
-   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central
+   künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `EmpEmployment.endDate` der letzte Tag der
+   Beschäftigung ist (angenommen: ja, wie [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c)
+   es für „beendet“ zusagt; steht dort der erste Tag danach, gilt ein Verhältnis einen Tag zu lange als laufend; das
+   Feld der Abbildung für den Austritt ist davon unberührt); ob `MERGE` auf einen fehlenden `User` scheitert (der
+   Connector liest vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert, auch im Administrationsmodus
+   (der Connector liest vorher und legt nie eine Person an); ob ein verborgenes Feld in der Antwort fehlt, leer oder als
+   Fehler erscheint (der Lauf erkennt allein das Fehlen einer festen Eigenschaft, SPEC-506 Nr. 3); ob jede Entität mit
+   mehreren Änderungen je Tag `seqNumber` liefert (nicht angenommen, Nr. 6); ob ein `upsert` eines neuen E-Mail-Satzes
+   weitere Sätze oder Felder ändert, etwa `isPrimary` anderer Sätze oder `User.email` (angenommen: nein; die Emulation
+   belegt es nicht); ob `isPrimary` je Person eindeutig ist (nicht angenommen; SPEC-506 Nr. 6 prüft es); wann ein
+   Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); was die Schnittstelle bei einer Abfrage mit
+   300 000 oder mehr Sätzen liefert (Nr. 7); welcher HTTP-Status bei ungültigem Token und fehlendem Recht kommt
+   (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein Mandant ohne Employee Central
    erkennbar ist (angenommen: `EmpEmployment` fehlt in den Metadaten oder liefert niemanden); ob Sätze aus dem
    Onboarding `isECRecord` und eine Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie
    aus); ob `hiringNotCompleted` an älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert); ob
@@ -12995,6 +12999,7 @@ Quarantäne und manuelle Entscheidung) prüfen `SF-E2E-008` und `SF-E2E-016`; di
 | `SF-E2E-015` | Inaktiver Benutzer: Abgleich über `User` mit einem aktiven und einem inaktiven Benutzer verschiedener Personen; Schreiben auf `User` und auf einen E-Mail-Satz einer Person mit inaktivem Benutzer; Metadaten ohne `EmpEmployment` und leere Grundmenge: Auftrag und Bestandsaufnahme | `MATCH_AMBIGUOUS`; `OPERATION_UNSUPPORTED`, kein Satz geschrieben, ohne die Parameter für Inaktive; `TARGET_DEFINITION_MISSING` bzw. gescheiterte Bestandsaufnahme |
 | `SF-E2E-016` | Drift und Fremdbestand: Nach `VERIFIED` ändert der Test am Ziel einen geschriebenen Wert einer verwalteten Person und legt bei einer nicht verwalteten Person einen anderen Wert in dasselbe Feld; Reconciliation mit `DRIFT_POLICY` `RECONCILE_MANAGED`, in einem zweiten Lauf mit `REPORT_ONLY` (SPEC-182); ein Auftrag auf die nicht verwaltete Person und ein Auftrag in Quarantäne durch erschöpfte Wiederholungen, je mit Wiederaufnahme und Verwerfen durch berechtigte Principals | `RECONCILE_MANAGED`: `DRIFT_DETECTED`, ein neuer Auftrag mit neuer Command-ID führt den Wert durch Schreiben des einen Satzes zurück, durch Lesen verifiziert; `REPORT_ONLY`: erkannt und gemeldet, kein Auftrag, kein schreibender Aufruf; die nicht verwaltete Person ist vor und nach den Läufen gleich, das Journal zeigt keinen schreibenden Aufruf auf sie; ihr Auftrag `QUARANTINED` mit `SCOPE_VIOLATION`, seine Wiederaufnahme `PROVISIONING_RESUME_REJECTED`; der andere Auftrag `PROVISIONING_DECISION` mit `RESUMED` bzw. `DISCARDED` (SPEC-123) |
 | `SF-E2E-017` | Eingaben und Protokoll bei Quelle und Connector: Abgleichs- und Auswahlwert mit `'`, `)`, `%27`, dem Bruchstück eines `$filter` und einem Steuerzeichen; Antwort auf die Metadaten mit DTD und externer Entität; zwei Aufträge zugleich für dieselbe Person; Log, Audit und Aufträge aller Läufe nach Token, Assertion und privatem Schlüssel durchsucht | Der Wert geht als Literal in Filter und Schlüssel (`'` verdoppelt) und trifft allein die gemeinte Person; ein Wert mit Steuerzeichen wird nicht gesendet, der Lauf bzw. der Auftrag scheitert ohne Änderung; die Entität der DTD wird nicht aufgelöst, die Antwort ist nicht auswertbar (`SOURCE_FORMAT_INVALID`, beim Connector endet der Auftrag ohne Schreiben dauerhaft); das Journal zeigt nie zwei zugleich laufende Schreibaufrufe für eine Person; keine Funde (SEC-84, SEC-85) |
+| `SF-E2E-018` | Austritt am Rand, Uhr des Frameworks fixiert: Verhältnis mit `endDate` gleich dem Tag des Laufs; Lauf um 00:30 Ortszeit in `Europe/Berlin` (in UTC noch der Vortag) mit `endDate` gleich diesem Vortag; Person mit zwei nicht beendeten Verhältnissen, beide mit verschiedenem Wert in der Austrittsspalte; Wiedereinstellung: ein beendetes ohne Wert neben einem laufenden mit künftigem Wert; Metadaten bzw. Antwort ohne `endDate`, ohne `isECRecord`, ohne `assignmentClass`; `endDate` leer an allen Verhältnissen | Nicht beendet, kein Rückfall auf `endDate`; beendet nach dem Ortstag, nicht nach UTC; das späteste der beiden Daten; das künftige Datum des laufenden; je `SOURCE_UNAVAILABLE` ohne Änderung, nie ein leerer Erfolg; alle laufend, kein Austrittsdatum (Grenze, SPEC-506 Nr. 9) |
 
 ## 14. Lebenszyklus der Identität und Governance
 
@@ -16306,7 +16311,7 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
 
    ```text
    IdentitySource  { adapterType, fieldKeys(columns[]): FieldKey[], open(tenantId, binding, request): SourceSnapshot }
-   SourceRequest   { columns[], exitDateColumn? }
+   SourceRequest   { columns[], exitDateColumn?, runDate }
    SourceSnapshot  { digest, columns[], records(): Sequence<SourceRecord> }
    SourceRecord    { position, fields: Map<String, String>, defect? }
    ```
@@ -16314,7 +16319,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration
    als Austrittsdatum nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt
    einen Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann; ein Wert in `exitDateColumn` gilt auch an
-   ihm (SPEC-359 Nr. 7 a)).
+   ihm (SPEC-359 Nr. 7 a)). `runDate` ist der Kalendertag des Laufs in `LIFECYCLE_TIME_ZONE` (SPEC-339 Nr. 2), den das
+   Framework aus dem Port `Clock` bildet (SPEC-226 Nr. 4); der Adapter liest keine eigene Uhr, der CSV-Adapter wertet
+   `runDate` nicht aus.
    Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und
    `open-iam-source-successfactors` (Adaptertyp `successfactors`, SPEC-506); weitere Quellen sind eigene Adapter,
    die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Nr. 2 bis 4 und 7 gelten allein
@@ -16367,18 +16374,21 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    `personIdExternal` entsteht ein Datensatz. `hiringNotCompleted` gleich `true` ist der Satz eines Bewerbers aus dem
    Onboarding und zählt nirgends mit. Fehlt die Eigenschaft in Metadaten oder Antwort oder ist sie leer, ist nicht
    erkennbar, wer Bewerber ist: Der Lauf scheitert. Er scheitert ebenso, wenn die Metadaten `EmpEmployment` nicht führen
-   oder die Grundmenge leer ist, etwa an einem Mandanten ohne Employee Central; die Regel zur leeren Quelle
-   (SPEC-360) kommt damit bei diesem Adapter nicht zur Anwendung.
-4. **Vorrangiges Beschäftigungsverhältnis:** Laufend ist eines ohne `endDate` oder mit `endDate` ab heute. Vorrangig
-   ist das einzige laufende; bei mehreren laufenden das einzige unter ihnen, dessen `User.isPrimaryAssignment` wahr
-   ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt, gilt je Spalte der gemeinsame
-   Wert der in Betracht kommenden Verhältnisse, und bei verschiedenen Werten trägt der Datensatz `defect`.
+   oder die Grundmenge leer ist, etwa an einem Mandanten ohne Employee Central; die Regel zur leeren Quelle (SPEC-360)
+   kommt damit bei diesem Adapter nicht zur Anwendung. Dasselbe gilt für die festen Eigenschaften `isECRecord`,
+   `assignmentClass` und `endDate` von `EmpEmployment`: Fehlen sie in den Metadaten oder in einer Antwort (nicht: sind
+   sie leer), scheitert der Lauf; ein Verhältnis mit leerem `endDate` ist laufend.
+4. **Vorrangiges Beschäftigungsverhältnis:** Laufend ist eines ohne `endDate` oder mit `endDate` ab `runDate` (SPEC-358
+   Nr. 1). Vorrangig ist das einzige laufende; bei mehreren laufenden das einzige unter ihnen, dessen
+   `User.isPrimaryAssignment` wahr ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt,
+   gilt je Spalte der gemeinsame Wert der in Betracht kommenden Verhältnisse, und bei verschiedenen Werten trägt der
+   Datensatz `defect`.
 5. **Zusammengefasste Spalten:** `EmpEmployment.startDate` ist das früheste der laufenden, ohne laufendes das des
    vorrangigen. Jede andere Spalte aus `EmpEmployment`, `userId`-verbundenen Entitäten und `User` außer
    `exitDateColumn` kommt vom vorrangigen. Für `exitDateColumn`, gleich welches Feld sie nennt, auch ein eigenes, gilt:
    - a) **Beendet** ist ein Beschäftigungsverhältnis der Grundmenge allein nach dem festen Feld
-     `EmpEmployment.endDate`, nicht nach der gewählten Spalte: `endDate` liegt vor heute (Zeitzone der Installation).
-     Alle anderen, auch künftige, sind nicht beendet.
+     `EmpEmployment.endDate`, nicht nach der gewählten Spalte: `endDate` liegt vor `runDate` (SPEC-358 Nr. 1). Ein
+     `endDate` gleich `runDate` ist der letzte Tag: nicht beendet. Alle anderen, auch künftige, sind nicht beendet.
    - b) **Gibt es ein nicht beendetes,** zählen allein die nicht beendeten: Die Spalte ist leer, wenn auch nur eines
      davon in ihr keinen Wert hat; sonst gilt der späteste Wert unter ihnen.
    - c) **Sind alle beendet,** ist die Spalte nie leer: Je Verhältnis zählt sein Wert in der Spalte, ohne Wert sein
@@ -16398,10 +16408,13 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    eine leere Grundmenge (Nr. 3) sind `SOURCE_UNAVAILABLE`; eine nicht auswertbare Antwort ist
    `SOURCE_FORMAT_INVALID`; die Grenzen nach SPEC-358 Nr. 5 und SPEC-505 Nr. 7 sind `SOURCE_LIMIT_EXCEEDED`. Ein
    Teilbestand wird nie zurückgegeben.
-9. **Pflichtkonfiguration „Rechte im Quellsystem begrenzen“:** Die technische Identität erhält allein Ansichtsrechte
-   an den abgebildeten Entitäten und Feldern aller betroffenen Personen, für inaktive Benutzer das Recht zum Export von
-   Benutzern, das Ansichtsrecht auf `hiringNotCompleted` („Hiring Not Completed“), und keines zum Schreiben. Dazu gehört
-   die Bindung nach SPEC-505 Nr. 2 c). Die Betreiberanleitung führt die Abschnitte „Rechte im Quellsystem begrenzen“ und
+9. **Pflichtkonfiguration „Rechte im Quellsystem begrenzen“:** Die technische Identität erhält allein Ansichtsrechte an
+   den abgebildeten Entitäten und Feldern und an den festen Eigenschaften nach Nr. 3 bis 5 (`isECRecord`,
+   `assignmentClass`, `endDate`, `User.isPrimaryAssignment`) aller betroffenen Personen, für inaktive Benutzer das Recht
+   zum Export von Benutzern, das Ansichtsrecht auf `hiringNotCompleted` („Hiring Not Completed“), und keines zum
+   Schreiben. Grenze: Ein verborgener Wert, der leer erscheint, lässt ein Verhältnis laufend wirken und einen Austritt
+   ausbleiben; das erkennt der Lauf nicht, und die Schutzschwellen zählen keine ausbleibenden Austritte. Dazu gehört die
+   Bindung nach SPEC-505 Nr. 2 c). Die Betreiberanleitung führt die Abschnitte „Rechte im Quellsystem begrenzen“ und
    „OAuth-Client an die technische Identität binden“; `make operator-guide-check` (SPEC-067 e)) prüft beide.
 
 ### SPEC-509 — Kein Kreislauf zwischen führender Quelle und Ziel
@@ -19300,3 +19313,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Prüffall `POL-E2E-055` zum Ausschalten der Erstübernahme neben einer Neuableitung der Art `MAPPING` (SPEC-408 Nr. 7 d) (4)) |
 | 2026-12-03 | Orakel `QUE-E2E-007` für den Anfangszustand `RUNNING` eines zeitgesteuerten Laufs (SPEC-359 Nr. 2) |
 | 2026-12-03 | `INVENTORY_FAILED` nennt `TARGET_REMOVED` als `failureReason` und den Lauf `FAILED` bei einem Restore (SPEC-357 Nr. 4 d), SPEC-366 Nr. 8) |
+| 2026-12-03 | SAP SuccessFactors, Quelle: `runDate` (Tag des Laufs in `LIFECYCLE_TIME_ZONE` aus `Clock`) in `SourceRequest` entscheidet „laufend“ und „beendet“; `endDate` gilt als letzter Tag (angenommen, nicht belegt); feste Eigenschaften `isECRecord`, `assignmentClass`, `endDate` ohne Fehlen im Lauf, ihr Ansichtsrecht in der Pflichtkonfiguration, Grenze verborgener Werte (SPEC-358 Nr. 1, SPEC-505 Nr. 6 und Nr. 8, SPEC-506 Nr. 3 bis Nr. 5 und Nr. 9) |
+| 2026-12-03 | SAP SuccessFactors, Quelle: Prüffall `SF-E2E-018` für Tag und Zone des Laufs, `endDate` am Rand, mehrere nicht beendete und wiedereingestellte Verhältnisse, fehlende feste Eigenschaften (SPEC-508) |
