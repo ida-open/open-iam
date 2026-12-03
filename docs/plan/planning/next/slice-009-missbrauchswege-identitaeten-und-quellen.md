@@ -23,7 +23,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-356`, `SPEC-361`, `SPEC-362`, `SPEC-365`,
 `SPEC-408`; `ARC-059`, `ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig slice-009.
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
