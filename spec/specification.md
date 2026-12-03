@@ -1135,10 +1135,11 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    `append` sperrt den Kettenkopf bis zum Ende der Transaktion, übergibt ihn an `seal` und speichert dessen Ergebnis als
    neuen Kopf; bei leerer Kette sind die Felder leer. Den Hash berechnet nie der Adapter. Schreibende Anwendungsfälle
    nutzen allein `AuditLog`; `AuditChainStore` nutzen Prüfpunkt, Prüfoperation, Restore, Aufbewahrung (SPEC-123,
-   SPEC-222) und das Lesen (SPEC-481). `records` liefert Online-Speicher und Archiv in der Reihenfolge der Kette, jedes
-   Ereignis mit allen Feldern, die `seal` übergab, auch den geschachtelten wie `governance` (SPEC-314 Nr. 4 b)), sodass
-   die Prüfoperation `eventHash` daraus nachrechnet (SPEC-222 Nr. 4); die Speicherform wählt der Adapter. `archive`
-   und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
+   SPEC-222), das Lesen (SPEC-481) und `IssuerKeyRecordPort`, der mit `records` das Ereignis der Abweichung der
+   Mindestlänge liest (SPEC-480 Nr. 6 f)). `records` liefert Online-Speicher und Archiv in der Reihenfolge der Kette,
+   jedes Ereignis mit allen Feldern, die `seal` übergab, auch den geschachtelten wie `governance` (SPEC-314 Nr. 4 b)),
+   sodass die Prüfoperation `eventHash` daraus nachrechnet (SPEC-222 Nr. 4); die Speicherform wählt der Adapter.
+   `archive` und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
    der die ganze Kette eines Mandanten in `DELETED` entfernt (SPEC-123, „Append-only und Aufbewahrung“ e)).
 8. **Aufzeichnungen der `commandId`:**
 
@@ -19057,3 +19058,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Doppelte Zeilen `THR-095`, `THR-096`, `SEC-116`, `SEC-117` entfernt, `THR-079` und `SEC-101` in der Reihe der Kennungen |
 | 2026-12-03 | Merkmal des Brokers beim Restore: Die Initialisierung nimmt das in ihr angelegte zurück, wenn sie danach scheitert oder abbricht; Scheitern der Rücknahme ist `PERSISTENCE_UNAVAILABLE`; Anlegen in Nr. 3 h), wenn es fehlt; `E2E-051` mit Haltepunkt, Rücknahme, Absturz und zweitem Prozess; Verweis der Kette der Installation auf SPEC-222 Nr. 5 (f) (SPEC-428 Nr. 3 d), Nr. 3 h), Nr. 4 und Nr. 7, SPEC-492 Nr. 7 a) und e)) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Wer bei vom Aufrufer genanntem Mandanten prüft, ohne Mandanten gilt die Abweichung nie; Fälle von `SEC-111` zu Aufruf ohne Mandanten und zu zwei abweichenden Werten (SPEC-480 Nr. 6 d) und f), SPEC-497, `THR-090`) |
+| 2026-12-03 | `IssuerKeyRecordPort` liest die Kette wie `AuditChainStore.records` und steht unter den Nutzern von `AuditChainStore` (SPEC-441 Nr. 7, SPEC-480 Nr. 6 f)) |
