@@ -14,8 +14,9 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 
 /**
- * `AuditWriter` mit Kette nach `AUDIT_CHAIN_HASH` (SPEC-249): `eventHash` ist SHA-256 über das kanonische JSON des
- * Ereignisses einschließlich `previousHash`; die Wurzel ist SHA-256 der Mandantenkennung. Den Kopf sperrt [AuditLog].
+ * `AuditWriter` mit Kette nach `AUDIT_CHAIN_HASH` (SPEC-249): `eventHash` ist SHA-256 über das kanonische JSON
+ * (RFC 8785) des Ereignisses einschließlich `previousHash`; die Wurzel ist SHA-256 der Mandantenkennung. Den Kopf
+ * sperrt [AuditLog].
  */
 class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : AuditWriter {
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {

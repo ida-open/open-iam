@@ -207,8 +207,8 @@ class PostgresOutboxStore : OutboxStore {
 /**
  * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
  * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
- * `governance` und `drift` stehen als kanonisches JSON ([AuditJson]) in ihren Spalten, ohne Felder ohne Wert; jedes Feld,
- * auch ein geschachteltes, kommt unverändert zurück (SPEC-441 Nr. 7).
+ * `governance` und `drift` stehen als kanonisches JSON ([AuditJson]) in ihren Spalten, ohne Felder ohne Wert; jedes
+ * Feld, auch ein geschachteltes, kommt unverändert zurück (SPEC-441 Nr. 7).
  */
 class PostgresAuditLog : AuditLog {
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {

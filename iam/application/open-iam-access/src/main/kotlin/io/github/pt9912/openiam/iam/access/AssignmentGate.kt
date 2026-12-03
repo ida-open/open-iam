@@ -182,7 +182,9 @@ class AssignmentGate(
 
     /** Audit, Outbox und Meldung des Sollzustands einer Änderung der Zuweisung. */
     private fun changed(tx: Transaction, context: ProcessCommandContext, change: Change) {
-        val (assignmentId, identityId, roleId) = Triple(change.assignmentId, change.identityId, change.roleId)
+        val assignmentId = change.assignmentId
+        val identityId = change.identityId
+        val roleId = change.roleId
         val now = clock.now()
         val eventId = ids()
         val body = CanonicalJson.bytes(
