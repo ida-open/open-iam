@@ -92,6 +92,7 @@ Versionsnummern in den Beispielen sind Platzhalter.
 - [Eine Gruppe, Rolle oder Policy entfernen](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen)
 - [Leere Gruppen im Ziel aufräumen](ziele-und-quellen.md#leere-gruppen-im-ziel-aufräumen)
 - [Ein gesperrtes Feld freischalten](ziele-und-quellen.md#ein-gesperrtes-feld-freischalten)
+- [Neuen LDAP-Einträgen Hilfsklassen mitgeben](ziele-und-quellen.md#neuen-ldap-einträgen-hilfsklassen-mitgeben)
 - [Verweise auf gelöschte LDAP-Konten entfernen](ziele-und-quellen.md#verweise-auf-gelöschte-ldap-konten-entfernen)
 - [Vorhandene Konten übernehmen](ziele-und-quellen.md#vorhandene-konten-übernehmen)
 - [Einem Programm Rechte in Keycloak geben](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben)

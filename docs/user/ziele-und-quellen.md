@@ -182,6 +182,60 @@ die technische Identität zum Entfernen von Tags `iam:UntagUser`.
 **Die Freischaltung zurücknehmen:** Legen Sie eine Abbildung ohne den Eintrag und ohne das Attribut vor. Den Wert im
 Ziel ändert das nicht; berichtigen Sie ihn dort.
 
+## Neuen LDAP-Einträgen Hilfsklassen mitgeben
+
+**Wann:** wenn Einträge, die das Framework in einem LDAP-Ziel anlegt, Felder einer zusätzlichen Klasse tragen sollen,
+etwa `uidNumber` und `gidNumber` (`posixAccount`) oder `sshPublicKey` (`ldapPublicKey`).
+
+> **Eine Hilfsklasse und ihre Felder können Anmeldung und Rechte in Diensten geben, die das Verzeichnis lesen.** Wer
+> das Quellattribut ändern darf, bestimmt den Wert, etwa `uidNumber` 0; das Framework prüft den Wert nicht. Klären Sie
+> das vor der Freigabe und beschränken Sie das Ändern des Quellattributs.
+
+**Voraussetzungen:** wie beim [Ändern eines Ziels](#ein-ziel-einrichten-und-ändern); das Verzeichnis führt die Klassen
+und ihre Felder (Schema), und die technische Identität darf `objectClass` im Teilbaum der Benutzer schreiben
+([Rechte im Ziel](betrieb-rechte-im-ziel.md)).
+
+1. Nennen Sie in der `ObjectMapping` der Identitäten (Klasse `inetOrgPerson`) unter `auxiliaryClasses` die Klassen
+   der Tabelle unten.
+2. Nennen Sie unter `releasedFields` jede Klasse als `objectClass:<Name>` und jedes Feld der Klasse, das die
+   [Tabelle der freischaltbaren Felder](#nachschlagen-gesperrte-felder-je-ziel) führt. Nennen Sie unter `attributes`
+   (oder als `namingAttribute` bzw. Abgleichsmerkmal) die Felder der Tabelle.
+3. Legen Sie die Abbildung vor. Die offene Änderung führt `objectClass:<Name>` unter `releasedFields`, wie ein
+   freigeschaltetes Feld. Eine andere Person prüft jedes davon und gibt frei oder lehnt ab.
+
+| Hilfsklasse | Felder, die die Abbildung nennt |
+|---|---|
+| `posixAccount` | `uid`, `uidNumber`, `gidNumber`, `homeDirectory` (`loginShell` darf dazukommen) |
+| `ldapPublicKey` | `sshPublicKey` |
+
+Andere Klassen gibt es nicht, auch nicht mit Freischaltung: `shadowAccount`, `sambaSamAccount`, `krbPrincipalAux`,
+`simpleSecurityObject` und `extensibleObject` sind ebenso gesperrt wie jede Klasse, die Zustand, Anmeldung oder
+Mitgliedschaft steuert. Einen Namen als OID nimmt das Framework nicht an. Wer eine weitere Klasse braucht, braucht eine
+Erweiterung des Frameworks.
+
+**Erfolg:** Die Änderung ist `APPLIED`. Einträge, die danach entstehen, tragen `inetOrgPerson` und die genannten Klassen
+sowie die Werte der Felder.
+
+**Vorhandene Einträge:** Die Hilfsklassen gelten nur für Einträge, die das Framework neu anlegt. Einem Eintrag, der vor
+dem Ziel bestand, übernommen wurde oder früher unter einer anderen Abbildung entstand, fügt das Framework keine Klasse
+hinzu, es entfernt keine, und es vergleicht `objectClass` nie. Schreibt ein Auftrag ein Feld der Klasse an einen
+solchen Eintrag, lehnt das Verzeichnis es ab: Der Auftrag endet `QUARANTINED` mit `OPERATION_REJECTED`, die Klassen
+bleiben. Die Klasse fügen Sie im Verzeichnis selbst hinzu.
+
+**Wenn es scheitert:**
+
+- `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen und Freigeben, mit dem Feldpfad: eine Klasse außerhalb der Tabelle,
+  eine doppelte oder als OID genannte Klasse, eine Klasse ohne `objectClass:<Name>` in `releasedFields` oder ein solcher
+  Eintrag ohne die Klasse, ein Feld der Tabelle fehlt, `auxiliaryClasses` an `groupOfNames` oder an einem anderen Ziel,
+  `objectClass` als Attribut, Abgleichsmerkmal oder Kennzeichen.
+- `OPERATION_REJECTED`: Das Verzeichnis kennt eine Klasse nicht oder verlangt ein Feld, das die Abbildung nicht liefert.
+  Es entsteht kein Eintrag.
+- `MAPPING_VIOLATION`: Eine wirksame Abbildung nennt eine Klasse, die ein neueres Release nicht mehr zulässt. Aufträge
+  zum Anlegen enden ohne Eintrag, Änderungen laufen, bis eine neue Abbildung freigegeben ist.
+
+**Die Hilfsklasse zurücknehmen:** Legen Sie eine Abbildung ohne die Klasse, ohne den Eintrag in `releasedFields` und
+ohne ihre Felder vor. Bestehende Einträge behalten Klasse und Werte; berichtigen Sie sie im Verzeichnis.
+
 ## Die Objektklasse der Identitäten wechseln
 
 **Wann:** wenn Identitäten in einem Ziel auf eine andere Klasse abgebildet werden sollen als bisher, etwa Benutzer
@@ -1245,7 +1299,7 @@ ObjectMapping {
   attributes[] { target, sourceAttributeId },
   disableConvention? { attribute, enabledValue, disabledValue },
   statusColumn?      { column, enabledValue, disabledValue },
-  placeholderMemberDn?, namePatterns[]?, releasedFields[]?,
+  placeholderMemberDn?, namePatterns[]?, releasedFields[]?, auxiliaryClasses[]?,
   table?: { name, keyColumns[], preselectedKeyColumn?,
             assignments?: { name, subjectKeyColumns[], roleColumn } }
 }
@@ -1256,6 +1310,8 @@ grant { kind, name, qualifier? }
   `{ "realm": ["example"] }`.
 - `disableConvention` (LDAP) nennt das Attribut, mit dem deaktiviert und aktiviert wird, und seine beiden Werte. Ohne
   sie ist das Verlassen der Entzug der Zuordnungen.
+- `auxiliaryClasses` (LDAP, nur bei `inetOrgPerson`) nennt zusätzliche Klassen für neue Einträge; siehe
+  [Neuen LDAP-Einträgen Hilfsklassen mitgeben](#neuen-ldap-einträgen-hilfsklassen-mitgeben).
 - `statusColumn` (JDBC `APPLICATION_TABLES`) nennt die Spalte und ihre beiden Werte; ohne sie deaktiviert das Ziel
   nicht.
 - `table` (JDBC `APPLICATION_TABLES`): `name` ist die Kontentabelle, `keyColumns` ihre Schlüsselspalten,
@@ -1295,7 +1351,7 @@ grant { kind, name, qualifier? }
 |---|---|---|---|---|
 | `keycloak` | `realm` | `user` | `REALM_ROLE`, `CLIENT_ROLE`, `GROUP` | |
 | `scim` | | `User`, `Group` | `GROUP` | |
-| `ldap` | `baseDn` | `inetOrgPerson`, `groupOfNames` | `GROUP` (DN) | `container`, `namingAttribute`, `disableConvention`, `placeholderMemberDn` |
+| `ldap` | `baseDn` | `inetOrgPerson`, `groupOfNames` | `GROUP` (DN) | `container`, `namingAttribute`, `disableConvention`, `placeholderMemberDn`, `auxiliaryClasses` (nur `inetOrgPerson`) |
 | `active-directory` | `searchBase` | `user` | `GROUP` (DN) | `container`, `namingAttribute` |
 | `aws-iam` | `accountId` | `user`, `group`, `role` (nur vorhandene) | `GROUP`, `MANAGED_POLICY` | |
 | `aws-identity-center` | `instanceArn`, `identityStoreId`, `accountIds` | `user`, `group` | `GROUP`, `PERMISSION_SET` | |
@@ -1323,7 +1379,7 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 |---|---|---|
 | `keycloak` | `enabled`, `notBefore`, `credentials`, `disableableCredentialTypes`, `totp`, `requiredActions`, `realmRoles`, `clientRoles`, `groups`, `federationLink`, `federatedIdentities`, `clientConsents`, `serviceAccountClientId`, `access` | `emailVerified` |
 | `scim` (auch mit Schema-URN, Unterattribut oder Filter) | `active`, `password`, `groups`, `members`, `roles`, `entitlements` | `x509Certificates` |
-| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`, `krbTicketFlags`, `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `shadowMin`, `shadowWarning`, `sambaNTPassword`, `sambaLMPassword`, `sambaPasswordHistory`, `sambaClearTextPassword`, `sambaPreviousClearTextPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`, `krbPwdPolicyReference`, `krbLastPwdChange`, `krbPwdHistory`, `krbTicketPolicyReference`, `krbMaxTicketLife`, `krbMaxRenewableAge`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `sambaSID`, `sambaPrimaryGroupSID`, `sambaSIDList`, `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd`, `sambaBadPasswordCount`, `sambaBadPasswordTime`, `sambaGroupType`, `krbExtraData`, `krbLoginFailedCount`, `krbLastFailedAuth`, `krbLastSuccessfulAuth` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey`, `sambaLogonScript`, `sambaUserWorkstations`, `krbPrincipalName`, `krbCanonicalName`, `krbPrincipalAliases`, `krbAllowedToDelegateTo` |
+| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`, `krbTicketFlags`, `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `shadowMin`, `shadowWarning`, `sambaNTPassword`, `sambaLMPassword`, `sambaPasswordHistory`, `sambaClearTextPassword`, `sambaPreviousClearTextPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`, `krbPwdPolicyReference`, `krbLastPwdChange`, `krbPwdHistory`, `krbTicketPolicyReference`, `krbMaxTicketLife`, `krbMaxRenewableAge`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `sambaSID`, `sambaPrimaryGroupSID`, `sambaSIDList`, `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd`, `sambaBadPasswordCount`, `sambaBadPasswordTime`, `sambaGroupType`, `krbExtraData`, `krbLoginFailedCount`, `krbLastFailedAuth`, `krbLastSuccessfulAuth` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey`, `homeDirectory`, `loginShell`, `sambaLogonScript`, `sambaUserWorkstations`, `krbPrincipalName`, `krbCanonicalName`, `krbPrincipalAliases`, `krbAllowedToDelegateTo` |
 | `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `unicodePwd`, `userPassword`, `unixUserPassword`, `msSFU30Password`, `userPKCS12`, `dBCSPwd`, `lmPwdHistory`, `ntPwdHistory`, `supplementalCredentials`, `pwdLastSet`, `msDS-AssignedAuthNPolicy`, `msDS-AssignedAuthNPolicySilo`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations`, `uidNumber`, `gidNumber`, `msSFU30UidNumber`, `msSFU30GidNumber`, `sshPublicKey` |
 | `aws-iam` | `permissionsBoundary` | `tags`, `path` |
 | `aws-identity-center` | `roles` | — |
@@ -1334,9 +1390,10 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `LOGIN`, `VALID UNTIL`, `CONNECTION LIMIT`, `PASSWORD`, `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `REPLICATION`, `BYPASSRLS` | — |
 | `successfactors` | `status`, `endDate`, `operation`, `password`, `loginMethod`; als Attributziel außerdem alle Schlüssel (auch `userId`, `personIdExternal`), `PerPerson`, Objekte der Beschäftigung (`Emp…`) und zeitlich gestaffelte Objekte | `User.username`, `User.department`, `User.division`, `User.location`, `User.jobCode`, `isPrimary` |
 
-Bei `ldap` legt das Framework Benutzer als `inetOrgPerson` an. Felder anderer Objektklassen, etwa `uidNumber`,
-`gidNumber` und `sshPublicKey`, lassen sich deshalb nur an Einträgen schreiben, die diese Klassen schon tragen; sonst
-lehnt das Verzeichnis den Wert ab.
+Bei `ldap` legt das Framework Benutzer als `inetOrgPerson` an, `objectClass` bleibt fest gesperrt. Felder anderer
+Objektklassen, etwa `uidNumber`, `gidNumber` und `sshPublicKey`, trägt ein neuer Eintrag nur, wenn die Abbildung die
+Klasse als [Hilfsklasse](#neuen-ldap-einträgen-hilfsklassen-mitgeben) nennt; an einem vorhandenen Eintrag, der die
+Klasse nicht trägt, lehnt das Verzeichnis den Wert ab.
 
 ## Nachschlagen: Mehrnutzerklassen je Zielsystem
 
