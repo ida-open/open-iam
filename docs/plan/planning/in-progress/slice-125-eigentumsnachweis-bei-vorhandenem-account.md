@@ -128,7 +128,7 @@ Stand des Plans: nach der Festlegung des Architect; der Lauf schreibt die Zeilen
 | `Accounts.kt` (`externalId`) | update | Quelle der Kennung ist `TargetPair.externalId`, nie die des `account`; `Accounts.externalId` liest das Paar (`SEC-103` (b), (c)) |
 | `Accounts.kt` (`verified`, KDoc) | update | `account` suchen unter der abgeleiteten Kennung; nicht geltend: **ersetzen** (Attribute nach `SPEC-253` Nr. 10 b), `x_`-Attribute bleiben, `account_of` ersetzt), Paar `everManaged`, `DRIFT_REPORTED` `ACCOUNT_REPLACED` in derselben Transaktion; der KDoc-Absatz „Zwei Grenzen gelten … Trigger“ entfällt (`SEC-103` (d) bis (f)) |
 | `OrderProcessor.kt`, `ProvisioningOrder.kt` (Paar), `schema/durchstich.sql` | update | Paar führt `external_id` und `stable_id` (`TargetPair`, Tabelle `iam_target_pair`: Spalte `stable_id` neu), nachgeführt mit jedem `VERIFIED`; die Leser der Kennung des `account` (Verschwundensein, `serviceExternalIds`, Einstufung, Erstübernahme, Ablösen) lesen das Paar |
-| `docs/user/ziele-und-quellen.md` | update, mit dem Bau | Tabelle der Werte von `finding`: `ACCOUNT_REPLACED` (steht erst mit dem gebauten Verhalten dort) |
+| `docs/user/ziele-und-quellen.md` | keine Änderung | Tabelle der Werte von `finding`: Die Zeile `ACCOUNT_REPLACED` steht seit dem Nachtrag zu `slice-105`; die Dokumentation folgt der Spezifikation, nicht dem Bau |
 | `KontoEigentumTest` (Fälle `Grenze bis …`) | update | Die Fälle, die heute die Grenzen pinnen (R-4, R-4b, `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`), werden zu Fällen der Minderung; (g) ist die Gegenprobe; je Bedingung ein Fall |
 | `docs/reviews/<datum>-slice-125-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
@@ -159,6 +159,10 @@ und die Closure-Notiz nennt den Lerneintrag.
 - **Bedrohung `THR-085`, erste Linie** (`MANAGED_TYPE_WRITE_REJECTED` an den Objekt- und Relationsports, nirgends
   gebaut) — **Ausgang:** offen, Träger die Zeilen `wave-003-persistenz` (Wächter) und `wave-007-kompositionen` (Fall in
   den Kompositionen) der Roadmap; Trigger: Start der Welle.
+- **Lesarten der Spezifikation (Architect, keine Frage an den Operator):** Ein Paar mit `everManaged` zählt für den
+  Sperrauftrag auch bei nicht geltendem `account` (`SPEC-225` Nr. 3), damit eine Sicherheitssperre nie an einem
+  fremden Stand scheitert; das Löschen der Identität zählt jedes `account` mit (`SPEC-125` i), ein nicht geltendes
+  hindert es und gibt es nie frei; „geltend“ wird nur für die Neuschreibung am Stand vor dem `VERIFIED` gemessen.
 - **`LF-125-1`** — Lesart-Frage an den Operator. Wortlaut von
   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates):
   „jede als hoch/kritisch eingestufte Bedrohung benötigt eine geprüfte Gegenmaßnahme oder eine ausdrückliche,
