@@ -8,8 +8,7 @@ data class SecretRef(val scope: String, val name: String)
 
 /**
  * Wert eines Secrets, eine der vier Arten nach SPEC-095 f). Keine Art ist eine `data class`, und die Textform jeder Art
- * nennt die Art und nie einen geheimen Wert (SPEC-095 f) (3)); bei `ClientCredentials` nennt sie die `clientId`, die
- * öffentliche Kennung des Clients.
+ * nennt die Art und nie einen Wert (SPEC-095 f) (3)), auch keine `clientId`.
  */
 sealed interface SecretValue {
     /** Art `PASSWORD`. */
@@ -24,7 +23,7 @@ sealed interface SecretValue {
 
     /** Art `CLIENT_CREDENTIALS`. */
     class ClientCredentials(val clientId: String, val clientSecret: String) : SecretValue {
-        override fun toString(): String = "ClientCredentials(clientId=$clientId)"
+        override fun toString(): String = "ClientCredentials"
     }
 
     /** Art `KEY_AND_CERTIFICATE_CHAIN`: das eigene Zertifikat steht zuerst in [certificateChain]. */

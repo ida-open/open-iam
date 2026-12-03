@@ -24,10 +24,11 @@ class SecretValueTest {
     }
 
     @Test
-    fun `die Textform der Art CLIENT_CREDENTIALS nennt die clientId und kein Geheimnis`() {
+    fun `die Textform der Art CLIENT_CREDENTIALS nennt die Art, weder clientId noch Geheimnis`() {
         val text = SecretValue.ClientCredentials("test-client", "test-geheimnis-4711").toString()
 
-        assertEquals("ClientCredentials(clientId=test-client)", text)
+        assertEquals("ClientCredentials", text)
+        assertFalse(text.contains("test-client"))
         assertFalse(text.contains("test-geheimnis-4711"))
     }
 
