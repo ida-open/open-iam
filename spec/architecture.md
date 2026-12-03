@@ -1158,7 +1158,7 @@ sequenceDiagram
   participant K as Schlüsselverwaltung der Prüfpunkte (AuditKeyProvider)
   participant O as ARC-058 ObservabilityPort
   rect rgb(241,245,255)
-    Note over W,A: fällig: Abstand, Aufbewahrungsverfahren, Restore, Löschlauf, compromisedFrom eines Schlüssels
+    Note over W,A: fällig: Abstand, Aufbewahrungsverfahren; Restore, Löschlauf, compromisedFrom ohne runDue
     W->>A: runDue AUDIT_CHECKPOINT, fälliger Prüfpunkt eines Mandanten oder der Installation
     loop je Versuch, bei Ausfall im Abstand AUDIT_CHECKPOINT_RETRY, bis die Signatur gelingt
       A->>A: Kettenkopf sperren, Kopf lesen
@@ -1177,14 +1177,16 @@ sequenceDiagram
   end
 ```
 
-Ein Prüfpunkt je Mandant entsteht im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` (höchstens 24 Stunden), bei jedem Lauf des
-Aufbewahrungsverfahrens, nach einem Restore und mit dem Löschlauf des Mandanten
-([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 3), dazu
-unverzüglich, wenn der Betreiber `compromisedFrom` eines Schlüssels setzt (Nr. 6 a)); sieht das Framework beim Lesen von
-`keys` ein `compromisedFrom` ohne folgenden Prüfpunkt, erzeugt es einen
-([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) Nr. 3), und der erste Prüfpunkt
-nach einem Restore entsteht sofort und trägt das Feld `gap`
-([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 5 (d), Nr. 2 c)).
+Der Worker führt den Prüfpunkt als fällig aus, im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` (höchstens 24 Stunden) und bei
+jedem Lauf des Aufbewahrungsverfahrens
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 3). Drei
+Anlässe sind keine Fälligkeit von `runDue`: Der erste Prüfpunkt nach einem Restore entsteht sofort in der
+Wiederherstellung und trägt das Feld `gap`
+([SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 5 (d), Nr. 2 c));
+der letzte Prüfpunkt eines Mandanten entsteht mit dem Löschlauf (Nr. 3); und sieht das Framework beim Lesen von `keys`
+ein `compromisedFrom` ohne folgenden Prüfpunkt, erzeugt es einen
+([SPEC-458](specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) Nr. 3, dazu
+[SPEC-222](specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 6 a)).
 Der Worker führt mit `AUDIT_CHECKPOINT` den fälligen Prüfpunkt aus, je Mandant oder für die Installation
 ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Die Erzeugung sperrt den
 Kettenkopf, liest den Kopf, signiert, speichert den Prüfpunkt und fügt das Ereignis `AUDIT_CHECKPOINT` an; sie ist damit
