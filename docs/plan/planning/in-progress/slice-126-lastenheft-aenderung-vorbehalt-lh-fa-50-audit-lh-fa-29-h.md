@@ -84,9 +84,10 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
 
 - [x] N-L-2: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) trägt den Vorbehalt für einen Wert, den
-      das Ziel
-      nicht ohne Nachfolger entfernt, im Wortlaut der Freigabe; er widerspricht
-      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nicht.
+      das Ziel nicht ohne Nachfolger entfernt, im Wortlaut der Freigabe; der neue Satz ist wörtlich
+      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und widerspricht ihm nicht. Der Absatz, in
+      dem er steht („kein neuer Wert wird geschrieben“, „wirkt jeder Entzug“), bleibt bis zur Antwort des Operators auf
+      `LF-126-1` offen (§6).
 - [x] N-L-3: [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) trägt die vom
       Operator gewählte Option (a), (b) oder (c) im Wortlaut der Freigabe.
 - [x] [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) trägt den Zusatz im Wortlaut der
@@ -94,14 +95,14 @@ Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
       lehnt ihn ab und die Ablehnung steht in der Review-Notiz.
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make docs-check` und `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-501` Nr. 7 d) (unverändert bei (a),
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-501` Nr. 7 d) (unverändert bei (a),
       Spezifikations-Commit bei (b) oder (c)) als Folge-Slice oder „keine“.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -181,12 +182,50 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Freigabe des Operators (N-L-2 und N-L-3 wie im Vorschlag, Bump 0.94.0 auf 0.95.0)
+  trug den Schnitt: Das Lastenheft änderte sich in eigenen Commits, getrennt von Plan und Closure, die drei Sätze
+  stehen im Wortlaut der Vorschläge, und die Decken-Regel hielt (keine ADR-, Slice-, `SPEC-`-Kennung im Lastenheft;
+  Review, Zweitlesen und Verifikation fanden 0 HIGH, `make gates` Exit 0). Review und Zweitlesen durch einen zweiten
+  Kontext fanden, was der Implementer nicht sah: den Widerspruch des neuen Satzes zu „kein neuer Wert wird geschrieben“
+  im selben Absatz und die fehlenden Kriterien.
+- **Was ging anders als geplant:**
+  - Der Rebase auf `main` änderte die Hashes: Review und Zweitlesen nennen `f5a4db32`, `3a913760`, `d486baca` und
+    `fbc0068b`, auf dem Zweig liegen sie als `887976a4`, `49caca19`, `50d6dc28` und `e1418f02` (Verifikation LOW-1).
+    Die Reports sind Protokolle und bleiben stehen; diese Zuordnung ersetzt die Anpassung.
+  - Nacharbeit: Die Fehlerkennung der Policy in
+    [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) kam in einem eigenen Lastenheft-Commit (`49caca19`) hinzu, die Historie-Zeile nannte zunächst den Grundsatz statt
+    der Ausnahme und wurde nachgezogen (`804c5901`); `LF-126-1` wurde erweitert, `LF-126-2` und `LF-126-3` kamen neu.
+  - Die Entscheidung zu Liefer-Punkt 3 ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g))
+    ruht auf der Sammelfreigabe „126–129, 131“ des Operators (NATS, 2026-12-03), nicht auf einer Entscheidung zum
+    Zusatz selbst; §4 nennt Datum und Wortlaut, die Nachricht trägt keine Kennung im Repo (Verifikation LOW-2).
+  - Die DoD-Zeile zu [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) war abgehakt, ohne dass der
+    Absatz geklärt war (Verifikation MEDIUM-1); sie gilt jetzt für den Satz, der Absatz bleibt bei `LF-126-1` offen.
+  - Die Ausgänge der Review-Findings F-1 bis F-3 sind Lesart-Fragen an den Operator, kein Slice in `open/`
+    (Verifikation MEDIUM-2): Nach der Regel des Architects (w1) sind Lesart-Fragen zu bestehendem Lastenheft-Wortlaut
+    keine Lieferslices; der Text bleibt im freigegebenen Wortlaut, bis der Operator antwortet.
+- **Steering-Loop-Eintrag (geschärfte Regel):** (1) Eine Lesart-Frage zu bestehendem Lastenheft-Wortlaut, die der
+  neue Satz aufwirft (Widerspruch im Absatz, fehlendes Kriterium), geht gleich beim Anlegen des Slice mit dem
+  Vorschlag an den Operator, nicht erst nach Review und Zweitlesen; dann deckt die Freigabe den Satz **und** seine
+  Lesart. (2) Die Freigabe des Operators steht mit Zeitpunkt und Wortlaut im Repo (§4 oder Review-Notiz), bei einer
+  Sammelfreigabe nennt sie jeden Punkt einzeln; „der Operator entscheidet“ in §1 ohne eigene Antwort ist keine
+  Entscheidung. Träger: `BEO-ALL/zusage-ohne-prueffall` (Kriterien zu den neuen Sätzen) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (Stand vor dem Rebase, verkörpert im Reviewer-Skill); eine Hard Rule
+  in `AGENTS.md` entsteht erst mit dem 3× eines Eintrags ohne Träger.
+- **Beobachtungs-Register (`../observations/`):** Vorhandene Klassen zitiert, je mit weiterer Datei in `evidence/`:
+  `BEO-ALL/zusage-ohne-prueffall` (Kriterien zu den neuen Sätzen, `LF-126-2`, `LF-126-3`) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (Reports zu Ständen vor dem Rebase). Kein Zähler gesetzt.
+- **Folge-Slices:** keine Datei; `LF-126-1`, `LF-126-2` und `LF-126-3` tragen den Operator. Mit seiner Antwort folgt
+  ein Slice der Lastenheft-Änderung ab `slice-148`. `SPEC-501` Nr. 7 d) bleibt unverändert (Option (a)).
+- **Paarungen (Anker · Folge-Slice · Register):** Anker sind die drei Sätze des Lastenhefts 0.95.0
+  ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h),
+  [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g)); der Folge-Slice ist der Slice der
+  Lastenheft-Änderung ab `slice-148` zu den Lesart-Fragen; das Register sind die zwei Klassen oben. Die Zeile der DoD
+  bleibt offen: Die Paarungen trägt die nächste Welle-Closure.
+- **Risiken aus §6:** (1) Lastenheft zwischen Plan und Start abgenommen: entfallen, es blieb Draft. (2) Option (a)
+  streicht eine Zusage: entfallen, der Operator hat sie freigegeben und die Spezifikation trägt sie (Verifikation
+  INFO-3); die fehlenden Kriterien führt `LF-126-3`. (3) bis (5) `LF-126-1`, `LF-126-2`, `LF-126-3`: weiter offen,
+  Träger der Operator, Trigger seine Antwort, je eine Zeile im Drift-Log der Roadmap.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
