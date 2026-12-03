@@ -119,8 +119,8 @@ Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und geh
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`), `slice-141` geht `slice-143` voraus (Typen der Ziele), `slice-144` geht
 `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-147`
-folgt allen übrigen und schließt M2. `slice-055` und `slice-071` sind über den Inhalt von `RoleAssignmentChanged.v1`
-verbunden (`slice-071` führt ihn aus, `slice-055` legt ihn fest).
+folgt allen übrigen und schließt M2. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`,
+`slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
 Nicht in der Welle, obwohl nah am Umfang: `slice-075` (Test für Logik im Typmodul) und `slice-078` (Zonenregeln für
 Audit, Pseudonym-Schlüssel und `ProcessStepPort`) liegen ohne Welle in `open/`; ob sie der Welle zugeordnet werden,
