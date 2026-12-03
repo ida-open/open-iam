@@ -309,8 +309,9 @@ dasteht.
 - NS2-M-3: Ein Lauf bleibt `PENDING`, wenn keine Instanz je umstellt (benannte Grenze). — **Ausgang:** gemindert
   durch `SPEC-241` Nr. 2 b) und den Hinweis der Anwenderdoku; die Grenze bleibt benannt, ihr Trigger „ein Betreiber
   meldet stehendes `processed` bei `REKEY_VAULT`“ steht in der Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md), weil dieser Plan mit dem Move zum Zeitdokument wird. Das Dauer-Nichtnennen braucht keine ADR:
-  Es ist eine Grenze der Zusage mit Trigger, kein Ausgang „akzeptiert“ einer Bedrohung (Entscheidung des Architects).
+  [Roadmap](../in-progress/roadmap.md), weil dieser Plan mit dem Move zum Zeitdokument wird. Das Dauer-Nichtnennen
+  braucht keine ADR: Es ist eine Grenze der Zusage mit Trigger, kein Ausgang „akzeptiert“ einer Bedrohung
+  (Entscheidung des Architects).
 - Ein fehlgeschlagener Aufruf des Providers oder des Tresors und die Siegelungsgrenze zählen weiter als Versuch,
   kein eigener Fall (benannte Grenze; `SPEC-241` Nr. 2 b)). — **Ausgang:** gemindert durch die Zählregel; kein Fall
   prüft es, die Grenze ist benannt, ihr Trigger ist derselbe der Zeile `wave-005-iam`.
