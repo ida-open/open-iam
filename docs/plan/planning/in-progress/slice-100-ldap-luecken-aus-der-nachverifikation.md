@@ -38,27 +38,27 @@ je Befund: Nachtrag in der Closure-Notiz von `wave-010-durchstich`.
 
 ## 2. Definition of Done
 
-- [ ] Wortlaut von `SEC-24` (e) deckt sich mit der Zusage. `SPEC-501` Nr. 7 d) (über 1000 Verweise, Feld `references`
+- [x] Wortlaut von `SEC-24` (e) deckt sich mit der Zusage. `SPEC-501` Nr. 7 d) (über 1000 Verweise, Feld `references`
       fehlt) und die Boundary-Zeile zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
       („Entzug ohne Erlaubnis“) brauchen eine Änderung des Lastenhefts mit Freigabe des Operators; sie liegen bei
       `slice-126`, nicht in diesem Slice (eine Änderung des Lastenhefts ist eine eigene, reviewte Änderung,
       `harness/README.md` §Safety).
-- [ ] Anwenderdoku `betrieb-rechte-im-ziel.md` Schritt 3 prüft das Hinzufügen eines Werts in der eigenen Basis;
+- [x] Anwenderdoku `betrieb-rechte-im-ziel.md` Schritt 3 prüft das Hinzufügen eines Werts in der eigenen Basis;
       Pflichtfälle für `referenceSearchBaseDns` (öffnet in der Zielkonfiguration nichts, `SEC-83`, einzelner fehlender
       Schlüssel nach `SPEC-501`) und `accountRef` beim Entfernen allein nach Namen (`LDAP-E2E-013` gegen `SPEC-501`
       Nr. 7 a)).
-- [ ] N-I-2 (Auflösung ohne eigenes Kriterium) beantwortet: Kriterium oder Begründung, dass keines nötig ist.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] N-I-2 (Auflösung ohne eigenes Kriterium) beantwortet: Kriterium oder Begründung, dass keines nötig ist.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -110,12 +110,60 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Ergebnis.** `SEC-24` (e), `PSEUDO-E2E-007`, `SEC-83`, `SPEC-501` Nr. 7 a) mit `LDAP-E2E-013` und die Anwenderdoku
+(`betrieb-rechte-im-ziel.md` Schritt 3, `ziele-und-quellen.md`) decken sich mit der Zusage; N-I-2 ist beantwortet. Das
+Lastenheft ist nicht geändert; N-L-2 und N-L-3 liegen bei `slice-126`. Geliefert in `4b5a2acb`, `1e4a1c8c`, `8e1afb97`,
+`328ca7e1`, `a967fb4a` und den Einarbeitungen des Reviews `1367a146`, `d1c638f0`, `491d008d`, `d35ce814`.
+
+**Belege:** [Review](../../../reviews/2026-12-03-slice-100.md) (w3; 0 HIGH, 2 MEDIUM, 5 LOW, 3 INFO),
+[Verifikation](../../../reviews/2026-12-03-slice-100-verifikation.md) (w1, Stand `283af842`; 0 HIGH, 0 MEDIUM, 2 LOW,
+3 INFO; sie liest die drei Spec-Commits nach dem Review als zweiter Leser ohne Befund). Alle LOW des Reviews und der
+Verifikation sind eingearbeitet. `make docs-check` und `make gates` fuhr der Closure-Lauf, beide grün.
+
+**Die zwei MEDIUM des Reviews.**
+
+- M-1 (DoD-Zeile 1 sagte Deckung für Stellen zu, die `slice-126` trägt): DoD-Zeile 1 angeglichen, Träger `slice-126`.
+- M-2 (Zweig „mit Entzug“ im Orakel ohne Fall im Aufbau): Fall mit Entzug neben einem der drei Verstöße ergänzt, nach
+  Entscheidung des Architects (w1); die Verifikation las ihn gegen (`491d008d`).
+
+**N-I-2 (Verifikation L-1).** Architect-Entscheidung vom 2026-12-03 (w1): kein eigenes Kriterium. Begründung: die Zusage
+steht in [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (der Entzug braucht die Auflösung allein
+zum Adressieren, zum Bestimmen zurückzunehmender Werte und für Pflichtfelder) und in der Boundary-Zeile von
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) („kein neuer Wert wird geschrieben, und jede
+Rückführung ist auditiert“); ein weiteres Kriterium wäre eine zweite Quelle für dieselbe Aussage. Beleg: Wortlaut der
+Nachricht des Architects auf dem Kanal der Maschinen, hier zusammengefasst.
+
+**Akzeptiertes Negativ.** N-1 der Verifikation: bei `SEC-83` ist der Zeitpunkt, zu dem der Connector die Schlüssel in
+`settings` abweist, nicht festgelegt. I-2 des Reviews: der Pflichtfall zur Zielkonfiguration folgt aus „unbekannter
+Schlüssel“; `SPEC-453` Nr. 3 nennt die beiden Schlüssel nicht. Beides ist INFO, ohne Folge in diesem Slice.
+
+**Lerneintrag (gezählt, nicht verkörpert; benannte Spec-Lücke N-L-2/N-L-3 mit Träger `slice-126`).**
+(a) Nennt ein Orakel einen Zweig, führt der Aufbau im selben Commit den Fall dazu (Review M-2). (b) „Derselbe
+Wortlaut“ an zwei Stellen steht im Plan erst nach dem Abgleich (Review L-1). (c) Eine Korrektur der Pflichtfälle zieht
+die Anwenderdoku und die Randform mit (Review L-2, L-3). Verkörpert ist nichts, deshalb steht kein Feld `liegt in`.
+
+**Beobachtungs-Register.** Beleg `evidence/slice-100.md` in `BEO-ALL/dod-sagt-ungebautes-zu` (M-1),
+`BEO-ALL/zusage-ohne-prueffall` (M-2), `BEO-ALL/korrektur-erzeugt-neue-luecke` (M-2, L-2, L-3),
+`BEO-ALL/uebergebener-befund-ohne-traeger` (L-5), `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Verifikation L-2) und
+`BEO-ALL/spec-commit-nach-dem-review` (die Regel trug: zweiter Leser w1). Keine neue Klasse; ein Zähler ist nicht
+gesetzt. Erreichte Schwelle: alle sechs Klassen liegen über 3× und stehen auf `verkörpert`; ob das Wiederauftreten
+eine Regel schärft, entscheidet nicht diese Notiz.
+
+**Folge-Slices.** Keiner neu. N-L-2 und N-L-3 trägt
+[slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md). **Carveouts:** keine.
+
+**Validation:** n/a, der Slice ändert Spezifikation und Anwenderdoku eines Ziels, das es als Code nicht gibt; ein
+End-Nutzer-Wert, gegen den sich die Fälle prüfen ließen, entsteht erst mit dem Bau (`wave-006-adapter`).
+
+**Risiken aus §6.**
+
+- Eine Korrektur der Pflichtfälle öffnet eine neue Lücke: *eingetreten*. Review M-2, L-2 und L-3 waren Folgen der
+  Korrekturen zu V-4/V-5; alle drei sind im Slice behoben, der Beleg liegt im Register
+  (`BEO-ALL/korrektur-erzeugt-neue-luecke`), ein Folge-Slice ist nicht nötig.
+- Lastenheft-Freigabe (N-L-2: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); N-L-3:
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)): *weiter offen*; Träger
+  [slice-126](../open/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md), Entscheidung des
+  Operators, danach die Änderung des Lastenhefts als eigene, reviewte Änderung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
