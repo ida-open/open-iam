@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) (Scope);
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-451`
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-451` · `SPEC-452`
 
 **Verantwortlich:** w3 (Zweig slice-051)
 
@@ -91,10 +91,70 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-provisioning` (`OrderProcessor`, `OrderStateMachine`) | update | Ereignis je Ausgang in der Transaktion des Zustands; Nachweis gefiltert |
-| Basiskomposition der Referenzanwendung | update | `AuditWriter` an die Provisionierung |
-| `GanzerWegTest`, Tests der Provisionierung | update | Fälle je Ausgang und zum Nachweis |
-| `spec/specification.md` | update | `SPEC-123` g): Inhalt der Meldung `ACCOUNT_MISSING` ohne Identität (eigener Commit) |
+| `open-iam-provisioning` (`OrderWriter` neu; `OrderProcessor`, `DesiredStateRecorder`) | neu / update | Jeder Schreibweg eines Auftrags geht durch `OrderWriter`: Compare-and-Set, Begleitwirkung, dann das Ereignis in derselben Transaktion. Der Nachweis filtert die gelesenen Zuordnungen nach der Positivliste |
+| `open-iam-provisioning` (`Revocations`) | update | Allein der Kommentar: Die Kopplung an die Prüfung der Positivliste im Aufrufer besteht nicht mehr |
+| `open-iam-api` (`ProvisioningTarget`) | update | `sameGrant` mit Voreinstellung nach `TargetGrant`: Das Ziel nennt seine Vergleichsregeln (Lücke 1) |
+| `open-iam-connector-keycloak` (`KeycloakTarget`, `UserGrants` in `Grants.kt`) | update | `sameGrant` nach den Regeln, nach denen der Connector selbst vergleicht |
+| Basiskomposition der Referenzanwendung | update | `AuditWriter` an `DesiredStateRecorder` und `OrderProcessor` |
+| Tests der Provisionierung (`AuditTest` neu; `Doubles`, `ProvisioningFixture` und die Aufrufer der Konstruktoren) | neu / update | Fälle je Ausgang, zum Nachweis und zur Atomarität |
+| Test des Connectors (`KeycloakTargetVergleichTest`) | neu | Vergleichsregeln des Ziels |
+| `GanzerWegTest` | update | Ereignis je Auftrag in der nachgerechneten Kette |
+| `stempel/` | update | Stempel allein aus dem Lauf der Einheit (`AGENTS.md` §3.8), eigener Commit |
+| `harness/README.md` §Sensors | update | Die Zeile von `make durchstich-ganzer-weg` nennt die Ereignisse der Aufträge |
+
+`spec/specification.md` (`SPEC-123` g), Lastenheft und ADRs ändert dieser Lauf nicht; der dritte Liefer-Punkt der DoD
+(`SPEC-123` g), Satz zu `ACCOUNT_MISSING`) bleibt bei dem eigenen, reviewten Commit an `spec/`, den dieser Lauf nicht
+schreibt (siehe „Benannt statt gebaut“).
+
+**Gelesen wurden** (ohne Änderung): `SPEC-138` Nr. 7 (Vergleichsregeln), `SPEC-450` (Port und Typen), `SPEC-119` Nr. 3,
+`SPEC-139`, `SPEC-225` Nr. 3, `SPEC-402`, `SPEC-382` Nr. 4, `SPEC-441` Nr. 7.
+
+Ansatz:
+
+- Handelnder und Entscheidungen des Architects (bindend): `actor { issuer = "system", principalId =
+  "provisioning-worker" }` (`SPEC-123` e1) für jedes Ereignis der Provisionierung ohne manuelle Entscheidung, auch das
+  Verwerfen als überholt in der Transaktion der Änderung; `lastErrorCode` steht nicht im Ereignis; der Port wird nicht
+  gefragt.
+- `OrderWriter.write` schreibt den Auftrag per Compare-and-Set und erzeugt bei einem Zustandswechsel nach `VERIFIED`,
+  `QUARANTINED` oder `DISCARDED` genau ein Ereignis nach dem Schreiben und der Begleitwirkung (Anfügen als letzter
+  Schritt, `SPEC-123` Manipulationserkennung b)): `PROVISIONING_RESULT` mit `VERIFIED`; `QUARANTINED` mit
+  `RETRIES_EXHAUSTED`, `VERIFICATION_MISMATCH` oder `MATCH_AMBIGUOUS` als `QUARANTINED`, jeder andere Grund als
+  `PERMANENT_FAILURE` (`SPEC-123` d): allein der `reasonCode`); `PROVISIONING_DECISION` mit `DISCARDED` und
+  `SUPERSEDED`. Scheitert der Compare-and-Set, entsteht kein Ereignis; scheitert das Anfügen, bleibt der Übergang
+  ungeschrieben.
+- `correlationId`: die des Auftrags; beim Verwerfen in der Transaktion der Änderung die der Änderung („die Ursache
+  steht in `correlationId`“, `SPEC-123` e1).
+- Der Nachweis (`Verification.assignments`) führt allein Zuordnungen, die die Positivliste nach
+  `ProvisioningTarget.sameGrant` nennt; dieselbe Entscheidung trifft die Prüfung vor dem Aufruf (`forbidden`).
+
+### Fälle je Zusage (jeder wird unter dem Bruch rot)
+
+| Zusage | Fall (`AuditTest`, wo nicht anders genannt) |
+|---|---|
+| `VERIFIED`: ein Ereignis je Auftrag | Zuweisung und Entzug: zwei Aufträge, zwei Ereignisse, ganzes Ereignis gleich dem erwarteten, eigene Kennungen; `GanzerWegTest` (Kette in PostgreSQL nachgerechnet) |
+| Kein Ereignis ohne Ausgang | Ausfall des Ziels: `RETRYABLE`, keine Ereignisse |
+| `PERMANENT_FAILURE` mit `reasonCode`, ohne `lastErrorCode` | Zuordnung außerhalb der Positivliste: Auftrag trägt `CONNECTOR_PERMANENT_FAILURE`, Ereignis trägt `PRIVILEGE_EXCEEDED` |
+| `QUARANTINED` (`RETRIES_EXHAUSTED`, `VERIFICATION_MISMATCH`, `MATCH_AMBIGUOUS`) | je ein Fall; bei `RETRIES_EXHAUSTED` hinterlassen die acht zurückgerollten Versuche nach `VERIFIED` kein Ereignis |
+| Verwerfen als überholt, drei Wege | in der Transaktion der Änderung (mit dem Ereignis eines anderen Principals davor; beide Handelnde, `correlationId` der Änderung); nach dem Lesen (`settleSuperseded`); bei der Übernahme (`claim`) |
+| Atomar mit der Zustandsänderung | Anfügen scheitert bei `VERIFIED`: Auftrag offen, kein Konto; bei Quarantäne: Ausnahme verlässt `runDue`, Auftrag ohne Ausgang |
+| Kein Ereignis ohne geschriebenen Übergang | Lease von anderem Worker übernommen, Schreiben von `VERIFIED` scheitert: kein Ereignis |
+| Ohne Zugangsdaten, Attributwerte, Zielantworttexte | Alle Fälle vergleichen das ganze Ereignis (`governance` leer, `reasonCode` allein der Code des Auftrags) |
+| Nachweis allein innerhalb der Positivliste (`SPEC-451` Nr. 3) | Konto mit der Rolle `fremd` im Ziel: Nachweis trägt allein `viewer` |
+| Vergleichsregeln des Ziels (`SPEC-452` Nr. 2 e)), auch vor dem Aufruf | Ziel mit Vergleich ohne Groß-/Kleinschreibung, Vorgabe `VIEWER` bei Positivliste `viewer`: Auftrag nicht `PRIVILEGE_EXCEEDED`, Nachweis trägt `VIEWER`; `KeycloakTargetVergleichTest`: die Regeln des Connectors |
+
+### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
+
+Ergebnisse folgen nach dem Lauf.
+
+### Benannt statt gebaut
+
+- Der dritte Liefer-Punkt der DoD (`SPEC-123` g), Meldung `ACCOUNT_MISSING` ohne Identität) ist ein Commit an `spec/`
+  und damit nicht Teil dieses Laufs (Auftrag: Spezifikation nicht ändern).
+- `PROVISIONING_DECISION` mit `DISCARDED` und `SOURCE_OBJECT_DELETED` bzw. `TARGET_REMOVED` (`SPEC-123` e)): Der Weg hat
+  keinen Übergang dafür.
+- Das `CauseSet` der Änderung: `AuditEventDraft` führt kein Feld dafür; die Ursache steht allein in `correlationId`.
+- `Revocations.goal` vergleicht Zuordnungen weiter nach Gleichheit von `TargetGrant`, nicht nach `sameGrant`.
+
 
 ## 4. Trigger
 
@@ -128,6 +188,18 @@ dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Lücke 1: `SPEC-450` führt keine Operation, mit der das Framework die Vergleichsregeln eines Ziels erfragt,
+  `SPEC-452` Nr. 2 e) verweist auf sie. Der Lauf hat `ProvisioningTarget.sameGrant` mit der Voreinstellung nach
+  `TargetGrant` ergänzt (Architect entscheidet, ob die Spezifikation sie aufnimmt) — **Ausgang:** bei Closure.
+- Lücke 2: Endet ein Auftrag mit `PERMANENT` und ohne `reasonCode` des Ziels (`ConnectorFailure.reasonCode` ist
+  optional), trägt das Ereignis `PERMANENT_FAILURE` ohne `reasonCode`; `SPEC-123` b) sagt „mit `reasonCode` nach
+  `SPEC-139`“ — **Ausgang:** bei Closure.
+- Lücke 3: `SPEC-123` e1 nennt das `CauseSet` der Änderung neben der `correlationId`; `AuditEventDraft` führt kein
+  Ursachen-Feld, das Ereignis trägt allein die `correlationId` — **Ausgang:** bei Closure.
+- Lücke 4: Beim Verwerfen durch den Worker (nach dem Lesen, bei der Übernahme) trägt das Ereignis die `correlationId`
+  des Auftrags; die Spezifikation nennt dafür keine andere — **Ausgang:** bei Closure.
+- Eine Zuordnung vergleicht `Revocations.goal` nach Gleichheit von `TargetGrant`, nicht nach `sameGrant`; ein Ziel mit
+  eigener Regel kann einen Entzug anders zählen als die Prüfung der Positivliste — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
