@@ -1,0 +1,84 @@
+Lauf: 2026-12-03T07:28:05Z, Gradle-Images gradle@sha256:6ff88c00498d0330eb2b2c23087cbcff90b12a2c5ac07c80ad55c1fe4de0d36a (JDK 21) und gradle@sha256:eac075c62b05b8129307dace8bdfd5da4e7c9c87ef0fc896324ef1608bab8742 (JDK 25), Micronaut 5.2.26, Spring Boot 4.2.0, KSP 2.3.15
+Gradle: Gradle 9.9.3 Launcher JVM:  25.0.5.1 (Eclipse Adoptium 25.0.5.1+2-LTS) 
+
+== A  Micronaut mit Kotlin: Startereignis, Fehler, Reihenfolge zum HTTP-Server (JDK 25, Kotlin 2.4.21)
+
+-- kein Fehler
+PROBE StartupEvent empfangen; HTTP-Server nimmt Verbindungen an: false
+PROBE ServerStartupEvent empfangen; HTTP-Server nimmt Verbindungen an: true
+PROBE Kotlin 2.4.21; Micronaut.run zurückgekehrt; läuft: true; HTTP-Server nimmt Verbindungen an: true
+Ende des Falls (Exit des Gradle-Laufs: 0)
+
+-- Fehler im StartupEvent
+PROBE StartupEvent empfangen; HTTP-Server nimmt Verbindungen an: false
+[main] ERROR io.micronaut.runtime.Micronaut - Error starting Micronaut server: Fehler im StartupEvent
+* What went wrong:
+> Process 'command '/opt/java/openjdk/bin/java'' finished with non-zero exit value 1
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+BUILD FAILED in 11s
+Ende des Falls (Exit des Gradle-Laufs: 1)
+
+-- Fehler im ServerStartupEvent
+PROBE StartupEvent empfangen; HTTP-Server nimmt Verbindungen an: false
+PROBE ServerStartupEvent empfangen; HTTP-Server nimmt Verbindungen an: true
+[main] ERROR io.micronaut.runtime.Micronaut - Error starting Micronaut server: Fehler im ServerStartupEvent
+* What went wrong:
+> Process 'command '/opt/java/openjdk/bin/java'' finished with non-zero exit value 1
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+BUILD FAILED in 11s
+Ende des Falls (Exit des Gradle-Laufs: 1)
+
+== B  Achsen von SUPPORTED_RUNTIMES (JDK 21 und 25; Kotlin 2.3.21 und 2.4.21)
+
+-- Micronaut, JDK 25, Kotlin 2.3.21
+PROBE StartupEvent empfangen; HTTP-Server nimmt Verbindungen an: false
+PROBE ServerStartupEvent empfangen; HTTP-Server nimmt Verbindungen an: true
+PROBE Kotlin 2.3.21; Micronaut.run zurückgekehrt; läuft: true; HTTP-Server nimmt Verbindungen an: true
+Ende des Falls (Exit des Gradle-Laufs: 0)
+
+-- Micronaut, JDK 21, Kotlin 2.4.21
+* What went wrong:
+> Could not resolve all files for configuration ':compileClasspath'.
+   > Could not resolve io.micronaut:micronaut-inject:5.2.26.
+      > Dependency resolution is looking for a library compatible with JVM runtime version 21, but 'io.micronaut:micronaut-inject:5.2.26' is only compatible with JVM runtime version 25 or newer.
+   > Could not resolve io.micronaut:micronaut-runtime:5.2.26.
+      > Dependency resolution is looking for a library compatible with JVM runtime version 21, but 'io.micronaut:micronaut-runtime:5.2.26' is only compatible with JVM runtime version 25 or newer.
+   > Could not resolve io.micronaut:micronaut-http-server-netty:5.2.26.
+      > Dependency resolution is looking for a library compatible with JVM runtime version 21, but 'io.micronaut:micronaut-http-server-netty:5.2.26' is only compatible with JVM runtime version 25 or newer.
+   > Could not resolve io.micronaut:micronaut-jackson-databind:5.2.26.
+      > Dependency resolution is looking for a library compatible with JVM runtime version 21, but 'io.micronaut:micronaut-jackson-databind:5.2.26' is only compatible with JVM runtime version 25 or newer.
+> Change the dependency on 'io.micronaut:micronaut-inject:5.2.26' to an earlier version that supports JVM runtime version 21.
+> Change the dependency on 'io.micronaut:micronaut-runtime:5.2.26' to an earlier version that supports JVM runtime version 21.
+> Change the dependency on 'io.micronaut:micronaut-http-server-netty:5.2.26' to an earlier version that supports JVM runtime version 21.
+> Change the dependency on 'io.micronaut:micronaut-jackson-databind:5.2.26' to an earlier version that supports JVM runtime version 21.
+Ende des Falls (Exit des Gradle-Laufs: 1)
+
+-- Spring Boot, JDK 21, Kotlin 2.3.21
+PROBE ApplicationStartedEvent empfangen
+PROBE ApplicationReadyEvent empfangen
+PROBE SpringApplication.run zurückgekehrt; läuft: true; JDK 21.0.13.1; Kotlin 2.3.21
+Ende des Falls (Exit des Gradle-Laufs: 0)
+
+-- Spring Boot, JDK 21, Kotlin 2.4.21
+PROBE ApplicationStartedEvent empfangen
+PROBE ApplicationReadyEvent empfangen
+PROBE SpringApplication.run zurückgekehrt; läuft: true; JDK 21.0.13.1; Kotlin 2.4.21
+Ende des Falls (Exit des Gradle-Laufs: 0)
+
+-- Spring Boot, JDK 25, Kotlin 2.3.21
+PROBE ApplicationStartedEvent empfangen
+PROBE ApplicationReadyEvent empfangen
+PROBE SpringApplication.run zurückgekehrt; läuft: true; JDK 25.0.5.1; Kotlin 2.3.21
+Ende des Falls (Exit des Gradle-Laufs: 0)
+
+-- Spring Boot, JDK 25, Kotlin 2.4.21
+PROBE ApplicationStartedEvent empfangen
+PROBE ApplicationReadyEvent empfangen
+PROBE SpringApplication.run zurückgekehrt; läuft: true; JDK 25.0.5.1; Kotlin 2.4.21
+Ende des Falls (Exit des Gradle-Laufs: 0)

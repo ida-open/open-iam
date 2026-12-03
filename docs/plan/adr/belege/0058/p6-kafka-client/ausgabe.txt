@@ -1,0 +1,117 @@
+Lauf: 2026-12-03T07:17:02Z, Image apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837, Kafka 4.3.1, Client kafka-clients 4.3.1 (jars.sha256), JDK eclipse-temurin@sha256:c861c938f5ca89b5f2c22ac53d1dc270a1b029bace4fbccb6aa7966d569656d0
+Created topic ereignisse.
+Created topic fremd.
+
+== A  Lesen der Werte nach SPEC-430 Nr. 7 mit den Rechten nach Nr. 5 (Nutzer adapter)
+-- Topic ereignisse (Rechte Write, Describe, DescribeConfigs):
+  [  0.41 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.42 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.42 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- Topic fremd (keine Rechte):
+  [  0.40 s] describeTopics: org.apache.kafka.common.errors.TopicAuthorizationException retriable=false -> abweisend (AuthorizationException): Topic authorization failed.
+  [  0.41 s] describeConfigs: org.apache.kafka.common.errors.TopicAuthorizationException retriable=false -> abweisend (AuthorizationException): Topic authorization failed.
+-- Topic nirgends (nicht vorhanden):
+  [  0.39 s] describeTopics: org.apache.kafka.common.errors.TopicAuthorizationException retriable=false -> abweisend (AuthorizationException): Topic authorization failed.
+  [  0.40 s] describeConfigs: org.apache.kafka.common.errors.TopicAuthorizationException retriable=false -> abweisend (AuthorizationException): Topic authorization failed.
+-- Versand mit denselben Rechten (acks=all, Idempotenz):
+  [  0.89 s] gesendet bis Offset 19
+-- falsches Kennwort:
+  [  0.69 s] describeTopics: org.apache.kafka.common.errors.SaslAuthenticationException retriable=false -> abweisend (AuthenticationException): Authentication failed: Invalid username or password
+  [  0.69 s] describeConfigs: org.apache.kafka.common.errors.SaslAuthenticationException retriable=false -> abweisend (AuthenticationException): Authentication failed: Invalid username or password
+
+== B  Rechte zum Empfang (SPEC-430 Nr. 5): Anlegen der Gruppe, Empfang, Festschreiben
+-- u1: Topic Read+Describe, Gruppe Read+Describe
+  [  3.89 s] empfangen: 20 [e-1, e-2, e-3, e-4, e-5, e-6, e-7, e-8, e-9, e-10, e-11, e-12, e-13, e-14, e-15, e-16, e-17, e-18, e-19, e-20]
+  [  3.91 s] Offsets festgeschrieben
+  [  3.91 s] festgeschrieben: {ereignisse-0=OffsetAndMetadata{offset=20, leaderEpoch=0, metadata=''}}
+-- u2: Topic Read+Describe, Gruppe nur Read
+  [  3.50 s] empfangen: 20 [e-1, e-2, e-3, e-4, e-5, e-6, e-7, e-8, e-9, e-10, e-11, e-12, e-13, e-14, e-15, e-16, e-17, e-18, e-19, e-20]
+  [  3.51 s] Offsets festgeschrieben
+  [  3.52 s] festgeschrieben: {ereignisse-0=OffsetAndMetadata{offset=20, leaderEpoch=0, metadata=''}}
+-- u3: Topic Read+Describe, kein Recht auf die Gruppe
+  [  0.42 s] Empfang: org.apache.kafka.common.errors.GroupAuthorizationException retriable=false -> abweisend (AuthorizationException): Not authorized to access group: g-u3
+-- u4: Topic nur Read ohne Describe, Gruppe Read+Describe
+  [  3.51 s] empfangen: 20 [e-1, e-2, e-3, e-4, e-5, e-6, e-7, e-8, e-9, e-10, e-11, e-12, e-13, e-14, e-15, e-16, e-17, e-18, e-19, e-20]
+  [  3.53 s] Offsets festgeschrieben
+  [  3.54 s] festgeschrieben: {ereignisse-0=OffsetAndMetadata{offset=20, leaderEpoch=0, metadata=''}}
+-- Gruppe g-u1 bei erneutem Empfang setzt hinter dem festgeschriebenen Offset fort:
+  [ 26.24 s] empfangen: 0 []
+  [ 26.24 s] Offsets festgeschrieben
+  [ 26.25 s] festgeschrieben: {ereignisse-0=OffsetAndMetadata{offset=20, leaderEpoch=0, metadata=''}}
+
+== C  Zwischenzustände beim Neustart eines Brokers (Antworten von Admin-Aufrufen im Abstand von 2 s)
+-- 2 s nach dem Neustart von b2:
+  [  0.43 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.44 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.44 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 4 s nach dem Neustart von b2:
+  [  0.41 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.43 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.43 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 6 s nach dem Neustart von b2:
+  [  0.42 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.43 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.43 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 8 s nach dem Neustart von b2:
+  [  0.41 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.42 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.42 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 10 s nach dem Neustart von b2:
+  [  0.40 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.41 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.41 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 12 s nach dem Neustart von b2:
+  [  0.40 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.41 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.41 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 14 s nach dem Neustart von b2:
+  [  0.41 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.41 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.42 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- 16 s nach dem Neustart von b2:
+  [  0.42 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.44 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.44 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+
+== D  Verlust eines Brokers samt Datenträger bei laufender Zustellung
+-- leader:
+Created topic ereignisse.
+Created topic fremd.
+betroffen: Broker b3 (Knotenkennung 4), samt Datenträger entfernt (docker rm -f, ohne Volume)
+  [ 33.81 s] gesendet und bestätigt: 80; empfangen verschieden: 80; mehrfach: 0; fehlend: []
+-- Zustand des Topics und der Gruppe:
+Topic: ereignisse	TopicId: y-AEypphQzmN_nQddnb7vg	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 4,2,3	Isr: 2,3	Elr: 	LastKnownElr: 
+
+Consumer group 'G2' has no active members.
+
+-- Ersatz mit leerem Datenträger unter derselben Knotenkennung:
+Topic: ereignisse	TopicId: y-AEypphQzmN_nQddnb7vg	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 4,2,3	Isr: 2,3,4	Elr: 	LastKnownElr: 
+-- koordinator:
+Created topic ereignisse.
+Created topic fremd.
+betroffen: Broker b2 (Knotenkennung 3), samt Datenträger entfernt (docker rm -f, ohne Volume)
+  [ 31.15 s] gesendet und bestätigt: 80; empfangen verschieden: 80; mehrfach: 0; fehlend: []
+  [ 31.15 s] Fehler 1x: Empfang org.apache.kafka.common.errors.TimeoutException retriable=true -> nicht erreichbar (Timeout/Disconnect)
+-- Zustand des Topics und der Gruppe:
+Topic: ereignisse	TopicId: MguAm4i4QO-oYLTFzV5QaQ	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 2,3,4	Isr: 2,4	Elr: 	LastKnownElr: 
+
+Consumer group 'G2' has no active members.
+
+-- Ersatz mit leerem Datenträger unter derselben Knotenkennung:
+Topic: ereignisse	TopicId: MguAm4i4QO-oYLTFzV5QaQ	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 2,3,4	Isr: 2,3,4	Elr: 	LastKnownElr: 
+
+== E  Admin-Aufrufe ohne Antwort und ohne Listener
+-- alle drei Broker angehalten (docker pause): Verbindungen bleiben offen, keine Antwort
+  [  8.19 s] describeTopics: org.apache.kafka.common.errors.TimeoutException retriable=true -> nicht erreichbar (Timeout/Disconnect): Timed out waiting for a node assignment. Call: listNodes
+  [ 16.19 s] describeConfigs: org.apache.kafka.common.errors.TimeoutException retriable=true -> nicht erreichbar (Timeout/Disconnect): Timed out waiting for a node assignment. Call: describeConfigs
+-- Broker laufen wieder:
+  [  0.40 s] describeTopics: Partitionen 1, kleinste Zahl Kopien 3
+  [  0.42 s] describeConfigs min.insync.replicas = 2 (Quelle DYNAMIC_TOPIC_CONFIG)
+  [  0.42 s] describeConfigs unclean.leader.election.enable = false (Quelle DYNAMIC_TOPIC_CONFIG)
+-- Bootstrap-Adresse ohne Listener (Controller, Port 9092): Verbindung abgewiesen
+  [  8.19 s] describeTopics: org.apache.kafka.common.errors.TimeoutException retriable=true -> nicht erreichbar (Timeout/Disconnect): Timed out waiting for a node assignment. Call: listNodes
+  [ 16.20 s] describeConfigs: org.apache.kafka.common.errors.TimeoutException retriable=true -> nicht erreichbar (Timeout/Disconnect): Timed out waiting for a node assignment. Call: describeConfigs

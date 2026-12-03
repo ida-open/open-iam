@@ -1,0 +1,97 @@
+Lauf: 2026-12-03T07:14:29Z, Server nats@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8 (nats-server: v2.15.3), Client jnats 2.27.0 (jars.sha256), JDK eclipse-temurin@sha256:c861c938f5ca89b5f2c22ac53d1dc270a1b029bace4fbccb6aa7966d569656d0
+
+== A  Stream mit drei Kopien
+{"stream":"EV","kopien":3,"fehler":null}
+
+== B  Rechte nach SPEC-431 Nr. 6 mit eigenem Antwortpräfix (Nutzer adapter, Präfix _INBOX.adapter.)
+  [  0.06 s] Bibliothek 2.27.0
+  [  0.10 s] Stream lesen: ok 3 Kopien (20 ms)
+  [  0.16 s] Consumer anlegen: ok C1 (60 ms)
+  [  0.17 s] Versand r-1: ok Folge 1 (2 ms)
+  [  0.17 s] Versand r-2: ok Folge 2 (0 ms)
+  [  0.17 s] Versand r-3: ok Folge 3 (0 ms)
+  [  0.17 s] Abonnement binden: ok  (2 ms)
+  [  0.17 s] Abholen und bestätigen: ok 3 Nachrichten: r-1 r-2 r-3 (4 ms)
+  [  0.18 s] Consumer lesen: ok 0 unbestätigt (1 ms)
+
+== C  zweite Dienstidentität (Präfix _INBOX.zwei.) abonniert das Präfix der ersten
+  [  0.07 s] ErrorListener.errorOccurred: Permissions Violation for Subscription to "_INBOX.adapter.>"
+  [  0.87 s] Abonnement auf fremdes Antwortpräfix: ok  (800 ms)
+
+== D  Zuordnung einer Verletzung der Berechtigung beim Lesen des Streams
+-- Nutzer schreiber: Recht auf $JS.API.STREAM.INFO.EV fehlt
+  [  0.07 s] ErrorListener.errorOccurred: Permissions Violation for Publish to "$JS.API.STREAM.INFO.EV"
+  [  5.07 s] Stream lesen (Recht zum Veröffentlichen fehlt oder Antwort nicht abonnierbar): java.io.IOException: Timeout or no response waiting for NATS JetStream server (5006 ms)
+  [  5.58 s] Versand: ok Folge 4 (8 ms)
+  [  5.58 s] ErrorListener.errorOccurred: Permissions Violation for Publish to "$JS.API.STREAM.INFO.EV"
+  [ 10.58 s] Stream lesen, zweiter Aufruf: java.io.IOException: Timeout or no response waiting for NATS JetStream server (5000 ms)
+-- Nutzer leser: Recht zum Lesen vorhanden, aber Antwortpräfix des Clients (_INBOX.anders.) nicht abonnierbar
+  [  0.07 s] ErrorListener.errorOccurred: Permissions Violation for Subscription to "_INBOX.anders.Lw1JVAZIAkKwijwyF3dHRB.*"
+  [  5.08 s] Stream lesen (Recht zum Veröffentlichen fehlt oder Antwort nicht abonnierbar): java.io.IOException: Timeout or no response waiting for NATS JetStream server (5006 ms)
+  [  5.58 s] ErrorListener.errorOccurred: Permissions Violation for Publish to "ev.a"
+  [ 10.58 s] Versand: java.io.IOException: Timeout or no response waiting for NATS JetStream server (5000 ms)
+  [ 15.58 s] Stream lesen, zweiter Aufruf: java.io.IOException: Timeout or no response waiting for NATS JetStream server (5000 ms)
+
+== E  Zurückweisen mit Frist, unbegrenzte Zustellungen, Höchstzahl unbestätigter Nachrichten
+  [  0.15 s] Consumer N1: maxDeliver=-1, inactiveThreshold=null, maxAckPending=5, ackWait=PT30S
+  [  0.16 s] -- 1: Höchstzahl unbestätigter Nachrichten (5) erreichen
+  [  2.16 s] abgeholt: 5; weiterer Abruf mit 12 offenen Nachrichten im Stream: 0 Nachrichten
+  [  2.16 s] -- 2: Zurückweisen mit Frist bei erreichter Höchstzahl (alle fünf unbestätigt)
+  [  5.17 s] Abruf nach nak(3 s): 1 Nachricht(en) nach 3002 ms: r-1, Zustellung 2
+  [  5.67 s] -- 3: Fristen 1 s und 3 s und unbegrenzte Zustellungen (Stream geleert, eine Nachricht, ein eigener Consumer)
+  [  5.73 s] erste Zustellung: 1
+  [  6.73 s] Frist 1000 ms: erneut zugestellt nach 1001 ms, Zustellung 2
+  [  9.74 s] Frist 3000 ms: erneut zugestellt nach 3002 ms, Zustellung 3
+  [ 15.85 s] nach 60 weiteren Zurückweisungen: Zustellung 63, maxDeliver -1, inactiveThreshold null
+
+== F  Antworten, solange JetStream nicht bereit ist
+-- alle Knoten laufen
+  [  0.10 s] Stream lesen: ok 3 Kopien, Führung n1 (20 ms)
+  [  0.11 s] Versand: ok Folge 18 (2 ms)
+  [  0.11 s] Consumer lesen: ok N1 (4 ms)
+  [  0.17 s] Consumer anlegen: ok B54569 (54 ms)
+  [  0.17 s] Abonnement binden und abholen: ok 1 Nachrichten (5 ms)
+-- zwei Knoten hart beendet (keine Mehrheit)
+führend war n1; es läuft allein n1
+  [  0.10 s] Stream lesen: ok 3 Kopien, Führung n1 (19 ms)
+  [  5.10 s] Versand: java.io.IOException: Timeout or no response waiting for NATS JetStream server (5001 ms)
+  [  5.11 s] Consumer lesen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (5 ms)
+  [ 10.11 s] Consumer anlegen: java.io.IOException: Timeout or no response waiting for NATS JetStream server (5001 ms)
+  [ 10.11 s] Abonnement binden und abholen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (1 ms)
+-- beide Knoten starten wieder, Aufrufe im Abstand von 3 s
+-- 3 s nach dem Start
+  [  0.09 s] Stream lesen: ok 3 Kopien, Führung n1 (18 ms)
+  [  0.10 s] Versand: ok Folge 20 (2 ms)
+  [  0.11 s] Consumer lesen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (5 ms)
+  [  0.17 s] Consumer anlegen: ok B85863 (56 ms)
+  [  0.17 s] Abonnement binden und abholen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (1 ms)
+-- 6 s nach dem Start
+  [  0.09 s] Stream lesen: ok 3 Kopien, Führung n1 (19 ms)
+  [  0.10 s] Versand: ok Folge 21 (2 ms)
+  [  0.11 s] Consumer lesen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (6 ms)
+  [  0.17 s] Consumer anlegen: ok B7521 (57 ms)
+  [  0.17 s] Abonnement binden und abholen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (1 ms)
+-- 9 s nach dem Start
+  [  0.09 s] Stream lesen: ok 3 Kopien, Führung n1 (19 ms)
+  [  0.10 s] Versand: ok Folge 22 (2 ms)
+  [  0.11 s] Consumer lesen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (6 ms)
+  [  0.17 s] Consumer anlegen: ok B91523 (56 ms)
+  [  0.17 s] Abonnement binden und abholen: io.nats.client.JetStreamApiException: JetStream system temporarily unavailable [10008] [apiErrorCode=10008, errorCode=503] (1 ms)
+-- 12 s nach dem Start
+  [  0.09 s] Stream lesen: ok 3 Kopien, Führung n1 (19 ms)
+  [  0.10 s] Versand: ok Folge 23 (2 ms)
+  [  0.11 s] Consumer lesen: ok N1 (4 ms)
+  [  0.16 s] Consumer anlegen: ok B33551 (54 ms)
+  [  0.17 s] Abonnement binden und abholen: ok 1 Nachrichten (5 ms)
+
+== G  Verlust eines Knotens samt Datenträger bei laufender Zustellung
+führend: n1
+-- n1 samt Datenträger entfernt (docker rm -f, Verzeichnis gelöscht)
+  [ 26.10 s] gesendet und bestätigt: 80; empfangen verschieden: 80; mehrfach: 0; fehlend: []
+  [ 26.10 s] Fehler 9x: Versand IOException: Error Publishing: 503 No Responders Available For Request
+-- Zustand des Streams nach dem Lauf:
+{"fuehrung":"n2","nachrichten":80,"kopien":[{"name":"n1","current":false,"offline":null},{"name":"n3","current":true,"offline":null}]}
+-- Consumer F1:
+{"zugestellt":103,"bestaetigt":103,"unbestaetigt":0,"offen":0,"fuehrung":"n2"}
+-- Knoten n1 mit leerem Datenträger startet unter demselben Namen:
+{"fuehrung":"n2","kopien":[{"name":"n1","current":true,"offline":null,"lag":null},{"name":"n3","current":true,"offline":null,"lag":null}]}

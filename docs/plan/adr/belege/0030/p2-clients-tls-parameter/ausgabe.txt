@@ -1,0 +1,100 @@
+Lauf: 2026-12-03T07:31:12Z, JDK eclipse-temurin@sha256:c861c938f5ca89b5f2c22ac53d1dc270a1b029bace4fbccb6aa7966d569656d0, Clients jnats 2.27.0, kafka-clients 4.3.1 und temporal-serviceclient 1.41.1 (jars.sha256)
+
+== jnats, standard
+Client jnats, Einstellung Voreinstellung der Bibliothek, JDK 21.0.13.1
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (31): [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, 0xccaa, 0x00a3, TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, 0x00a2, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, 0x006b, 0x006a, 0x0067, 0x0040, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, 0x0039, 0x0038, 0x0033, 0x0032, TLS_EMPTY_RENEGOTIATION_INFO_SCSV]
+      außerhalb des Profils (24): [TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, 0xccaa, 0x00a3, TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, 0x00a2, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, 0x006b, 0x006a, 0x0067, 0x0040, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, 0x0039, 0x0038, 0x0033, 0x0032]
+    Gruppen (supported_groups) (10): [x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192]
+      außerhalb des Profils (5): [x25519, x448, ffdhe2048, ffdhe6144, ffdhe8192]
+    Signaturverfahren (signature_algorithms) (18): [ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512, ed25519, ed448, rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302]
+      außerhalb des Profils (9): [ed25519, ed448, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302]
+    Signaturverfahren Zertifikate (signature_algorithms_cert) (21): [ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512, ed25519, ed448, rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302, ecdsa_sha1, rsa_pkcs1_sha1, dsa_sha1]
+      außerhalb des Profils (9): [ed25519, ed448, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302, ecdsa_sha1, rsa_pkcs1_sha1, dsa_sha1]
+    ALPN: []; Erweiterungen: [0, 5, 10, 11, 17, 23, 35, 13, 43, 45, 50, 51]
+Dec 03, 2026 7:31:13 AM io.nats.client.impl.ErrorListenerLoggerImpl exceptionOccurred
+SEVERE: exceptionOccurred, Connection: 0, Exception: java.util.concurrent.ExecutionException: javax.net.ssl.SSLHandshakeException: Remote host terminated the handshake
+
+== jnats, profil
+Suiten des Profils, die die Plattform nicht kennt: [TLS_AES_128_CCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CCM, TLS_ECDHE_ECDSA_WITH_AES_128_CCM]
+Client jnats, Einstellung Parameter des Profils gesetzt, JDK 21.0.13.1
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (6): [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256]
+      außerhalb des Profils (0): []
+    Gruppen (supported_groups) (5): [secp256r1, secp384r1, secp521r1, ffdhe3072, ffdhe4096]
+      außerhalb des Profils (0): []
+    Signaturverfahren (signature_algorithms) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    Signaturverfahren Zertifikate (signature_algorithms_cert) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    ALPN: []; Erweiterungen: [0, 5, 10, 11, 17, 23, 35, 13, 43, 45, 50, 51, 65281]
+Dec 03, 2026 7:31:14 AM io.nats.client.impl.ErrorListenerLoggerImpl exceptionOccurred
+SEVERE: exceptionOccurred, Connection: 0, Exception: java.util.concurrent.ExecutionException: javax.net.ssl.SSLHandshakeException: Remote host terminated the handshake
+
+== kafka, standard
+Client kafka, Einstellung Voreinstellung der Bibliothek, JDK 21.0.13.1
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (31): [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, 0xccaa, 0x00a3, TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, 0x00a2, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, 0x006b, 0x006a, 0x0067, 0x0040, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, 0x0039, 0x0038, 0x0033, 0x0032, TLS_EMPTY_RENEGOTIATION_INFO_SCSV]
+      außerhalb des Profils (24): [TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, 0xccaa, 0x00a3, TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, 0x00a2, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, 0x006b, 0x006a, 0x0067, 0x0040, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, 0x0039, 0x0038, 0x0033, 0x0032]
+    Gruppen (supported_groups) (10): [x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192]
+      außerhalb des Profils (5): [x25519, x448, ffdhe2048, ffdhe6144, ffdhe8192]
+    Signaturverfahren (signature_algorithms) (18): [ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512, ed25519, ed448, rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302]
+      außerhalb des Profils (9): [ed25519, ed448, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302]
+    Signaturverfahren Zertifikate (signature_algorithms_cert) (21): [ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512, ed25519, ed448, rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302, ecdsa_sha1, rsa_pkcs1_sha1, dsa_sha1]
+      außerhalb des Profils (9): [ed25519, ed448, dsa_sha256, ecdsa_sha224, rsa_sha224, 0x0302, ecdsa_sha1, rsa_pkcs1_sha1, dsa_sha1]
+    ALPN: []; Erweiterungen: [5, 10, 11, 17, 23, 35, 13, 43, 45, 50, 51]
+
+== kafka, profil
+Suiten des Profils, die die Plattform nicht kennt: [TLS_AES_128_CCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CCM, TLS_ECDHE_ECDSA_WITH_AES_128_CCM]
+Client kafka, Einstellung Parameter des Profils gesetzt, JDK 21.0.13.1
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (6): [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256]
+      außerhalb des Profils (0): []
+    Gruppen (supported_groups) (5): [secp256r1, secp384r1, secp521r1, ffdhe3072, ffdhe4096]
+      außerhalb des Profils (0): []
+    Signaturverfahren (signature_algorithms) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    Signaturverfahren Zertifikate (signature_algorithms_cert) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    ALPN: []; Erweiterungen: [5, 10, 11, 17, 23, 35, 13, 43, 45, 50, 51, 65281]
+
+== temporal, standard
+Client temporal, Einstellung Voreinstellung der Bibliothek, JDK 21.0.13.1
+Dec 03, 2026 7:31:18 AM io.grpc.netty.shaded.io.netty.util.internal.MacAddressUtil defaultMachineId
+WARNING: Failed to find a usable hardware address from the network interfaces; using random bytes: 88:59:b8:0a:3a:c5:7a:24
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (9): [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256]
+      außerhalb des Profils (3): [TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256]
+    Gruppen (supported_groups) (4): [x25519, secp256r1, secp384r1, secp521r1]
+      außerhalb des Profils (1): [x25519]
+    Signaturverfahren (signature_algorithms) (9): [ecdsa_secp256r1_sha256, rsa_pss_rsae_sha256, rsa_pkcs1_sha256, ecdsa_secp384r1_sha384, rsa_pss_rsae_sha384, rsa_pkcs1_sha384, rsa_pss_rsae_sha512, rsa_pkcs1_sha512, rsa_pkcs1_sha1]
+      außerhalb des Profils (4): [rsa_pkcs1_sha256, rsa_pkcs1_sha384, rsa_pkcs1_sha512, rsa_pkcs1_sha1]
+    ALPN: [h2]; Erweiterungen: [23, 65281, 10, 11, 35, 16, 13, 13172, 51, 45, 43]
+
+== temporal, profil
+Suiten des Profils, die die Plattform nicht kennt: [TLS_AES_128_CCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CCM, TLS_ECDHE_ECDSA_WITH_AES_128_CCM]
+Client temporal, Einstellung Parameter des Profils gesetzt, JDK 21.0.13.1
+Dec 03, 2026 7:31:19 AM io.grpc.netty.shaded.io.netty.util.internal.MacAddressUtil defaultMachineId
+WARNING: Failed to find a usable hardware address from the network interfaces; using random bytes: 89:13:a6:d3:9a:31:6c:59
+  angebotenes ClientHello:
+    Versionen (supported_versions) (2): [TLSv1.3, TLSv1.2]
+      außerhalb des Profils (0): []
+    Suiten (6): [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256]
+      außerhalb des Profils (0): []
+    Gruppen (supported_groups) (5): [secp256r1, secp384r1, secp521r1, ffdhe3072, ffdhe4096]
+      außerhalb des Profils (0): []
+    Signaturverfahren (signature_algorithms) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    Signaturverfahren Zertifikate (signature_algorithms_cert) (9): [rsa_pss_rsae_sha256, rsa_pss_rsae_sha384, rsa_pss_rsae_sha512, rsa_pss_pss_sha256, rsa_pss_pss_sha384, rsa_pss_pss_sha512, ecdsa_secp256r1_sha256, ecdsa_secp384r1_sha384, ecdsa_secp521r1_sha512]
+      außerhalb des Profils (0): []
+    ALPN: [h2]; Erweiterungen: [5, 10, 11, 16, 17, 23, 35, 13, 43, 45, 50, 51, 65281]
