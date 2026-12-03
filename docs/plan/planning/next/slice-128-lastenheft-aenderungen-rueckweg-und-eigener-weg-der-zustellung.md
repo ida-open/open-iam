@@ -21,7 +21,7 @@ trägt den erklärten Verbraucher von Punkt D),
 **Berührte Spec-Stellen:** `SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 1, Nr. 7 und Nr. 8) ·
 `SPEC-042` h) (Form der Korrelationskennung)
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w2 (Zweig slice-128)
 
 **Autor:** Claude Code (Architect). **Datum:** 2026-12-03.
 
