@@ -5,7 +5,7 @@
 Architects: Lesart A zu [LH-FA-10](../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)
 („nicht zugesagt“ ist Freiraum der Spezifikation) und die Änderung von
 [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) samt Glossar als Punkt C in
-[slice-127](../plan/planning/next/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
+[slice-127](../plan/planning/in-progress/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
 Gegenstand sind die Commits `7d0b7aa9`, `e469901b`, `9da06895`, `b7f0b42c`, `53416f2d`, `bf421d4a`, `13e9796b`,
 `6d4a8be0`, `9a6a9470` (Plan nach Review fortgeschrieben).
 
