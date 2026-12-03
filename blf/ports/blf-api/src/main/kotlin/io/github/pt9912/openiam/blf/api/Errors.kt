@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.blf.api
 
-/** Fehlercodes der Ports (SPEC-302, SPEC-440 Nr. 3); die Menge nennt, was die Umsetzung heute liefert. */
+/** Fehlercodes der Ports (SPEC-302, SPEC-440 Nr. 3, SPEC-501); die Menge nennt, was die Umsetzung heute liefert. */
 enum class ErrorCode {
     TENANT_CONTEXT_MISSING,
     TENANT_UNKNOWN,
@@ -23,6 +23,10 @@ enum class ErrorCode {
     PROCESS_DEFINITION_INVALID,
     PORT_NOT_CONFIGURED,
     CAUSES_MISSING,
+    REFERENCE_STATE_CHANGED,
+    REFERENCE_NAME_IN_USE,
+    CONNECTOR_CONFIGURATION_INVALID,
+    PRINCIPAL_KEY_UNAVAILABLE,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

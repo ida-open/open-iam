@@ -37,11 +37,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports, an denen die Connectoren und Quell-Adapter hängen, stehen nach der Spezifikation in `open-iam-api`:
-`ProvisioningTarget` mit allen Operationen und Typen von `SPEC-450` (die vorhandene Fassung ist angeglichen),
-`TargetReferences` und `TargetReferencePort` (`SPEC-501`), `IdentitySource` mit `SourceRequest`, `SourceSnapshot`,
-`SourceRecord` (`SPEC-358`), `TargetMapping` mit `TargetGrant` (`SPEC-452`), `FieldKey` und `FieldFlowDirectory`
-(`SPEC-509`). `TGT-CT`, `REF-CT` und `SRC-CT` laufen gegen Testdoubles.
+**Ziel:** Der Verweis-Port und die Feldschlüssel stehen nach der Spezifikation in `open-iam-api`:
+`TargetReferences` und `TargetReferencePort` samt Typen (`SPEC-501`), `FieldKey` mit dem Vergleich der Angabe und
+`FieldFlowDirectory` (`SPEC-509`); die vier Fehlercodes von `SPEC-501` stehen in `ErrorCode` von `blf-api`. Der Slice
+schließt auf diesen Stand (Entscheid des Architects); was die ursprüngliche Fassung darüber hinaus nannte, steht in §3
+unter „Benannt statt gebaut“ mit Träger.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -49,6 +49,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Die Nutzung der Ports durch `open-iam-provisioning` über das Nötige hinaus — `wave-005-iam`; hier die Angleichung der
   vorhandenen Aufrufer.
 - Use-Case-Ports der Provisionierung (`ProvisioningOrderPort` und weitere) — `slice-143`.
+- `IdentitySource`, `ProvisioningTarget`-Angleichung, `TGT-CT`, `REF-CT`, `SRC-CT` und Doubles — Träger je Punkt in §3
+  „Benannt statt gebaut“.
 
 ## 2. Definition of Done
 
@@ -57,14 +59,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ports und Typen stehen nach `SPEC-450`, `SPEC-452`, `SPEC-501`, `SPEC-358`, `SPEC-509`; der Keycloak-Connector
-      und `open-iam-provisioning` sind auf die geänderte Signatur nachgezogen, `make durchstich-keycloak` und `make
-      durchstich-ganzer-weg` grün.
-- [ ] `TGT-CT` (`SPEC-450` Nr. 10) und `REF-CT` (`SPEC-501` Nr. 11) laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble, rot gegen eines mit Verletzung.
-- [ ] `SRC-CT-01` bis `-04` (`SPEC-500`) laufen grün gegen ein Double und rot unter Verletzung; `fieldKeys` rein, `open`
-      ohne eigene Uhr.
-- [ ] `make gates` grün.
+- [ ] `TargetReferences`, `TargetReferencePort` und ihre Typen stehen nach `SPEC-501` Nr. 1; `FieldKey` mit `sameAs` und
+      `FieldFlowDirectory` stehen nach `SPEC-509`; der Test von `FieldKey` ist rot unter Mutation des Vergleichs.
+- [ ] `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` und
+      `PRINCIPAL_KEY_UNAVAILABLE` stehen in `ErrorCode` von `blf-api`; der Test hält sie in der Menge und ist rot, wenn
+      einer fehlt oder anders heißt.
+- [ ] `make gates` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -87,6 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `open-iam-api` (`TargetReferences.kt`, `FieldFlow.kt`) | neu | `TargetReferencePort`, `TargetReferences`, `ReferenceSession` und die Typen von `SPEC-501` Nr. 1; `FieldKey` mit dem Vergleich nach `SPEC-509` Nr. 1 und `FieldFlowDirectory` |
+| `blf-api` (`Errors.kt`, `src/test`) | update, neu | die vier Fehlercodes von `SPEC-501` in `ErrorCode`; `ErrorCodeTest` hält sie in der Menge |
 | `open-iam-api` (`src/test`) | neu | Test des Vergleichs von `FieldKey`; der Stempel der neuen Prüfeinheit `test-open-iam-api-jdk21` und `-jdk25` entsteht allein im Lauf (`AGENTS.md` §3.8) |
 | `open-iam-api` (`Provisioning.kt`), `open-iam-provisioning`, `open-iam-connector-keycloak` | keine Änderung | Angleichung an `SPEC-450` und `SPEC-452` bleibt offen, Grund und Träger unten |
 | `blf-testing` | keine Änderung | `TGT-CT`, `REF-CT`, `SRC-CT` bleiben offen, Grund und Träger unten |
@@ -99,18 +100,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `IdentitySource.open` | Der Parameter `binding` ist `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1); der Typ steht in `blf-api` nicht und gehört zu `OperatorBindingPort` aus `slice-140`. | `IdentitySource` und seine Typen folgen, sobald `slice-140` den Typ liefert. |
 | `ProvisioningTarget` | `SPEC-450` fügt `checkMapping` und `listAccounts` hinzu und ändert `TargetRef` (`runDate`), `TargetAccess`, `TargetObject`, `CreationProof`, `ObservedObject`, `ApplySession`, `ProvisioningCommand`, `ProvisioningResult` und `ObjectMapping` (`SPEC-452`); jede Umsetzung braucht Verhalten für die zwei Operationen (`SPEC-363`, `SPEC-220`), und `runDate` bildet der Worker aus `Clock` je Übernahme (`SPEC-450` Nr. 2 i)). | Das ist Verhalten der Connectoren (`wave-006-adapter`) und der Nutzung durch `open-iam-provisioning` (`wave-005-iam`), beide nach §1 ausgeschlossen; ein Stub, der eine Operation ohne Verhalten meldet, wäre ein erfundener Vertrag. Ohne `TGT-CT` fehlt zudem das Maß für die Angleichung. |
 
-**Benannt statt gebaut:**
+**Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
-- `IdentitySource`, `SourceRequest`, `SourceSnapshot`, `SourceRecord` und `SRC-CT-01` bis `-04` — Träger: ein Slice
-  nach `slice-140` (Typ `OperatorBinding`).
-- Angleichung von `ProvisioningTarget` samt `TargetMapping` und der Nachzug von Keycloak-Connector
-  und `open-iam-provisioning`, `TGT-CT-01` bis `-15` — Träger: Slice, den der Planner nach der Entscheidung des
-  Architects zum Zugang der Fälle schneidet; er schneidet nach Familie (Typen und Operationen · Fälle).
-- `REF-CT-01` bis `-03` — Träger: derselbe Slice, sobald der Zugang entschieden ist.
-- Fehlercodes der Ports von `SPEC-501` (`REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`,
-  `CONNECTOR_CONFIGURATION_INVALID`, `PRINCIPAL_KEY_UNAVAILABLE`): `ErrorCode` in `blf-api` führt sie nicht, und
-  `blf-api` ändern in diesem Zeitraum andere Läufe; die Umsetzung in `open-iam-provisioning` (`wave-005-iam`) legt den
-  Ort fest.
+- `TGT-CT-01` bis `-15`, `REF-CT-01` bis `-03`, `SRC-CT-01` bis `-04` und die Doubles — Träger: der Architect legt ihn
+  fest; Trigger: die ADR zum Zugang der IAM-Fälle (eigenes Testkit-Modul für die IAM-Ports oder Kante von `blf-testing`
+  nach `open-iam-api`).
+- `IdentitySource`, `SourceRequest`, `SourceSnapshot`, `SourceRecord` — Träger: `slice-140` (`OperatorBindingPort`,
+  Typ `OperatorBinding`), danach `slice-142` oder ein neuer Punkt, den w1 zuordnet; Trigger: `slice-140` liegt in
+  `done/`.
+- Angleichung von `ProvisioningTarget` und `TargetMapping` (`SPEC-450`, `SPEC-452`: `checkMapping`, `listAccounts`,
+  `runDate` aus `Clock`) samt Nachzug von Keycloak-Connector und `open-iam-provisioning` — Träger: `wave-005-iam` und
+  `wave-006-adapter`; Trigger: Start des Slice, der den Connector bzw. `open-iam-provisioning` an den Port angleicht.
 
 **Entscheidungen dieses Laufs:**
 
@@ -162,18 +162,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+- Der Slice ist auf das Gebaute gekürzt und liegt unter der Aufwandsgrenze — **Ausgang:** entfallen.
 - Der Zugang der IAM-Fälle zu `blf-testing` verlangt eine Entscheidung zu Architekturregel und Modulmatrix (§3,
-  „Gemessen vor dem Code“); bis dahin trägt der Slice weder `TGT-CT` noch `REF-CT` noch `SRC-CT` — **Ausgang:** bei
-  Closure.
-- Die Angleichung von `ProvisioningTarget` bricht den Keycloak-Connector des Durchstichs; die beiden Durchstich-Targets
-  fangen es — **Ausgang:** bei Closure.
+  „Gemessen vor dem Code“); `TGT-CT`, `REF-CT`, `SRC-CT` und die Doubles stehen aus — **Ausgang:** weiter offen;
+  Träger: Architect (ADR, dann der Slice, den er benennt); Trigger: Annahme der ADR.
+- `IdentitySource` hängt am Typ `OperatorBinding` — **Ausgang:** weiter offen; Träger: `slice-140`, danach `slice-142`
+  oder ein neuer Punkt (w1 ordnet); Trigger: `slice-140` liegt in `done/`.
+- Die Angleichung von `ProvisioningTarget` an `SPEC-450` und `SPEC-452` steht aus; der Keycloak-Connector des
+  Durchstichs bleibt unverändert und grün — **Ausgang:** weiter offen; Träger: `wave-005-iam`, `wave-006-adapter`;
+  Trigger: Start des Slice, der den Connector bzw. `open-iam-provisioning` an den Port angleicht.
+- Spec-Lücken: (1) `FieldKey` vergleicht `system` und `field` ohne Groß-/Kleinschreibung; `SPEC-509` Nr. 1 setzt den
+  Zusatz hinter `field`, die Lesart auf beide Felder steht in §3. (2) Der Typ von `SourceRecord.defect` (`SPEC-358`
+  Nr. 1) ist nicht festgelegt. (3) Die Fehlerform von `IdentitySource.open` ist nicht festgelegt (`SPEC-358` nennt
+  „meldet“) — **Ausgang:** weiter offen; Träger: `slice-142` bzw. der Folge-Slice; w1 schließt die Lücken in der
+  Spezifikation; Trigger: Schnitt von `IdentitySource`.
 - Die Zeile `blf-testing` in §3 und die Fälle in §2 sind so zu lesen, dass sie `open-iam-testing` meinen
   ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
-  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** bei Closure.
+  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** weiter offen; Träger: ADR-0092 und der Slice,
+  den der Architect benennt; Trigger: Annahme der ADR.
 
 ## 7. Closure-Notiz
 
