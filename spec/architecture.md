@@ -797,9 +797,10 @@ scheiternde Zustellung hält höchstens spätere an denselben Verbraucher auf, w
 Instanzen. Jeder gescheiterte Versuch zählt in `blf.events.delivery.failed` und erzeugt einen Logeintrag der Stufe
 `WARN` ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 3 e)).
 
-Nutzt die Installation einen Broker, hält sie das fest: Beide Arbeiten sind dann ohne Wirkung, und es gibt keinen Weg
-zurück zur Zustellung im Prozess ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 7). Beide
-Teile sind Hintergrundarbeit über `BackgroundWorkPort`
+Nutzt die Installation einen Broker, hält sie das fest: Beide Arbeiten sind dann ohne Wirkung, bis der Betreiber sie
+ausdrücklich wieder auf die Zustellung im Prozess stellt
+([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 7 e)); von selbst kehrt sie nie zurück.
+Beide Teile sind Hintergrundarbeit über `BackgroundWorkPort`
 ([SPEC-492](specification.md#spec-492--zustellung-ohne-messaging-adapter) Nr. 6,
 [SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
