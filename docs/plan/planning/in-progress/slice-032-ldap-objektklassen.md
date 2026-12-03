@@ -77,9 +77,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-016` bis `LDAP-E2E-020` (`SPEC-152`), `SPEC-280`, Historie |
 | `docs/user/ziele-und-quellen.md`, `docs/user/README.md` | update | Abschnitt zu den Hilfsklassen, Schema der Abbildung, Tabellen der Ziele und der freischaltbaren Felder, Index |
+| `docs/plan/adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md` | neu, fortgeschrieben | Folge-ADR (`Proposed`) zu `THR-098` und zur Lesart von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e); nach dem Review um „Stufe und Weg“ und die Spannung von Wortlaut und Zweck ergänzt |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Zeile `wave-008-release`: Entscheidung des Security Owners zu `THR-098`; Fall `LDAP-E2E-016` bis `LDAP-E2E-020` bei `wave-006-adapter`; Drift-Log |
 
-Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; die
-Folge-ADR steht geschrieben (`Proposed`) im Ausgang unten.
+Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine angenommene
+ADR; die Folge-ADR steht geschrieben (`Proposed`) im Ausgang unten.
 
 **Fortschreibung (Lauf):** Grenze ist der LDAP-Connector
 ([`ARC-052`](../../../../spec/architecture.md#1-komponenten-übersicht)) zum Verzeichnis. Ausgang je Bedrohung nach
@@ -88,7 +90,7 @@ Folge-ADR steht geschrieben (`Proposed`) im Ausgang unten.
 | Bedrohung | Ausgang | Träger |
 |---|---|---|
 | `THR-097`: Hilfsklasse mit Wirkung auf Zustand, Anmeldung oder Mitgliedschaft, `extensibleObject` oder `objectClass` als Feld; Freigabe ohne Blick auf die Klasse | gemindert | `SPEC-452` Nr. 2 m), Register `THR-097`, Pflichtfälle `SEC-118`, `SEC-120` |
-| `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) (`Proposed`) | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert |
+| `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) (`Proposed`) | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert; Stufe „Hoch“ und Weg im Abschnitt „Stufe und Weg“ der ADR, die Entscheidung des Security Owners steht in der Release-Zeile (`wave-008-release`) der Roadmap |
 | `THR-099`: Klasse an einem Eintrag, den das System nicht angelegt hat | gemindert | `SPEC-144` Nr. 10 b), Register `THR-099`, `SEC-119`, `LDAP-E2E-018` |
 
 Der Ausgang „akzeptiert“ gilt erst mit der Annahme von

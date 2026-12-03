@@ -52,6 +52,15 @@ Change Request (Option A des Architects). Verlangt der Operator stattdessen die 
 folgt ein Change Request mit Version-Bump und danach eine Folge-ADR mit `supersedes`, falls ein Wertebereich
 verlangt wird; diese ADR bleibt bis dahin gültig.
 
+**Stufe und Weg nach [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates).**
+Das Register führt das **inhärente** Risiko: `THR-098` steht auf „Hoch“. Die Hinnahme dieser ADR ist **keine
+Risikoakzeptanz** und ersetzt keine; sie hält fest, dass das Framework den Wert nicht prüft und warum das tragbar ist.
+Das Lastenheft verlangt für eine Hoch-Zeile eine geprüfte Gegenmaßnahme oder eine befristete, signierte
+Risikoakzeptanz des Security Owners (höchstens 90 Tage, einmal verlängerbar); ob `residualRisk` hoch bleibt, entscheidet
+er nach [`SPEC-039`](../../../spec/specification.md#spec-039--threat-record), und bleibt es hoch, blockiert das
+Release-Gate ([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess) Nr. 4). Diese ADR setzt
+weder Stufe noch Datum noch Person. Träger: die Release-Zeile der Roadmap.
+
 ## Entscheidung
 
 Wir wählen **(1) hinnehmen und (2) geschlossene Positivliste neben der gesperrten `objectClass`**.
@@ -81,6 +90,16 @@ Wir wählen **(1) hinnehmen und (2) geschlossene Positivliste neben der gesperrt
   hineinkommt; keine neue Mechanik für Werte.
 - Negativ: Der Wert eines freigeschalteten Felds geht ungeprüft ins Verzeichnis; die Verantwortung für die Wirkung
   liegt bei der freigebenden Person und beim Betreiber der nachgelagerten Dienste.
+- Negativ (Lesart des Lastenhefts): [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) sperrt
+  `objectClass` als Strukturfeld und sagt, eine Freischaltung gebe es dafür nicht; die Sperre nennt „Attribut oder
+  Abgleichsmerkmal“. `auxiliaryClasses` ist keines von beiden, schreibt aber Werte in `objectClass`. Der Wortlaut
+  trägt die Lesart ohne Change Request, der Zweck (Strukturfelder führt allein der Connector-Vertrag, Entscheidung 22)
+  steht in Spannung dazu: Die Spezifikation führt eine geschlossene Form ein, die das Lastenheft nicht nennt. Verlangt
+  der Operator die Zusage im Lastenheft, folgt der Change Request (siehe Kontext); bis dahin trägt allein diese ADR
+  die Lesart.
+- Offen: Für `THR-098` (inhärent „Hoch“) setzt der Security Owner `residualRisk` herab oder führt eine befristete
+  Risikoakzeptanz; bleibt es hoch, blockiert das Release-Gate. Träger: der Abschnitt „Stufe und Weg“ und die
+  Release-Zeile der Roadmap; kein neues Gate.
 - Folgepflicht: Die Spezifikation führt `THR-098` als „Nicht verhindert“ (steht dort); `SPEC-452` Nr. 2 m) bleibt die
   Stelle der Liste. Kein Folge-Slice.
 
