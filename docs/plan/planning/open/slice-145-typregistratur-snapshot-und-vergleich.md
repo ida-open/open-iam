@@ -36,8 +36,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `blf-catalog` lädt Typmodule aus dem Classpath, prüft sie (`TYPE_REGISTRATION_INVALID` mit Feldpfad), leitet
 je Typ den Snapshot deterministisch ab, bildet seine Versionskennung und stellt die Snapshots als unveränderlichen Satz
 bereit; der Vergleich zweier Snapshots ist eine eigene Funktion (`SnapshotComparator`), und `SchemaQueryPort` steht in
-`blf-api` und ist umgesetzt (`SPEC-255`). Die Typregistratur ist gegen die Typartefakte von `slice-144` und ein
-Testtypmodul geprüft.
+`blf-api` und ist umgesetzt (`SPEC-255`). Zur Deklaration, die die Registratur prüft, gehören die Erweiterung eines
+Framework-Typs und ihre Zusammenführung (`SPEC-253` Nr. 8 und 9: `@ExtendsType` steht in `blf-api`, die Prüfungen von
+Nr. 8 c) und d) laufen in der Registratur, der erweiterte Typ ergibt einen Snapshot) und die Kennzeichnungen nach
+Nr. 10 d) und Nr. 12 d) (die Registratur weist sie an jedem anderen als dem genannten Typ ab und hält sie als eigene
+Sicht neben den Snapshots). Die Typregistratur ist gegen die Typartefakte von `slice-144` und ein Testtypmodul geprüft.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -79,10 +82,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-catalog` (neue Pakete `types`, `snapshot`) | neu | Registratur, Ableitung, Vergleich, `SchemaQueryPort`-Umsetzung |
-| `blf-api` | update | `SchemaQueryPort` und Typen des Snapshots |
+| `blf-catalog` (neue Pakete `types`, `snapshot`) | neu | Registratur mit Erweiterung (`SPEC-253` Nr. 8, 9) und Kennzeichnungen (Nr. 12 d)), Ableitung, Vergleich, `SchemaQueryPort`-Umsetzung |
+| `blf-api` | update | `SchemaQueryPort`, Typen des Snapshots und `@ExtendsType` (`SPEC-253` Nr. 8 b)) |
 | `blf-catalog` (Tests) | neu | Happy, Boundary, Negative nach `SPEC-255` und den Kriterien von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); Testtypmodul |
 
+- Gelesen: `SPEC-253` Nr. 8, 9 und 12 (Form der Annotationen, öffentliche API von `blf-api`, `max` einer Relation ohne
+  Obergrenze fehlt im Snapshot, Grenzen von `@Range` als Dezimaltext). Die Annotationen der Kennzeichnungen und
+  ihrer Elemente stehen seit `slice-144` in `blf-api`; `@ExtendsType` fehlt dort und kommt mit diesem Slice, der damit
+  [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) trägt.
 - Bestand: `blf-catalog` führt allein die Regelpaket-Katalog-Klassen (`RulePackageCatalog`, `StaticCatalog`,
   `PackageApprovals`); Typregistratur und Snapshot gibt es nicht.
 
@@ -121,6 +128,8 @@ dasteht.
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
   erfunden — **Ausgang:** bei Closure.
+- Die Erweiterung (`SPEC-253` Nr. 8, 9) und die Kennzeichnungen verlängern den Slice; sprengt das die Aufwandsgrenze,
+  geht die Erweiterung in einen eigenen Slice, nie ohne Träger — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 

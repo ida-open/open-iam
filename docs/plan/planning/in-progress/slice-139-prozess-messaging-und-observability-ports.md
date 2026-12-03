@@ -82,12 +82,32 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Process.kt`, neue Dateien) | update | sechs Ports, Angleichung der vorhandenen Verträge |
-| `blf-testing` | update | Fälle, Test-Empfänger, Doubles |
-| Aufrufer in `blf-process`, `blf-engine` | update | Signaturänderung, eine Ursache |
+| `blf-api`: `ProcessExecution.kt`, `ProcessQuery.kt`, `Messaging.kt`, `Observability.kt` | create | die sechs Ports mit den Typen ihrer Signaturen; neue Dateien, `Process.kt` bleibt unberührt |
+| `blf-api`: `Errors.kt` | update | `MESSAGING_CONFIGURATION_INVALID` im `ErrorCode`, den `verify` liefert (`SPEC-429` Nr. 9 a)) |
+| `blf-testing` (`src/main`): `ProcessExecutionContract.kt`, `MessagingContract.kt`, `ObservabilityContract.kt` | create | `PRC-CT`, `MSG-CT`, `OBS-CT` im Gerüst von `slice-134` |
+| `blf-testing` (`src/main`): `MessagingFixtures.kt`, `EngineContractSupport.kt` | create | Ersatz von `MessageIntakePort`, Mittel des Brokers, Warte-Hilfen; der Ersatz von `ProcessStepPort` und der Test-Empfänger stehen bei ihren Fällen |
+| `blf-testing` (`src/test`): `memory/MemoryProcessEngine.kt`, `MemoryBroker.kt`, `MemoryObservability.kt`, `EngineDefect.kt`, `MemoryEngineContracts.kt` | create | vertragskonforme Testdoubles mit eingespielten Verletzungen |
+| `blf-testing` (`src/test`): `EngineContractViolationTest.kt`, `EngineContractsTest.kt` | create | Fall rot gegen die Verletzung, grün gegen das Double |
+| `blf-testing` (`src/test`): `ContractGateTest.kt` | update | der Bericht von `make contract-test` führt die drei Ports mit (zwei Zeilen) |
+| Aufrufer in `blf-process`, `blf-engine` | entfällt | `ProcessStarter`, `ProcessCommandHandler` und `StepEvaluation` bleiben unverändert (Abweichungen unten), keine Signaturänderung |
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+- **Gelesen wurden** (nicht geändert): `SPEC-078`, `SPEC-299` Nr. 2, `SPEC-440` Nr. 6, `SPEC-124`, `SPEC-128`,
+  `SPEC-131`, `SPEC-304` Nr. 1 (`ISO-*` gilt für diese Ports nicht, sie führen keine mandantengebundenen Daten).
+- **Abweichungen vom Bestand, benannt, nicht angeglichen:** (1) `StepInputs` trägt `decisionId` statt
+  `trace: DecisionTrace?` (`SPEC-457`): `DecisionTrace` steht nicht in `blf-api`. (2) `ProcessDeclarations` führt allein
+  `commands`, ohne `eventTypes` und `activities`. (3) `ProcessCommandHandler.execute` nimmt `tx` (`SPEC-401` Nr. 3 nennt
+  `execute(context, fields)`; der Handler läuft in der Transaktion des Schritts). (4) `CommandRejected.event` ist
+  Pflicht, die Spezifikation führt `event?`. (5) `ProcessCommands` und `ProcessCommand` fehlen in `blf-api`.
+  `ProcessStarter` stimmt mit `SPEC-440` Nr. 6 überein. Eine Angleichung ändert `Process.kt`, das ein paralleler
+  Slice ändert, und die Aufrufer.
+- **Benannt statt gebaut:** der Prüfwert-Fall von `MSG-CT` (`SPEC-429` Nr. 11 f)) — er braucht `MessageIntakePort` des
+  Frameworks und eine anstehende Verarbeitung, nicht den Adapter; die Namensbildung `blf_<INSTALLATION_ID>_<Rolle>`
+  (`MSG-CT-11` prüft allein, dass der Adapter den Namen unverändert verwendet); Szenarien gegen die Umsetzungen von
+  `ProcessStepPort` und `ProcessInstanceQueryPort` (`SPEC-491` Nr. 5 nennt `E2E-040` und `SEC-93`, `SPEC-454` Nr. 12
+  allein den Ersatz); `MSG-CT` und `PRC-CT` gegen einen Adapter mit Testumgebung (`wave-006-adapter`).
+- Out-of-Scope-Prüfung gegen §1: keine Änderung berührt `log`-Schreibweg, Adapter oder `EventWriter`.
 
 ## 4. Trigger
 
