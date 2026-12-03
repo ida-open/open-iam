@@ -116,16 +116,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Funktion lässt sich nicht sinnvoll teilen. Dann braucht sie eine neue Ausnahme mit neuer Genehmigung durch den
-  Menschen, keine Lockerung der Schwelle (`AGENTS.md` §3.6). — **Ausgang:** entfallen; jede der sechs Funktionen ließ sich teilen, keine neue Ausnahme.
-- Der Umbau ändert Verhalten, das kein Test hält. — **Ausgang:** weiter offen für `Steuerung.messen` (nur `make skalierungsmessung` fährt sie, kein Gate, kein Unit-Test); entfallen für `PostgresAuditLog.append`, `JsonReader.number` und `RuleChecker`, ihre neuen Fälle sind unter Mutation rot.
-- Der Slice liegt am 2027-03-31 nicht in `done/`; dann ist `make gates` rot. — **Ausgang:** entfallen; der Slice liegt vor dem 2027-03-31 in `done/`.
+  Menschen, keine Lockerung der Schwelle (`AGENTS.md` §3.6). — **Ausgang:** entfallen; jede der sechs Funktionen ließ
+  sich teilen, keine neue Ausnahme.
+- Der Umbau ändert Verhalten, das kein Test hält. — **Ausgang:** weiter offen für `Steuerung.messen` (nur `make
+  skalierungsmessung` fährt sie, kein Gate, kein Unit-Test); entfallen für `PostgresAuditLog.append`,
+  `JsonReader.number` und `RuleChecker`, ihre neuen Fälle sind unter Mutation rot.
+- Der Slice liegt am 2027-03-31 nicht in `done/`; dann ist `make gates` rot. — **Ausgang:** entfallen; der Slice liegt
+  vor dem 2027-03-31 in `done/`.
 - Bis die Ausnahmen entfallen, deckt jede die ganze Datei für ihre Regel: Ein neuer Befund derselben Regel in einer der
   sechs Dateien bleibt ohne Meldung (`PASS` mit `exceptionId`). Der Bericht nennt ihn mit Zeile; das Review des
-  ändernden Slice hält ihn. — **Ausgang:** entfallen; `solid-check` meldet 0 Befunde ohne Ausnahme, auch keinen neuen in den sechs Dateien.
+  ändernden Slice hält ihn. — **Ausgang:** entfallen; `solid-check` meldet 0 Befunde ohne Ausnahme, auch keinen neuen
+  in den sechs Dateien.
 - `AUS-005` (`OrderProcessor.kt`, Komplexität) erscheint im Bericht von `solid-check` auf dem Stand der Verifikation von
   `slice-113` nicht (`befunde.txt` nennt `AUS-001` bis `AUS-004`, `AUS-006`, `AUS-007`); `run` blieb dort unverändert,
   die Ursache ist nicht geklärt. Der Slice prüft vor dem Umbau, ob die Ausnahme noch einen Befund deckt. —
-  **Ausgang:** entfallen; `run` liegt unter der Schwelle, `solid-check` meldet auch nach Änderungen anderer Slices keinen Befund; die Ursache der früheren Ausnahme blieb ungeklärt und trägt nichts.
+  **Ausgang:** entfallen; `run` liegt unter der Schwelle, `solid-check` meldet auch nach Änderungen anderer Slices
+  keinen Befund; die Ursache der früheren Ausnahme blieb ungeklärt und trägt nichts.
 
 ## 7. Closure-Notiz
 
