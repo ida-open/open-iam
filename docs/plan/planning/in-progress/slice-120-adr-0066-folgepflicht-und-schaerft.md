@@ -131,7 +131,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 - Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** bei Closure;
   der Nachzug sagt dann, dass keine Qualifikation nötig ist.
 - Weitere Stellen der Spezifikation tragen das Ziel `successfactors` — **Ausgang:** entfallen: Die Gegenprobe in §3
-  nennt jede Fundstelle; aufgenommen sind die Stellen in `Schärft:`, alle übrigen mit Grund nicht; der Rest-Slice entfällt.
+  nennt jede Fundstelle; aufgenommen sind die Stellen in `Schärft:`, alle übrigen
+  mit Grund nicht; der Rest-Slice entfällt.
 - Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** bei Closure; sie wird
   nicht aufgenommen.
 
