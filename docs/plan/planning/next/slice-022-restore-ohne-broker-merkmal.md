@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-428`, `SPEC-492` samt Pflichtfall `E2E-047`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-022`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.
 
