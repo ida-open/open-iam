@@ -130,8 +130,10 @@ dasteht.
 - Ob die Anleitung dem Betreiber einen messbaren Weg gibt, den Ausgang vor der Rückkehr zu prüfen: Die Spezifikation
   führt dafür keine Kennzahl, die Anleitung nennt die Grenze. Der Trigger von
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) greift erst nach einer
-  Meldung des Betreibers. — **Ausgang:** weiter offen; Träger: Entscheid des Architects bzw. Operators, ob eine
-  Kennzahl der offenen Zeilen des Ausgangs verlangt wird (Folge-Slice oder akzeptiertes Negativ).
+  Meldung des Betreibers. — **Ausgang:** weiter offen, akzeptiert ohne Folge-Slice (Entscheid des Architects): Die
+  Kennzahl gehört zur Observability des Prozess-Adapters; Träger ist die Zeile `wave-006-adapter` der
+  [Roadmap](roadmap.md); der Trigger steht in
+  [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md).
 - Überschneidung mit offenen Slices, hier nur vermerkt, die Slices bleiben unverändert:
   [slice-022](../open/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
   Spezifikation (`SPEC-428` Nr. 3 h), `SPEC-492` Nr. 7 a)); der neue Satz zum Entfernen nennt den Restore, die Angabe
