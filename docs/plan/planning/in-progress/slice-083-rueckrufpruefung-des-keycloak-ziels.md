@@ -138,7 +138,8 @@ steht in der KDoc.
   ein Ablauf davor ist `RETRYABLE` (nichts gesendet, Wiederholung nach `SPEC-166`), darüber hinaus wartet die Plattform
   je Abfrage 15 s und endet mit `TRANSPORT_NOT_SECURED`. Drei Fälle (Zeitgrenze `connect` unter, `request` unter, beide
   über der Wartezeit der Plattform); der dritte läuft in eigenem Prozess mit `com.sun.security.ocsp.timeout`,
-  `.ocsp.readtimeout`, `.crl.timeout` und `.crl.readtimeout` von je 2 s und braucht wenige Sekunden statt 30 s. Die KDoc
+  `.ocsp.readtimeout`, `.crl.timeout` und `.crl.readtimeout` von je 2 s und braucht 5,4 s (JDK 21) und 5,3 s (JDK 25)
+  statt 30 s; die Klasse braucht 14,9 s und 10,6 s. Die KDoc
   nennt es. Eine eigene Frist gibt es nicht.
 - **Leerer Anker-Speicher (F-5).** `SPEC-267` Nr. 7 und `SPEC-141` Nr. 3 sagen zum Konstruktor nichts. Heutiges
   Verhalten: `REQUIRE` endet mit `InvalidAlgorithmParameterException`, `OFF` baut (Fall; KDoc nennt es als Grenze).
@@ -165,6 +166,7 @@ steht in der KDoc.
 | Konstruktor fängt die Ausnahme bei leerem Anker-Speicher | Fall „Anker-Speicher ohne Zertifikat“ rot | 1 rot |
 | `connect` gilt nicht für den Handshake (fest 100 s) | Fall „Verbindungsaufbau“ rot | 1 rot |
 | `request` gilt nicht für den Handshake (fest 100 s) | Fall „Aufruf“ rot | 1 rot |
+| Ein Fehler der TLS-Prüfung endet mit `OPERATION_REJECTED` | Fall „länger als die Plattform wartet“ rot | 13 rot |
 
 ## 4. Trigger
 
