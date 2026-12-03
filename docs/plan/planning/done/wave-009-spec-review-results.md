@@ -322,3 +322,26 @@ Die sieben Gates `threat-model-check`, `supply-chain-check`, `dependency-check`,
 [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md)), bis dahin ohne das Gate. Das ist ein
 akzeptiertes Negativ und keine Senkung einer Schwelle (Entscheidung des Architects vom 2026-12-03); wer es früher will,
 braucht einen Slice im Gate-Bau.
+
+**Nachtrag vom 2026-12-03 (Entscheidung E4 der [Inventur](../../../reviews/2026-12-03-nacharbeit-inventur.md)):
+Berichtigung der Zählung „alle 106 Anforderungen mit Befund oder Negativbefund“.** Die Zählung gilt nicht für alles,
+was ungelesen blieb: Fünf Kennungen des Lastenhefts
+([LH-RB-08](../../../../spec/lastenheft.md#lh-rb-08--scim-20-standard),
+[LH-RB-09](../../../../spec/lastenheft.md#lh-rb-09--ldap-v3-standard),
+[LH-RB-11](../../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele),
+[LH-RB-16](../../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff),
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation); `slice-017` V-2), die Abschnitte `SPEC-298`
+und `SPEC-405` (`slice-016` V-1) und zwölf Pflichtfall-Reihen
+([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+[LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e),
+[LH-QA-27](../../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis
+[LH-QA-30](../../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e),
+[LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e),
+[LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e),
+[LH-QA-36](../../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) bis
+[LH-QA-38](../../../../spec/lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten),
+[LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung); `slice-017` V-6) hat kein Lauf der
+Welle gelesen. `SPEC-298` und `SPEC-405` trägt `slice-123`. Die fünf Kennungen des Lastenhefts und die
+Pflichtfall-Reihen sind ungeprüft ausgewiesen; die bauende Welle liest sie vor dem Bauen, die fünf Kennungen des
+Lastenhefts zuerst (Zeilen von `wave-005-iam` und `wave-006-adapter` der Roadmap, „liest vor dem Bauen“). Ein Folgelauf
+nach `MR-005` ist für sie nicht vorgesehen. Die Zählung oben ist damit auf die gelesenen Teile beschränkt.
