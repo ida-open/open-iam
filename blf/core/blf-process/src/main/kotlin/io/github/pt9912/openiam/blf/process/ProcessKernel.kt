@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -30,7 +31,6 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
@@ -113,7 +113,8 @@ class ProcessKernel(
         require(transactionAttempts >= 1) { "transactionAttempts ist mindestens 1 (SPEC-445)" }
     }
 
-    override fun start(tx: Transaction, tenantId: TenantId, event: TriggerEvent) {
+    override fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
+        val event = EventTrigger.of(entry)
         val subjectId = event.subjectId ?: return
         for (stand in catalog.activeStands(tx, tenantId)) {
             definitions(tx, tenantId, stand.packageId, stand.version, stand.digest)

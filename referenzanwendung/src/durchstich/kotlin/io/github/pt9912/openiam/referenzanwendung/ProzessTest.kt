@@ -17,11 +17,13 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TriggerEvent
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.DriverManager
@@ -228,8 +230,42 @@ class ProzessTest {
         val validFrom = query("SELECT valid_from FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) { it.getString(1) }.single()
         assertEquals(
             listOf(AuditJson.timestamp(Instant.parse(validFrom)), AuditJson.timestamp(Instant.parse(validFrom))),
-            eventBodies(tenant).map { it["validFrom"] },
+            eventBodies(tenant).map { (it["payload"] as Map<*, *>)["validFrom"] },
             "validFrom beider Ereignisse ist der Beginn der Zuweisung in der Form nach SPEC-268",
+        )
+    }
+
+    @Test
+    fun `die Nachricht von RoleAssignmentChanged v1 ist der DomainEvent in Huellform, Zuweisung und Entzug`() {
+        val tenant = tenant()
+        val identity = create(tenant, "berichte")
+        drain(tenant)
+        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("x_department" to TypedValue.Text("vertrieb"))))
+        drain(tenant)
+
+        val assignment = query("SELECT assignment_id, valid_from FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) { it.getString(1) to it.getString(2) }.single()
+        // Die correlationId der Ereignisse ist die der Instanz, die den Befehl ausführt (SPEC-465 Nr. 1).
+        val (aenderung, anlage) = query("SELECT correlation_id FROM blf_process_instance WHERE tenant_id = ? ORDER BY definition_id", tenant.value) { it.getString(1) }
+        val rows = query(
+            "SELECT event_id, occurred_at, message_key, body FROM blf_outbox WHERE tenant_id = ? AND type = 'RoleAssignmentChanged.v1' ORDER BY occurred_at, event_id",
+            tenant.value,
+        ) { listOf(it.getString(1), AuditJson.timestamp(it.getTimestamp(2).toInstant()), it.getString(3), String(it.getBytes(4), Charsets.UTF_8)) }
+        fun expected(row: List<String>, version: Int, state: String, correlationId: String) = CanonicalJson.write(
+            mapOf(
+                "tenantId" to tenant.value, "eventId" to row[0], "type" to "RoleAssignmentChanged.v1", "aggregateId" to assignment.first,
+                "aggregateVersion" to version, "occurredAt" to row[1], "correlationId" to correlationId,
+                "payload" to mapOf(
+                    "assignmentId" to assignment.first, "identityId" to identity.toString(), "roleId" to Basiskomposition.ROLLE_BERICHTE.toString(),
+                    "state" to state, "validFrom" to AuditJson.timestamp(Instant.parse(assignment.second)),
+                ),
+            ),
+        )
+
+        assertEquals(2, rows.size)
+        assertEquals(listOf(identity.toString(), identity.toString()), rows.map { it[2] }, "Nachrichtenschlüssel ist die Identität")
+        assertEquals(
+            listOf(expected(rows[0], 1, "ACTIVE", anlage), expected(rows[1], 2, "ENDED", aenderung)),
+            rows.map { it[3] },
         )
     }
 
@@ -237,11 +273,12 @@ class ProzessTest {
     fun `ein doppelt zugestelltes Ereignis legt keine zweite Instanz an`() {
         val tenant = tenant()
         val identity = create(tenant, "berichte")
-        val (eventId, occurredAt) = query(
-            "SELECT event_id, occurred_at FROM blf_outbox WHERE tenant_id = ? AND aggregate_id = ? AND type = 'ObjectChanged.v2'",
+        val (row, body) = query(
+            "SELECT event_id, occurred_at, body FROM blf_outbox WHERE tenant_id = ? AND aggregate_id = ? AND type = 'ObjectChanged.v2'",
             tenant.value, identity,
-        ) { it.getObject(1, UUID::class.java) to it.getTimestamp(2).toInstant() }.single()
-        val again = TriggerEvent(eventId, "ObjectChanged.v2", "identity", "CREATED", identity, occurredAt, UUID.randomUUID().toString(), CAUSES)
+        ) { Triple(it.getObject(1, UUID::class.java), it.getTimestamp(2).toInstant(), it.getBytes(3)) }
+            .single().let { (eventId, occurredAt, body) -> (eventId to occurredAt) to body }
+        val again = OutboxEntry(row.first, identity, row.second, "ObjectChanged.v2", identity.toString(), emptyMap(), body, Sha256.hex(body), CAUSES)
 
         repeat(2) { app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.processes.start(tx, tenant, again) } }
 

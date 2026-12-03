@@ -59,7 +59,7 @@ class RecalculationTest {
     private val jobs = InMemoryJobs(state)
     private val scheduler = RecalculationScheduler(stands, jobs, clock)
     private val component = ObjectComponent(
-        unitOfWork, objects, InMemoryOutbox(state), PermissionAuthorization(state), InMemoryAudit(state), catalog,
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), InMemoryAudit(state), catalog,
         emptyList(), clock, recalculation = scheduler,
     )
 

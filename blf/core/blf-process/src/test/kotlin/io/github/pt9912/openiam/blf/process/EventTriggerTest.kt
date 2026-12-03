@@ -1,0 +1,58 @@
+package io.github.pt9912.openiam.blf.process
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
+
+/** Auslösendes Objekt, `typeId` und `change` aus Umschlag und Inhalt der Zeile (SPEC-465 Nr. 4, SPEC-440 Nr. 6 h)). */
+class EventTriggerTest {
+    private val at = Instant.parse("2026-12-03T10:00:00.123Z")
+    private val objectId = UUID.fromString("00000000-0000-0000-0000-0000000000a1")
+    private val assignmentId = UUID.fromString("00000000-0000-0000-0000-0000000000c1")
+
+    @Test
+    fun `ObjectChanged v2 - das Objekt ist aggregateId, typeId und change stehen in payload`() {
+        val entry = Events.objectChanged(objectId, "identity", "UPDATED", "corr", at)
+
+        val trigger = EventTrigger.of(entry)
+
+        assertEquals(
+            listOf<Any?>(objectId, "identity", "UPDATED", "corr", at, entry.eventId, Events.CAUSES),
+            listOf(trigger.subjectId, trigger.typeId, trigger.change, trigger.correlationId, trigger.occurredAt, trigger.eventId, trigger.causes),
+        )
+    }
+
+    @Test
+    fun `RoleAssignmentChanged v1 - das Objekt ist die Identitaet aus payload, nicht die Zuweisung`() {
+        val identityId = UUID.fromString("00000000-0000-0000-0000-0000000000b1")
+        val entry = Events.entry(
+            "RoleAssignmentChanged.v1", assignmentId,
+            mapOf(
+                "assignmentId" to assignmentId.toString(), "identityId" to identityId.toString(),
+                "roleId" to UUID.randomUUID().toString(), "state" to "ACTIVE", "validFrom" to "2026-12-03T10:00:00.123Z",
+            ),
+            "corr", at,
+        )
+
+        val trigger = EventTrigger.of(entry)
+
+        assertEquals(listOf<Any?>(identityId, "identity", null, "RoleAssignmentChanged.v1"), listOf(trigger.subjectId, trigger.typeId, trigger.change, trigger.type))
+    }
+
+    @Test
+    fun `ein Typ ohne Objekt oder ohne Erzeuger hat kein ausloesendes Objekt`() {
+        val entry = Events.entry("RecertificationEscalated.v1", assignmentId, mapOf("campaignId" to assignmentId.toString()), "corr", at)
+
+        assertNull(EventTrigger.of(entry).subjectId)
+    }
+
+    @Test
+    fun `ein Inhalt ohne payload des Typs ist ein Fehler des Schreibers`() {
+        val entry = Events.entry("RoleAssignmentChanged.v1", assignmentId, mapOf("state" to "ACTIVE"), "corr", at)
+
+        assertThrows<RuntimeException> { EventTrigger.of(entry) }
+    }
+}

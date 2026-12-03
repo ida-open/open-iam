@@ -9,13 +9,13 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.OutboxEntry
-import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -28,8 +28,6 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.AuditJson
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import java.time.Instant
 import java.util.UUID
@@ -59,7 +57,7 @@ class AssignmentGate(
     private val objects: ObjectStore,
     private val relations: RelationStore,
     private val records: RecordStore,
-    private val outbox: OutboxStore,
+    private val events: EventWriter,
     private val audit: AuditWriter,
     private val desiredState: DesiredStateParticipant,
     private val clock: Clock,
@@ -186,40 +184,30 @@ class AssignmentGate(
         val endReason: String? = null,
     )
 
-    /** Audit, Outbox und Meldung des Sollzustands einer Änderung der Zuweisung. */
+    /** Audit, Ereignis über [events] und Meldung des Sollzustands einer Änderung der Zuweisung. */
     private fun changed(tx: Transaction, context: ProcessCommandContext, change: Change) {
         val assignmentId = change.assignmentId
         val identityId = change.identityId
         val roleId = change.roleId
         val now = clock.now()
-        val eventId = ids()
-        val body = CanonicalJson.bytes(
-            mapOf(
-                "eventId" to eventId.toString(),
-                "tenantId" to context.tenantId.value,
-                "type" to ROLE_ASSIGNMENT_CHANGED,
-                "assignmentId" to assignmentId.toString(),
-                "identityId" to identityId.toString(),
-                "roleId" to roleId.toString(),
-                "state" to change.state,
-                "validFrom" to AuditJson.timestamp(change.validFrom),
-                "version" to change.version,
-                "occurredAt" to now.toString(),
-                "correlationId" to context.correlationId,
-            ),
-        )
-        outbox.append(
+        events.append(
             tx,
             context.tenantId,
-            OutboxEntry(
-                eventId = eventId,
-                aggregateId = assignmentId,
-                occurredAt = now,
+            EventDraft(
+                eventId = ids(),
                 type = ROLE_ASSIGNMENT_CHANGED,
+                aggregateId = assignmentId,
+                aggregateVersion = change.version,
+                occurredAt = now,
+                correlationId = context.correlationId,
                 key = identityId.toString(),
-                headers = mapOf("tenantId" to context.tenantId.value),
-                body = body,
-                messageDigest = Sha256.hex(body),
+                payload = mapOf(
+                    "assignmentId" to assignmentId.toString(),
+                    "identityId" to identityId.toString(),
+                    "roleId" to roleId.toString(),
+                    "state" to change.state,
+                    "validFrom" to AuditJson.timestamp(change.validFrom),
+                ),
                 causes = context.causes,
             ),
         )

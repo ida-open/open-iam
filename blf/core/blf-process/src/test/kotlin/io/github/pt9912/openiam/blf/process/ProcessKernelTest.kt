@@ -1,12 +1,9 @@
 package io.github.pt9912.openiam.blf.process
 
-import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -25,7 +22,6 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -128,7 +124,7 @@ class ProcessKernelTest {
 
     @Test
     fun `eine abgelaufene Uebernahme fuehrt keinen Schritt aus, die neue schon`() {
-        val event = TriggerEvent(UUID.randomUUID(), "ObjectChanged.v2", "identity", "CREATED", UUID.randomUUID(), now, "c", CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "x"))))
+        val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
         val stale = kernel.claim(tenant).single()
         now = now.plus(Duration.ofSeconds(301))
@@ -140,6 +136,33 @@ class ProcessKernelTest {
         assertEquals(StepOutcome.STEPPED, kernel.step(current))
         assertEquals(TypedValue.Text("COMPLETED"), rows.values.single().fields["status"])
         assertEquals(listOf("c"), correlations, "die Auswertung erhält die correlationId der Instanz")
+    }
+
+    @Test
+    fun `die Instanz haelt das Objekt, das Ereignis und den Zeitpunkt aus der Zeile`() {
+        val objectId = UUID.randomUUID()
+        val entry = Events.objectChanged(objectId, "identity", "CREATED", "corr-1", now)
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        val fields = rows.values.single().fields
+        assertEquals(
+            listOf(objectId.toString(), entry.eventId.toString(), now.toString(), "corr-1"),
+            listOf("subject_id", "trigger_event_id", "trigger_occurred_at", "correlation_id").map { (fields.getValue(it) as TypedValue.Text).value },
+        )
+    }
+
+    @Test
+    fun `ein Ereignis ohne ausloesendes Objekt und eines mit anderem Typ legen keine Instanz an`() {
+        val withoutObject = Events.entry("RecertificationEscalated.v1", UUID.randomUUID(), mapOf("campaignId" to "x"), "c", now)
+        val otherType = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, withoutObject)
+            kernel.start(tx, tenant, otherType)
+        }
+
+        assertEquals(emptyMap<String, Record>(), rows)
     }
 
     @Test

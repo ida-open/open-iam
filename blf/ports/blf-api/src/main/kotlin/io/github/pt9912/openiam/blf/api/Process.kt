@@ -1,26 +1,14 @@
 package io.github.pt9912.openiam.blf.api
 
-import java.time.Instant
 import java.util.UUID
 
 /**
- * Ereignis der Outbox, für das im Commit seiner Mutation Prozessinstanzen entstehen (SPEC-454 Nr. 7, SPEC-492 Nr. 3):
- * Typ, bei `ObjectChanged.v2` `typeId` und `change` aus dem Inhalt, das auslösende Objekt und der Umschlag.
+ * Legt in der Transaktion des Aufrufers die Instanzen an, die das Ereignis auslöst; Umsetzung `blf-process`. [entry] ist
+ * die Zeile, wie sie in der Outbox steht: Das auslösende Objekt, `typeId` und `change` bestimmt die Umsetzung aus
+ * Umschlag und Inhalt nach SPEC-465 Nr. 4 (SPEC-440 Nr. 6 h)).
  */
-data class TriggerEvent(
-    val eventId: UUID,
-    val type: String,
-    val typeId: String?,
-    val change: String?,
-    val subjectId: UUID?,
-    val occurredAt: Instant,
-    val correlationId: String,
-    val causes: CauseSet,
-)
-
-/** Legt in der Transaktion des Aufrufers die Instanzen an, die [TriggerEvent] auslöst; Umsetzung `blf-process`. */
 fun interface ProcessStarter {
-    fun start(tx: Transaction, tenantId: TenantId, event: TriggerEvent)
+    fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
 
 /** Gebundener Stand, Definition und Schritt einer Instanz (SPEC-457). */

@@ -13,6 +13,8 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
@@ -24,9 +26,6 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
-import io.github.pt9912.openiam.blf.api.OutboxEntry
-import io.github.pt9912.openiam.blf.api.OutboxStore
-import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.Resource
@@ -38,11 +37,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 
 /**
@@ -54,8 +50,9 @@ import java.util.UUID
  *
  * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
  * unbekannte Attributkennung. Mit [recalculation] legt jede Änderung in ihrer Transaktion die Neuberechnungsaufträge an
- * (SPEC-026), auch das Zurückschreiben ([writeBack]); mit [processes] entstehen dort ebenso die Prozessinstanzen zum
- * Ereignis der Outbox (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
+ * (SPEC-026), auch das Zurückschreiben ([writeBack]). Jede Änderung hängt ihr Ereignis `ObjectChanged.v2` über [events] an
+ * (SPEC-440 Nr. 6 h)); ruft der Schreiber einen Prozesskern, entstehen im selben Commit die Prozessinstanzen
+ * (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
  *
  * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
  * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
@@ -64,7 +61,7 @@ import java.util.UUID
 class ObjectComponent(
     private val unitOfWork: UnitOfWork,
     private val objects: ObjectStore,
-    private val outbox: OutboxStore,
+    private val events: EventWriter,
     private val authorization: AuthorizationStep,
     private val audit: AuditWriter,
     private val catalog: CatalogView,
@@ -73,7 +70,6 @@ class ObjectComponent(
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val recalculation: RecalculationScheduler? = null,
-    private val processes: ProcessStarter? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -264,43 +260,23 @@ class ObjectComponent(
         after: ObjectInstance,
     ): ObjectWriteResult {
         val now = clock.now()
-        val eventId = ids()
         val change = if (before == null) "CREATED" else "UPDATED"
-        val body = CanonicalJson.bytes(
-            mapOf(
-                "eventId" to eventId.toString(),
-                "tenantId" to caller.tenantId.value,
-                "typeId" to after.typeId,
-                "objectId" to after.objectId.toString(),
-                "version" to after.version,
-                "change" to change,
-                "occurredAt" to now.toString(),
-                "correlationId" to caller.correlationId,
-            ),
-        )
-        outbox.append(
+        events.append(
             tx,
             caller.tenantId,
-            OutboxEntry(
-                eventId = eventId,
-                aggregateId = after.objectId,
-                occurredAt = now,
+            EventDraft(
+                eventId = ids(),
                 type = OBJECT_CHANGED,
+                aggregateId = after.objectId,
+                aggregateVersion = after.version,
+                occurredAt = now,
+                correlationId = caller.correlationId,
                 key = after.objectId.toString(),
-                headers = mapOf("tenantId" to caller.tenantId.value),
-                body = body,
-                messageDigest = Sha256.hex(body),
+                payload = mapOf("typeId" to after.typeId, "change" to change),
                 causes = caller.causes,
             ),
         )
         recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes)
-        processes?.start(
-            tx,
-            caller.tenantId,
-            TriggerEvent(
-                eventId, OBJECT_CHANGED, after.typeId, change, after.objectId, now, caller.correlationId, caller.causes,
-            ),
-        )
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         audit.append(
             tx,

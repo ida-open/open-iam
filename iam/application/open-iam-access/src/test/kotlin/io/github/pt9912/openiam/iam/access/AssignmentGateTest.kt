@@ -8,11 +8,11 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.OutboxEntry
-import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.Record
@@ -25,7 +25,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -60,7 +59,7 @@ class AssignmentGateTest {
     private var approvalRequired = false
     private val assignments = mutableListOf<MutableMap<String, TypedValue?>>()
     private val events = mutableListOf<AuditEventDraft>()
-    private val bodies = mutableListOf<Map<*, *>>()
+    private val appended = mutableListOf<Pair<TenantId, EventDraft>>()
     private var counter = 0L
 
     private val gate = AssignmentGate(
@@ -144,10 +143,8 @@ class AssignmentGateTest {
                     assignments.filter { it["live_key"] == query.equals.single() }.map { Record(it.toMap()) },
                 )
         },
-        outbox = object : OutboxStore {
-            override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
-                bodies += JsonReader.read(String(entry.body, Charsets.UTF_8)) as Map<*, *>
-            }
+        events = EventWriter { _, tenantId, event ->
+            appended += tenantId to event
         },
         audit = object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
@@ -161,6 +158,16 @@ class AssignmentGateTest {
 
     private fun transitions() = events.map { it.governance?.transition }
 
+    private fun drafts() = appended.map { it.second }
+
+    private fun payload(assignmentId: UUID, state: String) = mapOf(
+        "assignmentId" to assignmentId.toString(),
+        "identityId" to identity.toString(),
+        "roleId" to role.toString(),
+        "state" to state,
+        "validFrom" to "2026-12-03T10:00:00.123Z",
+    )
+
     @Test
     fun `Zuweisen setzt transition CREATE, validFrom ist der Zeitpunkt in der Form nach SPEC-268`() {
         val result = gate.assign.execute(tx, context, fields)
@@ -169,8 +176,26 @@ class AssignmentGateTest {
         assertEquals(listOf("CREATE"), transitions())
         assertNull(events.single().governance?.endReason)
         assertEquals(result.resourceId.toString(), events.single().governance?.assignmentId)
-        assertEquals("2026-12-03T10:00:00.123Z", bodies.single()["validFrom"])
-        assertEquals("ACTIVE", bodies.single()["state"])
+        assertEquals("2026-12-03T10:00:00.123Z", drafts().single().payload["validFrom"])
+        assertEquals("ACTIVE", drafts().single().payload["state"])
+    }
+
+    @Test
+    fun `die Zuweisung haengt RoleAssignmentChanged v1 ueber EventWriter an, Umschlag und payload nach SPEC-465`() {
+        val result = gate.assign.execute(tx, context, fields)
+
+        val (appendedTenant, draft) = appended.single()
+        assertEquals(tenant, appendedTenant)
+        assertEquals(
+            listOf<Any?>(
+                UUID(0, 2), "RoleAssignmentChanged.v1", result.resourceId, 1L, now, "corr", identity.toString(),
+                payload(checkNotNull(result.resourceId), "ACTIVE"), context.causes,
+            ),
+            listOf(
+                draft.eventId, draft.type, draft.aggregateId, draft.aggregateVersion, draft.occurredAt,
+                draft.correlationId, draft.key, draft.payload, draft.causes,
+            ),
+        )
     }
 
     @Test
@@ -183,9 +208,14 @@ class AssignmentGateTest {
         assertEquals(CommandResult.Outcome.APPLIED, result.outcome)
         assertEquals(listOf("CREATE", "END"), transitions())
         assertEquals("REVOKED", events.last().governance?.endReason)
-        assertEquals("ENDED", bodies.last()["state"])
-        assertEquals("2026-12-03T10:00:00.123Z", bodies.last()["validFrom"], "nicht das Ende, der Beginn")
-        assertEquals(bodies.first()["validFrom"], bodies.last()["validFrom"])
+        val ended = drafts().last()
+        assertEquals("ENDED", ended.payload["state"])
+        assertEquals("2026-12-03T10:00:00.123Z", ended.payload["validFrom"], "nicht das Ende, der Beginn")
+        assertEquals(drafts().first().payload["validFrom"], ended.payload["validFrom"])
+        assertEquals(
+            listOf<Any?>(2L, now, drafts().first().aggregateId, identity.toString(), payload(checkNotNull(result.resourceId), "ENDED")),
+            listOf(ended.aggregateVersion, ended.occurredAt, ended.aggregateId, ended.key, ended.payload),
+        )
     }
 
     @Test
@@ -198,6 +228,6 @@ class AssignmentGateTest {
         assertEquals("CREATE", rejected.event.governance?.transition)
         assertEquals(identity.toString(), rejected.event.governance?.identityId)
         assertNull(rejected.event.governance?.endReason)
-        assertEquals(emptyList<Map<*, *>>(), bodies, "eine Abweisung schreibt keine Nachricht")
+        assertEquals(emptyList<EventDraft>(), drafts(), "eine Abweisung schreibt keine Nachricht")
     }
 }
