@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-382` · `SPEC-387` · `SPEC-388` · `SPEC-500` · `SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-382` · `SPEC-383` · `SPEC-387` · `SPEC-388` · `SPEC-500` · `SPEC-279` · `SPEC-341` ·
+`SPEC-440` · `SPEC-441` · `SPEC-001` · `SPEC-235`
 
 **Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-137
 
@@ -81,12 +82,35 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Authorization.kt`) | update | Angleichung an `SPEC-382`, vier neue Ports |
-| `blf-testing` | update | Fälle und Doubles der Familie |
-| Aufrufer in `blf-security`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
+| `blf-api` (`Authorization.kt`) | update | Angleichung an `SPEC-382`: Ressourcenarten und -felder, `Subject`, `Caller`, `PolicyDecision`, `PolicyPort` mit vier Operationen, `PolicyReadView` nach `SPEC-388` Nr. 7 |
+| `blf-api` (`PolicyQuery.kt`, `PolicyData.kt`, `SystemAccess.kt`, `PolicyValues.kt`) | neu | `PolicyQueryPort`, `PolicyDataSource` mit `RestrictedRelationSource`, `SystemRoleProvider`, `CursorKeyProvider`, `UndeterminedValue` und `PseudonymizedValue` als Arten von `TypedValue`; neue Dateien, damit parallele Slices in `blf-api` nicht dieselben Zeilen ändern |
+| `blf-testing` (`main`) | neu | je Familie ein Einstieg mit Fällen (`PolicyContract`, `PolicyDataSourceContract`, `SystemRoleContract`, `CursorKeyContract`) |
+| `blf-testing` (`test`) | neu | Doubles im Speicher mit eigener Verletzungsliste `PolicyDefect` (nicht die gemeinsame `Defect`), eigene Einstiege `PolicyMemoryContracts`, eigener Test der Verletzungen |
+| `blf-testing` (`ContractGateTest`) | update | Bericht und Liste der Fixture-Kennungen führen die vier Ports mit; die einzige Stelle, die der gemeinsame Bericht verlangt |
+| Aufrufer in `blf-policy` (`GrantPolicy`), `blf-security` (`DefaultAuthorizationStep`), `referenzanwendung` (`Basiskomposition`) | update | Signaturänderung von `PolicyPort`, `PolicyReadView`, `Subject`: eine Ursache (Angleichung an `SPEC-382`) |
+| `blf-persistence-postgresql` (`PostgresStores`), `open-iam-provisioning` (`ProvisioningOrder`) | update | Die zwei neuen Arten von `TypedValue` machen die geschlossenen Auswertungen dort unvollständig; die Arme weisen den Wert ab, wo der Weg ihn nicht schreibt |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+**Gelesen wurden** (nicht geändert): `SPEC-385` Nr. 7 und Nr. 8 (Bedeutung von `explicit`, `ALL_OF_TYPE`,
+`ANY_OF_TYPE`), `SPEC-340` Nr. 7, `SPEC-304` Nr. 1.
+
+**Mit dem Bestand baubar und gebaut:** `POL-CT-01` bis `-05`, `-07` bis `-19`; `PDS-CT-01` bis `-05`; `SRP-CT-01` bis
+`-03`; `CKP-CT-01` bis `-03`.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- `POL-CT-06` (entscheidende Handlung über den Autorisierungsschritt): Der Schritt kennt weder die Zuordnung der
+  Identität (`SPEC-346` Nr. 3, `IDENTITY_CONTEXT_MISSING`) noch die Bedingung entscheidender Handlungen (`SPEC-348`
+  Nr. 2). Der Fall fehlt, statt abgeschwächt zu laufen. Träger: `slice-142`.
+- Der Aufruf von `SystemRoleProvider` je Entscheidung und die Prüfung vorbehaltener Aktionen (`SPEC-382` Nr. 2 d)): Der
+  Port steht mit seinen Fällen; die Anbindung am Schritt kommt mit `PrincipalIdentity`. Träger: `slice-142`.
+- `PolicyQueryPort.checkModel` und `simulate`: `packageRef`, `ModelCheckReport` und das Element von `SimulationResult`
+  stehen in der Spezifikation nicht als Typen; Spec-Lücke, nicht erfunden. Träger: im Bericht benannt, Anlage durch die
+  Closure.
+- Isolationsfälle `ISO-*` für `PolicyDataSource` (`SPEC-388` Nr. 1: „Die Verträge mit Daten bestehen die
+  Isolationsfälle“) über `PDS-CT-01` hinaus — Träger: `slice-147` (Vollständigkeit).
+- Umsetzung von `PolicyDataSource` im Persistenzadapter und die ausgelieferte Policy — `wave-003-persistenz` bzw.
+  `slice-073` (siehe §1).
+- Speicherform von `UndeterminedValue` und `PseudonymizedValue` in `PostgresStores` — `wave-003-persistenz`.
 
 ## 4. Trigger
 
