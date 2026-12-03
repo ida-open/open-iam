@@ -1016,6 +1016,9 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      dass keiner mehr besteht. Ihn ruft allein der Löschlauf (SPEC-301 Nr. 5 b)). Der des `ObjectStore` lässt
      Löschprotokoll und ausstehende Einträge stehen. `removeForms` entfernt höchstens
      `limit` Gleichheitsformen eines Schlüssels (SPEC-240 Nr. 3) und zählt ebenso.
+   - e) `bySource` und `byTarget` liefern aufsteigend nach `relationId`; `after` nennt die `relationId` der letzten
+     gelesenen Relation, die Seite beginnt danach. Eine Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes, ebenso
+     die Textform in Kleinbuchstaben; jeder Speicher und jedes Testdoppel hält diese Ordnung.
 5. **Outbox:**
 
    ```text
@@ -18505,3 +18508,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Weiterleitung auf einen anderen Server und zugleich niedrigere Transportsicherheit: `SCOPE_VIOLATION` (SPEC-141 Nr. 5) |
 | 2026-12-03 | `TargetObject.matchValue` nullbar; fehlt es, sucht `readState` nicht darüber (SPEC-450 Nr. 2 a2)) |
 | 2026-12-03 | `subjectPersonIds` einer Dienstidentität ohne Ziel von `identity_responsible`: sie selbst (SPEC-341 Nr. 1 a)) |
+| 2026-12-03 | Ordnung und Bedeutung von `after` bei `bySource` und `byTarget`: aufsteigend nach `relationId`, vorzeichenlose Bytefolge (SPEC-441 Nr. 4 e)) |
