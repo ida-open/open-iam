@@ -16,9 +16,10 @@ bleiben leer.
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
-[ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md).
+[ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+[ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md).
 
-**Berührte Spec-Stellen:** `SPEC-113`, `SPEC-126`, `SPEC-313`, `SPEC-352`, `SPEC-387`; `ARC-056`, `ARC-082`.
+**Berührte Spec-Stellen:** `SPEC-057`, `SPEC-113`, `SPEC-126`, `SPEC-313`, `SPEC-387`; `ARC-080`, `ARC-082`, `ARC-084`.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-008`)
 
@@ -43,7 +44,8 @@ Bedrohungen an den Grenzen der Driving Ports:
   vorhandenen Objekt, auch eines, das der Aufrufer nicht lesen darf (`THR-048`).
 - `POSSIBLE` wird als Erlaubnis verstanden, wenn ein Aufrufer `complete` übergeht (`THR-048`).
 - Abgewiesene Aufrufe gegen nicht vorhandene Mandanten lassen die Kette der Installation unbegrenzt wachsen
-  (`THR-047`).
+  (`THR-047`). Ausgang: offen, Träger
+  [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).
 - Ein berechtigter Abrufer gibt einen Berechtigungsbericht oder Export weiter (`THR-035`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -62,7 +64,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: gemindert (Anforderung oder Kriterium mit Prüfung, bei
       Architektur-Wirkung mit ADR), hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung
-      weiter offen in einem Folge-Slice.
+      weiter offen in einem Folge-Slice. `THR-047` bleibt offen, Träger
+      [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).
 - [ ] Bedrohungsregister und Negativtests (`SPEC-113`, `SPEC-057`) entsprechen dem Ausgang.
 - [ ] Anwenderdokumentation nennt, was Aufrufer beachten müssen, falls der Ausgang das verlangt.
 - [ ] `make gates` grün.
@@ -85,6 +88,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | update | Verhalten bzw. Grenze und Negativtests |
 | `docs/plan/adr/` | neu / update | Entscheidung je Punkt |
 | `docs/user/` | update | Pflichten der Aufrufer |
+| `docs/plan/planning/open/slice-028-abweisung-am-aussteller-und-laufausgang.md` | update | Träger von `THR-047` |
+
+**Stand:** `THR-048` (zweimal) und `THR-035` sind hingenommen in
+[ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md) (Proposed,
+`44eeb28d`); die Spec zieht nach in `957fc61c` (`SPEC-126`), `70b8bd37` und `4d3fdd2e` (`SPEC-113`) und `86539982`
+(`SPEC-057`), die Anwenderdoku in `1adedbb9` (Zweig `slice-008-nachr`, Hashes vor dem Zusammenführen). `THR-047` ist
+offen und liegt bei `slice-028`.
 
 ## 4. Trigger
 
@@ -114,6 +124,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** bei Closure.
+- Die Kette der Installation wächst durch abgewiesene Aufrufe gegen nicht vorhandene Mandanten (`THR-047`). —
+  **Ausgang:** weiter offen, Träger
+  [`slice-028`](../open/slice-028-abweisung-am-aussteller-und-laufausgang.md).
 
 ## 7. Closure-Notiz
 
