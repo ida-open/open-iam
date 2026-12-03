@@ -17,7 +17,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [`LH-RB-12`](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
 
 **Berührte Spec-Stellen:** `SPEC-042` h), `SPEC-446` Nr. 3 j) und Nr. 6, `SPEC-441` Nr. 9, Pflichtfälle `E2E-039`,
-`E2E-046` und `PERS-CT-14`; gelesen `SPEC-494`, `SPEC-460` Nr. 4, `SPEC-470` Nr. 4, `SPEC-053`, `SEC-90`, `THR-067`.
+`E2E-046` und `PERS-CT-14`, die Zeile zu
+[`LH-FA-21`](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) in der
+Rückverfolgbarkeit; gelesen `SPEC-494`, `SPEC-460` Nr. 4, `SPEC-470` Nr. 4, `SPEC-053`, `SEC-90`,
+`THR-067`.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-021`)
 
@@ -34,9 +37,12 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Das Lastenheft sagt zur Korrelationskennung an jeder berührten Zusage dasselbe wie an
-[`LH-FA-08`](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
-und Lastenheft und Spezifikation nehmen dieselben UUIDs an.
+**Ziel:** Lastenheft und Spezifikation nehmen dieselben UUIDs an (`T-3`, in der Spezifikation erledigt), und der
+Bedarf von `T-2` steht mit Träger fest (offen,
+[slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E).
+Dass das Lastenheft zur Korrelationskennung an jeder berührten Zusage dasselbe sagt wie an
+[`LH-FA-08`](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), liefert
+dieser Slice nicht.
 
 Zu behandeln sind zwei Findings (MEDIUM) der gezielten Prüfung `2026-11-30-slice-012-nachschau-2.md` (Archiv
 `docs/plan/planning/done/wave-009-spec-review/archive.zip`), je mit ihrem
@@ -53,6 +59,9 @@ Szenario im Wortlaut:
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Änderung des Lastenhefts (`T-2`: die Grenze an jeder Zusage, die sie einschränkt, oder eine Form, die keine
+  Grenze braucht) — eine eigene, reviewte Änderung mit Entscheid des Operators und Version-Bump; Träger
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E.
 - Die Entscheidung, eine andere Form festlegen zu können — sie ist getroffen; zu klären sind allein ihre Sätze.
 - `T-4` bis `T-7` — LOW und INFO bleiben nach dem Leitfaden.
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.
@@ -67,21 +76,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `T-2`: Der Ausgang steht fest: offen, Träger
       [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E
       (Lastenheft-Bedarf: die Grenze an jeder Zusage, die sie einschränkt, oder eine Form, die keine Grenze braucht;
-      eine eigene, reviewte Änderung mit Entscheid des Operators). Dieser Slice liefert den Wortlaut-Vorschlag, nicht
-      die Änderung.
-- [ ] `T-3`: Lastenheft und Spezifikation sagen dasselbe zur Schreibweise einer UUID; ein Pflichtfall prüft eine UUID in
+      eine eigene, reviewte Änderung mit Entscheid des Operators). Der Wortlaut-Vorschlag liegt in slice-128 Punkt E,
+      nicht hier; dieser Slice ändert das Lastenheft nicht.
+- [x] `T-3`: Lastenheft und Spezifikation sagen dasselbe zur Schreibweise einer UUID; ein Pflichtfall prüft eine UUID in
       Großschreibung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`, falls sich beschriebenes Verhalten ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`, falls sich beschriebenes Verhalten ändert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -93,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-042` h), `SPEC-446` Nr. 3 j) und Nr. 6, `SPEC-441` Nr. 9, `E2E-039`, `E2E-046`, `PERS-CT-14`, Historie) | update | `T-3`: die Korrelationskennung ohne Festlegung ist eine UUID in jeder Schreibweise, ohne Umwandlung; Negativfälle in `E2E-039` (Form der UUID), Fall der zwei Schreibweisen als zwei Kennungen in `E2E-046` mit Gegenprobe gleicher Schreibweise; der Speicher vergleicht Text buchstabengenau, allein ein Wert vom Typ `uuid` nach dem Wert (`SPEC-446` Nr. 3 j), geprüft von `PERS-CT-14`) |
+| `spec/specification.md` (`SPEC-042` h), `SPEC-446` Nr. 3 j) und Nr. 6, `SPEC-441` Nr. 9, `E2E-039`, `E2E-046`, `PERS-CT-14`, Zeile zu [`LH-FA-21`](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) in der Rückverfolgbarkeit (`PERS-CT-01` bis `PERS-CT-14`), Historie) | update | `T-3`: die Korrelationskennung ohne Festlegung ist eine UUID in jeder Schreibweise, ohne Umwandlung; Negativfälle in `E2E-039` (Form der UUID), Fall der zwei Schreibweisen als zwei Kennungen in `E2E-046` mit Gegenprobe gleicher Schreibweise; der Speicher vergleicht Text buchstabengenau, allein ein Wert vom Typ `uuid` nach dem Wert (`SPEC-446` Nr. 3 j), geprüft von `PERS-CT-14`) |
 | `docs/user/komposition.md` | update | Ist-Zustand: UUID in Klein- oder Großschreibung, keine Umwandlung |
 | `spec/lastenheft.md` | gelesen | [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e), [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten); **nicht geändert** (Draft 0.93.0, `T-2` s. §6) |
 | `spec/architecture.md` | gelesen | Die Sicht nennt weder Korrelationskennung noch ihre Form; nichts nachzuziehen |
@@ -160,7 +169,9 @@ dasteht.
   folgt aus dem Satz „gleich sind zwei Kennungen allein bei gleicher Zeichenfolge“ (`SPEC-042` h)), ist im
   Anwenderdokument genannt und von `E2E-046` und `PERS-CT-14` geprüft (der Speicher vergleicht buchstabengenau,
   `SPEC-446` Nr. 3 j)). Trigger: Ein Betreiber meldet eine Kennung in zwei Schreibweisen als zwei Vorgänge; dann
-  prüft ein Folge-Slice, ob die Spezifikation die Schreibweise vereint (Umwandlung in die Kleinschreibung).
+  prüft ein Folge-Slice, ob die Spezifikation die Schreibweise vereint (Umwandlung in die Kleinschreibung). Der Trigger
+  ist eine Beobachtung ohne Träger-Slice; eine benannte Grenze mit Trigger genügt (wie in `slice-083`), der Bericht
+  eines Betreibers eröffnet den Slice.
 - `T-2`: Die Grenze zur festgelegten Form der Korrelationskennung steht allein bei
   [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung); unbedingt
   bleiben „Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten“
@@ -186,6 +197,11 @@ dasteht.
   UUIDs beschränken) stehen dort, nicht hier. Die Closure dieses Slice wartet nicht darauf: Die DoD-Zeile trägt den
   Ausgang „offen, Träger“, die Freigabe oder die Rücknahme der Form entscheidet der Träger. Bis dahin gilt `SPEC-042` h)
   wie entschieden, und beide Stellen führen zum selben Verhalten der Umsetzung (Befund der Nachschau).
+- `T-2`: Kein Pflichtfall führt den Konflikt vor (festgelegte Form, ein Name als Kennung, Scanner nach
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) über Audit und Ereignisse);
+  `E2E-046` prüft allein „byte-gleich“. — **Ausgang:** weiter offen, bewusste Lücke; der erwartete Ausgang des Scanners
+  ist nicht entschieden, solange das Lastenheft den Satz nicht trägt. Träger: die Entscheidung E-a oder E-b in
+  `slice-128` Punkt E; mit ihr entsteht der Fall oder entfällt die Form.
 - Bedrohungen stehen nicht hier (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang): Dieser Slice führt
   keine neue. `THR-067` (Personendaten in der festgelegten Form) und `THR-068` (Wiederverwendung einer fremden Kennung)
   bleiben mit ihren Ausgängen und Fällen (`SEC-90`), die Hinnahme steht in
@@ -206,12 +222,72 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr. Die Einarbeitung von Review und
+Verifikation (`a864f0ac`, `3a8f8d41`, `f40a56b1` und die Plan-Änderungen dieser Closure) hat kein Nach-Review.
+
+- **Ergebnis:** `T-3` ist geliefert (Spezifikation, Pflichtfälle, Anwenderdoku); `T-2` bleibt offen mit Träger
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E, das
+  Lastenheft ist unberührt. Kein Produktcode im Diff; die Durchstiche nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 entfallen. Review
+  ([w3](../../../reviews/2026-12-03-slice-021.md), 0 HIGH, 3 MEDIUM, 2 LOW, 4 INFO) und Verifikation
+  ([Bericht](../../../reviews/2026-12-03-slice-021-verifikation.md) auf `f40a56b1`, 0 HIGH, 0 MEDIUM, 2 LOW, 4 INFO)
+  liegen unter `docs/reviews/`. `make gates` fuhr die Closure im eigenen Arbeitsbaum auf `f0a2a62d` (Hauptzweig):
+  Exit 0.
+- **Was hat funktioniert:** Der Ausgang je Punkt stand in §6 vor der Spezifikation; Review und Verifikation lasen ihn
+  Punkt für Punkt. Die Spec-Commits nach dem Review (`a864f0ac`: buchstabengenauer Vergleich, `PERS-CT-14`, Gegenprobe
+  in `E2E-046`) hat die Verifikation als zweiter Leser gelesen, ohne Befund an der Sache. Die zwei Lesarten von `T-2`
+  stehen in §6, die Abnahme hängt an der Lesart; die Spezifikation hat sie nicht entschieden.
+- **Was ging anders als geplant:**
+  - Review F-1 (MEDIUM): DoD und Ziel sagten die Grenze an den Zusagen zu, §6 führte sie offen; DoD-Zeile `T-2`
+    auf den Ausgang „offen, Träger“ eingeschränkt (`dbfb342e`, `3a8f8d41`), Ziel und Wortlaut-Satz in dieser
+    Closure nachgezogen (Verifikation L-1, L-2).
+  - F-2 (MEDIUM): Gleichheit eines Textwerts im Port war nicht festgelegt; `SPEC-446` Nr. 3 j) und `PERS-CT-14`
+    (`a864f0ac`). F-3 (Telemetrie, Fehlermeldungen, Bestätigung des Datenschutzbeauftragten) und F-4 (Gegenlesart)
+    stehen im Wortlaut-Vorschlag und in §6 (`3a8f8d41`, `f40a56b1`).
+  - F-5 (MEDIUM): Die Grenze „zwei Schreibweisen“ stand mit dem Vokabular einer Bedrohung („akzeptiert“) und ohne
+    Träger; sie ist jetzt Grenze mit Trigger (Verifikation N-4: eine Beobachtung ohne Träger-Slice genügt, wie bei
+    `slice-083`). F-6: Gegenprobe in `E2E-046`. F-8, F-9: Review-Eintrag und Kopf nachgezogen.
+  - Verifikation L-1, L-2, N-2: Ziel, DoD-Zeile `T-2` und Zeile der Rückverfolgbarkeit zu
+    [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (`PERS-CT-01` bis
+    `PERS-CT-14`) in Kopf und §3 nachgezogen. N-1 (Reichweite von `SPEC-446` Nr. 3 j) über die Korrelationskennung
+    hinaus) und N-3 (`PERS-CT-14`, Teil `uuid`, belegt, was der Datentyp ohnehin hält) haben keine Folge; ob der Teil
+    trägt, entscheidet die Umsetzung des Falls.
+  - **Offen geblieben:** (a) `T-2` (siehe Ergebnis). (b)
+    [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+    ist `Proposed`; die Hinnahme von `THR-067` gilt mit der
+    Annahme. (c) Die Einarbeitung hat kein Nach-Review. (d) `E2E-046` und `PERS-CT-14` sind Soll, kein Code fährt sie.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-021.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-021-verifikation.md).
+- **DoD-Zeilen:** Die Zeile `T-2` ist nicht abgehakt: Sie nennt den Ausgang „offen, Träger“, geliefert ist der Ausgang,
+  nicht die Änderung des Lastenhefts. Die übrigen Häkchen tragen Report, Verifikation oder der Lauf von `make gates`.
+  Gegen `dod-sagt-ungebautes-zu` geprüft: Keine Zeile sagt zu, was §1 ausschließt; die frühere Zeile (Wortlaut-Vorschlag
+  „hier“) war der Fund, nicht der Ungebautes-Fall.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Ziel und DoD-Zeile eines Slice, dessen
+  Gegenstand an einem offenen Träger hängt, sagen den *Stand* zu (erledigt, benannt, Träger), nicht den Zustand nach dem
+  Träger; und eine Grenze der Zusage ist keine Bedrohung und bekommt keinen Bedrohungsausgang, sondern Grenze und
+  Trigger. Alle berührten Klassen sind schon verkörpert und traten trotzdem auf; gefunden hat sie Review und
+  Verifikation. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`. **Benannte Spec-Lücke:** `T-2`, das
+  Lastenheft sagt die Ausnahme nicht an den eingeschränkten Zusagen; Träger slice-128 Punkt E.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-021.md`, kein Zähler gesetzt:
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (F-1, L-2)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (L-1, N-2, F-9)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-5, N-4)
+  - `BEO-ALL/spec-commit-nach-dem-review` (`a864f0ac`, zweitgelesen)
+  Nicht gezählt: F-2 gleicht `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` nicht (dort vergleicht Code die
+  Kodierung, hier fehlte die Festlegung im Port); F-7 (kein Pflichtfall zu `T-2`) ist als bewusste Lücke in §6 geführt.
+  **Lese-Schritt:** Alle vier Klassen tragen ein verkörpertes `state.md`; keine Klasse steht mit diesem Slice
+  unverkörpert bei 3× oder mehr.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice:
+  slice-128 Punkt E liegt in `open/` und nennt `T-2`; (c) Register: die vier Verzeichnisse liegen unter
+  `BEO-ALL/`, jedes mit der Datei `evidence/slice-021.md`.
+- **Folge-Slices:** [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  Punkt E (`T-2`). **Carveouts:** keiner; kein Gate ist rot.
+- **Validation:** nicht nötig. Der Slice ändert Spezifikation und Anwenderdoku; Wert für End-Nutzer entsteht mit dem
+  Code der Fälle.
+- **Risiken aus §6:** (1) `T-3`, Lastenheft nimmt jede Schreibweise an: entfallen, Träger `SPEC-042` h), geprüft von
+  `E2E-039` und `E2E-046`. (2) Zwei Schreibweisen sind zwei Kennungen: weiter offen als Grenze mit Trigger (Bericht
+  eines Betreibers), ohne Träger-Slice. (3) `T-2`, Lastenheft-Bedarf: weiter offen, Träger slice-128 Punkt E.
+  (4) Kein Pflichtfall zu `T-2`: weiter offen, bewusste Lücke bis zur Entscheidung E-a oder E-b.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
