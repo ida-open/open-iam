@@ -1,4 +1,4 @@
-# Slice slice-138: Ports der Pseudonymisierung und der Ablage außerhalb der Datenhaltung
+# Slice slice-167: Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,15 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute);
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
-[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung);
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) (Scope);
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-236` · `SPEC-241` · `SPEC-484` · `SPEC-411` · `SPEC-500` · `SPEC-346` · `SPEC-348` ·
-`SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-484` · `SPEC-443` · `SPEC-348` · `SPEC-239`
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-138
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -36,17 +34,20 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports der Pseudonymisierung und der Ablage stehen nach der Spezifikation in `blf-api`:
-`PseudonymKeyProvider`, `PseudonymVault`, `LookupKeyProvider` (mit `PrincipalIdentity`), `DeletionLogArchive`,
-`DurableMarkArchive` sowie die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` (`SPEC-484`). Die
-Fälle `PKP-CT`, `VLT-CT`, `LKP-CT`, `DLA-CT` und `DMA-CT` laufen gegen Testdoubles.
+**Ziel:** Was `slice-138` im Teil-Vermerk benennt, trägt einen Fall: `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING` und
+`PSEUDONYMIZATION_UNAVAILABLE` (`SPEC-484` Nr. 6, kein Fall in `blf-testing`), die ungültige Form der `commandId` an
+`decide` und `resume` (`SPEC-443` Nr. 1; `PSEUDO-E2E-006.11` prüft allein `request`, `resume` im Double ohne Prüfung)
+und die Wiederholung einer `commandId` (`SPEC-443` Nr. 4: Berechtigung bei der Wiederholung, Ergebnis aus der
+Aufzeichnung bei mehreren Principals). Alle Festlegungen stehen schon in der Spezifikation.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Das Verfahren der Pseudonymisierung, der Tresor im Persistenzadapter und der Adapter `blf-archive-postgresql` —
-  `wave-003-persistenz` und `wave-004-kern`.
-- Die Läufe und die Rückführung selbst (`blf-security`) — `wave-004-kern`; hier die Szenarien der Driving Ports gegen
-  ein Double.
+- Signaturen und Typen, die die Spezifikation nicht festlegt (G-2 bis G-6, G-9a) — `slice-165` und `slice-166`; hier
+  steht jede Festlegung schon auf `main`.
+- Fälle, die den Kern brauchen (Ereignisse, Scanner, Läufe über 501 Objekte, `REKEY_VAULT`) — `slice-168`; am Port ist
+  dort nichts sichtbar.
+- `randomBytes` und `activeKeyId` von `PseudonymKeyProvider` — `activeKeyId` hängt an G-3 (`slice-165`); `randomBytes`
+  bleibt Teil-Vermerk von `slice-138`, solange die Spezifikation keinen beobachtbaren Rand nennt.
 
 ## 2. Definition of Done
 
@@ -55,14 +56,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sieben Ports stehen mit den Typen ihrer Signaturen; Fehlercodes und Mandantenbindung entsprechen den genannten
-      `SPEC-*`.
-- [ ] `PKP-CT` (`SPEC-236` Nr. 1), `VLT-CT-01` bis `-05`, `LKP-CT-01` bis `-03`, `DLA-CT-01` bis `-02`, `DMA-CT-01` bis
-      `-03` laufen im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble, rot gegen eines mit
-      Verletzung; dazu `ISO-01` bis `ISO-07` für diese Ports, darunter `ISO-06` für Tresor und Schlüsselsatz des
-      `PseudonymVault` und für `DeletionLogArchive` (`SPEC-304` Nr. 1).
-- [ ] Zu `ReidentificationPort` und `PseudonymizationRunPort` stehen die Szenarien, die `SPEC-484` nennt; wo er keine
-      nennt, steht die Spec-Lücke im Bericht.
+- [ ] Je Code `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING` und `PSEUDONYMIZATION_UNAVAILABLE` steht ein Szenario oder
+      Fall, rot gegen ein Double mit Verletzung; ist der Aufbau an keinem Port herstellbar, steht der Code mit Grund
+      als Teil-Vermerk im Bericht (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`).
+- [ ] Je `request`, `decide` und `resume` steht ein Fall mit ungültiger Form der `commandId` (leer, 129 Zeichen, ein
+      Zeichen außerhalb von `[A-Za-z0-9_.:-]`) und je Rand (1 und 128 Zeichen) einer ohne Abweisung; das Double von
+      `resume` prüft die Form wie die anderen beiden.
+- [ ] Die Wiederholung einer `commandId` hat Fälle: dieselbe Berechtigung liefert das Ergebnis der Aufzeichnung, eine
+      fehlende Berechtigung wird auch bei der Wiederholung abgewiesen, und das Ergebnis aus der Aufzeichnung bei
+      mehreren Principals ist je Principal getrennt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -85,27 +87,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` | update | sieben Ports und Typen |
-| `blf-model` | update | Datensätze, soweit Domain-Modell |
-| `blf-testing` | update | fünf Fallgruppen, Szenarien, Doubles |
-
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+| `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports: drei Codes, Form der `commandId`, Wiederholung (`SPEC-443` Nr. 1 und 4) |
+| `blf/testing/blf-testing/src/test` | update | `MemoryPseudonymizationRuns` prüft die Form an `resume`; Katalog `PseudonymDefect`: je Fall ein Einbau |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | nur, falls die Zeile von `make contract-test` eine neue Aussage braucht (ohne Zahl, `AGENTS.md` §4) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`), und kein Slice, der
-dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in `in-progress/`.
+**Start** (`next` → `in-progress`): `slice-138` liegt in `done/` (Doubles, Szenarien und Katalog, die dieser Slice
+ändert), und kein Slice, der dieselben Dateien in `blf-testing` ändert, liegt in `in-progress/`. Eine Festlegung der
+Spezifikation ist nicht nötig.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
-  über die Ports hinaus; die Ports teilen sich dann in zwei Slices nach Familie.
-- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
-  geändert.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die drei Wiederholungs-Fälle verlangen einen Aufbau, der das
+  Double umschreibt; sie wandern in einen eigenen Slice.
+- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der Fehlercodes oder der Idempotenz ändert sich vor
+  dem Start.
 
 ## 5. Closure-Trigger
 
@@ -122,12 +123,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+- Ein Code ist an keinem Port herstellbar (die Spezifikation verlangt einen Zustand, den kein Aufruf erreicht) —
   **Ausgang:** bei Closure.
+- Der Slice wächst an der Aufwandsgrenze von drei Liefer-Punkten (`BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte`)
+  — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -161,9 +160,9 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
-höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
-Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
-(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert);
+`BEO-ALL/randwert-ohne-fall` (verkörpert): die Ränder der Form haben je einen Fall;
+`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (verkörpert); `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte`
+(offen): drei Liefer-Punkte, gezählt in §2.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

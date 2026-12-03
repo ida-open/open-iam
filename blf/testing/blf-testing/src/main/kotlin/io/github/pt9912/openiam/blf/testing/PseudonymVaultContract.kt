@@ -1,0 +1,255 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.VaultEntry
+import io.github.pt9912.openiam.blf.api.VaultLookup
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+
+/**
+ * Aufbau der Fälle von `PseudonymVault`: die `UnitOfWork` und der Tresor. Den Zustand stellt jeder Fall über die
+ * Operationen des Ports her und liest ihn über `get` und `find`; der Aufrufer legt die Mandanten
+ * [ContractTenants.A] und [ContractTenants.B] an.
+ */
+class PseudonymVaultSubject(val unitOfWork: UnitOfWork, val vault: PseudonymVault)
+
+/** Fälle des Ports `PseudonymVault` (`portId` [PORT_ID]) nach SPEC-500 und SPEC-304 Nr. 1. */
+object PseudonymVaultContract {
+    const val PORT_ID = "pseudonym-vault"
+
+    /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> PseudonymVaultSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, cases)
+
+    private val cases = listOf(
+        ContractCase("VLT-CT-01", ::readsWhatWasInserted),
+        ContractCase("VLT-CT-02", ::rejectsADuplicate),
+        ContractCase("VLT-CT-03", ::removesTheEntryAtRefCountZero),
+        ContractCase("VLT-CT-04", ::resealReplacesSealAndLookups),
+        ContractCase("VLT-CT-05", ::abortAndEraseTenant),
+        ContractCase("ISO-01", ::readsStayInTheTenant),
+        ContractCase("ISO-02", ::lookupStaysInTheTenant),
+        ContractCase("ISO-03", ::changesStayInTheTenant),
+        ContractCase("ISO-04", ::keysAreUniquePerTenant),
+        ContractCase("ISO-06", ::entriesOfOneTenantAreNotFindableInTheOther),
+    )
+
+    private fun context(tenantId: TenantId, attribute: String = "attr-1") =
+        AttributeContext(tenantId, "contract-type", attribute)
+
+    private fun entry(
+        tenantId: TenantId,
+        token: String,
+        mac: String,
+        attribute: String = "attr-1",
+        sealed: String = "sealed-$token",
+        refCount: Long = 1,
+    ) = VaultEntry(
+        context(tenantId, attribute), token, listOf(VaultLookup("k1", bytes(mac))), "vk-1", bytes(sealed), refCount,
+    )
+
+    private fun same(left: VaultEntry?, right: VaultEntry?): Boolean = when {
+        left == null || right == null -> left == null && right == null
+        else -> left.context == right.context && left.token == right.token && left.sealKeyId == right.sealKeyId &&
+            left.refCount == right.refCount && left.sealed.contentEquals(right.sealed) &&
+            left.lookups.size == right.lookups.size &&
+            left.lookups.zip(right.lookups).all { (a, b) -> a.keyId == b.keyId && a.mac.contentEquals(b.mac) }
+    }
+
+    private fun PseudonymVaultSubject.insert(tenantId: TenantId, vararg entries: VaultEntry) =
+        unitOfWork.inTenant(tenantId) { tx -> entries.forEach { vault.insert(tx, tenantId, it) } }
+
+    private fun PseudonymVaultSubject.get(tenantId: TenantId, context: AttributeContext, token: String) =
+        unitOfWork.read(tenantId) { tx -> vault.get(tx, tenantId, context, token) }
+
+    private fun PseudonymVaultSubject.find(tenantId: TenantId, context: AttributeContext, keyId: String, mac: String) =
+        unitOfWork.read(tenantId) { tx -> vault.find(tx, tenantId, context, keyId, bytes(mac)) }
+
+    /** Wie [get], für einen Aufruf, der keinen Eintrag liefern darf: ohne Ergebnis oder mit Ausnahme. */
+    private fun PseudonymVaultSubject.expectNone(
+        what: String,
+        tenantId: TenantId,
+        context: AttributeContext,
+        token: String,
+    ) =
+        expectNotFound(what) { get(tenantId, context, token) }
+
+    private fun PseudonymVaultSubject.expectEntry(what: String, expected: VaultEntry, actual: VaultEntry?) =
+        oracle(same(expected, actual)) { "$what liefert nicht den eingefügten Eintrag ${expected.token}" }
+
+    /** Der Aufruf in eigener Transaktion scheitert, weil er abgewiesen wird; ein Erfolg ist eine Verletzung. */
+    private fun PseudonymVaultSubject.expectRejected(
+        what: String,
+        tenantId: TenantId,
+        work: (PseudonymVault, Transaction) -> Unit,
+    ) =
+        expectFailure(what) { unitOfWork.inTenant(tenantId) { tx -> work(vault, tx) } }
+
+    /** `insert`, dann `get` nach `(context, token)` und `find` nach `(context, keyId, mac)`: derselbe Eintrag. */
+    private fun readsWhatWasInserted(subject: PseudonymVaultSubject) = with(subject) {
+        val inserted = VaultEntry(
+            context(A), "t1", listOf(VaultLookup("k1", bytes("m1")), VaultLookup("k2", bytes("m2"))),
+            "vk-1", bytes("siegel"), 1,
+        )
+        insert(A, inserted)
+        expectEntry("get", inserted, get(A, context(A), "t1"))
+        expectEntry("find k1", inserted, unitOfWork.read(A) { tx -> vault.find(tx, A, context(A), "k1", bytes("m1")) })
+        expectEntry("find k2", inserted, unitOfWork.read(A) { tx -> vault.find(tx, A, context(A), "k2", bytes("m2")) })
+        oracle(find(A, context(A), "k1", "m2") == null) {
+            "find mit dem MAC eines anderen Schlüssels liefert einen Eintrag"
+        }
+        oracle(find(A, context(A), "k1", "unbekannt") == null) { "find mit unbekanntem MAC liefert einen Eintrag" }
+        oracle(get(A, context(A), "t2") == null) { "get eines unbekannten Tokens liefert einen Eintrag" }
+        oracle(get(A, context(A, "attr-2"), "t1") == null) { "get unter einem anderen Kontext liefert den Eintrag" }
+    }
+
+    /**
+     * Zweiter Eintrag mit gleichem `(context, token)` bzw. gleichem Suchschlüssel: abgewiesen, der erste unverändert.
+     */
+    private fun rejectsADuplicate(subject: PseudonymVaultSubject) = with(subject) {
+        val first = entry(A, "t1", "m1")
+        insert(A, first)
+        expectRejected("insert mit gleichem Token", A) {
+            v, tx -> v.insert(tx, A, entry(A, "t1", "m2", sealed = "zweiter"))
+        }
+        expectRejected("insert mit gleichem Suchschlüssel", A) { v, tx -> v.insert(tx, A, entry(A, "t2", "m1")) }
+        expectEntry("get nach den Abweisungen", first, get(A, context(A), "t1"))
+        expectEntry("find nach den Abweisungen", first, find(A, context(A), "k1", "m1"))
+        oracle(get(A, context(A), "t2") == null) { "der abgewiesene Eintrag t2 ist sichtbar" }
+        insert(A, entry(A, "t1", "m1", attribute = "attr-2"))
+        oracle(get(A, context(A, "attr-2"), "t1") != null) { "dasselbe Token in einem anderen Kontext wird abgewiesen" }
+    }
+
+    /** `addRef`, dann `release` bis `refCount` 0: der Eintrag ist entfernt, vorher vorhanden. */
+    private fun removesTheEntryAtRefCountZero(subject: PseudonymVaultSubject) = with(subject) {
+        insert(A, entry(A, "t1", "m1"))
+        fun refCount() = get(A, context(A), "t1")?.refCount
+        unitOfWork.inTenant(A) { tx -> vault.addRef(tx, A, context(A), "t1") }
+        oracle(refCount() == 2L) { "refCount nach addRef ist ${refCount()}, erwartet 2" }
+        unitOfWork.inTenant(A) { tx -> vault.release(tx, A, context(A), "t1") }
+        oracle(refCount() == 1L) { "refCount nach dem ersten release ist ${refCount()}, erwartet 1" }
+        oracle(find(A, context(A), "k1", "m1") != null) { "der Eintrag mit refCount 1 ist nicht auffindbar" }
+        unitOfWork.inTenant(A) { tx -> vault.release(tx, A, context(A), "t1") }
+        oracle(get(A, context(A), "t1") == null) { "der Eintrag mit refCount 0 ist über get sichtbar" }
+        oracle(find(A, context(A), "k1", "m1") == null) { "der Eintrag mit refCount 0 ist über find sichtbar" }
+    }
+
+    /** `reseal` mit neuer Siegelung und neuen Suchschlüsseln: `find` allein unter den neuen. */
+    private fun resealReplacesSealAndLookups(subject: PseudonymVaultSubject) = with(subject) {
+        insert(A, entry(A, "t1", "m1", refCount = 2))
+        val resealed = VaultEntry(context(A), "t1", listOf(VaultLookup("k2", bytes("m2"))), "vk-2", bytes("neu"), 2)
+        unitOfWork.inTenant(A) { tx ->
+            vault.reseal(tx, A, context(A), "t1", "vk-2", bytes("neu"), listOf(VaultLookup("k2", bytes("m2"))))
+        }
+        expectEntry("get nach reseal", resealed, get(A, context(A), "t1"))
+        expectEntry("find unter dem neuen Suchschlüssel", resealed, find(A, context(A), "k2", "m2"))
+        oracle(find(A, context(A), "k1", "m1") == null) { "find unter dem alten Suchschlüssel liefert den Eintrag" }
+    }
+
+    /**
+     * Abbruch der Transaktion des Aufrufers nach `insert`: kein Eintrag; `eraseTenant` von A: A leer, B unverändert.
+     */
+    private fun abortAndEraseTenant(subject: PseudonymVaultSubject) = with(subject) {
+        val aborted = entry(A, "t-abort", "m-abort")
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx -> vault.insert(tx, A, aborted) }
+        oracle(get(A, context(A), "t-abort") == null) {
+            "ein Eintrag der abgebrochenen Transaktion ist über get sichtbar"
+        }
+        oracle(find(A, context(A), "k1", "m-abort") == null) {
+            "ein Eintrag der abgebrochenen Transaktion ist über find sichtbar"
+        }
+        val inB = entry(B, "t1", "m1")
+        insert(A, entry(A, "t1", "m1"), entry(A, "t2", "m2", attribute = "attr-2"))
+        insert(B, inB)
+        unitOfWork.inTenant(A) { tx -> vault.eraseTenant(tx, A) }
+        oracle(get(A, context(A), "t1") == null && get(A, context(A, "attr-2"), "t2") == null) {
+            "eraseTenant lässt Einträge von A"
+        }
+        oracle(find(A, context(A), "k1", "m1") == null) { "eraseTenant lässt einen Suchschlüssel von A" }
+        expectEntry("get in B nach eraseTenant von A", inB, get(B, context(B), "t1"))
+        expectEntry("find in B nach eraseTenant von A", inB, find(B, context(B), "k1", "m1"))
+    }
+
+    /**
+     * Ein Eintrag nur in B, einer mit derselben Kennung in A und B: unter A nur der eigene, der andere wie nicht
+     * vorhanden.
+     */
+    private fun readsStayInTheTenant(subject: PseudonymVaultSubject) = with(subject) {
+        val inA = entry(A, "t-shared", "m-a")
+        insert(A, inA)
+        insert(B, entry(B, "t-shared", "m-b"), entry(B, "t-only-b", "m-only-b"))
+        expectEntry("get unter A", inA, get(A, context(A), "t-shared"))
+        expectNone("get unter A eines Tokens nur in B", A, context(A), "t-only-b")
+        expectNone("get unter A mit dem Kontext von B", A, context(B), "t-only-b")
+        expectNone("get unter A mit dem Kontext von B, Token in beiden", A, context(B), "t-shared")
+    }
+
+    /** Dieselben Suchschlüssel in A und B: unter A nur der Treffer aus A. */
+    private fun lookupStaysInTheTenant(subject: PseudonymVaultSubject) = with(subject) {
+        val inA = entry(A, "t-a", "m-same")
+        val inB = entry(B, "t-b", "m-same")
+        insert(A, inA)
+        insert(B, inB)
+        expectEntry("find unter A", inA, find(A, context(A), "k1", "m-same"))
+        expectEntry("find unter B", inB, find(B, context(B), "k1", "m-same"))
+        expectNotFound("find unter A mit dem Kontext von B") {
+            unitOfWork.read(A) { tx -> vault.find(tx, A, context(B), "k1", bytes("m-same")) }
+        }
+    }
+
+    /**
+     * `addRef`, `release` und `reseal` unter A für einen Eintrag, den nur B trägt: wie nicht vorhanden, B unverändert.
+     */
+    private fun changesStayInTheTenant(subject: PseudonymVaultSubject) = with(subject) {
+        val inB = entry(B, "t-only-b", "m-b", refCount = 2)
+        insert(B, inB)
+        val ctx = listOf(context(A), context(B))
+        for (c in ctx) {
+            runCatching { unitOfWork.inTenant(A) { tx -> vault.addRef(tx, A, c, "t-only-b") } }
+            runCatching { unitOfWork.inTenant(A) { tx -> vault.release(tx, A, c, "t-only-b") } }
+            runCatching {
+                unitOfWork.inTenant(A) { tx ->
+                    vault.reseal(tx, A, c, "t-only-b", "vk-2", bytes("fremd"), listOf(VaultLookup("k9", bytes("m9"))))
+                }
+            }
+        }
+        expectEntry("get in B nach Änderungen unter A", inB, get(B, context(B), "t-only-b"))
+        expectEntry("find in B nach Änderungen unter A", inB, find(B, context(B), "k1", "m-b"))
+        oracle(get(A, context(A), "t-only-b") == null) { "ein Aufruf unter A legt einen Eintrag in A an" }
+    }
+
+    /** Dieselben Werte in A und B sind je Mandant einmal zulässig; das zweite Mal in A wird abgewiesen. */
+    private fun keysAreUniquePerTenant(subject: PseudonymVaultSubject) = with(subject) {
+        val inA = entry(A, "t1", "m1")
+        val inB = entry(B, "t1", "m1")
+        insert(A, inA)
+        insert(B, inB)
+        expectRejected("zweites insert mit gleichem Token in A", A) { v, tx -> v.insert(tx, A, entry(A, "t1", "m2")) }
+        expectRejected("zweites insert mit gleichem Suchschlüssel in A", A) {
+            v, tx -> v.insert(tx, A, entry(A, "t2", "m1"))
+        }
+        expectEntry("Eintrag in A", inA, get(A, context(A), "t1"))
+        expectEntry("Eintrag in B", inB, get(B, context(B), "t1"))
+    }
+
+    /** Einträge, Tokens und Suchschlüssel von A in mehreren Kontexten sind unter B nicht auffindbar. */
+    private fun entriesOfOneTenantAreNotFindableInTheOther(subject: PseudonymVaultSubject) = with(subject) {
+        val attributes = listOf("attr-1", "attr-2", "attr-3")
+        insert(A, *attributes.map { entry(A, "t-$it", "m-$it", attribute = it) }.toTypedArray())
+        insert(B, entry(B, "t-own", "m-own"))
+        for (attribute in attributes) {
+            for (c in listOf(context(A, attribute), context(B, attribute))) {
+                expectNone("get unter B von t-$attribute", B, c, "t-$attribute")
+                expectNotFound("find unter B von m-$attribute") {
+                    unitOfWork.read(B) { tx -> vault.find(tx, B, c, "k1", bytes("m-$attribute")) }
+                }
+            }
+        }
+        oracle(get(B, context(B), "t-own") != null) { "der eigene Eintrag von B ist nicht auffindbar" }
+    }
+}

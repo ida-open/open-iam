@@ -1,0 +1,185 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.PseudonymizationRunKind
+import io.github.pt9912.openiam.blf.api.PseudonymizationRunPort
+import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
+import io.github.pt9912.openiam.blf.api.PseudonymizationRunView
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Instant
+import java.util.UUID
+
+/** Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Läufe und Principals. */
+interface PseudonymizationRunFixture {
+    /** Legt den Lauf [run] im Mandanten [tenantId] an, wie ihn der Worker in `blf-security` führt. */
+    fun seed(tenantId: TenantId, run: PseudonymizationRunView)
+
+    /** Ein Principal des Mandanten mit den Berechtigungen [permissions] (SPEC-484 Nr. 3). */
+    fun principal(tenantId: TenantId, principalId: String, permissions: Set<String>): SecurityContext
+}
+
+/** Aufbau der Szenarien von `PseudonymizationRunPort`: der Driving Port und die Fixture dahinter. */
+class PseudonymizationRunSubject(val port: PseudonymizationRunPort, val fixture: PseudonymizationRunFixture)
+
+/**
+ * Szenarien des Driving Ports `PseudonymizationRunPort` (SPEC-484 Nr. 3 bis Nr. 5) nach `PSEUDO-E2E-009` (SPEC-242),
+ * soweit sie am Port sichtbar sind; `portId` [PORT_ID].
+ */
+object PseudonymizationRunScenarios {
+    const val PORT_ID = "pseudonymization-run"
+    private const val READ = "pseudonymization.run.read"
+    private const val RESUME = "pseudonymization.run.resume"
+    private const val MAX_LIMIT = 1000
+    private const val DEFAULT_LIMIT = 100
+    private val started = Instant.parse("2030-01-01T00:00:00Z")
+    private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> PseudonymizationRunSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, scenarios)
+
+    private val scenarios = listOf(
+        ContractCase("PSEUDO-E2E-009.1", SEEN, ::listsRunsAscendingInPages),
+        ContractCase("PSEUDO-E2E-009.2", SEEN, ::limitsThePage),
+        ContractCase("PSEUDO-E2E-009.3", SEEN, ::checksThePermissionFirst),
+        ContractCase("PSEUDO-E2E-009.4", SEEN, ::resumesAQuarantinedRun),
+        ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
+    )
+
+    private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
+        PseudonymizationRunView(
+            UUID(0L, number), PseudonymizationRunKind.REKEY_VAULT, "contract-type", "attr-$number", seal, status,
+            10 * number, 501, started,
+        )
+
+    private fun PseudonymizationRunSubject.reader(tenantId: TenantId = A) =
+        fixture.principal(tenantId, "reader", setOf(READ))
+
+    private fun PseudonymizationRunSubject.seed(tenantId: TenantId, vararg runs: PseudonymizationRunView) =
+        runs.forEach { fixture.seed(tenantId, it) }
+
+    private fun PseudonymizationRunSubject.pages(
+        context: SecurityContext,
+        limit: Int?,
+    ): List<List<PseudonymizationRunView>> {
+        val pages = ArrayList<List<PseudonymizationRunView>>()
+        var cursor: String? = null
+        do {
+            val page = port.list(context, cursor, limit)
+            pages += page.items
+            cursor = page.nextCursor
+            oracle(pages.size <= MAX_LIMIT) { "die Seiten von list enden nicht" }
+        } while (cursor != null)
+        return pages
+    }
+
+    /** `list` aufsteigend nach `runId`, Seiten mit `nextCursor` allein, solange ein weiterer folgt; `read` je Lauf. */
+    private fun listsRunsAscendingInPages(subject: PseudonymizationRunSubject) = with(subject) {
+        val runs = listOf(
+            run(1, PseudonymizationRunStatus.COMPLETED), run(2, PseudonymizationRunStatus.RUNNING),
+            run(3, PseudonymizationRunStatus.PENDING),
+        )
+        seed(A, runs[2], runs[0], runs[1])
+        seed(B, run(4, PseudonymizationRunStatus.PENDING))
+        val context = reader()
+        oracle(pages(context, 2) == listOf(runs.take(2), runs.drop(2))) {
+            "list mit limit 2 bildet nicht die Seiten [1, 2] und [3]"
+        }
+        oracle(pages(context, 3) == listOf(runs)) {
+            "list mit limit gleich der Zahl der Läufe bildet nicht genau eine Seite"
+        }
+        oracle(pages(context, null) == listOf(runs)) { "list ohne limit nennt nicht alle Läufe von A" }
+        runs.forEach { oracle(port.read(context, it.runId) == it) { "read von ${it.runId} weicht von list ab" } }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "read einer unbekannten runId") { port.read(context, UUID(0L, 77L)) }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "read der runId von B unter A") { port.read(context, UUID(0L, 4L)) }
+    }
+
+    /** `limit` nach SPEC-288: 1 und 1000 gelten, 0 und 1001 sind `SCHEMA_VALIDATION_FAILED`. */
+    private fun limitsThePage(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, run(1, PseudonymizationRunStatus.COMPLETED), run(2, PseudonymizationRunStatus.PENDING))
+        val context = reader()
+        oracle(pages(context, 1).map { it.size } == listOf(1, 1)) {
+            "list mit limit 1 bildet nicht zwei Seiten zu einem Lauf"
+        }
+        oracle(pages(context, MAX_LIMIT).single().size == 2) { "list mit limit $MAX_LIMIT weist ab oder verkürzt" }
+        for (limit in listOf(0, MAX_LIMIT + 1, -1)) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list mit limit $limit") { port.list(context, null, limit) }
+        }
+        (3L..DEFAULT_LIMIT + 1L).forEach { seed(A, run(it, PseudonymizationRunStatus.PENDING)) }
+        oracle(pages(context, null).map { it.size } == listOf(DEFAULT_LIMIT, 1)) {
+            "list ohne limit bildet nicht die Seiten zu 100 und 1 Lauf (Voreinstellung 100, SPEC-288)"
+        }
+    }
+
+    /** Berechtigung vor Lauf vor Zustand: ohne Berechtigung `ACCESS_DENIED`, auch für einen unbekannten Lauf. */
+    private fun checksThePermissionFirst(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, run(1, PseudonymizationRunStatus.QUARANTINED))
+        val outsider = fixture.principal(A, "outsider", emptySet())
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME))
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Berechtigung") { port.list(outsider, null, null) }
+        expectCode(ErrorCode.ACCESS_DENIED, "read ohne Berechtigung") { port.read(outsider, UUID(0L, 1L)) }
+        expectCode(ErrorCode.ACCESS_DENIED, "read mit der Berechtigung zum Fortsetzen") {
+            port.read(resumer, UUID(0L, 1L))
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "resume ohne Berechtigung") { port.resume(outsider, UUID(0L, 1L), "cmd-1") }
+        expectCode(ErrorCode.ACCESS_DENIED, "resume eines unbekannten Laufs ohne Berechtigung") {
+            port.resume(outsider, UUID(0L, 77L), "cmd-2")
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "resume mit der Berechtigung zum Lesen") {
+            port.resume(reader(), UUID(0L, 1L), "cmd-3")
+        }
+        oracle(port.read(reader(), UUID(0L, 1L)).status == PseudonymizationRunStatus.QUARANTINED) {
+            "ein abgewiesenes resume ändert den Lauf"
+        }
+    }
+
+    /** `resume` setzt `QUARANTINED` auf `PENDING` und lässt `processed`; jeder andere Zustand ist ungültig. */
+    private fun resumesAQuarantinedRun(subject: PseudonymizationRunSubject) = with(subject) {
+        val quarantined = run(1, PseudonymizationRunStatus.QUARANTINED)
+        seed(
+            A, quarantined, run(2, PseudonymizationRunStatus.RUNNING), run(3, PseudonymizationRunStatus.COMPLETED),
+            run(4, PseudonymizationRunStatus.PENDING),
+        )
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        port.resume(resumer, quarantined.runId, "cmd-1")
+        val after = port.read(resumer, quarantined.runId)
+        oracle(after == quarantined.copy(status = PseudonymizationRunStatus.PENDING)) {
+            "der fortgesetzte Lauf ist nicht der Lauf mit Zustand PENDING und unverändertem Fortschritt: $after"
+        }
+        expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume eines Laufs in PENDING") {
+            port.resume(resumer, quarantined.runId, "cmd-2")
+        }
+        for (number in listOf(2L, 3L, 4L)) {
+            expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume des Laufs $number") {
+                port.resume(resumer, UUID(0L, number), "cmd-$number")
+            }
+        }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "resume eines unbekannten Laufs") {
+            port.resume(resumer, UUID(0L, 77L), "cmd-9")
+        }
+        fixture.seed(B, run(5, PseudonymizationRunStatus.QUARANTINED))
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "resume der runId von B unter A") {
+            port.resume(resumer, UUID(0L, 5L), "cmd-10")
+        }
+    }
+
+    /** Dieselbe `commandId` mit gleichem Inhalt liefert das Ergebnis, mit anderem `COMMAND_ID_CONFLICT` (SPEC-443). */
+    private fun repeatsResumeByCommandId(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, run(1, PseudonymizationRunStatus.QUARANTINED), run(2, PseudonymizationRunStatus.QUARANTINED))
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        port.resume(resumer, UUID(0L, 1L), "same.id")
+        port.resume(resumer, UUID(0L, 1L), "same.id")
+        oracle(port.read(resumer, UUID(0L, 1L)).status == PseudonymizationRunStatus.PENDING) {
+            "die Wiederholung von resume ändert den Lauf"
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit derselben commandId für einen anderen Lauf") {
+            port.resume(resumer, UUID(0L, 2L), "same.id")
+        }
+        oracle(port.read(resumer, UUID(0L, 2L)).status == PseudonymizationRunStatus.QUARANTINED) {
+            "resume mit COMMAND_ID_CONFLICT ändert den Lauf"
+        }
+    }
+}

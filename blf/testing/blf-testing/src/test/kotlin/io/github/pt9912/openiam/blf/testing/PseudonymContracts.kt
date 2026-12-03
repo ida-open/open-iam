@@ -1,0 +1,65 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
+import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymVault
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymizationRuns
+import io.github.pt9912.openiam.blf.testing.memory.MemoryReidentification
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.PseudonymDefect
+
+/** Die Einstiege der Ports von Pseudonymisierung und Ablage gegen die Testdoubles; je Fall ein frischer Aufbau. */
+internal object PseudonymContracts {
+    private const val ADAPTER = MemoryContracts.ADAPTER
+
+    private fun vault(defect: PseudonymDefect?, timing: ContractTiming): PseudonymVaultSubject {
+        val database = MemoryDatabase(null, lockTimeoutMillis = timing.deadline.toMillis())
+        return PseudonymVaultSubject(MemoryUnitOfWork(database), MemoryPseudonymVault(defect))
+    }
+
+    /** `portId` und der Einstieg des Ports gegen das Testdouble. */
+    val ports: Map<String, (PseudonymDefect?, ContractTiming) -> ContractReport> = linkedMapOf(
+        PseudonymKeyContract.PORT_ID to { defect, _ ->
+            PseudonymKeyContract.run(ADAPTER) { MemoryPseudonymKeys(defect).let { PseudonymKeySubject(it, it) } }
+        },
+        PseudonymVaultContract.PORT_ID to { defect, timing ->
+            PseudonymVaultContract.run(ADAPTER) { vault(defect, timing) }
+        },
+        LookupKeyContract.PORT_ID to { defect, _ ->
+            LookupKeyContract.run(ADAPTER) { MemoryLookupKeys(defect).let { LookupKeySubject(it, it) } }
+        },
+        DeletionLogContract.PORT_ID to { defect, _ ->
+            DeletionLogContract.run(ADAPTER) { MemoryDeletionLog(defect).let { DeletionLogSubject(it, it) } }
+        },
+        MarkArchiveContract.PORT_ID to { defect, _ ->
+            MarkArchiveContract.run(ADAPTER) { MemoryMarkArchive(defect).let { MarkArchiveSubject(it, it) } }
+        },
+        ReidentificationScenarios.PORT_ID to { defect, _ ->
+            ReidentificationScenarios.run(ADAPTER) {
+                MemoryReidentification(defect).let { ReidentificationSubject(it, it) }
+            }
+        },
+        PseudonymizationRunScenarios.PORT_ID to { defect, _ ->
+            PseudonymizationRunScenarios.run(ADAPTER) {
+                MemoryPseudonymizationRuns(defect).let { PseudonymizationRunSubject(it, it) }
+            }
+        },
+    )
+
+    /** Die Fixture-Kennungen je Port, die dieses Testkit für die Ports von Pseudonymisierung und Ablage führt. */
+    val expectedFixtures: Map<String, List<String>> = linkedMapOf(
+        "pseudonym-key" to listOf("PKP-CT-01", "PKP-CT-02", "PKP-CT-03", "PKP-CT-04", "ISO-01"),
+        "pseudonym-vault" to listOf(
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05",
+            "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
+        ),
+        "lookup-key" to listOf("LKP-CT-01", "LKP-CT-02", "LKP-CT-03", "ISO-01"),
+        "deletion-log-archive" to listOf("DLA-CT-01", "DLA-CT-02", "ISO-01", "ISO-04", "ISO-06"),
+        "durable-mark-archive" to listOf("DMA-CT-01", "DMA-CT-02", "DMA-CT-03", "ISO-01", "ISO-03", "ISO-04"),
+        "reidentification" to (1..11).map { "PSEUDO-E2E-006.$it" },
+        "pseudonymization-run" to (1..5).map { "PSEUDO-E2E-009.$it" },
+    )
+}

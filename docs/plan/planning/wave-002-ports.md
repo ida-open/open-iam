@@ -103,7 +103,7 @@ vergessen wird.
 | [slice-135](in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) | Persistenz-Ports vollständig: `CounterStore`, `AuditChainStore`, `CommandStore`, Rest der Signaturen | [LH-FA-10](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-136](open/slice-136-audit-und-aussteller-ports.md) | Ports des Audits und der Aussteller: Lesen, Prüfen, Aufbewahren, Schlüsselbestand | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-137](done/slice-137-policy-ports-und-systemrollen.md) | Ports der Policy: `PolicyQueryPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
-| [slice-138](in-progress/slice-138-pseudonymisierung-und-ablage-ports.md) | Ports der Pseudonymisierung und der Ablage außerhalb der Datenhaltung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-138](done/slice-138-pseudonymisierung-und-ablage-ports.md) | Ports der Pseudonymisierung und der Ablage außerhalb der Datenhaltung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-139](in-progress/slice-139-prozess-messaging-und-observability-ports.md) | Ports von Prozess, Messaging und Observability | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-140](open/slice-140-einstiegs-ports-des-kerns.md) | Einstiegs-Ports des Kerns: `BusinessLogicRuntime`, `FrameworkLifecycle`, Katalog, Neuberechnung | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-141](done/slice-141-iam-ports-fuer-ziele-und-quellen.md) | IAM-Ports für Ziele und Quellen, gebaut: `TargetReferences`, `TargetReferencePort`, `FieldKey`, `FieldFlowDirectory`, vier `ErrorCode`; `IdentitySource` und vier `SOURCE_*`-Codes liegen in `slice-142`, `TGT-CT`/`REF-CT`/`SRC-CT` in `slice-152`, die Angleichung von `ProvisioningTarget` in den Zeilen `wave-005-iam`, `wave-006-adapter` der Roadmap | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
@@ -119,7 +119,10 @@ vergessen wird.
 | [slice-151](open/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md) | `RecordStore` und Mandantensatz: Rest der Signaturen, Fälle `PERS-CT-09`, `-10`, `-14` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-152](open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md) | IAM-Vertragsfälle `TGT-CT`, `REF-CT`, `SRC-CT` und ihre Doubles in `open-iam-testing` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
 | [slice-162](open/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) | `PolicyQueryPort`: `checkModel`, `simulate`, `limits`, `path[]` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
-| [slice-163](open/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-163](open/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+| [slice-165](open/slice-165-signaturen-von-tresor-und-schluesselsatz-der-pseudonymisierung.md) | Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-166](open/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-167](open/slice-167-faelle-der-fehlercodes-und-der-command-id-der-pseudonymisierung.md) | Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -146,8 +149,10 @@ nicht), `slice-144` geht
 `slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis `slice-151` (Rest von `slice-135`,
 `Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
-nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-147`
-folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
+nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
+bis `slice-167` (Lücken und Fälle aus `slice-138`; `slice-165` und `slice-166` starten erst, wenn die Spezifikation
+die Lücken geschlossen hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt;
+`slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
@@ -176,6 +181,8 @@ der Closure-Trigger unerreichbar wird.
 - Die Regelsprache, die Neuberechnung und die Policy mit ihrer Zuteilung — `wave-004-kern`
   (darunter `slice-073`, der `wave-004-kern` zugeordnet ist).
 - Die Werte und Typen der Datenhaltung (`slice-059`) und die Schemaressource (`slice-053`) — `wave-003-persistenz`.
+- Die Szenarien der Rückführung und der Läufe, die den Kern brauchen (Ereignisse, Scanner, 501 Objekte, `REKEY_VAULT`,
+  `SEC-24`; `slice-168`) — `wave-004-kern`.
 - Die Log-Operation von `ObservabilityPort` (`slice-063`) — sie startet erst nach `done/` dieser Welle.
 - Die IAM-Module selbst — `wave-005-iam`; hier allein ihre Ports.
 - Das Annehmen der `Proposed`-ADRs — eine Entscheidung des Menschen, kein Teil dieser Welle; die Welle baut, ohne sie
