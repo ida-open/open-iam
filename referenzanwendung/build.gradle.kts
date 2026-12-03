@@ -57,8 +57,8 @@ for ((taskName, spec) in keycloakTests) tasks.register<Test>(taskName) {
     classpath = durchstich.runtimeClasspath
     useJUnitPlatform { includeTags(spec.first) }
     val names = listOf(
-        "openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.caFile", "openiam.keycloak.composeProject",
-        "openiam.keycloak.composeFiles",
+        "openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.caFile", "openiam.keycloak.secretFile",
+        "openiam.keycloak.composeProject", "openiam.keycloak.composeFiles",
     )
     for (name in names) {
         val value = providers.gradleProperty(name).orElse("")

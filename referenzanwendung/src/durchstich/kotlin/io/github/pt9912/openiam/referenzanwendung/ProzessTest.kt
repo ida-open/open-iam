@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -18,7 +19,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
-import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.AfterAll
@@ -48,15 +48,16 @@ class ProzessTest {
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
 
-    /** Ziel, das kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
-    private val unused = KeycloakTarget({ _ -> error("nicht aufgerufen") })
+    /** Provider, den kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
+    private val unused = SecretProvider { _ -> error("nicht aufgerufen") }
 
     private val mandanten = Mandanten(24)
 
     private fun app(participant: DesiredStateParticipant? = null) = Basiskomposition(
         connections,
         clock = clock,
-        targets = mandanten.all.map { Basiskomposition.keycloak(it, Endpoint("https", "ziel.invalid", 443), unused) },
+        secrets = unused,
+        targets = mandanten.all.map { Basiskomposition.keycloak(it, Endpoint("https", "ziel.invalid", 443)) },
         assignmentParticipant = participant,
         allowlist = freigabe.allowlist,
     )

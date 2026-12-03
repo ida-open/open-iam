@@ -21,6 +21,7 @@ enum class ErrorCode {
     RULE_SNAPSHOT_UNAVAILABLE,
     EVALUATION_ERROR,
     PROCESS_DEFINITION_INVALID,
+    PORT_NOT_CONFIGURED,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

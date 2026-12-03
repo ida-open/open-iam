@@ -5,8 +5,6 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.SecretProvider
-import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -21,7 +19,6 @@ import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
-import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
@@ -39,6 +36,7 @@ import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
@@ -85,21 +83,24 @@ class KeycloakDurchstichTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
 
-    private val secrets = SecretProvider { ref ->
-        check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
-        SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
-    }
+    /** Datei des Laufs mit `clientId` und `clientSecret`, vom Skript des Laufs abgelegt (SPEC-187 Nr. 13 e)). */
+    private val secrets = DateiSecretProvider(
+        mapOf(
+            Basiskomposition.KEYCLOAK_SECRET to
+                SecretFile(Path.of(property("openiam.keycloak.secretFile")), SecretKind.CLIENT_CREDENTIALS),
+        ),
+    )
+
     /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
-    private val connector = KeycloakTarget(secrets, anchors, timeouts)
     private val mandanten = Mandanten(24)
 
     /** Mandanten, deren Ziel der zweite Realm der Instanz ist: sein User Profile deklariert `openiam_owner` nicht. */
     private val ohneKennzeichen = Mandanten(2)
     private val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
-    private val bindings = mandanten.all.associateWith { Basiskomposition.keycloak(it, endpoint, connector) } +
-        ohneKennzeichen.all.associateWith {
-            Basiskomposition.keycloak(it, endpoint, connector).let { binding ->
+    private val targets = mandanten.all.map { Basiskomposition.keycloak(it, endpoint, anchors, timeouts) } +
+        ohneKennzeichen.all.map {
+            Basiskomposition.keycloak(it, endpoint, anchors, timeouts).mit { binding ->
                 binding.copy(mapping = binding.mapping.copy(scope = mapOf("realm" to listOf(REALM_OHNE_KENNZEICHEN))))
             }
         }
@@ -112,7 +113,8 @@ class KeycloakDurchstichTest {
     private val app = Basiskomposition(
         connections,
         clock = clock,
-        targets = bindings.values.toList(),
+        secrets = secrets,
+        targets = targets,
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -496,7 +498,9 @@ class KeycloakDurchstichTest {
 
             override fun recordCreation(proof: CreationProof) = Unit
         }
-        val target = bindings.getValue(scene.tenant).ref()
+        val binding = app.targetBindings.single { it.tenantId == scene.tenant }
+        val connector = binding.target
+        val target = binding.ref()
         val again = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired.copy(externalId = order.externalId))
         repeat(2) { assertEquals(ProvisioningResult.Outcome.ACCEPTED, connector.apply(again, session).outcome) }
         val create = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired)

@@ -10,6 +10,9 @@ import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -48,14 +51,17 @@ import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
+import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
@@ -70,7 +76,10 @@ import java.util.UUID
  * und Prozesse stehen in den Regelpaketen [anzeigename] und [anzeigenameMitRolle]. Jede Instanz ist ein Replikat: Ihre
  * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
- * Ein Ziel in [targets] gilt allein in dem Mandanten, den seine Bindung nennt (SPEC-453 Nr. 1).
+ * Ein Ziel in [targets] gilt allein in dem Mandanten, den seine Bindung nennt (SPEC-453 Nr. 1). Die Komposition nimmt
+ * den `SecretProvider` [secrets] an und reicht ihn an die Connectoren der Ziele; nennt ein Ziel eine Referenz und ist
+ * kein Provider angebunden oder kennt der [DateiSecretProvider] sie nicht, endet der Bau mit `PORT_NOT_CONFIGURED`
+ * (SPEC-095 f) (2), SPEC-187 Nr. 13), bevor die Datenhaltung berührt ist; [targetBindings] führt die gebundenen Ziele.
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
@@ -85,13 +94,15 @@ class Basiskomposition(
     furtherParticipants: List<MutationParticipant> = emptyList(),
     claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
     leaseDuration: Duration = RecalculationRunner.ORDER_LEASE_DURATION,
-    targets: List<ProvisioningTargetBinding> = emptyList(),
+    secrets: SecretProvider? = null,
+    targets: List<ZielKonfiguration> = emptyList(),
     assignmentParticipant: DesiredStateParticipant? = null,
     installationId: String = INSTALLATION_ID,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
 ) : AutoCloseable {
+    val targetBindings: List<ProvisioningTargetBinding> = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -107,7 +118,7 @@ class Basiskomposition(
     private val stands = RuleStands(catalog)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targets, clock, audit)
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, audit)
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(objectStore, relations, records, outbox, audit, assignmentParticipant ?: desiredState, clock)
@@ -149,7 +160,7 @@ class Basiskomposition(
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
-    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, objectStore, relations, targets, clock, audit)
+    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit)
 
     /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)
@@ -201,45 +212,77 @@ class Basiskomposition(
         /**
          * Ziel `keycloak` der Referenzanwendung im Mandanten [tenantId]: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
          * allein mit Zuordnung (`ENTITLED`), Positivliste die Realm-Rolle `viewer`, die Client-Rolle `reader` des Clients
-         * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz; die
-         * Zeitgrenzen des Schreibbudgets sind die des Connectors. Die Voreinstellung von [secret] und die feste `targetId`
+         * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz [secret]; den Wert
+         * liefert der `SecretProvider` der Komposition, mit dem [binden] den [KeycloakTarget] baut. Vertrauensanker,
+         * Zeitgrenzen und Rückrufprüfung gehen an den Connector; das Schreibbudget der Provisionierung übernimmt
+         * [timeouts]. Die Voreinstellung von [secret] und die feste `targetId`
          * gelten nur für Fälle mit einem Mandanten je Installation: In einer Installation ist dieselbe Referenz in zwei
          * Mandanten (SPEC-357 Nr. 2 a)) und eine doppelte `targetId` (SPEC-453 Nr. 2) ungültig; keine Prüfung hält es.
          */
         fun keycloak(
             tenantId: TenantId,
             endpoint: Endpoint,
-            target: KeycloakTarget,
+            trustAnchors: KeyStore? = null,
+            timeouts: TargetTimeouts = TargetTimeouts(),
             secret: SecretRef = KEYCLOAK_SECRET,
-        ) = ProvisioningTargetBinding(
-            tenantId = tenantId,
-            targetId = "keycloak-ziel",
-            mappingVersion = 1,
-            mapping = TargetMapping(
-                scope = mapOf("realm" to listOf("openiam-ziel")),
-                objects = listOf(
-                    ObjectMapping(
-                        "identity",
-                        "user",
-                        AccountRule(AccountRule.Mode.ENTITLED),
-                        Correlation("username", "email"),
-                        ownershipMarker = OWNERSHIP_MARKER,
+            revocation: RevocationCheck = RevocationCheck.REQUIRE,
+        ) = ZielKonfiguration(listOf(secret)) { secrets ->
+            keycloakBinding(tenantId, endpoint, secret, KeycloakTarget(secrets, trustAnchors, timeouts, revocation))
+        }
+
+        /**
+         * Bindet die Konfigurationen [targets] an den Provider [secrets]. Nennt eine Konfiguration eine Referenz und ist
+         * [secrets] null, oder kennt ein [DateiSecretProvider] sie nicht, ist es `PORT_NOT_CONFIGURED`.
+         */
+        fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> {
+            targets.forEach { requireProvider(it, secrets) }
+            return targets.map { it.bind(secrets ?: NO_SECRETS) }
+        }
+
+        private fun requireProvider(target: ZielKonfiguration, secrets: SecretProvider?) {
+            val missing = when {
+                target.secretRefs.isEmpty() -> null
+                secrets == null -> target.secretRefs.first()
+                secrets is DateiSecretProvider -> target.secretRefs.firstOrNull { !secrets.knows(it) }
+                else -> null
+            }
+            if (missing != null) {
+                throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Referenz ${missing.scope}/${missing.name} ohne Provider")
+            }
+        }
+
+        private val NO_SECRETS = SecretProvider { error("kein SecretProvider angebunden") }
+
+        private fun keycloakBinding(tenantId: TenantId, endpoint: Endpoint, secret: SecretRef, target: KeycloakTarget) =
+            ProvisioningTargetBinding(
+                tenantId = tenantId,
+                targetId = "keycloak-ziel",
+                mappingVersion = 1,
+                mapping = TargetMapping(
+                    scope = mapOf("realm" to listOf("openiam-ziel")),
+                    objects = listOf(
+                        ObjectMapping(
+                            "identity",
+                            "user",
+                            AccountRule(AccountRule.Mode.ENTITLED),
+                            Correlation("username", "email"),
+                            ownershipMarker = OWNERSHIP_MARKER,
+                        ),
+                    ),
+                    entitlements = listOf(
+                        EntitlementGrants(REPORTS_READ, listOf(TargetGrant("REALM_ROLE", "viewer"))),
+                        EntitlementGrants(REPORTS_TEAM, listOf(TargetGrant("CLIENT_ROLE", "reader", "reports-app"), TargetGrant("GROUP", "/berichte"))),
+                    ),
+                    positiveList = listOf(
+                        TargetGrant("REALM_ROLE", "viewer"),
+                        TargetGrant("CLIENT_ROLE", "reader", "reports-app"),
+                        TargetGrant("GROUP", "/berichte"),
                     ),
                 ),
-                entitlements = listOf(
-                    EntitlementGrants(REPORTS_READ, listOf(TargetGrant("REALM_ROLE", "viewer"))),
-                    EntitlementGrants(REPORTS_TEAM, listOf(TargetGrant("CLIENT_ROLE", "reader", "reports-app"), TargetGrant("GROUP", "/berichte"))),
-                ),
-                positiveList = listOf(
-                    TargetGrant("REALM_ROLE", "viewer"),
-                    TargetGrant("CLIENT_ROLE", "reader", "reports-app"),
-                    TargetGrant("GROUP", "/berichte"),
-                ),
-            ),
-            access = TargetAccess("keycloak-ziel", listOf(endpoint), listOf(secret)),
-            target = target,
-            timeouts = target.timeouts,
-        )
+                access = TargetAccess("keycloak-ziel", listOf(endpoint), listOf(secret)),
+                target = target,
+                timeouts = target.timeouts,
+            )
 
         /** Referenz der Zugangsdaten des Ziels `keycloak`; den Wert liefert der `SecretProvider` der Anwendung. */
         val KEYCLOAK_SECRET = SecretRef("referenzanwendung", "keycloak-ziel")

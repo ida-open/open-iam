@@ -5,8 +5,6 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
-import io.github.pt9912.openiam.blf.api.SecretProvider
-import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -18,7 +16,6 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
-import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,6 +28,7 @@ import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.nio.file.Path
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.sql.DriverManager
@@ -79,20 +77,25 @@ class GanzerWegTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val freigabe = Freigabe()
-    private val secrets = SecretProvider { ref ->
-        check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
-        SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
-    }
+    /** Datei des Laufs mit `clientId` und `clientSecret`, vom Skript des Laufs abgelegt (SPEC-187 Nr. 13 e)). */
+    private val secrets = DateiSecretProvider(
+        mapOf(
+            Basiskomposition.KEYCLOAK_SECRET to
+                SecretFile(Path.of(property("openiam.keycloak.secretFile")), SecretKind.CLIENT_CREDENTIALS),
+        ),
+    )
     /** Zeitgrenze je Aufruf 5 s; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
     private val app = Basiskomposition(
         connections,
+        secrets = secrets,
         targets = listOf(
             Basiskomposition.keycloak(
                 tenant,
                 Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port),
-                KeycloakTarget(secrets, anchors, timeouts),
+                anchors,
+                timeouts,
             ),
         ),
         allowlist = freigabe.allowlist,

@@ -4,10 +4,12 @@
 # Aufruf: durchstich-keycloak.sh [keycloak|ganzer-weg] — `keycloak` (Vorgabe) faehrt die Tests der Provisionierung (Tag
 # keycloak), `ganzer-weg` den ganzen Weg der Referenzanwendung (Tag ganzer-weg); das Argument geht an gradle.sh.
 # Zusage: Projektname je Lauf (openiam-keycloak-<pid>-<zufall>), Ports vom Host vergeben; zwei Klone stoeren einander
-# nicht. Je Lauf entstehen das Client-Geheimnis der technischen Identitaet, das Kennwort des Keystores und ein
-# selbstsigniertes Zertifikat fuer 127.0.0.1 (keytool aus dem Keycloak-Image); keines davon liegt im Repo, der Test erhaelt
-# Geheimnis und Zertifikat aus der Umgebung (ADR-0063 Nr. 4). Die Umgebung wird beim Ende entfernt, auch nach einem Fehler,
-# samt Volume und Zertifikat. Exit-Code ist der von gradle.sh.
+# nicht. Je Lauf entstehen das Client-Geheimnis der technischen Identitaet, die Datei mit seinen Zugangsdaten (Art
+# CLIENT_CREDENTIALS), das Kennwort des Keystores und ein selbstsigniertes Zertifikat fuer 127.0.0.1 (keytool aus dem
+# Keycloak-Image); keines davon liegt im Repo, der Test erhaelt Geheimnis, Datei und Zertifikat aus der Umgebung
+# (ADR-0063 Nr. 4). Den SecretProvider der Komposition speist die Datei, das Geheimnis allein die Kontrolle des Tests.
+# Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume, Datei und Zertifikat. Exit-Code ist der
+# von gradle.sh.
 # Kopplung: Im Aufruf `keycloak` haelt ein Test den Dienst keycloak dieses Projekts mit `docker compose pause` an und setzt
 # ihn fort; Projekt und Compose-Dateien bekommt er ueber gradle.sh. Im Aufruf `ganzer-weg` haelt kein Test Keycloak an. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
 # lokal, holt Compose es beim Start.
@@ -50,6 +52,14 @@ OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD="$(random)"
 OPENIAM_KEYCLOAK_TLS_DIR="$tls"
 export OPENIAM_KEYCLOAK_CLIENT_SECRET OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD OPENIAM_KEYCLOAK_TLS_DIR
 
+# Datei des Betriebs fuer den SecretProvider der Referenzanwendung (ADR-0037 Nr. 9): ein JSON-Objekt der Art
+# CLIENT_CREDENTIALS, nur fuer den Besitzer lesbar, im Verzeichnis des Laufs.
+secret_file="$tls/keycloak-zugang.json"
+(
+	umask 077
+	printf '{"clientId":"openiam-provisioning","clientSecret":"%s"}' "$OPENIAM_KEYCLOAK_CLIENT_SECRET" >"$secret_file"
+)
+
 keytool=("${compose[@]}" run --rm --no-deps --user "$(id -u):$(id -g)" -v "$tls:/tls" --entrypoint keytool keycloak)
 "${keytool[@]}" -genkeypair -alias keycloak -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -dname CN=localhost \
 	-ext SAN=ip:127.0.0.1,dns:localhost -validity 1 -storetype PKCS12 -keystore /tls/server.p12 \
@@ -67,6 +77,7 @@ keycloak="$("${compose[@]}" port keycloak 8443)"
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$postgres/durchstich?user=postgres" \
 	OPENIAM_KEYCLOAK_URL="https://$keycloak" \
 	OPENIAM_KEYCLOAK_CA_FILE="$tls/server.pem" \
+	OPENIAM_KEYCLOAK_SECRET_FILE="$secret_file" \
 	OPENIAM_KEYCLOAK_COMPOSE_PROJECT="$project" \
 	OPENIAM_KEYCLOAK_COMPOSE_FILES="$base:$extra" \
 	bash "$root/tools/repo/gradle.sh" "$aufruf"

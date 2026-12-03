@@ -13,7 +13,8 @@
 # keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL (https, Zertifikat in OPENIAM_KEYCLOAK_CA_FILE);
 # Compose-Projekt und -Dateien, deren Keycloak der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und
 # OPENIAM_KEYCLOAK_COMPOSE_FILES. Das Client-Geheimnis OPENIAM_KEYCLOAK_CLIENT_SECRET erreicht den Test allein ueber die
-# Umgebung, nie als Argument. tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
+# Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
+# Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
@@ -121,13 +122,14 @@ keycloak | ganzer-weg)
 	task=keycloakTest
 	[ "$command" = keycloak ] || task=ganzerWegTest
 	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_CA_FILE OPENIAM_KEYCLOAK_CLIENT_SECRET \
-		OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILES; do
+		OPENIAM_KEYCLOAK_SECRET_FILE OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILES; do
 		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak oder make durchstich-ganzer-weg"
 	done
 	args+=(--offline --dependency-verification strict ":referenzanwendung:$task"
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL"
 		"-Popeniam.keycloak.url=$OPENIAM_KEYCLOAK_URL"
 		"-Popeniam.keycloak.caFile=$OPENIAM_KEYCLOAK_CA_FILE"
+		"-Popeniam.keycloak.secretFile=$OPENIAM_KEYCLOAK_SECRET_FILE"
 		"-Popeniam.keycloak.composeProject=$OPENIAM_KEYCLOAK_COMPOSE_PROJECT"
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
