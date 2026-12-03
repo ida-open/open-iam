@@ -5,7 +5,12 @@ import java.time.Instant
 /** Ergebnis einer Übergabe: der entgegengenommene Stand mit seiner `sequence` (SPEC-041 g) (1)). */
 data class SubmitResult(val stand: RuleStand)
 
-/** Unterschrift einer Rolle (SPEC-041): `signedAt` in der Form nach SPEC-268, `signature` Base64 (SPEC-463 Nr. 6 c)). */
+/**
+ * Unterschrift einer Rolle (SPEC-041): `signedAt` in der Form nach SPEC-268. [signature] ist Base64 mit Auffüllzeichen
+ * nach RFC 4648 Abschnitt 4 (Standard-Alphabet, ohne Zeilenumbrüche), kanonisch: der Wert gleicht dem erneut kodierten
+ * dekodierten Wert (SPEC-463 Nr. 6 c)). Die Prüfung behandelt eine andere Form, die ein Dekoder annimmt, als ungültige
+ * Unterschrift.
+ */
 data class PackageSignature(val keyId: String, val signedAt: String, val signature: String)
 
 /**
@@ -28,8 +33,10 @@ data class PackageApproval(
 enum class KeyAlgorithm { ED25519, ECDSA_P256 }
 
 /**
- * Eintrag der Allowlist der Freigeber-Schlüssel (SPEC-336 Nr. 1): [publicKey] ist DER `SubjectPublicKeyInfo` in Base64,
- * ein Eintrag ohne [principal] trägt keine Unterschrift (SPEC-041 c)).
+ * Eintrag der Allowlist der Freigeber-Schlüssel (SPEC-336 Nr. 1): [publicKey] ist DER `SubjectPublicKeyInfo` in Base64
+ * mit Auffüllzeichen nach RFC 4648 Abschnitt 4 (Standard-Alphabet, ohne Zeilenumbrüche), kanonisch: der Wert gleicht
+ * dem erneut kodierten dekodierten Wert (SPEC-336 Nr. 1, SPEC-463 Nr. 6 c)). Die Prüfung einer Unterschrift behandelt
+ * einen anders kodierten Schlüssel als ungültige Unterschrift. Ein Eintrag ohne [principal] trägt keine Unterschrift (SPEC-041 c)).
  */
 data class AllowlistEntry(
     val keyId: String,
