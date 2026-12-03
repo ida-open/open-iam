@@ -76,7 +76,7 @@ Wir wählen **A: hinnehmen**. Die Gleichheit der Broker ist Pflicht des Betreibe
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — hinnehmen; Pflicht des Betreibers, Anleitung nennt sie** | keine neue Mechanik; gleiche Lage wie beim Prozess-Adapter; kein Recht am Cluster | Ein Fehler zeigt sich nur daran, dass Verbraucher Ereignisse nicht erhalten |
+| **A — hinnehmen; Pflicht des Betreibers, Anleitung nennt sie** | keine neue Mechanik; kein Recht am Cluster | Ein Fehler zeigt sich nur daran, dass Verbraucher Ereignisse nicht erhalten |
 | B — Kennung des Brokers im Datensatz der Installation, die Initialisierung scheitert bei Abweichung | fängt den Fehler beim Start | neues Feld mit Restore-Folgen; ein gewollter Wechsel des Brokers braucht einen eigenen Weg; die Kennung ist je Produkt verschieden (Cluster-Kennung, Servername) |
 | C — Adapter liest die Kennung des Clusters und vergleicht beim Start | keine Änderung am Datensatz | verlangt Rechte am Cluster, die der Adapter nach Vertrag nicht hat (`Describe` allein auf dem Topic); je Produkt eine eigene Prüfung |
 | D — mehrere Broker je Installation zusagen | das Lastenheft nennt beide Produkte | jede Zeile müsste an jeden Broker; Bestätigung, Reihenfolge und Wiederholung vervielfachen sich |

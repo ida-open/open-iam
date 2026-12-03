@@ -119,9 +119,11 @@ DoD vollständig und `make gates` ist grün.
   spec/specification.md` trifft allein `SPEC-187` Nr. 12 und die Zeile der Transportabsicherung, die beide tragen.
 - `ARCH-NEG-01` führt je ein Beispiel für die fünf Techniken aus
   [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), nicht für Ktor,
-  Temporal und den PostgreSQL-Treiber, die `SPEC-298` nennt. — **Ausgang:** akzeptiertes Negativ; Grund: Die Regel
-  `HEX-02` (`SPEC-061`) trägt alle drei in ihrer Liste der Techniken im Kern, das Lastenheft verlangt ein Beispiel je
-  genanntem Produkt nicht, und ein Beispiel mehr ändert die Befundmenge der Fixtures von `make architecture-check`.
+  Temporal und den PostgreSQL-Treiber, die `SPEC-298` nennt. — **Ausgang:** akzeptiertes Negativ; Träger: `SPEC-061`
+  und die Regel `HEX-02` (`SPEC-279`), die alle drei in ihrer Liste der Techniken im Kern tragen; Grund: Das
+  Lastenheft verlangt ein Beispiel je genanntem Produkt nicht, und ein Beispiel mehr ändert die Befundmenge der
+  Fixtures von `make architecture-check`. Trigger: ein Import von Ktor, Temporal oder des PostgreSQL-Treibers im Kern,
+  den `make architecture-check` nicht meldet; dann kommt das Beispiel.
 - Zwei Prozesse einer Installation mit verschiedenen Brokern: Die Pflicht gleicher Broker (`SPEC-429` Nr. 1) hatte
   weder eine Prüfung noch einen Eintrag im Register. Die Stufe `Hoch` folgt aus der Folge: Ein Dienst, der aufgrund
   des Ereignisses Rechte entzieht, erhält es nie (wie `THR-079`, Hoch). — **Ausgang:** weiter offen; Träger: `THR-082`
@@ -140,6 +142,13 @@ DoD vollständig und `make gates` ist grün.
   Kafka, `wave-007-kompositionen` für Ktor; die Entscheidung zu NATS an `slice-019`, `slice-020` und `slice-022`
   gebunden).
   Wird eine abgelehnt, ändern `SPEC-298` und `SPEC-187`; die Ablehnung zu Ktor trifft allein die Referenzanwendung.
+- Eine gemischte Bestückung, ein Prozess mit Prozess-Adapter (Temporal) neben einem Prozess mit dem Worker des Kerns,
+  kann dieselbe Instanz zweimal oder nie ausführen (`SPEC-298` Nr. 4, `SPEC-454` Nr. 7). Lease und Compare-and-Set
+  (`SPEC-454` Nr. 3 b) und c)) lassen einen doppelten Aufruf wirkungslos, `wake` und der Worker des Kerns decken die
+  Instanzen des anderen Prozesses; ob das für jede Mischung trägt, ist nicht belegt. — **Ausgang:** weiter offen;
+  Träger: die Zeile `wave-006-adapter` der Roadmap (Trigger: der Start des Slice von `blf-process-temporal`; Ausgang
+  dort: eine Zeile `THR-084` im Register, `THR-084` ist reserviert, oder die Feststellung, dass die Mischung trägt).
+  Das Register führt keine Zeile mit Ausgang „offen“, deshalb die Zeile der Roadmap.
 - Die Vorschau ohne Vermerk, die Seiten der Liste und der fehlende `previewDigest` (ein Formfehler,
   `SCHEMA_VALIDATION_FAILED`; ein Digest einer früheren Vorschau ist `UNDETERMINED_VALUE_CHANGED`) von `SPEC-405`
   waren offen. — **Ausgang:** entfallen; Träger: `SPEC-403` Nr. 2 a), Nr. 3 und Nr. 4, geprüft von `E2E-054`.
