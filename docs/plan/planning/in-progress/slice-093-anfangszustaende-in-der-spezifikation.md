@@ -102,14 +102,18 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 - Geliefert in `spec/specification.md`: Anfangszustand von `SPEC-004` (neuer Punkt k), `SPEC-124` (`RUNNING`, erster
   Schritt, `stepAttempts` 0, sofort fälliges `nextRunAt` nach `SPEC-454` Nr. 11) und `SPEC-239` Nr. 3 (neuer Punkt f),
   `REQUESTED`), je mit der Stelle, die ihn setzt. `SPEC-454` Nr. 7 legt fest: Das Vormerken eines zählenden Ereignisses
-  setzt `nextRunAt` der wartenden Instanz in derselben Transaktion auf `now`, auch ohne Prozess-Adapter; mit Adapter
-  führt der Worker nichts aus, das Setzen bleibt. Je Festlegung eine Historie-Zeile.
+  setzt `nextRunAt` in derselben Transaktion auf `now`, allein bei einer Instanz, die an einem `WAIT_FOR_EVENT`
+  auf den Typ wartet (Backoff und `WAIT_FOR_TIMER` behalten es), auch ohne Prozess-Adapter; mit Adapter führt der
+  Worker nichts aus,
+  das Setzen bleibt. `SPEC-004` k) nennt alle Anlagepfade und `nextRunAt`, `leaseVersion` und `leaseUntil` der Anlage,
+  `SPEC-239` Nr. 3 f) `expiresAt`. Je Festlegung eine Historie-Zeile.
 - Geliefert in `spec/architecture.md`: Die Zustandsdiagramme zu `ARC-003`, `ARC-004` und `ARC-061` tragen die Kante
   `[*] --> PENDING`, `[*] --> RUNNING` bzw. `[*] --> REQUESTED`, die Prosa verlinkt `SPEC-004` k), `SPEC-124` und
   `SPEC-239` Nr. 3 f); die Sequenz zu `ARC-004` nennt die Festlegung von `SPEC-454` Nr. 7 statt des Hinweises auf die
   offene Frage. `Letzte Änderung` steht auf 2026-12-03.
 - Benannt statt gebaut, Träger `wave-004-kern` (Roadmap): Pflichtfälle zu `SPEC-454` Nr. 7 — Vormerken ohne wartende
-  Instanz setzt nichts; eine Instanz in anderem Zustand als wartend wird nicht vorgezogen.
+  Instanz setzt nichts; eine Instanz in anderem Zustand als wartend wird nicht vorgezogen; die wartende Instanz
+  wird mit und ohne Adapter auf `now` gesetzt.
 - Gelesen wurden: `spec/specification.md` (`SPEC-004`, `SPEC-026`, `SPEC-124`, `SPEC-239`, `SPEC-440` Nr. 6 h),
   `SPEC-454`, `SPEC-462`, `SPEC-005` Nr. 4), `spec/lastenheft.md` (Warten auf ein Ereignis, Fortsetzung durch einen
   Prozess-Adapter), `spec/architecture.md` (Zustandsdiagramme und Sequenz zu `ARC-004`),
