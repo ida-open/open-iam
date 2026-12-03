@@ -137,7 +137,8 @@ dasteht.
 - Eine Gleichbehandlung der Codes widerspricht der Diagnose von Ausfällen. — **Ausgang:** weiter offen: Ob
   [`LH-FA-51`](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) die Fehlerkennung der Policy meint,
   entscheidet der Operator als Klarstellung; Träger
-  [`slice-126`](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md) (Liefer-Punkt 3). Bis
+  [`slice-126`](../in-progress/slice-126-lastenheft-aenderung-vorbehalt-lh-fa-50-audit-lh-fa-29-h.md)
+  (Liefer-Punkt 3). Bis
   dahin trägt
   [ADR-0077](../../adr/0077-hingenommene-offenlegung-ueber-fehlerkennung-possible-und-weitergabe.md)
   die Gleichheit nur über die Mandantengrenze.
