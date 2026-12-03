@@ -23,7 +23,7 @@ bleiben leer.
 
 **Berührte Spec-Stellen:** `SPEC-113`, `SPEC-226`, `SPEC-348`, `SPEC-361`, `SPEC-365` (geändert); `SPEC-224`,
 `SPEC-239`, `SPEC-356`, `SPEC-362`, `SPEC-408` (gelesen, Entscheidung offen für `SPEC-356` und `SPEC-362`); `ARC-059`,
-`ARC-061`, `ARC-089`, `ARC-093`, `ARC-095`, `ARC-096`.
+`ARC-061`, `ARC-093`, `ARC-095`, `ARC-096`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-009.
 
@@ -58,6 +58,8 @@ Bedrohungen an den Grenzen der Driving Ports und der führenden Quelle:
   legt sie neu an“) verhält. Befunde: H-4 des Reviews zu `slice-014` (Verifikation V-2), N-L-2 der Nachschau zu
   `slice-031`.
 - Wer die eigene Identität mit `source.unlink` entknüpft, hält Austritt und Austrittsdatum der Quelle von ihr fern.
+- Wer die Quellenkonfiguration freigibt, kann über zwei Identitäten oder nicht zugeordnete Principals derselben Person
+  anfordern und freigeben (`THR-043`, Freigabe).
 - Wird ein Attribut erst durch eine geänderte Abbildung Abgleichsmerkmal, gilt ein zuvor selbst gesetzter Wert weiter.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -109,8 +111,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `THR-052` Zieländerung über zwei Identitäten | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register, `ziele-und-quellen.md` |
 | Wert vor der Abbildung des Abgleichsmerkmals | hingenommen, Vorschlag 3 | `SPEC-365` Nr. 4 f), Register `THR-044`, `ziele-und-quellen.md` |
 | `THR-043` Freigabe der Quellenkonfiguration über zwei Identitäten oder nicht zugeordnete Principals | hingenommen, Vorschlag 2 | `SPEC-348` Nr. 13, Register `THR-043` („Nicht verhindert“), `autorisierung-einrichten.md` |
-| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | **Entscheidung offen** (A) | Register `THR-043` („Offen“); sonst nichts geändert |
-| `source.unlink` der eigenen Identität | **Entscheidung offen** (B) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
+| `THR-043` anderes Korrelationsmerkmal; Wechsel bei Sperrvermerken; Neuanlage gelöschter Identitäten | weiter offen (A), Träger [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | Register `THR-043` („Offen“); sonst nichts geändert |
+| `source.unlink` der eigenen Identität | weiter offen (B), Träger [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md) | nichts geändert; Grenze steht in `SPEC-361` Nr. 6 |
+
+Der Ausgang „hingenommen“ gilt erst mit der Annahme der drei ADRs
+([ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
+[ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md),
+[ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md), alle `Proposed`)
+durch den Operator; bis dahin steht die Spezifikation den ADRs voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
 
 Kein Pflichtfall für die hingenommenen Punkte: Zwei Identitäten oder nicht zugeordnete Principals eines Menschen sind
 für das Framework zwei Personen, der Fall ist von der erlaubten Handlung zweier Personen nicht zu unterscheiden. Was ein
@@ -169,8 +177,9 @@ Entscheidung des Menschen.
   mit ADR und Betreiberpflicht. Empfehlung: B1, weil das fällige Austrittsdatum schon gegen die eigene Person geschützt
   ist (`THR-039`).
 
-**Gelesen wurden:** `spec/specification.md` (`SPEC-113`, `SPEC-224`, `SPEC-226`, `SPEC-239`, `SPEC-348`, `SPEC-356`,
-`SPEC-361`, `SPEC-362`, `SPEC-365`, `SPEC-408`), `spec/lastenheft.md` (Kriterien zu Entscheidenden Handlungen und
+**Gelesen wurden:** `spec/specification.md` (`SPEC-057`, `SPEC-113`, `SPEC-224`, `SPEC-225`, `SPEC-226`, `SPEC-227`,
+`SPEC-228`, `SPEC-239`, `SPEC-348`, `SPEC-356`, `SPEC-361`, `SPEC-362`, `SPEC-364`, `SPEC-365`, `SPEC-408`, die
+Governance-E2E-Tabelle), `spec/lastenheft.md` (Kriterien zu Entscheidenden Handlungen und
 dieselbe Person, Lebenszyklus, Quellen, Berechtigungsmodell), je die Tabelle der hingenommenen Bedrohungen und die
 Trigger von [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
@@ -214,8 +223,9 @@ dasteht.
   **Ausgang:** bei Closure.
 - Zwei Punkte brauchen eine Entscheidung des Menschen und ein Lastenheft, das sie trägt (§3, A und B). —
   **Ausgang:** bei Closure; Träger von A (Wechsel des Korrelationsmerkmals bei Sperrvermerken, Neuanlage gelöschter
-  Identitäten) nach der Entscheidung des Operators: slice-127. Die Freigabe der Quellenkonfiguration zu `THR-043` ist
-  hingenommen und gehört nicht dazu.
+  Identitäten) und B (`source.unlink`) nach der Entscheidung des Operators:
+  [slice-127](../open/slice-127-lastenheft-aenderung-quelle-korrelationsmerkmal-sperrvermerk-entknuepfen.md).
+  Die Freigabe der Quellenkonfiguration zu `THR-043` ist hingenommen und gehört nicht dazu.
 
 ## 7. Closure-Notiz
 
