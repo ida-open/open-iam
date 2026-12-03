@@ -1,4 +1,5 @@
-# Slice slice-141: IAM-Ports für Ziele und Quellen: `ProvisioningTarget`, `TargetReferences`, `IdentitySource`
+# Slice slice-149: Objekt- und Relationsspeicher: Rest der Signaturen, Löschprotokoll und die Fälle `ISO-04`, `ISO-05`,
+`ISO-06`
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,18 +12,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [`wave-002-ports`](../wave-002-ports.md).
 
-**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
-[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen);
-[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) (Scope);
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) (Scope);
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-093` · `SPEC-450` · `SPEC-452` · `SPEC-501` · `SPEC-358` · `SPEC-509` · `SPEC-500` ·
-`SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-441` · `SPEC-279` · `SPEC-078`
 
-**Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-141`)
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -37,18 +36,21 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports, an denen die Connectoren und Quell-Adapter hängen, stehen nach der Spezifikation in `open-iam-api`:
-`ProvisioningTarget` mit allen Operationen und Typen von `SPEC-450` (die vorhandene Fassung ist angeglichen),
-`TargetReferences` und `TargetReferencePort` (`SPEC-501`), `IdentitySource` mit `SourceRequest`, `SourceSnapshot`,
-`SourceRecord` (`SPEC-358`), `TargetMapping` mit `TargetGrant` (`SPEC-452`), `FieldKey` und `FieldFlowDirectory`
-(`SPEC-509`). `TGT-CT`, `REF-CT` und `SRC-CT` laufen gegen Testdoubles.
+**Ziel:** `ObjectStore` und `RelationStore` tragen den Rest ihrer Signaturen nach `SPEC-440` und `SPEC-441` Nr. 4 in
+`blf-api`, und die Fälle, die ihn verlangen, laufen im Gerüst von `slice-134` gegen Testdoubles: für den `ObjectStore`
+`typeOf`, `delete`, `versions`, `page`, `pageByValue`, `removeForms`, `equalityForms`, das Löschprotokoll und
+`eraseTenant`; für den `RelationStore` `find`, `between`, `byTarget` mit `after` und `eraseTenant`. Der Slice ist Rest
+von [`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
+schließt (Liste „benannt statt gebaut“ dort in §3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Connectoren, Quell-Adapter und Fake-Zielsystem (`SPEC-205`) — `wave-006-adapter`; hier allein Doubles.
-- Die Nutzung der Ports durch `open-iam-provisioning` über das Nötige hinaus — `wave-005-iam`; hier die Angleichung der
-  vorhandenen Aufrufer.
-- Use-Case-Ports der Provisionierung (`ProvisioningOrderPort` und weitere) — `slice-143`.
+- `OutboxStore` und `RecalculationStore` — `slice-150`; andere Familie, eigene Doubles, eigene Fälle.
+- `RecordStore`, `RecordViolation` und die übrigen Felder von `Tenant` — `slice-151`.
+- Der Wert `uuid` und die weiteren Typen von `Value` (`TypedValue`) — `slice-059`; `Objects.kt` gehört dort zu einem
+  parallelen Lauf.
+- Umsetzung durch den PostgreSQL-Adapter, Schemaressourcen und das Anwenden des Löschprotokolls beim Start —
+  `wave-003-persistenz`; hier allein Deklaration, Doubles und Fälle.
 
 ## 2. Definition of Done
 
@@ -57,13 +59,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ports und Typen stehen nach `SPEC-450`, `SPEC-452`, `SPEC-501`, `SPEC-358`, `SPEC-509`; der Keycloak-Connector
-      und `open-iam-provisioning` sind auf die geänderte Signatur nachgezogen, `make durchstich-keycloak` und `make
-      durchstich-ganzer-weg` grün.
-- [ ] `TGT-CT` (`SPEC-450` Nr. 10) und `REF-CT` (`SPEC-501` Nr. 11) laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble, rot gegen eines mit Verletzung.
-- [ ] `SRC-CT-01` bis `-04` (`SPEC-500`) laufen grün gegen ein Double und rot unter Verletzung; `fieldKeys` rein, `open`
-      ohne eigene Uhr.
+- [ ] `ObjectStore` und `RelationStore` tragen die Operationen und Typen der genannten Liste (darunter der Eintrag des
+  Löschprotokolls und die Seitenform nach `SPEC-440`); die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
+  IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
+- [ ] Die Fälle `PERS-CT-04`, `ISO-02` (Objekte), `ISO-04` (Objekte, `UNIQUENESS_VIOLATED`), `ISO-05` und `ISO-06`
+  (Löschprotokoll) laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung
+  (je Fall eine), dazu die Teile, die `slice-134` §3 für `ObjectStore` und `RelationStore` als „nicht baubar“ führt
+  (`delete`, `OBJECT_REFERENCED`, `RELATION_INVALID`, `after` von `byTarget`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,26 +88,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`Provisioning.kt`, neue Dateien) | update | Angleichung und neue Ports, Typen |
-| `open-iam-provisioning`, `open-iam-connector-keycloak` | update | Aufrufer und Umsetzung der geänderten Signatur |
-| `blf-testing` | update | `TGT-CT`, `REF-CT`, `SRC-CT`, Doubles |
+| `blf-api` (`Persistence.kt`) | update | Rest von `ObjectStore` und `RelationStore`, Typen ihrer Signaturen (Seite, Löschprotokoll-Eintrag, Gleichheitsform) |
+| Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
+| `blf/testing/blf-testing/src/main` | update | Fälle `PERS-CT-04`, `ISO-02`, `ISO-04`, `ISO-05`, `ISO-06` für `object-store` und `relation-store`, Katalog der Verletzungen |
+| `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Objekte, Relationen), Beobachter des Geltungsraums für die neuen Operationen |
+| `harness/README.md` | update | nur, falls sich die Zeile von `make contract-test` ändert |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+- Lesung vor dem Code: `SPEC-440` und `SPEC-441` Nr. 4 gegen die Deklaration; was die Spezifikation nicht führt (etwa
+  die Gleichheit der Grenze von `page` oder die Ordnung des Löschprotokolls), steht im Bericht als benannte Spec-Lücke
+  und wird nicht erfunden.
+- Die Fälle halten ihr Gerüst aus `slice-134`; die Beobachter des Geltungsraums aus `slice-135` sind die Orakel für
+  `ISO-01` bis `ISO-03` der neuen Operationen.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`) und `slice-072`
-ebenso (er ändert `Provisioning.kt`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt
-in `in-progress/`.
+**Start** (`next` → `in-progress`): `slice-134` und `slice-135` liegen in `done/` (Gerüst von `make contract-test`; die
+Ports `CounterStore`, `AuditChainStore`, `CommandStore`, `TenantRegistry.update` und die Beobachter des Geltungsraums
+stehen), und kein Slice, der dieselbe Datei in `blf-api` (`Persistence.kt`) oder dieselben Doubles in `blf-testing`
+ändert, liegt in `in-progress/` — auch nicht einer der Geschwister-Slices `slice-150` und `slice-151`; sie laufen
+nacheinander, nicht nebeneinander.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
-  über die Ports hinaus; die Ports teilen sich dann in zwei Slices nach Familie.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): `ObjectStore` und `RelationStore` teilen sich dann in zwei
+  Slices (je Port).
 - `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
   geändert.
 
@@ -124,12 +134,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Die Angleichung von `ProvisioningTarget` bricht den Keycloak-Connector des Durchstichs; die beiden Durchstich-Targets
-  fangen es — **Ausgang:** bei Closure.
+- Der Slice wächst an der Aufwandsgrenze: Aufrufer in rund zwanzig Implementierern; erreicht
+  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie eine Lücke und braucht einen eigenen Slice —
+  **Ausgang:** bei Closure.
+- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa (Löschprotokoll, Seitenform); sie wird
+  als Spec-Lücke benannt, nicht erfunden — **Ausgang:** bei Closure.
+- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -165,7 +175,9 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
 höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
-Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
-(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
+Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/dod-sagt-ungebautes-zu` (20×,
+verkörpert): Die DoD sagt nur zu, was §3 nicht als „benannt statt gebaut“ führt;
+`BEO-ALL/abschliessende-liste-unvollstaendig` (3×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr.
+1, nicht der Bestand im Code.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

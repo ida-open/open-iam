@@ -53,6 +53,8 @@ class SecurityTest {
 
         override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
+        override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean = error("nicht gebraucht")
+
         override fun list(tx: Transaction, state: TenantState?): List<Tenant> = error("nicht gebraucht")
     }
 

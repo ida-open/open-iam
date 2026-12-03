@@ -63,6 +63,18 @@ class PostgresTenantRegistry : TenantRegistry {
         }
     }
 
+    /** Grenze: `blf_tenant` trägt `locks` nicht (Schema des Durchstichs); `find` liefert sie leer. */
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
+        tx.jdbc(tenant.tenantId).prepareStatement(
+            "UPDATE blf_tenant SET state = ?, version = ? WHERE tenant_id = ? AND version = ?",
+        ).use {
+            it.setString(1, tenant.state.name)
+            it.setLong(2, tenant.version)
+            it.setString(3, tenant.tenantId.value)
+            it.setLong(4, expectedVersion)
+            it.executeUpdate() == 1
+        }
+
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
         tx.jdbc(null).prepareStatement(
             "SELECT tenant_id, state, version FROM blf_tenant" + (if (state == null) "" else " WHERE state = ?") +

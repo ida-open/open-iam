@@ -1,12 +1,13 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
@@ -38,11 +39,10 @@ object TenantRegistryContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-11", ::recordsLocksAndScopes).partial(
-            "ohne update, version und locks (nicht im Port)",
+            "ohne die Felder since, deletionDueAt, erasureStartedAt, keyDestructionPending und recordedDestroyedKeys " +
+                "(nicht im Typ Tenant)",
         ),
-        ContractCase("ISO-07", ::lockOfOneTenantLeavesTheOther).partial(
-            "ohne den Zustandswechsel SUSPEND (TenantRegistry.update ist nicht im Port)",
-        ),
+        ContractCase("ISO-07", ::lockOfOneTenantLeavesTheOther),
     )
 
     /** Mandantensätze legt die Installation an; Lesen und Sperren laufen im Geltungsraum des Mandanten. */
@@ -52,25 +52,36 @@ object TenantRegistryContract {
     private fun TenantRegistrySubject.find(tenantId: TenantId, lock: LockMode = LockMode.NONE) =
         unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, lock) }
 
-    /** Abbruch nach `insert` lässt keinen Mandantensatz; festgeschrieben ist er unverändert sichtbar. */
+    /**
+     * Abbruch nach `insert` lässt keinen Mandantensatz, Abbruch nach `update` den Satz unverändert; festgeschrieben ist
+     * er unverändert sichtbar.
+     */
     private fun abortKeepsNothing(subject: TenantRegistrySubject) = with(subject) {
         val created = Tenant(A, TenantState.ACTIVE, 1)
         val write: (Transaction) -> Unit = { tx -> store.insert(tx, created) }
         abortAfterEachWrite(unitOfWork, TransactionScope.Installation, listOf(write), PORT_ID) { find(A) == null }
         insert(created)
         oracle(find(A) == created) { "der festgeschriebene Mandantensatz ist nicht unverändert sichtbar" }
+        val changed = created.copy(state = TenantState.SUSPENDED, version = 2, locks = listOf(TenantLock(LOCKED_AT)))
+        val change: (Transaction) -> Unit = { tx ->
+            oracle(store.update(tx, changed, 1)) { "update mit gültiger Version" }
+        }
+        abortAfterEachWrite(unitOfWork, TransactionScope.Installation, listOf(change), PORT_ID) { find(A) == created }
+        unitOfWork.execute(TransactionScope.Installation) { tx -> change(tx) }
+        oracle(find(A) == changed) { "der festgeschriebene update ist nicht unverändert sichtbar" }
     }
 
     private fun recordsLocksAndScopes(subject: TenantRegistrySubject) {
         recordsAndLocks(subject)
+        updatesWithVersion(subject)
         scopesAndOrder(subject)
     }
 
-    /** Die Operation endet mit einem Fehler nach SPEC-441 Nr. 2 g), der den Mandanten [foreign] nicht nennt. */
+    /** Die Operation endet mit [ScopeViolation] (SPEC-441 Nr. 2 g)); ihre Meldung nennt [foreign] nicht. */
     private fun expectScopeError(what: String, foreign: TenantId, call: () -> Unit) {
         val failure = runCatching(call).exceptionOrNull()
-        oracle(failure != null && failure !is TransactionFailed && failure !is ContractError) {
-            "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName} statt eines Fehlers des Geltungsraums" }
+        oracle(failure is ScopeViolation) {
+            "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName} statt ScopeViolation" }
                 ?: "kein Fehler des Geltungsraums")
         }
         oracle(!failure?.message.orEmpty().contains(foreign.value)) { "$what: die Meldung nennt den fremden Mandanten" }
@@ -128,14 +139,36 @@ object TenantRegistryContract {
         }
     }
 
+    /**
+     * `insert` und `update` speichern jedes Feld unverändert, auch alle Einträge von `locks` (abgeschlossene und
+     * offene); `update` mit veralteter `version` ist `false` ohne Wirkung (SPEC-441 Nr. 3 d)).
+     */
+    private fun updatesWithVersion(subject: TenantRegistrySubject) = with(subject) {
+        val withLocks = Tenant(
+            Q, TenantState.SUSPENDED, 3,
+            listOf(TenantLock(LOCKED_AT, LOCKED_AT.plusSeconds(60)), TenantLock(LOCKED_AT.plusSeconds(120))),
+        )
+        insert(withLocks)
+        oracle(find(Q) == withLocks) { "find liest die Einträge von locks nicht unverändert: ${find(Q)}" }
+        val resumed = withLocks.copy(
+            state = TenantState.ACTIVE, version = 4,
+            locks = listOf(withLocks.locks[0], withLocks.locks[1].copy(until = LOCKED_AT.plusSeconds(180))),
+        )
+        val stale = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 2) }
+        oracle(!stale && find(Q) == withLocks) { "update mit veralteter version wirkte oder meldete true" }
+        val fresh = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
+        oracle(fresh && find(Q) == resumed) { "update mit passender version speicherte den Satz nicht unverändert" }
+        val again = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
+        oracle(!again) { "update mit der version vor dem letzten update meldete true" }
+    }
+
     private fun TenantRegistrySubject.lockSubject() = LockSubject(
         unitOfWork, A, timing, conflictAllowed = false, reentry = false,
         acquire = { tx, mode -> store.find(tx, A, mode) },
     )
 
     /**
-     * Jeder Mandantensatz unverändert gelesen, Sperren halten einander an, Vorrang der wartenden ausschließlichen (Teil
-     * von `PERS-CT-11`: ohne `update`, `version` und `locks`, die der Port nicht trägt).
+     * Jeder Mandantensatz unverändert gelesen, Sperren halten einander an, Vorrang der wartenden ausschließlichen.
      */
     private fun recordsAndLocks(subject: TenantRegistrySubject) = with(subject) {
         val stored = TenantState.entries.mapIndexed { index, state ->
@@ -160,10 +193,13 @@ object TenantRegistryContract {
     }
 }
 
+private val LOCKED_AT = java.time.Instant.parse("2030-01-02T03:04:05Z")
+
 /**
- * `ISO-07` (SPEC-304 Nr. 1), soweit die Signaturen es tragen: Eine laufende Mutation unter A hält den
- * Mandantensatz geteilt;
- * die Sperre von A (ausschließlich) wartet auf sie, die von B nicht.
+ * `ISO-07` (SPEC-304 Nr. 1): Eine laufende Mutation unter A hält den Mandantensatz geteilt; `SUSPEND` von A (Sperre
+ * ausschließlich, dann `update` auf `SUSPENDED`) wartet auf sie, eine Mutation, die danach beginnt, steht hinter der
+ * wartenden Sperre und liest nach deren Commit den gesperrten Zustand; die Sperre von B wartet nicht.
+ * Voraussetzung: A und B stehen als aktive Mandantensätze der Version 1.
  */
 internal fun suspendWaitsForRunningMutation(unitOfWork: UnitOfWork, store: TenantRegistry, timing: ContractTiming) {
     val running = Signal(timing)
@@ -178,9 +214,16 @@ internal fun suspendWaitsForRunningMutation(unitOfWork: UnitOfWork, store: Tenan
     try {
         running.await()
         val suspendA = Background(timing) { arrival ->
-            unitOfWork.inTenant(A) { tx ->
+            unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 arrival.reached()
-                store.find(tx, A, LockMode.EXCLUSIVE)
+                val current = checkNotNull(store.find(tx, A, LockMode.EXCLUSIVE)) { "Mandantensatz von A fehlt" }
+                val locked = current.copy(
+                    state = TenantState.SUSPENDED, version = current.version + 1,
+                    locks = current.locks + TenantLock(SUSPENDED_AT),
+                )
+                oracle(store.update(tx, locked, current.version)) {
+                    "update des Zustandswechsels SUSPEND wurde abgewiesen"
+                }
             }
         }
         val suspendB = Background(timing) { unitOfWork.inTenant(B) { tx -> store.find(tx, B, LockMode.EXCLUSIVE) } }
@@ -188,10 +231,23 @@ internal fun suspendWaitsForRunningMutation(unitOfWork: UnitOfWork, store: Tenan
             "die Sperre von B endete mit einem Fehler"
         }
         oracle(suspendA.stillWaiting()) { "die Sperre von A wartet nicht auf die laufende Mutation unter A" }
+        val later = Background(timing) { arrival ->
+            unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+                arrival.reached()
+                store.find(tx, A, LockMode.SHARED)
+            }
+        }
+        oracle(later.stillWaiting()) { "eine Mutation unter A überholte die wartende Sperre von A" }
         commit.release()
         mutation.result()
         suspendA.result()
+        val seen = later.result()
+        oracle(seen?.state == TenantState.SUSPENDED && seen.locks.size == 1) {
+            "eine Mutation unter A, die nach SUSPEND beginnt, liest nicht den gesperrten Zustand: $seen"
+        }
     } finally {
         commit.release()
     }
 }
+
+private val SUSPENDED_AT = java.time.Instant.parse("2030-01-02T03:04:05Z")

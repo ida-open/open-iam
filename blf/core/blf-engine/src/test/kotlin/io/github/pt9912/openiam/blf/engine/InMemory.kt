@@ -231,6 +231,12 @@ class InMemoryTenants(
         states[tenant.tenantId] = tenant.state
     }
 
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
+        if (tenant.tenantId !in states) return false
+        states[tenant.tenantId] = tenant.state
+        return true
+    }
+
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }

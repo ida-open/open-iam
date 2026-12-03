@@ -225,9 +225,10 @@ class AssignmentGateTest {
         val rejected = assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, context, fields) }
 
         assertEquals("IDENTITY_NOT_ASSIGNABLE", rejected.reasonCode)
-        assertEquals("CREATE", rejected.event.governance?.transition)
-        assertEquals(identity.toString(), rejected.event.governance?.identityId)
-        assertNull(rejected.event.governance?.endReason)
+        val event = checkNotNull(rejected.event) { "die Abweisung trägt kein Ereignis" }
+        assertEquals("CREATE", event.governance?.transition)
+        assertEquals(identity.toString(), event.governance?.identityId)
+        assertNull(event.governance?.endReason)
         assertEquals(emptyList<EventDraft>(), drafts(), "eine Abweisung schreibt keine Nachricht")
     }
 }

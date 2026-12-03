@@ -97,6 +97,9 @@ class ProcessKernelTest {
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
+            override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
+                error("nicht gebraucht")
+
             override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
                 listed += state
                 return listOf(Tenant(tenant, TenantState.ACTIVE, 1)).filter { state == null || it.state == state }
