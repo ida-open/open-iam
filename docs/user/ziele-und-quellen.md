@@ -1105,10 +1105,12 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 
 **Schritte:**
 
-1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und melden, ohne
-   Auftrag). Der Abstand der Prüfung ist `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung).
-2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (verwaltetes Objekt) und `DRIFT_REPORTED`. Dessen Angabe
-   `drift` nennt das Ziel und unter `finding`, worum es geht:
+1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und als
+   `DRIFT_DETECTED` auditieren, ohne Auftrag). Der Abstand der Prüfung ist
+   `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung). Scheitert das Lesen des Ziels, entsteht nichts; die Prüfung
+   liest beim nächsten Aufruf erneut. Fremde Gruppen als Objekte liest und meldet die Prüfung nicht.
+2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (Abweichung eines verwalteten Objekts, ohne Angabe
+   `drift`) und `DRIFT_REPORTED`. Dessen Angabe `drift` nennt das Ziel und unter `finding`, worum es geht:
 
    | `finding` | Bedeutung | Weitere Angaben |
    |---|---|---|
