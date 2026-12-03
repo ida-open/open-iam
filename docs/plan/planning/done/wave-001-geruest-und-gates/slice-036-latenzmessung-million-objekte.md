@@ -7,7 +7,7 @@
 **Welle:** [wave-001-geruest-und-gates](wave-001-geruest-und-gates.md)
 **Archiviert mit:** wave-001-geruest-und-gates · **Geschlossen:** 2026-12-02
 **Hervorgegangen:**
-[slice-070](../../next/slice-070-rechtezaehler-im-bericht-der-lastmessung.md) ·
+[slice-070](../../in-progress/slice-070-rechtezaehler-im-bericht-der-lastmessung.md) ·
 [`BEO-ALL/auslassung-ohne-benennung`](../../observations/BEO-ALL/auslassung-ohne-benennung/observation.md) ·
 [BEO-ALL/aussage-ueber-den-messumfang-hinaus](../../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/observation.md) ·
 [BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze](../../observations/BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze/observation.md) ·
