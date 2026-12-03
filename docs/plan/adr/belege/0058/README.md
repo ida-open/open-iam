@@ -10,17 +10,18 @@ an und räumt es ab. Die Tags nennen den Stand am Lauftag.
 | P3 | `nats:2.15.3-alpine@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a` (NATS-Server 2.15.3, Alpine), Client wie P2, `nicolaka/netshoot:latest@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a` (`strace`) | [`p3-nats-schreiben/`](p3-nats-schreiben/) | `ausgabe-lauf1.txt` und `ausgabe.txt`: zwei Läufe desselben Skripts; Zeitfolge der Schreib- und `fsync`-Aufrufe aller drei Knoten bis zur Bestätigung, mit Vorgabe und mit `sync_interval: always`; Aufruf `run.sh` (der Beiwagen braucht `SYS_PTRACE` und läuft ohne Netz); die Rohaufzeichnungen liegen nicht bei |
 | P4 | `nats@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8` (NATS-Server 2.15.3), Client `natsio/nats-box@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f` | [`p4-nats-quorum/`](p4-nats-quorum/) | `ausgabe.txt`: Bestätigung bei angehaltenen Folgenden (A), Führung nach Ausfall des Führenden bei zurückliegendem Knoten in drei Drehungen (F1 bis F3), Nachbildung eines Stromausfalls durch Zurücksetzen des Datenträgers eines Knotens auf den Stand vor dem Versand (S1 bis S3) und die Gegenprobe zu S3 (S4); Aufruf `run.sh`, ohne Anmeldung, Daten im Wegwerfverzeichnis des Hosts |
 | P5 | wie P4, Client `jnats` 2.27.0 (Prüfsummen in `jars.sha256`, Maven Central, Signatur nicht geprüft, geholt mit `fetch.sh` über `maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320`), `eclipse-temurin@sha256:c861c938f5ca89b5f2c22ac53d1dc270a1b029bace4fbccb6aa7966d569656d0` (JDK 21.0.13.1) | [`p5-nats-client/`](p5-nats-client/) | `ausgabe.txt`: Rechte nach `SPEC-431` Nr. 6 mit eigenem Antwortpräfix (B), fremdes Präfix (C), Verletzung der Berechtigung beim Lesen des Streams (D), Zurückweisen mit Frist, unbegrenzte Zustellungen, Höchstzahl unbestätigter Nachrichten (E), Antworten ohne Mehrheit und nach dem Start (F), Verlust eines Knotens samt Datenträger bei laufender Zustellung (G); Aufruf `run.sh` |
-| P6 | `apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837` (Kafka 4.3.1), Client `kafka-clients` 4.3.1 (Prüfsummen in `jars.sha256`), JDK wie P5 | [`p6-kafka-client/`](p6-kafka-client/) | `ausgabe.txt`: Lesen der Werte mit den Rechten nach `SPEC-430` Nr. 5 und Einordnung der Ausnahmen (A), Rechte zum Empfang in fünf Stufen (B), Antworten beim Neustart eines Brokers (C), Verlust eines Brokers samt Datenträger bei laufender Zustellung, einmal der Führende der Partition und einmal der Koordinator der Gruppe (D), Admin-Aufrufe ohne Antwort (E); Aufruf `run.sh` |
+| P6 | `apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837` (Kafka 4.3.1), Client `kafka-clients` 4.3.1 (Prüfsummen in `jars.sha256`), JDK wie P5 | [`p6-kafka-client/`](p6-kafka-client/) | `ausgabe.txt`: Lesen der Werte mit den Rechten nach `SPEC-430` Nr. 5 und Einordnung der Ausnahmen (A), Rechte zum Empfang in fünf Stufen (B), Antworten beim Neustart eines Brokers (C), Verlust eines Brokers samt Datenträger bei laufender Zustellung, einmal der Führende der Partition und einmal der Koordinator der Gruppe (D), Admin-Aufrufe ohne Antwort (E); Aufruf `run.sh`; der erste Lauf brach nach dem Anlegen der Topics ohne Meldung ab, die Ursache ist nicht gefunden, abgelegt ist der zweite Lauf |
 
 ## Was die Läufe vom 2026-12-03 zeigen
 
 - **P4.** Bei drei Kopien bestätigt der Server erst, wenn zwei Kopien das Ereignis haben: Mit angehaltenen Folgenden
-  bleibt die Antwort aus, und sie trifft ein, sobald einer weiterläuft (A). Ein Versand ohne Antwort kann später
-  dennoch im Stream stehen (A, Folge 2). Bei Ausfall des Führenden führt der Knoten mit allen fünf Ereignissen, nicht
-  der zurückliegende (F1 bis F3, in jeder Drehung). S1 und S2 (Ausfall eines Folgenden bzw. des Führenden mit dem
-  Stand vor dem Versand) behalten zehn von zehn; S3 (Stromausfall eines Knotens, danach der Prozessausfall des anderen
-  Halters, dann Start des Zurückgesetzten und des Zurückliegenden) endet mit null Nachrichten; S4 (dieselbe Folge ohne
-  Zurücksetzen) mit zehn.
+  bleibt die Antwort aus, und sie trifft ein, sobald einer weiterläuft (A); der Aufruf ohne Antwort endet im Lauf mit
+  leerer Ausgabe und Exit 0, belegt ist „keine Antwort“ allein durch die leere Ausgabe. Ein Versand ohne Antwort kann
+  später dennoch im Stream stehen (A, Folge 2). Bei Ausfall des Führenden führt der Knoten mit allen fünf Ereignissen,
+  nicht der zurückliegende (F1 bis F3, in jeder Drehung). S1 und S2 (Ausfall eines Folgenden bzw. des Führenden mit
+  dem Stand vor dem Versand) behalten zehn von zehn; S3 (Stromausfall eines Knotens, zugleich der Prozessausfall des
+  anderen Halters, dann Start des Zurückgesetzten und des Zurückliegenden) endet mit null Nachrichten; S4 (dieselbe
+  Folge ohne Zurücksetzen) mit zehn.
 - **P5.** Die Rechte nach `SPEC-431` Nr. 6 mit eigenem Antwortpräfix genügen, um den Consumer anzulegen, abzuholen und
   zu bestätigen (B); ein zweites Präfix kann das erste nicht abonnieren (C). Eine fehlende Berechtigung meldet der
   Client dem Aufruf nicht: Der Aufruf endet nach der Frist mit `IOException: Timeout or no response`; die Meldung des
@@ -49,6 +50,10 @@ folgenden vor der Bestätigung; die Datei des Streams selbst wird vor der Bestä
 
 ## Was nicht belegt ist
 
+- Die Skripte prüfen nicht, ob ein anderer Lauf Docker belegt; die Läufe von `0030/p2` und der erste von P6
+  überlappten.
+- Die Annahme von [ADR-0090][a90] steht aus; sie stützt sich auf P3 und P4.
+
 - Ein Stromausfall selbst: P4 bildet ihn nach, indem es den Datenträger eines gestoppten Knotens auf den Stand vor dem
   Versand zurücksetzt (schlimmster Fall der Vorgabe: nichts synchronisiert). Ob ein Datenträger nach einem echten
   Stromausfall eine Teilmenge der Schreibvorgänge hält, zeigt die Probe nicht; ein beendeter Prozess verliert den
@@ -59,3 +64,5 @@ folgenden vor der Bestätigung; die Datei des Streams selbst wird vor der Bestä
 - Bei NATS die Zuordnung einer Verletzung der Berechtigung über den Aufruf: P5 zeigt allein den `ErrorListener`.
 - Bei Kafka die Prüfung mit TLS; P6 läuft mit `SASL_PLAINTEXT`.
 - Dass `sync_interval` für ein Konto der Anwendung nicht lesbar ist, belegt P2 (2026-11-28) für 2.15.3.
+
+[a90]: ../../0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md

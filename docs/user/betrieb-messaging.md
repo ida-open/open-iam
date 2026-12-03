@@ -101,8 +101,9 @@ Wann der Broker auf den Datenträger schreibt, bestimmen Sie; der Adapter prüft
 
   Auch mit `always` sagt das System nicht zu, dass bestätigte Ereignisse einen Stromausfall überstehen.
   In der Vorgabe geht ein bestätigtes Ereignis verloren, wenn ein Knoten durch einen Stromausfall verliert, was er
-  noch nicht geschrieben hat, und danach der andere Halter des Ereignisses ausfällt, bevor jener aufgeholt hat. Ein
-  einzelner Stromausfall verlor in der Nachbildung keines.
+  noch nicht geschrieben hat, und zugleich der andere Halter des Ereignisses ausfällt (in der Nachbildung beide im
+  selben Schritt; ein Ausfall mit Abstand ist nicht gefahren). Ein einzelner Stromausfall verlor in der Nachbildung
+  keines.
 
 ### Prüfen, dass der Broker die Anforderungen erfüllt
 

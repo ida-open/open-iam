@@ -150,8 +150,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Verhalten unter Stromausfall lässt sich in der Testumgebung nicht herstellen. — **Ausgang:** bei Closure.
-- Nicht belegt, ohne Punkt in §1: Verhalten unter Last und mit gebündelten Nachrichten, bei Netztrennung, Kafka mit TLS
-  statt `SASL_PLAINTEXT`, ein gemeinsamer Stromausfall mehrerer Knoten, JDK 25 für die Clients von
+- Die Probe `p6` brach im ersten Lauf nach dem Anlegen der Topics ohne Meldung ab; der zweite lief durch, die Ursache
+  ist nicht gefunden (Zeitfenster, Last durch einen gleichzeitigen Lauf von `0030/p2` und `set -e` sind Vermutungen).
+  — **Ausgang:** bei Closure; Trigger: sie bricht wieder ab (Probe dreimal wiederholen) oder die Ursache ist geklärt.
+- Die Proben nutzen neben den Werkzeugen der Images die Standardwerkzeuge `od`, `head`, `seq`, `sleep`, `tr` am
+  Rechner; das Inventar führt sie nicht, kein Gate fährt die Skripte.
+- Der dritte Trigger von
+  [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) (neue Hauptversion
+  des Servers) hat als Träger die Wiederholung der Probe je Release (Roadmap, `wave-006-adapter`).
+- Nicht belegt, ohne Punkt in §1: Verhalten unter Last und mit gebündelten Nachrichten, bei Netztrennung, Kafka mit
+  TLS statt `SASL_PLAINTEXT`, ein gemeinsamer Stromausfall mehrerer Knoten, JDK 25 für die Clients von
   [`belege/0030`](../../adr/belege/0030/README.md). — **Ausgang:** bei Closure; Träger-Vorschlag: Leistungs- und
   Wiederherstellungsmessung und Sicherheitsfälle von `wave-008-release` bzw. die Adapter-Slices von
   `wave-006-adapter`; Trigger für das JDK: Wechsel des Pins `jdk25`.
