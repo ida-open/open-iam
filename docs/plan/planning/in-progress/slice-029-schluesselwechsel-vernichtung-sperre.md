@@ -152,6 +152,10 @@ Vernichtung eines Tresorschlüssels bleibt beim Betreiber, der Wechsel der Zeile
   Zeile: `THR-095` (Vernichtung trotz Anzeige, aufbewahrte Sicherungen) und `THR-096` (Wartezeit hinter haltenden
   Transaktionen).
 
+**Überschneidung mit `slice-028`:** Beide Slices haben `SPEC-241` und `SPEC-236` geändert (dieser den Absatz vor a)
+von Nr. 2 und Nr. 7 e), `slice-028` Nr. 2 b)); die Historie-Tabelle der Spezifikation trägt beide Zeilen, kein
+Widerspruch im Wortlaut.
+
 **Gelesen wurden:** `AGENTS.md`; `harness/README.md`; `harness/conventions.md` und `MR-004`; Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md` (Straten, Sicht), `modul-09-implementierung.md`;
 dieser Slice; der Bericht `2026-11-30-slice-013-nachschau-3` (aus `wave-009-spec-review`); `SPEC-236`, `SPEC-241`,
