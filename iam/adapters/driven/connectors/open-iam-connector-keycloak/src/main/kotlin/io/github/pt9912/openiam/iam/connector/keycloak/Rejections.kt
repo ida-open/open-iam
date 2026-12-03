@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.connector.keycloak
 
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
 
 /**
@@ -39,9 +40,15 @@ internal class Collected {
         return checkNotNull(outcome())
     }
 
-    /** Die abgewiesenen Entzüge, angegeben auch leer; `null`, wenn der `reasonCode` einer Abweisung fehlt. */
+    /**
+     * Die abgewiesenen Entzüge, angegeben auch leer; `null`, wenn der `reasonCode` einer Abweisung fehlt oder ein `REVOKE`
+     * seine Zuordnung nicht nennt (SPEC-450 Nr. 2 h)).
+     */
     fun rejected(): List<RejectedRevocation>? {
-        val named = rejections.map { (difference, code) -> code?.let { RejectedRevocation(difference.kind, difference.name, it) } }
+        val named = rejections.map { (difference, code) ->
+            code?.takeUnless { difference.kind == DifferenceKind.REVOKE && difference.grant == null }
+                ?.let { RejectedRevocation(difference.kind, difference.name, it, difference.grant) }
+        }
         return named.takeIf { null !in it }?.filterNotNull()
     }
 

@@ -1,7 +1,9 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -26,6 +28,8 @@ class RejectedRevocationsTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
     private val auditor = TargetGrant("REALM_ROLE", "auditor")
     private val held = setOf("editor", "viewer")
+    private val editorGrant = TargetGrant("REALM_ROLE", "editor")
+    private val viewerGrant = TargetGrant("REALM_ROLE", "viewer")
     private val revokeViewer = "write:revoke:REALM_ROLE:viewer"
     private val window = Duration.ofSeconds(300)
 
@@ -211,8 +215,8 @@ class RejectedRevocationsTest : ProvisioningFixture() {
 
         assertEquals(
             listOf(
-                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"),
-                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "OPERATION_REJECTED"),
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", editorGrant),
+                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "OPERATION_REJECTED", viewerGrant),
             ),
             reported,
         )
@@ -247,5 +251,93 @@ class RejectedRevocationsTest : ProvisioningFixture() {
         assertEquals(ProvisioningLimits.MAX_ATTEMPTS, rounds, "jede Wiederholung ruft apply, bis die Versuche erschöpft sind")
         assertEquals(ProvisioningLimits.MAX_ATTEMPTS, target.applied.size)
         assertEquals(0, order.readRetries)
+    }
+
+    private val realmOps = TargetGrant("REALM_ROLE", "ops")
+    private val clientOps = TargetGrant("CLIENT_ROLE", "ops", "app")
+    private val withOps = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + realmOps + clientOps))
+    private val opsWorker = workerOf(withOps)
+
+    /** Konto mit der Realm-Rolle und der Client-Rolle `ops`; der Auftrag `DISABLED` ohne beide und mit `admin`. */
+    private fun sameNamedRevocations() =
+        managedGrants(true, setOf("ops"), setOf(clientOps), TargetObjectState.DISABLED, listOf(adminGrant))
+
+    /**
+     * PROV-E2E-022, dritter Fall von P-3: Realm-Rolle und Client-Rolle heißen `ops`. Das Ziel weist den Entzug der Realm-Rolle ab,
+     * nimmt den der Client-Rolle an und setzt sie wieder. Der Auftrag bleibt `RETRYABLE`, nicht `QUARANTINED` mit
+     * `INSUFFICIENT_RIGHTS`; nach dem verifizierten Entzug endet er mit dem `reasonCode` der Realm-Rolle.
+     */
+    @Test
+    fun `PROV-E2E-022 die Abweisung der Realm-Rolle ops weist den Entzug der gleichnamigen Client-Rolle ops nicht ab`() {
+        sameNamedRevocations()
+        target.failOn["revoke:REALM_ROLE:ops"] = reject("INSUFFICIENT_RIGHTS")
+        target.afterWrite = { if (target.calls.last() == "write:revoke:CLIENT_ROLE:ops@app") target.users.getValue("u-1").other += clientOps }
+
+        opsWorker.runOnce()
+
+        assertOpen(OrderState.RETRYABLE)
+        assertEquals(setOf(clientOps), target.users.getValue("u-1").other, "die Client-Rolle steht wieder")
+
+        target.afterWrite = {}
+        later()
+        opsWorker.runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(emptySet<TargetGrant>(), target.users.getValue("u-1").other, "die Client-Rolle ist entzogen")
+        assertEquals(setOf("ops"), roles(), "die Realm-Rolle bleibt abgewiesen")
+    }
+
+    /** Ein Ziel, das bei einem `REVOKE` kein `grant` nennt, liefert `null`: Der Auftrag endet mit der Abweisung wie vor der Angabe. */
+    @Test
+    fun `PROV-E2E-022 nennt das Ziel bei einem REVOKE kein grant, liefert es null und der Auftrag endet mit der Abweisung`() {
+        sameNamedRevocations()
+        target.failOn["revoke:REALM_ROLE:ops"] = reject("INSUFFICIENT_RIGHTS")
+        target.omitsGrant = true
+        target.afterWrite = { if (target.calls.last() == "write:revoke:CLIENT_ROLE:ops@app") target.users.getValue("u-1").other += clientOps }
+
+        opsWorker.runOnce()
+
+        assertEndedWith("INSUFFICIENT_RIGHTS")
+        assertEquals(setOf(clientOps), target.users.getValue("u-1").other, "die Client-Rolle steht wieder, der Auftrag endet dennoch")
+    }
+
+    private fun attribute(old: List<String>, new: List<String>) = Difference(
+        DifferenceKind.ATTRIBUTE,
+        "groups",
+        old = old.map(TypedValue::Text),
+        new = new.map(TypedValue::Text),
+    )
+
+    /** Die neue Zuordnung scheitert dauerhaft, die Liste ist leer; [shown] ist die Differenz eines mehrwertigen Felds, die das Lesen zeigt. */
+    private fun failingAssignWith(shown: Difference) {
+        managedGrants(true, held, emptySet(), TargetObjectState.ACTIVE, listOf(auditor))
+        target.failOn["assign:REALM_ROLE:auditor"] = reject("TARGET_DEFINITION_MISSING")
+        target.extraDifferences = listOf(shown)
+        auditorWorker.runOnce()
+    }
+
+    /**
+     * Fällt aus einem mehrwertigen Feld ein Wert weg (und kommt ein anderer hinzu), steht der Entzug aus: Der Auftrag bleibt offen,
+     * bis das Lesen ihn nicht mehr zeigt. Das Ziel-Double führt die Differenz; kein Ziel im Repo liefert heute `ATTRIBUTE`.
+     */
+    @Test
+    fun `PROV-E2E-022 fällt aus einem mehrwertigen Feld ein Wert weg, bleibt der Auftrag offen, bis der Wegfall verifiziert ist`() {
+        failingAssignWith(attribute(old = listOf("a", "b"), new = listOf("a", "c")))
+
+        assertOpen(OrderState.RETRYABLE)
+
+        target.extraDifferences = emptyList()
+        later()
+        auditorWorker.runOnce()
+
+        assertEndedWith("TARGET_DEFINITION_MISSING")
+    }
+
+    /** Eine Differenz, die allein Werte hinzufügt, ist kein Entzug: Der Auftrag endet mit dem Grund der neuen Zuordnung. */
+    @Test
+    fun `PROV-E2E-022 fügt die Differenz eines Felds allein Werte hinzu, ist sie kein Entzug und der Auftrag endet`() {
+        failingAssignWith(attribute(old = listOf("a"), new = listOf("a", "b")))
+
+        assertEndedWith("TARGET_DEFINITION_MISSING")
     }
 }

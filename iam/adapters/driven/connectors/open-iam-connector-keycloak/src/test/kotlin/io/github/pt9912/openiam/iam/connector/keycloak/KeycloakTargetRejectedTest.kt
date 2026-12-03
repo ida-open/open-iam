@@ -20,6 +20,7 @@ import java.util.UUID
 /** `TGT-CT-14`, sechster Fall: Das Ergebnis von `apply` nennt die abgewiesenen Entzüge (SPEC-450 Nr. 2 h)); der Server steht in [TargetTestBase]. */
 class KeycloakTargetRejectedTest : TargetTestBase() {
     private val realmViewer = TargetGrant("REALM_ROLE", "viewer")
+    private val realmEditor = TargetGrant("REALM_ROLE", "editor")
     private val teamA = TargetGrant("GROUP", "/team/a")
     private val kinds = ref.copy(mapping = ref.mapping.copy(positiveList = listOf(realmViewer, TargetGrant("REALM_ROLE", "editor"), teamA)))
     private val u1 = "/admin/realms/ziel/users/u-1"
@@ -53,7 +54,7 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         val result = disabling()
 
         assertEquals(Outcome.FAILED, result.outcome)
-        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS")), result.rejectedRevocations)
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)), result.rejectedRevocations)
     }
 
     /** Jeder abgewiesene Entzug trägt den `reasonCode` seiner Antwort, in der Reihenfolge der Entzüge: Deaktivieren, Realm-Rollen, Gruppen. */
@@ -69,8 +70,8 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals(
             listOf(
                 RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS"),
-                RejectedRevocation(DifferenceKind.REVOKE, "editor", "OPERATION_REJECTED"),
-                RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS"),
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "OPERATION_REJECTED", realmEditor),
+                RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS", teamA),
             ),
             result.rejectedRevocations,
         )
@@ -87,8 +88,8 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
 
         assertEquals(
             listOf(
-                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS"),
-                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "INSUFFICIENT_RIGHTS"),
+                RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor),
+                RejectedRevocation(DifferenceKind.REVOKE, "viewer", "INSUFFICIENT_RIGHTS", realmViewer),
             ),
             result.rejectedRevocations,
         )
@@ -104,7 +105,7 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         val result = disabling()
 
         assertEquals(ErrorClass.RETRYABLE, result.failure!!.errorClass)
-        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS")), result.rejectedRevocations)
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "/team/a", "INSUFFICIENT_RIGHTS", teamA)), result.rejectedRevocations)
     }
 
     /** Ein Ziel ohne abgewiesenen Entzug liefert die leere Liste, nicht `null`: bei Annahme und bei einem Fehler an anderer Stelle. */
@@ -134,11 +135,22 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
     @Test
     fun `TGT-CT-14 nennt eine Abweisung keinen reasonCode, ist die ganze Liste null`() {
         val named = Collected()
-        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor"))) { throw Failed(permanent("INSUFFICIENT_RIGHTS")) }
-        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS")), named.rejected())
+        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor", realmEditor))) { throw Failed(permanent("INSUFFICIENT_RIGHTS")) }
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)), named.rejected())
 
-        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "viewer"))) { throw Failed(ConnectorFailure(ErrorClass.PERMANENT)) }
+        named.attempt(listOf(Difference(DifferenceKind.REVOKE, "viewer", realmViewer))) { throw Failed(ConnectorFailure(ErrorClass.PERMANENT)) }
         assertNull(named.rejected())
+    }
+
+    /** Nennt ein abgewiesener `REVOKE` seine Zuordnung nicht, liefert das Ziel `null` für die ganze Liste (SPEC-450 Nr. 2 h)). */
+    @Test
+    fun `TGT-CT-14 nennt ein abgewiesener REVOKE kein grant, ist die ganze Liste null`() {
+        val collected = Collected()
+        collected.attempt(listOf(Difference(DifferenceKind.DEACTIVATE, "enabled"))) { throw Failed(permanent("INSUFFICIENT_RIGHTS")) }
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.DEACTIVATE, "enabled", "INSUFFICIENT_RIGHTS")), collected.rejected(), "das Deaktivieren trägt kein grant")
+
+        collected.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor"))) { throw Failed(permanent("INSUFFICIENT_RIGHTS")) }
+        assertNull(collected.rejected())
     }
 
     /** Ohne Verbindung oder Anmeldung bricht `apply` ab: Das ist keine Abweisung eines Entzugs. */
@@ -147,7 +159,7 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         val collected = Collected()
 
         assertThrows(Failed::class.java) {
-            collected.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor"))) { throw Failed(permanent("CREDENTIALS_INVALID")) }
+            collected.attempt(listOf(Difference(DifferenceKind.REVOKE, "editor", realmEditor))) { throw Failed(permanent("CREDENTIALS_INVALID")) }
         }
         assertEquals(emptyList<RejectedRevocation>(), collected.rejected())
     }
@@ -193,6 +205,13 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
             named(observed.map { it.kind to it.name }),
             named(applied.rejectedRevocations!!.map { it.kind to it.name }),
         )
+        assertEquals(
+            observed.filter { it.kind == DifferenceKind.REVOKE }.map { it.grant }.toSet(),
+            applied.rejectedRevocations!!.filter { it.kind == DifferenceKind.REVOKE }.map { it.grant }.toSet(),
+            "Art, Client und Name der Zuordnung stimmen überein",
+        )
+        assertEquals(setOf(opsRealm, opsClient, teamUpper), observed.mapNotNull { it.grant }.toSet())
+        assertNull(observed.single { it.kind == DifferenceKind.DEACTIVATE }.grant, "das Deaktivieren trägt keine Zuordnung")
     }
 
     /** Der Pfad `ALREADY_PRESENT` und der Pfad `STOPPED` vor jedem Entzug nennen die Liste, angegeben und leer. */
@@ -223,5 +242,20 @@ class KeycloakTargetRejectedTest : TargetTestBase() {
         assertEquals("TRANSPORT_NOT_SECURED", result.failure!!.reasonCode)
         assertEquals(emptyList<RejectedRevocation>(), result.rejectedRevocations)
         assertEquals(listOf(deactivate), calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") }, "kein weiterer Entzug nach dem Abbruch")
+    }
+
+    /** `readState` führt bei `ASSIGN` und `REVOKE` die Zuordnung in `grant`, bei `ACTIVATE` fehlt es (SPEC-450 Nr. 5). */
+    @Test
+    fun `TGT-CT-14 führt das Lesen bei ASSIGN und REVOKE den grant, bei ACTIVATE keinen`() {
+        holding(enabled = false)
+        val goal = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = TargetObjectState.ACTIVE, assignments = listOf(realmViewer))
+
+        val differences = connector.readState(kinds, goal).matches.single().differences
+
+        assertEquals(
+            setOf(DifferenceKind.REVOKE to realmEditor, DifferenceKind.REVOKE to teamA, DifferenceKind.ASSIGN to realmViewer),
+            differences.filter { it.grant != null }.map { it.kind to it.grant }.toSet(),
+        )
+        assertNull(differences.single { it.kind == DifferenceKind.ACTIVATE }.grant)
     }
 }

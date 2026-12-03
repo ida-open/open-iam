@@ -120,16 +120,65 @@ class RevocationsTest {
     }
 
     @Test
-    fun `Entzüge sind Entziehen, Deaktivieren und Löschen, Zuordnen, Aktivieren und Attribute sind keine`() {
+    fun `Entzüge sind Entziehen, Deaktivieren und Löschen, Zuordnen und Aktivieren sind keine`() {
         val observed = showing(
             Difference(DifferenceKind.REVOKE, "a"),
             Difference(DifferenceKind.DEACTIVATE, "b"),
             Difference(DifferenceKind.DELETE, "c"),
             Difference(DifferenceKind.ASSIGN, "d"),
             Difference(DifferenceKind.ACTIVATE, "e"),
-            Difference(DifferenceKind.ATTRIBUTE, "f"),
         )
 
         assertEquals(listOf("a", "b", "c"), Revocations.outstanding(observed, emptyList()).map { it.name })
+    }
+
+    private val realmOps = TargetGrant("REALM_ROLE", "ops")
+    private val clientOps = TargetGrant("CLIENT_ROLE", "ops", "app")
+    private val otherClientOps = TargetGrant("CLIENT_ROLE", "ops", "other")
+
+    /** Gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschiedene Entzüge (SPEC-138 Nr. 7). */
+    @Test
+    fun `die Abweisung der Realm-Rolle ops weist den Entzug der gleichnamigen Client-Rolle nicht ab`() {
+        val observed = showing(Difference(DifferenceKind.REVOKE, "ops", realmOps), Difference(DifferenceKind.REVOKE, "ops", clientOps), Difference(DifferenceKind.REVOKE, "ops", otherClientOps))
+
+        assertEquals(
+            listOf(clientOps, otherClientOps),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", realmOps))).map { it.grant },
+        )
+        assertEquals(
+            listOf(realmOps, otherClientOps),
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.REVOKE, "ops", "INSUFFICIENT_RIGHTS", clientOps))).map { it.grant },
+        )
+    }
+
+    private fun attribute(old: List<String>?, new: List<String>?) = Difference(
+        DifferenceKind.ATTRIBUTE,
+        "groups",
+        old = old?.map(TypedValue::Text),
+        new = new?.map(TypedValue::Text),
+    )
+
+    /** Das Entfernen eines Werts aus einem Feld ist ein Entzug (SPEC-137 Nr. 11 c) (3)); allein Hinzufügen ist keiner. */
+    @Test
+    fun `ein Wert aus old, der in new fehlt, macht die Differenz ATTRIBUTE zum Entzug, allein Hinzufügen nicht`() {
+        fun outstanding(difference: Difference) = Revocations.outstanding(showing(difference), emptyList()).size
+
+        assertEquals(1, outstanding(attribute(listOf("a", "b"), listOf("a"))), "ein Wert fällt weg")
+        assertEquals(1, outstanding(attribute(listOf("a", "b"), null)), "ohne new fallen alle Werte weg")
+        assertEquals(1, outstanding(attribute(listOf("a"), listOf("b"))), "Wegfall und Zugang gilt als Entzug")
+        assertEquals(0, outstanding(attribute(listOf("a"), listOf("a", "b"))), "allein Hinzufügen")
+        assertEquals(0, outstanding(attribute(null, listOf("a"))), "ohne old nichts, das wegfällt")
+        assertEquals(0, outstanding(attribute(listOf("a"), listOf("a"))), "kein Unterschied")
+    }
+
+    /** Ein abgewiesener `ATTRIBUTE`-Entzug wird nach `kind` und `name` ausgenommen. */
+    @Test
+    fun `ein abgewiesener Entzug eines Werts steht nicht aus`() {
+        val observed = showing(attribute(listOf("a", "b"), listOf("a")))
+
+        assertEquals(
+            0,
+            Revocations.outstanding(observed, listOf(RejectedRevocation(DifferenceKind.ATTRIBUTE, "groups", "INSUFFICIENT_RIGHTS"))).size,
+        )
     }
 }

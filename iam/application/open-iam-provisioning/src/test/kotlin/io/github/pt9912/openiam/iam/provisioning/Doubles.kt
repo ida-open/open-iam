@@ -308,6 +308,14 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     var reportsRejections = true
     private val rejectedNow = mutableListOf<RejectedRevocation>()
 
+    /** Falsch ist der Normalfall; wahr: Das Ziel nennt bei `REVOKE` kein `grant` und liefert deshalb `null` für `rejectedRevocations`. */
+    var omitsGrant = false
+
+    /** Differenzen, die `readState` zusätzlich zeigt (etwa `ATTRIBUTE`); das Double führt keine Felder. */
+    var extraDifferences: List<Difference> = emptyList()
+
+    private fun grantOf(grant: TargetGrant): TargetGrant? = grant.takeUnless { omitsGrant }
+
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
@@ -343,9 +351,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         val user = byId ?: lookupByName(username) ?: return TargetState(emptyList())
         val (revokes, enable, assigns) = plan(target, obj, user)
-        val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name) } +
+        val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name, grantOf(it)) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
-            assigns.map { Difference(DifferenceKind.ASSIGN, it.name) }
+            assigns.map { Difference(DifferenceKind.ASSIGN, it.name, grantOf(it)) } + extraDifferences
         val observed = ObservedObject(
             externalId = user.id,
             matchValue = TypedValue.Text(user.username),
@@ -387,7 +395,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         rejectedNow.clear()
         val result = applyCalls(command, session)
-        return if (reportsRejections) result.copy(rejectedRevocations = rejectedNow.toList()) else result
+        val named = rejectedNow.takeUnless { omitsGrant && it.any { entry -> entry.kind == DifferenceKind.REVOKE } }
+        return if (reportsRejections) result.copy(rejectedRevocations = named?.toList()) else result
     }
 
     private fun applyCalls(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
@@ -403,7 +412,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         val (revokes, enable, assigns) = plan(command.target, obj, user)
         val removals = listOfNotNull(enable?.takeIf { !it }?.let { "disable" to { user.enabled = false } }) +
-            revokes.map { grant -> "revoke:${grant.kind}:${grant.name}" to { remove(user, grant) } }
+            revokes.map { grant -> revokeKey(grant) to { remove(user, grant) } }
         val additions = listOfNotNull(enable?.takeIf { it }?.let { "enable" to { user.enabled = true } }) +
             assigns.map { grant -> "assign:${grant.kind}:${grant.name}" to { add(user, grant) } }
         val failures = mutableListOf<ConnectorFailure>()
@@ -457,16 +466,23 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             afterWrite()
         }
         if (failure != null) failures += failure
-        if (failure != null && failure.errorClass == ConnectorFailure.ErrorClass.PERMANENT) rejection(key)?.let { rejectedNow += RejectedRevocation(it.first, it.second, failure.reasonCode.orEmpty()) }
+        if (failure != null && failure.errorClass == ConnectorFailure.ErrorClass.PERMANENT) rejection(key)?.let { rejectedNow += RejectedRevocation(it.first, it.second, failure.reasonCode.orEmpty(), it.third) }
         if (!loseNextWriteResponse) return null
         loseNextWriteResponse = false
         return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
     }
 
-    /** Art und Name des Entzugs, den der Schlüssel [key] eines schreibenden Aufrufs nennt; `null` für einen Aufruf, der kein Entzug ist. */
-    private fun rejection(key: String?): Pair<DifferenceKind, String>? = when {
-        key == "disable" -> DifferenceKind.DEACTIVATE to "enabled"
-        key != null && key.startsWith("revoke:") -> DifferenceKind.REVOKE to key.substringAfterLast(':')
+    /** Der Schlüssel des Entzugs einer Zuordnung: `revoke:<Art>:<Name>`, mit Client `revoke:<Art>:<Name>@<Client>`; `failOn` nennt ihn so. */
+    private fun revokeKey(grant: TargetGrant) = "revoke:${grant.kind}:${grant.name}" + (grant.qualifier?.let { "@$it" } ?: "")
+
+    /** Art, Name und Zuordnung des Entzugs, den der Schlüssel [key] eines schreibenden Aufrufs nennt; `null` für einen Aufruf, der kein Entzug ist. */
+    private fun rejection(key: String?): Triple<DifferenceKind, String, TargetGrant?>? = when {
+        key == "disable" -> Triple(DifferenceKind.DEACTIVATE, "enabled", null)
+        key != null && key.startsWith("revoke:") -> {
+            val kind = key.removePrefix("revoke:").substringBefore(':')
+            val name = key.removePrefix("revoke:$kind:").substringBefore('@')
+            Triple(DifferenceKind.REVOKE, name, TargetGrant(kind, name, key.substringAfter('@', "").ifEmpty { null }))
+        }
         else -> null
     }
 

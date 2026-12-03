@@ -515,7 +515,7 @@ class ProvisioningTest : ProvisioningFixture() {
     @Test
     fun `neben einer verbotenen Zuordnung trägt der Auftrag den Grund des abgewiesenen Entzugs, nie PRIVILEGE_EXCEEDED`() {
         managedGrants(true, emptySet(), setOf(clientRole), null, listOf(TargetGrant("REALM_ROLE", "admin")))
-        target.failOn["revoke:CLIENT_ROLE:viewer"] = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS")
+        target.failOn["revoke:CLIENT_ROLE:viewer@app"] = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS")
 
         kindsWorker.runOnce()
 

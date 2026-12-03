@@ -44,8 +44,8 @@ internal class Write(val method: String, val path: String, val body: String?, va
  */
 internal class GrantPlan(val revokes: List<Held>, val assigns: List<TargetGrant>, val blocked: Failed?) {
     val differences: List<Difference>
-        get() = revokes.map { Difference(DifferenceKind.REVOKE, it.grant.name) } +
-            assigns.filter { blocked == null }.map { Difference(DifferenceKind.ASSIGN, it.name) }
+        get() = revokes.map { Difference(DifferenceKind.REVOKE, it.grant.name, it.grant) } +
+            assigns.filter { blocked == null }.map { Difference(DifferenceKind.ASSIGN, it.name, it) }
 }
 
 /**
@@ -100,7 +100,7 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             groups.map { Write("DELETE", "$user/groups/${it.targetId}", null, revoked(listOf(it))) }
     }
 
-    private fun revoked(held: List<Held>): List<Difference> = held.map { Difference(DifferenceKind.REVOKE, it.grant.name) }
+    private fun revoked(held: List<Held>): List<Difference> = held.map { Difference(DifferenceKind.REVOKE, it.grant.name, it.grant) }
 
     /** Zuordnungen: löst Rollen und Gruppen im Ziel auf (lesend); eine, die das Ziel nicht führt, ist `TARGET_DEFINITION_MISSING`. */
     fun assignWrites(assigns: List<TargetGrant>): List<Write> {

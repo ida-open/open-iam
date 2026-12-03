@@ -107,7 +107,17 @@ enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
 
 enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
 
-data class Difference(val kind: DifferenceKind, val name: String)
+/**
+ * Abweichung des Istzustands vom Sollzustand (SPEC-450 Nr. 5). `grant` führt bei `ASSIGN` und `REVOKE` die Zuordnung mit Art
+ * und `qualifier`, bei den übrigen Arten fehlt es; `old` und `new` sind die Werte eines Felds vor und nach der Änderung.
+ */
+data class Difference(
+    val kind: DifferenceKind,
+    val name: String,
+    val grant: TargetGrant? = null,
+    val old: List<TypedValue>? = null,
+    val new: List<TypedValue>? = null,
+)
 
 /** `marker` ist das Kennzeichen der Anlage, das das Objekt im Ziel trägt (SPEC-365 Nr. 3 c)); ohne eines `null`. */
 data class ObservedObject(
@@ -143,8 +153,11 @@ interface ApplySession {
 
 enum class WriteDecision { PROCEED, STOP }
 
-/** Ein Entzug des Aufrufs, den das Ziel dauerhaft abwies: `kind` und `name` wie in `differences`, dazu der `reasonCode` der Abweisung. */
-data class RejectedRevocation(val kind: DifferenceKind, val name: String, val reasonCode: String)
+/**
+ * Ein Entzug des Aufrufs, den das Ziel dauerhaft abwies: `kind`, `name` und `grant` wie in `differences`, dazu der
+ * `reasonCode` der Abweisung. Bei `REVOKE` ist `grant` gesetzt (SPEC-450 Nr. 2 h)).
+ */
+data class RejectedRevocation(val kind: DifferenceKind, val name: String, val reasonCode: String, val grant: TargetGrant? = null)
 
 /**
  * Ergebnis von `apply` (SPEC-450 Nr. 2). `rejectedRevocations` nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge

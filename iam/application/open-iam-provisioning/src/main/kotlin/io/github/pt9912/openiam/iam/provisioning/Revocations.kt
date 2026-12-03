@@ -31,12 +31,18 @@ internal object Revocations {
 
     /**
      * Die Entzüge, die das Lesen noch in `differences` zeigt und die das Ziel nicht als abgewiesen nennt (SPEC-137 Nr. 11 c)
-     * (3)): Entzüge sind das Entziehen einer Zuordnung, das Deaktivieren und das Löschen; verglichen wird nach `kind` und `name`.
+     * (3)): das Entziehen einer Zuordnung, das Deaktivieren, das Löschen und das Entfernen eines Werts aus einem Feld. Zwei
+     * Entzüge sind gleich nach `kind`, `name` und `grant` (Art, `qualifier`, Name der Zuordnung; SPEC-138 Nr. 7).
      */
-    fun outstanding(observed: ObservedObject, rejected: List<RejectedRevocation>): List<Difference> {
-        val refused = rejected.map { it.kind to it.name }.toSet()
-        return observed.differences.filter { it.kind in REVOCATIONS && it.kind to it.name !in refused }
-    }
+    fun outstanding(observed: ObservedObject, rejected: List<RejectedRevocation>): List<Difference> =
+        observed.differences.filter { difference ->
+            revokes(difference) && rejected.none { it.kind == difference.kind && it.name == difference.name && it.grant == difference.grant }
+        }
 
-    private val REVOCATIONS = setOf(DifferenceKind.REVOKE, DifferenceKind.DEACTIVATE, DifferenceKind.DELETE)
+    /** `ATTRIBUTE` ist ein Entzug, wenn ein Wert aus `old` in `new` fehlt (ohne `new`: jeder Wert); allein Hinzufügen ist keiner. */
+    private fun revokes(difference: Difference): Boolean = when (difference.kind) {
+        DifferenceKind.REVOKE, DifferenceKind.DEACTIVATE, DifferenceKind.DELETE -> true
+        DifferenceKind.ATTRIBUTE -> difference.old.orEmpty().any { difference.new == null || it !in difference.new.orEmpty() }
+        DifferenceKind.ASSIGN, DifferenceKind.ACTIVATE -> false
+    }
 }
