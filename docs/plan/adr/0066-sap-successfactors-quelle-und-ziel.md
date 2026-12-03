@@ -108,8 +108,8 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 - Negativ: Die Kreislaufsperre ist vorsichtig und weist auch Fälle ab, in denen keine Schleife entstünde (etwa die
   Auswahl nach `isPrimary` gegen eine Art). Übertragungen innerhalb des Zielsystems erkennt sie nicht.
 - Negativ: Zwei Stellen des Frameworks ändern sich für alle: `IdentitySource` bekommt `fieldKeys`, die Spalten bei
-  `open` (`SourceRequest` mit der Austrittsspalte) und `defect`; `MappingCheck` bekommt `writtenFields`, `TargetPair`
-  `targetType`.
+  `open` (`SourceRequest` mit der Austrittsspalte und dem Tag des Laufs) und `defect`; `MappingCheck` bekommt
+  `writtenFields`, `TargetPair` `targetType`.
 - Negativ: Die Bindung des OAuth-Clients, die Rechte der Identität und das Ansichtsrecht auf `hiringNotCompleted`
   bleiben Sache des Betreibers. Eine eigene Implementierung unter dem vorbehaltenen `targetType` erkennt das Framework
   nicht. Ein vollständig leerer Mandant ist für den Adapter von einem ohne Employee Central nicht zu unterscheiden.
@@ -120,7 +120,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-017`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
+| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-019`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
 
 ## Re-Evaluierungs-Trigger
 
