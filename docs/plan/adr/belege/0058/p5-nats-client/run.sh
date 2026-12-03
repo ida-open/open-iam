@@ -45,18 +45,19 @@ start() { if docker inspect $P-n$1 >/dev/null 2>&1; then docker start $P-n$1 >/d
     -v "$CFG/n$1.conf":/nats.conf:ro $IMG -c /nats.conf >/dev/null; fi; }
 docker run -d --name $P-box --network $P $BOX sleep 3000 >/dev/null
 for n in 1 2 3; do start $n; done
+jq_() { docker exec -i $P-box jq "$@"; }
 nc_() { docker exec $P-box timeout 40 nats --server $URLS --user admin --password $APW --timeout 4s "$@" 2>&1; }
 java_() { # $1 Nutzer, $2 Präfix, danach Modus und Argumente
   local u=$1 p=$2; shift 2
   docker run --rm --network $P -v "$HERE":/p:ro -v "$LIB":/jars:ro -e SERVERS=$URLS -e NUTZER=$u -e KENNWORT=$([ $u = admin ] && echo $APW || echo $UPW) \
     -e PRAEFIX=$p $JDK timeout 300 java -cp '/jars/*' /p/Probe.java "$@" 2>&1; }
-leader() { local i l; for i in $(seq 1 40); do l=$(nc_ stream info EV --json | jq -r '.cluster.leader // empty' 2>/dev/null); [ -n "$l" ] && { echo "$l"; return; }; sleep 1; done; echo keiner; }
+leader() { local i l; for i in $(seq 1 40); do l=$(nc_ stream info EV --json | jq_ -r '.cluster.leader // empty' 2>/dev/null); [ -n "$l" ] && { echo "$l"; return; }; sleep 1; done; echo keiner; }
 for i in $(seq 1 40); do nc_ account info 2>/dev/null | grep -q Streams && break; sleep 2; done; sleep 6
 {
 echo "Lauf: $(date -u +%Y-%m-%dT%H:%M:%SZ), Server $IMG ($(docker run --rm $IMG --version)), Client jnats 2.27.0 (jars.sha256), JDK $JDK"
 echo; echo "== A  Stream mit drei Kopien"
 nc_ req '$JS.API.STREAM.CREATE.EV' '{"name":"EV","subjects":["ev.>"],"num_replicas":3,"storage":"file","retention":"limits","discard":"new"}' --raw \
-  | jq -c '{stream: .config.name, kopien: .config.num_replicas, fehler: .error}'
+  | jq_ -c '{stream: .config.name, kopien: .config.num_replicas, fehler: .error}'
 leader >/dev/null; sleep 3
 echo; echo "== B  Rechte nach SPEC-431 Nr. 6 mit eigenem Antwortpräfix (Nutzer adapter, Präfix _INBOX.adapter.)"
 java_ adapter _INBOX.adapter. rechte
@@ -81,7 +82,7 @@ java_ admin "" bereit
 echo "-- beide Knoten starten wieder, Aufrufe im Abstand von 3 s"
 URLS=$SAVE
 for n in $O; do docker start $P-n$n >/dev/null; done
-for i in 1 2 3 4; do echo "-- $((i*3)) s nach dem Start"; java_ admin "" bereit | head -12; sleep 1; done
+for i in 1 2 3 4; do echo "-- Aufruf $i nach dem Start (Abstand etwa 3 s)"; java_ admin "" bereit | head -12; sleep 1; done
 sleep 10
 echo; echo "== G  Verlust eines Knotens samt Datenträger bei laufender Zustellung"
 nc_ stream purge EV -f >/dev/null; nc_ consumer rm EV F1 -f >/dev/null 2>&1
@@ -92,9 +93,9 @@ echo "-- $L samt Datenträger entfernt (docker rm -f, Verzeichnis gelöscht)"
 docker rm -f $P-$L >/dev/null; docker run --rm -v "$D":/d $BOX sh -c "rm -rf /d/$L"
 wait; cat $D/fluss.txt | grep -vE 'empfangen bis'
 echo "-- Zustand des Streams nach dem Lauf:"
-nc_ stream info EV --json | jq -c '{fuehrung: .cluster.leader, nachrichten: .state.messages, kopien: [.cluster.replicas[]? | {name, current, offline}]}'
-echo "-- Consumer F1:"; nc_ consumer info EV F1 --json | jq -c '{zugestellt: .delivered.stream_seq, bestaetigt: .ack_floor.stream_seq, unbestaetigt: .num_ack_pending, offen: .num_pending, fuehrung: .cluster.leader}'
+nc_ stream info EV --json | jq_ -c '{fuehrung: .cluster.leader, nachrichten: .state.messages, kopien: [.cluster.replicas[]? | {name, current, offline}]}'
+echo "-- Consumer F1:"; nc_ consumer info EV F1 --json | jq_ -c '{zugestellt: .delivered.stream_seq, bestaetigt: .ack_floor.stream_seq, unbestaetigt: .num_ack_pending, offen: .num_pending, fuehrung: .cluster.leader}'
 echo "-- Knoten ${L} mit leerem Datenträger startet unter demselben Namen:"
 start ${L#n}; sleep 25
-nc_ stream info EV --json | jq -c '{fuehrung: .cluster.leader, kopien: [.cluster.replicas[]? | {name, current, offline, lag}]}'
+nc_ stream info EV --json | jq_ -c '{fuehrung: .cluster.leader, kopien: [.cluster.replicas[]? | {name, current, offline, lag}]}'
 } > ausgabe.txt 2>&1

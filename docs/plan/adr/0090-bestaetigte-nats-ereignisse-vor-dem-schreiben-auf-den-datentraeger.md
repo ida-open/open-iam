@@ -33,17 +33,30 @@ Verhalten des Servers (NATS-Server 2.15.3, drei Kopien) die Zusage der Bestätig
   Knoten im Zwischenspeicher des Betriebssystems.
 - Ein Stromausfall ist in der Testumgebung nicht herstellbar. P4 bildet den schlimmsten Fall nach: Der Datenträger
   eines Knotens trägt den Stand vor dem Versand (S1 bis S3). Fällt ein Folgender oder der Führende so aus, bleiben alle
-  zehn bestätigten Ereignisse erhalten. Fällt danach der andere Halter der Ereignisse als Prozess aus, bevor der erste
-  wieder aufgeschlossen hat, und bilden der zurückgesetzte und der zurückliegende Knoten die Mehrheit, hat der Stream
-  nach dem Start null Nachrichten; die Gegenprobe ohne Zurücksetzen behält zehn (S4).
+  zehn bestätigten Ereignisse erhalten. In S3 liefen beim Versand nur zwei Knoten (die beiden Halter); fällt der eine
+  durch Stromausfall aus und der andere als Prozess, beide gleichzeitig, und starten der zurückgesetzte und der
+  zurückliegende dritte Knoten, hat der Stream null Nachrichten; die Gegenprobe ohne Zurücksetzen behält zehn (S4).
+- Nicht gefahren ist ein gemeinsamer Stromausfall mehrerer Knoten bei drei laufenden Knoten und ein Ausfall des
+  zweiten Halters mit zeitlichem Abstand; [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) führt den
+  gleichzeitigen Ausfall der Knoten als Grenze. Diese ADR belegt für ihn nichts.
 
 **Hingenommene Bedrohung** (`THR-058`, Verlust bestätigter Ereignisse): Der Stromausfall eines Knotens verliert die
-noch nicht geschriebenen bestätigten Ereignisse dieses Knotens; kommt ein zweiter Ausfall hinzu, bevor der Knoten
-aufgeschlossen hat, sind sie verloren, obwohl der Server sie bestätigt hat.
+noch nicht geschriebenen bestätigten Ereignisse dieses Knotens; fällt gleichzeitig der andere Halter aus, sind sie
+verloren, obwohl der Server sie bestätigt hat (Beleg: S3).
 
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| Stromausfall eines NATS-Knotens vor dem Schreiben, danach Ausfall des anderen Halters vor dem Aufschließen | `ARC-104`, `ARC-105` | Zwei unabhängige Ausfälle in kurzer Folge; der Betreiber bestimmt `sync_interval`; die Zusage von [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) gilt dem Ausfall eines Knotens | siehe Re-Evaluierungs-Trigger |
+| Stromausfall eines NATS-Knotens vor dem Schreiben bei gleichzeitigem Ausfall des anderen Halters | `ARC-104`, `ARC-105` | Verlangt den Ausfall beider Halter eines Ereignisses (zwei von drei Knoten) vor dem Aufholen, einen davon durch Stromausfall; der Betreiber bestimmt `sync_interval`; die Zusage von [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) gilt dem Ausfall des Prozesses eines einzelnen Knotens | siehe Re-Evaluierungs-Trigger |
+
+**Stufe und Weg nach [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates).**
+Das Register führt das **inhärente** Risiko, das ohne Gegenmaßnahme: `THR-058` steht auf „Hoch“. Die Hinnahme dieser ADR
+ist **keine Risikoakzeptanz** und ersetzt keine; sie hält fest, dass das Framework den Rest nicht beseitigt und warum
+das tragbar ist. Das Lastenheft verlangt für eine Hoch-Zeile eine geprüfte Gegenmaßnahme oder eine befristete,
+signierte Risikoakzeptanz des Security Owners (höchstens 90 Tage, einmal verlängerbar); ob `residualRisk` nach
+bestandenem Fall hoch bleibt, entscheidet er nach
+[`SPEC-039`](../../../spec/specification.md#spec-039--threat-record), und bleibt es hoch, blockiert das Release-Gate
+([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess) Nr. 4). Diese ADR setzt weder Stufe
+noch Datum noch Person. Träger: die Release-Zeile der Roadmap.
 
 ## Entscheidung
 
@@ -63,6 +76,9 @@ Betreiberanleitung nennt die Folge und die Einstellung `sync_interval: always`.
 
 - Positiv: Kein neuer Zustand in der Outbox und keine Prüfung, die der Server nicht beantwortet.
 - Negativ: Ein verlorenes bestätigtes Ereignis fällt nicht auf; die Instanz wartet auf ein Ereignis, das nie eintrifft.
+- Offen: Für `THR-058` (inhärent „Hoch“) setzt der Security Owner `residualRisk` herab oder führt eine befristete
+  Risikoakzeptanz; bleibt es hoch, blockiert das Release-Gate. Träger: der Abschnitt „Stufe und Weg“ und die
+  Release-Zeile der Roadmap.
 - Folgepflicht: Die Betreiberanleitung nennt Schreibzeitpunkt, Folge und `sync_interval: always`.
 
 ## Fitness Function (falls maschinell prüfbar)
@@ -74,7 +90,11 @@ Keine: Die Prüfung der Einstellung ist nicht möglich; die Probe liegt als Bele
 - Ein Konto der Anwendung kann `sync_interval` lesen (Probe P2 unter [`belege/0058/`](belege/0058/README.md) liefert
   dann ein anderes Ergebnis); dann prüft der Adapter es.
 - Ein Betrieb meldet ein bestätigtes, im Broker fehlendes Ereignis (Messgröße: ein Fall).
-- Die Vorgabe von `sync_interval` oder das Bestätigungsverhalten ändert sich in einer neuen Hauptversion des Servers.
+- Die Vorgabe von `sync_interval` oder das Bestätigungsverhalten ändert sich in einer neuen Hauptversion des Servers
+  (diese ADR teilt den Trigger mit [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md), deren
+  Entscheidung sie für den Schreibzeitpunkt bei NATS präzisiert).
+- Ein Betreiber meldet den Verlust bestätigter Ereignisse bei einem Mehrfachausfall (gemeinsamer Stromausfall mehrerer
+  Knoten oder Ausfall mit zeitlichem Abstand); beides ist nicht gefahren.
 
 ## Belege
 

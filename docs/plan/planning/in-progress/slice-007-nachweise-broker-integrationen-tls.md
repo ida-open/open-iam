@@ -15,10 +15,12 @@ bleiben leer.
 [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md),
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
 [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md),
-[ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md),
+[ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md),
+[ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md).
 
-**Berührte Spec-Stellen:** `SPEC-251`, `SPEC-267`, `SPEC-429`, `SPEC-430`, `SPEC-431`, `SPEC-432`; `ARC-104` bis
-`ARC-108`.
+**Berührte Spec-Stellen:** `SPEC-251`, `SPEC-267`, `SPEC-430`, `SPEC-431`, `SPEC-432`, `THR-058`; `ARC-104`, `ARC-105`
+(über [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md)).
 
 **Verantwortlich:** w3 (Zweig slice-007)
 
@@ -91,14 +93,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/belege/0030/p2-clients-tls-parameter/` | neu | Punkt 4: angebotene Gruppen und Signaturverfahren der Clients (`SPEC-267` Nr. 1 b)) | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
 | `docs/plan/adr/belege/0057/p2-micronaut-und-laufzeiten/` | neu | Punkt 3: Startereignis, Kotlin-Verarbeitung und Laufzeitachsen (`SPEC-432` Nr. 8) | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
 | `docs/plan/adr/belege/<NNNN>/README.md` | update | je Probe Image, Pin, Inhalt und „Was nicht belegt ist“ | <!-- d-check:ignore (geplant, entsteht mit der Probe) -->
-| [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md), [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) | update | nur Abschnitt „Belege“ und Geschichte; Inhalt einer `Accepted`-ADR bleibt (Nachzug) |
+| [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md), [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md), [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md) | update | nur Abschnitt „Belege“; Inhalt einer `Accepted`-ADR bleibt (Nachzug) |
 | [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md) | neu | Ausgang „hingenommen“: Stromausfall eines NATS-Knotens, `Proposed` |
 | `spec/specification.md` | update | `SPEC-267`, `SPEC-251`, `SPEC-430`, `SPEC-431`, `SPEC-432`, `THR-058`; je Änderung eine Historie-Zeile |
 | `docs/user/betrieb-messaging.md` | update | Rechte zum Empfang bei Kafka, Folge des Schreibzeitpunkts bei NATS |
-| `docs/plan/planning/in-progress/roadmap.md` | update | Halbsatz zu `wave-006-adapter` für den Rest, der Code braucht |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Halbsatz zu `wave-006-adapter` für den Rest, der Code braucht; `THR-058` bei `wave-008-release` |
 
-Gelesen wurden: `spec/lastenheft.md` (Bezug des Kopfes), `SPEC-298`, `SPEC-199`, `SPEC-184`; die Belege `0057/` und
-`0058/`; [`MR-001`](../../../../harness/conventions/MR-001-belege-der-adrs.md).
+Gelesen wurden: `spec/lastenheft.md` (Bezug des Kopfes), `SPEC-429`, `SPEC-298`, `SPEC-199`, `SPEC-184`; die Belege
+`0057/` und `0058/`; [`MR-001`](../../../../harness/conventions/MR-001-belege-der-adrs.md).
 
 **Gepinnt** ist jedes Image per Digest und jede Client-Bibliothek per Version und SHA-256 der Jar-Datei (`jars.sha256`
 der Probe, geholt von Maven Central, die Signatur nicht geprüft). Die Skripte laufen allein mit Docker, mit
@@ -109,9 +111,9 @@ Namenspräfix `slice007-`, seriell; kein Gate führt sie aus, und `harness/READM
 | 1 Bestätigung nach zwei Kopien, Führung ohne Lücke bei NATS | `p4` A, F1 bis F3 | gemindert: festgestellt mit Server 2.15.3 | `SPEC-431` Nr. 8; [`belege/0058`](../../adr/belege/0058/README.md) |
 | 1 Stromausfall vor `fsync` | `p4` S1 bis S4 (Nachbildung; ein echter Stromausfall ist in Docker nicht herstellbar) | hingenommen: ein einzelner Stromausfall verliert nichts, der Stromausfall eines Knotens mit dem Ausfall des anderen Halters danach verliert das Ereignis; **gilt mit Annahme von [ADR-0090](../../adr/0090-bestaetigte-nats-ereignisse-vor-dem-schreiben-auf-den-datentraeger.md), bis dahin steht die Spezifikation voraus**; DoD-Zeile 1 bleibt offen | `SPEC-431` Nr. 8, `THR-058`, [`docs/user`](../../../user/betrieb-messaging.md) |
 | 2 Kafka: Werte, Rechte, Verlust eines Brokers | `p6` A bis E | gemindert: `Read` genügt statt `Read` und `Describe`; Einordnung nach der Klasse der Ausnahme; Zustellung läuft nach Verlust des Führenden und des Koordinators weiter | `SPEC-430` Nr. 5 und Nr. 8 |
-| 2 NATS: Rechte mit eigenem Antwortpräfix, Zurückweisen, Antworten ohne Bereitschaft, Verlust eines Knotens | `p5` B bis G | gemindert: die Rechte genügen; die Verletzung der Berechtigung erreicht allein den `ErrorListener` (Anforderung an den Adapter, Vertragsfall `MSG-CT`); Rest für den Code in der Roadmap | `SPEC-431` Nr. 7, Roadmap `wave-006-adapter` |
+| 2 NATS: Rechte mit eigenem Antwortpräfix, Zurückweisen, Antworten ohne Bereitschaft, Verlust eines Knotens | `p5` B bis G | gemindert: die Rechte genügen; die Verletzung der Berechtigung erreicht allein den `ErrorListener` als Text des Servers; der Adapter liest das Subject daraus und scheitert geschlossen, wenn es keines liest (Vertragsfall `MSG-CT`); Rest für den Code in der Roadmap | `SPEC-431` Nr. 7, Roadmap `wave-006-adapter` |
 | 3 Micronaut und Laufzeitachsen | `0057/p2` A, B | gemindert: `StartupEvent` vor dem HTTP-Server, ein Fehler beendet den Prozess mit Exit 1, KSP, Micronaut nur JDK 25, Spring Boot alle vier Achsen | `SPEC-432` Nr. 5 und Nr. 8 |
-| 4 Gruppen und Signaturverfahren der Clients | `0030/p2` | gemindert: `jnats`, `kafka-clients` und das Temporal-SDK bieten sie wie gesetzt an (über `SSLContext` bzw. Engine-Fabrik); die Plattform kennt keine Brainpool-Gruppen und keine CCM-Suiten; der Handshake gegen echte Server läuft mit `SEC-17` | `SPEC-267` Nr. 1, `SPEC-251` Nr. 28 |
+| 4 Gruppen und Signaturverfahren der Clients | `0030/p2` | gemindert: `jnats`, `kafka-clients` und das Temporal-SDK bieten sie wie gesetzt an (über `SSLContext` bzw. Engine-Fabrik); eine von der Plattform verkürzte Menge (Brainpool, CCM) ist im Abgleich `abweichend`, JDK 25 nicht gefahren; der Handshake gegen echte Server läuft mit `SEC-17` | `SPEC-267` Nr. 1, `SPEC-251` Nr. 28 |
 
 Ein Ausgang „hingenommen“ gilt mit Annahme durch den Operator; bis dahin steht die Spezifikation voraus, und DoD-Zeile 1
 bleibt offen.
@@ -148,6 +150,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Verhalten unter Stromausfall lässt sich in der Testumgebung nicht herstellen. — **Ausgang:** bei Closure.
+- Nicht belegt, ohne Punkt in §1: Verhalten unter Last und mit gebündelten Nachrichten, bei Netztrennung, Kafka mit TLS
+  statt `SASL_PLAINTEXT`, ein gemeinsamer Stromausfall mehrerer Knoten, JDK 25 für die Clients von
+  [`belege/0030`](../../adr/belege/0030/README.md). — **Ausgang:** bei Closure; Träger-Vorschlag: Leistungs- und
+  Wiederherstellungsmessung und Sicherheitsfälle von `wave-008-release` bzw. die Adapter-Slices von
+  `wave-006-adapter`; Trigger für das JDK: Wechsel des Pins `jdk25`.
 
 ## 7. Closure-Notiz
 

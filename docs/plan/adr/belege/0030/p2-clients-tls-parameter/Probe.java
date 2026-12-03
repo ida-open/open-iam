@@ -137,11 +137,14 @@ public class Probe {
   }
 
   /** Schnittmenge aus dem Profil und den Suiten der Plattform (Schnittmengen-Regel des Profils). */
+  static boolean BRAINPOOL;
+
   static SSLParameters profil(SSLParameters p) {
     p.setProtocols(PROTOKOLLE_PROFIL);
     p.setCipherSuites(suitenDerPlattform());
-    p.setNamedGroups(GRUPPEN_PROFIL);
-    p.setSignatureSchemes(SIGNATUREN_PROFIL);
+    p.setNamedGroups(BRAINPOOL ? concat(new String[] {"brainpoolP256r1", "brainpoolP384r1", "brainpoolP512r1"}, GRUPPEN_PROFIL) : GRUPPEN_PROFIL);
+    p.setSignatureSchemes(BRAINPOOL ? concat(new String[] {"ecdsa_brainpoolP256r1tls13_sha256", "ecdsa_brainpoolP384r1tls13_sha384",
+        "ecdsa_brainpoolP512r1tls13_sha512"}, SIGNATUREN_PROFIL) : SIGNATUREN_PROFIL);
     return p;
   }
 
@@ -180,7 +183,7 @@ public class Probe {
   }
 
   public static void main(String[] a) throws Exception {
-    String client = a[0]; boolean mitProfil = a[1].equals("profil");
+    String client = a[0]; BRAINPOOL = a[1].equals("brainpool"); boolean mitProfil = a[1].equals("profil") || BRAINPOOL;
     if (mitProfil) System.out.println("Suiten des Profils, die die Plattform nicht kennt: " + Arrays.stream(SUITEN_PROFIL)
         .filter(x -> !Arrays.asList(suitenDerPlattform()).contains(x)).toList());
     System.out.println("Client " + client + ", Einstellung " + (mitProfil ? "Parameter des Profils gesetzt" : "Voreinstellung der Bibliothek")

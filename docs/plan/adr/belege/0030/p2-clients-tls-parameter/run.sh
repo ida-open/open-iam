@@ -10,7 +10,7 @@ trap 'rm -rf "$LIB"' EXIT
 ./fetch.sh "$LIB" >&2 || { echo "Bibliotheken nicht verfügbar" > ausgabe.txt; exit 1; }
 {
 echo "Lauf: $(date -u +%Y-%m-%dT%H:%M:%SZ), JDK $JDK, Clients jnats 2.27.0, kafka-clients 4.3.1 und temporal-serviceclient 1.41.1 (jars.sha256)"
-for c in jnats kafka temporal; do for m in standard profil; do
+for c in jnats kafka temporal; do for m in standard profil brainpool; do
   echo; echo "== $c, $m"
   docker run --rm --network none -v "$HERE":/p:ro -v "$LIB":/jars:ro $JDK timeout 120 java -cp '/jars/*' /p/Probe.java $c $m 2>&1
 done; done

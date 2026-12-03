@@ -17,7 +17,7 @@ cleanup() { docker rm -f $P-c $P-b1 $P-b2 $P-b3 >/dev/null 2>&1; docker network 
 trap cleanup EXIT
 ./fetch.sh "$LIB" >&2 || { echo "Bibliotheken nicht verfügbar" > ausgabe.txt; exit 1; }
 JAAS="org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"$APW\" user_admin=\"$APW\""
-for u in adapter u1 u2 u3 u4; do JAAS="$JAAS user_$u=\"$UPW\""; done; JAAS="$JAAS;"
+for u in adapter u1 u2 u3 u4 u5; do JAAS="$JAAS user_$u=\"$UPW\""; done; JAAS="$JAAS;"
 common=(--network $P -e CLUSTER_ID=5L6g3nShT-eMCtK--X86sw
   -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@$P-c:9093 -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
   -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,CLIENT:SASL_PLAINTEXT
@@ -78,6 +78,9 @@ java_ u3 g-u3 empfang ereignisse 5
 echo "-- u4: Topic nur Read ohne Describe, Gruppe Read+Describe"
 acl u4 --operation Read --topic ereignisse; acl u4 --operation Read --operation Describe --group g-u4; sleep 3
 java_ u4 g-u4 empfang ereignisse 5
+echo "-- u5: Topic nur Read, Gruppe nur Read (ohne Describe)"
+acl u5 --operation Read --topic ereignisse; acl u5 --operation Read --group g-u5; sleep 3
+java_ u5 g-u5 empfang ereignisse 5
 echo "-- Gruppe g-u1 bei erneutem Empfang setzt hinter dem festgeschriebenen Offset fort:"
 java_ u1 g-u1 empfang ereignisse 5
 

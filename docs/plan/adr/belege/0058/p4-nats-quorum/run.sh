@@ -45,7 +45,8 @@ fresh() { wipe; for n in 1 2 3; do start $n; done
   for i in $(seq 1 40); do nc_ server list 2>/dev/null | grep -q n3 && break; sleep 1; done; sleep 6
   nc_ req '$JS.API.STREAM.CREATE.EV' '{"name":"EV","subjects":["ev.>"],"num_replicas":3,"storage":"file","retention":"limits","discard":"new"}' --raw \
     | jq_ -c '{stream: .config.name, kopien: .config.num_replicas, fehler: .error}'; leader >/dev/null; sleep 3; }
-stamp() { date -u +%s.%N; }
+stamp() { docker exec $P-box cut -d" " -f1 /proc/uptime; }
+diff_() { docker exec $P-box awk "BEGIN{printf \"%.1f\", $1-$2}"; }
 {
 echo "Lauf: $(date -u +%Y-%m-%dT%H:%M:%SZ), Server $IMG ($(docker run --rm $IMG --version)), Client $BOX"
 echo "Die Knoten laufen mit der Vorgabe von sync_interval; der Stream hat drei Kopien, Datei, Verwerfen new."
@@ -58,12 +59,13 @@ echo "-- Versand mit allen drei Knoten:"; pub alle 1
 echo "-- beide Folgenden angehalten (docker pause), Versand mit Frist 8 s:"
 docker pause $P-$F1 $P-$F2 >/dev/null
 A0=$(docker exec $P-box timeout 20 nats --server $URLS --timeout 8s req ev.a ohne-mehrheit --raw 2>&1 | head -c 120; echo " Exit ${PIPESTATUS[0]}")
-echo "  ohne Mehrheit: Ausgabe: $A0"
+[ "${A0%% Exit*}" = "" ] && A0="keine Antwort (leere Ausgabe;$A0 )"
+echo "  ohne Mehrheit: $A0"
 echo "-- Versand mit Frist 40 s im Hintergrund, nach 6 s läuft $F1 weiter:"
 T0=$(stamp)
 ( A=$(docker exec $P-box timeout 60 nats --server $URLS --timeout 40s req ev.a spaet --raw 2>&1 | head -c 120)
-  echo "  Antwort nach $(echo "$(stamp) - $T0" | bc) s: $A" ) > $D/spaet.txt &
-sleep 6; docker unpause $P-$F1 >/dev/null; echo "  $F1 läuft nach $(echo "$(stamp) - $T0" | bc) s weiter"
+  echo "  Antwort nach $(diff_ $(stamp) $T0) s: $A" ) > $D/spaet.txt &
+sleep 6; docker unpause $P-$F1 >/dev/null; echo "  $F1 läuft nach $(diff_ $(stamp) $T0) s weiter"
 wait; cat $D/spaet.txt; docker unpause $P-$F2 >/dev/null 2>&1; sleep 5
 echo "-- Zustand danach:"; zustand
 
