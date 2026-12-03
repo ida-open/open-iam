@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Löst [CO-003](../../carveouts/done/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
 Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-13,
 R-18 und R-27 (Review der Closure von `wave-010-durchstich` F-2); R-12 (`CommandRejected`) trägt
-[`slice-135`](../next/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md).
+[`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Ausdrücklich NICHT gebaut** — je Punkt mit Begründung, über §1 hinaus:
 
 - `CommandRejected` (`SPEC-401` Nr. 3): Die Lücke ist in `SPEC-401` Nr. 3 e) geschlossen (Spec-Commit ae3dbc37);
-  Träger der Umsetzung ist [`slice-135`](../next/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md),
+  Träger der Umsetzung ist [`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md),
   CO-008 R-12 verweist dorthin.
 - `eventTypes` und `activities` von `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE`
   (`SPEC-401` Nr. 1, `SPEC-457`): Der Weg liest sie nicht.
