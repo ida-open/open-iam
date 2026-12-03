@@ -16,7 +16,7 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-051`](../planning/done/slice-051-provisionierung-schreibt-ihr-audit.md),
 [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md),
 [`slice-054`](../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md),
-[`slice-055`](../planning/next/slice-055-audit-ereignis-nach-der-spezifikation.md),
+[`slice-055`](../planning/in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md),
 [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md),
 [`slice-059`](../planning/open/slice-059-werte-und-typen-der-datenhaltung.md),
 [`slice-060`](../planning/done/slice-060-konto-und-sollzustand-der-provisionierung.md),
@@ -121,7 +121,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-10b | Restliste R-10 (Gruppengröße) | `open-iam-provisioning` · `OrderProcessor.kt` Z. 258 `GROUP_SIZE = 50` | feste Gruppengröße; Abweichung erst mit `SPEC-531` auf `main` | `SPEC-531` (bedingt) | aufgelöst mit [`slice-054`](../planning/done/slice-054-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) (bedingt) | nein |
 | R-12 | `slice-042` §3; Review F-5 (a) | `blf-api` · `Process.kt` Z. 81 `class CommandRejected` | Abweisung als Ausnahme mit Ereignis statt nach Vertrag | `SPEC-401` Nr. 3 | [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md) | nein |
 | R-13 | `slice-042` §3; Review F-5 (b) | `blf-model` · `RulePackage.kt` Z. 118 `val COMMANDS` | Felder der Befehle als feste Tabelle statt aus `ProcessDeclarations` | `SPEC-457` | [`slice-052`](../planning/open/slice-052-signaturen-der-persistenz-ports.md) | nein |
-| R-14 | `slice-042` §3; Review F-5 (c) | `open-iam-access` · `AssignmentGate.kt` Z. 164, 181 | `RoleAssignmentChanged.v1` ohne `validFrom` | `SPEC-465` Nr. 4 | [`slice-055`](../planning/next/slice-055-audit-ereignis-nach-der-spezifikation.md) | teilweise: Z. 45 nennt „Gültigkeit“ |
+| R-14 | `slice-042` §3; Review F-5 (c) | `open-iam-access` · `AssignmentGate.kt` Z. 164, 181 | `RoleAssignmentChanged.v1` ohne `validFrom` | `SPEC-465` Nr. 4 | [`slice-055`](../planning/in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md) | teilweise: Z. 45 nennt „Gültigkeit“ |
 | R-15 | `slice-042` §3; Review F-5 (d) | `blf-process` · `ProcessKernel.kt` Z. 178 `records.find(tx, tenantId, TABLE, due)` | Übernahme fälliger Instanzen ohne `EXCLUSIVE` | `SPEC-454` Nr. 11 | [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | nein |
 | R-16 | `slice-042` §3; Review F-5 (e) | `open-iam-access` · `AssignmentGate.kt` Z. 111 `end` | `END_ASSIGNMENT` ohne Sperre der Identität; Sperre statt `assignmentRevision` | `SPEC-309` Nr. 3 a) | [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | ja, Z. 45 |
 | R-17 | `slice-042` §3 | `blf-process` · `ProcessKernel.kt` Z. 138, 177, 184 `toEpochMilli` | Zeit in ms, Kennungen und `UUID` als Text | `SPEC-454` Nr. 11, `SPEC-268` | [`slice-059`](../planning/open/slice-059-werte-und-typen-der-datenhaltung.md) | nein |
