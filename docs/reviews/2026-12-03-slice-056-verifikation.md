@@ -13,7 +13,7 @@ nicht gefahren ist, steht unter „Nicht gefahren“.
 `39ca097a` ändert `origin/main` keine Datei außer Markdown (`git diff --name-only 39ca097a origin/main`, gefiltert auf
 `.md`: leer). **Modell:** claude-sonnet-5-5.
 
-**Gegenstand:** Plan `docs/plan/planning/in-progress/slice-056-secretprovider-in-der-komposition.md`, Review
+**Gegenstand:** Plan `docs/plan/planning/done/slice-056-secretprovider-in-der-komposition.md`, Review
 `docs/reviews/2026-12-03-slice-056.md` (`7112ee0b`, 0 HIGH, 3 MEDIUM, 2 LOW, 5 INFO), Carveout
 [CO-007](../plan/carveouts/CO-007-secretprovider-ohne-arten-und-anbindung.md).
 
