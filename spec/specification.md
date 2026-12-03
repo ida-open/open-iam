@@ -16388,9 +16388,10 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    `User.isPrimaryAssignment` wahr ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt,
    gilt je Spalte der gemeinsame Wert der in Betracht kommenden Verhältnisse, und bei verschiedenen Werten trägt der
    Datensatz `defect`.
-5. **Zusammengefasste Spalten:** `EmpEmployment.startDate` ist das früheste der laufenden, ohne laufendes das des
-   vorrangigen. Jede andere Spalte aus `EmpEmployment`, `userId`-verbundenen Entitäten und `User` außer
-   `exitDateColumn` kommt vom vorrangigen. Für `exitDateColumn`, gleich welches Feld sie nennt, auch ein eigenes, gilt:
+5. **Zusammengefasste Spalten:** Jede Spalte aus `EmpEmployment`, auch `EmpEmployment.startDate`, aus
+   `userId`-verbundenen Entitäten und `User` außer `exitDateColumn` kommt vom vorrangigen (Nr. 4); ohne vorrangiges und
+   bei verschiedenen Werten trägt der Datensatz `defect`. Für `exitDateColumn`, gleich welches Feld sie nennt, auch ein
+   eigenes, gilt:
    - a) **Beendet** ist ein Beschäftigungsverhältnis der Grundmenge allein nach dem festen Feld
      `EmpEmployment.endDate`, nicht nach der gewählten Spalte: `endDate` liegt vor `runDate` (SPEC-358 Nr. 1). Ein
      `endDate` gleich `runDate` ist der letzte Tag: nicht beendet. Alle anderen, auch künftige, sind nicht beendet.
@@ -19324,3 +19325,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | SAP SuccessFactors, Quelle: `runDate` (Tag des Laufs in `LIFECYCLE_TIME_ZONE` aus `Clock`) in `SourceRequest` entscheidet „laufend“ und „beendet“; `endDate` gilt als letzter Tag (angenommen, nicht belegt); feste Eigenschaften `isECRecord`, `assignmentClass`, `endDate` ohne Fehlen im Lauf, ihr Ansichtsrecht in der Pflichtkonfiguration, Grenze verborgener Werte (SPEC-358 Nr. 1, SPEC-505 Nr. 6 und Nr. 8, SPEC-506 Nr. 3 bis Nr. 5 und Nr. 9) |
 | 2026-12-03 | SAP SuccessFactors, Quelle: Prüffall `SF-E2E-018` für Tag und Zone des Laufs, `endDate` am Rand, mehrere nicht beendete und wiedereingestellte Verhältnisse, fehlende feste Eigenschaften (SPEC-508) |
 | 2026-12-03 | SAP SuccessFactors, Quelle: Mehrere Werte eines Verhältnisses sind in jedem Fall `defect`, das Datum bleibt das späteste; die Ausnahme vom Abweisen gilt allein für den Adapter `successfactors` und nicht bei nicht eindeutigem Korrelationsmerkmal; Prüffälle `SF-E2E-011`, `SF-E2E-015`, `SF-E2E-019` (SPEC-506 Nr. 5, SPEC-358 Nr. 1, SPEC-359 Nr. 7 a)) |
+| 2026-12-03 | SAP SuccessFactors, Quelle: `EmpEmployment.startDate` kommt wie jede Spalte vom vorrangigen Beschäftigungsverhältnis, ohne vorrangiges und bei verschiedenen Werten ist der Datensatz `defect`; die Regel „früheste der laufenden“ entfällt; Prüffall `SF-E2E-019` (SPEC-506 Nr. 5) |
