@@ -15271,12 +15271,13 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
 5. **Kennzeichnung:** Jede direkte Änderung während einer wirksamen Öffnung trägt im Ereignis `reopened = true` und
    `openingUntil`.
 6. **Ende, Neustart, Restore:** Nach `until` wirkt die Öffnung nie wieder, nach `close` nicht, auch nicht nach einem
-   Neustart. Nach einem Restore mit `RestoreNotice` (SPEC-428 Nr. 3 d)) und vor der Annahme von Anfragen setzt das
-   Framework jede Öffnung des wiederhergestellten Stands auf `CLOSED` (erfasst), sodass eine im Verlustfenster erfolgte
-   Schließung nicht zurückgenommen wird. Das Framework übergibt keine Öffnung selbst. Ein Aufruf von `open` nach dem
-   Restore, dessen `openingId` der Restore verloren hat, ist eine neue Öffnung; die Anwenderdokumentation verlangt,
-   Aufrufe nicht selbsttätig zu wiederholen. Ohne `RestoreNotice` wirkt eine im wiederhergestellten Stand offene Öffnung
-   bis `until`, auch eine inzwischen geschlossene.
+   Neustart. Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN`; `close` und der Restore setzen auch ihn auf
+   `CLOSED` und erfassen es. Nach einem Restore mit `RestoreNotice` (SPEC-428 Nr. 3 d)) und vor der Annahme von
+   Anfragen setzt das Framework jede Öffnung des wiederhergestellten Stands auf `CLOSED` (erfasst), sodass eine im
+   Verlustfenster erfolgte Schließung nicht zurückgenommen wird. Das Framework übergibt keine Öffnung selbst. Ein
+   Aufruf von `open` nach dem Restore, dessen `openingId` der Restore verloren hat, ist eine neue Öffnung; die
+   Anwenderdokumentation verlangt, Aufrufe nicht selbsttätig zu wiederholen. Ohne `RestoreNotice` wirkt eine im
+   wiederhergestellten Stand offene Öffnung bis `until`, auch eine inzwischen geschlossene.
 7. **Voraussetzung und Grenze:** Der Ausweg setzt einen Principal voraus, dem die Policy `principal.link.manage`
    erlaubt, notfalls ohne Identität oder nach dem Aktivieren eines neuen Stands des Berechtigungsmodells; die
    Anwenderdokumentation beschreibt das (SPEC-101). Während des Startzustands, auch eines wieder geöffneten, kann eine
@@ -18509,3 +18510,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `TargetObject.matchValue` nullbar; fehlt es, sucht `readState` nicht darüber (SPEC-450 Nr. 2 a2)) |
 | 2026-12-03 | `subjectPersonIds` einer Dienstidentität ohne Ziel von `identity_responsible`: sie selbst (SPEC-341 Nr. 1 a)) |
 | 2026-12-03 | Ordnung und Bedeutung von `after` bei `bySource` und `byTarget`: aufsteigend nach `relationId`, vorzeichenlose Bytefolge (SPEC-441 Nr. 4 e)) |
+| 2026-12-03 | Der Datensatz einer abgelaufenen Öffnung bleibt `OPEN` und wird von `close` und Restore auf `CLOSED` gesetzt (SPEC-347 Nr. 6) |
