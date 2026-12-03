@@ -1,4 +1,4 @@
-# Slice slice-128: Lastenheft-Änderungen zum Rückweg und zum eigenen Weg der Zustellung
+# Slice slice-128: Lastenheft-Änderungen zu Ereignissen und Zustellung
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt (`open/`, `next/`,
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
@@ -7,13 +7,19 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Welle:** ohne Welle.
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) (`Proposed`; trägt die
 Rückkehr, deren Ereignis Punkt C nennt),
 [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) (`Proposed`;
-trägt den erklärten Verbraucher von Punkt D).
+trägt den erklärten Verbraucher von Punkt D),
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+(`Proposed`; hält den Rest der Form der Korrelationskennung von Punkt E hin).
 
-**Berührte Spec-Stellen:** `SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 1, Nr. 7 und Nr. 8)
+**Berührte Spec-Stellen:** `SPEC-123` (Ereignis `MESSAGING_DELIVERY_RETURN`) · `SPEC-492` (Nr. 1, Nr. 7 und Nr. 8) ·
+`SPEC-042` h) (Form der Korrelationskennung)
 
 **Verantwortlich:** —
 
@@ -23,18 +29,19 @@ trägt den erklärten Verbraucher von Punkt D).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Das Lastenheft trägt die zwei Festlegungen der Spezifikation zur Zustellung der Ereignisse, die es heute
-nicht deckt: das Ereignis der Rückkehr zur Zustellung im Prozess in der Liste der Ereignisse der Installation (C) und
-die Ausnahme für den ausdrücklich erklärten Verbraucher neben einem Messaging-Adapter (D). Beides ist eine Änderung des
-Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der
-Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety).
+**Ziel:** Das Lastenheft trägt die drei Festlegungen der Spezifikation zu Ereignissen und ihrer Zustellung, die es heute
+nicht deckt: das Ereignis der Rückkehr zur Zustellung im Prozess in der Liste der Ereignisse der Installation (C), die
+Ausnahme für den ausdrücklich erklärten Verbraucher neben einem Messaging-Adapter (D) und die Grenze der
+Korrelationskennung festgelegter Form an den Zusagen zu Audit, Ereignissen und Löschen (E). Das ist eine Änderung des
+Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der Kopf
+nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety).
 
 Befunde: `slice-019` §6 (Ereignis der Rückkehr, Review F-1) und `slice-020` §6 (Wortlaut zum angemeldeten Verbraucher,
 Review F-2, Vorbehalt von
-[ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md)); beide
-Punkte lagen zuerst in `slice-127`.
+[ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md)) und
+`slice-021` §6 (`T-2` der gezielten Prüfung zu `slice-012`); C und D lagen zuerst in `slice-127`.
 
-**Liefer-Punkte (zwei):**
+**Liefer-Punkte (drei):**
 
 1. **C, `MESSAGING_DELIVERY_RETURN`:**
    [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) führt die Ereignisse der
@@ -58,6 +65,43 @@ Punkte lagen zuerst in `slice-127`.
    - D2: die Ausnahme in der Spezifikation zurücknehmen — kein Lastenheft-Eingriff, aber ein Folge-Slice für die
      Spezifikation, und eine Anwendung neben dem Broker behielte keinen Weg.
    Empfehlung: D1; ohne sie ist `SPEC-492` Nr. 8 eine Festlegung über den Wortlaut hinaus.
+3. **E, Korrelationskennung festgelegter Form (`T-2`):** Die Grenze steht allein bei
+   [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung):
+   Dass eine Kennung der bei der Initialisierung festgelegten Form keine Personendaten trägt, auch in Ereignissen,
+   Audit und Protokoll, ist nicht zugesagt, der Betreiber verantwortet es (`SPEC-042` h)). Unbedingt bleiben
+   „Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten“
+   ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)),
+   „Kein Ereignis … trägt … Namen“
+   ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), „Inhalt der Ereignisse“)
+   und das Löschen nach
+   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
+   Eine Kennung wie `max.mustermann:42` steht byte-gleich in Ereignis und Audit und bleibt nach dem Löschen; die
+   Abnahme nach
+   [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
+   verneint, die nach
+   [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)
+   bejaht. Die Entscheidung, die Form festlegen zu können, ist getroffen; zu klären ist die Grenze an den
+   eingeschränkten Zusagen. Optionen:
+   - E-a (T-2a, empfohlen): Ausnahme an den drei Stellen. Wortlaut-Vorschlag an
+     [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)
+     und der Vorgabe von
+     [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten):
+     „ausgenommen die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen
+     Form mitgibt
+     ([LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung));
+     sie steht in Ereignissen, Audit und Protokoll auch nach dem Löschen“; dieselbe Ausnahme am Satz „Inhalt der
+     Ereignisse“ von
+     [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse);
+     im Nachweis von
+     [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+     dass der Scanner diese Kennung nicht als Treffer wertet. Die Spezifikation bleibt (`SPEC-042` h), `THR-067` führt
+     den Rest als „Nicht verhindert“).
+   - E-b (T-2b): die Form auf UUIDs beschränken, sodass keine Grenze nötig ist. Das nimmt die Entscheidung zurück und
+     zieht eine Änderung von
+     [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)
+     und der Spezifikation (`SPEC-042` h), `SPEC-494`) nach sich; sie gehört dem Operator.
+   Empfehlung: E-a; ohne sie widersprechen sich zwei Sätze des Lastenhefts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -66,8 +110,11 @@ Punkte lagen zuerst in `slice-127`.
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) und
   [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) — beide
   stehen auf `Proposed` und bleiben unverändert; ihre Annahme entscheidet der Operator.
+- Die Hinnahme des Rests der Form der Korrelationskennung (Personendaten in einer Kennung der Form) — sie trägt
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md);
+  sie bleibt unverändert, ihre Annahme entscheidet der Operator.
 - Die Punkte zu führenden Quellen (Korrelationsmerkmal, Entknüpfen der eigenen Identität) — sie führt `slice-127`.
-- Eine Änderung des Lastenheft-Umfangs über die zwei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe
+- Eine Änderung des Lastenheft-Umfangs über die drei Punkte hinaus — jede weitere Zusage braucht ihre eigene Freigabe
   des Operators.
 - Die Folgen in Spezifikation und Anwenderdokumentation — die Spezifikation präzisiert das Lastenheft und greift ihm
   nicht vor; sie folgen nach der Änderung in eigenen Commits bzw. einem Folge-Slice.
@@ -79,13 +126,22 @@ Punkte lagen zuerst in `slice-127`.
 - [ ] D: [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt den
       ausdrücklich erklärten Verbraucher als Ausnahme im Wortlaut der Freigabe (bei D2 steht keine Lastenheft-Änderung,
       die Entscheidung steht in der Review-Notiz).
+- [ ] E: [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e),
+      [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
+      (Vorgabe und Nachweis) und
+      [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
+      („Inhalt der Ereignisse“) nennen die Korrelationskennung festgelegter Form als Ausnahme im Wortlaut der Freigabe
+      (bei E-b ändert
+      [LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung)
+      die Form, die Entscheidung steht in der Review-Notiz).
 - [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge für `SPEC-492` Nr. 8 (unverändert bei D1,
-      Spezifikations-Commit bei D2) als Folge-Slice oder „keine“.
+      Spezifikations-Commit bei D2) und für `SPEC-042` h) (unverändert bei E-a, Spezifikations-Commit bei E-b) als
+      Folge-Slice oder „keine“.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -97,26 +153,31 @@ Punkte lagen zuerst in `slice-127`.
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | C: Ereignis der Rückkehr nennen |
 | `spec/lastenheft.md` ([LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)) | update | D: Ausnahme für den ausdrücklich erklärten Verbraucher neben einem Messaging-Adapter |
+| `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)) | update | E: Ausnahme für die Korrelationskennung festgelegter Form |
+| `spec/lastenheft.md` ([LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), Vorgabe und Nachweis) | update | E: dieselbe Ausnahme, Scanner wertet die Kennung nicht als Treffer |
+| `spec/lastenheft.md` ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), „Inhalt der Ereignisse“) | update | E: dieselbe Ausnahme |
 | `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
 | `docs/reviews/<datum>-slice-128-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
 Die Reihenfolge der Commits: Lastenheft-Änderung als eigener Commit (Kennungen
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
-[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)), dann Closure-Notiz,
-dann der reine `git mv` (`AGENTS.md` §3.3). Die Spezifikations-Folgen (bei D2 `SPEC-492` Nr. 8) liegen in einem
-Folge-Slice, den die Closure benennt.
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)), dann Closure-Notiz, dann der
+reine `git mv` (`AGENTS.md` §3.3). Die Spezifikations-Folgen (bei D2 `SPEC-492` Nr. 8) liegen in einem Folge-Slice, den
+die Closure benennt.
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Der Operator hat C und D entschieden — beobachtbar als Entscheidung in einer
-Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option zu D — **und** der Version-Bump des Lastenhefts
-ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
+**Start** (`open` → `next`): Der Operator hat C, D und E entschieden — beobachtbar als Entscheidung in einer
+Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option zu D und E — **und** der Version-Bump des
+Lastenhefts ist als eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
 **Rückführungen — vorab benennen:**
 
 - `in-progress` → `next` (zu groß): Die Entscheidung fällt auf D2 und zieht eine Änderung der Spezifikation nach sich —
   dann trennt ein eigener Slice diese Folge ab; das Lastenheft bleibt hier.
-- `in-progress` → `open` (blockiert): Der Operator nimmt einen der beiden Punkte zurück oder das Lastenheft wird
+- `in-progress` → `open` (blockiert): Der Operator nimmt einen der drei Punkte zurück oder das Lastenheft wird
   abgenommen, bevor der Slice endet — danach gilt allein ein Change Request mit Version-Bump.
 
 ## 5. Closure-Trigger
@@ -130,6 +191,9 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - Bis zur Freigabe von D1 ist `SPEC-492` Nr. 8 eine Festlegung der Spezifikation über den Wortlaut von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) hinaus; `slice-020`
   schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
+- Bis zur Freigabe von E-a widersprechen sich zwei Sätze des Lastenhefts; die Abnahme kann je nach Anforderung
+  verschieden ausfallen, die Umsetzung verhält sich nach `SPEC-042` h) gleich. `slice-021` schließt erst mit der
+  Freigabe oder der Rücknahme der Form (E-b). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
