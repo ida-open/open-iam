@@ -68,8 +68,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: Festlegung mit Testfall, hingenommen (ADR mit Begründung und
       Re-Evaluierungs-Trigger) oder mit Begründung weiter offen in einem Folge-Slice.
-- [ ] Fehlerklassen und Testfälle der Spezifikation entsprechen dem Ausgang.
-- [ ] Für jede neue Erprobung liegt der Beleg unter `docs/plan/adr/belege/`.
+- [x] Fehlerklassen und Testfälle der Spezifikation entsprechen dem Ausgang.
+- [x] Für jede neue Erprobung liegt der Beleg unter `docs/plan/adr/belege/`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
@@ -88,9 +88,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | update | Fehlerklassen und Testfälle |
-| `docs/plan/adr/` | neu / update | Entscheidungen |
+| `docs/plan/adr/` | neu / update | Entscheidungen: [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) und der Index |
 | `docs/plan/adr/belege/` | neu | Proben |
 | `docs/plan/planning/in-progress/roadmap.md` | update | Träger der Erprobungen, die offen bleiben |
+| `docs/user/` | update | Ursachencode, AWS IAM und SCIM: die hingenommenen Grenzen |
 
 **Fortschreibung (Lauf):** Ausgang je Punkt aus §1, vor den Änderungen festgelegt. Keine neue Erprobung: Dieser Lauf
 wertet die Proben unter `belege/0018/` und `belege/0024/` aus; wo ein Ausgang eine neue brauchte, bleibt der Punkt offen
@@ -126,6 +127,10 @@ zeichengenau, mehr als ein Treffer ist `MATCH_AMBIGUOUS`, und eine Anlage, die d
 folgt der 409-Zeile von `SPEC-147`. Die Antwort ändert keine Festlegung; ein Lauf gegen ein echtes Konto, das nicht
 bereitsteht, ändert daran nichts.
 
+**Geschrieben:** Die Festlegungen stehen in `spec/specification.md`, die Hinnahmen als
+[ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) (`Proposed`), je Änderung ein Commit mit
+Historie-Zeile. Der Ausgang „Festlegung“ ändert das Lastenheft nicht; keiner der Punkte verlangte es.
+
 **Weiter offen, Träger:** Die Erprobungen zu den Codes des Identity Store und zum Anlegen einer Bindung in einem
 fehlenden Namespace gehören in die Slices der Connectoren `aws-identity-center` und `kubernetes` vor dem Code; ihr
 Träger ist der Halbsatz in der Zeile `wave-006-adapter` der Roadmap. Ein eigener Slice entsteht nicht: Beide laufen mit
@@ -159,7 +164,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Für AWS steht kein Konto bereit, und Aussagen über den Anbieter bleiben offen. — **Ausgang:** bei Closure.
+- Für AWS steht kein Konto bereit, und Aussagen über den Anbieter bleiben offen. Die Codes und Zustände dieses Plans
+  stammen aus der Emulation und nicht aus AWS. — **Ausgang:** weiter offen; bei Closure zu bestätigen. Träger: die
+  Slices der AWS-Connectoren (Roadmap `wave-006-adapter`); `SPEC-205` sagt über AWS nichts aus der Emulation zu.
+- Zwei Erprobungen stehen aus: die Fehlercodes des Identity Store und von SSO-Admin bei ungültigen Zugangsdaten und das
+  Anlegen einer Bindung in einem fehlenden Namespace. — **Ausgang:** weiter offen; bei Closure zu bestätigen. Träger:
+  der Halbsatz in der Zeile `wave-006-adapter` der Roadmap.
+- Die Festlegungen stehen der Annahme von [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md)
+  voraus. — **Ausgang:** weiter offen bis zur Annahme durch den Operator; die erste DoD-Zeile bleibt bis dahin offen.
+- Klasse XX gilt als wiederholbar (`SPEC-149`); ein dauerhafter Fehler des Servers wird bis zur Erschöpfung der Versuche
+  wiederholt. — **Ausgang:** entfallen, wenn die Closure bestätigt, dass `SPEC-165` die Versuche begrenzt und die
+  Quarantäne `RETRIES_EXHAUSTED` folgt.
 
 ## 7. Closure-Notiz
 
