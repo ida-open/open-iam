@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** `blf-api` (`Secrets.kt`: `SecretValue`); Basiskomposition der Referenzanwendung (Bindung des Ziels
 `keycloak` mit `SecretRef`).
 
-**Folge-Slice:** [`slice-056`](../planning/open/slice-056-secretprovider-in-der-komposition.md).
+**Folge-Slice:** [`slice-056`](../planning/in-progress/slice-056-secretprovider-in-der-komposition.md).
 
 **Abgedeckte Befunde:** [Review von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) F-6 (`SecretValue`)
 und F-8 (`SecretProvider`); Closure von
