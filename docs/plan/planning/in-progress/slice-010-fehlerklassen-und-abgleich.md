@@ -18,7 +18,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-143`, `SPEC-147`, `SPEC-149`, `SPEC-205`, `SPEC-206`; `ARC-051`, `ARC-053`,
 `ARC-054`.
 
-**Verantwortlich:** —
+**Verantwortlich:** w3 (Zweig slice-010)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
