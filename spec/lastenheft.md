@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.96.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.97.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-03
 
@@ -3001,9 +3001,11 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   Bindungen, LH-FA-45 a); zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung
   des Audits (LH-FA-06), die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen;
   der Empfang einer Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht
-  verwendet (LH-FA-04); und die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den
-  Mandanten der Instanz nennt (LH-FA-04); und die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne
-  Sicherheitskontext den Mandanten nennt oder die Installation bzw. alle ihre Mandanten betrifft.
+  verwendet (LH-FA-04); die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den
+  Mandanten der Instanz nennt (LH-FA-04); die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne
+  Sicherheitskontext den Mandanten nennt oder die Installation bzw. alle ihre Mandanten betrifft; und die Erfassung
+  einer Abweisung am Aussteller, die ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als
+  Eingabe nimmt.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
   Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
   Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
@@ -6566,3 +6568,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz des Prozesses vor der Rücknahme lässt das beim Restore angelegte Merkmal bis zur Rückkehr bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
 | 0.95.0 | 2026-12-03 | Entzug ohne Erlaubnis: ein Wert, den das Ziel nicht ohne Nachfolger entfernt, wird erst ersetzt, wenn die übrigen Entzüge ausgeführt sind; Verweisfunktionen bei LDAP: das Audit eines abgewiesenen Aufrufs mit mehr als der festgelegten Zahl nennt seine Einträge nicht; Berechtigungsabfragen: die Fehlerkennung nach LH-FA-50 g) ist von der Gleichbehandlung einer Abfrage zu einem nicht lesbaren Objekt mit einer zu einem nicht vorhandenen Ziel ausgenommen (LH-FA-50, LH-FA-29, LH-FA-51) | — |
 | 0.96.0 | 2026-12-03 | Führende Quellen: ein Sperrvermerk sperrt allein Datensätze, deren Korrelationsmerkmal er trifft; das Entknüpfen einer Identität der eigenen Person wird abgewiesen, mit Akzeptanzkriterium (LH-FA-45) | — |
+| 0.97.0 | 2026-12-03 | Mandantenkontext: die Erfassung einer Abweisung am Aussteller steht in der Ausnahmeliste, sie nimmt ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe (LH-FA-36) | — |
