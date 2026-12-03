@@ -54,6 +54,9 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
 - Übrige Punkte aus „benannt statt gebaut“ von `slice-039` (Rechtezähler, Relationen, Eindeutigkeit, Ableitung der
   Schemadatei, Migrationsschritt) — übriger Umfang von `wave-003-persistenz`.
 - Neuberechnung über das Zurückschreiben hinaus — `wave-004-kern`.
+- Der Adapter der Ports `CounterStore`, `CommandStore` und `AuditChainStore` und die Textform von `Tenant.locks` —
+  Träger: Zeile `wave-003-persistenz` der Roadmap, Trigger: Start des Slice des Persistenz-Adapters; dieser
+  Slice baut das Ledger, nicht den Adapter von `CommandStore`.
 - Bestätigung von [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
   [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) und
   [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) — ein anderer Vorgang (Architect); dieser
