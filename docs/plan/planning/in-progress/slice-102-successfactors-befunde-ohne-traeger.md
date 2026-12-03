@@ -11,8 +11,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
 [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md).
 
-**Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-507` Nr. 2, 5 bis 7 · `SPEC-508` · `SPEC-225` Nr. 8 ·
-`SPEC-356` Nr. 3 g) · `SPEC-363` Nr. 4 · `SPEC-137` Nr. 11 (nur gelesen) · `docs/plan/adr/belege/0066/`
+**Berührte Spec-Stellen:** `SPEC-505` Nr. 2, 5 bis 8 · `SPEC-506` Nr. 3 bis 5, 9 · `SPEC-507` Nr. 2, 5 bis 7 ·
+`SPEC-508` · `SPEC-225` Nr. 8 · `SPEC-356` Nr. 3 g) · `SPEC-358` Nr. 1 · `SPEC-359` Nr. 7 a) · `SPEC-363` Nr. 4 ·
+`SPEC-137` Nr. 11 (nur gelesen) · `docs/plan/adr/belege/0066/`
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-102`)
 
@@ -29,6 +30,10 @@ erzeugbar.
 Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in der Closure-Notiz von
 `wave-010-durchstich`.
 
+**Hinzugekommen** (Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md`, Teil B, von w1 diesem Slice zugeteilt):
+B-1 bis B-7 und B-13 in drei Liefer-Punkten: (1) Austrittsdatum und Tag des Laufs (B-1, B-2, B-7), (2) Ausnahme für
+`defect` und ihre Fälle (B-3, B-4, B-6), (3) Eintrittsdatum (B-5). B-13 ist Lesehilfe (§6).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Annahme von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) und die Entscheidung über die
@@ -41,14 +46,18 @@ Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in 
 
 ## 2. Definition of Done
 
-- [x] M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`) haben je
+- [ ] M2 bis M7, L1, L2, L4 bis L6 und N4 des Reviews von `slice-037` (im Archiv von `wave-010-durchstich`) haben je
       Befund einen Ausgang: Fassung in der Spezifikation, Slice, oder entfallen mit Grund. Darunter `SPEC-508` (Fälle
       für OData-Literale, DTD, „höchstens ein Schreiben je Person“), `SPEC-507` Nr. 5 gegen `SPEC-137` Nr. 11,
       `SPEC-225` Nr. 8.
-- [x] `customPageSize` 1000 (`SPEC-505` Nr. 5) und die Grenze von 300 000 Sätzen je Abfrage (Nr. 7) stehen im Einklang
+- [ ] `customPageSize` 1000 (`SPEC-505` Nr. 5) und die Grenze von 300 000 Sätzen je Abfrage (Nr. 7) stehen im Einklang
       mit dem abgelegten Auszug, oder der Wert nennt seinen anderen Grund.
-- [x] Die Textfassung des Handbuchs, aus der `auszug.py` den Beleg erzeugt, ist mit Erzeugungsweg abgelegt (README von
+- [ ] Die Textfassung des Handbuchs, aus der `auszug.py` den Beleg erzeugt, ist mit Erzeugungsweg abgelegt (README von
       `belege/0066`), oder der Beleg nennt die Grenze.
+- [ ] B-1, B-2 und B-7: `endDate` als letzter Tag, `runDate` am Port, feste Eigenschaften fail-closed mit Fall
+      (`SF-E2E-018`).
+- [ ] B-3, B-4 und B-6: Ausnahme für `defect` nach dem Wortlaut des Lastenhefts, Fälle (`SF-E2E-011`, `-015`, `-019`).
+- [ ] B-5: Eintrittsdatum mit Regel und Fall (`SF-E2E-019`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -71,6 +80,8 @@ Befunde: Verifikation `slice-037` V-2, V-5, V-6. Ausgang je Befund: Nachtrag in 
 | `docs/user/ziele-und-quellen.md` | update | Zeile des Ziels in zwei Tabellen, leeres Attribut, `VERIFIED` bei Sperre (Punkt 1: L1, N4) |
 | `docs/plan/adr/0066-sap-successfactors-quelle-und-ziel.md` | update | Nachzug der Bezeichnung der Prüffälle (`Proposed`) |
 | `docs/plan/planning/in-progress/roadmap.md` | update | Träger der Befunde, die die Spezifikation nicht schließt |
+| `spec/specification.md` (`SPEC-358`, `SPEC-359`, `SPEC-506`, `SPEC-508`) | update | Punkte 4 bis 6: Tag des Laufs, `defect`, Eintritt |
+| `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` | update | Rechte an festen Eigenschaften, `endDate` als letzter Tag |
 
 ## 4. Trigger
 
@@ -124,7 +135,48 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)) liegen bei V-3. M9 (inaktive Benutzer) ist im
   Text behoben (`SPEC-507` Nr. 4 und Nr. 7 a)).
 
-Weiter offen, Lastenheft-Bedarf: keiner aus diesen Befunden.
+Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden oben.
+
+**Nachschau `slice-103`, Teil B** (Ausgang je Befund):
+
+- **B-1** (`endDate` als letzter Tag): Fassung. `EmpEmployment.endDate` gilt als letzter Tag, wie
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c) „beendet“ zusagt;
+  `SPEC-505` Nr. 8 führt es als angenommen, nicht belegt (Prüfung am Test-Mandanten: Trigger von
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md)); die Anleitung nennt die Folge eines ersten Tags
+  danach (ein Tag zu langes „laufend“). Fall `SF-E2E-018`.
+- **B-2** (Uhr und Zone): Fassung. `SourceRequest` trägt `runDate`, den Tag in `LIFECYCLE_TIME_ZONE` aus dem Port
+  `Clock`; der Adapter liest keine eigene Uhr. Fall `SF-E2E-018` (00:30 Ortszeit, UTC noch der Vortag).
+- **B-7** (feste Felder ohne Recht und Fehler): Fassung. Fehlt `isECRecord`, `assignmentClass` oder `endDate` in den
+  Metadaten oder einer Antwort, scheitert der Lauf; das Ansichtsrecht darauf gehört zur Pflichtkonfiguration und zur
+  Anleitung. Akzeptiert: Ein verborgener Wert, der leer erscheint, lässt einen Austritt ausbleiben, und der Lauf erkennt
+  es nicht; Grund: Die Schnittstelle zeigt nicht, ob sie ein verborgenes Feld leer oder gar nicht liefert
+  (`SPEC-505` Nr. 8), und die Schutzschwellen zählen keine ausbleibenden Austritte; die Grenze steht in `SPEC-506`
+  Nr. 9 und in der Anleitung.
+- **B-3** (Zusagen ohne Fall): Fälle `SF-E2E-018` (`endDate` gleich Tag des Laufs, mehrere nicht beendete
+  Verhältnisse, Wiedereinstellung mit geplantem Austritt), `SF-E2E-019` (`defect` mit Datum, Ränder der Auswahl:
+  `User.isPrimaryAssignment`, gleiches spätestes `endDate`), `SF-E2E-011` und `SF-E2E-015` (kein Lesen bei `DISABLED`,
+  auch am Mandanten ohne `EmpEmployment`).
+- **B-4** (zwei Lesarten bei mehreren Werten): Fassung nach
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b): mehrere verschiedene
+  Werte eines Verhältnisses sind in jedem Fall `defect`, das Datum bleibt das späteste. Fall `SF-E2E-019`.
+- **B-6** (Reichweite der Ausnahme): Das Lastenheft trägt die Ausnahme vom Abweisen für Datensätze nach b) allein beim
+  Adapter von SAP SuccessFactors; `SPEC-358` Nr. 1 und `SPEC-359` Nr. 7 a) sagen es jetzt so. Bei jedem anderen Adapter
+  und bei nicht eindeutigem Korrelationsmerkmal wird kein Austritt angewandt; die nicht eindeutige Spalte bleibt in
+  `fields` leer. Fall `SF-E2E-019`.
+- **B-5** (Eintritt): Das Lastenheft regelt in c) nur den Austritt. Es gilt b): Eintritt vom vorrangigen Verhältnis,
+  sonst `defect`; die Regel „früheste der laufenden“ entfällt, Fall `SF-E2E-019`.
+- **B-13** (Lesehilfe): kein Träger; bei der nächsten Änderung von `SPEC-453` Nr. 2 mitzulesen. Grund: Die Strenge geht
+  in die sichere Richtung, die Voraussetzung steht richtig im Lastenheft.
+
+**Operator-Fragen (Lastenheft-Bedarf, nicht entschieden, kein neuer Slice):**
+
+1. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) b) verweist für das
+   Eintrittsdatum auf c), das nichts dazu sagt. Entweder streicht das Lastenheft den Verweis (die Spezifikation gilt
+   dann wie jetzt) oder es sagt die Regel „früheste der laufenden“ zu (dann ist `SPEC-506` Nr. 5 zu ändern).
+2. [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) e) nennt als
+   Voraussetzung allein „jedes abgebildete Feld“; die festen Eigenschaften der Auswahl (`endDate`, `isECRecord`,
+   `assignmentClass`, `User.isPrimaryAssignment`) stehen nur in der Spezifikation. Ob das Lastenheft sie nennt, und ob
+   ausbleibende Austritte eine Schutzschwelle bekommen sollen, entscheidet der Mensch.
 
 - Die Korrektur erzeugt eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`, bei `slice-037` schon zweimal) —
   **Ausgang:** bei Closure; `slice-103` liest die Schlussfassung der Welle der SuccessFactors-Kennungen mit.
