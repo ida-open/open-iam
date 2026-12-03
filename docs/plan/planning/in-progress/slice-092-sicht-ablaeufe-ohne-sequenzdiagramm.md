@@ -25,8 +25,10 @@ der Sicht sich zusätzlich stützen: `SPEC-005` Nr. 6 · `SPEC-386` Nr. 6 · `SP
 `SPEC-458` · `SPEC-222` Nr. 2 und Nr. 6 a) · `SPEC-236` Nr. 3 d) und Nr. 7 d) · `SPEC-239` Nr. 7 b) · `SPEC-140` c) ·
 `SPEC-366` Nr. 3 · `SPEC-314` Nr. 4 · `SPEC-315` Nr. 4 und Nr. 5 · `ARC-061` · `ARC-098`; geändert in der Spezifikation
 (§3): [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 · `SPEC-441` Nr. 6 samt
-Vertragsfall `PERS-CT-12` · `SPEC-222` Nr. 3 · `SPEC-363` Nr. 2 · `SPEC-531` Nr. 1 · `SPEC-085` (`E2E-053`) · `SPEC-367`
-(`BES-E2E-014`) · `SPEC-057` (`SEC-97`) · die Zeilen der Rückverfolgung zu
+Vertragsfall `PERS-CT-12` · `SPEC-222` Nr. 3 · `SPEC-363` Nr. 2 (samt Lesart zu
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) a)) ·
+`SPEC-531` Nr. 1 · `SPEC-085` (`E2E-053`, Orakel je Auftrag) · `SPEC-367` (`BES-E2E-014`) · `SPEC-057` (`SEC-97`) · die
+Zeilen der Rückverfolgung zu
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) · die
 Historie der Spezifikation
@@ -139,6 +141,11 @@ in der Spezifikation schließen“, §1), und die Sicht folgt ihnen:
   weiter“, kein neuer Mechanismus); Pflichtfall `SEC-97` fügt einen Append in der Pause ein. Das Diagramm des Prüfpunkts
   zeichnet die Wiederholung als Schleife über ganze Versuche.
 
+Die Verifikation fand drei Reste, eingearbeitet: das Orakel von `E2E-053` gilt je Auftrag und hängt nicht von der
+Reihenfolge der Aufträge von T1 und T2 ab (der Auftrag von Stand 1 bleibt neben dem von Stand 2, gestützt auf `SPEC-441`
+Nr. 6); `BES-E2E-014` baut je Fall einen frischen Abbruch, der erste Fall endet mit `COMPLETED`; die Anwenderdoku
+`ziele-und-quellen.md` sagt, dass der Lauf nach dem Neubeginn wieder in Arbeit ist und die Abweisung bleibt.
+
 Die Reihenfolge der Schritte innerhalb der Transaktion der Aktivierung legt die
 Spezifikation nur zu Teilen fest (Rechtezähler als erste Anweisung, Kettenkopf des Audits zuletzt); das Diagramm sagt
 das in seiner Notiz. Dieselbe Notiz tragen der Entzug in der Entscheidung der Rezertifizierung (`SPEC-312` Nr. 3 b):
@@ -160,12 +167,13 @@ Kanten und ihre Stütze in der Spezifikation (Sicht gegen Stelle gelesen, Beschr
   `RULE_PACKAGE_CHANGE` `ACTIVATED` nach h). Nach dem Commit: kein Schritt der Instanzen nach `SPEC-005` Nr. 4 b);
   `PROCESS_ABORT` mit `PROCESS_INSTANCE_ABORT` und `ABORTED` nach Nr. 4 c) und `SPEC-486`; `RULE_ACTIVATION` mit
   Aufgaben je Objekt seines Typs nach [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4.
-- Prüfpunkt (`ARC-056`): `runDue` `AUDIT_CHECKPOINT` nach `SPEC-486` für den fälligen Prüfpunkt; die Fälligkeit
-  (Abstand, Aufbewahrungsverfahren, Restore, Löschlauf) nach `SPEC-222` Nr. 3, `compromisedFrom` nach Nr. 6 a) und
-  `SPEC-458` Nr. 3, der Restore sofort mit `gap` nach Nr. 5 (d); je Versuch Kettenkopf sperren, lesen, signieren,
-  speichern, `AUDIT_CHECKPOINT` anfügen nach `SPEC-222` Nr. 2 d); `keys` vor jedem Signieren und Wahl des Schlüssels
-  nach `SPEC-458` Nr. 2 und Nr. 3; Metrik und `INFO` nach `SPEC-222` Nr. 2 e); Ausfall nach Nr. 3 (Appends laufen
-  weiter, Wiederholung als weiterer Versuch im Abstand `AUDIT_CHECKPOINT_RETRY`, Befund, Metrik
+- Prüfpunkt (`ARC-056`): `runDue` `AUDIT_CHECKPOINT` nach `SPEC-486` für den fälligen Prüfpunkt; die Fälligkeit für
+  `runDue` (Abstand, Aufbewahrungsverfahren) nach `SPEC-222` Nr. 3; Restore, Löschlauf und `compromisedFrom` sind keine
+  Fälligkeit von `runDue`: der Restore erzeugt den Prüfpunkt sofort mit `gap` nach Nr. 5 (d), der Löschlauf den letzten
+  nach Nr. 3, `compromisedFrom` entsteht beim Lesen von `keys` nach Nr. 6 a) und `SPEC-458` Nr. 3; je Versuch Kettenkopf
+  sperren, lesen, signieren, speichern, `AUDIT_CHECKPOINT` anfügen nach `SPEC-222` Nr. 2 d); `keys` vor jedem Signieren
+  und Wahl des Schlüssels nach `SPEC-458` Nr. 2 und Nr. 3; Metrik und `INFO` nach `SPEC-222` Nr. 2 e); Ausfall nach Nr.
+  3 (Appends laufen weiter, Wiederholung als weiterer Versuch im Abstand `AUDIT_CHECKPOINT_RETRY`, Befund, Metrik
   `blf.audit.checkpoint.age`, `WARN` je Versuch, nachgeholter Prüfpunkt, `CHECKPOINT_OVERDUE`).
 - Schlüsselwechsel (`ARC-062`, `ARC-061`): Einführen und Aktivieren als zwei Schritte nach `SPEC-236` Nr. 3 d);
   Abgleich durch den Worker `PSEUDONYMIZATION_RUN` (`SPEC-486`) je Mandant in eigener Transaktion mit geteilt
@@ -243,7 +251,14 @@ dasteht.
   **Ausgang:** akzeptiertes Negativ; die Spezifikation hält den Fall fest und erfindet keine Versuchsgrenze. Grund: Der
   Lauf liest nur, speichert bis zum Abschluss nichts und ändert kein Ziel (`SPEC-363` Nr. 3, Nr. 8); es ist ein Ziel
   betroffen, und Entfernen des Ziels oder Restore beenden den Lauf. **Re-Evaluierung:** die Meldung eines Betreibers
-  über einen dauernd laufenden Lauf, oder eine Versuchsgrenze wird ohnehin für andere Läufe festgelegt.
+  über einen dauernd laufenden Lauf, oder eine Versuchsgrenze wird ohnehin für andere Läufe festgelegt; die Anwenderdoku
+  (`docs/user/ziele-und-quellen.md`) nennt Grenze und Anlass, die Spezifikation trägt die Grenze ohne Trigger.
+  **Lesart:** `SPEC-363` Nr. 2 benennt sie als Lesart der Spezifikation zu
+  [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) a) (ein
+  Lauf, der nie abschließt, weist keinen unvollständigen Bericht aus und „scheitert“ nicht im Sinn von a)); die Frage
+  nach der Lesart geht an den Operator, die Closure-Notiz nennt seine Antwort. Kein Eintrag im Bedrohungsregister
+  (`MR-004`): Der Fall ist ein Robustheitsrand eines lesenden Laufs an einem Ziel, keine Bedrohung an einer
+  Vertrauensgrenze, und trägt keinen eigenen Ausgang.
 
 ## 7. Closure-Notiz
 
