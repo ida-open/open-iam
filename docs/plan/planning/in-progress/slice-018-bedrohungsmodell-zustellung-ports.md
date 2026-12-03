@@ -143,6 +143,12 @@ durch den Operator, der Ausgang zu `THR-066` mit der Annahme von
 Spezifikation, Register und Anwenderdokumentation den ADRs voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
 Kein Ausgang ist „weiter offen“: Roadmap und `open/` bleiben unberührt.
 
+**Nachzug nach der Verifikation** (`docs/reviews/2026-12-03-slice-018-verifikation.md`): `reviewer` und `reviewedAt`
+der Bewertung stehen; die Vorschlagsliste verweist auf die ADR; `THR-066` nennt allein `SEC-89`; `THR-075` nennt den
+verworfenen Export mit Adapter in der Maßnahme und sagt, dass kein Fall ihn fährt; die ADR nennt die Anwenderdoku auch
+für (g), (h), (j) und im Feld `Schärft:` den Observability-Port; die Historie führt den Mandantensatz in einer eigenen
+Zeile. Offen bleibt, was die Closure braucht: Annahme der ADRs, Entscheidung des Security Owners, Register.
+
 Kein Code, kein Test gebaut: `SEC-87` bis `SEC-98` sind Pflichtfälle, die der Bau erfüllt, und nichts ist rot gesehen.
 Die Mutation, die einen Fall rot färbte, steht je Fall im Orakel: `SEC-87` wird rot, wenn die Hülle `causes` oder
 einen Attributwert trägt; `SEC-88`, wenn eine Zeile bei `RETRY` entfällt; `SEC-89`, wenn P nach dem Merkmal zustellt;
@@ -255,7 +261,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Ausgang verlangt eine Änderung der Mechanik, die dieser Slice ausschließt. — **Ausgang:** bei Closure.
--  - Die Ausgänge „hingenommen“ gelten erst mit der Annahme von
+- Die Ausgänge „hingenommen“ gelten erst mit der Annahme von
   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md),
   der zu `THR-066` mit der Annahme von
   [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)
