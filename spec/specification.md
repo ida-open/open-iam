@@ -10444,7 +10444,9 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
     freigeschalteten Feld (f)); jede Stelle, die von einem Entzug in einem Ziel spricht, meint diese vier. Kein
     Scheitern eines anderen Teils eines Auftrags verhindert einen verlangten Entzug.
     - a) **Vor dem Aufruf abgewiesen:** Weist das Framework einen anderen Teil ab, ruft es `apply` mit der Zielvorgabe
-      allein der Entzüge: `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt; `attributes`
+      allein der Entzüge: `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt und die
+      innerhalb der Positivliste liegen (eine Zuordnung außerhalb nennt das Framework dem Ziel nie, auch nicht zum
+      Lesen: SPEC-137 Nr. 8); `attributes`
       nennt allein die Felder nach f), je mit den verlangten Werten, die das Objekt schon trägt, und trägt es keinen,
       ohne Wert; `state` steht allein für ein zulässiges `DISABLED` oder `DELETED`; `container` fehlt.
     - b) **Beim Aufruf:** `apply` sendet die Entzüge vor jeder anderen Änderung (SPEC-450 Nr. 6 f)).
@@ -19079,3 +19081,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: Die Hinnahme von `THR-094` gilt, bis ein Betreiber erhöhte Last der Datenhaltung bei Tokens eines Mandanten ohne Ereignis meldet; kein Bezug auf die Leistungsmessung (SPEC-480 Nr. 6 f) (4)) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: `SEC-111` nennt den Ausgangszustand der Prozesse je Fall und das Orakel für A an P2 in (a) |
 | 2026-12-03 | Mindestlänge der Token-Schlüssel: `acceptsTenant` endet bei nicht lesbarer Kette mit `PERSISTENCE_UNAVAILABLE` (SPEC-480 Nr. 6 f) (2), SPEC-497), `SEC-111` (h) |
+| 2026-12-03 | Entzugsvorgabe nennt keine Zuordnung außerhalb der Positivliste, auch nicht beim Lesen (SPEC-137 Nr. 11 a)) |
