@@ -40,10 +40,12 @@ Metrik, die die Aufträge in `QUARANTINED` zählt.
 
 ## Aktivierung von Regelpaketen
 
-Aktiviert ein Regelpaket neue oder geänderte Regeln berechneter Attribute, legt die Aktivierung je betroffenem Typ
-einen Aktivierungsauftrag an. Ein Worker legt daraus in Gruppen für jedes Objekt einen Neuberechnungsauftrag an und
-setzt nach einem Abbruch fort. Der Aktivierungsauftrag ist erst abgeschlossen, wenn für jedes Objekt der Auftrag
-angelegt ist. Wie Sie ein Paket aktivieren, steht unter [Ein Regelpaket oder Modell freigeben und
+Aktiviert ein Regelpaket neue oder geänderte Regeln berechneter Attribute, legt die Aktivierung je betroffenem Typ einen
+Aktivierungsauftrag an; ein Typ ohne neue oder geänderte Regel erhält keinen. Ein Worker legt daraus in Gruppen für
+jedes Objekt seines Typs einen Neuberechnungsauftrag an und setzt nach einem Abbruch fort. Der Aktivierungsauftrag ist
+erst abgeschlossen, wenn für jedes Objekt seines Typs der Auftrag angelegt ist; die Aufträge eines Stands schließen
+unabhängig voneinander ab, und die Aktivierung wartet auf keinen. Wie Sie ein Paket aktivieren, steht unter [Ein
+Regelpaket oder Modell freigeben und
 aktivieren](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren).
 
 **Zustände:** Die Spezifikation benennt keine Zustände dieses Auftrags: Er ist nicht abgeschlossen oder abgeschlossen.

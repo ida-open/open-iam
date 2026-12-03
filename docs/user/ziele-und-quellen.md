@@ -517,7 +517,7 @@ Abbildung am Konto geschrieben und durch Lesen bestätigt hat;** die nächste Be
 | `ROLE_APPROVAL_REQUIRED` | Service-Account, dessen Dienstidentität Rollen mit Rechten dort ohne genehmigte Anfrage hat: [entziehen und beantragen](#einem-programm-rechte-in-keycloak-geben) |
 | `FOUR_EYES_VIOLATION` | Konto der eigenen Person: eine andere Person |
 | `EXEMPTION_INVALID`, `EXEMPTION_STATE_INVALID` | Begründung fehlt, Frist nicht künftig, Konto verwaltet oder schon ausgenommen bzw. schon beendet |
-| `INVENTORY_RUN_ACTIVE`, `INVENTORY_FAILED` | Lauf läuft bereits bzw. Bestand nicht vollständig lesbar; der frühere Bericht bleibt |
+| `INVENTORY_RUN_ACTIVE`, `INVENTORY_FAILED` | Lauf läuft bereits, auch einer, dessen Worker abbrach, bis der nächste Aufruf ihn von vorn beginnt, bzw. Bestand nicht vollständig lesbar; der frühere Bericht bleibt |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ziel ohne freigegebene Abbildung |
 | Auftrag in `QUARANTINED`, Zuordnung entfallen | Ursache beheben, neue Vorschau; die Wiederaufnahme wird abgewiesen (`PROVISIONING_RESUME_REJECTED`) |
 | `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING` | Berechtigung bzw. Identität fehlt, auch Leserecht auf ein gezeigtes Attribut |
