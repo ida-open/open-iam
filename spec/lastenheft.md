@@ -1233,11 +1233,10 @@ scheitern; ausgenommen ist ein Verbraucher, den die Komposition bei der Initiali
 empfängt über den Messaging-Broker, ohne den Versand zu beeinflussen. Nutzt die Installation einen Messaging-Broker,
 stellt auch ein Prozess ohne Messaging-Adapter nicht im Prozess zu. Als nutzend gilt sie, sobald die Initialisierung
 eines Prozesses mit Messaging-Adapter erfolgreich abgeschlossen ist; eine gescheiterte oder abgebrochene Initialisierung
-ändert daran nichts. Stürzt der Prozess ab, bevor das Framework das beim Restore angelegte Merkmal des Messaging-Brokers
-zurückgenommen hat, besteht es bis zur Rückkehr zur Zustellung im Prozess. Endet der Prozess oder die Verbindung zur
-Datenhaltung während dieses Abschlusses, ist nicht zugesagt, dass die Installation nicht als nutzend gilt. Eine Rückkehr
-zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt; eine erfolgte Rückkehr steht im Audit der
-Installation (LH-FA-06 f)).
+ändert daran nichts, ein Absturz des Prozesses während der Initialisierung ausgenommen: Dann besteht das beim Restore
+angelegte Merkmal des Messaging-Brokers bis zur Rückkehr zur Zustellung im Prozess. Endet der Prozess oder die
+Verbindung zur Datenhaltung während dieses Abschlusses, ist nicht zugesagt, dass die Installation nicht als nutzend
+gilt. Eine Rückkehr zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt.
 
 Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
 JVM-Prozess und eine Komposition mit verteilten Adaptern aus Kern, Ports und Adaptern bildet: die einzubindenden
@@ -6191,7 +6190,7 @@ bleibt vergeben.
   Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe Scanner findet Inhalte einer führenden
   Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal einer gelöschten Identität nicht in ihrem
   Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
-  festgelegten anderen Form mitgibt, in Ereignissen, Audit, Protokoll, Telemetrie und Fehlermeldungen nicht als Treffer;
+  festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen nicht als Treffer;
   schriftliche Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der
   Abnahme, die diese Ausnahme einschließt.
 
@@ -6558,4 +6557,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
 | 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und schreibende Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum bei nicht beendeten Verhältnissen nur, wenn jedes eines trägt, bei allen beendeten immer; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
 | 0.93.0 | 2026-12-02 | Durchsetzung der Architekturkonformität vor der Übernahme einer Änderung in den Hauptzweig (LH-QA-04, LH-QA-19) | — |
-| 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und stürzt der Prozess ab, bevor das Merkmal des Restores zurückgenommen ist, besteht es bis zur Rückkehr zur Zustellung im Prozess, und eine erfolgte Rückkehr steht im Audit der Installation; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
+| 0.94.0 | 2026-12-03 | Rückkehr eines Messaging-Brokers zur Zustellung im Prozess steht im Audit der Installation; ein bei der Initialisierung ausdrücklich erklärter Verbraucher neben einem Messaging-Adapter empfängt über den Broker, und ein Absturz des Prozesses während der Initialisierung lässt das beim Restore angelegte Merkmal des Messaging-Brokers bis zur Rückkehr zur Zustellung im Prozess bestehen; die Korrelationskennung einer bei der Initialisierung festgelegten anderen Form ist von den Sätzen zu Kennungen ohne Personendaten in Audit und Ereignissen und vom Löschen ausgenommen (LH-FA-04, LH-FA-06, LH-FA-10, LH-RB-12, Glossar) | — |
