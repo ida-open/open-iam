@@ -2276,15 +2276,15 @@ stateDiagram-v2
     OVERDUE --> CONFIRMED : CONFIRM durch den Security Officer
     OVERDUE --> REVOKED : REVOKE durch den Security Officer
     OVERDUE --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, bei Ereignis, Entscheidung oder Bericht
-    CONFIRMED --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, Entscheidung bleibt im Bericht
+    CONFIRMED --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, Kampagne nicht CLOSED, Entscheidung bleibt im Bericht
   }
 ```
 
 Die erste Entscheidung gilt, und die zweite über dieselbe Position ist `RECERTIFICATION_ITEM_DECIDED`
 ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 a) und c)). Endet die Zuweisung bzw. der Zugriff einer
 Position anderweitig, nicht durch den Entzug der Kampagne selbst, wird sie `LAPSED`, auch eine `CONFIRMED`, deren
-Entscheidung im Bericht bleibt; eine `REVOKED` bleibt `REVOKED`, und der Bestand wird bei Ereignis, Entscheidung,
-Fristende und Bericht geprüft
+Entscheidung im Bericht bleibt; eine `REVOKED` bleibt `REVOKED`, in einer `CLOSED` Kampagne bleibt eine `CONFIRMED`
+`CONFIRMED`, und der Bestand wird bei Ereignis, Entscheidung, Fristende und Bericht geprüft
 ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 5). Vor `deadline` entscheidet in `RUNNING` eine Position
 `OPEN` nur, wer in `reviewers` steht und dem die Policy `recertification.decide` ausdrücklich erlaubt; in
 `ESCALATED` entscheidet eine Position `OVERDUE` allein der Security Officer
