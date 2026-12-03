@@ -2,7 +2,7 @@
 
 **Rolle:** Verifier (Baseline-Regelwerk `modul-11-verification.md`). Geprüft wird gegen DoD (§2), Plan (§3, §6) und
 die Zusagen von `SPEC-004` k), `SPEC-124`, `SPEC-239` Nr. 3 f), `SPEC-454` Nr. 3, 4, 7, `SPEC-462` Nr. 3 und Nr. 6 a),
-`LH-FA-03.a` Nr. 4 und 5, `ARC-003`, `ARC-004`, `ARC-061` mit
+[LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und 5, `ARC-003`, `ARC-004`, `ARC-061` mit
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
 [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), nicht gegen den Diff; den
@@ -28,7 +28,9 @@ Closure-Zeilen. slice-093 ist aus Sicht der Verifikation verifiziert, bis auf di
 - `SPEC-004` k): `PENDING`, `attempts` 0, `nextRunAt` gleich Anlagezeit, `leaseVersion` 0, ohne `leaseUntil`. Code:
   `RecalculationScheduler` setzt `status = PENDING`, `nextRunAt = clock.now()`, `leaseVersion = 0`; die Menge in a)
   und die Übergänge b) bis f) gehen von `PENDING` aus. Die vier Anlagepfade (Mutation, Consumer, Aktivierungs-Worker,
-  Nachholen) stehen jetzt im Satz und decken `LH-FA-03.a` Nr. 4 und Nr. 5 (Nr. 4: Aktivierungsauftrag, Worker legt
+  Nachholen) stehen jetzt im Satz und decken
+  [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) Nr. 4 und Nr. 5
+  (Nr. 4: Aktivierungsauftrag, Worker legt
   Aufgaben an; Nr. 5: Nachholen ohne Ereignis). Review F-2 und F-4 (Auftrag) sind damit gelesen und erledigt.
 - `SPEC-124`: `RUNNING`, `currentStep` am ersten Schritt, `stepAttempts` 0, sofort fälliges `nextRunAt`, gesetzt in der
   Anlage durch `ProcessStarter` bzw. die Rolle `process`. Code: `ProcessKernel.start` schreibt `step_attempts` 0,
@@ -64,8 +66,8 @@ mit dem ersten Schritt` (`SPEC-124`), `[*] --> REQUESTED : Anforderung` (`SPEC-2
 innerhalb von `state " " as BGBOX { … }` wie bei den Nachbardiagrammen; die Prosa verlinkt die Stellen. Die Kante zu
 `ARC-003` heißt nach `aec6285` nur „Anlage“ und deckt damit alle vier Pfade (F-2 des Reviews).
 
-**`make gates` grün.** Kein Beleg des Implementer-Laufs im Repo geprüft; das Review nennt ihn nicht (es fuhr `make gates`
-nicht). Eigen gefahren: `architecture-check` und `docs-check-host`. `make gates` und `make test` habe ich nicht gefahren,
+**`make gates` grün.** Kein Beleg des Implementer-Laufs im Repo geprüft; das Review nennt ihn nicht
+Eigen gefahren: `architecture-check` und `docs-check-host`. `make gates` und `make test` habe ich nicht gefahren,
 Grund: Der Slice ändert allein `spec/` und `docs/plan/`, keine Gate-Eingabe außerhalb dieser Läufe. Die Zeile steht
 offen (Closure).
 
