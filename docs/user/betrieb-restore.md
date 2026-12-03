@@ -215,12 +215,12 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 [Werten Sie danach die Befunde aus](#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten).
 
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `INITIALIZATION_STATE_INVALID` (ungültige
-`restoreId`), `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit
-Messaging-Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht
-erst nach gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann
-stellen Prozesse ohne Adapter nicht im Prozess zu, bis ein Prozess mit Adapter die Initialisierung abschließt oder Sie
-[zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die Wiederholung
-mit derselben `restoreId` wiederholt die Schritte des Restores nicht.
+`restoreId`), `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
+Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht erst nach
+gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
+Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter die Initialisierung abgeschlossen hat,
+bis Sie [zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die
+Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht.
 
 **Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
 Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
