@@ -2121,6 +2121,7 @@ stateDiagram-v2
     beantragt --> beantragt : Zustimmung, weitere Stufe offen
     beantragt --> genehmigt : Zustimmung, die die letzte Stufe erfüllt
     genehmigt --> beantragt : Entfall einer Zustimmung (System)
+    beantragt --> beantragt : Entfall einer Zustimmung (System)
     beantragt --> abgelehnt : Ablehnung mit Begründung
     beantragt --> zurueckgezogen : Antragsteller
     beantragt --> verfallen : Antragsfrist (System)
@@ -2160,6 +2161,136 @@ prüfen die vorlegende Person nicht.
 
 Spezifikation zum Diagramm: [SPEC-308](specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
 [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
+
+Eine Zuweisung ([`ARC-076`](#arc-076)) trägt genau einen Zustand aus `SCHEDULED`, `ACTIVE` und `ENDED`; `ENDED` ist
+terminal, und je Mandant, Identität und Rolle ist höchstens eine Zuweisung nicht `ENDED`
+([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 1 b) und Nr. 2):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> SCHEDULED : neue Zuweisung, validFrom nach now oder Identität noch nie ACTIVE
+    [*] --> ACTIVE : neue Zuweisung sonst
+    SCHEDULED --> ACTIVE : Beginn, ohne everActive mit der ersten Aktivierung (System)
+    SCHEDULED --> ENDED : REVOKED, Entzug über die Schranke, direkt oder auf Anfrage
+    SCHEDULED --> ENDED : EXPIRED, validTo erreicht (System)
+    SCHEDULED --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT (System)
+    SCHEDULED --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
+    ACTIVE --> ENDED : REVOKED, Entzug über die Schranke, direkt oder auf Anfrage
+    ACTIVE --> ENDED : EXPIRED, validTo erreicht (System)
+    ACTIVE --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT (System)
+    ACTIVE --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
+  }
+```
+
+Die Relation `role_assignment` besteht genau, solange die Zuweisung `ACTIVE` ist; eine Verlängerung ersetzt nur
+`validTo` und ändert den Zustand nicht
+([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 1 c) und Nr. 2,
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 3). Der direkte Entzug beendet eine
+Zuweisung in `SCHEDULED` oder `ACTIVE` mit `REVOKED`; Entzüge durch Anfrage, Lebenszyklus, Fristende, Rezertifizierung
+und Prozesse laufen über dieselbe Schranke, und der Austritt beendet auch noch nicht begonnene Zuweisungen
+([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 5 und Nr. 6). Das Ende nach `validTo`
+setzt die Zeitsteuerung; Berichte und Prüfungen behandeln eine Zuweisung mit `validTo` ≤ `now` schon vorher als beendet
+([SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) Nr. 4, Nr. 5 c) und Nr. 6). Die
+Entscheidung `REVOKE` einer Kampagne beendet sie mit `RECERTIFICATION`
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 b)).
+
+Spezifikation zum Diagramm: [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung),
+[SPEC-312](specification.md#spec-312--rezertifizierung).
+
+Eine Ausnahme der Funktionstrennung ([`ARC-078`](#arc-078)) trägt genau einen Zustand aus `ACTIVE`, `EXPIRED` und
+`ENDED`; gültig ist sie nur in `ACTIVE`
+([SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen) Nr. 4 und Nr. 4 e)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> ACTIVE : Genehmigung durch den Security Officer
+    ACTIVE --> EXPIRED : validUntil erreicht (System)
+    ACTIVE --> ENDED : genannte Identität oder Identität der Person nach DISABLED mit LEFT (System)
+    ACTIVE --> ENDED : Person der genannten Identität nicht mehr personId (System)
+  }
+```
+
+Gültig ist die Ausnahme, solange `now` < `validUntil` und die Person der genannten Identität `personId` ist; danach
+setzt die Zeitsteuerung sie auf `EXPIRED`; Widerruf und Verlängerung gibt es nicht. Eine beendete
+Ausnahme lebt bei einer Rückkehr nicht auf
+([SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen) Nr. 4 c) und e)). Nach dem Ablauf einer
+Ausnahme meldet `open-iam-governance` die bestehenden Konflikte und entzieht nichts
+([SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen) Nr. 6).
+
+Spezifikation zum Diagramm: [SPEC-311](specification.md#spec-311--funktionstrennung-und-ausnahmen),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung).
+
+Eine Kampagne der Rezertifizierung ([`ARC-079`](#arc-079)) trägt genau einen Zustand aus `DRAFT`, `PENDING`, `RUNNING`,
+`ESCALATED` und `CLOSED`; in der Tabelle der Vorlage für den Start mit automatischem Entzug ist jeder andere Übergang
+`CAMPAIGN_STATE_INVALID` ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 1, Nr. 4 und Nr. 7):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> DRAFT : Anlegen
+    DRAFT --> RUNNING : START ohne autoRevoke, je Position des Umfangs OPEN
+    DRAFT --> CLOSED : START ohne autoRevoke und ohne Position
+    DRAFT --> PENDING : START mit autoRevoke, Vorlage
+    PENDING --> RUNNING : APPROVE durch eine zweite Person, je Position des Umfangs OPEN
+    PENDING --> CLOSED : APPROVE ohne Position
+    PENDING --> DRAFT : REJECT
+    PENDING --> DRAFT : WITHDRAW, nur der Principal in startedBy
+    PENDING --> DRAFT : Verfall am Fristende (System)
+    PENDING --> DRAFT : Verfall nach einem Restore (System)
+    RUNNING --> ESCALATED : Fristende, eine Position bleibt OVERDUE (System)
+    RUNNING --> CLOSED : Fristende ohne Position OVERDUE (System)
+    RUNNING --> CLOSED : keine Position OPEN oder OVERDUE, auch vor deadline
+    ESCALATED --> CLOSED : keine Position OVERDUE mehr
+  }
+```
+
+Der Übergang nach `RUNNING` legt je Zuweisung und je Zugriff des Umfangs, die dann bestehen oder vorgemerkt sind, eine
+Position an; später entstehende gehören nicht dazu
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 b)). In `PENDING` gibt es keine Position und keine
+Entscheidung, und der Rückweg nach `DRAFT` erlaubt ein erneutes `START`, solange `deadline` in der Zukunft liegt
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 a)). Ein Restore mit `RestoreNotice` führt jede Kampagne
+in `PENDING` nach `DRAFT`
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 7 e)). `autoRevokeBlocked` ist ein Feld der Kampagne, das
+nie entfernt wird; mit ihm entzieht das Fristende nicht, sondern eskaliert
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 8 c)).
+
+Eine Position der Kampagne trägt genau einen Zustand aus `OPEN`, `CONFIRMED`, `REVOKED`, `OVERDUE` und `LAPSED`
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 1):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> OPEN : Übergang der Kampagne nach RUNNING
+    OPEN --> CONFIRMED : CONFIRM durch eine Prüfende, vor deadline
+    OPEN --> REVOKED : REVOKE durch eine Prüfende, vor deadline
+    OPEN --> REVOKED : Fristende mit autoRevoke ohne autoRevokeBlocked, decidedBy System
+    OPEN --> OVERDUE : Fristende sonst, overdueAt gesetzt (System)
+    OPEN --> LAPSED : Zuweisung bzw. Zugriff beendet, bei Fristende oder Entscheidung geprüft
+    OVERDUE --> CONFIRMED : CONFIRM durch den Security Officer
+    OVERDUE --> REVOKED : REVOKE durch den Security Officer
+    OVERDUE --> LAPSED : Entscheidung bei beendeter Zuweisung bzw. beendetem Zugriff
+  }
+```
+
+Die erste Entscheidung gilt, und die zweite über dieselbe Position ist `RECERTIFICATION_ITEM_DECIDED`; eine Position,
+deren Zuweisung oder Zugriff nicht mehr besteht, wird bei der Entscheidung `LAPSED`
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 a) und c)). Vor `deadline` entscheidet in `RUNNING` eine
+Position `OPEN` nur, wer in `reviewers` steht und dem die Policy `recertification.decide` ausdrücklich erlaubt; in
+`ESCALATED` entscheidet eine Position `OVERDUE` allein der Security Officer
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3). `CONFIRM` ändert die Gültigkeit nicht, `REVOKE` beendet
+die Zuweisung bzw. den Zugriff mit `RECERTIFICATION` ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 b)),
+und eine Position `LAPSED` gilt nie als überfällig
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 4 und Nr. 5).
+
+Spezifikation zum Diagramm: [SPEC-312](specification.md#spec-312--rezertifizierung),
+[SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung).
 
 ### Use-Case: LH-FA-39 — Zugriffsanfrage
 
@@ -2274,6 +2405,78 @@ Nr. 3 c), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-die
 
 Spezifikation zum Diagramm: [SPEC-423](specification.md#spec-423--zugriffsangebote-definition-und-freigabe),
 [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person).
+
+Ein Zugriff ([`ARC-109`](#arc-109), `AccessGrantPort`) trägt genau einen Zustand aus `SCHEDULED`, `ACTIVE` und `ENDED`;
+bei `ACTIVE` besteht die Beziehung, bei `SCHEDULED` nicht, und je Mandant, Beziehungsart, Identität und Zielobjekt ist
+höchstens ein Datensatz nicht `ENDED`
+([SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)
+Nr. 1 b)):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> SCHEDULED : Ausführung der Anfrage, validFrom nach now oder Identität noch nie ACTIVE
+    [*] --> ACTIVE : Ausführung der Anfrage sonst, mit der Beziehung
+    [*] --> ACTIVE : direkt angelegte Beziehung unter einem wirksamen Angebot
+    SCHEDULED --> ACTIVE : Beginn, ohne everActive mit der ersten Aktivierung (System)
+    SCHEDULED --> ENDED : REVOKED, AccessGrantPort.revoke ohne Anfrage
+    SCHEDULED --> ENDED : EXPIRED, validTo erreicht (System)
+    SCHEDULED --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT, nur origin REQUEST (System)
+    SCHEDULED --> ENDED : TARGET_DELETED, Löschen des Zielobjekts
+    SCHEDULED --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
+    ACTIVE --> ENDED : REVOKED, revoke oder Entfernen der letzten Relationsinstanz
+    ACTIVE --> ENDED : EXPIRED, validTo erreicht (System)
+    ACTIVE --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT, nur origin REQUEST (System)
+    ACTIVE --> ENDED : TARGET_DELETED, Löschen des Zielobjekts
+    ACTIVE --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
+  }
+```
+
+Zu jedem Zugriff, der entsteht, während ein wirksames Angebot seine Art nennt, führt das Framework einen Datensatz;
+vor dem Angebot entstandene Beziehungen haben keinen
+([SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)
+Nr. 1 c)). Beginn ist fällig bei `now` ≥ `validFrom` an einer Identität mit `everActive`; ohne `everActive` entsteht die
+Beziehung nie vor der ersten Aktivierung, und `AccessGrantPort.revoke` beendet auch einen vorgemerkten Datensatz mit
+`REVOKED` (Nr. 4 und Nr. 4 a)). Der Austritt beendet allein Datensätze mit `origin.kind` `REQUEST`, andere Beziehungen
+bleiben und ruhen, und das Löschen des Zielobjekts beendet alle nicht beendeten Datensätze zu ihm (Nr. 6 a) und c)).
+Das Ende nach `validTo` setzt die Zeitsteuerung; Berichte, Katalog und Prüfungen behandeln einen Datensatz mit `validTo`
+≤ `now` schon vorher als beendet (Nr. 4).
+
+Spezifikation zum Diagramm:
+[SPEC-424](specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung),
+[SPEC-312](specification.md#spec-312--rezertifizierung).
+
+Eine Vertretung ([`ARC-111`](#arc-111)) trägt genau einen Zustand aus `ACTIVE`, `EXPIRED` und `ENDED`; `endReason` ist
+`TERMINATED`, `LIFECYCLE` oder `MANAGER_CHANGED`
+([SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) Nr. 1):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> ACTIVE : appoint, durch die vertretene Person oder ihre Vorgesetzte
+    ACTIVE --> EXPIRED : validTo erreicht (System)
+    ACTIVE --> ENDED : TERMINATED, end durch die Beteiligten oder die Vorgesetzte
+    ACTIVE --> ENDED : LIFECYCLE, eine der beiden Identitäten nach DISABLED mit LEFT oder DELETED, gelöscht (System)
+    ACTIVE --> ENDED : LIFECYCLE, Sicherheitssperre der Person, die festgelegt hat (System)
+    ACTIVE --> ENDED : MANAGER_CHANGED, nur bei MANAGER, Vorgesetzte gewechselt oder festlegende Identität ausgetreten
+  }
+```
+
+Beenden darf, wem die vertretene oder die vertretende Identität zugeordnet ist, und die wirksame Vorgesetzte der
+vertretenen mit `deputy.end`; an einer nicht `ACTIVE` Vertretung ist es `DEPUTYSHIP_STATE_INVALID`
+([SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) Nr. 4 a)). Die Wirkung endet mit
+`validTo`, auch vor dem Lauf, und eine durch Lebenszyklus, Wechsel der Vorgesetzten oder Sicherheitssperre beendete
+Vertretung lebt nicht wieder auf; die Sperre einer Dienstidentität beendet keine
+([SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) Nr. 4 b) bis e)). Je vertretener
+Identität überschneiden sich die Gültigkeiten ihrer Vertretungen im Zustand `ACTIVE` nicht, und wirksam ist eine
+Vertretung nur in `ACTIVE` mit `validFrom` ≤ `now` < `validTo`
+([SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) Nr. 3 c) und Nr. 5).
+
+Spezifikation zum Diagramm: [SPEC-412](specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
+[SPEC-315](specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung).
 
 ## Autorisierung — [ARC-082](#arc-082) bis [ARC-088](#arc-088)
 
