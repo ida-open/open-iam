@@ -106,7 +106,7 @@ Zugriffsanfrage), Zugriff und Vertretung in Zugriffsangebote, Bestellkatalog und
 Angebots). Das Diagramm der Zugriffsanfrage trägt die Kante `beantragt → beantragt` für `APPROVAL_LAPSED`; die Kante
 `genehmigt → beantragt` stand dort schon. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von
 `slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Drei Lücken der Spezifikation schloss ein
-eigener Spec-Commit außerhalb der DoD (Lücke 1 bis 3 unten); Lücke 4 ist offen und beim Operator.
+eigener Spec-Commit außerhalb der DoD (Lücke 1 bis 4 unten).
 
 Kanten und ihre Stütze in der Spezifikation:
 
@@ -142,10 +142,9 @@ Lücken der Spezifikation (nicht Diagramminhalt):
    zeichnet `[*] → DRAFT`.
 3. `SPEC-412` Nr. 3 nannte den Zustand einer festgelegten Vertretung nicht: in der Spezifikation geschlossen; das
    Diagramm zeichnet `[*] → ACTIVE`.
-4. Offen, beim Operator: `SPEC-312` Nr. 5 sagt „Endet die Zuweisung bzw. der Zugriff einer Position sonst …, wird die
-   Position `LAPSED`“ und nennt nicht, ob das auch eine Position trifft, die schon `CONFIRMED` ist. Das ist eine
-   Verhaltensentscheidung (Status im Bericht), keine Formulierung; die Sicht zeichnet keine Kante aus `CONFIRMED`,
-   `REVOKED` und `LAPSED` und sagt dazu nichts. Träger bis zur Entscheidung des Operators: keiner.
+4. `SPEC-312` Nr. 5 nannte nicht, ob eine anderweitig beendete Zuweisung auch eine entschiedene Position trifft: in der
+   Spezifikation geschlossen, nur eine nicht entschiedene (`OPEN`, `OVERDUE`) wird `LAPSED`, `CONFIRMED` und `REVOKED`
+   behalten ihren Status; das Diagramm der Position zeichnet keine Kante aus ihnen und blieb unverändert.
 
 Gelesen wurden `SPEC-309` Nr. 1 bis Nr. 8, `SPEC-310` Nr. 1 bis Nr. 9, `SPEC-424` Nr. 1 bis Nr. 7, `SPEC-425` Nr. 1 bis
 Nr. 3, `SPEC-311` Nr. 1 bis Nr. 7, `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-412` Nr. 1 bis Nr. 6, `SPEC-315` Nr. 1 bis Nr. 8
