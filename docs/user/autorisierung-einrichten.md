@@ -250,10 +250,13 @@ trägt, auch eine leere Seite mit `nextCursor` ist noch nicht das Ende.
 `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PORT_NOT_CONFIGURED` (eigene Policy).
 
 **Grenzen:** Für abwesende Identitäten bleiben Regeln über Principal und Aufruf unberücksichtigt; `POSSIBLE` ist dann
-keine Erlaubnis. Rechte aus Beziehungen oder Bedingungen erfassen **weder Funktionstrennung noch Rezertifizierung noch
-Berechtigungsbericht**; fragen Sie sie hier ab. Davon zu unterscheiden sind die
-[Zugriffe aus Zugriffsangeboten](zugriffe-verwalten.md#ein-zugriffsangebot-anlegen): Sie selbst werden rezertifiziert
-und stehen im Bericht, nicht aber die Rechte, die aus ihnen folgen.
+keine Erlaubnis. Erlaubt ist allein `ALLOW`; wer nur `complete` liest, hält `POSSIBLE` fälschlich für eine Erlaubnis.
+`POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` unterscheiden ein vorhandenes von einem nicht vorhandenen Objekt, auch
+eines, das Sie nicht lesen dürfen; geben Sie diese Fehlerkennungen nicht ungeprüft an Dritte weiter. Rechte aus
+Beziehungen oder Bedingungen erfassen **weder Funktionstrennung noch Rezertifizierung noch Berechtigungsbericht**;
+fragen Sie sie hier ab. Davon zu unterscheiden sind die [Zugriffe aus
+Zugriffsangeboten](zugriffe-verwalten.md#ein-zugriffsangebot-anlegen): Sie selbst werden rezertifiziert und stehen im
+Bericht, nicht aber die Rechte, die aus ihnen folgen.
 
 ## Ändern, ohne an eigenen Vorteilen zu scheitern
 

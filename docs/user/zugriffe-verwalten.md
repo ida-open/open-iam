@@ -688,7 +688,9 @@ Zielobjekt, Beginn, Ende und Herkunft. Ohne Zuweisung ist er leer, kein Fehler.
 Funktionstrennung noch Rezertifizierung; fragen Sie sie mit den
 [Berechtigungsabfragen](autorisierung-einrichten.md#berechtigungen-prüfen-und-erklären) ab. Pseudonymisierte Attribute
 erscheinen als Pseudonym, auch für Prüfende; Klartext liefert nur die Rückführung. Der Bericht zeigt den Stand beim
-Abruf; für einen Stichtag bewahren Sie den Export selbst auf (er enthält Personendaten: schützen Sie ihn). Berichte zu
+Abruf; für einen Stichtag bewahren Sie den Export selbst auf (er enthält Personendaten: schützen Sie ihn). Was ein
+berechtigter Abrufer nach dem Abruf mit Bericht oder Export tut, prüft das Framework nicht; vergeben Sie
+`access.report.read` sparsam. Berichte zu
 zurückliegenden Stichtagen, Kennzahlen, Abgleich mit dem Zielbestand und zeitgesteuerten Versand gibt es nicht.
 
 ## Fehler beheben
