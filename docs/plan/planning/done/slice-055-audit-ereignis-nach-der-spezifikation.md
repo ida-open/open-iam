@@ -75,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`; `AssignmentGateTest` hält `transition` und
       `validFrom` unter `make test`. Der flache Body von `RoleAssignmentChanged.v1` trägt `validFrom` in der Form nach
       `SPEC-268`; die Hüllform nach `SPEC-465` Nr. 1 und 2 (`payload`, `aggregateVersion`, `occurredAt`) liegt bei
-      [`slice-071`](../in-progress/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§1 und §2 dort).
+      [`slice-071`](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§1 und §2 dort).
 - [x] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3) für
   die Felder, die `AuditEventDraft` trägt: kein Schlüssel ohne Wert, auch verschachtelt, `occurredAt` nach `SPEC-268`,
   Maskierung nach RFC 8785; `drift` trägt `count` als Zahl und `found` als Wahrheitswert (`SPEC-123` g)); Fall mit
@@ -131,7 +131,7 @@ Aussagen-Berührung steht hier gar nicht.
   `SPEC-268`) ist nicht gebaut. Gebaut ist allein `validFrom` in der Form nach `SPEC-268` im flachen Body, den
   `AssignmentGate` schon führt; `SPEC-465` Nr. 4 setzt es in `payload`, und `occurredAt` steht im flachen Body als
   `Instant.toString()` neben dieser Form. Träger der Hüllform samt Zeitform:
-  [`slice-071`](../in-progress/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§1 und §2, eigener Punkt).
+  [`slice-071`](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§1 und §2, eigener Punkt).
 - Ein Ereignis der Installation (`installationId` statt `tenantId`, `SPEC-123` Manipulationserkennung a) (1)):
   `AuditEventDraft` führt `tenantId` als Pflicht, die Kettenwurzel ist der Hash der Mandantenkennung
   (`ChainedAuditWriter.content`, `Audit.kt`). Träger: Zeile `wave-003-persistenz` der Roadmap (`installationId` und
