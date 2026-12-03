@@ -61,7 +61,10 @@ data class TargetAccess(
  * null. Ein schreibender Aufruf geht nur, solange die Lease des Auftrags noch [writeBudget] gilt (SPEC-119 Nr. 3).
  * Kopplung: Die Komposition übergibt dieselbe Instanz dem Connector und `open-iam-provisioning`.
  */
-data class TargetTimeouts(val connect: Duration = Duration.ofSeconds(5), val request: Duration = Duration.ofSeconds(30)) {
+data class TargetTimeouts(
+    val connect: Duration = Duration.ofSeconds(5),
+    val request: Duration = Duration.ofSeconds(30),
+) {
     init {
         require(connect > Duration.ZERO && request > Duration.ZERO) { "Zeitgrenzen eines Ziels sind größer null" }
     }
@@ -108,8 +111,9 @@ enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
 enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
 
 /**
- * Abweichung des Istzustands vom Sollzustand (SPEC-450 Nr. 5). `grant` führt bei `ASSIGN` und `REVOKE` die Zuordnung mit Art
- * und `qualifier`, bei den übrigen Arten fehlt es; `old` und `new` sind die Werte eines Felds vor und nach der Änderung.
+ * Abweichung des Istzustands vom Sollzustand (SPEC-450 Nr. 5). `grant` führt bei `ASSIGN` und `REVOKE` die Zuordnung
+ * mit Art und `qualifier`, bei den übrigen Arten fehlt es; `old` und `new` sind die Werte eines Felds vor und nach der
+ * Änderung.
  */
 data class Difference(
     val kind: DifferenceKind,
@@ -131,23 +135,40 @@ data class ObservedObject(
 )
 
 /** Antwort des Ziels als Wert, nicht als Ausnahme (SPEC-450 Nr. 7). */
-data class ConnectorFailure(val errorClass: ErrorClass, val reasonCode: String? = null, val retryAfter: Duration? = null) {
+data class ConnectorFailure(
+    val errorClass: ErrorClass,
+    val reasonCode: String? = null,
+    val retryAfter: Duration? = null,
+) {
     enum class ErrorClass { RETRYABLE, OUTCOME_UNKNOWN, PERMANENT, AMBIGUOUS }
 }
 
 /** Istzustand; bei einem Fehler ist `failure` gesetzt und `matches` leer (SPEC-450 Nr. 5). */
 data class TargetState(val matches: List<ObservedObject>, val failure: ConnectorFailure? = null)
 
-data class ProvisioningCommand(val commandId: String, val correlationId: String, val target: TargetRef, val obj: TargetObject)
+data class ProvisioningCommand(
+    val commandId: String,
+    val correlationId: String,
+    val target: TargetRef,
+    val obj: TargetObject,
+)
 
-/** Stellt das Framework je `apply` bereit (SPEC-450 Nr. 2); der Connector ruft `beforeWrite` vor jedem schreibenden Aufruf. */
+/**
+ * Stellt das Framework je `apply` bereit (SPEC-450 Nr. 2); der Connector ruft `beforeWrite` vor jedem schreibenden
+ * Aufruf.
+ */
 interface ApplySession {
     fun beforeWrite(): WriteDecision
 
-    /** Meldet die vom Ziel gelieferte Kennung eines angelegten Objekts vor jedem weiteren Aufruf (SPEC-450 Nr. 6 c)). */
+    /**
+     * Meldet die vom Ziel gelieferte Kennung eines angelegten Objekts vor jedem weiteren Aufruf (SPEC-450 Nr. 6 c)).
+     */
     fun recordDelivered(externalId: String)
 
-    /** Speichert den Nachweis der Anlage, bevor der anlegende Aufruf geht (SPEC-365 Nr. 3 c)); scheitert er, geht keiner. */
+    /**
+     * Speichert den Nachweis der Anlage, bevor der anlegende Aufruf geht (SPEC-365 Nr. 3 c)); scheitert er, geht
+     * keiner.
+     */
     fun recordCreation(proof: CreationProof)
 }
 
@@ -157,12 +178,17 @@ enum class WriteDecision { PROCEED, STOP }
  * Ein Entzug des Aufrufs, den das Ziel dauerhaft abwies: `kind`, `name` und `grant` wie in `differences`, dazu der
  * `reasonCode` der Abweisung. Bei `REVOKE` ist `grant` gesetzt (SPEC-450 Nr. 2 h)).
  */
-data class RejectedRevocation(val kind: DifferenceKind, val name: String, val reasonCode: String, val grant: TargetGrant? = null)
+data class RejectedRevocation(
+    val kind: DifferenceKind,
+    val name: String,
+    val reasonCode: String,
+    val grant: TargetGrant? = null,
+)
 
 /**
- * Ergebnis von `apply` (SPEC-450 Nr. 2). `rejectedRevocations` nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge
- * im `apply`, angegeben auch leer; `null` heißt: Das Ziel liefert die Angabe nicht, oder es kann den `reasonCode` eines
- * abgewiesenen Entzugs nicht nennen (SPEC-450 Nr. 2 h)).
+ * Ergebnis von `apply` (SPEC-450 Nr. 2). `rejectedRevocations` nennt die abgewiesenen Entzüge in der Reihenfolge der
+ * Entzüge im `apply`, angegeben auch leer; `null` heißt: Das Ziel liefert die Angabe nicht, oder es kann den
+ * `reasonCode` eines abgewiesenen Entzugs nicht nennen (SPEC-450 Nr. 2 h)).
  */
 data class ProvisioningResult(
     val outcome: Outcome,
@@ -182,9 +208,9 @@ interface ProvisioningTarget {
     val targetType: String
 
     /**
-     * Das Maß zweier Zuordnungen, das der Connector bereitstellt (SPEC-450 Nr. 1, SPEC-138 Nr. 7, SPEC-452 Nr. 2 e)); das
-     * Framework vergleicht Zuordnungen allein darüber. Die Voreinstellung vergleicht Art, Name und `qualifier` genau wie
-     * [TargetGrant].
+     * Das Maß zweier Zuordnungen, das der Connector bereitstellt (SPEC-450 Nr. 1, SPEC-138 Nr. 7, SPEC-452 Nr. 2 e));
+     * das Framework vergleicht Zuordnungen allein darüber. Die Voreinstellung vergleicht Art, Name und `qualifier`
+     * genau wie [TargetGrant].
      */
     fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
 

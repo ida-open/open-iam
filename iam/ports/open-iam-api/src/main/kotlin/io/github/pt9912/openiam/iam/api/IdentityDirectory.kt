@@ -14,9 +14,9 @@ enum class DirectoryReason { LEFT, TEMPORARY_ABSENCE, SECURITY_HOLD }
 data class DirectoryLifecycle(val state: DirectoryState, val reason: DirectoryReason?)
 
 /**
- * Lesender Vertrag auf die Identitätsverwaltung (SPEC-341 Nr. 1 a)), im Umfang, den die Provisionierung liest: Zustand mit
- * Grund und die Personen einer Identität. Umsetzung `open-iam-identity`; beide Aufrufe laufen in der Transaktion des
- * Aufrufers.
+ * Lesender Vertrag auf die Identitätsverwaltung (SPEC-341 Nr. 1 a)), im Umfang, den die Provisionierung liest: Zustand
+ * mit Grund und die Personen einer Identität. Umsetzung `open-iam-identity`; beide Aufrufe laufen in der Transaktion
+ * des Aufrufers.
  */
 interface IdentityDirectory {
     /** Zustand und Grund; `null`, wenn die Identität keinen Datensatz des Lebenszyklus führt. */
