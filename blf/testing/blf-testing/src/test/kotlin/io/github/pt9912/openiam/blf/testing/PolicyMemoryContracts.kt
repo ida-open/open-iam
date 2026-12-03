@@ -3,7 +3,7 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
 
-/** Die Einstiege der Policy-Ports und der Systemrollen gegen Testdoubles im Speicher, je Fall mit einer [PolicyDefect]. */
+/** Die Einstiege der Policy-Ports und der Systemrollen gegen Testdoubles im Speicher, mit einer [PolicyDefect]. */
 internal object PolicyMemoryContracts {
     const val ADAPTER = "memory"
 

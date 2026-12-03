@@ -27,6 +27,9 @@ enum class PolicyDefect {
     /** `relations` überspringt hinter `after` die erste Beziehung. */
     VIEW_RELATIONS_SKIP,
 
+    /** `relations` und `count` ignorieren den Mandanten der Sicht. */
+    VIEW_RELATIONS_IGNORE_TENANT,
+
     /** `count` zählt eine Beziehung zu viel. */
     VIEW_COUNT_OFF_BY_ONE,
 

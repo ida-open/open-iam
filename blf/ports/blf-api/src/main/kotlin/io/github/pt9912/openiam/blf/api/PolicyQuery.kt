@@ -63,7 +63,7 @@ data class ObjectResult(
     val restrictedToReadable: Boolean,
     val complete: Boolean,
     val unconsidered: List<String>,
-    val model: ModelStand?,
+    val model: ModelStand,
 )
 
 /** Seite von `identities`. */
@@ -73,7 +73,7 @@ data class IdentityResult(
     val restrictedToReadable: Boolean,
     val complete: Boolean,
     val unconsidered: List<String>,
-    val model: ModelStand?,
+    val model: ModelStand,
 )
 
 /**
@@ -81,8 +81,11 @@ data class IdentityResult(
  * Kotlin-spezifische Annahmen. Er gilt für die ausgelieferte Policy; mit einer eigenen Umsetzung ist er nicht
  * angebunden (`PORT_NOT_CONFIGURED`).
  *
- * Grenze: `checkModel` und `simulate` (SPEC-387 Nr. 8) fehlen; die Spezifikation führt `packageRef`,
- * `ModelCheckReport` und das Element von `SimulationResult` nicht als Typen.
+ * Grenze, jeweils eine Lücke der Spezifikation (SPEC-387): `checkModel` und `simulate` fehlen, weil sie `packageRef`
+ * nicht als Typ führt, von `ModelCheckReport` allein die drei Bestandteile ohne Elementform und von `SimulationResult`
+ * allein `{ draft, active?, differs }` ohne den Typ von `draft` und `active`. `Explanation` führt `limits` und
+ * `MatchedRule` `path[]` nicht, weil Tiefe, Aufwand und Elemente des Wegs ohne Form stehen; `unconsidered` ist eine
+ * Liste von Regelkennungen als `String`, die Spezifikation nennt den Elementtyp nicht.
  */
 interface PolicyQueryPort {
     fun check(context: SecurityContext, requests: List<QueryRequest>): List<QueryDecision>

@@ -9,13 +9,13 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.Drift
-import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
-import io.github.pt9912.openiam.blf.api.LockMode
-import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
@@ -139,6 +139,15 @@ class SecurityTest {
         step(spy).authorize(tx, resolved, question)
         assertEquals(listOf(identity, null), seen.map { it.identity })
         assertEquals(listOf(resolved.principal, resolved.principal), seen.map { it.principal })
+    }
+
+    @Test
+    fun `scheitert der Adapter der Lesesicht beim Bilden der Sicht, ist das POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val broken = DefaultAuthorizationStep(registry, allow, { _, _, _ -> throw IllegalStateException("Verbindung") }) {
+            Instant.EPOCH
+        }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { broken.authorize(tx, caller, question) }.code)
     }
 
     @Test

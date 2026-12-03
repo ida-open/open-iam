@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.policy
+package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
@@ -11,13 +11,12 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 
 /**
- * `PolicyDataSource`, dessen Sicht weder Objekte noch Beziehungen führt. Sie genügt einer Umsetzung, die die Lesesicht
- * nicht liest, wie [GrantPolicy].
- *
- * Grenze: Die Sicht des Persistenzadapters (SPEC-388 Nr. 7) liefert die Daten der Datenhaltung; sie kommt mit
- * `wave-003-persistenz`.
+ * `PolicyDataSource` der Basiskomposition: Die Sicht führt weder Objekte noch Beziehungen. Das genügt allein der festen
+ * Zuteilung `GrantPolicy`, die die Lesesicht nicht liest; diese Komposition bindet die ausgelieferte Policy nicht ein,
+ * für die der Persistenzadapter den Vertrag nach SPEC-388 Nr. 1 erfüllen muss. Die Klasse liegt in der Komposition und
+ * ist nicht öffentlich, damit keine Komposition mit einer lesenden Policy sie als Ersatz der Pflicht bindet.
  */
-object EmptyPolicyData : PolicyDataSource {
+internal object NoPolicyData : PolicyDataSource {
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView =
         object : PolicyReadView {
             override val scope = scope

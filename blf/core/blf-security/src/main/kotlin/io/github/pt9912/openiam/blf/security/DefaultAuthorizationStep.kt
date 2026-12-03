@@ -55,7 +55,12 @@ class DefaultAuthorizationStep(
     }
 
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
-        val view = policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+        // Der Adapter der Lesesicht kann beim Bilden der Sicht scheitern; das gilt wie eine nicht auswertbare Policy.
+        val view = try {
+            policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+        } catch (failure: RuntimeException) {
+            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        }
         val subject = Subject(caller.principal, systemRoles = emptySet(), identity = caller.identity)
         val decisions = questions.map { question ->
             val request = PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)

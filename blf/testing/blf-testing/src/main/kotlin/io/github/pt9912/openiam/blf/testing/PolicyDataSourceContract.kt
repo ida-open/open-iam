@@ -22,7 +22,8 @@ import java.util.UUID
 
 /**
  * Aufbau der Fälle von `PolicyDataSource`: die `UnitOfWork`, die Sicht und die Speicher desselben Adapters
- * (SPEC-441 Nr. 1), über die jeder Fall den Zustand herstellt. Der Aufrufer legt die Mandanten [ContractTenants.A] und
+ * (SPEC-441 Nr. 1), über die jeder Fall den Zustand herstellt; [seed] legt Objekte mit Werten an, die der
+ * `ObjectStore` nicht entgegennehmen muss. Der Aufrufer legt die Mandanten [ContractTenants.A] und
  * [ContractTenants.B] an.
  */
 class PolicyDataSourceSubject(
@@ -30,6 +31,7 @@ class PolicyDataSourceSubject(
     val dataSource: PolicyDataSource,
     val objects: ObjectStore,
     val relations: RelationStore,
+    val seed: ObjectSeed,
 )
 
 /** Fälle des Ports `PolicyDataSource` (`portId` [PORT_ID]) nach SPEC-388 Nr. 7 f) (`PDS-CT`). */
@@ -187,7 +189,7 @@ object PolicyDataSourceContract {
                 "name" to TypedValue.Text("sichtbar"),
             ),
         )
-        insertObjects(A, listOf(stored))
+        unitOfWork.inTenant(A) { tx -> seed.insert(tx, A, stored) }
         view(A) { view ->
             expectProperties("find", view.find(OBJECT_TYPE, id))
             expectProperties("page", view.page(OBJECT_TYPE, null, PAGE).singleOrNull())

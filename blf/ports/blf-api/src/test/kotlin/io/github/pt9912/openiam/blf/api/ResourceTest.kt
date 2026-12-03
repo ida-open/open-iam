@@ -9,7 +9,8 @@ import java.util.UUID
 class ResourceTest {
     @Test
     fun `OBJECT, NEW, ALL_OF_TYPE und ANY_OF_TYPE fuehren einen Typ und fehlen ohne ihn`() {
-        for (kind in listOf(ResourceKind.OBJECT, ResourceKind.NEW, ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE)) {
+        val typed = listOf(ResourceKind.OBJECT, ResourceKind.NEW, ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE)
+        for (kind in typed) {
             assertEquals("identity", Resource(kind, "identity").typeId)
             assertThrows<IllegalArgumentException> { Resource(kind, null) }
         }
@@ -18,7 +19,8 @@ class ResourceTest {
     @Test
     fun `TENANT und RECORD fuehren keinen Typ`() {
         assertEquals(ResourceKind.TENANT, Resource(ResourceKind.TENANT, null).kind)
-        assertEquals(RecordKind.CAMPAIGN, Resource(ResourceKind.RECORD, null, recordKind = RecordKind.CAMPAIGN).recordKind)
+        val record = Resource(ResourceKind.RECORD, null, recordKind = RecordKind.CAMPAIGN)
+        assertEquals(RecordKind.CAMPAIGN, record.recordKind)
         for (kind in listOf(ResourceKind.TENANT, ResourceKind.RECORD)) {
             assertThrows<IllegalArgumentException> { Resource(kind, "identity", UUID(0, 1)) }
         }

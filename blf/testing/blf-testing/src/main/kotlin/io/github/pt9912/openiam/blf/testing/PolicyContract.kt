@@ -2,16 +2,19 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
-import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.util.UUID
 
@@ -57,8 +60,18 @@ interface PolicyDeterminations {
 }
 
 /**
+ * Mittel des Aufrufers, ein Objekt anzulegen, dessen Eigenschaften auch [UndeterminedValue] und [PseudonymizedValue]
+ * tragen dürfen. Wie die Datenhaltung sie führt (Vermerk der Neuberechnung nach SPEC-386 Nr. 9 a), Form nach
+ * SPEC-235 Nr. 3), bestimmt der Adapter; die Fälle setzen keinen Wert über `ObjectStore.insert` voraus, den ein Adapter
+ * abweist.
+ */
+fun interface ObjectSeed {
+    fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance)
+}
+
+/**
  * Aufbau der Fälle von `PolicyPort`: die Umsetzung, eine zweite Instanz mit demselben Bestand, die Mittel zum Setzen
- * der Festlegungen und die Datenhaltung der Lesesicht (`PolicyDataSource`, `ObjectStore`). Der Aufrufer legt die
+ * der Festlegungen und die Datenhaltung der Lesesicht (`PolicyDataSource`, [ObjectSeed]). Der Aufrufer legt die
  * Mandanten [ContractTenants.A] und [ContractTenants.B] an.
  */
 class PolicySubject(
@@ -67,7 +80,7 @@ class PolicySubject(
     val determinations: PolicyDeterminations,
     val unitOfWork: UnitOfWork,
     val dataSource: PolicyDataSource,
-    val objects: ObjectStore,
+    val seed: ObjectSeed,
 )
 
 /**

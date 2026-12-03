@@ -54,8 +54,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyPort`, `PolicyReadView`, `AuthorizationStep` stimmen mit `SPEC-382` überein; `PolicyQueryPort`,
-      `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` stehen mit ihren Typen.
+- [ ] `PolicyPort` und `PolicyReadView` stimmen mit `SPEC-382` bzw. `SPEC-388` Nr. 7 überein; `AuthorizationStep` trägt
+      `Caller.identity` und die Sicht über `PolicyDataSource` (ohne Aufruf von `SystemRoleProvider` und ohne Prüfung
+      vorbehaltener Aktionen, siehe §3); `PolicyQueryPort` führt `check`, `explain`, `objects` und `identities` (ohne
+      `checkModel` und `simulate`, ohne `limits` und `path[]`, siehe §3); `PolicyDataSource`, `SystemRoleProvider` und
+      `CursorKeyProvider` stehen mit ihren Typen.
 - [ ] `POL-CT` (ohne `POL-CT-06`, siehe §3), `PDS-CT`, `SRP-CT-01` bis `-03`, `CKP-CT-01` bis `-03` laufen im Gerüst von
       `slice-134` grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (`POL-CT-05`:
       Erlaubnis für eine nicht aktive Identität).
@@ -88,9 +91,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`test`) | neu | Doubles im Speicher mit eigener Verletzungsliste `PolicyDefect` (nicht die gemeinsame `Defect`), eigene Einstiege `PolicyMemoryContracts`, eigener Test der Verletzungen |
 | `blf-testing` (`ContractGateTest`) | update | Bericht und Liste der Fixture-Kennungen führen die vier Ports mit; die einzige Stelle, die der gemeinsame Bericht verlangt |
 | Aufrufer in `blf-policy` (`GrantPolicy`), `blf-security` (`DefaultAuthorizationStep`), `referenzanwendung` (`Basiskomposition`) | update | Signaturänderung von `PolicyPort`, `PolicyReadView`, `Subject`: eine Ursache (Angleichung an `SPEC-382`); `DefaultAuthorizationStep` bildet die Sicht über `PolicyDataSource` |
-| `blf-policy` (`EmptyPolicyData`) | neu | Sicht ohne Objekte und Beziehungen für die feste Zuteilung `GrantPolicy`, die nichts liest; bis der Persistenzadapter die Sicht liefert |
+| `referenzanwendung` (`NoPolicyData`) | neu | nicht öffentliche Sicht ohne Objekte und Beziehungen für die feste Zuteilung `GrantPolicy`, die nichts liest; in der Komposition statt im Kern, damit sie nicht den Pflichtvertrag der ausgelieferten Policy ersetzt (`SPEC-388` Nr. 1) |
 | `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4) |
-| `blf-persistence-postgresql` (`PostgresStores`), `open-iam-provisioning` (`ProvisioningOrder`) | update | Die zwei neuen Arten von `TypedValue` machen die geschlossenen Auswertungen dort unvollständig; die Arme weisen den Wert ab, wo der Weg ihn nicht schreibt |
+| `blf-persistence-postgresql` (`PostgresStores`), `open-iam-provisioning` (`ProvisioningOrder`) | update | Die zwei neuen Arten von `TypedValue` machen die geschlossenen Auswertungen dort unvollständig; die Arme weisen den Wert ab, wo der Weg ihn nicht schreibt; `BindTest` und `TargetObjectJsonTest` halten die Abweisung |
 
 **Gelesen wurden** (nicht geändert): `SPEC-385` Nr. 7 und Nr. 8 (Bedeutung von `explicit`, `ALL_OF_TYPE`,
 `ANY_OF_TYPE`), `SPEC-340` Nr. 7, `SPEC-304` Nr. 1.
@@ -98,21 +101,28 @@ Aussagen-Berührung steht hier gar nicht.
 **Mit dem Bestand baubar und gebaut:** `POL-CT-01` bis `-05`, `-07` bis `-19`; `PDS-CT-01` bis `-05`; `SRP-CT-01` bis
 `-03`; `CKP-CT-01` bis `-03`.
 
-**Benannt statt gebaut (die DoD sagt es nicht zu):**
+**Benannt statt gebaut (die DoD sagt es nicht zu).** Der Träger nimmt den Posten auf, wenn der Planner ihn in der
+Closure anlegt oder erweitert; dieser Slice ändert keinen Träger. Ein Träger führt je Posten:
 
-- `POL-CT-06` (entscheidende Handlung über den Autorisierungsschritt): Der Schritt kennt weder die Zuordnung der
-  Identität (`SPEC-346` Nr. 3, `IDENTITY_CONTEXT_MISSING`) noch die Bedingung entscheidender Handlungen (`SPEC-348`
-  Nr. 2). Der Fall fehlt, statt abgeschwächt zu laufen. Träger: `slice-142`.
-- Der Aufruf von `SystemRoleProvider` je Entscheidung und die Prüfung vorbehaltener Aktionen (`SPEC-382` Nr. 2 d)): Der
-  Port steht mit seinen Fällen; die Anbindung am Schritt kommt mit `PrincipalIdentity`. Träger: `slice-142`.
-- `PolicyQueryPort.checkModel` und `simulate`: `packageRef`, `ModelCheckReport` und das Element von `SimulationResult`
-  stehen in der Spezifikation nicht als Typen; Spec-Lücke, nicht erfunden. Träger: im Bericht benannt, Anlage durch die
-  Closure.
-- Isolationsfälle `ISO-*` für `PolicyDataSource` (`SPEC-388` Nr. 1: „Die Verträge mit Daten bestehen die
-  Isolationsfälle“) über `PDS-CT-01` hinaus — Träger: `slice-147` (Vollständigkeit).
+- `POL-CT-06` (entscheidende Handlung über den Autorisierungsschritt, Orakel `IDENTITY_CONTEXT_MISSING` bzw.
+  `ACCESS_DENIED`, keine Wirkung): Der Schritt kennt weder die Zuordnung der Identität (`SPEC-346` Nr. 3) noch die
+  Bedingung entscheidender Handlungen (`SPEC-348` Nr. 2). Der Fall fehlt, statt abgeschwächt zu laufen;
+  `ContractGateTest` führt ihn nicht als Soll. Ein Träger führt `POL-CT-06` namentlich und trägt die Zuordnung samt
+  `Caller.identity`.
+- Der Aufruf von `SystemRoleProvider` je Entscheidung und die Prüfung vorbehaltener Aktionen (`SPEC-382` Nr. 2 d)):
+  Der Port steht mit seinen Fällen, `DefaultAuthorizationStep` setzt `systemRoles` leer. Ein Träger führt Aufruf,
+  Prüfung und einen Fall je Weg (vorbehaltene Aktion mit und ohne Rolle).
+- `PolicyQueryPort.checkModel` und `simulate`: Lücken der Spezifikation (`SPEC-387` Nr. 1 und Nr. 8). `packageRef` hat
+  weder Typ noch Form; `ModelCheckReport` nennt drei Bestandteile (Inhaltsfehler, Ergebnisse der Prüffälle,
+  rechterelevante Kennungen) ohne Elementform; `SimulationResult` ist `{ draft, active?, differs }`, offen ist allein
+  der Typ von `draft` und `active`. Ein Träger (Slice in `open/` oder Entscheidung des Architects) schließt die
+  Lücken in der Spezifikation und führt die zwei Operationen. Ebenso offen: `limits` der `Explanation`, `path[]` von
+  `MatchedRule` und der Elementtyp von `unconsidered` (hier `String`).
+- Isolationsfälle `ISO-*` für `PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider` (`SPEC-304` Nr. 1,
+  `SPEC-388` Nr. 1) über `PDS-CT-01`, `SRP-CT-01` und `CKP-CT-02` hinaus: Ein Träger führt sie namentlich je Port.
 - Umsetzung von `PolicyDataSource` im Persistenzadapter und die ausgelieferte Policy — `wave-003-persistenz` bzw.
-  `slice-073` (siehe §1).
-- Speicherform von `UndeterminedValue` und `PseudonymizedValue` in `PostgresStores` — `wave-003-persistenz`.
+  `slice-073` (siehe §1). Ein Adapter bringt in `ObjectSeed` mit, wie er `UndeterminedValue` und `PseudonymizedValue`
+  führt; `PostgresStores` weist sie bis dahin ab.
 
 ## 4. Trigger
 
@@ -150,6 +160,8 @@ dasteht.
   erfunden — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Die Träger der benannten Reste (§3) führen den Gegenstand erst, wenn der Planner sie bei der Closure anlegt oder
+  erweitert; bis dahin hat `POL-CT-06` keinen Anker, und kein Gate meldet die Lücke — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

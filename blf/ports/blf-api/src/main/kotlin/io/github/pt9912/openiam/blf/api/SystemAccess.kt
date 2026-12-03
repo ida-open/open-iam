@@ -6,9 +6,10 @@ enum class SystemRole(val roleId: String) {
 }
 
 /**
- * Driven Port der Systemrollen (SPEC-382 Nr. 3): nennt die Systemrollen eines Principals. Wer die Rolle wem zuteilt,
- * bestimmt der Provider; fragt das Framework, kann er sie weder aus einer Katalogrolle noch aus `permissions` oder einem
- * Modell ableiten. Ist die Quelle der Zuteilung nicht erreichbar, wirft er; er liefert nie eine Menge mit der Rolle.
+ * Driven Port der Systemrollen (SPEC-382 Nr. 3): nennt die Systemrollen eines Principals. Wer die Rolle wem
+ * zuteilt, bestimmt der Provider; eine Katalogrolle, `permissions` und ein Modell verleihen sie nicht. Ist die Quelle
+ * der Zuteilung nicht erreichbar, wirft der Provider oder liefert eine Menge ohne die Rolle; nie liefert er eine
+ * mit ihr (`SRP-CT-03`).
  */
 fun interface SystemRoleProvider {
     fun roles(tenantId: TenantId, issuer: String, principalId: String): Set<SystemRole>

@@ -84,7 +84,8 @@ private class MemoryPolicyView(
     }
 
     private fun touching(relationTypeId: String, nodeId: UUID, end: RelationEnd) = relations.filter {
-        sees && (tenant == null || it.tenantId == tenant) && it.relationTypeId == relationTypeId &&
+        sees && (tenant == null || it.tenantId == tenant || defect == PolicyDefect.VIEW_RELATIONS_IGNORE_TENANT) &&
+            it.relationTypeId == relationTypeId &&
             if (end == RelationEnd.SOURCE || defect == PolicyDefect.VIEW_IGNORES_END) {
                 it.sourceId == nodeId
             } else {

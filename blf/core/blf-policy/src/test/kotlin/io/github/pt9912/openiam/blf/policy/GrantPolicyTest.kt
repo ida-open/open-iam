@@ -1,8 +1,12 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.RelationEnd
@@ -12,22 +16,30 @@ import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
+import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class GrantPolicyTest {
     private val tenant = TenantId("a")
     private val policy = GrantPolicy(listOf(Grant("iam-admin", "object.create", "identity")))
-    private val view = EmptyPolicyData.view(
-        object : Transaction {
+    private val view = object : PolicyReadView {
+        override val scope = TransactionScope.Tenant(tenant)
+        override val transaction = object : Transaction {
             override val scope = TransactionScope.Tenant(tenant)
-        },
-        TransactionScope.Tenant(tenant),
-        null,
-    )
+        }
+
+        override fun find(typeId: String, objectId: UUID): ObjectInstance? = error("GrantPolicy liest die Sicht nicht")
+
+        override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = error("nicht gelesen")
+
+        override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long = error("nicht gelesen")
+
+        override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
+            List<ViewRelation> = error("nicht gelesen")
+    }
 
     private fun request(action: String, typeId: String, vararg permissions: String) = PolicyRequest(
         tenant, action, Subject(null, emptySet()),
@@ -71,11 +83,14 @@ class GrantPolicyTest {
     }
 
     @Test
-    fun `die leere Sicht fuehrt weder Objekte noch Beziehungen`() {
-        val id = UUID(0, 1)
-        assertNull(view.find("identity", id))
-        assertEquals(emptyList<Any>(), view.page("identity", null, 10))
-        assertEquals(0L, view.count("member", id, RelationEnd.SOURCE))
-        assertEquals(emptyList<Any>(), view.relations("member", id, RelationEnd.TARGET, null, 10))
+    fun `eine nicht aktive Identitaet wird verweigert, auch mit zugeteilter Berechtigung`() {
+        fun asked(active: Boolean) = policy.decide(
+            view,
+            request("object.create", "identity", "iam-admin").let {
+                it.copy(subject = Subject(null, emptySet(), CallerIdentity("identity-1", IdentityKind.PERSON, active)))
+            },
+        ).outcome
+        assertEquals(PolicyDecision.Outcome.ALLOW, asked(true))
+        assertEquals(PolicyDecision.Outcome.DENY, asked(false))
     }
 }

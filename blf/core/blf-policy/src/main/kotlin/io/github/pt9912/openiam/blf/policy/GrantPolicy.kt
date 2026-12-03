@@ -18,13 +18,14 @@ data class Grant(val permission: String, val action: String, val typeId: String?
  * passende Zuteilung `DENY` (Deny-by-default, SPEC-126).
  *
  * Grenze: Die ausgelieferte Policy wertet Modelle aus (SPEC-384); diese Zuteilung hat kein Modell, keine Bedingungen
- * und keine Rollen, liest die Lesesicht nicht und hält keine Festlegungen je Mandant. Für die Installation
- * verweigert sie jede Aktion.
+ * und keine Rollen, liest die Lesesicht nicht und hält keine Festlegungen je Mandant. Eine Frage mit nicht aktiver
+ * Identität verweigert sie (SPEC-382 Nr. 8); für die Installation verweigert sie jede Aktion.
  */
 class GrantPolicy(grants: Collection<Grant>) : PolicyPort {
     private val byPermission = grants.groupBy { it.permission }
 
     override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+        if (request.subject.identity?.active == false) return PolicyDecision(PolicyDecision.Outcome.DENY)
         val permissions = request.call?.permissions.orEmpty()
         val allowed = permissions.any { permission ->
             byPermission[permission]

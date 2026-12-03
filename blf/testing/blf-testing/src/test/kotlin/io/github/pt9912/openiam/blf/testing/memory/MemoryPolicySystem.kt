@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.testing.CursorKeySubject
+import io.github.pt9912.openiam.blf.testing.ObjectSeed
 import io.github.pt9912.openiam.blf.testing.PolicyDataSourceSubject
 import io.github.pt9912.openiam.blf.testing.PolicySubject
 import io.github.pt9912.openiam.blf.testing.SystemRoleSubject
@@ -14,15 +15,16 @@ class MemoryPolicySystem(private val defect: PolicyDefect?) {
     private val unitOfWork = MemoryUnitOfWork(database)
     private val objects = MemoryObjectStore(null)
     private val relations = MemoryRelationStore(null)
+    private val seed = ObjectSeed { tx, tenantId, instance -> objects.insert(tx, tenantId, instance) }
     private val data = MemoryPolicyData(defect)
     private val determinations = MemoryDeterminations()
 
     fun policy() = PolicySubject(
         MemoryPolicy(determinations, defect), MemoryPolicy(determinations, defect), determinations, unitOfWork, data,
-        objects,
+        seed,
     )
 
-    fun dataSource() = PolicyDataSourceSubject(unitOfWork, data, objects, relations)
+    fun dataSource() = PolicyDataSourceSubject(unitOfWork, data, objects, relations, seed)
 
     fun systemRoles() = MemorySystemRoles(defect).let { SystemRoleSubject(it.provider, it) }
 

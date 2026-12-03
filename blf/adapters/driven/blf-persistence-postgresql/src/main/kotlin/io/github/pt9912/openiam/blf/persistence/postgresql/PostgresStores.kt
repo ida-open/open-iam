@@ -10,12 +10,12 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -552,7 +552,7 @@ class PostgresRelationStore : RelationStore {
     private fun table(relationTypeId: String): String = identifier("rel_$relationTypeId")
 }
 
-private fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
+internal fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
     when (value) {
         null -> statement.setNull(index, Types.NULL)
         is TypedValue.Text -> statement.setString(index, value.value)

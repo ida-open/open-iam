@@ -27,6 +27,7 @@ class PolicyViolationTest {
         v("policy-data-source", PolicyDefect.VIEW_PAGE_IGNORES_LIMIT, "PDS-CT-01"),
         v("policy-data-source", PolicyDefect.VIEW_RELATIONS_AFTER_INCLUSIVE, "PDS-CT-02"),
         v("policy-data-source", PolicyDefect.VIEW_RELATIONS_SKIP, "PDS-CT-02"),
+        v("policy-data-source", PolicyDefect.VIEW_RELATIONS_IGNORE_TENANT, "PDS-CT-02"),
         v("policy-data-source", PolicyDefect.VIEW_COUNT_OFF_BY_ONE, "PDS-CT-02", "PDS-CT-05"),
         v("policy-data-source", PolicyDefect.VIEW_IGNORES_END, "PDS-CT-02"),
         v("policy-data-source", PolicyDefect.VIEW_DORMANT_IGNORED, "PDS-CT-03"),

@@ -38,7 +38,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.blf.policy.EmptyPolicyData
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
@@ -115,7 +114,7 @@ class Basiskomposition(
     private val objectStore = PostgresObjectStore()
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), EmptyPolicyData, clock)
+    private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
     private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
