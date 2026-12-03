@@ -183,7 +183,7 @@ Weiter offen, Lastenheft-Bedarf: keiner aus den Befunden M2 bis V-6 oben; die dr
   in die sichere Richtung, die Voraussetzung steht richtig im Lastenheft.
 
 **Operator-Fragen (Lastenheft-Bedarf, nicht entschieden).** Träger:
-   [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) (Muster
+   [`slice-131`](../next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) (Muster
    `slice-129`); Trigger: die Freigabe des Operators je Punkt; getragen in der Roadmap-Zeile `wave-006-adapter`. Bis zur
    Antwort gilt `SPEC-506` Nr. 5 wie geschrieben.
 
@@ -300,7 +300,7 @@ Register) hat kein Review nachgelesen. **Ob jede Konstruktion von `TargetRef` in
     [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), bei der Annahme.
 - **Offen für den Operator (Lastenheft-Bedarf, nicht entschieden):** O-1 (Verweis für das Eintrittsdatum), O-2 (feste
   Eigenschaften, Schutzschwelle für ausbleibende Austritte), O-3 (Zone des Tags des Laufs). **Träger
-  [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md), Trigger:
+  [`slice-131`](../next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md), Trigger:
   die Antwort des Operators.** Bis dahin gilt `SPEC-506` Nr. 5 wie geschrieben; die DoD verlangt keine der drei.
 - **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Wächst die DoD durch Funde über drei
   Liefer-Punkte, zieht der Planner die Rückführung „zu groß“ vor dem nächsten Lauf, nicht nach dem dritten; eine
@@ -325,7 +325,7 @@ Register) hat kein Review nachgelesen. **Ob jede Konstruktion von `TargetRef` in
   und `slice-120` liegen in `open/`, `slice-103` in `in-progress/`; (c) Register: die acht Verzeichnisse oben, jedes mit
   `evidence/slice-102.md`.
 - **Folge-Slices:**
-  [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)
+  [`slice-131`](../next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)
   (Lastenheft, O-1 bis O-3), [`slice-120`](../done/slice-120-adr-0066-folgepflicht-und-schaerft.md) (berührt
   [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md): `Schärft:`, Folgepflicht gegenüber
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und

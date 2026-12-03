@@ -116,7 +116,7 @@ Zone der Installation und ändert sich nicht.
 | `spec/specification.md` (`SPEC-506` Nr. 3, `SF-E2E-018` (5)) | update | Punkt 3: Fehlerregel der festen Eigenschaften |
 | `spec/architecture.md` (`ARC-043`) | update | Punkt 3: Sicht nennt e) |
 | `docs/plan/planning/in-progress/roadmap.md` | update | Punkt 3: Träger mit Kennung und Trigger für I-3 (F-10), Zone der Installation im Halbsatz zu `wave-006-adapter`; Rest von F-1 und F-13 in `wave-006-adapter`, A-4 in `wave-005-iam` (Schließung F-3 bis F-5) |
-| `docs/plan/planning/open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` | update | Punkt 1: O-3 nennt den Stand der Spezifikation (Zone der Installation), die Umkehr der Empfehlung, drei Punkte durchgängig (Schließung F-6, F-7) |
+| `docs/plan/planning/next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` | update | Punkt 1: O-3 nennt den Stand der Spezifikation (Zone der Installation), die Umkehr der Empfehlung, drei Punkte durchgängig (Schließung F-6, F-7) |
 
 Nicht geändert: `docs/user/ziele-und-quellen.md` nennt die Zone der Installation und deckt sich mit der Spezifikation;
 [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`, §6 zu F-13); das Lastenheft.
@@ -213,7 +213,7 @@ Modells kann allen Läufen entgehen. Eine Verifikation der Schließung gibt es n
 **Die Nacharbeit nach dem Review der Schließung hat niemand nachgelesen:** die vier Commits `c948490e`
 (Spezifikation: Aufbau von `SF-E2E-018` (2) und (9), Grenze der neuen Übernahme nach Mitternacht), `6dd54934` (Roadmap:
 Träger für den Rest von F-1, F-13 und A-4), `ac62e976`
-([slice-131](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md):
+([slice-131](../next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md):
 O-3, drei Punkte, Kopf) und `a6fff079` (dieser Plan) sind auf F-1 bis F-8 und F-10 des Reviews gerichtet; weder ein
 anderer Kontext noch ein Mensch hat sie gegen den Text gelesen. Die Haken zu Punkt 1 und Punkt 3 tragen den Stand des
 Reviews, nicht den der Nacharbeit. **Der Zonen-Entscheid hat keinen zweiten Leser einer anderen Maschine:** Die Zone der
@@ -265,7 +265,7 @@ Lesart) um; das Lastenheft sagt zum Tag des Laufs nichts, und die Wahl trägt al
 - **Offen für den Operator (Lesart-Fragen, nicht entschieden):** A-4 (trägt das Negative-Kriterium von
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) das Ergebnis „nie `VERIFIED`“ bei einem Auftrag
   mit `TOKENIZED`-Attribut; Träger: Zeile `wave-005-iam`) und O-3 (Zone des Tags des Laufs, siehe oben; Träger
-  [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)). Trigger:
+  [`slice-131`](../next/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)). Trigger:
   die Antwort des Operators. Kein Haken der DoD verlangt sie.
 - **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Ein Aufbau, den eine Schließung für
   einen Fall schreibt, wird gegen die Zustände gelesen, die die Spezifikation zulässt (`SPEC-339` Nr. 2, `SPEC-428`),
