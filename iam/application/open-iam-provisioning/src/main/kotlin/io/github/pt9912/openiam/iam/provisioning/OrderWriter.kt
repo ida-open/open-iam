@@ -23,7 +23,7 @@ import java.util.UUID
  * `OPERATION_REJECTED` im Ereignis. Handelnder ist `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt
  * Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten, Attributwerte oder Zielantworttexte. Das Anfügen ist der
  * letzte Schritt nach dem Schreiben des Auftrags und seiner Begleitwirkung; scheitert der Compare-and-Set, entsteht
- * kein Ereignis.
+ * kein Ereignis. [accountReplaced] erfasst `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED` (SPEC-123 g)).
  */
 internal class OrderWriter(
     private val records: RecordStore,
@@ -63,6 +63,30 @@ internal class OrderWriter(
         return true
     }
 
+    /**
+     * Ein `account`, das nicht geltend war, ist neu geschrieben (SPEC-253 Nr. 10 c)): `DRIFT_REPORTED` mit der
+     * abgeglichenen Abbildung des Auftrags als `MAPPING` und `drift` aus Ziel, Befund und Identität. `accountRef`
+     * fehlt: Das Modul bildet keinen Suchwert der Kennung (SPEC-123 g)).
+     */
+    fun accountReplaced(tx: Transaction, order: ProvisioningOrder) {
+        val event = AuditEventDraft(
+            tenantId = order.tenantId,
+            auditId = ids(),
+            actor = Actor("system", "provisioning-worker"),
+            action = DRIFT_REPORTED,
+            objectRef = ObjectRef("MAPPING", null, order.targetId, order.mappingVersion),
+            occurredAt = clock.now(),
+            correlationId = order.correlationId,
+            outcome = EXECUTED,
+            drift = mapOf(
+                "targetId" to order.targetId,
+                "finding" to ACCOUNT_REPLACED,
+                "identityId" to order.subjectId.toString(),
+            ),
+        )
+        audit.append(tx, TransactionScope.Tenant(order.tenantId), listOf(event))
+    }
+
     private fun event(tenantId: TenantId, order: ProvisioningOrder, correlationId: String): AuditEventDraft? {
         val reasonCode = reasonCode(order)
         val (action, outcome) = when (order.state) {
@@ -98,6 +122,9 @@ internal class OrderWriter(
     private companion object {
         const val OPERATION_REJECTED = "OPERATION_REJECTED"
 
+        const val DRIFT_REPORTED = "DRIFT_REPORTED"
+        const val ACCOUNT_REPLACED = "ACCOUNT_REPLACED"
+        const val EXECUTED = "EXECUTED"
         const val RESULT = "PROVISIONING_RESULT"
         const val DECISION = "PROVISIONING_DECISION"
         val PERMANENT = setOf(

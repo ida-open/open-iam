@@ -123,7 +123,10 @@ data class Difference(
     val new: List<TypedValue>? = null,
 )
 
-/** `marker` ist das Kennzeichen der Anlage, das das Objekt im Ziel trägt (SPEC-365 Nr. 3 c)); ohne eines `null`. */
+/**
+ * `marker` ist das Kennzeichen der Anlage, das das Objekt im Ziel trägt (SPEC-365 Nr. 3 c)); ohne eines `null`.
+ * `stableId` ist die stabile Kennung, die das Ziel neben `externalId` führt (SPEC-450 Nr. 2); ohne eine `null`.
+ */
 data class ObservedObject(
     val externalId: String,
     val matchValue: TypedValue?,
@@ -132,6 +135,7 @@ data class ObservedObject(
     val assignments: List<TargetGrant>,
     val differences: List<Difference>,
     val marker: String? = null,
+    val stableId: String? = null,
 )
 
 /** Antwort des Ziels als Wert, nicht als Ausnahme (SPEC-450 Nr. 7). */

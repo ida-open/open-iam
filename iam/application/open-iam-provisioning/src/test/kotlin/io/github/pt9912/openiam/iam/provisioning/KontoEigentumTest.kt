@@ -1,22 +1,52 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 /**
- * Der Eigentumsnachweis hängt an zwei Quellen: dem Nachweis der Anlage (SPEC-365 Nr. 3) und dem Objekt `account`, das die
- * Kennung für den nächsten Versuch liefert (SPEC-253 Nr. 10 c)). Ein `account` bei einem Paar ohne `everManaged` führt den
- * Auftrag auf kein fremdes Objekt (LH-FA-05 k)), und ein vorhandenes `account` macht der Auftrag nicht zum verwalteten;
- * bei einem verwalteten Paar befolgt er dessen `external_id`. Beide Aussagen sind Grenzen bis zum Eigentumsnachweis bei
- * vorhandenem `account` (Zeile `wave-005-iam` der Roadmap).
+ * Eigentum am Objekt `account` (LH-FA-05 k), SEC-103 (b) bis (i)): Der Auftrag führt die Kennung des Paars, das
+ * `account` zählt nur als geltendes (SPEC-365 Nr. 3 d)), und ein anderes schreibt der nächste `VERIFIED` neu und
+ * meldet `ACCOUNT_REPLACED` (SPEC-253 Nr. 10 c)). Je Bedingung von „geltend“ ein Fall: `everManaged` (g), `account_of`
+ * (d), `externalId` (b), `stableId` (e); dazu die Gegenproben (h) und (i). Leser ohne Code im Modul (Bestandsaufnahme,
+ * Löschen der Identität) haben hier keinen Fall.
  */
 class KontoEigentumTest : ProvisioningFixture() {
-    private val foreign = FakeTarget.User("fremd", "grace@example.org", true, mutableSetOf())
+    private val foreign = FakeTarget.User("fremd", "fremd@example.org", true, mutableSetOf("admin"))
+
+    private fun replaced(): List<AuditEventDraft> =
+        audit.of("DRIFT_REPORTED").filter { it.drift["finding"] == "ACCOUNT_REPLACED" }
+
+    private fun externalIdOf() = (account()!!.properties["external_id"] as TypedValue.Text).value
+
+    /** Das eigene Konto `K1` mit `stableId` `S1`: Paar, `account` und `account_of` stimmen überein. */
+    private fun own(): FakeTarget.User {
+        val user = FakeTarget.User("K1", "ada@example.org", true, mutableSetOf(), stableId = "S1")
+        target.users["K1"] = user
+        target.users["fremd"] = foreign
+        ownAccount("K1", "S1")
+        return user
+    }
+
+    private fun assertLeadsOwnAccount(user: FakeTarget.User) {
+        assertEquals(OrderState.VERIFIED, orders().single().state, orders().single().lastReasonCode)
+        assertEquals("K1", orders().single().verification!!.externalId, "der Auftrag führt K1")
+        assertEquals(setOf("viewer"), user.roles)
+        assertEquals(setOf("admin"), foreign.roles, "das fremde Konto bleibt unberührt")
+        assertEquals(1, target.writes, "ein Schreibaufruf, an K1")
+        assertEquals("K1", externalIdOf())
+        assertEquals(1, accountRelations().size)
+        assertEquals(identity, accountRelations().single().targetId)
+    }
 
     @Test
     fun `ein account ohne verwaltetes Paar führt den Auftrag nicht auf ein fremdes Objekt, der Auftrag legt sein eigenes an`() {
@@ -29,36 +59,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         val order = orders().single()
         assertEquals(OrderState.VERIFIED, order.state, order.lastReasonCode)
         assertNotEquals("fremd", order.verification!!.externalId)
-        assertEquals(emptySet<String>(), foreign.roles, "das fremde Objekt bleibt unberührt")
+        assertEquals(setOf("admin"), foreign.roles, "das fremde Objekt bleibt unberührt")
         assertEquals(2, target.users.size)
         assertEquals(setOf("viewer"), roles())
-    }
-
-    private fun accountsOf() = uow.execute(io.github.pt9912.openiam.blf.api.TransactionScope.Tenant(tenant)) { tx ->
-        relations.byTarget(tx, tenant, "account_of", identity, 10)
-    }
-
-    @Test
-    fun `Grenze bis zum Eigentumsnachweis bei vorhandenem account - der Auftrag macht es nicht zum verwalteten, die Umbenennung legt ein zweites Zielobjekt an`() {
-        target.users["fremd"] = foreign
-        account("fremd")
-        assign()
-
-        worker.runOnce()
-
-        val first = target.user("ada@example.org")!!.id
-        assertEquals(TypedValue.Text(first), account()!!.properties["external_id"], "verified überschreibt external_id mit der eigenen Kennung")
-        assertFalse(pair().everManaged, "der Zweig setzt everManaged nicht")
-        assertEquals(0, accountsOf().size, "der Zweig legt account_of nicht an")
-
-        objects.put(ObjectInstance("identity", identity, 2, mapOf("email" to TypedValue.Text("ada2@example.org"))))
-        reportChange("corr-2")
-        worker.runOnce()
-
-        val second = target.user("ada2@example.org")!!.id
-        assertNotEquals(first, second, "ein zweites Zielobjekt")
-        assertTrue(target.users.getValue(first).enabled, "das erste bleibt aktiv und verwaist")
-        assertEquals(3, target.users.size)
+        assertEquals(1, replaced().size, "das fremde account ist ersetzt")
     }
 
     @Test
@@ -73,7 +77,8 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(OrderState.QUARANTINED, order.state)
         assertEquals(OrderStateMachine.SCOPE_VIOLATION, order.lastReasonCode)
         assertEquals(0, target.writes)
-        assertEquals(emptySet<String>(), target.users.getValue("fremd").roles)
+        assertEquals(setOf("admin"), target.users.getValue("fremd").roles)
+        assertEquals(0, replaced().size, "ohne VERIFIED wird nichts geschrieben")
     }
 
     @Test
@@ -89,15 +94,167 @@ class KontoEigentumTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `Grenze bis MANAGED_TYPE_WRITE_REJECTED gebaut ist - ein geänderter external_id eines verwalteten Kontos wird befolgt`() {
-        managed()
-        target.users["fremd"] = foreign
-        account("fremd")
+    fun `SEC-103 (b) ein account mit fremder Kennung führt den Auftrag nicht, VERIFIED schreibt es auf die Kennung des Paars zurück`() {
+        val user = own()
+        account("fremd", stableId = "S1")
         assign()
 
         worker.runOnce()
 
-        assertEquals(setOf("viewer"), foreign.roles, "der Auftrag folgt dem account; das Paar ist verwaltet")
-        assertTrue(target.users.getValue("u-1").roles.isEmpty())
+        assertLeadsOwnAccount(user)
+        assertEquals(1, replaced().size)
+        assertEquals(
+            mapOf("targetId" to "kc", "finding" to "ACCOUNT_REPLACED", "identityId" to identity.toString()),
+            replaced().single().drift,
+        )
+    }
+
+    @Test
+    fun `SEC-103 (c) ein account mit nicht bestehender Kennung hindert die Sicherheitssperre nicht`() {
+        val user = own()
+        account("Z", stableId = "S1")
+        directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
+        reportChange()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state, orders().single().lastReasonCode)
+        assertFalse(user.enabled, "K1 ist deaktiviert, durch einen Schreibaufruf")
+        assertEquals(1, target.writes)
+        assertEquals("K1", externalIdOf())
+        assertEquals(TypedValue.Text("DISABLED"), account()!!.properties["state"])
+        assertEquals(1, replaced().size)
+    }
+
+    @Test
+    fun `SEC-103 (d) ein account_of auf eine andere Identität hindert den Auftrag nicht, VERIFIED richtet es auf die Identität des Paars`() {
+        val user = own()
+        removeAccountOf()
+        accountOf(UUID.fromString("00000000-0000-0000-0000-000000000002"))
+        assign()
+
+        worker.runOnce()
+
+        assertLeadsOwnAccount(user)
+        assertEquals(1, replaced().size)
+    }
+
+    @Test
+    fun `SEC-103 (d) ohne account_of ist das account nicht geltend, VERIFIED legt die Relation an`() {
+        val user = own()
+        removeAccountOf()
+        assign()
+
+        worker.runOnce()
+
+        assertLeadsOwnAccount(user)
+        assertEquals(1, replaced().size)
+    }
+
+    @Test
+    fun `SEC-103 (e) eine andere stableId macht das account nicht geltend, VERIFIED schreibt die des Paars`() {
+        val user = own()
+        account("K1", stableId = "S2")
+        assign()
+
+        worker.runOnce()
+
+        assertLeadsOwnAccount(user)
+        assertEquals(TypedValue.Text("S1"), account()!!.properties["stable_id"])
+        assertEquals(1, replaced().size)
+    }
+
+    @Test
+    fun `SEC-103 (f) ein account ohne verwaltetes Paar macht der Auftrag nicht zum verwalteten, die Umbenennung adressiert dasselbe Objekt`() {
+        target.users["fremd"] = foreign
+        account("fremd")
+        accountOf()
+        assign()
+
+        worker.runOnce()
+
+        val first = target.user("ada@example.org")!!.id
+        assertNotEquals("fremd", first, "das Ziel legt ein eigenes Zielobjekt an")
+        assertEquals(setOf("admin"), foreign.roles, "das fremde Konto bleibt unberührt")
+        assertTrue(pair().everManaged, "das Paar ist danach everManaged")
+        assertEquals(first, pair().externalId)
+        assertEquals(TypedValue.Text(first), account()!!.properties["external_id"])
+        assertEquals(identity, accountRelations().single().targetId)
+        assertEquals(1, replaced().size)
+
+        objects.put(ObjectInstance("identity", identity, 2, mapOf("email" to TypedValue.Text("ada2@example.org"))))
+        reportChange("corr-2")
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().last().state)
+        assertEquals(first, orders().last().verification!!.externalId, "derselbe Auftrag auf dasselbe Objekt")
+        assertEquals(2, target.users.size, "es entsteht kein zweites Zielobjekt")
+        assertEquals(1, replaced().size, "die Nachführung ersetzt nichts")
+    }
+
+    @Test
+    fun `SEC-103 (g) ohne everManaged ist das account nicht geltend, auch bei gleicher Kennung, account_of und stableId`() {
+        val user = FakeTarget.User("X3", "ada@example.org", true, mutableSetOf(), stableId = "S3")
+        target.users["X3"] = user
+        pairOf("X3", "S3", everManaged = false)
+        account("X3", stableId = "S3")
+        accountOf()
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state, orders().single().lastReasonCode)
+        assertEquals("X3", orders().single().verification!!.externalId, "verwaltet durch das Paar, nicht SCOPE_VIOLATION")
+        assertEquals(setOf("viewer"), user.roles)
+        assertTrue(pair().everManaged)
+        assertEquals(1, replaced().size)
+    }
+
+    @Test
+    fun `SEC-103 (h) ein geltendes account bleibt unverändert, ohne Ereignis und ohne neue Version`() {
+        val user = own()
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(setOf("viewer"), user.roles)
+        assertEquals(0, replaced().size)
+        assertEquals(1, account()!!.version, "nicht neu geschrieben")
+        assertEquals(listOf("K1", "S1", true), pair().let { listOf(it.externalId, it.stableId, it.everManaged) })
+    }
+
+    @Test
+    fun `SEC-103 (i) ein verschwundenes Konto führt Paar und account auf das neue Zielobjekt, ohne ACCOUNT_REPLACED`() {
+        own()
+        target.users.remove("K1")
+        target.stableIdOnCreate = "S9"
+        assign()
+
+        worker.runOnce()
+
+        val created = target.user("ada@example.org")!!.id
+        assertNotEquals("K1", created)
+        assertEquals(OrderState.VERIFIED, orders().single().state, orders().single().lastReasonCode)
+        assertEquals(created, pair().externalId)
+        assertEquals("S9", pair().stableId)
+        assertEquals(TypedValue.Text(created), account()!!.properties["external_id"])
+        assertEquals(TypedValue.Text("S9"), account()!!.properties["stable_id"])
+        assertEquals(0, replaced().size)
+        assertEquals(setOf("admin"), foreign.roles)
+    }
+
+    @Test
+    fun `ein Erweiterungsattribut des account bleibt bei der Neuschreibung, ein Attribut des Paars entfällt ohne Wert`() {
+        own()
+        account("fremd", stableId = "S1")
+        objects.put(account()!!.let { it.copy(properties = it.properties + ("x_note" to TypedValue.Text("n"))) })
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(TypedValue.Text("n"), account()!!.properties["x_note"])
+        assertEquals("K1", externalIdOf())
+        assertNull(account()!!.properties["activation_pending"])
     }
 }

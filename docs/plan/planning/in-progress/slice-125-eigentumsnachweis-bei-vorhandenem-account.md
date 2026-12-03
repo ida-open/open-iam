@@ -121,18 +121,27 @@ Drei Liefer-Punkte:
 
 ## 3. Plan (vor Code)
 
-Stand des Plans: nach der Festlegung des Architect; der Lauf schreibt die Zeilen fort.
+Stand des Plans: gebauter Stand des Implementers; die Zeilen folgen dem Diff.
 
 | Datei / Komponente | Änderungs-Art | Begründung und roter Fall |
 |---|---|---|
-| `Accounts.kt` (`externalId`) | update | Quelle der Kennung ist `TargetPair.externalId`, nie die des `account`; `Accounts.externalId` liest das Paar (`SEC-103` (b), (c)) |
-| `Accounts.kt` (`verified`, KDoc) | update | `account` suchen unter der abgeleiteten Kennung; nicht geltend: **ersetzen** (Attribute nach `SPEC-253` Nr. 10 b), `x_`-Attribute bleiben, `account_of` ersetzt), Paar `everManaged`, `DRIFT_REPORTED` `ACCOUNT_REPLACED` in derselben Transaktion; der KDoc-Absatz „Zwei Grenzen gelten … Trigger“ entfällt (`SEC-103` (d) bis (f)) |
-| `OrderProcessor.kt`, `ProvisioningOrder.kt` (Paar), `schema/durchstich.sql` | update | Paar führt `external_id` und `stable_id` (`TargetPair`, Tabelle `iam_target_pair`: Spalte `stable_id` neu), nachgeführt mit jedem `VERIFIED`; die Leser der Kennung des `account` (Verschwundensein, `serviceExternalIds`, Einstufung, Erstübernahme, Ablösen) lesen das Paar |
+| `Accounts.kt` (`externalId`) | update | Quelle der Kennung ist `TargetPair.externalId`, nie die des `account`; roter Fall: `SEC-103` (b), (c) unter der Mutation „Kennung aus dem `account`“ |
+| `Accounts.kt` (`verified`, KDoc) | update | „Geltend“ am Stand vor der Transaktion gemessen (`everManaged`, `account_of`, `externalId`, `stableId`, je Bedingung für sich); nicht geltend: Neuschreibung aller Attribute nach `SPEC-253` Nr. 10 b) (`x_`-Attribute bleiben), `account_of` auf die Identität, Paar `everManaged`; Nachführung von `externalId` und `stableId` des Paars; der KDoc-Absatz „Zwei Grenzen gelten … Trigger“ entfällt. Rote Fälle: `SEC-103` (g) ohne `everManaged`, (d) ohne `account_of`, (b) ohne `externalId`, (e) ohne `stableId`, (h) unter „immer neu schreiben“, (b) bis (g) unter „nie neu schreiben“, (i) unter „nach der Nachführung messen“ |
+| `OrderProcessor.kt`, `OrderWriter.kt` | update | Der Auftrag liest die Kennung aus dem Paar; mit dem Ersetzen erfasst dieselbe Transaktion `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED` (`OrderWriter.accountReplaced`; `accountRef` fehlt, kein Suchwert); `Verification.stableId` aus `ObservedObject.stableId` |
+| `ProvisioningOrder.kt` (`TargetPair`, `Verification`), `schema/durchstich.sql` | update | Paar und Verifikation führen `stableId`; Tabelle `iam_target_pair`: Spalte `stable_id` neu |
+| `open-iam-api` (`ObservedObject`) | update | `stableId?` nach `SPEC-450` Nr. 2, additiv mit Voreinstellung `null`; ohne sie hat das Paar keine Quelle der `stableId` |
+| `blf-api` (`AuditEventDraft`), `blf-security` (`ChainedAuditWriter`), `blf-persistence-postgresql` (`PostgresAuditLog`), `schema/durchstich.sql` | update | Feld `drift` des Ereignisses (`SPEC-123` g)) trägt `ACCOUNT_REPLACED`: im kanonischen Inhalt nur, wo es nicht leer ist (`SPEC-123` Manipulationserkennung a) (2)), als Zeilen `Schlüssel=Wert` in der Spalte `drift` von `blf_audit`; roter Fall: `SecurityTest` unter der Mutation „`drift` nicht im Inhalt“ |
 | `docs/user/ziele-und-quellen.md` | keine Änderung | Tabelle der Werte von `finding`: Die Zeile `ACCOUNT_REPLACED` steht seit dem Nachtrag zu `slice-105`; die Dokumentation folgt der Spezifikation, nicht dem Bau |
-| `KontoEigentumTest` (Fälle `Grenze bis …`) | update | Die Fälle, die heute die Grenzen pinnen (R-4, R-4b, `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`), werden zu Fällen der Minderung; (g) ist die Gegenprobe; je Bedingung ein Fall |
+| `KontoEigentumTest`, `ProvisioningFixture`, `Doubles`, `KontoTest`, `ProvisioningTest` | update | Die Fälle, die die Grenzen pinnten (R-4, R-4b, `Grenze bis MANAGED_TYPE_WRITE_REJECTED …`), sind Fälle der Minderung: `SEC-103` (b) bis (i) je Bedingung ein Fall; (h) und (i) sind die Gegenproben; das Testdouble des Ziels meldet `stableId` |
+| `KeycloakDurchstichTest` | update | Das Paar führt nach `VERIFIED` die Kennung des Zielobjekts (`SPEC-451` Nr. 4) |
 | `docs/reviews/<datum>-slice-125-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
 **Benannt statt gebaut:** die Prüfung der Form von `permissions` beim Schreiben der Rolle (Zeile `wave-005-iam`).
+**Leser der Kennung ohne Code im Modul (Träger: Entscheidung des Planners, siehe Bericht des Implementers):** die
+Bestandsaufnahme (`SPEC-363` Nr. 3 und Nr. 7, `serviceExternalIds`), Erstübernahme und Ablösen (`SPEC-365` Nr. 2 d),
+`SPEC-364` Nr. 2 a)), das Verschwundensein (`SPEC-450` Nr. 2 g)) mit `ACCOUNT_MISSING`, das Löschen der Identität
+(`SPEC-125` i) (1)) und der Bestand verwalteter Konten (`SPEC-225` Nr. 1) gibt es im Repo nicht; `SEC-103` (b) und (d)
+sind deshalb nur am Auftrag, (j) gar nicht gehalten. Der Sperrauftrag (c) und die Nachführung (i) laufen am Auftrag.
 
 ## 4. Trigger
 

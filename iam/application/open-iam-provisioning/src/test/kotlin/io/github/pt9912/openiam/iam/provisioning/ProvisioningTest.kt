@@ -58,7 +58,7 @@ class ProvisioningTest : ProvisioningFixture() {
         assertEquals(TypedValue.Text("ACTIVE"), account.properties["state"])
         assertEquals(TypedValue.Bool(false), account.properties["service_account"])
         assertTrue(pair().everManaged, "everManaged wird mit dem Konto wahr")
-        assertNull(pair().externalId, "das Paar führt die Kennung allein für Subjekte ohne account")
+        assertEquals(done.verification!!.externalId, pair().externalId, "das Paar führt die Kennung des Zielobjekts")
         assertEquals(1, done.attempts)
     }
 
@@ -207,16 +207,7 @@ class ProvisioningTest : ProvisioningFixture() {
 
     @Test
     fun `unbekannter Ausgang wird durch Lesen geklärt, ohne zweites Schreiben`() {
-        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
-        records.insert(
-            object : Transaction {
-                override val scope = TransactionScope.Tenant(tenant)
-            },
-            tenant,
-            ProvisioningRecords.PAIR_TABLE,
-            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)),
-        )
-        account("u-1")
+        managed()
         target.loseNextWriteResponse = true
         assign()
 
@@ -275,16 +266,7 @@ class ProvisioningTest : ProvisioningFixture() {
 
     @Test
     fun `ein jüngerer Auftrag wartet, bis der ältere mit unbekanntem Ausgang geklärt ist`() {
-        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
-        records.insert(
-            object : Transaction {
-                override val scope = TransactionScope.Tenant(tenant)
-            },
-            tenant,
-            ProvisioningRecords.PAIR_TABLE,
-            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)),
-        )
-        account("u-1")
+        managed()
         target.loseNextWriteResponse = true
         assign()
         worker.runOnce()

@@ -412,7 +412,7 @@ class KeycloakDurchstichTest {
             query("SELECT count(*) FROM rel_account_of WHERE tenant_id = ? AND target_id = ?", scene.tenant.value, scene.identity) { it.getInt(1) },
         )
         assertEquals(
-            listOf(true to null),
+            listOf(true to id),
             query("SELECT ever_managed, external_id FROM iam_target_pair WHERE tenant_id = ?", scene.tenant.value) { it.getBoolean(1) to it.getString(2) },
         )
         val stored = query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }

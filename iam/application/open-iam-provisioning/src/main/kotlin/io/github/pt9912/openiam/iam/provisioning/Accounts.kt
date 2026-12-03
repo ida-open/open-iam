@@ -18,17 +18,15 @@ import java.util.UUID
 /**
  * Das verwaltete Konto einer Identität in einem Ziel als Objekt `account` mit der Relation `account_of` (SPEC-253 Nr.
  * 10 b)) und der Nachweis der Anlage je Paar (`AccountCreation`, SPEC-365 Nr. 3). Die Provisionierung schreibt
- * `account` allein in der Transaktion, in der ein Auftrag `VERIFIED` wird (SPEC-253 Nr. 10 c)); legt sie das `account`
- * an, setzt dieselbe Transaktion `account_of` und `everManaged` des Paars. Besteht das `account` unter der festen
- * Kennung schon, überschreibt `verified` dessen `external_id` mit der Kennung des eigenen Zielobjekts und setzt weder
- * `account_of` noch `everManaged`: Ein vorhandenes `account` macht der Auftrag nicht zum verwalteten. Eine Kennung aus
- * `account` gilt allein bei einem Paar mit `everManaged`.
+ * `account` allein in der Transaktion, in der ein Auftrag `VERIFIED` wird (SPEC-253 Nr. 10 c)). Die Kennung des
+ * verwalteten Zielobjekts führt das Paar (`externalId`, `stableId`); das `account` spiegelt sie und ist kein Nachweis
+ * des Eigentums (SPEC-365 Nr. 3 d)). Geltend ist ein `account`, wenn das Paar `everManaged` trägt, `account_of` auf die
+ * Identität des Paars zeigt und `externalId` und, wo beide eine führen, `stableId` denen des Paars gleichen. `verified`
+ * misst das am Stand vor der Transaktion: Ein geltendes `account` führt es nach, ein anderes oder fehlendes schreibt es
+ * neu (alle Attribute nach SPEC-253 Nr. 10 b) aus Paar und Verifikation, Erweiterungsattribute bleiben, `account_of`
+ * auf die Identität, Paar `everManaged`) und meldet das Ersetzen eines vorhandenen mit dem Rückgabewert.
  * Grenze: Der Nachweis der Anlage entfällt nicht mit dem Konto, der `RecordStore` kennt kein Löschen; `serviceAccount`
- * ist `false`, weil das Lesen es nicht meldet. Zwei Grenzen gelten, weil kein Weg `account` schreibt: Ein `account` mit
- * fremder `external_id` bei einem verwalteten Paar führt den Auftrag auf das fremde Objekt, und ein vorhandenes
- * `account` ohne `everManaged` lässt nach einer Änderung des Abgleichsmerkmals ein zweites Zielobjekt entstehen, das
- * erste bleibt aktiv. Trigger: ein Weg kann `account` schreiben; Träger: die Zeile `wave-005-iam` der Roadmap
- * (Eigentumsnachweis bei einem vorhandenen `account`, `MANAGED_TYPE_WRITE_REJECTED`, SPEC-253 Nr. 10 d)).
+ * ist `false`, weil das Lesen es nicht meldet.
  */
 internal class Accounts(
     private val objects: ObjectStore,
@@ -36,47 +34,36 @@ internal class Accounts(
     private val records: RecordStore,
     private val clock: Clock,
 ) {
-    /**
-     * Die externe Kennung des verwalteten Kontos der Identität im Ziel, `null` ohne Konto und bei einem Paar ohne
-     * `everManaged`.
-     */
+    /** Die externe Kennung des verwalteten Zielobjekts des Paars, `null` ohne Kennung am Paar. */
     fun externalId(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID): String? =
-        if (everManaged(tx, tenantId, targetId, identityId)) {
-            objects.find(tx, tenantId, ACCOUNT, accountId(targetId, identityId), forUpdate = false)
-                ?.properties?.get(EXTERNAL_ID)?.let { (it as TypedValue.Text).value }
-        } else {
-            null
-        }
+        pair(tx, tenantId, targetId, identityId, LockMode.NONE)?.externalId
 
-    private fun everManaged(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID): Boolean =
+    private fun pair(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID, lock: LockMode) =
         records.get(
             tx,
             tenantId,
             ProvisioningRecords.PAIR_TABLE,
             ProvisioningRecords.pairKey(targetId, identityId),
-            LockMode.NONE,
-        )
-            ?.let(ProvisioningRecords::pair)?.everManaged == true
+            lock,
+        )?.let(ProvisioningRecords::pair)
 
     /**
-     * Legt das Konto an, sobald das Zielobjekt verwaltet ist, und führt `externalId` und `state` nach dem verifizierten
-     * Zustand nach; mit dem Konto wird `everManaged` des Paars wahr. Ohne Zielobjekt (`externalId` fehlt) schreibt es
-     * nichts.
+     * Führt Kennung und Zustand des verifizierten Zielobjekts im Paar und im `account` nach; mit dem Anlegen oder
+     * Neuschreiben des `account` wird `everManaged` des Paars wahr. Ohne Zielobjekt (`externalId` fehlt) schreibt es
+     * nichts. Der Rückgabewert ist wahr, wenn ein vorhandenes `account`, das nicht geltend war, neu geschrieben wurde.
      */
-    fun verified(tx: Transaction, order: ProvisioningOrder) {
-        val verification = order.verification ?: return
-        val externalId = verification.externalId ?: return
+    fun verified(tx: Transaction, order: ProvisioningOrder): Boolean {
+        val verification = order.verification ?: return false
+        val externalId = verification.externalId ?: return false
+        val pair = pair(tx, order.tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE) ?: return false
         val id = accountId(order.targetId, order.subjectId)
         val existing = objects.find(tx, order.tenantId, ACCOUNT, id, forUpdate = true)
-        val properties = (existing?.properties.orEmpty() + account(order, externalId, verification.state))
+        val replaced = existing != null && !valid(tx, order, existing, pair)
+        val another = externalId != pair.externalId
+        val followed = if (another) pair.copy(externalId = externalId, stableId = verification.stableId) else pair
+        val properties = (existing?.properties.orEmpty() - MANAGED) + account(order, followed, verification.state)
         if (existing == null) {
             objects.insert(tx, order.tenantId, ObjectInstance(ACCOUNT, id, 1, properties))
-            relations.insert(
-                tx,
-                order.tenantId,
-                RelationInstance(order.tenantId, id, ACCOUNT_OF, id, order.subjectId, 1),
-            )
-            markEverManaged(tx, order)
         } else if (properties != existing.properties) {
             check(
                 objects.update(
@@ -89,7 +76,26 @@ internal class Accounts(
                 "Konto änderte sich trotz Sperre"
             }
         }
+        if (existing == null || replaced) ensureAccountOf(tx, order, id)
+        writePair(tx, order, pair, followed.copy(everManaged = pair.everManaged || existing == null || replaced))
+        return replaced
     }
+
+    /** Geltend ist [existing] bei `everManaged`, `account_of` auf die Identität des Auftrags und gleicher Kennung. */
+    private fun valid(tx: Transaction, order: ProvisioningOrder, existing: ObjectInstance, pair: TargetPair): Boolean =
+        pair.everManaged &&
+            pair.externalId != null &&
+            text(existing, EXTERNAL_ID) == pair.externalId &&
+            sameStableId(text(existing, STABLE_ID), pair.stableId) &&
+            accountOf(tx, order.tenantId, existing.objectId).any { it.targetId == order.subjectId }
+
+    private fun accountOf(tx: Transaction, tenantId: TenantId, accountId: UUID): List<RelationInstance> =
+        relations.bySource(tx, tenantId, ACCOUNT_OF, accountId, null, ACCOUNT_OF_LIMIT)
+
+    private fun sameStableId(account: String?, pair: String?) = account == null || pair == null || account == pair
+
+    private fun text(account: ObjectInstance, name: String): String? =
+        (account.properties[name] as TypedValue.Text?)?.value
 
     /** Der gespeicherte Nachweis der Anlage des Paars; leer, solange keiner gemeldet ist. */
     fun creations(tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID): List<CreationProof> =
@@ -119,32 +125,53 @@ internal class Accounts(
         )
     }
 
+    /** Die Attribute nach SPEC-253 Nr. 10 b), die das Paar und die Verifikation tragen; was keinen Wert hat, fehlt. */
     private fun account(
         order: ProvisioningOrder,
-        externalId: String,
+        pair: TargetPair,
         state: TargetObjectState?,
     ): Map<String, TypedValue> =
         listOfNotNull(
             TARGET_ID to TypedValue.Text(order.targetId),
-            EXTERNAL_ID to TypedValue.Text(externalId),
+            EXTERNAL_ID to TypedValue.Text(checkNotNull(pair.externalId)),
             state?.let { STATE to TypedValue.Text(it.name) },
             SERVICE_ACCOUNT to TypedValue.Bool(false),
+            pair.stableId?.let { STABLE_ID to TypedValue.Text(it) },
         ).toMap()
 
-    private fun markEverManaged(tx: Transaction, order: ProvisioningOrder) {
-        val key = ProvisioningRecords.pairKey(order.targetId, order.subjectId)
-        val pair = records.get(tx, order.tenantId, ProvisioningRecords.PAIR_TABLE, key, LockMode.EXCLUSIVE)
-            ?.let(ProvisioningRecords::pair) ?: return
-        if (pair.everManaged) return
+    /** `account_of` des `account` zeigt auf die Identität des Auftrags und nur auf sie (`min` 1, `max` 1). */
+    private fun ensureAccountOf(tx: Transaction, order: ProvisioningOrder, accountId: UUID) {
+        val (own, other) = accountOf(tx, order.tenantId, accountId).partition { it.targetId == order.subjectId }
+        other.forEach {
+            check(relations.delete(tx, order.tenantId, ACCOUNT_OF, it.relationId, it.version)) {
+                "Relation account_of änderte sich trotz Sperre"
+            }
+        }
+        if (own.isEmpty()) {
+            relations.insert(
+                tx,
+                order.tenantId,
+                RelationInstance(order.tenantId, accountId, ACCOUNT_OF, accountId, order.subjectId, 1),
+            )
+        }
+    }
+
+    private fun writePair(tx: Transaction, order: ProvisioningOrder, before: TargetPair, after: TargetPair) {
+        if (after == before) return
         check(
             records.update(
                 tx,
                 order.tenantId,
                 ProvisioningRecords.PAIR_TABLE,
-                key,
-                Record(mapOf("version" to TypedValue.Integer(pair.version))),
+                ProvisioningRecords.pairKey(order.targetId, order.subjectId),
+                Record(mapOf("version" to TypedValue.Integer(before.version))),
                 Record(
-                    mapOf("ever_managed" to TypedValue.Bool(true), "version" to TypedValue.Integer(pair.version + 1)),
+                    mapOf(
+                        "external_id" to after.externalId?.let(TypedValue::Text),
+                        "stable_id" to after.stableId?.let(TypedValue::Text),
+                        "ever_managed" to TypedValue.Bool(after.everManaged),
+                        "version" to TypedValue.Integer(before.version + 1),
+                    ),
                 ),
             ),
         ) { "Paar änderte sich trotz Sperre" }
@@ -157,6 +184,12 @@ internal class Accounts(
         const val EXTERNAL_ID = "external_id"
         const val STATE = "state"
         const val SERVICE_ACCOUNT = "service_account"
+        const val STABLE_ID = "stable_id"
+        private const val ACTIVATION_PENDING = "activation_pending"
+        private const val ACCOUNT_OF_LIMIT = 100
+
+        /** Die Attribute, die das Paar und die Verifikation bestimmen; alle anderen sind Erweiterungsattribute. */
+        private val MANAGED = setOf(TARGET_ID, EXTERNAL_ID, STATE, SERVICE_ACCOUNT, STABLE_ID, ACTIVATION_PENDING)
         private const val MARKER = "marker"
 
         /** Höchstens ein Konto je Identität und Ziel (SPEC-253 Nr. 10 b)): die Kennung folgt aus beiden. */

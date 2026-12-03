@@ -296,6 +296,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val roles: MutableSet<String>,
         val other: MutableSet<TargetGrant> = mutableSetOf(),
         val marker: String? = null,
+        val stableId: String? = null,
     ) {
         fun held(): List<TargetGrant> = roles.sorted().map { TargetGrant("REALM_ROLE", it) } + other.sortedBy { "${it.kind}/${it.qualifier}/${it.name}" }
     }
@@ -335,6 +336,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Die Anlage meldet das Kennzeichen nicht und schreibt es nicht (ein Connector ohne Eigentumsnachweis). */
     var ignoresMarker = false
+
+    /** Die stabile Kennung, die ein angelegter Benutzer trägt; ohne Angabe führt er keine. */
+    var stableIdOnCreate: String? = null
 
     /** Das Ziel verwirft das Kennzeichen (das Feld fehlt im Ziel): Der Connector meldet es, der Benutzer trägt es nicht. */
     var dropsMarker = false
@@ -446,6 +450,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             assignments = user.held(),
             differences = differences,
             marker = user.marker,
+            stableId = user.stableId,
         )
         return TargetState(matchesOf(observed))
     }
@@ -520,7 +525,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
-        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker })
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker }, stableId = stableIdOnCreate)
         if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
         effect { users[created.id] = created }
         writes++

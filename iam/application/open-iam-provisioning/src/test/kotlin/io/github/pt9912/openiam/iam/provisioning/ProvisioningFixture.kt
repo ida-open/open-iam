@@ -77,20 +77,57 @@ abstract class ProvisioningFixture {
         objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text("[\"reports.read\"]"))))
     }
 
-    /** Das verwaltete Konto der Identität im Ziel `kc` mit der Kennung [externalId] (SPEC-253 Nr. 10 b)). */
-    protected fun account(externalId: String, state: String = "ACTIVE") = objects.put(
+    /** Das Konto der Identität im Ziel `kc` mit der Kennung [externalId] und, wo gesetzt, [stableId] (SPEC-253 Nr. 10 b)). */
+    protected fun account(externalId: String, state: String = "ACTIVE", stableId: String? = null) = objects.put(
         ObjectInstance(
             "account",
             Accounts.accountId("kc", identity),
             1,
-            mapOf(
+            listOfNotNull(
                 "target_id" to TypedValue.Text("kc"),
                 "external_id" to TypedValue.Text(externalId),
                 "state" to TypedValue.Text(state),
                 "service_account" to TypedValue.Bool(false),
-            ),
+                stableId?.let { "stable_id" to TypedValue.Text(it) },
+            ).toMap(),
         ),
     )
+
+    private fun tx() = object : Transaction {
+        override val scope = TransactionScope.Tenant(tenant)
+    }
+
+    /** `account_of` des Kontos zeigt auf [of]. */
+    protected fun accountOf(of: UUID = identity) = relations.insert(
+        tx(),
+        tenant,
+        RelationInstance(tenant, Accounts.accountId("kc", identity), "account_of", Accounts.accountId("kc", identity), of, 1),
+    )
+
+    /** Das `account` führt keine Relation `account_of` mehr. */
+    protected fun removeAccountOf() = check(
+        relations.delete(tx(), tenant, "account_of", Accounts.accountId("kc", identity), 1),
+    )
+
+    /** Das Paar von [identity] im Ziel `kc` mit der Kennung [externalId], [stableId] und `everManaged`. */
+    protected fun pairOf(externalId: String?, stableId: String? = null, everManaged: Boolean = true, desiredVersion: Long = 0) =
+        records.insert(
+            tx(),
+            tenant,
+            ProvisioningRecords.PAIR_TABLE,
+            ProvisioningRecords.record(
+                TargetPair("kc", identity, "fake", desiredVersion, externalId, 1, everManaged, stableId),
+            ),
+        )
+
+    /** Der Stand eines eigenen Kontos, wie ihn ein Lauf hinterlässt: Paar, `account` und `account_of` mit [externalId]. */
+    protected fun ownAccount(externalId: String, stableId: String? = null, desiredVersion: Long = 0) {
+        pairOf(externalId, stableId, desiredVersion = desiredVersion)
+        account(externalId, stableId = stableId)
+        accountOf()
+    }
+
+    protected fun accountRelations() = relations.bySource(tx(), tenant, "account_of", Accounts.accountId("kc", identity), null, 10)
 
     protected fun account() = objects.get("account", Accounts.accountId("kc", identity))
 
@@ -123,22 +160,17 @@ abstract class ProvisioningFixture {
     /** Ein verwaltetes Konto `u-1` im Ziel: Benutzer, Paar mit `everManaged` und `account`. */
     protected fun managed(): Transaction {
         target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
-        val tx = object : Transaction {
-            override val scope = TransactionScope.Tenant(tenant)
-        }
-        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, null, 1, everManaged = true)))
-        account("u-1")
-        return tx
+        ownAccount("u-1")
+        return tx()
     }
 
     /** Ein verwaltetes Konto `u-1` mit Zuordnungen beliebiger Art und ein Auftrag in `PENDING`: [other] trägt das Konto, [wanted] verlangt die Zielvorgabe. */
     protected fun managedGrants(enabled: Boolean, roles: Set<String>, other: Set<TargetGrant>, state: TargetObjectState?, wanted: List<TargetGrant>?) {
         target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", enabled, roles.toMutableSet(), other.toMutableSet())
-        val tx = object : Transaction {
-            override val scope = TransactionScope.Tenant(tenant)
-        }
-        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, null, 1, everManaged = true)))
+        val tx = tx()
+        pairOf("u-1", desiredVersion = 1)
         account("u-1", if (enabled) "ACTIVE" else "DISABLED")
+        accountOf()
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = state, assignments = wanted)
         records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
     }

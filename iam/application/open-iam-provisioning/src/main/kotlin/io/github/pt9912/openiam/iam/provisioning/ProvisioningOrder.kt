@@ -28,13 +28,15 @@ enum class OrderState {
 
 /**
  * Nachweis des Zielzustands (SPEC-451 Nr. 3), ohne Attributwerte; ohne `externalId`, wenn kein Zielobjekt verlangt ist.
- * `state` ist der gelesene Zustand des Zielobjekts; `assignments` führt allein gelesene Zuordnungen der Positivliste.
+ * `state` ist der gelesene Zustand des Zielobjekts, `stableId` seine stabile Kennung, wo das Ziel eine führt;
+ * `assignments` führt allein gelesene Zuordnungen der Positivliste.
  */
 data class Verification(
     val verifiedAt: Instant,
     val externalId: String?,
     val assignments: List<TargetGrant>,
     val state: TargetObjectState? = null,
+    val stableId: String? = null,
 )
 
 /**
@@ -83,8 +85,9 @@ data class ProvisioningOrder(
 }
 
 /**
- * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts, die das Paar
- * allein für ein Subjekt ohne `account` führt. `everManaged` wird wahr, wenn für das Paar ein `account` entsteht.
+ * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts (`externalId`,
+ * `stableId`); das Paar ist ihre Quelle, ein `account` spiegelt sie (SPEC-451 Nr. 4, SPEC-365 Nr. 3 d)). `everManaged`
+ * wird wahr, wenn für das Paar ein `account` entsteht oder neu geschrieben wird.
  */
 data class TargetPair(
     val targetId: String,
@@ -94,6 +97,7 @@ data class TargetPair(
     val externalId: String?,
     val version: Long,
     val everManaged: Boolean = false,
+    val stableId: String? = null,
 )
 
 /**
@@ -191,6 +195,7 @@ object ProvisioningRecords {
             "subject_type_id" to text(ProvisioningOrder.SUBJECT_TYPE_ID),
             "desired_version" to TypedValue.Integer(pair.desiredVersion),
             "external_id" to pair.externalId?.let(::text),
+            "stable_id" to pair.stableId?.let(::text),
             "ever_managed" to TypedValue.Bool(pair.everManaged),
             "version" to TypedValue.Integer(pair.version),
         ),
@@ -206,6 +211,7 @@ object ProvisioningRecords {
             externalId = f.textOrNull("external_id"),
             version = f.long("version"),
             everManaged = (f["ever_managed"] as TypedValue.Bool).value,
+            stableId = f.textOrNull("stable_id"),
         )
     }
 
@@ -221,6 +227,7 @@ object ProvisioningRecords {
             "verifiedAt" to v.verifiedAt.toEpochMilli(),
             "externalId" to v.externalId,
             "state" to v.state?.name,
+            "stableId" to v.stableId,
             "assignments" to v.assignments.map(TargetObjectJson::grant),
         ),
     )
@@ -232,6 +239,7 @@ object ProvisioningRecords {
             m["externalId"] as String?,
             (m["assignments"] as List<*>).map { TargetObjectJson.grant(it as Map<*, *>) },
             (m["state"] as String?)?.let(TargetObjectState::valueOf),
+            m["stableId"] as String?,
         )
     }
 

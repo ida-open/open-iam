@@ -32,7 +32,7 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(TypedValue.Text("kc"), account.properties["target_id"])
         assertEquals(listOf(account.objectId), accounts().map { it.sourceId })
         assertTrue(pair().everManaged)
-        assertNull(pair().externalId, "die Kennung führt das Konto, nicht das Paar")
+        assertEquals(account.properties["external_id"], pair().externalId?.let(TypedValue::Text), "das Paar führt die Kennung")
     }
 
     @Test

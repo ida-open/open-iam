@@ -42,8 +42,9 @@ import kotlin.random.Random
  * `desiredVersion`; ein überholter Auftrag geht ohne weiteren schreibenden Aufruf nach `DISCARDED`. Ein Aufruf von
  * `runDue` bearbeitet höchstens [groupSize] Aufträge (SPEC-531 Nr. 1); vor jedem schreibenden Aufruf gilt die Lease
  * noch mindestens das Schreibbudget aus den Zeitgrenzen der Bindung und wird verlängert (SPEC-119 Nr. 3). Mit
- * `VERIFIED` schreibt der Übergang in derselben Transaktion das Objekt `account` (SPEC-253 Nr. 10 c)); die externe
- * Kennung für den nächsten Versuch liest der Auftrag aus ihm. Jeder Ausgang eines Auftrags steht in derselben
+ * `VERIFIED` schreibt der Übergang in derselben Transaktion das Objekt `account` (SPEC-253 Nr. 10 c)) und führt die
+ * Kennung des Paars nach; die externe Kennung für den nächsten Versuch liest der Auftrag aus dem Paar, nie aus dem
+ * `account` (SPEC-365 Nr. 3 d)). Jeder Ausgang eines Auftrags steht in derselben
  * Transaktion als Ereignis in der Kette des Mandanten ([OrderWriter]). `Verification.assignments` führt allein gelesene
  * Zuordnungen der Positivliste; ob eine dazugehört, entscheidet `ProvisioningTarget.sameGrant`, auch für die Prüfung
  * vor dem Aufruf. Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem gespeicherten
@@ -193,7 +194,7 @@ class OrderProcessor(
 
     private data class Claimed(
         val order: ProvisioningOrder,
-        val accountExternalId: String?,
+        val pairExternalId: String?,
         val creations: List<CreationProof>,
     )
 
@@ -201,7 +202,7 @@ class OrderProcessor(
     private inner class Attempt(claimed: Claimed, private val binding: ProvisioningTargetBinding) : ApplySession {
         private var current = claimed.order
         private val ref = binding.ref()
-        private val known = current.externalId ?: claimed.accountExternalId
+        private val known = current.externalId ?: claimed.pairExternalId
         private var creations = claimed.creations
         private var writeSent = false
         private var lost = false
@@ -436,6 +437,7 @@ class OrderProcessor(
                     match?.externalId,
                     match?.assignments.orEmpty().filter(::inPositiveList),
                     match?.state,
+                    match?.stableId,
                 ),
             )
 
@@ -557,7 +559,9 @@ class OrderProcessor(
             val written = try {
                 unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
                     orders.write(tx, next.tenantId, current, next) {
-                        if (next.state == OrderState.VERIFIED) accounts.verified(tx, next)
+                        if (next.state == OrderState.VERIFIED && accounts.verified(tx, next)) {
+                            orders.accountReplaced(tx, next)
+                        }
                     }
                 }
             } catch (failure: TransactionFailed) {
