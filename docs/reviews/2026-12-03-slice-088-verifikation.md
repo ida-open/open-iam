@@ -90,8 +90,8 @@ war ein eigener Vorgang). Die DoD sagt nichts zu, was §1 ausschließt.
   zitiert zusätzlich `SPEC-041` f) und g), `SPEC-301` Nr. 3 d), Nr. 5 und Nr. 7 sowie `SPEC-347` Nr. 3 bis Nr. 6; §3
   „Gelesen wurden" nennt `SPEC-301` Nr. 2 bis Nr. 5, nicht Nr. 7. Der Kopf ist die Zusage des Plans über den Umfang.
 - **V-3 (INFO) „Installationsverwalter" ohne Definition in der Spec.** Die Prosa nennt „alle anderen Übergänge der
-  Installationsverwalter"; die Spec sagt „Verwaltungskontext mit `tenant.manage`". Die Sicht führt den Begriff schon
-  an sieben weiteren Stellen, er ist dort Sprachgebrauch; die Spec trägt ihn nur in einer Historie-Zeile.
+  Installationsverwalter"; die Spec sagt „Verwaltungskontext mit `tenant.manage`". Die Sicht führt den Begriff mehrfach
+  (acht Treffer in der Datei), er ist dort Sprachgebrauch; die Spec trägt ihn nur in einer Historie-Zeile.
 
 ## Offene Closure-Zeilen (ohne Wertung)
 
