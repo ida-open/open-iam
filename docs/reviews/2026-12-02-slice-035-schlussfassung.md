@@ -257,7 +257,7 @@ F-10 INFO | quelle: Plan `slice-103` §4; [ADR-0062](../plan/adr/0062-zugangsdat
 [ADR-0037](../plan/adr/0037-aufbau-der-referenzanwendung.md) | verifizierbar: nein
 klasse: Start-Trigger nicht erfüllt, Lage heute
 
-- Pfad: `docs/plan/planning/next/slice-103-nachschau-ungepruefter-schlussfassungen.md` · „liegen in `done/`“.
+- Pfad: `docs/plan/planning/in-progress/slice-103-nachschau-ungepruefter-schlussfassungen.md` · „liegen in `done/`“.
 - Befund: (1) Der Start-Trigger von `slice-103` (`slice-101` und `slice-102` in `done/`) ist nicht erfüllt, beide liegen
   in `open/`. Der Bericht liest deshalb die Fassung vor `slice-101`. `slice-101` ändert `SPEC-239` Nr. 2 c) und d), die
   Übergänge in `SPEC-119` und `PSEUDO-E2E-018`/`-019`; F-2, F-3, F-4 und F-6 sind für diesen Slice Eingang, und was er
