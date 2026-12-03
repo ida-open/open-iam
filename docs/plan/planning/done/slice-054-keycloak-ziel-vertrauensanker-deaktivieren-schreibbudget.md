@@ -173,7 +173,7 @@ Benannt statt gebaut, vor dem ersten Code:
    Verwendungszweck und Servernamen, keinen Rückrufstatus; die Voreinstellung `REQUIRE` hält der Weg nicht (§1). Ein
    zurückgerufenes Zertifikat nimmt der Connector an. Träger ist R-34 in
    [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) mit dem Folge-Slice
-   [`slice-083`](../open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Review F-2).
+   [`slice-083`](../next/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Review F-2).
 2. Herkunft der Anker: Die Komposition übergibt einen `KeyStore`, ohne ihn gelten die Anker der Plattform. Einstellungen
    je Zielsystem (`transport.tls.*`, `TransportSecurityPolicy`, `SPEC-267` Nr. 11 b) und c)) und der schreibgeschützte
    Trust Store des Betreibers (Nr. 7 d)) fehlen.
@@ -333,7 +333,7 @@ Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Ver
   - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (neu; F-1)
 - **Folge-Slices:** [`slice-065`](../done/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) (Spec-Lücke
   Deaktivieren, wartet auf `done/` dieses Slice) und
-  [`slice-083`](../open/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rückruf, R-34). Die Befunde F-8 bis F-12 sind
+  [`slice-083`](../next/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rückruf, R-34). Die Befunde F-8 bis F-12 sind
   in §3 Nr. 12 bis 16 benannt, sie bleiben INFO. Ohne Kennung: Wer die Zeitgrenzen eines weiteren Connectors an die
   Bindung koppelt (N-3, V-1), hat noch keinen Träger; die Aufnahme von `TargetTimeouts` in den Signaturstand (F-8) liegt
   bei `wave-002-ports` und dem Architect.
