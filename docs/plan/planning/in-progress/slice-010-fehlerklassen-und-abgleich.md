@@ -69,17 +69,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: Festlegung mit Testfall, hingenommen (ADR mit Begründung und
-      Re-Evaluierungs-Trigger) oder mit Begründung weiter offen in einem Folge-Slice.
-- [x] Fehlerklassen und Testfälle der Spezifikation entsprechen dem Ausgang.
-- [x] Für jede neue Erprobung liegt der Beleg unter `docs/plan/adr/belege/`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
+- [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: Festlegung mit Testfall (Pflichtfall der Spezifikation),
+      hingenommen (ADR mit Begründung und Re-Evaluierungs-Trigger) oder mit Begründung weiter offen mit Träger (die
+      Roadmap-Zeile `wave-006-adapter`; „akzeptiertes Negativ“ ist kein vierter Ausgang, §3 benennt es).
+      **Nicht abgehakt:** Die Hinnahmen tragen ihren Ausgang in
+      [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md), und die ist `Proposed`;
+      „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7). Bis dahin steht die Spezifikation der ADR
+      voraus. Beleg der übrigen Ausgänge:
+      [Verifikation](../../../reviews/2026-12-03-slice-010-verifikation.md), Tabelle „Ausgang je Punkt aus §1“.
+- [x] Fehlerklassen und Testfälle der Spezifikation entsprechen dem Ausgang. Beleg:
+      [Verifikation](../../../reviews/2026-12-03-slice-010-verifikation.md), Zeile 2 der Tabelle „DoD Zeile für
+      Zeile“; die Lücke ohne Fall (LOW-4, Wiederaufnahme) schloss `2f9d4ad1` mit `CLOUD-E2E-006` (d).
+- [x] Für jede neue Erprobung liegt der Beleg unter `docs/plan/adr/belege/`. Es gibt keine neue Erprobung; der Slice
+      wertet die Proben unter `belege/0018/` und `belege/0024/` aus, kein Diff unter `belege/`.
+- [x] `make gates` grün. Beleg: im Closure-Arbeitsbaum, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+      Beleg: [Review](../../../reviews/2026-12-03-slice-010.md) (w2, F-1 bis F-12).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Ja: `docs/user/ziele-und-quellen.md` und
+      `docs/user/betrieb-rechte-im-ziel.md` sind geändert; die Verifikation bestätigt sie (Zeile 6).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag (§7).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben (§7).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft (§7).
 
 ## 3. Plan (vor Code)
 
@@ -168,16 +179,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Für AWS steht kein Konto bereit, und Aussagen über den Anbieter bleiben offen. Die Codes und Zustände dieses Plans
-  stammen aus der Emulation und nicht aus AWS. — **Ausgang:** weiter offen; bei Closure zu bestätigen. Träger: die
-  Slices der AWS-Connectoren (Roadmap `wave-006-adapter`); `SPEC-205` sagt über AWS nichts aus der Emulation zu.
+  stammen aus der Emulation und nicht aus AWS. — **Ausgang:** weiter offen. Träger: die Slices der AWS-Connectoren
+  (Roadmap `wave-006-adapter`); `SPEC-205` sagt über AWS nichts aus der Emulation zu. Die Zeile der Roadmap nennt keinen
+  Lauf gegen ein AWS-Konto; der Trigger ist, dass ein Konto bereitsteht.
 - Zwei Erprobungen stehen aus: die Fehlercodes des Identity Store und von SSO-Admin bei ungültigen Zugangsdaten und das
-  Anlegen einer Bindung in einem fehlenden Namespace. — **Ausgang:** weiter offen; bei Closure zu bestätigen. Träger:
-  der Halbsatz in der Zeile `wave-006-adapter` der Roadmap.
+  Anlegen einer Bindung in einem fehlenden Namespace. — **Ausgang:** weiter offen. Träger: der Halbsatz in der Zeile
+  `wave-006-adapter` der Roadmap (vor dem Code der Connectoren `aws-identity-center` und `kubernetes`, Beleg unter
+  `docs/plan/adr/belege/`); bis dahin gilt die Interimsregel von `SPEC-146` (403 ohne Code ist `OPERATION_REJECTED`).
 - Die Festlegungen stehen der Annahme von [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md)
   voraus. — **Ausgang:** weiter offen bis zur Annahme durch den Operator; die erste DoD-Zeile bleibt bis dahin offen.
 - Klasse XX gilt als wiederholbar (`SPEC-149`); ein dauerhafter Fehler des Servers wird bis zur Erschöpfung der Versuche
-  wiederholt. — **Ausgang:** entfallen, wenn die Closure bestätigt, dass `SPEC-165` die Versuche begrenzt und die
-  Quarantäne `RETRIES_EXHAUSTED` folgt.
+  wiederholt. — **Ausgang:** entfallen. `SPEC-165` begrenzt die Versuche (`PROVISIONING_MAX_ATTEMPTS` = 8), danach folgt
+  `QUARANTINED` mit `RETRIES_EXHAUSTED`; die Verifikation und die Closure haben die Stelle gelesen.
+- Die Aussage „Vault antwortet in jedem Fall mit `permission denied`“ gilt für die erprobten Versionen
+  (`vault-rechte-2.2.2`, `kubernetes-rechte-1.37.3`); die Spezifikation nennt keine Version (Review F-11, Verifikation
+  INFO-2). — **Ausgang:** weiter offen mit Trigger: Der Trigger von
+  [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) greift bei einer Version mit
+  unterscheidendem Merkmal; der Abgleich je Release (`SPEC-205`) liest Statuscodes von OpenBao gegen Vault, nicht die
+  Eigenschaft „kein Unterschied zwischen Eskalationsschutz und fehlendem Recht“ (Grenze).
+- Die Pflichtfälle `CLOUD-E2E-006` (d) und `JDBC-E2E-018` (b) sind festgelegt, nicht gegen ein Ziel gelaufen; es gibt
+  keinen Code. — **Ausgang:** weiter offen, Träger: die Slices der Connectoren in `wave-006-adapter`, die die
+  Pflichtfälle fahren; belegt ist das Verhalten des Ziels allein durch die Proben (`2BP01` beim `REVOKE`, `run.out`
+  1245).
 
 ## 7. Closure-Notiz
 
@@ -193,7 +216,91 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen. Gebaut hat den Slice open-iam-w3, das Review schrieb w2, die Verifikation w1.
+
+- **Ergebnis:** Alle Punkte der Liste in §1 tragen einen Ausgang an einem Ort, der trägt; der erste Liefer-Punkt bleibt
+  offen, weil [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) `Proposed` ist. **Die
+  Hinnahmen gelten mit der Annahme; bis dahin steht die Spezifikation voraus** (Register `THR-020`, `SPEC-146` Nr. 1 und
+  Nr. 2, Anleitung). Lehnt der Operator ab, stehen die Sätze der Spezifikation ohne ADR, und die Entscheidung liegt beim
+  Architect. Es gibt keinen Produktcode im Diff; die Pflichtläufe von
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 entfallen. Review
+  ([w2](../../../reviews/2026-12-03-slice-010.md), 0 HIGH, 5 MEDIUM, 4 LOW, 3 INFO, F-1 bis F-12) und Verifikation
+  ([w1](../../../reviews/2026-12-03-slice-010-verifikation.md) auf `389fc821`, 0 HIGH, 0 MEDIUM, 4 LOW, 6 INFO) liegen
+  unter `docs/reviews/`. Die Closure fuhr auf `ec0353e7` (Hauptzweig) `make gates` im eigenen Arbeitsbaum: Exit 0, die
+  Stempel der Einheiten wurden übernommen.
+- **Zweitlesen:** Den Spec-Commit `2f9d4ad1` (`CLOUD-E2E-006` (d), „Interimsregel“ in `SPEC-146`) hat w1 zweitgelesen,
+  ohne Befund; Quelle ist die Kanalmeldung des Reviewers vom 2026-12-03, kein Report. Der Spec-Commit `5b377dbd`
+  (`SPEC-139`) liegt nach dem Review und ist von der Verifikation gelesen.
+- **Was hat funktioniert:** Der Ausgang je Punkt stand in §3 vor den Änderungen, und die Verifikation konnte Punkt für
+  Punkt gegen Spec, ADR und Roadmap lesen. Jede Aussage über ein Ziel stützt sich auf eine vorhandene Probe unter
+  `belege/0018/` oder `belege/0024/`; es brauchte keine neue Erprobung, und wo ein Ausgang eine gebraucht hätte,
+  blieb der Punkt offen mit Träger (Identity Center, fehlender Namespace). Die Entscheidungen des Architect (Lesart von
+  e), `INSUFFICIENT_RIGHTS` für die Verweigerung durch das Ziel) schlossen die Befunde F-1 und F-2.
+- **Was ging anders als geplant:**
+  - F-1 (MEDIUM): `SPEC-139` trug die Definition von `PRIVILEGE_EXCEEDED` doppelt; `5b377dbd` zog sie nach.
+  - F-2 (MEDIUM): [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) trug die Hinnahme ohne
+    die Lesart von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e); der Architect entschied die
+    Lesart, sie steht als Absatz im Kontext der ADR (`389fc821`, `ec0353e7`).
+  - F-3 (MEDIUM): Der Plan führte die Fehlzuordnung unter `THR-020`, das allein die Rechte-Eskalation trägt; der Plan
+    sagt jetzt, dass sie ohne Angreifer keine Kennung bekommt, und das Register nennt den Angriffsweg beim Mitglied
+    ohne Benutzer (`ce7d7462`).
+  - F-4 (MEDIUM): `CLOUD-E2E-015` forderte für Identity Center `CREDENTIALS_INVALID`, `SPEC-146` sagt 403 ohne Code,
+    `OPERATION_REJECTED`; `bff2183f` trennt die Ziele.
+  - F-5 (MEDIUM): drei Zweige ohne Fall (`42704` beim Nachlesen, Klasse XX, `2BP01` beim `REVOKE`); `c0117472`.
+  - F-6 bis F-9, F-12 (LOW, INFO): Ausgang ohne Slice (Träger ist die Roadmap-Zeile), Verweis `SPEC-148` Nr. 3,
+    Plan-Kopf, Anleitung, elliptischer Satz; eingearbeitet (Verifikation, Tabelle „Einarbeitung des Reviews“).
+  - Verifikation LOW-1 (DoD sagt „Folge-Slice“, der Plan führt eine Roadmap-Zeile und ein „akzeptiertes Negativ“):
+    die DoD-Zeile 1 sagt jetzt „weiter offen mit Träger“ und nennt das Negativ als benannt, nicht als vierten
+    Ausgang. LOW-2 (Plan-Kopf ohne `SPEC-139`) und LOW-3 (`Schärft:` ohne `SPEC-139`) schloss `ec0353e7`; LOW-4
+    (Wiederaufnahme ohne Fall) schloss `2f9d4ad1`; INFO-3 (Wortlaut „Annahme“ der Lesart) und INFO-4
+    („Interimsregel“) sind in `ec0353e7` und `2f9d4ad1` bereinigt.
+  - F-10 (INFO) bleibt offen, wie geplant: Die Hinnahme steht vor der Annahme (siehe Ergebnis). F-11 (INFO) steht als
+    Grenze mit Trigger in §6.
+  - **Akzeptiertes Negativ:** Ob Gruppennamen im Identity Store eindeutig sind und Benutzernamen die Groß- und
+    Kleinschreibung unterscheiden, belegt keine Probe; `SPEC-206` Nr. 3 a) trägt beide Fälle, die Antwort ändert keine
+    Festlegung (§3). INFO-5 und INFO-6 der Verifikation (die Probe `R1` stützt die Annahme zur `id`, die Zählung
+    `CLOUD-E2E-001` bis `-018` in der immutablen [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md) ist
+    überholt) haben keine Folge.
+- **DoD-Zeilen gegen `dod-sagt-ungebautes-zu` geprüft:** Zeile 1 sagt „Festlegung mit Testfall“; der Testfall ist ein
+  Pflichtfall der Spezifikation, kein gelaufener Test, und der Plan schließt den Code aus (§1); die Zeile sagt nichts
+  zu, was dort steht. Zeile 3 (Belege neuer Erprobungen) ist leer erfüllt, weil es keine neue Erprobung gibt. Die
+  übrigen Zeilen sagen Prüfungen zu, die vorliegen. Die Zeile 1 war der Fund (LOW-1), nicht der Ungebautes-Fall.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Die Klassen dieses Slice sind alle schon
+  verkörpert (`tragende-stelle-ohne-fall` seit `wave-010-durchstich`, `kopf-des-plans-hinter-diff-und-dod` seit
+  `slice-093`, `abweichung-gedeckt-von-proposed-adr` seit `slice-009`, `uebergebener-befund-ohne-traeger` seit
+  `wave-001-geruest-und-gates`, `plan-tabelle-neben-dem-code` seit `wave-010-durchstich`) und traten trotzdem auf;
+  gefunden hat sie Review oder Verifikation, nicht der Lauf, der baute. Der Sensor dieser Klassen ist das Review,
+  kein Gate. Neu ist das Muster hinter F-3 (siehe Register). Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`. **Benannte Spec-Lücken:** keine neue; die Lücken schloss die Spezifikation vor der Closure, die Grenzen
+  stehen mit Träger in §6.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-010.md`; der Zähler folgt aus
+  den Dateien, keiner wurde gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-5: drei Zweige; LOW-4: Wiederaufnahme)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-8, LOW-2; LOW-1: DoD gegen §3)
+  - `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (F-10)
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (INFO-3, INFO-4: Wortlaut der Korrektur)
+  - `BEO-ALL/spec-commit-nach-dem-review` (`5b377dbd`; `2f9d4ad1`, zweitgelesen)
+  - `BEO-ALL/kennung-der-bedrohung-fuehrt-auf-anderen-gegenstand` (neu; F-3, und der Fund F-2 aus `slice-008`, den
+    dessen Closure ohne Eintrag nannte)
+  **Lese-Schritt:** Keine Klasse, die diese Closure berührt, steht unverkörpert bei 3× oder mehr; alle Klassen mit
+  ≥ 3 Dateien tragen ein verkörpertes `state.md`. Die neue Klasse steht bei 2.
+  Funde ohne Klasse, je einmal, keine Beobachtung angelegt: die Definition eines Codes an einer Stelle nicht
+  nachgezogen (F-1); ein Pflichtfall widerspricht einer Festlegung für ein Ziel (F-4); ein Verweis trägt weniger als der
+  Satz (F-7); die Anleitung deckt weniger als die Festlegung (F-9).
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in` gesetzt, nichts verkörpert, die Prüfung ist leer erfüllt; (b)
+  Folge-Slice: kein Folge-Slice genannt; der Träger der offenen Punkte ist die Roadmap-Zeile `wave-006-adapter`
+  (`../in-progress/roadmap.md`, die Zeile liegt und nennt beide Erprobungen),
+  [slice-006](../open/slice-006-rechtebegrenzung-in-den-zielen.md) liegt in `open/`; (c) Register: die sechs genannten
+  Verzeichnisse liegen unter `BEO-ALL/`, jedes mit nicht leerem `evidence/`.
+- **Folge-Slices:** keiner. **Carveouts:** keiner; kein Gate ist rot.
+- **Validation:** nicht nötig. Der Slice ändert Spezifikation, Entscheidung und Anleitung; ein Wert für End-Nutzer
+  entsteht erst mit dem Code.
+- **Risiken aus §6:** (1) AWS ohne Konto: weiter offen, Träger Roadmap `wave-006-adapter`. (2) Zwei Erprobungen: weiter
+  offen, Träger dieselbe Zeile. (3) Festlegungen vor der Annahme von
+  [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md): weiter offen bis zur Annahme. (4)
+  Klasse XX: entfallen. (5) Vault und Kubernetes ohne Version: weiter offen, Trigger der ADR. (6) Pflichtfälle
+  `CLOUD-E2E-006` (d) und `JDBC-E2E-018` (b) nicht gelaufen: weiter offen, Träger die Connector-Slices der Welle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
