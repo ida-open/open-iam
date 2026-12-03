@@ -18,6 +18,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import javax.security.auth.x500.X500Principal
 
@@ -40,7 +41,10 @@ internal class TestPki : AutoCloseable {
     /** Die Wurzel; ihr Zertifikat ist der Vertrauensanker. */
     val root: Issuer = issuer("Test-Wurzel", null)
 
+    private val workers = Executors.newCachedThreadPool { task -> Thread(task).apply { isDaemon = true } }
+
     init {
+        status.executor = workers
         status.start()
     }
 
@@ -59,6 +63,10 @@ internal class TestPki : AutoCloseable {
 
         @Volatile
         var crl: Boolean = true
+
+        /** Wartezeit vor jeder Antwort von OCSP-Responder und Sperrliste dieses Ausstellers. */
+        @Volatile
+        var delay: Duration = Duration.ZERO
 
         val ocspUrl: String get() = "http://127.0.0.1:${status.address.port}/ocsp/$index"
         val crlUrl: String get() = "http://127.0.0.1:${status.address.port}/crl/$index"
@@ -104,7 +112,10 @@ internal class TestPki : AutoCloseable {
         return Leaf(cert, key.private, chain)
     }
 
-    override fun close() = status.stop(0)
+    override fun close() {
+        status.stop(0)
+        workers.shutdownNow()
+    }
 
     private fun issuer(name: String, parent: Issuer?): Issuer {
         val created = Issuer(issuers.size, newKey(), X500Principal("CN=$name"))
@@ -180,7 +191,11 @@ internal class TestPki : AutoCloseable {
 
     private fun answerCrl(issuer: Issuer, exchange: HttpExchange) {
         exchange.requestBody.use { it.readAllBytes() }
-        if (!issuer.crl) return respond(exchange, 404, ByteArray(0)).also { answered += "crl ${issuer.index}: fehlt" }
+        stall(issuer)
+        if (!issuer.crl) {
+            answered += "crl ${issuer.index}: fehlt"
+            return respond(exchange, 404, ByteArray(0))
+        }
         val now = Instant.now()
         issuer.revokedSerials().forEach { answered += "crl ${issuer.index} $it: revoked" }
         val revoked = issuer.revokedSerials().map { Der.seq(Der.int(it), Der.utc(now.minus(Duration.ofMinutes(30)))) }
@@ -197,7 +212,11 @@ internal class TestPki : AutoCloseable {
 
     private fun answerOcsp(issuer: Issuer, exchange: HttpExchange) {
         val request = exchange.requestBody.use { it.readAllBytes() }
-        if (issuer.ocsp == Ocsp.ERROR) return respond(exchange, 500, ByteArray(0)).also { answered += "ocsp ${issuer.index}: Fehler" }
+        stall(issuer)
+        if (issuer.ocsp == Ocsp.ERROR) {
+            answered += "ocsp ${issuer.index}: Fehler"
+            return respond(exchange, 500, ByteArray(0))
+        }
         val encoded = if (exchange.requestMethod == "GET") {
             Base64.getDecoder().decode(URLDecoder.decode(exchange.requestURI.rawPath.substringAfter("/ocsp/${issuer.index}/"), Charsets.UTF_8))
         } else {
@@ -217,6 +236,11 @@ internal class TestPki : AutoCloseable {
         val basic = Der.seq(data, ECDSA_SHA256, Der.bits(signature(issuer.key.private, data)))
         val bytes = Der.seq(Der.oid(OCSP_BASIC), Der.octets(basic))
         respond(exchange, 200, Der.seq(Der.tlv(Der.ENUMERATED, byteArrayOf(0)), Der.explicit(0, bytes)))
+    }
+
+    /** Hält die Antwort des Ausstellers um [Issuer.delay] zurück; ein Abbruch des Servers beendet das Warten. */
+    private fun stall(issuer: Issuer) {
+        if (!issuer.delay.isZero) Thread.sleep(issuer.delay.toMillis())
     }
 
     private fun respond(exchange: HttpExchange, status: Int, body: ByteArray) {

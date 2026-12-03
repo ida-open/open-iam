@@ -58,8 +58,16 @@ import javax.net.ssl.SSLParameters
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 6) stellt er nicht ein. Ein
- * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf. [timeouts]
- * gilt nicht für die Abfrage der Statusdienste.
+ * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf.
+ * Die Abfragen der Statusdienste laufen im Handshake und zählen zu [timeouts]: Läuft eine Zeitgrenze ab, bevor ein
+ * Status vorliegt, endet der Aufruf als `RETRYABLE`, ohne dass ein Geheimnis gesendet ist. Die Plattform wartet je
+ * Abfrage 15 s; bleibt ein Statusdienst darüber hinaus ohne Antwort und lassen [timeouts] es zu, ist es
+ * `TRANSPORT_NOT_SECURED`.
+ * Grenze: `OFF` am Konstruktor ist ohne Begründung, Audit-Ereignis und Eintrag in `tlsDeviations` setzbar; den Weg
+ * nach SPEC-267 Nr. 11 b) bis f) trägt der Connector nicht (Träger: `wave-006-adapter`). Eine gestapelte OCSP-Antwort
+ * wertet die Plattform, kein Fall hält es (Trigger: ein Ziel mit Stapling ist im Einsatz oder der erste Pflichtfall
+ * dazu). Ein Anker-Speicher ohne Zertifikat und eine Plattform ohne Anker lassen den Konstruktor bei `REQUIRE` mit
+ * `InvalidAlgorithmParameterException` enden, bei `OFF` baut er.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die

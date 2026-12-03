@@ -6,19 +6,25 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
 import java.nio.file.Files
+import java.security.InvalidAlgorithmParameterException
 import java.security.KeyStore
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -164,7 +170,44 @@ class KeycloakTargetRevocationTest {
     }
 
     @Test
-    fun `ohne Anker gelten die der Plattform auch bei der Rückrufprüfung`() {
+    fun `ein Statusdienst, der nach der Zeitgrenze des Verbindungsaufbaus antwortet, endet vorübergehend`() {
+        intermediate.delay = Duration.ofSeconds(40)
+        val started = System.nanoTime()
+        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(3), request = Duration.ofSeconds(100)))!!
+        assertEquals(ErrorClass.RETRYABLE, failure.errorClass)
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(15))
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun `ein Statusdienst, der nach der Zeitgrenze des Aufrufs antwortet, endet vorübergehend`() {
+        intermediate.delay = Duration.ofSeconds(40)
+        val started = System.nanoTime()
+        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(3)))!!
+        assertEquals(ErrorClass.RETRYABLE, failure.errorClass)
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(15))
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun `ein Statusdienst, der länger braucht als die Plattform wartet, ist TRANSPORT_NOT_SECURED`() {
+        intermediate.delay = Duration.ofSeconds(40)
+        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(100)))!!
+        assertEquals(ErrorClass.PERMANENT, failure.errorClass)
+        assertEquals("TRANSPORT_NOT_SECURED", failure.reasonCode)
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun `ein Anker-Speicher ohne Zertifikat lässt den Konstruktor bei REQUIRE mit der Ausnahme der Plattform enden, bei OFF baut er`() {
+        val empty = KeyStore.getInstance("PKCS12").apply { load(null, null) }
+        val secrets = { _: SecretRef -> SecretValue.ClientCredentials("c", "s") }
+        assertThrows(InvalidAlgorithmParameterException::class.java) { KeycloakTarget(secrets, empty) }
+        assertEquals(RevocationCheck.OFF, KeycloakTarget(secrets, empty, revocation = RevocationCheck.OFF).revocation)
+    }
+
+    @Test
+    fun `ohne Anker gelten alle der Plattform auch bei der Rückrufprüfung`() {
         val probe = ProcessBuilder(
             "${System.getProperty("java.home")}/bin/java", "-cp", System.getProperty("java.class.path"), PlatformProbe::class.java.name,
         ).redirectErrorStream(true).start()
@@ -172,45 +215,54 @@ class KeycloakTargetRevocationTest {
         if (!finished) probe.destroyForcibly()
         val output = probe.inputStream.bufferedReader().use { it.readText() }
         assertTrue(finished, output)
-        assertEquals(listOf("verbunden", "TRANSPORT_NOT_SECURED"), output.trim().lines().takeLast(2), output)
+        assertEquals(listOf("verbunden", "verbunden", "TRANSPORT_NOT_SECURED"), output.trim().lines().takeLast(3), output)
     }
 
     /**
-     * Eigener Prozess, dessen Anker der Plattform allein die Wurzel einer Test-PKI sind: Das Blatt wird angenommen und das
-     * zurückgerufene abgewiesen; meldet je `TRANSPORT_NOT_SECURED` oder `verbunden`.
+     * Eigener Prozess, dessen Anker der Plattform die Wurzeln zweier Test-PKIs sind: Je ein Blatt unter beiden wird
+     * angenommen, ein zurückgerufenes unter der ersten abgewiesen; meldet je `TRANSPORT_NOT_SECURED` oder `verbunden`.
      */
     object PlatformProbe {
         @JvmStatic
         fun main(args: Array<String>) {
-            TestPki().use { pki ->
-                val file = Files.createTempFile("plattform-anker", ".p12")
-                pki.anchors().store(Files.newOutputStream(file), PASSWORD.toCharArray())
-                System.setProperty("javax.net.ssl.trustStore", file.toString())
-                System.setProperty("javax.net.ssl.trustStoreType", "PKCS12")
-                System.setProperty("javax.net.ssl.trustStorePassword", PASSWORD)
-                val issuer = pki.intermediate("Test-Zwischenstelle")
-                val good = pki.leaf(issuer)
-                val revoked = pki.leaf(issuer)
-                issuer.revoke(revoked.certificate)
-                for (leaf in listOf(good, revoked)) {
-                    val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-                        httpsConfigurator = HttpsConfigurator(serverTls(leaf.keys(PASSWORD.toCharArray())))
-                        createContext("/") { exchange ->
-                            exchange.requestBody.use { it.readAllBytes() }
-                            val body = """{"access_token":"t"}""".toByteArray()
-                            exchange.sendResponseHeaders(200, body.size.toLong())
-                            exchange.responseBody.use { it.write(body) }
-                        }
-                        start()
+            TestPki().use { first ->
+                TestPki().use { second ->
+                    val file = Files.createTempFile("plattform-anker", ".p12")
+                    val anchors = KeyStore.getInstance("PKCS12").apply {
+                        load(null, null)
+                        setCertificateEntry("erste", first.root.certificate)
+                        setCertificateEntry("zweite", second.root.certificate)
                     }
-                    try {
-                        val code = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }).readState(ref(server), obj()).failure?.reasonCode
-                        println(if (code == "TRANSPORT_NOT_SECURED") code else "verbunden")
-                    } finally {
-                        server.stop(0)
-                    }
+                    anchors.store(Files.newOutputStream(file), PASSWORD.toCharArray())
+                    System.setProperty("javax.net.ssl.trustStore", file.toString())
+                    System.setProperty("javax.net.ssl.trustStoreType", "PKCS12")
+                    System.setProperty("javax.net.ssl.trustStorePassword", PASSWORD)
+                    val issuer = first.intermediate("Test-Zwischenstelle")
+                    val revoked = first.leaf(issuer)
+                    issuer.revoke(revoked.certificate)
+                    val leaves = listOf(first.leaf(issuer), second.leaf(second.intermediate("Zweite Zwischenstelle")), revoked)
+                    leaves.forEach { println(connect(it)) }
+                    Files.delete(file)
                 }
-                Files.delete(file)
+            }
+        }
+
+        private fun connect(leaf: TestPki.Leaf): String {
+            val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                httpsConfigurator = HttpsConfigurator(serverTls(leaf.keys(PASSWORD.toCharArray())))
+                createContext("/") { exchange ->
+                    exchange.requestBody.use { it.readAllBytes() }
+                    val body = """{"access_token":"t"}""".toByteArray()
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                }
+                start()
+            }
+            try {
+                val code = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }).readState(ref(server), obj()).failure?.reasonCode
+                return if (code == "TRANSPORT_NOT_SECURED") code else "verbunden"
+            } finally {
+                server.stop(0)
             }
         }
     }
@@ -230,11 +282,14 @@ class KeycloakTargetRevocationTest {
     }
 
     /** Der `reasonCode` des Lesens gegen einen Server mit [leaf]; `null` ohne Fehler. */
-    private fun readWith(leaf: TestPki.Leaf, revocation: RevocationCheck?): String? {
+    private fun readWith(leaf: TestPki.Leaf, revocation: RevocationCheck?): String? = failureWith(leaf, revocation)?.reasonCode
+
+    /** Der Fehler des Lesens gegen einen Server mit [leaf] und den Zeitgrenzen [timeouts]; `null` ohne Fehler. */
+    private fun failureWith(leaf: TestPki.Leaf, revocation: RevocationCheck?, timeouts: TargetTimeouts = TargetTimeouts()): ConnectorFailure? {
         val server = serve(leaf.keys(PASSWORD.toCharArray()))
         val secrets = { _: SecretRef -> SecretValue.ClientCredentials("c", "s") }
-        val target = if (revocation == null) KeycloakTarget(secrets, pki.anchors()) else KeycloakTarget(secrets, pki.anchors(), revocation = revocation)
-        return target.readState(ref(server), obj()).failure?.reasonCode
+        val target = KeycloakTarget(secrets, pki.anchors(), timeouts, revocation ?: RevocationCheck.REQUIRE)
+        return target.readState(ref(server), obj()).failure
     }
 
     /** HTTPS-Server mit dem Schlüssel unter `server` in [keys]; er beantwortet den Token-Aufruf und zählt jede Anfrage. */

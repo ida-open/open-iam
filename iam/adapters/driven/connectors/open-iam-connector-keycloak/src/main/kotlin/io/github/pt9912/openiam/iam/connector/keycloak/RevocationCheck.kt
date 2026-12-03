@@ -23,9 +23,9 @@ enum class RevocationCheck {
 
     /**
      * Der Trust-Manager `PKIX` über [anchors]; ohne Anker die der Plattform. Bei [REQUIRE] prüft der
-     * `PKIXRevocationChecker` der Plattform jedes Zertifikat des Pfads ohne Anker: zuerst eine gestapelte OCSP-Antwort,
-     * dann OCSP, dann die Sperrliste. Er läuft ohne Option; ist der Status eines Zertifikats nicht ermittelbar, scheitert
-     * die Prüfung.
+     * `PKIXRevocationChecker` der Plattform jedes Zertifikat des Pfads ohne Anker: zuerst eine gestapelte OCSP-Antwort
+     * (gewertet von der Plattform, ohne Fall), dann OCSP, dann die Sperrliste. Er läuft ohne Option; ist der Status
+     * eines Zertifikats nicht ermittelbar, scheitert die Prüfung.
      */
     internal fun trustManagers(anchors: KeyStore?): Array<TrustManager> {
         val factory = TrustManagerFactory.getInstance("PKIX")
