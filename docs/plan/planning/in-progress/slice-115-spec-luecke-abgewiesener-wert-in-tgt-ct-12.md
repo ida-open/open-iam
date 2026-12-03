@@ -59,9 +59,18 @@ Ein Liefer-Punkt:
 |---|---|---|
 | `spec/specification.md` (`SPEC-450`, Zeile `TGT-CT-12`) | update | Punkt 1: Regel für den abgewiesenen Wert |
 | `spec/specification.md` (Historie) | update | eine Zeile, ohne ADR- und Slice-Verweis |
+| `docs/plan/planning/in-progress/roadmap.md` (Drift-Log) | update | eine Zeile: Träger des offenen Tests (§6) |
 | `docs/reviews/<datum>-slice-115-….md` | neu | Review-Report |
 
 Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
+
+**Festlegung (Architect):** Ja, ein Ziel, dessen Gegenstand keinen Attributwert schreibt, führt den abgewiesenen Wert
+im ersten Fall als `notApplicable`; die Fähigkeit belegt der Gegenstand des Ziels (`SPEC-146` Nr. 1: `azure` und
+`kubernetes` schreiben allein Zuordnungen), nicht ein Test, und der Bericht nennt ihn als Begründung. Gegen die Annahme
+des Plans von `slice-107` führt `keycloak` den Fall: Es schreibt Stammdaten (`SPEC-220` Nr. 2), und eine abgewiesene
+Eingabe ist die Antwort 400, `OPERATION_REJECTED` (`SPEC-135`). Der Wortlaut folgt dem Satz zum dritten bis achten Fall;
+der Port-Vertrag bleibt. `PROV-E2E-019` (c) sagt schon „Ziel ohne … Attribute“ und braucht keine Änderung. Alle Stellen
+mit `TGT-CT-12` und `notApplicable` gegrept: keine weitere nennt den Fall 1.
 
 **Benannt statt gebaut:** ein Fall, der `notApplicable` für den abgewiesenen Wert erzeugt — ein eigener Slice, falls
 die Festlegung ihn verlangt.
@@ -90,6 +99,10 @@ Lerneintrag.
 - Die Fassung ändert den Gehalt der Zeile statt ihres Wortlauts (die Spezifikation erweitert dann) — **Ausgang:** bei
   Closure; der Review liest gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und den Satz
   zum dritten bis achten Fall; es gilt die Konfliktregel Lastenheft › Spezifikation.
+- **Weiter offen:** Der Test von `TGT-CT-12` Fall 1 mit abgewiesenem Wert für den Keycloak-Connector fehlt; der
+  Kommentar in dessen Test nennt den Fall `notApplicable`, was die Spezifikation nun nicht trägt. Das ist Code, nicht
+  dieser Slice. **Träger:** Roadmap-Zeile `wave-006-adapter` (Drift-Log 2026-12-03, Keycloak-Connector), Trigger: Start
+  dieser Welle, sonst der Code-Slice, der den Keycloak-Test baut.
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
