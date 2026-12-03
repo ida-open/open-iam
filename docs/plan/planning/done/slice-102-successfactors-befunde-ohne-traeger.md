@@ -326,7 +326,7 @@ Register) hat kein Review nachgelesen. **Ob jede Konstruktion von `TargetRef` in
   `evidence/slice-102.md`.
 - **Folge-Slices:**
   [`slice-131`](../open/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md)
-  (Lastenheft, O-1 bis O-3), [`slice-120`](../open/slice-120-adr-0066-folgepflicht-und-schaerft.md) (berührt
+  (Lastenheft, O-1 bis O-3), [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md) (berührt
   [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md): `Schärft:`, Folgepflicht gegenüber
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
   [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md)). **`slice-103` (Nachschau) ist mit dieser Closure fällig:**
