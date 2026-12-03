@@ -1,0 +1,196 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.SpanStart
+import io.github.pt9912.openiam.blf.api.TraceContext
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Was der Test-Empfänger von einem Signal sieht (SPEC-455 Nr. 7). [Span] trägt die Attribute des `SpanStart` und das
+ * Ergebnis, das `end` mitgab, getrennt: Wie der Adapter das Ergebnis überträgt, legt die Spezifikation nicht fest.
+ */
+sealed interface ReceivedSignal {
+    data class Span(
+        val name: String,
+        val traceId: String,
+        val attributes: Map<String, String>,
+        val result: String?,
+    ) : ReceivedSignal
+
+    data class Counter(val name: String, val delta: Long, val attributes: Map<String, String>) : ReceivedSignal
+
+    data class Distribution(val name: String, val value: Double, val attributes: Map<String, String>) : ReceivedSignal
+
+    data class Gauge(val name: String, val value: Double, val attributes: Map<String, String>) : ReceivedSignal
+
+    data class Log(
+        val level: LogLevel,
+        val message: String,
+        val fields: Map<String, String>,
+    ) : ReceivedSignal
+}
+
+/** Der Empfänger hinter dem Adapter (SPEC-455 Nr. 7), den der Aufrufer stellt. */
+interface SignalReceiver {
+    /** Alle Signale, die den Empfänger bisher erreichten, in der Reihenfolge ihres Eintreffens. */
+    fun received(): List<ReceivedSignal>
+
+    /** Macht den Empfänger erreichbar oder nicht (SPEC-087: Fehlerinjektion). */
+    fun setReachable(reachable: Boolean)
+}
+
+/**
+ * Aufbau der Fälle von `ObservabilityPort`: der Adapter und sein Empfänger. [export] lässt den Adapter einmal
+ * exportieren und kehrt zurück, wenn der Zyklus beendet ist; [bufferCapacity] ist die Zahl der Signale, die sein Puffer
+ * fasst; [withCurrentContext] führt den Block mit [TraceContext] als laufendem Kontext des Adapters aus.
+ */
+class ObservabilitySubject(
+    val port: ObservabilityPort,
+    val receiver: SignalReceiver,
+    val bufferCapacity: Int,
+    val export: () -> Unit,
+    val withCurrentContext: (TraceContext, () -> Unit) -> Unit,
+    val timing: ContractTiming = ContractTiming(),
+)
+
+/** Fälle des Ports `ObservabilityPort` (`portId` [PORT_ID]) nach SPEC-455 Nr. 7 (`OBS-CT`). */
+object ObservabilityContract {
+    const val PORT_ID = "observability"
+
+    private val parent = TraceContext("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+    private val running = TraceContext("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+    private val attributes = mapOf("operation" to "contract", "result" to "ok")
+
+    /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> ObservabilitySubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, cases)
+
+    private val cases = listOf(
+        ContractCase("OBS-CT-01", ::deliversEachSignalUnchanged),
+        ContractCase("OBS-CT-02", ::spansFollowParentOrRunningContext),
+        ContractCase("OBS-CT-03", ::neverThrowsOrBlocks),
+        ContractCase("OBS-CT-04", ::readsGaugesAtTheExportInterval),
+    )
+
+    private fun traceId(context: TraceContext) = context.traceparent.split("-")[1]
+
+    private fun ObservabilitySubject.exported(): List<ReceivedSignal> {
+        export()
+        return receiver.received()
+    }
+
+    /** Je ein Zähler, eine Verteilung, ein Momentwert, ein Logeintrag, ein Span: unverändert am Empfänger. */
+    private fun deliversEachSignalUnchanged(subject: ObservabilitySubject) = with(subject) {
+        val counterAttributes = mapOf("outcome" to "ALLOW")
+        val gaugeAttributes = mapOf("tenant_id" to "contract-a")
+        val fields = mapOf("operation" to "contract.log", "result" to "ok")
+        port.count("blf.policy.decision", COUNT_DELTA, counterAttributes)
+        port.record("blf.policy.decision.duration", DURATION, counterAttributes)
+        port.gauge("blf.recalculation.pending") { listOf(Sample(GAUGE_VALUE, gaugeAttributes)) }
+        port.log(LogEntry(LogLevel.WARN, Instant.parse("2030-03-01T10:00:00Z"), "contract entry", fields))
+        port.startSpan(SpanStart("contract.span", null, attributes)).end("ok")
+        val signals = exported()
+        val expected = mapOf(
+            "blf.policy.decision" to ReceivedSignal.Counter("blf.policy.decision", COUNT_DELTA, counterAttributes),
+            "blf.policy.decision.duration" to
+                ReceivedSignal.Distribution("blf.policy.decision.duration", DURATION, counterAttributes),
+            "contract entry" to ReceivedSignal.Log(LogLevel.WARN, "contract entry", fields),
+            "contract.span" to ReceivedSignal.Span("contract.span", "", attributes, "ok"),
+        )
+        for ((name, signal) in expected) {
+            val named = signals.filter { nameOf(it) == name }.map { it.untraced() }
+            oracle(named == listOf(signal)) { "am Empfänger steht zu $name: $named statt genau $signal" }
+        }
+        val gauge = ReceivedSignal.Gauge("blf.recalculation.pending", GAUGE_VALUE, gaugeAttributes)
+        val gauges = signals.filter { nameOf(it) == gauge.name }
+        oracle(gauges.isNotEmpty() && gauges.all { it == gauge }) { "am Empfänger steht zum Momentwert: $gauges" }
+    }
+
+    /** Der Trace eines Spans gehört nicht zu diesem Fall; OBS-CT-02 prüft ihn. */
+    private fun ReceivedSignal.untraced() = if (this is ReceivedSignal.Span) copy(traceId = "") else this
+
+    private fun nameOf(signal: ReceivedSignal): String = when (signal) {
+        is ReceivedSignal.Span -> signal.name
+        is ReceivedSignal.Counter -> signal.name
+        is ReceivedSignal.Distribution -> signal.name
+        is ReceivedSignal.Gauge -> signal.name
+        is ReceivedSignal.Log -> signal.message
+    }
+
+    /** Ein Span mit `parent` liegt im Trace des Elternteils, einer ohne im laufenden Kontext. */
+    private fun spansFollowParentOrRunningContext(subject: ObservabilitySubject) = with(subject) {
+        val child = port.startSpan(SpanStart("contract.child", parent, attributes))
+        child.end("ok")
+        withCurrentContext(running) {
+            val current = port.currentTraceContext()
+            oracle(current != null && traceId(current) == traceId(running)) {
+                "currentTraceContext liefert $current im laufenden Kontext $running"
+            }
+            port.startSpan(SpanStart("contract.running", null, attributes)).end("ok")
+        }
+        val spans = exported().filterIsInstance<ReceivedSignal.Span>().associateBy { it.name }
+        oracle(spans["contract.child"]?.traceId == traceId(parent)) {
+            "der Span mit parent liegt im Trace ${spans["contract.child"]?.traceId} statt ${traceId(parent)}"
+        }
+        oracle(spans["contract.running"]?.traceId == traceId(running)) {
+            "der Span ohne parent liegt im Trace ${spans["contract.running"]?.traceId} statt ${traceId(running)}"
+        }
+    }
+
+    /** Empfänger nicht erreichbar und Puffer voll: keine Ausnahme, keine Blockade. */
+    private fun neverThrowsOrBlocks(subject: ObservabilitySubject) = with(subject) {
+        receiver.setReachable(false)
+        val signals = bufferCapacity * 2 + 1
+        val emission = Background(timing) {
+            repeat(signals) { n ->
+                port.count("blf.events.rejected", 1, attributes)
+                port.record("blf.object.command.duration", n.toDouble(), attributes)
+                port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
+                port.startSpan(SpanStart("contract.span", null, attributes)).end("ok")
+                port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
+            }
+            export()
+        }
+        val outcome = emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer")
+        oracle(outcome.isSuccess) { "der Port wirft bei nicht erreichbarem Empfänger: ${outcome.exceptionOrNull()}" }
+    }
+
+    /** `read` steigt ohne weiteren Aufruf: steigender Wert; wirft `read`, fehlt allein dieser Wert. */
+    private fun readsGaugesAtTheExportInterval(subject: ObservabilitySubject) = with(subject) {
+        val level = AtomicLong(1)
+        val failing = AtomicReference(true)
+        port.gauge("blf.archive.pending.age") { listOf(Sample(level.get().toDouble())) }
+        port.gauge("blf.audit.checkpoint.age") { if (failing.get()) error("read scheitert") else listOf(Sample(1.0)) }
+        port.gauge("iam.access.due.age") { listOf(Sample(STEADY)) }
+        val first = gauges(exported())
+        oracle(first["blf.archive.pending.age"].orEmpty().isNotEmpty()) { "kein Wert des Momentwerts am Empfänger" }
+        level.set(RISEN.toLong())
+        val second = gauges(exported())
+        val rising = second["blf.archive.pending.age"].orEmpty()
+        oracle(rising.isNotEmpty() && rising.sorted() == rising && rising.last() == RISEN) {
+            "Werte des Momentwerts nach dem Anstieg von read: $rising"
+        }
+        val steady = second["iam.access.due.age"].orEmpty()
+        oracle(steady.isNotEmpty() && steady.all { it == STEADY }) { "der Wert eines anderen Momentwerts: $second" }
+        oracle("blf.audit.checkpoint.age" !in second) { "der Wert des scheiternden read steht am Empfänger: $second" }
+        failing.set(false)
+        val third = gauges(exported())
+        oracle(third["blf.audit.checkpoint.age"].orEmpty().let { it.isNotEmpty() && it.all { v -> v == 1.0 } }) {
+            "nach dem Abruf ohne Fehler fehlt der Wert: $third"
+        }
+    }
+
+    private fun gauges(signals: List<ReceivedSignal>): Map<String, List<Double>> =
+        signals.filterIsInstance<ReceivedSignal.Gauge>().groupBy({ it.name }, { it.value })
+
+    private const val COUNT_DELTA = 3L
+    private const val DURATION = 0.25
+    private const val GAUGE_VALUE = 7.0
+    private const val STEADY = 5.0
+    private const val RISEN = 3.0
+}

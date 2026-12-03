@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test
 class ContractGateTest {
     private companion object {
         val report: ContractReport by lazy {
-            MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
+            (MemoryContracts.ports + MemoryEngineContracts.ports).values.map { it(null, ContractTiming()) }
+                .reduce(ContractReport::plus)
         }
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
@@ -53,7 +54,7 @@ class ContractGateTest {
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
-        assertEquals(expectedFixtures, byPort)
+        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures, byPort)
     }
 
     @Test

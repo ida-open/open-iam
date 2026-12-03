@@ -1,0 +1,97 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.MessageIntakePort
+import io.github.pt9912.openiam.blf.api.MessagePublisher
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Ersatz von `MessageIntakePort` mit vorgegebenen Antworten und Aufrufjournal: Je Nachricht (Header `messageId`)
+ * bestimmt eine Antwortfolge, was die Zustellung mit der laufenden Nummer (ab 1) liefert; sie darf werfen (Abbruch).
+ * Ohne Folge lautet die Antwort `ACKNOWLEDGE`.
+ */
+class RecordingIntake : MessageIntakePort {
+    /** Eine Zustellung an die Verarbeitung: das Abonnement und die Nachricht, wie der Adapter sie lieferte. */
+    class Delivery(val subscription: String, val message: InboundMessage)
+
+    private val answers = ConcurrentHashMap<String, (Int) -> IntakeResult>()
+    private val journal = ConcurrentHashMap<String, CopyOnWriteArrayList<Delivery>>()
+
+    fun respond(messageId: UUID, answer: (deliveryNumber: Int) -> IntakeResult) {
+        answers[messageId.toString()] = answer
+    }
+
+    fun deliveries(messageId: UUID): List<Delivery> = journal[messageId.toString()]?.toList().orEmpty()
+
+    override fun receive(subscription: String, message: InboundMessage): IntakeResult {
+        val id = message.headers[MessagingContract.MESSAGE_ID_HEADER].orEmpty()
+        val list = journal.computeIfAbsent(id) { CopyOnWriteArrayList() }
+        val number = synchronized(list) { list.add(Delivery(subscription, message)); list.size }
+        return answers[id]?.invoke(number) ?: IntakeResult.ACKNOWLEDGE
+    }
+}
+
+/** Eine Bedingung der Dauerhaftigkeit, die der Adapter an einer Einstellung eines Ziels prüft (SPEC-429 Nr. 11 a)). */
+data class TargetViolation(val target: String, val setting: String)
+
+/** Eine bestätigte Nachricht, wie der Broker sie führt: Schlüssel und Kopien (SPEC-429 Nr. 2 und Nr. 3). */
+class StoredMessage(val type: String, val key: String, val headers: Map<String, String>, val copies: Int)
+
+/**
+ * Mittel des Aufrufers hinter dem Messaging-Adapter (SPEC-429 Nr. 11 e)): ein Broker mit [NODES] Knoten, ein Ziel, das
+ * Nr. 12 erfüllt, je geprüfter Einstellung ein verletzendes Ziel und eine Identität, deren Leserecht entfällt.
+ */
+interface BrokerFixture {
+    /** Je geprüfter Einstellung ein verletzendes Ziel; für eine Bedingung ohne Einstellung gibt es keines. */
+    val violations: List<TargetViolation>
+
+    /** Stellt das Ziel der Verletzung auf den verletzenden Wert, die anderen Ziele auf den vertragskonformen. */
+    fun violate(violation: TargetViolation)
+
+    /** Stellt alle Ziele auf den vertragskonformen Wert. */
+    fun restoreTargets()
+
+    fun setReachable(reachable: Boolean)
+
+    fun setStorageFull(full: Boolean)
+
+    /** Hält einen Knoten an oder startet ihn; seine Kopien bleiben auf dem Datenträger. */
+    fun setNodeRunning(index: Int, running: Boolean)
+
+    /** Entfernt einen Knoten samt Datenträger dauerhaft. */
+    fun removeNode(index: Int)
+
+    /** Hält alle Verbraucher des Adapters an oder startet sie (Nr. 11: Ausfall aller Consumer). */
+    fun setConsumersRunning(running: Boolean)
+
+    /** Nimmt der Identität des Adapters das Leserecht auf die Ziele oder gibt es zurück. */
+    fun setReadRight(granted: Boolean)
+
+    /** Die Nachricht unter [messageId], wie der Broker sie führt, sonst `null`. */
+    fun stored(messageId: UUID): StoredMessage?
+
+    /** Der Zustand von Zielen und Abonnements beim Broker; zwei gleiche Texte heißen: nichts angelegt oder geändert. */
+    fun state(): String
+
+    /** Der Knoten, der die Nachrichten eines Ziels führt. */
+    val leaderNode: Int
+
+    companion object {
+        const val NODES = 3
+    }
+}
+
+/**
+ * Aufbau der Fälle von `MessagePublisher`: der Adapter, dessen Empfang die Verarbeitung des übergebenen Ersatzes ruft,
+ * und der Broker dahinter. [satisfiesDurability] ist falsch, wenn der Broker Nr. 12 nicht erfüllen kann; dann scheitert
+ * `verify` mit `REQUIRED` stets (SPEC-429 Nr. 14 b)).
+ */
+class MessagingSubject(
+    val publisher: MessagePublisher,
+    val broker: BrokerFixture,
+    val satisfiesDurability: Boolean = true,
+    val timing: ContractTiming = ContractTiming(),
+)
