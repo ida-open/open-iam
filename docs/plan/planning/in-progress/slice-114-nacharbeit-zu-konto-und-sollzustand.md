@@ -119,7 +119,7 @@ roten Fall ändert keinen Produktcode (Test, Kommentar oder Grenze).
 | `OrderStateMachine.kt` (`mismatch`) | update | F-8: SPEC-210 nennt den nicht lesbaren Istzustand als lesende Wiederholung; `mismatch(readable = false)` zählt sie nicht. Fall `ein nicht lesbarer Istzustand im Sichtbarkeitsfenster …` (`readRetries` + 1, Frist aus `retryAfter`, Erschöpfung nach `MAX_READ_RETRIES`) |
 | `OrderProcessor.kt` (Konstruktor `log`) | update | Das Log ist beobachtbar (Fälle zu `VERIFIED`, R-3 rot) |
 | `OrderProcessor.kt` (`store`) | update | F-11: Eine andere Ausnahme als `TransactionFailed` beim Schreiben des Kontos verlässt `runDue`; der Auftrag bleibt `IN_PROGRESS` ohne Zählung. Fall `ein dauerhafter Fehler beim Schreiben des Kontos endet in der Quarantäne`: Fangen, Lesefehler `RETRYABLE` über `readFailed` (zählt, quarantänisiert nach `MAX_READ_RETRIES`) |
-| `Accounts.kt` (`verified`) | update | Befund des Reviews: Ein vorhandenes `account` bekam weder `everManaged` noch `account_of`; Fall `ein vorhandenes account wird mit dem Auftrag verwaltet …` (R-4, R-4b rot) |
+| `Accounts.kt` (KDoc), `KontoEigentumTest` | update, Kommentar und Fall | Der Zweig `existing != null` von `verified` bleibt wie er war; der Fall `Grenze bis zum Eigentumsnachweis bei vorhandenem account …` hält ihn (R-4, R-4b rot, sobald der Zweig `everManaged` oder `account_of` setzt) |
 | `Accounts.kt` (`externalId`) | update | F-14: Ein `account` ohne verwaltetes Paar (`everManaged`) führt den Auftrag auf ein fremdes Objekt. Fall `ein account ohne verwaltetes Paar …` (rot vor der Prüfung) |
 | `Accounts.kt`, `OrderProcessor.kt` (KDoc von `recordCreation`) | update, Kommentar | F-12: benannte Grenze; der Fall hält sie, kein roter Fall |
 | `DesiredStateRecorder.kt` (KDoc von `entitlements`, `permissions`) | update, Kommentar | F-15: fail-closed, Grenze benannt; die Fälle halten sie, kein roter Fall |
@@ -160,14 +160,17 @@ Jeder Satz nennt, was der Fall hält; die Mutation dazu steht in der Tabelle dar
   Nachweis an (ein Nachweis, ein Objekt), und ein fremdes Objekt mit gleichem Abgleichsmerkmal endet
   `SCOPE_VIOLATION`.
 - **`account` mit fremder `external_id` (F-14).** Ein `account` ohne verwaltetes Paar führte den Auftrag auf das
-  fremde Objekt (Fall rot); `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit `everManaged`.
-  `Accounts.verified` setzt `everManaged` und legt `account_of` an, auch wenn ein `account` unter der festen Kennung
-  schon besteht; es überschreibt dessen `external_id` mit der Kennung des eigenen Zielobjekts, übernimmt das fremde
-  Zielobjekt nicht, und eine Umbenennung führt auf dasselbe eigene Zielobjekt (Fall). **Benannte Grenze
-  (Auflösungs-Trigger: ein Weg kann `account` schreiben; Träger die Zeile `wave-005-iam` der Roadmap):** Ein
-  geänderter `external_id` eines `account` bei einem verwalteten Paar wird befolgt; ein Fund über `EXTERNAL_ID` gilt
-  als verwaltet, ohne Kennzeichen. Kein Weg der Referenzanwendung schreibt `account`. Der Fall `Grenze bis
-  MANAGED_TYPE_WRITE_REJECTED …` hält es.
+  fremde Objekt (Fall rot); `Accounts.externalId` liefert eine Kennung nur bei einem Paar mit `everManaged`. Der
+  Zweig `existing != null` von `Accounts.verified` überschreibt `external_id` mit der Kennung des eigenen
+  Zielobjekts und setzt weder `everManaged` noch `account_of`: Ein vorhandenes `account` macht der Auftrag nicht zum
+  verwalteten. **Benannte Grenzen (Auflösungs-Trigger: ein Weg kann `account` schreiben,
+  `MANAGED_TYPE_WRITE_REJECTED` ist gebaut; Träger die Zeile `wave-005-iam` der Roadmap, „Eigentumsnachweis bei
+  vorhandenem account“):** (a) Nach einer Änderung des Abgleichsmerkmals legt der Auftrag bei einem vorhandenen
+  `account` ein zweites Zielobjekt an, das erste bleibt aktiv und verwaist (Fall `Grenze bis zum Eigentumsnachweis
+  bei vorhandenem account …`). (b) Ein geänderter `external_id` eines `account` bei einem verwalteten Paar wird
+  befolgt; ein Fund über `EXTERNAL_ID` gilt als verwaltet, ohne Kennzeichen (Fall `Grenze bis
+  MANAGED_TYPE_WRITE_REJECTED …`). Kein Weg der Referenzanwendung schreibt `account`; die Festlegung des
+  Eigentumsnachweises bei vorhandenem `account` in der Spezifikation kommt mit der Welle.
 - **`permissions` und `MAX_ASSIGNMENTS` (F-15).** Ein Text ohne JSON-Array aus Texten (`kein json`, `{}`, `null`,
   `[1]`, ein Array mit einem Nicht-Text neben einem Text) bricht die Meldung mit einer Ausnahme; die Zuweisung der
   Meldung bleibt nicht stehen, kein Auftrag entsteht, nichts wird abgeschnitten. **Ab** `MAX_ASSIGNMENTS` (1000)
@@ -222,8 +225,8 @@ Einheit (Provisionierung 182, Durchstich 34 bzw. 13).
 | M21 | die Prüfung des fehlenden Kennzeichens entfällt | 1 | Fall zum zweiten Realm |
 | M22 | der zweite Realm deklariert `openiam_owner` | 1 | Fall zum zweiten Realm |
 
-| R-4 | `markEverManaged` nur bei Neuanlage des `account` | 1 | vorhandenes `account` |
-| R-4b | `account_of` nur bei Neuanlage | 1 | vorhandenes `account` |
+| R-4 | der Zweig `existing != null` setzt `everManaged` | 1 | Grenze bei vorhandenem `account` |
+| R-4b | der Zweig `existing != null` legt `account_of` an | 1 | Grenze bei vorhandenem `account` |
 | R-1 | `store` verschluckt Ausnahmen anderer Übergänge | 1 | Ausnahme eines anderen Übergangs |
 | R-21 | `store` fängt nur `IllegalStateException` | 2 | `IllegalArgumentException`, `ClassCastException` |
 | R-3 | Log in `verifiedNotWritten` entfällt | 2 | beide Fälle zum Log |
@@ -268,6 +271,11 @@ und die Closure-Notiz nennt den Lerneintrag.
   (Kontoübernahme), liest der Plan bei Start nach. Stand nach dem Bau (§3): Ein `account` ohne verwaltetes Paar führt
   den Auftrag auf kein fremdes Objekt mehr; das Ändern von `external_id` bei einem verwalteten Paar bleibt bis zu
   diesem Trigger offen, der Fall hält es.
+- Ein Betreiber meldet einen blockierten Entzug: `permissions` einer anderen zugewiesenen Rolle ist defekt oder die
+  Identität trägt ab `MAX_ASSIGNMENTS` Zuweisungen, und der Entzug einer Rolle scheitert (fail-closed, die
+  Spezifikation legt es nicht fest; zulässig, keine Änderung der Spezifikation) — **Ausgang:** bei Closure; weiter
+  offen als benannte Grenze, Trigger „ein Betreiber meldet einen blockierten Entzug“, dann Festlegung durch den
+  Architect.
 - Eine Korrektur am Fangen der Ausnahme (F-11) ändert das Verhalten des Workers über den Konto-Pfad hinaus —
   **Ausgang:** bei Closure; der Review liest den Diff auf Pfade außerhalb des Kontos.
 - Die zweite Realm-Instanz braucht Docker und beim ersten Lauf Netz — **Ausgang:** bei Closure.

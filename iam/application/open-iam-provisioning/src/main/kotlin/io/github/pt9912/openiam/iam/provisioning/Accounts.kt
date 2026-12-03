@@ -18,14 +18,17 @@ import java.util.UUID
 /**
  * Das verwaltete Konto einer Identität in einem Ziel als Objekt `account` mit der Relation `account_of` (SPEC-253 Nr. 10
  * b)) und der Nachweis der Anlage je Paar (`AccountCreation`, SPEC-365 Nr. 3). Die Provisionierung schreibt `account` allein
- * in der Transaktion, in der ein Auftrag `VERIFIED` wird (SPEC-253 Nr. 10 c)); in derselben Transaktion wird `everManaged`
- * des Paars wahr, auch wenn das `account` unter der festen Kennung schon besteht: `verified` überschreibt dessen
- * `external_id` mit der Kennung des eigenen Zielobjekts und legt `account_of` an, wo sie fehlt. Eine Kennung aus
- * `account` gilt allein bei einem Paar mit `everManaged`.
+ * in der Transaktion, in der ein Auftrag `VERIFIED` wird (SPEC-253 Nr. 10 c)); legt sie das `account` an, setzt dieselbe
+ * Transaktion `account_of` und `everManaged` des Paars. Besteht das `account` unter der festen Kennung schon, überschreibt
+ * `verified` dessen `external_id` mit der Kennung des eigenen Zielobjekts und setzt weder `account_of` noch `everManaged`:
+ * Ein vorhandenes `account` macht der Auftrag nicht zum verwalteten. Eine Kennung aus `account` gilt allein bei einem
+ * Paar mit `everManaged`.
  * Grenze: Der Nachweis der Anlage entfällt nicht mit dem Konto, der `RecordStore` kennt kein Löschen; `serviceAccount` ist
  * `false`, weil das Lesen es nicht meldet. Ein `account` mit fremder `external_id` bei einem verwalteten Paar führt den
  * Auftrag auf das fremde Objekt, solange `MANAGED_TYPE_WRITE_REJECTED` (SPEC-253 Nr. 10 d)) nicht gebaut ist; die
- * Referenzanwendung gibt `account` keinem Weg zum Schreiben frei. Auflösung: die Zeile `wave-005-iam` der Roadmap.
+ * Referenzanwendung gibt `account` keinem Weg zum Schreiben frei. Ein vorhandenes `account` ohne `everManaged` lässt nach
+ * einer Änderung des Abgleichsmerkmals ein zweites Zielobjekt entstehen, das erste bleibt aktiv. Auflösung beider: die
+ * Zeile `wave-005-iam` der Roadmap (Eigentumsnachweis bei vorhandenem `account`).
  */
 internal class Accounts(
     private val objects: ObjectStore,
@@ -58,15 +61,13 @@ internal class Accounts(
         val properties = (existing?.properties.orEmpty() + account(order, externalId, verification.state))
         if (existing == null) {
             objects.insert(tx, order.tenantId, ObjectInstance(ACCOUNT, id, 1, properties))
+            relations.insert(tx, order.tenantId, RelationInstance(order.tenantId, id, ACCOUNT_OF, id, order.subjectId, 1))
+            markEverManaged(tx, order)
         } else if (properties != existing.properties) {
             check(objects.update(tx, order.tenantId, existing.copy(version = existing.version + 1, properties = properties), existing.version)) {
                 "Konto änderte sich trotz Sperre"
             }
         }
-        if (relations.bySource(tx, order.tenantId, ACCOUNT_OF, id, after = null, limit = 1).isEmpty()) {
-            relations.insert(tx, order.tenantId, RelationInstance(order.tenantId, id, ACCOUNT_OF, id, order.subjectId, 1))
-        }
-        markEverManaged(tx, order)
     }
 
     /** Der gespeicherte Nachweis der Anlage des Paars; leer, solange keiner gemeldet ist. */
