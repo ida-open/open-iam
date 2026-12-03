@@ -6117,7 +6117,7 @@ ein unlesbares oder fehlerhaftes Inventar. Das abgelegte d-check führt in der A
 `DCHECK_IMAGE ?=` mit dem in `d-check.mk` gepinnten Wert, sonst ist `make d-check-verify` rot; das Doku-Gate läuft erst
 danach. Werkzeuge für Build und Tests, die
 der Rechner bereitstellt, stehen mit Version, Adresse und SHA-256 in `tools/repo/tool-pins.txt`; `.viper.sh` legt sie
-ab und vergleicht die gemeldete Version. Was der Build selbst bezieht (etwa
+ab; die gemeldete Version prüft `make build-tools-verify`. Was der Build selbst bezieht (etwa
 Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt die Build-Konfiguration mit fester
 Version und Prüfsumme. Die Prüfungen der Umgebung und der Versionen (`make environment-check`,
 `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`) laufen vor jedem inhaltlichen Gate,
@@ -18547,3 +18547,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Rechtezähler im Bericht der Leistungsmessung: Population, Beginn der Wartezeit, Abbruch und Wiederholung |
 | 2026-12-03 | Anlage des Neuberechnungsauftrags (alle Pfade, `nextRunAt`, Lease), Ablauf der Freigabe, Vorziehen einer wartenden Instanz eng gefasst (SPEC-004 k), SPEC-239 Nr. 3 f), SPEC-454 Nr. 7) |
 | 2026-12-03 | Die Release-Stufe führt `make usability-check` (SPEC-088, SPEC-204 Nr. 1) |
+| 2026-12-03 | `.viper.sh` legt die Werkzeuge ab und vergleicht keine Version; den Vergleich führt `make build-tools-verify` (SPEC-487 Anm. 4) |
