@@ -21,6 +21,9 @@ services:
       # Der Realm führt die Pflichteinrichtung nach SPEC-212. Kopplung: Die Berechtigungen am Client admin-permissions
       # nennen Clients, Rollen und Gruppen nach Kennung; der Import setzt dafür die festen Kennungen der Datei.
       - ./keycloak/realm-openiam-ziel.json:/opt/keycloak/data/import/realm-openiam-ziel.json:ro
+      # Zweiter Realm derselben Instanz: wie der erste, doch sein User Profile deklariert openiam_owner nicht. Die Kennungen
+      # (5e1f0002-…) sind andere als die des ersten, weil Keycloak sie über Realms hinweg eindeutig führt.
+      - ./keycloak/realm-openiam-ohne-kennzeichen.json:/opt/keycloak/data/import/realm-openiam-ohne-kennzeichen.json:ro
       - ${OPENIAM_KEYCLOAK_TLS_DIR:?setzt tools/repo/durchstich-keycloak.sh}:/opt/keycloak/conf/tls:ro
     ports:
       - "127.0.0.1::8443"

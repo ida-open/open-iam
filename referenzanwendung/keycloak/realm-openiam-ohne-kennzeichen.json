@@ -1,0 +1,158 @@
+{
+  "realm": "openiam-ohne-kennzeichen",
+  "enabled": true,
+  "adminPermissionsEnabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "viewer",
+        "id": "5e1f0002-0000-4000-8000-0000000000b1"
+      },
+      {
+        "name": "editor"
+      }
+    ],
+    "client": {
+      "reports-app": [
+        {
+          "name": "reader",
+          "id": "5e1f0002-0000-4000-8000-0000000000b2"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "berichte",
+      "id": "5e1f0002-0000-4000-8000-0000000000c1"
+    }
+  ],
+  "clients": [
+    {
+      "id": "5e1f0002-0000-4000-8000-0000000000a1",
+      "clientId": "realm-management",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "reports-app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "id": "5e1f0002-0000-4000-8000-0000000000a2"
+    },
+    {
+      "clientId": "openiam-provisioning",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OPENIAM_KEYCLOAK_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "admin-permissions",
+      "enabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "policyEnforcementMode": "ENFORCING",
+        "allowRemoteResourceManagement": true,
+        "policies": [
+          {
+            "name": "openiam-provisioning",
+            "type": "user",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "users": "[\"service-account-openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "clients",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Clients",
+              "resources": "[\"5e1f0002-0000-4000-8000-0000000000a2\", \"5e1f0002-0000-4000-8000-0000000000a1\"]",
+              "scopes": "[\"view\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Users",
+              "resources": "[\"Users\"]",
+              "scopes": "[\"view\", \"manage\", \"map-roles\", \"manage-group-membership\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "roles",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Roles",
+              "resources": "[\"5e1f0002-0000-4000-8000-0000000000b1\", \"5e1f0002-0000-4000-8000-0000000000b2\"]",
+              "scopes": "[\"map-role\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          },
+          {
+            "name": "groups",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Groups",
+              "resources": "[\"5e1f0002-0000-4000-8000-0000000000c1\"]",
+              "scopes": "[\"view\", \"manage-membership\"]",
+              "applyPolicies": "[\"openiam-provisioning\"]"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-openiam-provisioning",
+      "enabled": true,
+      "serviceAccountClientId": "openiam-provisioning",
+      "clientRoles": {
+        "realm-management": [
+          "query-users",
+          "query-clients",
+          "query-groups",
+          "view-users"
+        ]
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

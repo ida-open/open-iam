@@ -93,9 +93,16 @@ class KeycloakDurchstichTest {
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val connector = KeycloakTarget(secrets, anchors, timeouts)
     private val mandanten = Mandanten(24)
-    private val bindings = mandanten.all.associateWith {
-        Basiskomposition.keycloak(it, Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
-    }
+
+    /** Mandanten, deren Ziel der zweite Realm der Instanz ist: sein User Profile deklariert `openiam_owner` nicht. */
+    private val ohneKennzeichen = Mandanten(2)
+    private val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
+    private val bindings = mandanten.all.associateWith { Basiskomposition.keycloak(it, endpoint, connector) } +
+        ohneKennzeichen.all.associateWith {
+            Basiskomposition.keycloak(it, endpoint, connector).let { binding ->
+                binding.copy(mapping = binding.mapping.copy(scope = mapOf("realm" to listOf(REALM_OHNE_KENNZEICHEN))))
+            }
+        }
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val role = UUID.randomUUID()
@@ -126,8 +133,12 @@ class KeycloakDurchstichTest {
      * Mandant mit Rolle und einer Identität, deren `email` der `username` in Keycloak wird; mit [bound] gesetzt nennt die
      * Komposition die Zielkonfiguration dieses Mandanten.
      */
-    private fun scene(bound: Boolean = true, username: String = "ada-${UUID.randomUUID().toString().take(8)}@example.org"): Scene {
-        val tenant = if (bound) mandanten.next() else mandanten.unbound()
+    private fun scene(
+        bound: Boolean = true,
+        username: String = "ada-${UUID.randomUUID().toString().take(8)}@example.org",
+        tenants: Mandanten = mandanten,
+    ): Scene {
+        val tenant = if (bound) tenants.next() else tenants.unbound()
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
@@ -193,24 +204,24 @@ class KeycloakDurchstichTest {
 
     // Kontrolle unabhängig vom Connector: eigene Aufrufe der Admin-API mit den Zugangsdaten der Testinstanz.
 
-    private fun token(): String {
+    private fun token(realm: String): String {
         val form = "grant_type=client_credentials&client_id=openiam-provisioning&client_secret=" +
             URLEncoder.encode(clientSecret, Charsets.UTF_8)
-        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/realms/openiam-ziel/protocol/openid-connect/token"))
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/realms/$realm/protocol/openid-connect/token"))
             .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build()
         return (JsonReader.read(http.send(request, HttpResponse.BodyHandlers.ofString()).body()) as Map<*, *>)["access_token"] as String
     }
 
-    private fun admin(path: String): Any? {
-        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/openiam-ziel$path"))
-            .header("Authorization", "Bearer ${token()}").GET().build()
+    private fun admin(path: String, realm: String = REALM): Any? {
+        val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/$realm$path"))
+            .header("Authorization", "Bearer ${token(realm)}").GET().build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())
         check(response.statusCode() == 200) { "Admin-API ${response.statusCode()}" }
         return JsonReader.read(response.body())
     }
 
-    private fun users(username: String): List<Map<*, *>> =
-        (admin("/users?username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true") as List<*>).map { it as Map<*, *> }
+    private fun users(username: String, realm: String = REALM): List<Map<*, *>> =
+        (admin("/users?username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true", realm) as List<*>).map { it as Map<*, *> }
 
     private fun realmRoles(username: String): Set<String> {
         val id = users(username).single()["id"] as String
@@ -250,7 +261,7 @@ class KeycloakDurchstichTest {
     private fun createUser(username: String, marker: String?): String {
         val attributes = marker?.let { ""","attributes":{"${Basiskomposition.OWNERSHIP_MARKER}":["$it"]}""" }.orEmpty()
         val request = HttpRequest.newBuilder(keycloakUrl.resolve("/admin/realms/openiam-ziel/users"))
-            .header("Authorization", "Bearer ${token()}").header("Content-Type", "application/json")
+            .header("Authorization", "Bearer ${token(REALM)}").header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString("""{"username":"$username","enabled":true$attributes}""")).build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())
         check(response.statusCode() == 201) { "Anlage ${response.statusCode()} ${response.body()}" }
@@ -260,6 +271,13 @@ class KeycloakDurchstichTest {
     private fun marker(username: String): List<*>? =
         (users(username).single().let { admin("/users/${it["id"]}") } as Map<*, *>)["attributes"]
             ?.let { ((it as Map<*, *>)[Basiskomposition.OWNERSHIP_MARKER]) as List<*>? }
+
+    private companion object {
+        const val REALM = "openiam-ziel"
+
+        /** Realm aus `realm-openiam-ohne-kennzeichen.json`: wie [REALM], ohne das Attribut des Kennzeichens im User Profile. */
+        const val REALM_OHNE_KENNZEICHEN = "openiam-ohne-kennzeichen"
+    }
 
     private fun compose(action: String) {
         val files = composeFiles.flatMap { listOf("-f", it) }
@@ -439,6 +457,23 @@ class KeycloakDurchstichTest {
             assertEquals(emptySet<String>(), realmRoles(scene.username), "nichts geschrieben")
             assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) })
         }
+    }
+
+    @Test
+    fun `ein Realm ohne das Attribut openiam_owner zeigt das Kennzeichen nach der Anlage nicht, der Auftrag endet mit TARGET_DEFINITION_MISSING`() {
+        val scene = scene(tenants = ohneKennzeichen)
+        assign(scene)
+
+        worker(scene).runOnce()
+
+        val order = orders(scene).single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals("TARGET_DEFINITION_MISSING", order.lastReasonCode)
+        val created = users(scene.username, REALM_OHNE_KENNZEICHEN).single()
+        assertEquals(null, (admin("/users/${created["id"]}", REALM_OHNE_KENNZEICHEN) as Map<*, *>)["attributes"]?.let { (it as Map<*, *>)[Basiskomposition.OWNERSHIP_MARKER] }, "Keycloak führt das Attribut nicht")
+        assertEquals(1, query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }.size, "der Nachweis liegt vor der Anlage")
+        assertEquals(emptyList<Any>(), query("SELECT 1 FROM obj_account WHERE tenant_id = ?", scene.tenant.value) { it.getInt(1) }, "ohne Nachweis im Ziel kein verwaltetes Konto")
+        assertEquals(emptyList<Any>(), users(scene.username), "der erste Realm bleibt unberührt")
     }
 
     @Test
