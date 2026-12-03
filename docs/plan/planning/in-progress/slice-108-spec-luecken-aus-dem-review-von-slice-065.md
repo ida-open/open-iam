@@ -62,7 +62,9 @@ Drei Liefer-Punkte:
       offen; der Code liest es als widerrufen, `<=`; Spec-Lücke aus der Nacharbeit zu `slice-066`).
       Ebenso legt sie zwei Lücken aus `slice-048` fest: den Vorrang bei einer Weiterleitung auf einen anderen Server und
       zugleich niedrigere Transportsicherheit (`SPEC-141` Nr. 5; gebaut ist `SCOPE_VIOLATION`) und den Ausgang bei der
-      Standard-Rolle in der Zielvorgabe (`SPEC-220` Nr. 6 a); gebaut ist `MAPPING_VIOLATION` wie bei unbekannter Art).
+      Standard-Rolle in der Zielvorgabe (`SPEC-220` Nr. 6 a); gebaut ist `MAPPING_VIOLATION` wie bei unbekannter Art,
+      wenn die Positivliste sie nennt; sonst `PRIVILEGE_EXCEEDED`, im Teilfall ohne Treffer und ohne ausstehenden
+      Entzug liefert der Code noch `MAPPING_VIOLATION`, Träger `slice-118`).
 - [ ] **(3) matchValue und subjectPersonIds:** Die Spezifikation legt fest, ob `TargetObject.matchValue`
       nullbar ist (`SPEC-450` Nr. 2 führt es als Wert; der Bau trägt es nullbar: R-42 in CO-008), und was
       `subjectPersonIds` trägt, wenn keine Person gesetzt ist (eine Dienstidentität ohne Ziel von
@@ -80,7 +82,7 @@ Drei Liefer-Punkte:
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (`SPEC-137` Nr. 11 c) (2), `SPEC-220` Nr. 5 b)) | update | Punkte 1 und 2: Wortlaut |
-| `spec/specification.md` (`SPEC-450` Nr. 2, ggf. `SPEC-138` Nr. 7) | update | Punkt 3: Art in der Differenz, oder Begründung |
+| `spec/specification.md` (`SPEC-450` Nr. 2, `SPEC-341` Nr. 1 a)) | update | Punkt 3: `matchValue`, `subjectPersonIds` |
 | `spec/specification.md` (Historie) | update | eine Zeile je Änderung, ohne ADR- und Slice-Verweis |
 | `docs/reviews/<datum>-slice-108-….md` | neu | Review-Report |
 
@@ -92,10 +94,11 @@ Zielvorgabe: `MAPPING_VIOLATION` nach den Entzügen), `SPEC-041` e) und `SPEC-18
 Zeitpunkt der Aktivierung gilt als widerrufen), `SPEC-141` Nr. 5 (zwei Verstöße: `SCOPE_VIOLATION`), `SPEC-450` Nr. 2
 (`matchValue` nullbar, a2)) und `SPEC-341` Nr. 1 a) (`subjectPersonIds` ohne Ziel von `identity_responsible`: die
 Dienstidentität selbst, nach `SPEC-348` Nr. 5). Schon gefasst, nicht erneut: `grant` und Typ von `old`/`new` in
-`SPEC-450`, die Art in der Differenz (Entscheidung des Architect). Sensor: `make docs-check-host` und `make gates`
-grün. Die Festlegungen folgen dem Stand des Codes, entschieden vom Architect am 2026-12-03; in `SPEC-220` Nr. 6 a)
-sagt der Satz jetzt, dass `PRIVILEGE_EXCEEDED` vor `MAPPING_VIOLATION` geht (SPEC-137 Nr. 8). Neuer Gehalt, nicht nur
-Wortlaut: der Satz zum Ziel mit einer Transaktion in `SPEC-137` Nr. 11 c) (2).
+`SPEC-450`, die Art in der Differenz (Entscheidung des Architect). Sensor: `make docs-check-host` grün;
+`make gates` entfällt. Die Festlegungen folgen dem Stand des Codes, entschieden vom Architect am 2026-12-03; in
+`SPEC-220` Nr. 6 a) sagt der Satz jetzt, dass `PRIVILEGE_EXCEEDED` vor `MAPPING_VIOLATION` geht (SPEC-137 Nr. 8); der
+Code folgt ihm im Teilfall ohne Treffer noch nicht (`slice-118`). Neuer Gehalt, nicht nur Wortlaut:
+der Satz zum Ziel mit einer Transaktion in `SPEC-137` Nr. 11 c) (2).
 
 Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
 
