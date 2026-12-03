@@ -184,56 +184,11 @@ sie nicht selbst):
 | `reviewer` | Review zu `slice-018` von `open-iam-w2`, Report `docs/reviews/2026-12-03-slice-018.md`, Stand `3ce4510b` |
 | `reviewedAt` | 2026-12-03 |
 
-**Vorschläge an den Architect** (ein Vorschlag, gebündelt, geschrieben als
-[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md);
-je Hinnahme Grenze, Warum tragbar, Erneut prüfen, wenn; die Hinnahmen g bis j stehen in der ADR, nicht in dieser
-Liste):
-
-1. Eine ADR (`Proposed`), `Bezug:`
-   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-   [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
-   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates),
-   `Schärft:` `ARC-057`, `ARC-004`, `ARC-008`, `ARC-056`, `SPEC-492`, `SPEC-462` Nr. 6, `SPEC-042` h, `SPEC-041` i:
-   Hingenommene Grenzen der Zustellung im Prozess, der Korrelation und der Abweisungen.
-   - a) `THR-064`, `ARC-057`: Ein Verbraucher im Prozess erhält die Ereignisse aller Mandanten ohne Sicherheitskontext.
-     Warum tragbar: [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)
-     verlangt dieselbe Hülle wie über einen Messaging-Adapter; sie trägt die Mandantenkennung und weder Werte noch
-     Urheber; der Verbraucher ist Code der Anwendung in derselben JVM (`THR-010`), ein Filter an der Zustellung trennte
-     ihn nicht von sich selbst. Erneut prüfen, wenn ein Ereignistyp Werte oder Urheber trägt oder ein Verbraucher je
-     Mandant angemeldet werden soll (Messgröße: ein Fall).
-   - b) `THR-065`, `ARC-057`: Offene Zeilen wachsen ohne Obergrenze, solange ein Verbraucher nicht annimmt. Warum
-     tragbar: das Lastenheft verlangt erneute Zustellung, solange er nicht annimmt, und Zählung und Protokoll je
-     Versuch; eine Obergrenze verwürfe Ereignisse. Erneut prüfen, wenn die Datenhaltung durch offene Zeilen eines
-     Verbrauchers vollläuft (Messgröße: ein Fall) oder das Lastenheft eine Höchstzahl verlangt.
-   - c) `THR-067`, `ARC-008`: Die festgelegte andere Form der Korrelationskennung kann Personendaten tragen. Warum
-     tragbar: Die Form legt der Betreiber ausdrücklich fest, weil seine Umgebung die Kennungen vergibt; Personendaten in
-     einem Zeichenvorrat erkennt kein Muster ohne Fehltreffer
-     ([LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); ohne Festlegung gilt die
-     UUID. Erneut prüfen, wenn eine Kennung mit Personenbezug in Audit oder Ereignis auftaucht (Messgröße: ein Fall).
-   - d) `THR-068`, `ARC-004`: Wer die Korrelationskennung kennt und im Mandanten ein Ereignis des erwarteten Typs
-     auslösen darf, erfüllt einen fremden Warteschritt. Warum tragbar: Die Zuordnung über die Kennung ist die
-     entschiedene Mechanik; ein Ereignis zählt allein im Mandanten und erst nach dem Auslöser; es verlangt die
-     Berechtigung der Handlung, die es erzeugt, und der Urheber geht in die `causes` der Instanz ein. Erneut prüfen,
-     wenn ein fremdes Ereignis eine Freigabe in einem Warteschritt ersetzt hat (Messgröße: ein Fall).
-   - e) `THR-069`, `ARC-004`: Der Bestand erwarteter Ereignisse wächst mit den Ereignissen je Frist. Warum tragbar:
-     Das Lastenheft lässt erwartete Ereignisse gleich zählen, ob vor oder nach dem Beginn der Instanz; das setzt den
-     Eintrag je Ereignis voraus, nicht nur für wartende Typen; Frist wie die der Outbox-Zeile, Eintrag ohne Inhalt.
-     Erneut prüfen, wenn der Bestand die Datenhaltung messbar belastet (Messgröße: ein Fall mit Messung) oder die
-     Frist wächst.
-   - f) `THR-072`, `ARC-056`: Ein veränderter gespeicherter aktiver Stand erzeugt je abgewiesenem Vorgang ein Ereignis
-     ohne Obergrenze. Warum tragbar: Voraussetzung ist ein Schreibzugriff auf die Datenhaltung (`THR-011`), der mehr
-     erreicht; eine Verdichtung schwiege über Abweisungen. Erneut prüfen, wenn ein Betrieb durch solche Ereignisse
-     Platz verliert (Messgröße: ein Fall).
-   Geschrieben als
-   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
-   (`Proposed`); nach dem Review um die Hinnahmen g bis j (`THR-071`, `THR-073`, `THR-075`, `THR-076`) und die Stufe
-   nach
-   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) ergänzt.
-   Alternativen: Obergrenze oder Verdichtung je Quelle (verwirft oder verschweigt); Verbraucher je Mandant mit
-   gefilterter Hülle (verlässt die Hülle des Brokers); Prüfung der Kennung gegen Muster (Fehltreffer); Bindung der
-   Warteschritte an Objekt oder Urheber (ändert die Mechanik, braucht eine eigene Entscheidung); Vormerken nur für
-   wartende Typen (verliert später angelegte Instanzen). Fitness Function: `SEC-87`, `SEC-88`, `SEC-90` bis `SEC-92`,
-   `SEC-02`.
+**Vorschlag an den Architect** (ein Vorschlag, gebündelt, geschrieben als
+[ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md),
+`Proposed`): Hingenommene Grenzen der Zustellung im Prozess, der Korrelation und der Abweisungen sowie der vier
+Hinnahmen nach dem Review (`THR-071`, `THR-073`, `THR-075`, `THR-076`). Bezug, Schärft, Grenze, Warum tragbar,
+Trigger, Alternativen und Fitness Function stehen in der ADR, nicht hier; eine zweite Fassung driftete gegen sie.
 
 **Entscheidung des Menschen:** Die Annahme von
 [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
