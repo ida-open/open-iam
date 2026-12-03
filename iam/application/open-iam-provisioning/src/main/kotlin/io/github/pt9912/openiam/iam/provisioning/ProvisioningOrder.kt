@@ -28,7 +28,7 @@ enum class OrderState {
 
 /**
  * Nachweis des Zielzustands (SPEC-451 Nr. 3), ohne Attributwerte; ohne `externalId`, wenn kein Zielobjekt verlangt ist.
- * `state` ist der gelesene Zustand des Zielobjekts.
+ * `state` ist der gelesene Zustand des Zielobjekts; `assignments` führt allein gelesene Zuordnungen der Positivliste.
  */
 data class Verification(
     val verifiedAt: Instant,

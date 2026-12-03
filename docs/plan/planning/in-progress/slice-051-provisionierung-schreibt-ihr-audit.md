@@ -144,7 +144,35 @@ Ansatz:
 
 ### Mutationen (je Zusage mindestens eine; Lauf in einer Wegwerfkopie des committeten Stands)
 
-Ergebnisse folgen nach dem Lauf.
+Jede Mutation lief allein in einem eigenen Arbeitsbaum auf dem committeten Stand (`1e6dadd8`), eine je Lauf, danach
+zurückgesetzt; `:open-iam-provisioning:test` bzw. `:open-iam-connector-keycloak:test` ohne Netz, D1 mit
+`make durchstich-ganzer-weg`. „Rot“ nennt die verschiedenen roten Fälle (alle in `AuditTest`, wo nicht anders genannt).
+
+| Nr. | Mutation (Stelle) | Zusage | Rot |
+|---|---|---|---|
+| M1 | `OrderWriter`: `VERIFIED` schreibt kein Ereignis | `VERIFIED`, ein Ereignis | 2: Fall `VERIFIED`; Anfügen scheitert bei `VERIFIED` |
+| D1 | wie M1, in der Kette gegen PostgreSQL | `VERIFIED` in der nachgerechneten Kette | 1: `GanzerWegTest` |
+| M2 | Ausgang einer Quarantäne immer `QUARANTINED` | `PERMANENT_FAILURE` | 1: Zuordnung außerhalb der Positivliste |
+| M3b | `PRIVILEGE_EXCEEDED` zählt zu den Gründen von `QUARANTINED` | `PERMANENT_FAILURE` | 1: Zuordnung außerhalb der Positivliste |
+| M3 | `MATCH_AMBIGUOUS` zählt nicht zu `QUARANTINED` | `QUARANTINED` | 1: zwei Treffer |
+| M6 | `reasonCode` des Ereignisses ist `lastErrorCode` | `lastErrorCode` nicht im Ereignis | 1: Zuordnung außerhalb der Positivliste |
+| M7 | Ereignis trägt `externalId` in `governance` | keine Werte im Ereignis | 8: jeder Fall, der ein Ereignis vergleicht |
+| M5 | Handelnder `system` / `bootstrap` | Handelnder der Provisionierung | 8: jeder Fall, der ein Ereignis vergleicht |
+| M4 | `DISCARDED` schreibt kein Ereignis | Verwerfen, drei Wege | 3: Änderung, nach dem Lesen, Übernahme |
+| M4b | `DISCARDED` als `PROVISIONING_RESULT` | Aktion des Verwerfens | 3: Änderung, nach dem Lesen, Übernahme |
+| M10 | Übernahme verwirft per Compare-and-Set ohne `OrderWriter` | Verwerfen bei der Übernahme | 1: Übernahme eines überholten Auftrags |
+| M12 | Verwerfen in der Änderung ohne `correlationId` der Änderung | Ursache in `correlationId` | 1: Änderung mit Ereignis eines anderen Principals |
+| M8 | Ereignis auch bei gescheitertem Compare-and-Set | kein Ereignis ohne Übergang | 1: Lease übernommen |
+| M9 | Ausnahme des Anfügens verschluckt | atomar mit dem Übergang | 2: Anfügen scheitert bei `VERIFIED`, bei Quarantäne |
+| M13 | `Verification.assignments` ungefiltert | Nachweis allein Positivliste | 1: Rolle `fremd` im Ziel |
+| M14 | Nachweis nach Gleichheit von `TargetGrant` gefiltert | Vergleichsregeln des Ziels | 1: Vergleichsregeln des Ziels |
+| M15 | Prüfung vor dem Aufruf nach Gleichheit von `TargetGrant` | Vergleichsregeln, vor dem Aufruf | 1: Vergleichsregeln des Ziels |
+| M16 | `UserGrants.sameGrant` nach Gleichheit | Regeln des Connectors | 1: `KeycloakTargetVergleichTest` (Rollennamen) |
+| M17 | `UserGrants.sameGrant` ohne Groß-/Kleinschreibung auch bei Gruppen | Pfad einer Gruppe genau | 1: `KeycloakTargetVergleichTest` (Pfad) |
+| M18 | Voreinstellung von `sameGrant` vergleicht allein den Namen | Voreinstellung genau | 1: Ziel ohne eigene Vergleichsregel |
+
+| M20 | `RETRIES_EXHAUSTED` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | 1: erschöpfte Wiederholungen |
+| M21 | `VERIFICATION_MISMATCH` zählt nicht zu den Gründen von `QUARANTINED` | `QUARANTINED` | 1: `VERIFICATION_MISMATCH` |
 
 ### Benannt statt gebaut
 
