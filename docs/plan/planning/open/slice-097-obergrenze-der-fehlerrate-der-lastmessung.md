@@ -12,7 +12,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Berührte Spec-Stellen:** `SPEC-203` Nr. 1
 
 **Träger der Lastenheft-Änderung:**
-[slice-129](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+[slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
 Punkt 3 (Ausgang: weiter offen).
 
 **Verantwortlich:** —
@@ -118,7 +118,7 @@ Version-Bump). Optionen:
 
 **Träger:** Die Lastenheft-Änderung von
 [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) ist Punkt 3 in
-[slice-129](../next/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md),
+[slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md),
 mit den drei Optionen und einem Wortlaut-Vorschlag für Option 2.
 **Ausgang:** weiter offen, Träger slice-129 Punkt 3; die Spec-Folge (`SPEC-203` Nr. 1) folgt nach dem Lastenheft in
 diesem Slice.
