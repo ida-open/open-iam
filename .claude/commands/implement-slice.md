@@ -161,6 +161,10 @@ ist eine Lifecycle-Rücksprungkante (11).
     **Der Kopf des Plans (Bezug, Berührte Spec-Stellen) geht vor der Übergabe gegen den Diff:** jede Stelle, die der Diff
     ändert oder die die DoD zitiert, steht im Kopf; eine nur gelesene Stelle steht in §3 unter „Gelesen wurden“.
     Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-093
+    **Eine Bedrohungskennung (`THR-*`, `SEC-*`) in Plan, ADR oder Spec wird gegen das Register gelesen, bevor sie
+    dasteht:** die Zeile mit dieser Kennung führt die Bedrohung, die der Satz meint; eine Bedrohung ohne Eintrag
+    trägt keine erfundene Kennung, sondern ihren Wortlaut beim Ausgang. Durchsetzung: Review und Verifikation;
+    Auflösungs-Trigger: permanent. · seit slice-018
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
