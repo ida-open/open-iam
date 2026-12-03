@@ -53,17 +53,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Zulässige Hilfs-Objektklassen und ihre Prüfung stehen in `spec/`, samt Pflichtfällen; eine Klasse, die Rechte
       oder Anmeldung steuert, bleibt gesperrt oder verlangt dieselbe Freischaltung wie ein Feld.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      **Offen:** Der Inhalt steht und ist bestätigt (Verifikation); die Zeile hängt an der Annahme von
+      [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+      (`Proposed`, Ausgang „akzeptiert“ von `THR-098`) und an der Lesart von
+      [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (Review F-1); beides entscheidet der
+      Operator, Stand Option A, Frage gestellt.
+- [x] `make gates` grün (Lauf im Closure-Arbeitsbaum mit dem Inhalt der Closure, §7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -161,8 +166,11 @@ dasteht.
 - Die Pflichtattribute der Klassen in der Tabelle von `SPEC-452` Nr. 2 m) (1) sind nicht am Verzeichnis gemessen; weicht
   das Schema der Testinstanz ab, scheitern `LDAP-E2E-016` und `LDAP-E2E-017` am Anlegen. — **Ausgang:** weiter offen;
   Träger ist der LDAP-Connector in `wave-006-adapter`, der die Fälle bei seinem Bau fährt und die Tabelle an der
-  Testinstanz belegt.
-- Die Pflichtfälle der Hilfsklassen sind Registerzeilen ohne Lauf. — **Ausgang:** bei Closure.
+  Testinstanz belegt; die Zeile `wave-006-adapter` der Roadmap nennt die Messung der Pflichtattribute von
+  `posixAccount` und `ldapPublicKey` an der Testinstanz.
+- Die Pflichtfälle der Hilfsklassen sind Registerzeilen ohne Lauf. — **Ausgang:** weiter offen; Träger ist derselbe
+  Connector in `wave-006-adapter`, dessen Roadmap-Zeile `LDAP-E2E-016` bis `LDAP-E2E-020` und `SEC-118` bis `SEC-120`
+  nennt. Kein neuer Slice: Die Fälle brauchen den Code, den kein Slice vor der Welle baut.
 
 Die Bedrohungen dieses Slice stehen mit ihrem Ausgang in §3, nicht hier.
 
@@ -180,12 +188,110 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** Spezifikation, Anwenderdoku, Register und
+  [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+  (`Proposed`) zu den Hilfsklassen neuer
+  LDAP-Einträge sind geliefert; der Slice liegt in `done/` mit **einer offenen DoD-Zeile** (1). Träger dieser Zeile ist
+  die Annahme von
+  [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) durch
+  den Operator samt der Lesart von
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (Option A empfohlen, Frage gestellt).
+  Entscheidet er anders, sind Spezifikation und Anleitung nachzuziehen (bei Option B per Change Request am Lastenheft
+  mit Version-Bump).
+- **Was hat funktioniert:** Der Slice liefert allein Spezifikation, Anwenderdoku, Register, eine `Proposed`-ADR und
+  Roadmap-Träger; es gibt keinen Produktcode im Diff. Die geschlossene Form `auxiliaryClasses` mit zwei Klassen,
+  Freischaltung wie ein Feld (`objectClass:<Name>`) und der Ausgang je Bedrohung (`THR-097` gemindert, `THR-099`
+  gemindert, `THR-098` akzeptiert mit ADR) trugen den Review und die Verifikation; die Verifikation las die Anwenderdoku
+  aussage-weise gegen die Spezifikation (neun Aussagen, kein Widerspruch). Review
+  ([Review](../../../reviews/2026-12-03-slice-032.md), 0 HIGH, 5 MEDIUM, 2 INFO) und Verifikation
+  ([Verifikation](../../../reviews/2026-12-03-slice-032-verifikation.md), 0 HIGH, 1 MEDIUM, 1 LOW, 5 INFO) liefen in
+  anderem Kontext als der Bau.
+- **Was ging anders als geplant:**
+  - Review F-2 bis F-7 eingearbeitet (`a9520d14`, `755c55ec`, `9f741ef0`, `4c9d5cc5`, `f671243d`): Namensraum
+    `objectClass:<Name>` in l) und `TGT-CT-08` (F-2), Pflichtfall `LDAP-E2E-020` zur gestrichenen Klasse (F-3), Aufbau
+    und Orakel von `LDAP-E2E-017` bis `-019` (F-4), `THR-098` mit „Stufe und Weg“ und Zeile in `wave-008-release` (F-5),
+    Fallreihe lückenlos 016 bis 019 (F-6),
+      [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+    geschrieben (F-7). F-1 (Lesart) liegt beim Operator.
+  - Nach der Verifikation: `f991f306` ergänzt `LDAP-E2E-019` um das Quellobjekt ohne Wert der Klasse (V-2, LOW,
+    **erledigt**) und `GOV-E2E-017` um die Gegenprobe (das gehört zu `slice-089`, nicht zu diesem Slice). `44e566e1`
+    ist ein Spec-Commit von `slice-089`.
+  - V-6 (INFO, Aufzählung der `SEC-`-Kennungen in `SPEC-057` liest sich mit „und“ und „sowie“ holprig): **akzeptiert,
+    gestrichen.** Stil ohne Wirkung auf eine Aussage; eine Änderung unter `spec/` nach der Verifikation brauchte einen
+    weiteren zweiten Leser und stünde in keinem Verhältnis zum Gewinn. Kein Träger nötig, weil keine Lücke vorliegt.
+  - V-3, V-4, V-5, V-7 sind INFO ohne Handlung: V-5 steht als Risiko in §6, V-4 ist unten beim Zweitlesen behandelt.
+  - **Zweitlesen der Spec-Commits nach dem Review** (`implement-slice.md` Schritt 21): Spec-Commits nach dem Review sind
+    `a9520d14`, `755c55ec`, `9f741ef0` und, nach der Verifikation, `f991f306` (`f671243d` ändert ADR und Roadmap, nicht
+    `spec/`). Zweitleser w2 (andere Maschine): 0 HIGH, 1 MEDIUM, und zwar die Lesart von
+    [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e), die beim Operator liegt; sein Bericht liegt
+    nicht im Repo, die Zeile stützt sich auf die Auskunft im Auftrag dieser Closure, und welche Hashes er einzeln las,
+    ist dort nicht benannt. Aus dem Zweitlesen folgte `f991f306`. Die Verifikation las `a9520d14`, `755c55ec`,
+    `9f741ef0`, `f671243d` im Stand; `f991f306` kam danach und las kein Review.
+  - **Nicht gelaufen:** Kein Fall von `SEC-118` bis `SEC-120` und `LDAP-E2E-016` bis `-020`; kein OpenLDAP; kein Fall
+    ist rot gesehen. Das Schema von `ldapPublicKey` mit `uid` und `sshPublicKey` ist nicht gemessen.
+  - **Hingenommen, gilt erst mit der Annahme:** `THR-098` (Wert eines freigeschalteten Felds wie `uidNumber` 0, Shell
+    oder Schlüssel nicht geprüft; Stufe „Hoch“) trägt allein
+    [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+    (`Proposed`); Spezifikation, Register und Anwenderdoku tragen die Hinnahme vor der Annahme. Die erste DoD-Zeile
+    bleibt bis zur Entscheidung des Operators offen. Dasselbe Muster trugen `slice-004` und die Slices 007 bis 010, 018,
+    019, 029 und 030. Die Entscheidung des Security Owners zu `THR-098` steht in der Zeile `wave-008-release` der
+    Roadmap.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-032.md) (0 HIGH, 5 MEDIUM, 0 LOW, 2 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-032-verifikation.md) (0 HIGH, 1 MEDIUM, 1 LOW, 5 INFO).
+  **Vorbehalt Verifikation:** gleiche Maschine, anderer Kontext (Baseline-Regelwerk `modul-08-agentenrollen.md`);
+  sie hat `make docs-check-host` und `make gates` auf `7d8c594c` gefahren, kein Verzeichnis, keinen Connector.
+  **Vorbehalt Closure:** Die Notiz ist von einem Planner geschrieben, der seine eigene Notiz nicht reviewt; kein Review
+  hat sie gelesen.
+- **Gates:** `make gates` im Closure-Arbeitsbaum (Stand `origin/main` mit dem Inhalt dieser Closure): Exit 0;
+  `make docs-check-host` grün vor dem Push. **Docs-Slice:** Die Durchstiche (`make durchstich`,
+  `make durchstich-keycloak`, `make durchstich-ganzer-weg`) entfallen nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a); der Slice ändert allein
+  Dateien unter `docs/` und `spec/`.
+- **Folge-Slices:** keiner neu. **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; ein Wert für
+  End-Nutzer entsteht erst mit dem Code des LDAP-Connectors.
+- **Risiken aus §6:** (1) Pflichtattribute der Klassen nicht am Verzeichnis gemessen: weiter offen, Träger der
+  LDAP-Connector in `wave-006-adapter`, dessen Roadmap-Zeile die Messung nennt (vorhanden); kein neuer Slice.
+  (2) Pflichtfälle ohne Lauf: weiter offen, Träger derselbe Connector, Roadmap-Zeile nennt `LDAP-E2E-016` bis `-020`
+  und `SEC-118` bis `SEC-120`; kein neuer Slice. Bedrohungen: `THR-097` und `THR-099` gemindert, `THR-098` akzeptiert
+  erst mit der Annahme von
+  [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md); bis
+  dahin ist `THR-098` weder angenommen noch „offen“ im Sinn eines Slice, sondern von der Entscheidung des Operators
+  abhängig (Träger:
+    [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+    ,
+  `wave-008-release`).
+- **Die drei Paarungen:** (a) Anker: keiner, denn der Steering-Loop-Eintrag trägt kein Feld `liegt in`; (b) Folge-Slice:
+  keiner genannt; (c) Register: Alle genannten Kennungen `BEO-ALL/<slug>` liegen als Verzeichnis im Register, jedes mit
+  nicht leerem `evidence/` (je `slice-032.md`).
+- **Doku-Update in `docs/user/`:** ja, `docs/user/ziele-und-quellen.md` (Abschnitt zu den Hilfsklassen, Schema, Tabellen
+  der Ziele und der freischaltbaren Felder, Warnung zu `THR-098` vor den Schritten) und `docs/user/README.md` (Index).
+- **Beobachtungs-Register (`../observations/`):** vier Belege nach vorhandenen Klassen, keine neue, je
+  `evidence/slice-032.md`; die Zähler folgen den Dateien, nichts ist gesetzt (alle vier Klassen standen schon auf
+  `verkörpert`, keine erreicht mit diesem Slice erstmals 3×):
+  - [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md)
+    (F-2; 33 Dateien)
+  - [`BEO-ALL/zusage-ohne-prueffall`](../observations/BEO-ALL/zusage-ohne-prueffall/observation.md)
+    (F-3, F-4, V-2; 13 Dateien, ein Vorgang zählt einmal)
+  - [`BEO-ALL/spec-commit-nach-dem-review`](../observations/BEO-ALL/spec-commit-nach-dem-review/observation.md)
+    (`a9520d14`, `755c55ec`, `9f741ef0`, `f991f306`; 14 Dateien)
+  - [`BEO-ALL/abweichung-gedeckt-von-proposed-adr`](../observations/BEO-ALL/abweichung-gedeckt-von-proposed-adr/observation.md)
+    (`THR-098`,
+      [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md)
+      ; 10 Dateien)
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** (1) Ein Zusatz zu
+  einer Festlegung der Spezifikation, der einen neuen Namensraum oder eine zweite zulässige Form einführt, zieht die
+  Grundregel und die Fälle der Grundregel im selben Commit nach (F-2: l) und `TGT-CT-08` führten jeden Eintrag mit
+  Doppelpunkt als Verstoß, bis m) ihn trennte); (2) eine Festlegung mit Fehlercode für einen Zweig, der „still
+  ausfallen“ könnte, hat einen Pflichtfall (F-3); (3) ein Fall nennt mit seinem Orakel den Aufbau, der es herstellt:
+  Testinstanz, Vorab-Eintrag, Abbildung und Quellobjekt, und zwei Fälle derselben Reihe widersprechen sich nicht (F-4,
+  V-2; schon `slice-100` M-2). Die Zahlen der vier Klassen stehen oben; alle vier sind `verkörpert` (Prüffrage 4 des
+  Spec-Reviews, „Budget und Ende“ Nr. 4, Schritt 21 und Schritt 24 von `implement-slice.md`), und sie haben im Review
+  und in der Verifikation getragen. Verkörpert wurde mit diesem Slice nichts; keine Datei einer Regel. **Benannte
+  Spec-Lücke:** Die Lesart von [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) (sperrt das
+  Lastenheft `objectClass` auch gegen die geschlossene Form `auxiliaryClasses`?) ist keine Spec-Aussage, sondern eine
+  Entscheidung; Träger ist
+  [ADR-0088](../../adr/0088-wert-freigeschalteter-ldap-felder-ungeprueft-hilfsklassen-als-geschlossene-form.md) bis
+  zur Annahme, bei Option B der Change Request am Lastenheft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
