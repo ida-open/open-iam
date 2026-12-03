@@ -94,6 +94,23 @@ Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 - Die Diagramme folgen der Form der vorhandenen Zustandsdiagramme und Sequenzen der Sicht (Mermaid, Zeilen ≤ 120
   Zeichen).
 
+**Stand der Umsetzung:** Die drei Diagramme stehen in `spec/architecture.md`: der Mandant im Abschnitt
+Mandantenfähigkeit (vor dem Sequenzdiagramm der Mandantenverwaltung), das Regelpaket als eigener Unterabschnitt vor dem
+Weg der Telemetrie, die Öffnung im Abschnitt Identitäten (nach dem Sequenzdiagramm der Zuordnung). Gelesen wurden
+`SPEC-301` Nr. 2 bis Nr. 5, `SPEC-027`, `SPEC-008`, `SPEC-041` f) und g) sowie `SPEC-347` Nr. 2 bis Nr. 6; die Prosa
+unter jedem Diagramm verlinkt sie in der Form von `slice-077`.
+
+- Mandant: `CREATE`, `SUSPEND`, `RESUME`, beide `REQUEST_DELETION`, `CANCEL_DELETION` und `DELETE_DUE` mit ihren
+  Bedingungen aus der Tabelle in `SPEC-301` Nr. 2; `DELETED` bleibt ohne Ausgang, wie die Spezifikation es führt.
+- Regelpaket: `DRAFT` entsteht mit der Entgegennahme (`SPEC-027`, `SPEC-041` g)), `PUBLISHED` mit `activate`, `RETIRED`
+  durch die Aktivierung eines späteren Stands; kein weiterer Übergang gezeichnet.
+- Öffnung: `OPEN` mit `open`, `CLOSED` mit `close` und mit dem Restore nach `SPEC-347` Nr. 6. Der Ablauf von `until`
+  ist kein Übergang des Datensatzes, den die Spezifikation nennt; er steht als Wirkungsende in der Prosa, nicht im
+  Diagramm.
+- Lücke in der Spezifikation, nicht gezeichnet: Ob der Datensatz einer Öffnung nach `until` den Zustand `OPEN` behält,
+  sagt `SPEC-347` nicht ausdrücklich; die Sicht behauptet es nicht. Ein Folge-Slice ist dafür nicht angelegt, weil die
+  Wirkung (keine Öffnung nach `until`) eindeutig festgelegt ist.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
