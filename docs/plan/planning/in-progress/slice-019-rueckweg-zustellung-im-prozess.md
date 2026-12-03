@@ -136,7 +136,7 @@ dasteht.
   [slice-022](../open/slice-022-restore-ohne-broker-merkmal.md) ändert Ablage und Merkmal im selben Absatz der
   Spezifikation (`SPEC-428` Nr. 3 h), `SPEC-492` Nr. 7 a)); der neue Satz zum Entfernen nennt den Restore, die Angabe
   von Restore und Rückkehr in einer Initialisierung regelt keiner der beiden.
-  [slice-018](../open/slice-018-bedrohungsmodell-zustellung-ports.md) führt die Bedrohung des versehentlich gebundenen
+  [slice-018](../next/slice-018-bedrohungsmodell-zustellung-ports.md) führt die Bedrohung des versehentlich gebundenen
   Adapters mit dauerhaft stehender Zustellung; die Rückkehr beantwortet deren zweiten Halbsatz, `THR-063` ist die
   Folge der Rückkehr. — **Ausgang:** weiter offen; Träger: die beiden genannten Slices.
 
