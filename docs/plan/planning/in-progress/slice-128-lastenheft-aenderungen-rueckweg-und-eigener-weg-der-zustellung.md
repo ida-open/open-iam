@@ -212,18 +212,30 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   schließt erst mit der Freigabe oder der Rücknahme (D2). — **Ausgang:** bei Closure.
 - Bis zur Freigabe von E-a hängt die Abnahme an der Lesart zweier Sätze des Lastenhefts und kann je nach Anforderung
   verschieden ausfallen; die Umsetzung verhält sich nach `SPEC-042` h) gleich. — **Ausgang:** bei Closure.
-- Abweichung vom Wortlaut des Vorschlags (D-c): Der Satz nennt „das beim Restore angelegte Merkmal **des
-  Messaging-Brokers**“ und ist selbsttragend formuliert (ohne den Begriff „Rücknahme“ vorauszusetzen); die erfolgte
-  Rückkehr steht im Audit der Installation, was
-  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) schon zusagt. Der Sinn ist
-  unverändert. — **Ausgang:** entfallen (im Lastenheft umgesetzt).
+- Abweichung vom Wortlaut des Vorschlags (D-c): Der Satz in
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) nennt „das beim
+  Restore angelegte Merkmal des Messaging-Brokers“ (Zusatz „des Messaging-Brokers“) und sagt „ein Absturz des Prozesses
+  während der Initialisierung“ statt „vor der Rücknahme“; er ist als Ausnahme von „eine gescheiterte oder abgebrochene
+  Initialisierung ändert daran nichts“ gefasst. „Merkmal“ bleibt im Lastenheft ohne zweite Fundstelle, und „während der
+  Initialisierung“ ist weiter gefasst als „vor der Rücknahme“; der Operator hat diese Fassung nicht gelesen. —
+  **Ausgang:** weiter offen; Träger: Entscheidung des Operators (`LF-128-2`, Zeile im Drift-Log der Roadmap); Trigger:
+  die Antwort des Operators; Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
+- Abweichung vom Wortlaut des Vorschlags (E-a): Ein Zwischenstand nannte im Nachweis von
+  [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) zusätzlich Ereignisse und
+  Protokoll; der Text steht wieder im freigegebenen Wortlaut („Audit, Telemetrie und Fehlermeldungen“). Die Vorgabe
+  nennt Ereignisse, Audit, Protokoll, Telemetrie und Fehlermeldungen, der Nachweis nur drei davon. — **Ausgang:** weiter
+  offen; Träger: Entscheidung des Operators (Angleichung des Nachweises, `LF-128-2`, Zeile im Drift-Log der Roadmap);
+  Trigger: die Antwort des Operators; Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
 - Akzeptanzkriterien fehlen zu den neuen Sätzen von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (erklärter
-  Verbraucher: Happy und Negative; Absturz vor der Rücknahme: Boundary) und zum Ereignis der Rückkehr in
-  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) (Review M-2, Zweitlesen
-  M3). Der Slice schließt Kriterien aus (§1). — **Ausgang:** weiter offen; Träger: Entscheidung des Operators zu
-  Boundary- und Negative-Kriterien (`LF-128-1`, Zeile im Drift-Log der Roadmap); Trigger: die Antwort des Operators;
-  Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
+  Verbraucher: Happy und Negative; Absturz während der Initialisierung: Boundary), zum Ereignis der Rückkehr in
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und zur Ausnahme der
+  Korrelationskennung (Negativfall „Inhalt der Ereignisse“ in
+  [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und die Scanner-Kriterien
+  nach [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) (Review M-2 und LOW-2,
+  Zweitlesen M3, Verifikation LOW-1). Der Slice schließt Kriterien aus (§1). — **Ausgang:** weiter offen; Träger:
+  Entscheidung des Operators zu Boundary- und Negative-Kriterien (`LF-128-1`, Zeile im Drift-Log der Roadmap); Trigger:
+  die Antwort des Operators; Folge: Slice der Lastenheft-Änderung ab `slice-148`, keine neue Slice-Datei.
 
 ## 7. Closure-Notiz
 
