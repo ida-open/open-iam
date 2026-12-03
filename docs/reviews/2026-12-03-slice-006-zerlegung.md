@@ -68,7 +68,8 @@ Jeder Vorschlag hat höchstens drei Liefer-Punkte. Der Wortlaut der Punkte folgt
   OpenBao → Vorschlag 134 Vault: Fremde Policies und Zurückschreiben; Liefer-Punkte: (1) fremde Policy; (2)
   Zurückschreiben; (3) Pflichtfall am Ziel.
 - **OpenBao: Namen ohne Groß-/Kleinschreibung; Rechtebegrenzung an OpenBao und Vault Enterprise nicht belegt** → Vault /
-  OpenBao → Vorschlag 135 OpenBao und Vault Enterprise; Liefer-Punkte: (1) Groß-/Kleinschreibung; (2) Rechtebegrenzung.
+  OpenBao → Vorschlag 135 OpenBao und Vault Enterprise; Liefer-Punkte: (1) Groß-/Kleinschreibung; (2) Rechtebegrenzung;
+  (3) Form N mit `deny` und Pflichtfall zur Eskalation am Ziel (N-I-2 aus `slice-098`, braucht eine Vault-Testinstanz).
 - **Active Directory: `pwdLastSet`; Seitengrenze der Testinstanz (`AD-E2E-005`); Microsoft AD nicht belegt** → Active
   Directory → Vorschlag 136 Active Directory; Liefer-Punkte: (1) `pwdLastSet`; (2) Seitengrenze; (3) Microsoft Active
   Directory.
