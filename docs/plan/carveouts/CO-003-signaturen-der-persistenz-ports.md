@@ -1,8 +1,8 @@
 # CO-003: Signaturen von RecordStore und TenantRegistry
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02. **Aufgelöst:** 2026-12-03.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -59,10 +59,10 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Fall je Form von `find` und `list`; die Aufrufer folgen.
-- [ ] `slice-052` liegt in `done/`.
-- [ ] `make gates` grün.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [x] Fall je Form von `find` und `list`; die Aufrufer folgen.
+- [x] `slice-052` liegt in `done/`.
+- [x] `make gates` grün.
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
 
 ## Geschichte
 
@@ -70,3 +70,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) und [`slice-040`](../planning/done/wave-010-durchstich/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-03 | Aufgelöst: `slice-052` führt ein `find` mit `RecordQuery.index?` und `TenantRegistry.list(tx, state?)`, die Worker fragen `ACTIVE` (je rot unter Mutation; Review und Verifikation) | [Verifikation von `slice-052`](../../reviews/2026-12-03-slice-052-verifikation.md) |
