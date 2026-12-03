@@ -142,6 +142,12 @@ belegen kann, belegen schon `SEC-20`, `SEC-22`, `SEC-24`, `SEC-61` und `GOV-E2E-
    wegen eines solchen Werts ein fremdes Konto übernimmt (Messgröße: ein Fall) oder die Freigabe vorhandene Werte prüfen
    soll.
 
+**Geschrieben:** Vorschlag 1 als Zeile in [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), Vorschlag 2 als
+[ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) (Proposed), Vorschlag 3
+als Zeile in [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md). A und B stehen in
+[ADR-0078](../../adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md) nur als offen,
+Entscheidung des Menschen.
+
 **Entscheidung des Menschen** (beide berühren das Lastenheft; Stand `Draft`, Änderung als eigene, reviewte Änderung):
 
 - **A, `THR-043`:** [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
