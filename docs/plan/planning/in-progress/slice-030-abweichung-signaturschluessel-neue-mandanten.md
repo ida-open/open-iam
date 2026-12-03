@@ -88,7 +88,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` — Register (`THR-090`), `SEC-111`, `SPEC-053`, `SPEC-096`, `SPEC-098` | update | Registerzeile und Pflichtfall der schrittweisen Umstellung; `SEC-111` steht dort, wo `SEC-82` steht |
 | `spec/architecture.md` — `ARC-055` | update | die Annahme je Mandant und der Port |
 | `docs/user/komposition.md` | update | Port bei der Konstruktion, `acceptsTenant`, Fehlerbild und Grenze bei Prozessen mit verschiedenen Werten |
-| `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`) |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Drift-Log: Träger des Codes und des Falls `SEC-111` (`wave-006-adapter`, Port in `wave-002-ports`); die TLS-Frage und `NS5-L-1` als „liest vor dem Bauen“ in `wave-006-adapter` |
+| `spec/specification.md` — `SEC-82` (f), `SPEC-480` Nr. 6 d) | update | `NS5-L-2` und `NS5-I-1`, je ein Satz (Tabelle unten) |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. Der Pflichtfall `SEC-111` läuft mit dem Code, den ein
 späterer Slice liefert; dieser Slice legt ihn fest. Das Lastenheft bleibt unverändert:
@@ -167,9 +168,14 @@ Ketten); Alternativen (A) bis (E), Fitness Function `SEC-111` und Re-Evaluierung
 [`ADR-0089`](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Form der
 Hinnahme, nur gelesen; keine gilt hier).
 
-**Mit Einordnung offen gelassen (nicht in §1):** `NS5-L-1`, `NS5-L-2` und `NS5-I-1` stehen im Bericht; keine Datei unter
-`docs/plan/planning/` außer diesem Slice nennt sie (mit `grep` geprüft), und `slice-028`, dem §1 sie zuschreibt, nennt
-keine `NS5-`-Kennung. Ihren Träger bestimmt der Planner. Die TLS-Frage steht in §1.
+**Weitere Punkte des Berichts** (`NS5-L-1`, `NS5-L-2`, `NS5-I-1`; §1 wies sie `slice-028` zu, der sie nicht nennt und in
+`done/` liegt; keiner ist ein Lastenheft-Bedarf), je genau ein Ausgang:
+
+| Punkt | Inhalt | Ausgang | Träger |
+|---|---|---|---|
+| NS5-L-2 | `SEC-82` (f) prüft von J allein die Annahme mit 3072 Bit, nicht die Abweisung mit 2048 Bit | Spec-Festlegung | `SEC-82` (f) in `spec/specification.md`: J mit 2048 und 3072 Bit; 2048 Bit `TOKEN_REJECTED` |
+| NS5-I-1 | Ohne Teilnahme scheitert ein ungültiger Wert nicht bei der Initialisierung, sondern an jedem Token | Spec-Festlegung | `SPEC-480` Nr. 6 d) nennt die Teilnahme als Voraussetzung der Prüfung nach Nr. 1 b); keine Schutzwirkung fehlt |
+| NS5-L-1 | „Ohne erfasste Abweichung“ in [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md) hat eine zweite Lesart | Roadmap-Halbsatz | Zeile `wave-006-adapter` („liest vor dem Bauen“); `SPEC-480` Nr. 6 d) legt die erste Lesart fest |
 
 ## 4. Trigger
 
