@@ -5790,8 +5790,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 7. **Ohne Adapter** führt ein Worker in `blf-process` (Paket `adapter.driving`) die fälligen Instanzen über
    `BackgroundWorkPort` aus (`PROCESS_STEP`, SPEC-486): je Instanz dieselbe Schrittausführung wie `advance` (Nr. 3).
    Die Instanz mit `nextRunAt` ist der persistente Auftrag und entsteht im Commit ihres Auslösers über
-   `ProcessStarter` (SPEC-440 Nr. 6 h)). Mit Adapter ist diese Arbeit ohne Wirkung. Alle Prozesse einer Installation,
-   die Instanzen anlegen oder ausführen, binden denselben Adapter oder keinen; das Framework vergleicht das nicht.
+   `ProcessStarter` (SPEC-440 Nr. 6 h)). Das Vormerken eines zählenden Ereignisses (SPEC-462 Nr. 6 a)) setzt in
+   derselben Transaktion `nextRunAt` der Instanz, die auf es wartet, auf `now`, sodass der Worker sie so schnell
+   ausführt, wie `wake` es mit Adapter erreicht (Nr. 4). Mit Adapter ist diese Arbeit ohne Wirkung. Alle Prozesse
+   einer Installation, die Instanzen anlegen oder ausführen, binden denselben Adapter oder keinen; das Framework
+   vergleicht das nicht.
 8. **Inhalt und Absicherung:** An die Engine gehen allein die Felder von `ProcessExecutionRef`, keine Attributwerte,
    Urheber oder Zugangsdaten. Die Verbindung folgt SPEC-267 (`workflow-engine`). Ist die Engine nicht erreichbar,
    warten die Instanzen (SPEC-428 Nr. 3 c)). Eine ungültige Angabe seiner Konfiguration weist der Adapter beim Erzeugen
@@ -18528,3 +18531,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Modulpaket und Group-ID-Paket getrennt benannt (SPEC-279 Nr. 2 f), SPEC-201) |
 | 2026-12-03 | Standard-Rolle in `assignments`: `MAPPING_VIOLATION` nur bei Nennung in der Positivliste, sonst zuerst `PRIVILEGE_EXCEEDED` (SPEC-220 Nr. 6 a)) |
 | 2026-12-03 | Anfangszustand von Neuberechnungsauftrag (`PENDING`), Prozessinstanz (`RUNNING`) und Freigabe (`REQUESTED`) |
+| 2026-12-03 | Ein vorgemerktes Ereignis macht die wartende Instanz auch ohne Prozess-Adapter sofort fällig (SPEC-454 Nr. 7) |
