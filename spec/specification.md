@@ -14499,17 +14499,11 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
 2. **Anlegen und Start:** Beide verlangen `recertification.manage`. Das Anlegen erzeugt die Kampagne in `DRAFT`.
    - a) Genau eine der Listen `roleIds`, `offerIds` und `identityIds` ist gesetzt und nicht leer, ihre Objekte
      existieren, `reviewers` nennt mindestens einen Principal ohne Doppelte, jeden mit einer zugeordneten, im Mandanten
-     vorhandenen Identität der Art `PERSON` (SPEC-346), also keinen ohne Zuordnung und keinen mit einer Dienstidentität,
-     `deadline` liegt in der Zukunft, `autoRevoke` ist ohne Angabe `false`; sonst `CAMPAIGN_INVALID`.
-   - c) Beim Anlegen erlaubt die Policy jedem Eintrag in `reviewers` `recertification.decide` ausdrücklich, sonst
-     `CAMPAIGN_INVALID` ohne Datensatz. Gefragt wird je Prüfendem mit `issuer`, `principalId`, seiner zugeordneten
-     Identität, ihren Rollen und Systemrollen, ohne `call` und ohne `principalType` (SPEC-382 Nr. 1 e)), mit der
-     Kampagne als vorgeschlagenem Datensatz `CAMPAIGN` und der vorgesehenen Benennung in `assumed`. Angaben des
-     Anlegenden zählen nicht; eine Erlaubnis, die einen Aufruf des Prüfenden braucht, trifft nicht zu, ein solches
-     Verbot gilt als zutreffend (SPEC-385 Nr. 3). Ohne `ALLOW` gilt die Ablehnung; `POLICY_UNAVAILABLE` und
-     `POLICY_LIMIT_EXCEEDED` weisen mit ihrem Code ab. Die Benennung allein erlaubt nichts, wenn keine Festlegung sie
-     nennt. Ein späterer Entzug lässt die Kampagne bestehen (Nr. 3); bei `autoRevoke` prüft die Zustimmung erneut
-     (Nr. 7 h)).
+     vorhandenen Identität (SPEC-346), also keinen ohne Zuordnung, `deadline` liegt in der Zukunft, `autoRevoke` ist
+     ohne Angabe `false`; sonst `CAMPAIGN_INVALID`. Ist die zugeordnete Identität eines Prüfenden eine Dienstidentität,
+     ist das `ACCESS_DENIED` und kein `CAMPAIGN_INVALID`, ohne Datensatz und auditiert; geprüft wird das nach den
+     übrigen Angaben dieses Buchstabens ([LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten): eine
+     Zugriffsverweigerungs-Fehlerkennung für die Kampagne mit einem Principal einer Dienstidentität als Prüfendem).
    - b) `START` (`deadline` weiter in der Zukunft) führt ohne `autoRevoke` von `DRAFT` nach `RUNNING`, mit `autoRevoke`
      von `DRAFT` nach `PENDING` (Nr. 7). Der Übergang nach `RUNNING` legt je Zuweisung des Umfangs, die bei diesem
      Übergang `SCHEDULED` oder `ACTIVE` ist, und je Zugriff des Umfangs, der dann besteht oder vorgemerkt ist, eine
@@ -14520,6 +14514,15 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
      `autoRevoke` gilt für die Positionen SPEC-386 Nr. 7 b), bei Zugriffen Nr. 4 für das Entfernen, bei der Vorlage für
      die Positionen, die dann entstünden, mit dem Anlegenden und dem Vorlegenden und bei der Zustimmung zusätzlich mit
      dem Zustimmenden (`OWN_ADVANTAGE_REJECTED`).
+   - c) Beim Anlegen erlaubt die Policy jedem Eintrag in `reviewers` `recertification.decide` ausdrücklich, sonst
+     `CAMPAIGN_INVALID` ohne Datensatz. Gefragt wird je Prüfendem mit `issuer`, `principalId`, seiner zugeordneten
+     Identität, ihren Rollen und Systemrollen, ohne `call` und ohne `principalType` (SPEC-382 Nr. 1 e)), mit der
+     Kampagne als vorgeschlagenem Datensatz `CAMPAIGN` und der vorgesehenen Benennung in `assumed`. Angaben des
+     Anlegenden zählen nicht; eine Erlaubnis, die einen Aufruf des Prüfenden braucht, trifft nicht zu, ein solches
+     Verbot gilt als zutreffend (SPEC-385 Nr. 3). Ohne `ALLOW` gilt die Ablehnung; `POLICY_UNAVAILABLE` und
+     `POLICY_LIMIT_EXCEEDED` weisen mit ihrem Code ab. Die Benennung allein erlaubt nichts, wenn keine Festlegung sie
+     nennt. Ein späterer Entzug lässt die Kampagne bestehen (Nr. 3); bei `autoRevoke` prüft die Zustimmung erneut
+     (Nr. 7 h)).
    - d) Kein Prüfender trifft den Anlegenden selbst (`SELF_APPOINTMENT_REJECTED`, SPEC-348 Nr. 10), geprüft nach a) und
      vor c).
 3. **Entscheidung:** `CONFIRM` oder `REVOKE` (`RecertificationPort.decide(campaignId, assignmentId, CONFIRM | REVOKE,
@@ -14996,7 +14999,8 @@ Technische Ausführung der gemeinsamen Regeln von
 
    - a) Abgewiesen und erfasst (`outcome` `REJECTED`, Fehlercode in `reasonCode`) werden `SOD_CONFLICT` an jedem
      Prüfpunkt, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `SELF_APPOINTMENT_REJECTED`,
-     `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED` einer Entscheidung, einer direkten Zuweisung oder eines Entzugs,
+     `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED` einer Entscheidung, einer direkten Zuweisung, eines Entzugs oder des
+     Anlegens einer Kampagne mit einer Dienstidentität als Prüfender (SPEC-312 Nr. 2 a)),
      `ROLE_CHANGE_PENDING`, `ACCESS_OFFER_CHANGE_PENDING`, `MANAGED_TYPE_WRITE_REJECTED` gegen eine Rolle oder ein
      Angebot, `ROLE_APPROVAL_REQUIRED` einer direkten Zuweisung, auch aus Regelkatalog oder Prozess (SPEC-309 Nr. 8
      c)), `ACCESS_OFFER_IN_USE` und `UNIQUENESS_VIOLATED` eines Vorschlags zu einem Angebot, `CAMPAIGN_INVALID` beim
@@ -15751,7 +15755,7 @@ Zustände, Audit, Ereignisse und Zielzustand.
 | IDN-E2E-012 | Zeitzone mit Zeitumstellung, Daten an beiden Umstellungstagen; Änderung der Zeitzone vor einer Initialisierung mit aktivem, gesperrtem und gelöschtem Mandanten, Fehler beim zweiten Mandanten und erneuter Start; unbekannte Zeitzone | Je Datum genau eine Wirkung zum ersten Zeitpunkt des Tages; je nicht gelöschtem Mandanten genau ein `LIFECYCLE_TIME_ZONE_CHANGE`, auch nach dem Wiederholen; `LIFECYCLE_CONFIGURATION_INVALID`, erfasste Zeitzone bleibt |
 | IDN-E2E-013 | Dienstidentität S mit Verantwortlicher V, deren Vorgesetzte W, Rolle mit `identityKinds = SERVICE` und einer Stufe `MANAGER`; ein anderer Principal beantragt, W stimmt zu | `EXECUTED`; Bericht nennt Art und Verantwortliche |
 | IDN-E2E-014 | Wegfall: V tritt aus; neue Zuweisung; V kehrt zurück; Neubenennung; je ein Fall V unter `SECURITY_HOLD`, `TEMPORARY_ABSENCE` und mit fälligem Austritt, V gelöscht; V unter `SECURITY_HOLD` bzw. `TEMPORARY_ABSENCE` und danach Austritt; V kehrt zurück und benennt W und danach sich selbst, entfernt ebenso über eine zwischenzeitliche Benennung durch eine andere Person | S bleibt aktiv mit Zuweisungen; Wegfall als Ereignis und Eintrag abrufbar; `IDENTITY_NOT_ASSIGNABLE` bis zur Neubenennung bzw. Rückkehr aus Sperre oder Abwesenheit; nach Austritt erst mit Neubenennung; V bleibt als Verantwortliche eingetragen; beim Austritt nach Sperre oder Abwesenheit ein zweiter Wegfall als Ereignis; die Selbstbenennung von V nach W ist `SELF_APPOINTMENT_REJECTED`, erst eine unbeteiligte Person setzt V wieder ein |
-| IDN-E2E-015 | Principal mit Dienstidentität und allen Erlaubnissen: Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben, Rückführung freigeben, angehaltenen Lauf und Quellenkonfiguration freigeben, Ausnahme genehmigen, Sperre aufheben, Beziehung bestätigen, Kampagne mit ihm als Prüfendem anlegen; V (verantwortlich und Security Officer) bei einer Anfrage von und für S, Ausnahme für S, Änderung einer von S getragenen Rolle, Konto für S, Rezertifizierung einer Zuweisung von S, auch eskaliert als Security Officer; Principal von S setzt die Vorgesetzte von V | Der Principal mit Dienstidentität erhält `ACCESS_DENIED` (bei der Kampagne `CAMPAIGN_INVALID`), V `FOUR_EYES_VIOLATION`; jede Anfrage auditiert, keine Änderung; die abgewiesene Anlage ist `RECERTIFICATION_CHANGE` mit `REJECTED`, `reasonCode` `CAMPAIGN_INVALID` und `objectRef.kind` `RECERTIFICATION_CAMPAIGN` |
+| IDN-E2E-015 | Principal mit Dienstidentität und allen Erlaubnissen: Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben, Rückführung freigeben, angehaltenen Lauf und Quellenkonfiguration freigeben, Ausnahme genehmigen, Sperre aufheben, Beziehung bestätigen, Kampagne mit ihm als Prüfendem anlegen; V (verantwortlich und Security Officer) bei einer Anfrage von und für S, Ausnahme für S, Änderung einer von S getragenen Rolle, Konto für S, Rezertifizierung einer Zuweisung von S, auch eskaliert als Security Officer; Principal von S setzt die Vorgesetzte von V | Der Principal mit Dienstidentität erhält `ACCESS_DENIED`, auch bei der Kampagne (SPEC-312 Nr. 2 a)), V `FOUR_EYES_VIOLATION`; jede Anfrage auditiert, keine Änderung; die abgewiesene Anlage ist `RECERTIFICATION_CHANGE` mit `REJECTED`, `reasonCode` `ACCESS_DENIED` und `objectRef.kind` `RECERTIFICATION_CAMPAIGN` |
 | IDN-E2E-016 | Art: Dienstidentität beantragt oder zugewiesen auf eine Rolle mit Default, auch aus dem Regelkatalog; Art ändern; Dienstidentität ohne, mit Dienstidentität, nicht aktiver oder fremder Verantwortlicher anlegen; beurlauben | `IDENTITY_KIND_NOT_ALLOWED`, `SCHEMA_VALIDATION_FAILED`, `RESPONSIBLE_INVALID`, `LIFECYCLE_TRANSITION_INVALID`; nichts geändert |
 | IDN-E2E-017 | Zwei Mandanten mit Einheiten, Vorgesetzten und Dienstidentitäten, Zugriff über die Grenze; Sperre von A über fällige Daten; Sicherung, in der ausgetretene Identitäten Wiedereintrittsdaten, eine `PLANNED`-Identität ein Eintrittsdatum, eine beurlaubte ein Rückkehrdatum und eine ein Austrittsdatum haben; danach ein Wiedereintrittsdatum entfernt, eine Einheit gelöscht, eine Beziehung bestätigt; Restore, Uhr über die Tage; in der Frist ein Datum entfernen und ein manuelles `DEACTIVATE`; Uhr auf den Ablauf der Frist; derselbe Aufbau mit Restore ohne `RestoreNotice` | Wie nicht vorhanden; Fälligkeiten ruhen und werden nachgeholt; nach dem Restore läuft der Austritt sofort, aktivierende und löschende Übergänge erst nach der Frist in der Reihenfolge der Fälligkeit; die Identität mit entferntem Datum ist zu keinem Zeitpunkt reaktiviert; die Einheit ist wieder gelöscht, Untereinheiten sind Wurzeln; die bestätigte Beziehung ruht wieder; ohne `RestoreNotice` laufen fällige aktivierende und löschende Übergänge ohne Aufschub |
 
@@ -19564,3 +19568,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Bedrohung `THR-082` im Register: Prozesse einer Installation mit verschiedenen Brokern, die Pflicht gleicher Broker besteht, das Framework vergleicht sie nicht, kein Fall fährt den Betrieb mit zwei Brokern (SPEC-429 Nr. 1, SPEC-298 Nr. 3, THR-082) |
 | 2026-12-03 | Unbestimmte Werte über die Schnittstelle: Seiten der Liste (Ordnung, `cursor`, `nextCursor`, `limit`, nichts Unlesbares im Cursor), Vorschau ohne Vermerk ist `UNDETERMINED_CONFIRMATION_INVALID`, eine Bestätigung ohne `previewDigest` ist `UNDETERMINED_VALUE_CHANGED`, die Antwort der Vorschau trägt `Cache-Control: no-store`; Bedrohung `THR-083`, Fälle `SEC-102` und `E2E-054` (SPEC-403 Nr. 2, Nr. 3, Nr. 4, SPEC-405, SPEC-129, THR-083, SEC-102, E2E-054) |
 | 2026-12-03 | Drift und Entscheidung über Aufträge: `DRIFT_DETECTED` auch bei `REPORT_ONLY` (ohne `drift`, mit der Abbildung als `objectRef`), Handelnder und Transaktion der Drift-Ereignisse, Lesefehler der Drift-Prüfung, Grenze der Meldung fremder Zielobjekte, Zustandswechsel und `PROVISIONING_DECISION` in einer Transaktion, überholter Auftrag und verfehlte Bedingung bei der Sammel-Wiederaufnahme (SPEC-119 Nr. 3, SPEC-123 g), SPEC-138 Nr. 6, SPEC-450 Nr. 8, SPEC-483 Nr. 6 f), `PROV-E2E-003`, `PROV-E2E-006`, `PROV-E2E-007`, `PROV-E2E-016`, `SF-E2E-016`) |
+| 2026-12-03 | Rezertifizierung: Ein Prüfender mit einer Dienstidentität ist `ACCESS_DENIED`, nicht `CAMPAIGN_INVALID`, gleich [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) (SPEC-312 Nr. 2 a), SPEC-314 Nr. 4 a), `IDN-E2E-015`); Buchstaben von SPEC-312 Nr. 2 in der Reihenfolge a) bis d) |

@@ -2339,7 +2339,7 @@ flowchart TD
     LSC["ARC-060 Zeitsteuerung"] -->|"fälliger Übergang, Auslöser System"| LCY["ARC-059 Lebenszyklus der Identität"]
     CMD["ARC-007 Driving Adapter: Befehl eines Principals"] --> LCY
     RUN["ARC-093 Lauf einer führenden Quelle"] -->|"Daten, Austritt"| LCY
-    LCY -->|"Verträge in derselben Transaktion"| PART["ARC-076, ARC-077, ARC-091, ARC-092"]
+    LCY -->|"Verträge in derselben Transaktion"| PART["ARC-076, ARC-077, ARC-091, ARC-092, ARC-109, ARC-111"]
     LCY -->|"Zustand und Grund"| PROV["ARC-005 Provisioning-Komponente: Sollzustand aus Zustand und Grund"]
     LCY -->|"Datensatz, Audit, Outbox in einer Transaktion"| D[("ARC-013 Persistenz")]
     PROV -->|"Aufträge je Ziel in derselben Transaktion; ältere Aufträge des Paars sind überholt; nach DELETED anlegend"| D
@@ -2718,9 +2718,10 @@ sequenceDiagram
 ```
 
 Das Anlegen verlangt `recertification.manage` und erzeugt die Kampagne in `DRAFT`. Geprüft werden zuerst die Eingaben
-(`CAMPAIGN_INVALID`), danach, dass kein Prüfender der Anlegende selbst ist (`SELF_APPOINTMENT_REJECTED`), und zuletzt,
-dass die Policy jedem Prüfenden `recertification.decide` ausdrücklich erlaubt (`CAMPAIGN_INVALID` ohne Datensatz);
-eine abgewiesene Anlage ist auditiert ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 a), c) und d),
+(`CAMPAIGN_INVALID`, bei einem Prüfenden mit einer Dienstidentität `ACCESS_DENIED`), danach, dass kein Prüfender der
+Anlegende selbst ist (`SELF_APPOINTMENT_REJECTED`), und zuletzt, dass die Policy jedem Prüfenden
+`recertification.decide` ausdrücklich erlaubt (`CAMPAIGN_INVALID` ohne Datensatz); eine abgewiesene Anlage ist
+auditiert ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 2 a), c) und d),
 [SPEC-314](specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) Nr. 4 a)). Der
 Start ohne `autoRevoke` führt von `DRAFT` nach `RUNNING` und legt je Zuweisung des Umfangs, die dann `SCHEDULED` oder
 `ACTIVE` ist, und je Zugriff des Umfangs, der dann besteht oder vorgemerkt ist, eine Position `OPEN` an; ohne Position

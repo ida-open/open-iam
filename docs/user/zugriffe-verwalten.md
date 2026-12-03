@@ -519,7 +519,7 @@ abhängt. Leitet das Modell das Entscheiden aus der Benennung ab, zählt die vor
 `RECERTIFICATION_CHANGE`.
 
 **Wenn es scheitert:** `CAMPAIGN_INVALID` (Umfang, keine Prüfenden, Prüfender ohne Erlaubnis, Frist nicht in der
-Zukunft), `CAMPAIGN_STATE_INVALID`.
+Zukunft), `CAMPAIGN_STATE_INVALID`; `ACCESS_DENIED`, wenn ein Prüfender eine Dienstidentität ist.
 
 **Grenzen:** Keine wiederkehrenden Kampagnen, keine Erinnerungen, keine Rezertifizierung von Rollendefinitionen oder
 nicht verwalteten Konten. Wiederholen Sie eine Prüfung mit einer neuen Kampagne. Der automatische Entzug kann
