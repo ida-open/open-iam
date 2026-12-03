@@ -1375,7 +1375,7 @@ eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framewo
 | Code | Bedeutung |
 |---|---|
 | `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen |
-| `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte; bei PostgreSQL auch eine Mitgliedschaft, die ein anderer vergeben hat und die deshalb bestehen bleibt |
+| `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte; bei PostgreSQL auch eine Mitgliedschaft, die ein anderer vergeben hat und die deshalb bestehen bleibt; bei Kubernetes und Vault auch ein Versuch, den der Eskalationsschutz des Ziels verweigert, denn die Antwort unterscheidet beide nicht |
 | `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht; bei Active Directory auch ein Konto ohne Zeitpunkt des Passworts, das aktiviert werden soll |
 | `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel; bei Keycloak auch: Die Rolle ist vorhanden, aber für die technische Identität nicht zuweisbar oder ihr Client nicht sichtbar |
 | `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze, auch bei einem Service-Account mit Verwaltungsrechten (nur verwerfen) |

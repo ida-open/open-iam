@@ -102,20 +102,21 @@ und nennt die Erprobung als Voraussetzung.
 | PostgreSQL: gleichzeitige Änderung (`23505`, `XX000`) | Festlegung mit Testfall | `SPEC-149`, `JDBC-E2E-017` |
 | PostgreSQL: `2BP01` beim Löschen und beim Entziehen | Festlegung mit Testfall | `SPEC-149`, `SPEC-148` Nr. 10, `JDBC-E2E-018` |
 | SCIM: keine Zeile für eine fehlende Gruppe | Festlegung mit Testfall | `SPEC-143`, `SCIM-E2E-011` |
-| SCIM: Dienst nimmt nicht vorhandene Mitglieder an, führt gelöschte weiter | Festlegung mit Testfall; der Rest hingenommen | `SPEC-142` Nr. 2, `SCIM-E2E-011`; Vorschlag ADR-0080 |
+| SCIM: Dienst nimmt nicht vorhandene Mitglieder an, führt gelöschte weiter | Festlegung mit Testfall; der Rest hingenommen | `SPEC-142` Nr. 2, `SCIM-E2E-011`; [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) |
 | SCIM: Dienst behält beim Ersetzen ein entferntes Attribut | Festlegung mit Testfall | `SPEC-143`, `SCIM-E2E-006` |
 | AWS IAM: Codes für ungültige Zugangsdaten | Festlegung mit Testfall | `SPEC-146`, `CLOUD-E2E-008` |
 | AWS Identity Center: Codes für ungültige Zugangsdaten | weiter offen, Träger Roadmap `wave-006-adapter` | Voraussetzung: Erprobung der Codes |
 | AWS: Proxy prüft das Token nur bei der Anmeldung am STS | Festlegung mit Testfall | `SPEC-205`, `CLOUD-E2E-015` |
 | AWS: Emulation führt nach Neuanlage die alte Kennung unter dem Namen | Festlegung mit Testfall | `SPEC-206` Nr. 6, `CLOUD-E2E-020` |
 | AWS: doppelte Zuordnungen, nie angelegte Berechtigungssätze | Festlegung mit Testfall | `SPEC-206` Nr. 6, `CLOUD-E2E-002`, `CLOUD-E2E-007` |
-| AWS: ersetzte Rolle oder Policy behält ARN bzw. Namen | hingenommen | `SPEC-146` Nr. 1; Vorschlag ADR-0080 |
+| AWS: ersetzte Rolle oder Policy behält ARN bzw. Namen | hingenommen | `SPEC-146` Nr. 1; [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) |
 | AWS: Eindeutigkeit der Gruppennamen, Groß-/Kleinschreibung der Benutzernamen | ohne Folge, nicht belegt | s. u. |
-| Cloud: Eskalationsschutz und fehlendes Recht | Festlegung mit Testfall; hingenommen | `SPEC-146` Nr. 2, `SPEC-147`, `CLOUD-E2E-006`; ADR-0080 |
+| Cloud: Eskalationsschutz und fehlendes Recht | Festlegung mit Testfall; hingenommen | `SPEC-146` Nr. 2, `SPEC-147`, `CLOUD-E2E-006`; [ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) |
 | Cloud: fehlender Namespace sieht clusterweit wie „keine Bindungen“ aus | weiter offen, Träger Roadmap `wave-006-adapter` | Voraussetzung: Erprobung des Anlegens |
 
-Der Ausgang „hingenommen“ gilt erst mit der Annahme von ADR-0080 (`Proposed`) durch den Operator; bis dahin steht die
-Spezifikation der ADR voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
+Der Ausgang „hingenommen“ gilt erst mit der Annahme von
+[ADR-0080](../../adr/0080-hingenommene-grenzen-der-fehlerklassen-der-ziele.md) (`Proposed`) durch den Operator; bis
+dahin steht die Spezifikation der ADR voraus, und die erste DoD-Zeile ist nicht abgeschlossen.
 
 **Ohne Folge, nicht belegt (akzeptiertes Negativ):** Ob Gruppennamen im Identity Store eindeutig sind und Benutzernamen
 die Groß-/Kleinschreibung unterscheiden, belegt keine Probe unter `belege/0024/`; die

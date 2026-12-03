@@ -297,6 +297,9 @@ von `User` begrenzen. Keine Bulk-Operation, kein Schreibrecht auf Schema oder Ko
 - **Nicht begrenzt:** Mit Änderungsrecht auf Benutzer kann die Identität auch Attribute schreiben, die die Abbildung
   nicht nennt. Prüfen Sie, ob Ihr Dienst aus solchen Attributen Rechte ableitet. Kennt der Dienst keine Rechte,
   begrenzt er nichts; schützen Sie das Token entsprechend.
+- **Bleibt stehen:** Löschen Sie einen Benutzer im Dienst, kann seine `id` Mitglied der Gruppen bleiben; das Framework
+  entfernt keine `id`, die es nicht als Zuordnung führt. Prüfen Sie, ob Ihr Dienst die `id` eines gelöschten Benutzers
+  erneut vergibt; dann erbt ein neuer Benutzer die Mitgliedschaft.
 
 ### LDAP (`ldap`)
 
@@ -406,7 +409,8 @@ Policy-ARN) und die benannten Benutzer, Gruppen und Rollen. Kein Löschen von Be
 selbst.
 
 Was AWS davon durchsetzt, sagt das Framework nicht zu. Prüfen Sie es in Ihrem Konto und behandeln Sie die Identität wie
-einen Administrator des Kontos.
+einen Administrator des Kontos. Ersetzen Sie eine Rolle oder Policy der Positivliste durch eine gleichnamige, gilt die
+Zuordnung für die neue, auch mit anderem Inhalt; das Framework liest den Inhalt einer Definition nicht.
 
 ### AWS IAM Identity Center (`aws-identity-center`)
 
