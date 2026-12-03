@@ -31,7 +31,7 @@ import java.util.UUID
 class FehlerwegeKontoTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
     private val delayedWorker = ProvisioningWorker(
-        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, random = NO_JITTER),
+        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, audit, random = NO_JITTER),
         { listOf(tenant) },
     )
 
@@ -96,7 +96,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     /** Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag zählt, das Log trägt Auftrag, Mandant und Ausnahme. */
     private fun verifiedFailsWith(failure: RuntimeException) {
         val logger = RecordingLogger()
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, random = NO_JITTER, log = logger), { listOf(tenant) })
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, random = NO_JITTER, log = logger), { listOf(tenant) })
         assign()
         objects.failNextInsert = failure
 

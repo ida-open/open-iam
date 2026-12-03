@@ -181,6 +181,12 @@ data class ProvisioningResult(
 interface ProvisioningTarget {
     val targetType: String
 
+    /**
+     * Gleichheit zweier Zuordnungen nach den Vergleichsregeln des Ziels (SPEC-138 Nr. 7, SPEC-452 Nr. 2 e)); ein Ziel ohne
+     * eigene Regel vergleicht Art, Name und `qualifier` genau wie [TargetGrant].
+     */
+    fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
+
     fun readState(target: TargetRef, obj: TargetObject): TargetState
 
     fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult

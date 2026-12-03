@@ -44,7 +44,8 @@ abstract class ProvisioningFixture {
     protected val records = MemoryRecordStore()
     protected val relations = MemoryRelationStore()
     protected val objects = MemoryObjectStore()
-    protected val uow = MemoryUnitOfWork(listOf(records, relations, objects))
+    protected val audit = RecordingAuditWriter()
+    protected val uow = MemoryUnitOfWork(listOf(records, relations, objects, audit))
     protected val target = FakeTarget { clock.now }
     protected val role = UUID.fromString("00000000-0000-0000-0000-00000000000a")
     protected val identity = UUID.fromString("00000000-0000-0000-0000-000000000001")
@@ -65,8 +66,8 @@ abstract class ProvisioningFixture {
         TargetTimeouts(),
     )
     protected val directory = FakeDirectory()
-    protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock)
-    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, random = NO_JITTER)
+    protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock, audit)
+    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, random = NO_JITTER)
     protected val worker = ProvisioningWorker(processor, { listOf(tenant) })
     protected val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
     protected var assignment: RelationInstance? = null

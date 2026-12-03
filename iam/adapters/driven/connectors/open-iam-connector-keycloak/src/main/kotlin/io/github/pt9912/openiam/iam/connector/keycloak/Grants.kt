@@ -147,6 +147,9 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             else -> false
         }
 
+        /** Gleich sind zwei Zuordnungen bei gleicher Art und gleichem Client; der Name gilt bei Rollen ohne Groß-/Kleinschreibung, bei Gruppen als Pfad. */
+        fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = key(a) == key(b)
+
         private fun key(grant: TargetGrant): Triple<String, String?, String> =
             Triple(grant.kind, grant.qualifier, if (grant.kind == KeycloakTarget.GROUP) grant.name else grant.name.lowercase())
 

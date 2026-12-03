@@ -13,7 +13,7 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
  * `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` allein `DISABLED` oder, wenn die
  * Abbildung Löschen zulässt, `DELETED`. Ein Aktivieren und eine neue Zuordnung enthält sie nie (Nr. 11 e)). Sie nennt
  * jedes Feld einzeln; ein Feld, das `TargetObject` dazubekommt, fehlt in ihr, bis diese Stelle es zulässt.
- * Kopplung: Zuordnungen vergleicht sie nach Gleichheit von `TargetGrant`, wie die Prüfung der Positivliste im Aufrufer.
+ * Grenze: Zuordnungen vergleicht sie nach Gleichheit von `TargetGrant`, nicht nach den Vergleichsregeln des Ziels.
  */
 internal object Revocations {
     fun goal(desired: TargetObject, observed: ObservedObject, mapping: TargetMapping): TargetObject = TargetObject(

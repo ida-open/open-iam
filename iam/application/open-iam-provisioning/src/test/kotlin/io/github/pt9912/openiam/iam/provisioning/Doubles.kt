@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -146,6 +148,29 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     }
 }
 
+/** Audit-Schreiber, der die angefügten Ereignisse in der Reihenfolge des Anfügens hält; ein zurückgerollter Anfügevorgang verschwindet mit der Transaktion. */
+class RecordingAuditWriter : AuditWriter, Snapshottable {
+    var events = listOf<AuditEventDraft>()
+        private set
+
+    /** Jeder `append` scheitert mit dieser Ausnahme, bis sie `null` ist. */
+    var failAppends: RuntimeException? = null
+
+    override fun snapshot(): () -> Unit {
+        val copy = events
+        return { events = copy }
+    }
+
+    override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+        failAppends?.let { throw it }
+        check(scope == tx.scope) { "Kette eines anderen Mandanten" }
+        this.events = this.events + events
+    }
+
+    /** Die Ereignisse der Aktion [action]. */
+    fun of(action: String) = events.filter { it.action == action }
+}
+
 /** Logger, der die Meldungen und Ausnahmen festhält. */
 class RecordingLogger : System.Logger {
     data class Entry(val level: System.Logger.Level, val message: String, val thrown: Throwable?)
@@ -276,6 +301,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     }
 
     override val targetType = "fake"
+
+    /** Das Ziel vergleicht Rollennamen ohne Groß-/Kleinschreibung (die Vergleichsregeln des Ziels, SPEC-138 Nr. 7). */
+    var grantsIgnoreCase = false
+
+    override fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean =
+        if (grantsIgnoreCase) a.kind == b.kind && a.qualifier == b.qualifier && a.name.equals(b.name, ignoreCase = true) else a == b
     val users = mutableMapOf<String, User>()
     val applied = mutableListOf<TargetObject>()
 
@@ -353,6 +384,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
+    /** Läuft zu Beginn jedes `readState`. */
+    var onRead: () -> Unit = {}
+
     /** Läuft nach jedem schreibenden Aufruf mit Wirkung. */
     var afterWrite: () -> Unit = {}
 
@@ -371,6 +405,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         calls += "read"
         refs += target
+        onRead()
         settle()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = unavailableRetryAfter))
         if (hideNextRead) {

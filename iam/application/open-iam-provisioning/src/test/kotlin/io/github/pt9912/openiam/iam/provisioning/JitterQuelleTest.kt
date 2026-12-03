@@ -30,7 +30,7 @@ class JitterQuelleTest : ProvisioningFixture() {
     private val admin = TargetGrant("REALM_ROLE", "admin")
 
     private fun workerOn(source: FixedRandom, bound: ProvisioningTargetBinding = binding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, random = source), { listOf(tenant) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, random = source), { listOf(tenant) })
 
     /** Der Übergang hat genau einmal aus [source] gezogen und die Frist des unteren Rands gesetzt. */
     private fun assertWaitFrom(source: FixedRandom, since: Instant, state: OrderState) {
@@ -81,7 +81,7 @@ class JitterQuelleTest : ProvisioningFixture() {
     fun `ein überholter Auftrag im Sichtbarkeitsfenster wartet mit der Frist aus der Quelle des Prozessors`() {
         managed()
         target.visibilityDelay = Duration.ofSeconds(60)
-        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock)
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock, audit)
         val tenantScope = TransactionScope.Tenant(tenant)
         uow.execute(tenantScope) { tx ->
             val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)

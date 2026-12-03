@@ -107,7 +107,7 @@ class Basiskomposition(
     private val stands = RuleStands(catalog)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targets, clock)
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targets, clock, audit)
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(objectStore, relations, records, outbox, audit, assignmentParticipant ?: desiredState, clock)
@@ -149,7 +149,7 @@ class Basiskomposition(
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
-    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, objectStore, relations, targets, clock)
+    val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, objectStore, relations, targets, clock, audit)
 
     /** Worker der Provisionierungsaufträge für die genannten Mandanten. */
     fun provisioningWorker(tenants: () -> List<TenantId>) = ProvisioningWorker(provisioningWork, tenants)

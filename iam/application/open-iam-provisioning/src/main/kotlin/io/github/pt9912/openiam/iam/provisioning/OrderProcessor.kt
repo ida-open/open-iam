@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -23,11 +24,13 @@ import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningWorkPort
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
+import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.api.WorkResult
 import io.github.pt9912.openiam.iam.api.WriteDecision
+import java.util.UUID
 import kotlin.random.Random
 
 /**
@@ -40,7 +43,9 @@ import kotlin.random.Random
  * `runDue` bearbeitet höchstens [groupSize] Aufträge (SPEC-531 Nr. 1); vor jedem schreibenden Aufruf gilt die Lease noch
  * mindestens das Schreibbudget aus den Zeitgrenzen der Bindung und wird verlängert (SPEC-119 Nr. 3). Mit `VERIFIED`
  * schreibt der Übergang in derselben Transaktion das Objekt `account` (SPEC-253 Nr. 10 c)); die externe Kennung für den
- * nächsten Versuch liest der Auftrag aus ihm. Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein
+ * nächsten Versuch liest der Auftrag aus ihm. Jeder Ausgang eines Auftrags steht in derselben Transaktion als Ereignis in der
+ * Kette des Mandanten ([OrderWriter]). `Verification.assignments` führt allein gelesene Zuordnungen der Positivliste; ob eine
+ * dazugehört, entscheidet `ProvisioningTarget.sameGrant`, auch für die Prüfung vor dem Aufruf. Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein
  * Kennzeichen dem gespeicherten Nachweis der Anlage gleicht (SPEC-365 Nr. 2 b)); sonst endet der Auftrag mit
  * `SCOPE_VIOLATION`. Bei einem Ziel mit Sichtbarkeitsfenster liest ein Auftrag mit gesendetem schreibendem Aufruf bis zum
  * Ende des Fensters nur und ruft nicht erneut (SPEC-138 Nr. 5).
@@ -52,11 +57,14 @@ class OrderProcessor(
     relations: RelationStore,
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
+    audit: AuditWriter,
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
+    ids: () -> UUID = UUID::randomUUID,
 ) : ProvisioningWorkPort {
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
+    private val orders = OrderWriter(records, audit, clock, ids)
     private val accounts = Accounts(objects, relations, records, clock)
 
     init {
@@ -104,7 +112,7 @@ class OrderProcessor(
         log.log(System.Logger.Level.WARNING, "Auftrag ${order.orderId} im Mandanten ${order.tenantId.value}: Ziel ${order.targetId} ist nicht gebunden")
         val next = OrderStateMachine.readFailed(order, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random)
         try {
-            unitOfWork.execute(TransactionScope.Tenant(order.tenantId)) { tx -> DesiredStateRecorder.write(tx, order.tenantId, order, next, records) }
+            unitOfWork.execute(TransactionScope.Tenant(order.tenantId)) { tx -> orders.write(tx, order.tenantId, order, next) }
         } catch (failure: TransactionFailed) {
             return
         }
@@ -122,12 +130,12 @@ class OrderProcessor(
             ?.let(ProvisioningRecords::pair)
             ?: error("Auftrag ohne Paar")
         if (pair.desiredVersion > order.desiredVersion && !order.outcomeUnknown && order.state != OrderState.RECONCILING) {
-            DesiredStateRecorder.write(tx, tenantId, order, OrderStateMachine.discard(order), records)
+            orders.write(tx, tenantId, order, OrderStateMachine.discard(order))
             return@execute null
         }
         if (earlierOpen(tx, order)) return@execute null
         val next = OrderStateMachine.claim(order, now)
-        if (!DesiredStateRecorder.write(tx, tenantId, order, next, records)) return@execute null
+        if (!orders.write(tx, tenantId, order, next)) return@execute null
         if (next.state == OrderState.QUARANTINED) {
             null
         } else {
@@ -173,7 +181,7 @@ class OrderProcessor(
 
         /** Entscheidet nach dem Lesen, ob der Auftrag verifiziert, wartet, abgewiesen wird oder `apply` ruft. */
         private fun plan(match: ObservedObject?) {
-            val forbidden = current.desired.assignments.orEmpty().filter { it !in ref.mapping.positiveList }
+            val forbidden = current.desired.assignments.orEmpty().filter { !inPositiveList(it) }
             val blocked = blockedReason(forbidden)
             if (blocked == null) {
                 if (match != null && match.differences.isEmpty()) return finish { verified(it, match) }
@@ -328,8 +336,11 @@ class OrderProcessor(
         private fun verified(order: ProvisioningOrder, match: ObservedObject?) =
             OrderStateMachine.verified(
                 order,
-                Verification(clock.now(), match?.externalId, match?.assignments.orEmpty(), match?.state),
+                Verification(clock.now(), match?.externalId, match?.assignments.orEmpty().filter(::inPositiveList), match?.state),
             )
+
+        /** Die Zuordnung gehört zur Positivliste der Abbildung nach den Vergleichsregeln des Ziels (SPEC-452 Nr. 2 e)). */
+        private fun inPositiveList(grant: TargetGrant): Boolean = ref.mapping.positiveList.any { binding.target.sameGrant(it, grant) }
 
         private fun read(obj: TargetObject): TargetState = try {
             binding.target.readState(ref, obj.copy(externalId = obj.externalId ?: known, creation = creations))
@@ -418,9 +429,9 @@ class OrderProcessor(
             if (lost) return false
             val written = try {
                 unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
-                    val stored = DesiredStateRecorder.write(tx, next.tenantId, current, next, records)
-                    if (stored && next.state == OrderState.VERIFIED) accounts.verified(tx, next)
-                    stored
+                    orders.write(tx, next.tenantId, current, next) {
+                        if (next.state == OrderState.VERIFIED) accounts.verified(tx, next)
+                    }
                 }
             } catch (failure: TransactionFailed) {
                 false

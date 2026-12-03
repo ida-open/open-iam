@@ -1,0 +1,265 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.EntitlementGrants
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.util.UUID
+
+/**
+ * Jeder Ausgang eines Auftrags steht in derselben Transaktion als genau ein Ereignis in der Kette des Mandanten, und der
+ * Nachweis eines Auftrags führt allein Zuordnungen der Positivliste (LH-FA-05 c)): Die Fälle vergleichen das ganze Ereignis
+ * mit dem erwarteten, bis auf die Kennung des Ereignisses.
+ */
+class AuditTest : ProvisioningFixture() {
+    private val noId = UUID(0, 0)
+    private val provisioningActor = Actor("system", "provisioning-worker")
+
+    private fun events() = audit.events.map { it.copy(auditId = noId) }
+
+    private fun expected(order: ProvisioningOrder, action: String, outcome: String, reasonCode: String?, correlationId: String = order.correlationId) =
+        AuditEventDraft(
+            tenant, noId, provisioningActor, action, ObjectRef("PROVISIONING_ORDER", null, order.orderId.toString(), null), clock.now, correlationId, outcome, reasonCode,
+        )
+
+    private fun result(order: ProvisioningOrder, outcome: String, reasonCode: String?) = expected(order, "PROVISIONING_RESULT", outcome, reasonCode)
+
+    @Test
+    fun `VERIFIED schreibt je Auftrag ein Ereignis, das Entziehen ebenso`() {
+        assign()
+        worker.runOnce()
+        assertEquals(listOf(result(orders().single(), "VERIFIED", null)), events())
+
+        end()
+        worker.runOnce()
+
+        val all = orders()
+        assertEquals(listOf(result(all[0], "VERIFIED", null), result(all[1], "VERIFIED", null)), events())
+        assertEquals(2, audit.events.map { it.auditId }.toSet().size, "je Ereignis eine eigene Kennung")
+    }
+
+    @Test
+    fun `ein Auftrag ohne Ausgang schreibt kein Ereignis`() {
+        target.unavailable = true
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertTrue(audit.events.isEmpty())
+    }
+
+    @Test
+    fun `eine Zuordnung außerhalb der Positivliste endet als PERMANENT_FAILURE mit dem reasonCode, ohne lastErrorCode`() {
+        val outside = binding.copy(
+            mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin"))))),
+        )
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock, audit)
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, random = NO_JITTER), { listOf(tenant) })
+
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+        own.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+        assertEquals(listOf(result(order, "PERMANENT_FAILURE", OrderStateMachine.PRIVILEGE_EXCEEDED)), events())
+    }
+
+    @Test
+    fun `erschöpfte Wiederholungen enden als QUARANTINED, ein zurückgerollter Übergang nach VERIFIED schreibt nichts`() {
+        assign()
+        objects.failInserts = IllegalStateException("Konto nicht schreibbar")
+
+        repeat(ProvisioningLimits.MAX_READ_RETRIES) {
+            worker.runOnce()
+            assertEquals(OrderState.RETRYABLE, orders().single().state)
+            assertTrue(audit.events.isEmpty(), "der Versuch mit zurückgerolltem VERIFIED hinterlässt kein Ereignis")
+            clock.advance(Duration.ofSeconds(300))
+        }
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(listOf(result(order, "QUARANTINED", OrderStateMachine.RETRIES_EXHAUSTED)), events())
+    }
+
+    @Test
+    fun `ein Ziel, das annimmt und nicht wirkt, endet nach den Versuchen als QUARANTINED mit VERIFICATION_MISMATCH`() {
+        target.acceptWithoutEffect = true
+        assign()
+
+        var rounds = 0
+        while (orders().single().state != OrderState.QUARANTINED) {
+            check(++rounds <= 2 * ProvisioningLimits.MAX_ATTEMPTS) { "der Auftrag endet nicht: ${orders().single()}" }
+            worker.runOnce()
+            assertTrue(audit.events.size <= 1)
+        }
+
+        assertEquals(listOf(result(orders().single(), "QUARANTINED", OrderStateMachine.VERIFICATION_MISMATCH)), events())
+    }
+
+    @Test
+    fun `zwei Treffer im Ziel enden als QUARANTINED mit MATCH_AMBIGUOUS`() {
+        target.duplicateMatchAfterApply = true
+        assign()
+
+        worker.runOnce()
+        assertTrue(audit.events.isEmpty())
+        worker.runOnce()
+
+        assertEquals(listOf(result(orders().single(), "QUARANTINED", OrderStateMachine.MATCH_AMBIGUOUS)), events())
+    }
+
+    @Test
+    fun `das Verwerfen in der Transaktion der Änderung trägt den Handelnden der Provisionierung, nicht den der Änderung`() {
+        assign()
+        val first = orders().single()
+        val principal = Actor("https://idp.example", "admin-1")
+        val change = AuditEventDraft(
+            tenant, noId, principal, "ROLE_ASSIGNMENT_CHANGE", ObjectRef("ROLE_ASSIGNMENT", null, "a-1", 1), clock.now, "corr-2", "EXECUTED",
+        )
+
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            audit.append(tx, tx.scope, listOf(change))
+            val relation = checkNotNull(assignment)
+            check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-2")
+        }
+
+        assertEquals(
+            listOf(change, expected(first, "PROVISIONING_DECISION", "DISCARDED", OrderStateMachine.SUPERSEDED, correlationId = "corr-2")),
+            events(),
+            "das Ereignis der Änderung trägt ihren Principal, das Verwerfen den Handelnden der Provisionierung mit der Kennung der Änderung",
+        )
+    }
+
+    @Test
+    fun `ein Lauf, der nach dem Lesen die Überholung feststellt, verwirft den Auftrag mit einem Ereignis`() {
+        assign()
+        var fired = false
+        target.onRead = {
+            if (!fired) {
+                fired = true
+                end()
+            }
+        }
+
+        worker.runOnce()
+
+        val all = orders()
+        assertEquals(listOf(OrderState.DISCARDED, OrderState.PENDING), all.map { it.state })
+        assertEquals(listOf(expected(all[0], "PROVISIONING_DECISION", "DISCARDED", OrderStateMachine.SUPERSEDED)), events())
+    }
+
+    @Test
+    fun `die Übernahme eines überholten Auftrags verwirft ihn mit einem Ereignis`() {
+        assign()
+        val first = orders().single()
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val leaseExpired = first.copy(state = OrderState.IN_PROGRESS, leaseVersion = 1, leaseUntil = clock.now, nextRunAt = clock.now, version = first.version + 1)
+            check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(first.orderId), Record(emptyMap()), Record(ProvisioningRecords.mutable(leaseExpired))))
+        }
+        end()
+        assertTrue(audit.events.isEmpty(), "ein Auftrag in IN_PROGRESS wird bei der Änderung nicht verworfen")
+
+        worker.runOnce()
+
+        val all = orders()
+        assertEquals(OrderState.DISCARDED, all[0].state)
+        assertEquals(listOf(expected(all[0], "PROVISIONING_DECISION", "DISCARDED", OrderStateMachine.SUPERSEDED)), events().take(1))
+    }
+
+    @Test
+    fun `scheitert der Compare-and-Set, weil ein anderer Worker die Lease hat, entsteht kein Ereignis`() {
+        var reads = 0
+        target.onRead = {
+            if (++reads == 2) {
+                val claimed = orders().single()
+                uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val takeover = mapOf("lease_version" to TypedValue.Integer(claimed.leaseVersion + 1), "version" to TypedValue.Integer(claimed.version + 1))
+                    check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(claimed.orderId), Record(emptyMap()), Record(takeover)))
+                }
+            }
+        }
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(2, reads, "das Lesen nach der Annahme sieht den Zielzustand, danach scheitert das Schreiben von VERIFIED")
+        assertEquals(OrderState.IN_PROGRESS, orders().single().state)
+        assertTrue(audit.events.isEmpty())
+    }
+
+    @Test
+    fun `scheitert das Anfügen des Ereignisses von VERIFIED, bleibt der Auftrag offen und ohne Konto`() {
+        audit.failAppends = IllegalStateException("Kette nicht schreibbar")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertNull(account())
+        assertTrue(audit.events.isEmpty())
+    }
+
+    @Test
+    fun `scheitert das Anfügen des Ereignisses einer Quarantäne, bleibt der Auftrag ohne Ausgang`() {
+        target.acceptWithoutEffect = true
+        assign()
+        repeat(ProvisioningLimits.MAX_ATTEMPTS - 1) { worker.runOnce() }
+        audit.failAppends = IllegalStateException("Kette nicht schreibbar")
+
+        assertThrows<IllegalStateException> { processor.runDue(tenant) }
+
+        assertEquals(false, orders().single().state.terminalForPair)
+        assertTrue(audit.events.isEmpty())
+    }
+
+    @Test
+    fun `eine Rolle außerhalb der Positivliste im Ziel steht nicht im Nachweis des Auftrags`() {
+        managed().also { target.users.getValue("u-1").roles += "fremd" }
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.VERIFIED, order.state)
+        assertEquals(setOf("fremd", "viewer"), roles())
+        assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), order.verification!!.assignments)
+    }
+
+    @Test
+    fun `ob eine verlangte Zuordnung zur Positivliste gehört, entscheiden die Vergleichsregeln des Ziels, auch vor dem Aufruf`() {
+        target.grantsIgnoreCase = true
+        val grantsViewerInCapitals = binding.copy(
+            mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "VIEWER"))))),
+        )
+        val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(grantsViewerInCapitals), clock, audit)
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(grantsViewerInCapitals), clock, audit, random = NO_JITTER), { listOf(tenant) })
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+
+        own.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.VERIFIED, order.state, "vor dem Aufruf nicht als außerhalb der Positivliste abgewiesen")
+        assertEquals(listOf(TargetGrant("REALM_ROLE", "VIEWER")), order.verification!!.assignments, "im Nachweis nach den Regeln des Ziels")
+    }
+
+}

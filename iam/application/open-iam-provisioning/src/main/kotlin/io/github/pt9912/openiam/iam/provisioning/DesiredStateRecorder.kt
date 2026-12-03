@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -57,7 +58,9 @@ data class ProvisioningTargetBinding(
  * sind die `permissions` der Rollen, die die Relation `role_assignment` der Identität zuordnet (SPEC-253 Nr. 10 a),
  * SPEC-309 Nr. 1 c)). Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein Auftrag in `PENDING`
  * entsteht; ein früherer in `PENDING` oder `RETRYABLE` ohne unbekannten Ausgang wird verworfen (SPEC-225 Nr. 3 b) (1)).
- * Der Auftrag trägt `causes` und `correlationId` der Meldung.
+ * Der Auftrag trägt `causes` und `correlationId` der Meldung. Das Verwerfen eines früheren Auftrags schreibt in dieser
+ * Transaktion ein Ereignis `PROVISIONING_DECISION` mit `DISCARDED` und `SUPERSEDED` und der `correlationId` der Meldung
+ * ([OrderWriter]).
  * Grenze: `DELETED` ergibt `DISABLED` ohne Zuordnung; ein Löschauftrag entsteht nie (SPEC-225 Nr. 4, der Port kennt kein
  * `accountDelete`).
  */
@@ -68,8 +71,11 @@ class DesiredStateRecorder(
     private val directory: IdentityDirectory,
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
+    audit: AuditWriter,
+    ids: () -> UUID = UUID::randomUUID,
 ) : DesiredStateParticipant {
     private val bindings = bindings.groupBy { it.tenantId }
+    private val orders = OrderWriter(records, audit, clock, ids)
 
     /** Der Sollzustand des Kontos mit den Zuordnungen, die er verlangt (SPEC-225 Nr. 2). */
     private data class Intent(val state: TargetObjectState, val entitlements: Set<String>)
@@ -152,7 +158,7 @@ class DesiredStateRecorder(
         advancePair(tx, tenantId, binding, obj, pair, version)
         if (latest != null && latest.state in SUPERSEDE_NOW && !latest.outcomeUnknown) {
             val discarded = OrderStateMachine.discard(latest)
-            check(write(tx, tenantId, latest, discarded)) { "Auftrag änderte sich trotz Sperre des Paars" }
+            check(orders.write(tx, tenantId, latest, discarded, report.correlationId)) { "Auftrag änderte sich trotz Sperre des Paars" }
         }
         records.insert(tx, tenantId, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order(report, binding, obj, version)))
     }
@@ -244,24 +250,5 @@ class DesiredStateRecorder(
             val objectMapping = mapping.objects.firstOrNull { it.sourceTypeId == IDENTITY_TYPE_ID } ?: return false
             return objectMapping.accountRule.mode == AccountRule.Mode.ALL || !obj.assignments.isNullOrEmpty()
         }
-
-        /** Schreibt [next] per Compare-and-Set auf `leaseVersion` und `version` von [current]. */
-        fun write(tx: Transaction, tenantId: TenantId, current: ProvisioningOrder, next: ProvisioningOrder, records: RecordStore): Boolean =
-            records.update(
-                tx,
-                tenantId,
-                ProvisioningRecords.ORDER_TABLE,
-                ProvisioningRecords.orderKey(current.orderId),
-                Record(
-                    mapOf(
-                        "lease_version" to TypedValue.Integer(current.leaseVersion),
-                        "version" to TypedValue.Integer(current.version),
-                    ),
-                ),
-                Record(ProvisioningRecords.mutable(next)),
-            )
     }
-
-    private fun write(tx: Transaction, tenantId: TenantId, current: ProvisioningOrder, next: ProvisioningOrder) =
-        write(tx, tenantId, current, next, records)
 }

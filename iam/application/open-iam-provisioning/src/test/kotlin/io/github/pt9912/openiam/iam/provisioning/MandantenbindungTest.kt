@@ -51,10 +51,10 @@ class MandantenbindungTest : ProvisioningFixture() {
         }
 
     private fun recorderOf(vararg bindings: ProvisioningTargetBinding) =
-        DesiredStateRecorder(objects, relations, records, directory, bindings.toList(), clock)
+        DesiredStateRecorder(objects, relations, records, directory, bindings.toList(), clock, audit)
 
     private fun workerOf(vararg bindings: ProvisioningTargetBinding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, random = NO_JITTER), { listOf(tenant, other) })
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, random = NO_JITTER), { listOf(tenant, other) })
 
     @Test
     fun `die Meldung eines Mandanten ohne Bindung des Ziels ergibt weder Paar noch Auftrag`() {
@@ -101,7 +101,7 @@ class MandantenbindungTest : ProvisioningFixture() {
     private fun assertOwnTenantServedAndPoisonRetryable(order: List<TenantId>) {
         report(recorderOf(ownBinding), tenant, identity)
         storePoison()
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, random = NO_JITTER), { order })
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, random = NO_JITTER), { order })
 
         worker.runOnce()
 

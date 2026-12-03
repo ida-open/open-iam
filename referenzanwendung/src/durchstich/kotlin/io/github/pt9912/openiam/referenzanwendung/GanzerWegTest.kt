@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -47,7 +48,7 @@ import javax.net.ssl.TrustManagerFactory
  * die Rolle zu, die Schranke meldet sie über `DesiredStateParticipant`, und die Provisionierung legt die Realm-Rolle in
  * Keycloak an; die Änderung der Abteilung entzieht sie auf demselben Weg. Neuberechnung, Prozess und Provisionierung
  * laufen nebeneinander in dieser JVM; der Test wartet auf Zustände in der Datenbank und liest Keycloak über eigene
- * Aufrufe der Admin-API zurück, unabhängig vom Connector. Am Ende rechnet er die Audit-Kette des Mandanten nach.
+ * Aufrufe der Admin-API zurück, unabhängig vom Connector. Am Ende rechnet er die Audit-Kette des Mandanten nach; sie führt zu jedem Auftrag sein Ergebnis-Ereignis.
  * Grenze: Die Rolle legt der Test als Datensatz an, ohne Vorlage und Freigabe nach LH-FA-38 f).
  * Grenze: Die Provisionierung läuft im Takt eines Fadens, den der Test stellt ([Takt]); `ProvisioningWorker` hat keine
  * eigene Zeitsteuerung.
@@ -279,6 +280,32 @@ class GanzerWegTest {
             "assignmentId" to assignment,
         )
         assertEquals(listOf(governance, governance), changes.map { it.governance }, "governance von Zuweisung und Entzug")
+        provisioningResults(rows)
+    }
+
+    /**
+     * Jeder Auftrag steht mit genau einem Ereignis `PROVISIONING_RESULT` in der Kette, allein `VERIFIED`, vom Handelnden der
+     * Provisionierung, ohne `reasonCode` und `governance`; die Ereignisse der Aufträge folgen dem der Zuweisung bzw. des
+     * Entzugs, und das letzte der Kette gehört dem jüngsten Auftrag.
+     */
+    private fun provisioningResults(rows: List<ChainRow>) {
+        val orderIds = query("SELECT order_id FROM iam_provisioning_order WHERE tenant_id = ? ORDER BY desired_version", tenant.value) { it.getString(1) }
+        assertTrue(orderIds.size >= 2, "Zuweisung und Entzug sind je ein Auftrag")
+        val results = rows.filter { it.draft.action == "PROVISIONING_RESULT" }
+        assertEquals(orderIds.toSet(), results.map { it.draft.objectRef.id }.toSet(), "ein Ereignis je Auftrag")
+        assertEquals(orderIds.size, results.size, "nie zwei Ereignisse zu einem Auftrag")
+        results.forEach {
+            val draft = it.draft
+            assertEquals(Actor("system", "provisioning-worker"), draft.actor)
+            assertEquals("PROVISIONING_ORDER", draft.objectRef.kind)
+            assertEquals("VERIFIED", draft.outcome)
+            assertNull(draft.reasonCode)
+            assertEquals(emptyMap<String, String>(), draft.governance)
+        }
+        val firstChange = rows.indexOfFirst { it.draft.action == "ROLE_ASSIGNMENT_CHANGE" }
+        assertTrue(rows.indexOfFirst { it.draft.action == "PROVISIONING_RESULT" } > firstChange, "das Ergebnis folgt der Zuweisung")
+        assertEquals(orderIds.last(), rows.last().draft.objectRef.id, "das letzte Ereignis ist das Ergebnis des Entzugs")
+        assertEquals("PROVISIONING_RESULT", rows.last().draft.action)
     }
 
     private class ChainRow(val draft: AuditEventDraft, val previous: String, val hash: String, val sequence: Long)

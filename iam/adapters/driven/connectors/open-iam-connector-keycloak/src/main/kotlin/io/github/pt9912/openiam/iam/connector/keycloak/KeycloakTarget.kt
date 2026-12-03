@@ -92,6 +92,8 @@ class KeycloakTarget(
 ) : ProvisioningTarget {
     override val targetType: String = "keycloak"
 
+    override fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = UserGrants.sameGrant(a, b)
+
     private val http: HttpClient = HttpClient.newBuilder()
         .connectTimeout(timeouts.connect)
         .followRedirects(HttpClient.Redirect.NEVER)
