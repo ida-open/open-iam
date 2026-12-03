@@ -31,3 +31,7 @@ tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genu
 date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, jede Version genuegt
 readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, aufgerufen vom Hook .githooks/pre-push|Genutzt wird POSIX-Verhalten, jede Version genuegt
 dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
+od|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
+head|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
+seq|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
+sleep|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
