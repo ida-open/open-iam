@@ -65,7 +65,7 @@ klein (eine Prüfung, ein Fangen, ein Parameter); wächst sie darüber, geht der
 - **F-3, F-4, V-1 bis V-5 von `slice-060`** — behoben oder in CO-008 (R-36 bis R-42, R-6b) geführt; kein Befund dieses
   Slice.
 - **`TargetObject.matchValue` nullbar und `subjectPersonIds` ohne Person** — Träger
-  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42); Spezifikation, nicht Code.
+  [slice-108](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42); Spezifikation, nicht Code.
 - **Festlegung des Architect (2026-12-02):** `after?` führt der Bau, wie die Signatur der Spezifikation es verlangt (der
   Code folgt der Spezifikation, nicht umgekehrt). Ein nicht lesbarer Istzustand im Fenster ist eine lesende Wiederholung
   nach `SPEC-210` (der Auftrag bleibt offen), keine eigene Regel.

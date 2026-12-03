@@ -68,7 +68,7 @@ späterer Jitter vor sie tritt, und übergibt die Lücke als R-43 in CO-008 an `
   [Roadmap](../in-progress/roadmap.md) (je Connector das Lesen des `Retry-After`, Zahl und HTTP-Datum).
 - `retryAfter` gilt auch bei `OUTCOME_UNKNOWN` und beim nicht lesbaren Istzustand nach `ACCEPTED`: `SPEC-166` knüpft die
   Formel an ein `Retry-After` des Ziels, nicht an eine Fehlerklasse. Der klärende Halbsatz in `SPEC-166` ist
-  Liefer-Punkt (1) von [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
+  Liefer-Punkt (1) von [`slice-108`](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
 
 **Mutationen**, je einzeln in einer Wegwerfkopie des Arbeitsstands, jede mit `make test` gefahren; alle rot an einem
 Testfehler, nicht an der Übersetzung:
@@ -119,7 +119,7 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, die Closure-N
   `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md).
 - Auslegung von `retryAfter` bei `OUTCOME_UNKNOWN` und beim nicht lesbaren Istzustand nach `ACCEPTED` (Review F-4, die
   Spezifikation nennt keine Fehlerklasse) — **Ausgang:** offen, Träger
-  [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz in `SPEC-166`, Liefer-Punkt
+  [`slice-108`](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz in `SPEC-166`, Liefer-Punkt
   (1); dort schon aufgenommen).
 - X12 (`r` gleich 0 gilt als „kein `r`“) — **Ausgang:** entfallen; die Mutation ist äquivalent, `max(Backoff, 0)` ist
   `Backoff` (Review F-7), kein Fall nötig.
@@ -161,7 +161,7 @@ gelesen.
   - `BEO-ALL/plan-tabelle-neben-dem-code` (V-3: Datei-Tabelle in §3)
   - Keine Klasse trifft: F-5 (Pflichtlauf auf dem Stand der Verifikation, gehört ihr) und F-7.
 - **Folge-Slices:** [`slice-117`](../done/slice-117-jitter-im-backoff-der-provisionierung.md) (Jitter, R-43);
-  [`slice-108`](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz zur Auslegung von
+  [`slice-108`](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Halbsatz zur Auslegung von
   `retryAfter`); die Zeile `wave-006-adapter` der [Roadmap](../in-progress/roadmap.md) (Lesen des `Retry-After` je
   Connector).
 - **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-43 neu, Träger

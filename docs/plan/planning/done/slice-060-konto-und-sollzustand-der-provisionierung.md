@@ -398,7 +398,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     Alle fünf Klassen stehen schon auf `verkörpert`; kein Eintrag erreicht neu die Schwelle von 3.
 - **Folge-Slices:** Kein neuer Slice. Träger:
   [slice-113](../done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) (R-41),
-  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42),
+  [slice-108](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (R-42),
   [slice-064](../open/slice-064-bestand-unter-die-solid-schwellen.md) (`AUS-005`). Zeilen der
   [Roadmap](../in-progress/roadmap.md) ohne Slice: `wave-002-ports` (R-36, R-38), `wave-003-persistenz` (Migration),
   `wave-005-iam` (R-37, R-38, R-40, V-8, F-14), `wave-006-adapter` (R-6b `lockShared`, R-39). Ohne Träger, Frage an

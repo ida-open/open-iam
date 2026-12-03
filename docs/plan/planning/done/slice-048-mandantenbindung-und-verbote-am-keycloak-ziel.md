@@ -378,7 +378,7 @@ gelesen.
   (`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`).
   **Benannte Spec-Lücken:** Vorrang bei „anderer Server“ und niedrigerer Transportsicherheit zugleich
   (`SPEC-141` Nr. 5) und Ausgang der Standard-Rolle in der Vorgabe (`SPEC-220` Nr. 6 a)); beide stehen in
-  [slice-108](../open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) Punkt 2. Es wurde nichts verkörpert,
+  [slice-108](../next/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) Punkt 2. Es wurde nichts verkörpert,
   deshalb steht kein Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-048.md`, kein Zähler gesetzt:
   - `BEO-ALL/tragende-stelle-ohne-fall` (F-5: vier Stellen der Weiterleitung; behoben)
