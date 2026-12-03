@@ -136,9 +136,13 @@ dasteht.
 
 - Ein verworfener Auftrag lässt einen veralteten berechneten Wert stehen, an dem ein Recht hängt. — **Ausgang:**
   entfallen; Träger: Der Wert ist danach `UndeterminedValue` mit Vermerk, soweit er noch aus dem verworfenen Stand
-  stammt (ein von einem Auftrag mit gleicher Ursache und nicht älteren Versionen überholter Wert bleibt), bis die
-  nächste Berechnung ihn schreibt oder eine berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a) (4)),
-  geprüft von `E2E-050`.
+  stammt (ein von einem Auftrag mit gleicher Ursache und nicht älterer Version der Ursache überholter Wert bleibt), bis
+  die nächste Berechnung ihn schreibt oder eine berechtigte Person ihn bestätigt (`SPEC-004` l), `SPEC-386` Nr. 9 a)
+  (4)), geprüft von `E2E-050`.
+- Ob ein Wert überholt ist, kann `ruleVersion` nicht sagen: Die Version eines Pakets hat keine Ordnung, die Reihenfolge
+  der Stände gibt allein `sequence`. Verglichen werden deshalb allein `causeId` und `causeVersion` (`SPEC-004` l); die
+  Monotonie der `causeVersion` trägt `SPEC-440` Nr. 2 a)). — **Ausgang:** entfallen; Quelle: Entscheid von w1 am
+  2026-12-03 (Kanal, auf den Befund M-1 der Verifikation), geprüft von `E2E-050`.
 - Mit eigenem Verbraucher neben dem Broker ist offen, welche Instanz ihm welches Ereignis zustellt und wann eine Zeile
   der Outbox als zugestellt gilt. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 b) und d) (die Instanz, die die
   Nachricht vom geteilten Abonnement erhält; `sentAt` allein mit der Bestätigung des Brokers), geprüft von `E2E-049`.
