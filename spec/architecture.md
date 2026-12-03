@@ -973,6 +973,123 @@ Spezifikation zum Diagramm:
 [SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen),
 [SPEC-123](specification.md#spec-123--audit-ereignis).
 
+### Use-Case: LH-FA-05 — Entscheidung über einen quarantänierten Auftrag
+
+Die manuelle Entscheidung über einen Provisionierungsauftrag läuft über den Driving Port `ProvisioningOrderPort` der
+Provisioning-Komponente ([`ARC-005`](#arc-005),
+[SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge)); die Policy-Komponente
+([`ARC-006`](#arc-006)) entscheidet nach Deny-by-default. Wiederaufnahme, Verwerfen und Neustellen gehen über
+`decide`, die Sammel-Wiederaufnahme über `resumeTarget`:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant C as Aufrufer (Principal)
+  participant V as ARC-005 Provisioning-Komponente
+  participant Y as ARC-006 Policy-Komponente
+  participant I as ARC-089 Principal-Zuordnung (PrincipalIdentity)
+  participant U as ARC-056 Audit-Komponente
+  rect rgb(241,245,255)
+    C->>V: decide mit RESUME, DISCARD oder RENEW, expectedVersion, commandId
+    V->>Y: provisioning.order.decide je Auftrag
+    alt ohne ausdrückliche Berechtigung
+      V->>U: PROVISIONING_DECISION mit REJECTED, bei vorhandenem Auftrag
+      V-->>C: ACCESS_DENIED, Auftrag unverändert
+    else berechtigt
+      V->>V: erwartete Version, danach Zustand prüfen
+      alt Version oder Zustand passt nicht
+        V-->>C: OBJECT_VERSION_CONFLICT oder PROVISIONING_ORDER_STATE_INVALID, ohne Audit-Ereignis
+      else Version und Zustand passen
+        opt Identitätsverwaltung eingebunden
+          V->>I: Bedingung entscheidender Handlungen des Principals
+          V->>I: Auftrag betrifft die eigene Person
+        end
+        alt Bedingung verfehlt, eigene Person oder bei RESUME unzulässiger Auftrag
+          V->>U: PROVISIONING_DECISION mit REJECTED
+          V-->>C: Fehlercode der Abweisung, Auftrag unverändert
+        else RESUME
+          V->>V: beide Zähler zurücksetzen, QUARANTINED nach RECONCILING
+          V->>U: PROVISIONING_DECISION mit RESUMED
+          Note over V: zuerst wird der Istzustand gelesen
+        else DISCARD
+          V->>V: QUARANTINED nach DISCARDED, danach kein Zielaufruf
+          V->>U: PROVISIONING_DECISION mit DISCARDED
+        else RENEW
+          Note over V,U: eine Transaktion
+          V->>V: desiredVersion plus 1, neuer Auftrag in PENDING, der verworfene bleibt DISCARDED
+          V->>U: PROVISIONING_DECISION mit RESUMED und reasonCode RENEWED zum verworfenen Auftrag
+        end
+      end
+    end
+    C->>V: resumeTarget mit targetId und commandId
+    V->>Y: provisioning.order.decide als ANY_OF_TYPE für einen Quelltyp einer Abbildung des Ziels
+    alt ohne diese Berechtigung
+      V-->>C: ACCESS_DENIED
+    else berechtigt
+      V->>V: Aufträge des Ziels in QUARANTINED mit RETRIES_EXHAUSTED
+      loop je Auftrag
+        V->>Y: provisioning.order.decide für diesen Auftrag
+        opt Identitätsverwaltung eingebunden
+          V->>I: Bedingung des Principals, eigene Person
+        end
+        alt aufgenommen
+          V->>V: beide Zähler zurücksetzen, QUARANTINED nach RECONCILING
+          V->>U: PROVISIONING_DECISION mit RESUMED
+        else nicht berechtigt, Bedingung verfehlt oder eigene Person
+          V->>U: PROVISIONING_DECISION mit REJECTED, der Auftrag bleibt QUARANTINED
+        else überholter Auftrag
+          Note over V: der Auftrag bleibt QUARANTINED, die Antwort nennt ihn mit REJECTED
+        end
+      end
+      Note over V,C: für keinen Auftrag berechtigt ACCESS_DENIED, alle zur eigenen Person FOUR_EYES_VIOLATION
+      V-->>C: ResumeResult mit RESUMED oder REJECTED je lesbarem Auftrag
+    end
+  end
+```
+
+`decide` prüft in dieser Reihenfolge die Berechtigung `provisioning.order.decide` (`ACCESS_DENIED`, bei einem
+vorhandenen Auftrag als `PROVISIONING_DECISION` mit `REJECTED` erfasst), die erwartete Version
+(`OBJECT_VERSION_CONFLICT`) und den Zustand (`PROVISIONING_ORDER_STATE_INVALID`): `QUARANTINED` bei `RESUME` und
+`DISCARD`, bei `RENEW` ein verworfener Auftrag, der der jüngste seines Paars ist, dessen Quellobjekt besteht und dessen
+Ziel nicht entfernt ist. Eine Abweisung wegen Version oder Zustand ist kein Audit-Ereignis. Danach gelten bei
+eingebundener Identitätsverwaltung die Bedingung entscheidender Handlungen (`IDENTITY_CONTEXT_MISSING` bzw.
+`ACCESS_DENIED`) und der Ausschluss der eigenen Person (`FOUR_EYES_VIOLATION`), bei `RESUME` zuletzt die Abweisung eines
+Auftrags mit `reasonCode` `PRIVILEGE_EXCEEDED` oder `SCOPE_VIOLATION`, eines überholten und eines mit entfallener
+Zuordnung (`PROVISIONING_RESUME_REJECTED`); jede dieser Abweisungen lässt den Auftrag unverändert und wird als
+`PROVISIONING_DECISION` mit `REJECTED` erfasst. Ohne Identitätsverwaltung genügt die Berechtigung
+([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 1 und Nr. 5,
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 a) bis c) und
+e), [SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 2 und Nr. 3).
+
+Die Wiederaufnahme setzt den Versuchszähler und den Zähler der lesenden Wiederholungen zurück und führt über
+`RECONCILING`: Zuerst wird der Istzustand gelesen, ein `apply` folgt nur bei Abweichung. Das Verwerfen beendet den
+Auftrag; danach findet kein Zielaufruf für ihn mehr statt. Das Neustellen legt in einer Transaktion `desiredVersion`
+plus 1, einen Auftrag in `PENDING` mit der heute geltenden Zielvorgabe und `PROVISIONING_DECISION` mit `RESUMED` und
+`reasonCode` `RENEWED` an; der verworfene Auftrag bleibt `DISCARDED`. Der neue Auftrag liest zuerst den Istzustand und
+endet ohne schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und keine nötige Auflösung offen ist
+([SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 b) und f)).
+Die Übergänge zeigt [`ARC-043`](#arc-043).
+
+`resumeTarget` verlangt zuerst, auch bei leerer Menge, `provisioning.order.decide` als `ANY_OF_TYPE` für wenigstens
+einen `sourceTypeId` einer gespeicherten Abbildung des Ziels, sonst `ACCESS_DENIED`. Es wirkt auf die Aufträge des Ziels
+in `QUARANTINED` mit `RETRIES_EXHAUSTED`; die Berechtigung gilt je Auftrag. Ein Auftrag, für den sie fehlt, ein
+überholter und einer zu einer Identität der eigenen Person bleiben `QUARANTINED` und sind `REJECTED`
+(`ACCESS_DENIED`, `PROVISIONING_RESUME_REJECTED`, `FOUR_EYES_VIOLATION`), jeder aufgenommene verhält sich wie bei der
+Einzel-Wiederaufnahme. Ist die Berechtigung für keinen Auftrag einer nicht leeren Menge erteilt, lautet das Ergebnis
+`ACCESS_DENIED`; betreffen alle die eigene Person, `FOUR_EYES_VIOLATION`. `ResumeResult` nennt je lesbarem Auftrag
+`RESUMED` oder `REJECTED` und bei `REJECTED` den Fehlercode
+([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 6,
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 d),
+[SPEC-219](specification.md#6-externe-verträge)). Die Entscheidung über einen
+quarantänierten Neuberechnungsauftrag zeigt [`ARC-003`](#arc-003).
+
+Spezifikation zum Diagramm:
+[SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge),
+[SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[SPEC-348](specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[SPEC-219](specification.md#6-externe-verträge),
+[SPEC-123](specification.md#spec-123--audit-ereignis).
+
 ### [ARC-004](#arc-004) — Prozessinstanz: Zustände, Start, Warten und Wecken
 
 Eine Prozessinstanz ([`ARC-004`](#arc-004)) trägt genau einen Zustand aus `RUNNING`, `COMPLETED`, `FAILED` und
@@ -1941,7 +2058,9 @@ Ein Worker in `open-iam-provisioning` (Paket `adapter.driving`) übernimmt den A
 `leaseVersion` (Fencing). Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus der Quarantäne läuft
 über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand abweicht, nie direkt aus dem
 unbekannten Ausgang. Ein Fehler vor dem ersten schreibenden Aufruf führt nie nach `RECONCILING`. Wird ein Auftrag
-`QUARANTINED`, entscheidet die Policy-Komponente [`ARC-006`](#arc-006) über Wiederaufnahme oder Verwerfen, auditiert;
+`QUARANTINED`, entscheidet die Policy-Komponente [`ARC-006`](#arc-006) über Wiederaufnahme oder Verwerfen,
+auditiert (Ablauf:
+[Entscheidung über einen quarantänierten Auftrag](#use-case-lh-fa-05--entscheidung-über-einen-quarantänierten-auftrag));
 ein gelöschtes Quellobjekt oder ein entferntes Ziel verwirft den Auftrag auch in `QUARANTINED` ohne Entscheidung;
 `VERIFIED` und `DISCARDED` sind terminal. Bei nicht verfügbarem Tresor und bei
 verweigerter oder nicht auswertbarer Policy gilt [SPEC-239](specification.md#spec-239--rückführung) Nr. 2 c) bis e):
