@@ -5290,7 +5290,9 @@ SPEC-185.
      festgehalten, nicht gedeutet.
    - c) Verfahren je Schlüssel (`algorithm` der Allowlist, SPEC-185): `ED25519` unterschreibt die Bytes (RFC 8032,
      64 Byte), `ECDSA_P256` mit SHA-256 in DER (`ECDSA-Sig-Value`). `signature` ist Base64 mit Auffüllzeichen
-     (RFC 4648 Abschnitt 4), ebenso `publicKey` der Allowlist als DER `SubjectPublicKeyInfo`.
+     (RFC 4648 Abschnitt 4), ebenso `publicKey` der Allowlist als DER `SubjectPublicKeyInfo`. Beide sind kanonisch
+     kodiert: Der Wert gleicht dem erneut kodierten dekodierten Wert. Eine `signature` in anderer Form ist eine
+     ungültige Unterschrift; für `publicKey` gilt SPEC-336 Nr. 1.
 7. **Übergabe:** `submit(context, package, approval)` nimmt die Bytes der Datei und den `PackageApproval` (SPEC-041)
    mit `author?` und `approver?`. Weichen `packageId`, `version` oder `digest` des Nachweises von der Datei ab, ist das
    `RULE_PACKAGE_INTEGRITY_FAILED`; `installationId` und `scope` prüft SPEC-041 d).
@@ -19156,3 +19158,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Eine Zuordnung außerhalb der Positivliste wird dem Ziel auch nicht zum Lesen genannt (SPEC-137 Nr. 8) |
 | 2026-12-03 | Zusätzliche Hilfsklassen neuer LDAP-Einträge: `auxiliaryClasses`, Positivliste, Freischaltung als `objectClass:<Name>`, Verstöße (SPEC-452 Nr. 2 m), SPEC-450 Nr. 3, SPEC-408 Nr. 2 e)) |
 | 2026-12-03 | Hilfsklassen: Anlegen, bestehende Einträge, Fehlerfälle (SPEC-144 Nr. 10, SPEC-145, SPEC-139); `homeDirectory` und `loginShell` bei `ldap` freischaltbar (SPEC-452 Nr. 2 l)); `THR-097` bis `THR-099`, `SEC-118` bis `SEC-120`, `LDAP-E2E-057` bis `LDAP-E2E-060` |
+| 2026-12-03 | Die `signature` einer Freigabe ist kanonisch kodiert, sonst ungültige Unterschrift (SPEC-463 Nr. 6 c)) |
