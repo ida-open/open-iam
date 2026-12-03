@@ -17445,7 +17445,8 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `MAC`-Schlüssel nennt (SPEC-236 Nr. 4 b)) und kein als gebraucht erfasster Schlüssel fehlt (SPEC-236 Nr. 5), sonst
      endet der Versuch mit `PSEUDONYMIZATION_UNAVAILABLE`. Nennt `activeKeyId` den erfassten aktiven Schlüssel nicht,
      ist das der erwartete Zwischenzustand der Umstellung (die Instanz führt noch den früheren Schlüssel) und zählt
-     nicht gegen `MAX_RECALC_ATTEMPTS`: Die Instanz setzt `attempts` per Compare-and-Set auf die `leaseVersion` auf den
+     nicht gegen `MAX_RECALC_ATTEMPTS` (Ausnahme zu SPEC-004 b) für diesen Lauf): Die Instanz setzt `attempts` per
+     Compare-and-Set auf die `leaseVersion` auf den
      Wert vor der Übernahme zurück und `nextRunAt` auf `now` plus `PSEUDONYM_KEY_CHECK_INTERVAL` (SPEC-495); der Lauf
      bleibt `PENDING`, bis eine Instanz den Schlüssel als aktiven nennt, und eine Gruppe, die eine andere Instanz
      übernommen hat, ist davon nicht berührt. Ein fehlender gebrauchter Schlüssel, ein fehlgeschlagener Aufruf des
@@ -18884,3 +18885,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Lauf `REKEY_VAULT`: Ein Versuch auf einer Instanz, die den erfassten aktiven Schlüssel nicht nennt, zählt nicht gegen `MAX_RECALC_ATTEMPTS` und setzt `nextRunAt` um `PSEUDONYM_KEY_CHECK_INTERVAL`; `PSEUDO-E2E-014` und `PSEUDO-E2E-017` (g) (SPEC-241 Nr. 2 b)) |
 | 2026-12-03 | Läufe `REKEY_VAULT` und ihre Sicht nennen `sealKeyId`; die Vernichtungsbedingung des Tresorschlüssels ist an ihm ablesbar (SPEC-241 Nr. 2 und Nr. 3, SPEC-484, SPEC-252), `THR-095`, `SEC-116`, `PSEUDO-E2E-020` |
 | 2026-12-03 | Wartende ausschließliche Sperre des `RecordStore` mit Vorrang (SPEC-446 Nr. 3 d), `PERS-CT-09`), Zeile des Siegelschlüssels in der Sperrreihenfolge (SPEC-386 Nr. 6, SPEC-236 Nr. 7 e)), `THR-096`, `SEC-117`, `PSEUDO-E2E-021` |
+| 2026-12-03 | Lauf `REKEY_VAULT`: die Rückführung von `attempts` nennt sich als Ausnahme zu SPEC-004 b) (SPEC-241 Nr. 2 b)) |
