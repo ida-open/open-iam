@@ -137,4 +137,21 @@ class SecurityTest {
             .map { ChainedAuditWriter.eventHash(it, "h") }
         assertEquals(3, hashes.toSet().size)
     }
+
+    @Test
+    fun `drift geht in den Hash ein, ein Ereignis ohne drift behaelt seinen Hash`() {
+        fun draft(drift: Map<String, String>) = AuditEventDraft(
+            TenantId("a"), UUID.fromString("00000000-0000-0000-0000-000000000001"), Actor("system", "provisioning-worker"),
+            "DRIFT_REPORTED", ObjectRef("MAPPING", null, "kc", 1), Instant.EPOCH, "corr", "EXECUTED", drift = drift,
+        )
+        val without = draft(emptyMap())
+        val content = ChainedAuditWriter.content(without, "h")
+        assertEquals(false, "drift" in content, "ohne drift fehlt der Schluessel samt Wert")
+        assertEquals(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc"), ChainedAuditWriter.content(
+            draft(mapOf("finding" to "ACCOUNT_REPLACED", "targetId" to "kc")), "h",
+        )["drift"])
+        val hashes = listOf(without, draft(mapOf("finding" to "ACCOUNT_REPLACED")), draft(mapOf("finding" to "ACCOUNT_MISSING")))
+            .map { ChainedAuditWriter.eventHash(it, "h") }
+        assertEquals(3, hashes.toSet().size)
+    }
 }
