@@ -193,9 +193,11 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) steht außerdem in der Closure-Notiz von
   `slice-101`; Trigger: die Antwort des Operators.
 - **F-13** (Konsequenz und `Schärft:`-Feld von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md)):
-  **Ausgang:** weiter offen. Der Plan von [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md) nennt den Punkt
-  nicht (Stand `main`), seine DoD trägt ihn nicht; der Träger ist die Roadmap, Zeile `wave-006-adapter` (Kennung
-  `slice-103` F-13), Trigger: [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) wird angenommen. Der Rest
+  **Ausgang:** weiter offen. Der Plan von
+  [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md)
+  nennt den Punkt nicht (Stand `main`), seine DoD trägt ihn nicht; der Träger ist die Roadmap, Zeile
+  `wave-006-adapter` (Kennung `slice-103` F-13), Trigger:
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) wird angenommen. Der Rest
   nach dem Stand von `slice-120` auf `main`: `SPEC-359` Nr. 7 a) fehlt im Feld, `SPEC-231` ist dort bewusst nicht
   aufgenommen (§3 von `slice-120`), und die Zahl „Drei Stellen“ der Konsequenz passt nicht zur Aufzählung der vier Typen
   (`IdentitySource`, `MappingCheck`, `TargetPair`, `TargetRef`). Die ADR selbst ändert dieser Slice nicht.
@@ -287,8 +289,10 @@ Lesart) um; das Lastenheft sagt zum Tag des Laufs nichts, und die Wahl trägt al
   `slice-ueber-der-grenze-der-liefer-punkte` (drei Liefer-Punkte). **Keine Klasse erreicht mit diesem Slice neu 3×:**
   die sieben vorhandenen sind verkörpert.
 - **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice:
-  `slice-131` liegt in `open/`, [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md) trägt den Punkt von F-13
-  nicht, der Träger ist die Roadmap; (c) Register: die sieben Verzeichnisse oben, jedes mit `evidence/slice-103.md`.
+  `slice-131` liegt in `open/`,
+  [`slice-120`](../in-progress/slice-120-adr-0066-folgepflicht-und-schaerft.md)
+  trägt den Punkt von F-13 nicht, der Träger ist die Roadmap;
+  (c) Register: die sieben Verzeichnisse oben, jedes mit `evidence/slice-103.md`.
 - **Folge-Slices:** keine neuen. Träger: Roadmap-Zeilen `wave-006-adapter` (`slice-103` F-1 Rest und F-13,
   `slice-102` I-3) und `wave-005-iam` (`slice-101` A-4), `slice-131` (O-1 bis O-3), `slice-120`
   ([ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md), Lauf von w3).
