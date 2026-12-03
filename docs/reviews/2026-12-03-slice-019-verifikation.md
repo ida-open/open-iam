@@ -81,7 +81,7 @@ zählen“.
   der ungebaut bliebe; `E2E-048` und `SEC-86` stehen als Soll-Fälle (`distributed`), die Fitness Function der ADR nennt
   sie mit Soll-Targets.
 - Vorgänger-Slices: [slice-022](../plan/planning/open/slice-022-restore-ohne-broker-merkmal.md) und
-  [slice-018](../plan/planning/in-progress/slice-018-bedrohungsmodell-zustellung-ports.md) sind in §6 vermerkt und
+  [slice-018](../plan/planning/done/slice-018-bedrohungsmodell-zustellung-ports.md) sind in §6 vermerkt und
 unverändert.
 - Lesart A: Plan §6 und [ADR-0079](../plan/adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md)
   Kontext („verbietet sie aber nicht“) stimmen überein; `E2E-048` ist als Festlegung der Spezifikation geführt.

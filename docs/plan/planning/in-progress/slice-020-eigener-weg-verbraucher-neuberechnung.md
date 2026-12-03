@@ -174,7 +174,7 @@ dasteht.
 - Die Nachricht eines gesperrten Mandanten erreicht den erklärten Verbraucher, ohne die gemeinsame Rolle anzuhalten. —
   **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 g), geprüft von `E2E-049`.
 - Die Nummern `THR-077`, `THR-078`, `SEC-99`, `SEC-100` und die ADR-Nummern 0082 und 0083 folgen auf die Nummern, die
-  `main` mit [slice-018](slice-018-bedrohungsmodell-zustellung-ports.md) und slice-010 trägt (`THR-076`, `SEC-98`,
+  `main` mit [slice-018](../done/slice-018-bedrohungsmodell-zustellung-ports.md) und slice-010 trägt (`THR-076`, `SEC-98`,
   [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md));
   `E2E-049` und `E2E-050` waren frei. [slice-105](../open/slice-105-sicht-ablaeufe-drift-und-quarantaene.md) legt
   Zustandsbilder an `ARC-003` an. — **Ausgang:** entfallen; kein Doppelter im Bestand (geprüft am Stand von `main` bei
