@@ -7048,13 +7048,15 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    (SPEC-400), dessen Zusammensetzung (Rollen, vererbte Beziehungen, Verbote, Bedingungen) das Protokoll nennt. Die
    Appends serialisieren je Mandant am Kettenkopf bis zum Commit; die Obergrenze der Append-Rate ist der Kehrwert der
    Commit-Latenz der Persistenz, und der Bericht nennt die gemessene Commit-Latenz und die Wartezeit am Kettenkopf.
-   Zweite serielle Grenze je Mandant ist der Rechtezähler (SPEC-386 Nr. 6): Eine Transaktion, die ihn erhöht, hält ihn
-   bis zum Commit, und rechterelevante Änderungen (SPEC-386 Nr. 1) serialisieren an ihm. Der Bericht nennt für diese
-   Transaktionen Haltezeit (von der Sperre bis zum Commit) und Wartezeit (auf die Sperre) je als p50, p95 und p99 in
-   Millisekunden und ihre Zahl; erhöht keine Transaktion des Laufs den Zähler, nennt er die Zahl 0. Einen Zielwert
-   haben beide Größen nicht. Der
-   Vorrat der Verbindungen (SPEC-441 Nr. 2 h) (1) bis (3)) steht auf der ausgelieferten Grundeinstellung; der Bericht
-   nennt seine Werte. Das
+   Zweite serielle Grenze je Mandant ist der Rechtezähler (SPEC-386 Nr. 6): Jede Transaktion, die ihn erhöht, hält ihn
+   bis zum Commit, nicht nur eine rechterelevante Änderung (SPEC-386 Nr. 1), auch die Aktivierung eines
+   Berechtigungsmodells und Lebenszyklus-Befehle (SPEC-386 Nr. 6). Der Bericht nennt für jede Transaktion, die den
+   Zähler erhöht und committet, Haltezeit (von der Sperre bis zum Commit) und Wartezeit (von der Anforderung der Sperre,
+   bis sie erhalten ist) je als p50, p95 und p99 in Millisekunden und ihre Zahl. Eine abgebrochene Transaktion
+   (Serialisierungsfehler, Versionsabweichung mit Neubeginn) zählt nicht; ihre Wiederholung ist eine eigene Transaktion
+   mit eigener Haltezeit und Wartezeit. Erhöht keine Transaktion des Laufs den Zähler, nennt der Bericht die Zahl 0.
+   Einen Zielwert haben beide Größen nicht. Der Vorrat der Verbindungen (SPEC-441 Nr. 2 h) (1) bis (3)) steht auf der
+   ausgelieferten Grundeinstellung; der Bericht nennt seine Werte. Das
    Lastprofil läuft in einem Mandanten; die Last mehrerer Mandanten misst es nicht. Der Bericht (JSON und JUnit XML)
    nennt je Operationsart p50, p95 und p99, die Fehlerrate, Commit, Artefakt-Digest und Umgebung; Fehler zählen mit
    ihrer Dauer in die Perzentile. Die Zielwerte sind `API_READ_P95_MS` (SPEC-284) für das Lesen und
@@ -18538,3 +18540,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Anfangszustand von Neuberechnungsauftrag (`PENDING`), Prozessinstanz (`RUNNING`) und Freigabe (`REQUESTED`) |
 | 2026-12-03 | Ein vorgemerktes Ereignis macht die wartende Instanz auch ohne Prozess-Adapter sofort fällig (SPEC-454 Nr. 7) |
 | 2026-12-03 | Bericht der Leistungsmessung: Haltezeit und Wartezeit am Rechtezähler als zweite serielle Grenze (SPEC-203 Nr. 1) |
+| 2026-12-03 | Rechtezähler im Bericht der Leistungsmessung: Population, Beginn der Wartezeit, Abbruch und Wiederholung |
