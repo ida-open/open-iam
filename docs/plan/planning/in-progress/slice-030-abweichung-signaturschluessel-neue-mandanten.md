@@ -64,26 +64,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Für jeden Mandanten, für dessen Tokens eine Abweichung wirkt, steht das Ereignis in seinem Audit, auch bei
+- [x] Für jeden Mandanten, für dessen Tokens eine Abweichung wirkt, steht das Ereignis in seinem Audit, auch bei
       verschieden konfigurierten Prozessen: festgelegt samt Pflichtfall; die Umsetzung im Adapter und der Beleg stehen
       aus (Träger: Roadmap-Zeile der Welle, die `blf-security` baut, `wave-003-persistenz`, und die Zeile
       `wave-006-adapter`).
-- [ ] Ein Pflichtfall zur Anlage eines Mandanten während einer schrittweisen Umstellung (`SEC-111`): festgelegt; die
+- [x] Ein Pflichtfall zur Anlage eines Mandanten während einer schrittweisen Umstellung (`SEC-111`): festgelegt; die
       Umsetzung im Adapter und der Beleg stehen aus (Träger: Roadmap-Zeile der Welle, die `blf-security` baut).
 - [ ] Die Hinnahme zu `THR-094` und die gewählte Lösung (A) gelten: nach der Entscheidung des Operators ist
       [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
       angenommen (`Proposed`). Die Zeile bleibt bis dahin offen (bewusst, siehe §6).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -234,12 +234,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung kann das Audit eines neuen Mandanten die wirkende Abweichung nicht nennen. — **Ausgang:** bei
-  Closure; Träger des Codes: Zeile `wave-006-adapter` der Roadmap.
+- Bis zur Umsetzung kann das Audit eines neuen Mandanten die wirkende Abweichung nicht nennen. — **Ausgang:** weiter
+  offen; Träger des Codes: Zeile `wave-006-adapter` der Roadmap (Prüfung je Mandant, `SEC-111`), der Umsetzung des
+    Ports:
+  Zeile `wave-003-persistenz` (`blf-security`).
 - Ein Mandant, den ein Prozess ohne die Abweichung anlegt, bleibt bei den Prozessen mit Abweichung abgewiesen, bis eine
   Initialisierung mit der Abweichung das Ereignis anfügt (Verfügbarkeit, nicht Sicherheit; in `docs/user/komposition.md`
-  genannt). — **Ausgang:** bei Closure; weiter offen, falls der Betrieb eine Heilung ohne Neustart verlangt (dann
-  Alternative (C) neu bewerten).
+  genannt). — **Ausgang:** weiter offen; Träger
+  [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md), dessen
+  Re-Evaluierungs-Trigger „ein Betreiber verlangt eine Heilung ohne Neustart“ Alternative (C) neu bewertet.
 - Die Hinnahme zu `THR-094` und die Lösung (A) gelten erst mit der Annahme von
   [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
   (`Proposed`). — **Ausgang:** weiter offen bis zur Annahme durch den Operator; die dritte DoD-Zeile bleibt bis
@@ -264,12 +267,77 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Slice liefert allein Spezifikation, Sicht, Fälle, Anleitung, ADR-Vorschlag und
+  Roadmap-Träger; es gibt keinen Produktcode im Diff. Review ([Review](../../../reviews/2026-12-03-slice-030.md), w2,
+    Stand
+  `9f9b4339`) und Verifikation ([Verifikation](../../../reviews/2026-12-03-slice-030-verifikation.md), w3, Stand
+    `318c75fb`) liefen
+  auf anderen Maschinen als der Bau. Der Implementer fand, dass die Vorgabe des Architects „ohne Mandant gilt der Wert
+  der Installation“ nicht fail-closed war (eine verschärfende Abweichung entfiele); festgelegt ist der größere Wert
+  (`b581acda`, `SEC-111` (e), (g)). `make gates` ist im Closure-Arbeitsbaum mit dem Inhalt der Closure grün.
+- **Was ging anders als geplant:**
+  - Review F-1 bis F-14 (0 HIGH, 8 MEDIUM, 6 LOW; dazu 5 INFO), eingearbeitet bis `f28bc110`: TLS-Frage als Bedrohung
+    unter Risiken statt als Prüfauftrag (F-1), Nummernblock von `slice-028` doppelt belegt (F-2), Aufrufer und Adapter
+    bei genanntem Mandanten (F-3), Rest „Aufruf ohne Mandanten“ dreifach verschieden (F-4), `AuditChainStore`-Nutzer
+    (F-5), Last des Lesepfads (F-6), Anleitung gegen Spezifikation (F-7, F-13), DoD sagte Laufzeitverhalten zu (F-8),
+    Träger des Ports (F-9), Rand zwei abweichende Werte (F-10), Teilnahme (F-11), Sicht (F-12), Kopf (F-14).
+  - **Spec-Commits nach dem Review:** `456ec4f3`, `b581acda` und `0f787514` liegen nach dem Review; die Verifikation
+    hat sie als zweiter Leser gelesen. Das Zweitlesen fand V-1 (Trigger der Hinnahme zu `THR-094` ohne Messgröße) und
+    V-2 (`SEC-111` (c) gegen das Behalten der bestätigten Antwort), beide durch die Einarbeitung selbst geöffnet;
+    dazu V-3 bis V-6 (LOW). Eingearbeitet in `8e23ad0c`, `aceca829`, `463b349b`, `6ded2ae7`, `f28bc110`. Kein Review hat
+    die Einarbeitung ein zweites Mal gelesen; N-3 (Historie-Zeile „ohne Mandanten gilt die Abweichung nie“) bleibt als
+    Protokoll, die spätere Zeile ersetzt sie.
+  - **Nicht gelaufen:** Kein Fall (`SEC-111`, `SEC-82`) ist gefahren; es gibt keinen Code, und `make
+    oidc-security-check` führt das Makefile nicht. Belegt ist allein, dass das Doku-Gate Festlegung und Fälle annimmt.
+    `THR-090` steht „gemindert“ als Festlegung samt Pflichtfall, ungebaut.
+  - **Hingenommen, gilt erst mit der Annahme:** Der Ausgang „akzeptiert“ zu `THR-094` und die Lösung (A) tragen allein
+    [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) (`Proposed`);
+    die Spezifikation trägt die Entscheidung vor der Annahme (Vorbehalt in §3). DoD Zeile 3 bleibt bewusst offen, bis
+    der Operator entschieden hat; entscheidet er anders, ist die Spezifikation nachzuziehen.
+  - **Punkte des Berichts:** `NS5-H-1` gemindert (`THR-090`, Spezifikation und `SEC-111`) bzw. hingenommen (`THR-094`,
+    wie oben). Die TLS-Variante (`SPEC-267` Nr. 11 i)) ist ein Prüfauftrag, kein Ausgang einer Bedrohung; Träger Zeile
+    `wave-006-adapter` der Roadmap, bestätigt die Prüfung eine Lücke, entsteht dafür ein Slice in `open/`. `NS5-L-2` und
+    `NS5-I-1` je ein Satz der Spezifikation (`SEC-82` (f), `SPEC-480` Nr. 6 d)); `NS5-L-1` ein Halbsatz der Zeile
+    `wave-006-adapter`.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-030.md) (0 HIGH, 8 MEDIUM, 6 LOW, 5 INFO),
+  [Verifikation](../../../reviews/2026-12-03-slice-030-verifikation.md) (0 HIGH, 2 MEDIUM, 4 LOW, 5 INFO). Die Closure
+    ist von einem
+  Planner geschrieben, der seine eigene Notiz nicht reviewt.
+- **Folge-Slices:** keiner neu; die Träger sind Zeilen der Roadmap und die Entscheidung über die ADR.
+  **Carveouts:** keiner; kein Gate ist rot. **Validation:** nicht nötig; der Slice ändert Spezifikation und Anleitung,
+  ein Wert für End-Nutzer entsteht erst mit dem Code.
+- **Risiken aus §6:** (1) Audit eines neuen Mandanten nennt die Abweichung erst mit dem Code: weiter offen, Träger
+  Zeilen
+  `wave-006-adapter` und `wave-003-persistenz` der Roadmap. (2) Mandant bleibt bei Prozessen mit Abweichung abgewiesen:
+  weiter offen, Träger
+    [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
+  (Trigger „Heilung ohne Neustart“). (3) Hinnahme und Lösung (A) gelten erst mit der Annahme: weiter offen, Träger die
+  Entscheidung des Operators über die ADR. (4) TLS-Prüfauftrag: weiter offen, Träger Zeile `wave-006-adapter`
+  („liest vor dem Bauen“).
+- **Beobachtungs-Register** (Zähler folgen den Evidence-Dateien; nichts gesetzt): neun vorhandene Klassen zitiert, je
+  `evidence/slice-030.md`. Sieben stehen auf `verkörpert`:
+  - [`BEO-ALL/tragende-stelle-ohne-fall`](../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)
+  - [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md)
+  - [`BEO-ALL/kopf-des-plans-hinter-diff-und-dod`](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/observation.md)
+  - [BEO-ALL/uebergebener-befund-ohne-traeger](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/observation.md)
+  - [BEO-ALL/abweichung-gedeckt-von-proposed-adr](../observations/BEO-ALL/abweichung-gedeckt-von-proposed-adr/observation.md)
+  - [`BEO-ALL/spec-commit-nach-dem-review`](../observations/BEO-ALL/spec-commit-nach-dem-review/observation.md)
+  - [`BEO-ALL/dod-sagt-ungebautes-zu`](../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md)
+  Zwei stehen auf `offen`:
+  - [`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/observation.md) (mit diesem Slice 3×)
+  - [`BEO-ALL/last-der-pruefung-beim-laden-ungemessen`](../observations/BEO-ALL/last-der-pruefung-beim-laden-ungemessen/observation.md) (2×)
+  Neu, Stand `offen` (1×):
+  - [`BEO-ALL/vorgabe-ohne-richtungspruefung-nicht-fail-closed`](../observations/BEO-ALL/vorgabe-ohne-richtungspruefung-nicht-fail-closed/observation.md)
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine Vorgabe, die
+  zwischen zwei Zahlenwerten wählt, wird vor der Übergabe gegen die Richtung der Boundary-Kriterien geprüft: Kann der
+  gewählte Wert die Grenze lockern, ist sie nicht fail-closed (hier: „ohne Mandant gilt der Wert der Installation“ ließ
+  eine verschärfende Abweichung entfallen; der Implementer fand es). Ein Fall, der auf einen anderen folgen kann, nennt
+  seinen Ausgangszustand je Prozess (V-2); die Einarbeitung nach dem Review wird ein zweites Mal gelesen, weil sie die
+  Lücken der Verifikation selbst geöffnet hat (V-1, V-2). `fall-legt-verstoss-gegen-die-spezifikation-fest` erreicht mit
+  diesem Slice 3× und ist nicht verkörpert; der Lese-Schritt gehört zur nächsten Welle-Closure, Anker dann
+  `seit slice-030`. Verkörpert wurde mit diesem Slice nichts; keine Datei einer Regel. **Benannte Lücke:** Ob die
+  Datenhaltung den Abruf der Kette je Token ohne Ereignis trägt, ist ungemessen; `SPEC-203` fährt keinen Mandanten ohne
+  Ereignis; Träger ist `THR-094` mit dem Trigger der ADR.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
