@@ -31,6 +31,9 @@
 (Nr. 1 `writtenFields`, Nr. 2 `runDate`),
 [`SPEC-359`](../../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) (Nr. 8 `runDate` des Laufs),
 [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) (i) (4)),
+[`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) (Nr. 10, Zeile SuccessFactors),
+[`SPEC-451`](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz)
+(Nr. 4, `targetType` des Paars),
 `ARC-113`, `ARC-114`
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -155,7 +158,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | — |
-| 2026-12-03 | Nachzug, weiter Proposed: Folgepflicht gegenüber ADR-0018 und ADR-0026 mit Nummern; `Schärft:` um SPEC-450, SPEC-359, SPEC-125 | — |
+| 2026-12-03 | Nachzug, weiter Proposed: Folgepflicht gegenüber ADR-0018 und ADR-0026 mit Nummern; `Schärft:` um SPEC-450, SPEC-359, SPEC-125, SPEC-137, SPEC-451 | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

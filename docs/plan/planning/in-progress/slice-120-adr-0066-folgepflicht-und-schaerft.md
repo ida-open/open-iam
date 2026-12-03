@@ -80,7 +80,10 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
 | Folgepflicht in [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) | Nummern mit je einem Satz und Regel „vorher angenommen: Folge-ADR“ ergänzt | [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) §Konsequenzen |
 | `Schärft:` ergänzt | SPEC-450 Nr. 1, 2 (`writtenFields`, `runDate`), SPEC-359 Nr. 8 (`runDate` des Laufs), SPEC-125 i) (4) (Löschen) | [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) Kopf |
 | SPEC-231 | nicht aufgenommen: [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) legt keine Zeitzone fest, sie nennt allein den Tag des Laufs und des Versuchs | — |
-| Weitere Stellen mit der Ausnahme | SPEC-137 (Tabelle), SPEC-138, SPEC-451 Nr. 4, SPEC-453 Nr. 2, SPEC-121 Nr. 5: offen, siehe §6 | — |
+| `Schärft:` ergänzt, zweite Runde | [SPEC-137](../../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10 (Zeile SuccessFactors: ändern, nie löschen, zuordnen, entziehen = Nr. 4 und 5 der ADR), [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 4 (Ausnahme hängt allein am `targetType` des Paars = Nr. 5 der ADR) | [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) Kopf |
+| SPEC-138 Nr. 1, gelesen, nicht aufgenommen | `personIdExternal` steht dort als Verweis auf SPEC-507 Nr. 4, die Stelle ist schon geschärft; SPEC-138 legt es nicht fest | — |
+| SPEC-453 Nr. 2, gelesen, nicht aufgenommen | Vorbehalt der `targetType` der ausgelieferten Connectoren ist eine allgemeine Regel; [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) setzt sie voraus | — |
+| SPEC-121 Nr. 5 a), gelesen, nicht aufgenommen | Die geschlossene Menge der Zielkennungen legt nicht [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) fest; sie liefert nur ein Ziel dazu | — |
 
 ## 4. Trigger
 
@@ -103,9 +106,8 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 
 - Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** bei Closure;
   der Nachzug sagt dann, dass keine Qualifikation nötig ist.
-- Weitere Stellen der Spezifikation (SPEC-137, SPEC-138, SPEC-451, SPEC-453, SPEC-121) tragen Ausnahmen oder
-  Festlegungen des Ziels `successfactors`, die `Schärft:` nicht nennt; mehr als drei: Auslöser nach §4 (Rest-Slice) —
-  **Ausgang:** bei Closure.
+- Weitere Stellen der Spezifikation tragen das Ziel `successfactors` — **Ausgang:** entfallen: Zwei (SPEC-137,
+  SPEC-451) sind aufgenommen, drei mit Grund nicht (§3); der Rest-Slice entfällt.
 - Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** bei Closure; sie wird
   nicht aufgenommen.
 
