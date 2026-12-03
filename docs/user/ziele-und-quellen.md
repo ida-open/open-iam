@@ -1011,6 +1011,10 @@ Beurlaubung oder Sicherheitssperre enden dann ohne Schreiben `VERIFIED`, auch na
 gelöscht hat. Stellen Sie den Tresor wieder her, nehmen Sie die Aufträge wieder auf und prüfen Sie bis dahin im Ziel, ob
 ein Entzug aussteht.
 
+**Policy nicht auswertbar:** Ein Auftrag führt seine Entzüge aus, auch wenn die Policy für eine Änderung oder das
+Anlegen nicht auswertbar ist, und wiederholt diesen Teil später. Der Fehler zählt nicht als Versuch; der Entzug, den
+derselbe Versuch ausgeführt hat, zählt als einer. Weitere Versuche, die nur an der Policy scheitern, zählen nichts.
+
 **Wenn es scheitert:**
 
 Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrigen Bedingungen.
