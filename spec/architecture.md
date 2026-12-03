@@ -2791,8 +2791,8 @@ stateDiagram-v2
   }
 ```
 
-Je Quelle läuft höchstens ein Lauf in `RUNNING` oder `APPLYING`
-([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING` plant nach
+Je Quelle läuft höchstens ein Lauf in `RUNNING` oder `APPLYING`; ein Probelauf zählt dabei nicht und läuft ohne Wirkung
+daneben ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 3). Ein Lauf in `RUNNING` plant nach
 abgelaufener Lease erneut; ein Lauf in `APPLYING` liest die Quelle erneut und setzt die offenen Einträge fort, wenn der
 Stand der Quelle derselbe ist ([SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 8). Die Gründe zum
 Anhalten nennt [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) Nr. 4;
@@ -2869,7 +2869,7 @@ stateDiagram-v2
     [*] --> RUNNING : Anforderung (InventoryPort)
     RUNNING --> COMPLETED : alle Seiten gelesen, Bericht des Ziels ersetzt
     RUNNING --> FAILED : Seitenfehler, erschöpfte Wiederholungen oder mehr als INVENTORY_MAX_ACCOUNTS Konten
-    RUNNING --> FAILED : Restore (RESTORE)
+    RUNNING --> FAILED : Restore
     RUNNING --> FAILED : Entfernen des Ziels durch den Betreiber
   }
 ```
@@ -3169,7 +3169,7 @@ stateDiagram-v2
     PENDING --> RUNNING : Worker übernimmt den fälligen Lauf mit Lease
     RUNNING --> COMPLETED : Lauf abgeschlossen
     RUNNING --> PENDING : Fehler mit Backoff oder Lease abgelaufen
-    RUNNING --> PENDING : Instanz nennt den erfassten aktiven Schlüssel nicht, zählt nicht als Versuch
+    RUNNING --> PENDING : kein gebrauchter Schlüssel fehlt, Instanz nennt den aktiven nicht, kein Versuch
     PENDING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
     RUNNING --> QUARANTINED : MAX_RECALC_ATTEMPTS erreicht
     QUARANTINED --> PENDING : Wiederaufnahme (resume), Versuchszähler zurückgesetzt
@@ -3178,8 +3178,9 @@ stateDiagram-v2
 
 Der Lauf verarbeitet die Objekte in Gruppen, je Gruppe in einer Transaktion, und ist idempotent; sein Fortschritt ist
 abfragbar, und er wird am Anfang und am Ende erfasst
-([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und c)). Ein Versuch
-auf einer Instanz, die den erfassten aktiven Schlüssel nicht nennt, zählt nicht gegen `MAX_RECALC_ATTEMPTS`
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und c)). Fehlt kein
+als gebraucht erfasster Schlüssel und nennt eine Instanz den erfassten aktiven Schlüssel nicht, zählt der Versuch nicht
+gegen `MAX_RECALC_ATTEMPTS`; fehlt ein als gebraucht erfasster Schlüssel, zählt er
 ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 b)). Die Wiederaufnahme
 verlangt `pseudonymization.run.resume`, ist keine entscheidende Handlung und setzt `QUARANTINED` voraus, sonst ist der
 Aufruf `PSEUDONYMIZATION_RUN_STATE_INVALID`
