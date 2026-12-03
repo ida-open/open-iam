@@ -492,12 +492,15 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    und fragt zuvor `permitsTenant(issuer, tenantId)` der öffentlichen API des Adapters. Dasselbe gilt für einen
    Mandanten, den ein Aufruf der Mandantenverwaltung als Gegenstand nennt. Liefert es `false`, auch für einen nicht
    konfigurierten Aussteller, erfassen Sie das mit `IssuerRejectionPort.record` und weisen mit `ACCESS_DENIED` ab.
+   Fragen Sie danach `acceptsTenant(issuer, tenantId)`: Bei `false` weisen Sie mit `TOKEN_REJECTED` ab, ohne Erfassung.
+   Es ist `false`, solange die Kette des Mandanten die
+   [abweichende Mindestlänge](#die-mindestlänge-der-signaturschlüssel-ändern) des Ausstellers nicht trägt.
 6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
-7. Übergeben Sie dem Adapter bei der Konstruktion den `IssuerRejectionPort` und melden Sie ihn als Teilnehmer der
-   Initialisierung an. Gilt ein Aussteller nicht für alle Mandanten oder weicht seine Mindestlänge von 3000 ab, setzen
-   Sie `INSTALLATION_ID`.
+7. Übergeben Sie dem Adapter bei der Konstruktion den `IssuerRejectionPort` und den `IssuerKeyRecordPort` und melden Sie
+   den Adapter als Teilnehmer der Initialisierung an. Gilt ein Aussteller nicht für alle Mandanten oder weicht seine
+   Mindestlänge von 3000 ab, setzen Sie `INSTALLATION_ID`.
 8. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
    auf; sie kommt nie aus dem Token. Sie hat die
    [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen), ohne Festlegung eine UUID in
@@ -513,6 +516,7 @@ ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Ausstell
 |---|---|---|
 | `OIDC_CONFIGURATION_INVALID` bei der Initialisierung | Ungültige [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters) | Eintrag korrigieren; bis dahin wird kein Token angenommen |
 | `TOKEN_REJECTED` für jedes Token | RSA-Signaturschlüssel unter der Mindestlänge des Ausstellers, abweichende Mindestlänge nicht erfasst (Adapter nicht als Teilnehmer der Initialisierung angemeldet), Verfahren nicht zugelassen, falsche Audience oder Issuer, Typ nicht bestimmbar | Schlüssel bzw. Konfiguration beim Provider oder Adapter ändern, ggf. [Mindestlänge ändern](#die-mindestlänge-der-signaturschlüssel-ändern). Eine TLS-Lockerung hilft hier nicht |
+| `TOKEN_REJECTED` für alle Tokens eines Ausstellers mit abweichender Mindestlänge, aber nur für einen Mandanten | Die Kette dieses Mandanten trägt das Ereignis nicht, etwa weil ein Prozess ohne die Abweichung ihn angelegt hat | Einen Prozess mit der Abweichung [neu initialisieren](#die-mindestlänge-der-signaturschlüssel-ändern) |
 | `TOKEN_REJECTED` trotz gültiger Signatur | `sub` fehlt oder ist leer, weder `auth_time` noch `iat`, der Claim aus `principalTypeClaim` fehlt oder ist kein nicht leerer Text, der Claim aus `permissionsClaim` hat einen anderen Typ als Text oder Array aus Texten | Claims beim Provider einrichten |
 | `TOKEN_REJECTED` und TLS-Fehler beim Abruf | Endzertifikat des Issuers mit RSA 2048 | [OIDC-Issuer mit RSA 2048](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat) |
 | `TOKEN_REJECTED` nach Schlüsselwechsel | unbekanntes `kid`, JWKS nicht erreichbar | Endpunkt prüfen |
@@ -554,7 +558,16 @@ die Initialisierung sie erfasst hat. Bis dahin, etwa wenn Sie den Adapter nicht 
 Token dieses Ausstellers mit `TOKEN_REJECTED` ab, auch eines mit 3000 Bit und mehr; Aussteller ohne Abweichung sind
 nicht betroffen. Entfernen Sie einen Aussteller mit abweichender Länge nicht einfach aus der
 Konfiguration: Initialisieren Sie zuerst ohne `rsaMinBits`, sonst nennt das Audit neu angelegter Mandanten die
-Abweichung weiter. Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
+Abweichung weiter.
+
+Die Abweichung wirkt je Mandant: Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an,
+wenn dessen Kette `SECURITY_POLICY_RELAXED` mit dem Wert des Adapters trägt. Betreiben Sie Prozesse mit verschiedenen
+Werten für denselben Aussteller, etwa während einer schrittweisen Umstellung, kann ein Mandant, den ein Prozess ohne die
+Abweichung anlegt, das Ereignis nicht tragen; der abweichende Prozess weist dessen Tokens dann ab, auch solche mit 3000
+Bit und mehr, bis ein Prozess mit der Abweichung initialisiert und das Ereignis anfügt. Der Adapter legt es nie selbst
+an. Ein Aufruf ohne Mandanten unterliegt dieser Prüfung nicht.
+
+Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
 behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie zusätzlich die
 [TLS-Abweichung](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat).
 
