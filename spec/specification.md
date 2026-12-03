@@ -555,9 +555,11 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
-- k) **Anfang:** Ein Auftrag entsteht allein in `PENDING` mit `attempts` 0, in der Anlage nach SPEC-026 (im Commit der
-  Mutation bzw. durch den Calculation-Consumer); ein Auftrag entsteht in keinem anderen Zustand. Von dort gelten b)
-  bis f).
+- k) **Anfang:** Ein Auftrag entsteht allein in `PENDING` mit `attempts` 0, `nextRunAt` gleich dem Zeitpunkt der
+  Anlage (sofort fällig), `leaseVersion` 0 und ohne `leaseUntil`, in der Anlage nach SPEC-026: im Commit der Mutation,
+  durch den Calculation-Consumer, durch den Aktivierungs-Worker und beim Nachholen ohne Ereignis
+  ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4 und Nr. 5); ein Auftrag entsteht in keinem anderen Zustand. Von dort
+  gelten b) bis f).
 
 ### SPEC-489 — Port der Neuberechnungsaufträge
 Technische Ausführung von
@@ -5791,10 +5793,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    `BackgroundWorkPort` aus (`PROCESS_STEP`, SPEC-486): je Instanz dieselbe Schrittausführung wie `advance` (Nr. 3).
    Die Instanz mit `nextRunAt` ist der persistente Auftrag und entsteht im Commit ihres Auslösers über
    `ProcessStarter` (SPEC-440 Nr. 6 h)). Das Vormerken eines zählenden Ereignisses (SPEC-462 Nr. 6 a)) setzt in
-   derselben Transaktion `nextRunAt` der Instanz, die auf es wartet, auf `now`, sodass der Worker sie so schnell
-   ausführt, wie `wake` es mit Adapter erreicht (Nr. 4). Mit Adapter führt der Worker nichts aus; das Setzen von
-   `nextRunAt` bleibt. Alle Prozesse einer Installation, die Instanzen anlegen oder ausführen,
-   binden denselben Adapter oder keinen; das Framework vergleicht das nicht.
+   derselben Transaktion `nextRunAt` auf `now`, allein bei einer Instanz, deren aktueller Schritt `WAIT_FOR_EVENT` auf
+   diesen Typ wartet und die dort wartet; jede andere Instanz, auch eine mit laufendem Backoff oder in einem
+   `WAIT_FOR_TIMER`-Schritt, behält ihr `nextRunAt`. Der Worker nimmt die Instanz so beim nächsten Lauf auf; das ist
+   die Fälligkeit, die `wake` mit Adapter ohne Verzögerung erreicht (Nr. 4), keine Zusage zur Latenz. Mit Adapter führt
+   der Worker nichts aus; das Setzen von `nextRunAt` bleibt. Alle Prozesse einer Installation, die Instanzen anlegen
+   oder ausführen, binden denselben Adapter oder keinen; das Framework vergleicht das nicht.
 8. **Inhalt und Absicherung:** An die Engine gehen allein die Felder von `ProcessExecutionRef`, keine Attributwerte,
    Urheber oder Zugangsdaten. Die Verbindung folgt SPEC-267 (`workflow-engine`). Ist die Engine nicht erreichbar,
    warten die Instanzen (SPEC-428 Nr. 3 c)). Eine ungültige Angabe seiner Konfiguration weist der Adapter beim Erzeugen
@@ -17069,8 +17073,8 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    - e) Der Klartext erscheint nur in der Antwort der Ausführung, die weder geloggt noch getraced noch im Nachweis
      gespeichert wird (SPEC-128).
    - f) **Anfang:** Eine Freigabe entsteht allein in `REQUESTED`, mit der Anforderung (Nr. 5, `phase` `REQUESTED`): mit
-     `requestedBy` und `requestedAt`; `approvedBy`, `approvedAt` und `usedAt` fehlen. Von dort gelten die Übergänge
-     nach a).
+     `requestedBy` und `requestedAt`; `expiresAt` ist `requestedAt` plus `REIDENTIFICATION_GRANT_TTL` (a));
+     `approvedBy`, `approvedAt` und `usedAt` fehlen. Von dort gelten die Übergänge nach a).
 4. **Abweisungen:** Ohne Berechtigung `ACCESS_DENIED` (SPEC-126, Existenzaussagen: für ein nicht lesbares Objekt
    `ACCESS_DENIED`); ein stabiles Attribut, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag
    `REIDENTIFICATION_NOT_POSSIBLE`; ein Attribut außerhalb der Freigabe oder eine Freigabe für ein anderes Objekt
@@ -18541,3 +18545,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ein vorgemerktes Ereignis macht die wartende Instanz auch ohne Prozess-Adapter sofort fällig (SPEC-454 Nr. 7) |
 | 2026-12-03 | Bericht der Leistungsmessung: Haltezeit und Wartezeit am Rechtezähler als zweite serielle Grenze (SPEC-203 Nr. 1) |
 | 2026-12-03 | Rechtezähler im Bericht der Leistungsmessung: Population, Beginn der Wartezeit, Abbruch und Wiederholung |
+| 2026-12-03 | Anlage des Neuberechnungsauftrags (alle Pfade, `nextRunAt`, Lease), Ablauf der Freigabe, Vorziehen einer wartenden Instanz eng gefasst (SPEC-004 k), SPEC-239 Nr. 3 f), SPEC-454 Nr. 7) |
