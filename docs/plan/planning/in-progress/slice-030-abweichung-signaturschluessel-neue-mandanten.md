@@ -49,7 +49,8 @@ Bevorzugte Lösung: Eine abweichende Instanz nimmt Tokens eines Mandanten erst a
 - Die übrigen offenen Befunde zum Aussteller — Gegenstand von `slice-028`.
 - Die gleichartige Frage für die globalen und verbindungsbezogenen TLS-Abweichungen bei verschieden konfigurierten
   Prozessen (`SPEC-267` Nr. 11 i)): Der Bericht nennt sie als nicht geprüft (Grenzen), sie ist kein Befund dieses
-  Slice. Ob sie einen Slice in `open/` braucht, entscheidet der Planner (Bericht des Implementers).
+  Slice. Träger: die Zeile `wave-006-adapter` der Roadmap, „liest vor dem Bauen“ (kein eigener Slice; die Frage wird
+  dort gestellt, wo der Code der TLS-Einstellungen der Adapter entsteht).
 
 ## 2. Definition of Done
 
@@ -204,6 +205,8 @@ dasteht.
   Initialisierung mit der Abweichung das Ereignis anfügt (Verfügbarkeit, nicht Sicherheit; in `docs/user/komposition.md`
   genannt). — **Ausgang:** bei Closure; weiter offen, falls der Betrieb eine Heilung ohne Neustart verlangt (dann
   Alternative (C) neu bewerten).
+- Die TLS-Abweichungen bei verschieden konfigurierten Prozessen (`SPEC-267` Nr. 11 i)) könnten dieselbe Lücke tragen;
+  nicht geprüft. — **Ausgang:** weiter offen; Träger: Zeile `wave-006-adapter` der Roadmap („liest vor dem Bauen“).
 
 ## 7. Closure-Notiz
 
