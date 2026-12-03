@@ -15,7 +15,11 @@ class MemoryRecordStore(private val defect: Defect?, private val table: RecordCo
     private val indexColumns = listOf("grp", "rank", "id")
 
     private fun fold(value: TypedValue): TypedValue =
-        if (defect == Defect.CASE_INSENSITIVE && value is TypedValue.Text) TypedValue.Text(value.value.lowercase()) else value
+        if (defect == Defect.CASE_INSENSITIVE && value is TypedValue.Text) {
+            TypedValue.Text(value.value.lowercase())
+        } else {
+            value
+        }
 
     private fun key(tenantId: TenantId, id: TypedValue) = Key("record", tenantId.value, table.name to fold(id))
 
@@ -24,15 +28,24 @@ class MemoryRecordStore(private val defect: Defect?, private val table: RecordCo
     private fun rows(tx: Transaction, tenantId: TenantId, ignoreTenant: Boolean) = tx.memory().entries("record")
         .filterKeys { (ignoreTenant || it.tenant == tenantId.value) && (it.id as Pair<*, *>).first == table.name }
 
-    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? {
+    override fun get(
+        tx: Transaction,
+        tenantId: TenantId,
+        table: String,
+        key: List<TypedValue>,
+        lock: LockMode,
+    ): Record? {
+        tx.requireScope(tenantId)
         val stored = key(tenantId, idOf(key))
         tx.memory().lock(stored, lock)
         if (defect != Defect.IGNORES_TENANT_READ) return tx.memory().get(stored) as Record?
         return rows(tx, tenantId, true).entries.firstOrNull { it.key.id == stored.id }?.value as Record?
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) =
+    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        tx.requireScope(tenantId)
         tx.memory().put(key(tenantId, record.fields.getValue("id")!!), record)
+    }
 
     override fun update(
         tx: Transaction,
@@ -42,6 +55,7 @@ class MemoryRecordStore(private val defect: Defect?, private val table: RecordCo
         expected: Record,
         changes: Record,
     ): Boolean {
+        tx.requireScope(tenantId)
         val stored = key(tenantId, idOf(key))
         val foreign = rows(tx, tenantId, true).keys.firstOrNull { it.id == stored.id }
         val target = if (defect == Defect.IGNORES_TENANT_WRITE) foreign ?: stored else stored
@@ -50,16 +64,21 @@ class MemoryRecordStore(private val defect: Defect?, private val table: RecordCo
         val matches = expected.fields.all { (column, value) -> current.fields[column] == value }
         if (!matches && defect != Defect.STALE_VERSION_ACCEPTED) return false
         val merged = current.fields.toMutableMap()
-        changes.fields.forEach { (column, value) -> if (value == null) merged.remove(column) else merged[column] = value }
+        changes.fields.forEach { (column, value) ->
+            if (value == null) merged.remove(column) else merged[column] = value
+        }
         tx.memory().put(target, Record(merged))
         return true
     }
 
     override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+        tx.requireScope(tenantId)
         val columns = if (query.index == null) listOf("id") else indexColumns
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
         val matching = rows(tx, tenantId, ignoreTenant).values.map { it as Record }
-            .filter { record -> query.equals.withIndex().all { (index, value) -> same(record.fields[columns[index]], value) } }
+            .filter { record ->
+                query.equals.withIndex().all { (index, value) -> same(record.fields[columns[index]], value) }
+            }
             .filter { record -> within(record, columns, query) }
             .sortedWith(order(columns))
             .take(query.limit)

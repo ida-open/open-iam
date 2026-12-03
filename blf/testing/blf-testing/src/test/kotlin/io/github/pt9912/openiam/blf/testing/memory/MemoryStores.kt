@@ -21,24 +21,46 @@ internal fun Transaction.memory() = this as MemoryTransaction
 
 /** `ObjectStore` im Speicher. */
 class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
-    private fun key(tenantId: TenantId, typeId: String, objectId: UUID) = Key("object", tenantId.value, typeId to objectId)
+    private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
+        Key("object", tenantId.value, typeId to objectId)
 
-    private fun lookup(tx: MemoryTransaction, tenantId: TenantId, typeId: String, objectId: UUID, ignoreTenant: Boolean) =
+    private fun lookup(
+        tx: MemoryTransaction,
+        tenantId: TenantId,
+        typeId: String,
+        objectId: UUID,
+        ignoreTenant: Boolean,
+    ) =
         if (!ignoreTenant) key(tenantId, typeId, objectId).let { it to tx.get(it) }
         else tx.entries("object").entries.firstOrNull { it.key.id == (typeId to objectId) }?.let { it.key to it.value }
             ?: (key(tenantId, typeId, objectId) to null)
 
-    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? {
-        val (key, value) = lookup(tx.memory(), tenantId, typeId, objectId, defect == Defect.IGNORES_TENANT_READ)
-        if (forUpdate) tx.memory().lock(key, LockMode.EXCLUSIVE)
-        return value as ObjectInstance?
+    override fun find(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        objectId: UUID,
+        forUpdate: Boolean,
+    ): ObjectInstance? {
+        tx.requireScope(tenantId)
+        val ignoreTenant = defect == Defect.IGNORES_TENANT_READ
+        val (key, value) = lookup(tx.memory(), tenantId, typeId, objectId, ignoreTenant)
+        if (!forUpdate) return value as ObjectInstance?
+        tx.memory().lock(key, LockMode.EXCLUSIVE)
+        return lookup(tx.memory(), tenantId, typeId, objectId, ignoreTenant).second as ObjectInstance?
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) =
-        tx.memory().put(key(tenantId, instance.typeId, instance.objectId), instance)
+    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        tx.requireScope(tenantId)
+        val key = key(tenantId, instance.typeId, instance.objectId)
+        if (tx.memory().get(key) != null) throw MemoryUniquenessViolation()
+        tx.memory().put(key, instance)
+    }
 
     override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
-        val (key, value) = lookup(tx.memory(), tenantId, instance.typeId, instance.objectId, defect == Defect.IGNORES_TENANT_WRITE)
+        tx.requireScope(tenantId)
+        val ignoreTenant = defect == Defect.IGNORES_TENANT_WRITE
+        val (key, value) = lookup(tx.memory(), tenantId, instance.typeId, instance.objectId, ignoreTenant)
         val stored = value as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         tx.memory().put(key, instance)
@@ -52,18 +74,18 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
 
     private fun visible(tx: Transaction, tenantId: TenantId, typeId: String) = tx.memory().entries("relation").values
         .map { it as RelationInstance }
-        .filter { it.relationTypeId == typeId && (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId) }
+        .filter {
+            it.relationTypeId == typeId && (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId)
+        }
 
     private val byId = Comparator<RelationInstance> { left, right ->
-        val high = java.lang.Long.compareUnsigned(left.relationId.mostSignificantBits, right.relationId.mostSignificantBits)
-        if (high != 0) high else java.lang.Long.compareUnsigned(
-            left.relationId.leastSignificantBits,
-            right.relationId.leastSignificantBits,
-        )
+        unsignedUuidOrder.compare(left.relationId, right.relationId)
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) =
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        tx.requireScope(tenantId)
         tx.memory().put(key(tenantId, relation.relationId), relation)
+    }
 
     override fun delete(
         tx: Transaction,
@@ -72,6 +94,7 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         relationId: UUID,
         expectedVersion: Long,
     ): Boolean {
+        tx.requireScope(tenantId)
         val own = key(tenantId, relationId)
         val foreign = tx.memory().entries("relation").keys.firstOrNull { it.id == relationId }
         val key = if (defect == Defect.IGNORES_TENANT_WRITE) foreign ?: own else own
@@ -81,8 +104,11 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         return true
     }
 
-    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int) =
-        visible(tx, tenantId, relationTypeId).filter { it.targetId == targetId }.sortedWith(byId).take(limit)
+    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int):
+        List<RelationInstance> {
+        tx.requireScope(tenantId)
+        return visible(tx, tenantId, relationTypeId).filter { it.targetId == targetId }.sortedWith(byId).take(limit)
+    }
 
     override fun bySource(
         tx: Transaction,
@@ -91,8 +117,11 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         sourceId: UUID,
         after: UUID?,
         limit: Int,
-    ) = visible(tx, tenantId, relationTypeId).filter { it.sourceId == sourceId }.sortedWith(byId)
-        .dropWhile { after != null && byId.compare(it, it.copy(relationId = after)) <= 0 }.take(limit)
+    ): List<RelationInstance> {
+        tx.requireScope(tenantId)
+        return visible(tx, tenantId, relationTypeId).filter { it.sourceId == sourceId }.sortedWith(byId)
+            .dropWhile { after != null && byId.compare(it, it.copy(relationId = after)) <= 0 }.take(limit)
+    }
 }
 
 private class OutboxRow(val tenantId: TenantId, val entry: OutboxEntry)
@@ -100,8 +129,13 @@ private class OutboxRow(val tenantId: TenantId, val entry: OutboxEntry)
 /** `OutboxStore` im Speicher. */
 class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
+        tx.requireScope(tenantId)
         val shared = database.defect == Defect.IGNORES_TENANT_WRITE
-        val stored = if (database.defect == Defect.CHANGES_VALUE) entry.withBody(entry.body.copyOf(entry.body.size - 1)) else entry
+        val stored = if (database.defect == Defect.CHANGES_VALUE) {
+            entry.withBody(entry.body.copyOf(entry.body.size - 1))
+        } else {
+            entry
+        }
         tx.memory().put(Key("outbox", if (shared) null else tenantId.value, entry.eventId), OutboxRow(tenantId, stored))
     }
 
@@ -111,7 +145,8 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
 
     /** Lesemittel des Aufrufers: die festgeschriebenen Zeilen je Mandant. */
     val reader = OutboxReader { tenantId ->
-        database.committedEntries("outbox").values.map { it as OutboxRow }.filter { it.tenantId == tenantId }.map { it.entry }
+        database.committedEntries("outbox").values.map { it as OutboxRow }.filter { it.tenantId == tenantId }
+            .map { it.entry }
     }
 }
 
@@ -122,10 +157,13 @@ class MemoryRecalculationStore(private val defect: Defect?) : RecalculationStore
     private fun jobs(tx: Transaction) = tx.memory().entries("job").values.map { it as RecalculationJob }
 
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? {
-        val job = if (defect == Defect.IGNORES_TENANT_READ) jobs(tx).firstOrNull { it.jobId == jobId }
+        tx.requireScope(tenantId)
+        fun read() = if (defect == Defect.IGNORES_TENANT_READ) jobs(tx).firstOrNull { it.jobId == jobId }
         else tx.memory().get(key(tenantId, jobId)) as RecalculationJob?
-        if (forUpdate && job != null) tx.memory().lock(key(job.tenantId, jobId), LockMode.EXCLUSIVE)
-        return job
+        val seen = read()
+        if (!forUpdate || seen == null || defect == Defect.FOR_UPDATE_NOT_LOCKED) return seen
+        tx.memory().lock(key(seen.tenantId, jobId), LockMode.EXCLUSIVE)
+        return if (defect == Defect.FOR_UPDATE_READS_BEFORE_LOCK) seen else read()
     }
 
     override fun findByCause(
@@ -136,15 +174,26 @@ class MemoryRecalculationStore(private val defect: Defect?) : RecalculationStore
         causeId: UUID,
         causeVersion: Long,
         forUpdate: Boolean,
-    ) = jobs(tx).firstOrNull {
-        (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId) && it.objectId == objectId &&
-            it.ruleVersion == ruleVersion && it.causeId == causeId && it.causeVersion == causeVersion
+    ): RecalculationJob? {
+        tx.requireScope(tenantId)
+        return jobs(tx).firstOrNull {
+            (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId) && it.objectId == objectId &&
+                it.ruleVersion == ruleVersion && it.causeId == causeId && it.causeVersion == causeVersion
+        }
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) =
+    override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
+        tx.requireScope(tenantId)
         tx.memory().put(key(tenantId, job.jobId), job)
+    }
 
-    override fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean {
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        job: RecalculationJob,
+        expectedLeaseVersion: Long,
+    ): Boolean {
+        tx.requireScope(tenantId)
         val stored = (if (defect == Defect.IGNORES_TENANT_WRITE) jobs(tx).firstOrNull { it.jobId == job.jobId }
         else tx.memory().get(key(tenantId, job.jobId)) as RecalculationJob?) ?: return false
         if (stored.leaseVersion != expectedLeaseVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
@@ -158,9 +207,20 @@ class MemoryRecalculationStore(private val defect: Defect?) : RecalculationStore
         else -> false
     }
 
+    /** Ordnung von `due`: aufsteigend nach `nextRunAt`, bei Gleichstand nach der Kennung (SPEC-441 Nr. 6). */
+    private fun dueOrder(): Comparator<RecalculationJob> = when (defect) {
+        Defect.DUE_ORDER_BY_JOB_ID -> Comparator { left, right -> unsignedUuidOrder.compare(left.jobId, right.jobId) }
+        Defect.DUE_TIE_BY_SIGNED_ID -> compareBy({ it.nextRunAt }, { it.jobId })
+        else -> Comparator { left, right ->
+            val byTime = left.nextRunAt.compareTo(right.nextRunAt)
+            if (byTime != 0) byTime else unsignedUuidOrder.compare(left.jobId, right.jobId)
+        }
+    }
+
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> {
+        tx.requireScope(tenantId)
         val candidates = jobs(tx).filter { defect == Defect.DUE_IGNORES_TENANT || it.tenantId == tenantId }
-            .filter { isDue(it, now) }.sortedWith(compareBy({ it.nextRunAt }, { it.jobId }))
+            .filter { isDue(it, now) }.sortedWith(dueOrder())
         val own = tx.memory()
         val delivered = mutableListOf<RecalculationJob>()
         for (job in candidates) {

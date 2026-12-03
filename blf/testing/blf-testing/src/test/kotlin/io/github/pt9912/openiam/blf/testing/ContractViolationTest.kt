@@ -1,10 +1,17 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.Defect
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
+import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Jeder Fall wird rot, wenn das Testdouble die Zusage bricht, die er prüft (SPEC-299 Nr. 2 c)): je Verletzung der
@@ -37,10 +44,14 @@ class ContractViolationTest {
         v("outbox-store", Defect.IGNORES_TENANT_WRITE, "ISO-01"),
         v("recalculation-store", Defect.NO_ROLLBACK, "PERS-CT-01"),
         v("recalculation-store", Defect.STALE_VERSION_ACCEPTED, "PERS-CT-06"),
+        v("recalculation-store", Defect.FOR_UPDATE_NOT_LOCKED, "PERS-CT-06"),
+        v("recalculation-store", Defect.FOR_UPDATE_READS_BEFORE_LOCK, "PERS-CT-06"),
         v("recalculation-store", Defect.DUE_IGNORES_NEXT_RUN, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_LEASE, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_LIMIT, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_LOCKS, "PERS-CT-12"),
+        v("recalculation-store", Defect.DUE_ORDER_BY_JOB_ID, "PERS-CT-12"),
+        v("recalculation-store", Defect.DUE_TIE_BY_SIGNED_ID, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_TENANT, "PERS-CT-12", "ISO-06"),
         v("recalculation-store", Defect.IGNORES_TENANT_READ, "ISO-01", "ISO-03"),
         v("recalculation-store", Defect.IGNORES_TENANT_SELECTION, "ISO-02"),
@@ -59,6 +70,11 @@ class ContractViolationTest {
         v("record-store", Defect.IGNORES_TENANT_WRITE, "ISO-03"),
         v("tenant-registry", Defect.NO_ROLLBACK, "PERS-CT-01"),
         v("tenant-registry", Defect.CHANGES_VALUE, "PERS-CT-01", "PERS-CT-11"),
+        v("tenant-registry", Defect.REGISTRY_FIND_FOREIGN_SET, "PERS-CT-11"),
+        v("tenant-registry", Defect.REGISTRY_INSERT_FOREIGN_SET, "PERS-CT-11"),
+        v("tenant-registry", Defect.REGISTRY_LIST_IN_TENANT, "PERS-CT-11"),
+        v("tenant-registry", Defect.REGISTRY_FIND_NOT_IN_INSTALLATION, "PERS-CT-11"),
+        v("tenant-registry", Defect.REGISTRY_LIST_CASE_INSENSITIVE, "PERS-CT-11"),
         v("tenant-registry", Defect.LOCK_NOT_HELD, "PERS-CT-11", "ISO-07"),
         v("tenant-registry", Defect.LOCK_NO_PRIORITY, "PERS-CT-11"),
         v("tenant-registry", Defect.LOCK_IGNORES_TENANT, "ISO-07"),
@@ -78,22 +94,47 @@ class ContractViolationTest {
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
             val report = MemoryContracts.ports.getValue(it.portId)(it.defect, MemoryContracts.fastTiming)
+            val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
+            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
             val failing = report.failures.map { failure -> failure.fixtureId }.toSet()
-            assertEquals(it.failing, failing, report.failures.joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" })
+            assertEquals(it.failing, failing, detail)
         }
     }
 
     @TestFactory
-    fun `jeder Fall jedes Ports ist durch mindestens eine Verletzung gedeckt`() = MemoryContracts.ports.keys.map { portId ->
-        DynamicTest.dynamicTest(portId) {
-            val covered = violations.filter { it.portId == portId }.flatMap { it.failing }.toSet()
-            val all = MemoryContracts.ports.getValue(portId)(null, MemoryContracts.fastTiming).cases.map { it.fixtureId }.toSet()
+    fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = MemoryContracts.ports.keys.map { port ->
+        DynamicTest.dynamicTest(port) {
+            val covered = violations.filter { it.portId == port }.flatMap { it.failing }.toSet()
+            val run = MemoryContracts.ports.getValue(port)(null, MemoryContracts.fastTiming)
+            val all = run.cases.map { it.fixtureId }.toSet()
             assertEquals(all, covered, "Fälle ohne Verletzung, die sie rot färbt: ${all - covered}")
         }
     }
 
     @TestFactory
     fun `jede eingespielte Verletzung ist in einem Port verbaut`() = Defect.entries.map { defect ->
-        DynamicTest.dynamicTest(defect.name) { assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt") }
+        DynamicTest.dynamicTest(defect.name) {
+            assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
+        }
+    }
+
+    /** `UnitOfWork`, die den Beginn jeder Transaktion um [delay] verzögert (kalter Verbindungsvorrat). */
+    private class SlowStart(private val delegate: UnitOfWork, private val delay: Duration) : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            Thread.sleep(delay.toMillis())
+            return delegate.execute(scope, work)
+        }
+    }
+
+    @Test
+    fun `eine langsame Verbindung laesst eine nicht gehaltene Sperre nicht als wartend gelten`() {
+        val timing = ContractTiming(waitWindow = Duration.ofMillis(100), deadline = Duration.ofSeconds(5))
+        val subject = MemoryPersistence(Defect.LOCK_NOT_HELD, timing).tenantRegistry()
+        val slow = SlowStart(subject.unitOfWork, Duration.ofMillis(300))
+        val locks = LockSubject(
+            slow, ContractTenants.A, timing, conflictAllowed = false, reentry = false,
+            acquire = { tx, mode -> subject.store.find(tx, ContractTenants.A, mode) },
+        )
+        assertThrows<ContractViolation> { locks.sharedHoldsExclusive() }
     }
 }

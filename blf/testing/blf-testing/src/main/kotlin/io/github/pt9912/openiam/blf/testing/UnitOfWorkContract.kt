@@ -14,9 +14,9 @@ import java.util.UUID
 
 /**
  * Aufbau der Fälle von `UnitOfWork`: Sie ist allein Klammer; als Schreiber dient [objects], für die Sperre des
- * Mandanten
- * [tenants], und [faults] ist die Fehlerinjektion des Aufrufers für den Commit. Der Aufrufer legt die Mandanten
- * [ContractTenants.A] und [ContractTenants.B] an.
+ * Mandanten [tenants], und [faults] ist die Fehlerinjektion des Aufrufers für den Commit. Der Aufrufer hält die
+ * Mandanten [ContractTenants.A] und [ContractTenants.B] ohne Mandantensatz; `ISO-07` legt ihre Sätze mit
+ * `tenants.insert` an.
  */
 class UnitOfWorkSubject(
     val unitOfWork: UnitOfWork,
@@ -37,7 +37,9 @@ object UnitOfWorkContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-03", ::failedCommitIsNeverSuccess),
-        ContractCase("ISO-07", ::suspendWaitsForTheMutation),
+        ContractCase("ISO-07", ::suspendWaitsForTheMutation).partial(
+            "ohne den Zustandswechsel SUSPEND (TenantRegistry.update ist nicht im Port)",
+        ),
     )
 
     private fun UnitOfWorkSubject.find(id: UUID) =

@@ -14,7 +14,8 @@ import java.util.concurrent.TimeoutException
 
 /**
  * Zeiten der Fälle mit gleichzeitigen Transaktionen (SPEC-087): Jede Aussage, dass etwas geschieht, wartet bis zu
- * [deadline]; die Aussage, dass etwas wartet, beobachtet [waitWindow] lang, ob es fertig wird.
+ * [deadline]; die Aussage, dass etwas wartet, beobachtet [waitWindow] lang ab der Ankunft der Aufgabe am Aufruf, ob sie
+ * fertig wird. Verstreicht eine Frist, ohne dass der Fall selbst die Ursache hält, ist der Fall `ERROR`.
  */
 data class ContractTiming(
     val waitWindow: Duration = Duration.ofMillis(300),
@@ -48,28 +49,55 @@ internal fun UnitOfWork.abortAfter(scope: TransactionScope, work: (Transaction) 
     oracle(thrown === abort) { "der Fehler von work erreicht den Aufrufer unverändert nicht (SPEC-441 Nr. 2 a))" }
 }
 
-/** Eine Aufgabe in einem eigenen Faden, etwa eine Transaktion, die offen bleibt, während der Fall weiterläuft. */
-internal class Background<T>(private val timing: ContractTiming, work: () -> T) {
+/** Die Aufgabe meldet, dass sie unmittelbar vor dem Aufruf steht, dessen Warten der Fall beobachtet. */
+internal class Arrival {
+    internal val latch = CountDownLatch(1)
+
+    /** Aufzurufen in der Transaktion, nach Faden-Start und Verbindung, unmittelbar vor dem beobachteten Aufruf. */
+    fun reached() = latch.countDown()
+}
+
+/**
+ * Eine Aufgabe in einem eigenen Faden, etwa eine Transaktion, die offen bleibt, während der Fall weiterläuft. Eine
+ * Aufgabe, deren Warten der Fall beobachtet, ruft [Arrival.reached] vor dem beobachteten Aufruf.
+ */
+internal class Background<T>(private val timing: ContractTiming, work: (Arrival) -> T) {
     private val future = CompletableFuture<T>()
+    private val arrival = Arrival()
 
     init {
         Thread {
             try {
-                future.complete(work())
+                future.complete(work(arrival))
             } catch (failure: Throwable) {
                 future.completeExceptionally(failure)
             }
         }.apply { isDaemon = true }.start()
     }
 
-    /** Wahr, wenn die Aufgabe nach dem Fenster nicht fertig ist. */
-    fun stillWaiting(): Boolean = try {
-        future.get(timing.waitWindow.toMillis(), TimeUnit.MILLISECONDS)
-        false
-    } catch (_: TimeoutException) {
-        true
-    } catch (_: ExecutionException) {
-        false
+    /**
+     * Wahr, wenn die Aufgabe [ContractTiming.waitWindow] nach ihrer Ankunft nicht fertig ist. Faden-Start und
+     * Verbindung zählen nicht ins Fenster; kommt die Aufgabe innerhalb der Frist weder an noch zum Ende, ist das ein
+     * Timeout (`ContractError`). Die Grenze: Ein Adapter, der erst nach der Ankunft länger als das Fenster zum
+     * Antworten braucht, gilt als wartend.
+     */
+    fun stillWaiting(): Boolean {
+        val deadline = timing.deadline.toMillis()
+        val start = System.nanoTime()
+        while (!arrival.latch.await(5, TimeUnit.MILLISECONDS)) {
+            if (future.isDone) return false
+            if (TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) > deadline) {
+                throw ContractError("die Aufgabe erreichte den Aufruf nicht innerhalb der Frist ${timing.deadline}")
+            }
+        }
+        return try {
+            future.get(timing.waitWindow.toMillis(), TimeUnit.MILLISECONDS)
+            false
+        } catch (_: TimeoutException) {
+            true
+        } catch (_: ExecutionException) {
+            false
+        }
     }
 
     fun isDone(): Boolean = future.isDone
@@ -78,7 +106,20 @@ internal class Background<T>(private val timing: ContractTiming, work: () -> T) 
     fun outcome(): Result<T> = try {
         Result.success(future.get(timing.deadline.toMillis(), TimeUnit.MILLISECONDS))
     } catch (_: TimeoutException) {
-        throw ContractViolation("keine Antwort innerhalb der Frist ${timing.deadline}")
+        throw ContractError("keine Antwort innerhalb der Frist ${timing.deadline}")
+    } catch (failure: ExecutionException) {
+        Result.failure(failure.cause ?: failure)
+    }
+
+    /**
+     * Wie [outcome], für eine Aufgabe, die nichts hält außer dem, was der Fall selbst hält: Bleibt die Antwort aus, ist
+     * der Adapter die Ursache, und der Fall verletzt den Vertrag ([what] nennt den Gegenstand), statt zu `ERROR` zu
+     * führen.
+     */
+    fun outcomeWhileHeld(what: String): Result<T> = try {
+        Result.success(future.get(timing.deadline.toMillis(), TimeUnit.MILLISECONDS))
+    } catch (_: TimeoutException) {
+        throw ContractViolation("$what: keine Antwort innerhalb der Frist ${timing.deadline}")
     } catch (failure: ExecutionException) {
         Result.failure(failure.cause ?: failure)
     }
@@ -96,9 +137,16 @@ internal class Signal(private val timing: ContractTiming) {
 
     fun release() = latch.countDown()
 
-    fun await() {
+    /** Wie [await], für ein Ereignis, das allein vom Adapter abhängt (eine Sperre, die der Fall nicht hält). */
+    fun awaitUnlessBlocked(what: String) {
         oracle(latch.await(timing.deadline.toMillis(), TimeUnit.MILLISECONDS)) {
-            "ein erwartetes Ereignis trat nicht innerhalb der Frist ${timing.deadline} ein"
+            "$what: kein Ereignis innerhalb der Frist ${timing.deadline}"
+        }
+    }
+
+    fun await() {
+        if (!latch.await(timing.deadline.toMillis(), TimeUnit.MILLISECONDS)) {
+            throw ContractError("ein erwartetes Ereignis trat nicht innerhalb der Frist ${timing.deadline} ein")
         }
     }
 }

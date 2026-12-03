@@ -29,6 +29,12 @@ enum class Defect {
     /** Eine Sperre wird erteilt, ohne zu halten. */
     LOCK_NOT_HELD,
 
+    /** `find` mit `forUpdate` sperrt den Auftrag nicht. */
+    FOR_UPDATE_NOT_LOCKED,
+
+    /** `find` mit `forUpdate` sperrt den Auftrag, liefert aber den Stand von vor dem Warten auf die Sperre. */
+    FOR_UPDATE_READS_BEFORE_LOCK,
+
     /** Eine geteilte Sperre geht an einer wartenden ausschließlichen vorbei. */
     LOCK_NO_PRIORITY,
 
@@ -52,6 +58,27 @@ enum class Defect {
 
     /** `due` nennt Aufträge aller Mandanten. */
     DUE_IGNORES_TENANT,
+
+    /** `due` ordnet nach der Kennung statt nach `nextRunAt`. */
+    DUE_ORDER_BY_JOB_ID,
+
+    /** `due` ordnet bei Gleichstand nach der vorzeichenbehafteten statt der vorzeichenlosen Kennung. */
+    DUE_TIE_BY_SIGNED_ID,
+
+    /** `find` eines Mandantensatzes im Geltungsraum eines anderen Mandanten liefert den Satz statt eines Fehlers. */
+    REGISTRY_FIND_FOREIGN_SET,
+
+    /** `insert` im Geltungsraum eines Mandanten nimmt den Satz eines anderen. */
+    REGISTRY_INSERT_FOREIGN_SET,
+
+    /** `list` läuft auch im Geltungsraum eines Mandanten. */
+    REGISTRY_LIST_IN_TENANT,
+
+    /** `find` im Geltungsraum der Installation weist Sätze ab, statt jeden zu liefern. */
+    REGISTRY_FIND_NOT_IN_INSTALLATION,
+
+    /** `list` ordnet ohne Beachtung der Schreibweise statt nach der Bytefolge. */
+    REGISTRY_LIST_CASE_INSENSITIVE,
 
     /** Fehlende Werte stehen in der Ordnung einer Abfrage zuerst. */
     NULLS_FIRST,

@@ -42,8 +42,10 @@ object RecalculationStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-06", ::staleLeaseIsRefused),
-        ContractCase("PERS-CT-12", ::dueSelectsTheDueJobs),
+        ContractCase("PERS-CT-06", ::causesAreUnitedAndStaleLeaseIsRefused),
+        ContractCase("PERS-CT-12", ::dueSelectsTheDueJobs).partial(
+            "nur due; ohne unattachedCauses, list, countQuarantined und Aktivierungsaufträge (nicht im Port)",
+        ),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ::selectionByCauseStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
@@ -58,9 +60,10 @@ object RecalculationStoreContract {
         leaseUntil: Instant? = null,
         leaseVersion: Long = 1,
         objectId: Long = 500 + id,
+        jobId: UUID = contractId(id),
     ) = RecalculationJob(
         tenantId = tenantId,
-        jobId = contractId(id),
+        jobId = jobId,
         objectId = contractId(objectId),
         typeId = "contract-object",
         ruleVersion = RULES,
@@ -106,7 +109,68 @@ object RecalculationStoreContract {
         oracle(find(A, created.jobId) == created) { "abgebrochenes update blieb sichtbar" }
     }
 
-    /** `update` mit veralteter `leaseVersion` ist `false` ohne Wirkung (nur dieser Teil von `PERS-CT-06`). */
+    private fun causesAreUnitedAndStaleLeaseIsRefused(subject: RecalculationStoreSubject) {
+        staleLeaseIsRefused(subject)
+        causesAreUnited(subject)
+    }
+
+    /** Zwei Transaktionen vereinigen die Urheber desselben Auftrags; die zweite liest ihn mit `forUpdate` danach. */
+    private fun causesAreUnited(subject: RecalculationStoreSubject) = with(subject) {
+        val created = job(A, 3)
+        insert(created)
+        val firstActor = ActorRecord("https://idp", "contract-first", contractId(78))
+        val secondActor = ActorRecord("https://idp", "contract-second", contractId(79))
+        fun united(stored: RecalculationJob, origin: CauseOrigin, actor: ActorRecord) = stored.copy(
+            causes = CauseSet.of(stored.causes.origins + origin, stored.causes.actors + actor, stored.causes.unknown),
+        )
+        val read = Signal(timing)
+        val finish = Signal(timing)
+        val first = Background(timing) {
+            unitOfWork.inTenant(A) { tx ->
+                val stored = store.find(tx, A, created.jobId, true)
+                oracle(stored == created) { "find mit forUpdate liefert den Auftrag nicht unverändert" }
+                read.release()
+                finish.await()
+                val merged = united(created, CauseOrigin.DRIFT, firstActor)
+                oracle(store.update(tx, A, merged, created.leaseVersion)) {
+                    "update mit passender leaseVersion ist false"
+                }
+            }
+        }
+        try {
+            read.await()
+            val second = Background(timing) { arrival ->
+                unitOfWork.inTenant(A) { tx ->
+                    arrival.reached()
+                    val stored = store.find(tx, A, created.jobId, true)
+                    oracle(stored != null) { "find mit forUpdate liefert den Auftrag nicht" }
+                    val merged = united(stored!!, CauseOrigin.OPERATION, secondActor)
+                    oracle(store.update(tx, A, merged, stored.leaseVersion)) {
+                        "update mit gelesener leaseVersion ist false"
+                    }
+                }
+            }
+            val waits = second.stillWaiting()
+            oracle(waits || second.isConflict()) {
+                "find mit forUpdate wartet nicht auf die Transaktion, die den Auftrag hält"
+            }
+            finish.release()
+            first.result()
+            if (waits) second.result()
+            val secondOrigins = if (waits) setOf(CauseOrigin.OPERATION) else emptySet()
+            val secondActors = if (waits) setOf(secondActor) else emptySet()
+            val origins = created.causes.origins + CauseOrigin.DRIFT + secondOrigins
+            val actors = created.causes.actors + firstActor + secondActors
+            val expected = created.copy(causes = CauseSet.of(origins, actors, created.causes.unknown))
+            oracle(find(A, created.jobId) == expected) {
+                "die Urheber beider Transaktionen sind nicht vereinigt erhalten"
+            }
+        } finally {
+            finish.release()
+        }
+    }
+
+    /** `update` mit veralteter `leaseVersion` ist `false` ohne Wirkung. */
     private fun staleLeaseIsRefused(subject: RecalculationStoreSubject) = with(subject) {
         val created = job(A, 2, leaseVersion = 4)
         insert(created)
@@ -137,7 +201,25 @@ object RecalculationStoreContract {
         }
         oracle(due(A, 2) == listOf(early, expired)) { "due mit limit 2 nennt nicht die ersten beiden" }
         oracle(find(A, future.jobId) == future) { "ein Auftrag blieb nach due nicht unverändert" }
+        dueOrdersTiesByJobId(subject)
         heldJobsAreMissing(subject)
+    }
+
+    /**
+     * Die frühesten Aufträge von A haben gleichen `nextRunAt`: `due` ordnet nach der Kennung als vorzeichenlose Folge
+     * ihrer 16 Bytes (SPEC-441 Nr. 6, Nr. 4 e)), und `limit` nennt die ersten dieser Ordnung. Die zweite Kennung hat
+     * das höchste Bit gesetzt und ist als vorzeichenbehaftete Zahl die kleinere.
+     */
+    private fun dueOrdersTiesByJobId(subject: RecalculationStoreSubject) = with(subject) {
+        val at = NOW.minusSeconds(1000)
+        val high = job(A, 40, nextRunAt = at, jobId = UUID(Long.MIN_VALUE, 2))
+        val low = job(A, 41, nextRunAt = at, jobId = UUID(0L, 3))
+        val later = job(A, 42, nextRunAt = at.plusSeconds(1), jobId = UUID(0L, 1))
+        insert(high, later, low)
+        oracle(due(A, 3) == listOf(low, high, later)) {
+            "due ordnet bei Gleichstand nicht nach der vorzeichenlosen Kennung"
+        }
+        oracle(due(A, 2) == listOf(low, high)) { "due mit limit 2 nennt nicht die ersten beiden der Ordnung" }
     }
 
     /** Die von `due` gelieferten Aufträge sind gesperrt, ein von einer anderen Transaktion gesperrter fehlt. */
@@ -154,7 +236,12 @@ object RecalculationStoreContract {
         }
         try {
             first.await()
-            val other = Background(timing) { due(A) }
+            val other = Background(timing) { arrival ->
+                unitOfWork.read(A) { tx ->
+                    arrival.reached()
+                    store.due(tx, A, NOW, 100)
+                }
+            }
             val seen = if (other.stillWaiting()) null else other.outcome().getOrNull()
             oracle(seen != null) { "due wartet auf Aufträge, die eine andere Transaktion hält" }
             oracle(seen.orEmpty().none { held -> delivered.any { it.jobId == held.jobId } }) {

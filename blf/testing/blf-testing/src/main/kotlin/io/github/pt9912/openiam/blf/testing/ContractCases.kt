@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 
 /** Ein Fall hat sein Orakel verfehlt (SPEC-299 Nr. 2 c): Verletzung des Vertrags). */
 class ContractViolation(message: String) : AssertionError(message)
@@ -10,8 +11,23 @@ internal fun oracle(condition: Boolean, message: () -> String) {
     if (!condition) throw ContractViolation(message())
 }
 
-/** Ein Fall eines Ports: [fixtureId] (SPEC-078) und sein Ablauf gegen den Aufbau [S] aus der Fabrik des Aufrufers. */
-internal class ContractCase<S>(val fixtureId: String, val body: (S) -> Unit)
+/**
+ * Ein Fall konnte nicht beobachtet werden (SPEC-087): Eine Frist verstrich oder die Infrastruktur des Adapters ist
+ * nicht erreichbar. Der Fall ist `ERROR`, nicht `FAIL`, und der Lauf endet mit Exit 2 (SPEC-121 Nr. 4).
+ */
+class ContractError(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+
+/**
+ * Ein Fall eines Ports: [fixtureId] (SPEC-078) und sein Ablauf gegen den Aufbau [S] aus der Fabrik des Aufrufers.
+ * [partial] nennt, was die Zeile der Spezifikation verlangt und der Fall nicht prüft; der Bericht trägt es als
+ * Teil-Vermerk.
+ */
+internal class ContractCase<S>(val fixtureId: String, val partial: String?, val body: (S) -> Unit) {
+    constructor(fixtureId: String, body: (S) -> Unit) : this(fixtureId, null, body)
+
+    /** Derselbe Fall mit dem Teil-Vermerk [remark]: der Teil der Zeile, den er nicht prüft. */
+    fun partial(remark: String) = ContractCase(fixtureId, remark, body)
+}
 
 /** Mandanten der Fälle (SPEC-304 Nr. 1: zwei Mandanten A und B); der Aufrufer legt sie in seiner Datenhaltung an. */
 object ContractTenants {
@@ -21,7 +37,8 @@ object ContractTenants {
 
 /**
  * Führt die Fälle eines Ports aus, je Fall mit einem frischen Aufbau aus [factory]. Ein Fall, dessen Orakel verfehlt
- * wird, eine Ausnahme des Adapters oder ein Fehler im Aufbau ist `FAIL` mit Grund; nie wird ein Fall übersprungen.
+ * wird, eine Ausnahme des Adapters oder ein Fehler im Aufbau ist `FAIL` mit Grund; eine verstrichene Frist
+ * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Nie wird ein Fall übersprungen.
  */
 internal fun <S> runCases(
     portId: String,
@@ -33,9 +50,10 @@ internal fun <S> runCases(
     val results = cases.map { case ->
         try {
             case.body(factory())
-            CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS)
+            CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS, partial = case.partial)
         } catch (failure: Throwable) {
-            CaseResult(portId, adapterId, case.fixtureId, Verdict.FAIL, describe(failure))
+            val verdict = if (isUnreachable(failure)) Verdict.ERROR else Verdict.FAIL
+            CaseResult(portId, adapterId, case.fixtureId, verdict, describe(failure), case.partial)
         }
     }
     return ContractReport(results)
@@ -44,3 +62,14 @@ internal fun <S> runCases(
 private fun describe(failure: Throwable): String =
     if (failure is ContractViolation) failure.message.orEmpty()
     else "${failure::class.java.simpleName}: ${failure.message}"
+
+/**
+ * Wahr bei einer verstrichenen Frist, bei `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` und bei einer
+ * `IOException` in der Ursachenkette einer Ausnahme, die den Fall verlässt (SPEC-087: nicht erreichbare Infrastruktur).
+ * Die Fälle der Fehlerinjektion fangen ihre `TransactionFailed` selbst; sie erreichen diese Prüfung nicht.
+ */
+private fun isUnreachable(failure: Throwable): Boolean =
+    generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }.take(16).any {
+        it is ContractError || it is java.io.IOException ||
+            (it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT)
+    }

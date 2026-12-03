@@ -44,13 +44,21 @@ object RecordStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-09", ::compareAndSetAndLocks),
-        ContractCase("PERS-CT-10", ::queriesOrderTheRecords),
-        ContractCase("PERS-CT-14", ::textIsCaseSensitive),
+        ContractCase("PERS-CT-09", ::compareAndSetAndLocks).partial(
+            "ohne delete, insertIfAbsent und RecordViolation (nicht im Port)",
+        ),
+        ContractCase("PERS-CT-10", ::queriesOrderTheRecords).partial(
+            "ohne from, after, descending, Seiten, count und eraseTenant (nicht im Port)",
+        ),
+        ContractCase("PERS-CT-14", ::textIsCaseSensitive).partial(
+            "ohne insertIfAbsent und den Typ uuid (nicht im Port)",
+        ),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ::selectionStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
-        ContractCase("ISO-04", ::keysAreUniquePerTenant),
+        ContractCase("ISO-04", ::keysAreUniquePerTenant).partial(
+            "nur je Mandant einmal zulässig; ohne das zweite Mal in A als RecordViolation (nicht im Port)",
+        ),
     )
 
     private fun text(value: String) = TypedValue.Text(value)
@@ -155,8 +163,11 @@ object RecordStoreContract {
         try {
             acquired.await()
             var seen: Record? = null
-            val second = Background(timing) {
-                unitOfWork.inTenant(A) { tx -> seen = store.get(tx, A, table.name, key, LockMode.EXCLUSIVE) }
+            val second = Background(timing) { arrival ->
+                unitOfWork.inTenant(A) { tx ->
+                    arrival.reached()
+                    seen = store.get(tx, A, table.name, key, LockMode.EXCLUSIVE)
+                }
             }
             oracle(second.stillWaiting()) { "die zweite Sperre auf den Schlüssel ohne Datensatz wartet nicht" }
             finish.release()
@@ -228,7 +239,9 @@ object RecordStoreContract {
             val other = Background(timing) {
                 unitOfWork.inTenant(A) { tx -> store.get(tx, A, table.name, listOf(text("abc-1")), LockMode.EXCLUSIVE) }
             }
-            oracle(other.outcome().isSuccess) { "die Sperre auf Abc-1 hält abc-1 auf" }
+            oracle(other.outcomeWhileHeld("die Sperre auf Abc-1 hält abc-1 auf").isSuccess) {
+                "get auf abc-1 endete mit einem Fehler"
+            }
         } finally {
             finish.release()
         }

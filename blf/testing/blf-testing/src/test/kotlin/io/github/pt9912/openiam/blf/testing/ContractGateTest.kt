@@ -1,8 +1,15 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -15,6 +22,23 @@ class ContractGateTest {
         val report: ContractReport by lazy {
             MemoryContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
         }
+
+        /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
+        val expectedFixtures: Map<String, List<String>> = linkedMapOf(
+            "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
+            "object-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
+            "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
+            "outbox-store" to listOf("PERS-CT-01", "ISO-01"),
+            "recalculation-store" to
+                listOf("PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "ISO-01", "ISO-02", "ISO-03", "ISO-06"),
+            "record-store" to listOf(
+                "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "ISO-01", "ISO-02", "ISO-03", "ISO-04",
+            ),
+            "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "ISO-07"),
+            "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
+            "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
+            "clock" to listOf("CLK-CT-01"),
+        )
     }
 
     @Test
@@ -24,10 +48,48 @@ class ContractGateTest {
     }
 
     @Test
-    fun `der Bericht fuehrt je Port genau die Fixture-Kennungen, die der Port fuehrt`() {
+    fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
-        assertEquals(MemoryContracts.ports.keys, byPort.keys)
-        byPort.forEach { (portId, ids) -> assertEquals(ids.toSet().size, ids.size, "doppelter Fall in $portId") }
+        assertEquals(expectedFixtures, byPort)
+    }
+
+    @Test
+    fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
+        val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
+        assertTrue(("recalculation-store" to "PERS-CT-12") in partial, "$partial")
+        assertTrue(("unit-of-work" to "ISO-07") in partial, "$partial")
+        assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
+        assertTrue(report.toJson().contains("\"teil\":\"nur due;"), report.toJson())
+    }
+
+    @Test
+    fun `alle Ports unter einer adapterId ergeben je Port eindeutige classname und name im JUnit XML`() {
+        val xml = report.toJUnitXml()
+        val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
+        assertEquals(report.cases.size, keys.size)
+        assertEquals(keys.size, keys.toSet().size, "doppelte testcase-Kombination")
+        assertEquals(setOf("memory"), report.cases.map { it.adapterId }.toSet())
+    }
+
+    @Test
+    fun `ein Adapter mit Pruefung der tenantId des Ereignisses besteht die Faelle von AuditLog`() {
+        val checked = AuditLogContract.run("memory-checking") {
+            val subject = MemoryPersistence().auditLog()
+            AuditLogSubject(subject.unitOfWork, TenantChecking(subject.log), subject.reader, subject.timing)
+        }
+        checked.assertPassed()
+    }
+
+    /** `append` weist ein Ereignis ab, dessen `tenantId` nicht der Mandant des Geltungsraums ist (SPEC-123 a)). */
+    private class TenantChecking(private val delegate: AuditLog) : AuditLog {
+        override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
+            delegate.append(tx, scope) { head ->
+                seal(head).also { record ->
+                    check(scope !is TransactionScope.Tenant || record.event.draft.tenantId == scope.tenantId) {
+                        "tenantId des Ereignisses weicht vom Geltungsraum ab"
+                    }
+                }
+            }
     }
 
     private fun write(directory: Path, report: ContractReport) {

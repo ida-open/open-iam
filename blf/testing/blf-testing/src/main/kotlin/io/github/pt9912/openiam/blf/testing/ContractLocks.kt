@@ -30,17 +30,23 @@ private fun LockSubject.hold(mode: LockMode, acquired: Signal, finish: Signal) =
     }
 }
 
-private fun LockSubject.waitFor(mode: LockMode, order: MutableList<String>, name: String) = Background(timing) {
-    unitOfWork.inTenant(tenantId) { tx ->
-        acquire(tx, mode)
-        order += name
+private fun LockSubject.waitFor(mode: LockMode, order: MutableList<String>, name: String) =
+    Background(timing) { arrival ->
+        unitOfWork.inTenant(tenantId) { tx ->
+            arrival.reached()
+            acquire(tx, mode)
+            order += name
+        }
     }
-}
 
 /** Ende einer Aufgabe, die bei [conflictAllowed] mit `CONFLICT` statt mit Warten antworten darf. */
 private fun LockSubject.expectWaitOrConflict(waiter: Background<Unit>, what: String): Boolean {
     if (waiter.stillWaiting()) return true
-    oracle(conflictAllowed && waiter.isConflict()) { "$what: die Sperre wurde erteilt, statt zu warten" }
+    val failure = waiter.outcome().exceptionOrNull()
+    oracle(conflictAllowed && waiter.isConflict()) {
+        val ended = if (failure == null) "die Sperre wurde erteilt" else "die wartende Transaktion endete mit $failure"
+        "$what: $ended, statt zu warten"
+    }
     return false
 }
 
@@ -98,8 +104,9 @@ private fun LockSubject.priorityRound(third: (Transaction, LockMode) -> Unit) {
     }
     try {
         acquired.await()
-        val second = Background(timing) {
+        val second = Background(timing) { arrival ->
             unitOfWork.inTenant(tenantId) { tx ->
+                arrival.reached()
                 acquire(tx, LockMode.EXCLUSIVE)
                 events += "second-got"
                 secondHolds.release()
@@ -108,18 +115,19 @@ private fun LockSubject.priorityRound(third: (Transaction, LockMode) -> Unit) {
             }
         }
         if (!expectWaitOrConflict(second, "EXCLUSIVE hinter SHARED")) return
-        val later = Background(timing) {
+        val later = Background(timing) { arrival ->
             unitOfWork.inTenant(tenantId) { tx ->
+                arrival.reached()
                 third(tx, LockMode.SHARED)
                 events += "third-got"
             }
         }
         oracle(later.stillWaiting()) { "SHARED hinter wartender EXCLUSIVE erhielt den Gegenstand (Vorrang verletzt)" }
         again.release()
-        reentered.await()
+        reentered.awaitUnlessBlocked("die erste Transaktion erhält die geteilte Sperre nicht erneut (Wiedereintritt)")
         firstEnds.release()
         first.result()
-        secondHolds.await()
+        secondHolds.awaitUnlessBlocked("die ausschließliche Sperre erhält den Gegenstand nach der geteilten nicht")
         oracle(later.stillWaiting()) { "SHARED erhielt den Gegenstand vor dem Ende der ausschließlichen Sperre" }
         secondFinishes.release()
         second.result()

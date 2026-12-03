@@ -29,7 +29,9 @@ object RelationStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-04", ::staleVersionIsRefused),
+        ContractCase("PERS-CT-04", ::staleVersionIsRefused).partial(
+            "nur die veraltete expectedVersion; ohne max und RELATION_INVALID für fehlendes Ziel (nicht im Port)",
+        ),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-03", ::deletesStayInTheTenant),
     )
@@ -63,7 +65,7 @@ object RelationStoreContract {
         oracle(bySource(A, created.sourceId) == listOf(created)) { "abgebrochenes delete entfernte die Relation" }
     }
 
-    /** Eine veraltete `expectedVersion` ergibt `false` ohne Wirkung (nur dieser Teil von `PERS-CT-04`). */
+    /** Eine veraltete `expectedVersion` ergibt `false` ohne Wirkung (Teil von `PERS-CT-04`, Vermerk im Bericht). */
     private fun staleVersionIsRefused(subject: RelationStoreSubject) = with(subject) {
         val created = relation(A, 2, 11, 21, version = 2)
         unitOfWork.inTenant(A) { tx -> store.insert(tx, A, created) }

@@ -26,7 +26,10 @@ object ObjectStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-04", ::staleVersionIsRefused),
+        ContractCase("PERS-CT-04", ::staleVersionIsRefused).partial(
+            "nur die veraltete expectedVersion; ohne @Unique, delete, UNIQUENESS_VIOLATED und OBJECT_REFERENCED " +
+                "(nicht im Port)",
+        ),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
     )
@@ -53,7 +56,7 @@ object ObjectStoreContract {
         oracle(find(A, kept) == contractObject(kept, 1, "bleibt")) { "abgebrochenes update blieb sichtbar" }
     }
 
-    /** Eine veraltete `expectedVersion` ergibt `false` ohne Wirkung (nur dieser Teil von `PERS-CT-04`). */
+    /** Eine veraltete `expectedVersion` ergibt `false` ohne Wirkung (Teil von `PERS-CT-04`, Vermerk im Bericht). */
     private fun staleVersionIsRefused(subject: ObjectStoreSubject) = with(subject) {
         val id = contractId(3)
         unitOfWork.inTenant(A) { tx -> store.insert(tx, A, contractObject(id, 1, "eins")) }
