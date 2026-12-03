@@ -10411,9 +10411,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    `meta`, `entryUUID`, Zeitstempel, generierte Schlüssel) gehen nicht in den Vergleich ein. Attribute außerhalb der
    Abbildung werden weder verglichen noch geändert, und ihre Abweichung ist keine Abweichung vom Sollzustand. Ein
    Attribut der Abbildung, das das Ziel verwirft oder verändert, ist eine Abweichung. Eine Differenz und ein
-   abgewiesener Entzug vergleicht der Connector nach `kind` und `name`, bei einer Zuordnung zusätzlich nach Art und
-   `qualifier` (bei einer Client-Rolle der Client; SPEC-452 Nr. 2 e)); gleichnamige Zuordnungen verschiedener Art oder
-   verschiedenen Clients sind verschieden.
+   abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen: nach `kind` und `name`, bei
+   einer Zuordnung zusätzlich nach Art und `qualifier` (bei einer Client-Rolle der Client; SPEC-452 Nr. 2 e));
+   gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschieden.
 8. **Verwaltet und Erstübernahme:** Eine Erstübernahme findet nur bei eingeschalteter automatischer Erstübernahme oder
    nach bestätigter Zuordnung statt (SPEC-365). Ein Zielobjekt ist verwaltet, wenn es nachweislich vom Connector
    angelegt wurde (verwaltet ab der Anlage, SPEC-365 Nr. 3) oder nach der Erstübernahme bestätigt ist; eine Zuordnung
@@ -18444,3 +18444,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-02 | Bei leerer Liste abgewiesener Entzüge trägt ein `PERMANENT`er Auftrag den `reasonCode` aus `failure` erst, wenn kein Entzug mehr aussteht (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3)) |
 | 2026-12-03 | Entzüge in `differences` und `rejectedRevocations` führen den `TargetGrant` (Art, Client, Name) und zählen in allen vier Arten; Vergleich nach Art, Client und Name (SPEC-450 Nr. 2 h), Nr. 5, SPEC-137 Nr. 11 c) (3), SPEC-138 Nr. 7) |
 | 2026-12-03 | Ein Wert aus `old`, der in `new` fehlt, ist ein Entzug in `differences`, auch bei zugleich hinzukommenden Werten; Pflichtfall mehrwertiges Feld; `grant` bei `ASSIGN` und `REVOKE` Pflicht, sonst null; Vergleichsregel allein in SPEC-138 Nr. 7 (SPEC-450 Nr. 2 h), SPEC-137 Nr. 11 c) (3), TGT-CT-14) |
+| 2026-12-03 | Eine Differenz und ein abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen (SPEC-138 Nr. 7) |
