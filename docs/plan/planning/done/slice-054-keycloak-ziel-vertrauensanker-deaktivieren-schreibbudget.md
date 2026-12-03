@@ -335,8 +335,8 @@ Das Kästchen des dritten Liefer-Punkts ist gesetzt mit zwei Vorbehalten der Ver
   Deaktivieren, wartet auf `done/` dieses Slice) und
   [`slice-083`](../in-progress/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rückruf, R-34).
   Die Befunde F-8 bis F-12 sind in §3 Nr. 12 bis 16 benannt, sie bleiben INFO. Ohne Kennung: Wer die Zeitgrenzen eines
-  weiteren Connectors an die Bindung koppelt (N-3, V-1), hat noch keinen Träger; die Aufnahme von `TargetTimeouts` in den Signaturstand (F-8) liegt
-  bei `wave-002-ports` und dem Architect.
+  weiteren Connectors an die Bindung koppelt (N-3, V-1), hat noch keinen Träger; die Aufnahme von `TargetTimeouts` in
+  den Signaturstand (F-8) liegt bei `wave-002-ports` und dem Architect.
 - **Carveouts:** [CO-006](../../carveouts/done/CO-006-keycloak-ziel-vertrauensanker-deaktivieren-schreibbudget.md) ist
   aufgelöst (alle drei Teile, Belege dort); in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md)
   sind R-10 und R-10b aufgelöst, R-34 bleibt.
