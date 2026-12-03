@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -115,6 +116,28 @@ class PersistenzSignaturenTest {
         }
         assertEquals(false, failure.message.orEmpty().contains(b.value))
         assertThrows(ScopeViolation::class.java) { tx(a) { records.get(it, b, ProvisioningRecords.ORDER_TABLE, listOf(TypedValue.Text("x")), LockMode.NONE) } }
+    }
+
+    @Test
+    fun `list in TENANT eines Mandanten und ein Datensatz eines anderen Mandanten sind eine ScopeViolation`() {
+        val a = newTenant()
+        val b = newTenant()
+        val now = Instant.now()
+        val foreign = RecalculationJob(
+            b, UUID.randomUUID(), UUID.randomUUID(), "identity", RuleVersion("p", "1"), UUID.randomUUID(), 1, causesOf,
+            RecalculationStatus.PENDING, 0, now, 0, null,
+        )
+        val relation = RelationInstance(b, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), UUID.randomUUID(), 1)
+        val calls = mapOf<String, (Transaction) -> Unit>(
+            "TenantRegistry.list" to { tx -> app.tenants.list(tx, null) },
+            "RecalculationStore.insert" to { tx -> PostgresRecalculationStore().insert(tx, a, foreign) },
+            "RelationStore.insert" to { tx -> app.relations.insert(tx, a, relation) },
+        )
+        for ((name, call) in calls) {
+            val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it) } }, name)
+            assertEquals(false, failure.message.orEmpty().contains(b.value), name)
+        }
+        assertEquals(true, app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.list(it, null) }.isNotEmpty())
     }
 
     @Test

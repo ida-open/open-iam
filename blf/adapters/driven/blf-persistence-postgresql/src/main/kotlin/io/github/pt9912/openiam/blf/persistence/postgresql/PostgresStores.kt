@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
@@ -80,14 +81,17 @@ class PostgresTenantRegistry : TenantRegistry {
             it.executeUpdate() == 1
         }
 
-    override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
-        tx.jdbc(null).prepareStatement(
+    /** `list` läuft allein im Geltungsraum der Installation (SPEC-441 Nr. 3 f)), sonst [ScopeViolation]. */
+    override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+        if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
+        return tx.jdbc(null).prepareStatement(
             "SELECT tenant_id, state, version, locks FROM blf_tenant" +
                 (if (state == null) "" else " WHERE state = ?") + " ORDER BY convert_to(tenant_id, 'UTF8')",
         ).use {
             state?.let { wanted -> it.setString(1, wanted.name) }
             it.executeQuery().use { rows -> buildList { while (rows.next()) add(tenant(rows)) } }
         }
+    }
 
     private fun tenant(rows: ResultSet) = Tenant(
         TenantId(rows.getString(1)),
@@ -479,8 +483,9 @@ class PostgresRecordStore : RecordStore {
  */
 class PostgresRelationStore : RelationStore {
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
-        require(relation.tenantId == tenantId) { "Relation eines anderen Mandanten" }
-        tx.jdbc(tenantId).prepareStatement(
+        val connection = tx.jdbc(tenantId)
+        if (relation.tenantId != tenantId) throw ScopeViolation()
+        connection.prepareStatement(
             "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, version) " +
                 "VALUES (?, ?, ?, ?, ?)",
         ).use {
