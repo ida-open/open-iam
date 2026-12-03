@@ -125,8 +125,30 @@ Plattform, und kein Fall dieses Slice sagt sie zu. Ein Zertifikat, das selbst An
 ohne Rückruf (Fall „Anker als Endzertifikat“); die Testinstanz des Durchstichs bleibt deshalb unberührt, die Grenze
 steht in der KDoc.
 
+**Verfeinerung nach dem Review (Befunde F-1 bis F-5, A-3, A-9).** Gelesen und gebaut ist, was hier steht.
+
+- **Gestapelte OCSP-Antwort (F-4).** Die erste Zeile der DoD nennt sie („gestapelte OCSP-Antwort, sonst OCSP, sonst
+  Sperrliste“). Sie wird als „benannt statt gebaut“ geführt: Die Plattform wertet sie, die Probe P-12 des Reviews belegt
+  es, aber kein Fall des Repos hält es. KDoc und §6 sagen es mit Trigger. Die DoD bleibt, wie sie ist; der Planner
+  zieht sie bei der Closure nach.
+- **Antwortprotokoll (F-2).** Die Test-PKI trägt `answered` vor dem Senden ein. Dauerlauf: die drei betroffenen Fälle
+  je 100-mal (318 Läufe der Klasse) neben 16 Prozessen mit Dauerlast auf 8 Kernen: 0 rot. Mit der alten Reihenfolge
+  (Eintrag nach dem Senden) in derselben Anordnung: 3 von 318 rot.
+- **Wartezeit auf einen Statusdienst (F-1).** Die Abfragen laufen im Handshake und zählen zu `connect` und `request`;
+  ein Ablauf davor ist `RETRYABLE` (nichts gesendet, Wiederholung nach `SPEC-166`), darüber hinaus wartet die Plattform
+  je Abfrage 15 s und endet mit `TRANSPORT_NOT_SECURED`. Drei Fälle (Zeitgrenze `connect` unter, `request` unter, beide
+  über 30 s); die KDoc nennt es. Eine eigene Frist gibt es nicht.
+- **Leerer Anker-Speicher (F-5).** `SPEC-267` Nr. 7 und `SPEC-141` Nr. 3 sagen zum Konstruktor nichts. Heutiges
+  Verhalten: `REQUIRE` endet mit `InvalidAlgorithmParameterException`, `OFF` baut (Fall; KDoc nennt es als Grenze).
+  Nichts Geratenes gebaut; die Lücke geht an den Architect.
+- **Anker der Plattform (A-3).** Der Prozessfall hat zwei Wurzeln im Anker-Speicher und verlangt je ein Blatt darunter.
+- **`isRevocationEnabled = true` (A-9).** Gleichwertige Mutation: Die JDK nimmt den Prüfer aus den `certPathCheckers`;
+  kein Fall, die Grenze steht hier.
+- **`OFF` ohne Nr. 11 (F-3).** Grenze in der KDoc; Träger ist die Zeile `wave-006-adapter` der
+  [Roadmap](roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“). Nichts gebaut.
+
 **Mutationen** (je in einer Wegwerfkopie des committeten Stands, JDK 21; „rot“ zählt die Fälle der Klasse
-`KeycloakTargetRevocationTest` von 17):
+`KeycloakTargetRevocationTest` von 17; die Zeilen ab „Nur ein Anker“ von 21):
 
 | Mutation | Erwartung | Gesehen |
 |---|---|---|
@@ -137,6 +159,10 @@ steht in der KDoc.
 | Der Modus am Konstruktor wird nicht weitergereicht (immer `REQUIRE`) | Fall „`OFF` nimmt den Rückruf an“ rot | 1 rot |
 | Die Anker des Aufrufs werden ignoriert | Fälle gegen die Test-PKI rot | 10 rot |
 | Sperrliste ohne Rückfall (Option `NO_FALLBACK`) | Fälle „nur Sperrliste“ rot | 4 rot |
+| Nur ein Anker der Plattform (`acceptedIssuers` auf einen gekürzt) | Prozessfall rot | 1 rot |
+| Konstruktor fängt die Ausnahme bei leerem Anker-Speicher | Fall „Anker-Speicher ohne Zertifikat“ rot | 1 rot |
+| `connect` gilt nicht für den Handshake (fest 100 s) | Fall „Verbindungsaufbau“ rot | 1 rot |
+| `request` gilt nicht für den Handshake (fest 100 s) | Fall „Aufruf“ rot | 1 rot |
 
 ## 4. Trigger
 
@@ -177,6 +203,15 @@ dasteht.
   Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
+- Eine gestapelte OCSP-Antwort wertet die Plattform, ohne dass ein Fall es hält (gewertet von der Plattform, ohne
+  Fall). Trigger: ein Ziel mit Stapling ist im Einsatz oder der erste Pflichtfall dazu — **Ausgang:** weiter offen.
+- Ein langsamer Statusdienst endet unter der Zeitgrenze als `RETRYABLE` und darüber als `TRANSPORT_NOT_SECURED`; eine
+  eigene Frist für die Statusabfrage gibt es nicht. Trigger: ein Betreiber braucht eine eigene Frist für die
+  Statusabfrage — **Ausgang:** weiter offen.
+- `OFF` am Konstruktor ist ohne Begründung, Audit und `tlsDeviations` setzbar; Träger ist die Zeile `wave-006-adapter`
+  der [Roadmap](roadmap.md) — **Ausgang:** bei Closure.
+- Ein leerer Anker-Speicher und eine Plattform ohne Anker enden bei `REQUIRE` am Konstruktor mit der Ausnahme der
+  JDK; die Spezifikation legt den Ausgang nicht fest (Architect) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
