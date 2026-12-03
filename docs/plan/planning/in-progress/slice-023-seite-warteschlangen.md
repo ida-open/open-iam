@@ -99,21 +99,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Seite unter `docs/user/` nennt je Auftragsart nach §1 die Zustände und verweist für die Handlung bei
+- [x] Eine Seite unter `docs/user/` nennt je Auftragsart nach §1 die Zustände, soweit die Spezifikation sie benennt
+      (für Aktivierung und Zustellung benennt sie keine; das sagt die Seite), und verweist für die Handlung bei
       Gescheitertem auf den Abschnitt, der sie führt; wo es keine gibt, sagt sie es. Ohne Spec-Kennungen.
-- [ ] Eine Seite unter `docs/developer/` führt je Eintrag von `SPEC-486` und `SPEC-531` die Kennungen aus Lastenheft
+- [x] Eine Seite unter `docs/developer/` führt je Eintrag von `SPEC-486` und `SPEC-531` die Kennungen aus Lastenheft
       und Spezifikation.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -184,6 +185,14 @@ dasteht.
   - Quarantäne von Provisionierungsaufträgen: kein Zähler nach `SPEC-490` (er zählt Neuberechnungsaufträge); die
     Metrik für Sperraufträge trägt `wave-005-iam` (Zeile der Roadmap, Befund M-8 aus `slice-015`).
   Trigger für alle drei: Ein Betreiber meldet einen Rückstand, den er ohne Sicht nicht findet.
+- Zustände benennt die Spezifikation für drei der fünf Auftragsarten (Neuberechnung, Provisionierung,
+  Prozessinstanzen); für Aktivierung und Zustellung führt sie keine, und die Seite sagt es als Ist-Zustand, ohne sie
+  zu erfinden (Verifikation L-1).
+- Benannte Grenzen und akzeptierte Negative der Seiten, jede ohne eigene Folgepflicht: (a) Der Übergang
+  `QUARANTINED` nach `DISCARDED` bei einem Provisionierungsauftrag ohne Entscheidung (Quellobjekt gelöscht) steht nur
+  im verlinkten Abschnitt von `ziele-und-quellen.md`, nicht auf der Seite (Verifikation I-1); (b) `docs/developer/`
+  hat keinen Index, die Entwicklerseite ist über die Anwenderseite erreichbar (Verifikation I-3, Review F-6).
+  Trigger für beide: Ein Review findet, dass ein Leser die Angabe über die Seite nicht findet.
 - Die Zustellung kennt keine Quarantäne: Nichts wird verworfen, ein Signal gibt `blf.events.delivery.failed`
   (`SPEC-492` Nr. 3 d) und e)). Die Seite sagt das so und nennt keinen Entscheidungsweg.
 - Aussagen aus `Proposed`-ADRs stehen in den Seiten nur, soweit die Spezifikation sie trägt; keine Ordnung von
@@ -203,12 +212,85 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr. Bau, Review, Verifikation und diese
+Closure liefen als Subagenten derselben Maschine (w2) in getrennten Kontexten; kein unabhängiger Mensch hat gebaut,
+gelesen oder geprüft. Die Änderungen dieser Closure (DoD-Zeile 1 und §6, Satz in `betrieb-messaging.md`, Register)
+hat weder ein Review noch eine Nach-Verifikation gelesen.
+
+- **Ergebnis:** Die Anwenderseite
+  [`auftraege-und-warteschlangen.md`](../../../user/auftraege-und-warteschlangen.md) führt je Auftragsart die Zustände,
+  soweit die Spezifikation sie benennt, und den Zeiger auf die Handlung bei Gescheitertem; die Entwicklerseite
+  [`auftraege-und-warteschlangen.md`](../../../developer/auftraege-und-warteschlangen.md) führt 27 von 27 Einträgen von
+  `SPEC-486` und `SPEC-531` mit ihren Kennungen. Spezifikation, Lastenheft und ADRs sind unberührt. Kein Produktcode im
+  Diff; die Durchstiche nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 entfallen. Review
+  ([Report](../../../reviews/2026-12-03-slice-023.md), 0 HIGH, 1 MEDIUM, 3 LOW, 5 INFO) und Verifikation
+  ([Bericht](../../../reviews/2026-12-03-slice-023-verifikation.md) auf `c7bacbfd`, 0 HIGH, 0 MEDIUM, 1 LOW, 3 INFO)
+  liegen unter `docs/reviews/`. `make gates` fuhr die Closure im eigenen Arbeitsbaum auf dem Stand des Inhalts-Commits
+  dieser Closure: Exit 0, ohne Pipe gelesen.
+- **Was hat funktioniert:** Der Plan schnitt die Seiten als Wegweiser; das Review las die drei „es gibt nichts“-Aussagen
+  gegen den Wortlaut der Spezifikation statt der Angabe des Bauers zu glauben, und die Verifikation prüfte die
+  Entwicklerseite maschinell (27 von 27, Mengen gleich) und las die Nacharbeit `c7bacbfd` als zweiter Leser ohne neuen
+  Widerspruch zu `slice-019`, `slice-020`, `slice-022`.
+- **Was ging anders als geplant:**
+  - Review F-1 (MEDIUM): Die Seite sagte, ohne Messaging-Adapter stelle das Framework im Prozess zu; die Spezifikation
+    bindet das an eine Installation ohne Broker. Behoben in `c7bacbfd`, geprüft von der Verifikation gegen
+    `komposition.md`, `betrieb-messaging.md` und `betrieb-restore.md`.
+  - F-4 (LOW): Die Zustände der Provisionierung standen fast wortgleich in `ziele-und-quellen.md`; die Seite nennt seit
+    `c7bacbfd` nur die Namen und verweist für die Bedeutung. F-2, F-3, F-5, F-6, F-8, F-9 sind in `c7bacbfd`
+    eingearbeitet, F-7 (Hash der Anfrage löst nicht auf) betraf keinen Repo-Inhalt.
+  - Verifikation L-1 (LOW): Die erste DoD-Zeile verlangte Zustände je Auftragsart, die Spezifikation benennt für
+    Aktivierung und Zustellung keine; die Zeile sagt jetzt „soweit die Spezifikation sie benennt“, §6 führt die
+    Aussage zur Zustellung neben den drei anderen.
+  - I-2: `docs/user/betrieb-messaging.md` sagte unbedingt „Ohne Adapter arbeitet das Framework mit einer persistenten
+    lokalen Warteschlange“. Gelesen gegen `SPEC-486` (Zeilen `EVENT_PROCESSING`, `EVENT_DELIVERY`) und `SPEC-492` Nr. 7
+    b): Die Aussage ist für eine Installation mit Broker falsch, dort stellt kein Prozess ohne Adapter zu. Der Satz
+    trägt jetzt die Bedingung „in einer Installation ohne Broker“ und verweist auf
+    [Alles in einem JVM-Prozess betreiben](../../../user/komposition.md#alles-in-einem-jvm-prozess-betreiben).
+  - I-1 und I-3 sind in §6 als benannte Grenzen mit Trigger geführt, ohne Änderung an den Seiten.
+  - **Offen geblieben:** (a) Die Änderungen dieser Closure hat niemand nachgelesen. (b) Ein Test der Aussagen der
+    Seiten besteht nicht, sie hängen am Review. (c) Die Aussagen der Seiten gelten gegen die Spezifikation dieses
+    Stands; [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
+    [ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) und
+    [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md) sind
+    `Proposed`.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-023.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-023-verifikation.md).
+- **DoD-Zeilen:** Alle Häkchen tragen Report, Verifikation, den Lauf von `make gates` oder diese Closure. Zeile 1 ist
+  mit dem Wortlaut „soweit die Spezifikation sie benennt“ abgehakt, den die Closure nachgezogen hat (L-1). Gegen
+  `dod-sagt-ungebautes-zu` geprüft: Keine Zeile sagt zu, was §1 ausschließt.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel (gezählt, nicht verkörpert):** Wer in einer Seite einen Weg beschreibt
+  (hier die Zustellung im Prozess), liest die Bedingung der tragenden Spezifikations-Stelle im Wortlaut mit und sucht
+  danach den Satz in den Nachbarseiten, die denselben Weg nennen; verlinkt statt zitiert eine Seite, bleibt die
+  Bedingung trotzdem im Satz (F-1, I-2: derselbe Fehler an zwei Stellen, einer im Diff, einer daneben). Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`. **Benannte Spec-Lücke:** keine; dass die Spezifikation für
+  Aktivierung und Zustellung keine Zustände benennt, ist ein Ist-Zustand mit Trigger in §6, keine Lücke mit Träger.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-023.md`, kein Zähler gesetzt:
+  - `BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle` (neu; F-1, I-2)
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (L-1, F-5)
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (F-8, §6 zur Zustellung)
+  - `BEO-ALL/slice-mv-message-ohne-kennung` (der Move dieser Closure)
+  Nicht gezählt: `tragende-stelle-ohne-fall` (kein Code, keine Mutationsprobe), `folgepflicht-einer-adr-ohne-traeger`
+  (nicht berührt), `uebergebener-befund-ohne-traeger` (I-1 bis I-3 tragen eine Grenze mit Trigger, kein
+  Übergabe-Befund).
+  **Lese-Schritt:** `slice-mv-message-ohne-kennung` steht mit diesem Slice bei 3× (`slice-007`, `slice-022`,
+  `slice-023`) und ist `offen`, also unverkörpert bei 3×; die Zuweisung eines Ausgangs gehört dem Auftraggeber und ist
+  hier nicht gesetzt. Die neue Klasse steht bei 1×; die anderen beiden tragen ein verkörpertes `state.md`.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice: keiner,
+  leer erfüllt; (c) Register: die vier Verzeichnisse liegen unter `BEO-ALL/`, jedes mit der Datei
+  `evidence/slice-023.md`.
+- **Folge-Slices:** keine. **Carveouts:** keiner; kein Gate ist rot.
+- **Validation:** nicht nötig. Der Slice ändert Anwenderdoku und Entwicklerseite; Wert für End-Nutzer entsteht beim
+  Lesen, und kein Code ändert sich.
+- **Risiken aus §6:** (1) Die Seiten veralten, wenn sich Ports oder Zustände ändern: weiter offen als akzeptiertes
+  Negativ; Träger Schritt 7 des Workflows und das Review des ändernden Slice, Trigger: Ein Review findet eine Zeile der
+  Seiten gegen die Spezifikation veraltet. (2) Aktivierungsauftrag ohne Zustand, Sicht und Entscheidung;
+  Prozessinstanz in `FAILED` ohne Handlung; Zustellung ohne Zustände und Quarantäne: akzeptiertes Negativ mit dem
+  Trigger „Ein Betreiber meldet einen Rückstand, den er ohne Sicht nicht findet“. (3) Quarantäne von
+  Provisionierungsaufträgen ohne Zähler: weiter offen, Träger die Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md) (Befund M-8 aus `slice-015`).
+  (4) Übergang `QUARANTINED` nach `DISCARDED` nur im verlinkten Abschnitt (I-1) und Entwicklerseite ohne Index (I-3):
+  akzeptiertes Negativ mit Trigger aus §6. Eingetreten ist keines; die Rückführungen aus §4 sind nicht eingetreten.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

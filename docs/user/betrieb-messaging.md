@@ -9,8 +9,10 @@ der einen Messaging-Adapter einbindet.
 
 **Wann Sie das brauchen:** nur wenn Ihre Komposition einen Messaging-Adapter bindet: `blf-messaging-kafka` (Apache
 Kafka), `blf-messaging-nats` (NATS mit JetStream), keiner bevorzugt, oder einen
-[eigenen](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port). Ohne Adapter arbeitet das Framework mit
-einer persistenten lokalen Warteschlange.
+[eigenen](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port). In einer Installation ohne Broker
+arbeitet das Framework ohne Adapter mit einer persistenten lokalen Warteschlange und stellt im Prozess zu. Nutzt die
+Installation einen Broker, stellt kein Prozess ohne Adapter zu
+([Alles in einem JVM-Prozess betreiben](komposition.md#alles-in-einem-jvm-prozess-betreiben)).
 
 ## Dauerhaftigkeit im Messaging-Broker
 
