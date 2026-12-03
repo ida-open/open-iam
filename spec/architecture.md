@@ -943,8 +943,8 @@ sequenceDiagram
 ```
 
 `DRIFT_CHECK` wird je Ziel und Abbildung im Abstand `DRIFT_CHECK_INTERVAL` fällig
-([SPEC-183](specification.md#3-defaults-und-konstanten)); ein Aufruf prüft ein Ziel mit seiner Abbildung eines
-Mandanten, im Systemkontext und ohne Frage an die Policy
+([SPEC-183](specification.md#3-defaults-und-konstanten)); ein Aufruf prüft für einen Mandanten ein Ziel mit seiner
+Abbildung, im Systemkontext und ohne Frage an die Policy
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 1 und Nr. 2). Ein
 Ziel ohne freigegebene Abbildung hat keine Drift-Prüfung
 ([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) Nr. 1). Die Prüfung
@@ -972,10 +972,11 @@ abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den Sollzustan
 [`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung: `DRIFT_DETECTED` ohne Auftrag, mit der Abbildung
 als `objectRef` und ohne `drift` ([SPEC-182](specification.md#3-defaults-und-konstanten),
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3). Daneben
-meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED`, neben
-`DRIFT_DETECTED` für seine Abweichung, und ein verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand
-`DISABLED` oder `DELETED` kein Auftrag entsteht
-([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2 f) und g)).
+meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED` und ein
+verschwundenes verwaltetes Konto als `DRIFT_REPORTED`; welche weiteren Ereignisse und Aufträge je Sollzustand und
+Ausprägung neben ihnen entstehen, legt die Tabelle in
+[SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 8 fest (dazu Nr. 2 f)
+und g)).
 
 Spezifikation zum Diagramm:
 [SPEC-182](specification.md#3-defaults-und-konstanten),
