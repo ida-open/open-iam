@@ -137,34 +137,72 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein
   Slice der Lastenheft-Änderung ab `slice-148`.
 - **Lesart-Frage `LF-127-2` an den Operator:** Das Negativ-Kriterium zu
-  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
-  j) deckt nur den unmittelbaren Principal;
-  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
-  k) vergleicht über die Person, ein zweiter Principal derselben Person oder eine andere Person, die dieselbe Identität
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) j) deckt nur den
+  unmittelbaren Principal; [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)
+  vergleicht über die Person, ein zweiter Principal derselben Person oder eine andere Person, die dieselbe Identität
   entknüpft, ist nicht benannt. Das Kriterium „Entknüpfen und Entfernen“ (Boundary) nennt den Handelnden nicht und
-  verträgt sich mit j) nur durch Annahme (Zweitlesen L-2). Zwei Stellen weichen vom Vorschlag („Entknüpfen einer Identität der eigenen Person wird
-  abgewiesen“) ab: der Satz im Fließtext von j) mit dem Verweis auf k) und im Kriterium die Zutaten „eindeutige
-  Fehlerkennung“ und „auditiert“. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort
-  des Operators, dann folgt ein Slice der Lastenheft-Änderung ab `slice-148`.
+  verträgt sich mit j) nur durch Annahme (Zweitlesen L-2). Zwei Stellen weichen vom Vorschlag („Entknüpfen einer
+  Identität der eigenen Person wird abgewiesen“) ab: der Satz im Fließtext von j) mit dem Verweis auf k) und im
+  Kriterium die Zutaten „eindeutige Fehlerkennung“ und „auditiert“. **Ausgang:** weiter offen; Träger: Entscheidung des
+  Operators; Trigger: die Antwort des Operators, dann folgt ein Slice der Lastenheft-Änderung ab `slice-148`.
 - **Lesart-Frage `LF-127-3` an den Operator:** Das Entfernen einer Quelle beendet die eigene Verknüpfung ohne
   Selbstausschluss, und das Anlegen einer Quelle mit anderem Korrelationsmerkmal legt eine gelöschte Identität neu an;
   `THR-043` bleibt dazu „offen, Entscheidung des Operators“, ohne ADR und ohne Slice. **Ausgang:** weiter offen;
   Träger: Entscheidung des Operators; Trigger: die Antwort des Operators, dann folgt ein Slice der
   Lastenheft-Änderung ab `slice-148`.
-- **Folge `LF-127-4`, Spezifikations-Nachzug (Ausgang der Spezifikations-Folge dieses Slice, keine Datei):** `SPEC-361` Nr. 6 (die Grenze zu `source.unlink` widerspricht B1),
-  `SPEC-362` Nr. 4 a), `SPEC-348` Nr. 8 (Vergleichsstelle zum Entknüpfen), `SPEC-356` Nr. 3 f) (Sperrvermerke, A1),
-  `SEC-43` (Pflichtfälle) und `THR-043` (Ausgang). **Ausgang:** weiter offen; Träger: Spezifikations-Nachzug nach der
-  Antwort des Operators, keine Slice-Datei; Trigger: Entscheidung des Operators zu `LF-127-1` bis `LF-127-3`. Die Spezifikation widerspricht dem Lastenheft
-  0.96.0 bis dahin (`SPEC-361` Nr. 6 gegen j)); Vorrang hat das Lastenheft.
+- **Folge `LF-127-4`, Spezifikations-Nachzug (Ausgang der Spezifikations-Folge dieses Slice, keine Datei):** `SPEC-361`
+  Nr. 6 (die Grenze zu `source.unlink` widerspricht B1), `SPEC-362` Nr. 4 a), `SPEC-348` Nr. 8 (Vergleichsstelle zum
+  Entknüpfen), `SPEC-356` Nr. 3 f) (Sperrvermerke, A1), `SEC-43` (Pflichtfälle) und `THR-043` (Ausgang). **Ausgang:**
+  weiter offen; Träger: Spezifikations-Nachzug nach der Antwort des Operators, keine Slice-Datei; Trigger: Entscheidung
+  des Operators zu `LF-127-1` bis `LF-127-3`. Die Spezifikation widerspricht dem Lastenheft 0.96.0 bis dahin (`SPEC-361`
+  Nr. 6 gegen j)); Vorrang hat das Lastenheft.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Entscheidung des Operators (A1 und A3, B1, Bump 0.96.0) trug den Schnitt: Das
+  Lastenheft änderte sich in einem eigenen Commit, getrennt von Plan, Reviews und Closure, und die Decken-Regel hielt
+  (keine ADR-, Slice-, Spezifikations-Kennung im Lastenheft). Review, Zweitlesen durch einen zweiten Kontext und
+  Verifikation fanden 0 HIGH und zusammen, was ein Leser allein nicht fand: Glossar und Kriterium zur Begrenzung,
+  den Personenvergleich beim Selbstausschluss, den Nebenweg über das Entfernen der Quelle. Die Verifikation fuhr
+  `make gates` selbst (Exit 0) und prüfte die Rebase-Treue gegen den Inhalt.
+- **Was ging anders als geplant:**
+  - B1 ist mehr als das freigegebene Negativ-Kriterium: Der Fließtext-Satz in j) mit Verweis und im Kriterium die
+    Zutaten „eindeutige Fehlerkennung“ und „auditiert“ stehen im Lastenheft, bevor der Operator sie kennt (Verifikation
+    MEDIUM-1). Die Abweichung ist offen gelegt (`LF-127-2`); die DoD-Zeile B bleibt offen, bis er antwortet.
+  - Der Rebase auf `origin/main` änderte die Hashes: Review und Zweitlesen nennen `a8d0bbcf` und `54ef0022`; der
+    Zweig trägt heute `715def2b` (Lastenheft) und `dab2b682` (Entscheidung in §4, DoD). Zuordnung:
+    `a8d0bbcf` → `715def2b`, `54ef0022` → `dab2b682`; die Differenz für `spec/lastenheft.md` und die Slice-Datei ist
+    leer (Verifikation MEDIUM-3). Das Zweitlesen liegt schon auf `origin/main` und bleibt unverändert; für es gilt
+    diese Zuordnung.
+  - Der Plan lässt die Spezifikations-Folgen aus (Lastenheft sticht Spezifikation); A1 und B1 sind aber entschieden, und
+    die Spezifikation widerspricht dem Lastenheft 0.96.0 (`SPEC-361` Nr. 6 gegen j)) (Verifikation MEDIUM-2; Zweitlesen
+    L-3). Der Nachzug hängt als `LF-127-4` an den Antworten zu `LF-127-1` bis `LF-127-3`, ohne Slice-Datei:
+    Lesart-Fragen sind keine Lieferslices.
+  - Die zwei LOW-Befunde des Zweitlesens ohne Ausgang (L-1 „trifft“, L-2 Handelnder der Boundary) stehen jetzt in
+    `LF-127-1` bzw. `LF-127-2`; Plan §3 sagt „Korrelationsmerkmal“ wie das Lastenheft.
+- **Steering-Loop-Eintrag (geschärfte Regel):** (1) Weicht der Text einer Lastenheft-Änderung vom freigegebenen
+  Wortlaut ab, bündelt der Implementer-Bericht die Abweichung schon als Lesart-Frage an den Operator, statt dass Review
+  und Verifikation sie nacheinander finden; die DoD-Zeile „im Wortlaut der Freigabe“ trägt den Haken erst, wenn keine
+  Abweichung offen ist. (2) Review und Zweitlesen starten auf dem gepushten Zweig-Stand **nach** dem Rebase und nennen
+  den Vorgänger-Stand, wenn sie vorher laufen. Träger: `BEO-ALL/wortlaut-weicht-von-der-freigabe-ab` (2×, offen) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (verkörpert im Reviewer-Skill); eine Hard Rule in `AGENTS.md`
+  entsteht erst mit dem 3× des ersten Eintrags.
+- **Beobachtungs-Register (`../observations/`):** Vorhandene Klassen zitiert, je mit einer weiteren Datei in
+  `evidence/slice-127.md`: `BEO-ALL/wortlaut-weicht-von-der-freigabe-ab` (B1 über den Wortlaut hinaus),
+  `BEO-ALL/zusage-ohne-prueffall` (Begrenzung ohne Gegenprobe, Selbstausschluss ohne Personenvergleich) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (Reports zu Ständen vor dem Rebase). Kein Zähler gesetzt.
+- **Folge-Slices:** keine Datei; `LF-127-4`. Für `SPEC-356` Nr. 3 f) (A1), `SPEC-361` Nr. 6, `SPEC-362` Nr. 4 a),
+  `SPEC-348` Nr. 8, `SEC-43` und `THR-043` folgt der Spezifikations-Nachzug nach der Antwort des Operators zu
+  `LF-127-1` bis `LF-127-3` (Träger: seine Antwort; Zeile im Drift-Log der Roadmap). Mit ihr folgt ein Slice der
+  Lastenheft-Änderung ab `slice-148`.
+- **Paarungen (Anker · Folge-Slice · Register):** Anker sind i) und j) von
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) im Lastenheft
+  0.96.0; der Folge-Slice ist der Slice ab `slice-148` zu `LF-127-1` bis `LF-127-3` samt Spezifikations-Nachzug
+  `LF-127-4`; das Register sind die drei Klassen oben. Die Zeile der DoD bleibt offen: Die Paarungen trägt die nächste
+  Welle-Closure.
+- **Risiken aus §6:** Das Lastenheft blieb Draft bis zur Closure: entfallen. `LF-127-1` bis `LF-127-3`: weiter offen,
+  Träger der Operator, Zeilen im Drift-Log der Roadmap, Trigger: seine Antwort. `LF-127-4`: weiter offen, Träger der
+  Spezifikations-Nachzug nach seiner Antwort (Roadmap-Zeile), keine Slice-Datei.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
