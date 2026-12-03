@@ -1106,17 +1106,19 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 **Schritte:**
 
 1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und als
-   `DRIFT_DETECTED` auditieren, ohne Auftrag). Der Abstand der Prüfung ist
-   `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung). Scheitert das Lesen des Ziels, entsteht nichts; die Prüfung
-   liest beim nächsten Aufruf erneut. Fremde Gruppen als Objekte liest und meldet die Prüfung nicht.
-2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (Abweichung eines verwalteten Objekts, ohne Angabe
+   `DRIFT_DETECTED` auditieren, ohne Auftrag). Der Abstand der Prüfung ist `DRIFT_CHECK_INTERVAL` (24 h je Ziel und
+   Abbildung). Scheitert das Lesen des Ziels, entsteht weder Auftrag noch Ereignis, und der Aufruf endet ohne
+   Fehlercode; ob und wann die Prüfung erneut liest, legt die Spezifikation nicht fest. Fremde Gruppen als Objekte liest
+   und meldet die Prüfung nicht.
+2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (je Abweichung eines verwalteten Objekts, ohne Angabe
    `drift`) und `DRIFT_REPORTED`. Dessen Angabe `drift` nennt das Ziel und unter `finding`, worum es geht:
 
    | `finding` | Bedeutung | Weitere Angaben |
    |---|---|---|
-   | `OUTSIDE_MAPPING` | Objekte oder Zuordnungen außerhalb der Abbildung | `count` |
+   | `OUTSIDE_MAPPING` | Konten oder Zuordnungen außerhalb der Abbildung, die die Prüfung liest | `count` |
    | `ACCOUNT_MISSING` | Ein verwaltetes Konto ist [im Ziel gelöscht](#ein-im-ziel-gelöschtes-konto-ersetzen) | `identityId`, `accountRef`; `found` sagt, ob ein anderes an seiner Stelle steht, dann auch `foundAccountRef` |
    | `ADMINISTRATIVE_RIGHTS` | Ein Konto eines Programms trägt Verwaltungsrechte | `identityId`, `accountRef` |
+   | `ACCOUNT_REPLACED` | Ein Konto, das nicht das bisherige war, hat das Framework neu geschrieben | `identityId`, `accountRef` |
 
 3. Welches Konto im Ziel gemeint ist, sehen Sie in der [Bestandsaufnahme](#vorhandene-konten-übernehmen) des Ziels bei
    der genannten Identität. `accountRef` und `foundAccountRef` sind Suchwerte ohne Namen und Zielkennung; gleiche Werte

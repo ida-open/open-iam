@@ -916,7 +916,7 @@ sequenceDiagram
   participant T as ARC-017 Zielsystem
   participant U as ARC-056 Audit-Komponente
   rect rgb(241,245,255)
-    W->>V: IamBackgroundWorkPort runDue DRIFT_CHECK, fällige Prüfung eines Paars aus Ziel und Abbildung
+    W->>V: IamBackgroundWorkPort runDue DRIFT_CHECK, fällige Prüfung eines Ziels mit seiner Abbildung
     V->>P: readState je Paar mit verifiziertem Auftrag
     V->>P: listAccounts ohne serviceMatchValues und serviceExternalIds, Vollinventar
     P->>T: Lesen
@@ -932,10 +932,10 @@ sequenceDiagram
         alt DRIFT_POLICY RECONCILE_MANAGED
           Note over V,U: eine Transaktion
           V->>V: neuer Auftrag in PENDING mit neuer Command-ID
-          V->>U: DRIFT_DETECTED mit dem neuen Auftrag
+          V->>U: DRIFT_DETECTED je Abweichung mit dem neuen Auftrag
           Note over V,T: die Bearbeitung liest den Istzustand und führt ihn über RECONCILING mit apply zurück
         else DRIFT_POLICY REPORT_ONLY
-          V->>U: DRIFT_DETECTED mit der Abbildung, kein Auftrag
+          V->>U: DRIFT_DETECTED je Abweichung mit der Abbildung, kein Auftrag
         end
       end
     end
@@ -943,7 +943,7 @@ sequenceDiagram
 ```
 
 `DRIFT_CHECK` wird je Ziel und Abbildung im Abstand `DRIFT_CHECK_INTERVAL` fällig
-([SPEC-183](specification.md#3-defaults-und-konstanten)); ein Aufruf prüft ein Paar aus Ziel und Abbildung eines
+([SPEC-183](specification.md#3-defaults-und-konstanten)); ein Aufruf prüft ein Ziel mit seiner Abbildung eines
 Mandanten, im Systemkontext und ohne Frage an die Policy
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 1 und Nr. 2). Ein
 Ziel ohne freigegebene Abbildung hat keine Drift-Prüfung
@@ -956,24 +956,25 @@ Abbildung ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkma
 Nr. 7).
 
 Ein Konto oder eine Zuordnung außerhalb der Abbildung ändert die Prüfung in keiner Ausprägung; sie meldet es als
-`DRIFT_REPORTED` mit `finding` `OUTSIDE_MAPPING` und der Zahl der Zielobjekte und Zuordnungen, `objectRef` ist die
+`DRIFT_REPORTED` mit `finding` `OUTSIDE_MAPPING` und der Zahl der Konten und Zuordnungen, `objectRef` ist die
 abgeglichene Abbildung. Ein Zielobjekt, das weder ein Konto ist noch ein Auftrag führt, etwa eine fremde Gruppe als
 Objekt, liest die Prüfung nicht und meldet es nicht
 ([SPEC-138](specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) Nr. 6,
 [SPEC-123](specification.md#spec-123--audit-ereignis) g)). Scheitert das Lesen des Vollinventars, entsteht für kein Paar
 ein Auftrag oder Ereignis; der Aufruf von `DRIFT_CHECK` endet ohne Fehlercode und zählt die Prüfung nicht in
-`processed`, der Fehler steht im Span und im Logeintrag, und die Prüfung liest beim nächsten Aufruf erneut
+`processed`; ob und wann sie erneut liest und wie der Fehler im Betrieb sichtbar wird, legt die Spezifikation nicht fest
 ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 8). Bei
 `RECONCILE_MANAGED`, der Voreinstellung, entsteht für ein verwaltetes Zielobjekt mit Abweichung ein neuer Auftrag in
-`PENDING` mit neuer Command-ID und, in derselben Transaktion, das eine Ereignis `DRIFT_DETECTED` mit `objectRef` auf
-diesen Auftrag; `actor` ist wie bei jedem Ereignis der Provisionierung ohne Entscheidung der Systemkontext. Seine
-Bearbeitung liest den Istzustand und führt ihn bei abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den
-Sollzustand zurück, die Zustände zeigt [`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung:
-`DRIFT_DETECTED` ohne Auftrag, mit der Abbildung als `objectRef` und ohne `drift`
-([SPEC-182](specification.md#3-defaults-und-konstanten),
+`PENDING` mit neuer Command-ID und, in derselben Transaktion, je Abweichung (Befund je Objekt und Attribut bzw.
+Zuordnung) ein `DRIFT_DETECTED` mit `objectRef` auf diesen Auftrag; `actor` ist wie bei jedem Ereignis der
+Provisionierung ohne Entscheidung der Systemkontext. Seine Bearbeitung liest den Istzustand und führt ihn bei
+abweichendem Istzustand über `RECONCILING` mit einem `apply` auf den Sollzustand zurück, die Zustände zeigt
+[`ARC-043`](#arc-043). Bei `REPORT_ONLY` bleibt es bei der Auditierung: `DRIFT_DETECTED` ohne Auftrag, mit der Abbildung
+als `objectRef` und ohne `drift` ([SPEC-182](specification.md#3-defaults-und-konstanten),
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3). Daneben
-meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED` und ein
-verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand `DISABLED` oder `DELETED` kein Auftrag entsteht
+meldet die Prüfung ein verwaltetes Konto mit Verwaltungsrechten bei jeder Ausprägung als `DRIFT_REPORTED`, neben
+`DRIFT_DETECTED` für seine Abweichung, und ein verschwundenes verwaltetes Konto ebenso, für das bei Sollzustand
+`DISABLED` oder `DELETED` kein Auftrag entsteht
 ([SPEC-450](specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2 f) und g)).
 
 Spezifikation zum Diagramm:
