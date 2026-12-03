@@ -147,20 +147,29 @@ steht in der KDoc.
 - **Anker der Plattform (A-3).** Der Prozessfall hat zwei Wurzeln im Anker-Speicher und verlangt je ein Blatt darunter.
 - **`isRevocationEnabled = true` (A-9).** Gleichwertige Mutation: Die JDK nimmt den Prüfer aus den `certPathCheckers`;
   kein Fall, die Grenze steht hier.
+- **Durchstiche (V-2).** `make durchstich-keycloak` und `make durchstich-ganzer-weg` üben die Rückrufprüfung nicht aus:
+  Die Testinstanz ist selbstsigniert und zugleich Anker. Der Fall „Anker als Endzertifikat“ und der grüne Durchstich mit
+  `REQUIRE` belegen es; die KDoc sagt es.
+- **Schreibender Aufruf (V-3).** Ein Ablauf der Zeitgrenze im Handshake endet lesend als `RETRYABLE`, schreibend als
+  `OUTCOME_UNKNOWN` (`transmit`), je ohne gesendetes Geheimnis. Die Fälle prüfen den lesenden Aufruf; ein schreibender
+  Aufruf braucht einen neuen Handshake nach dem Token, und der Testserver hält die Verbindung (Grenze, Trigger in §6).
+- **Namensprüfung (V-5).** Die Plattform prüft den Servernamen im `HttpClient` unabhängig von `revocation`; die
+  Mutation `endpointIdentificationAlgorithm = null` macht allein den Fall der JDK-Eigenschaft in `KeycloakTargetTest`
+  rot, nicht den Fall „`OFF` mit falschem Namen“. Grenze, in der KDoc genannt.
 - **`OFF` ohne Nr. 11 (F-3).** Grenze in der KDoc; Träger ist die Zeile `wave-006-adapter` der
   [Roadmap](roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“). Nichts gebaut.
 
 **Mutationen** (je in einer Wegwerfkopie des committeten Stands, JDK 21; „rot“ zählt die Fälle der Klasse
-`KeycloakTargetRevocationTest` von 17; die Zeilen ab „Nur ein Anker“ von 21):
+`KeycloakTargetRevocationTest` von 21, JDK 21):
 
 | Mutation | Erwartung | Gesehen |
 |---|---|---|
-| Rückrufprüfung entfällt (`REQUIRE` baut den Trust-Manager ohne Prüfer) | Fälle „zurückgerufen“ und „nicht ermittelbar“ rot | 9 rot |
-| Unbekannter Status wird angenommen (Option `SOFT_FAIL`) | Fälle „nicht ermittelbar“ rot | 2 rot |
+| Rückrufprüfung entfällt (`REQUIRE` baut den Trust-Manager ohne Prüfer) | Fälle „zurückgerufen“ und „nicht ermittelbar“ rot | 13 rot |
+| Unbekannter Status wird angenommen (Option `SOFT_FAIL`) | Fälle „nicht ermittelbar“ rot | 3 rot |
 | Nur das Blatt wird geprüft (Option `ONLY_END_ENTITY`) | Fälle „Zwischenzertifikat“ rot | 3 rot |
-| `OFF` ist die Voreinstellung | Fälle ohne Angabe des Modus rot | 9 rot |
-| Der Modus am Konstruktor wird nicht weitergereicht (immer `REQUIRE`) | Fall „`OFF` nimmt den Rückruf an“ rot | 1 rot |
-| Die Anker des Aufrufs werden ignoriert | Fälle gegen die Test-PKI rot | 10 rot |
+| `OFF` ist die Voreinstellung | Fälle ohne Angabe des Modus rot | 13 rot |
+| Der Modus am Konstruktor wird nicht weitergereicht (immer `REQUIRE`) | Fall „`OFF` nimmt den Rückruf an“ rot | 2 rot |
+| Die Anker des Aufrufs werden ignoriert | Fälle gegen die Test-PKI rot | 13 rot |
 | Sperrliste ohne Rückfall (Option `NO_FALLBACK`) | Fälle „nur Sperrliste“ rot | 4 rot |
 | Nur ein Anker der Plattform (`acceptedIssuers` auf einen gekürzt) | Prozessfall rot | 1 rot |
 | Konstruktor fängt die Ausnahme bei leerem Anker-Speicher | Fall „Anker-Speicher ohne Zertifikat“ rot | 1 rot |
@@ -214,6 +223,9 @@ dasteht.
   Statusabfrage — **Ausgang:** weiter offen.
 - `OFF` am Konstruktor ist ohne Begründung, Audit und `tlsDeviations` setzbar; Träger ist die Zeile `wave-006-adapter`
   der [Roadmap](roadmap.md) — **Ausgang:** bei Closure.
+- Ein schreibender Aufruf mit neuem Handshake gegen einen langsamen Statusdienst endet als `OUTCOME_UNKNOWN`, ohne
+  Fall. Trigger: ein Testserver, der die Verbindung nach dem Token schließt, ist baubar, oder ein Fall im Betrieb —
+  **Ausgang:** weiter offen.
 - Ein leerer Anker-Speicher und eine Plattform ohne Anker enden bei `REQUIRE` am Konstruktor mit der Ausnahme der
   JDK (fail-closed beim Bauen, zulässig); die Spezifikation legt keine Meldung fest. Trigger: ein Betreiber braucht eine
   Konfigurationsmeldung statt der JDK-Ausnahme (dann eine Zeile in der Spezifikation) — **Ausgang:** weiter offen.
