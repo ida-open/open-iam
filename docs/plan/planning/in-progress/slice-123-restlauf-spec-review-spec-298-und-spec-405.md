@@ -50,16 +50,16 @@ einer `Proposed`-ADR oder weiter offen mit Träger (§6). Das Lastenheft (Entwur
 
 ## 2. Definition of Done
 
-- [ ] Review-Report unter `docs/reviews/` mit Befund oder Negativbefund je `SPEC-298` und `SPEC-405` gegen die
+- [x] Review-Report unter `docs/reviews/` mit Befund oder Negativbefund je `SPEC-298` und `SPEC-405` gegen die
       zugeordneten Anforderungen, auch gegen die Änderungen aus §3, Ungeprüftes genannt.
-- [ ] Je Befund ein Ausgang mit Träger (Spec-Festlegung, `Proposed`-ADR, Slice in `open/`, Nachtrag oder akzeptiert).
-- [ ] Der Nachtrag in `done/wave-009-spec-review-results.md` nennt den Stand beider Abschnitte.
+- [x] Je Befund ein Ausgang mit Träger (Spec-Festlegung, `Proposed`-ADR, Slice in `open/`, Nachtrag oder akzeptiert).
+- [x] Der Nachtrag in `done/wave-009-spec-review-results.md` nennt den Stand beider Abschnitte.
 - [ ] `make gates` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -166,33 +166,57 @@ DoD vollständig und `make gates` ist grün.
   `Cache-Control: no-store`), geprüft von `SEC-102` und `E2E-054`; das ersetzt das akzeptierte Negativ.
 - `Cache-Control: no-store` an jeder Antwort des REST-Driving-Adapters (`SPEC-129`): Das Lastenheft sagt nichts zu
   Zwischenspeichern der Antworten; die Regel ist eine technische Festlegung, die die Zusagen zu Berechtigungsisolation
-  und Offenlegung ([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)) schützt. Ob das
-  Präzisierung oder Erweiterung ist, ist eine Lesart-Frage. — **Ausgang:** weiter offen; Träger: die Entscheidung des
-Operators zur Lesart-Frage `LF-123-2` (Wortlaut: Tragen die Berechtigungsisolation oder die Offenlegung der
-Berechtigungen die Regel, dass keine Antwort des REST-Adapters zwischengespeichert wird, oder ist sie eine
-Erweiterung?). Trigger: die Antwort des Operators; ist sie eine Erweiterung, folgt ein Slice der Lastenheft-Änderung
-ab `slice-134` oder die Regel entfällt. Bis dahin gilt die Regel als Technik und wird von `SEC-110` gehalten.
+  und Offenlegung ([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)) schützt. — **Ausgang:**
+  entschieden (Lesart-Frage `LF-123-2`, Operator, 2026-12-03): Die Regel ist Präzisierung der Zusagen zu
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), keine Erweiterung; sie bleibt Technik,
+  kein Lastenheft-Slice. Träger: `SPEC-129`, gehalten von `SEC-110` und `E2E-054`.
 - Das Glossar des Lastenhefts nennt als IAM-Anwendungsfall das Bestätigen eines unbestimmten Werts
   ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l)) nicht;
   [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) prüft ihn
-  deshalb nicht über jede weitere Komposition, und die Zuordnung von `SPEC-405` zu dieser Anforderung in der
-  Rückverfolgbarkeit steht ohne Kriterium. Die Parität trägt
+  deshalb nicht über jede weitere Komposition. — **Ausgang:** entschieden (Lesart-Frage `LF-123-1`, Operator,
+  2026-12-03): Das Bestätigen eines unbestimmten Werts zählt nicht zum Glossar „IAM-Anwendungsfall“; die Zuordnung von
+  `SPEC-405` zu
+  [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) in der
+  Rückverfolgbarkeit der Spezifikation entfällt, kein Eingriff ins Lastenheft. Die Parität trägt
   [LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) über `POL-E2E-044` in
-  beiden Läufen. — **Ausgang:** weiter offen; Träger: die Entscheidung des Operators zur Lesart-Frage `LF-123-1`
-  (Wortlaut: Zählt das Bestätigen eines unbestimmten Werts zum Glossar „IAM-Anwendungsfall“ und damit zu
-  [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)?).
-  Trigger: die Antwort des Operators; bei abweichender Lesart (ja, aufnehmen) folgt ein Slice der Lastenheft-Änderung
-  ab `slice-134`, bei Bestätigung der Lesart entfällt die Zuordnung von `SPEC-405` zu dieser Anforderung. Die Roadmap
-  führt die Frage mit Kennung und Trigger im Drift-Log. Bis dahin tragen die beiden verlinkten Anforderungen
-  `SPEC-405`.
+  beiden Läufen.
+
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Stand und Belege.** Review des Plans [`2026-12-03-slice-123`](../../../reviews/2026-12-03-slice-123.md), Zweitlesen
+[`-zweitlesen`](../../../reviews/2026-12-03-slice-123-zweitlesen.md), Verifikation
+[`-verifikation`](../../../reviews/2026-12-03-slice-123-verifikation.md). Geändert sind allein Markdown-Dateien unter
+`docs/` und `spec/`; das Lastenheft ist unverändert.
+[ADR-0086](../../adr/0086-prozesse-einer-installation-mit-verschiedenen-brokern-hingenommen.md) ist `Accepted` (Freigabe
+des Operators, 2026-12-03); damit gilt die Hinnahme von `THR-082`. Beide Lesart-Fragen hat der Operator am 2026-12-03
+beantwortet. Gefahren ist `make docs-check-host` (0 Befunde); `make gates` fuhr dieser Lauf nicht, die Verifikation auch
+nicht, und die Zeile der DoD bleibt offen, bis der Aufrufer das Gate vor dem Push gefahren hat.
+
+- **Was hat funktioniert:** Das Zweitlesen einer anderen Maschine fand `THR-083` als Grenze der Zusage und die
+  Cache-Regel ohne Lastenheft-Satz; beides ging als benannte Lesart-Frage mit Kennung an den Menschen, statt im Plan
+  als Annahme zu stehen. Die Verifikation fing `F-3` (Bedrohung der gemischten Bestückung ohne Ausgang).
+- **Was ging anders als geplant:** Der Slice sollte lesen und festlegen; er trug zwei Entscheidungen des Operators und
+  eine ADR bis zur Annahme. Die Closure wartete auf die Annahme der ADR und auf zwei Antworten; die Zuordnung von
+  `SPEC-405` zu einer Anforderung des Lastenhefts war von Anfang an ohne Kriterium und fiel erst mit der Antwort.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke, geschlossen: Die Rückverfolgbarkeit führte eine Zuordnung, die ein
+  Lesen der Anforderung nicht trug. Geschärfte Prüffrage beim Spec-Review: Bei jeder Zuordnung Abschnitt →
+  Anforderung prüft der Reviewer, ob ein Kriterium der Anforderung den Abschnitt nennt oder trägt; trägt keines, ist
+  die Zuordnung ein Befund mit Lesart-Frage und Kennung, kein stilles Mitführen. Kein neuer Sensor; Träger bleibt
+  `.harness/skills/reviewer.md` §Spec-Review.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen;
+  `BEO-ALL/gebiet-fuer-einen-lauf-zu-gross`
+  bleibt ohne neue Evidence-Datei (der Slice schnitt das Gebiet klein, kein Zähler gesetzt).
+- **Folge-Slices:** keiner angelegt. Träger offener Punkte sind die Zeilen `wave-008-release` (Entscheidung des
+  Security Owners zu `THR-082`) und `wave-006-adapter` (gemischte Bestückung, `THR-084` reserviert) der Roadmap und
+  die Start-Bedingungen der Produktbindungen (Ktor, Temporal, Kafka, NATS).
+- **Risiken aus §6:** Abhängigkeit nicht mitgelesen — entfallen, der Report nennt sie unter „Ungeprüft“. „Ohne
+  Adapter“ ohne Bedingung — entfallen. „Gilt, sobald die Fixtures bestehen“ — entfallen; Schema, DDL und Ablageort
+  eines eigenen Adapters — akzeptiertes Negativ. Verweise auf `SPEC-298` Nr. 3 und Nr. 4 — entfallen.
+  `ARCH-NEG-01` — akzeptiertes Negativ, Trigger genannt. Verschiedene Broker (`THR-082`) — weiter offen,
+  `wave-008-release`, ADR angenommen. Produktbindungen mit `Proposed`-ADR — weiter offen, Start-Bedingungen der
+  Roadmap. Gemischte Bestückung — weiter offen, `wave-006-adapter`. Vorschau, Seiten, Digest — entfallen. `THR-083` —
+  gemindert. Cache-Regel an jeder Antwort — entfallen, `LF-123-2` entschieden (Präzisierung). `LF-123-1` entschieden,
+  Zuordnung entfällt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

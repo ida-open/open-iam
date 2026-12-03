@@ -345,3 +345,12 @@ Welle gelesen. `SPEC-298` und `SPEC-405` trägt `slice-123`. Die fünf Kennungen
 Pflichtfall-Reihen sind ungeprüft ausgewiesen; die bauende Welle liest sie vor dem Bauen, die fünf Kennungen des
 Lastenhefts zuerst (Zeilen von `wave-005-iam` und `wave-006-adapter` der Roadmap, „liest vor dem Bauen“). Ein Folgelauf
 nach `MR-005` ist für sie nicht vorgesehen. Die Zählung oben ist damit auf die gelesenen Teile beschränkt.
+
+**Nachtrag vom 2026-12-03 (`slice-123`): Stand von `SPEC-298` und `SPEC-405`.** Beide Abschnitte sind gelesen
+([Review](../../../reviews/2026-12-03-slice-123.md), [Zweitlesen](../../../reviews/2026-12-03-slice-123-zweitlesen.md),
+[Verifikation](../../../reviews/2026-12-03-slice-123-verifikation.md)); die Befunde haben Ausgang und Träger im Slice.
+Die Negativzeile zu
+[LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)
+aus `slice-016` V-1 gilt für `SPEC-298` mit dem Review; die Zuordnung von `SPEC-405` zu dieser Anforderung entfällt
+(Entscheidung des Operators), die Parität trägt
+[LH-FA-11](../../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen).
