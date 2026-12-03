@@ -24,7 +24,7 @@ liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl
 ist eine Änderung des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste
 Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Herkunft: Nachschau
 `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review `docs/reviews/2026-12-03-slice-102.md` (F-3,
-F-4); die Fragen heißen in [slice-102](../in-progress/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
+F-4); die Fragen heißen in [slice-102](../done/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
 
 **Liefer-Punkte (drei):**
 
