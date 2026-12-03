@@ -151,19 +151,20 @@ dasteht.
   ein Fehler eines Mandanten außer `PERSISTENCE_UNAVAILABLE` hält im Betrieb Mandanten auf, oder ein Betreiber braucht
   die Kennung des Mandanten im Log eines Ausfalls oder die Zahl der bearbeiteten Aufträge bei einem Ausfall — dann
   entscheidet der Architect über die Fortsetzung bei weiteren Fehlern in `SPEC-486` Nr. 1 b). **Ausgang:** weiter
-  offen; Träger: Zeile `wave-005-iam` der [Roadmap](roadmap.md) (Halbsatz „Reste aus `slice-072`“), Trigger wie dort.
+  offen; Träger: Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) (Halbsatz „Reste aus
+  `slice-072`“), Trigger wie dort.
 - Lücke der Spezifikation: `SPEC-531` Nr. 3 reserviert `SCHEMA_VALIDATION_FAILED` für die Arbeit eines anderen Moduls
   und `INSTALLATION`; für die eigene, noch ungebaute Arbeit nennt keine Stelle Zustand oder Code. Die Umsetzung lehnt
   sie wie fremde ab, ohne Fall. **Trigger:** `wave-005-iam` baut die Arbeit; dort ist die Lücke in `SPEC-531` Nr. 3
   zu schließen, bevor ein Fall sie festhält. **Ausgang:** weiter offen; Träger: Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md) (Halbsatz „Reste aus `slice-072`“), Trigger: Start des Slice, der `TARGET_DERIVATION`,
-  `INVENTORY_RUN`, `DRIFT_CHECK` oder `EXEMPTION_EXPIRY` baut.
+  [Roadmap](../in-progress/roadmap.md) (Halbsatz „Reste aus `slice-072`“), Trigger: Start des Slice, der
+  `TARGET_DERIVATION`, `INVENTORY_RUN`, `DRIFT_CHECK` oder `EXEMPTION_EXPIRY` baut.
 - `more` ist bei genau einer Gruppe Fälligem wahr (`due.size == groupSize`), die Spezifikation sagt „wahr, wenn
   weitere fällig sind“ (`SPEC-486` Nr. 1); der nächste Aufruf liefert `processed` 0 und `more` falsch. Der Stand ist der
   von `RecalculationRunner` (`claimed.size >= claimSize`); `slice-054` belegt allein 501 Aufträge bei Gruppe 500, nicht
   den Rand. Ein Fall hält den Rand fest (V2 rot). **Grenze, Trigger:** ein Contract-Test oder Betreiber verlangt `more`
   falsch bei genau einer Gruppe — dann holt die Abfrage einen Auftrag mehr. **Ausgang:** weiter offen; Träger: Zeile
-  `wave-005-iam` der [Roadmap](roadmap.md) (Halbsatz „Reste aus `slice-072`“), Trigger wie dort.
+  `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) (Halbsatz „Reste aus `slice-072`“), Trigger wie dort.
 
 ## 7. Closure-Notiz
 
@@ -286,8 +287,8 @@ keine zweite Maschine.
     Closure erreicht keine Klasse mit dem Stand `offen` 3 Dateien. Der Lese-Schritt der Welle-Closure ist nicht
     ausgelöst.
 - **Folge-Slices:** keiner neu. Träger der offenen Punkte: die Zeile `wave-005-iam` der
-  [Roadmap](roadmap.md) (Halbsatz „Reste aus `slice-072`“: Worker-Bereich, eigene ungebaute Arbeit, `more` am Rand);
-  Träger des Sensors zur Worker-Bindung: `slice-146`.
+  [Roadmap](../in-progress/roadmap.md) (Halbsatz „Reste aus `slice-072`“: Worker-Bereich, eigene ungebaute Arbeit,
+  `more` am Rand); Träger des Sensors zur Worker-Bindung: `slice-146`.
 - **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-33 („Worker hängt an einem
   Port je Modul statt an `IamBackgroundWorkPort`“) ist aufgelöst: Die Spalte „Träger“ der Zeile nennt `slice-072` als
   aufgelöst, eine Geschichtszeile hält es fest, `slice-072` steht in der Folge-Slice-Liste. Der Slice ändert keine
