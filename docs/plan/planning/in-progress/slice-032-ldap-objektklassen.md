@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel);
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-452`, `SPEC-144`.
+**Berührte Spec-Stellen:** `SPEC-452`, `SPEC-144`, `SPEC-145`, `SPEC-139`, `SPEC-450`, `SPEC-408`, `SPEC-152`,
+`SPEC-057`, `SPEC-113`, `SPEC-280`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-032.
 
@@ -74,9 +75,71 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/`, `docs/user/` | update | Abbildung, Anlage-Operation, Prüffälle |
+| `spec/specification.md` | update | `SPEC-452` (Schema, Tabelle der freischaltbaren Felder, Nr. 2 m), Nr. 3), `SPEC-144` Nr. 10, `SPEC-145`, `SPEC-139` Anm. 1, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 e), `THR-097` bis `THR-099` (`SPEC-113`), `SEC-118` bis `SEC-120` (`SPEC-057`), `LDAP-E2E-057` bis `LDAP-E2E-060` (`SPEC-152`), `SPEC-280`, Historie |
+| `docs/user/ziele-und-quellen.md`, `docs/user/README.md` | update | Abschnitt zu den Hilfsklassen, Schema der Abbildung, Tabellen der Ziele und der freischaltbaren Felder, Index |
 
-Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+Kein Code, keine Testdatei; geprüft wird mit `make docs-check-host` und `make gates`. Der Lauf ändert keine ADR; der
+Vorschlag steht unten.
+
+**Fortschreibung (Lauf):** Grenze ist der LDAP-Connector
+([`ARC-052`](../../../../spec/architecture.md#1-komponenten-übersicht)) zum Verzeichnis. Ausgang je Bedrohung nach
+`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang:
+
+| Bedrohung | Ausgang | Träger |
+|---|---|---|
+| `THR-097`: Hilfsklasse mit Wirkung auf Zustand, Anmeldung oder Mitgliedschaft, `extensibleObject` oder `objectClass` als Feld; Freigabe ohne Blick auf die Klasse | gemindert | `SPEC-452` Nr. 2 m), Register `THR-097`, Pflichtfälle `SEC-118`, `SEC-120` |
+| `THR-098`: Wert eines Felds der Hilfsklasse (`uidNumber` 0, Shell, Schlüssel) aus einem Quellattribut, das jemand ändert | akzeptiert, Vorschlag `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) --> | Register `THR-098` („Nicht verhindert“); kein Fall prüft den Wert |
+| `THR-099`: Klasse an einem Eintrag, den das System nicht angelegt hat | gemindert | `SPEC-144` Nr. 10 b), Register `THR-099`, `SEC-119`, `LDAP-E2E-059` |
+
+Der Ausgang „akzeptiert“ gilt erst mit der Annahme von `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) -->
+(`Proposed`, schreibt der Architect); bis dahin steht die Spezifikation der ADR voraus, und die erste DoD-Zeile ist
+nicht abgeschlossen. Ein Ausgang „offen“ ist nicht entstanden.
+
+**Vorschlag an den Architect** für `ADR-0088` <!-- d-check:ignore (ADR noch nicht geschrieben) -->, `Bezug:`
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e) („Nicht zugesagt“ zu Feldern weiterer
+Schemata), `Schärft:` [`ARC-052`](../../../../spec/architecture.md#1-komponenten-übersicht). Gegenstand: Das System
+prüft den Wert eines freigeschalteten Felds nicht; wer das Quellattribut ändern darf, bestimmt ihn. Zweiter
+Gegenstand: Die Hilfsklassen heben die Sperre des Felds `objectClass` nicht auf, sondern führen daneben eine
+geschlossene Form; die Folge-ADR schärft Entscheidung 22 von
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Accepted), ohne sie zu ändern: Strukturfelder
+bleiben fest gesperrt, die Klassen der Tabelle stehen in `auxiliaryClasses`. Alternativen: (A) hinnehmen, Freigabe und
+Anleitung tragen es; (B) ein Wertebereich je Feld in der Abbildung (etwa `uidNumber` ab einer Untergrenze), mehr
+Mechanik und eine neue Fehlerklasse; (C) `uidNumber` und `gidNumber` auch mit Hilfsklasse sperren, womit der Zweck des
+Slice entfällt. Warum tragbar: Dasselbe gilt schon für jedes freischaltbare Feld, etwa `sshPublicKeys` und
+`posixAccounts` bei `google`; die Freischaltung steht in der offenen Änderung und im Audit, eine zweite Person gibt
+sie frei (`THR-052`), und die Anleitung nennt die Wirkung. Erneut prüfen, wenn ein über das Framework angelegter
+Eintrag `uidNumber` 0 oder die `gidNumber` einer privilegierten Gruppe trägt (Messgröße: ein Fall) oder das Lastenheft
+einen Wertebereich verlangt.
+
+**Prüfung der Kriterien im Bezug** (Boundary und Negative der `LH-*`, die der Weg berührt; nicht Genanntes berührt der
+Slice nicht):
+
+| Kriterium | Fall, der unter seinem Bruch rot wird |
+|---|---|
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Feld für Zustand oder Rechte), Negative (Kernfeld) für `objectClass` | `SEC-118`: `objectClass` als Attribut, Abgleichsmerkmal, Kennzeichen, mit und ohne Eintrag in `releasedFields` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Happy Path (Freischaltung) für eine Hilfsklasse | `SEC-120` (offene Änderung, Audit), `LDAP-E2E-057` (Eintrag im Verzeichnis) |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (dauerhafter Validierungsfehler), [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Negative (Schemaverstoß) | `LDAP-E2E-058` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Boundary (Fremdbestand), Boundary (Drift); [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel): Boundary (vorhandener Eintrag, Wiederholung) | `LDAP-E2E-059`, `LDAP-E2E-060`, `SEC-119` |
+| [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung): Negative (Rechtegrenze) für den Wert eines freigeschalteten Felds | ungehalten: kein Fall, `THR-098` |
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- Code des Connectors und der Fälle: Die Pflichtfälle `SEC-118` bis `SEC-120` und `LDAP-E2E-057` bis `LDAP-E2E-060`
+  sind Zeilen der Register; kein Fall ist gelaufen und keiner rot gesehen. Träger ist der LDAP-Connector in
+  `wave-006-adapter` (`open-iam-connector-ldap`).
+- Hilfsklassen an Gruppen (`groupOfNames`) und weitere Klassen: Die Tabelle von `SPEC-452` Nr. 2 m) (1) führt zwei.
+- Ob die Pflichtattribute von `ldapPublicKey` im Schema der Testinstanz stehen, wie die Tabelle sie nennt: nicht am
+  Verzeichnis gemessen, hier läuft kein OpenLDAP (§6).
+- Der Wert eines freigeschalteten Felds (`THR-098`).
+
+**Gelesen wurden:** `spec/specification.md` (`SPEC-452` ganz, `SPEC-144`, `SPEC-145`, `SPEC-139`, `SPEC-138` Nr. 4 und
+Nr. 7, `SPEC-450` Nr. 3, `SPEC-408` Nr. 2 und Nr. 9, `SPEC-152`, `SPEC-155` Nr. 3, `SPEC-212` (Zeile LDAP und Nachweis
+am Ziel), `SPEC-049`, `SPEC-057` (Fälle `SEC-14` bis `SEC-18`, `SEC-60`, `SEC-61`, `SEC-83`, `SEC-116`, `SEC-117`),
+`SPEC-113` (Kopf und Zeilen `THR-044`, `THR-052`, `THR-059`, `THR-096`), `SPEC-280`), `spec/lastenheft.md`
+([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e), seine Kriterien,
+[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel)), `spec/architecture.md`
+(`ARC-052`, `ARC-049`), `docs/user/ziele-und-quellen.md`, `docs/user/betrieb-rechte-im-ziel.md` (LDAP), die Roadmap
+(Zeile `wave-006-adapter`) und [MR-004](../../../../harness/conventions/MR-004-bedrohungsregister.md).
 
 ## 4. Trigger
 
@@ -105,7 +168,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine zusätzliche Objektklasse gibt einem Eintrag Rechte, die keine Sperre erfasst. — **Ausgang:** bei Closure.
+- Die Pflichtattribute der Klassen in der Tabelle von `SPEC-452` Nr. 2 m) (1) sind nicht am Verzeichnis gemessen; weicht
+  das Schema der Testinstanz ab, scheitern `LDAP-E2E-057` und `LDAP-E2E-058` am Anlegen. — **Ausgang:** weiter offen;
+  Träger ist der LDAP-Connector in `wave-006-adapter`, der die Fälle bei seinem Bau fährt und die Tabelle an der
+  Testinstanz belegt.
+- Die Pflichtfälle der Hilfsklassen sind Registerzeilen ohne Lauf. — **Ausgang:** bei Closure.
+
+Die Bedrohungen dieses Slice stehen mit ihrem Ausgang in §3, nicht hier.
 
 ## 7. Closure-Notiz
 
