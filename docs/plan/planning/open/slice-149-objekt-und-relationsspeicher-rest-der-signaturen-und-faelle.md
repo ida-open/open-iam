@@ -39,9 +39,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `ObjectStore` und `RelationStore` tragen den Rest ihrer Signaturen nach `SPEC-440` und `SPEC-441` Nr. 4 in
 `blf-api`, und die Fälle, die ihn verlangen, laufen im Gerüst von `slice-134` gegen Testdoubles: für den `ObjectStore`
 `typeOf`, `delete`, `versions`, `page`, `pageByValue`, `removeForms`, `equalityForms`, das Löschprotokoll und
-`eraseTenant`; für den `RelationStore` `find`, `between`, `byTarget` mit `after` und `eraseTenant`. Der Slice ist Rest
-von [`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
-schließt (Liste „benannt statt gebaut“ dort in §3).
+`eraseTenant`; für den `RelationStore` `find`, `between`, `byTarget` mit `after` und `eraseTenant`. Dazu der
+Geltungsraum-Fall `PERS-CT-18` (`SPEC-441` Nr. 9) für beide Ports. Der Slice ist Rest von
+[`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück schließt
+(Liste „benannt statt gebaut“ dort in §3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -62,10 +63,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `ObjectStore` und `RelationStore` tragen die Operationen und Typen der genannten Liste (darunter der Eintrag des
   Löschprotokolls und die Seitenform nach `SPEC-440`); die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
   IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [ ] Die Fälle `PERS-CT-04`, `ISO-02` (Objekte), `ISO-04` (Objekte, `UNIQUENESS_VIOLATED`), `ISO-05` und `ISO-06`
-  (Löschprotokoll) laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung
-  (je Fall eine), dazu die Teile, die `slice-134` §3 für `ObjectStore` und `RelationStore` als „nicht baubar“ führt
-  (`delete`, `OBJECT_REFERENCED`, `RELATION_INVALID`, `after` von `byTarget`).
+- [ ] Die Fälle `PERS-CT-04`, `ISO-02` (Objekte), `ISO-04` (Objekte, `UNIQUENESS_VIOLATED`), `ISO-05`, `ISO-06`
+  (Löschprotokoll) und `PERS-CT-18` (Geltungsraum, `ScopeViolation`) laufen grün gegen ein vertragskonformes Testdouble
+  und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für `ObjectStore`
+  und `RelationStore` als „nicht baubar“ führt (`delete`, `OBJECT_REFERENCED`, `RELATION_INVALID`, `after` von
+  `byTarget`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -90,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`Persistence.kt`) | update | Rest von `ObjectStore` und `RelationStore`, Typen ihrer Signaturen (Seite, Löschprotokoll-Eintrag, Gleichheitsform) |
 | Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
-| `blf/testing/blf-testing/src/main` | update | Fälle `PERS-CT-04`, `ISO-02`, `ISO-04`, `ISO-05`, `ISO-06` für `object-store` und `relation-store`, Katalog der Verletzungen |
+| `blf/testing/blf-testing/src/main` | update | Fälle `PERS-CT-04`, `ISO-02`, `ISO-04`, `ISO-05`, `ISO-06`, `PERS-CT-18` für `object-store` und `relation-store`, Katalog der Verletzungen |
 | `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Objekte, Relationen), Beobachter des Geltungsraums für die neuen Operationen |
 | `harness/README.md` | update | nur, falls sich die Zeile von `make contract-test` ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
