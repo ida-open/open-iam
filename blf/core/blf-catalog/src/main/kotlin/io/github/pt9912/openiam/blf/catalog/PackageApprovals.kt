@@ -28,7 +28,10 @@ import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
 import java.util.Base64
 
-/** Unterschrift, wie die Entgegennahme sie festhält (SPEC-041 g) (2)): mit dem Principal ihres Schlüssels zu dem Zeitpunkt. */
+/**
+ * Unterschrift, wie die Entgegennahme sie festhält (SPEC-041 g) (2)): mit dem Principal ihres Schlüssels zu dem
+ * Zeitpunkt.
+ */
 internal data class ReceivedSignature(
     val role: ApprovalRole,
     val keyId: String,
@@ -44,7 +47,11 @@ internal data class ReceivedSignature(
 }
 
 /** Festgehaltener Nachweis eines Stands: Bindung und jede entgegengenommene Unterschrift, keine ersetzt. */
-internal data class ReceivedApproval(val installationId: String, val scope: TransactionScope, val signatures: List<ReceivedSignature>) {
+internal data class ReceivedApproval(
+    val installationId: String,
+    val scope: TransactionScope,
+    val signatures: List<ReceivedSignature>,
+) {
     fun json(): String = CanonicalJson.write(
         mapOf(
             "installationId" to installationId,
@@ -63,12 +70,14 @@ internal data class ReceivedApproval(val installationId: String, val scope: Tran
         /** Liest [json]; eine andere Form ist `RULE_PACKAGE_INTEGRITY_FAILED`. */
         fun parse(text: String): ReceivedApproval = try {
             val root = JsonReader.read(text) as Map<*, *>
-            val scope = (root["tenantId"] as String?)?.let { TransactionScope.Tenant(TenantId(it)) } ?: TransactionScope.Installation
+            val scope = (root["tenantId"] as String?)?.let { TransactionScope.Tenant(TenantId(it)) }
+                ?: TransactionScope.Installation
             val signatures = (root["signatures"] as List<*>).map {
                 val item = it as Map<*, *>
                 fun field(name: String) = item[name] as String
                 ReceivedSignature(
-                    ApprovalRole.valueOf(field("role")), field("keyId"), field("approvalPolicyVersion"), field("signedAt"),
+                    ApprovalRole.valueOf(field("role")), field("keyId"), field("approvalPolicyVersion"),
+                    field("signedAt"),
                     field("signature"), Actor(field("issuer"), field("principalId")), field("receivedAt"),
                 )
             }
@@ -86,12 +95,20 @@ internal data class ReceivedApproval(val installationId: String, val scope: Tran
  *
  * Grenze: ohne dieselbe Person (SPEC-041 c) zweiter Satz) und ohne Übernahme der Allowlist (SPEC-336).
  */
-internal class PackageApprovals(private val installationId: String, private val allowlist: (TenantId) -> List<AllowlistEntry>) {
+internal class PackageApprovals(
+    private val installationId: String,
+    private val allowlist: (TenantId) -> List<AllowlistEntry>,
+) {
     init {
-        require(INSTALLATION_ID.matches(installationId)) { "INSTALLATION_CONFIGURATION_INVALID: INSTALLATION_ID nach SPEC-354" }
+        require(INSTALLATION_ID.matches(installationId)) {
+            "INSTALLATION_CONFIGURATION_INVALID: INSTALLATION_ID nach SPEC-354"
+        }
     }
 
-    /** Form des Nachweises nach der Berechtigung, vor jedem Inhalt: `approvalPolicyVersion` und `signedAt` (SPEC-463 Nr. 6 b)). */
+    /**
+     * Form des Nachweises nach der Berechtigung, vor jedem Inhalt: `approvalPolicyVersion` und `signedAt` (SPEC-463 Nr.
+     * 6 b)).
+     */
     fun checkForm(approval: PackageApproval) {
         val signedAt = listOfNotNull(approval.author, approval.approver).map { it.signedAt }
         if (!VERSION.matches(approval.approvalPolicyVersion) || !signedAt.all(::isSignedAt)) {
@@ -104,16 +121,40 @@ internal class PackageApprovals(private val installationId: String, private val 
      * Mandanten, ein neuer Stand nur mit Unterschrift des Erstellers; jede neue Unterschrift gilt zum Zeitpunkt [now].
      * Liefert den Nachweis mit den bisher festgehaltenen und den neuen Unterschriften.
      */
-    fun receive(tenantId: TenantId, read: ReadPackage, approval: PackageApproval, known: ReceivedApproval?, now: Instant): ReceivedApproval {
-        if (approval.packageId != read.content.packageId || approval.version != read.content.version || approval.digest != read.digest) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Nachweis nennt einen anderen Stand als die Datei")
+    fun receive(
+        tenantId: TenantId,
+        read: ReadPackage,
+        approval: PackageApproval,
+        known: ReceivedApproval?,
+        now: Instant,
+    ): ReceivedApproval {
+        if (
+            approval.packageId != read.content.packageId ||
+            approval.version != read.content.version ||
+            approval.digest != read.digest
+        ) {
+            throw BlfException(
+                ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                "Nachweis nennt einen anderen Stand als die Datei",
+            )
         }
         if (approval.installationId != installationId || approval.scope != TransactionScope.Tenant(tenantId)) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, "Nachweis für eine andere Installation oder einen anderen Mandanten")
+            throw BlfException(
+                ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH,
+                "Nachweis für eine andere Installation oder einen anderen Mandanten",
+            )
         }
-        if (known == null && approval.author == null) throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "Unterschrift des Erstellers fehlt")
+        if (known == null && approval.author == null)
+            throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "Unterschrift des Erstellers fehlt")
         val held = known?.signatures.orEmpty()
-        val tuple = ApprovalTuple(installationId, approval.scope, approval.packageId, approval.version, approval.digest, approval.approvalPolicyVersion)
+        val tuple = ApprovalTuple(
+            installationId,
+            approval.scope,
+            approval.packageId,
+            approval.version,
+            approval.digest,
+            approval.approvalPolicyVersion,
+        )
         val added = listOf(ApprovalRole.AUTHOR to approval.author, ApprovalRole.APPROVER to approval.approver)
             .mapNotNull { (role, signature) -> signature?.let { role to it } }
             .filter { (role, signature) -> held.none { it.matches(role, signature) } }
@@ -129,9 +170,9 @@ internal class PackageApprovals(private val installationId: String, private val 
     }
 
     /**
-     * Vor der Aktivierung (SPEC-041 c) bis e)): je Rolle die zuletzt entgegengenommene Unterschrift, gültig zum Zeitpunkt
-     * [now] und zu ihrem `signedAt`; verschiedene öffentliche Schlüssel, auch unter zwei `keyId`, und verschiedene
-     * Principals, verglichen mit jeder festgehaltenen und der heutigen Zuordnung.
+     * Vor der Aktivierung (SPEC-041 c) bis e)): je Rolle die zuletzt entgegengenommene Unterschrift, gültig zum
+     * Zeitpunkt [now] und zu ihrem `signedAt`; verschiedene öffentliche Schlüssel, auch unter zwei `keyId`, und
+     * verschiedene Principals, verglichen mit jeder festgehaltenen und der heutigen Zuordnung.
      */
     fun checkActivation(tenantId: TenantId, stand: RuleStand, received: ReceivedApproval, now: Instant) {
         checkBinding(tenantId, received)
@@ -141,21 +182,36 @@ internal class PackageApprovals(private val installationId: String, private val 
         }
         val entries = listOf(author, approver).map { signature ->
             admitted(tenantId, signature.keyId, signature.signedAt, now).also {
-                verify(it, tuple(stand, received, signature).bytes(signature.role, signature.signedAt), signature.signature)
+                verify(
+                    it,
+                    tuple(stand, received, signature).bytes(signature.role, signature.signedAt),
+                    signature.signature,
+                )
             }
         }
         val (authorKey, approverKey) = entries
         if (keyValue(authorKey) == keyValue(approverKey)) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "derselbe Schlüssel für beide Rollen, auch unter zwei keyId")
+            throw BlfException(
+                ErrorCode.RULE_PACKAGE_NOT_APPROVED,
+                "derselbe Schlüssel für beide Rollen, auch unter zwei keyId",
+            )
         }
         fun principals(role: ApprovalRole, entry: AllowlistEntry) =
-            received.signatures.filter { it.role == role && it.keyId == entry.keyId }.map { it.principal }.toSet() + checkNotNull(entry.principal)
-        if (principals(ApprovalRole.AUTHOR, authorKey).intersect(principals(ApprovalRole.APPROVER, approverKey)).isNotEmpty()) {
+            received.signatures.filter { it.role == role && it.keyId == entry.keyId }.map { it.principal }.toSet() +
+                checkNotNull(entry.principal)
+        if (
+            principals(ApprovalRole.AUTHOR, authorKey).intersect(
+                principals(ApprovalRole.APPROVER, approverKey),
+            ).isNotEmpty()
+        ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "derselbe Principal für beide Rollen")
         }
     }
 
-    /** Beim Laden (SPEC-041 d), SPEC-185 Anm. 2): Bindung und jede festgehaltene Unterschrift gegen die Schlüsselhistorie. */
+    /**
+     * Beim Laden (SPEC-041 d), SPEC-185 Anm. 2): Bindung und jede festgehaltene Unterschrift gegen die
+     * Schlüsselhistorie.
+     */
     fun checkLoad(tenantId: TenantId, stand: RuleStand, received: ReceivedApproval) {
         checkBinding(tenantId, received)
         if (ApprovalRole.entries.any { role -> received.signatures.none { it.role == role } }) {
@@ -163,19 +219,36 @@ internal class PackageApprovals(private val installationId: String, private val 
         }
         received.signatures.forEach { signature ->
             val entry = allowlist(tenantId).singleOrNull { it.keyId == signature.keyId }
-                ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Schlüssel unbekannt")
-            verify(entry, tuple(stand, received, signature).bytes(signature.role, signature.signedAt), signature.signature)
+                ?: throw BlfException(
+                    ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                    "${stand.packageId}: Schlüssel unbekannt",
+                )
+            verify(
+                entry,
+                tuple(stand, received, signature).bytes(signature.role, signature.signedAt),
+                signature.signature,
+            )
         }
     }
 
     private fun checkBinding(tenantId: TenantId, received: ReceivedApproval) {
         if (received.installationId != installationId || received.scope != TransactionScope.Tenant(tenantId)) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH, "Stand einer anderen Installation oder eines anderen Mandanten")
+            throw BlfException(
+                ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH,
+                "Stand einer anderen Installation oder eines anderen Mandanten",
+            )
         }
     }
 
     private fun tuple(stand: RuleStand, received: ReceivedApproval, signature: ReceivedSignature) =
-        ApprovalTuple(received.installationId, received.scope, stand.packageId, stand.version, stand.digest, signature.approvalPolicyVersion)
+        ApprovalTuple(
+            received.installationId,
+            received.scope,
+            stand.packageId,
+            stand.version,
+            stand.digest,
+            signature.approvalPolicyVersion,
+        )
 
     /**
      * Zugelassener Schlüssel (SPEC-041 c) und e), SPEC-185 Anm. 2): genau ein Eintrag zum `keyId`, nicht widerrufen,
@@ -193,7 +266,10 @@ internal class PackageApprovals(private val installationId: String, private val 
         return entry
     }
 
-    /** Unterschrift nach SPEC-463 Nr. 6 c); ein unlesbarer oder nicht kanonisch kodierter Schlüssel oder Wert gilt als ungültige Unterschrift. */
+    /**
+     * Unterschrift nach SPEC-463 Nr. 6 c); ein unlesbarer oder nicht kanonisch kodierter Schlüssel oder Wert gilt als
+     * ungültige Unterschrift.
+     */
     private fun verify(entry: AllowlistEntry, bytes: ByteArray, signature: String) {
         val valid = try {
             val key = publicKey(entry)
@@ -215,7 +291,8 @@ internal class PackageApprovals(private val installationId: String, private val 
         return when (entry.algorithm) {
             KeyAlgorithm.ED25519 -> KeyFactory.getInstance("Ed25519").generatePublic(spec)
             KeyAlgorithm.ECDSA_P256 -> (KeyFactory.getInstance("EC").generatePublic(spec) as ECPublicKey).also {
-                if (it.params.curve != P256.curve || it.params.order != P256.order) throw GeneralSecurityException("keine Kurve P-256")
+                if (it.params.curve != P256.curve || it.params.order != P256.order)
+                    throw GeneralSecurityException("keine Kurve P-256")
             }
         }
     }
@@ -227,14 +304,18 @@ internal class PackageApprovals(private val installationId: String, private val 
         else -> throw GeneralSecurityException("Schlüsselart nicht zugelassen")
     }
 
-    /** Base64 in kanonischer Form (SPEC-463 Nr. 6 c)): mit Auffüllzeichen, und die Kodierung der Bytes ergibt den Wert; sonst `IllegalArgumentException`. */
+    /**
+     * Base64 in kanonischer Form (SPEC-463 Nr. 6 c)): mit Auffüllzeichen, und die Kodierung der Bytes ergibt den Wert;
+     * sonst `IllegalArgumentException`.
+     */
     private fun decode(base64: String): ByteArray {
         val bytes = Base64.getDecoder().decode(base64)
         require(Base64.getEncoder().encodeToString(bytes) == base64) { "Base64 nicht in kanonischer Form" }
         return bytes
     }
 
-    private fun isSignedAt(text: String): Boolean = SIGNED_AT.matches(text) && runCatching { Instant.parse(text) }.isSuccess
+    private fun isSignedAt(text: String): Boolean = SIGNED_AT.matches(text) &&
+        runCatching { Instant.parse(text) }.isSuccess
 
     private companion object {
         val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
