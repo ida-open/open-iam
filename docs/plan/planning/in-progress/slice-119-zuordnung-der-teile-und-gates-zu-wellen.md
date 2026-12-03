@@ -112,15 +112,18 @@ und [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffe
 
 **Fragen an den Architect — entschieden am 2026-12-03:**
 
-1. `threat-model-check` steht nach `SPEC-054` in der Stufe „Gate-Lauf“ (`make gates`), `SPEC-111` nennt die
-   Security-Gates erst im Release. **Entschieden:** `threat-model-check` bleibt in `wave-008-release`
-   ([ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) im Trigger); bis dahin läuft jede
-   Übernahme ohne das Gate. Das ist ein akzeptiertes Negativ: kein Code, den es prüft. Die Stufe ist in der
-   Spezifikation an zwei Stellen verschieden, eine benannte Spec-Lücke; Träger ist ein Spec-Slice des Architects.
+1. `threat-model-check` steht nach `SPEC-054` im Gate-Lauf (`make gates`), `SPEC-111` nennt die Security-Gates im
+   Release. **Entschieden:** `threat-model-check` steht nach `SPEC-054` im Gate-Lauf; gebaut wird es mit
+   `wave-008-release` (Trigger [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md)), bis dahin ohne
+   das Gate: akzeptiertes Negativ, keine Schwellen-Senkung. Es ist eine Abweichung des Standes vom Ziel, kein
+   Widerspruch der Spezifikation mit sich selbst; wer es früher will, braucht einen Slice im Gate-Bau, keine
+   Spec-Änderung.
 2. `usability-check` (017 M-12) ist keines der sieben Gates. `SPEC-204` Nr. 1 sagt: „Nr. 2 und jeder andere Nachweis
    gelten für jedes Release“; die Spezifikation trägt also die Stufe Release, allein die Release-Zeile von `SPEC-088`
-   führt das Target nicht. **Entschieden:** `wave-008-release` als Annahme, der Vermerk in der Zeile bleibt; keine
-   Änderung der Spezifikation.
+   führt das Target nicht. **Entschieden:** `wave-008-release` als Annahme, der Vermerk in der Zeile bleibt. Die
+   Ergänzung der Release-Zeile von `SPEC-088` um `usability-check` ist eine Spec-Zeile mit Freigabe des Architects
+   (w1, 2026-12-03); w2 setzt sie als eigenen Spec-Commit nach dieser Einarbeitung, nicht der Planner. Sie ist eine
+   Folgeänderung nach dem Review und kein weiterer Liefer-Punkt der DoD.
 3. 017 M-13 betrifft eine Tabelle der Spezifikation und vier Wellen. **Entschieden:** kein Spec-Slice vorab; jede Welle
    liest ihren Teil.
 4. Die Gates nennen [ADR-0017](../../adr/0017-open-iam-library-first.md),

@@ -339,7 +339,7 @@ die ihn liest, an ihrem Stand.
 
 Die sieben Gates `threat-model-check`, `supply-chain-check`, `dependency-check`, `library-first-e2e`,
 `release-evidence-check`, `publication-check` und `api-compatibility-check` baut `wave-008-release`. Zu
-`threat-model-check`: `SPEC-054` nennt es in der Stufe Gate-Lauf, `SPEC-111` erst im Release (Spec-Lücke, benannt;
-Träger ein Spec-Slice des Architects). Entscheidung des Architects vom 2026-12-03: `threat-model-check` bleibt in
-`wave-008-release`; bis dahin läuft jede Übernahme ohne das Gate. Das ist ein akzeptiertes Negativ, denn es gibt keinen
-Code, den es prüft.
+`threat-model-check`: `SPEC-054` nennt es im Gate-Lauf; gebaut wird es mit `wave-008-release` (Trigger
+[ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md)), bis dahin ohne das Gate. Das ist ein
+akzeptiertes Negativ und keine Senkung einer Schwelle (Entscheidung des Architects vom 2026-12-03); wer es früher will,
+braucht einen Slice im Gate-Bau.
