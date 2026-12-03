@@ -95,13 +95,17 @@ gehalten.
 
 ## Hinnahmen
 
-Das Register führt das **inhärente** Risiko: `THR-094` steht auf „Mittel“. Die Hinnahme ist **keine Risikoakzeptanz**
-des Security Owners und ersetzt keine; sie hält fest, dass das Framework die Last nicht beseitigt und warum das
-tragbar ist.
+Das Register führt das **inhärente** Risiko: `THR-094` steht auf „Mittel“, und `residualRisk` bleibt dort „Mittel“,
+denn die Last ist nicht gemindert. Die Hinnahme ist **keine Risikoakzeptanz** des Security Owners und ersetzt keine;
+[`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) verlangt sie nur für
+hoch oder kritisch eingestufte Bedrohungen, bei „Mittel“ weder eine geprüfte Gegenmaßnahme noch eine Risikoakzeptanz.
+Die Hinnahme hält fest, dass das Framework die Last nicht beseitigt und warum das tragbar ist. `THR-090` (Hoch) ist
+anders gestellt: Ihre geprüfte Gegenmaßnahme ist `SEC-111`, und sie gilt als geprüft erst, wenn der Fall mit dem Code
+läuft (Abschnitt Fitness Function).
 
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| Erschöpfung: Ein Mandant ohne Ereignis löst je Token einen vollen Lauf über Online-Speicher und Archiv aus (`THR-094`, Mittel) | `ARC-055` | Der Zustand besteht nur bis zur nächsten Initialisierung mit der Abweichung und nur für einen abweichenden Aussteller; eine verneinende Antwort zu behalten hieße, ein später angefügtes Ereignis zu übersehen (Heilung ohne Neustart wäre nicht mehr gegeben); die bestätigte Antwort kostet den Lauf nur einmal je Mandant, Aussteller und Wert; ein Zwischenspeicher mit Frist verlängerte die Abweisung eines Mandanten über das Anfügen hinaus | die Abrufe je Sekunde der Datenhaltung im Lasttest ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) belastend sind |
+| Erschöpfung: Ein Mandant ohne Ereignis löst je Token einen vollen Lauf über Online-Speicher und Archiv aus (`THR-094`, Mittel) | `ARC-055` | Der Zustand besteht nur bis zur nächsten Initialisierung mit der Abweichung und nur für einen abweichenden Aussteller; eine verneinende Antwort zu behalten hieße, ein später angefügtes Ereignis zu übersehen (Heilung ohne Neustart wäre nicht mehr gegeben); die bestätigte Antwort kostet den Lauf nur einmal je Mandant, Aussteller und Wert; ein Zwischenspeicher mit Frist verlängerte die Abweisung eines Mandanten über das Anfügen hinaus | ein Betreiber erhöhte Last der Datenhaltung bei Tokens eines Mandanten ohne Ereignis meldet |
 
 ## Fitness Function
 
@@ -123,9 +127,8 @@ Erneut prüfen, wenn
 - `SEC-111` an einem Adapter scheitert;
 - ein Register laufender Prozesse entsteht (dann ist B neu zu bewerten);
 - ein Betreiber eine Heilung ohne Neustart verlangt (dann ist C neu zu bewerten);
-- die Abrufe die Datenhaltung belasten (Messgröße: Abrufe je Sekunde der Datenhaltung im Lasttest nach
-  [`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)
-  belastend).
+- ein Betreiber erhöhte Last der Datenhaltung bei Tokens eines Mandanten ohne Ereignis meldet (Beobachtung des
+  Betreibers; die Leistungsmessung enthält keinen Mandanten ohne Ereignis und misst den Abruf nicht).
 
 ## Geschichte
 
