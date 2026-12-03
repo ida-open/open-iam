@@ -168,6 +168,16 @@ ist eine Lifecycle-Rücksprungkante (11).
     **Ein neuer Fall und sein Testdouble werden gegen die Spezifikationsstelle gelesen, nicht allein gegen den Plan:**
     die Reihenfolge und die Form, die der Fall festhält, stehen dort; eine Folge, die nur der Plan nennt, ist keine
     Zusage des Falls. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-030
+    **Eine Lücke der Spezifikation, die beim Zeichnen oder Lesen einer Sicht auffällt, wird in der Spezifikation
+    geschlossen oder trägt eine Kennung (Slice in `open/`); die Sicht schweigt sie nicht aus, und §3 nennt sie nicht
+    ohne Träger. Ein Diagramm der Sicht wird nach jeder Änderung der Spezifikation gegen deren Stelle gelesen, Kante für
+    Kante und Beschriftung für Beschriftung, und nachgezogen:** keine Kante schmaler oder weiter als die Festlegung, und
+    die Mermaid-Blöcke sind gelesen, denn kein Gate rendert sie. Durchsetzung: Review und Verifikation; Auflösungs-Trigger:
+    permanent. · seit slice-089
+    **Eine Folgepflicht, die eine ADR nennt (Bedingung, Wiederholung, Neubewertung), hat beim Annehmen oder spätestens
+    bei der Closure des auslösenden Slice einen Träger mit Kennung** (Slice, Roadmap-Zeile, Carveout); die ADR allein
+    ist keiner, und ein `Proposed`-Status ändert die Pflicht nicht. Durchsetzung: Review und Verifikation;
+    Auflösungs-Trigger: permanent. · seit slice-047
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
@@ -227,6 +237,11 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     Spec-Lücke, eine fällige Folgepflicht einer ADR —, nennt seinen Träger als Kennung: Slice, Welle, Carveout oder ADR.
     Fehlt einer, legt die Closure den Slice in `open/` an; „übergeben an“ eine Rolle oder eine Closure ohne Kennung
     ist kein Ausgang. · seit wave-001-geruest-und-gates
+    **Die Nachricht eines Move-Commits aus `make slice-mv` wird vor dem Push korrigiert:** das Werkzeug schreibt
+    `slice-mv: …` ohne `LH-*`-/`ADR-*`-Kennung und ohne Co-Author-Zeile (`AGENTS.md` §5 Regel 1); der Planner ändert sie
+    per `git commit --amend` (der Move bleibt unverändert, Hard Rule 3.3) und nennt die Kennung des Slice und eine
+    `LH-*` seines Bezugs. Das Werkzeug kommt aus `ai-harness-init` und wird hier nicht geändert. Durchsetzung: Review;
+    Auflösungs-Trigger: ein Werkzeugstand, dessen Move-Nachricht eine Kennung trägt. · seit slice-112
 25. **Das Beobachtungs-Register fortschreiben** (`docs/plan/planning/observations/`, Modul 6) —
     der **Schreib**-Schritt, und er hängt an der Closure, nicht an der Implementation. Für jede
     Beobachtung aus der Closure-Notiz: führt das Register die Klasse schon, dann die vorhandene

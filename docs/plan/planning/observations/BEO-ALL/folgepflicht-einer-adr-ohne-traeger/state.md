@@ -1,1 +1,1 @@
-**Stand:** offen — Lese-Schritt: bei der nächsten Closure verkörpern (Entscheid des Architects, 2026-12-03)
+**Stand:** verkörpert — `liegt in .claude/commands/implement-slice.md` · seit slice-047
