@@ -22,8 +22,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Ziel:** Das Lastenheft trägt die drei Entscheidungen des Menschen zu dem, was der Adapter von SAP SuccessFactors
 liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl und die Zone des Tags des Laufs.
 Alle drei sind Änderungen des Lastenhefts (Draft, Stand vor der Änderung 0.96.0) und damit eine eigene, reviewte
-Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe (0.97.0, §4), der Plan legt sie nicht
-fest (`harness/README.md` §Safety).
+Änderung mit Version-Bump; die nächste Version trägt der Kopf nach der Freigabe (0.97.0, §4;
+`harness/README.md` §Safety).
 Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review
 `docs/reviews/2026-12-03-slice-102.md` (F-3, F-4) und Verifikation
 `docs/reviews/2026-12-03-slice-102-verifikation.md` (V-3); die Fragen heißen in
@@ -101,14 +101,14 @@ Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) 
       keine Änderung.
 - [x] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
       eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
-      Hinweis: Die Nummer 0.97.0 gilt, wenn dieser Slice zuerst in den Hauptzweig kommt (§6).
-- [ ] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Hinweis: Die Nummer 0.97.0 gilt, weil dieser Slice zuerst in den Hauptzweig kommt (§4, §6).
+- [x] `make docs-check` und `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Spec-Folge als Folge-Slice oder eigenen Lauf.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Spec-Folge als Folge-Slice oder eigenen Lauf.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -134,8 +134,9 @@ Slice in `open/`; bis dahin gilt `SPEC-506` Nr. 5 wie geschrieben.
 
 **Entscheidung (Start erfüllt):** Quelle: Operator, Freigabe „126–129, 131“ vom 2026-12-03 über NATS; gewählt gilt je
 Punkt die Empfehlung des Architects im Wortlaut des Vorschlags: O-1 Option 1, O-2 Option 1, O-3 Option 1. Der
-Version-Bump des Lastenhefts ist mit dieser Freigabe als eigene Änderung freigegeben; der Kopf trägt 0.97.0, die
-endgültige Nummer legt der Koordinator beim Merge fest (ein Parallelzweig bumpt ebenfalls).
+Version-Bump des Lastenhefts ist mit dieser Freigabe als eigene Änderung freigegeben; der Kopf trägt 0.97.0.
+Die Reihenfolge der Merges ist entschieden (Koordinator, 2026-12-03): Dieser Slice kommt zuerst als 0.97.0 in den
+Hauptzweig; `slice-129`, dessen Kopf ebenfalls 0.97.0 trägt, wird danach auf die nächste Version neu gebumpt (§6).
 
 **Rückführungen — vorab benennen:**
 
@@ -151,16 +152,21 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 ## 6. Risiken und offene Punkte
 
 - Das Lastenheft wird zwischen Plan und Start abgenommen: Dann ist die Änderung ein Change Request statt einer
-  Draft-Änderung — **Ausgang:** bei Closure; die Rückführung nach `open` in §4 ist der Weg.
+  Draft-Änderung — **Ausgang:** entfallen: Das Lastenheft blieb bis zur Closure `Draft` (Kopf 0.97.0,
+  Status Draft); die Rückführung nach `open` in §4 wurde nicht gebraucht.
 - O-2 Option 1 nimmt den Rest „verborgenes `endDate`“ hin: Austritte bleiben aus, ohne Fehler und ohne Bericht. —
   **Ausgang:** weiter offen; Träger `THR-061` im Register mit `residualRisk` hoch, die Entscheidung des Security Owners
   trägt die Roadmap-Zeile `wave-008-release`.
 - Der Zweig `slice-129` trägt im Kopf des Lastenhefts ebenfalls 0.97.0; beim Merge kollidieren Kopf und letzte
-  Historienzeile. — **Ausgang:** entfallen mit Reihenfolge: Dieser Slice kommt zuerst als 0.97.0 in den Hauptzweig,
-  `slice-129` bumpt danach neu; Träger ist der Koordinator beim Merge.
+  Historienzeile. — **Ausgang:** entfallen mit Reihenfolge: Die Merge-Reihenfolge ist entschieden (Koordinator,
+  2026-12-03): Dieser Slice kommt zuerst als 0.97.0 in den Hauptzweig, `slice-129` rebased danach auf die nächste
+  Version und bumpt neu (Koordinator, w2). Der Konflikt, den `git merge-tree` heute zeigt, ist damit die Handlung von
+  `slice-129` nach diesem Merge und kein offenes Risiko dieses Slice.
 - Lesart-Fragen an den Operator aus Review und Zweitlesen
   (`docs/reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md`,
-  `docs/reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md`); der Wortlaut
+  `docs/reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md`, Verifikation
+  `docs/reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors-verifikation.md`);
+  der Wortlaut
   des Lastenhefts bleibt bis zur Antwort unverändert. Jede ist **weiter offen**; Träger: Entscheidung des Operators und
   die Zeile gleicher Kennung im Drift-Log der Roadmap; Trigger: die Antwort des Operators, dann folgt ein Slice der
   Lastenheft-Änderung ab `slice-148`. Keine neue Slice-Datei.
@@ -179,20 +185,68 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
     vorrangigen Verhältnis; ob „sofort der neuen Zone“ nach einer Änderung der Zone (nur in §1 dieses Plans, nicht im
     Lastenheft) zugesagt wird; ob der Tag der Übernahme beim Connector
     ([LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel)) im Lastenheft
-    steht.
+    steht; dazu der Rest aus dem Zweitlesen (L-2): Der Satz zur Zone steht in c) als kurze Zeile vor „Solange die
+    Person …“ — beim nächsten Wortlaut von c) umbrechen, ohne den Text zu ändern.
   - `LF-131-4` (Nachzug der Spezifikation nach der Antwort, ohne Slice-Datei): `SPEC-358` Nr. 1 nennt eine Lesart, weil
-    das Lastenheft keine Zone nenne, und stimmt nach 0.97.0 nicht mehr; `SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4,
+    das Lastenheft keine Zone nenne, und stimmt nach 0.97.0 nicht mehr — **unabhängig von der Antwort zu `LF-131-1`
+    bis `LF-131-3`**; der Nachzug nimmt diese Korrektur als erste mit; `SPEC-450` Nr. 2 i), `SPEC-507` Nr. 4,
     `SPEC-231`, `SF-E2E-018` und die Historie der Spezifikation tragen dieselbe Lesart; `SPEC-506` Nr. 9 und `THR-061`
     sind enger als das Lastenheft (nur `endDate`). Träger: Nachzug der Spezifikation nach der Antwort des Operators.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Freigabe des Operators (Option 1 je Punkt, im Wortlaut des Vorschlags) trug den
+  Schnitt: Das Lastenheft änderte sich in einem eigenen Commit, getrennt von Plan und Closure, und die Decken-Regel
+  hielt (keine ADR-, Slice-, `SPEC-`-Kennung im Lastenheft). Review, Zweitlesen durch einen zweiten Kontext und
+  Verifikation fanden 0 HIGH und lasen den Wortlaut Zeichen für Zeichen gegen §1 ohne Abweichung. Was sie an Lesart
+  fanden (F-1 bis F-4, M-1 bis M-3), ging als Frage an den Operator (`LF-131-1` bis `LF-131-4`); der freigegebene
+  Wortlaut blieb unverändert. Das ist die Regel aus `slice-128` angewandt
+  (`BEO-ALL/wortlaut-weicht-von-der-freigabe-ab`): Hier liegt keine Abweichung vor, also keine weitere Evidenz zu dieser
+  Klasse.
+- **Was ging anders als geplant:**
+  - Die Commits des Slice liegen in drei Ständen, weil `main` zweimal weiterging. Gleiche Änderung (`git range-diff`
+    und `git patch-id` je Paar identisch): Lastenheft-Commit 717df6e9 (Basis d3ab8afc) = 0261acca (Basis d31055a7) =
+    4527edb1 (Basis 2506481a); §4-Commit eec028ae = 6364ba71 = 6909a283. Der Review-Report nennt 717df6e9 und eec028ae
+    und ordnet sie 0261acca und 6364ba71 zu, das Zweitlesen nennt sie ohne Zuordnung, die Verifikation den Stand
+    eaf6a233 (jetzt cef29bc8). Keiner der Hashes bis 6364ba71 liegt auf dem Hauptzweig; maßgeblich ist der Vorgänger auf
+    dem Hauptzweig, 2506481a, und die Dateien: `spec/lastenheft.md` (Lastenheft-Commit) und die Slice-Datei (§4-Commit);
+    seit dem letzten Stand ändern sich allein diese beiden Dateien. Der Inhalt der Reports ist davon nicht berührt.
+  - Verifikation V-1: §6 setzte die Versionskollision auf „entfallen“, bevor die Reihenfolge entschieden war, und §4
+    sagte „der Koordinator legt die Nummer beim Merge fest“. Die Reihenfolge ist entschieden (§4, §6 sagen dasselbe).
+  - Verifikation V-3: Die Aussage in `SPEC-358` Nr. 1 („das Lastenheft nennt keine Zone“) ist seit 0.97.0 falsch, von
+    jeder Antwort zu `LF-131-1` bis `LF-131-3` unabhängig; `LF-131-4` bleibt ihr Träger, der Nachzug nimmt sie als
+    erste Korrektur mit (Roadmap, Zeile `LF-131-4`).
+  - Verifikation V-4 (Verdikt des Review-Reports bleibt wie geschrieben; die Bestätigung durch den Reviewer, dass der
+    Implementer die Begründung ergänzte, liegt nicht vor; INFO ohne Träger) und V-5 (Zweitlesen L-2 in `LF-131-3`
+    aufgenommen; L-3 Rest, die Stand-Angabe und der Satz „der Plan legt sie nicht fest“ in §1, berichtigt).
+- **Steering-Loop-Eintrag (geschärfte Regel, benannte Spec-Lücke):** (1) Ein Risiko trägt „entfallen“ erst, wenn die
+  Bedingung entschieden ist, von der es abhängt; vorher ist es „weiter offen“ mit dem Träger der Entscheidung
+  (Verifikation V-1). (2) Entscheidet das Lastenheft eine Frage, die die Spezifikation als Lesart führt („das
+  Lastenheft nennt keine …“), ist die Aussage der Spezifikation vom Tag der Änderung an falsch; sie hängt nicht an den
+  offenen Lesart-Fragen und wird beim Nachzug zuerst korrigiert (Spec-Lücke `SPEC-358` Nr. 1, Träger `LF-131-4`).
+  Träger im Register: `BEO-ALL/risikoausgang-vor-eintritt-der-bedingung` und
+  `BEO-ALL/spec-aussage-ueberlebt-die-lastenheft-entscheidung` (je 1×, offen); eine Hard Rule entsteht erst mit dem 3×.
+- **Beobachtungs-Register (`../observations/`):** Neu, je mit `evidence/slice-131.md`:
+  `BEO-ALL/ersatzsatz-weiter-als-seine-begruendung` (F-1, M-1),
+  `BEO-ALL/spec-aussage-ueberlebt-die-lastenheft-entscheidung` (F-4, V-3),
+  `BEO-ALL/risikoausgang-vor-eintritt-der-bedingung` (V-1, M-4). Vorhandene Klassen zitiert, je mit weiterer Datei in
+  `evidence/`: `BEO-ALL/zusage-ohne-prueffall` (F-3, M-2, M-3),
+  `BEO-ALL/abschliessende-liste-unvollstaendig` (F-2, L-1) und
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (V-2). `BEO-ALL/wortlaut-weicht-von-der-freigabe-ab` bekam keine Datei
+  (siehe oben). Kein Zähler gesetzt.
+- **Folge-Slices:** keine Datei. `LF-131-1` bis `LF-131-4` tragen den Operator (Drift-Log der Roadmap); mit seiner
+  Antwort folgt ein Slice der Lastenheft-Änderung ab `slice-148`. Der Spezifikations-Nachzug (`LF-131-4`) hat ebenfalls
+  keine Slice-Datei: Träger ist der Nachzug nach der Antwort des Operators.
+- **Risiken aus §6:** (1) Abnahme des Lastenhefts zwischen Plan und Start: entfallen (blieb `Draft`). (2) Rest
+  „verborgenes `endDate`“: weiter offen, Träger `THR-061` und die Zeile `wave-008-release` der Roadmap (Entscheidung des
+  Security Owners vor dem Release-Gate). (3) Versionskollision mit `slice-129`: entfallen mit Reihenfolge (Koordinator
+  entschied: `slice-131` zuerst als 0.97.0, `slice-129` bumpt danach neu). (4) Lesart-Fragen `LF-131-1` bis `LF-131-4`:
+  weiter offen, Träger der Operator, Zeilen gleicher Kennung im Drift-Log der Roadmap, Trigger: seine Antwort.
+- **Drei Paarungen:** Anker sind die Sätze von b), c) und e) in
+  [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) des Lastenhefts 0.97.0;
+  der Folge-Slice ist der Slice der Lastenheft-Änderung ab `slice-148` zu `LF-131-1` bis `LF-131-3`, der
+  Spezifikations-Nachzug zu `LF-131-4` ohne Datei; das Register sind die sechs Klassen oben. Die Zeile der DoD bleibt
+  offen: Die Paarungen trägt die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
