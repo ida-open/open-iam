@@ -381,6 +381,19 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     private fun grantOf(grant: TargetGrant): TargetGrant? = grant.takeUnless { omitsGrant }
 
+    /**
+     * Eine Zuordnung, die das Ziel in einer Vorgabe wie der Keycloak-Connector die Standard-Rolle beantwortet: `readState` und
+     * `apply` enden mit `MAPPING_VIOLATION` (dauerhaft), `apply` ohne schreibenden Aufruf.
+     */
+    var violatingGrant: TargetGrant? = null
+
+    /** Die Zielvorgabe jedes `readState` in der Reihenfolge der Aufrufe. */
+    val read = mutableListOf<TargetObject>()
+
+    private fun violates(obj: TargetObject): Boolean = violatingGrant?.let { it in obj.assignments.orEmpty() } == true
+
+    private fun violation() = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "MAPPING_VIOLATION")
+
     /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
     var onApply: () -> Unit = {}
 
@@ -405,6 +418,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         calls += "read"
         refs += target
+        read += obj
+        if (violates(obj)) return TargetState(emptyList(), violation())
         onRead()
         settle()
         if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, retryAfter = unavailableRetryAfter))
@@ -457,9 +472,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         return Triple(held.filter { it in positive && it !in want }, enable, want.filter { it !in held }.sortedBy { it.name })
     }
 
-    /** Der Fehler, mit dem `apply` vor jedem schreibenden Aufruf endet: [rejectApply] oder, ohne Verbindung, vorübergehend. */
-    private fun earlyFailure(): ConnectorFailure? =
-        rejectApply ?: ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE).takeIf { unavailable }
+    /** Der Fehler, mit dem `apply` für [obj] vor jedem schreibenden Aufruf endet: [rejectApply], [violatingGrant] oder, ohne Verbindung, vorübergehend. */
+    private fun earlyFailure(obj: TargetObject): ConnectorFailure? =
+        rejectApply ?: violation().takeIf { violates(obj) } ?: ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE).takeIf { unavailable }
 
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         rejectedNow.clear()
@@ -473,7 +488,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         onApply()
         refs += command.target
         applied += command.obj
-        earlyFailure()?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
+        earlyFailure(command.obj)?.let { return ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = it) }
         val obj = command.obj
         val user = obj.externalId?.let { users[it] } ?: when (val created = create(obj, session)) {
             is ProvisioningResult -> return created

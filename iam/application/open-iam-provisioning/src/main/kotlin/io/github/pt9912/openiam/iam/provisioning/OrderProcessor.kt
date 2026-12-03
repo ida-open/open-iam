@@ -190,7 +190,7 @@ class OrderProcessor(
                 return execute(current.desired, match, blocked = null)
             }
             if (match == null) return finish { blockedBy(it, blocked) }
-            val revocations = Revocations.goal(current.desired, match, ref.mapping, binding.target::sameGrant)
+            val revocations = Revocations.goal(permitted(), match, ref.mapping, binding.target::sameGrant)
             if (!Revocations.pending(revocations, match)) return finish { blockedBy(it, blocked) }
             if (waitsForVisibility()) return finish { OrderStateMachine.visibilityWait(it, clock.now(), random) }
             execute(revocations, match, blocked)
@@ -210,7 +210,7 @@ class OrderProcessor(
         /** Ruft `apply` mit [goal]; [blocked] ist der Grund aus [blockedReason], nach dem Lesen danach endet der Auftrag mit ihm. */
         private fun execute(goal: TargetObject, match: ObservedObject?, blocked: String?) {
             val command = ProvisioningCommand(current.commandId, current.correlationId, ref, goal.copy(externalId = match?.externalId, creation = creations))
-            val revoking = match != null && Revocations.pending(Revocations.goal(current.desired, match, ref.mapping, binding.target::sameGrant), match)
+            val revoking = match != null && Revocations.pending(Revocations.goal(permitted(), match, ref.mapping, binding.target::sameGrant), match)
             val result = try {
                 binding.target.apply(command, this)
             } catch (failure: Exception) {
@@ -342,8 +342,15 @@ class OrderProcessor(
         /** Die Zuordnung gehört zur Positivliste der Abbildung nach den Vergleichsregeln des Ziels (SPEC-452 Nr. 2 e)). */
         private fun inPositiveList(grant: TargetGrant): Boolean = ref.mapping.positiveList.any { binding.target.sameGrant(it, grant) }
 
+        /**
+         * Die Vorgabe des Auftrags ohne die Zuordnungen außerhalb der Positivliste: Was gegen die Rechtegrenze verstößt, wird
+         * nie aufgerufen (SPEC-137 Nr. 8), auch nicht zum Lesen; [blockedReason] und [plan] rechnen mit der vollständigen Vorgabe.
+         */
+        private fun permitted(obj: TargetObject = current.desired): TargetObject =
+            obj.copy(assignments = obj.assignments?.filter(::inPositiveList))
+
         private fun read(obj: TargetObject): TargetState = try {
-            binding.target.readState(ref, obj.copy(externalId = obj.externalId ?: known, creation = creations))
+            binding.target.readState(ref, permitted(obj).copy(externalId = obj.externalId ?: known, creation = creations))
         } catch (failure: Exception) {
             TargetState(emptyList(), ConnectorFailure(ErrorClass.RETRYABLE))
         }
