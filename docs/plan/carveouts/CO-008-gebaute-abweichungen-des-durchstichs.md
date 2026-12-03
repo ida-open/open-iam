@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-03.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -30,7 +30,8 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-108`](../planning/open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md),
 [`slice-107`](../planning/done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md),
 [`slice-110`](../planning/done/slice-110-kanonische-base64-form-im-freigabenachweis.md),
-[`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md);
+[`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md),
+[`slice-116`](../planning/in-progress/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md);
 Träger ohne Slice sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md) (`wave-002-ports`,
 `wave-005-iam`, `wave-006-adapter`).
 
@@ -42,7 +43,8 @@ R-33. [Review von `slice-054`](../../reviews/2026-12-02-slice-054.md) F-2 als R-
 [Review von `slice-060`](../../reviews/2026-12-02-slice-060.md) F-4 und der Review von `slice-107` als R-36 bis R-42,
 [Review von `slice-106`](../../reviews/2026-12-02-slice-106.md) F-1 und
 [Verifikation](../../reviews/2026-12-02-slice-106-verifikation.md) V-7 als R-43,
-[Verifikation von `slice-060`](../../reviews/2026-12-02-slice-060-verifikation.md) V-1 als R-6b.
+[Verifikation von `slice-060`](../../reviews/2026-12-02-slice-060-verifikation.md) V-1 als R-6b,
+[Review von `slice-116`](../../reviews/2026-12-03-slice-116.md) F-8 als R-41b.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -88,7 +90,7 @@ aufgelöst ist er mit `slice-054` in `done/`. Für R-23 gilt der Punkt erst ab
 aufgelöst ist er mit `slice-057` in `done/`. Wird
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) abgelehnt oder ersetzt, geht R-15 an
 `slice-059`, der `SPEC-454` Nr. 11 schon führt.
-Für die Punkte mit einer Zeile der Roadmap als Träger (R-6b, R-36 bis R-40) gilt: aufgelöst, wenn die Welle den
+Für die Punkte mit einer Zeile der Roadmap als Träger (R-6b, R-36 bis R-40, R-41b) gilt: aufgelöst, wenn die Welle den
 Slice schneidet, der die Stelle ändert, und dieser in `done/` liegt, dessen Review die Stelle als konform belegt.
 Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
@@ -96,7 +98,7 @@ Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung: Die Stelle hält dieser Carveout, nicht der Code.
 Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`,
-R-6b und R-36 bis R-42 nach `0b67ce4`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`), R-41 nach `e165f9d`.
+R-6b und R-36 bis R-42 nach `0b67ce4`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`), R-41 und R-41b nach `c760f40`.
 „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
 Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
@@ -141,7 +143,8 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-38 | Review `slice-060` F-4 (d) | `open-iam-provisioning` · `OrderProcessor.kt` Z. 289 bis 291 `openVisibilityWindow`; `OrderStateMachine.kt` Z. 154 | Sichtbarkeitsfenster aus der Bindung statt vom Connector (`MappingCheck.delayedVisibility`), Beginn nach `apply` statt mit der Antwort des Aufrufs, fester Abstand `backoff(1)` statt wachsendem Backoff | `SPEC-138` Nr. 5 | Zeilen `wave-002-ports` (Port `checkMapping`) und `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md); kein Slice | teilweise: `DesiredStateRecorder.kt` Z. 34 nennt die Bindung als Quelle |
 | R-39 | Review `slice-060` F-4 (f) | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 122 | ohne Kennung und ohne Abgleichswert endet `find` mit `MAPPING_VIOLATION`, auch bei Sollzustand `DISABLED`; verlangt ist ein Lauf ohne das Feld | `SPEC-340` Nr. 7 d) | Zeile `wave-006-adapter` der [Roadmap](../planning/in-progress/roadmap.md); kein Slice | teilweise: Z. 59 bis 63 nennen `MAPPING_VIOLATION` ohne Abgleichswert |
 | R-40 | Review `slice-060` F-4 (g) | `open-iam-provisioning` · `Accounts.kt` Z. 18 bis 24, `ProvisioningOrder.kt` Z. 107 `CREATION_TABLE` | der Nachweis der Anlage (`AccountCreation`) entfällt nicht mit dem `account` (der `RecordStore` kennt kein Löschen) und führt `grant`, `deliveredId`, `stableId` nicht | `SPEC-365` Nr. 3 | Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md); kein Slice | ja, Z. 22 |
-| R-41 | Review `slice-107`; `slice-113` §1; Review und Verifikation `slice-113` F-1, V-1 | `open-iam-provisioning` · `OrderProcessor.kt` Z. 227 `readBeforeEnd`, `else -> rejection` | das Lesen vor dem Ende wertet allein „Treffer ohne Fehler“: ein abgewiesener Entzug ist von einem angenommenen, aber wirkungslosen oder noch nicht sichtbaren nicht zu unterscheiden, das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` wird nicht befragt; der Auftrag endet mit der Abweisung, obwohl ein Entzug steht | `SPEC-137` Nr. 11 c) (1), (3) | aufgelöst mit [`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) für das Lesen vor dem Ende (`PERMANENT`, gesendetes Schreiben, verlangter Entzug; Rest: abgewiesen oder ausstehend); Rest: [`slice-116`](../planning/in-progress/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md) (Port und Wertung); [`slice-107`](../planning/done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md) trägt die Teilfälle als Tests (`PROV-E2E-022` Fall 3, `PROV-E2E-019` (b), zwei Entzüge mit abgewiesenem ersten) | nein |
+| R-41 | Review `slice-107`; `slice-113` §1; Review und Verifikation `slice-113` F-1, V-1 | `open-iam-provisioning` · `OrderProcessor.kt` Z. 239 `readBeforeEnd`, Z. 264 `afterRead` | das Lesen vor dem Ende wertet allein „Treffer ohne Fehler“: ein abgewiesener Entzug ist von einem angenommenen, aber wirkungslosen oder noch nicht sichtbaren nicht zu unterscheiden, das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` wird nicht befragt; der Auftrag endet mit der Abweisung, obwohl ein Entzug steht | `SPEC-137` Nr. 11 c) (1), (3) | aufgelöst mit [`slice-113`](../planning/done/slice-113-lesen-aller-verlangten-entzuege-vor-dem-ende-des-auftrags.md) für das Lesen vor dem Ende (`PERMANENT`, gesendetes Schreiben, verlangter Entzug) und mit [`slice-116`](../planning/in-progress/slice-116-abgewiesene-entzuege-im-ergebnis-von-apply.md) für Keycloak (`rejectedRevocations` im Ergebnis von `apply`, Wertung nach `kind`, `name` und `grant`, Sichtbarkeitsfenster befragt; je rot unter Mutation, Verifikation, Review und Nachschau); Rest: ein Ziel ohne die Angabe, R-41b; [`slice-107`](../planning/done/slice-107-pflichtfaelle-von-tgt-ct-14-und-prov-e2e-022-als-code.md) trägt die Teilfälle als Tests (`PROV-E2E-022` Fall 3, `PROV-E2E-019` (b), zwei Entzüge mit abgewiesenem ersten) | nein |
+| R-41b | Review `slice-116` F-8; `slice-116` §1 | `open-iam-provisioning` · `OrderProcessor.kt` Z. 264 `afterRead`, Liste `null` | ein Ziel, das `rejectedRevocations` nicht liefert (`null`), verhält sich wie vor `slice-116`: abgewiesen und ausstehend sind nicht zu unterscheiden, das Sichtbarkeitsfenster wird nicht befragt; der Auftrag endet mit der Abweisung, obwohl ein Entzug steht | `SPEC-450` Nr. 2 h), `SPEC-137` Nr. 11 c) (3) | Zeile `wave-006-adapter` der [Roadmap](../planning/in-progress/roadmap.md) („je Connector, der Entzüge ausführt, die Angabe `rejectedRevocations`“); kein Slice | ja, KDoc von `ProvisioningResult` |
 | R-42 | Review `slice-060` F-4; Verifikation V-2 | `open-iam-api` · `Provisioning.kt` Z. 99 `matchValue: TypedValue?` | nullbar, `SPEC-450` Nr. 2 führt `matchValue: TypedValue`; Spec-Lücke zu `SPEC-340` Nr. 7 d), die Spezifikation nennt den Fall ohne Wert nicht in der Signatur | `SPEC-450` Nr. 2, `SPEC-340` Nr. 7 d) | [`slice-108`](../planning/open/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) | nein |
 | R-43 | Review `slice-106` F-1; Verifikation V-7 | `open-iam-provisioning` · `OrderStateMachine.kt` Z. 22 bis 25 `ProvisioningLimits.backoff`, Z. 32 bis 34 `wait` | Backoff ohne Jitter; `blf` (`RecalculationRunner`, `ProcessKernel`) führt ihn | `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) | aufgelöst mit [`slice-117`](../planning/done/slice-117-jitter-im-backoff-der-provisionierung.md) | nein |
 
@@ -177,3 +180,4 @@ mit der Annahme von [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-trans
 | 2026-12-02 | R-41 geteilt: `slice-113` liest vor dem Ende des Auftrags (Zeilen vorher `Outcome.FAILED` ohne Lesen; heute `execute` Z. 197, `settleFailed` Z. 204 bis 211, `readBeforeEnd` Z. 219 bis 230; je rot unter Mutation, Verifikation M-1, M-2, M-5, X-1 bis X-4). Rest als R-41 weitergeführt, Träger `slice-116`: abgewiesen und ausstehend sind nicht unterscheidbar (Probe P-1), das Sichtbarkeitsfenster wird nicht befragt | [Review von `slice-113`](../../reviews/2026-12-02-slice-113.md) F-1, [Verifikation](../../reviews/2026-12-02-slice-113-verifikation.md) V-1 |
 | 2026-12-02 | R-43 aufgelöst: `slice-117` führt Jitter ±20 % im Backoff der Provisionierung, die Höchstwartezeit nach dem Jitter und die Zufallsquelle als Parameter (je rot unter Mutation, Verifikation V1 bis V8; Rundung auf Millisekunden und der obere Rand der Test-Quelle sind benannte Grenzen) | [Verifikation von `slice-117`](../../reviews/2026-12-02-slice-117-verifikation.md), [Review](../../reviews/2026-12-02-slice-117.md) |
 | 2026-12-02 | R-30 aufgelöst: `slice-048` ordnet `default-roles-<realm>` nie zu, auch außerhalb der Positivliste und in anderer Schreibweise, und blendet sie beim Lesen aus (je rot unter Mutation, Verifikation V8 bis V10). Der Ausgang am Auftrag (`MAPPING_VIOLATION`) ist Lücke der Spezifikation, `slice-108`; `checkMapping` bleibt `wave-006-adapter` | [Verifikation von `slice-048`](../../reviews/2026-12-02-slice-048-verifikation.md), [Review](../../reviews/2026-12-02-slice-048.md) F-11 |
+| 2026-12-03 | R-41 aufgelöst für das Gebaute, Rest als R-41b: `slice-116` führt die abgewiesenen Entzüge im Ergebnis von `apply`, `KeycloakTarget` füllt sie, `readBeforeEnd` hält einen sichtbaren, nicht abgewiesenen Entzug offen, auch im Sichtbarkeitsfenster (je rot unter Mutation, Tabelle in §3, von Verifikation, Nachschau und Nachverifikation gegengefahren; Review F-1 bis F-4 behoben). R-41b führt ein Ziel mit `null`, Träger `wave-006-adapter` | [Review](../../reviews/2026-12-03-slice-116.md), [Nachschau](../../reviews/2026-12-03-slice-116-nachschau.md), [Nachverifikation](../../reviews/2026-12-03-slice-116-nachverifikation.md) |
