@@ -21,7 +21,9 @@ internal fun segment(id: String): String {
     return id
 }
 
-/** Ein Aufruf der Admin-API im Realm eines Aufrufs von `readState` oder `apply`; `missingIsNull` liefert bei 404 `null`. */
+/**
+ * Ein Aufruf der Admin-API im Realm eines Aufrufs von `readState` oder `apply`; `missingIsNull` liefert bei 404 `null`.
+ */
 internal interface Admin {
     val realm: String
 
@@ -34,13 +36,21 @@ internal class Held(val grant: TargetGrant, val role: Map<*, *>?, val targetId: 
 /** Zuordnungen des Benutzers und die genannten Clients, die das Ziel nicht führt. */
 internal class Snapshot(val held: List<Held>, val missingClients: List<String>)
 
-/** Ein schreibender Aufruf der Admin-API; [revokes] sind die Entzüge, die er deckt (SPEC-450 Nr. 2 h)), leer bei einem anderen Aufruf. */
-internal class Write(val method: String, val path: String, val body: String?, val revokes: List<Difference> = emptyList())
+/**
+ * Ein schreibender Aufruf der Admin-API; [revokes] sind die Entzüge, die er deckt (SPEC-450 Nr. 2 h)), leer bei einem
+ * anderen Aufruf.
+ */
+internal class Write(
+    val method: String,
+    val path: String,
+    val body: String?,
+    val revokes: List<Difference> = emptyList(),
+)
 
 /**
  * Differenz der Zuordnungen nach SPEC-138 Nr. 7. [blocked] ist der Grund, aus dem der Teil ohne Entzüge nicht gelingt
- * (eine Art, die das Ziel nicht kennt; die Standard-Rolle des Realms; ein genannter Client, den es nicht führt): Entzüge
- * gehen vorher, dann endet der Aufruf mit ihm.
+ * (eine Art, die das Ziel nicht kennt; die Standard-Rolle des Realms; ein genannter Client, den es nicht führt):
+ * Entzüge gehen vorher, dann endet der Aufruf mit ihm.
  */
 internal class GrantPlan(val revokes: List<Held>, val assigns: List<TargetGrant>, val blocked: Failed?) {
     val differences: List<Difference>
@@ -72,7 +82,8 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             if (uuid == null) {
                 missing += clientId
             } else {
-                get("$user/role-mappings/clients/$uuid").forEach { held += Held(TargetGrant(KeycloakTarget.CLIENT_ROLE, name(it), clientId), it, uuid) }
+                get("$user/role-mappings/clients/$uuid")
+                    .forEach { held += Held(TargetGrant(KeycloakTarget.CLIENT_ROLE, name(it), clientId), it, uuid) }
             }
         }
         get("$user/groups").forEach {
@@ -95,14 +106,24 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         val realm = revokes.filter { it.grant.kind == KeycloakTarget.REALM_ROLE }
         val byClient = revokes.filter { it.grant.kind == KeycloakTarget.CLIENT_ROLE }.groupBy { it.targetId }
         val groups = revokes.filter { it.grant.kind == KeycloakTarget.GROUP }
-        return listOfNotNull(realm.takeIf { it.isNotEmpty() }?.let { Write("DELETE", "$user/role-mappings/realm", roles(it.map(::pair)), revoked(it)) }) +
-            byClient.map { (uuid, held) -> Write("DELETE", "$user/role-mappings/clients/$uuid", roles(held.map(::pair)), revoked(held)) } +
+        return listOfNotNull(
+            realm.takeIf { it.isNotEmpty() }
+                ?.let { Write("DELETE", "$user/role-mappings/realm", roles(it.map(::pair)), revoked(it)) },
+        ) +
+            byClient.map { (uuid, held) ->
+                Write("DELETE", "$user/role-mappings/clients/$uuid", roles(held.map(::pair)), revoked(held))
+            } +
             groups.map { Write("DELETE", "$user/groups/${it.targetId}", null, revoked(listOf(it))) }
     }
 
-    private fun revoked(held: List<Held>): List<Difference> = held.map { Difference(DifferenceKind.REVOKE, it.grant.name, it.grant) }
+    private fun revoked(held: List<Held>): List<Difference> = held.map {
+        Difference(DifferenceKind.REVOKE, it.grant.name, it.grant)
+    }
 
-    /** Zuordnungen: löst Rollen und Gruppen im Ziel auf (lesend); eine, die das Ziel nicht führt, ist `TARGET_DEFINITION_MISSING`. */
+    /**
+     * Zuordnungen: löst Rollen und Gruppen im Ziel auf (lesend); eine, die das Ziel nicht führt, ist
+     * `TARGET_DEFINITION_MISSING`.
+     */
     fun assignWrites(assigns: List<TargetGrant>): List<Write> {
         val realm = assigns.filter { it.kind == KeycloakTarget.REALM_ROLE }
         val byClient = assigns.filter { it.kind == KeycloakTarget.CLIENT_ROLE }.groupBy { it.qualifier!! }
@@ -119,13 +140,17 @@ internal class UserGrants(private val admin: Admin, userId: String) {
 
     private fun rolesWrite(base: String, grants: List<TargetGrant>): Write {
         val available = get("$base/available").associateBy { (it["name"] as? String).orEmpty().lowercase() }
-        val wanted = grants.map { grant -> available[grant.name.lowercase()] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING")) }
+        val wanted = grants.map { grant ->
+            available[grant.name.lowercase()] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING"))
+        }
         return Write("POST", base, roles(wanted.map { (it["name"] as String) to it }))
     }
 
     private fun groupId(path: String): String {
-        val encoded = path.split('/').drop(1).joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") }
-        val group = admin.send("GET", "/group-by-path/$encoded", write = false, body = null, missingIsNull = false) as Map<*, *>
+        val encoded =
+            path.split('/').drop(1).joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") }
+        val group =
+            admin.send("GET", "/group-by-path/$encoded", write = false, body = null, missingIsNull = false) as Map<*, *>
         if (group["path"] != path) throw Failed(permanent("TARGET_DEFINITION_MISSING"))
         return segment(group["id"] as? String ?: "")
     }
@@ -138,7 +163,10 @@ internal class UserGrants(private val admin: Admin, userId: String) {
         CanonicalJson.write(roles.map { (name, role) -> mapOf("id" to (role["id"] as? String), "name" to name) })
 
     companion object {
-        /** Die Arten, die das Ziel führt (SPEC-452 Nr. 3), und ihre Form: Client-Rolle mit Client, Gruppe als absoluter Pfad. */
+        /**
+         * Die Arten, die das Ziel führt (SPEC-452 Nr. 3), und ihre Form: Client-Rolle mit Client, Gruppe als absoluter
+         * Pfad.
+         */
         fun known(grant: TargetGrant): Boolean = when (grant.kind) {
             KeycloakTarget.REALM_ROLE -> grant.qualifier == null && grant.name.isNotBlank()
             KeycloakTarget.CLIENT_ROLE -> !grant.qualifier.isNullOrBlank() && grant.name.isNotBlank()
@@ -147,28 +175,43 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             else -> false
         }
 
-        /** Gleich sind zwei Zuordnungen bei gleicher Art und gleichem Client; der Name gilt bei Rollen ohne Groß-/Kleinschreibung, bei Gruppen als Pfad. */
+        /**
+         * Gleich sind zwei Zuordnungen bei gleicher Art und gleichem Client; der Name gilt bei Rollen ohne
+         * Groß-/Kleinschreibung, bei Gruppen als Pfad.
+         */
         fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = key(a) == key(b)
 
         private fun key(grant: TargetGrant): Triple<String, String?, String> =
-            Triple(grant.kind, grant.qualifier, if (grant.kind == KeycloakTarget.GROUP) grant.name else grant.name.lowercase())
+            Triple(
+                grant.kind,
+                grant.qualifier,
+                if (grant.kind == KeycloakTarget.GROUP) grant.name else grant.name.lowercase(),
+            )
 
         /** Die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)), ohne Groß-/Kleinschreibung. */
-        private fun standardRole(realm: String, name: String?): Boolean = name.equals("default-roles-$realm", ignoreCase = true)
+        private fun standardRole(realm: String, name: String?): Boolean =
+            name.equals("default-roles-$realm", ignoreCase = true)
 
         private fun standardRole(realm: String, grant: TargetGrant): Boolean =
             grant.kind == KeycloakTarget.REALM_ROLE && grant.qualifier == null && standardRole(realm, grant.name)
 
         /** Die Clients, die die Positivliste nennt (SPEC-220 Nr. 10 b)). */
         fun clients(positive: List<TargetGrant>): List<String> =
-            positive.filter { it.kind == KeycloakTarget.CLIENT_ROLE && known(it) }.mapNotNull { it.qualifier }.distinct()
+            positive.filter { it.kind == KeycloakTarget.CLIENT_ROLE && known(it) }
+                .mapNotNull { it.qualifier }
+                .distinct()
 
         /**
-         * Entzüge: getragene Zuordnungen der Positivliste, die die Vorgabe nicht verlangt; Zuordnungen: verlangte, die der
-         * Benutzer nicht trägt. `desired` ohne Wert heißt: nicht vergleichen. Verlangt die Vorgabe die Standard-Rolle von
-         * [realm], ist das wie eine unbekannte Art [GrantPlan.blocked]: Sie wird nie zugeordnet.
+         * Entzüge: getragene Zuordnungen der Positivliste, die die Vorgabe nicht verlangt; Zuordnungen: verlangte, die
+         * der Benutzer nicht trägt. `desired` ohne Wert heißt: nicht vergleichen. Verlangt die Vorgabe die
+         * Standard-Rolle von [realm], ist das wie eine unbekannte Art [GrantPlan.blocked]: Sie wird nie zugeordnet.
          */
-        fun plan(realm: String, positive: List<TargetGrant>, desired: List<TargetGrant>?, snapshot: Snapshot): GrantPlan {
+        fun plan(
+            realm: String,
+            positive: List<TargetGrant>,
+            desired: List<TargetGrant>?,
+            snapshot: Snapshot,
+        ): GrantPlan {
             val unknown = desired.orEmpty().any { standardRole(realm, it) || it in positive && !known(it) }
             val blocked = when {
                 unknown -> Failed(permanent("MAPPING_VIOLATION"))
@@ -181,7 +224,8 @@ internal class UserGrants(private val admin: Admin, userId: String) {
             val have = snapshot.held.associateBy { key(it.grant) }
             val order = compareBy<TargetGrant>({ it.kind }, { it.qualifier.orEmpty() }, { it.name })
             return GrantPlan(
-                revokes = have.filter { (k, _) -> k in allowed && k !in want }.values.sortedWith(compareBy(order) { it.grant }),
+                revokes = have.filter { (k, _) -> k in allowed && k !in want }
+                    .values.sortedWith(compareBy(order) { it.grant }),
                 assigns = want.filter { (k, _) -> k !in have }.values.sortedWith(order),
                 blocked = blocked,
             )

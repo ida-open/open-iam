@@ -13,8 +13,8 @@ import javax.net.ssl.X509TrustManager
 
 /**
  * Ob der Trust-Manager des Keycloak-Ziels den Rückrufstatus jedes Zertifikats im Pfad prüft
- * (`TRANSPORT_TLS_REVOCATION_CHECK`, SPEC-293). [REQUIRE] ist die Voreinstellung. Mit [OFF] entfällt allein der Rückruf;
- * Kette, Servername und Gültigkeit prüft der Trust-Manager unverändert (SPEC-267 Nr. 7 a)).
+ * (`TRANSPORT_TLS_REVOCATION_CHECK`, SPEC-293). [REQUIRE] ist die Voreinstellung. Mit [OFF] entfällt allein der
+ * Rückruf; Kette, Servername und Gültigkeit prüft der Trust-Manager unverändert (SPEC-267 Nr. 7 a)).
  */
 enum class RevocationCheck {
     REQUIRE,
@@ -38,7 +38,9 @@ enum class RevocationCheck {
 
     private fun checked(anchors: KeyStore?): PKIXBuilderParameters {
         val selector = X509CertSelector()
-        val parameters = if (anchors != null) PKIXBuilderParameters(anchors, selector) else PKIXBuilderParameters(platformAnchors(), selector)
+        val parameters =
+            if (anchors != null) PKIXBuilderParameters(anchors, selector)
+            else PKIXBuilderParameters(platformAnchors(), selector)
         parameters.isRevocationEnabled = false
         parameters.addCertPathChecker(CertPathBuilder.getInstance("PKIX").revocationChecker as PKIXRevocationChecker)
         return parameters
@@ -46,6 +48,9 @@ enum class RevocationCheck {
 
     private fun platformAnchors(): Set<TrustAnchor> {
         val platform = TrustManagerFactory.getInstance("PKIX").apply { init(null as KeyStore?) }
-        return platform.trustManagers.filterIsInstance<X509TrustManager>().flatMap { it.acceptedIssuers.toList() }.map { TrustAnchor(it, null) }.toSet()
+        return platform.trustManagers.filterIsInstance<X509TrustManager>()
+            .flatMap { it.acceptedIssuers.toList() }
+            .map { TrustAnchor(it, null) }
+            .toSet()
     }
 }

@@ -39,16 +39,16 @@ import javax.net.ssl.SSLParameters
 
 /**
  * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
- * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen, Client-Rollen und Gruppen eines Benutzers lesen, zuordnen und
- * entziehen (Arten nach SPEC-452 Nr. 3; Aufrufe in [UserGrants]). Die
- * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
- * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
+ * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen, Client-Rollen und Gruppen eines Benutzers lesen, zuordnen
+ * und entziehen (Arten nach SPEC-452 Nr. 3; Aufrufe in [UserGrants]). Die
+ * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber
+ * hinaus (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
  * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette, Rückrufstatus und Servernamen prüft der
- * Trust-Manager `PKIX`, den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen
- * nach RFC 6125 über die Kennung `HTTPS` (SPEC-267 Nr. 7). Den Rückrufstatus jedes Zertifikats im Pfad ermittelt der
- * `PKIXRevocationChecker` der Plattform (gestapelte OCSP-Antwort, dann OCSP, dann Sperrliste); ist er nicht
- * ermittelbar, gilt die Gegenstelle als nicht abgesichert. [revocation] ist `REQUIRE` (SPEC-293); mit `OFF` entfällt allein
- * der Rückruf. Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
+ * Trust-Manager `PKIX`, den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform;
+ * Servernamen nach RFC 6125 über die Kennung `HTTPS` (SPEC-267 Nr. 7). Den Rückrufstatus jedes Zertifikats im Pfad
+ * ermittelt der `PKIXRevocationChecker` der Plattform (gestapelte OCSP-Antwort, dann OCSP, dann Sperrliste); ist er
+ * nicht ermittelbar, gilt die Gegenstelle als nicht abgesichert. [revocation] ist `REQUIRE` (SPEC-293); mit `OFF`
+ * entfällt allein der Rückruf. Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
  * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist. Einer Weiterleitung (3xx) folgt er nie,
  * auch nicht beim Token: Ein Ort, dessen Server nicht als dieser feststeht (Host, bei `https` Port), ergibt dauerhaft
@@ -79,14 +79,14 @@ import javax.net.ssl.SSLParameters
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
  * Standard-Rolle `default-roles-<realm>` ordnet er nie zu (SPEC-220 Nr. 6 a)): Nach den Entzügen endet der Aufruf mit
  * `MAPPING_VIOLATION`, ohne Entzug schon das Lesen.
- * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne Groß-/Kleinschreibung),
- * legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
+ * Konten von Programmen: Einen Benutzer, dessen Abgleichswert mit `service-account-` beginnt (ohne
+ * Groß-/Kleinschreibung), legt er nie an (SPEC-220 Nr. 8 c)); `apply` endet vor jedem Aufruf mit `MAPPING_VIOLATION`.
  * Eigentumsnachweis (SPEC-365 Nr. 3 c)): Vor dem Anlegen wählt er ein Kennzeichen mit 128 Bit Zufall, meldet es mit
  * `recordCreation`, schreibt es als Benutzerattribut in das Feld `ownershipMarker` der Abbildung und liest es in
  * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht); ohne `ownershipMarker`
  * legt er nichts an (`MAPPING_VIOLATION`).
- * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und Seiten
- * der Suche über die erste hinaus führt er nicht.
+ * Grenze: Attribute der Abbildung, Löschen, Konten von Programmen über das Verbot der Anlage hinaus, Selbsttest und
+ * Seiten der Suche über die erste hinaus führt er nicht.
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
@@ -128,11 +128,12 @@ class KeycloakTarget(
         return try {
             val call = Call(command.target)
             val obj = command.obj
-            val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
-                is Created.Id -> created.id
-                Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
-                Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
-            }
+            val externalId =
+                when (val created = obj.externalId?.let(Created::Id) ?: create(call, command.target, obj, session)) {
+                    is Created.Id -> created.id
+                    Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
+                    Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
+                }
             val outcome = if (change(call, command.target, obj, externalId, session, failures)) {
                 ProvisioningResult.Outcome.ACCEPTED
             } else {
@@ -145,10 +146,18 @@ class KeycloakTarget(
     }
 
     /** Das Ergebnis von `apply` mit den abgewiesenen Entzügen aus [failures] (SPEC-450 Nr. 2 h)). */
-    private fun result(outcome: ProvisioningResult.Outcome, failures: Collected, externalId: String? = null, failure: ConnectorFailure? = null) =
+    private fun result(
+        outcome: ProvisioningResult.Outcome,
+        failures: Collected,
+        externalId: String? = null,
+        failure: ConnectorFailure? = null,
+    ) =
         ProvisioningResult(outcome, externalId, failure, failures.rejected())
 
-    /** Sucht über die externe Kennung, ohne Treffer über das Abgleichsmerkmal `username` (SPEC-220 Nr. 3, SPEC-450 Nr. 5). */
+    /**
+     * Sucht über die externe Kennung, ohne Treffer über das Abgleichsmerkmal `username` (SPEC-220 Nr. 3, SPEC-450 Nr.
+     * 5).
+     */
     private fun find(call: Call, obj: TargetObject): Found? {
         obj.externalId?.let { id ->
             val response = call.send("GET", "/users/${segment(id)}", write = false, missingIsNull = true)
@@ -170,7 +179,8 @@ class KeycloakTarget(
         val snapshot = UserGrants(call, id).read(UserGrants.clients(target.mapping.positiveList))
         val enabled = found.user["enabled"] == true
         val state = if (enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
-        val differences = differences(obj, state, UserGrants.plan(call.realm, target.mapping.positiveList, obj.assignments, snapshot))
+        val differences =
+            differences(obj, state, UserGrants.plan(call.realm, target.mapping.positiveList, obj.assignments, snapshot))
         return ObservedObject(
             externalId = id,
             matchValue = (found.user["username"] as? String)?.let(TypedValue::Text),
@@ -187,15 +197,18 @@ class KeycloakTarget(
     private fun markerField(target: TargetRef): String? = target.mapping.objects.firstOrNull()?.ownershipMarker
 
     /**
-     * Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste. Gibt es
-     * einen Grund, aus dem der Teil ohne Entzüge nicht gelingt ([GrantPlan.blocked]), nennt sie allein die Entzüge, damit
-     * `apply` sie ausführt (SPEC-220 Nr. 5 b)); gibt es keinen, scheitert das Lesen mit diesem Grund.
+     * Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste.
+     * Gibt es einen Grund, aus dem der Teil ohne Entzüge nicht gelingt ([GrantPlan.blocked]), nennt sie allein die
+     * Entzüge, damit `apply` sie ausführt (SPEC-220 Nr. 5 b)); gibt es keinen, scheitert das Lesen mit diesem Grund.
      */
     private fun differences(obj: TargetObject, state: TargetObjectState, plan: GrantPlan): List<Difference> {
         val result = mutableListOf<Difference>()
         when (obj.state) {
-            TargetObjectState.ACTIVE -> if (state != TargetObjectState.ACTIVE && plan.blocked == null) result += Difference(DifferenceKind.ACTIVATE, "enabled")
-            TargetObjectState.DISABLED -> if (state != TargetObjectState.DISABLED) result += Difference(DifferenceKind.DEACTIVATE, "enabled")
+            TargetObjectState.ACTIVE ->
+                if (state != TargetObjectState.ACTIVE && plan.blocked == null)
+                    result += Difference(DifferenceKind.ACTIVATE, "enabled")
+            TargetObjectState.DISABLED ->
+                if (state != TargetObjectState.DISABLED) result += Difference(DifferenceKind.DEACTIVATE, "enabled")
             else -> Unit
         }
         result += plan.differences
@@ -219,10 +232,15 @@ class KeycloakTarget(
         val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
         if (username.startsWith(SERVICE_ACCOUNT_PREFIX, ignoreCase = true)) throw Failed(permanent("MAPPING_VIOLATION"))
         val field = markerField(target) ?: throw Failed(permanent("MAPPING_VIOLATION"))
-        val marker = obj.creation.firstOrNull()?.marker ?: newMarker().also { session.recordCreation(CreationProof(it)) }
+        val marker = obj.creation.firstOrNull()?.marker
+            ?: newMarker().also { session.recordCreation(CreationProof(it)) }
         if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
         val body = CanonicalJson.write(
-            mapOf("username" to username, "enabled" to (obj.state != TargetObjectState.DISABLED), "attributes" to mapOf(field to listOf(marker))),
+            mapOf(
+                "username" to username,
+                "enabled" to (obj.state != TargetObjectState.DISABLED),
+                "attributes" to mapOf(field to listOf(marker)),
+            ),
         )
         val response = call.raw("POST", "/users", body, write = true)
         if (response.status == CONFLICT) return Created.Present
@@ -237,25 +255,35 @@ class KeycloakTarget(
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`. Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das
-     * Ziel das Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx) oder geht
-     * er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach kein neues
-     * Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem `reasonCode`
-     * der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137 Nr. 11 c)). Ohne
-     * Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) bricht er ab; 429
-     * zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach vorübergehend, endet er mit
-     * diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das
-     * Lesen danach zeigt die Entzüge und scheitert dann mit diesem Grund.
-     * Das Ergebnis nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge, je mit `reasonCode` (SPEC-450 Nr. 2 h)).
-     * Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem Aufruf; weist das Ziel ihn ab, bleiben alle
-     * bestehen, und jeder Entzug des Aufrufs steht in der Liste. Hat ein Entzug unbekannten Ausgang, liest erst der nächste Versuch.
+     * `false` nach `STOP`. Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist
+     * das Ziel das Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx)
+     * oder geht er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach
+     * kein neues Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem
+     * `reasonCode` der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137
+     * Nr. 11 c)). Ohne Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d))
+     * bricht er ab; 429 zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach
+     * vorübergehend, endet er mit diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den
+     * Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das Lesen danach zeigt die Entzüge und
+     * scheitert dann mit diesem Grund. Das Ergebnis nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge, je
+     * mit `reasonCode` (SPEC-450 Nr. 2 h)). Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem
+     * Aufruf; weist das Ziel ihn ab, bleiben alle bestehen, und jeder Entzug des Aufrufs steht in der Liste. Hat ein
+     * Entzug unbekannten Ausgang, liest erst der nächste Versuch.
      */
-    private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession, failures: Collected): Boolean {
+    private fun change(
+        call: Call,
+        target: TargetRef,
+        obj: TargetObject,
+        id: String,
+        session: ApplySession,
+        failures: Collected,
+    ): Boolean {
         val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
         var state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         if (obj.state == TargetObjectState.DISABLED && state == TargetObjectState.ACTIVE) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
-            failures.attempt(listOf(Difference(DifferenceKind.DEACTIVATE, "enabled"))) { call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true) }
+            failures.attempt(listOf(Difference(DifferenceKind.DEACTIVATE, "enabled"))) {
+                call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true)
+            }
             state = TargetObjectState.DISABLED
         }
         val grants = UserGrants(call, id)
@@ -270,11 +298,25 @@ class KeycloakTarget(
             failures.attempt(revoke.revokes) { call.send(revoke.method, revoke.path, body = revoke.body, write = true) }
         }
         failures.outcome()?.let { throw it }
-        return plan.blocked != null || grow(call, grants, plan, id, obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE, session)
+        return plan.blocked != null || grow(
+            call,
+            grants,
+            plan,
+            id,
+            obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE,
+            session,
+        )
     }
 
     /** Das Aktivieren und die neuen Zuordnungen, erst nach allen Entzügen (SPEC-137 Nr. 11 e)); `false` nach `STOP`. */
-    private fun grow(call: Call, grants: UserGrants, plan: GrantPlan, id: String, activate: Boolean, session: ApplySession): Boolean {
+    private fun grow(
+        call: Call,
+        grants: UserGrants,
+        plan: GrantPlan,
+        id: String,
+        activate: Boolean,
+        session: ApplySession,
+    ): Boolean {
         if (activate) {
             if (session.beforeWrite() == WriteDecision.STOP) return false
             call.send("PUT", "/users/${segment(id)}", body = enabled(true), write = true)
@@ -292,7 +334,8 @@ class KeycloakTarget(
 
     /** Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. */
     private inner class Call(target: TargetRef) : Admin {
-        override val realm: String = target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
+        override val realm: String =
+            target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
             ?: throw Failed(permanent("MAPPING_VIOLATION"))
         private val endpoint = target.access.endpoints.singleOrNull()?.also {
             if (!it.scheme.equals("https", ignoreCase = true)) throw Failed(permanent("TRANSPORT_NOT_SECURED"))
@@ -315,7 +358,8 @@ class KeycloakTarget(
             throw Failed(
                 when {
                     status in REDIRECTS -> permanent(redirectReason(response.location))
-                    status == TOO_MANY_REQUESTS -> ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
+                    status == TOO_MANY_REQUESTS ->
+                        ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
                     status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
                     status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
                     status == FORBIDDEN -> permanent(INSUFFICIENT_RIGHTS)
@@ -326,11 +370,12 @@ class KeycloakTarget(
         }
 
         /**
-         * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt. Der Server des Ortes
-         * ist die Autorität nach `//`, im Text gelesen: Ein Ort, dessen Autorität nicht als dieser Server feststeht (anderer
-         * Host, bei `https` anderer Port, Port ohne Zahl; Userinfo bis zum letzten `@` zählt nicht zum Host), ist `SCOPE_VIOLATION`; ein Ort ohne
-         * `https` auf demselben Host `TRANSPORT_NOT_SECURED`. Ein Ort ohne Autorität (relativ, ohne `Location`, ohne Host)
-         * und ein Ort am selben Server ergeben `OPERATION_REJECTED`.
+         * Grund-Code einer Weiterleitung nach [location] (SPEC-141 Nr. 5), die der Connector nie folgt. Der Server des
+         * Ortes ist die Autorität nach `//`, im Text gelesen: Ein Ort, dessen Autorität nicht als dieser Server
+         * feststeht (anderer Host, bei `https` anderer Port, Port ohne Zahl; Userinfo bis zum letzten `@` zählt nicht
+         * zum Host), ist `SCOPE_VIOLATION`; ein Ort ohne `https` auf demselben Host `TRANSPORT_NOT_SECURED`. Ein Ort
+         * ohne Autorität (relativ, ohne `Location`, ohne Host) und ein Ort am selben Server ergeben
+         * `OPERATION_REJECTED`.
          */
         private fun redirectReason(location: String?): String {
             val match = location?.let { LOCATION.find(it.trim()) } ?: return "OPERATION_REJECTED"
@@ -344,13 +389,19 @@ class KeycloakTarget(
             }
         }
 
-        /** Die Autorität [authority] nennt den Host dieses Aufrufs und, wenn [secure], dessen Port (`https` ohne Port: 443). */
+        /**
+         * Die Autorität [authority] nennt den Host dieses Aufrufs und, wenn [secure], dessen Port (`https` ohne Port:
+         * 443).
+         */
         private fun sameServer(authority: String, secure: Boolean): Boolean {
             val hostPort = authority.substringAfterLast('@')
             val closing = hostPort.indexOf(']')
-            val split = if (hostPort.startsWith("[") && closing > 0) closing + 1 else hostPort.lastIndexOf(':').takeIf { it >= 0 } ?: hostPort.length
+            val split =
+                if (hostPort.startsWith("[") && closing > 0) closing + 1
+                else hostPort.lastIndexOf(':').takeIf { it >= 0 } ?: hostPort.length
             val host = hostPort.substring(0, split).removeSurrounding("[", "]").trimEnd('.')
-            val port = hostPort.substring(split).removePrefix(":").let { if (it.isEmpty()) HTTPS_PORT else it.toIntOrNull() }
+            val port =
+                hostPort.substring(split).removePrefix(":").let { if (it.isEmpty()) HTTPS_PORT else it.toIntOrNull() }
             return host.equals(endpoint.host.removeSurrounding("[", "]").trimEnd('.'), ignoreCase = true) &&
                 (!secure || port == endpoint.port)
         }
@@ -391,7 +442,8 @@ class KeycloakTarget(
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()
             val response = transmit(request, write = false)
-            if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST) throw Failed(permanent("CREDENTIALS_INVALID"))
+            if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST)
+                throw Failed(permanent("CREDENTIALS_INVALID"))
             check(response, write = false)
             val issued = (parse(response.body) as? Map<*, *>)?.get("access_token") as? String
                 ?: throw Failed(permanent("CREDENTIALS_INVALID"))
@@ -399,7 +451,9 @@ class KeycloakTarget(
             return issued
         }
 
-        /** Timeout und Verbindungsabbruch: bei einem schreibenden Aufruf unbekannter Ausgang, sonst ohne Zielwirkung. */
+        /**
+         * Timeout und Verbindungsabbruch: bei einem schreibenden Aufruf unbekannter Ausgang, sonst ohne Zielwirkung.
+         */
         private fun transmit(request: HttpRequest, write: Boolean): Response = try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
             val bytes = response.body().use { it.readNBytes(MAX_BODY + 1) }
@@ -466,7 +520,10 @@ class KeycloakTarget(
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
         private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
 
-        /** TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors] (ohne Anker die der Plattform) und dem Rückruf nach [revocation]. */
+        /**
+         * TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors] (ohne Anker die der Plattform) und dem Rückruf nach
+         * [revocation].
+         */
         private fun tls(anchors: KeyStore?, revocation: RevocationCheck): SSLContext =
             SSLContext.getInstance("TLS").apply { init(null, revocation.trustManagers(anchors), null) }
     }
