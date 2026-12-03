@@ -29,7 +29,9 @@ data class IdentityLifecycle(
         require(version >= 1) { "version beginnt bei 1" }
         val carriesReason = state == LifecycleState.DISABLED || state == LifecycleState.DELETED
         require((reason != null) == carriesReason) { "reason steht bei DISABLED und DELETED, sonst nicht" }
-        require(state != LifecycleState.DELETED || reason == LifecycleReason.LEFT) { "DELETED hat stets den Grund LEFT" }
+        require(state != LifecycleState.DELETED || reason == LifecycleReason.LEFT) {
+            "DELETED hat stets den Grund LEFT"
+        }
         require(!(everActive && state == LifecycleState.PLANNED)) { "eine Identität mit everActive ist nie PLANNED" }
     }
 
@@ -39,6 +41,13 @@ data class IdentityLifecycle(
 
         /** Anlage über die Objektports: `PERSON`, `ACTIVE`, ohne Datum, Version 1 (SPEC-338 Nr. 2, SPEC-224 Nr. 2). */
         fun createdViaObjectPorts(identityId: UUID, now: Instant): IdentityLifecycle =
-            IdentityLifecycle(identityId, IdentityKind.PERSON, LifecycleState.ACTIVE, everActive = true, since = now, version = 1)
+            IdentityLifecycle(
+                identityId,
+                IdentityKind.PERSON,
+                LifecycleState.ACTIVE,
+                everActive = true,
+                since = now,
+                version = 1,
+            )
     }
 }
