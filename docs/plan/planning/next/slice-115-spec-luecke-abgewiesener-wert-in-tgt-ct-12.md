@@ -11,7 +11,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** `SPEC-450` (Zeile `TGT-CT-12`, erster Fall) — in `spec/specification.md`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-115`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-02.
 
