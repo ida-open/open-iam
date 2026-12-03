@@ -31,8 +31,8 @@ d)) ·
 „Entzug ohne Erlaubnis“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) bekommt den
 Vorbehalt für einen Wert, den das Ziel nicht ohne Nachfolger entfernt (N-L-2), und das Audit einer abgewiesenen
 Verweisfunktion in [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) bekommt die
-Grenze bei mehr References, als ein Audit-Ereignis trägt (N-L-3). Beides ist eine Änderung des Lastenhefts (Draft
-0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump (`harness/README.md` §Safety).
+Grenze bei mehr References, als ein Audit-Ereignis trägt (N-L-3). Beides ist eine Änderung des Lastenhefts (Draft,
+0.94.0 vor der Änderung) und damit eine eigene, reviewte Änderung mit Version-Bump (`harness/README.md` §Safety).
 
 Befunde: N-L-2 und N-L-3 der Nachschau zu `slice-034`, festgehalten in
 `docs/reviews/2026-12-02-slice-034-verifikation.md` V-4; übernommen von `slice-100` (DoD-Punkt zum Wortlaut von
@@ -131,7 +131,7 @@ Vorbehalt in [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provis
 nach Empfehlung des Architects. Der Version-Bump des Lastenhefts von 0.94.0 auf 0.95.0 ist als eigene Änderung
 freigegeben. Liefer-Punkt 3,
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g): Zusatz wie im Vorschlag, durch die
-Freigabe des Slice abgedeckt (Anweisung des Koordinators, 2026-12-03).
+Freigabe des Operators „126–129, 131“ vom 2026-12-03 (NATS) abgedeckt.
 
 **Rückführungen — vorab benennen:**
 
@@ -154,10 +154,29 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   Operator entscheidet mit der Freigabe, die Entscheidung steht in der Review-Notiz.
 
 - Lesart-Frage `LF-126-1` an den Operator: Die Boundary-Zeile „Entzug ohne Erlaubnis“ in
-  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) sagt weiter „kein neuer Wert wird
-  geschrieben“, und der neue Satz lässt das System einen Wert ersetzen, also einen Nachfolger schreiben. Gemeint ist
-  vermutlich „kein neues Recht“ wie in [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) — der
-  Wortlaut bleibt unverändert. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: die Antwort des
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) sagt „kein neuer Wert wird geschrieben“ und
+  „wirkt jeder Entzug im Ziel“; der neue Satz lässt das System einen Wert ersetzen, also einen Nachfolger schreiben, und
+  nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) bleibt der Wert bestehen, wenn ein anderer
+  Entzug scheitert. Gemeint ist vermutlich „kein neues Recht“ wie in
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung); offen ist auch der Fall eines
+  pseudonymisierten Attributs ohne Erlaubnis zur Rückführung, in dem es keinen Nachfolger gibt und
+  `SPEC-137` Nr. 11 h) (3) den Entzug nach der Antwort des Ziels abweist. Der Wortlaut bleibt unverändert.
+  **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators; Folge:
+  Lastenheft-Slice ab `slice-148`.
+- Lesart-Frage `LF-126-2` an den Operator: Die Ausnahme „die Fehlerkennung nach
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)“ in
+  [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) g) steht gegen die Kriterien „Negative
+  (Offenlegung)“ und „Negative (Mandant)“ (ohne Ausnahme), macht ein vorhandenes von einem nicht vorhandenen Objekt
+  unterscheidbar (`THR-048`) und hat kein Kriterium; offen ist, ob sie auf Grenzen beschränkt ist, die unabhängig vom
+  Ziel greifen. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators; Folge:
+  Lastenheft-Slice ab `slice-148`.
+- Lesart-Frage `LF-126-3` an den Operator: Zu
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) fehlt ein Kriterium für einen
+  Aufruf über der festgelegten Zahl (Abweisung statt Abschneiden, Audit ohne die Einträge, Vorrang gegenüber „auch bei
+  einem Aufruf ohne Berechtigung“); „die festgelegte Zahl“ nennt ihren Gegenstand nicht (Verweise), und „Einträge“ ist
+  gegen „Verweise“ abzugrenzen. Ebenso fehlt ein Kriterium zum neuen Satz in
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (Reihenfolge der Entzüge, Fall eines
+  gescheiterten anderen Entzugs). **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des
   Operators; Folge: Lastenheft-Slice ab `slice-148`.
 
 ## 7. Closure-Notiz
