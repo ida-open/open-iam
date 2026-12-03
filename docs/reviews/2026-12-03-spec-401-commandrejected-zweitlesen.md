@@ -7,7 +7,9 @@
 Rolle: Reviewer. Gebiet: `spec/specification.md`, Diff von ae3dbc37 (25 Zeilen neu, 3 geändert).
 Gelesen gegen: SPEC-401, -462, -457, -454, -124, -402, -382, -386, -442, -443, -123, -348,
 Lastenheft [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
-[LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n), ADR-0060, ADR-0072 (Proposed).
+[LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n),
+[ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0072](../plan/adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) (Proposed).
 Gezählt: HIGH 0, MEDIUM 4, LOW 3, INFO 2.
 
 ## MEDIUM
@@ -102,11 +104,14 @@ Gezählt: HIGH 0, MEDIUM 4, LOW 3, INFO 2.
   der Prozesskern ist. Der Text sagt es nicht. Mehrere abgewiesene Befehle in einer Activity (ein
   Ereignis je Befehl oder je Versuch) ordnet (3) "Jeder Versuch erfasst sein Ereignis" nicht ein.
 
-### I2 ADR-0072 (Proposed) berührt (3) und `commandId` aus Nr. 3 c)
-- Beobachtung: ADR-0072 Nr. 4 und 5 schärfen SPEC-401: `commandId` aus Instanz, Schritt und
+### I2 [ADR-0072](../plan/adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) (Proposed) berührt (3) und
+`commandId` aus Nr. 3 c)
+- Beobachtung: [ADR-0072](../plan/adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) Nr. 4 und 5 schärfen
+  SPEC-401: `commandId` aus Instanz, Schritt und
   Wegwechseln (Spec: Ordnungszahl im Schritt), und eine Abweisung zu Gunsten bei gewähltem N lässt
   O mit C0 wirken, statt die Instanz sofort scheitern zu lassen. Bei `Accepted` ist (3) erster
-  Satz nachzuziehen. ADR-0060 verlangt ausdrücklich, dass eine Abweisung nichts hinterlässt; das
+  Satz nachzuziehen. [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) verlangt ausdrücklich, dass
+eine Abweisung nichts hinterlässt; das
   deckt (1) und (2).
 
 ## Beantwortung der fünf Punkte (ein Satz je Punkt)
@@ -116,8 +121,10 @@ Gezählt: HIGH 0, MEDIUM 4, LOW 3, INFO 2.
    M1 und M2.
 2. Widersprüche: Zu SPEC-462 Nr. 5 d) ist die Ausnahme ausdrücklich erklärt (L2: nur einseitig),
    zu SPEC-382 Nr. 7, SPEC-124 und SPEC-454 Nr. 3 c) gibt es einen Widerspruch (M1); SPEC-457,
-   SPEC-454 sonst, SPEC-402, SPEC-123 und SPEC-348 Nr. 11 stimmen überein, ADR-0060 stützt den
-   Weg, ADR-0072 ist ein späterer Berührungspunkt (I2).
+   SPEC-454 sonst, SPEC-402, SPEC-123 und SPEC-348 Nr. 11 stimmen überein,
+[ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) stützt den
+   Weg, [ADR-0072](../plan/adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) ist ein späterer Berührungspunkt
+(I2).
 3. E2E-055: Aufbau mit Testumgebung, Fixtures und Tabelle `blf_command` ist herstellbar (E2E-004
    und andere Zeilen kennen Activity und Tabellen), die Zeilenform mit vier Zellen und "beide"
    gleicht den Nachbarn; Orakel (a) widerspricht sich und ist je Instanz nicht beobachtbar (M4),
