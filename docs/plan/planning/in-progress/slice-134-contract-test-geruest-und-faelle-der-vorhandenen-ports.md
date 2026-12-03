@@ -67,25 +67,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Einstieg je Port in `blf-testing` führt die Fälle gegen den übergebenen Adapter samt Mitteln für
+- [x] Ein Einstieg je Port in `blf-testing` führt die Fälle gegen den übergebenen Adapter samt Mitteln für
       `initialState` und Lesen des Zustands und Fehlerinjektion (`SPEC-299` Nr. 2 d)); `make contract-test` schreibt
       Bericht nach `SPEC-081`, endet mit Exit 0, 1 oder 2 nach `SPEC-121` Nr. 4 und steht in `make gates` samt Zeile in
       `harness/README.md` §Sensors.
-- [ ] Die Fälle `PERS-CT` (`SPEC-441` Nr. 9) der vorhandenen Persistenz-Ports samt `ISO-01` bis `ISO-07`, `SPV-CT-01`
+- [x] Die Fälle `PERS-CT` (`SPEC-441` Nr. 9) der vorhandenen Persistenz-Ports samt `ISO-01` bis `ISO-07`, `SPV-CT-01`
       bis `-03` und `CLK-CT-01` laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter
-      Verletzung, je Fall unter Mutation, soweit die Signaturen des Ports den Teil tragen; ein Fall, der nur zum Teil
-      gebaut ist, trägt im Bericht den Vermerk `teil`, der Rest steht in §3 mit Träger.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      Verletzung, je Fall unter Mutation; ein Fall, dessen Teil die Signaturen nicht tragen, fehlt im Bericht oder
+  trägt den
+      Vermerk `teil` (§3, „Benannt statt gebaut“ und §6 nennen den Träger je Fall).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -160,7 +161,9 @@ sein Orakel steht in dieser Tabelle als nicht gebaut.
 - Die Mandanten der Fälle heißen `contract-a` und `contract-b`; der Aufrufer legt sie in seiner Datenhaltung an.
 - Der Geltungsraum von `TenantRegistry.find`, `insert`, `update` und `list` steht in `SPEC-441` Nr. 3 f); die Lücke aus
   dem Bericht der Implementierung ist damit geschlossen. Das Ereignis der Kette der Installation trägt
-  `installationId` (`SPEC-123`, `slice-055` §3); die Fälle der Kette der Installation tragen den Mandanten nicht.
+  `installationId` (`SPEC-123`, `slice-055` §3); der Fall setzt für das Ereignis der Installation `tenantId` =
+  `contract-installation`, weil `AuditEventDraft` kein Feld
+  `installationId` führt (Träger `slice-055` §3).
 - Die Fallform als Code ist nach `SPEC-078` zulässig; die Doubles folgen dem Vertrag (`insert` überschreibt nicht,
   Prüfung des Geltungsraums bei `TENANT(t)`, `list` nach den UTF-8-Bytes der Kennung).
 - Ein Fall „wartet“, wenn er nach `ContractTiming.waitWindow` nicht fertig ist; das Fenster ist die einzige Wartezeit
@@ -222,6 +225,16 @@ dasteht.
   Träger: `slice-135`; Trigger: Start des Slice, der den Fehlertyp deklariert.
 - Die Teile der Fälle, die die heutigen Signaturen nicht tragen (§3, Spalte „nicht baubar“), fehlen im Bericht. —
   **Ausgang:** weiter offen; Träger: `slice-135` bis `slice-143`, Trigger: Start des jeweiligen Slice.
+- Ganze Fälle fehlen im Bericht: `PERS-CT-05` und `-13` des `OutboxStore` (`markSent`, `markHandled`, `unsent`) und
+  `ISO-05`, dazu die Teile der Fälle mit Vermerk `teil` (Verifikation V-2). — **Ausgang:** weiter offen; Träger:
+  `slice-135` je Fall (Signaturen nach `SPEC-441` Nr. 3 bis Nr. 6 und `SPEC-446`); Trigger: Start von `slice-135`.
+- Ein Timeout, den der Fall selbst hält, ist `FAIL` mit Exit 1; `SPEC-087` sagt dazu nichts. Die Doku-Zeilen nennen die
+  Ausnahme (Verifikation V-3). — **Ausgang:** weiter offen als Lesart der Spezifikation (Architect bestätigt); Trigger:
+  `slice-135` deklariert den Fehlertyp am Port.
+- Die Prüfung des Geltungsraums der Doubles hat außer am `ObjectStore` keinen Beobachter: Entfällt sie in
+  `RelationStore.insert`, `OutboxStore`, `RecalculationStore` oder `RecordStore`, bleibt jeder Test grün (Verifikation
+  V-4). — **Ausgang:** weiter offen als Grenze; folgenlos für die heutigen Fälle; Trigger: ein Adapter-Slice von
+  `wave-003-persistenz` fährt die Fälle gegen eine Datenbank, oder `slice-135` ergänzt den Beobachter je Double.
 
 ## 7. Closure-Notiz
 
@@ -237,12 +250,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die Verifikation
+  auf einer anderen Maschine als der Bauer. `make contract-test` führt 38 Fälle gegen Doubles im Speicher, 13 von 14
+  Mutationen der Verifikation sind rot, `make contract-test-probe` fährt zehn Fälle über die drei Exit-Zweige. Der
+  Katalog der Verletzungen deckt jeden Fall (je rot). Beleg: Die drei Durchstich-Targets enden auf `main` (a4736e05)
+  mit Exit 0, `make gates` auf dem Closure-Stand mit Exit 0; seit a4736e05 ändert keine Nicht-Markdown-Datei.
+- **Was ging anders als geplant:** Die DoD sagte `PERS-CT` und `ISO-01` bis `ISO-07` voll zu; gebaut ist, was die
+  Signaturen tragen, der Rest steht mit Träger `slice-135` in §3 und §6. Der Review fand 13 MEDIUM (u. a. Bericht ohne
+  Teil-Vermerk und ohne `portId`, `ISO-06` mit falschem Mandanten, Wartefenster ab Faden-Start, Timeout als FAIL);
+  alles Code-Mögliche ist behoben, die Spec-Lücken (`due`-Ordnung, Geltungsraum von `TenantRegistry`) hat der
+  Architect geschlossen. Die Ausnahme „Timeout des Falls selbst ist Exit 1“ steht in der Doku und in §6.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-134-review.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-134-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Bericht, der
+  Fälle zum Teil führt, trägt den Teil-Vermerk von Anfang an; ein Fall, der nur zum Teil gebaut ist, läuft nie unter der
+  vollen Kennung ohne Vermerk. Eine Prüfung der Doubles hat je Eigenschaft einen Beobachter, sonst ist sie ein Satz im
+  Code. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (V-2) und
+  `BEO-ALL/tragende-stelle-ohne-fall` (V-4) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/` des jeweiligen Eintrags.
+- **Folge-Slices:** `slice-135` bis `slice-143` (Fälle der übrigen Ports, Teile der Fälle), `slice-147`
+  (Vollständigkeit); die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
