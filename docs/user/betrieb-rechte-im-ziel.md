@@ -354,8 +354,9 @@ anderen Mandanten und außerhalb aller genannten Basen:
 1. Einträge suchen und Verweisattribute lesen: Es darf nichts geliefert werden.
 2. An einer Testgruppe einen Wert eines Verweisattributs hinzufügen und entfernen: Das Verzeichnis muss beides
    ablehnen.
-3. Zur Gegenprobe dasselbe in einer eigenen Basis des Mandanten: Suchen und Entfernen müssen gelingen. Ein anderes
-   Attribut zu ändern und einen Eintrag anzulegen oder zu löschen muss auch dort scheitern.
+3. Zur Gegenprobe dasselbe in einer eigenen Basis des Mandanten: Suchen und Entfernen müssen gelingen. Einen Wert
+   eines Verweisattributs hinzuzufügen, ein anderes Attribut zu ändern und einen Eintrag anzulegen oder zu löschen muss
+   auch dort scheitern.
 
 Geprüft an OpenLDAP:
 
