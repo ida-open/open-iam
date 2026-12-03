@@ -4223,7 +4223,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-211` | `WAL_ARCHIVE_TIMEOUT` | 60 s | Höchstabstand, nach dem die WAL-Archivierung der Persistenz das laufende Segment archiviert (Einstellung der Datenhaltung); Voraussetzung für das Recovery Point Objective von 5 Minuten (SPEC-203 Nr. 4) |
 | `SPEC-229` | `LIFECYCLE_DELETION_PERIOD` | 90 Tage (ganze Tage, mindestens 1); je Installation konfigurierbar, gilt in jedem Mandanten | Löschfrist: Zeit zwischen dem Übergang nach `DISABLED` mit dem Grund `LEFT` und dem Sollzustand `DELETED` der verwalteten Konten (SPEC-224 Nr. 1, SPEC-226 Nr. 5); der Wert wird beim Übergang als `deletionDueAt` gespeichert; ein Wert unter 1 wird mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen |
 | `SPEC-230` | `LIFECYCLE_DUE_CHECK_INTERVAL` | 1 h | Abstand, in dem die Zeitsteuerung fällige Rückkehr-, Eintritts-, Austritts- und Wiedereintrittsdaten und Löschfristen prüft, zusätzlich zum Lauf nach der Initialisierung (SPEC-226 Nr. 2) |
-| `SPEC-231` | `LIFECYCLE_TIME_ZONE` | UTC; je Installation konfigurierbar (IANA-Zeitzone), für alle Mandanten gleich; die je Mandant zuletzt erfasste Zone (SPEC-339 Nr. 2) weicht davon allein von einer Änderung bis zu ihrer Anpassung ab; eine unbekannte Zeitzone wird mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen | Zeitzone der Kalendertage `returnDate`, `entryDate`, `exitDate` und `rejoinDate` und des `runDate` von Quelle und Connector (SPEC-358 Nr. 1, SPEC-450 Nr. 2 i)); anders als die Kalendertage rechnet `runDate` nie in der je Mandant erfassten Zone; ein Datum wird zum Beginn seines Tages (bzw. `exitDate` zum Beginn des Folgetags) in dieser Zeitzone fällig (SPEC-224 Nr. 1, SPEC-339 Nr. 2); die Löschfrist rechnet unabhängig davon in Vielfachen von 24 Stunden |
+| `SPEC-231` | `LIFECYCLE_TIME_ZONE` | UTC; je Installation konfigurierbar (IANA-Zeitzone), für alle Mandanten gleich; die je Mandant zuletzt erfasste Zone (SPEC-339 Nr. 2) weicht davon allein von einer Änderung bis zu ihrer Anpassung ab; eine unbekannte Zeitzone wird mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen | Zeitzone der Kalendertage `returnDate`, `entryDate`, `exitDate` und `rejoinDate` und des `runDate` von Quelle und Connector (SPEC-358 Nr. 1, SPEC-450 Nr. 2 i)); anders als die Kalendertage rechnet `runDate` nie in der je Mandant erfassten Zone; ein Datum wird zum Beginn seines Tages (bzw. `exitDate` zum Beginn des Folgetags) in dieser Zeitzone fällig, das gilt für die Kalendertage, nicht für `runDate` (SPEC-224 Nr. 1, SPEC-339 Nr. 2); die Löschfrist rechnet unabhängig davon in Vielfachen von 24 Stunden |
 | `SPEC-232` | `LIFECYCLE_DUE_BATCH_SIZE` | 500 | Höchstzahl fälliger Übergänge je Gruppe eines Laufs der Zeitsteuerung (SPEC-226 Nr. 2) |
 | `SPEC-233` | `LIFECYCLE_POST_RESTORE_DELAY` | 24 h, fest und nicht konfigurierbar | Aufschub von `RETURN_DUE`, `ENTRY_DUE`, `REJOIN_DUE` und `DELETE_DUE` nach dem Abschluss eines Restore (SPEC-226 Nr. 6, [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) e)) und von `DELETE_DUE` nach `RESUME` eines Mandanten (SPEC-301 Nr. 6) |
 | `SPEC-243` | `PSEUDONYM_MAC` | HMAC-SHA-256 (RFC 2104), Ausgabe 256 Bit ungekürzt | Verfahren des stabilen Pseudonyms und des Suchschlüssels des Tresors (SPEC-237 Nr. 3 und Nr. 4); Abgleich: SPEC-251 Nr. 10 |
@@ -10937,8 +10937,8 @@ verwaltet geführt; das gilt für jede Familie.
 Die Klasse „Ausgang unbekannt“ gilt nur für schreibende Aufrufe; ein Timeout, 5xx oder Verbindungsabbruch bei einem
 lesenden Aufruf oder vor dem ersten schreibenden Aufruf ist „Temporär, ohne Zielwirkung“. Eine Eindeutigkeitsverletzung
 gilt nur dann als „Zustand bereits erreicht“, wenn das Zielobjekt über das Abgleichsmerkmal gefunden wird und der
-Vergleich mit dem Sollzustand Übereinstimmung zeigt; betrifft sie ein anderes Attribut als das Abgleichsmerkmal oder ein
-anderes Zielobjekt, führt das in Quarantäne mit `MATCH_AMBIGUOUS`.
+Vergleich mit dem Sollzustand Übereinstimmung zeigt (Vorbehalt SPEC-239 Nr. 2 d)); betrifft sie ein anderes Attribut
+als das Abgleichsmerkmal oder ein anderes Zielobjekt, führt das in Quarantäne mit `MATCH_AMBIGUOUS`.
 
 Jeder Übergang nach `QUARANTINED` trägt einen Ursachencode `reasonCode` aus der geschlossenen Menge (SPEC-121 Nr. 1);
 der Auftrag persistiert ihn als `lastReasonCode` neben `lastErrorCode`. Das Audit-Ergebnis folgt allein dem
@@ -16413,7 +16413,11 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    an jedem anderen ist er `INVALID` ohne Austritt
    ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)). `runDate` ist der
    Kalendertag des Laufs in der Zeitzone der Installation (`LIFECYCLE_TIME_ZONE`, SPEC-231; die je Mandant erfasste
-   Zone nach SPEC-339 Nr. 2 gilt dafür nicht), den das Framework beim Planen aus dem Port `Clock` bildet
+   Zone nach SPEC-339 Nr. 2 gilt dafür nicht; Lesart zu
+   [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c): Das Lastenheft nennt für den „Tag
+   des Laufs“ keine Zone, allein die der Installation
+   ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)), und diese Spezifikation wählt sie), den das
+   Framework beim Planen aus dem Port `Clock` bildet
    (SPEC-226 Nr. 4) und im `SourceRun` festhält; das erneute Lesen nach SPEC-359 Nr. 8 übergibt denselben Tag. Der
    Adapter liest keine eigene Uhr, der CSV-Adapter wertet `runDate` nicht aus.
    Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und `open-iam-source-successfactors`
@@ -19507,3 +19511,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Überschneidung der Basen der Verweisfunktionen verschiedener Mandanten ist ein Hinweis: `WARN` bei der Übernahme, keine Abweisung von `remove`, keine Fehlerkennung und keine Bestätigung; Lesart zu [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b), Fälle `LDAP-E2E-021` bis `LDAP-E2E-023` neu gefasst (SPEC-501 Nr. 4, Nr. 9, Nr. 10, SPEC-357 Nr. 2 und Nr. 5, SPEC-129, SPEC-368, THR-060, `SEC-83`) |
 | 2026-12-03 | Überschneidung der Basen verschiedener Mandanten: Der Hinweis gilt für die Basen und Endpunkte nach der Übergabe, ein früher überschnittenes Paar ist neu, wenn es erneut überschneidet; Aufbau und Orakel von `LDAP-E2E-021` bis `LDAP-E2E-023` je Teilfall mit eigenem Paar nachgerechnet (SPEC-501 Nr. 10 c), SPEC-152) |
 | 2026-12-03 | Port `ProvisioningTarget`: `TGT-CT-12` führt den abgewiesenen Wert im ersten Fall als `notApplicable`, wo der Gegenstand des Ziels keinen Attributwert schreibt (SPEC-450 Nr. 10, SPEC-146 Nr. 1); `keycloak` führt ihn (SPEC-220 Nr. 2, SPEC-135) |
+| 2026-12-03 | Lesart zu [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) c): Der Tag des Laufs rechnet in der Zone der Installation, die das Lastenheft nicht für ihn nennt; Vorbehalt des Tresorausfalls bei „Zustand bereits erreicht“; `runDate` ausgenommen vom Fälligwerden zum Tagesbeginn (SPEC-139, SPEC-231, SPEC-358 Nr. 1) |
