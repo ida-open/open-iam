@@ -25,7 +25,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * `PostgresAuditLog.append` gegen aufgezeichnete Statements: die Spalten `governance` und `drift` von `blf_audit`
+ * `PostgresAuditLog.append` gegen aufgezeichnete Statements, nicht gegen eine Datenbank (ein Lesen aus der Spalte liegt
+ * in `KetteMitDriftTest` unter `make durchstich`): die Spalten `governance` und `drift` von `blf_audit`
  * (SPEC-123 g), SPEC-441 Nr. 7), Reihenfolge der Statements, Folgenummer, Kopf-UPDATE und Mandanten-Prüfung.
  */
 class PostgresAuditLogTest {
@@ -114,7 +115,7 @@ class PostgresAuditLogTest {
     }
 
     @Test
-    fun `governance kommt aus der Spalte unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheitszeichen`() {
+    fun `der gebundene Wert fuer governance liest sich unveraendert zurueck, geschachtelt, mit Zeilenumbruch und Gleichheit`() {
         val governance = Governance(
             transition = "END",
             endReason = "a=b\nc=d",
@@ -128,6 +129,14 @@ class PostgresAuditLogTest {
 
         assertEquals(governance, AuditJson.readGovernance(stored))
         assertEquals(false, stored.contains('\n'), "der Zeilenumbruch im Wert steht maskiert in der Spalte")
+    }
+
+    @Test
+    fun `occurred_at traegt den Zeitpunkt in der Form des Hashes, auf Millisekunden abgeschnitten`() {
+        val at = Instant.parse("2026-12-03T10:00:00.123456789Z")
+        val stored = append(draft().copy(occurredAt = at)).parameters[11]
+
+        assertEquals("2026-12-03T10:00:00.123Z", stored)
     }
 
     @Test

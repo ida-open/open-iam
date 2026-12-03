@@ -70,11 +70,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eingeschlossen; `PostgresAuditLog` speichert sie so, dass jedes Feld unverändert zurückkommt (`SPEC-441` Nr. 7);
       Fall mit geschachteltem Wert, Zeilenumbruch und `=` im Wert.
 - [ ] `AssignmentGate` setzt `transition` nach `SPEC-314` Nr. 4 b), auch bei einer Abweisung; `GanzerWegTest`
-      unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`. `RoleAssignmentChanged.v1` trägt
-      `validFrom` (`SPEC-465` Nr. 4).
-- [ ] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3): kein
-      Schlüssel ohne Wert, `occurredAt` nach `SPEC-268`, Maskierung nach RFC 8785; Fall mit festem Testvektor, rot
-      unter Mutation.
+      unterscheidet Zuweisung und Entzug daran statt an `objectRef.version`; `AssignmentGateTest` hält `transition` und
+      `validFrom` unter `make test`. Der flache Body von `RoleAssignmentChanged.v1` trägt `validFrom` in der Form nach
+      `SPEC-268`; die Hüllform nach `SPEC-465` Nr. 1 und 2 (`payload`, `aggregateVersion`, `occurredAt`) liegt bei
+      [`slice-071`](../open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (§3 Benannt statt gebaut).
+- [ ] `ChainedAuditWriter.content` und die kanonische Form folgen `SPEC-123` Manipulationserkennung a) (1) bis (3) für
+      die Felder, die `AuditEventDraft` trägt: kein Schlüssel ohne Wert, auch verschachtelt, `occurredAt` nach
+      `SPEC-268`, Maskierung nach RFC 8785; Fall mit festem Testvektor, rot unter Mutation. Ein Ereignis der
+      Installation (`installationId` statt `tenantId`) und die übrigen Felder von `AuditEvent` sind nicht Gegenstand
+      (§3 Benannt statt gebaut, mit Träger).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -101,14 +105,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-model` (`AuditJson`, neu) | neu | JSON-Form von `governance` und `drift`: fehlender Wert fehlt samt Schlüssel, Zeitpunkt nach `SPEC-268`, Lesen aus der Spalte |
 | `blf-model` (`CanonicalJson`) | update | Maskierung nach RFC 8785 (`\b \t \n \f \r` statt `\u00xx`) |
 | `blf-security` (`ChainedAuditWriter`) | update | kanonischer Inhalt nach `SPEC-123` Manipulationserkennung a) (1) bis (3): kein `null`, `occurredAt` nach `SPEC-268` |
-| `blf-persistence-postgresql` (`PostgresAuditLog`, `build.gradle.kts`) | update | Spalten `governance` und `drift` als kanonisches JSON statt `Schlüssel=Wert`; Kante zu `blf-model` |
+| `blf-persistence-postgresql` (`PostgresAuditLog`, `build.gradle.kts`) | update | Spalten `governance` und `drift` als kanonisches JSON statt `Schlüssel=Wert`; `occurred_at` in der Form des Hashes (`SPEC-268`, Millisekunden); Kante zu `blf-model` |
 | `open-iam-access` (`AssignmentGate`) | update | `transition` (`CREATE`, `END` mit `endReason`), auch bei Abweisung; `validFrom` im Ereignis `RoleAssignmentChanged.v1` |
 | `open-iam-provisioning` (`OrderWriter`) | update | `Drift` statt Map |
 | `referenzanwendung` (`GanzerWegTest`, `ProzessTest`, `DurchstichTest`, `NeuberechnungTest`, `KetteMitDriftTest`, `messung/Pruefung.kt`; `Kette.kt` entfällt) | update | die Leser der Kette lesen die Spalten über `AuditJson`; `GanzerWegTest` unterscheidet Zuweisung und Entzug an `transition` |
-| Tests `CanonicalJsonTest`, `AuditJsonTest`, `SecurityTest`, `PostgresAuditLogTest`, `KontoEigentumTest` | update bzw. neu | feste Vektoren, Round-Trip, Maskierung |
+| Tests `CanonicalJsonTest`, `AuditJsonTest`, `SecurityTest`, `PostgresAuditLogTest`, `KontoEigentumTest` | update bzw. neu | feste Vektoren, Round-Trip, Maskierung, Auslassung auch verschachtelt, `occurred_at` |
+| `open-iam-access` (`AssignmentGateTest`, neu unter `src/test`) | neu | `transition` und `validFrom` von Zuweisen, Abweisen und Beenden unter `make test`, gegen Speicher im Arbeitsspeicher |
 
 **Gelesen wurden** (nicht geändert): `SPEC-463` Nr. 3 (`Jcs`, RFC 8785 für Paketdateien), `SPEC-255` Nr. 2,
-`SPEC-222` Nr. 4 und 5, `SPEC-481`, `PackageJson.kt`.
+`SPEC-222` Nr. 4 und 5, `SPEC-481`, `PackageJson.kt`, `SPEC-315` Nr. 3 und 4, `SPEC-465` Nr. 1 und 4. `Jcs` und
+`CanonicalJson` führen die Maskierung je für sich (§6).
 
 **Benannt statt gebaut:**
 
@@ -121,7 +127,17 @@ Aussagen-Berührung steht hier gar nicht.
   weist sie ab (`SPEC-463` Nr. 2).
 - Die Hüllform der Outbox-Nachricht nach `SPEC-465` Nr. 1 und 2 (`payload`, `aggregateVersion`, `occurredAt` nach
   `SPEC-268`) ist nicht Gegenstand; `AssignmentGate` schreibt `validFrom` in der Form nach `SPEC-268` in den flachen
-  Body, den es schon führt.
+  Body, den es schon führt, daneben `occurredAt` als `Instant.toString()`. Träger:
+  [`slice-071`](../open/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) (`EventWriter`).
+- Ein Ereignis der Installation (`installationId` statt `tenantId`, `SPEC-123` Manipulationserkennung a) (1)):
+  `AuditEventDraft` führt `tenantId` als Pflicht, die Kettenwurzel ist der Hash der Mandantenkennung. Träger:
+  [`slice-136`](../open/slice-136-audit-und-aussteller-ports.md) (Audit- und Aussteller-Ports).
+- Die übrigen Felder von `AuditEvent` nach `SPEC-123` (etwa `decisionId`, `evaluations`, `lifecycle`,
+  `chainMaintenance`): `AuditEventDraft` führt sie nicht; `slice-135` baut auf diesem Entwurf auf und trägt sie nicht.
+  Träger: Zeile `wave-003-persistenz` der Roadmap (Audit-Kette), Trigger: Start des Slice, der ein solches Feld
+  schreibt.
+- Lesart zu `SPEC-123` a) (3): `auditId` und die Kennungen in `governance` sind Zeichenketten aus `UUID.toString()`
+  (Kleinbuchstaben); eine sofort `ACTIVE` gesetzte Zuweisung bekommt ein Ereignis `CREATE`.
 
 ## 4. Trigger
 
@@ -155,6 +171,15 @@ dasteht.
 
 - `CanonicalJson` dient auch der Form nach `SPEC-255` Nr. 2; weicht die von RFC 8785 ab, braucht das Audit eine eigene
   kanonische Form — **Ausgang:** bei Closure.
+- Kein Fall liest `occurred_at`, `governance` oder `drift` aus einer Spalte von PostgreSQL unter `make test`
+  (Testumgebung, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); `PostgresAuditLogTest`
+  liest die gebundenen Parameter, `KetteMitDriftTest` unter `make durchstich` die Spalten. Auflösungs-Trigger: ein
+  Adapter-Test mit Testumgebung unter `make test` — **Ausgang:** bei Closure.
+- `Jcs` (Paketdateien) und `CanonicalJson` schreiben RFC 8785 getrennt, mit je eigener Maskierung; Auflösungs-Trigger:
+  ein dritter Nutzer oder eine Änderung der Maskierung in einem von beiden — **Ausgang:** bei Closure.
+- `DurchstichTest` und `NeuberechnungTest` rechnen die Kette aus `drift`, nicht aus `governance` nach; in ihren Ketten
+  steht kein Ereignis der Governance. Auflösungs-Trigger: das erste Ereignis der Governance in einer dieser Ketten —
+  **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 

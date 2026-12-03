@@ -7,6 +7,10 @@ import java.security.MessageDigest
  * Leerzeichen, Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
  * `\` und die Zeichen unter U+0020 maskiert, diese als `\b`, `\t`, `\n`, `\f`, `\r` oder `\u00xx`. Werte: `String`,
  * `Long`, `Int`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
+ *
+ * Grenzen gegenüber RFC 8785: Eine ganze Zahl über 2^53 schreibt [write] als exakte Ganzzahl, RFC 8785 gibt den
+ * Doppelwert aus; ein einzelnes Surrogat in einer Zeichenkette weist [write] nicht ab, [bytes] kodiert es als `?`
+ * (RFC 8785 verlangt wohlgeformten Text). Zahlen unter 2^53 und wohlgeformte Zeichenketten stimmen überein.
  */
 object CanonicalJson {
     fun write(value: Any?): String = StringBuilder().also { append(it, value) }.toString()
