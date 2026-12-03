@@ -5,7 +5,7 @@ keinen Produktcode im Diff; das Review (`docs/reviews/2026-12-03-slice-009.md`) 
 F-1 bis F-5 sind nachgeprüft (Abschnitt 3).
 
 **Stand:** `origin/main` bei `0335da1d`, Arbeitsbaum `../open-iam-ver009` (detached). Gelesen sind der Plan
-(`docs/plan/planning/in-progress/slice-009-missbrauchswege-identitaeten-und-quellen.md`), die zwölf Commits der
+(`docs/plan/planning/done/slice-009-missbrauchswege-identitaeten-und-quellen.md`), die zwölf Commits der
 Anfrage mit ihrem Diff, `SPEC-057`, `SPEC-224` bis `SPEC-228`, `SPEC-239`, `SPEC-348`, `SPEC-356`, `SPEC-361`,
 `SPEC-364`, `SPEC-365`, `SPEC-408`, die Zeilen `SEC-03`, `SEC-20`, `SEC-22`, `SEC-24`, `SEC-43`, `SEC-61`,
 `GOV-E2E-021`, [`LH-FA-06`](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k),
