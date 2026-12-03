@@ -137,10 +137,12 @@ steht in der KDoc.
 - **Wartezeit auf einen Statusdienst (F-1).** Die Abfragen laufen im Handshake und zählen zu `connect` und `request`;
   ein Ablauf davor ist `RETRYABLE` (nichts gesendet, Wiederholung nach `SPEC-166`), darüber hinaus wartet die Plattform
   je Abfrage 15 s und endet mit `TRANSPORT_NOT_SECURED`. Drei Fälle (Zeitgrenze `connect` unter, `request` unter, beide
-  über 30 s); die KDoc nennt es. Eine eigene Frist gibt es nicht.
+  über der Wartezeit der Plattform); der dritte läuft in eigenem Prozess mit `com.sun.security.ocsp.timeout`,
+  `.ocsp.readtimeout`, `.crl.timeout` und `.crl.readtimeout` von je 2 s und braucht wenige Sekunden statt 30 s. Die KDoc
+  nennt es. Eine eigene Frist gibt es nicht.
 - **Leerer Anker-Speicher (F-5).** `SPEC-267` Nr. 7 und `SPEC-141` Nr. 3 sagen zum Konstruktor nichts. Heutiges
   Verhalten: `REQUIRE` endet mit `InvalidAlgorithmParameterException`, `OFF` baut (Fall; KDoc nennt es als Grenze).
-  Nichts Geratenes gebaut; die Lücke geht an den Architect.
+  Nichts Geratenes gebaut; die JDK-Ausnahme ist zulässig (fail-closed beim Bauen), die Grenze steht in der KDoc.
 - **Anker der Plattform (A-3).** Der Prozessfall hat zwei Wurzeln im Anker-Speicher und verlangt je ein Blatt darunter.
 - **`isRevocationEnabled = true` (A-9).** Gleichwertige Mutation: Die JDK nimmt den Prüfer aus den `certPathCheckers`;
   kein Fall, die Grenze steht hier.
@@ -211,7 +213,8 @@ dasteht.
 - `OFF` am Konstruktor ist ohne Begründung, Audit und `tlsDeviations` setzbar; Träger ist die Zeile `wave-006-adapter`
   der [Roadmap](roadmap.md) — **Ausgang:** bei Closure.
 - Ein leerer Anker-Speicher und eine Plattform ohne Anker enden bei `REQUIRE` am Konstruktor mit der Ausnahme der
-  JDK; die Spezifikation legt den Ausgang nicht fest (Architect) — **Ausgang:** bei Closure.
+  JDK (fail-closed beim Bauen, zulässig); die Spezifikation legt keine Meldung fest. Trigger: ein Betreiber braucht eine
+  Konfigurationsmeldung statt der JDK-Ausnahme (dann eine Zeile in der Spezifikation) — **Ausgang:** weiter offen.
 
 ## 7. Closure-Notiz
 

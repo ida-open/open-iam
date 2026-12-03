@@ -173,9 +173,9 @@ class KeycloakTargetRevocationTest {
     fun `ein Statusdienst, der nach der Zeitgrenze des Verbindungsaufbaus antwortet, endet vorübergehend`() {
         intermediate.delay = Duration.ofSeconds(40)
         val started = System.nanoTime()
-        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(3), request = Duration.ofSeconds(100)))!!
+        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(1), request = Duration.ofSeconds(100)))!!
         assertEquals(ErrorClass.RETRYABLE, failure.errorClass)
-        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(15))
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(10))
         assertEquals(0, requests.get())
     }
 
@@ -183,19 +183,22 @@ class KeycloakTargetRevocationTest {
     fun `ein Statusdienst, der nach der Zeitgrenze des Aufrufs antwortet, endet vorübergehend`() {
         intermediate.delay = Duration.ofSeconds(40)
         val started = System.nanoTime()
-        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(3)))!!
+        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(1)))!!
         assertEquals(ErrorClass.RETRYABLE, failure.errorClass)
-        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(15))
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(10))
         assertEquals(0, requests.get())
     }
 
     @Test
     fun `ein Statusdienst, der länger braucht als die Plattform wartet, ist TRANSPORT_NOT_SECURED`() {
-        intermediate.delay = Duration.ofSeconds(40)
-        val failure = failureWith(pki.leaf(intermediate), null, TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(100)))!!
-        assertEquals(ErrorClass.PERMANENT, failure.errorClass)
-        assertEquals("TRANSPORT_NOT_SECURED", failure.reasonCode)
-        assertEquals(0, requests.get())
+        val started = System.nanoTime()
+        val output = run(
+            WaitProbe::class.java,
+            "-Dcom.sun.security.ocsp.timeout=2", "-Dcom.sun.security.ocsp.readtimeout=2",
+            "-Dcom.sun.security.crl.timeout=2", "-Dcom.sun.security.crl.readtimeout=2",
+        )
+        assertEquals("PERMANENT TRANSPORT_NOT_SECURED 0", output.trim().lines().last(), output)
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(60))
     }
 
     @Test
@@ -208,14 +211,57 @@ class KeycloakTargetRevocationTest {
 
     @Test
     fun `ohne Anker gelten alle der Plattform auch bei der Rückrufprüfung`() {
+        val output = run(PlatformProbe::class.java)
+        assertEquals(listOf("verbunden", "verbunden", "TRANSPORT_NOT_SECURED"), output.trim().lines().takeLast(3), output)
+    }
+
+    /** Startet [main] in eigenem Prozess mit den Optionen [options] und liefert seine Ausgabe. */
+    private fun run(main: Class<*>, vararg options: String): String {
         val probe = ProcessBuilder(
-            "${System.getProperty("java.home")}/bin/java", "-cp", System.getProperty("java.class.path"), PlatformProbe::class.java.name,
+            listOf("${System.getProperty("java.home")}/bin/java") + options + listOf("-cp", System.getProperty("java.class.path"), main.name),
         ).redirectErrorStream(true).start()
         val finished = probe.waitFor(120, TimeUnit.SECONDS)
         if (!finished) probe.destroyForcibly()
         val output = probe.inputStream.bufferedReader().use { it.readText() }
         assertTrue(finished, output)
-        assertEquals(listOf("verbunden", "verbunden", "TRANSPORT_NOT_SECURED"), output.trim().lines().takeLast(3), output)
+        return output
+    }
+
+    /**
+     * Eigener Prozess mit Wartezeiten der Plattform von 2 s je Statusabfrage (Optionen des Aufrufers): Ein Statusdienst
+     * antwortet nach 40 s, `connect` und `request` des Aufrufs betragen 100 s; meldet Fehlerklasse, `reasonCode` und die
+     * Zahl der Anfragen, die den Server erreichten.
+     */
+    object WaitProbe {
+        @JvmStatic
+        fun main(args: Array<String>) {
+            TestPki().use { pki ->
+                val issuer = pki.intermediate("Test-Zwischenstelle")
+                issuer.delay = Duration.ofSeconds(40)
+                val requests = AtomicInteger()
+                val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                    httpsConfigurator = HttpsConfigurator(serverTls(pki.leaf(issuer).keys(PASSWORD.toCharArray())))
+                    createContext("/") { exchange ->
+                        requests.incrementAndGet()
+                        exchange.requestBody.use { it.readAllBytes() }
+                        exchange.sendResponseHeaders(404, -1)
+                        exchange.close()
+                    }
+                    start()
+                }
+                try {
+                    val target = KeycloakTarget(
+                        { _ -> SecretValue.ClientCredentials("c", "s") },
+                        pki.anchors(),
+                        TargetTimeouts(connect = Duration.ofSeconds(100), request = Duration.ofSeconds(100)),
+                    )
+                    val failure = target.readState(ref(server), obj()).failure
+                    println("${failure?.errorClass} ${failure?.reasonCode} ${requests.get()}")
+                } finally {
+                    server.stop(0)
+                }
+            }
+        }
     }
 
     /**

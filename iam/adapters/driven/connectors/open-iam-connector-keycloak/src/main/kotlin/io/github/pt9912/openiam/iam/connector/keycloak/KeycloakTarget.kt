@@ -67,7 +67,9 @@ import javax.net.ssl.SSLParameters
  * nach SPEC-267 Nr. 11 b) bis f) trägt der Connector nicht (Träger: `wave-006-adapter`). Eine gestapelte OCSP-Antwort
  * wertet die Plattform, kein Fall hält es (Trigger: ein Ziel mit Stapling ist im Einsatz oder der erste Pflichtfall
  * dazu). Ein Anker-Speicher ohne Zertifikat und eine Plattform ohne Anker lassen den Konstruktor bei `REQUIRE` mit
- * `InvalidAlgorithmParameterException` enden, bei `OFF` baut er.
+ * `InvalidAlgorithmParameterException` enden (fail-closed beim Bauen), bei `OFF` baut er; die Spezifikation legt keine
+ * Meldung fest (Trigger: ein Betreiber braucht eine Konfigurationsmeldung statt der JDK-Ausnahme, dann eine Zeile in
+ * der Spezifikation).
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
