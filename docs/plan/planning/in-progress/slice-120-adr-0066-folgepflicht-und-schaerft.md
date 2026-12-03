@@ -52,18 +52,18 @@ Befunde: Nachverifikation `slice-037` I-3; Review `docs/reviews/2026-12-02-adr-p
       gegenüber [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
       [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) mit den Nummern oben und sagen, was bei Annahme vor
       oder nach den beiden zu tun ist.
-- [ ] `Schärft:` von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) stimmt mit den Stellen der
+- [x] `Schärft:` von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) stimmt mit den Stellen der
       Spezifikation überein, die die Entscheidungen Nr. 1 bis Nr. 7 festlegen (Maßstab: die Stelle sagt, was eine Nummer
       der ADR bestimmt; eine Stelle, die nur auf die Festlegung verweist, sie aufzählt oder aus ihr folgt, zählt
       nicht); ein Abgleich in der Closure-Notiz nennt je Stelle den Beleg.
 - [x] Der ADR-Index (`docs/plan/adr/README.md`) bleibt stimmig.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen, siehe §7.
 
 ## 3. Plan (vor Code)
 
@@ -128,22 +128,128 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
-- Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** bei Closure;
-  der Nachzug sagt dann, dass keine Qualifikation nötig ist.
-- Weitere Stellen der Spezifikation tragen das Ziel `successfactors` — **Ausgang:** entfallen: Die Gegenprobe in §3
-  nennt jede Fundstelle; aufgenommen sind die Stellen in `Schärft:`, alle übrigen
-  mit Grund nicht; der Rest-Slice entfällt.
-- Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** bei Closure; sie wird
-  nicht aufgenommen.
+- Die Entscheidung E1 fällt gegen die Abschwächungen, und die Folgepflicht entfällt — **Ausgang:** weiter offen. Die
+  Folgepflicht und `Schärft:` gelten erst mit der Annahme von
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`); Träger ist E1 der Inventur
+  (`docs/reviews/2026-12-03-nacharbeit-inventur.md`, Entscheidung des Menschen) und die Zeile `wave-006-adapter` der
+  Roadmap, deren Start die Annahme verlangt. Fällt E1 gegen die Abschwächungen, sagt der Nachzug, dass keine
+  Qualifikation nötig ist.
+- Weitere Stellen der Spezifikation tragen das Ziel `successfactors` — **Ausgang:** eingetreten, im Slice behoben:
+  Die Gegenprobe fehlte beim ersten Stand (Review F-1); `Schärft:` trägt jetzt sechs ergänzte Stellen, alle übrigen
+  Fundstellen führt §3 mit Grund. Ein Rest-Slice entfällt. Die Gegenprobe hat die Form der Suchbegriffe; eine Stelle
+  ohne sie liest die Closure in §7 gegen weitere Begriffe der ADR.
+- Der Abgleich von `Schärft:` findet eine Stelle, die die ADR nicht festlegt — **Ausgang:** eingetreten, im Slice
+  behandelt: Acht Stellen sind gelesen und nicht aufgenommen, bei `SPEC-137` Nr. 10 trägt
+  [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) a) einen Teil, je
+  mit Grund in §3; die Reaktion war der Plan, ein Carveout oder Folge-Slice entfällt. Weiter offen ist allein die
+  Lesart von `SPEC-359` Nr. 7 a) (Verifikation F-4 b) und von `SPEC-408` Nr. 5 a); Träger: Roadmap, Zeile
+  `wave-006-adapter`.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Belege.** [Review](../../../reviews/2026-12-03-slice-120.md) (`7bbfb464`; 0 HIGH, 1 MEDIUM, 5 LOW, 3 INFO) und
+[Verifikation](../../../reviews/2026-12-03-slice-120-verifikation.md) (`452ec676`; 0 HIGH, 0 MEDIUM, 2 LOW, 3 INFO),
+beide von w3-Subagenten in frischem Kontext: **gleiche Maschine, anderer Kontext** (Baseline-Regelwerk
+`modul-08-agentenrollen.md`). `make gates` fuhr die Closure im Arbeitsbaum außerhalb des Repos auf `63fdccaf`, grün
+(Exit 0, kein Docker außer a-check); es ist ein reiner Doku-Slice, die Durchstiche nach
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) entfallen. Geliefert in `1d04e9d3`,
+`52407e2e`, den Einarbeitungen `b568b639`, `2c295ba6`, `4379d1b2` und `63fdccaf`.
+
+**Vorbehalte.** (1) Kein Reviewer der eigenen Notiz: diese Closure und der Abgleich unten sind die Lesung des Planners.
+(2) Die Nacharbeiten nach der Verifikation (`4379d1b2`, `63fdccaf`: der `Supersedes`-Satz nach der strengeren Lesart,
+die Zahl in §6 gestrichen, `ARC-113` und `ARC-114` im Kopf, die Grenzfälle (a) und (b) in
+[ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) und §3) hat kein zweiter Leser gelesen; das Verfahren
+dafür steht nur für Spec-Commits (`implement-slice.md`, Schritt 21), und dieser Slice ändert keine Spec.
+(3) Die Gegenprobe der Fundstellen lasen Review und Verifikation mit denselben Suchbegriffen wie der Bauer.
+
+- **Was hat funktioniert:** Der Schnitt hielt: Der Diff berührt allein
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`) und den Plan;
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), der Index und `spec/` sind unberührt (Review, Prüffrage 1;
+  Verifikation §4). Die Qualifikationen stimmen mit dem Wortlaut der Nummern überein (Review, Prüffrage 2). Die
+  Zuordnung je Fundstelle (Gegenprobe in §3) ließ den Verifier mit eigener Suche keine Fundstelle ohne Zuordnung finden.
+- **Was ging anders als geplant:** (1) Review F-1 (MEDIUM): Die Gegenprobe fehlte, fünf Stellen standen weder im Feld
+  noch in §3; `SPEC-212` kam hinzu, vier sind mit Grund draußen. `Schärft:` wuchs damit in drei Runden um sechs Stellen
+  (`SPEC-450`, `SPEC-359`, `SPEC-125`, `SPEC-137`, `SPEC-451`, `SPEC-212`). (2) Der Rückführungs-Auslöser aus §4
+  („mehr als drei fehlende Stellen“) ist damit dem Wort nach überschritten. **Entscheid w3 (Architect):** Der Satz ist
+  eine Schnitt-Regel, keine Feld-Regel: Er führt zurück, wenn der Rest den Slice über den Schnitt trägt; jede Stelle
+  war eine Zeile in einer Datei, der Schnitt (eine ADR, ein Plan) blieb. Die Lesart ist nicht vom Operator bestätigt
+  und der Wortlaut von §4 bleibt stehen. (3) Review F-2 (die Gleichung zu `SPEC-137` Nr. 10 gilt nur zum Teil), F-4
+  (Platzhalter „Nr. n“, Maßstab fehlte), F-5 (Klammer), F-6 (Quelle der Qualifikation), F-8 (Nummer des Typs): behoben.
+  (4) Verifikation F-1: Die Einarbeitung von Review F-7 widersprach dem Index und `AGENTS.md` §3.5; die Folgepflicht
+  sagt jetzt „Folge-ADR mit `Supersedes`, die die Nummern aufführt“. F-2: eine falsche Zahl in §6 gestrichen. F-3:
+  `ARC-113` und `ARC-114` im Kopf. F-4 a): Die Grundlage der Qualifikation von
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 31 (Nr. 4 und Nr. 5) steht in der ADR.
+  (5) Review F-9 und Verifikation F-5 („bei Closure“ als Ausgang) setzt §6.
+- **Abgleich (DoD, zweite Zeile):** Maßstab: Die Stelle sagt, was eine Nummer von
+  [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) bestimmt; eine Stelle, die nur verweist, aufzählt
+  oder folgert, zählt nicht. Quelle der Belege: Review, Prüffrage 3; Verifikation §3; Plan §3 (Gegenprobe).
+
+  | Stelle | Nummer der ADR | Beleg |
+  |---|---|---|
+  | `SPEC-505` bis `SPEC-509` | Nr. 1 bis 7 (Titel: Zugang und Felder, Quell-Adapter, Connector, Testumgebung, Kreislauf) | Verifikation §3, erste Zeile |
+  | `SPEC-358`, `SPEC-225` Nr. 8, `SPEC-452` | Nr. 3 und 5 (Port der Quelle mit `defect`, Ausnahme des Lebenszyklus, Abbildung) | Verifikation §3, zweite Zeile |
+  | `SPEC-450` Nr. 1 bis 3 | Konsequenz: `writtenFields` (Typ Nr. 1, Bedeutung Nr. 3), `runDate` (Nr. 2) | Review, F-8 |
+  | `SPEC-359` Nr. 8 | Konsequenz: Quelle mit dem `runDate` des Laufs | Review und Verifikation |
+  | `SPEC-125` i) (4) | Nr. 5: Konten des Ziels hindern das Löschen nicht | Review und Verifikation |
+  | `SPEC-137` Nr. 10, Zeile SuccessFactors | Nr. 4 (allein ändern); „zuordnen“ trägt [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) a), nicht die ADR | §3, zweite Runde; Review F-2 |
+  | `SPEC-451` Nr. 4 | Nr. 5: Ausnahmen hängen am `targetType` des Paars | Review und Verifikation |
+  | `SPEC-212`, Zeile SuccessFactors | Nr. 2 und Konsequenz: Bindung des OAuth-Clients, Ansichtsrecht | §3, dritte Runde |
+  | `ARC-113`, `ARC-114` | Nr. 1 und Nr. 5 (Quell-Adapter, Connector) | Review; die Sicht nennt keine ADR |
+
+  Nicht aufgenommen, je mit Grund in §3 und gegen den Text gelesen (Verifikation §3): `SPEC-231`, `SPEC-138`,
+  `SPEC-453`, `SPEC-121`, `SPEC-365`, `SPEC-363`, `SPEC-239`, `SPEC-359` Nr. 7 a). **Lesung des Planners über weitere
+  Begriffe der ADR** (`fieldKeys`, `runDate`, `writtenFields`, `SourceRequest`, `hiringNotCompleted`, `targetType`,
+  `isPrimary`, `upsert`, `Kreislauf` in `spec/specification.md`): zusätzliche Treffer sind `SPEC-120` (Fehlercode, nennt
+  `targetType` allgemein), `SPEC-255` und `SPEC-440` (`targetTypeId`, anderer Gegenstand), `SPEC-501` (der Port der
+  LDAP-Verweise), `SPEC-500` (Vertragsfall, in §3 genannt) und `SPEC-408` Nr. 5 a). Die letzte steht in keiner Liste
+  des Plans: „bei `MAPPING` auch der Kreislauf nach `SPEC-509`; `APPROVE` prüft ihn erneut“ ist ein Verweis auf
+  `SPEC-509` (Nr. 6) mit eigener Stelle in der Prüfreihenfolge. Nach dem Maßstab zählt sie nicht; entschieden ist das
+  nicht, der Architect entscheidet es bei der Annahme (Träger siehe Folge-Slices).
+- **Annahme von [ADR-0066](../../adr/0066-sap-successfactors-quelle-und-ziel.md) (`Proposed`):** Keine DoD-Zeile hängt
+  an ihr (Verifikation, §1; hier nachgelesen: Zeile 1 verlangt den Text der Folgepflicht, Zeile 2 die Übereinstimmung
+  des `Proposed`-Textes mit der Spezifikation). Bis zur Annahme **steht voraus**: die Folgepflicht selbst (die
+  Qualifikation von [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1 und 31 und
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md) Nr. 2, 4, 8), die Verbindlichkeit von `Schärft:` für eine
+  Suche aus der Spezifikation heraus und das Urteil von E1 über die Abschwächungen. Bis dahin ändert eine Nacharbeit
+  den Wortlaut; danach gilt allein die Folge-ADR.
+- **Steering-Loop-Eintrag:** **Gezählt, nicht verkörpert:** Es entsteht keine Regel und kein Sensor, deshalb steht kein
+  Feld `liegt in`. (a) `BEO-ALL/abgleich-ohne-vollstaendigkeit`: ein Abgleich, dessen Suchform die Begriffe der
+  Fundstelle sind, lässt eine Stelle aus, die nur andere Begriffe der ADR trägt (Review F-1; `SPEC-408` Nr. 5 a));
+  mit diesem Slice zwei Belege, unter der Schwelle. (b) Klassen, die schon verkörpert sind, traten trotzdem auf:
+  `kopf-des-plans-hinter-diff-und-dod` (Review F-3, Verifikation F-3; der Kopf wurde nach den Runden des Feldes
+  nicht neu gegen den Diff gelesen), `bestandszahl-ohne-pruefung` (Verifikation F-2), `korrektur-erzeugt-neue-luecke`
+  (Verifikation F-1 und F-2: die Einarbeitung schuf den nächsten Befund). Dass sie auftraten, obwohl die Regel im
+  Kontext des Laufs stand, ist die Aussage; ob die Regeln zu schärfen sind, entscheidet diese Notiz nicht. (c) Der
+  Rückführungs-Auslöser „mehr als drei fehlende Stellen“ zählte etwas, das zwei Lesarten trägt (Felder oder Umfang des
+  Schnitts); keine Klasse des Registers trifft das, es ist ein Einzelfall. (d) **Benannte Spec-Lücke:** Weder der
+  ADR-Index noch die Vorlage noch `modul-04-adrs.md` sagen, ob ein `Supersedes` einzelne Nummern einer ADR ablöst;
+  Träger: Beleg in `BEO-ALL/folgepflicht-einer-adr-ohne-traeger`, entschieden bei der Annahme der Paket-ADRs.
+  Der Index bleibt unverändert.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-120.md`, kein Zähler gesetzt:
+  - `BEO-ALL/abgleich-ohne-vollstaendigkeit` (Review F-1; `SPEC-408` Nr. 5 a)): zwei Dateien, offen
+  - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Review F-3, Verifikation F-3)
+  - `BEO-ALL/bestandszahl-ohne-pruefung` (Verifikation F-2)
+  - `BEO-ALL/korrektur-erzeugt-neue-luecke` (Verifikation F-1, F-2)
+  - `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` (die Folgepflicht der ADR selbst, die offene Frage zu `Supersedes`)
+  - Keine Klasse trifft: `dod-sagt-ungebautes-zu` (kein „Benannt statt gebaut“ im Plan, keine Zeile sagt Ungebautes zu;
+    Verifikation, §1), Review F-5 (Klammer), F-6, F-8 und Verifikation F-4 (Einzelfälle, INFO oder behoben).
+  - **Schwelle 3:** Die vier schon verkörperten Klassen liegen über der Schwelle und stehen auf `verkörpert`; kein
+    Lese-Schritt fällig. `abgleich-ohne-vollstaendigkeit` hat zwei Dateien: kein Eintrag erreicht sie
+    unverkörpert.
+- **Folge-Slices:** Keiner neu. Träger der offenen Punkte ist die Roadmap, Zeile `wave-006-adapter` (zusammen mit
+  `slice-103` F-13), Trigger: die Annahme der ersten der drei ADRs: (1) die Folgepflicht gegenüber
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
+  [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), (2) die Lesart von `SPEC-408` Nr. 5 a). Eine Umplanung
+  im Drift-Log nennt das. Nicht in diesem Slice und schon getragen: Die Zahl „Drei Stellen“ gegen vier Typen in der
+  Konsequenz der ADR und `SPEC-359` Nr. 7 a) trägt `slice-103` F-13 in derselben Zeile.
+- **Carveouts:** keine.
+- **Validation:** n/a, der Slice ändert Text einer `Proposed`-ADR und den Plan; ein End-Nutzer-Wert entsteht nicht.
+- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner genannt, die Träger sind
+  Zeilen der Roadmap und `slice-103`, die als Datei in `in-progress/` liegt. Register: Die Kennungen oben liegen als
+  Verzeichnis im Register, und jedes trägt ein nicht leeres `evidence/`.
+- **Risiken aus §6:** alle mit Ausgang: eines weiter offen mit Träger (E1, Roadmap-Zeile `wave-006-adapter`), zwei
+  eingetreten und im Slice behandelt, die Lesart zweier Stellen weiter offen mit Träger.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
