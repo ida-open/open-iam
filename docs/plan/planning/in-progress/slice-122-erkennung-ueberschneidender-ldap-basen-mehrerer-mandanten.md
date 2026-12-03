@@ -31,16 +31,32 @@ Anwenderdoku `docs/user/ziele-und-quellen.md` (Verweise entfernen)
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Das System erkennt, wenn die Basen der Verweisfunktionen zweier Bindungen verschiedener Mandanten dasselbe
-Verzeichnis überschneiden, und meldet es, bevor ein Principal des einen Mandanten `memberUid`-Verweise des anderen
-entfernen kann. Das ist die Minderung der Grenze „gemeinsame LDAP-Gruppe zweier Mandanten“ (`THR-060`), die
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) heute **akzeptiert**, mit dem Trigger „ein
-Betreiber nutzt ein Verzeichnis für mehrere Mandanten, oder die Erkennung überschneidender Festlegungen wird billig“.
+Verzeichnis überschneiden, und weist den Betreiber bei der Übergabe darauf hin (Logeintrag `WARN`). Es verhindert
+nichts: `remove` und `find` bleiben unberührt. Das ist eine Minderung der Grenze „gemeinsame LDAP-Gruppe zweier Mandanten“
+(`THR-060`), die [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) heute **akzeptiert**, mit dem
+Trigger „ein Betreiber nutzt ein Verzeichnis für mehrere Mandanten, oder die Erkennung überschneidender Festlegungen
+wird billig“: Ausgang offen → gemindert, getragen von slice-132.
+
+**Lesarten des Lastenhefts** (Entscheidung des Architects, Review F-1 bis F-3):
+
+- [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h), letzter Satz: nach dem
+  Wortlaut. Das Lastenheft sagt, dass ein berechtigter Principal auch Verweise anderer Mandanten findet und entfernt;
+  das Entfernen wird wegen einer Überschneidung nicht abgewiesen. Eine Abweisung mit Bestätigung (erste Fassung der
+  Spezifikation) gilt nicht; das Lastenheft sticht.
+- [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b) und c), „keine
+  mandantenübergreifende Auswertung“: Der Vergleich läuft über Betreiberdaten der Installation (die Bindungen,
+  Ausnahme nach a)), nicht über Daten eines Mandanten, und wird keinem Principal ausgegeben. Das ist eine Lesart der
+  Spezifikation (`SPEC-501` Nr. 10 a)); der Operator ist gefragt und bestätigt oder verwirft sie.
+- [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): Der Hinweis erreicht keinen Principal
+  (kein Code, keine Antwort, kein Audit eines Mandanten); damit entsteht kein Existenz-Bit über einen anderen Mandanten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Eine Verschärfung des Lastenhefts — Entscheidung des Operators:
   [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
   bleibt, wie es ist; die Grenze ist eine Grenze der Lösung, keine Zusage.
+- Das Verhindern des Entfernens über die Grenze eines Mandanten (Abweisung, Bestätigung, Fehlerkennung): Das
+  Lastenheft führt das Entfernen in h) als Verhalten; ein Verhindern bräuchte einen Change Request.
 - Eine Änderung einer `Accepted`-ADR — [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) steht auf
   `Proposed`; ihre Annahme ist nicht Gegenstand dieses Slice, und ein eingetretener Trigger nach Annahme führt zur
   Folge-ADR mit `Supersedes` (`AGENTS.md` §3.5).
@@ -49,15 +65,15 @@ Betreiber nutzt ein Verzeichnis für mehrere Mandanten, oder die Erkennung über
 
 ## 2. Definition of Done
 
-- [ ] Die Festlegung der Erkennung (was als Überschneidung zweier Basen gilt, wie der Connector es beantwortet, welche
-      Meldung entsteht) steht in der Spezifikation; Rolle Architect.
-- [ ] Die Spezifikation legt fest, dass die Übernahme eine Überschneidung erkennt und `remove` mit einer eindeutigen
-      Fehlerkennung (`REFERENCE_SCOPE_OVERLAP`) abweist, bis der Betreiber sie ausdrücklich bestätigt. Den Code gibt es
+- [ ] Die Festlegung der Erkennung (was als Überschneidung zweier Basen gilt, welche Meldung entsteht) steht in der
+      Spezifikation; Rolle Architect.
+- [ ] Die Spezifikation legt fest, dass die Übernahme eine Überschneidung erkennt und als `WARN` je betroffener
+      Bindung meldet; `remove` und `find` bleiben unberührt, keine Fehlerkennung. Den Code gibt es
       nicht: Der LDAP-Connector und die Bindung der Verweisfunktionen sind noch nicht gebaut (Bau: `wave-006-adapter`);
       Träger des Codes: [slice-132](../open/slice-132-code-der-erkennung-ueberschneidender-ldap-basen.md).
-- [ ] Pflichtfälle der Spezifikation: Überschneidung erkannt (`LDAP-E2E-021`), getrennte Basen unberührt
-      (`LDAP-E2E-022`), Bestätigung des Betreibers (`LDAP-E2E-023`), je mit herstellbarem Aufbau; sie laufen mit dem
-      Code (`slice-132`).
+- [ ] Pflichtfälle der Spezifikation: Überschneidung erkannt (`LDAP-E2E-021`), getrennte Basen und Alias-Grenze
+      (`LDAP-E2E-022`), Randformen der Erkennung (`LDAP-E2E-023`), je mit herstellbarem Aufbau ohne zweite Testinstanz;
+      sie laufen mit dem Code (`slice-132`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -70,9 +86,10 @@ Betreiber nutzt ein Verzeichnis für mehrere Mandanten, oder die Erkennung über
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-501` Nr. 4, 9, 10; `SPEC-357` Nr. 2, 5; `SPEC-129`; `SPEC-368`; `SPEC-113`; `SEC-83`) | update | Festlegung der Erkennung; Zeile `THR-060` nennt die Minderung |
-| `spec/specification.md` (`SPEC-152`: `LDAP-E2E-021` bis `LDAP-E2E-023`; Historie) | update | drei Pflichtfälle der DoD, herstellbarer Aufbau |
-| `docs/user/ziele-und-quellen.md` | update | Absatz zu Überschneidungen, Bestätigung, Fehlerbild |
+| `spec/specification.md` (`SPEC-501` Nr. 9, 10; `SPEC-357` Nr. 2, 5; `SPEC-113`) | update | Festlegung des Hinweises; die Vertragsfälle rücken von Nr. 10 auf Nr. 11 (Verweise darauf bestanden nicht); Zeile `THR-060` nennt die Minderung; `SPEC-129`, `SPEC-368` und `SEC-83` tragen nichts dazu, weil keine Fehlerkennung entsteht |
+| `spec/specification.md` (`SPEC-152`: `LDAP-E2E-021` bis `LDAP-E2E-023`; Historie) | update | drei Pflichtfälle der DoD, herstellbarer Aufbau, Randformen je mit Fall |
+| `docs/user/ziele-und-quellen.md` | update | Absatz zu Überschneidungen: Hinweis, keine Abweisung |
+| [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) | unberührt | Ihr Satz „Überschneidungen erkennt das System nicht“ gilt für das Verhindern, das bleibt akzeptiert; der Hinweis ist die Minderung nach Modul 4 (offen → gemindert durch slice-132). Ob der Vertrag des Vergleichs über Mandanten eine Folge-ADR braucht, entscheidet der ADR-Vorschlag von slice-132 |
 | `docs/plan/planning/in-progress/roadmap.md` (`wave-006-adapter`, Drift-Log) | update | Träger der Fälle und des Codes |
 | `docs/plan/planning/open/slice-132-….md` | neu | Träger des Codes und der ADR zum Vertrag des Vergleichs über Mandanten |
 | `docs/reviews/<datum>-slice-122-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
@@ -98,8 +115,9 @@ Festlegungen wird billig) **oder** der Operator entscheidet den Beginn.
 
 **Rückführungen — vorab benennen:**
 
-- `in-progress` → `next` (zu groß): Die Erkennung braucht einen Vergleich der Bindungen über Mandanten, den kein
-  Port heute trägt — dann ein eigener Slice für den Port.
+- `in-progress` → `next` (zu groß): Der Vergleich der Bindungen über Mandanten braucht einen Port, den keine
+  Spezifikation heute festlegt — den Port und den Code trägt
+  [slice-132](../open/slice-132-code-der-erkennung-ueberschneidender-ldap-basen.md); ein weiterer Slice entsteht nicht.
 - `in-progress` → `open` (blockiert): [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) wird
   abgelöst, bevor der Slice endet.
 
@@ -109,8 +127,11 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
-- Die Erkennung meldet Überschneidungen, die der Betreiber bewusst will (gemeinsame Gruppe) — **Ausgang:** bei
-  Closure; die ausdrückliche Bestätigung der DoD ist der Weg.
+- Der Hinweis meldet Überschneidungen, die der Betreiber bewusst will (gemeinsame Gruppe), bei jeder neuen
+  Überschneidung wieder — **Ausgang:** bei Closure; er verhindert nichts, eine Abweisung wäre ein Change Request.
+- Die Lesart zu [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b) und c)
+  (Vergleich über Betreiberdaten) ist nicht vom Operator bestätigt — **Ausgang:** weiter offen bis zu seiner Antwort;
+  verwirft er sie, entfällt der Vergleich über Mandanten, und `SPEC-501` Nr. 10 geht auf die Grenze zurück.
 - Die DoD-Zeile zum Code verlangte, was nicht baubar ist (kein Code des LDAP-Ziels): auf die Spezifikation
   eingeschränkt, Träger [slice-132](../open/slice-132-code-der-erkennung-ueberschneidender-ldap-basen.md) — **Ausgang:**
   bei Closure.

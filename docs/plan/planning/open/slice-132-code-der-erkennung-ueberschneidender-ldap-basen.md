@@ -27,8 +27,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Der Code trägt, was `SPEC-501` Nr. 10 festlegt: Die Übernahme einer Zielbindung erkennt die Überschneidung der
-Basen mit denen eines anderen Mandanten und meldet sie, und `remove` weist mit `REFERENCE_SCOPE_OVERLAP` ab, bis der
-Betreiber sie bestätigt hat. Die Pflichtfälle `LDAP-E2E-021` bis `LDAP-E2E-023` laufen mit dem LDAP-Connector.
+Basen mit denen eines anderen Mandanten und meldet sie dem Betreiber als `WARN`; `remove` und `find` bleiben
+unberührt. Die Pflichtfälle `LDAP-E2E-021` bis `LDAP-E2E-023` laufen mit dem LDAP-Connector.
 
 **Voraussetzung vor dem Code:** Der Vergleich zweier Basen ist `TargetReferences.within` (IAM-Modul `open-iam-api`),
 die übernommenen Stände aller Mandanten führt `blf-security`, das keinen Distinguished Name zerlegt und den IAM-Port
@@ -39,8 +39,8 @@ den Vergleich über Mandanten trägt, hat Architektur-Wirkung und braucht eine A
 
 - Eine Änderung des Lastenhefts — Entscheidung des Operators; die Lesarten zu
   [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
-  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) stehen in der Closure-Notiz von
-  `slice-122`.
+  [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) stehen in §1 von `slice-122`.
+- Ein Verhindern des Entfernens (Abweisung, Bestätigung, Fehlerkennung) — das Lastenheft führt es in h) als Verhalten.
 - Eine Änderung einer `Accepted`-ADR — [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) steht auf
   `Proposed` (`AGENTS.md` §3.5).
 - Die Sicht (`spec/architecture.md`) — sie folgt der ADR zum Vertrag, nicht umgekehrt.
@@ -48,8 +48,8 @@ den Vergleich über Mandanten trägt, hat Architektur-Wirkung und braucht eine A
 ## 2. Definition of Done
 
 - [ ] ADR zum Vertrag des Vergleichs über Mandanten liegt vor (Entscheidung des Operators über die Annahme).
-- [ ] Der Code erkennt die Überschneidung bei der Übernahme, meldet sie nach `SPEC-501` Nr. 10 b) und weist `remove` mit
-      `REFERENCE_SCOPE_OVERLAP` ab, bis der Betreiber bestätigt hat.
+- [ ] Der Code erkennt die Überschneidung bei der Übernahme und meldet sie nach `SPEC-501` Nr. 10 c); `remove` und
+      `find` hängen nicht davon ab, und der Hinweis erreicht keinen Principal.
 - [ ] `LDAP-E2E-021` bis `LDAP-E2E-023` laufen grün gegen die Testinstanz; Mutationen benannt und rot gesehen.
 - [ ] `make gates` grün; die drei Durchstiche nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
@@ -61,7 +61,7 @@ den Vergleich über Mandanten trägt, hat Architektur-Wirkung und braucht eine A
 |---|---|---|
 | Vertrag des Vergleichs in `blf-api` und seine Umsetzung | neu | nach der ADR |
 | Übernahme der Bindungen in `blf-security` | update | Vergleich und Meldung |
-| `open-iam-connector-ldap`, `remove` in `open-iam-provisioning` | update | Abweisung |
+| `open-iam-connector-ldap` | update | Beantwortung von `within` für den Vergleich; `remove` bleibt unberührt |
 
 ## 4. Trigger
 
