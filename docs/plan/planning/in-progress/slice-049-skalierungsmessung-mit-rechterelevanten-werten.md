@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-203` · `SPEC-386` · `SPEC-188` · `SPEC-190` · `SPEC-463`
 
-**Verantwortlich:** w3 (Zweig slice-049)
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
@@ -123,6 +123,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Rechtezähler (`SPEC-386` Nr. 6) ist gebaut und liegt auf `main`.
+
+**Stand 2026-12-03:** Der Rechtezähler ist auf `main` nicht gebaut (`ObjectComponent` und `RecalculationRunner`
+nennen ihn als Grenze; weder in `blf/` noch in `iam/` noch in der Messung gibt es Code dafür). Der Slice ging
+nach dem Anspruch zurück nach `open/` (blockiert); der Bau des Rechtezählers hat noch keinen Träger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
