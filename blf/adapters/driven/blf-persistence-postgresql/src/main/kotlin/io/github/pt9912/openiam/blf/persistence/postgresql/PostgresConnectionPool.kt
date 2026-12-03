@@ -18,9 +18,9 @@ import java.util.concurrent.TimeUnit
  * meldet.
  *
  * Grenze: Die Wartegrenze deckt das Warten auf einen freien Platz. Die Prüfung vor dem Verleihen hat höchstens
- * [CHECK_TIMEOUT_SECONDS] Sekunden, das Öffnen einer Ersatzverbindung die Frist der Quelle [open]; beides läuft nach dem
- * Warten und zählt nicht in die Wartegrenze. Eine geliehene Verbindung, die niemand zurückgibt, bleibt verliehen; der
- * Vorrat beendet sie nicht.
+ * [CHECK_TIMEOUT_SECONDS] Sekunden, das Öffnen einer Ersatzverbindung die Frist der Quelle [open]; beides läuft nach
+ * dem Warten und zählt nicht in die Wartegrenze. Eine geliehene Verbindung, die niemand zurückgibt, bleibt verliehen;
+ * der Vorrat beendet sie nicht.
  */
 class PostgresConnectionPool(
     private val open: () -> Connection,
@@ -63,7 +63,11 @@ class PostgresConnectionPool(
             free.poll(wait, TimeUnit.NANOSECONDS)
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw SQLException("unterbrochen beim Warten auf eine freie Verbindung", CONNECTION_DOES_NOT_EXIST, interrupted)
+            throw SQLException(
+                "unterbrochen beim Warten auf eine freie Verbindung",
+                CONNECTION_DOES_NOT_EXIST,
+                interrupted,
+            )
         }
         return slot ?: throw SQLTimeoutException("keine freie Verbindung innerhalb von PERSISTENCE_CONNECTION_WAIT")
     }
@@ -78,7 +82,8 @@ class PostgresConnectionPool(
 
     private fun usable(slot: Slot): Held {
         val held = slot.held
-        if (held != null && !held.failed && nanoTime() - held.openedAt <= maxLifetime && valid(held.connection)) return held
+        if (held != null && !held.failed && nanoTime() - held.openedAt <= maxLifetime && valid(held.connection))
+            return held
         discard(slot)
         return fresh().also { slot.held = it }
     }
@@ -133,7 +138,8 @@ class PostgresConnectionPool(
                     method.invoke(held.connection, *(args ?: emptyArray()))
                 } catch (failure: InvocationTargetException) {
                     val cause = failure.targetException
-                    if (cause is SQLException && cause.sqlState?.startsWith(CONNECTION_EXCEPTION_CLASS) == true) held.failed = true
+                    if (cause is SQLException && cause.sqlState?.startsWith(CONNECTION_EXCEPTION_CLASS) == true)
+                        held.failed = true
                     throw cause
                 }
             }

@@ -14,7 +14,9 @@ data class PersistenceSettings(
 ) {
     init {
         require(connections >= 1) { "INSTALLATION_CONFIGURATION_INVALID: PERSISTENCE_CONNECTIONS ist mindestens 1" }
-        require(connectionWait.isPositive) { "INSTALLATION_CONFIGURATION_INVALID: PERSISTENCE_CONNECTION_WAIT ist mehr als 0" }
+        require(connectionWait.isPositive) {
+            "INSTALLATION_CONFIGURATION_INVALID: PERSISTENCE_CONNECTION_WAIT ist mehr als 0"
+        }
         require(connectionMaxLifetime.isPositive) {
             "INSTALLATION_CONFIGURATION_INVALID: PERSISTENCE_CONNECTION_MAX_LIFETIME ist mehr als 0"
         }

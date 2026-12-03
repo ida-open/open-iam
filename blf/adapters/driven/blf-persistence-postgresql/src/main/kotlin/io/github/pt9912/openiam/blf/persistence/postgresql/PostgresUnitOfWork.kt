@@ -9,11 +9,12 @@ import java.sql.Connection
 import java.sql.SQLException
 
 /**
- * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem [PostgresConnectionPool]
- * oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)), `READ COMMITTED`, Commit erst nach Rückkehr von `work`. Die
- * Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa weil keine Verbindung frei
- * wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung sind `CONFLICT`, ein
- * Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
+ * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
+ * [PostgresConnectionPool] oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)), `READ COMMITTED`, Commit erst nach
+ * Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
+ * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
+ * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
+ * Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
  */
 class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork {
     private val active = ThreadLocal<JdbcTransaction?>()
@@ -94,8 +95,8 @@ internal class JdbcTransaction(override val scope: TransactionScope, private val
     var closed = false
 
     /**
-     * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant ein Fehler; im Geltungsraum der
-     * Installation nimmt sie jeden an (SPEC-441 Nr. 2 g)).
+     * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant ein Fehler; im Geltungsraum
+     * der Installation nimmt sie jeden an (SPEC-441 Nr. 2 g)).
      */
     fun connectionFor(tenantId: TenantId?): Connection {
         check(!closed) { "die Transaktion ist beendet" }

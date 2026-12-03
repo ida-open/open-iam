@@ -22,7 +22,9 @@ import java.util.UUID
  */
 class PostgresRecalculationStore : RecalculationStore {
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? =
-        tx.jdbc(tenantId).prepareStatement("SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND job_id = ?${lock(forUpdate)}").use {
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND job_id = ?${lock(forUpdate)}",
+        ).use {
             it.setString(1, tenantId.value)
             it.setObject(2, jobId)
             it.executeQuery().use { rows -> if (rows.next()) job(tenantId, rows) else null }
@@ -52,10 +54,11 @@ class PostgresRecalculationStore : RecalculationStore {
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
         require(job.tenantId == tenantId) { "Auftrag eines anderen Mandanten" }
         tx.jdbc(tenantId).prepareStatement(
-            "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, rule_package_version, " +
-                "cause_id, cause_version, causes, status, attempts, next_run_at, lease_version, lease_until) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version) DO NOTHING",
+            "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
+                "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, " +
+                "lease_version, lease_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version) " +
+                "DO NOTHING",
         ).use {
             it.setString(1, tenantId.value)
             it.setObject(2, job.jobId)
@@ -75,10 +78,15 @@ class PostgresRecalculationStore : RecalculationStore {
         }
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean =
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        job: RecalculationJob,
+        expectedLeaseVersion: Long,
+    ): Boolean =
         tx.jdbc(tenantId).prepareStatement(
-            "UPDATE blf_recalculation_job SET status = ?, attempts = ?, next_run_at = ?, lease_version = ?, lease_until = ? " +
-                "WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
+            "UPDATE blf_recalculation_job SET status = ?, attempts = ?, next_run_at = ?, lease_version = ?, " +
+                "lease_until = ? WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
         ).use {
             it.setString(1, job.status.name)
             it.setInt(2, job.attempts)
@@ -94,7 +102,8 @@ class PostgresRecalculationStore : RecalculationStore {
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> =
         tx.jdbc(tenantId).prepareStatement(
             "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND ((status = 'PENDING' AND next_run_at <= ?) " +
-                "OR (status = 'IN_PROGRESS' AND lease_until <= ?)) ORDER BY next_run_at, job_id LIMIT ? FOR UPDATE SKIP LOCKED",
+                "OR (status = 'IN_PROGRESS' AND lease_until <= ?)) ORDER BY next_run_at, job_id LIMIT ? FOR UPDATE " +
+                "SKIP LOCKED",
         ).use {
             it.setString(1, tenantId.value)
             it.setTimestamp(2, Timestamp.from(now))
@@ -128,6 +137,7 @@ class PostgresRecalculationStore : RecalculationStore {
     private fun lock(forUpdate: Boolean) = if (forUpdate) " FOR UPDATE" else ""
 
     private fun timestamp(statement: PreparedStatement, index: Int, value: Instant?) {
-        if (value == null) statement.setNull(index, Types.TIMESTAMP_WITH_TIMEZONE) else statement.setTimestamp(index, Timestamp.from(value))
+        if (value == null) statement.setNull(index, Types.TIMESTAMP_WITH_TIMEZONE)
+        else statement.setTimestamp(index, Timestamp.from(value))
     }
 }
