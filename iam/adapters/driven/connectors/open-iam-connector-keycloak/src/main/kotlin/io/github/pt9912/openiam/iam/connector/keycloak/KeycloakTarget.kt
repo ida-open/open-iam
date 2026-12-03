@@ -46,7 +46,7 @@ import javax.net.ssl.SSLParameters
  * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette, Rückrufstatus und Servernamen prüft der
  * Trust-Manager `PKIX`, den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen
  * nach RFC 6125 über die Kennung `HTTPS` (SPEC-267 Nr. 7). Den Rückrufstatus jedes Zertifikats im Pfad ermittelt der
- * `PKIXRevocationChecker` der Plattform (gestapelte OCSP-Antwort, sonst OCSP, sonst Sperrliste); ist er nicht
+ * `PKIXRevocationChecker` der Plattform (gestapelte OCSP-Antwort, dann OCSP, dann Sperrliste); ist er nicht
  * ermittelbar, gilt die Gegenstelle als nicht abgesichert. [revocation] ist `REQUIRE` (SPEC-293); mit `OFF` entfällt allein
  * der Rückruf. Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
@@ -58,8 +58,8 @@ import javax.net.ssl.SSLParameters
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 6) stellt er nicht ein. Ein
- * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf. Die Zeit, die ein
- * Statusdienst zum Antworten braucht, begrenzen die Eigenschaften der Plattform, nicht [timeouts].
+ * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf. [timeouts]
+ * gilt nicht für die Abfrage der Statusdienste.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
