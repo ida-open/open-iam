@@ -13,8 +13,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute).
 
-**Berührte Spec-Stellen:** `SPEC-236`, `SPEC-241`, `SPEC-386`, `SPEC-446`, `SPEC-484`, `SPEC-252`, `SPEC-242`,
-`SPEC-057`, `SPEC-113`.
+**Berührte Spec-Stellen:** `SPEC-236`, `SPEC-241`, `SPEC-386`, `SPEC-441`, `SPEC-446`, `SPEC-484`, `SPEC-252`,
+`SPEC-242`, `SPEC-057`, `SPEC-113`; als Zuordnung nachgezogen `SPEC-053`, `SPEC-250`, `SPEC-280`.
 
 **Verantwortlich:** open-iam-w1 (Agent), Zweig slice-029.
 
@@ -31,9 +31,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Betreiber kann den Zeitpunkt erkennen, ab dem er den alten Tresorschlüssel vernichten darf, und der
-Wechsel
-kommt auch unter Dauerlast zustande.
+**Ziel:** Der Betreiber kann den Zeitpunkt erkennen, ab dem er den alten Tresorschlüssel vernichten darf, auch nach
+mehreren Wechseln der Zeile, und der Wechsel der Zeile kommt unter überlappenden Schreibern zustande, solange die
+Transaktionen enden, die die Zeile halten.
 
 Befunde aus `2026-11-30-slice-013-nachschau-3.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`):
 - NS3-M-1: `SPEC-241` Nr. 3 erlaubt die Vernichtung erst nach Läufen ab dem Wechsel der erfassten Zeile, und den
@@ -45,6 +45,13 @@ Befunde aus `2026-11-30-slice-013-nachschau-3.md` (Archiv `docs/plan/planning/do
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Befunde NS2-M-1 bis M-3 — Gegenstand von `slice-028`.
+- Ein Wechsel der Zeile binnen einer Frist, wenn eine Transaktion sie unbegrenzt hält: keine Frist, ein Eingriff in die
+  Transaktion verletzte ihre Isolation; Grenze mit Trigger „gemeldete Wartezeit des Abgleichs“
+  ([ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md)), kein Fall
+  prüft sie.
+- Das Erzwingen der Vernichtungsbedingung und die Sicherungen des Betreibers: Die Vernichtung geschieht hinter dem Port
+  ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c)), Alternative B
+  der ADR bräuchte eine Änderung des Lastenhefts.
 
 ## 2. Definition of Done
 
@@ -55,8 +62,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Wechsel der erfassten Zeile ist über einen Port lesbar, und Spezifikation und Anwenderdokumentation nennen
       dieselbe Vernichtungsbedingung.
-- [ ] Die Sperre steht in der Sperrreihenfolge, und der Wechsel kommt unter Dauerlast zustande; ein Pflichtfall prüft
-      es.
+- [ ] Die Sperre steht in der Sperrreihenfolge, und der Wechsel kommt unter überlappenden Schreibern zustande, solange
+      die Transaktionen enden, die die Zeile halten (ohne Frist: Grenze mit Trigger „gemeldete Wartezeit des
+      Abgleichs“, §1); ein Pflichtfall prüft es, auch den Wiedereintritt eines Halters.
+- [ ] Die Ausgänge „akzeptiert“ je Rest gelten: nach der Entscheidung des Operators sind
+      [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) und die
+      ADRs, auf die sie baut, [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+      [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+      angenommen (alle `Proposed`). Die Zeile bleibt bis dahin offen.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -79,18 +92,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` — `SPEC-241` Nr. 2 und Nr. 3, `SPEC-484`, `SPEC-252` | update | `sealKeyId` am Lauf `REKEY_VAULT` und in seiner Sicht: der Wechsel der Zeile ist am Port lesbar |
-| `spec/specification.md` — `SPEC-236` Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d) | update | Vorrang der wartenden ausschließlichen Sperre, Zeile in der Sperrreihenfolge |
-| `spec/specification.md` — Register (`THR-095`, `THR-096`), `SEC-116`, `SEC-117`, `PSEUDO-E2E-020`, `-021`, `PERS-CT-09` | update | Pflichtfälle je gemindertem Punkt |
-| `docs/user/pseudonymisierung.md` | update | dieselbe Vernichtungsbedingung wie `SPEC-241` Nr. 3 |
+| `spec/specification.md` — `SPEC-241` Nr. 2 und Nr. 3, `SPEC-484`, `SPEC-252` | update | `sealKeyId` am Lauf `REKEY_VAULT` und in seiner Sicht; die Vernichtungsbedingung von V ist je Attribut an einem Lauf mit späterem `sealKeyId`, den Läufen mit V oder früherem und den Läufen des Wechsels ablesbar, auch bei der Folge V0, V1, V2; die Rückführung von `attempts` als Ausnahme zu `SPEC-004` b) steht seit `96c7ad61` in Nr. 2 b), der Zwischenzustand der Umstellung gilt dort je Zweck |
+| `spec/specification.md` — `SPEC-236` Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d) | update | Vorrang der wartenden ausschließlichen Sperre, Wiedereintritt des Halters, Zeile in der Sperrreihenfolge, Objektzeilen geordnet |
+| `spec/specification.md` — Register (`THR-095`, `THR-096`), `SEC-116`, `SEC-117`, `PSEUDO-E2E-020`, `-021`, `PERS-CT-09` (`SPEC-441`) | update | Pflichtfälle je gemindertem Punkt; der Fall V0, V1, V2, der Weg in die Quarantäne, der Wiedereintritt und die Korrelationskennungen unter Last |
+| `spec/specification.md` — Zuordnung (`SPEC-280`, `SPEC-250`, `SPEC-053`) | update | `SEC-116`, `SEC-117`, `PERS-CT-09` und `THR-095` stehen in der Zuordnung von [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) und im Abgleich mit Art. 32 |
+| `docs/user/pseudonymisierung.md` | update | dieselbe Vernichtungsbedingung wie `SPEC-241` Nr. 3, mit der Folge V0, V1; der Zwischenzustand der Umstellung nennt den erfassten Schlüssel als Maßstab |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Zeile `wave-003-persistenz`: Vorrang und Zeilensperren je Schlüssel mit `PERS-CT-09`; Zeile `wave-008-release`: Entscheidung des Security Owners zu `THR-095` |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`. Die Pflichtfälle laufen mit dem Code, den ein späterer Slice
-liefert; dieser Slice legt sie fest.
+liefert; dieser Slice legt sie fest. `PERS-CT-09` trägt die Roadmap-Zeile von `wave-003-persistenz` (Adaptercode).
 
 **Tests-Zeile:** gemessen an
 [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
-c) (Wechsel des Schlüssels, Boundary rückführbar) und an `SPEC-241` Nr. 3; Fälle `PSEUDO-E2E-020` und `-021`,
-`SEC-116`, `SEC-117`, `PERS-CT-09`.
+c) (Wechsel des Schlüssels, Boundary rückführbar) und an `SPEC-241` Nr. 3; Fälle `PSEUDO-E2E-020` (Folge V0, V1, V2)
+und `-021` (Wiedereintritt), `SEC-116`, `SEC-117`, `PERS-CT-09`.
 
 **Ausgang je Punkt** (Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang; Grenze: `ARC-061`, Vertrauensgrenze der
 Verwahrung des Zusatzwissens, DF-18):
@@ -98,12 +113,18 @@ Verwahrung des Zusatzwissens, DF-18):
 | Punkt | Bedrohung | Ausgang | Träger |
 |---|---|---|---|
 | NS3-M-1 | `THR-095` | **gemindert** | `SPEC-241` Nr. 2 und Nr. 3 (`sealKeyId`), `SPEC-484`, `PSEUDO-E2E-020`, `SEC-116` |
-| NS3-M-1, Rest | `THR-095` „Nicht verhindert“ | **akzeptiert** | ADR-Vorschlag unten, Trigger dort |
-| NS3-M-2 | `THR-096` | **gemindert** | `SPEC-446` Nr. 3 d), `SPEC-236` Nr. 7 e), `SPEC-386` Nr. 6, `PERS-CT-09`, `PSEUDO-E2E-021`, `SEC-117` |
-| NS3-M-2, Rest | `THR-096` „Nicht verhindert“ | **akzeptiert** | ADR-Vorschlag unten |
+| NS3-M-1, Rest | `THR-095` „Nicht verhindert“ | **akzeptiert**, gilt mit der Annahme der ADR (`Proposed`) | ADR-Vorschlag unten, Trigger dort |
+| NS3-M-1, Rest | `THR-095` (inhärent „Hoch“): `residualRisk` oder befristete Risikoakzeptanz | **weiter offen** | ADR-Vorschlag unten (Abschnitt „Stufe und Weg“), Roadmap-Zeile `wave-008-release` |
+| NS3-M-2 | `THR-096` | **gemindert**, soweit `PERS-CT-09` am Adapter besteht | `SPEC-446` Nr. 3 d), `SPEC-236` Nr. 7 e), `SPEC-386` Nr. 6, `PERS-CT-09`, `PSEUDO-E2E-021`, `SEC-117`; Adapter: Roadmap-Zeile `wave-003-persistenz` |
+| NS3-M-2, Rest | `THR-096` „Nicht verhindert“ | **akzeptiert**, gilt mit der Annahme der ADR (`Proposed`) | ADR-Vorschlag unten |
 
-Kein Punkt bleibt offen; ein Lastenheft-Change ist nicht nötig (`SPEC-241` ist fortschreibbar, das Lastenheft nennt den
-Wechsel „über den Port gemeldet“ und verlangt die Vernichtung nicht vom Framework).
+**Beleg des Vorrangs:** [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt ihn nur für
+die Zählersperre, eine Advisory-Sperre (`docs/plan/adr/belege/0023/messbericht-slice-001.md`); für Zeilensperren je
+Schlüssel ist er am Adapter zu prüfen. Trigger: `PERS-CT-09` scheitert an einer unterstützten Datenhaltung.
+
+Ein Lastenheft-Change ist nicht nötig (`SPEC-241` ist fortschreibbar, das Lastenheft nennt den Wechsel „über den Port
+gemeldet“ und verlangt die Vernichtung nicht vom Framework). Offen bleiben die Annahme der ADR, die Entscheidung des
+Security Owners zu `THR-095` und der Adapterbeleg; §6 nennt ihre Träger.
 
 **ADR-Vorschlag, Nummer 0089 (gebündelt; geschrieben als
 [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md)):** *Die
@@ -125,15 +146,18 @@ Vernichtung eines Tresorschlüssels bleibt beim Betreiber, der Wechsel der Zeile
   `PERS-CT-09` scheitert an einer unterstützten Datenhaltung.
 - `Bezug:` [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
   [`LH-QA-12`](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates); `Schärft:`
-  `ARC-061`, `SPEC-113`, `SPEC-057`, `SPEC-241`, `SPEC-446`; Hinnahme je
+  `ARC-061`, `SPEC-113`, `SPEC-057`, `SPEC-236`, `SPEC-241`, `SPEC-242`, `SPEC-252`, `SPEC-386`, `SPEC-441`, `SPEC-446`,
+  `SPEC-484` (nur die geschärften Stellen, nicht die Zuordnungen); Hinnahme je
   Zeile: `THR-095` (Vernichtung trotz Anzeige, aufbewahrte Sicherungen) und `THR-096` (Wartezeit hinter haltenden
   Transaktionen).
 
 **Gelesen wurden:** `AGENTS.md`; `harness/README.md`; `harness/conventions.md` und `MR-004`; Baseline-Regelwerk
 `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang, `modul-03-spec.md` (Straten, Sicht), `modul-09-implementierung.md`;
 dieser Slice; der Bericht `2026-11-30-slice-013-nachschau-3` (aus `wave-009-spec-review`); `SPEC-236`, `SPEC-241`,
-`SPEC-484`, `SPEC-242`, `SPEC-252`, `SPEC-386` Nr. 6, `SPEC-441` Nr. 3, `SPEC-446` Nr. 3, `SPEC-057`/`SPEC-113`
-(Register); [`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute);
+`SPEC-484`, `SPEC-242`, `SPEC-252`, `SPEC-386` Nr. 6, `SPEC-441` Nr. 3, `SPEC-446` Nr. 3, `SPEC-004` b), e), f), h),
+`SPEC-057`/`SPEC-113` (Register); der Bericht `2026-12-03-slice-029`; der Messbericht zu
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md);
+[`LH-FA-33`](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute);
 `docs/user/pseudonymisierung.md`; [`ADR-0027`](../../adr/0027-pseudonymisierung-im-framework.md),
 [`ADR-0081`](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
 (Form der Hinnahme),
@@ -171,6 +195,19 @@ dasteht.
 
 - Bis zur Umsetzung behält der Betreiber jeden alten Tresorschlüssel, auch einen kompromittierten. — **Ausgang:** bei
   Closure.
+- Die Ausgänge „akzeptiert“ zu `THR-095` und `THR-096` gelten erst mit der Annahme von
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md), die auf
+  [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+  [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md)
+  baut (alle `Proposed`). — **Ausgang:** weiter offen bis zur Annahme durch den Operator; die dritte DoD-Zeile bleibt
+  bis dahin offen. Träger: die Entscheidung über die drei ADRs.
+- `THR-095` steht inhärent auf „Hoch“; ob `residualRisk` nach dem Fall sinkt oder eine befristete Risikoakzeptanz gilt,
+  entscheidet der Security Owner, sonst blockiert das Release-Gate. — **Ausgang:** weiter offen. Träger:
+  [ADR-0089](../../adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md) (Abschnitt
+  „Stufe und Weg“) und die Zeile `wave-008-release` der Roadmap.
+- Der Vorrang der wartenden ausschließlichen Sperre ist für Zeilensperren je Schlüssel nicht gemessen; `THR-096` ist
+  „gemindert“ erst mit dem Adapterbeleg. — **Ausgang:** weiter offen. Träger: die Zeile `wave-003-persistenz` der
+  Roadmap (Vertragsfall `PERS-CT-09`); Trigger der ADR: `PERS-CT-09` scheitert am Adapter.
 
 ## 7. Closure-Notiz
 
