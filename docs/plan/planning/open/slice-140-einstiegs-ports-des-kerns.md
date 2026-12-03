@@ -50,6 +50,8 @@ Arbeiten und Signatur) und bleibt. Die Contract-Szenarien der Driving Ports steh
 - Umsetzung der Ports in `blf-engine`, `blf-catalog`, `blf-security` — `wave-004-kern`.
 - `SchemaQueryPort` — `slice-145`, weil er an Typregistratur und Snapshot hängt.
 - Remote-Transport und REST-Adapter — Komposition, `wave-007-kompositionen`.
+- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1) — `slice-142`, weil `ISO-09` die Mandantenverwaltung und die Liste der
+  Mandanten aufruft; die Szenarien dieses Slice laufen ohne sie.
 
 ## 2. Definition of Done
 

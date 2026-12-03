@@ -71,7 +71,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       in `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
       durchstich` grün.
 - [ ] Die Fälle `PERS-CT` und `ISO-01` bis `ISO-07` für diese Ports laufen grün gegen ein vertragskonformes Testdouble
-      und rot gegen eines mit eingespielter Verletzung.
+      und rot gegen eines mit eingespielter Verletzung; darin `ISO-06` für den Kettenkopf des `AuditChainStore` und das
+      Löschprotokoll des `ObjectStore`, und die Teile, die `slice-134` §3 als „nicht baubar“ führt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -103,6 +104,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Bekannte Begrenzung des Entwurfs aus [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md):
   `AuditEventDraft` trägt kein Ereignis der Installation (`installationId`) und nicht die übrigen Felder von
   `SPEC-123` (§3 dort, Träger benannt).
+- Die Spalte „nicht baubar“ der Tabelle in `slice-134` §3 ist die Liste der Fall-Teile, die dieser Slice zu den
+  vorhandenen Fällen nachträgt; ein Fall bleibt unter seiner Kennung, bis alle seine Teile stehen.
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
 

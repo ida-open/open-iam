@@ -59,7 +59,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-*`.
 - [ ] `PKP-CT` (`SPEC-236` Nr. 1), `VLT-CT-01` bis `-05`, `LKP-CT-01` bis `-03`, `DLA-CT-01` bis `-02`, `DMA-CT-01` bis
       `-03` laufen im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble, rot gegen eines mit
-      Verletzung.
+      Verletzung; dazu `ISO-01` bis `ISO-07` für diese Ports, darunter `ISO-06` für Tresor und Schlüsselsatz des
+      `PseudonymVault` und für `DeletionLogArchive` (`SPEC-304` Nr. 1).
 - [ ] Zu `ReidentificationPort` und `PseudonymizationRunPort` stehen die Szenarien, die `SPEC-484` nennt; wo er keine
       nennt, steht die Spec-Lücke im Bericht.
 - [ ] `make gates` grün.

@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
 **Berührte Spec-Stellen:** `SPEC-301` · `SPEC-341` · `SPEC-224` · `SPEC-349` · `SPEC-347` · `SPEC-366` · `SPEC-362` ·
-`SPEC-104` · `SPEC-279`
+`SPEC-104` · `SPEC-279` · `SPEC-304` · `SPEC-299`
 
 **Verantwortlich:** —
 
@@ -40,13 +40,17 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort`,
 `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, die Verträge `IdentityLifecycleParticipant`,
 `IdentityRemovalParticipant` und `DurableMarkLedger`; das vorhandene `IdentityDirectory` ist gegen `SPEC-341` Nr. 1 a)
-gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`).
+gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`). Dazu stehen im Gerüst von `slice-134`
+die Vertragsfälle `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter: ein Einstieg, den
+ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung in `open-iam-identity` und Typartefakte — `wave-005-iam` bzw. `slice-144`.
 - Ports von Zugriff, Governance und Provisionierung — `slice-143`.
 - Contract-Szenarien einer Komposition (REST und In-Process, `SPEC-102`) — `wave-007-kompositionen`.
+- Ein Driving Adapter, der `ISO-08` oder `ISO-09` besteht (REST-Adapter, OIDC-Adapter) — `wave-006-adapter` bzw.
+  `wave-007-kompositionen`; hier allein die Fälle gegen ein Double, das den Vertrag erfüllt, und eines mit Verletzung.
 
 ## 2. Definition of Done
 
@@ -59,6 +63,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-341` Nr. 1 a) abgeglichen (dort legt der Bau die Signaturen fest, sie gehen in den Signaturstand).
 - [ ] Port-Namen ohne Operationen oder Typen in der Spezifikation (Prüfung beim Lesen, Kandidat `DurableMarkLedger` mit
       `record` und `closed` in `SPEC-362` Nr. 5 a)) sind im Bericht als Spec-Lücke benannt, nichts erfunden.
+- [ ] `ISO-08` und `ISO-09` laufen im Gerüst von `slice-134` grün gegen einen vertragskonformen Driving Adapter als
+      Double und rot gegen einen mit eingespielter Verletzung (Mandant aus dem Aufruf ohne Bindung an die
+      Authentisierung, Aussteller ohne Bindung an den Mandanten).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,6 +91,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-api` (`IdentityDirectory.kt`, neue Dateien) | update | Ports, Verträge, Typen |
 | `open-iam-domain` | update | Datensätze, soweit Domain-Modell (nur `blf-model`/`blf-api` als Kanten, `SPEC-076` g)) |
 | Aufrufer in `open-iam-identity`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
+| `blf-testing` | update | Einstieg und Fälle `ISO-08`, `ISO-09` für Driving Adapter, Doubles |
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
