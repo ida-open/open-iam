@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Jedes Modul hängt seine Ereignisse über `EventWriter` an die Outbox (`SPEC-440` Nr. 6 h),
 [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5). Ohne Messaging-Adapter ruft der `EventWriter` in derselben
 Transaktion `ProcessStarter` mit der Zeile, wie sie in der Outbox steht, und `ProcessStarter` bestimmt das auslösende
-Objekt selbst; so legt auch `RoleAssignmentChanged.v1` die Instanzen seiner Prozesse an. Die Regel gilt allein für das
+Objekt selbst aus Umschlag und Inhalt, auch bei `RoleAssignmentChanged.v1`. Die Regel gilt allein für das
 Anhängen; Lesen, Zustellen und Löschen bleiben bei ihren Nutzern ([ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5
 a)). Der Slice gehört zum Umfang von `wave-002-ports`; die Roadmap führt ihn dort.
 
@@ -45,6 +45,9 @@ nach `SPEC-465` Nr. 1 und 2) auf.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Anlage der Instanzen mit Messaging-Adapter (Rolle `process`) — `wave-006-adapter`.
+- Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition — die Regelsprache trägt den
+  Auslöser nicht (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2); Träger ist die Zeile `wave-004-kern` der Roadmap, Trigger:
+  Start des Slice, der die Regelsprache für Auslöser aus Ereignissen erweitert.
 - `validFrom` im flachen Body von `RoleAssignmentChanged.v1` — gebaut mit `slice-055`; hier allein die Hüllform um ihn
   (dritter Liefer-Punkt unten).
 - Entscheiden auf dem Stand des Ereignisses — `slice-057`.
@@ -59,11 +62,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `EventWriter` ist in `blf-api` deklariert und in `blf-engine` umgesetzt; `ObjectComponent` und `AssignmentGate`
       hängen ihre Ereignisse allein darüber an (`SPEC-440` Nr. 6 h)).
 - [ ] Ohne Messaging-Adapter ruft der `EventWriter` in derselben Transaktion `ProcessStarter` mit der Zeile aus der
-      Outbox, und `ProcessStarter` bestimmt das auslösende Objekt aus Umschlag und Inhalt. Test der Anlage je
-      Ereignistyp nach `SPEC-465` Nr. 4, den ein Modul schreibt, zuerst `RoleAssignmentChanged.v1`: Mit passender
-      Definition entsteht im selben Commit eine Instanz, deren Objekt die Spalte „Objekt“ aus der Nachricht ist; rot
-      unter Mutation; `make durchstich`, `make
-      durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
+      Outbox, und `ProcessStarter` bestimmt das auslösende Objekt aus Umschlag und Inhalt (`ObjectChanged.v2` aus
+      `aggregateId`, `RoleAssignmentChanged.v1` aus `payload.identityId`, Typ `identity`); Fall je Typ, rot unter
+      Mutation; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
 - [ ] Die Nachricht von `RoleAssignmentChanged.v1` trägt die Hüllform nach `SPEC-465` Nr. 1 und 2: `payload` mit den
       Feldern der Zeile in Nr. 4 (`validFrom` dort statt im flachen Body), `aggregateVersion` als Ganzzahl ab 1 und
       `occurredAt` nach `SPEC-268` (heute `Instant.toString()` neben `validFrom` in dieser Form); Fall mit festem
@@ -153,8 +154,8 @@ dasteht.
   **Ausgang:** bei Closure.
 - Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition (zweiter Liefer-Punkt der DoD)
   ist nicht gebaut: `RulePackageReader` und `RuleChecker` tragen den Auslöser nicht (§3, „Benannt statt gebaut“);
-  gebaut und gefallen ist das Objekt aus der Nachricht (`EventTriggerTest`) — **Ausgang:** Rückführung nach §4, Träger
-  entscheidet der Planner.
+  gebaut und gefallen ist das Objekt aus der Nachricht (`EventTriggerTest`) — **Ausgang:** weiter offen; Träger: Zeile
+  `wave-004-kern` der Roadmap; Trigger: Start des Slice, der die Regelsprache für Auslöser aus Ereignissen erweitert.
 - `ProcessKernel.start` verlässt sich auf `subjectId ?: return` für ein Ereignis ohne Objekt; die Mutation, die den
   Rückgabewert streicht, färbt keinen Fall rot (`ProcessKernelTest`): Heute liest der Weg allein
   `ObjectChanged.v2`, das immer ein Objekt hat; der Typfilter steht nach dem Guard und hält `RoleAssignmentChanged.v1`
