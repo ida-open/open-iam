@@ -255,7 +255,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Bei [`slice-058`](../done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md) bleibt `view-clients`. Beim
   Architect: N-2 (Halbsatz in `SPEC-137` Nr. 11 c) (2); „Ihr Entzug fehlt nicht“ in `SPEC-220` Nr. 5 b)) und F-12
   (`Difference` ohne Art, `SPEC-450` Nr. 2); Träger ist
-  [`slice-108`](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
+  [`slice-108`](../done/slice-108-spec-luecken-aus-dem-review-von-slice-065.md).
 - **Carveouts:** In [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) ist R-25 aufgelöst; R-26
   (Freigabenachweis, `slice-066`) und R-34 bleiben. In
   [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) bleibt die Zeile `view-clients`.

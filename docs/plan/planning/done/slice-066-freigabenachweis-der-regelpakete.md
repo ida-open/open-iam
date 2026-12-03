@@ -199,7 +199,7 @@ dasteht.
   erzeugt sein Ereignis) und R-20 von [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md).
 - Die Gleichheit von `revokedAt` und Zeitpunkt der Aktivierung ist in `SPEC-185` Anm. 2 und `SPEC-041` e) nicht
   festgelegt; der Katalog weist den Schlüssel ab und kein Fall hält den Rand — **Ausgang:** weiter offen, Träger
-  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md)
+  [slice-108](../done/slice-108-spec-luecken-aus-dem-review-von-slice-065.md)
   (führt `SPEC-185` Anm. 2 und `SPEC-041` e)
   unter seinen Spec-Stellen; die Fassung in der Spezifikation kommt vor der Übernahme der Allowlist).
 - Die Entgegennahme dekodiert Base64 ohne Auffüllzeichen, obwohl `SPEC-463` Nr. 6 c) sie verlangt, und vergleicht
@@ -268,7 +268,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - Keine Klasse trifft: V-4 (Träger einer Spec-Lücke ohne Kennung), weil `slice-108` ihn trägt; die Klassen
     `zusage-ohne-prueffall` und `waechter-zusage-gilt-am-rand-nicht` treffen nicht.
 - **Folge-Slices:** Kein neuer Slice. Träger:
-  [slice-108](../in-progress/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Gleichheit von `revokedAt`),
+  [slice-108](../done/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) (Gleichheit von `revokedAt`),
   [slice-062](../open/slice-062-pruefungen-von-kern-und-regelpaket.md) (Ereignis beim Laden). Die Zeile
   `wave-004-kern` der Roadmap trägt Base64 mit Auffüllzeichen, Vergleich der Unterschriften, `signedAt` in der Zukunft
   und die Allowlist als Schlüsselhistorie (`SPEC-336` Nr. 4); kein Slice in `open/` trägt sie, und es wird keine
