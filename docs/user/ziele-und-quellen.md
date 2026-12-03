@@ -206,7 +206,7 @@ und ihre Felder (Schema), und die technische Identität darf `objectClass` im Te
 | Hilfsklasse | Felder, die die Abbildung nennt |
 |---|---|
 | `posixAccount` | `uid`, `uidNumber`, `gidNumber`, `homeDirectory` (`loginShell` darf dazukommen) |
-| `ldapPublicKey` | `sshPublicKey` |
+| `ldapPublicKey` | `uid`, `sshPublicKey` |
 
 Andere Klassen gibt es nicht, auch nicht mit Freischaltung: `shadowAccount`, `sambaSamAccount`, `krbPrincipalAux`,
 `simpleSecurityObject` und `extensibleObject` sind ebenso gesperrt wie jede Klasse, die Zustand, Anmeldung oder
