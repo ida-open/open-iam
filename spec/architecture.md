@@ -2173,11 +2173,11 @@ stateDiagram-v2
     [*] --> SCHEDULED : neue Zuweisung, validFrom nach now oder Identität noch nie ACTIVE
     [*] --> ACTIVE : neue Zuweisung sonst
     SCHEDULED --> ACTIVE : Beginn, ohne everActive mit der ersten Aktivierung (System)
-    SCHEDULED --> ENDED : REVOKED, Entzug über die Schranke, direkt oder auf Anfrage
+    SCHEDULED --> ENDED : REVOKED, Entzug über die Schranke, direkt, auf Anfrage oder durch einen Prozess
     SCHEDULED --> ENDED : EXPIRED, validTo erreicht (System)
-    SCHEDULED --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT (System)
+    SCHEDULED --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT oder Löschen der Identität (System)
     SCHEDULED --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
-    ACTIVE --> ENDED : REVOKED, Entzug über die Schranke, direkt oder auf Anfrage
+    ACTIVE --> ENDED : REVOKED, Entzug über die Schranke, direkt, auf Anfrage oder durch einen Prozess
     ACTIVE --> ENDED : EXPIRED, validTo erreicht (System)
     ACTIVE --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT (System)
     ACTIVE --> ENDED : RECERTIFICATION, Entscheidung REVOKE der Kampagne
@@ -2272,21 +2272,25 @@ stateDiagram-v2
     OPEN --> REVOKED : REVOKE durch eine Prüfende, vor deadline
     OPEN --> REVOKED : Fristende mit autoRevoke ohne autoRevokeBlocked, decidedBy System
     OPEN --> OVERDUE : Fristende sonst, overdueAt gesetzt (System)
-    OPEN --> LAPSED : Zuweisung bzw. Zugriff beendet, bei Fristende oder Entscheidung geprüft
+    OPEN --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, bei Ereignis, Entscheidung, Fristende oder Bericht
     OVERDUE --> CONFIRMED : CONFIRM durch den Security Officer
     OVERDUE --> REVOKED : REVOKE durch den Security Officer
-    OVERDUE --> LAPSED : Entscheidung bei beendeter Zuweisung bzw. beendetem Zugriff
+    OVERDUE --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, bei Ereignis, Entscheidung oder Bericht
+    CONFIRMED --> LAPSED : Zuweisung bzw. Zugriff anderweitig beendet, Entscheidung bleibt im Bericht
   }
 ```
 
-Die erste Entscheidung gilt, und die zweite über dieselbe Position ist `RECERTIFICATION_ITEM_DECIDED`; eine Position,
-deren Zuweisung oder Zugriff nicht mehr besteht, wird bei der Entscheidung `LAPSED`
-([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 a) und c)). Vor `deadline` entscheidet in `RUNNING` eine
-Position `OPEN` nur, wer in `reviewers` steht und dem die Policy `recertification.decide` ausdrücklich erlaubt; in
+Die erste Entscheidung gilt, und die zweite über dieselbe Position ist `RECERTIFICATION_ITEM_DECIDED`
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 a) und c)). Endet die Zuweisung bzw. der Zugriff einer
+Position anderweitig, nicht durch den Entzug der Kampagne selbst, wird sie `LAPSED`, auch eine `CONFIRMED`, deren
+Entscheidung im Bericht bleibt; eine `REVOKED` bleibt `REVOKED`, und der Bestand wird bei Ereignis, Entscheidung,
+Fristende und Bericht geprüft
+([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 5). Vor `deadline` entscheidet in `RUNNING` eine Position
+`OPEN` nur, wer in `reviewers` steht und dem die Policy `recertification.decide` ausdrücklich erlaubt; in
 `ESCALATED` entscheidet eine Position `OVERDUE` allein der Security Officer
 ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3). `CONFIRM` ändert die Gültigkeit nicht, `REVOKE` beendet
 die Zuweisung bzw. den Zugriff mit `RECERTIFICATION` ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 3 b)),
-und eine Position `LAPSED` gilt nie als überfällig
+und eine Position `LAPSED` zählt ab dem Entfall nie als überfällig, ein vorher gesetztes `overdueAt` bleibt als Beleg
 ([SPEC-312](specification.md#spec-312--rezertifizierung) Nr. 4 und Nr. 5).
 
 Spezifikation zum Diagramm: [SPEC-312](specification.md#spec-312--rezertifizierung),
@@ -2420,7 +2424,7 @@ stateDiagram-v2
     [*] --> ACTIVE : Ausführung der Anfrage sonst, mit der Beziehung
     [*] --> ACTIVE : direkt angelegte Beziehung unter einem wirksamen Angebot
     SCHEDULED --> ACTIVE : Beginn, ohne everActive mit der ersten Aktivierung (System)
-    SCHEDULED --> ENDED : REVOKED, AccessGrantPort.revoke ohne Anfrage
+    SCHEDULED --> ENDED : REVOKED, AccessGrantPort.revoke oder Entzug auf Anfrage
     SCHEDULED --> ENDED : EXPIRED, validTo erreicht (System)
     SCHEDULED --> ENDED : LIFECYCLE, Identität nach DISABLED mit LEFT, nur origin REQUEST (System)
     SCHEDULED --> ENDED : TARGET_DELETED, Löschen des Zielobjekts
@@ -2461,7 +2465,7 @@ stateDiagram-v2
     ACTIVE --> ENDED : TERMINATED, end durch die Beteiligten oder die Vorgesetzte
     ACTIVE --> ENDED : LIFECYCLE, eine der beiden Identitäten nach DISABLED mit LEFT oder DELETED, gelöscht (System)
     ACTIVE --> ENDED : LIFECYCLE, Sicherheitssperre der Person, die festgelegt hat (System)
-    ACTIVE --> ENDED : MANAGER_CHANGED, nur bei MANAGER, Vorgesetzte gewechselt oder festlegende Identität ausgetreten
+    ACTIVE --> ENDED : MANAGER_CHANGED, nur MANAGER, Wechsel der Vorgesetzten, Austritt oder Löschen der Festlegenden
   }
 ```
 

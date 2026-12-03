@@ -20,8 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-309` Nr. 2 · `SPEC-424` · `SPEC-311` · `SPEC-312` · `SPEC-412` · `SPEC-310` Nr. 2 ·
 `ARC-076` · `ARC-077` · `ARC-078` · `ARC-079` · `ARC-109` · `ARC-111` · `SPEC-309` Nr. 1 b) und c), Nr. 5 und Nr. 6 ·
 `SPEC-315` Nr. 3 bis Nr. 6 · `SPEC-311` Nr. 4 c) und e), Nr. 6 · `SPEC-312` Nr. 2 b), Nr. 3, Nr. 4, Nr. 5, Nr. 7 und
-Nr. 8 c) · `SPEC-412` Nr. 3 c), Nr. 4 und Nr. 5 · `SPEC-424` Nr. 1, Nr. 4 und Nr. 6 · `SPEC-317` (`GOV-E2E-008`,
-`GOV-E2E-010`, `GOV-E2E-026`)
+Nr. 8 c) · `SPEC-412` Nr. 3 c), Nr. 4 und Nr. 5 · `SPEC-424` Nr. 1, Nr. 4 und Nr. 6 · `SPEC-125` h) · `SPEC-401` ·
+`SPEC-317` (`GOV-E2E-008`, `GOV-E2E-010`, `GOV-E2E-026`)
 
 **Verantwortlich:** w1 (Zweig slice-090).
 
@@ -92,6 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/architecture.md` | update | Zustandsdiagramme der Governance samt Verweisen auf die Abschnitte |
+| `spec/specification.md` | update | vier Lücken der Zustände geschlossen (Anfangszustände, anderweitig beendete Position), in zwei Spec-Commits außerhalb der DoD; Lücken unten |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -105,8 +106,8 @@ Zuweisung, Ausnahme, Kampagne und Position in Governance (nach dem Diagramm der 
 Zugriffsanfrage), Zugriff und Vertretung in Zugriffsangebote, Bestellkatalog und Vertretung (nach dem Diagramm des
 Angebots). Das Diagramm der Zugriffsanfrage trägt die Kante `beantragt → beantragt` für `APPROVAL_LAPSED`; die Kante
 `genehmigt → beantragt` stand dort schon. Die Prosa unter jedem Diagramm verlinkt die Abschnitte in der Form von
-`slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Drei Lücken der Spezifikation schloss ein
-eigener Spec-Commit außerhalb der DoD (Lücke 1 bis 4 unten).
+`slice-077`. Der Frische-Marker `Letzte Änderung` steht auf `2026-12-03`. Vier Lücken der Spezifikation schlossen zwei
+Spec-Commits außerhalb der DoD (Lücke 1 bis 3 und Lücke 4 unten); die Datei-Tabelle nennt die Spezifikation.
 
 Kanten und ihre Stütze in der Spezifikation:
 
@@ -143,12 +144,16 @@ Lücken der Spezifikation (nicht Diagramminhalt):
 3. `SPEC-412` Nr. 3 nannte den Zustand einer festgelegten Vertretung nicht: in der Spezifikation geschlossen; das
    Diagramm zeichnet `[*] → ACTIVE`.
 4. `SPEC-312` Nr. 5 nannte nicht, ob eine anderweitig beendete Zuweisung auch eine entschiedene Position trifft: in der
-   Spezifikation geschlossen, nur eine nicht entschiedene (`OPEN`, `OVERDUE`) wird `LAPSED`, `CONFIRMED` und `REVOKED`
-   behalten ihren Status; das Diagramm der Position zeichnet keine Kante aus ihnen und blieb unverändert.
+   Spezifikation geschlossen und nach dem Review auf die Lesart von
+   [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) d) gestellt: auch eine `CONFIRMED` Position
+   wird `LAPSED`, ihre Entscheidung bleibt im Bericht; eine `REVOKED` bleibt `REVOKED`, weil die Kampagne den Entzug
+   bewirkte; `LAPSED` zählt nicht als überfällig, `overdueAt` bleibt. Das Diagramm der Position zeichnet die Kante
+   `CONFIRMED → LAPSED`.
 
 Gelesen wurden `SPEC-309` Nr. 1 bis Nr. 8, `SPEC-310` Nr. 1 bis Nr. 9, `SPEC-424` Nr. 1 bis Nr. 7, `SPEC-425` Nr. 1 bis
-Nr. 3, `SPEC-311` Nr. 1 bis Nr. 7, `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-412` Nr. 1 bis Nr. 6, `SPEC-315` Nr. 1 bis Nr. 8
-und die Pflichtfälle `GOV-E2E-004` und `GOV-E2E-008` bis `GOV-E2E-011`, `GOV-E2E-026`, `GOV-E2E-030`.
+Nr. 3, `SPEC-311` Nr. 1 bis Nr. 7, `SPEC-312` Nr. 1 bis Nr. 8, `SPEC-412` Nr. 1 bis Nr. 6, `SPEC-315` Nr. 1 bis Nr. 8,
+`SPEC-125` h), `SPEC-401` (`END_ASSIGNMENT`) und die Pflichtfälle `GOV-E2E-004` und `GOV-E2E-008` bis `GOV-E2E-011`,
+`GOV-E2E-026`, `GOV-E2E-030`.
 
 ## 4. Trigger
 
