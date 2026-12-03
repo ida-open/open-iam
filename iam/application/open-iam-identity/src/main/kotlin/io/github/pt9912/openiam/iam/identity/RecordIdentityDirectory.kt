@@ -15,10 +15,13 @@ import java.util.UUID
 
 /**
  * Umsetzung von [IdentityDirectory] über den Datensatz des Lebenszyklus (SPEC-224 Nr. 1).
- * Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität das Ziel von `identity_responsible`,
- * ohne diese Relation sie selbst (SPEC-348 Nr. 5); sie hängt nicht vom Prinzipal-Link ab.
+ * Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität das Ziel von
+ * `identity_responsible`, ohne diese Relation sie selbst (SPEC-348 Nr. 5); sie hängt nicht vom Prinzipal-Link ab.
  */
-class RecordIdentityDirectory(private val records: RecordStore, private val relations: RelationStore) : IdentityDirectory {
+class RecordIdentityDirectory(
+    private val records: RecordStore,
+    private val relations: RelationStore,
+) : IdentityDirectory {
     override fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle? {
         val record = records.get(
             tx,
@@ -33,10 +36,18 @@ class RecordIdentityDirectory(private val records: RecordStore, private val rela
     }
 
     override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> {
-        val kind = records.get(tx, tenantId, IdentityLifecycleRecorder.TABLE, listOf(TypedValue.Text(identityId.toString())), LockMode.NONE)
+        val kind = records.get(
+            tx,
+            tenantId,
+            IdentityLifecycleRecorder.TABLE,
+            listOf(TypedValue.Text(identityId.toString())),
+            LockMode.NONE,
+        )
             ?.fields?.get("kind")?.let { (it as TypedValue.Text).value }
         val responsible = if (kind == IdentityKind.SERVICE.name) {
-            relations.bySource(tx, tenantId, IDENTITY_RESPONSIBLE, identityId, after = null, limit = 1).firstOrNull()?.targetId
+            relations.bySource(tx, tenantId, IDENTITY_RESPONSIBLE, identityId, after = null, limit = 1)
+                .firstOrNull()
+                ?.targetId
         } else {
             null
         }
