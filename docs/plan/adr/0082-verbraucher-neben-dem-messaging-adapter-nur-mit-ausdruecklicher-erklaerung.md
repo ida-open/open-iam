@@ -29,10 +29,9 @@
 Ohne Messaging-Adapter stellt das Framework Ereignisse im Prozess an angemeldete Verbraucher zu; mit Adapter gibt es
 diese Zustellung nicht, und ein angemeldeter Verbraucher lässt die Initialisierung scheitern
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)). Das Verbot schützt davor, dass ein Verbraucher stillschweigend
-nie gerufen wird. Es lässt aber keinen Weg für eine Anwendung, die neben dem Broker im eigenen Prozess auf ihre
-Ereignisse reagieren will; sie müsste einen eigenen Dienst bauen, der den Broker liest und den Prüfwert der Nachricht
-nicht prüft.
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)). Das Verbot lässt aber keinen Weg für eine Anwendung, die neben
+dem Broker im eigenen Prozess auf ihre Ereignisse reagieren will; sie müsste einen eigenen Dienst bauen, der den Broker
+liest und den Prüfwert der Nachricht nicht prüft.
 
 Entscheidungsdruck: Der Weg darf den Versand nicht berühren. [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
 hat Verbraucher im Prozess neben dem Broker verworfen, weil zwei Zustellwege zugleich den Versand abschließen müssten.
