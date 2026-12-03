@@ -2,8 +2,9 @@ package io.github.pt9912.openiam.blf.api
 
 /**
  * Fehlercodes der Ports (SPEC-302, SPEC-440 Nr. 3, SPEC-501). Bis `CAUSES_MISSING` liefert eine Umsetzung den Code
- * heute; `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` und
- * `PRINCIPAL_KEY_UNAVAILABLE` sind deklariert und haben keine Umsetzung.
+ * heute; `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID`,
+ * `PRINCIPAL_KEY_UNAVAILABLE` und die Codes ab `ALLOWLIST_INVALID` (SPEC-336, SPEC-357, SPEC-403, SPEC-428, SPEC-456,
+ * SPEC-489) sind deklariert und haben keine Umsetzung.
  */
 enum class ErrorCode {
     TENANT_CONTEXT_MISSING,
@@ -40,7 +41,21 @@ enum class ErrorCode {
     REFERENCE_NAME_IN_USE,
     CONNECTOR_CONFIGURATION_INVALID,
     PRINCIPAL_KEY_UNAVAILABLE,
+    ALLOWLIST_INVALID,
+    INSTALLATION_CONFIGURATION_INVALID,
+    OPERATOR_BINDING_INVALID,
+    RECALCULATION_JOB_STATE_INVALID,
+    UNDETERMINED_CONFIRMATION_INVALID,
+    UNDETERMINED_VALUE_CHANGED,
+    FOUR_EYES_VIOLATION,
+    OWN_ADVANTAGE_REJECTED,
+    UNSUPPORTED_CONTRACT_VERSION,
+    INITIALIZATION_STATE_INVALID,
+    TRANSACTION_ADAPTER_NOT_CONFIGURED,
+    PORT_UNAVAILABLE,
+    ARCHIVE_UNAVAILABLE,
+    TRANSPORT_NOT_SECURED,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */
-class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
+open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
