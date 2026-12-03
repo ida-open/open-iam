@@ -1,4 +1,5 @@
-# Slice slice-135: Persistenz-Ports vollständig: `CounterStore`, `AuditChainStore`, `CommandStore`, Rest der Signaturen
+# Slice slice-135: Persistenz-Ports, Teilstück: `CounterStore`, `AuditChainStore`, `CommandStore`,
+  `TenantRegistry.update`
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -70,7 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
   `event?`
       nach `SPEC-401` Nr. 3 e) (`CO-008` R-12). Die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
       IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [x] Die Fälle `PERS-CT-01`, `-02`, `-07`, `-08`, `-11`, `-15` bis `-18` und `ISO-01`, `-03`, `-06` (Kettenkopf) und
+- [x] Die Fälle `PERS-CT-01`, `-02`, `-07`, `-08`, `-11`, `-15` bis `-19` und `ISO-01`, `-03`, `-06` (Kettenkopf) und
       `-07` dieser Ports laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter
       Verletzung; das Postgres-Schema trägt `locks` von `Tenant`.
 - [x] `make gates` grün.
@@ -224,6 +225,15 @@ dasteht.
   weiter offen; Träger: Halbsatz der Zeile `wave-004-kern` der Roadmap; Trigger: Start des Slice des Prozesskerns.
 - Der PostgreSQL-Adapter trägt die drei neuen Ports nicht; `Tenant.locks` kodiert er als Text (`from|until;…`). —
   **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- `AuditCheckpoint.headAuditId` und `headHash` sind nicht nullbar, `AuditHead` führt beide optional; `records` mit
+  unbekanntem `after` liefert im Double die ganze Kette (Review F-11). — **Ausgang:** weiter offen; Träger:
+  `slice-136` (`AuditQueryPort`); Trigger: Start von `slice-136`.
+- Zeilen über 120 Zeichen in `src/test` von `blf-testing` (Review F-13), soweit der Lauf sie nicht berührt hat. —
+  **Ausgang:** weiter offen; Trigger: der nächste Slice, der die Datei ändert.
+- Die Menge von `foreignCalls` führt `ObjectStore.find` und `insert` sowie `TenantRegistry.find`, `insert`, `list`
+  nicht (Verifikation V-8); die KDoc nennt die tatsächliche Menge, die übrigen Operationen decken andere Fälle
+  (`PERS-CT-18`, `PERS-CT-11`). — **Ausgang:** weiter offen; Träger: `slice-149` bis `slice-151`; Trigger: Start je
+  Slice.
 
 ## 7. Closure-Notiz
 
