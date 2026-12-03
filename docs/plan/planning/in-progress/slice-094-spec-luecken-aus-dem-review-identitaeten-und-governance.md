@@ -69,20 +69,21 @@ Zusage berühren oder keine Fassung brauchen.
       Kriteriums. Beleg: `GOV-E2E-051` (M-4), `BES-E2E-052` (M-5), `QUE-E2E-052` (M-6), `GOV-E2E-052` (M-7),
       `GOV-E2E-053` (M-8), `IDN-E2E-051` (M-9); dazu `QUE-E2E-051` (M-1), `BES-E2E-051` (M-2) und `IDN-E2E-052`
       (Vorrang zu M-3).
-- [ ] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · weiter offen, Träger
-      Operator-Entscheidung · entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeilen „Ausgang je Befund“ in
-      §7, sobald die Closure-Notiz sie trägt (jetzt Entwurf, daher nicht gehakt).
+- [x] Punkt 3, übrige Befunde: M-10, I-1, I-2 und L-1 haben je einen Ausgang (Fassung · weiter offen, Träger
+      Operator-Entscheidung · entfällt) mit Begründung in der Closure-Notiz. Beleg: die Zeile „Ausgang je Befund“ in
+      §7 (Closure-Notiz).
 - [x] `make gates` grün. Beleg: Lauf im Worktree nach dem letzten Spec-Stand, Exit 0.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
-      nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
+      nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Beleg:
+      `docs/reviews/2026-12-03-slice-094.md` und `docs/reviews/2026-12-03-slice-094-verifikation.md`.
 - [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Beleg: `docs/user/zugriffe-verwalten.md`, Abschnitt
       zum Anlegen einer Kampagne.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
       eine weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine
       Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -165,14 +166,15 @@ Roadmap trägt die Kennungen mit dem Trigger.
 
 **Risiken des Slice:**
 
-- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure. Stand
-  nach dem Review: Die Fassung zu M-3 hat den Vorrang gegen `SPEC-348` Nr. 10 geöffnet (F-1), nachgezogen in
+- Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** eingetreten, behoben
+  (F-1, Verifikation V-2 und V-5; Register, §7). Stand nach dem Review: Die Fassung zu M-3 hat den Vorrang gegen
+  `SPEC-348` Nr. 10 geöffnet (F-1), nachgezogen in
   `SPEC-312` Nr. 2 d), `SPEC-314` Nr. 4 a), der Sicht und `IDN-E2E-052`. Davor:
   Die Fassung zu M-3 ändert den Code im Audit (`reasonCode` `ACCESS_DENIED`), die zu M-1 setzt „Austritt“ gegen
   `HELD_BACK` und `EXIT_APPLIED`; beides ist in den neuen Fällen geprüft, das Review liest sie gegen.
 - Die Stellen überschneiden sich mit `slice-009` (`SPEC-224`, `SPEC-361`), `slice-060` und `slice-089` (`SPEC-308`)
-  sowie `slice-062` (`SPEC-461`) — **Ausgang:** bei Closure; läuft einer davon, liest der spätere den Stand des
-  früheren.
+  sowie `slice-062` (`SPEC-461`) — **Ausgang:** entfallen; die Verifikation las `SPEC-224`, `SPEC-308`, `SPEC-311` und
+  `SPEC-386` gegen die neuen Fälle, ohne Widerspruch, und der Diff berührt keine fremde Datei.
 - Die Fälle tragen Nummern ab 051 je Präfix (`GOV-E2E-051`, `IDN-E2E-051`, `QUE-E2E-051`, `BES-E2E-051`): Das ist
   der Nummernblock 051 bis 055, den dieser Lauf neben anderen parallelen Läufen führt, kein Sprung in der Zählung;
   die Lücke zu 043 bzw. 017 ist gewollt (Review I-2) — **Ausgang:** entfallen, mit dieser Erklärung.
@@ -181,19 +183,77 @@ Roadmap trägt die Kennungen mit dem Trigger.
 
 ## 7. Closure-Notiz
 
-- **Ausgang je Befund (Entwurf, gilt mit der Closure):** M-1 Fassung (`SPEC-359` Nr. 7 a), `QUE-E2E-051`) · M-2
+Geschlossen am 2026-12-03 vom Planner, nach Review (0 HIGH, 7 MEDIUM, 6 LOW, 2 INFO; F-1 bis F-13, I-1, I-2 behoben
+oder entfallen) und Verifikation (0 HIGH, 2 MEDIUM, 3 LOW; V-1 bis V-5 behoben; gleiche Maschine, anderer Kontext).
+
+**Ehrlich zur Prüftiefe:** Die letzte Korrektur (V-1 bis V-5, Commit `e1bb6f83`) hat nur der Architect eingearbeitet
+und der Planner nachgelesen — kein zweiter Reviewer, kein zweiter Verifier. Nachlesen des Planners in der
+Orchestrierung, am Text gelesen: `IDN-E2E-015` (Aufbau: „eine dritte Person legt eine Kampagne mit ihm als Prüfendem
+an“, Orakel nennt bei der Kampagne die Anlegende, V-2); `IDN-E2E-052` (sechs Fälle gegen sechs Orakel-Werte in
+gleicher Folge, Fall 6 S und T zugleich gleich `SELF_APPOINTMENT_REJECTED`, gleich `SPEC-312` Nr. 2 d)); das
+Sequenzbild der Sicht (Schritt „Eingaben prüfen, danach … Dienstidentität“) gegen den Text darunter (V-5); die
+Anwenderdoku (beide Codes mit ihrer Reichweite, V-4); Plan §1, §2 und §4 (Ausgangsmenge, `SPEC-312` Nr. 2 d), V-1 und
+V-3). Nicht Gegenstand des Nachlesens: der Lauf von `make gates`, er steht im nächsten Absatz.
+
+- **Ausgang je Befund:** M-1 Fassung (`SPEC-359` Nr. 7 a), `QUE-E2E-051`) · M-2
   Fassung nach dem Wortlaut (`SPEC-363` Nr. 8, `BES-E2E-051`); Gegenlesart `LF-094-1` · M-3 Fassung (`SPEC-312` Nr. 2
   d), `SPEC-314` Nr. 4 a), `IDN-E2E-015`, `IDN-E2E-052`) · M-4 `GOV-E2E-051` · M-5 `BES-E2E-052` · M-6 `QUE-E2E-052`
   · M-7 `GOV-E2E-052` · M-8 `GOV-E2E-053` · M-9 `IDN-E2E-051` · M-10 Lesart-Frage `LF-094-3`: keine zugesagte
   Eigenschaft verlangt einen Widerruf, er wäre eine neue Zusage · I-1 Lesart-Frage `LF-094-2`: das Lastenheft nennt
   Zugriffe nicht · I-2 Lesart-Frage `LF-094-4`: wie M-10 · L-1 Fassung (Diagramm zum Lebenszyklus nennt `ARC-109` und
   `ARC-111`) · L-2 Fassung (Buchstaben in der Folge a) bis d)).
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Lesarten, die gelten:** M-3 `ACCESS_DENIED` als Zugriffsverweigerungs-Fehlerkennung von
+  [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), Vorrang `CAMPAIGN_INVALID` ›
+  `SELF_APPOINTMENT_REJECTED` › `ACCESS_DENIED` › Policy · M-1 die Ausnahme von der Abweisung ist allein die
+  Validierungsregel nach
+  [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)
+  c); akzeptiertes Negativ und Re-Evaluierungs-Trigger stehen in §6 · M-2 Klartext von Kontoname und Distinguished
+  Name nach dem Wortlaut von
+  [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e); die
+  Gegenlesart steht allein in `LF-094-1`.
+- **Funde der Verifikation, Ausgang:** V-1 (Ausgangsmenge in §2, §1, §4) behoben, Plan angepasst · V-2
+  (`IDN-E2E-015`) behoben · V-3 (Beleg auf `SPEC-312` Nr. 2 d)) behoben · V-4 (Anwenderdoku) behoben · V-5 (Sicht,
+  Fall mit S und T) behoben.
+- **Was hat funktioniert:** Der Schnitt nach Lieferwert (Festlegungen, Pflichtfälle, Ausgang je Befund) trug; jeder
+  Befund des Reviews zu `slice-014` hat eine Antwort. Die Entscheidung, Fragen an den Operator nicht als Slice vor der
+  Antwort zu führen (F-6), ließ keinen Slice ohne Arbeit in `open/` liegen. Das Lastenheft blieb unverändert, die
+  Konfliktregel löste M-3 durch Angleichung der Spezifikation.
+- **Was ging anders als geplant:** Die Fassung zu M-3 öffnete den Vorrang gegen `SPEC-348` Nr. 10 (F-1); die
+  Einarbeitung ließ `IDN-E2E-015` mit zwei Lesarten und das Sequenzbild ohne den Schritt (V-2, V-5). Eine Lesart zu M-2
+  schränkte den Wortlaut des Lastenhefts ein, bevor die Frage entschieden war (F-2). Zwei Pflichtfälle hatten keinen
+  herstellbaren Aufbau (F-4), mehrere keine Gegenprobe (F-5). Nach der Entscheidung des Operators zu den Fragen nannten
+  §2, §1 und §4 die alte Ausgangsmenge (V-1).
+- **Steering-Loop-Eintrag:** *Geschärfte Regel, noch nicht verkörpert (1×):* Schränkt eine Lesart den Wortlaut des
+  Lastenhefts ein, gehört sie in die Lesart-Frage an den Menschen, nicht als geltender Satz und Pflichtfall in die
+  Spezifikation; bis zur Antwort gilt der Wortlaut (so entschieden zu M-2 nach F-2; zu M-3 glich der Slice dagegen an
+  den Wortlaut an). Dazu *geschärfte Anwendung vorhandener Regeln:* Wo zwei Abweisungsgründe zusammentreffen können
+  (Dienstidentität und Selbstbenennung), steht der Vorrang in Satz **und** Fall, und der Fall nennt, wer anlegt und wer
+  geprüft wird; eine Reihenfolge ohne Fall ist keine festgelegte (F-12, V-2). Die Nachbarstellen (`SPEC-348` Nr. 10,
+  `SEC-50`, Sicht, Anwenderdoku) werden mit der Fassung gelesen, nicht erst im Review. Gehalten hat beides kein Gate;
+  das Review und die Verifikation fanden es. Neue Verkörperung in diesem Slice: keine; die Klasse zur Lesart steht
+  im Register als `spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein`.
+- **Beobachtungs-Register (`../observations/`):** Evidence `slice-094.md` in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-1, V-2, V-5; verkörpert), `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`
+  (F-4; verkörpert), `BEO-ALL/tragende-stelle-ohne-fall` (F-5, F-12, F-13; verkörpert),
+  `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` (V-5; verkörpert),
+  `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-7; verkörpert) und `BEO-ALL/dod-vor-review-abgehakt`
+  (F-11; Zahl damit 2, offen); neu, je 1×, offen:
+  `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` (F-2) und
+  `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` (V-1, V-3). Ohne Klasse, im Review oder in der
+  Verifikation behoben: F-3, F-6, F-8 bis F-10, V-4. **Keine Klasse erreicht mit diesem Slice neu 3×:** die fünf
+  vorhandenen über der Schwelle sind verkörpert und bleiben es, `dod-vor-review-abgehakt` steht bei 2×.
+- **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts neu verkörpert, leer erfüllt; (b) Folge-Slice: keiner
+  genannt, die Fragen tragen `LF-094-1` bis `LF-094-4` und die Drift-Zeile der Roadmap (2026-12-03) als Träger;
+  (c) Register: die acht Verzeichnisse oben, jedes mit `evidence/slice-094.md`.
+- **Folge-Slices:** keine vor der Antwort des Operators. `LF-094-1` bis `LF-094-4` bleiben **weiter offen, Träger
+  Operator-Entscheidung**: Das ist die Entscheidung des Operators zu F-6, kein Slice in `open/`; der Träger ist die
+  Kennung `LF-094-n` mit der Drift-Zeile der Roadmap (Auflistung mit Kennung und Trigger, geprüft: vorhanden, vier
+  Kennungen). Trigger: die Antwort des Operators; bei abweichender Lesart folgt ein Slice der Lastenheft-Änderung ab
+  `slice-134`. Die Antwort führt die Orchestrierung (w1) in ihrer Sammelnachricht an den Operator.
+- **Risiken aus §6:** neue Lücke durch eine Fassung: eingetreten, behoben · Überschneidung mit anderen Slices:
+  entfallen · Nummernblock 051: entfallen · Umordnung der Buchstaben: entfallen (je mit Begründung in §6); Lesart zu
+  M-1: akzeptiert mit Trigger (§6); Lesart-Fragen: weiter offen, Träger Operator-Entscheidung (`LF-094-1` bis
+  `LF-094-4`).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
