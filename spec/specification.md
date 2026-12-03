@@ -2197,7 +2197,8 @@ Ereignis `PROVISIONING_RESULT`:
   `drift { targetId, finding, count?, identityId?, accountRef?, found?, foundAccountRef? }`. `finding` ist ein Wert
   der geschlossenen Menge (SPEC-121 Nr. 1):
   - `OUTSIDE_MAPPING`: Zielobjekte und Zuordnungen außerhalb der Abbildung; `count` ist ihre Zahl.
-  - `ACCOUNT_MISSING`: ein verschwundenes verwaltetes Konto (SPEC-450 Nr. 2 g)); `identityId` ist seine Identität,
+  - `ACCOUNT_MISSING`: ein verschwundenes verwaltetes Konto (SPEC-450 Nr. 2 g)); `identityId` ist seine Identität
+    und fehlt, wenn das Konto zu einem Quellobjekt ohne Identität gehört (`accountRef` nennt es dann allein),
     `found` sagt, ob an seiner Stelle ein anderes gefunden ist.
   - `ADMINISTRATIVE_RIGHTS`: ein verwaltetes Konto eines Programms mit Verwaltungsrechten (SPEC-450 Nr. 2 f));
     `identityId` ist seine Identität.
@@ -10487,7 +10488,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    Attribut der Abbildung, das das Ziel verwirft oder verändert, ist eine Abweichung. Eine Differenz und ein
    abgewiesener Entzug werden von Connector und Framework nach demselben Maß verglichen: nach `kind` und `name`, bei
    einer Zuordnung zusätzlich nach Art und `qualifier` (bei einer Client-Rolle der Client; SPEC-452 Nr. 2 e));
-   gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschieden.
+   gleichnamige Zuordnungen verschiedener Art oder verschiedenen Clients sind verschieden. Das Maß einer Zuordnung
+   stellt der Connector als `sameGrant` bereit; das Framework vergleicht zwei Zuordnungen allein darüber, auch bei der
+   Frage, ob ein Entzug aussteht.
 8. **Verwaltet und Erstübernahme:** Eine Erstübernahme findet nur bei eingeschalteter automatischer Erstübernahme oder
    nach bestätigter Zuordnung statt (SPEC-365). Ein Zielobjekt ist verwaltet, wenn es nachweislich vom Connector
    angelegt wurde (verwaltet ab der Anlage, SPEC-365 Nr. 3) oder nach der Erstübernahme bestätigt ist; eine Zuordnung
@@ -10628,6 +10631,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      readState(target: TargetRef, object: TargetObject): TargetState
      apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult
      listAccounts(request: AccountListRequest): AccountPage           // SPEC-363
+     sameGrant(a: TargetGrant, b: TargetGrant): Boolean               // Nr. 2 Differenz, SPEC-138 Nr. 7
    }
    MappingCheck { violations[] { path }, accountDisable, accountDelete, identityOnMultiUserClass, delayedVisibility,
                   identifyingFields[], restrictingFields[], writtenFields[] }
@@ -18589,3 +18593,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Löschen durch Berechtigte (SPEC-226 Nr. 8): der Betreiber liest die Übergänge im Audit statt in der Outbox |
 | 2026-12-03 | `SPEC-365` Nr. 4 f): die Prüfreihenfolge der Freigabe steht in `SPEC-408` Nr. 5 b) |
 | 2026-12-03 | `SPEC-348` Nr. 13: zwei Identitäten der Art `PERSON` und nicht zugeordnete Principals, keine Zuordnung zweier Identitäten |
+| 2026-12-03 | `sameGrant` im Port des Ziels als Maß für Zuordnungen; `ACCOUNT_MISSING` ohne Identität (SPEC-450 Nr. 1 und Nr. 2, SPEC-123 g)) |
