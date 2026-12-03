@@ -20,7 +20,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-251`, `SPEC-267`, `SPEC-429`, `SPEC-430`, `SPEC-431`, `SPEC-432`; `ARC-104` bis
 `ARC-108`.
 
-**Verantwortlich:** —
+**Verantwortlich:** w3 (Zweig slice-007)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
