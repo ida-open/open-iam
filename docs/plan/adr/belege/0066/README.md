@@ -23,9 +23,10 @@ Stellen findet, weicht `auszug.out` zu erwarten in Zeilenumbrüchen und im SHA-2
 abweichende Zeile ist gegen das Handbuch zu lesen. Das Ablegen der Textfassung mit ihrem Konverter ist als Vorbedingung
 des Baus von `open-iam-source-successfactors` in der Roadmap getragen.
 
-Zwei Stellen, die eine Prüfung nannte und die `auszug.py` nicht führt: S. 624 (Anlegen neuer Personen- und
-Beschäftigungsdaten per `upsert`) und S. 651 (Entität ohne `seqNumber`). Die Spezifikation stützt sich auf keine von
-beiden; sie führt beide Fälle als nicht dokumentiert. Sie kommen mit der Textfassung in `auszug.py`.
+Zwei Aussagen, die eine Prüfung nannte und die `auszug.py` nicht führt, obwohl die Seiten darin vorkommen (S. 624 mit
+„Admin Mode (Query)“, S. 651 mit „each update is assigned a sequence number“): das Anlegen neuer Personen- und
+Beschäftigungsdaten per `upsert` auf S. 624 und eine Entität ohne `seqNumber` auf S. 651. Die Spezifikation stützt sich
+auf keine von beiden; sie führt beide Fälle als nicht dokumentiert. Sie kommen mit der Textfassung in `auszug.py`.
 
 `auszug.py` gibt je Stelle die ersten Zeilen ab einem Suchmuster aus und fasst Leerraum zusammen; die Auszüge sind
 damit keine zeichengetreue Wiedergabe des Satzes. Gelesen wurde gezielt, nicht das ganze Handbuch (3236 Seiten):
