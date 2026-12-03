@@ -53,8 +53,9 @@ Sichtbarkeitsfenster (`TARGET_VISIBILITY_WINDOW`) wird nicht befragt.
   setzt auf dessen Stand auf.
 - **Das Lastenheft** — [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) sagt das Verhalten
   schon („verifiziert oder abgewiesen“); es schärft die Spezifikation, nicht die Zusage.
-- **Andere Ziele als Keycloak** — nur `KeycloakTarget` weist Entzüge einzeln ab; ein Ziel, das keine abgewiesenen
-  Entzüge nennt, liefert die leere Liste, und das Verhalten bleibt wie bisher.
+- **Andere Ziele als Keycloak** — nur `KeycloakTarget` weist Entzüge einzeln ab; ein Ziel, das die Angabe nicht
+  liefert, liefert `null`, und das Verhalten bleibt wie bisher. Die leere Liste ist die Angabe „keiner abgewiesen“
+  und schaltet die neue Wertung ein.
 
 ## 2. Definition of Done
 
