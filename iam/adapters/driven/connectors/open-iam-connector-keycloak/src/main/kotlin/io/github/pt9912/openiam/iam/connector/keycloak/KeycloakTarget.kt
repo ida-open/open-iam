@@ -36,7 +36,6 @@ import java.util.HexFormat
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
-import javax.net.ssl.TrustManagerFactory
 
 /**
  * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
@@ -44,9 +43,12 @@ import javax.net.ssl.TrustManagerFactory
  * entziehen (Arten nach SPEC-452 Nr. 3; Aufrufe in [UserGrants]). Die
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
- * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette und Servernamen prüft der Trust-Manager `PKIX`,
- * den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen nach RFC 6125 über
- * die Kennung `HTTPS` (SPEC-267 Nr. 7). Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
+ * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2. Kette, Rückrufstatus und Servernamen prüft der
+ * Trust-Manager `PKIX`, den der Connector aus [trustAnchors] baut, ohne Angabe aus den Ankern der Plattform; Servernamen
+ * nach RFC 6125 über die Kennung `HTTPS` (SPEC-267 Nr. 7). Den Rückrufstatus jedes Zertifikats im Pfad ermittelt der
+ * `PKIXRevocationChecker` der Plattform (gestapelte OCSP-Antwort, sonst OCSP, sonst Sperrliste); ist er nicht
+ * ermittelbar, gilt die Gegenstelle als nicht abgesichert. [revocation] ist `REQUIRE` (SPEC-293); mit `OFF` entfällt allein
+ * der Rückruf. Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne TLS) enden
  * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist. Einer Weiterleitung (3xx) folgt er nie,
  * auch nicht beim Token: Ein Ort, dessen Server nicht als dieser feststeht (Host, bei `https` Port), ergibt dauerhaft
@@ -55,8 +57,9 @@ import javax.net.ssl.TrustManagerFactory
  * (SPEC-141 Nr. 5).
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
- * Grenze: Den Rückrufstatus (SPEC-267 Nr. 7 a)), Cipher-Suites, Gruppen und Signaturverfahren des Profils (Nr. 3 bis 6)
- * prüft bzw. stellt er nicht ein.
+ * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 6) stellt er nicht ein. Ein
+ * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf. Die Zeit, die ein
+ * Statusdienst zum Antworten braucht, begrenzen die Eigenschaften der Plattform, nicht [timeouts].
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`. Eine verlangte Zuordnung der Positivliste in einer Art, die das Ziel nicht kennt, und die
@@ -75,6 +78,7 @@ class KeycloakTarget(
     private val secrets: SecretProvider,
     trustAnchors: KeyStore? = null,
     val timeouts: TargetTimeouts = TargetTimeouts(),
+    val revocation: RevocationCheck = RevocationCheck.REQUIRE,
 ) : ProvisioningTarget {
     override val targetType: String = "keycloak"
 
@@ -82,7 +86,7 @@ class KeycloakTarget(
         .connectTimeout(timeouts.connect)
         .followRedirects(HttpClient.Redirect.NEVER)
         .version(HttpClient.Version.HTTP_1_1)
-        .sslContext(tls(trustAnchors))
+        .sslContext(tls(trustAnchors, revocation))
         .sslParameters(
             SSLParameters().apply {
                 protocols = TLS_PROTOCOLS
@@ -446,10 +450,8 @@ class KeycloakTarget(
         private val ID = Regex("[A-Za-z0-9-]{1,64}")
         private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
 
-        /** TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors]; ohne Anker die der Plattform. */
-        private fun tls(anchors: KeyStore?): SSLContext {
-            val trust = TrustManagerFactory.getInstance("PKIX").apply { init(anchors) }
-            return SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, null) }
-        }
+        /** TLS-Kontext mit dem Trust-Manager `PKIX` über [anchors] (ohne Anker die der Plattform) und dem Rückruf nach [revocation]. */
+        private fun tls(anchors: KeyStore?, revocation: RevocationCheck): SSLContext =
+            SSLContext.getInstance("TLS").apply { init(null, revocation.trustManagers(anchors), null) }
     }
 }
