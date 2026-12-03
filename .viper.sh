@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # .viper.sh — richtet einen Rechner (Linux x86_64) mit den gepinnten Werkzeugen ein.
-# Zusage: Exit 0 nur, wenn jedes Werkzeug aus tools/repo/tool-pins.txt ueber seine Verknuepfung in ~/.local/bin
-# die gepinnte Version meldet, kein anderes Programm im PATH sie verdeckt und, sofern es das Target dcheck-fetch
-# gibt, das abgelegte d-check die Version aus d-check.mk hat. Fremde Dateien in ~/.local/bin bleiben unberuehrt.
+# Zusage: Exit 0 heisst "abgelegt": jedes Werkzeug aus tools/repo/tool-pins.txt liegt mit geprueftem Archiv unter
+# seinem Pin-Verzeichnis und ist in ~/.local/bin verknuepft, und, sofern es das Target dcheck-fetch gibt, das abgelegte
+# d-check hat die Version aus d-check.mk. Welche Version ein Werkzeug meldet, prueft allein `make build-tools-verify`.
+# Fremde Dateien in ~/.local/bin bleiben unberuehrt.
 # Im Klon zeigt .harness/state/tools auf das Werkzeugverzeichnis, und was der Build bezieht, liegt darunter
 # (`make build-fetch`). Kein Aufruf danach braucht eine Variable aus der Shell, in der dieses Skript lief.
 # Der Traeger aus dem gepinnten Release liegt (`make traeger-fetch`, Pruefsumme dort), das Image von a-check unter
 # seinem Digest (`make a-check-fetch`).
 # In einem git-Arbeitsbaum ist danach der commit-msg-Hook aktiv (`make hooks-install`).
-# Kopplung: Pins in tools/repo/tool-pins.txt; d-check holt `make dcheck-fetch`, den Traeger-Pin fuehrt repo.mk;
+# Kopplung: Pins in tools/repo/tool-pins.txt, ihre Version prueft `make build-tools-verify`; d-check holt
+# `make dcheck-fetch`, den Traeger-Pin fuehrt repo.mk;
 # tools/repo/gradle.sh liest .harness/state/tools und darunter die Verzeichnisse jdk<n>-<version>.
 # Grenze: git, make, Docker mit Compose werden vorausgesetzt. brew installiert allein ein fehlendes curl.
 set -euo pipefail
@@ -61,19 +63,7 @@ link() {
 	ln -sfn "$1" "$at"
 }
 
-# linked_version <name>: die Version, die der Aufruf ueber $bin ohne JAVA_HOME meldet.
-linked_version() {
-	local run=(env -u JAVA_HOME "PATH=$bin:$PATH" "$bin/$1")
-	case "$1" in
-	java) "${run[@]}" -version 2>&1 | sed -n 's/^openjdk version "\([^"]*\)".*/\1/p' ;;
-	mvn) "${run[@]}" -B -version 2>/dev/null | sed -n 's/^.*Apache Maven \([0-9][0-9.]*\).*/\1/p' ;;
-	shellcheck) "${run[@]}" --version | sed -n 's/^version: //p' ;;
-	bats) "${run[@]}" --version | sed -n 's/^Bats //p' ;;
-	esac 2>/dev/null || true
-}
-
 java_home=""
-checks=()
 while IFS='|' read -r name version url sum; do
 	case "$name" in '' | '#'*) continue ;; esac
 	case "$name" in jdk* | maven | shellcheck | bats) ;; *) die "unbekanntes Werkzeug in $pins: $name" ;; esac
@@ -91,8 +81,6 @@ while IFS='|' read -r name version url sum; do
 		mv "$tmp/x" "$dir"
 		rm -rf "$tmp"
 		tmp=""
-		have="$(version_of "$name" "$dir")"
-		[ "$have" = "$version" ] || die "$name meldet '$have', gepinnt ist '$version'"
 	fi
 	case "$name" in
 	jdk*)
@@ -101,38 +89,22 @@ while IFS='|' read -r name version url sum; do
 		if [ -z "$java_home" ]; then
 			java_home="$dir"
 			for tool in java javac jar javadoc; do link "$dir/bin/$tool" "$tool"; done
-			checks+=("java $version")
 		fi
 		;;
 	maven)
 		link "$dir/bin/mvn" mvn
-		checks+=("mvn $version")
 		;;
 	shellcheck)
 		link "$dir/shellcheck" shellcheck
-		checks+=("shellcheck $version")
 		;;
 	bats)
 		link "$dir/bin/bats" bats
-		checks+=("bats $version")
 		;;
 	esac
 done <"$pins"
 
-for entry in "${checks[@]}"; do
-	read -r tool version <<<"$entry"
-	have="$(linked_version "$tool")"
-	[ "$have" = "$version" ] || die "$bin/$tool meldet '$have', gepinnt ist '$version'"
-done
-
 case ":$PATH:" in
-*":$bin:"*)
-	for entry in "${checks[@]}"; do
-		read -r tool version <<<"$entry"
-		first="$(command -v "$tool" || true)"
-		[ "$first" = "$bin/$tool" ] || die "$tool wird verdeckt von $first; $bin muss im PATH davor stehen"
-	done
-	;;
+*":$bin:"*) ;;
 *) echo "viper: $bin steht noch nicht im PATH: neu anmelden oder eintragen" >&2 ;;
 esac
 if [ -n "${JAVA_HOME:-}" ] && [ "$(readlink -f "$JAVA_HOME")" != "$(readlink -f "$java_home")" ]; then
@@ -168,4 +140,4 @@ mkdir -p "$root/.harness/state"
 ln -sfn "$home" "$root/.harness/state/tools"
 make -C "$root" build-fetch
 
-echo "viper: fertig. Werkzeuge verknuepft in $bin"
+echo "viper: fertig. Werkzeuge verknuepft in $bin; die Versionen prueft make build-tools-verify"

@@ -12,7 +12,9 @@ make gates
 
 `.viper.sh` legt die gepinnten Werkzeuge ab (Verzeichnis `~/.local/share/open-iam-tools`), verknüpft im Klon
 `.harness/state/tools` damit und holt mit `make build-fetch`, was der Build braucht. Die übrigen Wirkungen nennt sein
-Kopfkommentar, darunter die rechnerweiten Verknüpfungen in `~/.local/bin`.
+Kopfkommentar, darunter die rechnerweiten Verknüpfungen in `~/.local/bin`. Das Skript legt ab und verknüpft; Exit 0
+heißt „abgelegt“, nicht „Version geprüft“. Welche Version ein Werkzeug meldet, prüft allein `make build-tools-verify`
+(Teil von `make gates`).
 
 Das Skript darf in einer eigenen Shell laufen: Kein Aufruf danach braucht eine Variable oder ein Shell-Profil daraus.
 Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`; die Verknüpfung im Klon merkt es sich.
