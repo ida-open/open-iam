@@ -13,7 +13,7 @@ Befunden der Zeilenlänge liegt in der Messung dieser Anforderung),
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** w3 (Zweig slice-111)
 
 **Autor:** Planner. **Datum:** 2026-12-02.
 
