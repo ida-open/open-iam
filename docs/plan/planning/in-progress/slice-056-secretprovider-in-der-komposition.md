@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-095` · `SPEC-141`
 
-**Verantwortlich:** —
+**Verantwortlich:** w3 (Zweig slice-056)
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
