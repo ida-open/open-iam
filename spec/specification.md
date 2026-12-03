@@ -2887,7 +2887,8 @@ Fehlt die ausdrückliche Festlegung, gilt beim Lesen `HIDE` und beim Schreiben `
 Kennung, die nicht vorhanden ist, entscheidet die Policy auf Typebene; ohne Leseberechtigung für den Typ lautet die
 Antwort `ACCESS_DENIED`, ebenso, wenn die Leseberechtigung für den Typ auf einzelne Objekte eingeschränkt ist und nur
 bei uneingeschränkter Leseberechtigung für den Typ `OBJECT_NOT_FOUND`. Ein Objekt, das der Principal nicht lesen darf,
-wird nie mit einem anderen Code als `ACCESS_DENIED` beantwortet. `RELATION_INVALID` (Ziel existiert nicht) und
+wird nie mit einem anderen Code als `ACCESS_DENIED` beantwortet, außer bei einer Entscheidung `FAILED` (unten).
+`RELATION_INVALID` (Ziel existiert nicht) und
 `OBJECT_REFERENCED` nennen keine Kennung und keine Existenz eines Objekts, das der Principal nicht lesen darf: Ein nicht
 vorhandenes und ein nicht lesbares Ziel sind in `RELATION_INVALID` nicht unterscheidbar, und `OBJECT_REFERENCED` nennt
 nur die Kennungen lesbarer Referenzierer.
@@ -18557,3 +18558,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | `SEC-24` (e): Wortlaut „ohne Zielaufruf“ wie `PSEUDO-E2E-007` (SPEC-239 Nr. 2) |
 | 2026-12-03 | `PSEUDO-E2E-007` und `SEC-24` (e): Auftrag mit Entzug neben einem der drei Verstöße; er endet nach den Entzügen, der Entzug ist im Ziel gelesen (SPEC-239 Nr. 2) |
 | 2026-12-03 | `valueRef` ohne `formerDn`: Form allein nach dem Attribut (`dnAttributes`: `ID`, sonst `NAME`), SPEC-501 Nr. 7 a), `LDAP-E2E-013` |
+| 2026-12-03 | `SPEC-126`: Ein nicht lesbares Objekt wird nie anders als mit `ACCESS_DENIED` beantwortet, außer bei `FAILED` |
