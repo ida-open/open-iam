@@ -8,7 +8,7 @@ frischem Kontext. Kein Beleg des Bauers ist ungeprüft übernommen; was nicht ge
 **Stand:** `origin/main` ab `467b73e2` (Arbeitsbaum `../open-iam-ver111`, Vergleichsbaum der Basis `452ec676` in
 `../open-iam-ver111-basis`, beide nach dem Lauf entfernt). **Modell:** claude-sonnet-5-5.
 
-**Gegenstand:** Plan `docs/plan/planning/in-progress/slice-111-zeilen-der-hauptquellen-auf-120-zeichen-umbrechen.md`,
+**Gegenstand:** Plan `docs/plan/planning/done/slice-111-zeilen-der-hauptquellen-auf-120-zeichen-umbrechen.md`,
 Review `docs/reviews/2026-12-03-slice-111.md` (`9d6bdb18`, 0 HIGH, 1 MEDIUM, 1 LOW, 5 INFO); Bezug
 [LH-QA-25](../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung).
 Der Umbruch liegt in 15 Commits `slice-111: <modul>: …` (`6c620584` bis `d83e7218`), dazu Plan/Stempel `e150ffcb`,
