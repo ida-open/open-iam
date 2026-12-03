@@ -19,22 +19,42 @@ const val RELATION_UNBOUNDED: Int = Int.MAX_VALUE
 
 /**
  * Relation am Typ (SPEC-253 Nr. 2), wiederholbar: `id` ist die `relationId`, `target` die `typeId` des Zieltyps,
- * `min` und `max` die Kardinalität.
+ * `min` und `max` die Kardinalität. Die Kennzeichnungen nach SPEC-253 Nr. 12 d) tragen allein die IAM-Typartefakte:
+ * `managed` (nur über die Anwendungsfälle des Frameworks schreibbar), `removedWithTarget` (beim Löschen des Ziels
+ * entfernt statt verhindert) und `readableViaObjectPorts` (`false` schließt `getRelation` und `listRelations` aus).
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
 @Repeatable
-annotation class Relation(val id: String, val target: String, val min: Int = 0, val max: Int = RELATION_UNBOUNDED)
+annotation class Relation(
+    val id: String,
+    val target: String,
+    val min: Int = 0,
+    val max: Int = RELATION_UNBOUNDED,
+    val managed: Boolean = false,
+    val removedWithTarget: Boolean = false,
+    val readableViaObjectPorts: Boolean = true,
+)
+
+/** Der Typ ist verwaltet: Schreiben nur über die Anwendungsfälle des Frameworks (SPEC-253 Nr. 12 d)). */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class Managed
+
+/** Der Typ ist teilnehmerpflichtig (SPEC-253 Nr. 12 d)). */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class ParticipantRequired
 
 /** Pflichtattribut eines Java-Typs; ein Kotlin-Typ ist Pflicht, wenn er nicht nullbar ist (SPEC-253 Nr. 2). */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD)
 annotation class Required
 
-/** Wertebereich einer Zahl, Grenzen eingeschlossen (SPEC-253 Nr. 3, SPEC-254 Nr. 1). */
+/** Wertebereich einer Zahl, Grenzen eingeschlossen, als Dezimaltext (SPEC-253 Nr. 12 b), SPEC-254 Nr. 1). */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD)
-annotation class Range(val min: Long, val max: Long)
+annotation class Range(val min: String, val max: String)
 
 /** Länge eines Textes in Zeichen bzw. Anzahl der Elemente einer Liste, Grenzen eingeschlossen (SPEC-253 Nr. 3). */
 @Retention(AnnotationRetention.RUNTIME)
@@ -67,7 +87,7 @@ enum class PseudonymizationMode { DETERMINISTIC, TOKENIZED }
 /** Pseudonymisierung des Attributs nach [PseudonymizationMode] (SPEC-253 Nr. 3). */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD)
-annotation class Pseudonymized(val mode: PseudonymizationMode)
+annotation class Pseudonymized(val value: PseudonymizationMode)
 
 /** Gibt einen Framework-Typ zur Erweiterung frei (SPEC-253 Nr. 8). */
 @Retention(AnnotationRetention.RUNTIME)

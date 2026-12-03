@@ -14,13 +14,13 @@ class AccessTypesTest {
     fun `role trägt die Attribute des Rollenkatalogs und die Zuweisung`() {
         val valid = listOf("n", "d", listOf("p"), listOf("o"), true, listOf("s"), listOf("PERSON"), 1L)
 
-        assertEquals("role extensible", DeclarationReader.header(Role::class.java))
-        assertEquals(listOf("role_assignment -> identity 0..*"), DeclarationReader.relations(Role::class.java))
+        assertEquals("role extensible managed", DeclarationReader.header(Role::class.java))
+        assertEquals(listOf("role_assignment -> identity 0..* managed hidden"), DeclarationReader.relations(Role::class.java))
         assertEquals(
             listOf(
-                "name:String! @Unique @Size(1,255)", "description:String! @Size(1,1024)", "permissions:List!",
-                "owners:List!", "approvalRequired:boolean!", "approvalStages:List! @Size(1,3)",
-                "identityKinds:List!", "maxAssignmentDays:Long",
+                "name:String! @Unique @Size(1,255)", "description:String! @Size(1,1024)", "permissions:List<String>!",
+                "owners:List<String>!", "approvalRequired:boolean!", "approvalStages:List<String>! @Size(1,3)",
+                "identityKinds:List<String>!", "maxAssignmentDays:Long",
             ),
             DeclarationReader.attributes(Role::class.java, valid),
         )
@@ -30,12 +30,13 @@ class AccessTypesTest {
     fun `access_offer trägt die Attribute des Angebots und keine Relation`() {
         val valid = listOf("n", "d", "r", true, listOf("s"), listOf("PERSON"), 1L, "x", "y")
 
-        assertEquals("access_offer extensible", DeclarationReader.header(AccessOffer::class.java))
+        assertEquals("access_offer extensible managed", DeclarationReader.header(AccessOffer::class.java))
         assertEquals(emptyList<String>(), DeclarationReader.relations(AccessOffer::class.java))
         assertEquals(
             listOf(
                 "name:String! @Size(1,255)", "description:String! @Size(1,1024)", "relationTypeId:String! @Unique",
-                "approvalRequired:boolean!", "approvalStages:List! @Size(1,3)", "identityKinds:List!",
+                "approvalRequired:boolean!", "approvalStages:List<String>! @Size(1,3)",
+                "identityKinds:List<String>!",
                 "maxAccessDays:Long", "responsibleRelationTypeId:String", "displayAttributeId:String",
             ),
             DeclarationReader.attributes(AccessOffer::class.java, valid),

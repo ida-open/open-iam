@@ -14,8 +14,8 @@ class ProvisioningTypesTest {
     fun `account trägt die Attribute des Kontos und die Relation zur Identität`() {
         val valid = listOf("t", "e", AccountState.ACTIVE, false, false, "s")
 
-        assertEquals("account extensible", DeclarationReader.header(Account::class.java))
-        assertEquals(listOf("account_of -> identity 1..1"), DeclarationReader.relations(Account::class.java))
+        assertEquals("account extensible managed", DeclarationReader.header(Account::class.java))
+        assertEquals(listOf("account_of -> identity 1..1 managed"), DeclarationReader.relations(Account::class.java))
         assertEquals(
             listOf(
                 "targetId:String!", "externalId:String!", "state:AccountState!", "activationPending:Boolean",

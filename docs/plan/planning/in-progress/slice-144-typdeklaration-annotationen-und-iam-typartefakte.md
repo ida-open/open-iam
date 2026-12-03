@@ -12,12 +12,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [`wave-002-ports`](../wave-002-ports.md).
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen);
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 (Scope); [ADR-0002](../../adr/0002-code-first-objektmodell.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-253` · `SPEC-254` · `SPEC-076` · `SPEC-110` · `SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-253` · `SPEC-254` · `SPEC-076` · `SPEC-110` · `SPEC-279` · `SPEC-079` · `SPEC-308`
 
 **Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-144`)
 
@@ -35,15 +36,19 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Typmodul lässt sich nach `SPEC-253` deklarieren: `blf-api` trägt die Annotationen (`@ObjectType`,
-`@Attribute`, `@Relation`, `@Required`, die Ergänzungen nach Nr. 3, `@Extensible`) und den Provider
-`TypeModuleProvider`; `open-iam-identity-types`, `open-iam-access-types` und `open-iam-provisioning-types` deklarieren
+`@Attribute`, `@Relation`, `@Required`, die Ergänzungen nach Nr. 3, `@Extensible`, `@Managed`,
+`@ParticipantRequired`) in der Form von `SPEC-253` Nr. 12 und den Provider `TypeModuleProvider`; die Typartefakte
+setzen die Kennzeichnungen nach Nr. 12 d). `open-iam-identity-types`, `open-iam-access-types` und
+`open-iam-provisioning-types` deklarieren
 ihre Typen `identity`, `org_unit`, `role`, `access_offer` und `account` mit den Attributen aus `SPEC-253` Nr. 10 und
 registrieren sich über `ServiceLoader`. Bei der Planung steht keine der Annotationen in `blf-api`, und die drei
 Typartefakte tragen nur ihre Build-Datei.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Das Laden, Prüfen und Registrieren der Typen (`TYPE_REGISTRATION_INVALID`) und der Snapshot — `slice-145`.
+- Das Laden, Prüfen und Registrieren der Typen (`TYPE_REGISTRATION_INVALID`), der Snapshot, die Prüfung der
+  Kennzeichnungen an fremden Typen und `@ExtendsType` (`SPEC-253` Nr. 8 b)) — `slice-145`; es nennt sie in Ziel und
+  Tabelle.
 - Der Test, dass ein Typmodul keine Logik trägt — `slice-075` (ohne Welle; Zuordnung zur Welle ist Entscheidung der
   Roadmap).
 - Ableitung der Schemadatei — `wave-003-persistenz`; Typen der Beispieldomäne der Anwendung — Referenzanwendung.
@@ -55,10 +60,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Annotationen und `TypeModuleProvider` stehen in `blf-api`; die Ergänzungen sind die geschlossene Menge nach
-      `SPEC-253` Nr. 3, die Datentypen die nach `SPEC-254`.
-- [ ] Die drei Typartefakte deklarieren die Typen und Attribute nach `SPEC-253` Nr. 10 und hängen allein von `blf-api`
-      ab; `make architecture-check` grün, `make architecture-fixtures` unverändert grün.
+- [ ] Die Annotationen und `TypeModuleProvider` stehen in `blf-api` in der Form von `SPEC-253` Nr. 12 (ohne
+      `@ExtendsType`, `slice-145`); die Ergänzungen sind die geschlossene Menge nach `SPEC-253` Nr. 3, die Datentypen
+      die nach `SPEC-254`.
+- [ ] Die drei Typartefakte deklarieren die Typen und Attribute nach `SPEC-253` Nr. 10 mit den Kennzeichnungen nach
+      Nr. 12 d) und hängen allein von `blf-api` ab; `make architecture-check` grün, `make architecture-fixtures`
+      unverändert grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -81,12 +88,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (neue Datei `Types.kt`) | neu | die Annotationen nach `SPEC-253` Nr. 2, 3 und `@Extensible` (Nr. 8), `TypeModuleProvider` |
-| `blf-api` (neue Testdatei `TypeDeclarationTest.kt`, Testressource `META-INF/services`) | neu | Retention, Werte und Wiederholbarkeit zur Laufzeit; Provider über `ServiceLoader` |
-| `open-iam-identity-types` (`IdentityTypes.kt`, `IdentityTypeModule.kt`, `META-INF/services`) | neu | `identity` (ohne Konstruktorfelder) und `org_unit` mit den Relationen nach `SPEC-253` Nr. 10 d), e) |
-| `open-iam-access-types` (`AccessTypes.kt`, `AccessTypeModule.kt`, `META-INF/services`) | neu | `role` nach Nr. 10 a), `access_offer` nach Nr. 10 f) |
-| `open-iam-provisioning-types` (`ProvisioningTypes.kt`, `ProvisioningTypeModule.kt`, `META-INF/services`) | neu | `account` nach Nr. 10 b) mit `AccountState` |
-| die drei Typartefakte (`DeclarationReader.kt` und je ein Test unter `src/test`) | neu | liest die Deklaration per Reflection und hält Typ, Feld, Pflicht, Ergänzung und Relation gegen Nr. 10 |
+| `blf-api` (neue Datei `Types.kt`) | neu | die Annotationen nach `SPEC-253` Nr. 2, 3, 12 (mit `@Extensible`, `@Managed`, `@ParticipantRequired` und den Kennzeichnungen von `@Relation`), `TypeModuleProvider` |
+| `blf-api` (neue Testdatei `TypeDeclarationTest.kt`, Testressource `META-INF/services`) | neu | Retention, Werte, Kennzeichnungen und Wiederholbarkeit zur Laufzeit; Provider über `ServiceLoader` |
+| `open-iam-identity-types` (`IdentityTypes.kt`, `IdentityTypeModule.kt`, `META-INF/services`) | neu | `identity` (ohne Konstruktorfelder) und `org_unit` mit den Relationen nach `SPEC-253` Nr. 10 d), e) und den Kennzeichnungen nach Nr. 12 d) |
+| `open-iam-access-types` (`AccessTypes.kt`, `AccessTypeModule.kt`, `META-INF/services`) | neu | `role` nach Nr. 10 a), `access_offer` nach Nr. 10 f), mit den Kennzeichnungen nach Nr. 12 d) |
+| `open-iam-provisioning-types` (`ProvisioningTypes.kt`, `ProvisioningTypeModule.kt`, `META-INF/services`) | neu | `account` nach Nr. 10 b) mit `AccountState` und den Kennzeichnungen nach Nr. 12 d) |
+| die drei Typartefakte (`DeclarationReader.kt` und je ein Test unter `src/test`) | neu | liest die Deklaration per Java-Reflection und hält Typ (bei Listen mit Elementtyp), Feld, Pflicht, Ergänzung, Relation und Kennzeichnung gegen Nr. 10 und Nr. 12 d) |
 | `stempel/` | update | schreibt `make test` |
 
 `tools/repo/architecture-settings.gradle.kts` und `.a-check.yml` bleiben unverändert: kein neuer Pfad, die Build-Dateien
@@ -97,21 +104,30 @@ der Typartefakte tragen weiter allein `blf-api`.
 - **Gelesen wurden:** `SPEC-254` (Datentypen, zulässige Ergänzungen), `SPEC-337` Nr. 1, `SPEC-338` Nr. 3 (Relationen),
   `SPEC-125` b), `SPEC-308` Nr. 1.
 
-**Benannt statt gebaut (Spec-Lücken, ohne Träger bis zur Closure):**
+**Benannt statt gebaut:**
 
-- Die Form der Kennzeichnungen nach `SPEC-253` Nr. 10 d) (verwaltet, teilnehmerpflichtig, Entfernen beim Löschen des
-  Ziels, Ausschluss von `getRelation`/`listRelations`) steht in keiner Spezifikationsstelle; die Typartefakte tragen sie
-  nicht.
-- `identity` hat in Nr. 10 keine Attribute; die Klasse trägt keine Konstruktorfelder (keine `data class`, Kotlin
-  verlangt mindestens ein Feld).
-- Die Darstellung „ohne Obergrenze“ einer Relation (`role_assignment`) steht nicht fest; `RELATION_UNBOUNDED`
-  (`Int.MAX_VALUE`) ist eine Setzung dieses Slice.
-- Der Typ der Grenzen von `@Range` ist nicht festgelegt; `Long` kann Grenzen eines `DECIMAL` mit Nachkommastellen nicht
-  nennen. Die Voreinstellungen von `@Size` sind ebenfalls nicht festgelegt (`min` 0, `max` `Int.MAX_VALUE`).
-- Ob `account.state` Pflicht ist, sagt Nr. 10 b) nicht; `state` ist Pflicht, `activationPending` nullbar (Boolean, nur
-  Active Directory).
-- `@ExtendsType` (Nr. 8 b)) steht nicht in der Liste dieses Slice und ist nicht gebaut.
-- `TypeModuleProvider.types` ist `List<Class<*>>`; ob `KClass` oder `Class` gilt, legt `SPEC-253` Nr. 4 a) nicht fest.
+- `@ExtendsType` (`SPEC-253` Nr. 8 b)) ist nicht gebaut; Träger ist `slice-145` (Ziel, Tabelle und DoD nennen es).
+- Das Prüfen der Kennzeichnungen an fremden Typen und das Halten als eigene Sicht (`SPEC-253` Nr. 12 d)) ist nicht
+  gebaut; Träger ist `slice-145`.
+- Der Test des Typartefakts hält die Kennzeichnungen je Typ und Relation; die Typregistratur prüft nicht, dass der
+  genannte Typ sie trägt (`SPEC-253` Nr. 12 d)).
+- Der Leser der Deklaration (`DeclarationReader`) steht in jedem der drei Typartefakte in gleichem Wortlaut; ein Modul
+  dafür brächte eine neue Kante zu den Typartefakten, die `SPEC-076` d) nicht vorsieht. Grenze bis `slice-145`: Mit der
+  Typregistratur liest sie die Deklaration selbst, und die Tests der Typartefakte stützen sich dann auf sie statt auf
+  drei Kopien.
+- Die Untergrenze von `maxAssignmentDays` (und `maxAccessDays`) trägt der Typ nicht; der Anwendungsfall prüft sie
+  (`SPEC-253` Nr. 10 a), Lesart der Spezifikation).
+
+**Lesarten der Spezifikation, die der Slice baut (geschlossen in `SPEC-253` Nr. 10 und Nr. 12):** `identity` ist eine
+Klasse ohne Konstruktorfeld; `account.state` ist Pflicht, `activationPending` nullbar; `Class<*>` statt `KClass` in
+`TypeModuleProvider.types` (`SPEC-076` d)).
+
+**Öffentliche API von `blf-api` nach
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
+mit der ersten Veröffentlichung** (Änderung nur mit der Versionsentscheidung nach `SPEC-079`): `RELATION_UNBOUNDED`
+(`Int.MAX_VALUE`), `@Range(min: String, max: String)`, die Voreinstellungen `min = 0` und `max = Int.MAX_VALUE` von
+`@Size`, `min = 0` von `@Relation`, die Voreinstellungen `false`, `false`, `true` der Kennzeichnungen von `@Relation`,
+`@Pseudonymized(value)`. Ein Gate für den API-Diff führt `harness/README.md` nicht.
 
 ## 4. Trigger
 
@@ -147,6 +163,8 @@ dasteht.
   erfunden — **Ausgang:** bei Closure.
 - Logik rutscht in ein Typmodul, bevor `slice-075` den Test baut; bis dahin hält das Review die Regel (`SPEC-076` d)) —
   **Ausgang:** bei Closure.
+- `DeclarationReader` steht dreimal gleichlautend; eine Änderung an einer Kopie lässt die anderen stehen — **Ausgang:**
+  bei Closure; Trigger der Zusammenführung ist `slice-145`.
 
 ## 7. Closure-Notiz
 
