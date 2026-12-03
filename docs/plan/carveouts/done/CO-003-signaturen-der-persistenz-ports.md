@@ -10,11 +10,12 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** `blf-api` (`Persistence.kt`): `RecordStore.find`, `RecordQuery.index`, `TenantRegistry.list`; ihre
 Umsetzung in `blf-persistence-postgresql` und ihre Aufrufer.
 
-**Folge-Slice:** [`slice-052`](../planning/done/slice-052-signaturen-der-persistenz-ports.md), Umfang von
+**Folge-Slice:** [`slice-052`](../../planning/done/slice-052-signaturen-der-persistenz-ports.md), Umfang von
 `wave-002-ports`.
 
-**Abgedeckte Befunde:** [Review von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) F-6 (Plan §3 Nr. 10);
-[Review von `slice-040`](../planning/done/wave-010-durchstich/archive.zip) F-5.
+**Abgedeckte Befunde:**
+[Review von `slice-041`](../../planning/done/wave-010-durchstich/archive.zip) F-6 (Plan §3 Nr. 10);
+[Review von `slice-040`](../../planning/done/wave-010-durchstich/archive.zip) F-5.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -68,6 +69,6 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) und [`slice-040`](../planning/done/wave-010-durchstich/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
-| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
-| 2026-12-03 | Aufgelöst: `slice-052` führt ein `find` mit `RecordQuery.index?` und `TenantRegistry.list(tx, state?)`, die Worker fragen `ACTIVE` (je rot unter Mutation; Review und Verifikation) | [Verifikation von `slice-052`](../../reviews/2026-12-03-slice-052-verifikation.md) |
+| 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-041`](../../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) und [`slice-040`](../../planning/done/wave-010-durchstich/slice-040-eigene-regel-weist-rolle-zu.md) §7 |
+| 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
+| 2026-12-03 | Aufgelöst: `slice-052` führt ein `find` mit `RecordQuery.index?` und `TenantRegistry.list(tx, state?)`, die Worker fragen `ACTIVE` (je rot unter Mutation; Review und Verifikation) | [Verifikation von `slice-052`](../../../reviews/2026-12-03-slice-052-verifikation.md) |

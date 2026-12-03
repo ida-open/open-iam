@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `index?` (`SPEC-446` Nr. 3 und 3 f)) und `list(tx, state?)` (`SPEC-441` Nr. 3). Der Slice gehört zum Umfang von
 `wave-002-ports`; die Welle nimmt ihn bei ihrer Eröffnung auf, bevor sie den Signaturstand der Ports ablegt.
 
-Löst [CO-003](../../carveouts/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
+Löst [CO-003](../../carveouts/done/CO-003-signaturen-der-persistenz-ports.md) auf. Befunde: Review von `slice-041` F-6,
 Review von `slice-040` F-5; [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-3, R-13,
 R-18 und R-27 (Review der Closure von `wave-010-durchstich` F-2); R-12 (`CommandRejected`) trägt
 [`slice-135`](../open/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md).
