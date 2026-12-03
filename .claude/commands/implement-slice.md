@@ -158,6 +158,9 @@ ist eine Lifecycle-Rücksprungkante (11).
     Vor der Behauptung steht der Abgleich: jede DoD-Zeile gegen die Listen „Benannt statt gebaut“ und „Ausdrücklich
     NICHT“ des eigenen Plans; eine Zeile, die zusagt, was dort steht, wird eingeschränkt oder der Rest bekommt einen
     Träger. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-113
+    **Der Kopf des Plans (Bezug, Berührte Spec-Stellen) geht vor der Übergabe gegen den Diff:** jede Stelle, die der Diff
+    ändert oder die die DoD zitiert, steht im Kopf; eine nur gelesene Stelle steht in §3 unter „Gelesen wurden“.
+    Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-093
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
