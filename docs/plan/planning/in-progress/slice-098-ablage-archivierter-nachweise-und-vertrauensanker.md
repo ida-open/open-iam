@@ -12,9 +12,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md),
 [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md).
 
-**Berührte Spec-Stellen:** `SPEC-071` Nr. 2 c) und Nr. 3 · `SPEC-090` · `SPEC-498` Nr. 5 · `SPEC-198` · `SPEC-127`
-Nr. 2 a) · `SPEC-116` (`SC-14`, `SC-17`, `SC-18`) · `SPEC-115` (`THR-016`, `THR-017`). Gelesen, nicht geändert (Ausgang
-in §6): `SPEC-056`, `SPEC-146` Nr. 11, `SPEC-212`.
+**Berührte Spec-Stellen:** `SPEC-071` Nr. 2 c) und Nr. 3 · `SPEC-090` · `SPEC-498` Nr. 5 · `SPEC-198` · `SPEC-127` Nr. 2
+a) · `SPEC-116` (`SC-17`, `SC-18`) · `SPEC-115` (`THR-016`, `THR-017`, neu `THR-080`, `THR-081`). Gelesen, nicht
+geändert (Ausgang in §6): `SPEC-056`, `SPEC-146` Nr. 11, `SPEC-212`.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-098`)
 
@@ -52,9 +52,10 @@ in der Closure-Notiz dieses Slice.
 - [ ] N-M-3: Die Ablage, aus der das Gate ohne Netz die Records früherer Releases zählt, steht in der Spezifikation
       (Feld und Ort im Release-Nachweis nach `SPEC-090` und `SPEC-498` Nr. 5), mit Pflichtfall bei fehlender Ablage.
 - [ ] N-M-9: `SPEC-198` nennt Ablageort des Vertrauensankers und Aussteller bzw. Workflow-Kennung, oder überlässt
-      sie ausdrücklich der Harness-Konfiguration; `SC-14` und `SPEC-127` Nr. 2 a) lesen sich dazu gleich.
-- [ ] N-I-1 und N-I-2: je ein Ausgang (Fassung · Pflichtfall · akzeptiert mit Begründung · entfällt) in der
-      Closure-Notiz.
+      sie ausdrücklich der Harness-Konfiguration; `SC-14` (gelesen, unverändert) und `SPEC-127` Nr. 2 a) lesen sich dazu
+      gleich.
+- [ ] N-I-1 und N-I-2: je ein Ausgang (Fassung · Pflichtfall · akzeptiert mit Begründung · entfällt · weiter offen mit
+      Träger) in der Closure-Notiz.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -73,10 +74,12 @@ in der Closure-Notiz dieses Slice.
 |---|---|---|
 | `spec/specification.md` (`SPEC-071` Nr. 2 c), neu Nr. 3) | update | N-M-3: Ablage `release-nachweise/<version>.json` und Liste `versionen.txt`; das Gate liest allein sie, ohne Netz; `ERROR` bei Version ohne Datei, nicht lesbarer Datei, Record ohne `record` |
 | `spec/specification.md` (`SPEC-498` Nr. 5, `SPEC-090`) | update | N-M-3: Feld `record` je angewandter Genehmigung im Nachweis; Abgleich und Gegenprobe führen es |
-| `spec/specification.md` (`SPEC-116` `SC-17`, `SPEC-115` `THR-017`, Verzeichnis der Anforderungen) | update | N-M-3: Pflichtfall der Ablage mit Lauf ohne Netz und drei Negativfällen |
+| `spec/specification.md` (`SPEC-116` `SC-17`, Verzeichnis der Anforderungen) | update | N-M-3: Pflichtfall der Ablage: Zählung einmal, Verbot, widerrufener Schlüssel, `RiskAcceptance`, drei Negativfälle |
+| `spec/specification.md` (`SPEC-115` `THR-017`, `THR-080`, `THR-081`) | update | Ausgang der Bedrohungen zu Ablage und Eintrag des Ankers; `THR-017` nennt die nicht erneute Prüfung |
+| `docs/plan/planning/in-progress/roadmap.md` (Zeile `wave-008-release`) | update | Schreibweg der Ablage und Stufe und Weg von `THR-080`, `THR-081` |
 | `spec/specification.md` (`SPEC-198`, `SPEC-127` Nr. 2 a)) | update | N-M-9: Aussteller und Kennung im Eintrag der Harness-Konfiguration, im Repository versioniert; kein Schlüssel der Gate-Konfiguration; Grenze |
 | `spec/specification.md` (`SPEC-116` `SC-18`, `SPEC-115` `THR-016`) | update | N-M-9: Pflichtfall zum fehlenden, leeren oder unvollständigen Eintrag (`ERROR`) |
-| `spec/specification.md` (Historie) | update | zwei Zeilen, je eine je Gegenstand |
+| `spec/specification.md` (Historie) | update | je Änderung eine Zeile |
 | `docs/user/`, `docs/developer/` | keine | Beide Gates entstehen mit `wave-008-release`; keine Anleitung nennt sie (`grep` auf Lieferkette, Release-Nachweis, Vertrauensanker) |
 | `SPEC-056`, `SPEC-146`, `SPEC-212` | keine | N-I-1 und N-I-2: Ausgang in §6, keine Änderung der Spezifikation |
 
@@ -105,10 +108,18 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   Vertrauensanker-Satz im Repository) und [ADR-0064](../../adr/0064-betriebsart-der-genehmigungen.md) Nr. 5 (Betriebsart
   bei der Prüfung).
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure. Die Grenzen
-  der Fassung stehen in der Spezifikation (`SPEC-071` Nr. 3 d), `SPEC-198`): Das Gate erkennt nicht, dass eine Version
-  samt Datei aus der Ablage entfernt wurde, und nicht, wer den Eintrag des Ankers geändert hat. Archivierte Records
-  prüft es nicht erneut; eine gefälschte Datei erhöht allein die Zählung. Bedrohung beider Stellen: `THR-017` bzw.
-  `THR-016` (Hoch; Gegenmaßnahme und Negativtest `SC-17` bzw. `SC-18` tragen die Zeilen des Registers).
+  der Fassung stehen in der Spezifikation (`SPEC-071` Nr. 3 d), `SPEC-198`): Das Gate erkennt nicht, dass eine Version,
+  die kein Bericht als `previousVersion` nennt, nie eingetragen oder samt Datei entfernt wurde, und nicht, wer den
+  Eintrag des Ankers geändert hat. Archivierte Records prüft es nicht erneut; eine gefälschte Datei erhöht die Zählung
+  und kann über `expiresAt` und `extends` die zulässige Höchstdauer der Verlängerung weiten. Ausgang beider Bedrohungen:
+  je eine Zeile des Registers (`THR-080`, `THR-081`, Hoch) mit Gegenmaßnahme, Fall (`SC-17`, `SC-14`, `SC-18`), „Nicht
+  verhindert“ und dem Weg nach
+  [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates); Träger der
+  Entscheidung des Security Owners ist die Zeile `wave-008-release` der Roadmap. Schreibweg der Ablage: eigene Änderung
+  nach dem Release, die `make gates` durchläuft (der Hook `.githooks/pre-push` weist eine JSON-Datei ohne Gate-Lauf ab);
+  das nächste Release beginnt erst nach ihrer Übernahme, `make release-evidence-check` hält es über `previousVersion`.
+  Der fehlende Record ist am früheren Release `ERROR` (fehlender Nachweis, Exit 2), am laufenden ein Befund (`FAIL`,
+  Exit 1).
 - Verglichene Wege, N-M-3 (Ablage): **(A, gewählt)** Datei und Liste im Repository, vom Release-Prozess nach der
   Veröffentlichung abgelegt — ohne Netz lesbar, kein neuer Berichtstyp, kein neues Gate. (B) Ablage des
   Release-Prozesses wie der Advisory-Snapshot, Ort offen — löst N-M-3 nicht. (C) Nachweis als veröffentlichte Datei der
@@ -120,24 +131,22 @@ DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closu
   Einstellung nicht, die Genehmigungen brauchen sie, weil der geprüfte Stand sich nicht selbst genehmigen darf, die
   Identität des Workflows nicht.
 - Dieselbe Frage („woher ohne Netz?“) stellen `SPEC-081` (Referenzartefakte bestehender Releases) und `SPEC-197`
-  (veröffentlichte SBOMs). Sie sind nicht Gegenstand von N-M-3 — **Ausgang:** weiter offen; sichtbar wird sie, sobald
-  ein Gate in `wave-008-release` diese Daten liest. Eine Ablage nach dem Muster von `SPEC-071` Nr. 3 liegt nahe.
+  (veröffentlichte SBOMs). Sie sind nicht Gegenstand von N-M-3 — **Ausgang:** weiter offen; **Träger:** die Zeile
+  `wave-008-release` der Roadmap (Ablage wie `SPEC-071` Nr. 3, `SPEC-081` und `SPEC-197` vor dem Bauen lesen).
 - **N-I-1 — Begrenzung der Akzeptanz auf zwei Records, auch mit anderem `scope`.** Beabsichtigt ist die Begrenzung je
   `threatId` nach dem Wortlaut:
   [LH-QA-12](../../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) („eine weitere
   Akzeptanz derselben Bedrohung ist die Verlängerung“) und die Messmethode prüft „zweimal verlängerte“ Akzeptanzen;
   `SPEC-056` führt `threatId` als Schlüssel. Dass auch ein anderer `scope` zählt, ist eine Folge, die weder das
   Lastenheft noch [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md) gesondert entscheidet. Das
-  Lastenheft ändert dieser Slice nicht (Change Request, Draft 0.93.0, nur als eigener reviewter Change mit Freigabe des
-  Operators). Optionen: **(1, Empfehlung)** beibehalten — der `scope` der `RiskAcceptance` ist kein geschlossenes
-  Vokabular; ein Schlüssel `threatId` plus `scope` ließe die Grenze mit jedem neuen Wert umgehen; wer mehr Zeit braucht,
-  setzt die Gegenmaßnahme um. (2) Schlüssel `threatId` plus `scope` mit geschlossener Menge (etwa die Läufe des
-  Registers: `embedded`, `distributed`) — lockert allein, wo der `scope` eine echte Einheit benennt; `SPEC-056`,
-  `SPEC-071` Nr. 2 und ein Fall folgen. (3) Zähler zurücksetzen, wenn die Bedrohung zwischenzeitlich `MITIGATED` war —
-  ändert die Lebenszeit-Aussage. — **Ausgang:** akzeptiert mit dieser Begründung (Fassung unverändert, Option 1). Die
-  Annahme kippt mit dem **Trigger:** die erste Bedrohung der Stufe Hoch oder Kritisch, deren zweite Akzeptanz abläuft,
-  ohne dass die Gegenmaßnahme steht, oder ein Fall, in dem zwei Läufe getrennt akzeptiert werden sollen. Dann trägt ein
-  Lastenheft-Slice (Vorschlag; die Nummer vergibt `w1`) die Entscheidung des Operators über (2) oder (3).
+  Lastenheft ändert dieser Slice nicht (Change Request, Draft 0.93.0). Verglichen: (1) beibehalten — der `scope` der
+  `RiskAcceptance` hat keine Wertemenge (das Register führt in der Spalte Scope `Basis`, `Beide` und `Weitere`), ein
+  Schlüssel `threatId` plus `scope` ließe die Grenze mit jedem neuen Wert umgehen; (2) Schlüssel `threatId` plus `scope`
+  mit geschlossener Menge — lockert allein, wo der `scope` eine echte Einheit benennt; (3) Zähler zurücksetzen, wenn die
+  Bedrohung zwischenzeitlich `MITIGATED` war — ändert die Lebenszeit-Aussage. Entscheidung des Architects: Option 1. —
+  **Ausgang:** entfallen, Fassung unverändert. Die Annahme kippt beobachtbar mit der ersten zweiten Akzeptanz mit
+  anderem `scope`, die abläuft, ohne dass die Gegenmaßnahme steht; dann ist das eine neue Entscheidung über (2) oder
+  (3), nicht Teil dieses Slice; ein Träger-Slice entsteht nicht.
 - **N-I-2 — Vault, Form N mit `deny` nicht als eine Form gemessen; kein Pflichtfall zur Eskalation am Ziel.** Beides
   nennen schon [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) (Option N: „N mit `deny` ist nicht
   als eine Form gemessen“; die Probe `vault-varianten-2.2.2` misst `deny` an den Formen P und T) und `SPEC-212` („Für …
