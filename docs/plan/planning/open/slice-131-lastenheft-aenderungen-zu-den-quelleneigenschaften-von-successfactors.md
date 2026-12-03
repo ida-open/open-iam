@@ -20,11 +20,12 @@ Bedrohungsregister (`THR-061`) · `SPEC-508` (`SF-E2E-018`, `SF-E2E-019`)
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Das Lastenheft trägt die drei Entscheidungen des Menschen zu dem, was der Adapter von SAP SuccessFactors
-liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl und die Zone des Tags des Laufs. Beides
-ist eine Änderung des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste
-Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Herkunft: Nachschau
-`docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review `docs/reviews/2026-12-03-slice-102.md` (F-3,
-F-4); die Fragen heißen in [slice-102](../done/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
+liest: den Verweis für das Eintrittsdatum, die festen Eigenschaften der Auswahl und die Zone des Tags des Laufs.
+Alle drei sind Änderungen des Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump;
+die nächste Version trägt der Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety).
+Herkunft: Nachschau `docs/reviews/2026-12-03-slice-103-nachschau.md` (B-5, B-7) und Review
+`docs/reviews/2026-12-03-slice-102.md` (F-3, F-4); die Fragen heißen in
+[slice-102](../done/slice-102-successfactors-befunde-ohne-traeger.md) §6 O-1 und O-2.
 
 **Liefer-Punkte (drei):**
 
