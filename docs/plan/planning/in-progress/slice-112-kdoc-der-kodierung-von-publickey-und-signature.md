@@ -65,6 +65,32 @@ Ein Liefer-Punkt:
 Test: kein neuer. Der engste Sensor ist `make solid-check`, dann `make gates`; die drei Durchstiche laufen an der
 Closure.
 
+**Stand (Implementer):** Punkt 1 umgesetzt; DoD-Kästchen setzt die Closure.
+
+| Befehl | Exit | Dauer |
+|---|---|---|
+| `make gates` | 0 | 2 min 48 s |
+| `make durchstich` | 0 | 22 s |
+| `make durchstich-keycloak` | 0 | 64 s |
+| `make durchstich-ganzer-weg` | 0 | 42 s |
+
+Docker war vor und nach den Läufen ohne Container. `make solid-check`: 7 Befunde, 0 FAIL, alle durch bestehende
+Ausnahmen gedeckt, keine neue. `make gates` schrieb die Stempel unter `stempel/` neu (eigener Commit).
+
+**Kopf gegen Diff:** Der Diff in `Rules.kt` ändert allein KDoc-Zeilen (`PackageSignature`, `AllowlistEntry`); die
+Aussage der KDoc (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, Standard-Alphabet, ohne Zeilenumbrüche,
+kanonisch) steht in `SPEC-463` Nr. 6 c) und `SPEC-336` Nr. 1; die Prüfung, die sie beschreibt, ist `decode` und
+`verify` in `PackageApprovals`: Eine nicht kanonische Form gilt dort als ungültige Unterschrift. Dass die
+Übernahme der Allowlist `ALLOWLIST_INVALID` meldet (`SPEC-336` Nr. 1), nennt die KDoc nicht — im Code liegt dafür
+keine Prüfung.
+
+**Gelesen wurden:** dieser Plan, `AGENTS.md`, `harness/README.md`, `harness/conventions.md`,
+`.claude/commands/implement-slice.md`,
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3,
+`SPEC-463` Nr. 6 c), `SPEC-336` Nr. 1, `Rules.kt`, `PackageApprovals.kt`.
+
+**Gegenprobe:** keine Mutation (§1); ein Wächter fehlt, weil der Diff nur Kommentare ändert.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): frei.
