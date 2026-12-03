@@ -270,18 +270,20 @@ keine zweite Maschine.
   - Klasse `dod-sagt-ungebautes-zu`: kein Auftreten (V-4 ist das Gegenstück: die DoD trug weniger als das Ziel).
 - **Beleg der Pflichtläufe nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 (Verifikation V-1):**
-  - Gefahren in dieser Closure im Arbeitsbaum außerhalb des Repos (`git worktree` von `origin/main`), Commit
-    `bdaabee7` auf dem Hauptzweig (Vorfahr von `origin/main`, `git merge-base --is-ancestor`), Arbeitsbaum sauber vor
-    und nach den Läufen, nacheinander: `make gates` (18:59 bis 19:01), `make durchstich`, `make durchstich-keycloak`,
-    `make durchstich-ganzer-weg` (19:01 bis 19:03), je Exit 0; `docker ps` vor dem Lauf, zwischen den Durchstichen und
-    danach ohne Container. Die sechs Kotlin-Dateien der Liste von V-1 (`ObjectComponent.kt`, `OutboxEventWriter.kt`,
-    `OutboxEventWriterTest.kt`, `Events.kt`, `ProcessKernelTest.kt`, `Process.kt` aus `slice-071`) liegen in diesem
-    Stand; `tools/repo/architecture-fixtures.sh` und `erwartet.txt` ebenfalls (vor ihrer Änderung in dieser Closure).
-  - Änderungen auf dem Hauptzweig seit dem Beleg bis zur Übernahme (`git diff --name-only bdaabee7 origin/main`): allein
-    Markdown (Spec-Nachzug `4ddb904a`, Closure und Verweise von `slice-071`); dazu in dieser Closure
-    `tools/repo/architecture-fixtures.sh` (ein Kommentar), `tools/repo/architecture/beispiele/erwartet.txt`
-    (Reihenfolge der Zeilen) und `stempel/fixtures-architecture-check` (vom Lauf geschrieben); keine dieser drei Dateien
-    ist Eingang eines Durchstichs. `make gates` lief auf dem Stand der Closure vor der Übernahme erneut, Exit 0.
+  - Gefahren in dieser Closure im Arbeitsbaum außerhalb des Repos (`git worktree`), nacheinander: `make gates`,
+    `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, je Exit 0, Arbeitsbaum sauber vor und
+    nach den Läufen; `docker ps` vor dem Lauf, zwischen den Durchstichen und danach ohne Container. Stand des
+    Hauptzweigs im Lauf: `43112d7c` (Vorfahr von `origin/main`) mit den drei Commits dieser Closure darauf (Kommentar
+    des Skripts, Reihenfolge in `erwartet.txt`, Stempel des Laufs, Markdown); 19:10 bis 19:14.
+  - Ein Vorlauf auf `bdaabee7` (Stand der Verifikation, 18:59 bis 19:03) endete ebenso mit Exit 0 bei allen vier
+    Targets.
+    Die sechs Kotlin-Dateien der Liste von V-1 (`ObjectComponent.kt`, `OutboxEventWriter.kt`,
+    `OutboxEventWriterTest.kt`, `Events.kt`, `ProcessKernelTest.kt`, `Process.kt` aus `slice-071`) liegen in beiden
+    Ständen.
+  - Änderungen von `bdaabee7` bis `43112d7c` außer Markdown und Stempeln (`git diff --name-only`), aus `slice-134`
+    fremder Hand: das Testkit `blf/testing/blf-testing/` (Verträge und Speicher-Doubles), `repo.mk`,
+    `tools/repo/contract-test.sh` und `tools/repo/gradle.sh`. Der Slice berührt sie nicht; der Lauf oben deckt den Stand
+    mit ihnen, das Urteil über sie fällt der Review von `slice-134`.
   - Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf dem Hauptzweig bis zur Übernahme nicht
     weiter ändern.
 - **Was hat funktioniert:** Die Mutationstabellen von Review (16) und Verifikation (17) fuhren in Wegwerfkopien statt
