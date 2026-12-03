@@ -189,7 +189,8 @@ dasteht.
   Betreiber, `THR-067` führt den Rest als „Nicht verhindert“); die Lockerung ist legitim, steht aber nicht an den
   eingeschränkten Zusagen und wird dort nachgezogen (dritte Möglichkeit des Konflikt-Pfads). — **Ausgang:** weiter
   offen, Lastenheft-Bedarf; Träger:
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt E (Entscheid
+  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  Punkt E (Entscheid
   von w1; Entscheid des Operators über den Wortlaut, Change des Lastenhefts mit Version-Bump). Der Wortlaut-Vorschlag
   (E-a, empfohlen: Ausnahme an [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
   e), [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) und
@@ -280,7 +281,8 @@ Verifikation (`a864f0ac`, `3a8f8d41`, `f40a56b1` und die Plan-Änderungen dieser
 - **Die drei Paarungen:** (a) Anker: kein Feld `liegt in`, nichts verkörpert, leer erfüllt; (b) Folge-Slice:
   slice-128 Punkt E liegt in `open/` und nennt `T-2`; (c) Register: die vier Verzeichnisse liegen unter
   `BEO-ALL/`, jedes mit der Datei `evidence/slice-021.md`.
-- **Folge-Slices:** [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+- **Folge-Slices:**
+  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
   Punkt E (`T-2`). **Carveouts:** keiner; kein Gate ist rot.
 - **Validation:** nicht nötig. Der Slice ändert Spezifikation und Anwenderdoku; Wert für End-Nutzer entsteht mit dem
   Code der Fälle.

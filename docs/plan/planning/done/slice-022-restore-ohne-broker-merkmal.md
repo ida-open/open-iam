@@ -165,13 +165,15 @@ dasteht.
 - Das Ereignis `MESSAGING_DELIVERY_RETURN` in der Kette der Installation braucht eine Zeile in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar. —
   **Ausgang:** weiter offen; Träger: Punkt C von
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md). Dieser Slice führt
+  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md).
+  Dieser Slice führt
   kein weiteres Ereignis ein und braucht keinen weiteren Punkt im Lastenheft.
 - Der Absturz des Prozesses vor der Rücknahme des Merkmals ist ein Abbruch im Sinn von
   [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) („eine gescheiterte
   oder abgebrochene Initialisierung ändert daran nichts“); das Merkmal besteht dann bis zur Rückkehr, und das Lastenheft
   sagt nicht, dass der Absturz davon ausgenommen ist. — **Ausgang:** weiter offen; Träger: Punkt D-c von
-  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) (Klarstellung, die
+  [slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+  (Klarstellung, die
   der Operator freigibt); bis dahin trägt die Hinnahme in
   [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md) (`Proposed`) ihn nicht.
 - Überschneidung mit `slice-020` (`SPEC-492` Nr. 7 und Nr. 8, `E2E-049`, Historie der Spezifikation): Der spätere Merge
@@ -188,7 +190,8 @@ Ausgang. Träger der Reihenfolge der Starts ist die Pflicht des Betreibers (`SPE
 Der Absturz vor der Rücknahme ist ein Abbruch im Sinn von
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen);
 der Wortlaut-Vorschlag dazu steht in
-[slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D (D-c), Träger
+[slice-128](../in-progress/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md)
+Punkt D (D-c), Träger
 bis zur Freigabe des Operators.
 
 **Security-Impact-Bewertung** (Form `SPEC-040`; der Reviewer trägt `reviewer` und `reviewedAt` ein, der Lauf schreibt
