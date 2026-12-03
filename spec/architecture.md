@@ -1351,7 +1351,7 @@ sequenceDiagram
   participant K as Schlüsselverwaltung der Prüfpunkte (AuditKeyProvider)
   participant O as ARC-058 ObservabilityPort
   rect rgb(241,245,255)
-    Note over W,A: fällig: Abstand, Aufbewahrungsverfahren; Restore, Löschlauf, compromisedFrom ohne runDue
+    Note over W,A: fällig sind Abstand und Aufbewahrungsverfahren, ohne runDue entstehen Restore, Löschlauf und compromisedFrom
     W->>A: runDue AUDIT_CHECKPOINT, fälliger Prüfpunkt eines Mandanten oder der Installation
     loop je Versuch, bei Ausfall im Abstand AUDIT_CHECKPOINT_RETRY, bis die Signatur gelingt
       A->>A: Kettenkopf sperren, Kopf lesen
