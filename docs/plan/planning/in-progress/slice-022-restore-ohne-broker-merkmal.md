@@ -12,10 +12,21 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** ohne Welle.
 
 **Bezug:** [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung);
-[ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md).
+[LH-FA-08](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework);
+[ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0079](../../adr/0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md),
+[ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md).
 
-**Berührte Spec-Stellen:** `SPEC-428`, `SPEC-492` samt Pflichtfall `E2E-047`.
+**Berührte Spec-Stellen:** `SPEC-428` (Nr. 3 d), Nr. 3 h), Nr. 4, Nr. 6, Nr. 7, Nr. 9), `SPEC-492` (Nr. 7 a), d), e),
+Nr. 9) und `SPEC-202` Nr. 6; neu `E2E-051`, `E2E-052`, `SEC-101`, `THR-079`; `DF-20`; `SPEC-053` c) und die
+Rückverfolgbarkeit der Zeilen [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+und
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen);
+`spec/architecture.md` (Ablauf der Initialisierung). Der Pflichtfall `E2E-047` bleibt unverändert: Er prüft die
+Initialisierung ohne Restore-Angabe.
 
 **Verantwortlich:** Claude Code (Maschine w2, Zweig `slice-022`)
 
@@ -33,7 +44,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nach einem Restore auf einen Stand ohne Broker-Merkmal stellt kein Prozess ohne Messaging-Adapter Ereignisse
-im Prozess zu, die ein Prozess mit Adapter beim Anwenden der Ablage erzeugt.
+im Prozess zu, die ein Prozess mit Adapter beim Anwenden der Ablage erzeugt. Dazu gehört die Angabe von Restore und
+Rückkehr in einer Initialisierung, die der Review von `slice-019` (Befund I-1) keinem der beiden Slices zuwies.
 
 Befund U-1 aus `2026-11-30-slice-012-nachschau-3.md` (Archiv
 `docs/plan/planning/done/wave-009-spec-review/archive.zip`): Das Merkmal entsteht als letzter Schritt der
@@ -44,7 +56,13 @@ im Prozess zustellen dürfen, trifft dann nicht zu.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Betreiberhandlung zum Zurücksetzen des Merkmals — Gegenstand von `slice-019`.
+- Die Betreiberhandlung zum Zurücksetzen des Merkmals — Gegenstand von `slice-019`; hier allein ihr Zusammenwirken mit
+  der Restore-Angabe.
+- Eine Prüfung des Brokers oder der Reihenfolge der Starts durch das Framework — es erkennt nicht, ob die Installation
+  einen Broker nutzt, wenn das Merkmal fehlt; die Reihenfolge ist Pflicht des Betreibers.
+- Eine Änderung des Lastenhefts — die Reihenfolge ist Technik, und
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)
+  sagt dazu nichts zu.
 
 ## 2. Definition of Done
 
@@ -54,8 +72,12 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Reihenfolge von Anwenden der Ablage und Broker-Merkmal ist so festgelegt, dass der Fall aus U-1 nicht
-      eintritt.
-- [ ] Ein Pflichtfall prüft den Restore mit parallel laufendem Prozess ohne Adapter.
+      eintritt, und die Angabe von Restore und Rückkehr in einer Initialisierung ist geregelt.
+- [ ] Pflichtfälle prüfen den Restore mit parallel laufendem Prozess ohne Adapter und Restore mit Rückkehr, je mit
+      Negativfällen.
+- [ ] Die Bedrohung `THR-079` und ihr Rest tragen ihren Ausgang. **Nicht abgehakt:** Die Hinnahme des Rests steht in
+      [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md), und die ist `Proposed`;
+      „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -78,9 +100,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/`, `docs/user/` | update | Reihenfolge samt Pflichtfall |
+| `spec/specification.md` (`SPEC-428` Nr. 3 d), Nr. 3 h), Nr. 4, Nr. 6, Nr. 7, Nr. 9; `SPEC-492` Nr. 7 a), d), e), Nr. 9; `SPEC-202` Nr. 6) | update | Mit Restore-Angabe und Adapter entsteht das Merkmal als erster Schritt des Restores; Folgen für Scheitern und `shutdown`; Restore und Rückkehr in einer Anfrage, die Rückkehr zuletzt; Code beim Scheitern des Anhängens; Pflicht zur Reihenfolge der Starts |
+| `spec/specification.md` (`E2E-051`, `E2E-052`, `SEC-101`, `THR-079`, `DF-20`, `SPEC-053` c), Rückverfolgbarkeit) | neu / update | Pflichtfälle mit Negativfällen, Sicherheitsfall, Bedrohung mit Rest; Zuordnung der Kompositionen; Zeilen von [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
+| `spec/architecture.md` (Ablauf der Initialisierung: Diagramm, Fehlerfälle, Absatz zur Zustellung im Prozess; `ARC-103`, `ARC-057` im Text, Zeilen unverändert) | update | Sicht: Merkmal vor den Schritten des Restores bzw. als letzter Schritt, Rückkehr nach dem Restore; ohne Verweis auf ADR oder Slice |
+| `docs/plan/adr/0084-…`, `docs/plan/adr/0055-…`, `docs/plan/adr/README.md` | neu / update | Entscheidung (`Proposed`) mit dem hingenommenen Rest, Zeiger in der Vorgängerin, Index |
+| `docs/user/betrieb-restore.md`, `docs/user/betrieb-messaging.md` | update | Ist-Zustand: Merkmal beim Restore, Reihenfolge der Starts, Grenze ohne Restore-Angabe, Rückkehr zusammen mit dem Restore |
 
-Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+Kein Code, keine Testdatei; geprüft wird mit `make gates`. Festgelegt sind Spezifikation, Sicht, Entscheidung und
+Anleitung; der Plan ist bis `make gates`, Review und Verifikation nicht abgeschlossen. Die Reihenfolge ist die gesamte
+Mechanik: kein neuer Port, kein Fehlercode, kein Audit-Ereignis; die Rückführung nach `next` aus §4 greift nicht.
 
 ## 4. Trigger
 
@@ -109,7 +137,44 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung können nach einem solchen Restore Ereignisse den Broker nicht erreichen. — **Ausgang:** bei Closure.
+- Bis zur Umsetzung können nach einem solchen Restore Ereignisse den Broker nicht erreichen. — **Ausgang:** entfallen
+  für den Restore mit Restore-Angabe und gebundenem Adapter; Träger: `SPEC-428` Nr. 3 d) mit `SPEC-492` Nr. 7 a),
+  geprüft von `E2E-051` und `SEC-101`. Der Rest ist die Bedrohung unten.
+- Die Angabe von Restore und Rückkehr in einer Initialisierung (Befund I-1 des Reviews von `slice-019`). —
+  **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 7 e) (Reihenfolge, Ereignis hinter `AUDIT_RESTORE`, Stand ohne Merkmal
+  `NONE_RECORDED`, Scheitern, Wiederholung), geprüft von `E2E-052`.
+- Der Fehlercode beim Scheitern des Anhängens des Ereignisses der Rückkehr stand nur im Pflichtfall `E2E-048`
+  (Verifikation von `slice-019`, L-1). — **Ausgang:** entfallen; `SPEC-492` Nr. 7 e) nennt `PERSISTENCE_UNAVAILABLE`.
+- Das Ereignis `MESSAGING_DELIVERY_RETURN` in der Kette der Installation braucht eine Zeile in
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar. —
+  **Ausgang:** weiter offen; Träger: Punkt C von
+  [slice-128](../open/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md). Dieser Slice führt
+  kein weiteres Ereignis ein und braucht keinen weiteren Punkt im Lastenheft.
+- Überschneidung mit `slice-020` (`SPEC-492` Nr. 7 und Nr. 8, `E2E-049`, Historie der Spezifikation): Der spätere Merge
+  rebased auf `main` und löst Konflikte in diesen Absätzen. — **Ausgang:** bei Closure; Träger: der Implementer-Lauf
+  dieses Slice beim Rebase, geprüft am `docs-check`.
+
+**Bedrohung `THR-079`** (Baseline-Regelwerk `modul-04-adrs.md` §Bedrohung, Grenze, Ausgang; sie steht im Register der
+Spezifikation, nicht hier): Ausgang **gemindert** für den Restore mit Restore-Angabe und gebundenem Adapter
+(`SEC-101`, `E2E-051`). Der Rest — Zurücksetzen ohne Restore-Angabe, ein Prozess ohne Adapter, der nach dem Restore vor
+dem Prozess mit Adapter startet, und die Folge eines Scheiterns nach dem Anlegen — ist als **hingenommen** vorgeschlagen
+in [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md). Die ADR ist `Proposed`; die
+Hinnahme gilt erst mit ihrer Annahme durch den Operator, und bis dahin hat der Rest keinen gültigen Ausgang. Träger
+der Reihenfolge der Starts ist die Pflicht des Betreibers (`SPEC-202` Nr. 6) und die Anleitung.
+
+**Security-Impact-Bewertung** (Form `SPEC-040`; der Reviewer trägt `reviewer` und `reviewedAt` ein, der Lauf schreibt
+sie nicht selbst):
+
+| Feld | Wert |
+|---|---|
+| `changeId` | `slice-022` |
+| `changedFlows` | `DF-20` (die Restore-Angabe wirkt zusätzlich auf das Merkmal des Brokers) |
+| `changedBoundaries` | `TB-12` (Angaben des Betreibers bei der Initialisierung), kein neuer Fluss, keine neue Grenze |
+| `changedPermissions` | keine; kein Principal, keine Policy, keine Systemrolle |
+| `modelUpdateRequired` | ja: `THR-079`, `SEC-101` |
+| `rationale` | Die Restore-Angabe legt das Merkmal an, bevor die Ablage Zeilen erzeugt, damit kein Prozess ohne Adapter sie dem Broker entzieht; dieselbe Angabe und dieselbe Grenze, eine neue Wirkung |
+| `reviewer` | offen |
+| `reviewedAt` | offen |
 
 ## 7. Closure-Notiz
 
