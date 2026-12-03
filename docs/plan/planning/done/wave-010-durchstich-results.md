@@ -370,4 +370,4 @@ in keinem Befund von der Spezifikation ab, ein Carveout entsteht nicht.
   Folge-ADR nötig ist, entscheidet er.
 - `slice-038` I-4: [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) und
   [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen in keinem Trigger-Audit der Welle; `slice-121`
-  trägt ihn.
+  liest die Trigger am Stand 2026-12-03, offene Messungen: `wave-008-release`.
