@@ -24,8 +24,8 @@ Fassung in der Spezifikation: Die Zeile `TGT-CT-12` in `SPEC-450` nennt für den
 keine `notApplicable`-Regel, während sie für den dritten bis achten Fall eine nennt („ein Ziel ohne freischaltbares
 Feld führt den dritten bis achten Fall als `notApplicable`“). Der Keycloak-Connector führt keine Attribute; Test und
 Plan von `slice-107` führen den Fall deshalb als `notApplicable`, und kein Test erzeugt je ein `notApplicable`, es
-steht nur im Kommentar. Offen ist, ob ein Ziel ohne Attribute diesen Fall als `notApplicable` führt und wie das Ziel
-das belegt.
+steht nur im Kommentar. Offen war, welches Ziel diesen Fall als `notApplicable` führt und wie das Ziel das belegt; die
+Annahme „Keycloak führt keine Attribute“ trägt die Spezifikation nicht (`SPEC-220` Nr. 2, `SPEC-452` Nr. 2 l)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -44,9 +44,10 @@ das belegt.
 
 Ein Liefer-Punkt:
 
-- [ ] **(1) `TGT-CT-12` Fall 1, „abgewiesener Wert“:** Die Zeile `TGT-CT-12` in `SPEC-450` legt fest, ob ein Ziel ohne
-      Attribute (Keycloak) den Fall „abgewiesener Wert“ im ersten Fall als `notApplicable` führt, und sagt, wie das
-      Ziel das belegt (Fähigkeit des Ziels, nicht der Kommentar eines Tests). Der Wortlaut folgt dem Satz zum dritten
+- [ ] **(1) `TGT-CT-12` Fall 1, „abgewiesener Wert“:** Die Zeile `TGT-CT-12` in `SPEC-450` legt je Ziel fest, ob es den
+      Fall „abgewiesener Wert“ im ersten Fall als `notApplicable` führt, und sagt, wie das Ziel das belegt (Tabelle
+      der gesperrten Felder, nicht der Kommentar eines Tests); sie nennt auch, was für den dritten bis achten Fall bei
+      `keycloak` gilt. Der Wortlaut folgt dem Satz zum dritten
       bis achten Fall; die Festlegung erweitert keinen Port-Vertrag.
 - [ ] `make docs-check-host` grün; `make gates` entfällt (allein Spezifikation, kein Code).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — kein Self-Review.
@@ -64,13 +65,23 @@ Ein Liefer-Punkt:
 
 Test: kein Code. Der engste Sensor ist `make docs-check-host` (Verweise, Zeilenlänge `SPEC-286`).
 
-**Festlegung (Architect):** Ja, ein Ziel, dessen Gegenstand keinen Attributwert schreibt, führt den abgewiesenen Wert
-im ersten Fall als `notApplicable`; die Fähigkeit belegt der Gegenstand des Ziels (`SPEC-146` Nr. 1: `azure` und
-`kubernetes` schreiben allein Zuordnungen), nicht ein Test, und der Bericht nennt ihn als Begründung. Gegen die Annahme
-des Plans von `slice-107` führt `keycloak` den Fall: Es schreibt Stammdaten (`SPEC-220` Nr. 2), und eine abgewiesene
-Eingabe ist die Antwort 400, `OPERATION_REJECTED` (`SPEC-135`). Der Wortlaut folgt dem Satz zum dritten bis achten Fall;
-der Port-Vertrag bleibt. `PROV-E2E-019` (c) sagt schon „Ziel ohne … Attribute“ und braucht keine Änderung. Alle Stellen
-mit `TGT-CT-12` und `notApplicable` gegrept: keine weitere nennt den Fall 1.
+**Festlegung (Architect, nach dem Review):** Ein Ziel führt den abgewiesenen Wert im ersten Fall als `notApplicable`
+genau dann, wenn die Abbildung dort kein Feld als `attributes[].target` nennen darf (`SPEC-452` Nr. 2 l)); den Beleg
+liefert diese Tabelle, nicht ein Test, und der Bericht des Vertragstests nennt die Zeile der Tabelle. Gegen die Annahme
+des Plans von `slice-107` führt `keycloak` den Fall: Es schreibt Stammdaten (`SPEC-220` Nr. 2); die Klasse einer
+Abweisung sagt `SPEC-135`. Für den dritten bis achten Fall gilt der Satz der Zeile unverändert: `keycloak` führt mit
+`emailVerified` ein freischaltbares Feld, also führt es `notApplicable` dort allein aus einer der genannten
+Eigenschaften, nicht aus einem fehlenden Feld. Der Wortlaut folgt dem Satz zum dritten bis achten Fall; der
+Port-Vertrag bleibt.
+
+| Ziel | Gegenstand schreibt Werte | Feld als `attributes[].target` zulässig | Fall 1, abgewiesener Wert |
+|---|---|---|---|
+| `azure`, `kubernetes` | Zuordnungen allein (`SPEC-146` Nr. 1) | nein: jedes Attribut fest gesperrt | `notApplicable` |
+| `jdbc:postgresql` `ACCOUNTS_AND_ROLES` | Konten und Rollen | nein: jedes Feld einer Rolle fest gesperrt | `notApplicable` |
+| `aws-identity-center`, `vault` | Identitäten | ja: die Tabelle sperrt nur die genannten Felder | führt den Fall |
+| `keycloak`, `scim`, `ldap`, `active-directory`, `aws-iam`, `google`, `successfactors`, `jdbc:postgresql` `APPLICATION_TABLES` | Stammdaten, Attribute, Spalten | ja | führt den Fall | `PROV-E2E-019` (c) sagt schon „Ziel ohne … Attribute“ und braucht keine Änderung: Dasselbe Kriterium, in anderen
+Worten. Alle Stellen mit `TGT-CT-12` und `notApplicable` in `spec/` und `docs/` nach der Änderung gegrept: keine weitere
+nennt den Fall 1; im Code stehen zwei Kommentare, siehe §6.
 
 **Benannt statt gebaut:** ein Fall, der `notApplicable` für den abgewiesenen Wert erzeugt — ein eigener Slice, falls
 die Festlegung ihn verlangt.
@@ -100,9 +111,11 @@ Lerneintrag.
   Closure; der Review liest gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und den Satz
   zum dritten bis achten Fall; es gilt die Konfliktregel Lastenheft › Spezifikation.
 - **Weiter offen:** Der Test von `TGT-CT-12` Fall 1 mit abgewiesenem Wert für den Keycloak-Connector fehlt; der
-  Kommentar in dessen Test nennt den Fall `notApplicable`, was die Spezifikation nun nicht trägt. Das ist Code, nicht
-  dieser Slice. **Träger:** Roadmap-Zeile `wave-006-adapter` (Drift-Log 2026-12-03, Keycloak-Connector), Trigger: Start
-  dieser Welle, sonst der Code-Slice, der den Keycloak-Test baut.
+  Kommentar in `KeycloakTargetKindsTest.kt` nennt Fall 1 und Fall 3 bis 8 `notApplicable` („kein freischaltbares
+  Feld“), und `RevocationOutcomeTest.kt` nennt `PROV-E2E-019` (c) so („das Ziel führt keine Attribute“, ein Zieldouble:
+  der Satz stimmt dort, sagt aber nichts über `keycloak`); die Spezifikation trägt das für `keycloak` nicht. Das ist
+  Code, nicht dieser Slice. **Träger:** Zeile `wave-006-adapter` der Wellentabelle der Roadmap (Umfang: beide Dateien),
+  Trigger: Start dieser Welle, sonst der Code-Slice, der den Keycloak-Test baut.
 - Eine Fassung öffnet eine neue Lücke (`BEO-ALL/korrektur-erzeugt-neue-luecke`) — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
