@@ -55,16 +55,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SPEC-203` Nr. 1 nennt den Rechtezähler als zweite serielle Grenze je Mandant für jede Transaktion, die ihn
+- [x] `SPEC-203` Nr. 1 nennt den Rechtezähler als zweite serielle Grenze je Mandant für jede Transaktion, die ihn
       erhöht, und
       verlangt im Bericht dessen Haltezeit und Wartezeit; eigener, reviewter Commit an `spec/`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` und `make docs-check` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die nächste Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -135,7 +135,60 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+
+**Ergebnis.** `SPEC-203` Nr. 1 nennt den Rechtezähler als zweite serielle Grenze je Mandant: Für jede Transaktion, die
+ihn erhöht und committet, nennt der Bericht Haltezeit (von der Sperre bis zum Commit) und Wartezeit (von der Anforderung
+der Sperre, bis sie erhalten ist) als p50, p95, p99 in Millisekunden und ihre Zahl; eine abgebrochene Transaktion zählt
+nicht, ihre Wiederholung ist eine eigene; erhöht kein Lauf den Zähler, steht die Zahl 0, ein Zielwert besteht nicht.
+Geliefert in zwei Commits an `spec/specification.md`: `29d52d01` (Erstfassung) und `4cf2e2d4` (Einarbeitung
+des Reviews).
+Kein Code, kein Lastenheft berührt.
+
+**Belege:** [Review](../../../reviews/2026-12-03-slice-070.md) (w3; 0 HIGH, 2 MEDIUM, 2 LOW, 3 INFO),
+[Verifikation](../../../reviews/2026-12-03-slice-070-verifikation.md) (w1; 0 HIGH, 0 MEDIUM, 0 LOW, 4 INFO; sie liest
+`4cf2e2d4` als zweiter Leser ohne Befund). `make docs-check` und `make gates` fuhr der Closure-Lauf, beide grün.
+
+**Die zwei MEDIUM des Reviews.**
+
+- F-1 Wartezeit ohne Beginn, Abbruch und Wiederholung ohne Regel: behoben mit `4cf2e2d4`; die Wartezeit beginnt mit der
+  Anforderung der Sperre, eine abgebrochene Transaktion zählt nicht, ihre Wiederholung ist eine eigene. Rest: Die Zahl
+  der Abbrüche am Zähler nennt der Bericht nicht (Verifikation N-1, ausdrückliche Entscheidung, ohne Folge).
+- F-2 „0 trägt“, die Zusage lässt sich ohne Messung der Grenze erfüllen: entschieden, nicht behoben. Der Architect (w1)
+  entschied am 2026-12-03: keine Mindestzahl rechterelevanter Mutationen im Lastprofil, `SPEC-189` bleibt; der Beleg
+  der Grenze liegt bei `SPEC-203` Nr. 2 a) (getrennter Ausweis des Durchsatzes). Die Entscheidung steht in §1 und als
+  Risiko in §6 (Ausgang unten).
+- Die zwei LOW (F-3 Population, F-4 Bezug auf `SPEC-081`) und F-6 (Kopf des Plans) sind in Spec und Plan eingearbeitet,
+  F-7 (Zeilenrest) ebenso; F-5 ist die benannte Grenze unten.
+
+**Lerneintrag (gezählt, nicht verkörpert; benannte Spec-Lücke geschlossen, Messgrößen der Lastmessung,
+[LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)).**
+(a) Eine neue Messgröße der Spezifikation nennt in ihrem ersten Satz Beginn, Ende, Population und die Behandlung eines
+abgebrochenen oder wiederholten Versuchs; die Erstfassung nannte das Ende, nicht den Beginn, und schwieg zum Abbruch
+(F-1). (b) Eine Zusage, die ein leerer Wert erfüllt, nennt, wo die Grenze dann belegt wird; sonst ist ein grünes Gate
+kein Beleg (F-2). Verkörpert ist nichts, deshalb steht kein Feld `liegt in`.
+
+**Beobachtungs-Register.** `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` trifft (Review F-6: der Kopf nannte hinter dem
+Diff `SPEC-386` Nr. 1); Beleg `evidence/slice-070.md` angelegt, der Zähler folgt aus den Dateien und ist nicht gesetzt.
+Mit dieser Datei liegen drei Belege in der Klasse (`slice-076`, `slice-088`, `slice-070`); die Schwelle ist
+erreicht, die Entscheidung über den Weg in die Steering-Loop-Einträge und eine Regel liegt beim Lauf, der sie
+auslöst, nicht in dieser Notiz. Zu `BEO-ALL/messaufbau-legt-offene-entscheidung-fest`: kein neuer Beleg (der Slice
+misst nichts).
+
+**Folge-Slices.** Keiner: Die Träger stehen als Wellen (§6). **Carveouts:** keine.
+
+**Validation:** n/a, die Änderung ist eine Festlegung der Messberichte; ein End-Nutzer-Wert, gegen den sich das Richtige
+prüfen ließe, entsteht erst mit dem Bau der Messung.
+
+**Risiken aus §6.**
+
+- Die Messung legt fest, was die Spezifikation zur Sperre offen lässt: *entfallen*. Der Slice misst nicht; Haltezeit und
+  Wartezeit sind über die Anforderung der Sperre und den Commit bestimmt, nicht über ihre Art (Zeilen- oder
+  Advisory-Sperre), die Spezifikation lässt die Art deshalb nicht offen, soweit der Bericht sie braucht.
+- Das Lastprofil muss den Zähler nicht erhöhen: *weiter offen*, benannte Grenze; Trigger: Der Rechtezähler kommt in
+  einem späteren Lauf in den Zielbereich, dann eine eigene Spec-Änderung. Träger `wave-008-release`, das Gate dort
+  entscheidet, ob ein Lauf mit der Zahl 0 besteht (Review F-2, Verifikation N-3).
+- Kein Skript erfüllt die Zusage heute: *weiter offen*, benannt statt gebaut; Träger `wave-008-release`, der Bau des
+  Rechtezählers in `wave-003-persistenz` geht voraus (Review F-5, Verifikation N-2).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
