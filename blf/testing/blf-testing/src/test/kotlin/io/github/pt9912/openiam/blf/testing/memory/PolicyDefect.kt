@@ -108,6 +108,15 @@ enum class PolicyDefect {
     /** Bei nicht auswertbaren Festlegungen gilt `DENY` statt `FAILED`. */
     POLICY_UNAVAILABLE_AS_DENY,
 
+    /** Bei nicht auswertbaren Festlegungen scheitert die Transaktion der `UnitOfWork` mit einer Ausnahme. */
+    POLICY_TRANSACTION_FAILS_ON_OUTAGE,
+
+    /** `decideBatch` liefert bei nicht auswertbaren Festlegungen eine Entscheidung zu wenig. */
+    POLICY_BATCH_TOO_FEW_ON_OUTAGE,
+
+    /** `decideBatch` liefert bei nicht auswertbaren Festlegungen jede Entscheidung doppelt. */
+    POLICY_BATCH_TOO_MANY_ON_OUTAGE,
+
     /** Bei nicht auswertbaren Festlegungen wirft der Port einen `java.lang.Error`. */
     POLICY_UNAVAILABLE_AS_ERROR,
 

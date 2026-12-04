@@ -108,7 +108,10 @@ oder im Port als nicht auswertbar (`setAvailable(false)` trifft Festlegungen ode
 Transaktion der `UnitOfWork`, ein `java.lang.Error` und das Auswerten des Falls selbst liegen außerhalb: Sie verlassen
 den Fall als rot bzw. `ERROR`. Bisher zählte jede `RuntimeException` im ganzen Aufruf, auch die der Transaktion und
 das `single()` des Falls selbst. Der konforme Weg „Port wirft“ und „Sicht wirft“ hat je ein Double ohne roten Fall
-(`POLICY_THROWS_ON_OUTAGE`, `POLICY_VIEW_THROWS_ON_OUTAGE`); `POLICY_UNAVAILABLE_AS_ERROR` wird rot.
+(`POLICY_THROWS_ON_OUTAGE`, `POLICY_VIEW_THROWS_ON_OUTAGE`); rot werden `POLICY_UNAVAILABLE_AS_ERROR`, eine
+Ausnahme der Transaktion (`POLICY_TRANSACTION_FAILS_ON_OUTAGE`) und ein Stapel mit zu wenigen oder zu vielen Antworten
+(`POLICY_BATCH_TOO_FEW_ON_OUTAGE`, `POLICY_BATCH_TOO_MANY_ON_OUTAGE`). Ein `view.find`, das bei Ausfall wirft, hat kein
+Double: `POL-CT-02` und `-18` fragen ohne Bedingung an einem Wert und lesen die Sicht nicht (§6).
 
 **Anwendbarkeit der `ISO-*` je Port** (Tabelle `SPEC-304` Nr. 1; Fälle des Bestands in Klammern, sie bleiben):
 
@@ -201,6 +204,8 @@ dasteht.
   **Ausgang:** bei Closure.
 - Der Katalog der Verletzungen wächst über die Liste hinaus, die `slice-137` führt, und `PolicyDefect` wird zur
   gemeinsamen Stelle zweier Läufe — **Ausgang:** bei Closure.
+- Eine Ausnahme von `view.find` bei Ausfall zählt als nicht auswertbar (`viaPort` fängt sie im selben `try`), hat aber
+  keinen Fall: Die Fragen von `POL-CT-02` und `-18` lesen keinen Wert der Sicht — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

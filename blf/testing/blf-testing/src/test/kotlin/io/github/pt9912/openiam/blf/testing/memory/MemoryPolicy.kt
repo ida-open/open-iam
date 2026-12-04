@@ -79,7 +79,12 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> {
         val decisions = requests.map { decide(view, it) }
-        return if (defect == PolicyDefect.POLICY_BATCH_REVERSED) decisions.reversed() else decisions
+        return when {
+            defect == PolicyDefect.POLICY_BATCH_REVERSED -> decisions.reversed()
+            defect == PolicyDefect.POLICY_BATCH_TOO_FEW_ON_OUTAGE && !store.available -> decisions.drop(1)
+            defect == PolicyDefect.POLICY_BATCH_TOO_MANY_ON_OUTAGE && !store.available -> decisions + decisions
+            else -> decisions
+        }
     }
 
     override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision {

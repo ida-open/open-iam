@@ -137,7 +137,6 @@ object CursorKeyContract {
         oracle(provider.byId(A, thirdInB.keyId) == null) { "byId($A) kennt den neuen Schlüssel von $B" }
     }
 
-
     private fun refuses(what: String, call: () -> CursorKey?) {
         val attempt = runCatching(call)
         oracle(attempt.isFailure) { "$what liefert bei nicht erreichbarer Verwahrung ${attempt.getOrNull()}" }
