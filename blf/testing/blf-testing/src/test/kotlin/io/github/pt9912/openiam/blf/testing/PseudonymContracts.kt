@@ -59,7 +59,7 @@ internal object PseudonymContracts {
         "lookup-key" to listOf("LKP-CT-01", "LKP-CT-02", "LKP-CT-03", "ISO-01"),
         "deletion-log-archive" to listOf("DLA-CT-01", "DLA-CT-02", "ISO-01", "ISO-04", "ISO-06"),
         "durable-mark-archive" to listOf("DMA-CT-01", "DMA-CT-02", "DMA-CT-03", "ISO-01", "ISO-03", "ISO-04"),
-        "reidentification" to (1..11).map { "PSEUDO-E2E-006.$it" },
-        "pseudonymization-run" to (1..5).map { "PSEUDO-E2E-009.$it" },
+        "reidentification" to (1..13).map { "PSEUDO-E2E-006.$it" },
+        "pseudonymization-run" to (1..6).map { "PSEUDO-E2E-009.$it" },
     )
 }
