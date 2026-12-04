@@ -17,6 +17,10 @@ import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReports
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessRequests
+import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRecertifications
+import io.github.pt9912.openiam.iam.testing.memory.RequestDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDeputies
 import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
@@ -141,6 +145,24 @@ internal object MemoryContracts {
             AccessReportSubject(MemoryAccessReports(world, defect, paging), world)
         }
 
+    fun accessRequest(
+        defect: RequestDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = AccessRequestContract.run(ADAPTER_ID) {
+        val world = MemoryGovernanceWorld()
+        AccessRequestSubject(MemoryAccessRequests(world, defect, command, paging), world)
+    }
+
+    fun recertification(
+        defect: CampaignDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = RecertificationContract.run(ADAPTER_ID) {
+        val world = MemoryGovernanceWorld()
+        RecertificationSubject(MemoryRecertifications(world, defect, command, paging), world)
+    }
+
     fun provisioningOrder(
         defect: OrderDefect? = null,
         command: CommandDefect? = null,
@@ -190,6 +212,7 @@ internal object MemoryContracts {
 
     fun runAll(): ContractReport = listOf(
         references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
-        deputy(), sodException(), accessReport(), targetMapping(), targetAdoption(), provisioningOrder(),
+        deputy(), sodException(), accessReport(), accessRequest(), recertification(), targetMapping(), targetAdoption(),
+        provisioningOrder(),
     ).reduce(ContractReport::plus)
 }
