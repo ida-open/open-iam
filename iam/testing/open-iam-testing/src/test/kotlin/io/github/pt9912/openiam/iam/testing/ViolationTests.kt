@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
+import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
@@ -230,5 +231,42 @@ class ViolationTests {
     fun `access-report faerbt jede Verletzung der Seiten genau ihre Szenarien rot`(): List<DynamicTest> =
         violationTests(PageDefect.entries.toTypedArray(), GovernanceCatalog.reportPages) {
             MemoryContracts.accessReport(paging = it)
+        }
+
+    @TestFactory
+    fun `target-mapping faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(
+            (TargetConfigDefect.entries - TargetConfigCatalog.mappingNotApplicable).toTypedArray(),
+            TargetConfigCatalog.mapping,
+        ) { MemoryContracts.targetMapping(it) }
+
+    @TestFactory
+    fun `target-mapping faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), TargetConfigCatalog.mappingCommands) {
+            MemoryContracts.targetMapping(command = it)
+        }
+
+    @TestFactory
+    fun `target-mapping faerbt jede Verletzung von limit genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(TargetConfigCatalog.pages.toTypedArray(), TargetConfigCatalog.mappingPages) {
+            MemoryContracts.targetMapping(paging = it)
+        }
+
+    @TestFactory
+    fun `target-adoption faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(TargetConfigDefect.entries.toTypedArray(), TargetConfigCatalog.adoption) {
+            MemoryContracts.targetAdoption(it)
+        }
+
+    @TestFactory
+    fun `target-adoption faerbt jede Verletzung der commandId genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), TargetConfigCatalog.adoptionCommands) {
+            MemoryContracts.targetAdoption(command = it)
+        }
+
+    @TestFactory
+    fun `target-adoption faerbt jede Verletzung von limit genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(TargetConfigCatalog.pages.toTypedArray(), TargetConfigCatalog.adoptionPages) {
+            MemoryContracts.targetAdoption(paging = it)
         }
 }

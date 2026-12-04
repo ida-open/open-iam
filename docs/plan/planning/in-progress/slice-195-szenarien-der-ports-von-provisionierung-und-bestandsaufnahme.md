@@ -123,10 +123,45 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt in seinem ersten Lauf die Tabelle der Szenarien je Port (Kürzel, `portId`, Zusage mit Quelle,
-Teil-Vermerk) nach dem Muster von `slice-178` §3; Quellen sind `SPEC-483` (Auftrag), `SPEC-363` und `SPEC-366`
-(Bestandsaufnahme), `SPEC-364` (Zuordnen, Ausnehmen, Aufheben), `SPEC-408` (Freigabe der Abbildung), dazu `SPEC-299`
-Nr. 2 und `SPEC-304`. `SPEC-452` bestimmt allein den Inhalt, den `TargetMappingPort` führt.
+### Lauf-Plan (Implementer, vor dem Code)
+
+**Reihenfolge nach dem, was der Lauf trägt:** erst Abbildung und Erstübernahme (Liefer-Punkte 2 und 3, soweit
+`SPEC-408` ohne die Angleichung an `SPEC-452` trägt), danach `ProvisioningOrderPort`, zuletzt `InventoryPort`. Was der
+Lauf nicht erreicht, steht am Ende von §3 unter „Benannt statt gebaut“ mit Träger und Trigger; kein Stub, der ohne
+Verhalten antwortet.
+
+**Aufbau.** `TargetConfigFixture` (Mandant A: Ziel mit und ohne automatische Erstübernahme, eine gültige Abbildung je
+Nummer) und `TargetConfigSubject` tragen beide Ports, weil `SPEC-408` Nr. 2 d) die offene Änderung über beide Arten
+zählt und Nr. 3 die Art je Kennung trennt. Die Szenarien teilen sich eine Menge (`TargetChangeScenarios`, je Art mit den
+Berechtigungen aus `SPEC-408` Nr. 4); `portId` `target-mapping` (`MAP-SC-nn`) und `target-adoption` (`ADP-SC-nn`).
+
+| Szenario | Zusage (Quelle) | Gegenbeispiel im Fall |
+|---|---|---|
+| 01 Vorlegen | Änderung `PENDING`, `baseVersion`, `requestedBy`; wirksamer Stand bleibt (`SPEC-408` Nr. 1, 2) | Stand und `readDerivation` vor Freigabe |
+| 02 Freigeben, Ablehnen | `APPLIED` mit Version `baseVersion` + 1, Neuableitung `RUNNING`; `REJECTED` ohne Wirkung (Nr. 5 c), 7) | Ablehnung ändert Stand nicht |
+| 03 Zweite Person | Bedingung `SPEC-348` Nr. 2, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING` (Nr. 6 a)) | derselbe Principal, dieselbe Person, ohne Identität, Art, Zustand |
+| 04 Berechtigung | je Operation Berechtigung der Art vor Ziel und Änderung (Nr. 4, 5) | Berechtigung der anderen Art, unbekannte Kennung |
+| 05 Zustände | Übergänge nur nach Nr. 4; `WITHDRAW` allein durch `requestedBy`, Zustand vor Urheber (Nr. 5 d)) | jeder Folgeübergang aus jedem Endzustand |
+| 06 Eine offene Änderung | je Ziel eine `PENDING` über beide Arten (Nr. 2 d)) | andere Art, anderes Ziel, nach jedem Ausgang |
+| 07 Prüfreihenfolge | Ziel, Inhalt, `expectedVersion`, offene Änderung; Änderung, Version, Zustand (Nr. 5) | je Paar zweier Fehler |
+| 08 `commandId` | Form, Wiederholung, Inhalt, je Principal und Operation (`SPEC-443` Nr. 1 bis 4) | je Operation |
+| 09 Neuableitung lesen | jüngste je Art, `SUPERSEDED` bei Ablösung, `limit` (Nr. 7 d)) | Art, Ablösung, Grenzwerte |
+| 10 Ausschalten (nur Erstübernahme) | sofort, Version, offene Änderung `EXPIRED`, Abbildung bleibt (Nr. 4 a)) | schon aus, offene Abbildung |
+| 11 Ziel ohne Erstübernahme (nur Erstübernahme) | `CONNECTOR_CONFIGURATION_INVALID` vor Version (Nr. 5 a), f)) | Ziel mit Erstübernahme |
+
+Quellen sind `SPEC-408` (Freigabe), `SPEC-366` (Berechtigungen), `SPEC-348` (Bedingung, Person), `SPEC-443`
+(`commandId`), dazu `SPEC-299` Nr. 2 und `SPEC-304`. `SPEC-452` bestimmt allein den Inhalt, den `TargetMappingPort`
+führt; die Fixture liefert die Abbildung, ihre Prüfung ist nicht Gegenstand.
+
+**Lesarten und Lücken (Architect-Fragen, Träger offen, Trigger: seine Antwort):** Die Fälle halten sie nicht als Wahrheit
+fest; die Teil-Vermerke nennen sie.
+
+1. `openChange` liefert allein die `PENDING`-Änderung der Art; die Spezifikation nennt „offen“ nur in `open_target_id`.
+2. `REJECT` durch den Vorlegenden: `SPEC-408` Nr. 5 c) nennt keinen Personenvergleich, `SPEC-348` Nr. 8 nennt
+   „Freigebender“; kein Fall.
+3. Reihenfolge von Berechtigung, `limit` und Existenz bei `readDerivation`: `SPEC-288` führt diese Liste nicht.
+4. Reihenfolge von Berechtigung und Existenz bei `resumeDerivation`: Nr. 7 d) (6) nennt keine.
+5. `TARGET_CHANGE_PENDING`, `TARGET_CHANGE_STATE_INVALID`: `ErrorCode` führt sie nicht; die Fälle prüfen die Abweisung.
 
 ## 4. Trigger
 

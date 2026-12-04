@@ -20,6 +20,11 @@ import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetAdoption
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetMapping
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetWorld
+import io.github.pt9912.openiam.iam.testing.memory.TargetChangeEngine
+import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWorld
@@ -128,6 +133,28 @@ internal object MemoryContracts {
             AccessReportSubject(MemoryAccessReports(world, defect, paging), world)
         }
 
+    private fun targetConfig(
+        defect: TargetConfigDefect?,
+        command: CommandDefect?,
+        paging: PageDefect?,
+    ): TargetConfigSubject {
+        val world = MemoryTargetWorld()
+        val engine = TargetChangeEngine(world, defect, command, paging)
+        return TargetConfigSubject(MemoryTargetMapping(engine), MemoryTargetAdoption(engine), world)
+    }
+
+    fun targetMapping(
+        defect: TargetConfigDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = TargetMappingContract.run(ADAPTER_ID) { targetConfig(defect, command, paging) }
+
+    fun targetAdoption(
+        defect: TargetConfigDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = TargetAdoptionContract.run(ADAPTER_ID) { targetConfig(defect, command, paging) }
+
     private fun targetRef(): TargetRef {
         val grants = listOf("g-a", "g-b", "g-c").map { TargetGrant("group", it) }
         val mapping = TargetMapping(
@@ -144,6 +171,6 @@ internal object MemoryContracts {
 
     fun runAll(): ContractReport = listOf(
         references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
-        deputy(), sodException(), accessReport(),
+        deputy(), sodException(), accessReport(), targetMapping(), targetAdoption(),
     ).reduce(ContractReport::plus)
 }
