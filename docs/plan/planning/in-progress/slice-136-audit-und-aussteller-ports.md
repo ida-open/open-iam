@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-481` · `SPEC-482` · `SPEC-458` · `SPEC-300` · `SPEC-480` · `SPEC-222` · `SPEC-279` ·
-`SPEC-428`
+`SPEC-428` · `SPEC-304` · `SPEC-207`
 
 **Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-136
 
@@ -87,13 +87,95 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` | update | Ports und Typen aus `SPEC-481`, `SPEC-482`, `SPEC-458`, `SPEC-300`, `SPEC-480` |
-| `blf-api` (`Lifecycle.kt`) | update | Feld `auditVerification` von `InitializationReport` (`SPEC-428` Nr. 2), Aufrufer des Berichts |
-| `blf-model` | update | Datensätze, soweit Domain-Modell |
-| `blf-testing` | update | `AKP-CT`, Szenarien der Driving Ports, Doubles |
+| `blf/ports/blf-api/src/main` | neu | vier Dateien: Schlüsselbestand (`AuditKeyProvider`), Lesen (`AuditQueryPort`), Prüfung und Aufbewahrung (`AuditVerifier`, `AuditRetention`, `AuditRecovery`), Aussteller (`IssuerRejectionPort`, `IssuerKeyRecordPort`) mit den Typen ihrer Signaturen |
+| `blf/ports/blf-api/src/main` (`Lifecycle.kt`) | update | Feld `auditVerification` von `InitializationReport` (`SPEC-428` Nr. 1, `SPEC-482` Nr. 5) |
+| `blf/ports/blf-api/src/test` | neu | Form von `ChainVerification` und Schwere der `FindingCode` |
+| `blf/testing/blf-testing/src/main` | neu, update | `AuditKeyContract` (`AKP-CT`, `ISO-01`) mit Verwahrung des Aufrufers; `LifecycleScenarios` führt die Prüfung des Berichts |
+| `blf/testing/blf-testing/src/test` | neu, update | Double `MemoryAuditKeys`, Katalog `AuditDefect`, Einstieg `AuditMemoryContracts`, `AuditViolationTest`; `MemoryLifecycle`, `EntryDefect`, `EntryViolationTest` und `EntryMemoryContracts` für `auditVerification`; `ContractGateTest` nimmt den Port in Bericht und Liste der Kennungen auf (zwei Stellen) |
+| `harness/README.md` | update | Bindung von `make contract-test` nennt [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) (Fälle `AKP-CT`); die Zeile nennt keine Zahl (`AGENTS.md` §4) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `blf-model`, `blf-security`, `blf-engine`, Aufrufer in Kern und `referenzanwendung` | keine Änderung | Umsetzung ist `wave-004-kern`; `auditVerification` hat einen Vorgabewert, kein Aufrufer ist nachzuziehen |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+**Gemessen vor dem Code (Bestand und Spezifikation):** `blf-api` führt keinen der sechs Ports und keinen ihrer Typen
+(`AuditSigningKey`, `ChainVerification`, `Finding`, `RetentionReport`, `AuditPage`); `AuditEvent`, `AuditCheckpoint`,
+`TransactionScope`, `TenantId` und `SecurityContext` liegen vor. `.a-check.yml` nennt alle sechs Ports in der Regel
+der Deklaration in `blf-api` und `AuditKeyProvider` in der Liste der Worker-Bindung; die Namen der neuen Typen
+beginnen mit keinem Eintrag dieser Liste. `ErrorCode` führt jeden Code, den die Abschnitte nennen.
+
+**Gebaut — Ports und Typen der Signaturen:**
+
+| Port | Spezifikation | Typen |
+|---|---|---|
+| `AuditKeyProvider` (Driven) | `SPEC-458`, `SPEC-222` Nr. 6 a) | `AuditSigningKey`, `AuditKeyAlgorithm` |
+| `AuditQueryPort` (Driving) | `SPEC-481` | `AuditPage`, `AuditEntry` (`AuditEvent` liegt vor) |
+| `AuditVerifier`, `AuditRetention` (Driving) | `SPEC-482`, `SPEC-222` Nr. 4 | `ChainVerification`, `Finding`, `FindingCode`, `FindingSeverity`, `VerificationResult`, `RetentionReport`, `RetentionFinding` |
+| `AuditRecovery` (Vertrag, kein Port) | `SPEC-482` Nr. 6, `SPEC-222` Nr. 5, `SPEC-352` Nr. 4 | — |
+| `IssuerRejectionPort` (Driving) | `SPEC-300` Nr. 2 e) | — |
+| `IssuerKeyRecordPort` (Driving) | `SPEC-480` Nr. 6 f) | — |
+| `InitializationReport.auditVerification` | `SPEC-428` Nr. 1, `SPEC-482` Nr. 5 | `List<ChainVerification>?` |
+
+**Gebaut — Fälle und Szenarien (Fixture-Kennung, `portId`):** Die Fälle laufen gegen Testdoubles in
+`blf-testing/src/test`; eine Verletzung je Zusage in eigenem Katalog `AuditDefect` bzw. `EntryDefect` (Vorbild
+`PolicyDefect`, `PseudonymDefect`, `EntryDefect`), je Fall mindestens eine Verletzung, die ihn und nur die Fälle rot
+färbt, die dieselbe Zusage prüfen.
+
+| `portId` | Fälle | Quelle |
+|---|---|---|
+| `audit-key` | `AKP-CT-01` Signatur besteht gegen `publicKey`, je `ED25519` und `ECDSA_P256`, im Mandanten und in der Installation, auch über leere Daten; `AKP-CT-02` Schlüssel von A nicht in B und der Installation, `sign` wirft, und umgekehrt, auch für Unbekanntes; `AKP-CT-03` nicht erreichbar: `keys` und `sign` werfen für Mandant und Installation, nie leer, danach wieder erreichbar; `AKP-CT-04` `keys` nennt jeden Schlüssel mit Gültigkeit, Widerruf, Kompromittierung, `tenantId`; `ISO-01` dieselbe `keyId` in A, B und der Installation sind drei Schlüssel | `SPEC-458` Nr. 5 (`-01` bis `-03`); `-04` und `ISO-01` wählt der Plan nach `SPEC-222` Nr. 6, `SPEC-304` Nr. 1 (Lücke G-8) |
+| `framework-lifecycle` | `FLC-SC-02` ohne `RestoreNotice` fehlt `auditVerification`; `-08` mit beiden Sequenz-Angaben nennt der Bericht A, B und die Installation; `-09` ohne Angaben: je Mandant des Satzes eine, auch ohne Eintrag in `lastKnownSequences`, und die Installation ohne `installationSequence`; `-10` Befund `MANIPULATION` in A lässt die Initialisierung nicht scheitern und steht allein bei A; `-11` ebenso für die Installation | `SPEC-482` Nr. 5, `SPEC-222` Nr. 5, `SPEC-428` Nr. 3 g) |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Szenarien der Driving Ports `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `IssuerRejectionPort` und
+  `IssuerKeyRecordPort`: ihre Abschnitte nennen keine Contract-Szenarien (`SPEC-481` Nr. 7 nennt `LIB-E2E-005` und
+  `TEN-E2E-003`, `SPEC-482` Nr. 8 nennt E2E-028 und `make audit-chain-verify`, `SPEC-300` Nr. 2 e) nennt `ISO-09`
+  für den Driving Adapter, `SPEC-480` Nr. 6 f) keines), Lücke G-1. Träger-Vorschlag: ein Slice in `open/` nach dem
+  Muster von `slice-171`, den die Closure anlegt.
+- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1): Fälle des Driving Adapters, Träger `slice-142`, wie `slice-171` §1 es führt.
+- `InitializationReport.auditVerification` gegen einen Adapter mit echter Kette (`E2E-028`): braucht die Umsetzung,
+  `wave-004-kern`; die Szenarien laufen gegen ein Double.
+- Logeintrag `ERROR` zu `MANIPULATION` und `NOT_EXECUTED` (`SPEC-482` Nr. 5): kein Port sieht ihn; der Teil-Vermerk
+  der Szenarien von `FrameworkLifecycle` nennt es.
+- `AuditEvent` ohne die Felder `lifecycle` u. a. von `SPEC-123`: Typ aus `slice-135`; `AuditEntry`
+  trägt ihn unverändert, die geschützten Angaben nach `SPEC-481` Nr. 4 sind darin nicht ausdrückbar, Lücke G-7.
+
+**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag je Zeile):**
+
+- G-1 Contract-Szenarien der fünf Driving Ports: `SPEC-102` und `SPEC-299` Nr. 2 b) verlangen sie, die Abschnitte nennen
+  keine (siehe oben). Vorschlag: Slice in `open/` mit den Ports dieses Slice, Szenarien aus Wirkung und Fehlern der
+  Abschnitte.
+- G-2 `AuditSigningKey.publicKey`: `SPEC-458` und `SPEC-222` Nr. 6 a) nennen weder Typ noch Kodierung. Gewählt:
+  `java.security.PublicKey`. Vorschlag: der Architect legt die Form in `SPEC-458` fest.
+- G-3 Form der Signatur von `ECDSA_P256`: `SPEC-207` nennt „losgelöste Signatur“, nicht DER oder `r‖s`. Der Fall nimmt
+  beide Formen als gültig und sagt es im KDoc; die Prüfoperation (`wave-004-kern`) braucht eine. Vorschlag: der
+  Architect in `SPEC-207`.
+- G-4 `sign` mit einem widerrufenen oder abgelaufenen Schlüssel: `SPEC-222` Nr. 6 a) „signiert nicht mehr“ und
+  `SPEC-458` Nr. 2 legen die Wahl in das Framework; ob der Port wirft, steht nicht da. Kein Fall; KDoc nennt es.
+  Vorschlag: der Architect in `SPEC-458` Nr. 2.
+- G-5 Rückgabe von `AuditRecovery.recordRestore` und `recordInstallationRestore`: `SPEC-222` Nr. 5 und `SPEC-352` Nr. 4
+  nennen keine. Gewählt: nichts (`Unit`).
+- G-6 `ChainVerification.result` bei Befunden nur der Schwere `NOTICE`: `SPEC-222` Nr. 4 g) liest „0 bei `OK` und
+  höchstens `NOTICE`-Befunden“; ob dort `OK` oder `FINDINGS` steht, ist offen. Die Szenarien prüfen allein `FINDINGS`
+  bei `MANIPULATION`. Vorschlag: der Architect in `SPEC-222` Nr. 4.
+- G-7 `AuditEvent` führt die Felder von `SPEC-123` nach `eventHash` nicht vollständig (`lifecycle`, `tenantChange`,
+  `policyChange` u. a.): Der Typ stammt aus `slice-135`. Vorschlag: Slice in `open/` für die Felder, die Gegenstand
+  der Ports von Welle `wave-002-ports` sind.
+- G-8 Kennungen `AKP-CT-04` und `ISO-01` des Ports `audit-key`: `SPEC-458` Nr. 5 nennt `-01` bis `-03`; der Plan wählt
+  `-04` für den Bestand mit Zustand (Zusage `SPEC-222` Nr. 6 a), „hält die öffentlichen Schlüssel aller `keyId`“) und
+  `ISO-01` nach `PKP-CT`/`ISO-01` des Schlüsselsatzes.
+- G-9 Reihenfolge von `InitializationReport.auditVerification`: `SPEC-482` Nr. 5 nennt „je Mandant“ und die
+  Installation, keine Ordnung. Die Szenarien vergleichen nach `tenantId`, nicht nach Position.
+
+**Grenzen mit Fall:** `AKP-CT-01` leere Daten und nicht leere; `AKP-CT-02` und `ISO-01` jede Richtung zwischen zwei
+Mandanten und der Installation; `ISO-01` dieselbe `keyId` in drei Geltungsräumen; `AKP-CT-04` ein Schlüssel mit
+`validUntil`, einer ohne; `FLC-SC-09` ein Mandant ohne Eintrag in `lastKnownSequences`, `restore` ohne
+`installationSequence`; `FLC-SC-10` und `-11` der Befund in genau einer von mehreren Ketten.
+
+**Rollen der Fabrikmittel (Aufbau der Fälle, `SPEC-299` Nr. 2 d)):** `AuditKeyCustody` stellt den Bestand her
+(`introduce`, `revoke`, `compromise`, `setReachable`); `LifecycleFixture` nimmt `restoredTenants` und `tamperChain` auf.
+
+**Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
+`SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
 ## 4. Trigger
 
