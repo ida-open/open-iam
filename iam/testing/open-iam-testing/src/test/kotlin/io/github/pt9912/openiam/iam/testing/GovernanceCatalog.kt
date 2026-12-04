@@ -12,7 +12,7 @@ import io.github.pt9912.openiam.iam.testing.memory.SodDefect
  * Lesen brauchen; welche, steht in der Zeile.
  */
 internal object GovernanceCatalog {
-    private fun numbers(prefix: String, vararg n: Int): Set<String> = n.map { "%s-%02d".format(prefix, it) }.toSet()
+    internal fun numbers(prefix: String, vararg n: Int): Set<String> = n.map { "%s-%02d".format(prefix, it) }.toSet()
 
     /** `deputy`. */
     val deputies: Map<DeputyDefect, Set<String>> = mapOf(

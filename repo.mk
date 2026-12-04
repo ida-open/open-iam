@@ -111,6 +111,13 @@ GATE_CHECKS += contract-test
 contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte Berichte und Stempel, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/contract-test-probe.sh
 
+.PHONY: stempel-probe
+
+stempel-probe: ## Faelle der Berichts-Zweige von stempel.sh (Uebernahme, Stichprobe, Pruefung) gegen gestellte Laeufe, ohne Docker — in gates
+	@bash tools/repo/stempel-probe.sh
+
+GATE_CHECKS += stempel-probe
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.

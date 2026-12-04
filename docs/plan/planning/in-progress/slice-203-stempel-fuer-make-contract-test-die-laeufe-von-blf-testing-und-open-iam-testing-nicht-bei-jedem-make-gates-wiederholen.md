@@ -83,8 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Umsetzung in `tools/repo/` und `tools/repo/gradle.sh` nach dem Entscheid: ein `make gates` bei unverändertem
       Eingang fährt `blf-testing` und `open-iam-testing` nicht und schreibt `build/reports/contract-test/` mit
       Herkunft des Stempels; jeder Fall `FAIL` oder `ERROR` und jede geänderte Eingabe fährt den Lauf voll. Belegt durch
-      `make contract-test-probe` (Zweige des Stempels) und eine Mutationsprobe des Stempels (Eingang geändert,
-      Stempel von Hand verändert, Stempel ohne `PASS`; `AGENTS.md` §3.8)
+      `make contract-test-probe` (Zweige von `contract-test.sh`), `make stempel-probe` (Berichts-Zweige von
+      `stempel.sh`, in `make gates`) und eine Mutationsprobe des Stempels (Eingang geändert, Stempel von
+      Hand verändert, Stempel ohne `PASS`; `AGENTS.md` §3.8)
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] Messung vorher und nachher von `make gates` und `contract-test` steht in der Closure-Notiz (Dauer, Lauf mit und
       ohne Stempeltreffer); die Target-Zeile in `harness/README.md` §Sensors nennt keine Zahl (`AGENTS.md` §4) und
@@ -210,6 +211,34 @@ Selbstprobe der Hash-Funktion ändert sich nicht, die Probe von `contract-test.s
 Der erste `make gates` nach dem Entscheid fährt jede Einheit einmal (Rahmen und `stempel.sh` ändern sich); die
 Messung „ohne Stempeltreffer“ der Closure-Notiz ist dieser Lauf.
 
+**Belege des Implementers (2026-12-04, Liefer-Punkte 2 und 3; Messung auf einem Rechner, auf dem andere Läufe
+gleichzeitig fuhren, die Dauern sind Größenordnungen):**
+
+- Messung `make gates`: vorher (Stand vor der Umsetzung, alle Einheiten übernommen) 408 s, davon `contract-test` mit
+  Gradle 4 min 50 s. Nachher: erster Lauf ohne Stempeltreffer (alle 44 Einheiten fuhren, weil `stempel.sh` Eingang
+  jeder Einheit ist) 744 s; nach dem Rebase auf `main` mit sechs gefahrenen Einheiten 611 s; mit Stempeltreffern
+  (42 von 44 übernommen, zwei Stichproben) 83 s und 76 s. `contract-test.sh` allein: unter 0,1 s.
+- Mutationsprobe in einem Wegwerf-Arbeitsbaum, Reihenfolge des Plans: (1) zweiter Lauf ohne Änderung: beide
+  Testkit-Einheiten `uebernommen`, `herkunft` und Bericht liegen. (2) Zeile an `blf-api` geändert: alle Einheiten der
+  Hülle fuhren, auch beide Testkit-Einheiten. (3) Hash eines Stempels geändert: Einheit `gelaufen`. (4) `.bericht.xml`
+  gelöscht: Einheit `gelaufen`. (5) `.bericht.json` geändert, `STICHPROBE=test-blf-testing-jdk21`: „Bericht weicht vom
+  abgelegten ab“, Stempel und beide Berichtsdateien gelöscht, Exit 1. (6) `stempel/<K>` mit `ergebnis FAIL`, Bericht
+  ohne Stempel, fehlende zweite Berichtsdatei, JSON-Kopf `FAIL`: je Exit 1 von `stempel.sh check`. (7) Fall des
+  Testkits unter Verletzung rot (`CursorKeyContract`): Einheit `FAIL`, kein Stempel; dabei fand die Probe einen Mangel,
+  den die Schritte davor nicht zeigten: `contract-test.sh` meldete Exit 2 statt 1, weil der rote Lauf auch den Stempel
+  von `open-iam-testing` löschte; behoben, neuer Probefall, ohne die Korrektur rot gesehen. (8) `make
+  contract-test-probe`: 29 Fälle, 0 anders. Ein roter Lauf von `open-iam-testing` (`ContractGateTest` und
+  `ViolationTests` zu `sod-exception`) trat einmal in einem Wegwerf-Arbeitsbaum auf, in dem zwei `make test`
+  überlappten; er trat in keinem späteren Lauf auf und ist nicht erklärt.
+- `make stempel-probe` (45 Fälle, in `make gates`) hält die Berichts-Zweige von `stempel.sh`. Je Mutation von
+  `stempel.sh` rot gesehen: `bericht_vorhanden` aus `plan` entfernt (4 Fälle rot), der `cmp` der Stichprobe
+  abgeschaltet (7), `bericht_status` zu „immer PASS“ (3), die Kopfprüfung in `check` entfernt (2), die Prüfung der
+  zweiten Berichtsdatei in `check` entfernt (2), das Ablegen der JSON nach `stempel/` entfernt (Aufbau-Abbruch Exit 2),
+  `loeschen` ohne Berichtsdateien (2).
+- Durchstiche (Nr. 3 a) der [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)): vom
+  Implementer nicht gefahren; der Diff ändert Dateien außerhalb der Ausnahme dieser Nummer, die Läufe gehören zu den
+  Belegen. Der Beleg steht nach, sobald der Coordinator ihn meldet.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/adr/0094-*.md`, `docs/plan/adr/README.md`, `spec/specification.md` | neu / update | Entscheid des Architect (erledigt) |
@@ -260,6 +289,11 @@ dasteht.
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) fährt sie weiter.
 - Ein Entscheid, der die Doppelnutzung mit `make test` wählt, ändert den Stempel der Test-Tasks beider Module für
   alle Läufe — **Ausgang:** bei Closure.
+- Ein roter Lauf von `open-iam-testing` (`ContractGateTest`, `ViolationTests` zu `sod-exception`), einmal in einem
+  Arbeitsbaum mit zwei überlappenden `make test`, in keinem späteren Lauf wieder; die Fälle sind deterministisch
+  (feste Zeit), Ursache plausibel die geteilten `build/`-Verzeichnisse, nicht belegt — **Ausgang:** weiter offen,
+  Träger ist eine Beobachtung `BEO-ALL/ueberlappende-laeufe-in-einer-arbeitskopie` im Register (die Evidence legt der
+  Planner an, `AGENTS.md` §6 nennt die Regel).
 
 ## 7. Closure-Notiz
 
