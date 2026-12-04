@@ -216,5 +216,20 @@ object PseudonymKeyContract {
             "keyState(vault-a) weicht von keys ab"
         }
         oracle(provider.keyState(B, "mac-b").destroyedAt == null) { "die Vernichtung in A trifft keyState von B" }
+        namesNoActiveKeyForARetiredOrDestroyedKey(this)
+    }
+
+    /**
+     * Ein ruhender Schlüssel bildet nichts Neues und ein vernichteter ist nicht nutzbar: Ohne weiteren Schlüssel des
+     * Zwecks ist keiner aktiv (SPEC-236 Nr. 3 und Nr. 3 c)).
+     */
+    private fun namesNoActiveKeyForARetiredOrDestroyedKey(subject: PseudonymKeySubject) = with(subject) {
+        custody.introduce(B, "vault-b", KeyPurpose.VAULT, 256, start)
+        oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "activeKeyId(B, VAULT) nennt nicht vault-b" }
+        custody.retire(B, "mac-b", day(2))
+        expectFailure("activeKeyId(B, MAC) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.MAC) }
+        oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "die Ruhestellung von mac-b ändert VAULT" }
+        destroyEverything(B)
+        expectFailure("activeKeyId(B, VAULT) mit vernichtetem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
     }
 }

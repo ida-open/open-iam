@@ -106,8 +106,9 @@ class MemoryPseudonymKeys(
         val active = slots.filterKeys { it.first == tenantId.value }.values.map { it.state }
             .filter { it.purpose == purpose }
             .filter { ignoresRevocation || (it.revokedAt == null && it.compromisedFrom == null) }
-            .filter { it.retiredAt == null }
-            .filter { it.destroyedAt == null }.maxByOrNull { it.validFrom }?.keyId
+            .filter { it.retiredAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT }
+            .filter { it.destroyedAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION }
+            .maxByOrNull { it.validFrom }?.keyId
         if (active == null && defect == PseudonymDefect.ACTIVE_KEY_EMPTY_WHEN_NONE) return ""
         return active ?: throw IllegalStateException("kein aktiver Schlüssel")
     }

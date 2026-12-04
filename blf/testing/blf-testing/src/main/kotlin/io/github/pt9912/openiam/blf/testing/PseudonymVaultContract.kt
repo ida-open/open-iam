@@ -85,7 +85,7 @@ object PseudonymVaultContract {
         context: AttributeContext,
         token: String,
     ) =
-        expectNotFound(what) { get(tenantId, context, token) }
+        oracle(get(tenantId, context, token) == null) { "$what liefert einen Eintrag statt null" }
 
     private fun PseudonymVaultSubject.expectEntry(what: String, expected: VaultEntry, actual: VaultEntry?) =
         oracle(same(expected, actual)) { "$what liefert nicht den eingefügten Eintrag ${expected.token}" }
@@ -173,6 +173,20 @@ object PseudonymVaultContract {
         expectEntry("get nach reseal", resealed, get(A, context(A), "t1"))
         expectEntry("find unter dem neuen Suchschlüssel", resealed, find(A, context(A), "k2", "m2"))
         oracle(find(A, context(A), "k1", "m1") == null) { "find unter dem alten Suchschlüssel liefert den Eintrag" }
+        keepsAnOwnLookup()
+    }
+
+    /** `reseal` mit einem behaltenen eigenen und einem neuen Suchschlüssel: `find` unter beiden (SPEC-241 Nr. 2 b)). */
+    private fun PseudonymVaultSubject.keepsAnOwnLookup() {
+        val kept = VaultLookup("k2", bytes("m2"))
+        val added = VaultLookup("k3", bytes("m3"))
+        unitOfWork.inTenant(A) { tx ->
+            vault.reseal(tx, A, context(A), "t1", "vk-3", bytes("dritte"), listOf(kept, added))
+        }
+        val resealed = VaultEntry(context(A), "t1", listOf(kept, added), "vk-3", bytes("dritte"), 2)
+        expectEntry("get nach reseal mit behaltenem Suchschlüssel", resealed, get(A, context(A), "t1"))
+        expectEntry("find unter dem behaltenen Suchschlüssel", resealed, find(A, context(A), "k2", "m2"))
+        expectEntry("find unter dem hinzugekommenen Suchschlüssel", resealed, find(A, context(A), "k3", "m3"))
     }
 
     /**
@@ -201,10 +215,10 @@ object PseudonymVaultContract {
     }
 
     /**
-     * Unbekannter Eintrag: `find` und `get` liefern `null`, `addRef` und `reseal` eine Ausnahme ohne Änderung und ohne
-     * Siegelung oder Suchschlüssel in der Meldung, `release` einen Erfolg ohne Wirkung; `reseal` auf den Suchschlüssel
-     * eines anderen Eintrags ist `UNIQUENESS_VIOLATED` ohne Änderung; `eraseTenant` entfernt höchstens `limit`
-     * Einträge und nennt ihre Zahl (SPEC-236 Nr. 8).
+     * Unbekannter Eintrag: `find` und `get` liefern `null`, `addRef` und `reseal` eine Ausnahme ohne Änderung (die
+     * Meldung von `reseal` nennt weder Siegelung noch Suchschlüssel), `release` einen Erfolg ohne Wirkung; `reseal`
+     * auf den Suchschlüssel eines anderen Eintrags ist `UNIQUENESS_VIOLATED` ohne Änderung; `eraseTenant` entfernt
+     * höchstens `limit` Einträge und nennt ihre Zahl (SPEC-236 Nr. 8).
      */
     private fun unknownEntriesAndTheLimitOfErase(subject: PseudonymVaultSubject) = with(subject) {
         oracle(get(A, context(A), "t-x") == null && find(A, context(A), "k1", "m-x") == null) {
@@ -215,7 +229,10 @@ object PseudonymVaultContract {
         eraseTenantHonoursTheLimit()
     }
 
-    /** Der Aufruf in eigener Transaktion endet mit einer Ausnahme, deren Meldung weder Siegelung noch MAC nennt. */
+    /**
+     * Der Aufruf in eigener Transaktion endet mit einer Ausnahme; ihre Meldung nennt weder die Siegelung noch den
+     * MAC, die `reseal` übergibt (`addRef` übergibt keinen von beiden).
+     */
     private fun PseudonymVaultSubject.expectUnknown(what: String, work: (PseudonymVault, Transaction) -> Unit) {
         val failure = runCatching { unitOfWork.inTenant(A) { tx -> work(vault, tx) } }.exceptionOrNull()
         oracle(failure != null) { "$what für einen unbekannten Eintrag endet ohne Ausnahme" }
@@ -314,8 +331,9 @@ object PseudonymVaultContract {
         insert(B, entry(B, "t-shared", "m-b"), entry(B, "t-only-b", "m-only-b"))
         expectEntry("get unter A", inA, get(A, context(A), "t-shared"))
         expectNone("get unter A eines Tokens nur in B", A, context(A), "t-only-b")
-        expectNone("get unter A mit dem Kontext von B", A, context(B), "t-only-b")
-        expectNone("get unter A mit dem Kontext von B, Token in beiden", A, context(B), "t-shared")
+        expectNone("get unter A eines Tokens nur in einem anderen Kontext", A, context(A, "attr-2"), "t-shared")
+        expectNotFound("get unter A mit dem Kontext von B") { get(A, context(B), "t-only-b") }
+        expectNotFound("get unter A mit dem Kontext von B, Token in beiden") { get(A, context(B), "t-shared") }
     }
 
     /** Dieselben Suchschlüssel in A und B: unter A nur der Treffer aus A. */
@@ -375,9 +393,13 @@ object PseudonymVaultContract {
         insert(B, entry(B, "t-own", "m-own"))
         for (attribute in attributes) {
             for (c in listOf(context(A, attribute), context(B, attribute))) {
-                expectNone("get unter B von t-$attribute", B, c, "t-$attribute")
-                expectNotFound("find unter B von m-$attribute") {
-                    unitOfWork.read(B) { tx -> vault.find(tx, B, c, "k1", bytes("m-$attribute")) }
+                val find = { unitOfWork.read(B) { tx -> vault.find(tx, B, c, "k1", bytes("m-$attribute")) } }
+                if (c.tenantId == B) {
+                    expectNone("get unter B von t-$attribute", B, c, "t-$attribute")
+                    oracle(find() == null) { "find unter B von m-$attribute liefert einen Eintrag statt null" }
+                } else {
+                    expectNotFound("get unter B von t-$attribute") { get(B, c, "t-$attribute") }
+                    expectNotFound("find unter B von m-$attribute", find)
                 }
             }
         }

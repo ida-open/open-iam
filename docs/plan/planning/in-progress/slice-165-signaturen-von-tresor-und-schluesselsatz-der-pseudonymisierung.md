@@ -111,27 +111,29 @@ Ausnahme, `keyState` nie `null`: **Abweichung** der Signatur (`PseudonymKeyState
 | c) Form der Abweisung | `VLT-CT-02`, `ISO-04` | `VAULT_DUPLICATE_WRONG_CODE`, `VAULT_DUPLICATE_WITHOUT_CONTEXT`, bestehende `VAULT_DUPLICATE_SILENT` |
 | d) `addRef`/`reseal` unbekannt | `VLT-CT-06` | `VAULT_ADDREF_UNKNOWN_SILENT`, `VAULT_RESEAL_UNKNOWN_SILENT`, Meldung: `VAULT_FAILURE_MESSAGE_LEAKS_SEALED` |
 | e) `release` unbekannt | `VLT-CT-06` | `VAULT_RELEASE_UNKNOWN_THROWS`, `VAULT_RELEASE_IGNORES_ATTRIBUTE` |
-| f) `reseal` auf fremden Suchschlüssel | `VLT-CT-06` | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP` |
+| b) `find`/`get` für Unbekanntes und Fremdes (anderer Mandant, anderer Attributkontext) liefern `null` | `VLT-CT-06`, `ISO-01`, `ISO-02`, `ISO-06` | `VAULT_GET_THROWS_FOR_UNKNOWN`, `VAULT_GET_PLACEHOLDER_FOR_UNKNOWN`, `VAULT_FIND_THROWS_FOR_UNKNOWN`, `VAULT_READ_THROWS_FOR_FOREIGN` |
+| f) `reseal` auf fremden Suchschlüssel; mit behaltenem eigenem Suchschlüssel (`SPEC-241` Nr. 2 b)) | `VLT-CT-06`; `VLT-CT-04` | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP`; `VAULT_RESEAL_REJECTS_OWN_LOOKUP` |
 | g) `limit` (Rand: gleich, darüber, leer) | `VLT-CT-06`, `VLT-CT-05` | `VAULT_ERASE_IGNORES_LIMIT`, `VAULT_ERASE_COUNT_IS_LIMIT`, `VAULT_ERASE_ONE_OVER_LIMIT`, `VAULT_ERASE_ONE_UNDER_LIMIT` |
-| h) `activeKeyId` ohne aktiven | `PKP-CT-05` | `ACTIVE_KEY_IGNORES_REVOCATION`, `ACTIVE_KEY_EMPTY_WHEN_NONE` |
+| h) `activeKeyId` ohne aktiven | `PKP-CT-05` | `ACTIVE_KEY_IGNORES_REVOCATION`, `ACTIVE_KEY_IGNORES_RETIREMENT`, `ACTIVE_KEY_IGNORES_DESTRUCTION`, `ACTIVE_KEY_EMPTY_WHEN_NONE` |
 | h) `keyState` unbekannt/fremd/vernichtet | `PKP-CT-05`, `PKP-CT-02`, `ISO-01` | `KEY_STATE_UNKNOWN_EMPTY`, `KEY_STATE_DESTROYED_THROWS`, bestehende `KEY_STATE_IGNORES_TENANT` |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
 - `eraseTenant` mit `limit` 0 oder negativ: `SPEC-236` Nr. 8 g) nennt ihn nicht; kein Fall, kein Verbot im Double
   (Lücke G-165-1).
-- `reseal` mit einem Suchschlüssel, den der Eintrag selbst schon trägt: Nr. 8 f) sagt „neuer Suchschlüssel“ und ersetzt
-  zugleich alle; ob der eigene unveränderte zulässig ist, steht nicht da; kein Fall (Lücke G-165-2).
 - `insert` mit `refCount` 0 oder negativ: Nr. 2 entfernt Einträge bei 0, Nr. 8 c) legt „mit seinem `refCount`“ an; kein
   Fall (Lücke G-165-3).
-- `activeKeyId` bei nur ruhenden oder nur vernichteten Schlüsseln und die Wahl unter mehreren möglichen aktiven: Der
-  Fall nennt nur „alle widerrufen oder kompromittiert“ (Nr. 1 c) `PKP-CT-05`); die Wahl bestimmt die Aktivierung
-  hinter dem Port, nicht der Vertrag; kein Fall (Lücke G-165-4).
+- `activeKeyId` bei mehreren möglichen aktiven Schlüsseln desselben Zwecks: Die Wahl bestimmt die Aktivierung hinter
+  dem Port, `SPEC-236` Nr. 3 sagt „genau ein Schlüssel“; kein Fall (Lücke G-165-4).
+- `get`, `find` und die Änderungen mit einem `AttributeContext`, dessen `tenantId` vom Mandanten des Aufrufs abweicht:
+  `SPEC-441` Nr. 2 g) (3) nennt `AttributeContext` nicht; die Fälle `ISO-01`, `ISO-02` und `ISO-06` nehmen dafür „kein
+  Ergebnis oder Ausnahme“ hin, nicht `null` (Lücke G-165-5).
 - „Die Meldung trägt kein Schlüsselmaterial“ am Schlüsselsatz: Das Material ist hinter dem Port nicht lesbar; geprüft
   ist allein die Meldung des Tresors (Klartext ist dort nicht vorhanden, geprüft sind Siegelung und `mac`).
 - Tresor und Schlüsselsatz im Persistenzadapter: `wave-003-persistenz`.
 
-**Gelesen wurden** `SPEC-236` Nr. 1 bis 8, `SPEC-237` Nr. 4, `SPEC-500` (`VLT-CT-06`), `SPEC-441` Nr. 4 c) und d).
+**Gelesen wurden** `SPEC-236` Nr. 1 bis 8, `SPEC-237` Nr. 4, `SPEC-500` (`VLT-CT-06`), `SPEC-241` Nr. 2 b),
+`SPEC-441` Nr. 2 g) (3), Nr. 4 c) und d).
 
 ## 4. Trigger
 

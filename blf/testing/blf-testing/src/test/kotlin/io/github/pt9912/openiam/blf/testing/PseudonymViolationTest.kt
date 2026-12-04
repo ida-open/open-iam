@@ -34,6 +34,8 @@ class PseudonymViolationTest {
         v("pseudonym-key", PseudonymDefect.DESTROY_REACHES_OTHER_TENANT, "PKP-CT-04", "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_REVOCATION, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_EMPTY_WHEN_NONE, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.KEY_STATE_UNKNOWN_EMPTY, "PKP-CT-02", "PKP-CT-05", "ISO-01"),
         v("pseudonym-key", PseudonymDefect.KEY_STATE_DESTROYED_THROWS, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.DESTROY_NOT_IDEMPOTENT, "PKP-CT-04"),
@@ -64,6 +66,23 @@ class PseudonymViolationTest {
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT, "VLT-CT-05", "VLT-CT-06"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ONE_OVER_LIMIT, "VLT-CT-06"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ONE_UNDER_LIMIT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_REJECTS_OWN_LOOKUP, "VLT-CT-04"),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_GET_THROWS_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-05", "VLT-CT-06", "ISO-01", "ISO-03", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_GET_PLACEHOLDER_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-05", "VLT-CT-06", "ISO-01", "ISO-03", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_FIND_THROWS_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05", "VLT-CT-06", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_READ_THROWS_FOR_FOREIGN,
+            "VLT-CT-01", "VLT-CT-05", "ISO-01", "ISO-03", "ISO-06",
+        ),
         v("lookup-key", PseudonymDefect.LOOKUP_MAC_NOT_STABLE, "LKP-CT-01", "LKP-CT-02"),
         v("lookup-key", PseudonymDefect.LOOKUP_MAC_SHORT, "LKP-CT-01"),
         v("lookup-key", PseudonymDefect.LOOKUP_MAC_IGNORES_INPUT, "LKP-CT-01"),

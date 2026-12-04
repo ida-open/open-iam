@@ -46,14 +46,29 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     ): VaultEntry? {
         tx.requireScope(tenantId)
         val ignoreKeyId = defect == PseudonymDefect.VAULT_FIND_IGNORES_KEY_ID
-        return rows(tx, owner(tenantId, context)).values.firstOrNull { entry ->
+        val found = rows(tx, owner(tenantId, context)).values.firstOrNull { entry ->
             entry.context == context &&
                 entry.lookups.any { (ignoreKeyId || it.keyId == keyId) && it.mac.contentEquals(mac) }
         }
+        if (found == null) {
+            val foreign = defect == PseudonymDefect.VAULT_READ_THROWS_FOR_FOREIGN &&
+                rows(tx, tenantId, all = true).values.any { it.lookups.any { held -> held.mac.contentEquals(mac) } }
+            if (foreign || defect == PseudonymDefect.VAULT_FIND_THROWS_FOR_UNKNOWN) throw NoSuchElementException("find")
+        }
+        return found
     }
 
-    override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
-        stored(tx, tenantId, context, token)
+    override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
+        val found = stored(tx, tenantId, context, token)
+        if (found != null) return found
+        val foreign = defect == PseudonymDefect.VAULT_READ_THROWS_FOR_FOREIGN &&
+            rows(tx, tenantId, all = true).values.any { it.token == token }
+        if (foreign || defect == PseudonymDefect.VAULT_GET_THROWS_FOR_UNKNOWN) throw NoSuchElementException("get")
+        if (defect == PseudonymDefect.VAULT_GET_PLACEHOLDER_FOR_UNKNOWN) {
+            return VaultEntry(context, token, emptyList(), "", ByteArray(0), 0)
+        }
+        return null
+    }
 
     private fun sameLookup(left: VaultLookup, right: VaultLookup) =
         left.keyId == right.keyId && left.mac.contentEquals(right.mac)
@@ -99,7 +114,8 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     /** Ein Eintrag mit gleichem Suchschlüssel im Kontext, der nicht [entry] ist (SPEC-236 Nr. 8 f)). */
     private fun takenByOther(tx: Transaction, tenantId: TenantId, entry: VaultEntry, lookups: List<VaultLookup>) =
         rows(tx, tenantId).values.any { other ->
-            other.context == entry.context && other.token != entry.token &&
+            other.context == entry.context &&
+                (other.token != entry.token || defect == PseudonymDefect.VAULT_RESEAL_REJECTS_OWN_LOOKUP) &&
                 other.lookups.any { held -> lookups.any { sameLookup(it, held) } }
         }
 

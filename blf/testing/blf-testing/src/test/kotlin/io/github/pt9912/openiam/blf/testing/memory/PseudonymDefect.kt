@@ -126,6 +126,12 @@ enum class PseudonymDefect {
     /** `activeKeyId` nennt auch einen widerrufenen oder kompromittierten Schlüssel als aktiven. */
     ACTIVE_KEY_IGNORES_REVOCATION,
 
+    /** `activeKeyId` nennt auch einen ruhenden Schlüssel als aktiven. */
+    ACTIVE_KEY_IGNORES_RETIREMENT,
+
+    /** `activeKeyId` nennt auch einen vernichteten Schlüssel als aktiven. */
+    ACTIVE_KEY_IGNORES_DESTRUCTION,
+
     /** `activeKeyId` liefert einen leeren Text, wenn kein Schlüssel aktiv ist. */
     ACTIVE_KEY_EMPTY_WHEN_NONE,
 
@@ -134,6 +140,21 @@ enum class PseudonymDefect {
 
     /** `keyState` wirft für einen vernichteten Schlüssel, statt den Zustand mit `destroyedAt` zu nennen. */
     KEY_STATE_DESTROYED_THROWS,
+
+    /** `get` wirft für einen unbekannten Eintrag. */
+    VAULT_GET_THROWS_FOR_UNKNOWN,
+
+    /** `get` liefert für einen unbekannten Eintrag einen leeren Eintrag statt `null`. */
+    VAULT_GET_PLACEHOLDER_FOR_UNKNOWN,
+
+    /** `find` wirft für einen unbekannten Eintrag. */
+    VAULT_FIND_THROWS_FOR_UNKNOWN,
+
+    /** `get` und `find` werfen, wenn Token oder Suchschlüssel einem anderen Mandanten oder Kontext gehören. */
+    VAULT_READ_THROWS_FOR_FOREIGN,
+
+    /** `reseal` weist einen Suchschlüssel ab, den der Eintrag selbst schon trägt. */
+    VAULT_RESEAL_REJECTS_OWN_LOOKUP,
 
     /** `mac` ist nicht stabil. */
     LOOKUP_MAC_NOT_STABLE,
