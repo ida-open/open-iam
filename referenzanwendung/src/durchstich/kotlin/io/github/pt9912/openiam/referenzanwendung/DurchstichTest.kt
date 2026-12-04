@@ -63,7 +63,9 @@ class DurchstichTest {
 
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH))
+        }
         return id
     }
 

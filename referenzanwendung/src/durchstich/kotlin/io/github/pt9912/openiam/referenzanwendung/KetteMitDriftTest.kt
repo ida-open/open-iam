@@ -91,7 +91,9 @@ class KetteMitDriftTest {
     @Test
     fun `eine Kette mit ACCOUNT_REPLACED rechnet sich aus den Spalten nach, eine geänderte Spalte drift bricht den Hash`() {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
         val drift = Drift("kc", "ACCOUNT_REPLACED", count = 3, identityId = UUID.randomUUID().toString(), found = false)
         val governance = Governance(
             transition = "CREATE",

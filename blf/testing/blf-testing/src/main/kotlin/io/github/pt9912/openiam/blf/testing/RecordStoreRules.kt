@@ -58,7 +58,8 @@ internal object RecordStoreRules {
 
     /** `delete`: abweichendes `expected`, zweite Spalte, fehlender Wert, fehlender Schlüssel, Wiederholung. */
     private fun deletes(subject: RecordStoreSubject) = with(subject) {
-        insert(A, recRecord("del", "g1", 1, "x"), recRecord("del2", "g1", 2, "y"))
+        insert(A, recRecord("del", "g1", 1, "x"))
+        insert(A, recRecord("del2", "g1", 2, "y"))
         unitOfWork.inTenant(A) { tx ->
             oracle(!store.delete(tx, A, table.name, key("del"), recNote("anders"))) {
                 "delete mit abweichendem expected ist true"

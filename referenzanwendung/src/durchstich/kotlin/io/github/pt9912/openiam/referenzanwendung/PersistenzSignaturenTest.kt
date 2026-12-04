@@ -67,7 +67,9 @@ class PersistenzSignaturenTest {
         app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
     }
 
     @Test

@@ -63,7 +63,15 @@ internal object RecordStoreQueries {
         val untilG1 = index(to = text("g1", true))
         expectIds(untilG1, listOf("d1", "d2", "d3", "d4", "r2", "r3", "r8", "r1", "r4"), "to g1 schließt ohne Wert aus")
         expectIds(index("none"), emptyList(), "equals ohne Treffer")
+        expectIds(twoColumns("g1", null), listOf("r4"), "equals g1 und ohne rank")
+        expectIds(twoColumns("g1", 2), listOf("r3", "r8"), "equals g1 und rank 2")
+        expectIds(twoColumns(null, null), listOf("r6"), "equals ohne grp und ohne rank")
     }
+
+    /** `equals` über beide Spalten des Index `(grp, rank)`; ein `null` nennt einen fehlenden Wert. */
+    private fun RecordStoreSubject.twoColumns(grp: String?, rank: Long?) = RecordQuery(
+        table.indexName, listOf(grp?.let(::recText), rank?.let { TypedValue.Integer(it) }), limit = 100,
+    )
 
     /** `from` und `to` mit und ohne Gleichheit, ohne `equals`, ein fehlender Wert liegt außerhalb. */
     private fun bounds(subject: RecordStoreSubject) = with(subject) {
@@ -143,6 +151,9 @@ internal object RecordStoreQueries {
         expectCount(index(null), 2, "equals ohne Wert")
         expectCount(index("none"), 0, "ohne Treffer")
         expectCount(primary("r3"), 1, "Primärschlüssel r3")
+        expectCount(twoColumns("g1", null), 1, "equals g1 und ohne rank")
+        expectCount(twoColumns("g1", 2), 2, "equals g1 und rank 2")
+        expectCount(twoColumns(null, null), 1, "equals ohne grp und ohne rank")
         expectCount(index("g1", from = at(2, true)), 3, "from 2 einschließlich")
         expectCount(index("g1", to = at(2, false)), 1, "to 2 ausschließlich")
         expectCount(index("g1", from = at(2, true), to = at(2, true)), 2, "von 2 bis 2")

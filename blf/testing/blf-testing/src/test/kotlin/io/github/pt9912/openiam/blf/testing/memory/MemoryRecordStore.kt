@@ -138,15 +138,24 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         if (table != parentName) return
         val caseless = defect == Defect.RECORD_UNIQUE_CASE_INSENSITIVE
         val value = record.fields["code"]
-        if (value == null && defect != Defect.RECORD_UNIQUE_NULLS_COLLIDE) return
+        if (value == null && !nullsCollide()) return
+        val sameTransaction = value == null && defect == Defect.RECORD_UNIQUE_NULLS_COLLIDE_IN_BATCH
         val clash = rows(tx, tenantId, table, defect == Defect.UNIQUE_ACROSS_TENANTS).filter { (other, row) ->
-            (includeSelf || other.id != self.id || other.tenant != self.tenant) &&
+            val written = !sameTransaction || other in tx.memory().writes
+            val another = includeSelf || other.id != self.id || other.tenant != self.tenant
+            written && another &&
                 (row as Record).fields["code"]?.let { fold(it, caseless) } == value?.let { fold(it, caseless) }
         }
         if (clash.isEmpty()) return
         val wrong = defect == Defect.RECORD_VIOLATION_WRONG_CONSTRAINT
         val constraint = if (wrong) "primary_key" else tables.uniqueIndexName
         throw violation(table, constraint)
+    }
+
+    /** Ob ein fehlender Wert mit einem anderen fehlenden kollidiert: je nach eingespielter Verletzung. */
+    private fun nullsCollide() = when (defect) {
+        Defect.RECORD_UNIQUE_NULLS_COLLIDE, Defect.RECORD_UNIQUE_NULLS_COLLIDE_IN_BATCH -> true
+        else -> false
     }
 
     private fun matches(current: Record, expected: Record, firstOnly: Boolean, missingNeverMatches: Boolean): Boolean {
@@ -248,9 +257,12 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         forCount: Boolean,
     ): List<Record> {
         val skipEquals = forCount && defect == Defect.RECORD_COUNT_IGNORES_EQUALS
+        val firstOnly =
+            defect == if (forCount) Defect.RECORD_COUNT_EQUALS_FIRST_ONLY else Defect.RECORD_FIND_EQUALS_FIRST_ONLY
+        val named = if (firstOnly) query.equals.take(1) else query.equals
         return rows(tx, tenantId, table, ignoreTenant).values.map { it as Record }
             .filter { record ->
-                skipEquals || query.equals.withIndex().all { (index, value) ->
+                skipEquals || named.withIndex().all { (index, value) ->
                     same(record.fields[columns[index]], value)
                 }
             }

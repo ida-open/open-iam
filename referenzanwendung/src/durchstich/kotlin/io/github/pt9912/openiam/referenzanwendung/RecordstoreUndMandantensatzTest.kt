@@ -101,7 +101,15 @@ class RecordstoreUndMandantensatzTest {
     ) = RecordQuery(index, equals.map { it?.let(::text) }, from, to, descending, after, limit)
 
     private fun ids(tenant: TenantId, query: RecordQuery) =
-        tx(tenant) { records.find(it, tenant, parent, query) }.records.map { (it.fields["id"] as TypedValue.Text).value }
+        tx(tenant) { records.find(it, tenant, parent,
+            query) }.records.map { (it.fields["id"] as TypedValue.Text).value }
+
+    /** `equals` über beide Spalten des Index `(grp, rank)`. */
+    private fun twoColumns(grp: String?, rank: Long?) = RecordQuery(
+        "durchstich_record_parent_grp_rank",
+        listOf(grp?.let(::text), rank?.let { TypedValue.Integer(it) }),
+        limit = 100,
+    )
 
     private fun at(value: Long, inclusive: Boolean) = Bound(TypedValue.Integer(value), inclusive)
 
@@ -125,7 +133,7 @@ class RecordstoreUndMandantensatzTest {
     }
 
     @Test
-    fun `eine Verletzung nennt Tabelle und Constraint ohne Wert und ohne anderen Mandanten, ein belegter Schlüssel ist CONFLICT`() {
+    fun `eine Verletzung nennt Tabelle und Constraint ohne Wert und ohne anderen Mandanten`() {
         val a = newTenant()
         val b = newTenant()
         insert(b, row("dup", code = "cb"))
@@ -184,7 +192,7 @@ class RecordstoreUndMandantensatzTest {
     }
 
     @Test
-    fun `delete wirkt allein bei passendem expected, auch zweiter Spalte und fehlendem Wert, und nie über den Mandanten`() {
+    fun `delete wirkt allein bei passendem expected`() {
         val a = newTenant()
         val b = newTenant()
         insert(a, row("d1", "g", 1, "x"), row("d2", "g", 2, "y"), row("shared", note = "A"))
@@ -200,7 +208,8 @@ class RecordstoreUndMandantensatzTest {
         assertNotNull(get(a, "d1"))
         assertNotNull(get(b, "only-b"))
         tx(a) { tx ->
-            assertTrue(records.delete(tx, a, parent, key("d2"), Record(linkedMapOf("code" to null, "note" to text("y")))))
+            assertTrue(records.delete(tx, a, parent, key("d2"), Record(linkedMapOf("code" to null,
+                "note" to text("y")))))
             assertTrue(records.delete(tx, a, parent, key("d1"), Record(mapOf("note" to text("x")))))
             assertTrue(records.delete(tx, a, parent, key("shared"), Record(mapOf("note" to text("A")))))
             assertFalse(records.delete(tx, a, parent, key("d1"), Record(mapOf("note" to text("x")))))
@@ -227,6 +236,9 @@ class RecordstoreUndMandantensatzTest {
         assertEquals(all, ids(a, query()))
         assertEquals(listOf("r2", "r3", "r8", "r1", "r4"), ids(a, query("g1")))
         assertEquals(listOf("r7", "r6"), ids(a, query(null)))
+        assertEquals(listOf("r4"), ids(a, twoColumns("g1", null)))
+        assertEquals(listOf("r3", "r8"), ids(a, twoColumns("g1", 2)))
+        assertEquals(listOf("r6"), ids(a, twoColumns(null, null)))
         assertEquals(listOf("r3", "r8", "r1"), ids(a, query("g1", from = at(2, true))))
         assertEquals(listOf("r1"), ids(a, query("g1", from = at(2, false))))
         assertEquals(listOf("r3", "r8"), ids(a, query("g1", from = at(2, true), to = at(2, true))))
@@ -237,7 +249,8 @@ class RecordstoreUndMandantensatzTest {
         assertEquals(all.reversed(), ids(a, query(descending = true)))
         assertEquals(listOf("d4", "d3", "d2", "d1"), ids(a, query("d", descending = true)))
         assertEquals(listOf("d4", "d3"), ids(a, query("d", descending = true, limit = 2)))
-        assertEquals(listOf("r8", "r3"), ids(a, RecordQuery(query().index, listOf(text("g1"), TypedValue.Integer(2)), descending = true, limit = 9)))
+        assertEquals(listOf("r8", "r3"), ids(a, RecordQuery(query().index, listOf(text("g1"),
+            TypedValue.Integer(2)), descending = true, limit = 9)))
         val byKey = ids(a, query(index = null))
         assertEquals(listOf("d1", "d2", "d3", "d4", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"), byKey)
         assertEquals(byKey.reversed(), ids(a, query(index = null, descending = true)))
@@ -266,7 +279,8 @@ class RecordstoreUndMandantensatzTest {
         assertEquals(listOf(all to false), pages(query(limit = 13)))
         assertEquals(listOf(emptyList<String>() to false), pages(query("none")))
         assertEquals(
-            listOf(listOf("d4", "d3") to true, listOf("d2", "d1") to false), pages(query("d", descending = true, limit = 2)),
+            listOf(listOf("d4", "d3") to true, listOf("d2", "d1") to false), pages(query("d", descending = true,
+                limit = 2)),
         )
         val reversed = all.sortedDescending()
         assertEquals(
@@ -288,17 +302,21 @@ class RecordstoreUndMandantensatzTest {
         assertEquals(12L, count(a, query()))
         assertEquals(2L, count(a, query(null)))
         assertEquals(0L, count(a, query("none")))
+        assertEquals(1L, count(a, twoColumns("g1", null)))
+        assertEquals(2L, count(a, twoColumns("g1", 2)))
+        assertEquals(1L, count(a, twoColumns(null, null)))
         assertEquals(3L, count(a, query("g1", from = at(2, true))))
         assertEquals(1L, count(a, query("g1", to = at(2, false))))
         assertEquals(6L, count(a, query(from = Bound(text("g1"), true))))
         val cursor = tx(a) { records.find(it, a, parent, query("g1", limit = 2)) }.next
-        assertEquals(5L, count(a, query("g1", descending = true, after = cursor, limit = 1).copy(lock = LockMode.EXCLUSIVE)))
+        assertEquals(5L, count(a, query("g1", descending = true, after = cursor,
+            limit = 1).copy(lock = LockMode.EXCLUSIVE)))
         assertEquals(3L, count(b, query("g1")))
         assertEquals(1L, count(b, query("d", from = at(5, true))))
     }
 
     @Test
-    fun `jede Operation mit dem Mandanten B ist in TENANT von A eine ScopeViolation ohne Kennung, eraseTenant ist nicht umgesetzt`() {
+    fun `jede Operation mit dem Mandanten B ist in TENANT von A eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
         val b = newTenant()
         insert(b, row("x", "g", 1, "nur B"))
@@ -306,7 +324,8 @@ class RecordstoreUndMandantensatzTest {
             "get" to { tx, t -> records.get(tx, t, parent, key("x"), LockMode.SHARED) },
             "insert" to { tx, t -> records.insert(tx, t, parent, row("n")) },
             "insertIfAbsent" to { tx, t -> records.insertIfAbsent(tx, t, parent, row("n")) },
-            "update" to { tx, t -> records.update(tx, t, parent, key("x"), row("x"), Record(mapOf("note" to text("y")))) },
+            "update" to { tx, t -> records.update(tx, t, parent, key("x"), row("x"),
+                Record(mapOf("note" to text("y")))) },
             "delete" to { tx, t -> records.delete(tx, t, parent, key("x"), Record(emptyMap())) },
             "find" to { tx, t -> records.find(tx, t, parent, query("g", limit = 1)) },
             "count" to { tx, t -> records.count(tx, t, parent, query("g")) },
@@ -324,7 +343,7 @@ class RecordstoreUndMandantensatzTest {
     }
 
     @Test
-    fun `der Mandantensatz gibt since, deletionDueAt, erasureStartedAt, keyDestructionPending und die Schlüssel unverändert zurück`() {
+    fun `der Mandantensatz gibt since`() {
         val id = newTenant()
         val since = Instant.parse("2030-03-04T05:06:07.123456Z")
         val base = Tenant(id, TenantState.ACTIVE, 1, since)
@@ -360,7 +379,8 @@ class RecordstoreUndMandantensatzTest {
                 PRIMARY KEY (tenant_id, id),
                 CONSTRAINT durchstich_record_parent_code UNIQUE (tenant_id, code)
             );
-            CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank ON durchstich_record_parent (tenant_id, grp, rank);
+            CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank
+                ON durchstich_record_parent (tenant_id, grp, rank);
             CREATE TABLE IF NOT EXISTS durchstich_record_child (
                 tenant_id text NOT NULL, id text NOT NULL, parent text NOT NULL,
                 PRIMARY KEY (tenant_id, id),
