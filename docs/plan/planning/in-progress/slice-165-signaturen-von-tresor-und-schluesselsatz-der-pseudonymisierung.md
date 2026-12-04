@@ -56,24 +56,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Signaturen von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung der Spezifikation zu G-2
+- [x] Signaturen von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung der Spezifikation zu G-2
       und G-3; jede Form aus `slice-138`, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt
       (Kennung der Stelle im Bericht).
-- [ ] `VLT-CT` und `PKP-CT` führen je festgelegtes Verhalten (doppeltes `insert`, unbekannter Eintrag, `activeKeyId`
+- [x] `VLT-CT` und `PKP-CT` führen je festgelegtes Verhalten (doppeltes `insert`, unbekannter Eintrag, `activeKeyId`
       ohne aktiven Schlüssel, `keyState` für einen unbekannten Schlüssel) einen Fall, der gegen ein vertragskonformes
       Testdouble grün und gegen eines mit Verletzung rot ist (Katalog `PseudonymDefect`); die Fälle, die bisher jede
       Ausnahme bzw. jedes Ergebnis hinnehmen, prüfen die festgelegte Form.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -120,14 +120,20 @@ Ausnahme, `keyState` nie `null`: **Abweichung** der Signatur (`PseudonymKeyState
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
 - `eraseTenant` mit `limit` 0 oder negativ: `SPEC-236` Nr. 8 g) nennt ihn nicht; kein Fall, kein Verbot im Double
-  (Lücke G-165-1).
+  (Lücke G-165-1, Träger `slice-169`).
 - `insert` mit `refCount` 0 oder negativ: Nr. 2 entfernt Einträge bei 0, Nr. 8 c) legt „mit seinem `refCount`“ an; kein
-  Fall (Lücke G-165-3).
+  Fall (Lücke G-165-3, Träger `slice-169`).
 - `activeKeyId` bei mehreren möglichen aktiven Schlüsseln desselben Zwecks: Die Wahl bestimmt die Aktivierung hinter
-  dem Port, `SPEC-236` Nr. 3 sagt „genau ein Schlüssel“; kein Fall (Lücke G-165-4).
+  dem Port, `SPEC-236` Nr. 3 sagt „genau ein Schlüssel“; kein Fall (Lücke G-165-4, Träger `slice-169`).
 - `get`, `find` und die Änderungen mit einem `AttributeContext`, dessen `tenantId` vom Mandanten des Aufrufs abweicht:
   `SPEC-441` Nr. 2 g) (3) nennt `AttributeContext` nicht; die Fälle `ISO-01`, `ISO-02` und `ISO-06` nehmen dafür „kein
-  Ergebnis oder Ausnahme“ hin, nicht `null` (Lücke G-165-5).
+  Ergebnis oder Ausnahme“ hin, nicht `null` (Lücke G-165-5, Träger `slice-169`).
+  Gelesen vor der Closure: `SPEC-441` Nr. 2 g) (3) entscheidet es nicht;
+  Nr. 2 g) (1) nennt „jeden Speicher dieses Abschnitts und den `RecordStore`“, Nr. 1 führt `PseudonymVault` getrennt
+  von „allen Ports dieses Abschnitts“, die Beispiele sind `CommandKey`, `CommandRecord` und Datensätze, und
+  `SPEC-236` Nr. 8 schweigt. Dieselbe Hinnahme hat `ISO-03` für `addRef`, `release` und `reseal` auf ein Token nur in B
+  unter dem eigenen Mandanten (Verifikation V-4); die Form legt `SPEC-236` Nr. 8 d) und e) fest, ihr Träger ist
+  `slice-169`.
 - „Die Meldung trägt kein Schlüsselmaterial“ am Schlüsselsatz: Das Material ist hinter dem Port nicht lesbar; geprüft
   ist allein die Meldung des Tresors (Klartext ist dort nicht vorhanden, geprüft sind Siegelung und `mac`).
 - Tresor und Schlüsselsatz im Persistenzadapter: `wave-003-persistenz`.
@@ -168,9 +174,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung weicht in einer Operation von der Form aus `slice-138` ab, und ein Adapter oder Double außerhalb von
-  `blf-testing` hat sie schon übernommen — **Ausgang:** bei Closure.
+  `blf-testing` hat sie schon übernommen — **Ausgang:** entfallen: Die Formen wichen ab (`eraseTenant` mit `limit`,
+  `keyState` ohne `null`, Abweisung des doppelten `insert`, Ausnahme für Unbekanntes), aber kein Aufrufer und kein
+  Double außerhalb von `blf-testing` hat eine Form übernommen (Review und Verifikation haben gesucht; `make gates`
+  übersetzt alle Artefakte).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten: `reseal` mit behaltenem Suchschlüssel (Review F-2) und `find`/`get` für Unbekanntes
+  (F-5), behoben vor der Closure mit Fall und Einbau im Katalog; `ISO-03` und `ISO-01`, `-02`, `-06` für den
+  Kontext mit fremdem `tenantId` halten weiter „jede Ausnahme“ bzw. „kein Ergebnis oder Ausnahme“ hin und gehen an
+  `slice-169`; Beleg `evidence/slice-165.md`.
 
 ## 7. Closure-Notiz
 
@@ -186,12 +198,39 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Das Review fand kein HIGH, zwei MEDIUM (F-1, F-2), ein LOW und zwei INFO, die Verifikation kein HIGH und kein
+  MEDIUM (vier LOW, ein INFO); zwei Mutationen der Verifikation außerhalb des Katalogs (`addRef` für Unbekanntes
+  still, `keyState` ohne `destroyedAt`) färbten Fälle rot. Beleg auf dem Stand mit `origin/main` (`4b4efe91`):
+  `make gates` Exit 0 auf `e24b4a18` (`contract-test`: 160 Fälle `PASS`, 0 `FAIL`; Stempel von dem Lauf); die
+  Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `abc68e9c`,
+  dem Stand mit allen Dateien außer dieser Closure, die allein Markdown unter `docs/` ändert. Die Kommentar-Änderung
+  von V-2 (`6cf8fa14`) ändert keinen Code; die Durchstiche laufen deshalb für sie nicht gesondert, `make gates` lief
+  nach ihr neu. Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Der Plan führte als Lücke, was die Spezifikation trägt (G-165-2 „eigener
+  Suchschlüssel“ — `SPEC-241` Nr. 2 b), F-2; „ruhend und vernichtet“ bei `activeKeyId`, F-4), und die Fälle `ISO-01`,
+  `-02`, `-06` nahmen für Fremdes „Ausnahme oder kein Ergebnis“ hin, wo `SPEC-236` Nr. 8 b) `null` festlegt (F-1);
+  die Plan-Tabelle nannte `ISO-02` bei Einbauten, die ihn nicht färben (V-3), und das KDoc von `expectNone` den
+  früheren Stand (V-2). Behoben in der Closure: V-2 (Kommentar), V-3 (Plan-Tabelle). V-1 gelesen: `SPEC-441` Nr. 2 g)
+  (3) entscheidet den `AttributeContext` des Tresors nicht (siehe §3, G-165-5), es bleibt eine Lücke, kein Fall der
+  Spezifikation. Berichte: [Review](../../../reviews/2026-12-03-slice-165-review.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-165-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Eine Lücke gehört in
+  „Benannt statt gebaut“ erst, nachdem der Plan die Stelle gelesen hat, die sie scheinbar entscheidet, und das Ergebnis
+  der Lesung steht dabei (entschieden: Fall; nicht entschieden: Lücke mit Träger, dessen Kennung die Lücke annimmt);
+  und ein Fall, der „kein Ergebnis oder Ausnahme“ hinnimmt, wo die Spezifikation eine Form festlegt, prüft die
+  Festlegung nicht. Benannte Spec-Lücken dieses Slice: G-165-1, G-165-3, G-165-4, G-165-5, Träger `slice-169`. Es wurde
+  nichts verkörpert, deshalb steht kein Feld `liegt in`. Zwei Klassen dieses Laufs haben noch keinen Eintrag im
+  Register („Lücke benannt, die die Spezifikation entscheidet“: F-2, F-4, V-1; „Fall nimmt hin, was die Spezifikation
+  festlegt“: F-1, V-4); die Closure hat kein Verzeichnis angelegt, die Frage nach der Aufnahme liegt beim Menschen.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-165.md` in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-5, V-4), `BEO-ALL/dod-sagt-ungebautes-zu` (F-5, V-1),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-3, V-2) und `BEO-ALL/plan-tabelle-neben-dem-code` (V-3); kein
+  Eintrag neu angelegt, alle stehen schon auf `verkörpert`.
+- **Folge-Slices:** `slice-169` (Lücken von Tresor und Schlüsselsatz: Architect-Entscheid, danach Fälle) in
+  `wave-002-ports` vor `slice-147`, in `open/`; er trägt G-165-1, G-165-3, G-165-4, G-165-5 und die Hinnahme von
+  `ISO-03` (V-4). `slice-166`, `slice-167` und `slice-147` tragen keine davon (geprüft).
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · eingetreten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
