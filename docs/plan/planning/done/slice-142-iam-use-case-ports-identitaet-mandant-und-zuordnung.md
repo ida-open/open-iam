@@ -45,7 +45,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 ist gegen `SPEC-341` Nr. 1 a)
 gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`, Fall `JAV-01`). Die Vertragsfälle
 `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter liegen in
-[`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md): Sie brauchen `open-iam-testing`
+[`slice-152`](../in-progress/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md): Sie brauchen
+`open-iam-testing`
 ([`slice-148`](../done/slice-148-testkit-modul-der-iam-ports.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -54,7 +55,7 @@ gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`, 
   `IdentitySource`
   umsetzen — `wave-006-adapter`.
 - Die Vertragsfälle `SRC-CT-01` bis `-05` und das Double von `IdentitySource` —
-  [`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
+  [`slice-152`](../in-progress/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
 - Ports von Zugriff, Governance und Provisionierung — `slice-143`.
 - Contract-Szenarien einer Komposition (REST und In-Process, `SPEC-102`) — `wave-007-kompositionen`.
 - `ISO-08` und `ISO-09` samt Einstieg und Doubles — `slice-152` (nach `slice-148` und diesem Slice); ein Driving

@@ -13,18 +13,25 @@
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0087](0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
 
-**Schärft:** [`ARC-055`](../../../spec/architecture.md#arc-055),
+**Schärft:** [`ARC-008`](../../../spec/architecture.md#arc-008),
+[`ARC-055`](../../../spec/architecture.md#arc-055),
 [`ARC-056`](../../../spec/architecture.md#arc-056),
+[`ARC-073`](../../../spec/architecture.md#arc-073),
+[`ARC-101`](../../../spec/architecture.md#arc-101),
 [`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation),
 [`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation),
 [`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung),
 [`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
 [`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
+[`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
 [`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [`SPEC-533`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-534`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-536`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-535`](../../../spec/specification.md#5-metriken-und-tracing-felder),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis),
 [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -64,7 +71,9 @@ dem Ende des Fensters** (Option A).
 
 - Ein Zähler je Aussteller, nicht je Weg: Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung
   ohne vorhandenen Mandanten teilen die Zahl `ISSUER_REJECTION_LIMIT` (100). Das Fenster `ISSUER_REJECTION_WINDOW`
-  (1 Stunde) beginnt mit der ersten Abweisung, die keines vorfindet, und hat kein Raster.
+  (1 Stunde) beginnt mit der ersten Abweisung, die keines vorfindet, und hat kein Raster. Der Weg der Verwaltung
+  besteht allein für einen Aussteller, der den Mandanten nennt oder für alle gilt; jede andere Aktion weist der
+  Aufrufer am Aussteller ab, und sie zählt dort.
 - Der Zähler ist ein Datensatz der Installation (`blf_installation_issuer_rejection`, `RecordStore`), der in der
   Transaktion der Erfassung vor dem Kettenkopf gesperrt wird: Stand und Ereignis werden gemeinsam festgeschrieben, und
   gleichzeitige Abweisungen überschreiten die Zahl nie.
@@ -95,7 +104,9 @@ dem Ende des Fensters** (Option A).
 - Negativ: Eine Abweisung oberhalb der Zahl trägt keinen Principal und keinen Mandanten mehr; der Nachweis eines
   echten Angreifers hinter den ersten Abweisungen des Fensters ist nur noch über die Metrik und das Log erkennbar.
   Jede Abweisung wartet auf die Transaktion der Installation: ein Ausfall des Audits der Installation endet mit
-  `PERSISTENCE_UNAVAILABLE` statt `ACCESS_DENIED`, auch oberhalb der Zahl.
+  `PERSISTENCE_UNAVAILABLE` statt `ACCESS_DENIED`, auch oberhalb der Zahl. Das Fenster ist fest: An der Grenze zweier
+  Fenster können bis zu zweimal (Zahl plus 1) Ereignisse in kurzer Folge stehen, und für die Zahl selbst gibt es keine
+  Obergrenze; wer sie hoch einstellt, trägt die Rate (Wortlaut des Lastenhefts: „bis zu einer festgelegten Zahl“).
 - Folgepflicht: Zählerdatensatz mit Schemaressource, Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` (Ergänzung des
   Ports der Hintergrundarbeit des Kerns und seines Signaturstands), das Sammelereignis, die Metrik und die Fälle
   bekommen Träger in der Roadmap; die Spezifikation führt sie bereits.
@@ -109,7 +120,7 @@ verlangt sie nur für hoch oder kritisch eingestufte Bedrohungen.
 | Bedrohung | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Summe über die Aufbewahrungsfrist: bis zu 101 Ereignisse je Aussteller und Fenster, rund 885.000 je Aussteller und Jahr, ohne regulatorische Frist ohne Ende (`THR-091`, `THR-092`) | `ARC-056` | Die Rate je Aussteller ist begrenzt und vom Angreifer unabhängig, weil die Aussteller konfiguriert sind; der Operator wählte am 2026-12-04 keine Obergrenze der Summe | ein Betreiber meldet die Größe der Kette der Installation als untragbar |
-| Verlust von Principal und genanntem Mandanten oberhalb der Zahl (`THR-091`, `THR-092`) | `ARC-055` | Die Zahl der einzeln erfassten Abweisungen je Fenster reicht, um den Versuch zu belegen; Metrik und Log tragen den Rest | ein Betreiber meldet den Verlust des Principals als untragbar |
+| Verlust von Principal und genanntem Mandanten oberhalb der Zahl (`THR-091`, `THR-092`) | `ARC-055`, `ARC-073` | Die Zahl der einzeln erfassten Abweisungen je Fenster reicht, um den Versuch zu belegen; Metrik und Log tragen den Rest | ein Betreiber meldet den Verlust des Principals als untragbar |
 
 ## Fitness Function
 
@@ -139,6 +150,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-04 | Proposed | Entscheidung des Operators vom 2026-12-04 (Option 1, N = 100, Fenster 1 Stunde, keine Summen-Obergrenze) |
+| 2026-12-04 | Proposed, überarbeitet | Review vom 2026-12-04: `Schärft:` vollständig, Weg der Verwaltung nur für einen Aussteller, der den Mandanten nennt oder für alle gilt, Grenze des festen Fensters |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

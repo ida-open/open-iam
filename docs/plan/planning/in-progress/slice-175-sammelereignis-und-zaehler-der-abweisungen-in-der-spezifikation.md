@@ -10,8 +10,10 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit).
 
 **Berührte Spec-Stellen:** `SPEC-300` (Nr. 2 e)) · `SPEC-123` (Nr. 6 und abschließende Ereignisliste) · `SPEC-301`
-(Nr. 4) · `SPEC-222` · `SPEC-352` · `ISO-09` (Vertragsfall) · Bedrohungsregister (`THR-091`, `THR-092`) · `SEC-112` bis
-`SEC-114` · `E2E-056`
+(Nr. 4) · `SPEC-222` · `SPEC-352` · `SPEC-486` · `SPEC-446` · `SPEC-386` (Nr. 6) · `SPEC-533` bis `SPEC-536` ·
+`SPEC-053` · `SPEC-480` (Nr. 5, gelesen) · Fehlercode-Tabelle (`INSTALLATION_CONFIGURATION_INVALID`) · `ISO-09`
+(Vertragsfall) · `SEC-80` · Bedrohungsregister (`THR-091`, `THR-092`) · `SEC-112` bis `SEC-114` · `E2E-056` ·
+`ARC-008` · `ARC-101`
 
 **Träger der Lastenheft-Änderung:**
 [slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt (b),
@@ -110,10 +112,11 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
 | `spec/specification.md` (`SPEC-352` Nr. 7, Nr. 6) | update | Obergrenze, Zähler, Zeitpunkt und Ausfall, Zugehörigkeit zur Kette der Installation | gebaut |
 | `spec/specification.md` (`SPEC-533` bis `SPEC-536`, `SPEC-486`, `SPEC-446`, `SPEC-386` Nr. 6, Fehlercode) | update | N, Fenster, Metrik, Abstand der Hintergrundarbeit, Zählerdatensatz, Sperrreihenfolge | gebaut |
 | `spec/specification.md` (`THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, `SPEC-053`, Rückverfolgbarkeit, Historie) | update | Register, Fälle, Abdeckung | gebaut |
+| `spec/architecture.md` (`ARC-008`, `ARC-101`) | update | Sicht der Hintergrundarbeit führt die Art und den Bereich `INSTALLATION` der Technik (Review F-2) | gebaut |
 | `docs/plan/adr/0093-…` und `docs/plan/adr/README.md` | neu | Obergrenze: gewählter Weg, Verlust, Hinnahmen, Trigger | gebaut |
 | `docs/user/komposition.md`, `docs/user/mandanten-verwalten.md` | update | Zusage der Doku gleich der Spezifikation | gebaut |
-| `BackgroundWork.ISSUER_REJECTION_SUMMARY`, Signaturstand, Szenarien in `blf-api` und `blf-testing` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger Folge-Slice (Vorschlag `slice-179`) |
-| Zählerdatensatz, Sammelereignis, Hintergrundarbeit, Metrik in `blf-security`; Erfassung in der Mandantenverwaltung; `SEC-112` bis `SEC-114`, `E2E-056` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger `wave-004-kern` und `wave-005-iam` (Roadmap) |
+| `BackgroundWork.ISSUER_REJECTION_SUMMARY`, Signaturstand, Szenarien in `blf-api` und `blf-testing` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger [`slice-179`](../open/slice-179-hintergrundarbeit-der-sammelereignisse-der-abweisungen-in-blf-api-und-testkit.md) (`wave-002-ports`) |
+| Zählerdatensatz, Sammelereignis, Hintergrundarbeit, Metrik in `blf-security`; Erfassung in der Mandantenverwaltung; `SEC-112` bis `SEC-114`, `E2E-056` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger die Zeilen von `wave-004-kern` und `wave-005-iam` in der Roadmap (je mit Trigger, „liest vor dem Bauen“) |
 
 **Lesarten der Spezifikation** (im Text als „Lesart der Spezifikation“ gekennzeichnet; das Lastenheft sagt es nicht):
 Zuschnitt des Fensters (fest, ab der ersten Abweisung, kein Raster) · `count` zählt allein die Abweisungen oberhalb der
@@ -121,7 +124,11 @@ Zahl · Zeitpunkt des Sammelereignisses nach dem Ende des Fensters, durch Hinter
 Ausfall: `PERSISTENCE_UNAVAILABLE` auch oberhalb der Zahl, ein nicht festschreibbares Sammelereignis wird wiederholt ·
 Zugehörigkeit zur Kette der Installation über die Ausnahmeliste in
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar · `outcome`
-`REJECTED` und kein `reasonCode` beim Sammelereignis · Metrik je Aussteller und Weg.
+`REJECTED` und kein `reasonCode` beim Sammelereignis · Metrik je Aussteller und Weg, nach dem Commit, ohne
+Fortschreibung über Prozesse · Untergrenzen der zwei Werte (Zahl mindestens 1, Fenster mehr als 0) · fester Abstand
+der Hintergrundarbeit (60 s). Die Gruppe der Hintergrundarbeit (`SPEC-486` Nr. 1) und die Zählung des Verwaltungswegs
+nur für einen Aussteller, der den Mandanten nennt oder für alle gilt (`SPEC-352` Nr. 7 a)), folgen aus bestehenden
+Festlegungen (`SPEC-420`, `SPEC-480` Nr. 5) und sind keine Lesarten.
 
 ## 4. Trigger
 
@@ -150,8 +157,10 @@ Lerneintrag.
 - Die Lesarten der Spezifikation (§3) sind keine Zusage des Lastenhefts; der Operator kann eine anders lesen —
   **Ausgang:** weiter offen, Fragen im Bericht dieses Laufs; eine andere Lesart ändert die Spezifikation, nicht das
   Lastenheft.
-- Der Code der Folge ist ohne Träger, wenn `slice-179` und die Wellen ihn nicht aufnehmen — **Ausgang:** weiter offen,
-  Träger: Vorschlag `slice-179` und `wave-004-kern`, `wave-005-iam` (§3, Stand).
+- Der Code der Folge ist ohne Träger, wenn `slice-179` und die Wellen ihn nicht aufnehmen — **Ausgang:** entfallen:
+  `slice-179` liegt in `open/`, die Zeilen von `wave-004-kern` und `wave-005-iam` in der Roadmap nennen Zähler,
+  Sammelereignis, Metrik, `IssuerRejectionPort` und die Fälle `SEC-112` bis `SEC-114` und `E2E-056` mit Trigger
+  (Drift-Log, 2026-12-04).
 
 ## 7. Closure-Notiz
 
