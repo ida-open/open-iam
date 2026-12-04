@@ -96,9 +96,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`TenantAdministration.kt`, `Identities.kt`, `Organisation.kt`, `IdentityLifecyclePort.kt`, `Dormancy.kt`, `PrincipalLinks.kt`, `PrincipalBootstrap.kt`, `SourcePort.kt`, `IamPage.kt`) | neu | die acht Driving Ports und ihre Typen nach `SPEC-301`, `SPEC-341` Nr. 1, `SPEC-224`, `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-347`, `SPEC-349`, `SPEC-356` bis `SPEC-362`, `SPEC-366` |
+| `open-iam-api` (`TenantAdministration.kt`, `Identities.kt`, `Organisation.kt`, `IdentityLifecyclePort.kt`, `Dormancy.kt`, `PrincipalLinks.kt`, `PrincipalBootstrap.kt`, `SourcePort.kt`, `IamPage.kt`) | neu | die Driving Ports (`TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `IdentityLifecyclePort`, `DormancyPort`, `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`) und ihre Typen nach `SPEC-301`, `SPEC-341` Nr. 1, `SPEC-224`, `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-347`, `SPEC-349`, `SPEC-356` bis `SPEC-362`, `SPEC-366` |
 | `open-iam-api` (`IdentityParticipants.kt`, `IdentitySource.kt`) | neu | `IdentityLifecycleParticipant`, `IdentityRemovalParticipant`, `DurableMarkLedger`; `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` nach `SPEC-358` Nr. 1 |
 | `blf-api` (`Errors.kt`, `PermittedTenants.kt`, `src/test`) | update, neu | vier `SOURCE_*`-Codes in `ErrorCode`, der Test von `ErrorCode` hält sie in der Menge; `PermittedTenants` ist nach `SPEC-301` Nr. 3 c) ein Typ von `blf-api` |
+| `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | neu | ein Java-Aufrufer ruft jede Operation der sieben Driving Ports über einen aufzeichnenden Proxy; die Menge der Aufrufe gleicht der Menge der Operationen (`SPEC-104`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
 | `open-iam-api` (`IdentityDirectory.kt`) | keine Änderung | abgeglichen gegen `SPEC-341` Nr. 1 a), Tabelle unten |
 | `open-iam-domain`, `open-iam-identity`, `open-iam-provisioning`, `referenzanwendung` | keine Änderung | `open-iam-api` darf `open-iam-domain` nicht lesen (`.a-check.yml`), die Typen der Ports stehen deshalb in `open-iam-api`; ohne Signaturänderung an `IdentityDirectory` fällt der Nachzug der Aufrufer weg, und die Umsetzung der neuen Ports ist nach §1 `wave-005-iam` |
 | `blf-testing`, `open-iam-testing` | keine Änderung | `ISO-08` und `ISO-09` haben keinen Ort: `open-iam-testing` besteht nicht (`slice-148` liegt in `open/`), `blf-testing` darf `open-iam-api` nicht lesen ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); Träger und Trigger unten |
@@ -135,9 +136,10 @@ der Slice nach `done/` geht):
   je Anlass eine Operation mit Transaktion, Mandant und den Kennungen fest, die der Anlass nennt; der Planner schließt
   die Zeile in der Spezifikation.
 - `SPEC-301`: kein Name der Übergangs-Operationen (`CREATE`, `SUSPEND`, `RESUME`, `REQUEST_DELETION`,
-  `CANCEL_DELETION`) und kein Ergebnistyp außer dem Mandantensatz in Nr. 3 c); der Bau führt `transition(context,
-  tenantId, transition)` mit einer Zeichenkette, weil Nr. 2 einen nicht genannten Übergang (`DELETE_DUE`) am Port mit
-  `TENANT_TRANSITION_INVALID` abweist.
+  `CANCEL_DELETION`), keine Operation zum Lesen eines einzelnen Mandantensatzes (Nr. 3 c) nennt „Lesen“ und `list`) und
+  kein Ergebnistyp außer dem Mandantensatz; der Bau führt `transition(context, tenantId, transition)` mit einer
+  Zeichenkette, weil Nr. 2 einen nicht genannten Übergang (`DELETE_DUE`) am Port mit `TENANT_TRANSITION_INVALID`
+  abweist, und `get`.
 - Ergebnistypen der schreibenden Operationen von `OrganisationPort`, `IdentityPort`, `PrincipalLinkPort`,
   `DormancyPort` und `SourcePort` (`SPEC-337` Nr. 2, `SPEC-338` Nr. 2 und Nr. 4, `SPEC-346` Nr. 4 und Nr. 5, `SPEC-340`
   Nr. 5, `SPEC-356` Nr. 4): der Bau gibt den kleinsten Typ aus den Feldern zurück, die der Satz nennt (Kennung und
@@ -148,7 +150,11 @@ der Slice nach `done/` geht):
   `propose`; `SPEC-366` Nr. 2: Operation, die Quellen listet.
 - Typen von Kennungen (`linkId`, `requestId`, `entryId`, `changeId`, `blockId`, `runId`) außer `sourceId` (UUID,
   `SPEC-356` Nr. 1 a)): Der Bau führt sie als `String`.
-- `SPEC-301` Nr. 3 c) mit `SPEC-104`: `PermittedTenants.ONLY(Set<TenantId>)` ist aus Java nicht bildbar.
+- `SPEC-301` Nr. 3 c) mit `SPEC-104`: `PermittedTenants.ONLY(Set<TenantId>)` ist aus Java nicht bildbar, `TenantId`
+  ist eine Value Class; ebenso trägt `PrincipalBootstrapPort` (`SPEC-347` Nr. 1) einen Parameter `TenantId` und ist
+  aus Java nicht aufrufbar, wo `SPEC-349` Nr. 1 diese Zusage für ihn nicht gibt.
+- `SPEC-356` Nr. 4: ob `reject` den `contentDigest` trägt (die Prüfreihenfolge in a) gilt für `approve` und `reject`;
+  der Bau führt ihn auch bei `reject`).
 - `SPEC-362` Nr. 5 a): `MarkEntry.payload` ist ein `String?` in `blf-api` (Datentyp der Nutzlast fehlt in `SPEC-362`
   Nr. 1); `DurableMarkLedger.record` und `closed` sind dort vollständig genannt.
 
