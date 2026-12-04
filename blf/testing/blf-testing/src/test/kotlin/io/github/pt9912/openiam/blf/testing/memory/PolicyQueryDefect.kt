@@ -36,6 +36,30 @@ enum class PolicyQueryDefect {
     /** `contentErrors` nennt den Wert am Feld im Feldpfad. */
     ERRORS_LEAK_VALUE,
 
+    /** `contentErrors` steht in der Reihenfolge der Verstöße des Modells. */
+    ERRORS_UNSORTED,
+
+    /** `contentErrors` steht absteigend. */
+    ERRORS_DESCENDING,
+
+    /** `contentErrors` nennt einen gleichen Eintrag so oft, wie das Modell ihn meldet. */
+    ERRORS_DUPLICATES,
+
+    /** `contentErrors` vergleicht Text nach UTF-16 statt nach der Bytefolge in UTF-8. */
+    ERRORS_UTF16_ORDER,
+
+    /** `contentErrors` stellt ein fehlendes `ruleId` bzw. `fieldPath` hinter die vorhandenen. */
+    ERRORS_MISSING_LAST,
+
+    /** `contentErrors` ordnet nach `ruleId`, `code`, `fieldPath`. */
+    ERRORS_CODE_BEFORE_FIELD,
+
+    /** `contentErrors` ordnet den `code` nach der Reihenfolge der Konstanten statt nach dem Namen. */
+    ERRORS_CODE_BY_ORDINAL,
+
+    /** `testResults` führt die Prüffälle auch bei einem Modell mit Inhaltsfehler aus. */
+    RESULTS_WITH_CONTENT_ERRORS,
+
     /** `testResults` steht nach `caseId` geordnet statt in der Reihenfolge der Fälle. */
     RESULTS_SORTED,
 
@@ -54,11 +78,20 @@ enum class PolicyQueryDefect {
     /** `HIDE` endet als `DENY`. */
     RESULTS_HIDE_AS_DENY,
 
+    /** Ein Prüffall mit `actual` `HIDE` besteht immer. */
+    RESULTS_HIDE_PASSES,
+
     /** `checkModel` verlangt keine Erlaubnis. */
     CHECK_PERMISSION_UNCHECKED,
 
     /** `checkModel` verlangt die Erlaubnis auch ohne aktives Modell. */
     CHECK_PERMISSION_WITHOUT_ACTIVE,
+
+    /** `checkModel` löst die Referenz vor der Berechtigung auf. */
+    CHECK_FORM_BEFORE_PERMISSION,
+
+    /** Ein Verbot für `policy.model.simulate` zählt für `checkModel` und `simulate` nicht. */
+    PERMISSION_PROHIBITION_IGNORED,
 
     /** Der `digest` der Referenz wird nicht verglichen. */
     REF_DIGEST_IGNORED,
@@ -102,8 +135,17 @@ enum class PolicyQueryDefect {
     /** `simulate` macht den Entwurf zum aktiven Stand. */
     SIM_ACTIVATES_DRAFT,
 
-    /** `active` steht auch, wenn der aktive Stand die Anfrage nicht auswerten kann: als `DENY`. */
+    /** `active` steht auch, wenn die Auswertung gegen den aktiven Stand `FAILED` ist: als `DENY`. */
     SIM_ACTIVE_ALWAYS_PRESENT,
+
+    /** `active` fehlt für einen Typ, den keine Regel des aktiven Stands nennt, statt `DENY` zu sein. */
+    SIM_ACTIVE_ABSENT_WITHOUT_RULE,
+
+    /** `draft` trägt kein `model`. */
+    SIM_DRAFT_WITHOUT_MODEL,
+
+    /** `draft` nennt den aktiven Stand als `model`. */
+    SIM_DRAFT_MODEL_IS_ACTIVE,
 
     /** `differs` ist ohne `active` falsch, wenn der Entwurf `DENY` liefert. */
     SIM_ABSENT_NOT_DIFFERS,
@@ -117,6 +159,12 @@ enum class PolicyQueryDefect {
     /** Eine Erlaubnis ohne `process` gilt für einen Prozess. */
     PROCESS_PLAIN_ALLOWANCE,
 
+    /** Ein Verbot gilt nie für die Frage eines Prozesses. */
+    PROCESS_PROHIBITION_SKIPPED,
+
+    /** Ein Verbot gilt für jeden Prozess, auch mit anderem `process`. */
+    PROCESS_PROHIBITION_ANY,
+
     /** Ein Eintrag, der sich nicht treffen lässt, bricht den Aufruf ab. */
     UNDECIDABLE_THROWS,
 
@@ -129,11 +177,20 @@ enum class PolicyQueryDefect {
     /** Ein Eintrag, der sich nicht treffen lässt, trägt `ACCESS_DENIED`. */
     UNDECIDABLE_CODE_ACCESS_DENIED,
 
+    /** Eine scheiternde Regel zählt nicht, solange eine nicht scheiternde Erlaubnis zutrifft. */
+    UNDECIDABLE_BEHIND_ALLOWANCE,
+
     /** `simulate` ohne aktives Modell wertet aus. */
     SIMULATE_WITHOUT_ACTIVE,
 
     /** `simulate` mit aktivem Modell verlangt die Erlaubnis nicht. */
     SIMULATE_PERMISSION_UNCHECKED,
+
+    /** `simulate` löst die Referenz vor der Berechtigung auf. */
+    SIMULATE_FORM_BEFORE_PERMISSION,
+
+    /** `simulate` prüft die Stapelgrenze vor der Berechtigung. */
+    SIMULATE_BATCH_BEFORE_PERMISSION,
 
     /** `simulate` nimmt jede Zahl von Einträgen. */
     BATCH_UNLIMITED,

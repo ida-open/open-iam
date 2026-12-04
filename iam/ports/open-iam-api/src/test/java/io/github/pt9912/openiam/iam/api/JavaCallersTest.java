@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.pt9912.openiam.blf.api.Actor;
 import io.github.pt9912.openiam.blf.api.BindingKind;
@@ -11,6 +12,9 @@ import io.github.pt9912.openiam.blf.api.OperatorBindingPort;
 import io.github.pt9912.openiam.blf.api.PermittedTenants;
 import io.github.pt9912.openiam.blf.api.SecurityContext;
 import io.github.pt9912.openiam.blf.api.TenantId;
+import io.github.pt9912.openiam.blf.api.Transaction;
+import io.github.pt9912.openiam.blf.api.TransactionScope;
+import io.github.pt9912.openiam.blf.api.TypedValue;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
@@ -31,7 +35,9 @@ import org.junit.jupiter.api.Test;
  * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
  * Test hält außerdem, dass keine Operation der Ports von {@code open-iam-api} eine Voreinstellung trägt und dass
  * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)). Eine Operation zählt mit Name und
- * Parametertypen, eine Überladung also einzeln.
+ * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die Ports von Zugriff, Governance und
+ * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision} und
+ * {@code MatchAttributeDirectory}; kein Port trägt mehr als elf Operationen (SPEC-181).
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -193,10 +199,230 @@ class JavaCallersTest {
         assertEquals(declared(SourcePort.class), calls);
     }
 
+    private static final Transaction TX = () -> TransactionScope.Installation.INSTANCE;
+    private static final TenantId TENANT = new TenantId("t1");
+    private static final Actor ACTOR = new Actor("iss", "pid");
+    private static final List<ApprovalStage> STAGES = List.of(new ApprovalStage(ApprovalStageKind.OWNERS, 1, null));
+
+    @Test
+    void roleCatalogPort() {
+        Set<String> calls = new HashSet<>();
+        RoleCatalogPort port = recording(RoleCatalogPort.class, calls);
+        RoleDefinition definition = new RoleDefinition("r", "d", List.of("p"), List.of(ACTOR), true, STAGES,
+                List.of(IdentityKind.PERSON), null, Map.of());
+        port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
+        port.decide(CONTEXT, ID, ApprovalDecision.APPROVE, 1L, "c2");
+        port.withdraw(CONTEXT, ID, 1L, "c3");
+        port.change(CONTEXT, ID);
+        port.role(CONTEXT, ID);
+        port.roles(CONTEXT, null, null);
+        assertEquals(declared(RoleCatalogPort.class), calls);
+    }
+
+    @Test
+    void roleAssignmentPort() {
+        Set<String> calls = new HashSet<>();
+        RoleAssignmentPort port = recording(RoleAssignmentPort.class, calls);
+        port.assign(CONTEXT, ID, ID, null, Instant.EPOCH, "c1");
+        port.revoke(CONTEXT, ID, ID, 1L, "c2");
+        port.assignments(CONTEXT, ID, null, null);
+        assertEquals(declared(RoleAssignmentPort.class), calls);
+    }
+
+    @Test
+    void accessOfferPort() {
+        Set<String> calls = new HashSet<>();
+        AccessOfferPort port = recording(AccessOfferPort.class, calls);
+        AccessOfferDefinition definition = new AccessOfferDefinition("n", "d", "rel", true, STAGES,
+                List.of(IdentityKind.PERSON), null, "resp", null, Map.of("x_a", new TypedValue.Text("v")));
+        port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
+        port.decide(CONTEXT, ID, ApprovalDecision.REJECT, 1L, "c2");
+        port.withdraw(CONTEXT, ID, 1L, "c3");
+        port.get(CONTEXT, ID);
+        port.list(CONTEXT, null, null);
+        assertEquals(declared(AccessOfferPort.class), calls);
+    }
+
+    @Test
+    void accessGrantPort() {
+        Set<String> calls = new HashSet<>();
+        AccessGrantPort port = recording(AccessGrantPort.class, calls);
+        port.revoke(CONTEXT, ID, 1L, "c1");
+        assertEquals(declared(AccessGrantPort.class), calls);
+    }
+
+    @Test
+    void accessRequestPort() {
+        Set<String> calls = new HashSet<>();
+        AccessRequestPort port = recording(AccessRequestPort.class, calls);
+        port.submit(CONTEXT, new AccessRequestSubmission(AccessRequestKind.ASSIGN, ID, ID, null, null, "why", null,
+                null), "c1");
+        port.decide(CONTEXT, ID, ApprovalDecision.APPROVE, null, null, 1L, "c2");
+        port.withdraw(CONTEXT, ID, 1L, "c3");
+        port.get(CONTEXT, ID);
+        port.list(CONTEXT, null, null, null);
+        port.catalog(CONTEXT, ID, "s", List.of(new CatalogFilter("x_a", new TypedValue.Text("v"))), null, null);
+        port.catalogTargets(CONTEXT, ID, ID, null, null, null);
+        AccessBundle bundle = new AccessBundle(ID, "why", List.of(new BundleItem(ID, null, null, null, null)));
+        port.previewBundle(CONTEXT, bundle);
+        port.submitBundle(CONTEXT, bundle, "c4");
+        port.withdrawBundle(CONTEXT, ID, "c5");
+        assertEquals(declared(AccessRequestPort.class), calls);
+    }
+
+    @Test
+    void sodExceptionPort() {
+        Set<String> calls = new HashSet<>();
+        SodExceptionPort port = recording(SodExceptionPort.class, calls);
+        port.approve(CONTEXT, ID, "pkg", "rule", "why", Instant.EPOCH, "c1");
+        port.conflicts(CONTEXT, null, null);
+        assertEquals(declared(SodExceptionPort.class), calls);
+    }
+
+    @Test
+    void recertificationPort() {
+        Set<String> calls = new HashSet<>();
+        RecertificationPort port = recording(RecertificationPort.class, calls);
+        port.create(CONTEXT, new CampaignDefinition(List.of(ID), null, null, List.of(ACTOR), Instant.EPOCH, false),
+                "c1");
+        port.start(CONTEXT, ID, 1L, "c2");
+        port.previewStart(CONTEXT, ID, null, null);
+        port.decideStart(CONTEXT, ID, ApprovalDecision.APPROVE, "digest", 1L, "c3");
+        port.withdrawStart(CONTEXT, ID, 1L, "c4");
+        port.decide(CONTEXT, ID, ID, RecertificationDecision.CONFIRM, null, 1L, "c5");
+        port.campaign(CONTEXT, ID);
+        port.report(CONTEXT, ID, null, null);
+        assertEquals(declared(RecertificationPort.class), calls);
+    }
+
+    @Test
+    void deputyPort() {
+        Set<String> calls = new HashSet<>();
+        DeputyPort port = recording(DeputyPort.class, calls);
+        port.appoint(CONTEXT, ID, ID, null, Instant.EPOCH, "c1");
+        port.end(CONTEXT, ID, 1L, "c2");
+        port.get(CONTEXT, ID);
+        port.list(CONTEXT, ID, null, null);
+        assertEquals(declared(DeputyPort.class), calls);
+    }
+
+    @Test
+    void accessReportPort() {
+        Set<String> calls = new HashSet<>();
+        AccessReportPort port = recording(AccessReportPort.class, calls);
+        port.byIdentity(CONTEXT, ID, null, null);
+        port.byRole(CONTEXT, ID, null, null);
+        port.byOffer(CONTEXT, ID, null, null);
+        port.export(CONTEXT, new AccessReportFilter(ID, null, null));
+        assertEquals(declared(AccessReportPort.class), calls);
+    }
+
+    @Test
+    void provisioningOrderPort() {
+        Set<String> calls = new HashSet<>();
+        ProvisioningOrderPort port = recording(ProvisioningOrderPort.class, calls);
+        port.read(CONTEXT, ID);
+        port.list(CONTEXT, new OrderFilter("t", ProvisioningOrderState.QUARANTINED, null), null, null);
+        port.decide(CONTEXT, ID, OrderDecision.RESUME, 1L, "c1");
+        port.resumeTarget(CONTEXT, "t", "c2");
+        port.releasableTargets(CONTEXT, ID);
+        port.confirmAccountRelease(CONTEXT, ID, List.of("t"), "c3");
+        assertEquals(declared(ProvisioningOrderPort.class), calls);
+    }
+
+    @Test
+    void inventoryPort() {
+        Set<String> calls = new HashSet<>();
+        InventoryPort port = recording(InventoryPort.class, calls);
+        List<AssignmentEntry> entries = List.of(new AssignmentEntry("ext", ID));
+        port.request(CONTEXT, "t", "c1");
+        port.report(CONTEXT, "t", null, null);
+        port.previewAssignment(CONTEXT, "t", entries);
+        port.assign(CONTEXT, "t", entries, "digest", "c2");
+        port.exempt(CONTEXT, "t", "ext", "why", null, "c3");
+        port.liftExemption(CONTEXT, ID, 1L, "c4");
+        port.exemptions(CONTEXT, "t", null, null);
+        assertEquals(declared(InventoryPort.class), calls);
+    }
+
+    @Test
+    void targetMappingPort() {
+        Set<String> calls = new HashSet<>();
+        TargetMappingPort port = recording(TargetMappingPort.class, calls);
+        TargetMapping mapping = new TargetMapping(1, Map.of(), List.of(), List.of(), List.of(), false);
+        port.read(CONTEXT, "t");
+        port.openChange(CONTEXT, "t");
+        port.readDerivation(CONTEXT, "t", null, null);
+        port.proposeMapping(CONTEXT, "t", mapping, 1L, "c1");
+        port.approve(CONTEXT, ID, 1L, "c2");
+        port.reject(CONTEXT, ID, 1L, "c3");
+        port.withdraw(CONTEXT, ID, 1L, "c4");
+        port.resumeDerivation(CONTEXT, ID, "c5");
+        assertEquals(declared(TargetMappingPort.class), calls);
+    }
+
+    @Test
+    void targetAdoptionPort() {
+        Set<String> calls = new HashSet<>();
+        TargetAdoptionPort port = recording(TargetAdoptionPort.class, calls);
+        port.read(CONTEXT, "t");
+        port.openChange(CONTEXT, "t");
+        port.readDerivation(CONTEXT, "t", null, null);
+        port.proposeAutomaticAdoption(CONTEXT, "t", 1L, "c1");
+        port.disableAutomaticAdoption(CONTEXT, "t", "c2");
+        port.approve(CONTEXT, ID, 1L, "c3");
+        port.reject(CONTEXT, ID, 1L, "c4");
+        port.withdraw(CONTEXT, ID, 1L, "c5");
+        port.resumeDerivation(CONTEXT, ID, "c6");
+        assertEquals(declared(TargetAdoptionPort.class), calls);
+    }
+
+    @Test
+    void dormancyRecorder() {
+        Set<String> calls = new HashSet<>();
+        DormancyRecorder recorder = recording(DormancyRecorder.class, calls);
+        recorder.record(TX, TENANT, ID, DormantLinkKind.ROLE_OWNER, ID.toString(), ACTOR);
+        recorder.remove(TX, TENANT, DormantLinkKind.ROLE_OWNER, ID.toString());
+        assertEquals(declared(DormancyRecorder.class), calls);
+    }
+
+    @Test
+    void assignmentRevision() {
+        Set<String> calls = new HashSet<>();
+        AssignmentRevision revision = recording(AssignmentRevision.class, calls);
+        revision.advance(TX, TENANT, Set.of(ID));
+        assertEquals(declared(AssignmentRevision.class), calls);
+    }
+
+    @Test
+    void matchAttributeDirectory() {
+        Set<String> calls = new HashSet<>();
+        MatchAttributeDirectory directory = recording(MatchAttributeDirectory.class, calls);
+        directory.protection(TX, TENANT);
+        assertEquals(declared(MatchAttributeDirectory.class), calls);
+    }
+
+    private static final List<Class<?>> NEW_PORTS = List.of(RoleCatalogPort.class, RoleAssignmentPort.class,
+            AccessOfferPort.class, AccessGrantPort.class, AccessRequestPort.class, SodExceptionPort.class,
+            RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
+            InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class);
+
+    @Test
+    void keinPortTraegtMehrAlsElfOperationen() {
+        for (Class<?> port : NEW_PORTS) {
+            assertTrue(declared(port).size() <= 11, port.getName() + ": " + declared(port).size());
+        }
+        assertEquals(10, declared(AccessRequestPort.class).size());
+    }
+
     private static final List<Class<?>> PORTS = List.of(TenantAdministrationPort.class, IdentityPort.class,
             OrganisationPort.class, IdentityLifecyclePort.class, DormancyPort.class, PrincipalLinkPort.class,
             PrincipalBootstrapPort.class, SourcePort.class, SourcePortConfiguration.class,
-            SourcePortRuns.class, SourcePortLinks.class);
+            SourcePortRuns.class, SourcePortLinks.class, RoleCatalogPort.class, RoleAssignmentPort.class,
+            AccessOfferPort.class, AccessGrantPort.class, AccessRequestPort.class, SodExceptionPort.class,
+            RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
+            InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class, DormancyRecorder.class,
+            AssignmentRevision.class, MatchAttributeDirectory.class);
 
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
