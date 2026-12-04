@@ -99,8 +99,10 @@ class PostgresRecalculationStore : RecalculationStore {
         tenantId: TenantId,
         job: RecalculationJob,
         expectedLeaseVersion: Long,
-    ): Boolean =
-        tx.jdbc(tenantId).prepareStatement(
+    ): Boolean {
+        val connection = tx.jdbc(tenantId)
+        if (job.tenantId != tenantId) throw ScopeViolation()
+        return connection.prepareStatement(
             "UPDATE blf_recalculation_job SET status = ?, attempts = ?, next_run_at = ?, lease_version = ?, " +
                 "lease_until = ? WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
         ).use {
@@ -114,6 +116,7 @@ class PostgresRecalculationStore : RecalculationStore {
             it.setLong(8, expectedLeaseVersion)
             it.executeUpdate() == 1
         }
+    }
 
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> =
         tx.jdbc(tenantId).prepareStatement(

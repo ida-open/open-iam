@@ -21,7 +21,7 @@ fun interface OutboxReader {
  * führt, und das Herstellen einer Zeile, deren `causes` kein gültiges `CauseSet` sind (SPEC-441 Nr. 5, `PERS-CT-05`).
  */
 interface OutboxRows : OutboxReader {
-    /** Wahr, wenn die Zeile besteht und `type`, `key`, `headers`, `traceContext` und `body` noch führt. */
+    /** Wahr, wenn die Zeile besteht und eines der Felder `type`, `key`, `headers`, `traceContext` und `body` führt. */
     fun carriesContent(tenantId: TenantId, eventId: UUID): Boolean
 
     /**
@@ -51,6 +51,7 @@ object OutboxStoreContract {
         ContractCase("PERS-CT-05", OutboxStoreRules::sentOnce),
         ContractCase("PERS-CT-13", OutboxStoreRules::handledAndListed),
         ContractCase("PERS-CT-18", OutboxStoreRules::scopeIsChecked),
+        ContractCase("PERS-CT-23", OutboxStoreRules::purgeBoundaryAndUnknownMarks),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-03", OutboxStoreIsolation::changesStayInTheTenant),
         ContractCase("ISO-06", OutboxStoreIsolation::workersStayInTheTenant),

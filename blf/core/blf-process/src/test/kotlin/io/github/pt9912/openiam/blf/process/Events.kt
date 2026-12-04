@@ -35,7 +35,8 @@ internal object Events {
             ),
         )
         return OutboxEntry(
-            eventId, aggregateId, occurredAt, type, aggregateId.toString(), emptyMap(), null, body, Sha256.hex(body), CAUSES,
+            eventId, aggregateId, occurredAt, type, aggregateId.toString(), emptyMap(), null, body, Sha256.hex(body),
+            CAUSES,
         )
     }
 

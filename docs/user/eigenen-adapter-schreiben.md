@@ -188,7 +188,8 @@ und Entfernen einzelner Knoten.
 1. Binden Sie `blf-testing` nur als Testabhängigkeit ein; Ihr Adapter hängt zur Laufzeit nicht davon ab.
 2. Rufen Sie je Port den Einstieg seiner öffentlichen API auf und übergeben Sie: Adapter oder Fabrik; Mittel, den
    Ausgangszustand herzustellen und zu lesen, für mindestens zwei Mandanten; die Testinstanz; für Fehler- und
-   Idempotenzfälle die angebotene Fehlerinjektion.
+   Idempotenzfälle die angebotene Fehlerinjektion. Für `outbox-store` gehören dazu die Mittel `OutboxRows`: die Zeilen
+   lesen, erfahren, ob eine Zeile ihren Nutzinhalt noch führt, und eine Zeile ohne gültiges `CauseSet` schreiben.
 3. Lesen Sie das Ergebnis. Jeder Fall legt Ausgangszustand, Aufruf und Ergebnis fest (Ergebnis oder Fehler, Zustand,
    Audit, Outbox, gegebenenfalls Wiederholung). Für gleiche fachliche
    Eingaben gelten gleiche Invarianten; technische Kennungen und Uhrzeiten werden normalisiert verglichen. Der Einstieg

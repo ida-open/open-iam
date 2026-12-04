@@ -67,3 +67,29 @@ internal fun <T, K> List<T>.pageAfter(
     }
     return if (defect == paging.ignoresLimit) behind else behind.take(limit)
 }
+
+private fun <T> missingFirst(defect: Defect?, left: T?, right: T?, both: (T, T) -> Int): Int {
+    val last = if (defect == Defect.KEY_MISSING_LAST) -1 else 1
+    return when {
+        left == null && right == null -> 0
+        left == null -> -last
+        right == null -> last
+        else -> both(left, right)
+    }
+}
+
+/** Ordnung eines Textes im Schlüssel: Bytefolge in UTF-8, ein fehlender Text vor jedem Wert (SPEC-441 Nr. 6 e)). */
+internal fun keyText(defect: Defect?, left: String?, right: String?): Int = missingFirst(defect, left, right) { l, r ->
+    if (defect == Defect.KEY_TEXT_ORDER_UTF16) {
+        l.compareTo(r)
+    } else {
+        val a = l.toByteArray(Charsets.UTF_8)
+        val b = r.toByteArray(Charsets.UTF_8)
+        val common = (0 until minOf(a.size, b.size)).firstOrNull { a[it] != b[it] }
+        if (common != null) (a[common].toInt() and 0xff) - (b[common].toInt() and 0xff) else a.size - b.size
+    }
+}
+
+/** Ordnung einer Kennung im Schlüssel, eine fehlende vor jeder Kennung. */
+internal fun keyId(defect: Defect?, left: UUID?, right: UUID?): Int =
+    missingFirst(defect, left, right) { l, r -> uuidOrder(defect).compare(l, r) }

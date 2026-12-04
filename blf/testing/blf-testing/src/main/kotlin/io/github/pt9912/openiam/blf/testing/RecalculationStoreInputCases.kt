@@ -148,13 +148,14 @@ internal object RecalculationStoreInputCases {
         val second = activation(A, OTHER_OBJECT_TYPE, 1)
         val later = activation(A, OBJECT_TYPE, 2)
         val inB = activation(B, OBJECT_TYPE, 1, cursor = contractId(5))
-        insertAll(activations = listOf(later, first, second, inB))
+        val otherPackage = activation(A, OBJECT_TYPE, 1, cursor = contractId(6), packageId = "contract-other-package")
+        insertAll(activations = listOf(later, first, otherPackage, second, inB))
         runCatching {
             unitOfWork.inTenant(A) { tx ->
                 store.insertActivation(tx, A, first.copy(cursor = contractId(9), version = 9))
             }
         }
-        oracle(activationsOf(A).size == 3 && activationsOf(A).toSet() == setOf(first, second, later)) {
+        oracle(activationsOf(A).size == 4 && activationsOf(A).toSet() == setOf(first, second, later, otherPackage)) {
             "insertActivation legte einen zweiten Auftrag je (packageId, sequence, typeId) an oder änderte den ersten"
         }
         val changed = first.copy(cursor = contractId(7), version = 2)
@@ -163,20 +164,20 @@ internal object RecalculationStoreInputCases {
                 store.updateActivation(tx, A, activation, expected)
             }
         oracle(!update(changed, 5)) { "updateActivation mit veralteter version ist true" }
-        oracle(activationsOf(A).toSet() == setOf(first, second, later)) {
+        oracle(activationsOf(A).toSet() == setOf(first, second, later, otherPackage)) {
             "updateActivation mit veralteter version wirkte"
         }
         oracle(update(changed, 1)) { "updateActivation mit passender version ist false" }
-        oracle(activationsOf(A).toSet() == setOf(changed, second, later)) {
+        oracle(activationsOf(A).toSet() == setOf(changed, second, later, otherPackage)) {
             "updateActivation änderte nicht allein den Auftrag dieses Typs"
         }
         oracle(update(second.copy(completed = true, version = 2), 1)) { "updateActivation mit completed ist false" }
-        oracle(activationsOf(A).toSet() == setOf(changed, later)) {
+        oracle(activationsOf(A).toSet() == setOf(changed, later, otherPackage)) {
             "openActivations nennt einen abgeschlossenen Auftrag"
         }
         val laterChanged = later.copy(cursor = contractId(8), version = 2)
         oracle(update(laterChanged, 1)) { "updateActivation einer anderen sequence ist false" }
-        oracle(activationsOf(A).toSet() == setOf(changed, laterChanged)) {
+        oracle(activationsOf(A).toSet() == setOf(changed, laterChanged, otherPackage)) {
             "updateActivation änderte einen Auftrag einer anderen sequence"
         }
         oracle(activationsOf(B) == listOf(inB)) { "updateActivation unter A änderte den Auftrag von B" }

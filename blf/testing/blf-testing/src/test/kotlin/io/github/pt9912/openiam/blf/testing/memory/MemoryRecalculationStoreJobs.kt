@@ -127,7 +127,8 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
 
     override fun countPending(tx: Transaction, tenantId: TenantId) =
         count(tx, tenantId, Defect.COUNT_PENDING_MERGES_RULE_VERSIONS) {
-            defect == Defect.COUNT_PENDING_COUNTS_ALL || it == RecalculationStatus.PENDING
+            defect == Defect.COUNT_PENDING_COUNTS_ALL || it == RecalculationStatus.PENDING ||
+                (defect == Defect.COUNT_PENDING_COUNTS_IN_PROGRESS && it == RecalculationStatus.IN_PROGRESS)
         }
 
     override fun countQuarantined(tx: Transaction, tenantId: TenantId) =
@@ -143,6 +144,7 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
             RecalculationStatus.IN_PROGRESS.takeUnless { defect == Defect.UNFINISHED_EXCLUDES_IN_PROGRESS },
             RecalculationStatus.QUARANTINED.takeUnless { defect == Defect.UNFINISHED_EXCLUDES_QUARANTINED },
             RecalculationStatus.COMPLETED.takeIf { defect == Defect.UNFINISHED_INCLUDES_COMPLETED },
+            RecalculationStatus.DISCARDED.takeIf { defect == Defect.UNFINISHED_INCLUDES_DISCARDED },
         )
         return jobsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION)
             .filter { it.status in open && (defect == Defect.UNFINISHED_IGNORES_OBJECTS || it.objectId in wanted) }
@@ -160,12 +162,28 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         tx.checkScope(defect, tenantId)
         return jobsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION)
             .filter { defect == Defect.LIST_IGNORES_STATUS || status == null || it.status == status }
+            .filter { shown(status, it.status) }
             .filter { defect == Defect.LIST_IGNORES_OBJECT || objectId == null || it.objectId == objectId }
             .pageAfter(RecalculationJob::jobId, uuidOrder(defect), after, limit, defect)
     }
 
+    private fun shown(status: RecalculationStatus?, actual: RecalculationStatus) = status != null ||
+        defect != Defect.LIST_HIDES_FINISHED ||
+        (actual != RecalculationStatus.COMPLETED && actual != RecalculationStatus.DISCARDED)
+
+    private fun finish(tx: Transaction, tenantId: TenantId, jobId: UUID) {
+        val stored = jobsOf(tx, tenantId, false).firstOrNull { it.jobId == jobId } ?: return
+        when (defect) {
+            Defect.COMPLETE_JOB_SETS_COMPLETED ->
+                tx.memory().put(key(tenantId, jobId), stored.copy(status = RecalculationStatus.COMPLETED))
+            Defect.COMPLETE_JOB_REMOVES_JOB -> tx.memory().remove(key(tenantId, jobId))
+            else -> Unit
+        }
+    }
+
     override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) {
         tx.checkScope(defect, tenantId)
+        finish(tx, tenantId, jobId)
         val holders = tx.memory().entries("opencause").entries
             .filter { it.key.tenantMatches(tenantId, defect == Defect.IGNORES_TENANT_WRITE) }
             .map { it.key to it.value as OpenInputCause }.filter { jobId in it.second.jobs.orEmpty() }

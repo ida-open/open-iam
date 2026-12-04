@@ -201,8 +201,9 @@ interface ObjectStoreDeletions {
 interface ObjectStore : ObjectStoreReads, ObjectStoreWrites, ObjectStoreDeletions
 
 /**
- * Zeile der Outbox; den Prüfwert bildet der Kern, der Speicher gibt alle Werte unverändert zurück und ändert den Inhalt
- * einer Zeile nie. [handledAt] setzt allein `markHandled`, `append` nicht (SPEC-441 Nr. 5).
+ * Zeile der Outbox; den Prüfwert bildet der Kern, der Speicher gibt alle Werte unverändert zurück und ändert den
+ * Inhalt einer Zeile nie, außer dass `markSent` ihn entfernt (SPEC-402 Nr. 3 b)).
+ * [handledAt] setzt allein `markHandled`, `append` nicht (SPEC-441 Nr. 5).
  */
 class OutboxEntry(
     val eventId: UUID,
@@ -242,28 +243,35 @@ interface OutboxStore {
 
     /**
      * Die Zeilen ohne `sentAt`, auch die mit `handledAt`, älteste zuerst, höchstens [limit]; [after] liefert die
-     * Zeilen, die in dieser Ordnung folgen, nicht die Zeile an [after]. Eine Zeile ohne gültiges `CauseSet` hat hier
-     * keinen Eintrag: sie ist allein über [trace] lesbar.
+     * Zeilen, die in dieser Ordnung folgen, nicht die Zeile an [after]. Eine Zeile ohne gültiges `CauseSet` kann
+     * der Eintrag nicht tragen (`causes` ist Pflicht); ob sie hier steht, legt die Spezifikation nicht fest, lesbar ist
+     * sie über [trace].
      */
     fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry>
 
     /** Die Zeilen ohne `handledAt` und ohne `sentAt`, älteste zuerst, höchstens [limit]. */
     fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry>
 
-    /** Setzt `handledAt` allein beim ersten Mal (`true`); sonst, auch bei unbekannter [eventId], `false`. */
+    /**
+     * Setzt `handledAt` allein beim ersten Mal (`true`); sonst `false` ohne Wirkung und ohne Ausnahme, auch bei einer
+     * [eventId], die allein ein anderer Mandant führt (SPEC-441 Nr. 5 b)).
+     */
     fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean
 
     /**
-     * Compare-and-Set: setzt `sentAt` allein beim ersten Mal (`true`) und entfernt dabei den Nutzinhalt (`aggregateId`,
-     * `type`, `key`, `headers`, `traceContext`, `body`); `eventId`, `occurredAt`, `causes`, `sentAt` und
-     * `messageDigest` bleiben. Sonst, auch bei unbekannter [eventId], `false` ohne Wirkung.
+     * Compare-and-Set: setzt `sentAt` allein beim ersten Mal (`true`) und entfernt dabei den Nutzinhalt
+     * (`type`, `key`, `headers`, `traceContext`, `body`); `eventId`, `occurredAt`, `causes`, `sentAt` und
+     * `messageDigest` bleiben. Sonst `false` ohne Wirkung und ohne Ausnahme, auch bei unbekannter [eventId].
      */
     fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean
 
     /** Was die Zeile führt, auch nach dem Versand; ohne Zeile `null`. */
     fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace?
 
-    /** Entfernt höchstens [limit] versandte Zeilen mit `sentAt` vor [sentUntil] als Ganzes und nennt ihre Zahl. */
+    /**
+     * Entfernt höchstens [limit] Zeilen mit `sentAt` nicht nach [sentUntil] als Ganzes, auch die mit `sentAt` gleich
+     * [sentUntil], nie eine ohne `sentAt`, und nennt ihre Zahl (SPEC-441 Nr. 5 a)).
+     */
     fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int
 
     /** Entfernt höchstens [limit] Zeilen des Mandanten und nennt ihre Zahl; 0 heißt, dass keine mehr besteht. */
@@ -490,18 +498,22 @@ interface RecalculationStoreJobs {
      */
     fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob>
 
-    /** Die Zahl der Aufträge in `PENDING` je Stand der Regeln (Metrik SPEC-015). */
+    /** Die Zahl der Aufträge in `PENDING` je Stand der Regeln, nicht die in `IN_PROGRESS` (Metrik SPEC-015). */
     fun countPending(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long>
 
-    /** Die Zahl der Aufträge in `QUARANTINED` je Stand der Regeln (Metrik SPEC-490). */
+    /** Die Zahl der Aufträge in `QUARANTINED` je Stand der Regeln, nicht die in `IN_PROGRESS` (Metrik SPEC-490). */
     fun countQuarantined(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long>
 
-    /** Die nicht abgeschlossenen Aufträge (`PENDING`, `IN_PROGRESS`, `QUARANTINED`) der Objekte [objectIds]. */
+    /**
+     * Die Aufträge der Objekte [objectIds] in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht die in `COMPLETED` und
+     * `DISCARDED` (SPEC-441 Nr. 6 b)).
+     */
     fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob>
 
     /**
      * Die Aufträge mit [status] und [objectId], soweit genannt, aufsteigend nach `jobId` (vorzeichenlose Folge der
-     * Bytes), höchstens [limit]; [after] nennt die `jobId` des letzten gelesenen Auftrags, die Seite beginnt dahinter.
+     * Bytes), höchstens [limit]; ohne [status] jeden Zustand, auch `COMPLETED` und `DISCARDED`. [after] nennt die
+     * `jobId` des letzten gelesenen Auftrags, die Seite beginnt dahinter.
      */
     fun list(
         tx: Transaction,
@@ -512,7 +524,11 @@ interface RecalculationStoreJobs {
         limit: Int,
     ): List<RecalculationJob>
 
-    /** Entfernt den Auftrag [jobId] aus jedem Eintrag der offenen Urheber; ein Eintrag mit leerer Liste entfällt. */
+    /**
+     * Nimmt [jobId] aus `jobs` jedes Eintrags der offenen Urheber; ein Eintrag mit leerer Liste entfällt, ein Eintrag
+     * ohne `jobs` bleibt. Es setzt keinen Zustand und entfernt keinen Auftrag; eine unbekannte Kennung und die
+     * Wiederholung bleiben ohne Wirkung (SPEC-441 Nr. 6 a)).
+     */
     fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID)
 }
 
@@ -527,6 +543,7 @@ interface RecalculationStoreInputs {
     /** Ersetzt allein den Auftrag dieses Typs bei gespeicherter `version` = [expectedVersion], sonst `false`. */
     fun updateActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob, expectedVersion: Long): Boolean
 
+    /** Legt den Eintrag an; einen, den der Speicher unter demselben Schlüssel führt, lässt es unverändert. */
     fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause)
 
     /** Die offenen Urheber der Objekte [objectIds]. */
@@ -539,14 +556,17 @@ interface RecalculationStoreInputs {
     fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>)
 
     /**
-     * Die Einträge ohne `jobs`, höchstens [limit]; [after] ist der zuletzt gelesene Eintrag, die Seite beginnt dahinter
-     * in der Ordnung des Speichers.
+     * Die Einträge ohne `jobs`, höchstens [limit], aufsteigend nach `(changeId, objectId, attributeId, relationTypeId,
+     * targetId)`: eine Kennung vorzeichenlos, ein Text als Bytefolge in UTF-8, ein fehlendes Feld zuerst. [after] ist
+     * der zuletzt gelesene Eintrag, allein sein Schlüssel zählt; die Seite beginnt hinter dieser Position, auch wenn
+     * kein Eintrag mehr sie trägt (SPEC-441 Nr. 6 e)).
      */
     fun unattachedCauses(tx: Transaction, tenantId: TenantId, after: OpenInputCause?, limit: Int): List<OpenInputCause>
 
     /**
-     * Entfernt höchstens [limit] Zeilen des Mandanten (Aufträge, Aktivierungsaufträge, offene Urheber, Vermerke) und
-     * nennt ihre Zahl; 0 heißt, dass keine mehr besteht.
+     * Entfernt höchstens [limit] Datensätze des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht. Ein
+     * Datensatz ist ein Auftrag, ein Aktivierungsauftrag, ein offener Eintrag mit seinen `jobs` und ein Vermerk mit
+     * seinen `inputs`; die Kennungen darin zählen nicht, und kein Datensatz bleibt halb (SPEC-441 Nr. 6 f)).
      */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
@@ -558,8 +578,11 @@ interface RecalculationStoreBlocks {
     fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock>
 
     /**
-     * Schreibt den Vermerk. Ohne [expectedVersion] legt es ihn an, wo keiner besteht; mit [expectedVersion] ersetzt es
-     * ihn allein bei gespeicherter `version` gleich diesem Wert, sonst `false`.
+     * Schreibt jedes Feld des Vermerks unverändert; `version` setzt der Aufrufer. Ohne [expectedVersion] legt es ihn
+     * an; besteht für `(objectId, attributeId)` schon einer, ist es `false` ohne Wirkung. Mit [expectedVersion]
+     * ersetzt es
+     * ihn allein bei gespeicherter `version` gleich diesem Wert, sonst `false`, auch wenn keiner besteht (SPEC-441
+     * Nr. 6 d)).
      */
     fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?): Boolean
 
@@ -572,7 +595,11 @@ interface RecalculationStoreBlocks {
         expectedVersion: Long,
     ): Boolean
 
-    /** Die Vermerke, höchstens [limit]; [after] ist der zuletzt gelesene, die Seite beginnt dahinter. */
+    /**
+     * Die Vermerke, höchstens [limit], aufsteigend nach `(objectId, attributeId)` wie bei `unattachedCauses`; [after]
+     * ist der zuletzt gelesene Vermerk, die Seite beginnt hinter seiner Position, auch wenn kein Vermerk sie mehr
+     * trägt.
+     */
     fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int): List<RecalculationBlock>
 }
 
