@@ -14572,6 +14572,28 @@ Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berech
    - b) `CREATE` vergibt die `roleId` beim Vorschlag; das Rollenobjekt entsteht erst mit `APPLIED`. Davor ist die Rolle
      weder beantragbar noch zuweisbar und verhält sich wie nicht vorhanden. Bis zur Freigabe eines `UPDATE` oder
      `DELETE` gilt die bisherige Definition.
+   - c) **Zurückziehen:** `requestedBy` nennt den Principal des Vorschlags; zurückziehen darf allein derselbe
+     `(issuer, principalId)`, nicht ein anderer Principal derselben Person. Ein anderer Principal ist `ACCESS_DENIED`
+     ohne Zustandsänderung, auch mit `role.change.propose`. `WITHDRAW` prüft in dieser Reihenfolge Berechtigung,
+     Existenz des Vorschlags (SPEC-126), Urheberschaft, erwartete Version des Vorschlags (`OBJECT_VERSION_CONFLICT`)
+     und Zustand. Lesart der Spezifikation:
+     [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f) nennt „den Ändernden“ als Principal und
+     lässt offen, mit welchem Code ein anderer abgewiesen wird und an welcher Stelle der Prüfung; „eigene
+     zurückziehen“ gehört nach SPEC-314 Nr. 2 zur Berechtigung, die SPEC-126 vor die Versionsprüfung stellt.
+   - d) **Form des Vorschlags** (Form der Anfrage vor der Berechtigung, `SCHEMA_VALIDATION_FAILED`, SPEC-440 Nr. 5):
+     `CREATE` trägt `proposed`, aber weder `roleId` noch `expectedVersion`; `UPDATE` trägt `roleId`,
+     `expectedVersion` und `proposed`; `DELETE` trägt `roleId` und `expectedVersion`, aber kein `proposed`. Jede
+     andere Kombination ist abgewiesen; ein Wert, der nicht stehen soll, wird nicht ignoriert. Lesart der
+     Spezifikation: Nr. 2 sagt, `CREATE` vergebe die `roleId` und bei `DELETE` entfalle `proposed`, nicht, was ein
+     genannter Wert bewirkt; Nr. 3 c) gibt genau den vorgelegten Inhalt frei, und ein ignorierter Wert ließe den
+     freigegebenen vom vorgelegten Inhalt abweichen.
+   - e) **Version:** Bei `UPDATE` und `DELETE` ist `expectedVersion` die `version` der Rolle, auf die der Vorschlag
+     sich stützt, und `baseVersion` des Vorschlags; bei `CREATE` fehlt `baseVersion`. Eine andere `version` der Rolle
+     ist `OBJECT_VERSION_CONFLICT` ohne Wirkung, geprüft nach Berechtigung und Existenz der Rolle und vor
+     `ROLE_CHANGE_PENDING` und den Bedingungen nach Nr. 1 und Nr. 4. `expectedVersion` von `decide` und `withdraw`
+     ist die `version` des Vorschlags. Lesart der Spezifikation: Nr. 3 nennt `OBJECT_VERSION_CONFLICT` allein für die
+     Entscheidung und Nr. 2 nennt `baseVersion` ohne Wert; SPEC-126 stellt die Berechtigung vor die Versionsprüfung,
+     und SPEC-440 Nr. 2 a) legt Beginn und Schritt der `version` einer Rolle als Objekt fest.
 3. **Freigabe durch eine zweite Person:** `APPROVE` und `REJECT` sind entscheidende Handlungen. Die Prüfreihenfolge ist
    Berechtigung, Existenz, erwartete Version des Vorschlags (`OBJECT_VERSION_CONFLICT`), Zustand, Bedingung nach
    SPEC-348 Nr. 2 und bei `APPROVE` Identität des Vorschlagenden, Vier-Augen-Regel, vorlegende Person (SPEC-348 Nr. 12),
@@ -14647,6 +14669,9 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
    - b) Je Mandant, Identität und Rolle gibt es höchstens eine Zuweisung, die nicht `ENDED` ist.
    - c) Die Relation `role_assignment` (SPEC-253 Nr. 10 a)) besteht genau, solange die Zuweisung `ACTIVE` ist; Regeln
      und Sollzustand lesen nur sie.
+   - d) **Version:** Die `version` ist 1 bei der Anlage, auch bei `SCHEDULED`, und steigt mit jedem Übergang (Beginn,
+     Verlängerung, Ende, auch der Entzug) um 1; sie ist `expectedVersion` von `revoke`. Lesart der Spezifikation:
+     SPEC-440 Nr. 2 a) legt Beginn und Schritt der `version` für Objekte fest, nicht für die Zuweisung; sie folgt ihr.
 2. **Zustände:** Eine neue Zuweisung ist `SCHEDULED`, wenn `validFrom` nach `now` liegt oder die Identität noch nie
    `ACTIVE` war (`everActive` falsch, auch `PLANNED` oder vor dem Eintritt deaktiviert), sonst `ACTIVE`.
    `SCHEDULED → ACTIVE` mit dem Beginn, bei einer Identität ohne `everActive` frühestens mit der ersten Aktivierung
@@ -14664,9 +14689,16 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
      den Vertrag `AssignmentRevision` (SPEC-341 Nr. 1 e) und Nr. 9).
    - b) Die Identität ist vorhanden und weder `DELETED` noch `DISABLED` mit dem Grund `LEFT`, und eine Dienstidentität
      hat eine wirksame Verantwortliche (SPEC-338 Nr. 3) (`IDENTITY_NOT_ASSIGNABLE`; nur beim Zuweisen, auch bei der
-     Verlängerung). `PLANNED` ist zuweisbar.
+     Verlängerung). `PLANNED` ist zuweisbar. Eine Identität, die der Mandant nicht
+     führt, auch die eines anderen Mandanten, ist `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung für den
+     Typ `identity` (`object.read`) `ACCESS_DENIED` (SPEC-126, SPEC-300 Nr. 6).
    - c) Die Rolle ist vorhanden (Existenzaussagen nach SPEC-126) und lässt beim Zuweisen die Art der Identität zu
      (`identityKinds`, sonst `IDENTITY_KIND_NOT_ALLOWED`), auch für den Regelkatalog. Danach, vor d), gilt i).
+     Eine Rolle, die der Mandant nicht führt, auch eine noch nicht freigegebene (SPEC-308 Nr. 2 b)) oder die eines
+     anderen Mandanten, ist `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung für den Typ `role`
+     (`role.read`) `ACCESS_DENIED`. Lesart der Spezifikation: b) und c) sagen „vorhanden“, und c) verweist auf
+     SPEC-126; welchen Code die Abweisung trägt und welche Berechtigung den Typ lesbar macht, nennen sie nicht
+     (SPEC-126, SPEC-383).
    - d) Ist die Rolle für die Identität genehmigungspflichtig (Nr. 8 c)), ist nur `origin.kind = REQUEST` zulässig,
      sonst
      `ROLE_APPROVAL_REQUIRED`, auch für den Regelkatalog (`RULE`).
@@ -14696,7 +14728,8 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
    aus einem Prozess (`ASSIGN_ROLE`, SPEC-401) mit `packageId`, `definitionId`, `rulePackageVersion`, `decisionId` und
    `causes`; `decisionId` ist die der auslösenden Auswertung, ohne eine die `commandId`. `REQUEST` entsteht nur über den
    Vertrag `AssignmentGate` für `open-iam-governance` (SPEC-314 Nr. 1); kein Driving Port und keine Schnittstelle nimmt
-   diese Herkunft vom Aufrufer an.
+   diese Herkunft vom Aufrufer an. `causes` einer direkten Zuweisung ist das `CauseSet` der Zeile `COMMAND`
+   (SPEC-402 Nr. 2): `origins` ist `[COMMAND]`, `actors` der `ActorRecord` des Aufrufers (SPEC-348 Nr. 4).
 5. **Entzug:** Der direkte Entzug verlangt `role.revoke` und beendet eine Zuweisung in `SCHEDULED` oder `ACTIVE` mit
    `REVOKED`; ohne solche Zuweisung `ROLE_NOT_ASSIGNED`. Entzüge durch Anfrage, Lebenszyklus, Fristende,
    Rezertifizierung und Prozesse (`END_ASSIGNMENT`, SPEC-401) laufen über dieselbe Schranke, ohne Genehmigung und ohne
@@ -15073,6 +15106,11 @@ IAM-Modul `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen i
      Identität sind nicht anbietbar.
    - b) Je Mandant gibt es höchstens ein Angebot je `relationTypeId` (`@Unique`), auch gegen offene Vorschläge
      (`UNIQUENESS_VIOLATED`). `UPDATE` ändert `relationTypeId` nicht; eine andere Beziehungsart ist ein anderes Angebot.
+     Nennt `proposed` eines `UPDATE` eine andere `relationTypeId` als das Angebot, ist der Vorschlag
+     `ACCESS_OFFER_INVALID` mit Attributpfad `relationTypeId`, auch wenn ein anderes Angebot diese Art führt (der
+     Verstoß geht `UNIQUENESS_VIOLATED` voraus). Lesart der Spezifikation: b) sagt, `UPDATE` ändere die Art nicht,
+     nicht, ob ein abweichender Wert abgewiesen oder ignoriert wird; freigegeben wird genau der vorgelegte Inhalt
+     (Nr. 3), und f) nennt den Verstoß.
    - c) `approvalStages` folgt SPEC-308 Nr. 1 c) mit zwei Abweichungen: `OWNERS` sind die Verantwortlichen des
      Zielobjekts (SPEC-424 Nr. 5), und `OWNERS` verlangt keine Mindestzahl an `owners`. Mit einer Stufe `OWNERS` ist
      `responsibleRelationTypeId` Pflicht, ohne eine solche fehlt es. Es nennt eine nicht verwaltete Relation zwischen
@@ -15102,7 +15140,9 @@ IAM-Modul `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen i
    Zustände `PENDING`, `APPLIED`, `REJECTED`, `WITHDRAWN` und Übergänge gelten wie SPEC-308 Nr. 2 mit
    `access.offer.change.propose` bzw. `access.offer.change.approve`; zurückziehen darf nur `requestedBy`. Jeder andere
    Übergang ist `ACCESS_OFFER_CHANGE_STATE_INVALID`; je Angebot ist höchstens ein Vorschlag `PENDING`
-   (`ACCESS_OFFER_CHANGE_PENDING`).
+   (`ACCESS_OFFER_CHANGE_PENDING`). Wer zurückziehen darf, die Form des Vorschlags und `expectedVersion` gelten wie
+   SPEC-308 Nr. 2 c) bis e), mit `access.offer.change.propose`, `offerId` statt `roleId` und der `version` des
+   Angebots statt der der Rolle.
 3. **Freigabe durch eine zweite Person:** `APPROVE` und `REJECT` sind entscheidende Handlungen. Reihenfolge, Identität
    des Vorschlagenden und Vier-Augen-Regel gelten wie SPEC-308 Nr. 3, a) und b), ebenso die vorlegende Person (SPEC-348
    Nr. 12); freigegeben wird genau der vorgelegte Inhalt. Außerdem:
@@ -15168,6 +15208,10 @@ bis g) und [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit
      Modul implementiert `MutationGuard` (SPEC-366 Nr. 1 a)) und `MutationParticipant` (SPEC-341 Nr. 1 c)); ist
      `access_offer` registriert und fehlt eine der beiden Implementierungen, scheitert die Initialisierung mit
      `PORT_NOT_CONFIGURED`.
+   - f) **Version:** Die `version` des Datensatzes ist 1 bei der Anlage, auch bei `SCHEDULED`, und steigt mit jedem
+     Übergang (Beginn, Verlängerung, Ende, auch der Entzug) um 1; sie ist `expectedVersion` von `revoke`. Lesart der
+     Spezifikation: SPEC-440 Nr. 2 a) legt Beginn und Schritt der `version` für Objekte fest, nicht für den Datensatz
+     eines Zugriffs; er folgt ihr.
 2. **Zugriffsschranke:** Eine Beziehung der Art eines wirksamen Angebots, die nicht über `AccessGate`, die Zeitsteuerung
    oder die erste Aktivierung (Nr. 4) entsteht, prüft das Framework nach `relation.create` und der Versionsprüfung in
    der Transaktion, auf jedem Weg: Relationsports, Anlage oder Änderung eines Objekts mit Beziehungen, `APPLY_COMMAND`,
@@ -15974,6 +16018,15 @@ Technische Ausführung der gemeinsamen Regeln von
    dieselben Berechtigungen `access.request.*`. Die Zuweisungen einer Identität liest `RoleAssignmentPort.assignments`
    (SPEC-328) mit `access.report.read` (Lesart der Spezifikation: Die Tabelle nennt keine Berechtigung für das Lesen
    von Zuweisungen; die Operation nennt dieselben Zuweisungen wie der Bericht, SPEC-313 Nr. 2).
+   Die Liste führt damit allein nicht beendete Zuweisungen (`SCHEDULED`, `ACTIVE`; eine mit `validTo` ≤ `now` ist
+   beendet, SPEC-315 Nr. 6). Eine Identität, die der Mandant nicht führt, auch die eines anderen Mandanten, ist wie
+   beim Bericht `OBJECT_NOT_FOUND`, ohne uneingeschränkte Berechtigung am Typ `ACCESS_DENIED` (SPEC-313 Nr. 1,
+   SPEC-126); eine Identität ohne Zuweisung liefert eine leere Seite (Lesart der Spezifikation: SPEC-313 Nr. 1 nennt
+   beides für `byIdentity`, die Operation `assignments` nennt es nicht).
+
+   Die Vorschläge zu einer Rolle liest `RoleCatalogPort.change` mit `role.read`, Existenzaussagen nach SPEC-126
+   (Lesart der Spezifikation: Die Tabelle nennt keine Berechtigung für das Lesen eines Vorschlags; er trägt die
+   vollständige Definition, die `role.read` lesbar macht, SPEC-308 Nr. 7).
 
    Die Berechtigungsnamen einer Katalogrolle (SPEC-308 Nr. 1 a)) sind davon getrennt: Keine Katalogrolle und keine ihrer
    Berechtigungen verleiht eine der Systemrolle vorbehaltene Berechtigung, auch nicht eine Rolle mit dem Namen
@@ -15983,6 +16036,9 @@ Technische Ausführung der gemeinsamen Regeln von
    der Zugriffsangebote, Ausnahmen, Rezertifizierung und Zustimmung und Ablehnung zum Start einer Kampagne mit
    `autoRevoke` sind entscheidende Handlungen (SPEC-348 Nr. 2) mit der zugeordneten Identität (SPEC-346); ohne sie folgt
    `IDENTITY_CONTEXT_MISSING`, bei nicht erfüllter Bedingung `ACCESS_DENIED`, ohne Zustandsänderung.
+   Die Bedingung folgt der Berechtigung (SPEC-348 Nr. 2), auch bei der Wiederholung (SPEC-443 Nr. 4): Ohne
+   Berechtigung ist das Ergebnis `ACCESS_DENIED`, auch ohne zugeordnete Identität. Wo ein Abschnitt eine
+   Prüfreihenfolge nennt (SPEC-308 Nr. 3, SPEC-423 Nr. 3), steht sie dort hinter Existenz, Version und Zustand.
 4. **Audit** (SPEC-123): Jede Änderung erzeugt in ihrer Transaktion ein Ereignis; zeitgesteuerte und das Scheitern
    einer Anfrage tragen `actor { issuer = "system", principalId = "governance-scheduler" }`.
 
@@ -16125,7 +16181,10 @@ Technische Ausführung der gemeinsamen Regeln von
      `assignmentId`, `requestId`, `offerId`, `deputyshipId`); die Konflikte nach dem Schlüssel ihrer Meldung
      (SPEC-316), die Sichten des Berichts nach SPEC-313 Nr. 5. `limit` zählt allein Einträge, die der Aufrufer lesen
      darf, und `nextCursor` steht allein, wenn ein weiterer lesbarer folgt (SPEC-483 Nr. 4); eine Liste der Anfragen
-     enthält allein, was er lesen darf (SPEC-310 Nr. 7).
+     enthält allein, was er lesen darf (SPEC-310 Nr. 7). Die Kennungen ordnen als vorzeichenlose Folge ihrer 16 Bytes
+     (SPEC-441 Nr. 4 e)). `limit` ohne Angabe und seine Obergrenze nennt SPEC-288; ein Wert außerhalb ist
+     `SCHEMA_VALIDATION_FAILED`. Lesart der Spezifikation: SPEC-288 nennt als Gegenstand die Gleichheitsauswahl, die
+     Listen dieser Ports nennen `limit` ohne Wert (SPEC-313 Nr. 5, SPEC-440 Nr. 4 b)) und folgen ihm.
 
 ### SPEC-315 — Befristete Zuweisungen und Zeitsteuerung
 Technische Ausführung von [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen) und der Fristen aus
@@ -21237,3 +21296,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Berichtigung der Zeile zur Obergrenze der Abweisungen am Aussteller: Die Obergrenze, das Sammelereignis und der Zähler folgen dem Lastenheft 0.99.0 ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)); das Lastenheft 0.100.0 ändert allein [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) |
 | 2026-12-04 | Obergrenze der Abweisungen am Aussteller nachgeschärft: der Weg der Verwaltung zählt allein für einen Aussteller, der den Mandanten nennt oder für alle gilt, jede andere Aktion zählt am Aussteller (SPEC-352 Nr. 7 a)); Aufbau von `E2E-056` und `SEC-113` danach; Lesarten gekennzeichnet (Ergebnis des Sammelereignisses, Metrik, Untergrenzen der zwei Werte, Abstand); Gruppe von `ISSUER_REJECTION_SUMMARY` (SPEC-486 Nr. 1); Pflichtfall der ungültigen Werte in `E2E-056`, Fall der Gleichzeitigkeit in `SEC-113`, Grenze des festen Fensters; betroffene Anforderungen: [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | 2026-12-04 | `SPEC-352` Nr. 7 g): Die Hintergrundarbeit prüft nach der Sperre `over_count` und Fälligkeit neu, ein Sammelereignis mit `count` 0 entsteht nicht. |
+| 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen: Zurückziehen allein durch den Principal des Vorschlags (`ACCESS_DENIED`), Form des Vorschlags je Art, `expectedVersion` und `baseVersion`, Berechtigung von `change`, `version` von Zuweisung und Zugriff, Existenzaussagen von `assign` und `assignments`, nicht beendete Zuweisungen der Liste, `limit` der Listen, `UPDATE` eines Angebots mit anderer Beziehungsart; Querverweise zu `causes` einer direkten Zuweisung und zur Reihenfolge von Berechtigung und Identität; Lesarten gekennzeichnet |
