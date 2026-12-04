@@ -96,9 +96,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (neu: `PlannedChange`, `RightsChangeGuard`, `PolicyModelCompiler`, `CalculatedValuePreview`, `AccessSources`) | neu | Deklaration der sechs Verträge nach `SPEC-388` Nr. 1; `blf-api` führt sie (Zeile „Verträge in `blf-api`“), `blf-testing` ist damit ihr Testkit (`SPEC-299` Nr. 2) |
-| `blf-testing` (`main`: je Vertrag ein Kontrakt mit Subject und Mitteln des Aufrufers) | neu | `RightsChangeGuardContract`, `PolicyModelCompilerContract`, `CalculatedValuePreviewContract`, `EffectiveRoleSourceContract`, `PlannedRelationSourceContract`, `ResponsibilitySourceContract`; je Fall `ISO-*` (siehe Anwendbarkeit) |
-| `blf-testing` (`test`: neue Doubles `MemoryRights*`, `MemoryModelCompiler`, `MemoryPreview`; `MemoryPolicySystem`, `PolicyMemoryContracts`) | neu / update | ein vertragskonformes Double je Vertrag; die Fabriken kommen additiv zu `MemoryPolicySystem`, die Einstiege additiv in die Map von `PolicyMemoryContracts` |
+| `blf-api` (neu: `PlannedChange`, `RightsChangeGuard`, `PolicyModelCompiler`, `CalculatedValuePreview`, `AccessSources`; letztere Datei führt `EffectiveRoleSource`, `PlannedRelationSource`, `ResponsibilitySource`) | neu | Deklaration der sechs Verträge nach `SPEC-388` Nr. 1; `blf-api` führt sie (Zeile „Verträge in `blf-api`“), `blf-testing` ist damit ihr Testkit (`SPEC-299` Nr. 2) |
+| `blf-testing` (`main`: je Vertrag ein Kontrakt mit Subject und Mitteln des Aufrufers, dazu `ContractEntries`) | neu | `RightsChangeGuardContract`, `PolicyModelCompilerContract`, `CalculatedValuePreviewContract`, `EffectiveRoleSourceContract`, `PlannedRelationSourceContract`, `ResponsibilitySourceContract`; je Fall `ISO-*` (siehe Anwendbarkeit); `ContractEntries` vergleicht Einträge als Menge, je einmal |
+| `blf-testing` (`test`: neue Doubles `MemoryAccessSources`, `MemoryRightsGuard`, `MemoryModelCompiler`, `MemoryPreview`; `MemoryPolicySystem`, `PolicyMemoryContracts`) | neu / update | ein vertragskonformes Double je Vertrag; die Fabriken kommen additiv zu `MemoryPolicySystem`, die Einstiege additiv in die Map von `PolicyMemoryContracts` |
 | `blf-testing` (`test`: `PolicyDefect`, `PolicyViolationTest`) | update | Verletzungen je Fall und die Menge der roten Fälle je Verletzung; additiv am Ende der Listen |
 | `blf-testing` (`test`: `ContractGateTest`) | update | Soll-Liste je Port; eine additive Zeile je Vertrag |
 | `harness/README.md` | update | Zeile `make contract-test` (`AGENTS.md` §4): Zelle „Vertrag“ nennt die Verträge nach `SPEC-388` Nr. 1; Bindung um [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
@@ -125,7 +125,8 @@ der Zeile trägt:
 - `RightsChangeGuard`: `open(tx, tenantId, change: RightsChange): RightsChangeHandle` und
   `check(tx, handle, actors: List<ActorRecord>): RightsCheck` (`Allow` oder `Reject(code)`). `RightsChange` trägt eine
   `PlannedChange` (geänderte Objekte, hinzukommende und entfallende Beziehungen) und die ausgenommenen Personen
-  (`exemptPersonIds`, `SPEC-388` Nr. 1 Zeile `RightsChangeGuard`).
+  (`exemptPersonIds`, `SPEC-388` Nr. 1 Zeile `RightsChangeGuard`). `check` trägt die `tenantId` im Handle, wie die Zeile
+  `check(handle, actors)` es nennt; DoD Zeile 1 („jede Operation trägt `tenantId`“) gilt für `check` über das Handle.
 - `PolicyModelCompiler`: `check(tx, tenantId, packageRef): ModelCheckReport?` — Inhaltsfehler, Ergebnisse der Prüffälle
   und rechterelevante Kennungen des Stands `packageRef` im Geltungsraum des Mandanten; `null`, wenn es ihn dort nicht
   gibt (der Aufrufer macht daraus `SCHEMA_VALIDATION_FAILED`, `SPEC-387` Nr. 9 a)). Die Typen des Berichts bestehen.
@@ -150,9 +151,10 @@ der Ports mit mandantengebundenen Daten, ohne je Vertrag die Fälle zu nennen):
   nach Wert, schreiben nichts, haben keine Eindeutigkeit, keine Relation zum Anlegen, keinen Hintergrundbestand),
   `ISO-07` bis `ISO-10` (andere Ports).
 - `RightsChangeGuard` — gebaut: `ISO-01`: dieselbe Änderung unter A und unter B mit je eigenem Modell und gleichen
-  Kennungen von Objekt und Identität; die Entscheidung folgt allein dem Modell des Mandanten von `open`, auch mit zwei
-  offenen Handles zweier Mandanten nebeneinander. Nicht anwendbar: `ISO-03` (der Vertrag schreibt nicht; den
-  Rechtezähler erhöht die Transaktion, `SPEC-386` Nr. 6), `ISO-02`, `ISO-04` bis `ISO-10`.
+  Kennungen von Objekt und Identität; die Entscheidung folgt allein dem Modell des Mandanten von `open`, auch wenn
+  dieselbe Änderung zuvor im anderen Mandanten entschieden wurde (zwei offene Handles zweier Mandanten nebeneinander
+  gibt es nicht: Eine Transaktion gehört einem Mandanten, `SPEC-441` Nr. 2 b)). Nicht anwendbar: `ISO-03` (der Vertrag
+  schreibt nicht; den Rechtezähler erhöht die Transaktion, `SPEC-386` Nr. 6), `ISO-02`, `ISO-04` bis `ISO-10`.
 - `PolicyModelCompiler` — gebaut: `ISO-01`: derselbe `packageId` und dieselbe Version mit verschiedenem Inhalt und
   `digest` in A und B; der Stand von B unter A und ein Stand ohne `digest` des anderen sind wie nicht vorhanden
   (derselbe Weg wie `ISO-10` für `checkModel`, `SPEC-304` Nr. 1). Nicht anwendbar: `ISO-03` (der Vertrag schreibt
@@ -176,6 +178,18 @@ der Ports mit mandantengebundenen Daten, ohne je Vertrag die Fälle zu nennen):
 - [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Negative: Je Fall eine
   Verletzung in `PolicyViolationTest`, die ihn rot färbt; `PolicyViolationTest` hält je Verletzung die genaue Menge und
   einen Teil der Meldung, damit zwei Verletzungen derselben Menge nicht dieselbe Prüfung meinen.
+- [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary (Regelpakete
+  und Ziele) „wirkt die Regel nur auf das Objekt von A“: `ISO-01` der Vorschau (aktiver Stand je Mandant). Boundary
+  (Vertragsfälle) „der andere besteht nicht“: je Fall eine Verletzung, die ihn rot färbt.
+- **Ungehalten, kein Fall in diesem Slice** (Kriterien von
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)):
+  Boundary (Eindeutigkeit) und Negative (Relation über die Mandantengrenze) — die Verträge halten keinen Datensatz mit
+  Eindeutigkeit und legen keine Relation an (`ISO-04`, `ISO-05`); Boundary (Typen) — der Typbestand gehört der
+  Installation, kein Vertrag liest ihn je Mandant; Negative (Mandantenkontext, nicht ausgewiesener Mandant, Aussteller
+  eines anderen Mandanten) — Driving Adapter, `ISO-08` und `ISO-09`, gebaut in `slice-152`; Negative
+  (mandantenübergreifende Operation) — jede Operation der sechs Verträge trägt genau eine `tenantId`, eine Operation
+  über mehrere Mandanten gibt es nicht (Signatur, kein Fall); Negative (Objekt eines anderen Mandanten) für Guard und
+  Vorschau — G-191-3.
 
 **Orakel nicht enger als die Spezifikation.** Die Fälle vergleichen Mengen (keine Reihenfolge der Einträge: `SPEC-388`
 nennt keine), keine Zahl über das hinaus, was die Einträge ergeben, und keine Meldung. Wo ein Orakel eine Lesart trägt,
