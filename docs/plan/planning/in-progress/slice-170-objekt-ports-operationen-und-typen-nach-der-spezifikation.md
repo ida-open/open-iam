@@ -271,10 +271,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Die Szenarien `OCP-SC-01` bis `-16` und `OQP-SC-01` bis `-07` laufen gegen ein Double mit eigenem Katalog
   `ObjectPortDefect`; `ObjectPortViolationTest` hält die Menge der gefärbten Fälle gleich dem Katalog, die sechs
   Mutationen der Verifikation färbten je Fälle rot. Review: 0 HIGH, 4 MEDIUM, 4 INFO; Verifikation: 0 HIGH, 1 MEDIUM
-  (V-1), 1 LOW (V-2), 4 INFO. Beleg auf dem Stand mit `origin/main` (`204b2876`, Merge `889d8c18`):
+  (V-1), 1 LOW (V-2), 4 INFO. Beleg auf dem Stand mit `origin/main` (`06bfaa7d`, Merge `7644474b`):
   `make docs-check-host` 0 Befunde; `make gates` Exit 0 (`contract-test`: 246 Fälle `PASS`, 0 `FAIL`; die Stempel
   schreibt der Lauf und stehen im Commit danach); `make durchstich`, `make durchstich-keycloak` und
-  `make durchstich-ganzer-weg` Exit 0 auf `80b96c7b`, dem Stand mit allem Code; die Commits danach ändern allein
+  `make durchstich-ganzer-weg` Exit 0 auf `7644474b`, dem Stand mit allem Code; die Commits danach ändern allein
   Markdown unter `docs/` und `stempel/`. Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
 - **Was ging anders als geplant:** §3 stand bei Start leer und entstand nach dem Code (F-3); die Object-Komponente
   trägt die neuen Operationen nicht (`UnsupportedOperationException`, F-1), `account` trägt `schemaVersion` `''`
