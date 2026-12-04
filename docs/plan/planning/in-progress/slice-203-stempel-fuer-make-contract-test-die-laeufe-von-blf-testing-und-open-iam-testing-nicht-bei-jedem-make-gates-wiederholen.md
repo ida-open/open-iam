@@ -83,8 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Umsetzung in `tools/repo/` und `tools/repo/gradle.sh` nach dem Entscheid: ein `make gates` bei unverändertem
       Eingang fährt `blf-testing` und `open-iam-testing` nicht und schreibt `build/reports/contract-test/` mit
       Herkunft des Stempels; jeder Fall `FAIL` oder `ERROR` und jede geänderte Eingabe fährt den Lauf voll. Belegt durch
-      `make contract-test-probe` (Zweige des Stempels) und eine Mutationsprobe des Stempels (Eingang geändert,
-      Stempel von Hand verändert, Stempel ohne `PASS`; `AGENTS.md` §3.8)
+      `make contract-test-probe` (Zweige von `contract-test.sh`), `make stempel-probe` (Berichts-Zweige von
+      `stempel.sh`, in `make gates`) und eine Mutationsprobe des Stempels (Eingang geändert, Stempel von
+      Hand verändert, Stempel ohne `PASS`; `AGENTS.md` §3.8)
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
 - [ ] Messung vorher und nachher von `make gates` und `contract-test` steht in der Closure-Notiz (Dauer, Lauf mit und
       ohne Stempeltreffer); die Target-Zeile in `harness/README.md` §Sensors nennt keine Zahl (`AGENTS.md` §4) und
@@ -229,9 +230,14 @@ gleichzeitig fuhren, die Dauern sind Größenordnungen):**
   contract-test-probe`: 29 Fälle, 0 anders. Ein roter Lauf von `open-iam-testing` (`ContractGateTest` und
   `ViolationTests` zu `sod-exception`) trat einmal in einem Wegwerf-Arbeitsbaum auf, in dem zwei `make test`
   überlappten; er trat in keinem späteren Lauf auf und ist nicht erklärt.
-- Durchstiche (Nr. 3 a) der [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)) nicht
-  gefahren: Der Diff berührt kein Produktions-Modul und keinen Zweig von `gradle.sh` für `durchstich`, `keycloak`
-  oder `ganzer-weg`; er entfernt allein das Kommando `contract`. Die Entscheidung liegt bei Review und Verifikation.
+- `make stempel-probe` (45 Fälle, in `make gates`) hält die Berichts-Zweige von `stempel.sh`. Je Mutation von
+  `stempel.sh` rot gesehen: `bericht_vorhanden` aus `plan` entfernt (4 Fälle rot), der `cmp` der Stichprobe
+  abgeschaltet (7), `bericht_status` zu „immer PASS“ (3), die Kopfprüfung in `check` entfernt (2), die Prüfung der
+  zweiten Berichtsdatei in `check` entfernt (2), das Ablegen der JSON nach `stempel/` entfernt (Aufbau-Abbruch Exit 2),
+  `loeschen` ohne Berichtsdateien (2).
+- Durchstiche (Nr. 3 a) der [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)): vom
+  Implementer nicht gefahren; der Diff ändert Dateien außerhalb der Ausnahme dieser Nummer, die Läufe gehören zu den
+  Belegen. Der Beleg steht nach, sobald der Coordinator ihn meldet.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -283,6 +289,11 @@ dasteht.
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) fährt sie weiter.
 - Ein Entscheid, der die Doppelnutzung mit `make test` wählt, ändert den Stempel der Test-Tasks beider Module für
   alle Läufe — **Ausgang:** bei Closure.
+- Ein roter Lauf von `open-iam-testing` (`ContractGateTest`, `ViolationTests` zu `sod-exception`), einmal in einem
+  Arbeitsbaum mit zwei überlappenden `make test`, in keinem späteren Lauf wieder; die Fälle sind deterministisch
+  (feste Zeit), Ursache plausibel die geteilten `build/`-Verzeichnisse, nicht belegt — **Ausgang:** weiter offen,
+  Träger ist eine Beobachtung `BEO-ALL/ueberlappende-laeufe-in-einer-arbeitskopie` im Register (die Evidence legt der
+  Planner an, `AGENTS.md` §6 nennt die Regel).
 
 ## 7. Closure-Notiz
 

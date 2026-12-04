@@ -27,6 +27,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
 | `make test` | übersetzt alle Artefakte und fährt die Tests, übernimmt gestempelte (unten); Teil von `make gates` | nein |
 | `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test` und `make architecture-fixtures`; Teil von `make gates` | nein |
+| `make stempel-probe` | fährt die Berichts-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien); ohne Docker; Teil von `make gates` | nein |
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
@@ -70,7 +71,7 @@ von dort. Ein Stempel ohne beide Dateien passt nicht, und die Einheit fährt. Tr
 vergleicht der Lauf den frischen Bericht Byte für Byte mit dem abgelegten; weicht er ab, löscht der Lauf Stempel und
 Berichtsdateien und endet rot. `make contract-test` fährt danach nichts: Es liest `build/reports/contract-test/` samt
 der Datei `herkunft` (je Modul Kennung, Entscheidung, Hash und Ergebnis der Einheit) und prüft den Hash der Zeile
-gegen den Stempel. Das Release-Gate fährt seine Contract-Tests selbst und übernimmt keinen Bericht.
+gegen den Stempel.
 
 Ein Test liest Dateien seines Projekts über den Klassenpfad, nie über einen relativen Pfad: Er läuft in einem leeren
 Arbeitsverzeichnis außerhalb des Klons, mit `TZ=UTC` und `LANG=C.UTF-8`. Ein Test mit Testumgebung (Docker Compose,
