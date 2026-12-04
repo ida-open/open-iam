@@ -153,7 +153,8 @@ nicht.
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
-Fälle) hinzu; die Zeilen für `auditVerification` und `DISCARDED` stehen in `slice-136` und `slice-150`.
+Fälle) hinzu; die Zeile für `auditVerification` steht in `slice-136`; Fixture, Szenarien und Double von
+`RecalculationJobPort` für `DISCARDED` trägt `slice-173`.
 
 Aus dem Review von `slice-139` kommt `slice-153` (Prüfwert-Fall `MSG-CT-15`, Szenarien gegen die Umsetzungen der
 Driving Ports von Prozess und Messaging) hinzu; er liegt außerhalb der Welle in `wave-004-kern`, weil er die
