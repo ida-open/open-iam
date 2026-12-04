@@ -187,7 +187,9 @@ internal object ObjectStoreIsolation {
         oracle(find(A, onlyB) == null && page(A, null, LIMIT).isEmpty()) {
             "unter A entstand ein Objekt mit der Kennung aus B"
         }
-        oracle(find(B, onlyB) == contractObjectWith(onlyB, 1, "nur B", "b-6", B)) { "B trägt nicht mehr den Stand von B" }
+        oracle(find(B, onlyB) == contractObjectWith(onlyB, 1, "nur B", "b-6", B)) {
+            "B trägt nicht mehr den Stand von B"
+        }
 
         insert(A, contractId(7), "eigen")
         oracle(drain(A, 1).size == 2) { "eraseTenant mit limit 1 nannte nicht genau ein Objekt, dann 0" }

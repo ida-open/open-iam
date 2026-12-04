@@ -6,21 +6,14 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 
 /**
  * Der Datensatz einer Schreiboperation von `ObjectStore` trägt den Mandanten des Arguments (SPEC-441 Nr. 2 g) (3));
- * `portId` [PORT_ID], Fixture-Kennung `OSR-CT-nn`. Eigene Datei neben [ObjectStoreContract], damit die Liste der
- * Kennungen von `object-store` bleibt.
+ * Teil des Falls `PERS-CT-18` von [ObjectStoreContract].
  */
-object ObjectStoreRecordTenantContract {
-    const val PORT_ID = "object-store-record-tenant"
-
-    /** Führt den Fall gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> ObjectStoreSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, listOf(ContractCase("OSR-CT-01", ::refusesARecordOfAnotherTenant)))
-
+internal object ObjectStoreRecordTenantContract {
     /**
      * `insert` und `update` mit einem `ObjectInstance` des Mandanten B im Mandanten A sind eine `ScopeViolation` ohne
      * Kennung in der Meldung, in `TENANT(A)` und in der Installation; der Zustand von A und B bleibt.
      */
-    private fun refusesARecordOfAnotherTenant(subject: ObjectStoreSubject) = with(subject) {
+    fun refusesARecordOfAnotherTenant(subject: ObjectStoreSubject) = with(subject) {
         val own = contractId(70)
         val foreign = contractId(71)
         insert(A, own, "eigen")

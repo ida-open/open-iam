@@ -274,8 +274,8 @@ object ObjectStoreContract {
     /**
      * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung in der
      * Meldung, ohne Wirkung auf B und ohne Spur in A; ebenso ein Eintrag des Löschprotokolls mit dem Mandanten B in A,
-     * auch in der Installation (SPEC-441 Nr. 2 g) (3)). In der Installation gelingt jede Operation, ebenso die Aufrufe
-     * mit A in `TENANT(A)`.
+     * auch in der Installation (SPEC-441 Nr. 2 g) (3)); ebenso `insert` und `update` mit einem Datensatz des Mandanten
+     * B im Mandanten A. In der Installation gelingt jede Operation, ebenso die Aufrufe mit A in `TENANT(A)`.
      */
     private fun scopeIsChecked(subject: ObjectStoreSubject) = with(subject) {
         val ownA = contractId(60)
@@ -321,6 +321,7 @@ object ObjectStoreContract {
         oracle(page(B, null, LIMIT).isEmpty() && page(A, null, LIMIT).isEmpty()) {
             "eraseTenant in der Installation und in TENANT(A) entfernte nicht alle Objekte"
         }
+        ObjectStoreRecordTenantContract.refusesARecordOfAnotherTenant(subject)
     }
 
     /**
