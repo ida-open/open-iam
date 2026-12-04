@@ -73,8 +73,8 @@ data class TokenKeyDeviation(val issuer: String, val value: Int, val defaultValu
 
 /**
  * Bericht von `initialize` (SPEC-428 Nr. 1). [unreachable] nennt die Ports, die die Initialisierung nicht erreichte.
- *
- * Grenze: ohne `auditVerification` (SPEC-428 Nr. 1); sein Typ gehört zum Port der Audit-Prüfung (SPEC-482 Nr. 4).
+ * [auditVerification] steht allein mit `RestoreNotice`: je Mandant eine Prüfung, für die Kette der Installation eine
+ * mit `tenantId` leer (SPEC-482 Nr. 5); ein Befund lässt die Initialisierung nicht scheitern.
  */
 data class InitializationReport(
     val archive: ArchiveReport,
@@ -84,6 +84,7 @@ data class InitializationReport(
     val brokerConsumers: List<String>? = null,
     val unreachable: List<String> = emptyList(),
     val restoreId: String? = null,
+    val auditVerification: List<ChainVerification>? = null,
     val tlsDeviations: List<TlsDeviation> = emptyList(),
     val pendingTenantDeletions: List<TenantId> = emptyList(),
     val tokenKeyDeviations: List<TokenKeyDeviation> = emptyList(),
