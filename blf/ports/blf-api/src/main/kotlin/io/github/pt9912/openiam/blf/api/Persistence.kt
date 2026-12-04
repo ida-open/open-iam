@@ -292,8 +292,7 @@ data class Record(val fields: Map<String, TypedValue?>)
 /**
  * Verletzung der Datenhaltung durch ein Schreiben in den `RecordStore` (SPEC-446 Nr. 3 g)): [constraint] ist der Name
  * des Index bzw. des Constraints, `primary_key` für den Primärschlüssel und der Spaltenname für `required`. Die
- * Ausnahme trägt keine Werte und keine Kennung eines Mandanten; nach ihr lässt sich die Transaktion allein
- * zurückrollen.
+ * Ausnahme trägt allein Tabelle und Constraint.
  */
 class RecordViolation(val table: String, val constraint: String) : RuntimeException("$table: $constraint")
 
@@ -341,7 +340,7 @@ interface RecordStore {
 
     /**
      * Entfernt höchstens [limit] Datensätze des Mandanten aus allen deklarierten Tabellen, verweisende vor den
-     * Datensätzen, auf die sie verweisen, und nennt ihre Zahl; ihn ruft allein der Löschlauf (SPEC-446 Nr. 3 i)).
+     * Datensätzen, auf die sie verweisen, und nennt ihre Zahl (SPEC-446 Nr. 3 i)).
      */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }

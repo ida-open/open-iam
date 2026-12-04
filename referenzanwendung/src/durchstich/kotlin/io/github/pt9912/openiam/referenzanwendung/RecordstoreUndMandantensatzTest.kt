@@ -234,6 +234,7 @@ class RecordstoreUndMandantensatzTest {
         assertEquals(listOf("r2"), ids(a, query("g1", to = at(2, false))))
         val fromG1 = ids(a, query(from = Bound(text("g1"), true)))
         assertEquals(listOf("r2", "r3", "r8", "r1", "r4", "r5"), fromG1)
+        assertEquals(all.reversed(), ids(a, query(descending = true)))
         assertEquals(listOf("d4", "d3", "d2", "d1"), ids(a, query("d", descending = true)))
         assertEquals(listOf("d4", "d3"), ids(a, query("d", descending = true, limit = 2)))
         assertEquals(listOf("r8", "r3"), ids(a, RecordQuery(query().index, listOf(text("g1"), TypedValue.Integer(2)), descending = true, limit = 9)))

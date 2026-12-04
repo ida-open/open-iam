@@ -245,7 +245,7 @@ internal object RecordStoreRules {
 
     /**
      * `PERS-CT-14`: Zwei Schreibweisen derselben Zeichen sind zwei Datensätze, auch für Schlüssel, eindeutigen Index,
-     * `equals`, `insertIfAbsent` und Sperre (Teil von `PERS-CT-14`: ohne den Typ `uuid`, den `Value` nicht führt).
+     * `equals`, `insertIfAbsent` und Sperre (ohne den Typ `uuid`, den `TypedValue` nicht führt).
      */
     fun textIsCaseSensitive(subject: RecordStoreSubject) = with(subject) {
         val upper = recRecord("Abc-1", "G", 1, "gross", UPPER)
