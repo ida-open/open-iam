@@ -11,16 +11,19 @@ import java.time.Instant
 /**
  * Szenarien `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung (SPEC-242 `PSEUDO-E2E-011`, SPEC-235 Nr. 4, SPEC-236
  * Nr. 3 bis Nr. 5, SPEC-246), `OCP-SC-17` bis `OCP-SC-19`: je Ursache ein Fall. Gilt der Fehler, ist die Mutation
- * ohne Wirkung und ohne Klartext in der Meldung, die Fehler früherer Schritte gehen vor, und dieselbe Mutation mit
- * derselben `commandId` gelingt nach der Wiederherstellung (SPEC-443 Nr. 5). Eine Mutation ohne pseudonymisierten Wert
- * ist vom Schlüsselstand nicht betroffen (Lesart aus SPEC-235 Nr. 7 a), SPEC-236 Nr. 7 a) und SPEC-443 Nr. 3).
+ * ohne Wirkung und ohne Klartext in der Meldung, und dieselbe Mutation mit derselben `commandId` gelingt nach der
+ * Wiederherstellung (SPEC-443 Nr. 5). Die Fehler früherer Schritte gehen vor (SPEC-235 Nr. 4), außer bei einem nicht
+ * nutzbaren `MAC`-Schlüssel: Dort lässt das Orakel beide Reihenfolgen zu (SPEC-440 Nr. 5 c) gegen SPEC-235 Nr. 4).
+ * Eine Mutation ohne pseudonymisierten Wert ist vom Schlüsselstand nicht betroffen (Lesart aus SPEC-235 Nr. 7 a),
+ * SPEC-236 Nr. 7 a) und SPEC-443 Nr. 3).
  */
 internal object ObjectPseudonymScenarios {
     private const val SEEN = "ohne Tresoreintrag, Ereignis, Audit und Log, ohne Ausfall eines Aufrufs von Provider " +
         "und Tresor, Siegelzeile (SPEC-236 Nr. 7), zurückgerollte Siegelung, doppelten Suchschlüssel und " +
-        "Wiederholung mit vernichtetem MAC-Schlüssel; die Reihenfolge von UNAVAILABLE gegenüber Berechtigung, " +
-        "Version, Schema und Relationsziel bei nicht nutzbarem MAC-Schlüssel offen " +
-        "(SPEC-440 Nr. 5 c) gegen SPEC-235 Nr. 4)"
+        "Wiederholung mit vernichtetem MAC-Schlüssel, Wiederverwendung eines Tokens ohne aktiven VAULT-Schlüssel " +
+        "und Entfernen eines Werts ohne Schlüssel; offen: die Reihenfolge von UNAVAILABLE gegenüber Berechtigung, " +
+        "Version, Schema und Relationsziel bei nicht nutzbarem MAC-Schlüssel (SPEC-440 Nr. 5 c) gegen SPEC-235 " +
+        "Nr. 4), ein als aktiv genannter Schlüssel mit retiredAt, ein fehlender VAULT-Schlüssel in keys"
 
     val cases: List<ContractCase<ObjectPortsSubject>> = listOf(
         ContractCase("OCP-SC-17", SEEN, ::refusesWithoutAnActiveKey),
