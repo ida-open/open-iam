@@ -134,7 +134,8 @@ class ProcessKernelTest {
     private val kernel = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
-            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH)
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId,
+                TenantState.ACTIVE, 1, Instant.EPOCH)
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
@@ -143,7 +144,8 @@ class ProcessKernelTest {
 
             override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
                 listed += state
-                return listOf(Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)).filter { state == null || it.state == state }
+                return listOf(Tenant(tenant, TenantState.ACTIVE, 1,
+                    Instant.EPOCH)).filter { state == null || it.state == state }
             }
         },
         records = records,

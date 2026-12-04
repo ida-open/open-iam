@@ -49,7 +49,8 @@ class SecurityTest {
     }
     private val states = mutableMapOf(TenantId("a") to TenantState.ACTIVE, TenantId("s") to TenantState.SUSPENDED)
     private val registry = object : TenantRegistry {
-        override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1, Instant.EPOCH) }
+        override fun find(tx: Transaction, tenantId: TenantId,
+            lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1, Instant.EPOCH) }
 
         override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 

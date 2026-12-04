@@ -799,4 +799,13 @@ enum class Defect {
 
     /** `insert` und `update` speichern `recordedDestroyedKeys` aufsteigend sortiert. */
     REGISTRY_SORTS_DESTROYED_KEYS,
+
+    /** `find` beachtet `equals` allein für die erste Spalte des Index. */
+    RECORD_FIND_EQUALS_FIRST_ONLY,
+
+    /** `count` beachtet `equals` allein für die erste Spalte des Index. */
+    RECORD_COUNT_EQUALS_FIRST_ONLY,
+
+    /** Zwei Datensätze ohne Wert kollidieren im eindeutigen Index, wenn dieselbe Transaktion beide schreibt. */
+    RECORD_UNIQUE_NULLS_COLLIDE_IN_BATCH,
 }

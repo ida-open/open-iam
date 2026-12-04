@@ -152,11 +152,13 @@ die gewählte Form steht im Code und ist hier als gewählt gekennzeichnet):**
 4. `PERS-CT-11` nennt die fünf Felder nicht; sie laufen unter dieser Zeile („jeder Eintrag unverändert gelesen“). Frage:
    ob `SPEC-441` Nr. 9 eine Zeile ergänzt.
 5. `descending` mit fehlenden Werten: „kehrt die Ordnung um“ lässt offen, ob die fehlenden Werte danach zuerst stehen.
-   Kein Fall hält es; das Double kehrt die ganze Ordnung um, der Adapter (`NULLS FIRST`) ebenso.
+   Der Durchstich hält am Adapter (`NULLS FIRST`) die ganze umgekehrte Ordnung mit fehlenden Werten zuerst; ein
+   Pflichtfall der Fälle hält sie nicht, das Double kehrt die ganze Ordnung um.
 6. `from` und `to` zusammen mit `descending`: Ob `from` die untere Grenze des Werts bleibt oder der Anfang der Folge
    ist, sagt die Spezifikation nicht; kein Fall verbindet sie, der Adapter und das Double lesen `from` als untere
    Grenze.
-7. `limit` kleiner als 1 und ein `after` einer anderen Abfrage sind nicht festgelegt; kein Fall.
+7. `limit` kleiner als 1 und ein `after` einer anderen Abfrage sind nicht festgelegt; kein Fall hält `limit` unter 1;
+   `PERS-CT-10` und der Durchstich nehmen ein `after` aus einer Abfrage mit anderem `limit` (gewählt: gilt).
 8. Der Name von `RecordViolation.table` bei einem `delete` eines verwiesenen Datensatzes (die Tabelle des Schreibens
    oder die des Fremdschlüssels): kein Fall hält `table` dort, das Double nennt die verweisende Tabelle, der Adapter die
    des Schreibens.
@@ -194,19 +196,27 @@ in `ContractViolationTest`):
   (`get`, `insert`, `insertIfAbsent`, `update`, `delete`, `find`, `count`, `eraseTenant`) „Geltungsraum nicht geprüft“:
   23 von 23 rot, der Lauf ohne Mutation grün.
 
+- Nach dem Review: „`equals` nur für die erste Spalte des Index“ (`find`, `count`) färbt `PERS-CT-10` rot; ohne den
+  Schritt „zwei ohne Wert“ in `PERS-CT-09` färbt die Verletzung „Werte fehlen im Schritt gemeinsam geschrieben“ diesen
+  Fall nicht mehr (Katalog würde rot, Wegwerf-Kopie).
+
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
 - Der Teil `uuid` von `PERS-CT-14`: `TypedValue` führt keinen Wert `uuid`. Träger: `slice-059`.
 - `RecordStore` ohne `tenantId` (Tabellen `blf_installation_`) und die Werte `DECIMAL`, `DATE`, `DATETIME`, `UUID`,
-  `JSON` (Frage 2). Träger: Architect.
+  `JSON` (Frage 2). Architect-Frage, Träger offen, Trigger: seine Antwort.
 - Programmfehler bei nicht deklarierter Tabelle, Spalte, Index und bei einem Wert falschen Typs (`SPEC-446` Nr. 3 h)):
   kein Pflichtfall; die Doubles und der Adapter weisen mit `IllegalArgumentException` ab. Ein `check`-Constraint hat die
   Tabelle der Fälle nicht; der Adapter bildet SQLSTATE 23514 ab, kein Fall und kein Durchstich fährt ihn.
-- „Die Transaktion lässt sich danach allein zurückrollen“ und das gleichzeitige Anlegen desselben Schlüssels
-  (`SPEC-446` Nr. 3 g), Fragen 10 und 11). Träger: Architect (Zeile in `SPEC-441` Nr. 9).
+- „Die Transaktion lässt sich danach allein zurückrollen“ und das gleichzeitige Anlegen desselben Schlüssels (`SPEC-446`
+  Nr. 3 g), Fragen 10 und 11). Architect-Frage, Träger offen, Trigger: seine Antwort (Zeile in `SPEC-441` Nr. 9).
 - `RecordViolation.table` bei einem `delete` eines verwiesenen Datensatzes (Frage 8) und `descending` mit fehlenden
-  Werten und mit `from` oder `to` (Fragen 5 und 6): kein Fall. Träger: Architect.
+  Werten und mit `from` oder `to` (Fragen 5 und 6): kein Pflichtfall, der Durchstich hält `descending` mit fehlenden
+  Werten am Adapter. Architect-Frage, Träger offen, Trigger: seine Antwort.
 - Kein Fall speichert `keyDestructionPending` mit `false` oder ein leeres `recordedDestroyedKeys` (Frage 3).
+- PostgreSQL-Adapter: `get` mit Sperre auf einen Schlüssel ohne Datensatz sperrt nichts (`PERS-CT-09` wird dort rot);
+  Constraint und Spalte einer Verletzung liest er aus den Feldern der Servermeldung, kein Test fährt eine andere Sprache
+  des Servers. Träger: `wave-003-persistenz`.
 - PostgreSQL-Adapter: `eraseTenant` des `RecordStore` — der Adapter kennt die deklarierten Tabellen nicht
   (Schemaressourcen, `SPEC-446` Nr. 2); er wirft `UnsupportedOperationException` nach der Prüfung des Geltungsraums. Ein
   `insert` mit belegtem Primärschlüssel ist dort `CONFLICT` und keine `RecordViolation` mit `primary_key` (Frage 10);

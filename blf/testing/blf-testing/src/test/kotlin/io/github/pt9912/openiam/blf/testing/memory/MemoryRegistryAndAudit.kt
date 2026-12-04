@@ -67,7 +67,8 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
         val current = tx.memory().get(key(tenant.tenantId)) as Tenant? ?: return false
         if (current.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         val next = stored(tenant)
-        tx.memory().put(key(tenant.tenantId), if (defect == Defect.REGISTRY_UPDATE_KEEPS_OPTIONALS) keep(current, next) else next)
+        tx.memory().put(key(tenant.tenantId),
+            if (defect == Defect.REGISTRY_UPDATE_KEEPS_OPTIONALS) keep(current, next) else next)
         return true
     }
 

@@ -85,7 +85,9 @@ class ContractGateTest {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         assertTrue(("record-store" to "PERS-CT-14") in partial, "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
-        assertTrue(report.cases.none { it.portId == "record-store" && it.fixtureId != "PERS-CT-14" && it.partial != null })
+        assertTrue(
+            report.cases.none { it.portId == "record-store" && it.fixtureId != "PERS-CT-14" && it.partial != null },
+        )
         val outboxAndJobs = listOf("outbox-store", "recalculation-store")
         assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")

@@ -313,7 +313,8 @@ class InMemoryTenants(
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), Instant.EPOCH, locks[tenantId].orEmpty()) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), Instant.EPOCH,
+            locks[tenantId].orEmpty()) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {

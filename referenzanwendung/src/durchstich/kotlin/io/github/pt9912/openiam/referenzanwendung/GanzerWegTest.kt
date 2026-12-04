@@ -116,7 +116,9 @@ class GanzerWegTest {
     @Test
     fun `anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg`() {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +

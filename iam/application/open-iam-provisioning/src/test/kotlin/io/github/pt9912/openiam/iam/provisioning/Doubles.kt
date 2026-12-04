@@ -98,7 +98,8 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
 
 /** Ein Verzeichnis, in dem die genannten Mandanten `ACTIVE` sind, für die Fälle, die den Zustand nicht prüfen. */
 fun activeTenants(first: TenantId, second: TenantId? = null) =
-    MemoryTenantRegistry(*listOfNotNull(first, second).map { Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH) }.toTypedArray())
+    MemoryTenantRegistry(*listOfNotNull(first, second).map { Tenant(it, TenantState.ACTIVE, 1,
+        Instant.EPOCH) }.toTypedArray())
 
 /** Mandantensätze des Falls; `list` liefert die im Zustand, ohne Zustand alle, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
 class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {

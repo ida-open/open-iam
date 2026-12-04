@@ -150,7 +150,8 @@ class MemoryDoublesTest {
         "RecordStore.find" to { tx ->
             records.store.find(tx, B, records.table.name, RecordQuery(limit = 10))
         },
-        "TenantRegistry.update" to { tx -> registry.store.update(tx, Tenant(B, TenantState.ACTIVE, 2, Instant.EPOCH), 1) },
+        "TenantRegistry.update" to { tx -> registry.store.update(tx, Tenant(B, TenantState.ACTIVE, 2,
+            Instant.EPOCH), 1) },
         "CounterStore.lock" to { tx -> counters.store.lock(tx, B, CounterKey.Rights, CounterMode.READ) },
         "CounterStore.eraseTenant" to { tx -> counters.store.eraseTenant(tx, B, 1) },
         "CommandStore.lock" to { tx -> commands.store.lock(tx, B, commandKey(B)) },

@@ -606,10 +606,12 @@ class PostgresAuditLog : AuditLog {
  * Grenze: Tabellen und Schlüssel aus der Datenbank statt aus den Schemaressourcen der Module (SPEC-446 Nr. 2);
  * `eraseTenant` kennt die deklarierten Tabellen nicht und wirft nach der Prüfung des Geltungsraums
  * `UnsupportedOperationException`; `tenantId` ist Pflicht, eine Tabelle `blf_installation_` ohne Mandant bedient der
- * Speicher nicht; den Namen der verletzten Constraints liest er aus der englischen Meldung des Servers
- * (`lc_messages`), die Spalte einer verletzten `required`-Angabe ebenso; Werte außer `TEXT`, `BIGINTEGER` und
- * `BOOLEAN` führt `TypedValue` nicht; nach einer [RecordViolation] verweigert PostgreSQL jede weitere Abfrage der
- * Transaktion, der Speicher fügt dem nichts hinzu.
+ * Speicher nicht; `get` mit Sperre auf einen Schlüssel ohne Datensatz sperrt in PostgreSQL nichts (`SELECT … FOR
+ * UPDATE` trifft keine Zeile), das Port-KDoc von `get` sagt es zu; Constraint und Spalte einer Verletzung liest er aus
+ * den Feldern der Servermeldung des Treibers (per Reflexion), kein Test fährt einen Server mit anderer Sprache; fehlt
+ * der Name des Constraints, geht die `SQLException` weiter (SQLSTATE 23505 ist dann `CONFLICT`, die übrigen bleiben
+ * roh); Werte außer `TEXT`, `BIGINTEGER` und `BOOLEAN` führt `TypedValue` nicht; nach einer [RecordViolation]
+ * verweigert PostgreSQL jede weitere Abfrage der Transaktion, der Speicher fügt dem nichts hinzu.
  */
 class PostgresRecordStore : RecordStore {
     private val keys = ConcurrentHashMap<String, List<String>>()
@@ -863,21 +865,25 @@ class PostgresRecordStore : RecordStore {
         throw violation(table, primaryKey, failure) ?: failure
     }
 
+    /**
+     * Constraint und Spalte stehen als eigene Felder in der Servermeldung des Treibers (`getConstraint`, `getColumn`),
+     * in jeder Sprache. Der Treiber liegt allein zur Laufzeit im Klassenpfad, deshalb liest der Speicher sie über
+     * Reflexion; fehlt das Feld, bleibt die `SQLException` unverändert.
+     */
     private fun violation(table: String, primaryKey: String, failure: SQLException): RecordViolation? {
-        val message = failure.message.orEmpty()
         val constraint = when (failure.sqlState) {
-            UNIQUE_VIOLATION_STATE -> named(message, "unique constraint")?.takeUnless { it == primaryKey }
-            FOREIGN_KEY_VIOLATION_STATE -> named(message, "foreign key constraint")
-            CHECK_VIOLATION_STATE -> named(message, "check constraint")
-            NOT_NULL_VIOLATION_STATE ->
-                Regex("null value in column \"([^\"]+)\"").find(message)?.groupValues?.get(1)
+            UNIQUE_VIOLATION_STATE -> serverField(failure, "getConstraint")?.takeUnless { it == primaryKey }
+            FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE -> serverField(failure, "getConstraint")
+            NOT_NULL_VIOLATION_STATE -> serverField(failure, "getColumn")
             else -> null
         }
         return constraint?.let { RecordViolation(table, it) }
     }
 
-    private fun named(message: String, kind: String) =
-        Regex("$kind \"([^\"]+)\"").find(message)?.groupValues?.get(1)
+    private fun serverField(failure: SQLException, getter: String): String? = runCatching {
+        val message = failure.javaClass.getMethod("getServerErrorMessage").invoke(failure)
+        message?.javaClass?.getMethod(getter)?.invoke(message) as String?
+    }.getOrNull()
 
     /** Spalten des Index [index] der Tabelle ohne `tenant_id`, in dessen Reihenfolge. */
     private fun indexColumns(

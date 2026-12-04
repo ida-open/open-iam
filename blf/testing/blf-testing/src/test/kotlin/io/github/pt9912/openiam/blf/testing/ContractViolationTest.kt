@@ -322,6 +322,12 @@ class ContractViolationTest {
         v("record-store", Defect.RECORD_ERASE_SKIPS_CHILD_TABLE, "PERS-CT-10"),
         v("record-store", Defect.RECORD_ERASE_IGNORES_TENANT, "PERS-CT-10", "PERS-CT-18", "ISO-03"),
         v("record-store", Defect.RECORD_SCOPE_CHECK_AFTER_LOCK, "PERS-CT-18"),
+        v("record-store", Defect.RECORD_FIND_EQUALS_FIRST_ONLY, "PERS-CT-10"),
+        v("record-store", Defect.RECORD_COUNT_EQUALS_FIRST_ONLY, "PERS-CT-10"),
+        v(
+            "record-store", Defect.RECORD_UNIQUE_NULLS_COLLIDE_IN_BATCH,
+            "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
+        ),
         v("tenant-registry", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18"),
         v("tenant-registry", Defect.CHANGES_VALUE, "PERS-CT-01", "PERS-CT-11", "PERS-CT-18"),
         v("tenant-registry", Defect.REGISTRY_FIND_FOREIGN_SET, "PERS-CT-11", "PERS-CT-18"),
