@@ -139,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Die Fälle der Ports und ihre Doubles (u. a. `ISO-08`, `ISO-09`, `PORT-CT` der Governance-Ports) — Träger: `slice-152`
   und
-  [`slice-178`](../in-progress/slice-178-szenarien-der-use-case-ports-von-zugriff-governance-und-provisionierung.md);
+  [`slice-178`](../done/slice-178-szenarien-der-use-case-ports-von-zugriff-governance-und-provisionierung.md);
   Trigger: `slice-148` liegt in `done/` (erfüllt).
 - Die Ergebnistypen der Ports (Felder, Ordnung, Auslassung nicht gesetzter Felder) hält allein `JAV-01` über Name und
   Signatur; Mutationen am Inhalt eines Ergebnistyps färbt kein Test rot — Träger: `slice-178`

@@ -103,7 +103,8 @@ Fälle mitgebracht hat, gegen Testdoubles; von `TGT-CT` fährt er die Fälle, di
 trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus, `-11`, `-12` und `-14` laufen als
 Teil-Fälle); die Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
 `UndeterminedValuePort` tragen im Bericht je einen Teil-Vermerk mit dem, was sie nicht prüfen (ohne Regelsprache,
-Engine, Identitätsverwaltung und das Testprojekt von `OWN-ADAPTER-02`); von den Use-Case-Ports von `open-iam-api`
+Engine und Identitätsverwaltung; die von `BusinessLogicRuntime` nennen auch das Testprojekt von
+`OWN-ADAPTER-02`); von den Use-Case-Ports von `open-iam-api`
 fährt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`, mit
 Teil-Vermerken, wo ein Szenario etwas nicht prüft, für die übrigen keine; Fälle gegen einen Adapter mit Datenbank und
 die Prüfung gegen die

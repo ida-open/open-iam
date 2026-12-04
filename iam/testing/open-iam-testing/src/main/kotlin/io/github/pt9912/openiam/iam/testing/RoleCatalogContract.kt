@@ -89,7 +89,7 @@ object RoleCatalogContract {
             shared("ROL-SC-02") { it.appliesOrRejects() },
             shared("ROL-SC-03") { it.needsASecondPerson() }.partial(
                 "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)), ohne die eigene Rolle des Freigebenden " +
-                    "(Nr. 3 d)) und ohne OWN_ADVANTAGE_REJECTED; Lesart: REJECT durch den Vorschlagenden ist zulässig",
+                    "(Nr. 3 d)) und ohne OWN_ADVANTAGE_REJECTED",
             ),
             shared("ROL-SC-04") { it.needsThePermission() },
             shared("ROL-SC-05") { it.keepsTheStates() }.partial(CODE_NOT_LISTED),

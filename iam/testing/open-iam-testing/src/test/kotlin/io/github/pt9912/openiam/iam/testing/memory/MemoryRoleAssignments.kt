@@ -68,14 +68,25 @@ enum class AssignmentDefect {
     LIST_FOREIGN_TENANT,
     COMMAND_NOT_REPLAYED,
     COMMAND_CONFLICT_UNCHECKED,
+    COMMAND_SHARED_BETWEEN_PRINCIPALS,
+    COMMAND_SHARED_BETWEEN_OPERATIONS,
+    ALLOWS_EXISTING_SCHEDULED,
 }
 
 /** Die Wiederholung über `commandId` (SPEC-443 Nr. 2 bis 4) eines Ports im Speicher. */
-internal class CommandLog<T : Any>(private val replays: Boolean, private val conflicts: Boolean) {
+internal class CommandLog<T : Any>(
+    private val replays: Boolean,
+    private val conflicts: Boolean,
+    private val sharedPrincipals: Boolean = false,
+    private val sharedOperations: Boolean = false,
+) {
     private val seen = HashMap<List<Any?>, Pair<Int, T>>()
 
     fun once(c: SecurityContext, op: String, commandId: String, content: Any?, run: () -> T): T {
-        val key = listOf(c.tenantId, c.issuer, c.principalId, op, commandId)
+        val key = listOf(
+            c.tenantId, if (sharedPrincipals) "" else c.issuer, if (sharedPrincipals) "" else c.principalId,
+            if (sharedOperations) "" else op, commandId,
+        )
         val hash = content.hashCode()
         val known = seen[key]
         if (known != null && replays) {
@@ -91,6 +102,8 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
     RoleAssignmentPort {
     private val log = CommandLog<RoleAssignmentView>(
         defect != AssignmentDefect.COMMAND_NOT_REPLAYED, defect != AssignmentDefect.COMMAND_CONFLICT_UNCHECKED,
+        defect == AssignmentDefect.COMMAND_SHARED_BETWEEN_PRINCIPALS,
+        defect == AssignmentDefect.COMMAND_SHARED_BETWEEN_OPERATIONS,
     )
 
     private fun on(x: AssignmentDefect) = defect == x
@@ -159,7 +172,9 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
     private fun checkExisting(identityId: UUID, roleId: UUID) {
         val blocking = world.assignments.values.any {
             it.identityId == identityId && it.roleId == roleId &&
-                (it.state != AssignmentState.ENDED || on(AssignmentDefect.REJECTS_AFTER_ENDED))
+                (it.state == AssignmentState.ACTIVE ||
+                    (it.state == AssignmentState.SCHEDULED && !on(AssignmentDefect.ALLOWS_EXISTING_SCHEDULED)) ||
+                    (it.state == AssignmentState.ENDED && on(AssignmentDefect.REJECTS_AFTER_ENDED)))
         }
         if (blocking && !on(AssignmentDefect.ALLOWS_EXISTING)) throw rejectedByRule("ASSIGNMENT_ALREADY_EXISTS")
     }

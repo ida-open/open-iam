@@ -105,8 +105,7 @@ object AccessOfferContract {
             shared("OFR-SC-01") { it.proposesPending() },
             shared("OFR-SC-02") { it.appliesOrRejects() },
             shared("OFR-SC-03") { it.needsASecondPerson() }.partial(
-                "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)) und ohne OWN_ADVANTAGE_REJECTED; Lesart: " +
-                    "REJECT durch den Vorschlagenden ist zulässig",
+                "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)) und ohne OWN_ADVANTAGE_REJECTED",
             ),
             shared("OFR-SC-04") { it.needsThePermission() },
             shared("OFR-SC-05") { it.keepsTheStates() }.partial(CODE_NOT_LISTED),

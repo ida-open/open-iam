@@ -142,8 +142,8 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
     }
 
     /**
-     * SPEC-308 Nr. 3 a) und b), SPEC-314 Nr. 3: `APPROVE` verlangt eine zweite Person und die Identität. Lesart:
-     * `REJECT` verlangt die zweite Person nicht (Nr. 3 nennt die Vier-Augen-Regel bei `APPROVE`).
+     * SPEC-308 Nr. 3 a) und b), SPEC-314 Nr. 3: `APPROVE` verlangt eine zweite Person und die Identität. `REJECT`
+     * verlangt die zweite Person nicht (SPEC-308 Nr. 2 Tabelle).
      */
     fun needsASecondPerson() {
         val created = pending("n-1")
@@ -250,7 +250,10 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         }
     }
 
-    /** SPEC-308 Nr. 2 a): je Rolle bzw. Angebot höchstens ein Vorschlag `PENDING`. */
+    /**
+     * SPEC-308 Nr. 2 a): je Rolle bzw. Angebot höchstens ein Vorschlag `PENDING`; ein zurückgenommener, abgelehnter
+     * oder angewendeter sperrt nicht.
+     */
     fun allowsOnePendingChange() {
         val first = ops.seed("first")
         val second = ops.seed("second")
@@ -269,6 +272,14 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         ops.withdraw(proposing(), change.changeId, change.version, cmd())
         val again = ops.update(proposing(), first.id, "first-e", first.version, cmd())
         again.expect("UPDATE nach der Rücknahme", CatalogChangeState.PENDING)
+        val rejected = ops.decide(approving(), other.changeId, ApprovalDecision.REJECT, other.version, cmd())
+        rejected.expect("REJECT", CatalogChangeState.REJECTED)
+        val afterReject = ops.update(proposing(), second.id, "second-c", second.version, cmd())
+        afterReject.expect("UPDATE nach REJECT", CatalogChangeState.PENDING)
+        ops.decide(approving(), afterReject.changeId, ApprovalDecision.APPROVE, afterReject.version, cmd())
+        val current = ops.get(reading(), second.id)
+        val afterApply = ops.update(proposing(), second.id, "second-d", current.version, cmd())
+        afterApply.expect("UPDATE nach APPROVE", CatalogChangeState.PENDING)
     }
 
     /** SPEC-308 Nr. 3: Berechtigung, Existenz, Version, dann Zustand und Vier-Augen-Regel. */
@@ -331,6 +342,11 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         }
         val independent = ops.create(cast.sameAsProposer.context(ops.proposePermission), "n-3", "dup")
         oracle(independent.changeId != first.changeId) { "dieselbe commandId eines anderen Principals ist unabhängig" }
+        val other = cast.sameAsProposer.context(ops.proposePermission)
+        val withdrawn = ops.withdraw(other, independent.changeId, independent.version, "dup")
+        oracle(withdrawn.changeId == independent.changeId) {
+            "dieselbe commandId einer anderen Operation ist unabhängig"
+        }
         for (bad in listOf("", "a b", "x".repeat(129))) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "commandId der Länge ${bad.length}") {
                 ops.create(proposing(), "n-4", bad)

@@ -1,4 +1,4 @@
-# Slice slice-178: Szenarien der Use-Case-Ports von Zugriff, Governance und Provisionierung
+# Slice slice-178: Szenarien der Use-Case-Ports von Zugriff und Rollen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -47,19 +47,18 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die dreizehn Use-Case-Ports von `open-iam-api` aus `slice-143` führen Contract-Szenarien in
+**Ziel:** Vier der dreizehn Use-Case-Ports von `open-iam-api` aus `slice-143` führen Contract-Szenarien in
 `open-iam-testing`, die gegen ein vertragskonformes Testdouble laufen und unter eingespielter Verletzung rot werden:
-`RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort`, `AccessGrantPort`, `AccessRequestPort`, `SodExceptionPort`,
-`RecertificationPort`, `DeputyPort`, `AccessReportPort`, `ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`
-und `TargetMappingPort`.
+`RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`. Die übrigen neun tragen `slice-194`
+(`AccessRequestPort`, `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort`) und `slice-195`
+(`ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort`).
 
 `SPEC-299` Nr. 2 b) verlangt die Szenarien je Driving Port. `slice-143` baut allein Signaturen und Typen und nennt die
 Fälle „benannt statt gebaut“ unter der Kennung `PORT-CT`, die keine Spezifikation führt; `slice-152` trägt `TGT-CT`,
 `REF-CT`, `SRC-CT` und `ISO-08`, `ISO-09` der Driving Adapter von IAM, nicht diese Ports; `slice-148` legt das Modul an
-und liefert keinen Fall. Der Slice trägt die Szenarien von vier dieser dreizehn Ports (Zugriff und Rollen); die
-Governance-Ports trägt
-`slice-194`, die Ports von Provisionierung und Bestandsaufnahme `slice-195`. Er leitet sie aus Wirkung und
-Fehlern des jeweiligen Abschnitts ab, nach dem Muster von `slice-162` (Fixture-Kennung `<KÜRZEL>-SC-nn`, `portId` je
+und liefert keinen Fall. Der Slice trägt die Szenarien der vier Ports von Zugriff und Rollen. Er leitet sie aus
+Wirkung und Fehlern des jeweiligen Abschnitts ab, nach dem Muster von `slice-162` (Fixture-Kennung `<KÜRZEL>-SC-nn`,
+`portId` je
 Port, Katalog der Verletzungen je Zusage); Kennungen und Formen, die die Spezifikation nicht festlegt, wählt der Plan
 nicht, er nennt sie als Lücke an den Architect.
 
@@ -87,26 +86,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zugriff und Rollen: je Port von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`
+- [x] Zugriff und Rollen: je Port von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`
       ein Satz Szenarien mit Fixture-Kennung und `portId` (Tabelle in §3), grün gegen ein vertragskonformes Testdouble
       und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es und die Szenarien färbt, die dieselbe
       Zusage oder denselben Aufbau prüfen, Katalog in `AccessCatalog`); was ein Szenario nicht prüft, steht als
       Teil-Vermerk im Bericht.
-- [ ] Governance (`AccessRequestPort`, `RecertificationPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`) und
-      Provisionierung und Bestandsaufnahme (`ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`,
-      `TargetMappingPort`): in diesem Slice nicht gebaut; Träger und Trigger stehen in §3 unter „Benannt statt
-      gebaut“.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- Nicht Gegenstand dieses Slice, deshalb ohne Kästchen: Governance (`AccessRequestPort`, `RecertificationPort`,
+  `DeputyPort`, `SodExceptionPort`, `AccessReportPort`) liegt bei `slice-194`, Provisionierung und Bestandsaufnahme
+  (`ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort`) bei `slice-195`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -132,13 +130,13 @@ Definition und die Besonderheit.
 |---|---|---|
 | `ROL-SC-01`, `OFR-SC-01` | Vorschlag `PENDING`, `CREATE` ohne lesbares Objekt, `UPDATE` und `DELETE` ohne Wirkung vor der Freigabe (`SPEC-308` Nr. 2, `SPEC-423` Nr. 2, Nr. 4) | — |
 | `ROL-SC-02`, `OFR-SC-02` | `APPROVE` wirkt je Art, `REJECT` wirkt nicht, `decidedBy` und `decidedAt`, `requestedBy` bleibt (`SPEC-308` Nr. 2, Nr. 5) | — |
-| `ROL-SC-03`, `OFR-SC-03` | zweite Person, Identität des Freigebenden, `REJECT` ohne Vier-Augen-Regel (`SPEC-308` Nr. 3 b), `SPEC-314` Nr. 3) | ohne Identität des Vorschlagenden, ohne eigene Rolle (`SPEC-308` Nr. 3 d)), ohne `OWN_ADVANTAGE_REJECTED`; Lesart: `REJECT` durch den Vorschlagenden ist zulässig |
+| `ROL-SC-03`, `OFR-SC-03` | zweite Person, Identität des Freigebenden, `REJECT` ohne Vier-Augen-Regel (`SPEC-308` Nr. 3 b), `SPEC-314` Nr. 3) | ohne Identität des Vorschlagenden, ohne eigene Rolle (`SPEC-308` Nr. 3 d)), ohne `OWN_ADVANTAGE_REJECTED` |
 | `ROL-SC-04`, `OFR-SC-04` | Berechtigung je Operation vor der Aussage über Existenz (`SPEC-314` Nr. 2, `SPEC-126`) | — |
 | `ROL-SC-05`, `OFR-SC-05` | Zustände, Rücknahme allein durch den Vorschlagenden (`SPEC-308` Nr. 2) | Code der Abweisung |
-| `ROL-SC-06`, `OFR-SC-06` | höchstens ein offener Vorschlag je Objekt, je neues Objekt einer (`SPEC-308` Nr. 2 a)) | Code der Abweisung |
+| `ROL-SC-06`, `OFR-SC-06` | höchstens ein offener Vorschlag je Objekt, je neues Objekt einer; ein zurückgenommener, abgelehnter oder angewendeter sperrt nicht (`SPEC-308` Nr. 2 a)) | Code der Abweisung |
 | `ROL-SC-07`, `OFR-SC-07` | Reihenfolge Berechtigung, Existenz, Version, Zustand, Vier-Augen-Regel (`SPEC-308` Nr. 3) | Code von `propose` und `withdraw` bei falscher Version |
 | `ROL-SC-08`, `OFR-SC-08` | `list` aufsteigend, seitenweise, Mandant (`SPEC-314` Nr. 8 e), `SPEC-300` Nr. 6) | — |
-| `ROL-SC-09`, `OFR-SC-09` | `commandId`: Form, Wiederholung, anderer Inhalt, je Principal (`SPEC-443` Nr. 1 bis 4) | — |
+| `ROL-SC-09`, `OFR-SC-09` | `commandId`: Form, Wiederholung, anderer Inhalt, Geltung je Principal und je Operation (`SPEC-443` Nr. 1 bis 4) | — |
 | `ROL-SC-10` | Definition einer Rolle, Voreinstellungen (`SPEC-308` Nr. 1) | Erweiterungen `x_`, Code der Abweisung |
 | `ROL-SC-11` | `owners` nennt eine dritte Person, zum Vorschlag und zur Freigabe (`SPEC-308` Nr. 1 b), Nr. 3 c)) | Code der Abweisung |
 | `ROL-SC-12` | `change` liefert den Vorschlag in `PENDING`, `APPLIED`, `REJECTED` und `WITHDRAWN` (`SPEC-314` Nr. 8) | — |
@@ -149,13 +147,13 @@ Definition und die Besonderheit.
 | `ASG-SC-03` | `revoke` beendet genau diese Zuweisung mit `REVOKED` (`SPEC-309` Nr. 5) | — |
 | `ASG-SC-04` | Berechtigung je Operation (`SPEC-314` Nr. 2) | — |
 | `ASG-SC-05` | `revoke`: Version, unbekannte und fremde Zuweisung (`SPEC-309` Nr. 5) | Code der Abweisung |
-| `ASG-SC-06` | `commandId`: Wiederholung und anderer Inhalt (`SPEC-443` Nr. 2 bis 4) | Form der `commandId` |
+| `ASG-SC-06` | `commandId`: Wiederholung, anderer Inhalt, Geltung je Principal und je Operation (`SPEC-443` Nr. 2 bis 4) | Form der `commandId` |
 | `ASG-SC-07` | `assignments` aufsteigend, seitenweise, je Identität und Mandant (`SPEC-314` Nr. 8 e)) | beendete Zuweisungen |
 | `GRT-SC-01` | `revoke` beendet genau diesen Zugriff mit `REVOKED`, `SCHEDULED` wie `ACTIVE` (`SPEC-424` Nr. 4 a)) | Prüfung auf eigene Vorteile, Audit, Beziehung |
 | `GRT-SC-02` | ohne nicht beendeten Datensatz keine Wirkung (`SPEC-424` Nr. 4 a)) | Code der Abweisung |
 | `GRT-SC-03` | ohne `relation.delete` `ACCESS_DENIED` (`SPEC-424` Nr. 4 a), `SPEC-314` Nr. 2) | Bindung an Quellobjekt, Art und Ziel |
 | `GRT-SC-04` | Berechtigung vor Version, falsche Version ohne Wirkung (`SPEC-126`) | Code der Abweisung |
-| `GRT-SC-05` | `commandId`: Wiederholung und anderer Inhalt (`SPEC-443` Nr. 2 bis 4) | Form der `commandId` |
+| `GRT-SC-05` | `commandId`: Wiederholung, anderer Inhalt, Geltung je Principal und je Operation (`SPEC-443` Nr. 2 bis 4) | Form der `commandId` |
 
 **Kopplungen im Katalog** (`AccessCatalog`): Eine Verletzung färbt mehr als ihr Szenario, wo andere Szenarien die
 Wirkung zum Aufbau brauchen: `REVOKE_KEEPS_STATE` (fünf Szenarien von `role-assignment` und drei von `access-grant`,
@@ -187,6 +185,11 @@ entfernt: rot sind `REVOKE_ALL_OF_ROLE` und `LIST_ALL_IDENTITIES`. Vor der Probe
 Verletzung `SAME_PERSON_MAY_APPROVE` schaltete auch den Vergleich des Principals ab; seitdem vergleicht sie allein den
 Principal.
 
+**Mutationsprobe der Nachträge** (Wegwerf-Kopie): Ohne den Aufruf einer anderen Operation mit derselben `commandId` in
+`ROL-SC-09` bleibt `COMMAND_SHARED_BETWEEN_OPERATIONS` ungefärbt, ohne die vorgemerkte Zuweisung in `ASG-SC-02` bleibt
+`ALLOWS_EXISTING_SCHEDULED` ungefärbt, ohne den Entscheid nach `REJECT` in `ROL-SC-06` bleibt
+`PENDING_STAYS_AFTER_REJECT` ungefärbt; der Katalog-Test wird je rot.
+
 **Benannt statt gebaut** (Träger: Punkt 2 `slice-194`, Punkt 3 `slice-195`, beide in `open/`; Trigger: die Closure
 dieses Slice):
 
@@ -196,7 +199,8 @@ dieses Slice):
 - Liefer-Punkt 3: `ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` (`SPEC-363`,
   `SPEC-364`, `SPEC-366`, `SPEC-408`, `SPEC-483`, `SPEC-452`). Grund wie Punkt 2; `TargetMapping` nach `SPEC-452` läuft
   erst mit `wave-005-iam`, nicht davor (§1).
-- In Punkt 1: die eigene Rolle des Freigebenden (`SPEC-308` Nr. 3 d)), Selbstbenennung und Vorteil (Nr. 3 e)),
+- In Punkt 1 (Träger `slice-197`, Trigger: Start von `slice-197`): die eigene Rolle des Freigebenden (`SPEC-308` Nr. 3
+d)), Selbstbenennung und Vorteil (Nr. 3 e)),
   Mehrnutzer-
   und Service-Account-Rechte (Nr. 3 f), `SPEC-309` Nr. 8), `ROLE_IN_USE` (Nr. 4), Ruheeintrag, Neuberechnungsauftrag,
   Audit und Ereignisse (Nr. 5, `SPEC-314` Nr. 4, 5), der Weg über Objekt- und Relationsports (Nr. 6), `AssignmentGate`,
@@ -227,8 +231,8 @@ Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die s
 4. Wert von `baseVersion` bei `UPDATE` und `DELETE` (`SPEC-308` Nr. 2); die Szenarien prüfen allein, dass es bei
    `CREATE`
    fehlt und sonst steht.
-5. Lesart: `REJECT` durch den Vorschlagenden ist zulässig (`SPEC-308` Nr. 3 nennt die Vier-Augen-Regel allein bei
-   `APPROVE`); `ROL-SC-03` und `OFR-SC-03` halten sie fest.
+5. Geklärt, keine Lücke: `REJECT` durch den Vorschlagenden ist zulässig (`SPEC-308` Nr. 2 Tabelle: `REJECT` verlangt
+   `role.change.approve`, die Vier-Augen-Regel gilt bei `APPROVE`); `ROL-SC-03` und `OFR-SC-03` halten es fest.
 6. Berechtigung von `RoleCatalogPort.change` (`SPEC-314` Nr. 2 nennt keine); `ROL-SC-12` ruft mit allen drei.
 7. Beginn und Schritt von `version` einer Zuweisung und eines Zugriffs (`SPEC-309` Nr. 1, `SPEC-424` Nr. 1); die
    Szenarien prüfen allein, dass der Entzug sie erhöht.
@@ -243,12 +247,11 @@ Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die s
     Identität mit gegebener Berechtigung.
 12. `proposed` bei `DELETE` und `roleId` bei `CREATE` (`SPEC-314` Nr. 8): ob ein Wert, der nicht stehen soll, abgewiesen
     wird; die Szenarien geben ihn nie an.
-13. Ordnung der Kennungen in Listen: `SPEC-314` Nr. 8 e) ordnet „aufsteigend nach der Kennung“, `SPEC-441` Nr. 4 e)
-    als vorzeichenlose Folge der 16 Bytes. Lesart der Szenarien: die vorzeichenlose Folge (`UNSIGNED_ID_ORDER`); die
-    Doubles vergeben Kennungen mit und ohne höchstes Bit.
+13. Geklärt, keine Lücke: Die Ordnung der Kennungen in Listen legt `SPEC-441` Nr. 4 e) fest (vorzeichenlose Folge der 16
+    Bytes), `SPEC-314` Nr. 8 e) verweist darauf; die Szenarien lesen sie dort (`UNSIGNED_ID_ORDER`).
 14. `UPDATE` mit abweichender `relationTypeId` (`SPEC-423` Nr. 1 b)): Lesart `OFR-SC-10`: Abweisung statt Ignorieren.
-15. `assignments` einer Identität des Mandanten A im Mandanten B (`SPEC-300` Nr. 6): `ASG-SC-07` liest die Abweisung,
-    `list` von Rolle und Angebot eine leere Seite; die Spezifikation legt beides nicht fest.
+15. `assignments` einer unbekannten Identität im eigenen Mandanten (`SPEC-314` Nr. 8 e)): Abweisung oder leere Seite;
+    `ASG-SC-07` liest die Abweisung. Die Identität eines anderen Mandanten folgt `SPEC-300` Nr. 6 (wie nicht vorhanden).
 
 **Hinweis zum Träger:**
 `docs/plan/planning/open/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md`
@@ -288,12 +291,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Grenze von drei Liefer-Punkten, weil dreizehn Ports zusammenkommen — **Ausgang:** bei
-  Closure.
-- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
-  Closure (benannte Spec-Lücke statt Szenario).
+- Der Slice wächst an der Grenze von drei Liefer-Punkten, weil dreizehn Ports zusammenkommen — **Ausgang:**
+  eingetreten; der Slice trägt vier Ports, die übrigen neun liegen bei `slice-194` und `slice-195`.
+- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:**
+  eingetreten; die Lücken stehen in §3 als Fragen 1 bis 15, kein Szenario setzt sie als Wahrheit.
 - Szenarien zu einer Operation, die eine Umsetzung braucht (`TargetMapping` nach `SPEC-452`), laufen erst mit ihr —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen; Träger: `slice-195`; Trigger: Start von `slice-195`.
+- Die Architect-Fragen aus §3 (Form der Mittel des Aufrufers, Codes bei `withdraw` und `propose`, `baseVersion`,
+  Berechtigung von `change`, `version` bei Zuweisung und Zugriff, `origin.causes`, `assignments` und beendete
+  Zuweisungen, Reihenfolge der Prüfungen, UPDATE mit abweichender `relationTypeId`, unbekannte Identität im eigenen
+  Mandanten) — **Ausgang:** weiter offen; Träger: `slice-197` (Lücken der Rollen-, Zuweisungs-, Angebots- und
+  Grant-Ports, Architect-Entscheid, danach Fälle); Trigger: Start von `slice-197`.
+- Die Teile von Punkt 1, die Fixture-Zustand oder Fehlercodes brauchen, die `ErrorCode` nicht führt (`ROLE_IN_USE`,
+  Selbstbenennung und Vorteil, Mehrnutzerrechte, Ruheeintrag, Audit, Ereignisse, `AssignmentGate`, Funktionstrennung
+  der Zuweisung, Zeitsteuerung, `ACCESS_OFFER_IN_USE`, Schranke von `SPEC-424`, Mandanten-Szenario) — **Ausgang:**
+  weiter offen; Träger: `slice-197`; Trigger: Start von `slice-197`.
+- Die Doubles tragen für Codes, die `ErrorCode` nicht führt, `SCHEMA_VALIDATION_FAILED` mit dem Code der Spezifikation
+  in der Meldung; die Szenarien prüfen die Abweisung ohne Zustandsänderung, keinen Code — **Ausgang:** weiter offen;
+  Träger: Architect-Frage, Träger offen; Trigger: seine Antwort (Einträge in `ErrorCode`).
 
 ## 7. Closure-Notiz
 
@@ -309,12 +324,32 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Szenarien von Governance sowie Provisionierung und Bestandsaufnahme gehen an `slice-194` und
+`slice-195`, die Lücken von Rollen, Zuweisung, Angebot und Grant an `slice-197`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS (`blf-testing` 330,
+  `open-iam-testing` 54); `ViolationTests` prüft je Verletzung die Menge der roten Szenarien als Gleichheit und jedes
+  Szenario ist durch mindestens eine Verletzung gedeckt. Die Verifikation fuhr vier Mutationen, die alle überlebten;
+  sie haben jetzt Fälle und Verletzungen und sind rot gesehen. Beleg: Die drei Durchstich-Targets enden auf `main`
+  (627a663f, Vorfahre des Closure-Stands; seither änderten sich allein Testkits, Doku und Stempel) mit Exit 0;
+  `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Der Plan nannte dreizehn Ports; gebaut sind vier, der Lauf war mit ihnen
+  ausgelastet, die übrigen neun liegen bei `slice-194` und `slice-195`. Der Review fand eine Ordnung der Orakel mit
+  Vorzeichen statt der vorzeichenlosen Bytefolge der Spezifikation, `change` nur in zwei von vier Zuständen geprüft und
+  die Reihenfolge „Berechtigung vor Existenz“ nur für vier Operationen gehalten; die Verifikation fand die Geltung der
+  `commandId` je Principal und je Operation, `SCHEDULED` und den abgelehnten Vorschlag ohne Fall. Alles Code-Mögliche
+  ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-178-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-178-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Orakel, das
+  Kennungen ordnet, ordnet nach der Regel der Spezifikation (vorzeichenlose Bytefolge) und die Doubles vergeben
+  Kennungen, an denen sich die Ordnungen unterscheiden; und eine Zusage „gilt je Principal und je Operation“ hat je
+  Achse einen Fall, der nur diese Achse ändert. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-2, F-3, F-4,
+  Verifikation V-1 bis V-3) trat wieder auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-194`, `slice-195`, `slice-197`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
