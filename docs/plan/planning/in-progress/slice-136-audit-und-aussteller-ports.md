@@ -199,7 +199,24 @@ mehreren Ketten; `FLC-SC-12` zwei Ketten ohne Schlüsselbestand neben einer gela
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
-**Belege des Laufs:** folgen nach dem Lauf.
+**Belege des Laufs** (Stand `ec24726d` auf Zweig `slice-136` mit `origin/main` bis `slice-148`; der Zweig wird nicht neu
+aufgesetzt, der Commit löst als Vorgänger des Merge-Commits auf dem Hauptzweig auf; Maschine open-iam-w2):
+
+- `make gates` Exit 0 auf diesem Stand (`contract-test` PASS ohne FAIL, `solid-check` und `docs-check` ohne Befund);
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0, nacheinander.
+- Jede Verletzung aus `AuditDefect` färbt in `AuditViolationTest` genau die Fälle rot, die die Liste dort nennt, und
+  jeder Fall von `audit-key` ist durch mindestens eine gedeckt; die Verletzungen `LIFE_VERIFICATION_*`,
+  `LIFE_FINDING_*`, `LIFE_NOT_EXECUTED_*` und `LIFE_RESTORE_GAP_AS_MANIPULATION` aus `EntryDefect` tun es in
+  `EntryViolationTest` für `FLC-SC-02` und `-08` bis `-12`.
+- Mutationen am geprüften Code, je in einer Wegwerfkopie (eigener Arbeitsbaum, danach entfernt) rot gesehen:
+  ohne die Prüfung von `ChainVerification` bei `NOT_EXECUTED` und mit `HASH_MISMATCH` als `NOTICE` fallen zwei Tests
+  von `AuditVerificationTest` (beide JDKs), `ContractGateTest` und `EntryViolationTest`; mit einer Prüfung der
+  Signatur auf „nicht leer“ fallen `AuditViolationTest` und `ContractGateTest`; ohne die Zeile mit leeren Daten in
+  `AKP-CT-01` fällt allein `SIGN_EMPTY_DATA`; ohne den Zweig `r‖s` in `verifies` fällt `ContractGateTest` (das Double
+  signiert `ECDSA_P256` der Installation in dieser Form); ohne das Orakel „Kette nicht mehrfach“ in `verificationsOf`
+  fällt `LIFE_VERIFICATION_DUPLICATES_CHAIN`; mit einem `expectIntact`, das `MANIPULATION` zulässt, fallen
+  `LIFE_RESTORE_GAP_AS_MANIPULATION` und `LIFE_FINDING_MIXES_TENANTS`; ohne die Prüfung der leeren Liste in
+  `AKP-CT-04` fällt `KEYS_THROW_WITHOUT_KEYS`.
 
 ## 4. Trigger
 
