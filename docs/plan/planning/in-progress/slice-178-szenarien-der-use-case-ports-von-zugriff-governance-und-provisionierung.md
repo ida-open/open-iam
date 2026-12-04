@@ -112,15 +112,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/testing/open-iam-testing/src/main` | neu | Szenarien und je eine Fixture-Schnittstelle der dreizehn Ports |
-| `iam/testing/open-iam-testing/src/test` | neu | Testdoubles, Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
+| `iam/testing/open-iam-testing/src/main` | neu | Szenarien und die Fixture-Schnittstelle `AccessFixture` der vier Ports von Liefer-Punkt 1 |
+| `iam/testing/open-iam-testing/src/test` | neu | Testdoubles im Speicher, Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Szenario-Tabelle (Kennung, `portId`, Quelle, Wächter) nach seiner Lesung der Abschnitte
-`SPEC-308` bis `SPEC-314`, `SPEC-341`, `SPEC-363`, `SPEC-364`, `SPEC-366`, `SPEC-408`, `SPEC-412`, `SPEC-423`,
-`SPEC-424`, `SPEC-436` und `SPEC-483`; er schneidet die drei Liefer-Punkte der DoD entlang der Ports und legt je Punkt
-eine Fixture-Familie an.
+**Szenarien von Liefer-Punkt 1 (Plan vor Code).** `portId` und Kürzel je Port: `role-catalog` (`ROL-SC`),
+`role-assignment` (`ASG-SC`), `access-offer` (`OFR-SC`), `access-grant` (`GRT-SC`). Die Szenarien von
+`RoleCatalogPort` und `AccessOfferPort` teilen den Ablauf des Änderungsvorschlags und tragen je Port die Fälle der
+Definition und der Besonderheit (Rolle: dritte Person unter `owners`; Angebot: eigener Zugriff des Freigebenden).
+Die Orakel sprechen allein Codes aus, die `ErrorCode` führt; wo die Spezifikation einen anderen Code nennt, prüft der
+Fall die Abweisung ohne Zustandsänderung und trägt den Teil-Vermerk (§1, `wave-005-iam`).
+
+**Gelesen wurden:** `SPEC-308`, `SPEC-309`, `SPEC-423`, `SPEC-424` (Nr. 1 bis 4), `SPEC-314` (Nr. 2, 3, 8),
+`SPEC-315` (Nr. 1 bis 3), `SPEC-443` (Nr. 1 bis 4), `SPEC-300` Nr. 6, `SPEC-126` (Existenzaussagen), `SPEC-299`.
 
 ## 4. Trigger
 
