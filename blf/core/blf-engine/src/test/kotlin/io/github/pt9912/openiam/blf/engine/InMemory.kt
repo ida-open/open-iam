@@ -313,7 +313,7 @@ class InMemoryTenants(
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), locks[tenantId].orEmpty()) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), Instant.EPOCH, locks[tenantId].orEmpty()) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
@@ -334,7 +334,7 @@ class InMemoryTenants(
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
-            .map { Tenant(it.key, it.value, versionOf(it.key), locks[it.key].orEmpty()) }
+            .map { Tenant(it.key, it.value, versionOf(it.key), Instant.EPOCH, locks[it.key].orEmpty()) }
     }
 }
 

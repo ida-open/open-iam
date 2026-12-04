@@ -107,7 +107,7 @@ object Steuerung {
             persistence = PersistenceSettings(connections = LADE_FAEDEN),
         ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-                app.tenants.insert(tx, Tenant(TenantId(mandant), TenantState.ACTIVE, 1))
+                app.tenants.insert(tx, Tenant(TenantId(mandant), TenantState.ACTIVE, 1, Instant.EPOCH))
             }
             val paket = Basiskomposition.anzeigename()
             val stand = app.rules.submit(kontext(mandant), paket, freigabe.nachweis(TenantId(mandant), paket)).stand

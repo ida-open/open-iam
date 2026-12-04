@@ -322,6 +322,11 @@ ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS drift text;
 ALTER TABLE iam_target_pair ADD COLUMN IF NOT EXISTS stable_id text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS locks text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS since text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS deletion_due_at text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS erasure_started_at text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS key_destruction_pending boolean;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS recorded_destroyed_keys text[];
 
 CREATE TABLE IF NOT EXISTS iam_role_assignment (
     tenant_id                   text   NOT NULL,

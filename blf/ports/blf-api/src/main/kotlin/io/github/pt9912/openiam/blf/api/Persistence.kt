@@ -33,14 +33,22 @@ enum class TenantState { ACTIVE, SUSPENDED, DELETION_PENDING, DELETED }
 data class TenantLock(val from: Instant, val until: Instant? = null)
 
 /**
- * Mandantensatz, soweit der Weg ihn liest (SPEC-301 Nr. 1): ohne `since`, `deletionDueAt`, `erasureStartedAt`,
- * `keyDestructionPending` und `recordedDestroyedKeys`. [locks] führt jeden Zeitraum der Sperre, Einträge entfallen nie.
+ * Mandantensatz nach SPEC-301 Nr. 1: [since] ist der Zeitpunkt des letzten Übergangs; [deletionDueAt],
+ * [erasureStartedAt], [keyDestructionPending] und [recordedDestroyedKeys] fehlen (`null`), solange sie nicht gesetzt
+ * sind. [recordedDestroyedKeys] führt die `keyId` der Schlüssel, für die der Stand `destroyedAt` trägt. [locks] führt
+ * jeden Zeitraum der Sperre, Einträge entfallen nie. `insert` und `update` speichern jedes Feld unverändert
+ * (SPEC-441 Nr. 3 d)).
  */
 data class Tenant(
     val tenantId: TenantId,
     val state: TenantState,
     val version: Long,
+    val since: Instant,
     val locks: List<TenantLock> = emptyList(),
+    val deletionDueAt: Instant? = null,
+    val erasureStartedAt: Instant? = null,
+    val keyDestructionPending: Boolean? = null,
+    val recordedDestroyedKeys: List<String>? = null,
 )
 
 /**
@@ -282,14 +290,26 @@ interface OutboxStore {
 data class Record(val fields: Map<String, TypedValue?>)
 
 /**
+ * Verletzung der Datenhaltung durch ein Schreiben in den `RecordStore` (SPEC-446 Nr. 3 g)): [constraint] ist der Name
+ * des Index bzw. des Constraints, `primary_key` für den Primärschlüssel und der Spaltenname für `required`. Die
+ * Ausnahme trägt allein Tabelle und Constraint.
+ */
+class RecordViolation(val table: String, val constraint: String) : RuntimeException("$table: $constraint")
+
+/**
  * Datensätze der Module (SPEC-446 Nr. 3). `key` sind die Werte des Primärschlüssels ohne `tenant_id` in dessen
- * Reihenfolge; `Record` führt `tenant_id` nicht.
+ * Reihenfolge; `Record` führt `tenant_id` nicht. Ein Schreiben, das Primärschlüssel, einen eindeutigen Index,
+ * Fremdschlüssel oder `required` verletzt, wirft [RecordViolation]; `insertIfAbsent` liefert bei belegtem
+ * Primärschlüssel `false`.
  */
 interface RecordStore {
-    /** Mit `lock` ungleich `NONE` sperrt `get` den Datensatz bis zum Ende der Transaktion. */
+    /** Mit `lock` ungleich `NONE` sperrt `get` den Schlüssel bis zum Ende der Transaktion, auch ohne Datensatz. */
     fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record?
 
     fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record)
+
+    /** Legt den Datensatz an und liefert `true`; ist der Primärschlüssel belegt, `false` ohne Wirkung. */
+    fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean
 
     /**
      * Compare-and-Set (SPEC-446 Nr. 3 e)): ändert allein die Spalten in `changes`, wenn der Datensatz besteht und jede
@@ -304,27 +324,56 @@ interface RecordStore {
         changes: Record,
     ): Boolean
 
+    /** Entfernt den Datensatz unter denselben Bedingungen wie [update]; sonst `false` ohne Wirkung. */
+    fun delete(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record): Boolean
+
     /**
      * Abfrage über den Index der Abfrage, ohne Angabe über den Primärschlüssel (SPEC-446 Nr. 3 f)): `equals` für die
-     * ersten Spalten des Index, `to` für die nächste, geordnet nach den übrigen Spalten des Index und des
-     * Primärschlüssels, höchstens `limit`.
+     * ersten Spalten des Index, `from` und `to` für die nächste, geordnet nach den übrigen Spalten des Index und des
+     * Primärschlüssels, aufsteigend und mit fehlenden Werten zuletzt, höchstens `limit`. [RecordPage.next] steht genau
+     * dann, wenn weitere Datensätze folgen.
      */
     fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
+
+    /** Die Zahl der Datensätze, die `find` ohne `after`, `limit`, `descending` und `lock` lieferte. */
+    fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long
+
+    /**
+     * Entfernt höchstens [limit] Datensätze des Mandanten aus allen deklarierten Tabellen, verweisende vor den
+     * Datensätzen, auf die sie verweisen, und nennt ihre Zahl (SPEC-446 Nr. 3 i)).
+     */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 
-/** Grenze einer Abfrage für die Spalte nach den Werten aus `equals` (SPEC-446 Nr. 3 f)). */
+/**
+ * Grenze einer Abfrage für die Spalte nach den Werten aus `equals` (SPEC-446 Nr. 3 f)); `from` ist die untere, `to`
+ * die obere Grenze des Werts, ein Datensatz ohne Wert in der Spalte liegt außerhalb.
+ */
 data class Bound(val value: TypedValue, val inclusive: Boolean)
 
-/** Abfrage in der Teilmenge des Wegs: ohne `from`, `after` und `descending`; ohne [index] gilt der Primärschlüssel. */
+/**
+ * Stelle, hinter der die nächste Seite einer Abfrage beginnt: die Werte der Ordnungsspalten des letzten gelieferten
+ * Datensatzes in der Reihenfolge der Ordnung, ein fehlender Wert als `null`. Sie gilt für die Abfrage, die sie
+ * lieferte.
+ */
+data class RecordCursor(val position: List<TypedValue?>)
+
+/**
+ * Abfrage (SPEC-446 Nr. 3 f)): ohne [index] gilt der Primärschlüssel; [descending] kehrt die Ordnung um, [after] ist
+ * das [RecordPage.next] derselben Abfrage.
+ */
 data class RecordQuery(
     val index: String? = null,
     val equals: List<TypedValue?> = emptyList(),
+    val from: Bound? = null,
     val to: Bound? = null,
+    val descending: Boolean = false,
+    val after: RecordCursor? = null,
     val limit: Int,
     val lock: LockMode = LockMode.NONE,
 )
 
-data class RecordPage(val records: List<Record>)
+data class RecordPage(val records: List<Record>, val next: RecordCursor? = null)
 
 /** Instanz einer Relation (SPEC-253 Nr. 2, SPEC-256 Nr. 3). */
 data class RelationInstance(

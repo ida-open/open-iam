@@ -1,0 +1,372 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Bound
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordViolation
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+
+/**
+ * Operationen von `RecordStore` und Felder von `Tenant`, die der Adapter auf dem Schema des Durchstichs umsetzt, gegen
+ * PostgreSQL (LH-FA-02, LH-FA-36, SPEC-446 Nr. 3 und SPEC-441 Nr. 3): `insertIfAbsent`, `delete`, `count`, `find` mit
+ * `from`, `descending`, `after` und `next`, `RecordViolation` für Primärschlüssel, eindeutigen Index, Fremdschlüssel
+ * und `required`, die Prüfung des Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen
+ * `durchstich_record_parent` und `durchstich_record_child` legt der Test selbst an; beide Mandanten führen dieselben
+ * Kennungen, sodass allein `tenant_id` sie trennt.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class RecordstoreUndMandantensatzTest {
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val app = Basiskomposition(connections)
+    private val records = PostgresRecordStore()
+    private val parent = "durchstich_record_parent"
+    private val child = "durchstich_record_child"
+
+    @AfterAll
+    fun closeApp() {
+        app.close()
+    }
+
+    @BeforeAll
+    fun schema() {
+        connections().use {
+            it.createStatement().use { statement ->
+                statement.execute(Basiskomposition.schema())
+                statement.execute(TABLES)
+            }
+        }
+    }
+
+    private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+
+    private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+    }
+
+    private fun text(value: String) = TypedValue.Text(value)
+
+    private fun row(id: String, grp: String? = null, rank: Long? = null, note: String? = null, code: String? = null) =
+        Record(
+            mapOf(
+                "id" to text(id), "grp" to grp?.let(::text), "rank" to rank?.let { TypedValue.Integer(it) },
+                "note" to note?.let(::text), "code" to code?.let(::text),
+            ),
+        )
+
+    private fun key(id: String) = listOf<TypedValue>(text(id))
+
+    private fun get(tenant: TenantId, id: String, table: String = parent) =
+        tx(tenant) { records.get(it, tenant, table, key(id), LockMode.NONE) }?.fields?.filterValues { it != null }
+
+    private fun insert(tenant: TenantId, vararg rows: Record) =
+        tx(tenant) { tx -> rows.forEach { records.insert(tx, tenant, parent, it) } }
+
+    private fun query(
+        vararg equals: String?,
+        from: Bound? = null,
+        to: Bound? = null,
+        descending: Boolean = false,
+        after: io.github.pt9912.openiam.blf.api.RecordCursor? = null,
+        limit: Int = 100,
+        index: String? = "durchstich_record_parent_grp_rank",
+    ) = RecordQuery(index, equals.map { it?.let(::text) }, from, to, descending, after, limit)
+
+    private fun ids(tenant: TenantId, query: RecordQuery) =
+        tx(tenant) { records.find(it, tenant, parent, query) }.records.map { (it.fields["id"] as TypedValue.Text).value }
+
+    private fun at(value: Long, inclusive: Boolean) = Bound(TypedValue.Integer(value), inclusive)
+
+    private fun violation(tenant: TenantId, call: (Transaction) -> Unit): RecordViolation =
+        assertThrows(RecordViolation::class.java) { tx(tenant) { call(it) } }
+
+    @Test
+    fun `insertIfAbsent legt an, meldet false bei belegtem Schlüssel und lässt den Datensatz stehen`() {
+        val a = newTenant()
+        val b = newTenant()
+        insert(b, row("ia", "g", 1, "aus B"))
+        assertTrue(tx(a) { records.insertIfAbsent(it, a, parent, row("ia", "g", 1, "erste")) })
+        assertFalse(tx(a) { records.insertIfAbsent(it, a, parent, row("ia", "h", 2, "zweite")) })
+        assertEquals(row("ia", "g", 1, "erste").fields.filterValues { it != null }, get(a, "ia"))
+        assertEquals("aus B", (get(b, "ia")?.get("note") as TypedValue.Text).value)
+        assertTrue(tx(a) { records.insertIfAbsent(it, a, parent, row("IA", "g", 1, "andere Schreibweise")) })
+        tx(a) { records.insert(it, a, parent, row("code-1", code = "c1")) }
+        val unique = violation(a) { records.insertIfAbsent(it, a, parent, row("code-2", code = "c1")) }
+        assertEquals("durchstich_record_parent_code", unique.constraint)
+        assertNull(get(a, "code-2"))
+    }
+
+    @Test
+    fun `eine Verletzung nennt Tabelle und Constraint ohne Wert und ohne anderen Mandanten, ein belegter Schlüssel ist CONFLICT`() {
+        val a = newTenant()
+        val b = newTenant()
+        insert(b, row("dup", code = "cb"))
+        insert(a, row("dup", note = "aus A", code = "ca"))
+        val taken = assertThrows(TransactionFailed::class.java) {
+            tx(a) { records.insert(it, a, parent, row("dup", note = "zweite")) }
+        }
+        assertEquals(TransactionFailed.Kind.CONFLICT, taken.kind)
+        val unique = violation(a) { records.insert(it, a, parent, row("other", code = "ca")) }
+        assertEquals(parent to "durchstich_record_parent_code", unique.table to unique.constraint)
+        val change = violation(a) {
+            records.insert(it, a, parent, row("third", code = "x"))
+            records.update(
+                it, a, parent, key("third"), Record(mapOf("code" to text("x"))), Record(mapOf("code" to text("ca"))),
+            )
+        }
+        assertEquals("durchstich_record_parent_code", change.constraint)
+        for (failure in listOf(unique, change)) {
+            val hints = failure.message.orEmpty()
+            assertFalse(listOf(b.value, a.value, "aus A", "cb", "ca").any { it in hints }, hints)
+        }
+        assertNull(get(a, "other"))
+        assertEquals("aus A", (get(a, "dup")?.get("note") as TypedValue.Text).value)
+        insert(a, row("no-code-1"), row("no-code-2"))
+        assertNotNull(get(a, "no-code-2"))
+    }
+
+    @Test
+    fun `required und Fremdschlüssel sind RecordViolation mit Spalte oder Name des Constraints`() {
+        val a = newTenant()
+        val b = newTenant()
+        insert(a, row("p1"))
+        insert(b, row("p2"))
+        tx(a) { records.insert(it, a, child, Record(mapOf("id" to text("c1"), "parent" to text("p1")))) }
+        val required = violation(a) { records.insert(it, a, child, Record(mapOf("id" to text("c0")))) }
+        assertEquals(child to "parent", required.table to required.constraint)
+        val missing = violation(a) {
+            records.insert(it, a, child, Record(mapOf("id" to text("c0"), "parent" to text("missing"))))
+        }
+        assertEquals(child to "durchstich_record_child_parent", missing.table to missing.constraint)
+        val acrossTenants = violation(a) {
+            records.insert(it, a, child, Record(mapOf("id" to text("c0"), "parent" to text("p2"))))
+        }
+        assertEquals("durchstich_record_child_parent", acrossTenants.constraint)
+        val moved = violation(a) {
+            records.update(
+                it, a, child, key("c1"), Record(mapOf("parent" to text("p1"))),
+                Record(mapOf("parent" to text("missing"))),
+            )
+        }
+        assertEquals("durchstich_record_child_parent", moved.constraint)
+        val referenced = violation(a) { records.delete(it, a, parent, key("p1"), row("p1")) }
+        assertEquals("durchstich_record_child_parent", referenced.constraint)
+        assertNotNull(get(a, "p1"))
+        assertEquals(text("p1"), get(a, "c1", child)?.get("parent"))
+    }
+
+    @Test
+    fun `delete wirkt allein bei passendem expected, auch zweiter Spalte und fehlendem Wert, und nie über den Mandanten`() {
+        val a = newTenant()
+        val b = newTenant()
+        insert(a, row("d1", "g", 1, "x"), row("d2", "g", 2, "y"), row("shared", note = "A"))
+        insert(b, row("only-b", note = "nur B"), row("shared", note = "B"))
+        tx(a) { tx ->
+            assertFalse(records.delete(tx, a, parent, key("d1"), Record(mapOf("note" to text("anders")))))
+            val second = Record(linkedMapOf("note" to text("x"), "rank" to TypedValue.Integer(9)))
+            assertFalse(records.delete(tx, a, parent, key("d1"), second))
+            assertFalse(records.delete(tx, a, parent, key("d1"), Record(mapOf("code" to text("c")))))
+            assertFalse(records.delete(tx, a, parent, key("absent"), Record(emptyMap())))
+            assertFalse(records.delete(tx, a, parent, key("only-b"), Record(mapOf("note" to text("nur B")))))
+        }
+        assertNotNull(get(a, "d1"))
+        assertNotNull(get(b, "only-b"))
+        tx(a) { tx ->
+            assertTrue(records.delete(tx, a, parent, key("d2"), Record(linkedMapOf("code" to null, "note" to text("y")))))
+            assertTrue(records.delete(tx, a, parent, key("d1"), Record(mapOf("note" to text("x")))))
+            assertTrue(records.delete(tx, a, parent, key("shared"), Record(mapOf("note" to text("A")))))
+            assertFalse(records.delete(tx, a, parent, key("d1"), Record(mapOf("note" to text("x")))))
+        }
+        assertEquals(listOf(null, null, null), listOf(get(a, "d1"), get(a, "d2"), get(a, "shared")))
+        assertEquals(text("B"), get(b, "shared")?.get("note"))
+    }
+
+    private fun seed(a: TenantId, b: TenantId) {
+        insert(
+            a,
+            row("r1", "g1", 3), row("r2", "g1", 1), row("r3", "g1", 2), row("r4", "g1"), row("r5", "g2", 1), row("r6"),
+            row("r7", rank = 5), row("r8", "g1", 2), row("d1", "d", 1), row("d2", "d", 2), row("d3", "d", 2),
+            row("d4", "d", 3),
+        )
+        insert(b, row("r1", "g1", 2), row("r2", "g1", 7), row("b1", "g1", 4), row("d0", "d", 0), row("d9", "d", 9))
+    }
+
+    @Test
+    fun `find ordnet nach Index und Primärschlüssel, begrenzt mit from und to und kehrt mit descending um`() {
+        val a = newTenant()
+        seed(a, newTenant())
+        val all = listOf("d1", "d2", "d3", "d4", "r2", "r3", "r8", "r1", "r4", "r5", "r7", "r6")
+        assertEquals(all, ids(a, query()))
+        assertEquals(listOf("r2", "r3", "r8", "r1", "r4"), ids(a, query("g1")))
+        assertEquals(listOf("r7", "r6"), ids(a, query(null)))
+        assertEquals(listOf("r3", "r8", "r1"), ids(a, query("g1", from = at(2, true))))
+        assertEquals(listOf("r1"), ids(a, query("g1", from = at(2, false))))
+        assertEquals(listOf("r3", "r8"), ids(a, query("g1", from = at(2, true), to = at(2, true))))
+        assertEquals(listOf("r2", "r3", "r8"), ids(a, query("g1", to = at(2, true))))
+        assertEquals(listOf("r2"), ids(a, query("g1", to = at(2, false))))
+        val fromG1 = ids(a, query(from = Bound(text("g1"), true)))
+        assertEquals(listOf("r2", "r3", "r8", "r1", "r4", "r5"), fromG1)
+        assertEquals(all.reversed(), ids(a, query(descending = true)))
+        assertEquals(listOf("d4", "d3", "d2", "d1"), ids(a, query("d", descending = true)))
+        assertEquals(listOf("d4", "d3"), ids(a, query("d", descending = true, limit = 2)))
+        assertEquals(listOf("r8", "r3"), ids(a, RecordQuery(query().index, listOf(text("g1"), TypedValue.Integer(2)), descending = true, limit = 9)))
+        val byKey = ids(a, query(index = null))
+        assertEquals(listOf("d1", "d2", "d3", "d4", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"), byKey)
+        assertEquals(byKey.reversed(), ids(a, query(index = null, descending = true)))
+    }
+
+    @Test
+    fun `next steht genau dann, wenn weitere Datensätze folgen, und after liefert die Seite dahinter`() {
+        val a = newTenant()
+        seed(a, newTenant())
+        val all = listOf("d1", "d2", "d3", "d4", "r2", "r3", "r8", "r1", "r4", "r5", "r7", "r6")
+        fun pages(first: RecordQuery): List<Pair<List<String>, Boolean>> {
+            val result = ArrayList<Pair<List<String>, Boolean>>()
+            var current = first
+            while (true) {
+                val page = tx(a) { records.find(it, a, parent, current) }
+                result += page.records.map { (it.fields["id"] as TypedValue.Text).value } to (page.next != null)
+                current = current.copy(after = page.next ?: return result)
+            }
+        }
+        assertEquals(
+            listOf(all.take(5) to true, all.subList(5, 10) to true, all.drop(10) to false), pages(query(limit = 5)),
+        )
+        assertEquals(listOf(all.take(6) to true, all.drop(6) to false), pages(query(limit = 6)))
+        assertEquals(listOf(all.take(11) to true, all.drop(11) to false), pages(query(limit = 11)))
+        assertEquals(listOf(all to false), pages(query(limit = 12)))
+        assertEquals(listOf(all to false), pages(query(limit = 13)))
+        assertEquals(listOf(emptyList<String>() to false), pages(query("none")))
+        assertEquals(
+            listOf(listOf("d4", "d3") to true, listOf("d2", "d1") to false), pages(query("d", descending = true, limit = 2)),
+        )
+        val reversed = all.sortedDescending()
+        assertEquals(
+            listOf(reversed.take(5) to true, reversed.subList(5, 10) to true, reversed.drop(10) to false),
+            pages(query(index = null, descending = true, limit = 5)),
+        )
+        val first = tx(a) { records.find(it, a, parent, query("g1", limit = 2)) }
+        val resized = ids(a, query("g1", limit = 3, after = first.next))
+        assertEquals(listOf("r8", "r1", "r4"), resized)
+    }
+
+    @Test
+    fun `count zählt ohne after, limit, descending und lock, mit equals, from und to, und je Mandant`() {
+        val a = newTenant()
+        val b = newTenant()
+        seed(a, b)
+        fun count(tenant: TenantId, query: RecordQuery) = tx(tenant) { records.count(it, tenant, parent, query) }
+        assertEquals(5L, count(a, query("g1")))
+        assertEquals(12L, count(a, query()))
+        assertEquals(2L, count(a, query(null)))
+        assertEquals(0L, count(a, query("none")))
+        assertEquals(3L, count(a, query("g1", from = at(2, true))))
+        assertEquals(1L, count(a, query("g1", to = at(2, false))))
+        assertEquals(6L, count(a, query(from = Bound(text("g1"), true))))
+        val cursor = tx(a) { records.find(it, a, parent, query("g1", limit = 2)) }.next
+        assertEquals(5L, count(a, query("g1", descending = true, after = cursor, limit = 1).copy(lock = LockMode.EXCLUSIVE)))
+        assertEquals(3L, count(b, query("g1")))
+        assertEquals(1L, count(b, query("d", from = at(5, true))))
+    }
+
+    @Test
+    fun `jede Operation mit dem Mandanten B ist in TENANT von A eine ScopeViolation ohne Kennung, eraseTenant ist nicht umgesetzt`() {
+        val a = newTenant()
+        val b = newTenant()
+        insert(b, row("x", "g", 1, "nur B"))
+        val calls = linkedMapOf<String, (Transaction, TenantId) -> Unit>(
+            "get" to { tx, t -> records.get(tx, t, parent, key("x"), LockMode.SHARED) },
+            "insert" to { tx, t -> records.insert(tx, t, parent, row("n")) },
+            "insertIfAbsent" to { tx, t -> records.insertIfAbsent(tx, t, parent, row("n")) },
+            "update" to { tx, t -> records.update(tx, t, parent, key("x"), row("x"), Record(mapOf("note" to text("y")))) },
+            "delete" to { tx, t -> records.delete(tx, t, parent, key("x"), Record(emptyMap())) },
+            "find" to { tx, t -> records.find(tx, t, parent, query("g", limit = 1)) },
+            "count" to { tx, t -> records.count(tx, t, parent, query("g")) },
+            "eraseTenant" to { tx, t -> records.eraseTenant(tx, t, 1) },
+        )
+        for ((name, call) in calls) {
+            val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it, b) } }, name)
+            assertFalse(failure.message.orEmpty().contains(b.value), name)
+            assertEquals(text("nur B"), get(b, "x")?.get("note"), name)
+            val own = runCatching { tx(a) { call(it, a) } }.exceptionOrNull()
+            assertEquals(name == "eraseTenant", own is UnsupportedOperationException, "$name: $own")
+        }
+        assertNull(get(a, "x"))
+        assertNotNull(get(a, "n"))
+    }
+
+    @Test
+    fun `der Mandantensatz gibt since, deletionDueAt, erasureStartedAt, keyDestructionPending und die Schlüssel unverändert zurück`() {
+        val id = newTenant()
+        val since = Instant.parse("2030-03-04T05:06:07.123456Z")
+        val base = Tenant(id, TenantState.ACTIVE, 1, since)
+        fun find() = tx(id) { app.tenants.find(it, id, LockMode.NONE) }
+        fun update(next: Tenant, expected: Long) =
+            app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.update(it, next, expected) }
+        assertTrue(update(base, 1))
+        assertEquals(base, find())
+        val pending = base.copy(
+            state = TenantState.DELETION_PENDING, version = 2, since = since.plusSeconds(10),
+            deletionDueAt = Instant.parse("2030-04-05T00:00:00.000001Z"),
+            locks = listOf(TenantLock(since.plusSeconds(10))),
+        )
+        assertTrue(update(pending, 1))
+        assertEquals(pending, find())
+        val keys = listOf("key-2", "key,1", "k\"3", "{x}", "", "a b")
+        val started = pending.copy(
+            version = 3, erasureStartedAt = Instant.parse("2030-04-06T07:08:09.654321Z"), keyDestructionPending = true,
+            recordedDestroyedKeys = keys,
+        )
+        assertTrue(update(started, 2))
+        assertEquals(started, find())
+        assertFalse(update(started.copy(version = 4), 2))
+        val cancelled = base.copy(state = TenantState.ACTIVE, version = 4, since = since.plusSeconds(20))
+        assertTrue(update(cancelled, 3))
+        assertEquals(cancelled, find())
+    }
+
+    private companion object {
+        val TABLES = """
+            CREATE TABLE IF NOT EXISTS durchstich_record_parent (
+                tenant_id text NOT NULL, id text NOT NULL, grp text, rank bigint, note text, code text,
+                PRIMARY KEY (tenant_id, id),
+                CONSTRAINT durchstich_record_parent_code UNIQUE (tenant_id, code)
+            );
+            CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank ON durchstich_record_parent (tenant_id, grp, rank);
+            CREATE TABLE IF NOT EXISTS durchstich_record_child (
+                tenant_id text NOT NULL, id text NOT NULL, parent text NOT NULL,
+                PRIMARY KEY (tenant_id, id),
+                CONSTRAINT durchstich_record_child_parent FOREIGN KEY (tenant_id, parent)
+                    REFERENCES durchstich_record_parent (tenant_id, id)
+            );
+        """.trimIndent()
+    }
+}

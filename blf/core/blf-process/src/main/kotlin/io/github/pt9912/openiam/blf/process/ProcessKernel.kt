@@ -185,8 +185,8 @@ class ProcessKernel(
             val due = RecordQuery(
                 DUE_INDEX,
                 listOf(text(RUNNING)),
-                Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
-                claimSize,
+                to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                limit = claimSize,
             )
             records.find(tx, tenantId, TABLE, due).records.map { instance(tenantId, it) }.mapNotNull { instance ->
                 val definition = definition(tx, instance)

@@ -17,8 +17,11 @@ enum class ReportOriginKind { DIRECT, RULE, REQUEST, PREEXISTING }
 /** Verantwortliche einer Dienstidentität; [effective] ist falsch, wo keine wirksam ist (SPEC-312 Nr. 6). */
 data class ResponsibleView(val identityId: UUID?, val effective: Boolean)
 
-/** Zustimmende einer Anfrage im Bericht; [representedIdentityId] steht bei einer Vertretung (SPEC-313 Nr. 2). */
-data class ReportApprover(val issuer: String, val principalId: String, val representedIdentityId: UUID?)
+/** Die vertretene Identität in der Ausgabe: `represented { identityId }` (SPEC-312 Nr. 6, SPEC-313 Nr. 2). */
+data class RepresentedIdentity(val identityId: UUID)
+
+/** Zustimmende einer Anfrage im Bericht; [represented] steht bei einer Vertretung, sonst fehlt es (SPEC-313 Nr. 2). */
+data class ReportApprover(val issuer: String, val principalId: String, val represented: RepresentedIdentity?)
 
 /**
  * `origin` eines Eintrags (SPEC-313 Nr. 2): [approvers] steht allein bei `REQUEST`, [rulePackageVersion] und
@@ -36,13 +39,13 @@ data class ReportOrigin(
 /** Eine Ausnahme, die die Zuweisung nennt oder deckt (SPEC-313 Nr. 2). */
 data class ReportException(val exceptionId: UUID, val packageId: String, val sodRuleId: String, val validUntil: Instant)
 
-/** Die jüngste Rezertifizierung einer Zuweisung (SPEC-313 Nr. 2); [representedIdentityId] steht bei Vertretung. */
+/** Die jüngste Rezertifizierung einer Zuweisung (SPEC-313 Nr. 2); [represented] steht bei Vertretung. */
 data class LastRecertification(
     val campaignId: UUID,
     val status: RecertificationItemStatus,
     val decidedBy: ActorRecord?,
     val decidedAt: Instant?,
-    val representedIdentityId: UUID?,
+    val represented: RepresentedIdentity?,
 )
 
 /**

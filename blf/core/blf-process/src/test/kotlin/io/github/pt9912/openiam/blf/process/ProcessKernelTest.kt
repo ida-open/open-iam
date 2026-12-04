@@ -77,6 +77,23 @@ class ProcessKernelTest {
             return true
         }
 
+        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+            throw UnsupportedOperationException()
+
+        override fun delete(
+            tx: Transaction,
+            tenantId: TenantId,
+            table: String,
+            key: List<TypedValue>,
+            expected: Record,
+        ): Boolean = throw UnsupportedOperationException()
+
+        override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+            throw UnsupportedOperationException()
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+            throw UnsupportedOperationException()
+
         override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage = RecordPage(
             rows.values.filter {
                 it.fields["status"] == query.equals.single() &&
@@ -117,7 +134,7 @@ class ProcessKernelTest {
     private val kernel = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
-            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1)
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH)
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
@@ -126,7 +143,7 @@ class ProcessKernelTest {
 
             override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
                 listed += state
-                return listOf(Tenant(tenant, TenantState.ACTIVE, 1)).filter { state == null || it.state == state }
+                return listOf(Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)).filter { state == null || it.state == state }
             }
         },
         records = records,

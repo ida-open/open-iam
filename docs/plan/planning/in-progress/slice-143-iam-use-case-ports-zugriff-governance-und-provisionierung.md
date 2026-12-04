@@ -21,7 +21,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
 **Berührte Spec-Stellen:** `SPEC-314` · `SPEC-308` · `SPEC-309` · `SPEC-310` · `SPEC-311` · `SPEC-312` · `SPEC-313` ·
-`SPEC-412` · `SPEC-483` · `SPEC-366` · `SPEC-279` · `SPEC-341`
+`SPEC-412` · `SPEC-483` · `SPEC-366` · `SPEC-279` · `SPEC-341` · `SPEC-413` · `SPEC-423` · `SPEC-424` · `SPEC-425` ·
+`SPEC-436` · `SPEC-363` · `SPEC-364` · `SPEC-408` · `SPEC-104` · `SPEC-181`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-143`)
 
@@ -137,7 +138,14 @@ Aussagen-Berührung steht hier gar nicht.
 **Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
 - Die Fälle der Ports und ihre Doubles (u. a. `ISO-08`, `ISO-09`, `PORT-CT` der Governance-Ports) — Träger: `slice-152`
-  und die Folge-Slices der Welle; Trigger: `slice-148` liegt in `done/`.
+  und der Folge-Slice (Fälle der 13 Ports; Platzhalter, die Nummer meldet der Planner); Trigger: `slice-148` liegt in
+  `done/`.
+- Die Ergebnistypen der Ports (Felder, Ordnung, Auslassung nicht gesetzter Felder) hält allein `JAV-01` über Name und
+  Signatur; Mutationen am Inhalt eines Ergebnistyps färbt kein Test rot — Träger: der Folge-Slice (Fälle der 13 Ports)
+  bzw. `slice-147`; Trigger: Start dieses Slice bzw. von `slice-147`.
+- `ProvisioningOrderState` (`open-iam-api`) und `OrderState` (`open-iam-provisioning`) führen dieselben Werte; keine
+  Prüfung hält sie gleich — Träger: `wave-005-iam` mit der Umsetzung des Ports; Trigger: Start des ersten Slice, der
+  `ProvisioningOrderPort` umsetzt.
 - Fehlercodes der Governance, der Zielkonfiguration und der Bestandsaufnahme in `ErrorCode` (`SPEC-318`, `SPEC-408`
   Nr. 4 und Nr. 5, `SPEC-363`, `SPEC-364`, `SPEC-483` Nr. 7) — Träger: `wave-005-iam`; Trigger: Start des ersten Slice,
   der einen dieser Codes wirft. Die KDocs der Ports nennen bis dahin nur Codes, die `ErrorCode` führt.
@@ -212,6 +220,10 @@ dasteht.
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
   erfunden — **Ausgang:** bei Closure.
+- [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) ist `Proposed`: Das Beispiel `B32`
+  zu den Namen in `constructs` folgt ihr, die Pflicht gilt erst mit ihrer Annahme — **Ausgang:** bei Closure.
+- Die Ergebnistypen der Ports hält allein `JAV-01`, und `ProvisioningOrderState` gleicht `OrderState` ungeprüft (§3,
+  „Benannt statt gebaut“) — **Ausgang:** bei Closure.
 - Die Spec-Lücke zu den drei Ports hat keinen Träger, bevor der Architect sie annimmt; ohne ihn bleibt der Signaturstand
   dieser Ports unvollständig — **Ausgang:** bei Closure.
 
