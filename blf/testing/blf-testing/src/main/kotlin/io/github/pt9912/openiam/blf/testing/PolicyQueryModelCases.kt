@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.SimulationRequest
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.SIMULATE
 import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.TYPE
 
 /** `PQP-SC-01` bis `PQP-SC-06`: `checkModel` und die Form von `packageRef` (SPEC-387 Nr. 8, Nr. 9 a), b)). */
@@ -49,29 +50,53 @@ internal object PolicyQueryModelCases {
         }
     }
 
-    /** Verstöße mit Code, Regel und Feldpfad, ohne den Wert; ein Modell ohne Verstoß nennt keinen. */
+    /**
+     * Verstöße mit Code, Regel und Feldpfad, ohne den Wert, nach `ruleId`, `fieldPath`, `code` geordnet (Bytefolge in
+     * UTF-8, Fehlendes zuerst, Gleiches einmal); mit einem Verstoß ist `testResults` leer, ohne einen nicht.
+     */
     fun reportsContentErrorsWithoutValues(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
+        val wide = "r-\uFF5A"
+        val supplementary = "r-\uD835\uDC9C"
+        val rejected = ErrorCode.RULE_PACKAGE_REJECTED
+        val missing = ErrorCode.POLICY_RELATION_TARGET_MISSING
         val faults = listOf(
-            FaultSeed(ErrorCode.RULE_PACKAGE_REJECTED, "r-dup", "rules[1].ruleId", "wert-eins"),
-            FaultSeed(ErrorCode.POLICY_RELATION_TARGET_MISSING, "r-rel", "rules[2].target", "wert-zwei"),
-            FaultSeed(ErrorCode.RULE_PACKAGE_REJECTED, null, "protectedAttributes[0]", "wert-drei"),
-            FaultSeed(ErrorCode.RULE_PACKAGE_REJECTED, "r-path", null, "wert-vier"),
+            FaultSeed(missing, "r-b", "rules[2].target", "wert-eins"),
+            FaultSeed(rejected, supplementary, "protectedAttributes[1]", "wert-zwei"),
+            FaultSeed(rejected, "r-b", "rules[2].target", "wert-drei"),
+            FaultSeed(rejected, null, "protectedAttributes[0]", "wert-vier"),
+            FaultSeed(rejected, "r-b", null, "wert-fünf"),
+            FaultSeed(rejected, wide, "protectedAttributes[1]", "wert-sechs"),
+            FaultSeed(missing, "r-b", "rules[2].target", "wert-sieben"),
+            FaultSeed(rejected, "r-Z", "rules[0].a", "wert-acht"),
         )
-        val report = check(model(ModelSeed(listOf(allowance("r-ok", READ)), faults = faults)))
-        val expected = faults.map { ModelContentError(it.code, it.ruleId, it.fieldPath) }
-        oracle(report.contentErrors.size == expected.size && report.contentErrors.toSet() == expected.toSet()) {
-            "contentErrors ist ${report.contentErrors}, erwartet $expected"
-        }
+        val cases = listOf(TestCaseSeed("c-1", READ, TestExpectation.ALLOW))
+        val report = check(model(ModelSeed(listOf(allowance("r-ok", READ)), cases, faults)))
+        val expected = listOf(
+            ModelContentError(rejected, null, "protectedAttributes[0]"),
+            ModelContentError(rejected, "r-Z", "rules[0].a"),
+            ModelContentError(rejected, "r-b", null),
+            ModelContentError(missing, "r-b", "rules[2].target"),
+            ModelContentError(rejected, "r-b", "rules[2].target"),
+            ModelContentError(rejected, wide, "protectedAttributes[1]"),
+            ModelContentError(rejected, supplementary, "protectedAttributes[1]"),
+        )
+        oracle(report.contentErrors == expected) { "contentErrors ist ${report.contentErrors}, erwartet $expected" }
         oracle(faults.none { report.toString().contains(it.value) }) { "der Bericht nennt den Wert eines Verstoßes" }
-        val clean = check(model(ModelSeed(listOf(allowance("r-ok", READ))), packageId = "clean")).contentErrors
-        oracle(clean.isEmpty()) { "ein Modell ohne Verstoß nennt contentErrors $clean" }
+        oracle(report.testResults.isEmpty()) { "ein Modell mit Verstoß nennt testResults ${report.testResults}" }
+        val clean = check(model(ModelSeed(listOf(allowance("r-ok", READ)), cases), packageId = "clean"))
+        oracle(clean.contentErrors.isEmpty()) { "ein Modell ohne Verstoß nennt contentErrors ${clean.contentErrors}" }
+        oracle(clean.testResults.size == 1) { "ein Modell ohne Verstoß nennt testResults ${clean.testResults}" }
     }
 
-    /** Ergebnisse in Reihenfolge der Fälle: bestanden, abweichend, `HIDE`, nicht auswertbar (`FAILED` besteht nie). */
+    /**
+     * Ergebnisse in Reihenfolge der Fälle: bestanden, abweichend, `HIDE` erwartet, `HIDE` statt `ALLOW`, nicht
+     * auswertbar neben einer zutreffenden Erlaubnis (`FAILED` besteht nie).
+     */
     fun reportsTestResultsInTheOrderOfTheCases(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         val rules = listOf(
             allowance("r-read", READ),
             prohibition("r-hide", ATTRIBUTE_READ),
+            allowance("r-ok", DELETE),
             allowance("r-fail", DELETE).copy(fails = ErrorCode.POLICY_UNAVAILABLE),
         )
         val cases = listOf(
@@ -80,6 +105,7 @@ internal object PolicyQueryModelCases {
             TestCaseSeed("c-2", ATTRIBUTE_READ, TestExpectation.HIDE),
             TestCaseSeed("c-9", DELETE, TestExpectation.DENY),
             TestCaseSeed("c-0", UPDATE, TestExpectation.DENY),
+            TestCaseSeed("c-5", ATTRIBUTE_READ, TestExpectation.ALLOW),
         )
         val results = check(model(ModelSeed(rules, testCases = cases))).testResults
         val expected = listOf(
@@ -88,21 +114,32 @@ internal object PolicyQueryModelCases {
             ModelTestResult("c-2", TestExpectation.HIDE, TestOutcome.HIDE, true),
             ModelTestResult("c-9", TestExpectation.DENY, TestOutcome.FAILED, false),
             ModelTestResult("c-0", TestExpectation.DENY, TestOutcome.DENY, true),
+            ModelTestResult("c-5", TestExpectation.ALLOW, TestOutcome.HIDE, false),
         )
         oracle(results == expected) { "testResults ist $results, erwartet $expected" }
     }
 
-    /** Mit aktivem Modell verlangt `checkModel` die Erlaubnis `policy.model.simulate`, ohne eines keine. */
+    /**
+     * Mit aktivem Modell verlangt `checkModel` die Erlaubnis `policy.model.simulate`, ein Verbot dafür gilt; ohne eines
+     * keine, dann entscheidet die Form der Referenz.
+     */
     fun checkNeedsThePermissionWhileAModelIsActive(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         val draft = model(allowance("r-read", READ))
         oracle(check(draft).contentErrors.isEmpty()) { "checkModel ohne aktives Modell liefert Verstöße" }
+        val unknown = draft.copy(packageId = "unknown")
+        expectInvalid("checkModel ohne aktives Modell, unbekannte Referenz") { check(unknown) }
         activate(allowance("r-read", READ), granted = false)
         expectDenied("checkModel, aktives Modell ohne die Erlaubnis") { check(draft) }
+        activate(prohibition("p-ban", SIMULATE, null), packageId = "banned")
+        expectDenied("checkModel, aktives Modell mit Erlaubnis und Verbot") { check(draft) }
         activate(allowance("r-read", READ), granted = true, packageId = "granting")
         oracle(check(draft).contentErrors.isEmpty()) { "checkModel mit der Erlaubnis liefert Verstöße" }
     }
 
-    /** Ein Stand, den es im Geltungsraum nicht gibt oder der kein Modell trägt, ist `SCHEMA_VALIDATION_FAILED`. */
+    /**
+     * Ein Stand, den es im Geltungsraum nicht gibt oder der kein Modell trägt, ist `SCHEMA_VALIDATION_FAILED`; ohne
+     * die Erlaubnis `ACCESS_DENIED`, auch mit unbekanntem oder 65 Zeichen langem `packageId`.
+     */
     fun refusesAReferenceThatNamesNoModel(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         val draft = model(allowance("r-read", READ))
         val other = model(allowance("r-other", UPDATE), packageId = "other")
@@ -125,6 +162,13 @@ internal object PolicyQueryModelCases {
         }
         expectInvalid("checkModel der Installation mit dem Stand eines Mandanten") {
             port.checkModel(installation, draft)
+        }
+        val tooLong = draft.copy(packageId = "x".repeat(LONGEST + 1))
+        expectInvalid("checkModel mit 65 Zeichen") { check(tooLong) }
+        activate(allowance("r-read", READ), granted = false, packageId = "no-grant")
+        val unknown = draft.copy(packageId = "unknown")
+        for ((what, ref) in mapOf("unbekannte packageId" to unknown, "65 Zeichen" to tooLong)) {
+            expectDenied("checkModel ohne die Erlaubnis, $what") { check(ref) }
         }
     }
 
