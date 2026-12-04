@@ -104,6 +104,13 @@ class ContractGateTest {
     }
 
     @Test
+    fun `die Szenarien von BusinessLogicRuntime nennen im Teil-Vermerk das Testprojekt von OWN-ADAPTER-02`() {
+        val runtime = report.cases.filter { it.portId == RuntimeScenarios.PORT_ID }
+        assertTrue(runtime.isNotEmpty() && runtime.all { "OWN-ADAPTER-02" in it.partial.orEmpty() }, "$runtime")
+        assertTrue(runtime.all { "Regelauswahl je Typ" in it.partial.orEmpty() }, "$runtime")
+    }
+
+    @Test
     fun `alle Ports unter einer adapterId ergeben je Port eindeutige classname und name im JUnit XML`() {
         val xml = report.toJUnitXml()
         val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
