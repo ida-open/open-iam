@@ -57,8 +57,8 @@ ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
   hier stehen Deklaration, Double und Fälle.
 - Die vier Ports der Policy —
   [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
-- `PolicyQueryPort` — steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von `SPEC-388` Nr. 1; seine
-  Negativtests über die Mandantengrenze trägt `slice-177`.
+- `PolicyQueryPort` — steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von `SPEC-388` Nr. 1; ob die
+  Isolationsfälle ihn aufnehmen, entscheidet der Architect zu Nr. 11 von `slice-182`, dort steht auch der Träger.
 - Eine Signatur, die `SPEC-388` Nr. 1 offen lässt — sie steht als Lücke beim Architect; der Slice erfindet keine.
 
 ## 2. Definition of Done

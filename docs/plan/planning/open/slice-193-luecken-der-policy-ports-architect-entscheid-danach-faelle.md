@@ -55,18 +55,17 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
 Review F-1 und Verifikation V-2 (G-163-2), §3 „Kriterien der Anforderungen gegen den Weg“ (G-163-3) und Verifikation V-4
 (G-163-1).
 
-**Berührung mit `slice-182`** (Lücken der Policy-*Abfragen* und aktiver Stand je Geltungsraum, von der Planung des
-Parallellaufs angelegt, beim Anlegen dieses Slice noch nicht auf `main`): Dieser Slice trägt allein die Fragen der
-Ports von `slice-163`. Wo `slice-182` dieselbe Frage stellt — etwa die Form von `code` und `model` einer Antwort von
-`PolicyQueryPort.explain` oder den Schlüssel der Cursor von `identities` und `objects` —, gilt eine Entscheidung des
-Architect für beide, und der später startende Slice zieht sie nach, statt sie zu doppeln; der Implementer prüft beim
-Start beide Listen gegeneinander.
+**Berührung mit `slice-182`** (Lücken der Policy-*Abfragen*, auf `main`): Dieser Slice trägt allein die Fragen der
+Ports von `slice-163`. `slice-182` führt `PolicyQueryPort`: Nr. 8 (`reason` und `complete` bei `FAILED`, also ebenfalls
+Ausfall — wie die Lesart G-163-2 gilt, gilt sie dort) und Nr. 11 (aktiver Stand je Geltungsraum, ob `SPEC-304` Nr. 1
+den Port aufnimmt). Eine Entscheidung des Architect zu G-163-2 oder G-163-3 gilt für beide Slices, und der später
+startende zieht sie nach, statt sie zu doppeln; der Implementer prüft beim Start beide Listen gegeneinander.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Die Lücken der Policy-Abfragen (`PolicyQueryPort`) — `slice-182`.
+- Die Lücken der Policy-Abfragen (`PolicyQueryPort`), darunter Nr. 8 und Nr. 11 dort — `slice-182`.
 - Isolationsfälle der sechs Verträge mit Daten — `slice-191`.
 - Die Einengung der Hinnahme in `SRP-CT-03` und `CKP-CT-03` — `slice-192`.
 - Ausfall des Providers und Zeitüberschreitung am Autorisierungsschritt — `slice-160`.

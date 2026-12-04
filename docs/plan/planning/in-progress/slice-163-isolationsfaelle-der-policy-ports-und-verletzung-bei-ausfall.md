@@ -275,9 +275,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `slice-177`:** Dessen Zeile „Isolationsfälle der Policy-Ports“ zeigt auf diesen Slice, der `PolicyQueryPort`
   ausdrücklich nicht führt (er steht weder in `SPEC-304` Nr. 1 noch in `SPEC-388` Nr. 1); die Closure hat `slice-177`
   nicht angefasst, weil er in `in-progress/` liegt. Vorschlag: die Zeile durch „Negativtests der Abfragen über die
-  Mandantengrenze“ ersetzen und als Szenarien von `PolicyQueryPort` führen. `slice-193` und `slice-182` (Lücken der
-  Policy-Abfragen) tragen verschiedene Fragen; wo sie sich berühren (`code` und `model` einer Antwort, Schlüssel der
-  Cursor), gilt eine Entscheidung des Architect für beide.
+  Mandantengrenze“ ersetzen; ob `SPEC-304` Nr. 1 den Port aufnimmt, trägt Nr. 11 von `slice-182` (auf `main`).
+  `slice-193` und `slice-182` (Lücken der Policy-Abfragen) tragen verschiedene Fragen; wo sie sich berühren (Ausfall
+  nach G-163-2, `code` und `model`), gilt eine Entscheidung des Architect für beide.
 - **Risiken aus §6:** je ein Ausgang, siehe dort (eingetreten · entfallen · entfallen · weiter offen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
