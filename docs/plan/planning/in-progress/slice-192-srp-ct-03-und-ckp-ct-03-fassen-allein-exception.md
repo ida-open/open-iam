@@ -84,9 +84,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` (`SystemRoleContract`, `CursorKeyContract`) | update | Hinnahme von `Throwable` auf `Exception` |
-| `blf/testing/blf-testing/src/test` (`PolicyDefect`, `MemoryPolicySystem`, `PolicyViolationTest`) | update | Verletzung „wirft `Error` bei Ausfall“ je Port, in der Menge der roten Fälle |
+| `blf-testing` (`main`: `SystemRoleContract`, `CursorKeyContract`) | update | `SRP-CT-03` und `CKP-CT-03` fassen den Aufruf mit `catch (Exception)` statt `runCatching` (`Throwable`); ein `java.lang.Error` verlässt den Fall |
+| `blf-testing` (`test`: `PolicyDefect`, `MemoryAccess`) | update | zwei Verletzungen: Provider bzw. Verwahrung wirft bei Ausfall einen `java.lang.Error` |
+| `blf-testing` (`test`: `PolicyViolationTest`) | update | je Verletzung die Menge der roten Fälle (`SRP-CT-03` bzw. `CKP-CT-03`) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Gelesen wurden** (nicht geändert): `SPEC-382` Nr. 3, `SPEC-387` Nr. 7 c), `SPEC-385` Nr. 6.
+
+**Drift gegen den Plan oben.** `expectFailure` kommt in beiden Verträgen nicht vor: `CursorKeyContract` hat `refuses`
+(`runCatching`), `SystemRoleContract` fasst den Aufruf in `neverGrantsWhenTheSourceIsUnreachable` selbst
+(`runCatching`). Beide Stellen werden eingeengt; die DoD-Zeile gilt für sie.
+
+**Lesart.** `SPEC-382` Nr. 1 b) nennt „eine Ausnahme des Adapters“ `java.lang.Exception` und sagt, ein `java.lang.Error`
+sei keine Ausnahme des Adapters; er bricht die Operation ab und erreicht den Aufrufer unverändert. `SPEC-500` fordert
+für `CKP-CT-03` eine „Ausnahme“, für `SRP-CT-03` „nie eine Menge mit der Rolle“; `SPEC-382` Nr. 3 macht „wirft er“ zum
+Ausfall des Providers. Die Spezifikation entscheidet damit: Ein Adapter, der den Ausfall als `Error` meldet, erfüllt die
+Zusage nicht, und der Fall wird rot (`FAIL`). Das Orakel bleibt, wie `SPEC-500` es nennt: eine `Exception` oder (nur
+`SRP-CT-03`) eine Menge ohne die Rolle; ein `Error` ist keines von beiden.
+
+**Mutation je Zusage.** Neue Verletzung `ROLE_ERROR_ON_OUTAGE` bzw. `KEY_ERROR_ON_OUTAGE`: Wer in `catch (Exception)`
+wieder `Throwable` fasst (`runCatching`), färbt den Fall nicht mehr rot, und `PolicyViolationTest` meldet die Verletzung
+als nicht beobachtet. Die konforme Seite (Ausnahme bei Ausfall) bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
+
+**Benannt statt gebaut:**
+
+- `ISO-01` von `CursorKeyContract` fasst `current` für einen Mandanten ohne Schlüssel ebenfalls mit `runCatching`. Die
+  Form des Ergebnisses ist eine Lücke der Spezifikation; Träger ist G-163-1 in
+  [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), der die Probe ohnehin
+  neu fasst. Die DoD dieses Slice sagt dazu nichts zu.
 
 ## 4. Trigger
 
