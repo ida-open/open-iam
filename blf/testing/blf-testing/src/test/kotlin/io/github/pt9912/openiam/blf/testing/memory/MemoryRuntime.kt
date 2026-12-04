@@ -307,15 +307,18 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
                 .filter { it.first }.map { SchemaViolation("properties.$attribute", it.second) }
         }
 
-    /** Die Attribute mit `@Indexed` oder `@Unique` (SPEC-253 Nr. 3); `FLAG` und `NOTE` tragen keinen Index. */
-    private val indexed = setOf(RuntimeWorld.KEY, RuntimeWorld.REF)
+    /** Ein deklariertes Attribut: Wahrheitswert oder Text, mit `@Indexed` oder `@Unique` (SPEC-253 Nr. 3) oder ohne. */
+    private class Declared(val boolean: Boolean, val indexed: Boolean)
 
     private val attributes = mapOf(
-        RuntimeWorld.FLAG to true, RuntimeWorld.KEY to false, RuntimeWorld.REF to false, RuntimeWorld.NOTE to false,
+        RuntimeWorld.FLAG to Declared(boolean = true, indexed = false),
+        RuntimeWorld.KEY to Declared(boolean = false, indexed = true),
+        RuntimeWorld.REF to Declared(boolean = false, indexed = true),
+        RuntimeWorld.NOTE to Declared(boolean = false, indexed = false),
     )
 
     private fun fits(attribute: String, value: TypedValue) =
-        if (attributes[attribute] == true) value is TypedValue.Bool else value is TypedValue.Text
+        if (attributes[attribute]?.boolean == true) value is TypedValue.Bool else value is TypedValue.Text
 
     // analyzeDependencies
 
@@ -409,7 +412,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     }
 
     private fun checkIndex(query: AttributeQuery) {
-        if (query.attributeId in indexed || defect == RT_FIND_NOT_INDEXED_ACCEPTED) return
+        if (attributes[query.attributeId]?.indexed == true || defect == RT_FIND_NOT_INDEXED_ACCEPTED) return
         val code = if (defect == RT_FIND_NOT_INDEXED_AS_INVALID) {
             ErrorCode.SCHEMA_VALIDATION_FAILED
         } else {

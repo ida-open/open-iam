@@ -1,0 +1,483 @@
+package io.github.pt9912.openiam.iam.testing
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.iam.api.DeputyPort
+import io.github.pt9912.openiam.iam.api.DeputyshipAppointedAs
+import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
+import io.github.pt9912.openiam.iam.api.DeputyshipState
+import io.github.pt9912.openiam.iam.api.DeputyshipView
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/** Aufbau der Szenarien von `DeputyPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
+class DeputySubject(val port: DeputyPort, val fixture: GovernanceFixture)
+
+private const val APPOINT = "deputy.appoint"
+private const val END = "deputy.end"
+private const val READ = "deputy.read"
+
+private fun days(n: Long): Duration = Duration.ofDays(n)
+
+private const val NO_CODE = "ohne die Codes der Abweisung (DEPUTYSHIP_INVALID, DEPUTYSHIP_CONFLICT, " +
+    "DEPUTYSHIP_STATE_INVALID, SELF_APPOINTMENT_REJECTED), die ErrorCode nicht führt"
+
+/** Szenarien für den Driving Port `DeputyPort` (`portId` [PORT_ID]) nach SPEC-412 und SPEC-314. */
+object DeputyContract {
+    const val PORT_ID = "deputy"
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> DeputySubject): ContractReport = runIamCases(
+        PORT_ID,
+        adapterId,
+        factory,
+        listOf(
+            IamCase("DEP-SC-01", ::appointsBySelf).partial(
+                "ohne version, Audit (DEPUTYSHIP_CHANGE), Ereignis und die assignmentRevision (SPEC-412 Nr. 7, 8)",
+            ),
+            IamCase("DEP-SC-02", ::needsTheStanding).partial(
+                "ohne SECURITY_HOLD, TEMPORARY_ABSENCE und PLANNED der Vorgesetzten; eine Vorgesetzte mit LEFT " +
+                    "trifft auch die Bedingung (SPEC-337 Nr. 5)",
+            ),
+            IamCase("DEP-SC-03", ::checksTheOrder).partial(
+                "ohne den Code der Abweisung bei unbekannter Identität und ohne fälligen Austritt (SPEC-348 Nr. 2)",
+            ),
+            IamCase("DEP-SC-04", ::refusesSelfAppointment).partial(NO_CODE + "; ohne die Reihenfolge gegen Eingaben"),
+            IamCase("DEP-SC-05", ::checksTheInput).partial(
+                "$NO_CODE; ohne DELETED, fälligen Austritt, Höchstdauer ungleich 90 Tage und die Art der " +
+                    "vertretenen Identität",
+            ),
+            IamCase("DEP-SC-06", ::refusesOverlaps).partial(NO_CODE),
+            IamCase("DEP-SC-07", ::ends).partial(
+                "$NO_CODE; ohne Audit und Ereignis; ohne den Code bei falscher Version",
+            ),
+            IamCase("DEP-SC-08", ::readsAndLists).partial("ohne das Verhalten von list einer fremden Identität"),
+            IamCase("DEP-SC-09", ::repeatsByCommandId),
+        ),
+    )
+
+    private class Run(subject: DeputySubject) {
+        val fixture = subject.fixture
+        val port = subject.port
+        val cast: Cast
+        var counter = 0
+        private var fresh = 0
+
+        init {
+            fixture.reset()
+            cast = Cast(fixture)
+        }
+
+        /** Die vertretene Person, die vertretende, die Vorgesetzte der vertretenen und eine Person ohne Stellung. */
+        val represented = cast.proposer
+        val deputy = cast.approver
+        val manager = cast.third
+        val bystander = cast.other
+
+        fun cmd() = "cmd-${++counter}"
+
+        /** Eine Person mit eigener Identität, ohne Beziehung zu den übrigen. */
+        fun person(kind: IdentityKind = IdentityKind.PERSON): Member {
+            val n = ++fresh
+            return cast.member("fresh-$n", "person-fresh-$n", kind)
+        }
+
+        fun appoint(
+            who: Member = represented,
+            on: UUID = represented.identityId,
+            by: UUID = deputy.identityId,
+            from: Instant? = null,
+            to: Instant = FIXED_NOW.plus(days(10)),
+            commandId: String = cmd(),
+            ctx: SecurityContext = who.context(APPOINT),
+        ) = port.appoint(ctx, on, by, from, to, commandId)
+
+        fun end(
+            view: DeputyshipView,
+            who: Member = represented,
+            version: Long = view.version,
+            commandId: String = cmd(),
+            ctx: SecurityContext = who.context(),
+        ) = port.end(ctx, view.deputyshipId, version, commandId)
+
+        fun get(id: UUID, who: Member = represented, vararg permissions: String) =
+            port.get(who.context(*permissions), id)
+
+        fun page(identity: UUID, who: Member = represented, cursor: String? = null, limit: Int? = null) =
+            port.list(who.context(), identity, cursor, limit)
+
+        fun count(who: Member = represented) = page(who.identityId, who).items.size
+
+        /** Die Abweisung ändert die Vertretungen der Identität [identity] nicht. */
+        fun refused(what: String, who: Member = represented, call: () -> Any?) {
+            val before = page(who.identityId, who).items
+            expectRejected(what) { call() }
+            oracle(page(who.identityId, who).items == before) { "$what ändert die Vertretungen" }
+        }
+    }
+
+    /** SPEC-412 Nr. 1 und 3: die vertretene Person legt fest; Datensatz, Beginn, Gültigkeit, `appointedBy`. */
+    private fun appointsBySelf(subject: DeputySubject) {
+        val run = Run(subject)
+        val to = FIXED_NOW.plus(days(10))
+        val view = run.appoint(to = to)
+        oracle(view.representedIdentityId == run.represented.identityId &&
+            view.deputyIdentityId == run.deputy.identityId && view.validFrom == FIXED_NOW && view.validTo == to) {
+            "appoint: $view"
+        }
+        oracle(view.state == DeputyshipState.ACTIVE && view.appointedAs == DeputyshipAppointedAs.SELF &&
+            view.appointedAt == FIXED_NOW && view.endReason == null && view.endedBy == null && view.endedAt == null) {
+            "Zustand nach appoint: $view"
+        }
+        val by = view.appointedBy
+        oracle(by.issuer == ISSUER && by.principalId == run.represented.name &&
+            by.identityId == run.represented.identityId && by.personId != null) { "appointedBy: $by" }
+        oracle(run.get(view.deputyshipId) == view) { "get nach appoint: ${run.get(view.deputyshipId)}" }
+        val from = FIXED_NOW.plus(days(20))
+        val later = run.appoint(from = from, to = from.plus(days(5)), by = run.manager.identityId)
+        oracle(later.validFrom == from && later.validTo == from.plus(days(5)) &&
+            later.state == DeputyshipState.ACTIVE) { "appoint mit validFrom: $later" }
+        oracle(run.page(run.represented.identityId).items.map { it.deputyshipId }.toSet() ==
+            setOf(view.deputyshipId, later.deputyshipId)) { "list nach appoint" }
+    }
+
+    /** SPEC-412 Nr. 3: die vertretene Person oder ihre wirksame Vorgesetzte; jeder andere `ACCESS_DENIED`. */
+    private fun needsTheStanding(subject: DeputySubject) {
+        val run = Run(subject)
+        val denied = ErrorCode.ACCESS_DENIED
+        expectCode(denied, "appoint der Vorgesetzten ohne Vorgesetztenverhältnis") {
+            run.appoint(who = run.manager)
+        }
+        run.fixture.manager(run.represented.identityId, run.manager.identityId)
+        expectCode(denied, "appoint durch eine Person ohne Stellung") { run.appoint(who = run.bystander) }
+        expectCode(denied, "appoint durch die vertretende Person") {
+            run.appoint(who = run.deputy, by = run.manager.identityId)
+        }
+        expectCode(denied, "appoint der Vorgesetzten einer anderen Person") {
+            run.appoint(who = run.manager, on = run.bystander.identityId)
+        }
+        oracle(run.count() == 0) { "die Abweisungen ändern die Vertretungen" }
+        val view = run.appoint(who = run.manager)
+        oracle(view.appointedAs == DeputyshipAppointedAs.MANAGER && view.representedIdentityId ==
+            run.represented.identityId) { "appoint durch die Vorgesetzte: $view" }
+        val by = view.appointedBy
+        oracle(by.principalId == run.manager.name && by.identityId == run.manager.identityId) {
+            "appointedBy der Vorgesetzten: $by"
+        }
+        run.fixture.manager(run.represented.identityId, run.bystander.identityId)
+        expectCode(denied, "appoint einer früheren Vorgesetzten") {
+            run.appoint(who = run.manager, by = run.bystander.identityId, from = FIXED_NOW.plus(days(30)),
+                to = FIXED_NOW.plus(days(35)))
+        }
+        val current = run.appoint(who = run.bystander, by = run.deputy.identityId, from = FIXED_NOW.plus(days(30)),
+            to = FIXED_NOW.plus(days(35)))
+        oracle(current.appointedAs == DeputyshipAppointedAs.MANAGER) { "appoint der neuen Vorgesetzten: $current" }
+    }
+
+    /** SPEC-412 Nr. 3: Berechtigung, Existenz, Bedingung (SPEC-348 Nr. 2) in dieser Reihenfolge. */
+    private fun checksTheOrder(subject: DeputySubject) {
+        val run = Run(subject)
+        val denied = ErrorCode.ACCESS_DENIED
+        val without = run.represented.context(END, READ)
+        expectCode(denied, "appoint ohne deputy.appoint") { run.appoint(ctx = without) }
+        expectCode(denied, "appoint einer unbekannten vertretenen Identität ohne deputy.appoint") {
+            run.appoint(on = uuid(0x777), ctx = without)
+        }
+        expectCode(denied, "appoint einer unbekannten vertretenden Identität ohne deputy.appoint") {
+            run.appoint(by = uuid(0x778), ctx = without)
+        }
+        run.refused("appoint einer unbekannten vertretenen Identität") { run.appoint(on = uuid(0x777)) }
+        run.refused("appoint einer unbekannten vertretenden Identität") { run.appoint(by = uuid(0x778)) }
+        val nobody = run.cast.stranger.context(APPOINT, identified = false)
+        val unknown = expectRejected("appoint einer unbekannten Identität ohne Identität des Principals") {
+            run.appoint(on = uuid(0x777), ctx = nobody)
+        }
+        oracle(unknown.code != ErrorCode.IDENTITY_CONTEXT_MISSING) { "die Existenz geht der Bedingung voraus" }
+        expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "appoint ohne Identität des Principals") {
+            run.appoint(ctx = nobody)
+        }
+        val left = run.person()
+        run.fixture.identity(IdentitySeed(left.identityId, left.person, assignable = false))
+        expectCode(denied, "appoint durch eine Identität in DISABLED mit LEFT") {
+            run.appoint(who = left, on = left.identityId)
+        }
+        val never = run.person()
+        run.fixture.identity(IdentitySeed(never.identityId, never.person, everActive = false))
+        expectCode(denied, "appoint durch eine Identität, die nie ACTIVE war") {
+            run.appoint(who = never, on = never.identityId)
+        }
+        val service = run.person(IdentityKind.SERVICE)
+        expectCode(denied, "appoint durch eine Identität der Art SERVICE") {
+            run.appoint(who = service, on = service.identityId)
+        }
+        oracle(run.count() == 0) { "die Abweisungen ändern die Vertretungen" }
+        val view = run.appoint()
+        oracle(view.state == DeputyshipState.ACTIVE) { "appoint nach den Abweisungen: $view" }
+    }
+
+    /** SPEC-412 Nr. 3 a): die vertretende Identität gehört nicht zur Person des Festlegenden. */
+    private fun refusesSelfAppointment(subject: DeputySubject) {
+        val run = Run(subject)
+        run.refused("appoint der eigenen Identität als vertretende") {
+            run.appoint(by = run.represented.identityId)
+        }
+        run.refused("appoint einer anderen Identität der eigenen Person als vertretende") {
+            run.appoint(by = run.cast.sameAsProposer.identityId)
+        }
+        run.fixture.manager(run.represented.identityId, run.manager.identityId)
+        val ownPerson = run.cast.member("manager-b", run.manager.person)
+        run.refused("appoint der Vorgesetzten mit ihrer eigenen Identität als vertretende") {
+            run.appoint(who = run.manager, by = run.manager.identityId)
+        }
+        run.refused("appoint der Vorgesetzten mit einer anderen Identität ihrer Person als vertretende") {
+            run.appoint(who = run.manager, by = ownPerson.identityId)
+        }
+        val view = run.appoint(who = run.manager, by = run.deputy.identityId)
+        oracle(view.deputyIdentityId == run.deputy.identityId) { "appoint der Vorgesetzten mit einer anderen Person" }
+    }
+
+    /** SPEC-412 Nr. 3 b), SPEC-433: Art, Zustand, `validTo`, Höchstdauer; je Eingabe auf der Grenze. */
+    private fun checksTheInput(subject: DeputySubject) {
+        val run = Run(subject)
+        val max = days(90)
+        fun accepts(label: String, from: Instant?, to: Instant, vararg members: Member): DeputyshipView {
+            val rep = members.getOrNull(0) ?: run.person()
+            val dep = members.getOrNull(1) ?: run.person()
+            return run.appoint(who = rep, on = rep.identityId, by = dep.identityId, from = from, to = to)
+                .also { oracle(it.validTo == to && it.state == DeputyshipState.ACTIVE) { "$label: $it" } }
+        }
+        fun refuses(label: String, from: Instant?, to: Instant) {
+            val rep = run.person()
+            val dep = run.person()
+            expectRejected(label) {
+                run.appoint(who = rep, on = rep.identityId, by = dep.identityId, from = from, to = to)
+            }
+            oracle(run.count(rep) == 0) { "$label ändert die Vertretungen" }
+        }
+        accepts("validTo eine Sekunde nach now", null, FIXED_NOW.plusSeconds(1))
+        refuses("validTo gleich now", null, FIXED_NOW)
+        refuses("validTo eine Sekunde vor now", null, FIXED_NOW.minusSeconds(1))
+        refuses("validTo gleich now bei validFrom vor now", FIXED_NOW.minus(days(1)), FIXED_NOW)
+        refuses("validTo vor now bei validFrom vor now", FIXED_NOW.minus(days(1)), FIXED_NOW.minusSeconds(1))
+        val from = FIXED_NOW.plus(days(1))
+        accepts("validTo eine Sekunde nach validFrom", from, from.plusSeconds(1))
+        refuses("validTo gleich validFrom", from, from)
+        refuses("validTo eine Sekunde vor validFrom", from, from.minusSeconds(1))
+        accepts("Höchstdauer ab now", null, FIXED_NOW.plus(max))
+        refuses("Höchstdauer ab now um eine Sekunde überschritten", null, FIXED_NOW.plus(max).plusSeconds(1))
+        accepts("Höchstdauer ab validFrom", from, from.plus(max))
+        refuses("Höchstdauer ab validFrom um eine Sekunde überschritten", from, from.plus(max).plusSeconds(1))
+        val service = run.person(IdentityKind.SERVICE)
+        val rep = run.person()
+        run.refused("appoint mit einer vertretenden Identität der Art SERVICE", rep) {
+            run.appoint(who = rep, on = rep.identityId, by = service.identityId)
+        }
+        val left = run.person()
+        run.fixture.identity(IdentitySeed(left.identityId, left.person, assignable = false))
+        expectRejected("appoint mit einer vertretenden Identität in DISABLED mit LEFT") {
+            run.appoint(who = rep, on = rep.identityId, by = left.identityId)
+        }
+        checksTheInputOfManager(run)
+    }
+
+    /** Die Eingaben, die allein die Vorgesetzte treffen kann: dieselbe Identität, vertretene Identität mit LEFT. */
+    private fun checksTheInputOfManager(run: Run) {
+        val boss = run.person()
+        val staff = run.person()
+        run.fixture.manager(staff.identityId, boss.identityId)
+        run.refused("appoint der Vorgesetzten mit derselben vertretenen und vertretenden Identität") {
+            run.appoint(who = boss, on = staff.identityId, by = staff.identityId)
+        }
+        oracle(run.count(staff) == 0) { "appoint mit derselben Identität ändert die Vertretungen" }
+        val gone = run.person()
+        run.fixture.identity(IdentitySeed(gone.identityId, gone.person, assignable = false))
+        run.fixture.manager(gone.identityId, boss.identityId)
+        expectRejected("appoint der Vorgesetzten für eine vertretene Identität in DISABLED mit LEFT") {
+            run.appoint(who = boss, on = gone.identityId, by = run.deputy.identityId)
+        }
+        oracle(run.count(gone) == 0) { "appoint für eine Identität mit LEFT ändert die Vertretungen" }
+        val view = run.appoint(who = boss, on = staff.identityId, by = run.deputy.identityId)
+        oracle(view.appointedAs == DeputyshipAppointedAs.MANAGER) { "appoint der Vorgesetzten: $view" }
+    }
+
+    /** SPEC-412 Nr. 3 c): je vertretener Identität überschneiden sich die Gültigkeiten `[validFrom, validTo)` nicht. */
+    private fun refusesOverlaps(subject: DeputySubject) {
+        val run = Run(subject)
+        fun at(first: Long, last: Long) = FIXED_NOW.plus(days(first)) to FIXED_NOW.plus(days(last))
+        val (from, to) = at(1, 5)
+        val base = run.appoint(from = from, to = to)
+        for ((label, window) in mapOf("überschneidend" to at(4, 8), "enthalten" to at(2, 3), "umfassend" to at(0, 9),
+            "gleich" to at(1, 5), "um eine Sekunde" to (to.minusSeconds(1) to to.plus(days(1))))) {
+            run.refused("appoint $label zur bestehenden Vertretung") {
+                run.appoint(by = run.manager.identityId, from = window.first, to = window.second)
+            }
+            run.refused("appoint $label zur bestehenden Vertretung mit derselben vertretenden Identität") {
+                run.appoint(from = window.first, to = window.second)
+            }
+        }
+        val after = run.appoint(by = run.manager.identityId, from = to, to = to.plus(days(1)))
+        oracle(after.validFrom == to) { "appoint im Anschluss an validTo: $after" }
+        val before = run.appoint(by = run.manager.identityId, to = from)
+        oracle(before.validTo == from) { "appoint mit validTo gleich dem Beginn der bestehenden: $before" }
+        val other = run.appoint(who = run.bystander, on = run.bystander.identityId, from = from, to = to)
+        oracle(other.state == DeputyshipState.ACTIVE) { "appoint einer anderen vertretenen Identität: $other" }
+        run.end(base)
+        val again = run.appoint(by = run.manager.identityId, from = at(2, 3).first, to = at(2, 3).second)
+        oracle(again.state == DeputyshipState.ACTIVE) { "appoint im Fenster einer beendeten Vertretung: $again" }
+    }
+
+    /** SPEC-412 Nr. 4 a): wer beenden darf, Wirkung, Zustand, Version. */
+    private fun ends(subject: DeputySubject) {
+        val run = Run(subject)
+        run.fixture.manager(run.represented.identityId, run.manager.identityId)
+        fun window(n: Long) = FIXED_NOW.plus(days(10 * n)) to FIXED_NOW.plus(days(10 * n + 5))
+        fun make(n: Long) = window(n).let { (from, to) -> run.appoint(from = from, to = to) }
+        val first = make(0)
+        val ended = run.end(first)
+        oracle(ended.deputyshipId == first.deputyshipId && ended.state == DeputyshipState.ENDED &&
+            ended.endReason == DeputyshipEndReason.TERMINATED && ended.endedAt == FIXED_NOW &&
+            ended.version > first.version && ended.validTo == first.validTo) {
+            "end durch die vertretene Person: $ended"
+        }
+        oracle(ended.endedBy?.principalId == run.represented.name && ended.endedBy?.identityId ==
+            run.represented.identityId) { "endedBy: ${ended.endedBy}" }
+        val second = make(1)
+        val byDeputy = run.end(second, who = run.deputy)
+        oracle(byDeputy.state == DeputyshipState.ENDED && byDeputy.endedBy?.principalId == run.deputy.name) {
+            "end durch die vertretende Person: $byDeputy"
+        }
+        val third = make(2)
+        expectCode(ErrorCode.ACCESS_DENIED, "end der Vorgesetzten ohne deputy.end") {
+            run.end(third, who = run.manager)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "end einer Person ohne Stellung mit deputy.end") {
+            run.end(third, ctx = run.bystander.context(END, READ, APPOINT))
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "end der Person ohne Stellung ohne Erlaubnis") {
+            run.end(third, who = run.bystander)
+        }
+        oracle(run.get(third.deputyshipId).state == DeputyshipState.ACTIVE) { "die Abweisungen beenden die Vertretung" }
+        expectRejected("end mit falscher Version") { run.end(third, version = third.version + 1) }
+        oracle(run.get(third.deputyshipId) == third) { "end mit falscher Version ändert die Vertretung" }
+        val byManager = run.end(third, ctx = run.manager.context(END))
+        oracle(byManager.state == DeputyshipState.ENDED && byManager.endReason == DeputyshipEndReason.TERMINATED) {
+            "end der Vorgesetzten mit deputy.end: $byManager"
+        }
+        val fourth = make(3)
+        expectRejected("end einer beendeten Vertretung") { run.end(second, version = byDeputy.version) }
+        expectRejected("end einer beendeten Vertretung durch die Vorgesetzte") {
+            run.end(third, ctx = run.manager.context(END), version = byManager.version)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "end einer unbekannten Vertretung ohne deputy.end") {
+            run.port.end(run.represented.context(), uuid(0x779), 1, run.cmd())
+        }
+        expectRejected("end einer unbekannten Vertretung mit deputy.end") {
+            run.port.end(run.manager.context(END), uuid(0x779), 1, run.cmd())
+        }
+        oracle(run.get(fourth.deputyshipId).state == DeputyshipState.ACTIVE) { "end beendet eine andere Vertretung" }
+        oracle(run.get(second.deputyshipId) == byDeputy) { "end einer beendeten Vertretung ändert sie" }
+    }
+
+    /** SPEC-412 Nr. 7, SPEC-314 Nr. 8 e): wer lesen darf, `list` je Identität, aufsteigend, seitenweise, Mandant. */
+    private fun readsAndLists(subject: DeputySubject) {
+        val run = Run(subject)
+        val view = run.appoint(to = FIXED_NOW.plus(days(5)))
+        oracle(run.get(view.deputyshipId, run.deputy) == view) { "get durch die vertretende Person" }
+        val denied = ErrorCode.ACCESS_DENIED
+        expectCode(denied, "get einer fremden Vertretung ohne deputy.read") {
+            run.get(view.deputyshipId, run.bystander)
+        }
+        expectCode(denied, "get einer fremden Vertretung mit anderen Erlaubnissen") {
+            run.get(view.deputyshipId, run.bystander, APPOINT, END)
+        }
+        oracle(run.get(view.deputyshipId, run.bystander, READ) == view) {
+            "get einer fremden Vertretung mit deputy.read"
+        }
+        expectCode(denied, "get einer unbekannten Kennung ohne deputy.read") { run.get(uuid(0x779), run.bystander) }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "get einer unbekannten Kennung mit deputy.read") {
+            run.get(uuid(0x779), run.bystander, READ)
+        }
+        expectCode(denied, "list einer unbekannten Identität ohne deputy.read") {
+            run.port.list(run.bystander.context(), uuid(0x779), null, null)
+        }
+        val foreign = run.represented.context(READ, tenant = TENANT_B)
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { run.port.get(foreign, view.deputyshipId) }
+        val ids = mutableListOf(view.deputyshipId)
+        for ((n, who) in listOf(run.manager, run.bystander).withIndex()) {
+            val from = FIXED_NOW.plus(days(10L * (n + 1)))
+            ids += run.appoint(by = who.identityId, from = from, to = from.plus(days(5))).deputyshipId
+        }
+        val other = run.appoint(who = run.manager, on = run.manager.identityId, by = run.bystander.identityId)
+        val sorted = ids.sortedWith(UNSIGNED_ID_ORDER)
+        val all = run.page(run.represented.identityId)
+        oracle(all.items.map { it.deputyshipId } == sorted && all.nextCursor == null) { "list der vertretenen: $all" }
+        val head = run.page(run.represented.identityId, limit = 2)
+        oracle(head.items.map { it.deputyshipId } == sorted.take(2) && head.nextCursor != null) { "erste Seite: $head" }
+        val tail = run.page(run.represented.identityId, cursor = head.nextCursor, limit = 2)
+        oracle(tail.items.map { it.deputyshipId } == sorted.drop(2) && tail.nextCursor == null) {
+            "zweite Seite: $tail"
+        }
+        oracle(run.page(run.represented.identityId, limit = 3).nextCursor == null) { "nextCursor bei genau limit" }
+        val asDeputy = run.page(run.deputy.identityId, run.deputy)
+        oracle(asDeputy.items.map { it.deputyshipId } == listOf(view.deputyshipId)) {
+            "list der vertretenden: $asDeputy"
+        }
+        val mine = run.page(run.bystander.identityId, run.bystander)
+        oracle(mine.items.map { it.deputyshipId }.toSet() == setOf(ids[2], other.deputyshipId)) {
+            "list als vertretende: $mine"
+        }
+        val others = runCatching { run.page(run.represented.identityId, run.bystander) }
+        val mineOnly = { v: DeputyshipView ->
+            run.bystander.identityId.let { it == v.deputyIdentityId || it == v.representedIdentityId }
+        }
+        oracle(others.exceptionOrNull() is BlfException || others.getOrNull()?.items?.all(mineOnly) == true) {
+            "list einer fremden Identität ohne deputy.read nennt Fremdes: ${others.getOrNull()}"
+        }
+        val read = run.port.list(run.bystander.context(READ), run.represented.identityId, null, null)
+        oracle(read.items.size == ids.size) { "list einer fremden Identität mit deputy.read: $read" }
+        val inB = runCatching { run.port.list(foreign, run.represented.identityId, null, null) }
+        oracle(inB.exceptionOrNull() is BlfException ||
+            inB.getOrNull()?.items?.isEmpty() == true) { "list im Mandanten B nennt Vertretungen des Mandanten A" }
+    }
+
+    /** SPEC-443 Nr. 1 bis 4: Form, Wiederholung, anderer Inhalt, je Principal, je Operation. */
+    private fun repeatsByCommandId(subject: DeputySubject) {
+        val run = Run(subject)
+        val to = FIXED_NOW.plus(days(10))
+        val first = run.appoint(to = to, commandId = "dup")
+        oracle(run.appoint(to = to, commandId = "dup") == first) { "Wiederholung von appoint" }
+        oracle(run.count() == 1) { "Wiederholung von appoint legt eine zweite Vertretung an" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "appoint mit anderem Inhalt") {
+            run.appoint(to = to.plus(days(1)), commandId = "dup")
+        }
+        run.fixture.manager(run.represented.identityId, run.manager.identityId)
+        val from = FIXED_NOW.plus(days(20))
+        val independent = run.appoint(who = run.manager, from = from, to = from.plus(days(1)), commandId = "dup")
+        oracle(independent.deputyshipId != first.deputyshipId) { "dieselbe commandId eines anderen Principals" }
+        val ended = run.end(first, commandId = "dup")
+        oracle(ended.state == DeputyshipState.ENDED) { "dieselbe commandId einer anderen Operation: $ended" }
+        val second = run.appoint(from = FIXED_NOW.plus(days(30)), to = FIXED_NOW.plus(days(35)))
+        val stopped = run.end(second, commandId = "stop")
+        oracle(run.end(second, commandId = "stop") == stopped) { "Wiederholung von end" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "end mit anderer Version") {
+            run.end(second, version = second.version + 5, commandId = "stop")
+        }
+        val third = run.appoint(from = FIXED_NOW.plus(days(40)), to = FIXED_NOW.plus(days(45)))
+        for (bad in listOf("", "a b", "x".repeat(129))) {
+            val form = ErrorCode.SCHEMA_VALIDATION_FAILED
+            expectCode(form, "appoint mit commandId der Länge ${bad.length}") {
+                run.appoint(from = FIXED_NOW.plus(days(50)), to = FIXED_NOW.plus(days(55)), commandId = bad)
+            }
+            expectCode(form, "end mit commandId der Länge ${bad.length}") { run.end(third, commandId = bad) }
+        }
+        oracle(run.get(third.deputyshipId).state == DeputyshipState.ACTIVE) { "die Abweisungen beenden die Vertretung" }
+        for ((n, good) in listOf("x".repeat(128), "A-z_0.9:").withIndex()) {
+            val start = FIXED_NOW.plus(days(60L + 10 * n))
+            run.appoint(from = start, to = start.plus(days(5)), commandId = good)
+        }
+    }
+}

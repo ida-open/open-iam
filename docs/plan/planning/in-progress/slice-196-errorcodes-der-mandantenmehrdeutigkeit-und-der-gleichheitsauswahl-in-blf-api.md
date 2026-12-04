@@ -135,13 +135,32 @@ falschem Code (`RT_FIND_NOT_INDEXED_AS_INVALID`), je eine mit dem Index vor der 
 und Typ des Werts (`RT_FIND_INDEX_AFTER_LIMIT`, `_AFTER_CURSOR`, `_AFTER_VALUE_TYPE`). Das Testdouble `MemoryRuntime`
 führt `NOTE` und `FLAG` ohne Index, `KEY` und `REF` mit.
 
-**Mutationsprobe (Wegwerf-Kopie des Stands, nicht im Arbeitsbaum):** In der Kopie entfielen (1) die Schleife von
-`BLR-SC-02` über den Principal ohne Recht, (2) in `BLR-SC-12` die beiden Fälle `NOTE` mit `limit` 0 und 1001, (3) der
-Fall `NOTE` mit dem Principal ohne Leseberechtigung für den Typ und (4) der Eintrag `PSEUDONYM_QUERY_UNSUPPORTED` in
-`ErrorCode`. Rot wurden `RT_TENANT_MISMATCH_AFTER_ACCESS` (1), `RT_FIND_INDEX_AFTER_LIMIT` (2),
-`RT_FIND_INDEX_BEFORE_TYPE_READ` (3) und zwei Fälle von `ErrorCodeTest` (4); jede andere Verletzung blieb grün.
-Entfällt allein der Fall mit `limit` 0, bleibt `RT_FIND_INDEX_AFTER_LIMIT` rot, weil `limit` 1001 dieselbe Verletzung
-färbt: Die beiden Ränder sind für diese Zusage nicht unterscheidend.
+**Mutationsprobe (Wegwerf-Kopie des Stands, nicht im Arbeitsbaum):** Je Lauf entfiel in der Kopie eine Stelle der
+Szenarien oder wurde entschärft; `DrivingViolationTest` und `ErrorCodeTest` liefen danach. Ohne Mutation: beide grün
+(`ErrorCodeTest` mit den drei neuen Namen gefahren). Rot wurden genau die Verletzungen der Spalte „Rot“, jede andere
+blieb grün. Die Zeilen sind die Läufe; fünf Verletzungen teilen sich einen Lauf, weil mehrere Fälle sie färben.
+
+| Mutation | Rot (Verletzung, deren Färbung verloren ging) |
+|---|---|
+| `BLR-SC-02`: Operation `validate` aus der Liste der Aufrufe | `RT_VALIDATE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `evaluate` | `RT_EVALUATE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `analyzeDependencies` | `RT_ANALYZE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `findByAttribute` | `RT_FIND_TENANT_MISMATCH_ACCEPTED` |
+| `BLR-SC-02`: beide Schleifen prüfen statt des Codes nur eine Ausnahme | `RT_TENANT_MISMATCH_AS_MISSING`, `RT_TENANT_MISMATCH_AFTER_ACCESS` |
+| `BLR-SC-02`: Schleife über den Principal ohne Recht entfällt | `RT_TENANT_MISMATCH_AFTER_ACCESS` |
+| `BLR-SC-12`: alle fünf Fälle mit `NOTE` und dem vollen Principal entfallen | `RT_FIND_NOT_INDEXED_ACCEPTED`, `RT_FIND_NOT_INDEXED_AS_INVALID`, `RT_FIND_INDEX_AFTER_LIMIT`, `_AFTER_CURSOR`, `_AFTER_VALUE_TYPE` |
+| `BLR-SC-12`: nur der Fall mit Cursor ohne Kennung entfällt | `RT_FIND_INDEX_AFTER_CURSOR` |
+| `BLR-SC-12`: nur der Fall mit Wert falschen Typs entfällt | `RT_FIND_INDEX_AFTER_VALUE_TYPE` |
+| `BLR-SC-12`: beide Fälle mit `limit` (0 und 1001) entfallen | `RT_FIND_INDEX_AFTER_LIMIT` |
+| `BLR-SC-12`: der Fall mit `NOTE` und dem Principal ohne Leseberechtigung für den Typ entfällt | `RT_FIND_INDEX_BEFORE_TYPE_READ` |
+| `BLR-SC-12`: die Zeile mit dem nicht deklarierten Attribut entfällt (Zeile aus `slice-171`) | `RT_FIND_INDEX_BEFORE_DECLARATION`, `RT_FIND_UNDECLARED_ATTRIBUTE_ALLOWED` |
+| `ErrorCode`: Eintrag `PSEUDONYM_QUERY_UNSUPPORTED` entfällt | zwei Fälle von `ErrorCodeTest` |
+
+Beobachtet: Entfällt allein der Fall mit `limit` 0, bleibt `RT_FIND_INDEX_AFTER_LIMIT` rot, weil `limit` 1001 dieselbe
+Verletzung färbt; die beiden Ränder sind für diese Zusage nicht unterscheidend. `RT_FIND_INDEX_BEFORE_DECLARATION` färbt
+die Zeile aus `slice-171`, keinen Fall dieses Slice. `RT_TENANT_MISMATCH_AS_MISSING` und `_AFTER_ACCESS` hängen am Code
+der beiden Schleifen: Prüfen sie keinen Code, bleiben beide grün. Die Indexmenge des Doubles steht an einem Ort
+(`Declared` in `MemoryRuntime`, neben der Art des Attributs).
 
 **Benannt statt gebaut:**
 
@@ -159,13 +178,15 @@ färbt: Die beiden Ränder sind für diese Zusage nicht unterscheidend.
 - Die Reihenfolge von `NOT_INITIALIZED` gegen `TENANT_CONTEXT_AMBIGUOUS` und gegen `TENANT_CONTEXT_MISSING` bei einem
   nicht initialisierten Port: kein Fall (Lücke G-196-2).
 
-**Spec-Lücken (Frage an den Architect; kein Fall setzt eine als Wahrheit):**
+**Spec-Lücken (Architect-Frage, Träger offen, Trigger: seine Antwort; kein Fall setzt eine als Wahrheit):**
 
 - G-196-1 `SPEC-238` Nr. 3 a) und c): Die Prüfreihenfolge nennt `addressUse` `OTHER` für ein nicht pseudonymisiertes
   Attribut (`SCHEMA_VALIDATION_FAILED`) nicht; Schritt (4) nennt `QUERY_ATTRIBUTE_NOT_INDEXED` vor „`value`, `cursor`,
   `limit`“. Bei `NOTE` mit `OTHER` ist offen, welcher Code gilt; kein Fall nennt die Kombination.
+  Architect-Frage, Träger offen, Trigger: seine Antwort.
 - G-196-2 `SPEC-300` Nr. 3: Die Prüfung am Driving Port nennt `NOT_INITIALIZED` nicht; `BLR-SC-01` prüft allein
   `NOT_INITIALIZED` vor `READY`, `BLR-SC-02` allein den Mandanten bei `READY`.
+  Architect-Frage, Träger offen, Trigger: seine Antwort.
 
 **Gelesen wurden (nicht geändert):** `SPEC-025`, `SPEC-238` Nr. 2 und 3, `SPEC-253` Nr. 3, `SPEC-292`, `SPEC-300`
 Nr. 2 und 3, `SPEC-302`, `SPEC-456` Nr. 1. Der Diff ändert keine Stelle der Spezifikation.
