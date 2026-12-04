@@ -112,6 +112,7 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_ORDER_SIGNED, 2, 6),
         qry(ObjectPortDefect.QRY_CURSOR_INCLUSIVE, 2, 3, 4, 6),
         qry(ObjectPortDefect.QRY_CURSOR_MALFORMED_ACCEPTED, 3, 6),
+        qry(ObjectPortDefect.QRY_CURSOR_MUST_EXIST, 2, 6),
         qry(ObjectPortDefect.QRY_LIMIT_UNCHECKED, 3, 6),
         qry(ObjectPortDefect.QRY_LIMIT_MAX_EXCLUSIVE, 3, 6),
         qry(ObjectPortDefect.QRY_LIMIT_ABOVE_MAX_ACCEPTED, 3, 6),

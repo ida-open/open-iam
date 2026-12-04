@@ -101,10 +101,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main` (`Objects.kt`, `Errors.kt`) | update | Operationen und Typen der Liste in §1; `ObjectInstance` trägt `id`, `tenantId`, `schemaVersion`; `ErrorCode` um `OBJECT_REFERENCED` und `RELATION_INVALID` |
-| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`, `Evaluator.kt`, `RecalculationScheduler.kt`) | update | `ObjectInstance.id`; die Object-Komponente trägt `schemaVersion` und weist eine fremde mit `UNSUPPORTED_CONTRACT_VERSION` ab; die sechs neuen Operationen und Relationen in Commands enden mit `UnsupportedOperationException` (Träger `wave-004-kern`), kein Ersatz des Vertrags |
+| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`, `Evaluator.kt`, `RecalculationScheduler.kt`) | update | `ObjectInstance.id`; die Object-Komponente trägt `schemaVersion` und weist eine fremde mit `UNSUPPORTED_CONTRACT_VERSION` ab; die neuen Operationen und Relationen in Commands enden mit `UnsupportedOperationException` (Träger `wave-004-kern`), kein Ersatz des Vertrags |
 | `blf/core/blf-engine/src/test` (`ObjectComponentSpecTest.kt` neu; `InMemory.kt`, `RecalculationTest.kt`) | neu, update | Fälle der Felder, die die Komponente trägt; Aufrufer von `ObjectInstance` |
 | `blf/adapters/driven/blf-persistence-postgresql` (`PostgresStores.kt`) | update | eine Ursache: `ObjectInstance.schemaVersion` braucht einen Träger in der Zeile (Spalte `schema_version`, SPEC-256 Nr. 2) |
-| `referenzanwendung` (`durchstich.sql`, Durchstich-Tests, `Steuerung.kt`) | update | Spalte `schema_version` in den sechs Objekttabellen und in den Zeilen, die Tests und Messung von Hand schreiben |
+| `referenzanwendung` (`durchstich.sql`, Durchstich-Tests, `Steuerung.kt`) | update | Spalte `schema_version` in den Objekttabellen und in den Zeilen, die Tests und Messung von Hand schreiben |
 | `iam/application` (`open-iam-provisioning`, `open-iam-identity`, `open-iam-access`) | update | mechanisch, eine Ursache: `ObjectInstance.id`, `tenantId`, `schemaVersion`; `Accounts` trägt `NO_CATALOG_VERSION` (siehe unten) |
 | `blf/testing/blf-testing/src/main` (`ObjectPortFixture.kt`, `ObjectPortSupport.kt`, `ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `ObjectCommandScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`) | neu | Fixture und Szenarien der beiden Driving Ports; `ContractData.kt`, `StoreContractData.kt`, `PolicyEntryCases.kt`, `PolicyDataSourceContract.kt` ziehen `ObjectInstance` nach |
 | `blf/testing/blf-testing/src/test` (`memory/ObjectWorld.kt`, `memory/MemoryObjectCommands.kt`, `memory/MemoryObjectQueries.kt`, `memory/MemoryObjectPorts.kt`, `memory/ObjectPortDefect.kt`, `ObjectPortMemoryContracts.kt`, `ObjectPortViolationTest.kt`) | neu | Testdouble, eigener Katalog der Verletzungen, Einstieg und Prüfung je Verletzung; `ContractGateTest.kt` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen); `memory/MemoryObjectAndRelationStores.kt`, `memory/MemoryPolicyData.kt` ziehen `ObjectInstance` nach |
@@ -143,7 +143,7 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
   Teil-Vermerk der Szenarien; Träger `wave-004-kern` (Umsetzung, Ereignisse, Regeln) und die Fehlerinjektion der
   Policy und der Datenhaltung.
 - Attributschutz (`attribute.read`, `HIDE`) und pseudonymisierte Attribute beim Lesen: Teil-Vermerk; `wave-004-kern`.
-- Die Umsetzung der sechs neuen Operationen in der Object-Komponente: `wave-004-kern`; bis dahin enden sie mit
+- Die Umsetzung der neuen Operationen in der Object-Komponente: `wave-004-kern`; bis dahin enden sie mit
   `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze).
 - `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
   (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier.

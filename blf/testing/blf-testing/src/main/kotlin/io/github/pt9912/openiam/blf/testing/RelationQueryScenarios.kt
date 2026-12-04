@@ -125,6 +125,15 @@ internal object RelationQueryScenarios {
         oracle(relationPagesOf(admin, bySource.copy(limit = 3)).let { it.size == 1 && it[0].nextCursor == null }) {
             "listRelations mit limit gleich der Zahl der Relationen bildet nicht genau eine Seite ohne nextCursor"
         }
+        val between = bySource.copy(cursor = lowId(20).toString())
+        val afterBetween = relationPagesOf(admin, between).flatMap { it.items }.map { it.relationId }
+        oracle(afterBetween == all.drop(1).map { it.relationId }) {
+            "listRelations nach einem cursor ohne Relation beginnt nicht hinter der nächstgrößeren relationId"
+        }
+        val last = bySource.copy(cursor = highId(1).toString())
+        oracle(queries.listRelations(admin, last).let { it.items.isEmpty() && it.nextCursor == null }) {
+            "listRelations nach der letzten relationId nennt Relationen oder einen nextCursor"
+        }
         oracle(relationsTo(admin, targets[0]).map { it.sourceId } == listOf(source, outsider)) {
             "listRelations nach dem Ziel nennt nicht die beiden Relationen der Art in der Ordnung der relationId"
         }

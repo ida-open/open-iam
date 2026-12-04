@@ -270,6 +270,21 @@ class ObjektUndRelationsspeicherTest {
     }
 
     @Test
+    fun `die Zeile eines Objekts trägt Mandant und schemaVersion, auch in der Historie`() {
+        val a = newTenant()
+        val b = newTenant()
+        val id = UUID.randomUUID()
+        val first = ObjectInstance(a, id, "identity", "sha256:eins", 1, emptyMap())
+        val second = first.copy(schemaVersion = "sha256:zwei", version = 2)
+        tx(a) { objects.insert(it, a, first) }
+        assertEquals(first, tx(a) { objects.find(it, a, "identity", id, false) })
+        assertTrue(tx(a) { objects.update(it, a, second, 1) })
+        assertEquals(second, tx(a) { objects.find(it, a, "identity", id, false) })
+        assertEquals(listOf(first, second), tx(a) { objects.versions(it, a, "identity", id) })
+        assertNull(tx(b) { objects.find(it, b, "identity", id, false) })
+    }
+
+    @Test
     fun `eine Operation mit dem Mandanten B in TENANT von A ist eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
         val b = newTenant()

@@ -359,4 +359,7 @@ enum class ObjectPortDefect {
 
     /** `listRelations` nennt auch Relationen anderer Arten. */
     QRY_RELATIONS_TYPE_IGNORED,
+
+    /** Ein `cursor`, der keinen vorhandenen Eintrag nennt, wird abgewiesen. */
+    QRY_CURSOR_MUST_EXIST,
 }

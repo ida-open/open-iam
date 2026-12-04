@@ -77,6 +77,7 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
         val after = cursorOf(cursor)
         val all = if (d(QRY_LIST_IGNORES_TENANT)) w.objects.values.flatMap { it.values } else own.toList()
         val sorted = all.filter { it.typeId == typeId || d(QRY_LIST_IGNORES_TYPE) }.sortedWith(ordering { it.id })
+        requireKnownCursor(after != null && sorted.none { it.id == after })
         val rest = if (after == null) sorted else sorted.filter { follows(it.id, after) }
         val readable = { stored: StoredObject -> d(QRY_LIST_SHOWS_UNREADABLE) || grants.reads(stored) }
         val (items, tail) = taking(rest, size, readable)
@@ -142,6 +143,10 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
         else -> Comparator { left, right -> unsignedUuidOrder.compare(key(left), key(right)) }
     }
 
+    private fun requireKnownCursor(unknown: Boolean) {
+        if (unknown && d(QRY_CURSOR_MUST_EXIST)) invalid()
+    }
+
     private fun follows(id: UUID, after: UUID): Boolean {
         val order = unsignedUuidOrder.compare(id, after)
         return if (d(QRY_CURSOR_INCLUSIVE)) order >= 0 else order > 0
@@ -192,7 +197,9 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
         requireEnd(tenantId, grants, query)
         val size = pageSize(query.limit)
         val after = cursorOf(query.cursor)
-        val rest = candidates(tenantId, query).filter { after == null || follows(it.relationId, after) }
+        val matching = candidates(tenantId, query)
+        requireKnownCursor(after != null && matching.none { it.relationId == after })
+        val rest = matching.filter { after == null || follows(it.relationId, after) }
         val visible = rest.filter { d(QRY_RELATION_OTHER_END_UNREADABLE_SHOWN) || readable(tenantId, grants, it) }
         val items = visible.take(size)
         val more = visible.size > size || (d(QRY_LIST_CURSOR_ALWAYS) && items.isNotEmpty())

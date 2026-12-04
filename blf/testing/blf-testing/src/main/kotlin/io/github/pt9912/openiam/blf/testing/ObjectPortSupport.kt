@@ -123,7 +123,7 @@ internal fun ObjectPortsSubject.relationPagesOf(
     query: RelationQuery,
 ): List<RelationPage> {
     val pages = ArrayList<RelationPage>()
-    var cursor: String? = null
+    var cursor: String? = query.cursor
     do {
         val page = queries.listRelations(context, query.copy(cursor = cursor))
         pages += page
