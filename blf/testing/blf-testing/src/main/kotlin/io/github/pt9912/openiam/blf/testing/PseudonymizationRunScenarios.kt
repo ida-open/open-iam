@@ -113,9 +113,9 @@ object PseudonymizationRunScenarios {
     }
 
     /**
-     * `list` ordnet aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (SPEC-484 Nr. 3): Kennungen mit erstem
-     * Byte `0x00`, `0x7f`, `0x80`, `0xff` und mit gleichem ersten Long, aber gesetztem höchsten Bit des zweiten, in
-     * anderer Reihenfolge eingefügt; jede Seitengröße führt jeden Lauf genau einmal in dieser Ordnung.
+     * `list` ordnet aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (SPEC-484 Nr. 3): Kennungen mit
+     * erstem Byte `0x00`, `0x7f`, `0x80`, `0xff` und mit gleichem ersten Long, aber gesetztem höchsten Bit des
+     * zweiten, in anderer Reihenfolge eingefügt; jede Seitengröße führt jeden Lauf genau einmal in dieser Ordnung.
      */
     private fun ordersByTheUnsignedBytes(subject: PseudonymizationRunSubject) = with(subject) {
         fun runOf(id: UUID) = run(1, PseudonymizationRunStatus.PENDING).copy(runId = id, attributeId = "attr-$id")
@@ -129,7 +129,9 @@ object PseudonymizationRunScenarios {
                 "list mit limit $limit nennt ${listed.map { it.runId }}, erwartet ${ordered.map { it.runId }}"
             }
         }
-        oracle(pages(context, 2).map { it.size } == listOf(2, 2, 2)) { "list mit limit 2 bildet nicht drei Seiten zu 2" }
+        oracle(pages(context, 2).map { it.size } == listOf(2, 2, 2)) {
+            "list mit limit 2 bildet nicht drei Seiten zu 2"
+        }
         ordered.forEach { oracle(port.read(context, it.runId) == it) { "read von ${it.runId} weicht von list ab" } }
     }
 

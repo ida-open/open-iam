@@ -134,9 +134,12 @@ class MemoryReidentification(
         return run().also { commands[key] = Recorded(content, it) }
     }
 
-    private fun grantOf(context: SecurityContext, grantId: UUID): ReidentificationGrant {
+    private fun grantOf(
+        context: SecurityContext,
+        grantId: UUID,
+        anyTenant: Boolean = defect == PseudonymDefect.REID_IGNORES_TENANT,
+    ): ReidentificationGrant {
         val found = grants[grantId]
-        val anyTenant = defect == PseudonymDefect.REID_IGNORES_TENANT
         if (found == null || (found.tenantId != tenantOf(context) && !anyTenant)) denied(ErrorCode.ACCESS_DENIED)
         return found
     }
@@ -320,7 +323,9 @@ class MemoryReidentification(
 
     @Synchronized
     override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues {
-        val execution = Execution(context, grantOf(context, grantId))
+        val anyTenant = defect == PseudonymDefect.REID_IGNORES_TENANT ||
+            defect == PseudonymDefect.REID_EXECUTE_IGNORES_TENANT
+        val execution = Execution(context, grantOf(context, grantId, anyTenant))
         execution.steps().forEach { it() }
         if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) execution.markUsed()
         val values = execution.state.attributeIds.filter { it !in execution.target.lost }

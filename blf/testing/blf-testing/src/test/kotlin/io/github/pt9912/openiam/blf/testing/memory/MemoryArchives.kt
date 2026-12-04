@@ -54,6 +54,17 @@ open class MemoryArchive(private val defect: PseudonymDefect?) : ArchiveFaults {
     protected fun failedWrite(): Nothing = throw MemoryArchiveUnavailable("schreiben")
 }
 
+/** Eine Kennung ohne Wert zuerst; der erste Long vorzeichenlos, der zweite vorzeichenbehaftet (die Verletzung). */
+private val unsignedFirstSignedSecond = Comparator<UUID?> { left, right ->
+    when {
+        left == null || right == null -> compareValues(left?.let { 1 } ?: 0, right?.let { 1 } ?: 0)
+        else -> {
+            val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
+            if (high != 0) high else left.leastSignificantBits.compareTo(right.leastSignificantBits)
+        }
+    }
+}
+
 /** `DeletionLogArchive` im Speicher: der Schlüssel ist `(tenantId, objectId)`, die Ordnung `(deletedAt, Schlüssel)`. */
 class MemoryDeletionLog(private val defect: PseudonymDefect?) : MemoryArchive(defect), DeletionLogArchive {
     private val entries = ArrayList<Pair<String, DeletionEntry>>()
@@ -86,6 +97,8 @@ class MemoryDeletionLog(private val defect: PseudonymDefect?) : MemoryArchive(de
         val byTime = compareBy<Pair<String, DeletionEntry>> { it.second.deletedAt }
         val signed = compareBy<Pair<String, DeletionEntry>, UUID?>(nullsFirst()) { it.second.objectId }
         val ordered = when (defect) {
+            PseudonymDefect.ARCHIVE_TIE_BY_LOW_BITS_SIGNED ->
+                inRange.sortedWith(byTime.then(compareBy(unsignedFirstSignedSecond) { it.second.objectId }))
             PseudonymDefect.ARCHIVE_TIE_BY_INSERTION -> inRange.sortedWith(byTime)
             PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID -> inRange.sortedWith(byTime.then(signed))
             else -> inRange.sortedWith(byTime.thenBy { it.first })

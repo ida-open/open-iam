@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Ordnung einer Kennung (SPEC-441 Nr. 4 e), SPEC-484 Nr. 3): die vorzeichenlose Folge der 16 Bytes, ebenso die
- * Textform in Kleinbuchstaben. Das Löschprotokoll ordnet nach der Textform der Kennung (SPEC-411 Nr. 5), die Läufe nach
- * der Kennung; beide Ordnungen sind dieselbe.
+ * Textform in Kleinbuchstaben. Der Test vergleicht die Bytefolge mit der Ordnung der Java-Textform nach
+ * UTF-16-Einheiten (`String.compareTo`), nicht mit der Sortierfolge einer Datenbank.
  */
 class KennungOrderTest {
     private fun bytes(id: UUID): ByteArray =
@@ -35,7 +35,6 @@ class KennungOrderTest {
 
     @Test
     fun `die Textform in Kleinbuchstaben ordnet wie die vorzeichenlose Folge der 16 Bytes`() {
-        assertTrue(ids.all { it.toString() == it.toString().lowercase() })
         assertEquals(ids.sortedWith(unsignedBytes), ids.sortedBy { it.toString() })
     }
 

@@ -60,7 +60,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Typen von `grantId`, `runId`, `cursor`, `markId` und `payload` in `blf-api` entsprechen der Festlegung; wo
       die Form aus `slice-138` übereinstimmt, ist die Stelle belegt, wo nicht, ist sie nachgezogen (Ports, Doubles,
       Fälle).
-- [ ] Die Szenarien `PSEUDO-E2E-006` prüfen die festgelegten Abweisungen (G-5, G-6, G-9a) statt „jede Abweisung“, und
+- [ ] Die Szenarien `PSEUDO-E2E-006` prüfen die festgelegten Abweisungen (G-5, G-6 am Aufruf `request`, G-9a) statt
+      „jede Abweisung“ — dass dabei keine Freigabe entsteht, führt §3 als nicht gebaut —, und
       die Ordnung der Läufe nach `runId` (`PSEUDO-E2E-009`) ist mit einer Kennung mit gesetztem höchsten Bit geprüft,
       grün gegen ein vertragskonformes Double, rot gegen eines mit Verletzung (Katalog `PseudonymDefect`). `DLA-CT` und
       `DMA-CT` ändern sich nicht: Eine festgelegte Abweisung gibt es dort nicht (§3).
@@ -99,15 +100,16 @@ Aussagen-Berührung steht hier gar nicht.
 | G-4 Typen | `grantId`, `runId`, `objectId` UUID, `cursor` Text, `commandId` Text, `limit` ganze Zahl (`SPEC-484`); `markId` Text, `payload` kanonisches JSON als Text, `cursor` Text, `limit` ganze Zahl von mindestens 1 (`SPEC-411` Nr. 1) | stimmt in jedem Punkt überein (`UUID`, `UUID`, `String`, `String`, `String?`); nichts nachzuziehen | `PseudonymTypesTest` hält die Typen der Signaturen und Felder; keine Signatur ändert sich |
 | G-5 Übergang nach `EXPIRED` | verstrichen, sobald die Uhr `expiresAt` erreicht; `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt` (`SPEC-239` Nr. 3 a), g)); die Abweisung am Fristende lässt den Zustand `EXPIRED` (Nr. 4) | `.3` hielt `execute` und `REJECT` bei Gleichheit, `APPROVE` nur nach der Frist | `.3`: `APPROVE` bei Gleichheit, `REJECT` eine Millisekunde davor (`APPROVE` und `execute` taten es schon), nach jeder Abweisung am Fristende ist der Zustand `EXPIRED` |
 | G-6 Aufruf | `request` weist ein stabiles Attribut mit `REIDENTIFICATION_NOT_POSSIBLE` ab, es entsteht keine Freigabe; vernichteter Schlüssel und fehlender Tresoreintrag erst `execute`, `decide` weist deswegen nicht ab (`SPEC-239` Nr. 4 a)) | `.6` nahm den ersten Aufruf hin, der abweist | `.6`: `request` selbst, auch bei Gemisch aus rückführbarem und stabilem Attribut und ohne das stabile im Antrag; `.13`: `request` und `decide` gelingen, `execute` weist ab, ohne Teilergebnis und ohne Zustandsänderung |
-| G-9a Codes von `execute` | Berechtigung und Leserecht, unbekannte `grantId` und anderer Principal als `requestedBy` `ACCESS_DENIED`, jeder Zustand außer `APPROVED` und die verstrichene Frist `REIDENTIFICATION_GRANT_INVALID`, zuletzt die Rückführbarkeit (`SPEC-239` Nr. 4 b), `SPEC-484` Nr. 1) | `.2`, `.5`, `.7`, `.10` nahmen jede Ausnahme hin (`expectFailure`) | `.12`: Zustand × Aufrufer als Tabelle; `.2`, `.5`, `.7`, `.10` mit festem Code |
+| G-9a Codes von `execute` | Berechtigung und Leserecht, unbekannte `grantId` und anderer Principal als `requestedBy` `ACCESS_DENIED`, jeder Zustand außer `APPROVED` und die verstrichene Frist `REIDENTIFICATION_GRANT_INVALID`, zuletzt die Rückführbarkeit (`SPEC-239` Nr. 4 b), `SPEC-484` Nr. 1) | `.2`, `.5`, `.7`, `.10` nahmen jede Ausnahme hin (`expectFailure`) | `.12`: Zustand × Aufrufer als Tabelle (anderer Principal, anderer Aussteller, anderer Mandant, ohne Berechtigung, ohne Leserecht); `.2`, `.5`, `.7`, `.10` mit festem Code |
 | Ordnung der Läufe | aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (`SPEC-484` Nr. 3, `SPEC-441` Nr. 4 e)) | `009.1` mit `UUID(0, n)`: Textform, vorzeichenbehaftete und vorzeichenlose Ordnung fallen zusammen | `009.6`: Kennungen mit erstem Byte `0x00`, `0x7f`, `0x80`, `0xff` und gleichem ersten Long bei verschiedenem zweiten Long (höchstes Bit), in anderer Reihenfolge eingefügt, über Seiten von 1, 2 und 3 |
 
 **Risiko §6, erstes Risiko, gemessen:** `entry_key` ist die Kennung des Objekts als Text, leer beim Eintrag des
 Mandanten (`SPEC-411` Nr. 4), die Ordnung nach `(deleted_at, entry_key)` (Nr. 5); die Textform einer Kennung steht in
 Kleinbuchstaben (`SPEC-441` Nr. 4 e)), und für sie ordnet der Text (Ziffern vor Buchstaben, Bindestriche an festen
 Stellen) so wie die vorzeichenlose Folge der 16 Bytes. `KennungOrderTest` hält das über Randwerte und eine feste
-Zufallsfolge; der Fall `DLA-CT-01` führt eine Kennung mit gesetztem höchsten Bit und hat den Einbau
-`ARCHIVE_TIE_BY_SIGNED_UUID`.
+Zufallsfolge für die Ordnung der Java-Textform nach UTF-16-Einheiten, nicht für die Sortierfolge einer Datenbank; der
+Fall `DLA-CT-01` führt Kennungen mit gesetztem höchsten Bit im ersten und im zweiten Long und hat die Einbauten
+`ARCHIVE_TIE_BY_SIGNED_UUID` und `ARCHIVE_TIE_BY_LOW_BITS_SIGNED`.
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
@@ -119,6 +121,15 @@ Zufallsfolge; der Fall `DLA-CT-01` führt eine Kennung mit gesetztem höchsten B
   und das Ereignis `REIDENTIFICATION` ist am Port nicht sichtbar; Träger `slice-168` (Szenarien mit dem Kern).
 - Die Prüfung, dass die Antwort der Abweisung durch einen anderen Principal nichts über das Bestehen der Freigabe
   verrät, über den Code hinaus (Meldung, Dauer): am Port nicht ausdrückbar.
+- **Fragen an den Architect (keine Fälle erfunden):** (a) Die Sortierfolge (Collation) des Textes legt keine Stelle
+  fest; `entry_key` ordnet in gebräuchlichen Sortierfolgen wie die Bytefolge, bei `markId` hängt allein die
+  Reihenfolge verschiedener `markId` daran (`SPEC-362` Nr. 5 macht die Auswertung davon unabhängig): ob der Adapter
+  die Bytefolge festlegt. (b) `EXPIRED` ist am Port nicht von einer Ableitung beim Lesen zu trennen, und ob eine
+  Abweisung mit `ACCESS_DENIED` am Fristende den Übergang auslöst, sagt `SPEC-239` Nr. 4 nicht; die Szenarien lesen
+  `EXPIRED` nach einer Abweisung wegen der Frist.
+- **Pflicht der Fixture für künftige Umsetzungen:** `mixedObject` und `makeNotReidentifiable` haben allein das Double
+  als Umsetzer; die Umsetzung gegen den Kern (`wave-004-kern`, `slice-168`) muss einen Tresoreintrag entfernen oder
+  einen Schlüssel vernichten können. Träger: `slice-168`.
 - Freigabe für ein anderes Objekt oder Attribut, Leserecht je Attribut und Ereignisse: `slice-168`;
   Fälle der drei Fehlercodes und der `commandId`: `slice-167` (beide aus `slice-138`).
 - `PrincipalIdentity` (G-1): Träger die Roadmap, Zeile `wave-004-kern`.

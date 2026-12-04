@@ -41,6 +41,10 @@ einschließlich (d) „Freigabe für ein anderes Objekt oder Attribut“ (am Por
 `grantId`) und dem Leserecht je Attribut (die Fixture kennt es nur als Gesamtrecht), `PSEUDO-E2E-009` über 501 Objekte
 und der Lauf `REKEY_VAULT` selbst.
 
+Die Fixture von `ReidentificationScenarios` (`mixedObject`, `makeNotReidentifiable`, aus `slice-166`) hat im Kern ihre
+Umsetzung: ein Objekt mit stabilem und rückführbarem Attribut, und ein Tresoreintrag, der fehlt, oder ein vernichteter
+Schlüssel.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Szenarien, die am Port sichtbar sind — `slice-138` (gebaut) und `slice-166` (festgelegte Abweisungen); sie

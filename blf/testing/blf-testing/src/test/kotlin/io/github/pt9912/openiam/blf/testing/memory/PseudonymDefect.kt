@@ -300,6 +300,12 @@ enum class PseudonymDefect {
     /** `list` des Löschprotokolls ordnet bei gleichem Zeitpunkt nach `UUID.compareTo` statt nach dem Text. */
     ARCHIVE_TIE_BY_SIGNED_UUID,
 
+    /** `list` des Löschprotokolls ordnet bei gleichem Zeitpunkt den zweiten Long der Kennung vorzeichenbehaftet. */
+    ARCHIVE_TIE_BY_LOW_BITS_SIGNED,
+
+    /** `execute` findet die Freigabe eines anderen Mandanten. */
+    REID_EXECUTE_IGNORES_TENANT,
+
     /** `read` ist jedem Principal erlaubt. */
     REID_READ_WITHOUT_PERMISSION,
 

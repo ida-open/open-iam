@@ -370,8 +370,10 @@ object ReidentificationScenarios {
 
     /**
      * Prüfreihenfolge von `execute` (SPEC-239 Nr. 4 b)): Berechtigung und Leserecht, der Anfordernde, dann der Zustand;
-     * je Zustand der Freigabe weist jeder andere Aufrufer mit `ACCESS_DENIED` ab, der Anfordernde in jedem Zustand
-     * außer `APPROVED` mit `REIDENTIFICATION_GRANT_INVALID`, und die Abweisung lässt den Zustand.
+     * je Zustand der Freigabe weisen mit `ACCESS_DENIED` ab: ein anderer Principal, die gleiche `principalId` bei
+     * anderem Aussteller, die gleiche `principalId` und der gleiche Aussteller in einem anderen Mandanten, ein
+     * Principal ohne Berechtigung und einer ohne Leserecht. Der Anfordernde endet in jedem Zustand außer `APPROVED` mit
+     * `REIDENTIFICATION_GRANT_INVALID`, und die Abweisung lässt den Zustand.
      */
     private fun executeChecksInTheSpecifiedOrder(subject: ReidentificationSubject) = with(Actors(subject)) {
         val requested = request()
@@ -392,13 +394,21 @@ object ReidentificationScenarios {
         rejectCallers(lapsed, GrantStatus.EXPIRED, ErrorCode.REIDENTIFICATION_GRANT_INVALID)
     }
 
-    /** Jeder Aufrufer außer dem Anfordernden mit Berechtigung und Leserecht endet mit `ACCESS_DENIED`. */
+    /** Jeder Aufrufer außer dem Anfordernden im Mandanten der Freigabe endet mit `ACCESS_DENIED`. */
     private fun Actors.rejectCallers(grantId: UUID, expected: GrantStatus, requesterCode: ErrorCode?) {
         val other = subject.fixture.principal(tenantId, "other", setOf(REQUEST))
         val outsider = subject.fixture.principal(tenantId, "outsider", emptySet())
         val blind = subject.fixture.principal(tenantId, "requester", setOf(REQUEST), canRead = false)
+        val otherIssuer = subject.fixture.principal(tenantId, "requester", setOf(REQUEST), issuer = "other-issuer")
+        val otherTenant = subject.fixture.principal(B, "requester", setOf(REQUEST, APPROVE))
         expectDenied(ErrorCode.ACCESS_DENIED, "execute durch einen anderen Principal bei $expected") {
             execute(other, grantId)
+        }
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch anderen Aussteller bei $expected") {
+            execute(otherIssuer, grantId)
+        }
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch gleichen Principal in anderem Mandanten bei $expected") {
+            execute(otherTenant, grantId)
         }
         expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Berechtigung bei $expected") { execute(outsider, grantId) }
         expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Leserecht bei $expected") { execute(blind, grantId) }
