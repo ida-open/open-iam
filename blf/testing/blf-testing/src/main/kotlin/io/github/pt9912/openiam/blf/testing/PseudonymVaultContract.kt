@@ -78,7 +78,7 @@ object PseudonymVaultContract {
     private fun PseudonymVaultSubject.find(tenantId: TenantId, context: AttributeContext, keyId: String, mac: String) =
         unitOfWork.read(tenantId) { tx -> vault.find(tx, tenantId, context, keyId, bytes(mac)) }
 
-    /** Wie [get], für einen Aufruf, der keinen Eintrag liefern darf: ohne Ergebnis oder mit Ausnahme. */
+    /** Wie [get], für einen Aufruf ohne Eintrag: Das Ergebnis ist `null`; eine Ausnahme bricht den Fall. */
     private fun PseudonymVaultSubject.expectNone(
         what: String,
         tenantId: TenantId,
