@@ -27,9 +27,9 @@ internal object PolicyIsolationCases {
     )
 
     /** Objekt des Typs der Fälle; ohne [level] trägt es allein `name`. */
-    private fun instance(id: UUID, level: TypedValue?): ObjectInstance {
+    private fun instance(tenantId: TenantId, id: UUID, level: TypedValue?): ObjectInstance {
         val properties = if (level == null) mapOf("name" to TypedValue.Text("x")) else mapOf("level" to level)
-        return ObjectInstance(TYPE, id, 1, properties)
+        return ObjectInstance(tenantId, id, TYPE, OBJECT_SCHEMA, 1, properties)
     }
 
     private fun PolicySubject.insertObjects(tenantId: TenantId, vararg objects: ObjectInstance) =
@@ -52,12 +52,12 @@ internal object PolicyIsolationCases {
      */
     private fun decisionsReadOnlyTheViewOfTheTenant(subject: PolicySubject) = with(subject) {
         for (tenant in listOf(A, B)) determinations.determine(tenant, allow("object.read").copy(attributeId = "level"))
-        insertObjects(A, instance(levelOnlyInB, null), instance(levelOnlyInA, TypedValue.Integer(5)))
+        insertObjects(A, instance(A, levelOnlyInB, null), instance(A, levelOnlyInA, TypedValue.Integer(5)))
         insertObjects(
             B,
-            instance(onlyInB, TypedValue.Integer(3)),
-            instance(levelOnlyInB, TypedValue.Integer(3)),
-            instance(levelOnlyInA, UndeterminedValue),
+            instance(B, onlyInB, TypedValue.Integer(3)),
+            instance(B, levelOnlyInB, TypedValue.Integer(3)),
+            instance(B, levelOnlyInA, UndeterminedValue),
         )
         val expectedInA = listOf(Outcome.DENY, Outcome.DENY, Outcome.ALLOW, Outcome.DENY)
         val expectedInB = listOf(Outcome.ALLOW, Outcome.ALLOW, Outcome.DENY, Outcome.DENY)

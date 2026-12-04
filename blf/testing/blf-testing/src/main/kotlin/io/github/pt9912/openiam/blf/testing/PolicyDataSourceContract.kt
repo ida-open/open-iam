@@ -246,7 +246,7 @@ object PolicyDataSourceContract {
      */
     private fun readsStayInTheTenant(subject: PolicyDataSourceSubject) = with(subject) {
         val objectsOfA = listOf(1L, 3L, 5L).map { contractObject(contractId(it), 1, "aus A") }
-        val objectsOfB = listOf(1L, 2L, 3L, 4L, 6L).map { contractObject(contractId(it), 2, "aus B") }
+        val objectsOfB = listOf(1L, 2L, 3L, 4L, 6L).map { contractObject(contractId(it), 2, "aus B", B) }
         insertObjects(A, objectsOfA)
         insertObjects(B, objectsOfB)
         val linksOfA = linksAtNode(A, 201L to 301L, 203L to 303L)
@@ -273,15 +273,15 @@ object PolicyDataSourceContract {
         val ids = (0L..7L).map(::contractId)
         for (id in ids) {
             val found = view.find(OBJECT_TYPE, id)
-            oracle(found == own.firstOrNull { it.objectId == id }) { "find($id) unter $tenantId liefert $found" }
+            oracle(found == own.firstOrNull { it.id == id }) { "find($id) unter $tenantId liefert $found" }
         }
         for (limit in listOf(1, LARGE_PAGE)) {
             for (after in listOf<UUID?>(null) + ids) {
-                val expected = own.filter { after == null || unsignedOrder.compare(it.objectId, after) > 0 }.take(limit)
+                val expected = own.filter { after == null || unsignedOrder.compare(it.id, after) > 0 }.take(limit)
                 val paged = view.page(OBJECT_TYPE, after, limit)
                 oracle(paged == expected) {
-                    "page(after $after, limit $limit) unter $tenantId liefert ${paged.map { it.objectId }}, " +
-                        "erwartet ${expected.map { it.objectId }}"
+                    "page(after $after, limit $limit) unter $tenantId liefert ${paged.map { it.id }}, " +
+                        "erwartet ${expected.map { it.id }}"
                 }
             }
         }
