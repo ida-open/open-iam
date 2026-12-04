@@ -257,7 +257,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`slice-218`](../done/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md)
   (`G-167-7`:
   `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung) und
-  [`slice-219`](../next/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md)
+  [`slice-219`](../in-progress/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md)
   (`G-167-6`: Mandantenzustand, Uhr, Löschen). `slice-176` trägt die Lücken nicht (Sortierfolge und `EXPIRED`),
   `slice-168` nur die Umsetzung der Fixture-Mittel im Kern; seine Fixture-Pflicht nennt Person, Mandantenzustand, Uhr
   und Löschen. Die Selbst-`REJECT`-Frage steht allein in `slice-216`, nicht zusätzlich in `slice-217`.
