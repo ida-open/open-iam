@@ -66,18 +66,18 @@ einer mit vier erfundenen.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
 
-- [ ] Sammel-Wiederaufnahme: `resumeTarget` von `ProvisioningOrderPort` mit Fixture-Kennung `POR-SC-nn` (Tabelle in §3),
+- [x] Sammel-Wiederaufnahme: `resumeTarget` von `ProvisioningOrderPort` mit Fixture-Kennung `POR-SC-nn` (Tabelle in §3),
       grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Zusage mindestens eine, die
       genau ihre Szenarien färbt); was ein Szenario nicht prüft, steht als Teil-Vermerk im Bericht.
-- [ ] Freigabe zum Löschen: `releasableTargets` und `confirmAccountRelease` ebenso.
+- [x] Freigabe zum Löschen: `releasableTargets` und `confirmAccountRelease` ebenso.
 - Nicht Gegenstand dieses Laufs, deshalb ohne Kästchen: `InventoryPort` (Rückführung nach §4; §3 „Benannt statt
   gebaut“).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 
 ## 3. Plan (vor Code)
 
@@ -209,11 +209,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung —
-  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 11 bis 22).
+  **Ausgang:** eingetreten; die Lücken stehen in §3 als Fragen 11 bis 22, kein Szenario setzt sie als Wahrheit (die
+  gelesenen sind im Vermerk genannt). Träger: `slice-205` (Architect-Entscheid, danach Fälle); Trigger: Start von
+  `slice-205`; **weiter offen.**
 - Der Aufbau für die Freigabe zum Löschen (`PairKind`, `deleted`, `release`) und die gespeicherte Abbildung beschreiben
   Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b),
-  ihre Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
-- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Träger `slice-220`).
+  ihre Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** weiter offen; Träger: `wave-006-adapter`; Trigger:
+  Start des ersten Adapters, der die Szenarien fährt.
+- `InventoryPort` hat keine Szenarien — **Ausgang:** weiter offen; Träger: `slice-220`; Trigger: Start von
+  `slice-220`.
+- Dass `confirmAccountRelease` Ziele und `account` unverändert lässt, trägt kein Fall (Mutation der Verifikation
+  überlebt; Frage 21) — **Ausgang:** weiter offen; Träger: `slice-205`; Trigger: seine Antwort.
+- Audit, Ereignisse, `PROVISIONING_RESUME_REJECTED` und `ACCOUNT_RELEASE_INVALID` (Codes, die `ErrorCode` nicht führt)
+  sind ungeprüft — **Ausgang:** weiter offen; Träger: `slice-205` bzw. `wave-005-iam`; Trigger: Start des jeweiligen
+  Slice.
 
 ## 7. Closure-Notiz
 
@@ -230,12 +239,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: `InventoryPort` geht an `slice-220`, die Architect-Fragen 11 bis 22 an `slice-205`, die Wirkung von
+`resumeTarget` auf das Ziel und die Herstellung des Aufbaus gegen echte Ablagen an `wave-005-iam` und
+`wave-006-adapter`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 470 Fälle PASS
+  (`open-iam-testing` 115); `ViolationTests` prüft je Verletzung die Menge der roten Szenarien als Gleichheit. Das
+  Muster von `slice-195` trug: Mandant B je Operation, Berechtigung vor Existenz, Bedingung vor Person, `commandId`
+  je Principal und Operation, Ordnung und Zustände haben Fälle. Die Verifikation fuhr sechs Mutationen, fünf rot, eine
+  überlebte wie benannt (Frage 21). Beleg: Die drei Durchstich-Targets enden auf `main` (9b09a973, bei w1 auf
+  eedf5d53) mit Exit 0; seither änderten sich allein Testkit, Doku und Stempel; `make gates` auf dem Closure-Stand mit
+  Exit 0.
+- **Was ging anders als geplant:** Der Plan nannte `InventoryPort` mit; er braucht einen eigenen Aufbau für Konten und
+  Läufe und trennte sich nach der Rückführung in §4 als `slice-220` ab. Der Review fand sechs MEDIUM, darunter einen
+  Vermerk, der gebaute Fälle verneinte, und zwei Mutationen, die der Mandantenfilter und die Freigabe für andere
+  Identitäten überlebten; die Verifikation fand eine Zusage zu Zielen und Paaren ohne Fall. Dazu kamen Träger, die als
+  Text standen und erst durch den Planner Dateien wurden. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-204-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-204-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Träger in
+  einem Plan ist eine Datei in `open/` mit Kennung oder eine Roadmap-Zeile, nie „ein Slice, den der Planner anlegt“;
+  der Lauf nennt die Kennung erst, wenn die Datei auf `main` liegt, und eine Zusage „ändert X nicht“ hat je X einen Fall
+  oder einen Vermerk. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-4, F-5, Verifikation
+  V-4) und `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (Review F-2, F-3) traten wieder auf; die Funde stehen als
+  Dateien unter `evidence/`.
+- **Folge-Slices:** `slice-205`, `slice-220`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
