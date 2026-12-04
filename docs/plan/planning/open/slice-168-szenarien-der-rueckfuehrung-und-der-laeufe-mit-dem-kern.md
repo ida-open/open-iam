@@ -45,6 +45,10 @@ Die Fixture von `ReidentificationScenarios` (`mixedObject`, `makeNotReidentifiab
 Umsetzung: ein Objekt mit stabilem und rückführbarem Attribut, und ein Tresoreintrag, der fehlt, oder ein vernichteter
 Schlüssel.
 
+Dazu die Mittel aus `slice-167`: `setReady` (beide Fixtures), `bindIdentityManagement` und `assign` (Zuordnung eines
+Principals zu einer Identität nach Art und Zustand) und `failResolution` (Ausfall von Tresor oder Provider bei der
+Auflösung); im Kern braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Szenarien, die am Port sichtbar sind — `slice-138` (gebaut) und `slice-166` (festgelegte Abweisungen); sie
