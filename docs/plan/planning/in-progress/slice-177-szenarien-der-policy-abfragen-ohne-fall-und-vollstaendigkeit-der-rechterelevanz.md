@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-387` Nr. 1, Nr. 2, Nr. 4, Nr. 6, Nr. 7, Nr. 9 und Nr. 10 · `SPEC-385` · `SPEC-386` Nr.
+**Berührte Spec-Stellen:** `SPEC-387` Nr. 1 bis Nr. 7, Nr. 9 und Nr. 10 · `SPEC-385` · `SPEC-386` Nr.
 1 · `SPEC-299` Nr. 2 b) · `SPEC-078`
 
 **Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-177`)
@@ -72,15 +72,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `check` und `explain` führen Szenarien nach `SPEC-387` Nr. 2 bis Nr. 6, Nr. 9 d), e) und Nr. 10 e) bis g) —
+- [ ] `check` und `explain` führen Szenarien nach `SPEC-387` Nr. 2, Nr. 4, Nr. 6, Nr. 9 d), e) und Nr. 10 e) bis g) —
       Entscheidung des Handelnden und der Abwesenden (`POSSIBLE`, `unconsidered`, `outcome` `DENY` bei allein
       unberücksichtigter Erlaubnis, `complete`), `policy.query` je Eintrag (`ACCESS_DENIED`), Stapel und leere Liste,
       `limits` und `path` — im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble und rot gegen eines
       mit Verletzung (je Szenario mindestens eine, die es und nur die Szenarien färbt, die dieselbe Zusage prüfen).
-- [ ] `objects` und `identities` führen Szenarien nach `SPEC-387` Nr. 4, Nr. 7 und Nr. 9 f) — Kandidaten aufsteigend,
-      `restrictedToReadable`, `complete`, `nextCursor` auch bei leerer Seite, Abbruch mit `FAILED` ohne Teilergebnis,
-      `model` fehlt ohne aktives Modell — mit derselben Prüfung unter Verletzung; ein Teil, den die Szenarien nicht
-      prüfen, steht als Teil-Vermerk.
+      Nicht gebaut, als Teil-Vermerk benannt (§3): Nr. 2 die Gültigkeit der Rollen zum Zeitpunkt des Abrufs, Nr. 3
+      (vorbehaltene Aktion, Systemrolle, Bedingung entscheidender Handlungen; gebaut ist allein die nicht aktive
+      Identität), Nr. 5 (Lesbarkeit und `undisclosed`), Nr. 6 der gemeinsame Lesestand.
+- [ ] `objects` und `identities` führen Szenarien nach `SPEC-387` Nr. 4, Nr. 7 a), b) und Nr. 9 f) — Kandidaten
+      aufsteigend, `restrictedToReadable`, `complete`, `nextCursor` auch bei leerer Seite, Abbruch mit `FAILED` ohne
+      Teilergebnis, `model` fehlt ohne aktives Modell — mit derselben Prüfung unter Verletzung. Nicht gebaut, als
+      Teil-Vermerk benannt (§3): Nr. 7 c) die Authentisierung des Cursors, Nr. 7 der Lesestand und die Lesbarkeit je
+      Wert.
 - [ ] `rightsRelevant` von `checkModel` nennt die Menge nach `SPEC-386` Nr. 1 und `SPEC-387` Nr. 10 i): `owners` und
       `roleOwner`, `reviewer`, die transitive Hülle berechneter Attribute laut `dependencyGraph`; die Fixture führt
       dafür die Angaben der Modelle, `PQP-SC-01` liest sie, und das Double ohne die Hülle färbt es rot.
@@ -109,6 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` `src/test`: `MemoryPolicyQuery`, `PolicyQueryMemoryContracts`, `PolicyQueryViolationTest` | update | das Double beantwortet die vier Operationen; die Kennungen kommen aus dem Katalog; die Deckungsprobe der Liste für `checkModel` und `simulate` gilt bis `PQP-SC-13` |
 | `blf-testing` `src/test`: `PolicyQueryAnswerDefect`, `PolicyQueryAnswers`, `PolicyQueryDecisions`, `PolicyQueryListings`, `QueryWorld`, `RightsSources`, `PolicyQueryAnswerViolationTest` | new | eigene Liste der Verletzungen, die Entscheidung, die Listen, der Datenstand und die Hülle von `rightsRelevant` im Double |
 | `ContractGateTest`, `PolicyQueryDefect` | unverändert | der Gate-Test liest die Kennungen aus `PolicyQueryMemoryContracts`; die Verletzungen der neuen Operationen stehen in einer eigenen Liste |
+| `harness/README.md` | update | §Sensors, Zeile `make contract-test`: die Bindung nennt [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), dessen Abfragen die Fälle `PQP-SC-14` bis `-37` prüfen (`AGENTS.md` §4) |
 | `docs/developer/bauen-und-testen.md` | update | die Zeile von `make contract-test` nennt die Operationen des Ports ohne Zahl (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -120,15 +125,15 @@ zu, nennt einen Beziehungsweg, scheitert an einer Grenze. Die Szenarien der List
 | Kennung | Operation | Zusage |
 |---|---|---|
 | `PQP-SC-14` | `check` | Handelnder: `ALLOW`, `DENY`, `HIDE` mit `complete`, `model`; `SELF` gleich eigene Identität |
-| `PQP-SC-15` | `check` | Abwesender: `POSSIBLE`, `unconsidered` (aufsteigend, nur Aktion und Typ der Frage), `DENY` bei allein unberücksichtigter Erlaubnis |
+| `PQP-SC-15` | `check` | Abwesender: `POSSIBLE`, `unconsidered` (aufsteigend, nur Aktion und Typ der Frage), `DENY` bei allein unberücksichtigter Erlaubnis, `POSSIBLE` mit `complete` falsch bei allein unberücksichtigtem Verbot neben berücksichtigter Erlaubnis |
 | `PQP-SC-16` | `check` | `policy.query` je Eintrag: `DENY` mit `ACCESS_DENIED` für den Eintrag, `SELF` und eigene Identität ohne |
 | `PQP-SC-17` | `check` | Stapel: leere Liste, `POLICY_BATCH_MAX`, einer darüber |
 | `PQP-SC-18` | `check`, `explain` | nicht aktive Identität: `DENY`; die Erklärung nennt allein `identityStatus` |
 | `PQP-SC-19` | `explain` | `matched` nennt jede zutreffende Regel; `NO_PERMIT` allein bei `DENY` ohne Verbot |
 | `PQP-SC-20` | `explain` | Abwesender wie bei `check`; `policy.query` fehlt: `ACCESS_DENIED` |
 | `PQP-SC-21` | `explain` | `limits`: Tiefe ohne und mit Weg, bei `POLICY_MAX_DEPTH` und `POLICY_MAX_EFFORT` |
-| `PQP-SC-22` | `explain` | `path`: Schritte vom Objekt zur Identität; ohne Weg keiner |
-| `PQP-SC-23` bis `-29` (`objects`), `-30` bis `-36` (`identities`) | Listen | je sieben: Kandidaten in Ordnung, Abwesender, nicht aktive Identität, Seiten und `limit`, Größe der Prüfung, Abbruch ohne Teilergebnis, Form und `policy.query` |
+| `PQP-SC-22` | `explain` | `path`: Schritte vom Objekt zur Identität; ohne Weg keiner; ein Weg, der nicht an der Identität endet, trifft nicht zu; die Knoten des Wegs sind lesbar |
+| `PQP-SC-23` bis `-29` (`objects`), `-30` bis `-36` (`identities`) | Listen | je sieben: Kandidaten in Ordnung, Abwesender (auch bei allein unberücksichtigtem Verbot; über den Aufrufer selbst: bei `objects` `SELF`, bei `identities` die eigene Identität unter den Kandidaten), nicht aktive Identität, Seiten und `limit`, Größe der Prüfung, Abbruch ohne Teilergebnis, Form und `policy.query` |
 | `PQP-SC-37` | `objects`, `check` | ohne aktives Modell: leere Liste ohne `model`, `DENY` |
 
 **Mutationsproben (Beleg `PolicyQueryAnswerViolationTest`).** Je Zusage eine Verletzung am Double; der Test hält je
@@ -138,25 +143,22 @@ vor dem Festschreiben der Mengen einmal mit allen Verletzungen und lieferte die 
 `PQP-SC-14` in mindestens einer); die Kopplungen, die sie nannte, stehen im KDoc des Tests. `PQP-SC-01` färbt die
 sieben Verletzungen `RIGHTS_*` der Hülle: ohne `owners`, ohne `roleOwner`, ohne `reviewer`, `reviewer` als Attribut,
 berechnetes Attribut nur direkt, nicht und mit dem, was keine Regel liest.
+Aus dem Review kommen drei Verletzungen dazu, je mit der Menge gleich der erwarteten (`PQP-SC-22`; `-15`, `-24`, `-31`;
+`-31`): `PATH_END_NOT_CHECKED` (ein Weg, der nicht an der Identität endet, gilt), `UNCONSIDERED_PROHIBITION_KEEPS_ALLOW`
+(ein allein unberücksichtigtes Verbot lässt `complete` wahr und `ALLOW` stehen) und `LIST_CALLER_IDENTITY_AS_ABSENT`
+(die eigene Identität unter den Kandidaten von `identities` zählt als abwesend). Rot gesehen: der Lauf von
+`PolicyQueryAnswerViolationTest` ohne die Einträge meldete die drei Konstanten als nicht verbaut; mit den Mengen ist er
+grün, und jede Menge ist die der Szenarien, die die Konstante färbt.
 
 **Benannt statt gebaut (Teil-Vermerk der Szenarien):** `SPEC-387` Nr. 3 ohne vorbehaltene Aktion, Systemrolle und
 Bedingung entscheidender Handlungen; Nr. 2 ohne die Gültigkeit der Rollen zum Zeitpunkt des Abrufs; Nr. 5 und Nr. 8
 ohne Lesbarkeit von Werten und Objekten je Bestandteil (lesbar ist, was `object.read` je Objekt erlaubt); Nr. 6 ohne
 den gemeinsamen Lesestand; Nr. 7 c) ohne Authentisierung des Cursors; `unconsidered` ohne Doppel (der Aufbau kann
-keines herstellen: die `ruleId` ist je Modell eindeutig, `SPEC-384` Nr. 3). Die DoD-Zeile 1 nennt Nr. 3 im Bezug; die
-Szenarien tragen den Teil-Vermerk, die Zeile bleibt für die Closure einzuschränken.
+keines herstellen: die `ruleId` ist je Modell eindeutig, `SPEC-384` Nr. 3). Dazu liest `PQP-SC-21` `limits.effort` nur
+als Untergrenze und `limits.depth` nur ohne Verzweigung, `PQP-SC-22` die Richtung `REVERSE` nur als Menge von `fromId`
+und `toId`; beides steht im Teil-Vermerk des Berichts. Die DoD-Zeilen 1 und 2 nennen diese Teile als nicht gebaut.
 
-**Lücken der Spezifikation, die der Lauf antraf** (kein Szenario liest sie; Träger: die Closure legt einen Slice in
-`open/` an): (1) `POSSIBLE` und `complete` einer abwesenden Identität, wenn keine Regel `call.*` oder `principal.*`
-liest (Nr. 2 sagt „`complete` ist falsch, statt `ALLOW` steht `POSSIBLE`“, Nr. 7 a) „`complete` allein, ob alle Regeln
-berücksichtigt sind“). (2) `unconsidered` einer Liste über Kandidaten mit verschiedenen Typen: die Szenarien führen
-Kandidaten eines Typs. (3) `matched.permission`, die Reihenfolge von `matched` und ob eine unberücksichtigte Regel
-darin steht. (4) Die Richtung von `fromId` und `toId` bei einem Schritt `REVERSE` (das Szenario liest beide als Menge),
-`limits.depth` bei verzweigtem Weg und `limits.effort` genau. (5) `check` und `explain` ohne `attributeId` bei
-`attribute.*`: Fehler des Eintrags oder des Aufrufs. (6) Die Reihenfolge von Form, `limit` und `policy.query` bei den
-Listen. (7) `identities` ohne aktives Modell: `ACCESS_DENIED` oder leere Liste (Nr. 9 f) (1) nennt allein die Liste
-über den Aufrufer). (8) `reason` und `complete` bei `FAILED` und bei `NOT_ACTIVE`. (9) Eine nicht aktive eigene
-Identität des Aufrufers bei `SELF` (SPEC-382 Nr. 2 c) `ACCESS_DENIED` ohne den Port zu fragen gegen `DENY`).
+**Lücken der Spezifikation, die der Lauf antraf:** kein Szenario liest sie; die Liste und ihr Träger stehen in §6.
 
 **Gelesen wurden** (nicht im Kopf, weil der Diff sie nicht ändert und die DoD sie nicht zitiert): `SPEC-382` Nr. 2 und
 Nr. 3, `SPEC-383` (Aktionen), `SPEC-384` Nr. 1 und Nr. 2, `SPEC-288` (`limit` ohne Angabe 100, Grenze 1000), `SPEC-390`
@@ -210,6 +212,50 @@ dasteht.
 - Eine Zusage der Operationen lässt sich ohne Datenhaltung nicht beobachten; das Szenario wäre eine Erfindung —
   **Ausgang:** bei Closure (Teil-Vermerk statt Szenario).
 
+**Lücken der Spezifikation, die der Lauf antraf** (kein Szenario liest sie) — **Ausgang: weiter offen, Träger:
+Architect-Slice (Nummer vergibt Maschine w1)**:
+
+1. `POSSIBLE` und `complete` einer abwesenden Identität, wenn keine Regel `call.*` oder `principal.*` liest (Nr. 2 sagt
+   „`complete` ist falsch, statt `ALLOW` steht `POSSIBLE`“, Nr. 7 a) „`complete` allein, ob alle Regeln berücksichtigt
+   sind“).
+2. `unconsidered` einer Liste über Kandidaten mit verschiedenen Typen: die Szenarien führen Kandidaten eines Typs.
+3. `matched.permission`, die Reihenfolge von `matched` und ob eine unberücksichtigte Regel darin steht.
+4. Die Richtung von `fromId` und `toId` bei einem Schritt `REVERSE` (das Szenario liest beide als Menge),
+   `limits.depth` bei verzweigtem Weg und `limits.effort` genau.
+5. `check` und `explain` ohne `attributeId` bei `attribute.*`: Fehler des Eintrags oder des Aufrufs.
+6. Die Reihenfolge von Form, `limit` und `policy.query` bei den Listen.
+7. `identities` ohne aktives Modell: `ACCESS_DENIED` oder leere Liste (Nr. 9 f) (1) nennt allein die Liste über den
+   Aufrufer).
+8. `reason` und `complete` bei `FAILED` und bei `NOT_ACTIVE`.
+9. Eine nicht aktive eigene Identität des Aufrufers bei `SELF` (`SPEC-382` Nr. 2 c) `ACCESS_DENIED` ohne den Port zu
+   fragen gegen `DENY`).
+10. Aus dem Review (F-13): `SPEC-387` Nr. 7 a) verweist für `limit` auf `SPEC-288`, ohne die Abweisung von `limit` unter
+    1 und über der Grenze mit `SCHEMA_VALIDATION_FAILED` für die Listen zu wiederholen; der Fall liest den Verweis als
+    Übernahme.
+
+**Aktiver Stand je Geltungsraum am Double von `PolicyQueryPort`:** Ein Double, das auf den aktiven Stand eines anderen
+Geltungsraums zurückfällt, lässt alle Szenarien grün. `slice-163` führt die Isolationsfälle von `PolicyPort`,
+`PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider`, nicht von `PolicyQueryPort`; er trägt den Gegenstand
+nicht — **Ausgang: weiter offen, Träger: Slice, den Maschine w1 anlegt (Nummer vergibt w1)**.
+
+**Befunde des Reviews** (`docs/reviews/2026-12-04-slice-177.md`), je Befund ein Ausgang:
+
+| Befund | Ausgang |
+|---|---|
+| F-1 (MEDIUM) | behoben: `PQP-SC-21` und `-22` führen `object.read` für den Knoten des Wegs und für die Identitäten; die Knoten sind lesbar, die Regel steht mit `ruleId` und `path`. Das Double kennt keine Lesbarkeit der Knoten und nicht mehr als die Spezifikation; `undisclosed` bleibt ohne Fall (Teil-Vermerk von `PQP-SC-22`) |
+| F-2 (MEDIUM) | behoben: `PQP-SC-22` führt `a-elsewhere` (Weg besteht, endet am Knoten statt an der Identität, trifft nicht zu); Verletzung `PATH_END_NOT_CHECKED` färbt `PQP-SC-22` |
+| F-3 (MEDIUM) | behoben: `PQP-SC-15` (`check`) und `PQP-SC-24`, `-31` (Listen) führen ein allein unberücksichtigtes Verbot neben berücksichtigter Erlaubnis (`POSSIBLE`, `complete` falsch); Verletzung `UNCONSIDERED_PROHIBITION_KEEPS_ALLOW` |
+| F-4 (MEDIUM) | behoben: das KDoc nennt beide Listen; `PQP-SC-31` führt die Identität des Aufrufers unter den Kandidaten von `identities` (ausgewertet wie der Handelnde); Verletzung `LIST_CALLER_IDENTITY_AS_ABSENT` |
+| F-5 (MEDIUM) | behoben: DoD-Zeilen 1 und 2 nennen die nicht gebauten Teile (§2); die Liefer-Punkte bleiben offen |
+| F-6 (MEDIUM) | behoben: der Teil-Vermerk von `PQP-SC-21` nennt `limits.effort` als Untergrenze und `limits.depth` ohne Verzweigung, der von `PQP-SC-22` die Richtung `REVERSE` als Menge und die Lesbarkeit der Knoten |
+| F-7 (LOW) | behoben: das KDoc nennt die nicht aktive Identität, über die gefragt wird |
+| F-8 (LOW) | behoben: das KDoc nennt keinen Träger mehr; der Träger des aktiven Stands je Geltungsraum steht oben |
+| F-9 (LOW) | behoben: die Bindung von `make contract-test` in `harness/README.md` nennt [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) |
+| F-10 (INFO) | hingenommen: die Soll-Liste kommt aus dem Katalog, ein gestrichenes Szenario fällt in `PolicyQueryAnswerViolationTest` auf (Menge der Verletzungen gegen die Szenarien); der Plan benennt es |
+| F-11 (INFO) | behoben: die Sichtung in §8 nennt, was die Fälle tragen |
+| F-12 (INFO) | behoben: die Zeile in `src/test` ist umbrochen |
+| F-13 (INFO) | weiter offen als Lücke 10, Träger: Architect-Slice (Nummer vergibt Maschine w1) |
+
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -246,7 +292,10 @@ nicht mehr.
 jede DoD-Zeile gegen die Liste „Ausdrücklich NICHT“ gelesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder
 Sicherung ein Fall, der unter ihrem Bruch rot wird, auch für den Verbot-Zweig und die Ränder der Entscheidungsfolge;
 `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (offen): jeder Teil, den der Slice nicht baut, hat oben seinen Grund oder
-einen Träger; `BEO-ALL/eingabepruefung-vor-berechtigung` (offen): ein Fall je Operation mit verletzter Berechtigung und
-verletzter Form (`SPEC-387` Nr. 10 a)).
+einen Träger; `BEO-ALL/eingabepruefung-vor-berechtigung` (offen): die Listen führen verletzte Berechtigung
+(`PQP-SC-29`, `-36`: `policy.query`) und verletzte Form getrennt in einem Fall; `check` führt Berechtigung
+(`PQP-SC-16`) und Stapelform (`PQP-SC-17`) getrennt;
+`explain` führt allein die verletzte Berechtigung (`PQP-SC-20`), keine verletzte Form. Welche Prüfung zuerst gilt, ist
+Lücke 6 (§6).
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
