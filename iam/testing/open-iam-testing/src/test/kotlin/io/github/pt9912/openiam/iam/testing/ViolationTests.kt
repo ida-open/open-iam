@@ -3,7 +3,9 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
 import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
@@ -288,4 +290,16 @@ class ViolationTests {
         violationTests(ProvisioningOrderCatalog.pages.keys.toTypedArray(), ProvisioningOrderCatalog.pages) {
             MemoryContracts.provisioningOrder(paging = it)
         }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung von resumeTarget genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(BatchDefect.entries.toTypedArray(), ProvisioningOrderCatalog.batches) {
+            MemoryContracts.provisioningOrder(batch = it)
+        }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung der Freigabe zum Loeschen genau ihre Szenarien rot`():
+        List<DynamicTest> = violationTests(ReleaseDefect.entries.toTypedArray(), ProvisioningOrderCatalog.releases) {
+        MemoryContracts.provisioningOrder(release = it)
+    }
 }

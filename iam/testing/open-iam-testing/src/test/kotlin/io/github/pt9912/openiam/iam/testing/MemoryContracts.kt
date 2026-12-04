@@ -11,7 +11,9 @@ import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReports
@@ -140,9 +142,11 @@ internal object MemoryContracts {
         defect: OrderDefect? = null,
         command: CommandDefect? = null,
         paging: PageDefect? = null,
+        batch: BatchDefect? = null,
+        release: ReleaseDefect? = null,
     ): ContractReport = ProvisioningOrderContract.run(ADAPTER_ID) {
         val world = MemoryOrderWorld()
-        ProvisioningOrderSubject(MemoryProvisioningOrders(world, defect, command, paging), world)
+        ProvisioningOrderSubject(MemoryProvisioningOrders(world, defect, command, paging, batch, release), world)
     }
 
     private fun targetConfig(
