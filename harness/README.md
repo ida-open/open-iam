@@ -110,15 +110,20 @@ Fälle, die der Port von `open-iam-api` heute trägt (`TGT-CT-07`, `-08`, `-09`,
 prüfen (ohne Regelsprache, Engine und Identitätsverwaltung; die von `BusinessLogicRuntime` nennen auch das Testprojekt
 von `OWN-ADAPTER-02`, die Gleichheitsauswahl nach einem pseudonymisierten Attribut und den Mandantenclaim mit mehreren
 Werten); von den Use-Case-Ports von `open-iam-api` trägt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`,
-`AccessOfferPort`, `AccessGrantPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, `ProvisioningOrderPort`,
-`TargetMappingPort` und `TargetAdoptionPort`, mit Teil-Vermerken, wo ein Szenario
-etwas nicht prüft, für die übrigen keine; bei den Ports von Zugriff und Rollen prüfen die Szenarien weder
+`AccessOfferPort`, `AccessGrantPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, `AccessRequestPort`,
+`RecertificationPort`, `ProvisioningOrderPort`, `TargetMappingPort` und `TargetAdoptionPort`, mit Teil-Vermerken,
+wo ein Szenario etwas nicht prüft, für die übrigen keine; bei den Ports von Zugriff und Rollen prüfen die Szenarien
+weder
 Audit, Ereignisse, Neuberechnungsaufträge und Zeitsteuerung, solange die Form des Aufbaus für einen Driving Adapter
 nicht festliegt, noch Fälle, die einen Code verlangen, den `ErrorCode` nicht führt; bei `DeputyPort`,
 `SodExceptionPort` und `AccessReportPort` fehlen Audit, Ereignisse, Zeitsteuerung, die Wirkung des Lebenszyklus, die
 Zuteilung allein an die Systemrolle, die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` und
 `exceptions`, eine zweite Identität der Art `PERSON` derselben Person (Lesart offen) und Fälle mit einem Code, den
-`ErrorCode` nicht führt (Träger `slice-201`); bei `ProvisioningOrderPort`, `TargetMappingPort` und
+`ErrorCode` nicht führt (Träger `slice-201`); bei `AccessRequestPort` und `RecertificationPort` fehlen Audit,
+Ereignisse, die Zeitsteuerung der Fristen, die Ausführung genehmigter Anfragen, Bestellkatalog, Anfragen auf Zugriffe,
+Sammelanfragen, der Start einer Kampagne mit `autoRevoke`, die Entscheidung in Vertretung mit wirksamer Vertretung und
+Fälle mit einem Code, den `ErrorCode` nicht führt (Träger offen, Plan von `slice-199` §3); bei `ProvisioningOrderPort`,
+`TargetMappingPort` und
 `TargetAdoptionPort` fehlen Audit, Ereignisse, Fehleinträge der Neuableitung, der Systemkontext, die Berechtigung je
 Auftrag am Quellobjekt bei `decide`, die Berechtigung je `sourceTypeId`, die Ordnung der `items`, die `version` und die
 Bedingung bei leerer Menge bei `resumeTarget`, doppelte Kennungen und weitere Zustände der Identität bei der Freigabe
