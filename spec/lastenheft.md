@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.99.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.100.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-04
 
@@ -5460,7 +5460,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; für andere Anwendungen
   sind sie nicht zugesagt, und der Nachweis weist die Messwerte als Messung der Referenzanwendung aus. Die Messung der
   Referenzanwendung in der Basiskomposition und in jeder weiteren Komposition ist in jedem Release Release-Gate: Eine
-  fehlende, nicht ausgeführte oder die Werte verfehlende Messung blockiert die Veröffentlichung.
+  fehlende, nicht ausgeführte oder die Werte verfehlende Messung blockiert die Veröffentlichung. Die Fehlerrate je
+  Operationsart liegt im Lastprofil der Messmethode unter 1 %; ab 1 % blockiert die Messung die Veröffentlichung.
 - **Messmethode:** Reproduzierbarer Lasttest mit 1.000.000 Objekten zu je 10 Attributen, einer Mischung aus 90 % Lesen
   und 10 % Schreiben bei 100 Requests/s über 15 Minuten nach Cache-Warmup, auf einem CI-Runner mit 4 vCPU und 16 GB
   Arbeitsspeicher mit der Datenhaltung der Referenzanwendung; für jede weitere Komposition wird dieselbe Messung mit
@@ -5476,7 +5477,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   (LH-QA-13) sind im Lastpfad aktiv. Anfragen, die mit einem Fehler enden (auch ein Versionskonflikt), zählen mit ihrer
   Dauer in das Perzentil; Ergebnisprotokoll mit Perzentilen je Operationsart und der Fehlerrate. Gegenprobe des Gates:
   Ein Ergebnis an der Grenze (200 ms beim Lesen, 500 ms bei der Mutation), eines mit anderem Lastprofil, Messbestand
-  oder anderer Umgebung und eine Gate-Konfiguration mit anderen Werten lassen das Gate fehlschlagen.
+  oder anderer Umgebung und eine Gate-Konfiguration mit anderen Werten lassen das Gate fehlschlagen. Ein Lauf, in dem
+  jede Anfrage schnell scheitert, lässt das Gate fehlschlagen.
 
 #### LH-QA-06 — Skalierbarkeit und Queue-Verarbeitung
 
@@ -6581,3 +6583,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.97.0 | 2026-12-03 | SAP SuccessFactors als führende Quelle: das Eintrittsdatum kommt vom vorrangigen Beschäftigungsverhältnis, nur das Austrittsdatum wird zusammengefasst; der Tag des Laufs ist der Kalendertag in der Zeitzone der Installation; die Voraussetzung der Leserechte nennt die Eigenschaften, nach denen der Adapter auswählt, und ein Fehlen lässt den Lauf scheitern, ein verborgener Wert kann einen Austritt ausbleiben lassen (LH-FA-53) | — |
 | 0.98.0 | 2026-12-03 | Mandantenkontext: die Erfassung einer Abweisung am Aussteller steht in der Ausnahmeliste, sie nimmt ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe (LH-FA-36) | — |
 | 0.99.0 | 2026-12-04 | Abweisungen am Aussteller und abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten: je Aussteller und Zeitfenster bis zu einer festgelegten Zahl einzeln im Audit der Installation, darüber ein Sammelereignis mit Anzahl und Zeitbereich, dazu ein Zähler als Metrik (LH-FA-06, LH-FA-36) | — |
+| 0.100.0 | 2026-12-04 | API-Performance: die Fehlerrate je Operationsart liegt im Lastprofil der Messmethode unter 1 %, ab 1 % blockiert die Messung die Veröffentlichung; ein Lauf, in dem jede Anfrage schnell scheitert, lässt das Gate fehlschlagen (LH-QA-05) | — |
