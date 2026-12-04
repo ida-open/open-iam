@@ -223,8 +223,8 @@ ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso vor
 voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-191` bis `slice-193`
 (Folgen von `slice-163`) folgen `slice-163` und gehen `slice-147` voraus (`slice-193` startet erst, wenn die
 Spezifikation die Lücken geschlossen hat); `slice-178` folgt `slice-148` und
-`slice-143` und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht
-`slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
+`slice-143` und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht `slice-147`
+voraus; `slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
 die Lücken geschlossen hat; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der
 Festlegung des
