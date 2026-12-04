@@ -161,6 +161,15 @@ enum class ChangeDefect {
     /** Eine `commandId` mit genau 128 Zeichen wird abgewiesen. */
     COMMAND_MAXIMUM_TOO_SHORT,
 
+    /** Die `commandId` gilt unabhängig von der Operation. */
+    COMMAND_SHARED_BETWEEN_OPERATIONS,
+
+    /** Ein abgelehnter Vorschlag sperrt das Objekt weiter. */
+    PENDING_STAYS_AFTER_REJECT,
+
+    /** Ein angewendeter Vorschlag sperrt das Objekt weiter. */
+    PENDING_STAYS_AFTER_APPLY,
+
     /** Die Wiederholung einer Entscheidung prüft den Zustand erneut. */
     DECIDE_REPLAY_RECHECKS_STATE,
 }

@@ -71,7 +71,8 @@ internal class ChangeEngine<D>(
     ): ChangeData<D> {
         if (!formAccepted(commandId)) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
         val principal = if (on(ChangeDefect.COMMAND_SHARED_BETWEEN_PRINCIPALS)) "" else "${c.issuer}/${c.principalId}"
-        val key = listOf(c.tenantId, principal, op, commandId)
+        val operation = if (on(ChangeDefect.COMMAND_SHARED_BETWEEN_OPERATIONS)) "" else op
+        val key = listOf(c.tenantId, principal, operation, commandId)
         val hash = content.hashCode()
         val known = seen[key]
         if (known != null && !on(ChangeDefect.COMMAND_NOT_REPLAYED)) {
@@ -119,7 +120,9 @@ internal class ChangeEngine<D>(
 
     private fun isOpen(change: ChangeData<D>) =
         change.state == CatalogChangeState.PENDING ||
-            (on(ChangeDefect.PENDING_STAYS_AFTER_WITHDRAW) && change.state == CatalogChangeState.WITHDRAWN)
+            (on(ChangeDefect.PENDING_STAYS_AFTER_WITHDRAW) && change.state == CatalogChangeState.WITHDRAWN) ||
+            (on(ChangeDefect.PENDING_STAYS_AFTER_REJECT) && change.state == CatalogChangeState.REJECTED) ||
+            (on(ChangeDefect.PENDING_STAYS_AFTER_APPLY) && change.state == CatalogChangeState.APPLIED)
 
     private fun checkPending(kind: ChangeKind, objectId: UUID?) {
         if (on(ChangeDefect.PENDING_UNLIMITED)) return

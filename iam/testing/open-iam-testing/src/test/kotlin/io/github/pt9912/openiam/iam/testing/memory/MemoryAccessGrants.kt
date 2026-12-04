@@ -22,6 +22,7 @@ enum class GrantDefect {
     ALL_OF_TARGET,
     COMMAND_NOT_REPLAYED,
     COMMAND_CONFLICT_UNCHECKED,
+    COMMAND_SHARED_BETWEEN_PRINCIPALS,
 }
 
 /** `AccessGrantPort` im Speicher nach SPEC-424 Nr. 4 a). */
@@ -29,6 +30,7 @@ class MemoryAccessGrants(private val world: MemoryAccessWorld, private val defec
     AccessGrantPort {
     private val log = CommandLog<Unit>(
         defect != GrantDefect.COMMAND_NOT_REPLAYED, defect != GrantDefect.COMMAND_CONFLICT_UNCHECKED,
+        defect == GrantDefect.COMMAND_SHARED_BETWEEN_PRINCIPALS,
     )
 
     private fun on(x: GrantDefect) = defect == x
