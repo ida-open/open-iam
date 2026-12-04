@@ -16,9 +16,10 @@
 # Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
-# `contract` faehrt die Tests des Testkits (Projekt blf-testing) ohne Stempel auf der JDK `default`; die
-# Umgebungsvariable OPENIAM_CONTRACT_BERICHT nennt das Verzeichnis, in das die Faelle ihren Bericht schreiben
-# (SPEC-081). Aufrufer ist tools/repo/contract-test.sh.
+# `contract` faehrt die Tests des Testkits (Projekte blf-testing und open-iam-testing) ohne Stempel auf der JDK
+# `default`, beide auch bei rotem ersten (--continue); die Umgebungsvariable OPENIAM_CONTRACT_BERICHT nennt das
+# Verzeichnis, in dem jedes Modul in einem Unterverzeichnis gleichen Namens seinen Bericht ablegt (SPEC-081). Aufrufer
+# ist tools/repo/contract-test.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
@@ -138,7 +139,7 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
-contract) args+=(--offline --dependency-verification strict :blf-testing:test) ;;
+contract) args+=(--offline --dependency-verification strict --continue :blf-testing:test :open-iam-testing:test) ;;
 solid)
 	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
 		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")

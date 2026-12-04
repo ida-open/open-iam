@@ -2,12 +2,15 @@
 # contract-test-probe.sh — Proben der Exit-Zweige von tools/repo/contract-test.sh (SPEC-081, SPEC-121 Nr. 4; LH-FA-21).
 # Aufruf: contract-test-probe.sh
 # Zusage: Je Fall liegt eine Kopie von contract-test.sh in einem temporaeren Baum, dessen gradle.sh ein Stub ist; der
-# Stub schreibt den Bericht des Falls und endet mit dem Exit des Falls. Ein Fall prueft den Exit des Skripts UND einen
-# Satz seiner Ausgabe, damit er nicht aus dem falschen Grund gruen ist. Die Faelle decken Bericht PASS und FAIL mit
-# Gradle gruen und rot, einen Bericht mit Status ERROR, mit unbekanntem Status und ohne Kopf, einen fehlenden Bericht
+# Stub schreibt den Bericht je Modul des Testkits (blf-testing, open-iam-testing) und endet mit dem Exit des Falls. Ein
+# Fall prueft den Exit des Skripts UND einen Satz seiner Ausgabe, damit er nicht aus dem falschen Grund gruen ist, und
+# wo er eine Zahl nennt, die Zahl der testcase im zusammengefuehrten JUnit XML. Die Faelle decken beide Module mit Fall,
+# ein Modul ohne Fall (je Modul), beide ohne Fall, ein Modul rot (je Modul) bei Gradle gruen und rot, einen Fall mit
+# art ERROR neben einem roten Modul, einen Bericht mit unbekanntem Status und ohne Kopf, den fehlenden Bericht je Modul
 # und einen Bericht aus einem frueheren Lauf.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
-# Grenze: Der Stub ersetzt Gradle; ob die Tests des Testkits den Bericht schreiben, belegt allein make contract-test.
+# Grenze: Der Stub ersetzt Gradle; ob die Tests des Testkits ihren Bericht schreiben und ob --continue beide Module
+# fahren laesst, belegt allein make contract-test.
 set -euo pipefail
 
 wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -22,47 +25,82 @@ mkdir -p "$tmp/tools/repo"
 cp "$wurzel/tools/repo/contract-test.sh" "$tmp/tools/repo/contract-test.sh"
 cat > "$tmp/tools/repo/gradle.sh" <<'STUB'
 #!/usr/bin/env bash
-# Stub: schreibt den Bericht aus STUB_BERICHT (falls gesetzt) und endet mit STUB_EXIT.
-if [ -n "${STUB_BERICHT:-}" ]; then
-	printf '%s\n' "$STUB_BERICHT" > "$OPENIAM_CONTRACT_BERICHT/contract-test.json"
-fi
+# Stub: schreibt je Modul den Bericht aus STUB_BLF bzw. STUB_IAM (falls gesetzt) samt XML mit einem testcase je Befund
+# und endet mit STUB_EXIT.
+schreibe() {
+	[ -n "$2" ] || return 0
+	mkdir -p "$OPENIAM_CONTRACT_BERICHT/$1"
+	printf '%s\n' "$2" > "$OPENIAM_CONTRACT_BERICHT/$1/contract-test.json"
+	{
+		echo '<testsuite name="contract-test">'
+		grep '^{"ruleId"' <<<"$2" |
+			sed -e 's/^{"ruleId":"\([^"]*\)".*"ergebnis":"FAIL".*/  <testcase name="\1"><failure message="x"\/><\/testcase>/' \
+				-e 's/^{"ruleId":"\([^"]*\)".*/  <testcase name="\1"\/>/' || true
+		echo '</testsuite>'
+	} > "$OPENIAM_CONTRACT_BERICHT/$1/contract-test.xml"
+}
+schreibe blf-testing "${STUB_BLF:-}"
+schreibe open-iam-testing "${STUB_IAM:-}"
 exit "${STUB_EXIT:-0}"
 STUB
 
-kopf() { printf '{"gate":"contract-test","status":"%s","befunde":[\n%s\n]}' "$1" "$2"; }
+# kopf <Status> <Befund>...: ein Bericht, je Befund eine Zeile.
+kopf() {
+	local status="$1" befunde="" b
+	shift
+	for b in "$@"; do befunde="$befunde${befunde:+,$'\n'}$b"; done
+	printf '{"gate":"contract-test","status":"%s","befunde":[\n%s\n]}' "$status" "$befunde"
+}
 pass='{"ruleId":"X-01","ergebnis":"PASS"}'
+pass2='{"ruleId":"Y-01","ergebnis":"PASS"}'
 fail='{"ruleId":"X-02","ergebnis":"FAIL"}'
+fail2='{"ruleId":"Y-02","ergebnis":"FAIL"}'
+nicht='{"ruleId":"Y-03","ergebnis":"FAIL","art":"ERROR"}'
 
-# fall <Name> <erwarteter Exit> <Satz der Ausgabe> <STUB_EXIT> <Bericht oder leer>; $ALT ist ein Bericht eines
-# frueheren Laufs.
+# fall <Name> <erwarteter Exit> <Satz der Ausgabe> <STUB_EXIT> <Bericht blf-testing oder leer>
+# <Bericht open-iam-testing oder leer> [<Zahl der testcase im XML>]; $ALT ist ein Bericht eines frueheren Laufs.
 fall() {
-	local name="$1" erwartet="$2" satz="$3" gradle="$4" bericht="$5" rc=0 ausgabe
+	local name="$1" erwartet="$2" satz="$3" gradle="$4" blf="$5" iam="$6" zahl="${7:-}" rc=0 ausgabe xml
 	faelle=$((faelle + 1))
 	rm -rf "$tmp/build"
 	if [ -n "${ALT:-}" ]; then
-		mkdir -p "$tmp/build/reports/contract-test"
-		printf '%s\n' "$ALT" > "$tmp/build/reports/contract-test/contract-test.json"
+		mkdir -p "$tmp/build/reports/contract-test/blf-testing" "$tmp/build/reports/contract-test/open-iam-testing"
+		printf '%s\n' "$ALT" > "$tmp/build/reports/contract-test/blf-testing/contract-test.json"
+		printf '%s\n' "$ALT" > "$tmp/build/reports/contract-test/open-iam-testing/contract-test.json"
 	fi
-	ausgabe="$(STUB_EXIT="$gradle" STUB_BERICHT="$bericht" bash "$tmp/tools/repo/contract-test.sh" 2>&1)" || rc=$?
+	ausgabe="$(STUB_EXIT="$gradle" STUB_BLF="$blf" STUB_IAM="$iam" bash "$tmp/tools/repo/contract-test.sh" 2>&1)" || rc=$?
+	xml="$tmp/build/reports/contract-test/contract-test.xml"
 	if [ "$rc" -ne "$erwartet" ]; then
 		echo "contract-test-probe: $name: Exit $rc, erwartet $erwartet" >&2
 		fehler=$((fehler + 1))
 	elif ! grep -qF -- "$satz" <<<"$ausgabe"; then
 		echo "contract-test-probe: $name: Ausgabe ohne \"$satz\": $ausgabe" >&2
 		fehler=$((fehler + 1))
+	elif [ -n "$zahl" ] && [ "$(grep -c '<testcase' "$xml" || true)" != "$zahl" ]; then
+		echo "contract-test-probe: $name: XML mit $(grep -c '<testcase' "$xml" || true) testcase, erwartet $zahl" >&2
+		fehler=$((fehler + 1))
 	fi
 }
 
-fall "PASS, Gradle gruen" 0 "Status PASS" 0 "$(kopf PASS "$pass")"
-fall "PASS, Gradle rot" 1 "ein Test des Testkits ist rot" 1 "$(kopf PASS "$pass")"
-fall "FAIL, Gradle rot" 1 '"ergebnis":"FAIL"' 1 "$(kopf FAIL "$pass,$fail")"
-fall "FAIL, Gradle gruen" 1 '"ergebnis":"FAIL"' 0 "$(kopf FAIL "$pass,$fail")"
-fall "ERROR" 2 "Status ERROR ist weder PASS noch FAIL" 1 "$(kopf ERROR "")"
-fall "Status unbekannt" 2 "Status XYZ ist weder PASS noch FAIL" 0 "$(kopf XYZ "$pass")"
-fall "Bericht ohne Kopf" 2 "ist weder PASS noch FAIL" 0 '{"befunde":[]}'
-fall "kein Bericht, Gradle rot" 2 "kein Bericht" 1 ""
-fall "kein Bericht, Gradle gruen" 2 "kein Bericht" 0 ""
-ALT="$(kopf PASS "$pass")" fall "Bericht eines frueheren Laufs" 2 "kein Bericht" 0 ""
+fall "beide Module PASS, Gradle gruen" 0 "Status PASS" 0 "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")" 2
+fall "open-iam-testing ohne Fall" 0 "Status PASS" 0 "$(kopf PASS "$pass")" "$(kopf ERROR)" 1
+fall "blf-testing ohne Fall" 0 "Status PASS" 0 "$(kopf ERROR)" "$(kopf PASS "$pass2")" 1
+fall "beide Module ohne Fall" 2 "Status ERROR ist weder PASS noch FAIL" 0 "$(kopf ERROR)" "$(kopf ERROR)" 0
+fall "PASS, Gradle rot" 1 "ein Test des Testkits ist rot" 1 "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+fall "blf-testing rot, Gradle rot" 1 '"ruleId":"X-02"' 1 "$(kopf FAIL "$pass" "$fail")" "$(kopf PASS "$pass2")" 3
+fall "open-iam-testing rot, Gradle rot" 1 '"ruleId":"Y-02"' 1 "$(kopf PASS "$pass")" "$(kopf FAIL "$pass2" "$fail2")" 3
+fall "open-iam-testing rot, Gradle gruen" 1 '"ruleId":"Y-02"' 0 "$(kopf PASS "$pass")" "$(kopf FAIL "$fail2")" 2
+fall "Modul rot neben Modul ohne Fall" 1 '"ruleId":"X-02"' 1 "$(kopf FAIL "$fail")" "$(kopf ERROR)" 1
+fall "Modul rot, anderes mit nicht beobachtbarem Fall" 2 "Status ERROR ist weder PASS noch FAIL" 1 \
+	"$(kopf FAIL "$pass" "$fail")" "$(kopf ERROR "$nicht")"
+fall "Status unbekannt" 2 "Status XYZ ist weder PASS noch FAIL" 0 "$(kopf PASS "$pass")" "$(kopf XYZ "$pass2")"
+fall "Bericht ohne Kopf" 2 "ist weder PASS noch FAIL" 0 '{"befunde":[]}' "$(kopf PASS "$pass2")"
+fall "kein Bericht von open-iam-testing, Gradle rot" 2 "kein Bericht des Moduls open-iam-testing" 1 \
+	"$(kopf PASS "$pass")" ""
+fall "kein Bericht von blf-testing, Gradle gruen" 2 "kein Bericht des Moduls blf-testing" 0 "" \
+	"$(kopf PASS "$pass2")"
+fall "kein Bericht, Gradle rot" 2 "kein Bericht des Moduls blf-testing" 1 "" ""
+ALT="$(kopf PASS "$pass")" fall "Bericht eines frueheren Laufs" 2 "kein Bericht des Moduls blf-testing" 0 "" ""
 
 echo "contract-test-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

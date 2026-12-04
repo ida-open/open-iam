@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Quelle des Berichts von `make contract-test` (SPEC-081): Die Fälle jedes Ports laufen gegen das vertragskonforme
- * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test dort
- * `contract-test.json` und `contract-test.xml`.
+ * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test
+ * `blf-testing/contract-test.json` und `blf-testing/contract-test.xml` darunter; `contract-test.sh` führt sie mit dem
+ * Bericht von `open-iam-testing` zusammen.
  */
 class ContractGateTest {
     private companion object {
@@ -68,7 +69,7 @@ class ContractGateTest {
 
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
-        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it), report) }
+        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it).resolve("blf-testing"), report) }
         report.assertPassed()
     }
 

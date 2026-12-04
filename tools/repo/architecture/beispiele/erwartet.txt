@@ -1,5 +1,5 @@
 # Erwartete Befunde der Beispiele (tools/repo/architecture-fixtures.sh, SPEC-082; Menge: ADR-0069 Nr. 4 fuer B01 bis
-# B19, ADR-0073 Nr. 1 fuer B20 bis B28, SPEC-441 Nr. 10 a) fuer B29).
+# B19, ADR-0073 Nr. 1 fuer B20 bis B28 und B30 bis B31, SPEC-441 Nr. 10 a) fuer B29).
 # Form: B<nr> pfad:zeile: regel — je Beispiel die Zeilen seiner Dateien; verglichen als Multimenge.
 B01 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B01Spring.kt:3: app-impurity
 B02 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B02Micronaut.kt:3: app-impurity
@@ -32,3 +32,5 @@ B26 iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openi
 B27 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B27Kubernetes.kt:3: app-impurity
 B28 blf/core/blf-catalog/build.gradle.kts:5: shape-unlisted
 B29 blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/beispiel/B29PortTeilname.kt:3: construct-leak
+B30 blf/testing/blf-testing/build.gradle.kts:5: shape-unlisted
+B31 iam/testing/open-iam-testing/build.gradle.kts:5: shape-unlisted
