@@ -36,12 +36,18 @@ import java.util.UUID
 /**
  * `PolicyQueryPort` im Speicher mit der Fixture dahinter, für `checkModel` und `simulate` (SPEC-387 Nr. 8, Nr. 9): Die
  * Modelle sind [ModelSeed]; eine Regel trifft zu, wenn Aktion und Typ gleich sind, und die Entscheidung folgt SPEC-385
- * Nr. 2, mit `DENY` für einen Typ ohne Regel. `check`, `explain`, `objects` und `identities` sind nicht Gegenstand der
- * Fälle und werfen [UnsupportedOperationException]; eine Identität in `simulate` wertet es wie `SELF`.
+ * Nr. 2, mit `DENY` für einen Typ ohne Regel. `check` und `explain` beantwortet [PolicyQueryAnswers], `objects` und
+ * `identities` [PolicyQueryListings], je über die Objekte, Identitäten und Beziehungen der Fixture; eine Identität in
+ * `simulate` wertet es wie `SELF`.
  */
 class MemoryPolicyQuery(
     private val defect: PolicyQueryDefect?,
     override val batchMax: Int = 1000,
+    private val answerDefect: PolicyQueryAnswerDefect? = null,
+    override val scanSize: Int = 1000,
+    override val maxLimit: Int = 1000,
+    override val maxDepth: Int = 16,
+    override val maxEffort: Int = 10000,
 ) : PolicyQueryPort, PolicyQueryFixture {
     private class Stand(val ref: PackageRef, val scope: TenantId?, val model: ModelSeed?)
 
@@ -49,6 +55,35 @@ class MemoryPolicyQuery(
 
     private val stands = ArrayList<Stand>()
     private val active = HashMap<TenantId?, PackageRef>()
+    private val world = QueryWorld()
+    private val support = AnswerSupport(
+        answerDefect, world, PolicyQueryDecisions(answerDefect, world, DecisionLimits(maxDepth, maxEffort)),
+        AnswerConfig(batchMax, scanSize, maxLimit),
+    )
+    private val answers = PolicyQueryAnswers(support)
+    private val listings = PolicyQueryListings(support)
+
+    override fun addObject(tenantId: TenantId, typeId: String, objectId: UUID) =
+        world.addObject(tenantId, typeId, objectId)
+
+    override fun addIdentity(tenantId: TenantId, identityId: String, active: Boolean) {
+        world.addObject(tenantId, PolicyQueryFixtures.IDENTITY_TYPE, UUID.fromString(identityId))
+        world.addIdentity(tenantId, identityId, active)
+    }
+
+    override fun relate(tenantId: TenantId, relationId: String, fromId: UUID, toId: UUID) =
+        world.relate(tenantId, Edge(relationId, fromId, toId))
+
+    override fun principalFor(tenantId: TenantId, identityId: String) =
+        principal(tenantId).copy(identityId = identityId)
+
+    @Synchronized
+    private fun activeOf(context: SecurityContext): ActiveModel? {
+        val scope = scopeOf(context)
+        val ref = active[scope] ?: return null
+        val model = stands.first { it.scope == scope && it.ref == ref }.model ?: return null
+        return ActiveModel(ref, model)
+    }
 
     @Synchronized
     override fun submit(tenantId: TenantId?, model: ModelSeed, packageId: String, version: String): PackageRef {
@@ -117,9 +152,11 @@ class MemoryPolicyQuery(
         }
     }
 
-    override fun check(context: SecurityContext, requests: List<QueryRequest>): List<QueryDecision> = unsupported()
+    override fun check(context: SecurityContext, requests: List<QueryRequest>): List<QueryDecision> =
+        answers.check(context, activeOf(context), requests)
 
-    override fun explain(context: SecurityContext, request: QueryRequest): Explanation = unsupported()
+    override fun explain(context: SecurityContext, request: QueryRequest): Explanation =
+        answers.explain(context, activeOf(context), request)
 
     override fun objects(
         context: SecurityContext,
@@ -131,7 +168,10 @@ class MemoryPolicyQuery(
         targetId: UUID?,
         cursor: String?,
         limit: Int?,
-    ): ObjectResult = unsupported()
+    ): ObjectResult = listings.objects(
+        context, activeOf(context), subject, ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit),
+        typeId,
+    )
 
     override fun identities(
         context: SecurityContext,
@@ -142,9 +182,9 @@ class MemoryPolicyQuery(
         targetId: UUID?,
         cursor: String?,
         limit: Int?,
-    ): IdentityResult = unsupported()
-
-    private fun unsupported(): Nothing = throw UnsupportedOperationException("nicht Gegenstand der Fälle")
+    ): IdentityResult = listings.identities(
+        context, activeOf(context), resource, ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit),
+    )
 
     private fun scopeOf(context: SecurityContext) = context.tenantId?.let(::TenantId)
 
@@ -241,9 +281,10 @@ class MemoryPolicyQuery(
             PolicyQueryDefect.RIGHTS_DUPLICATES -> values.sorted()
             else -> values.distinct().sorted()
         }
+        val sources = RightsSources.of(model, answerDefect)
         return RightsRelevant(
-            list(rules.flatMap { it.attributeIds }, PolicyQueryDefect.RIGHTS_ATTRIBUTES_MISSING),
-            list(rules.flatMap { it.relationTypeIds }, PolicyQueryDefect.RIGHTS_RELATIONS_MISSING),
+            list(sources.attributeIds, PolicyQueryDefect.RIGHTS_ATTRIBUTES_MISSING),
+            list(sources.relationTypeIds, PolicyQueryDefect.RIGHTS_RELATIONS_MISSING),
             list(rules.mapNotNull { it.permission }, PolicyQueryDefect.RIGHTS_PERMISSIONS_MISSING),
         )
     }

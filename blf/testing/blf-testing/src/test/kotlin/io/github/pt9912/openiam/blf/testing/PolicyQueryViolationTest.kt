@@ -23,6 +23,11 @@ import org.junit.jupiter.api.TestFactory
  *   `ACCESS_DENIED` (`PQP-SC-05`, `-12`, `-13`).
  */
 class PolicyQueryViolationTest {
+    private companion object {
+        /** Diese Liste gilt `checkModel` und `simulate`; ab `PQP-SC-14` hält die andere Liste die Verletzungen. */
+        const val LAST_OF_THIS_LIST = 13
+    }
+
     private class Violation(val defect: PolicyQueryDefect, val failing: Set<String>)
 
     private fun v(defect: PolicyQueryDefect, vararg failing: Int) =
@@ -112,6 +117,7 @@ class PolicyQueryViolationTest {
         DynamicTest.dynamicTest(PolicyQueryScenarios.PORT_ID) {
             val covered = violations.flatMap { it.failing }.toSet()
             val all = PolicyQueryMemoryContracts.run(null).cases.map { it.fixtureId }.toSet()
+                .filter { it.removePrefix("PQP-SC-").toInt() <= LAST_OF_THIS_LIST }.toSet()
             assertEquals(all, covered, "Szenarien ohne Verletzung, die sie rot färbt: ${all - covered}")
         },
     )

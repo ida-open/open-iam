@@ -112,6 +112,36 @@ Aussagen-Berührung steht hier gar nicht.
 Der Implementer ergänzt die Szenario-Tabelle (Kennung, Gegenstand, Wächter) nach seiner Lesung von `SPEC-387` Nr. 2 bis
 Nr. 10; Kennungen und Aufbau, die die Spezifikation nicht festlegt, wählt er und nennt sie als Lücke.
 
+**Szenarien (Plan des Implementers).** Die Fixture führt zusätzlich Objekte und Identitäten eines Mandanten, Beziehungen
+zwischen Knoten und je Regel die Angaben: liest `call.*` oder `principal.*`, trifft nur auf bestimmte Objekte bzw.
+Identitäten zu, nennt einen Beziehungsweg, scheitert an einer Grenze. Je Szenario die Zusage; die Verletzungen je
+Zusage stehen in `PolicyQueryDefect` und in der Menge je Szenario des Verletzungstests.
+
+| Kennung | Operation | Zusage |
+|---|---|---|
+| `PQP-SC-14` | `check` | Handelnder: `ALLOW`, `DENY`, `HIDE` mit `complete`, `model`; `SELF` gleich eigene Identität; Reihenfolge |
+| `PQP-SC-15` | `check` | Abwesender: `POSSIBLE`, `unconsidered` (aufsteigend, ohne Doppel, nur Aktion und Typ der Frage), `DENY` bei allein unberücksichtigter Erlaubnis |
+| `PQP-SC-16` | `check` | `policy.query` je Eintrag: `DENY` mit `ACCESS_DENIED` für den Eintrag, `SELF` und eigene Identität ohne |
+| `PQP-SC-17` | `check` | Stapel: leere Liste, `POLICY_BATCH_MAX`, einer darüber |
+| `PQP-SC-18` | `check`, `explain` | nicht aktive Identität: `DENY`; Erklärung allein mit `identityStatus` |
+| `PQP-SC-19` | `explain` | `matched` nennt jede zutreffende Regel; `NO_PERMIT` allein bei `DENY` ohne Verbot |
+| `PQP-SC-20` | `explain` | Abwesender wie `check`; `policy.query` ist `ACCESS_DENIED` |
+| `PQP-SC-21` | `explain` | `limits`: Tiefe ohne und mit Weg, bei `POLICY_MAX_DEPTH` und `POLICY_MAX_EFFORT` |
+| `PQP-SC-22` | `explain` | `path`: Schritte, Richtung, Kennungen vom Objekt zur Identität; ohne Weg keiner |
+| `PQP-SC-23` bis `-27`, `-28` bis `-32` | `objects`, `identities` | je fünf: Kandidaten, Abwesender, Seiten, Abbruch, Form und `policy.query` |
+| `PQP-SC-33` | beide | ohne aktives Modell: leere Liste, ohne `model` |
+
+**Benannt statt gebaut (Teil-Vermerk der Szenarien):** `SPEC-387` Nr. 3 ohne vorbehaltene Aktion, Systemrolle und
+Bedingung entscheidender Handlungen; Nr. 2 ohne die Gültigkeit der Rollen zum Zeitpunkt des Abrufs; Nr. 5 und Nr. 8
+ohne Lesbarkeit von Werten und Objekten je Bestandteil (Lesbarkeit der Kandidaten allein über `object.read` je
+Objekt); Nr. 6 ohne den gemeinsamen Lesestand; Nr. 7 c) ohne Authentisierung des Cursors.
+
+**Lücken der Spezifikation, die der Lauf antraf:** (1) `POSSIBLE` und `complete` einer abwesenden Identität, wenn
+keine Regel `call.*` oder `principal.*` liest (Nr. 2 sagt „`complete` ist falsch, statt `ALLOW` steht `POSSIBLE`“,
+Nr. 7 a) „`complete` allein, ob alle Regeln berücksichtigt sind“): kein Szenario liest den Fall. (2) `unconsidered`
+einer Liste über mehrere Kandidaten: Szenarien führen nur Kandidaten eines Typs, an dem die Menge gleich ist.
+(3) `matched.permission` und die Reihenfolge von `matched`: kein Szenario liest sie.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
