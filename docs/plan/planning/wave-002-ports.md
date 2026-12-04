@@ -142,7 +142,7 @@ vergessen wird.
 | [slice-192](done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md) | `SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`, kein `Error` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | [slice-193](open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) | Lücken der Policy-Ports: Architect-Entscheid, danach Fälle | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-194](done/slice-194-szenarien-der-governance-ports-anfrage-vertretung-ausnahme-rezertifizierung-bericht.md) | Szenarien der fünf Ports der Governance in `open-iam-testing` | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
-| [slice-195](in-progress/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) | Szenarien der vier Ports von Provisionierung und Bestandsaufnahme | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-195](in-progress/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) | Szenarien von `TargetMappingPort`, `TargetAdoptionPort` und `ProvisioningOrderPort` (`read`, `list`, `decide`) | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-196](done/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md) | Fehlercodes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl in `blf-api` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) |
 | [slice-197](done/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md) | Lücken der Rollen-, Zuweisungs-, Angebots- und Grant-Ports: Architect-Entscheid, danach Fälle | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports aus `slice-171`: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
@@ -151,6 +151,8 @@ vergessen wird.
 | [slice-215](open/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md) | Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | [slice-202](open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md) | Reste der Ports von Zugriff und Rollen: Zustand lesen, Zeitsteuerung, Mandanten-Szenario, Grant-Berechtigung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-41](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-203](done/slice-203-stempel-fuer-make-contract-test-die-laeufe-von-blf-testing-und-open-iam-testing-nicht-bei-jedem-make-gates-wiederholen.md) | Stempel für `make contract-test`: die Läufe von `blf-testing` und `open-iam-testing` nicht bei jedem `make gates` wiederholen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| [slice-204](open/slice-204-szenarien-von-inventoryport-und-den-uebrigen-operationen-von-provisioningorderport.md) | Szenarien von `InventoryPort` und den übrigen Operationen von `ProvisioningOrderPort` (`resumeTarget`, `releasableTargets`, `confirmAccountRelease`) | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-205](open/slice-205-luecken-der-ports-von-provisionierung-und-zielkonfiguration-architect-entscheid-danach-faelle.md) | Lücken der Ports von Provisionierung und Zielkonfiguration (Abbildung, Erstübernahme, Aufträge): Architect-Entscheid, danach Fälle | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-216](open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Läufen: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-217](in-progress/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md) | Person je Zuordnung in der Fixture der Rückführung: dieselbe Person und `IDENTITY_CONTEXT_MISMATCH` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-218](in-progress/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
@@ -210,9 +212,9 @@ Aus dem Verifikationsbericht von `slice-143` (V-1) kommt `slice-178` (Szenarien 
 Governance und Provisionierung in `open-iam-testing`; `slice-152` trägt sie nicht).
 
 Aus dem Plan von `slice-178` (Liefer-Punkte 2 und 3, dort „Benannt statt gebaut“) kommen `slice-194` (Szenarien der
-fünf Ports der Governance) und `slice-195` (Szenarien der vier Ports von Provisionierung und Bestandsaufnahme) hinzu;
-die zwölf Architect-Fragen aus `slice-178` §3 tragen sie nicht, sie gehen nach der Verifikation von `slice-178` als
-Architect-Slice an den Planner.
+fünf Ports der Governance) und `slice-195` (Szenarien der drei Ports `TargetMappingPort`, `TargetAdoptionPort` und
+`ProvisioningOrderPort` mit `read`, `list` und `decide`) hinzu; die zwölf Architect-Fragen aus `slice-178` §3 tragen
+sie nicht, sie gehen nach der Verifikation von `slice-178` als Architect-Slice an den Planner.
 
 Aus der Verifikation von `slice-171` (V-1, V-6) kommen `slice-196` (die drei Einträge `TENANT_CONTEXT_AMBIGUOUS`,
 `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` in `ErrorCode`, `G-171-7`, die die Spezifikation schon
@@ -238,6 +240,12 @@ Reste nicht.
 etwa 5,5 bis 6 Minuten, weil das Gate `contract-test` die Tests von `blf-testing` und `open-iam-testing` ohne Stempel
 bei jedem Lauf fährt, nur um den Bericht zu schreiben. Der Architect entscheidet im Slice, ob `SPEC-513` und
 `SPEC-081` genügen oder [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) eine Folge-ADR schärft.
+
+Aus dem Plan von `slice-195` (§3, „Benannt statt gebaut“) kommt `slice-204` (Szenarien von `InventoryPort` und von
+`resumeTarget`, `releasableTargets` und `confirmAccountRelease` des `ProvisioningOrderPort`; was `slice-195` nicht
+fährt). Aus der Verifikation von `slice-195` (V-2, V-3, V-4) kommt `slice-205` (die Architect-Fragen aus §3 von
+`slice-195` zu Abbildung, Erstübernahme und Aufträgen, die Lesart zu `SPEC-348` Nr. 13 bei `decide`, danach Fälle):
+Die Fragen standen allein als „Architect-Frage, Träger offen“, und `slice-204` schließt sie ausdrücklich aus.
 
 Aus dem Review und der Verifikation von `slice-167` (F-1: Träger der benannten Reste fehlten im Repo) kommen
 `slice-216` (die vier Lücken `G-167-1` bis `G-167-4`: Stelle der Form der `commandId`, Gleichheit am Ablauf der
@@ -291,6 +299,11 @@ voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` vor
 Spezifikation die Lücken geschlossen hat; `slice-202` folgt `slice-197`, geht `slice-147` voraus und startet erst, wenn
 die Spezifikation die Form des Aufbaus festlegt (Lücke 5 von `slice-183`); `slice-199`, `slice-200` und `slice-202`
 ändern dieselben Dateien in `open-iam-testing` wie `slice-195` und `slice-197` und laufen nacheinander;
+`slice-204` folgt `slice-195` und den Slices, die dieselben Dateien in `open-iam-testing` ändern (`slice-199`,
+`slice-200`, `slice-201`, `slice-202`), und geht `slice-147` voraus, damit die geschlossene Liste der Ports keinen Port
+ohne Fall führt; `slice-205` folgt `slice-195` und `slice-204`, geht `slice-147` voraus und startet erst, wenn die
+Spezifikation die Lücken geschlossen hat; `slice-205` ändert dieselben Dateien in `open-iam-testing` wie `slice-204`,
+`slice-199`, `slice-200` und `slice-202` und läuft nacheinander mit ihnen;
 `slice-203` (dringend, Operator-Anforderung) geht `slice-147` voraus und läuft parallel zu allem, das `tools/repo/`
 zu `contract-test`, Stempel und `gradle.sh` nicht berührt;
 `slice-216` bis `slice-219` folgen `slice-167` und gehen `slice-147` voraus; `slice-216` startet erst, wenn die
