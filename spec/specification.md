@@ -7725,15 +7725,18 @@ abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie einen maschinenlesbaren
 JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`
 (`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
-Fixture-ID des Falls; `modul` ist die betroffene Komponente. Ein Befund im Quelltext (`make solid-check`) führt
-zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist (SPEC-090), trägt dazu
-`commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die Versionen eines Artefakts
-stehen im Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make architecture-check` ist die
-Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
+Fixture-ID des Falls; `modul` ist die betroffene Komponente, bei `make contract-test` die `adapterId` des Adapters,
+den der Fall prüft, nicht das Testkit-Modul, das den Fall führt. Der Bericht von `make contract-test` ist die Summe
+der Berichte beider Testkit-Module (SPEC-299 Nr. 2): `status` ist `ERROR`, wenn ein Fall nicht beobachtbar war oder
+die Summe keinen Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befund im Quelltext (`make
+solid-check`) führt zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist
+(SPEC-090), trägt dazu `commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die
+Versionen eines Artefakts stehen im Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make
+architecture-check` ist die Textausgabe von a-check, je Befund eine Zeile `pfad:zeile: regel: meldung`, abgelegt unter
 `build/reports/architecture-check/`. Gate-Lauf und Closure (Stufen nach SPEC-054, Umfang nach SPEC-111): Architektur,
-SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die
-`exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht
-ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
+SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist
+die `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder
+nicht ausführbare Tests dürfen nicht als Erfolg gelten. Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis
 `OWN-ADAPTER-03` und `OWN-ADAPTER-06`, SPEC-299 Nr. 5) gehört zu `make contract-test`; die Prüfung der öffentlichen
 Ports (SPEC-299 Nr. 1 a)) zu `make api-compatibility-check`.
 
@@ -7979,8 +7982,8 @@ Outbound Port.
      Modulen der Matrizen folgt es auf `blf` oder `iam` dem Namen des Artefakts, ohne das Präfix `blf-` bzw.
      `open-iam-` und mit Punkten statt Bindestrichen; ein Modul kann den Namen kürzen. Die Referenzanwendung trägt
      allein ihren Namen. Die Pakete der zweiten Rolle nach a) liegen unter dem Modulpaket. Die Tabelle gibt den Stand
-     des Quelltexts; ein Modul ohne Code steht mit „kein Code“, und ein Modulpaket, das von der Tabelle abweicht, ist
-     ein Befund dieser Tabelle, den kein Gate hält.
+     des Quelltexts, und Quelltext ist auch der unter `src/test`; ein Modul ohne Code steht mit „kein Code“, und ein
+     Modulpaket, das von der Tabelle abweicht, ist ein Befund dieser Tabelle, den kein Gate hält.
 
      | Modul | Modulpaket |
      |---|---|
@@ -8000,11 +8003,12 @@ Outbound Port.
      | `open-iam-provisioning` | `io.github.pt9912.openiam.iam.provisioning` |
      | `open-iam-connector-keycloak` | `io.github.pt9912.openiam.iam.connector.keycloak` |
      | `referenzanwendung` | `io.github.pt9912.openiam.referenzanwendung` |
-     | `blf-archive-postgresql`, `blf-security-oidc`, `blf-testing` | kein Code |
+     | `blf-testing` | `io.github.pt9912.openiam.blf.testing` |
+     | `blf-archive-postgresql`, `blf-security-oidc` | kein Code |
      | `blf-spring-boot-starter`, `blf-micronaut`, `blf-process-temporal` | kein Code |
      | `blf-messaging-kafka`, `blf-messaging-nats`, `blf-observability-otel` | kein Code |
      | `open-iam-governance` | kein Code |
-     | `open-iam-testing` | kein Code |
+     | `open-iam-testing` | `io.github.pt9912.openiam.iam.testing` |
      | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | kein Code |
      | die übrigen `open-iam-connector-*`, `open-iam-source-*` | kein Code |
      | `blf-bom`, `open-iam-bom` | kein Code |
@@ -8029,7 +8033,7 @@ Outbound Port.
 
    | Regel | Prüfung | Fixtures | Bericht |
    |---|---|---|---|
-   | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
+   | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02`, `ARCH-NEG-27`, `ARCH-NEG-28` | `architecture-check` |
    | `HEX-02` | Importverbote, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10`, `ARCH-NEG-25` | `architecture-check` |
    | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, im Quelltext außerhalb von Kommentaren | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
@@ -20885,3 +20889,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Typdeklaration, Java-Klasse ohne Record: Zuordnung von Konstruktorparametern und Feldern nur bei eindeutigen Feldtypen, sonst `TYPE_REGISTRATION_INVALID` (SPEC-253 Nr. 4 g)) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
 | 2026-12-04 | Berechtigungsabfragen, `checkModel` und `simulate`: Berechtigung vor Form und Stand von `packageRef` und vor der Grenze des Stapels (SPEC-126), leere Liste zulässig, Reihenfolge von `contentErrors`, keine Prüffälle bei Inhaltsfehlern, Umfang von `unconsidered`, `outcome` bei allein unberücksichtigter Erlaubnis `DENY`, `limits` bei Überschreiten einer Grenze, `active` fehlt nur bei `FAILED` (Typ ohne Regel ist `DENY`), `model?` auch bei `ObjectResult` und `IdentityResult` und `model` von `draft`, Umfang von `rightsRelevant` (SPEC-387 Nr. 1, Nr. 9 f), Nr. 10) |
 | 2026-12-04 | Negative Fixtures: Fälle `ARCH-NEG-27` (Kante von `blf-testing` auf ein IAM-Modul) und `ARCH-NEG-28` (Kante von `open-iam-testing` auf ein Fachmodul der Anwendungsschicht, einen Adapter oder einen Connector, SPEC-076 h)) mit Zeile in der Beispiel-Tabelle, Aufbau und Gegenprobe; Rückverfolgbarkeit zu [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) und [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) bis `ARCH-NEG-28` |
+| 2026-12-04 | Testkit-Module im Nachweis und im Bericht: Zeile der Prüfmatrix von `HEX-01` um `ARCH-NEG-27` und `ARCH-NEG-28` ergänzt (SPEC-279 Nr. 4), Modulpaket von `blf-testing` und `open-iam-testing` in der Tabelle der Modulpakete, Quelltext unter `src/test` zählt (SPEC-279 Nr. 2 f)), `modul` und Summe der Module im Bericht von `make contract-test` (SPEC-081) |
