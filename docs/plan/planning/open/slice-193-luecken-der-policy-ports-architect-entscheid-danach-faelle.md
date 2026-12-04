@@ -57,7 +57,7 @@ Zu G-163-2 gehört die Frage aus
 Driven Port, und welches Verdikt trägt der `Error` je Port? Heute ist es uneinheitlich: `PolicyPort` `FAIL`
 (`runCases`), `SRP-CT-03` und `CKP-CT-03` `ERROR` (`slice-192`, Option C nach der Vorgabe des Architect vom
 2026-12-04), `LKP-CT-03`, `SPV-CT-03` und weitere `runCatching`-Stellen bestanden (Träger
-[`slice-199`](slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)). Der Architect
+[`slice-215`](slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)). Der Architect
 nennt auch die Spezifikations-Stelle, die `ERROR` für einen `Error` des Adapters trägt: Das KDoc von
 `attemptWithException` begründet sie mit `SPEC-382` Nr. 1 b), `SPEC-087` trägt die Abbildung auf `ERROR`.
 

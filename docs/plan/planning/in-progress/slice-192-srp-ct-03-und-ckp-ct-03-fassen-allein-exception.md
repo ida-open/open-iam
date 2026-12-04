@@ -117,7 +117,7 @@ Der Fall fängt den `Error` deshalb selbst (`attemptWithException`) und wirft ih
 bleibt unverändert. Verworfen: A) `FAIL` — verletzt „nicht `FAIL`“; B) den `Error` durchreichen, `runCases` fängt keinen
 `Error` — Abbruch des Laufs, Bericht-Semantik für alle Ports geändert. „Eine Entscheidung für alle drei Ports“ ist mit
 diesem Slice nicht erreicht: `PolicyPort` führt den `Error` weiter als `FAIL` (`endsUnavailable`), `SRP-CT-03` und
-`CKP-CT-03` als `ERROR`, die `runCatching`-Stellen von `slice-199` als bestanden; das Verdikt je Port ist Teil der
+`CKP-CT-03` als `ERROR`, die `runCatching`-Stellen von `slice-215` als bestanden; das Verdikt je Port ist Teil der
 Frage an den Architect in `slice-193`. Die KDoc von `attemptWithException` begründet `ERROR` mit `SPEC-382` Nr. 1 b),
 die Abbildung auf `ERROR` trägt `SPEC-087`; auch diese Stelle nennt der Architect dort.
 
@@ -136,7 +136,7 @@ bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 - Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form: `expectFailure` in `ContractExpect.kt`
   (`LKP-CT-03`, `DLA-CT-02`, `DMA-CT-03`, Schlüssel von Audit und Pseudonym), `SecretProviderContract.refuses`
   (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Träger ist
-  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md): je
+  [`slice-215`](../open/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md): je
   Stelle entscheiden, weil `expectFailure` auch Fälle ohne Ausfall trägt; Start nach der Antwort des Architect zur
     Lesart
   oben. Die DoD dieses Slice sagt dazu nichts zu.
@@ -177,10 +177,10 @@ dasteht.
   `SRP-CT-03`. **Ausgang:** weiter offen; Träger: Architect-Entscheid zu
   [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) G-163-2 (Frage um das
   Verdikt je Port ergänzt, Vorgabe vom 2026-12-04 in §3). Bestätigt er die Lesart mit `ERROR`, entfällt das Risiko;
-  sonst ändert `slice-193` oder `slice-199` das Verdikt oder nimmt den Fall für den betroffenen Provider zurück.
+  sonst ändert `slice-193` oder `slice-215` das Verdikt oder nimmt den Fall für den betroffenen Provider zurück.
 - Das Verdikt eines `Error` ist je Port uneinheitlich (Verifikation V-3): `PolicyPort` `FAIL`, `SRP-CT-03` und
   `CKP-CT-03` `ERROR`, übrige Stellen bestanden. **Ausgang:** eingetreten; Träger: `slice-193` (Frage) und
-  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  [`slice-215`](../open/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
   (übrige Stellen).
 - Die Nacharbeit zu Option C (`fabef55c`) hat keinen zweiten Review-Lauf (Verifikation V-1). **Ausgang:** eingetreten;
   der Planner verzichtet auf einen Lauf `-r2`, Begründung in §7; die Verifikation las und fuhr die Nacharbeit.
@@ -232,7 +232,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen),
   `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-5: das KDoc war unvollständig, nicht falsch).
 - **Folge-Slices:** Angelegt in `open/`, beide in `wave-002-ports` und vor `slice-147`:
-  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  [`slice-215`](../open/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
   (weitere `Throwable`-Hinnahmen bei Ausfall: `expectFailure`, `SPV-CT-03`, `ProcessExecutionContract.refuses`; je
   Stelle entscheiden, Start nach der Antwort des Architect zu G-163-2). `slice-193` trägt jetzt eine DoD-Zeile zu
     `ISO-01`

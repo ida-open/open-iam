@@ -1,4 +1,4 @@
-# Slice slice-199: Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden
+# Slice slice-215: Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
