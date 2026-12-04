@@ -102,7 +102,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
-      `harness/README.md` bei geänderter Bindung.
+      `harness/README.md` bei geänderter Bindung; `docs/user/eigenen-adapter-schreiben.md` nennt je Port Aufbau und
+      Mittel (Folgepflicht von
+      [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md), einmal für alle Ports:
+      Driving Adapter nach `slice-183`, die Mittel aus `slice-199`, `slice-201` und diesem Slice).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung

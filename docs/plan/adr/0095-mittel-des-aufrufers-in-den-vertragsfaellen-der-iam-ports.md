@@ -117,7 +117,8 @@ Sichtbarkeit der Hilfen der Fälle:
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | Fälle mit Verletzung (Mengengleichheit je Katalog) | Je Mittel ein Fall, der es braucht, und eine Verletzung, die ihn färbt: Uhr ohne Wirkung, `work` ohne Lauf, Adapter ohne Aufruf von `record`, Erlaubnis nicht an die Ressource gebunden | `make contract-test` |
-| Test in `blf-testing` (Sichtbarkeit) | `runCases`, `ContractCase` und `oracle` sind öffentlich (Reflexion auf den Modifikator); die Kopie `IamCases.kt` entfällt | `make test` |
+| Test in `blf-testing` (Sichtbarkeit) | `runCases`, `ContractCase` und `oracle` sind öffentlich (Reflexion auf den Modifikator) | `make test` |
+| `OneRunnerTest` in `open-iam-testing` (keine zweite Fassung) | Die Kopie `IamCases.kt` entfällt; `open-iam-testing` führt keinen eigenen Läufer neben `runCases` | `make test` |
 | a-check (`shapes`, Kanten) | Kanten von `open-iam-testing` unverändert nach [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); die Sichten nutzen allein Typen aus `blf-api` und `blf-model` | `make architecture-check` |
 | Prüfung der Schnittstellenbreite | Jedes Teil-Interface einer Fixture hält `MAX_FUNCTIONS_PER_INTERFACE`; `iam/testing` liegt in der Prüfmenge, keine Ausnahme | `make solid-check` |
 

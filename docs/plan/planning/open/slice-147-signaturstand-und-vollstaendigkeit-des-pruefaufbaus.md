@@ -46,6 +46,10 @@ Referenzversion. Form des abgelegten Standes, Ort, Ableitung aus dem Quelltext u
 entspricht, sind nicht festgelegt. Der Architect legt sie vor dem Bau fest (ADR oder `SPEC-*`); der Slice erfindet sie
 nicht. Mit der Form nennt er, ob der Stand die Annotationen der Typdeklaration in `blf-api` (`Types.kt`,
 `SPEC-253` Nr. 12) trägt, deren Setzungen mit der ersten Veröffentlichung öffentliche API sind (`slice-144` §6).
+Dazu stellt er beim Signaturstand fest, ob der ABI-Vergleich die öffentliche API von `blf-testing` erfasst (`runCases`,
+`ContractCase`, `oracle` sind seit `slice-183` öffentlich) und die Fixture-Schnittstellen von `open-iam-testing`; die
+Frage hat hier ihren Träger, ihr Gegenstück ist der Re-Evaluierungs-Trigger von
+[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

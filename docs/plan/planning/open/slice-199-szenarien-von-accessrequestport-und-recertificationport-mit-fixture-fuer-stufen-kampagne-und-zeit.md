@@ -135,8 +135,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Liefer-Punkte dieses Laufs.** (1) Fixture-Erweiterung, (2) Szenarien `AccessRequestPort`, (3) Szenarien
 `RecertificationPort`; Punkt 1 geht den beiden anderen voraus, Punkt 2 und 3 teilen die Uhr, aber keinen Zustand der
-Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice-194` (`Cast`, `Member`, `IamCase`, `expectCode`,
-`expectRejected`, `CommandLog`, `violationTests`); keine zweite Form.
+Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice-194` (`Cast`, `Member`, `ContractCase`,
+`runCases`, `oracle`, `expectCode`, `expectRejected`, `CommandLog`, `violationTests`); keine zweite Form.
 
 **Szenarien — Themen je Port** (Quellen: `SPEC-310`, `SPEC-413`, `SPEC-425`, `SPEC-436`, `SPEC-412` Nr. 6, `SPEC-315`
 Nr. 7, `SPEC-312`, `SPEC-299` Nr. 2 b); der Implementer legt Kennungen und Zusagen je Zeile nach dem Muster von
