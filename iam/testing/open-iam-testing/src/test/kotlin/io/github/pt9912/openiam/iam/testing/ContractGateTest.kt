@@ -3,30 +3,62 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Quelle des Berichts dieses Moduls von `make contract-test` (SPEC-081, SPEC-299 Nr. 2): Nennt die Umgebungsvariable
- * OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test `open-iam-testing/contract-test.json` und
- * `open-iam-testing/contract-test.xml` darunter, auch ohne Fall; `contract-test.sh` führt die Berichte der Module
- * zusammen und verlangt Fälle in der Summe, nicht je Modul.
+ * Quelle des Berichts dieses Moduls von `make contract-test` (SPEC-081, SPEC-299 Nr. 2): Die Fälle jedes Ports laufen
+ * gegen das vertragskonforme Testdouble. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis,
+ * schreibt der Test `open-iam-testing/contract-test.json` und `open-iam-testing/contract-test.xml` darunter;
+ * `contract-test.sh` führt die Berichte der Module zusammen und verlangt Fälle in der Summe, nicht je Modul.
  */
 class ContractGateTest {
     private companion object {
-        /** Der Lauf der Fälle je Port in `open-iam-api`; er ist leer, solange das Modul keinen Fall trägt. */
-        val runs: List<() -> ContractReport> = emptyList()
+        val report: ContractReport by lazy { MemoryContracts.runAll() }
 
-        val report: ContractReport by lazy {
-            runs.map { it() }.fold(ContractReport(emptyList()), ContractReport::plus)
-        }
+        /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-501 Nr. 11, SPEC-500, SPEC-304 Nr. 1,
+        * SPEC-450 Nr. 10). */
+        val expectedFixtures: Map<String, List<String>> = linkedMapOf(
+            "target-references" to (1..3).map { "REF-CT-%02d".format(it) },
+            "identity-source" to (1..5).map { "SRC-CT-%02d".format(it) },
+            "driving-adapter" to listOf("ISO-08", "ISO-09"),
+            "provisioning-target" to listOf(1, 2, 3, 4, 5, 6, 11, 12, 14).map { "TGT-CT-%02d".format(it) },
+        )
     }
 
     @Test
-    fun `kein Fall des Moduls ist gescheitert oder nicht beobachtbar`() {
+    fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
         System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it).resolve("open-iam-testing"), report) }
-        val bad = report.failures + report.errors
-        assertTrue(bad.isEmpty(), bad.joinToString("\n") { "${it.verdict} ${it.portId} ${it.fixtureId}: ${it.detail}" })
+        report.assertPassed()
+    }
+
+    @Test
+    fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
+        val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
+        assertEquals(expectedFixtures, byPort)
+    }
+
+    @Test
+    fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
+        val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }.toSet()
+        val expected = setOf(
+            "target-references" to "REF-CT-03",
+            "driving-adapter" to "ISO-09",
+            "provisioning-target" to "TGT-CT-11",
+            "provisioning-target" to "TGT-CT-12",
+            "provisioning-target" to "TGT-CT-14",
+        )
+        assertEquals(expected, partial)
+        assertTrue(report.toJson().contains("\"teil\":\"ohne das Paar mit Attributtyp als OID"), report.toJson())
+    }
+
+    @Test
+    fun `alle Ports unter einer adapterId ergeben je Port eindeutige classname und name im JUnit XML`() {
+        val xml = report.toJUnitXml()
+        val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
+        assertEquals(report.cases.size, keys.size)
+        assertEquals(keys.size, keys.toSet().size, "doppelte testcase-Kombination")
     }
 
     private fun write(directory: Path, report: ContractReport) {
