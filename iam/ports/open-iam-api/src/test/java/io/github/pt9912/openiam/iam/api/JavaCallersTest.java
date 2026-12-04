@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.github.pt9912.openiam.blf.api.PermittedTenants;
 import io.github.pt9912.openiam.blf.api.SecurityContext;
@@ -16,9 +17,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Ein Java-Aufrufer ruft jede Operation der Driving Ports von {@code open-iam-api} mit den Mitteln von Java auf
- * (SPEC-104): Eine Operation, die ein Aufrufer nur mit Kotlin-Mitteln erreicht (etwa {@code suspend}), übersetzt hier
- * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe.
+ * Ein Java-Aufrufer ruft jede Operation von sieben Driving Ports von {@code open-iam-api} über einen aufzeichnenden
+ * Proxy auf (SPEC-104): Eine Operation, die ein Aufrufer nur mit Kotlin-Mitteln erreicht (etwa {@code suspend}),
+ * übersetzt hier nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten
+ * Aufrufe. Der Test hält außerdem, dass keine Operation dieser Ports und von {@code PrincipalBootstrapPort} eine
+ * Voreinstellung trägt und dass {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)).
+ *
+ * <p>Grenze: {@code PrincipalBootstrapPort} und {@code PermittedTenants.Only} bildet ein Java-Aufrufer nicht
+ * ({@code TenantId} ist eine Value Class), sie stehen nicht im Test. Der Proxy prüft die Aufrufbarkeit, keine Wirkung;
+ * der Kontext trägt für alle Operationen denselben Mandanten, auch für die der Mandantenverwaltung.
  */
 class JavaCallersTest {
     private static final SecurityContext CONTEXT =
@@ -135,5 +142,44 @@ class JavaCallersTest {
         port.liftBlock(CONTEXT, "b1", "c10");
         port.blocks(CONTEXT, null, null);
         assertEquals(declared(SourcePort.class), calls);
+    }
+
+    private static final List<Class<?>> PORTS = List.of(TenantAdministrationPort.class, IdentityPort.class,
+            OrganisationPort.class, IdentityLifecyclePort.class, DormancyPort.class, PrincipalLinkPort.class,
+            PrincipalBootstrapPort.class, SourcePort.class, SourcePortConfiguration.class, SourcePortRuns.class,
+            SourcePortLinks.class);
+
+    @Test
+    void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
+        for (Class<?> port : PORTS) {
+            List<Class<?>> carriers = new java.util.ArrayList<>(List.of(port));
+            try {
+                carriers.add(Class.forName(port.getName() + "$DefaultImpls"));
+            } catch (ClassNotFoundException absent) {
+                // Ohne Hilfsklasse gibt es dort keine Operation mit Voreinstellung.
+            }
+            for (Class<?> carrier : carriers) {
+                for (Method method : carrier.getDeclaredMethods()) {
+                    assertFalse(method.getName().contains("$default"), carrier.getName() + "." + method.getName());
+                }
+            }
+        }
+    }
+
+    @Test
+    void sourcePortBestehtAusDreiTeilenOhneEigeneOperation() {
+        assertEquals(0, SourcePort.class.getDeclaredMethods().length);
+        List<Class<?>> parts = List.of(SourcePortConfiguration.class, SourcePortRuns.class, SourcePortLinks.class);
+        assertEquals(List.of(6, 5, 3), parts.stream().map(part -> part.getDeclaredMethods().length).toList());
+        Set<String> union = new HashSet<>();
+        int total = 0;
+        for (Class<?> part : parts) {
+            total += part.getDeclaredMethods().length;
+            for (Method method : part.getDeclaredMethods()) {
+                union.add(method.getName());
+            }
+        }
+        assertEquals(total, union.size());
+        assertEquals(declared(SourcePort.class), union);
     }
 }

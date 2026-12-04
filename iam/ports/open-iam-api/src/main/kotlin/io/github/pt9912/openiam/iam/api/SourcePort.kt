@@ -179,6 +179,8 @@ interface SourcePortConfiguration {
  * asynchron: [requestRun] und [probe] liefern ihn in `RUNNING`.
  *
  * Grenze: `heldValues` (SPEC-360 Nr. 6) steht nicht im Teil; die Spezifikation legt den Typ der Antwort nicht fest.
+ * [runs] liefert eine Liste; SPEC-359 Nr. 10 nennt `report` und `runs` gemeinsam, aber ohne Seiten für `runs` zu
+ * verlangen, und die Lesart „nur `report` hat Seiten“ ist Bau-Setzung.
  */
 interface SourcePortRuns {
     fun requestRun(context: SecurityContext, sourceId: UUID, commandId: String): SourceRunView
@@ -213,5 +215,9 @@ interface SourcePortLinks {
  * Driving Port der führenden Quellen (SPEC-366 Nr. 1; Umsetzung `open-iam-identity`): die Vereinigung seiner Teile.
  * Schreibende Aufrufe tragen `commandId` und liefern bei Wiederholung das erste Ergebnis ohne zweite Wirkung. Eine
  * Abweisung wirft `BlfException`.
+ *
+ * Grenze: Eine Operation, die Quellen liest (`source.report.read`, SPEC-366 Nr. 2), nennt die Spezifikation nicht beim
+ * Namen; der Port führt sie nicht. Kennungen außer `sourceId` sind `String`; ihren Typ legt die Spezifikation nicht
+ * fest.
  */
 interface SourcePort : SourcePortConfiguration, SourcePortRuns, SourcePortLinks

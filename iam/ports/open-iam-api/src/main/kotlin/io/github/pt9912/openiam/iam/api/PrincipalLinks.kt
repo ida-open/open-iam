@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.iam.api
 
-import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import java.time.Instant
 import java.util.UUID
@@ -47,11 +47,11 @@ data class PrincipalChangeEntryView(val entry: PrincipalLinkEntry, val affected:
 data class PrincipalChangeRequestView(
     val requestId: String,
     val entries: List<PrincipalChangeEntryView>,
-    val requestedBy: Actor,
+    val requestedBy: ActorRecord,
     val requestedAt: Instant,
     val dueAt: Instant,
     val state: PrincipalChangeState,
-    val decidedBy: Actor?,
+    val decidedBy: ActorRecord?,
     val version: Long,
 )
 

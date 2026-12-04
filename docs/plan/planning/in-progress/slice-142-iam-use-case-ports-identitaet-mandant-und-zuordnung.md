@@ -100,6 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-api` (`IdentityParticipants.kt`, `IdentitySource.kt`) | neu | `IdentityLifecycleParticipant`, `IdentityRemovalParticipant`, `DurableMarkLedger`; `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` nach `SPEC-358` Nr. 1 |
 | `blf-api` (`Errors.kt`, `PermittedTenants.kt`, `src/test`) | update, neu | vier `SOURCE_*`-Codes in `ErrorCode`, der Test von `ErrorCode` hält sie in der Menge; `PermittedTenants` ist nach `SPEC-301` Nr. 3 c) ein Typ von `blf-api` |
 | `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | neu | ein Java-Aufrufer ruft jede Operation der sieben Driving Ports über einen aufzeichnenden Proxy; die Menge der Aufrufe gleicht der Menge der Operationen (`SPEC-104`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
+| `.a-check.yml` (Zeile `constructs`) | update | die acht Driving Ports tragen ihren Namen in der Regel, die Port-Deklarationen außerhalb von `open-iam-api` meldet (`SPEC-279` Nr. 4, `HEX-05`); ein Teil trifft sie über den Namensanfang (`SPEC-441` Nr. 10 a)); Probe: `interface SourcePortConfigurationX` in `open-iam-identity` ergibt `construct-leak` |
 | `open-iam-api` (`IdentityDirectory.kt`) | keine Änderung | abgeglichen gegen `SPEC-341` Nr. 1 a), Tabelle unten |
 | `open-iam-domain`, `open-iam-identity`, `open-iam-provisioning`, `referenzanwendung` | keine Änderung | `open-iam-api` darf `open-iam-domain` nicht lesen (`.a-check.yml`), die Typen der Ports stehen deshalb in `open-iam-api`; ohne Signaturänderung an `IdentityDirectory` fällt der Nachzug der Aufrufer weg, und die Umsetzung der neuen Ports ist nach §1 `wave-005-iam` |
 | `blf-testing`, `open-iam-testing` | keine Änderung | `ISO-08` und `ISO-09` haben keinen Ort: `open-iam-testing` besteht nicht (`slice-148` liegt in `open/`), `blf-testing` darf `open-iam-api` nicht lesen ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); Träger und Trigger unten |
@@ -124,8 +125,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Verträge `DormancyRecorder`, `AssignmentRevision` (`SPEC-341` Nr. 1 d) und e)), `PrincipalIdentity`
   (Nr. 1 h)), `MatchAttributeDirectory` (`SPEC-366` Nr. 1 b)): nicht im Ziel von §1 — Träger: `slice-143` bzw. die
   Ports des Kerns in `blf-api`; Trigger: der Slice, der den Vertrag ein erstes Mal ruft.
-- Die Aufnahme der neuen Namen in die Liste der Ports von `.a-check.yml` und in die Prüfung `SPEC-279` Nr. 1 —
-  Träger: `slice-147`.
+- Die Prüfung der Portliste von `SPEC-279` Nr. 1 gegen die Fälle (Exit `2`) — Träger: `slice-147`; die Namen der
+  Driving Ports und die Teile von `SourcePort` stehen dagegen in der Zeile `constructs` der `.a-check.yml` (ein
+  Beispiel der Regel `ARCH-NEG-17` deckt sie; kein neuer Fall, die Regel ist unverändert).
 - `SourcePort.heldValues` (`SPEC-360` Nr. 6), Lesen der Quellen (`source.report.read`) — Spec-Lücke, Träger unten.
 
 **Spec-Lücken** (im Bericht benannt, nicht erfunden; Träger: der Planner legt je Zeile einen Slice in `open/` an, bevor
@@ -144,6 +146,11 @@ der Slice nach `done/` geht):
   `DormancyPort` und `SourcePort` (`SPEC-337` Nr. 2, `SPEC-338` Nr. 2 und Nr. 4, `SPEC-346` Nr. 4 und Nr. 5, `SPEC-340`
   Nr. 5, `SPEC-356` Nr. 4): der Bau gibt den kleinsten Typ aus den Feldern zurück, die der Satz nennt (Kennung und
   Version).
+- `SPEC-224` Nr. 3 und `SPEC-228` Anm. 1: Die Spezifikation nennt „Befehle des Ports `IdentityLifecyclePort`“ und die
+  Felder der REST-Anfrage und -Antwort, nicht die Operationen `execute` und `get` und nicht die Typen `LifecycleCommand`
+  und `IdentityLifecycleView`; der Bau setzt sie nach der REST-Schnittstelle.
+- `SPEC-359` Nr. 10: ob `runs(sourceId)` wie `report` Seiten trägt („Seiten nach SPEC-288“ steht bei beiden); der Bau
+  führt `runs` als Liste.
 - `SPEC-340` Nr. 5: Felder eines Ruheeintrags in der Antwort von `DormancyPort.list` außer „ob die Beziehung besteht“;
   `SPEC-359` Nr. 10: Mengen von `counts`, `result`, `reason`, `flags` des Berichts; `SPEC-360` Nr. 6: Typ der
   Antwort von `heldValues` (Operation nicht gebaut); `SPEC-356` Nr. 4: Signatur von `withdraw` und der Antwort von
@@ -162,6 +169,13 @@ der Slice nach `done/` geht):
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
 
 **Entscheidungen dieses Laufs:**
+
+- Die neun Fehlercodes, die die KDocs der Ports nennen, stehen in `ErrorCode` (`SPEC-302`, `SPEC-345`, `SPEC-120`,
+  `SPEC-350`, `SPEC-368`) und im `ErrorCodeTest`; `requestedBy` und `decidedBy` der Anforderung sind `ActorRecord`
+  (`SPEC-346` Nr. 5).
+- `JavaCallersTest` hält zusätzlich, dass keine Operation der Driving Ports eine Voreinstellung trägt (auch
+  `permitted` der Liste der Mandanten nicht, `SPEC-301` Nr. 3 c)) und dass `SourcePort` keine Operation selbst
+  deklariert und seine Teile (6, 5, 3) jede Operation genau einmal tragen (`SPEC-441` Nr. 10 b)).
 
 - Die Driving Ports nehmen `SecurityContext` als ersten Parameter, ohne Voreinstellung der Parameter (Java-Aufrufer);
   `PrincipalBootstrapPort` nimmt keinen (`SPEC-347` Nr. 1) und `TenantId`, wie `OperatorBindingPort`.

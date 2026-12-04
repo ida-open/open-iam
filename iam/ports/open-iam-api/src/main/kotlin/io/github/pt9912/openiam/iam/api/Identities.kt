@@ -25,7 +25,11 @@ data class IdentityCreation(
     val managerId: UUID? = null,
 )
 
-/** Ergebnis einer schreibenden Operation: die Identität und die `version` ihres Datensatzes (SPEC-224 Nr. 1). */
+/**
+ * Ergebnis einer schreibenden Operation: die Identität und die `version` ihres Datensatzes (SPEC-224 Nr. 1).
+ *
+ * Grenze: SPEC-338 legt den Ergebnistyp nicht fest; der Typ ist Bau-Setzung.
+ */
 data class IdentityWriteResult(val identityId: UUID, val version: Long)
 
 /** Auswahl des Berichts über Dienstidentitäten (SPEC-338 Nr. 7). */

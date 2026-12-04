@@ -30,6 +30,9 @@ data class TenantView(
  * `tenantId` und `transition` sind Zeichenketten: Ein ungültiger oder nicht genannter Wert ist `TENANT_ID_INVALID` bzw.
  * `TENANT_TRANSITION_INVALID` und wird von der Umsetzung abgewiesen, nicht vom Typ. Eine Abweisung wirft
  * `BlfException`.
+ *
+ * Grenze: SPEC-301 nennt `list` und `suspendOwn` beim Namen, nicht die Operationen [transition] und [get] und keine
+ * Ergebnistypen außer dem Mandantensatz; beide Operationen und [TenantView] als Ergebnis sind Bau-Setzung.
  */
 interface TenantAdministrationPort {
     /** Führt einen Befehl aus [TenantTransitions] an [tenantId] aus (SPEC-301 Nr. 2). */

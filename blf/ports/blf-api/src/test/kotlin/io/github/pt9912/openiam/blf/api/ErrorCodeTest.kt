@@ -23,6 +23,23 @@ class ErrorCodeTest {
         "SOURCE_COLUMN_MISSING",
     )
 
+    private val iamPortCodes = listOf(
+        "TENANT_ID_INVALID",
+        "TENANT_TRANSITION_INVALID",
+        "RESPONSIBLE_INVALID",
+        "MANAGER_INVALID",
+        "LIFECYCLE_TRANSITION_INVALID",
+        "LIFECYCLE_REASON_INVALID",
+        "PRINCIPAL_LINK_INVALID",
+        "PRINCIPAL_OPENING_INVALID",
+        "SOURCE_CONFIGURATION_INVALID",
+    )
+
+    @Test
+    fun `die Codes der IAM-Ports sind in der Menge und tragen ihren Namen`() {
+        iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
+
     @Test
     fun `die Codes von SPEC-358 sind in der Menge und tragen ihren Namen`() {
         sourceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
@@ -42,6 +59,7 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        (referenceCodes + sourceCodes).forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
+        val codes = referenceCodes + sourceCodes + iamPortCodes
+        codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }
