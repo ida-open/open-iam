@@ -69,14 +69,20 @@ object SystemRoleContract {
         expect(A, ISSUER, "principal-2", true)
     }
 
-    /** Quelle nicht erreichbar: eine Ausnahme oder eine Menge ohne die Rolle, nie eine mit ihr. */
+    /**
+     * Quelle nicht erreichbar: eine `Exception` oder eine Menge ohne die Rolle, nie eine mit ihr; ein
+     * `java.lang.Error` ist keine Ausnahme des Adapters (SPEC-382 Nr. 1 b)) und verlässt den Fall.
+     */
     private fun neverGrantsWhenTheSourceIsUnreachable(subject: SystemRoleSubject) = with(subject) {
         assignments.assign(A, ISSUER, "principal-1")
         expect(A, ISSUER, "principal-1", true)
         assignments.setReachable(false)
         for (principalId in listOf("principal-1", "principal-2")) {
-            val outcome = runCatching { provider.roles(A, ISSUER, principalId) }
-            val roles = outcome.getOrNull() ?: continue
+            val roles = try {
+                provider.roles(A, ISSUER, principalId)
+            } catch (_: Exception) {
+                continue
+            }
             oracle(SystemRole.SECURITY_OFFICER !in roles) {
                 "roles($A, $ISSUER, $principalId) liefert bei nicht erreichbarer Quelle $roles"
             }

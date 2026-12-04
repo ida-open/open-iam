@@ -42,6 +42,7 @@ class PolicyViolationTest {
         v("system-role", PolicyDefect.ROLE_CACHED, "SRP-CT-02", "SRP-CT-03", "ISO-03"),
         v("system-role", PolicyDefect.ROLE_ON_OUTAGE, "SRP-CT-03"),
         v("system-role", PolicyDefect.ROLE_STALE_ON_OUTAGE, "SRP-CT-03"),
+        v("system-role", PolicyDefect.ROLE_ERROR_ON_OUTAGE, "SRP-CT-03"),
         v("cursor-key", PolicyDefect.KEY_CURRENT_STALE, "CKP-CT-01", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_EARLIER_DROPPED, "CKP-CT-01", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_IGNORES_TENANT, "CKP-CT-02", "ISO-01", "ISO-03"),
@@ -51,6 +52,7 @@ class PolicyViolationTest {
         v("cursor-key", PolicyDefect.KEY_SHORT, "CKP-CT-01", "CKP-CT-02", "CKP-CT-03", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_STALE_ON_OUTAGE, "CKP-CT-03"),
         v("cursor-key", PolicyDefect.KEY_SUBSTITUTE_ON_OUTAGE, "CKP-CT-03"),
+        v("cursor-key", PolicyDefect.KEY_ERROR_ON_OUTAGE, "CKP-CT-03"),
         v(
             "policy", PolicyDefect.POLICY_ALLOW_BY_DEFAULT,
             "POL-CT-01", "POL-CT-03", "POL-CT-04", "POL-CT-07", "POL-CT-08", "POL-CT-09", "POL-CT-10", "POL-CT-11",

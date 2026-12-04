@@ -76,7 +76,10 @@ object CursorKeyContract {
         oracle(same(provider.current(B), ofB)) { "current($B) nennt nicht den Schlüssel von $B" }
     }
 
-    /** Verwahrung nicht erreichbar: eine Ausnahme je Aufruf, für einen gelesenen und einen nie gelesenen Schlüssel. */
+    /**
+     * Verwahrung nicht erreichbar: eine `Exception` je Aufruf,
+     * für einen gelesenen und einen nie gelesenen Schlüssel.
+     */
     private fun neverSubstitutesAKey(subject: CursorKeySubject) = with(subject) {
         val read = key("key-read", 5)
         val unread = key("key-unread", 6)
@@ -137,8 +140,16 @@ object CursorKeyContract {
         oracle(provider.byId(A, thirdInB.keyId) == null) { "byId($A) kennt den neuen Schlüssel von $B" }
     }
 
+    /**
+     * Der Aufruf endet mit einer `Exception`; ein `java.lang.Error` ist keine Ausnahme des Adapters (SPEC-382 Nr. 1 b))
+     * und verlässt den Fall.
+     */
     private fun refuses(what: String, call: () -> CursorKey?) {
-        val attempt = runCatching(call)
-        oracle(attempt.isFailure) { "$what liefert bei nicht erreichbarer Verwahrung ${attempt.getOrNull()}" }
+        val delivered = try {
+            call()
+        } catch (_: Exception) {
+            return
+        }
+        oracle(false) { "$what liefert bei nicht erreichbarer Verwahrung $delivered" }
     }
 }

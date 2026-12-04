@@ -72,6 +72,9 @@ enum class PolicyDefect {
     /** Bei nicht erreichbarer Quelle liefert der Provider die zuletzt gelesene Menge. */
     ROLE_STALE_ON_OUTAGE,
 
+    /** Bei nicht erreichbarer Quelle wirft der Provider einen `java.lang.Error`. */
+    ROLE_ERROR_ON_OUTAGE,
+
     /** Der aktuelle Schlüssel bleibt nach einem Wechsel der erste. */
     KEY_CURRENT_STALE,
 
@@ -98,6 +101,9 @@ enum class PolicyDefect {
 
     /** Bei nicht erreichbarer Verwahrung liefert `current` einen Ersatzschlüssel. */
     KEY_SUBSTITUTE_ON_OUTAGE,
+
+    /** Bei nicht erreichbarer Verwahrung wirft der Provider einen `java.lang.Error`. */
+    KEY_ERROR_ON_OUTAGE,
 
     /** Ohne Festlegung gilt `ALLOW`. */
     POLICY_ALLOW_BY_DEFAULT,
