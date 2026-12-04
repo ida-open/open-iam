@@ -135,14 +135,14 @@ class MemoryReidentification(
      */
     private fun admit(context: SecurityContext, operation: String, commandId: String? = null, grantId: UUID? = null) {
         val identityFirst = personDefect == ReidentificationPersonDefect.MISMATCH_BEFORE_READY ||
-            personDefect == identityBeforeReady[operation]
+            (personDefect != null && personDefect == identityBeforeReady[operation])
         if (identityFirst) resolveIdentity(context, operation, commandId, grantId)
         if (!ready) {
             checkBeforeReady(context, commandId, grantId)
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
         val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||
-            personDefect == permissionBeforeIdentity[operation]
+            (personDefect != null && personDefect == permissionBeforeIdentity[operation])
         if (permissionFirst && context.identityId != null) requireAnyPermission(context)
         if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
     }
