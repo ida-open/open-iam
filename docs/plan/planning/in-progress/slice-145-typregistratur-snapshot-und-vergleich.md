@@ -85,12 +85,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api`: `Schema.kt` | neu | `SchemaSnapshot` mit `version`, `propertyDefinitions`, `relationDefinitions` (`SPEC-002`, `SPEC-255` Nr. 1), `DataType`, `Pseudonymization` und `SchemaQueryPort` (`SPEC-255` Nr. 5) |
+| `blf-api`: `Schema.kt` | neu | `SchemaSnapshot` mit `version`, `propertyDefinitions`, `relationDefinitions` (`SPEC-002`, `SPEC-255` Nr. 1), `DataType`, `Pseudonymization` und `SchemaQueryPort` (`SPEC-255` Nr. 5); die Sicht `attributes` ist unveränderlich |
 | `blf-api`: `Catalog.kt`, `Types.kt`, `Errors.kt` | update | `SchemaSnapshot` zieht nach `Schema.kt`; `@ExtendsType` (`SPEC-253` Nr. 8 b)); `TYPE_REGISTRATION_INVALID` |
 | `blf-catalog`: Paket `types` | neu | Registratur: Laden über `ServiceLoader`, Lesen der Klassen, Prüfung je Klasse und über alle Klassen, Erweiterung und Zusammenführung (`SPEC-253` Nr. 2 bis 4, 8, 9, 12 d)), Kennzeichnungen als eigene Sicht |
 | `blf-catalog`: Paket `snapshot` | neu | kanonische Form und Version (`SPEC-255` Nr. 2), `SnapshotComparator` (Nr. 3), `SchemaQuery` als Umsetzung von `SchemaQueryPort` (Nr. 5) |
-| `blf-catalog` (Tests, auch ein Java-Record) | neu | Happy, Boundary, Negative nach `SPEC-255` und den Kriterien von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); Testtypmodule |
-| `referenzanwendung`: `TypartefakteTest` und Build-Datei | neu, update | die drei Typartefakte gegen die Registratur; der Test liegt hier, weil die Build-Datei eines Typartefakts allein `blf-api` kennt (`SPEC-076` d)) |
+| `blf-catalog` (Tests, auch ein Java-Record und Java-Klassen) | neu | Happy, Boundary (jede Grenze auf der Gleichheit), Negative nach `SPEC-255` und den Kriterien von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); Testtypmodule; Unveränderlichkeit auf jeder Ebene des Snapshots |
+| `referenzanwendung`: `TypartefakteTest` und Build-Datei | neu, update | die drei Typartefakte gegen die Registratur, einschließlich der Freigabe zur Erweiterung (`@Extensible`) je Typ; der Test liegt hier, weil die Build-Datei eines Typartefakts allein `blf-api` kennt (`SPEC-076` d)) |
 | die drei Typartefakte: `DeclarationReader` und Tests | entfällt, update | die Kopien entfallen; je Test bleibt der `ServiceLoader`-Fall |
 
 - Gelesen: `SPEC-253` Nr. 8, 9 und 12 (Form der Annotationen, öffentliche API von `blf-api`, `max` einer Relation ohne
@@ -122,24 +122,35 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Lesarten und Lücken, die der Lauf benennt:**
 
-- `SPEC-253` Nr. 2 verlangt `[a-z][a-z0-9_]*` für `attributeId`, Nr. 10 und `SPEC-308`/`SPEC-423` nennen Attribute wie
-  `approvalRequired`; die Registratur nimmt `[a-z][A-Za-z0-9_]{0,39}` (Konstante `TypeRules.ATTRIBUTE_ID`). Der
-  Architect entscheidet; die Persistenzspalte `a_<attributeId>` verlangt nach `SPEC-256` Nr. 5 und `SPEC-470`
-  Kleinschreibung.
-- Kotlin-Nullbarkeit liest die Registratur ohne `kotlin-reflect` (die Allowlist der Build-Datei von `blf-catalog` kennt
-  nur Projektkanten): Der Konstruktor wird mit gültigen Werten gebaut und je Feld einmal mit `null`; weist er es mit
-  `NullPointerException` ab, ist das Feld Pflicht. Das trägt, solange der Compiler die Parameterprüfung erzeugt.
-- `@Size` mit `min` über `max`, ein `ENUM` ohne Konstante, eine Relation mit `min` unter 0 oder `max` unter `min` und
-  eine `@Relation` an einer Erweiterung weist die Registratur ab; die Spezifikation schweigt dazu.
-- Die Namen des Merkmals `property` einer Änderung sind die Namen der Felder des Snapshots, ein geänderter `@Size`
-  oder `@Range` ist ein Merkmal (`size`, `range`); `SPEC-255` Nr. 3 nennt sie nicht.
-- Die Grenzen von `range` stehen in der kanonischen Form als Text, Ganzzahlen als Zahl; Dezimaltext wird nicht
-  normalisiert (`1` und `1.0` ergeben zwei Versionen).
+- Eine Java-Klasse, die kein Record ist, ordnet die Registratur Parameter und Feld nach Stelle und Typ zu
+  (`SPEC-253` Nr. 4 g)); haben zwei ihrer Felder denselben Typ, bleibt die Zuordnung offen, und die Klasse ist
+  `TYPE_REGISTRATION_INVALID` (`Zuordnung der Konstruktorparameter zu den Feldern nicht eindeutig`). Die Spezifikation
+  nennt die Java-Klasse in Nr. 4 g) nicht; die Lesart bleibt, bis der Architect sie bestätigt oder die Namen der
+  Parameter (`-parameters`) vorschreibt. Eine Kotlin-Klasse ist davon nicht betroffen (Kennzeichen `kotlin.Metadata`).
+- Ein `range` mit anderem Dezimaltext und gleichem Zahlenwert (`1` und `1.0`) ergibt zwei Versionen und im Vergleich
+  die kompatible Änderung `range` (`SPEC-255` Nr. 2 und Nr. 3); die Registratur normalisiert nicht.
+- Die Fälle `@Size(3, 3)`, `@Range("1", "1")`, `@Decimal(2, 2)`, `typeId`, `relationId` und `attributeId` mit 40 Zeichen
+  und Kardinalität `min` gleich `max` halten die Gleichheit der Grenzen; `1.` und `.5` als Grenze von `@Range` sind
+  abgewiesen.
 
 **Belege des Implementers** ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)):
 `make gates` (Exit 0) und danach nacheinander mit `docker ps` davor `make durchstich`, `make durchstich-keycloak` und
-`make durchstich-ganzer-weg`, je Exit 0, gefahren auf `2f044750` (liegt auf `main`). Der Beleg gilt, solange sich
-`blf/`, `iam/` und `referenzanwendung/` auf `main` bis zur Übernahme nicht ändern.
+`make durchstich-ganzer-weg`, je Exit 0, gefahren auf `14672e13` (liegt auf `main`; der Stand nach der Einarbeitung des
+Code-Reviews und dem Rebase auf `ea55b3cd`). Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf
+`main` bis zur Übernahme nicht ändern.
+
+**Mutationen der Einarbeitung des Code-Reviews** (je in einer Wegwerfkopie des Stands vor dem Rebase gefahren, danach
+zurückgesetzt, jede mit dem Fall rot, der sie trägt; `57f07b09` und `ed4a6ea3` auf `main` tragen dieselben Dateien in
+`blf-catalog`, `iam/types`, `Schema.kt` und `referenzanwendung`, zwischen Vorgänger und Rebase ändert sich keine
+davon): `enumValues` ohne Kopie, `attributes` als veränderliche Abbildung (`SnapshotFormTest`, `TypeRegistryTest`);
+Wegfall der Mehrdeutigkeitsprüfung der Java-Klasse und des Typvergleichs von Feld und Parameter, `firstOrNull` am
+Konstruktor, `LinkageError` nicht gefangen, Wildcard der Liste (`TypeRegistryBoundariesTest`); `decimal` und `max` der
+Relation aus der Form (`SnapshotFormTest`, `SnapshotComparatorTest`); `@Extensible` an `role`, `access_offer` und
+`account` entfernt (`TypartefakteTest`, je Typ ein Eintrag der Abweichung); `>` zu `>=` bei `@Size`, `@Range` und
+`@Decimal`, `<` zu `<=` bei `max` unter `min` einer Relation, `{0,39}` zu `{0,38}` bei `typeId` und `attributeId`, `*`
+statt `+` am Nachkommateil; Eindeutigkeit der `attributeId` mit Unterschied der Schreibweise, erster statt zweiter
+Name im Pfad, Folgefehler einer Erweiterung und einer Relation; `LockMode.SHARED` zu `NONE` (`SchemaQueryTest`); ein
+neues Feld in `PropertyDefinition` ohne Fall in der Merkmalsliste (`SnapshotComparatorTest`).
 
 ## 4. Trigger
 
@@ -172,6 +183,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- `SchemaSnapshot(typeId, attributes)` und die Sicht `attributes` bleiben als zweite Form in `blf-api`, die
+  Referenzanwendung baut `identity` weiter in ihr — **Ausgang:** weiter offen; Träger ist der Halbsatz zu `slice-145` in
+  der Zeile `wave-004-kern` der [Roadmap](roadmap.md), Trigger: Start des ersten Slice mit Code in
+  `blf-engine` oder `blf-rules`, der einen Wert der Datentypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` oder `LIST` prüft;
+  mit ihm entfallen Konstruktor und Sicht.
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht

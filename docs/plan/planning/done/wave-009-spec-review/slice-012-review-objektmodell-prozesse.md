@@ -13,4 +13,4 @@
 [`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) ·
 [slice-018](../../done/slice-018-bedrohungsmodell-zustellung-ports.md) ·
 [slice-019](../../done/slice-019-rueckweg-zustellung-im-prozess.md) ·
-[slice-020](../../in-progress/slice-020-eigener-weg-verbraucher-neuberechnung.md)
+[slice-020](../../done/slice-020-eigener-weg-verbraucher-neuberechnung.md)

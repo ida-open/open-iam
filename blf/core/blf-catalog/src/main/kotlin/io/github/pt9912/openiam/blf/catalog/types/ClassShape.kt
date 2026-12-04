@@ -12,9 +12,10 @@ internal class Member(val name: String, val rawType: Class<*>, val type: Type, v
 }
 
 /**
- * Die Form einer Typklasse nach SPEC-253 Nr. 2, gelesen mit Java-Reflection: der Konstruktor mit den meisten
- * Parametern und je Parameter das Feld gleicher Stelle und gleichen Typs (ein Record: die Komponente); Namen tragen
- * Feld und Komponente, weil die Namen der Parameter nicht in der Klasse stehen.
+ * Die Form einer Typklasse nach SPEC-253 Nr. 2 und Nr. 4 g), gelesen mit Java-Reflection: der Konstruktor mit den
+ * meisten Parametern und je Parameter das Feld gleicher Stelle und gleichen Typs (ein Record: die Komponente); Namen
+ * tragen Feld und Komponente, weil die Namen der Parameter nicht in der Klasse stehen. Eine Java-Klasse, die kein
+ * Record ist und zwei Felder gleichen Typs hat, ist nicht lesbar (Zuordnung nicht eindeutig).
  */
 internal class ClassShape private constructor(val constructor: Constructor<*>, val members: List<Member>) {
     /**
@@ -51,6 +52,9 @@ internal class ClassShape private constructor(val constructor: Constructor<*>, v
             runCatching { constructor.isAccessible = true }
             val members = if (type.isRecord) recordMembers(type, constructor) else fieldMembers(type, constructor)
             if (members == null) return null to "Konstruktorfelder nicht lesbar"
+            if (!type.isRecord && ambiguous(type, members)) {
+                return null to "Zuordnung der Konstruktorparameter zu den Feldern nicht eindeutig"
+            }
             return ClassShape(constructor, members) to null
         }
 
@@ -59,6 +63,13 @@ internal class ClassShape private constructor(val constructor: Constructor<*>, v
             val widest = candidates.maxOfOrNull { it.parameterCount } ?: return null
             return candidates.filter { it.parameterCount == widest }.singleOrNull()
         }
+
+        /**
+         * Eine Klasse, die kein Kotlin und kein Record ist, ordnet Parameter und Feld allein nach Stelle und Typ zu:
+         * Teilen zwei Felder einen Typ, bleibt offen, welcher Parameter zu welchem gehört.
+         */
+        private fun ambiguous(type: Class<*>, members: List<Member>): Boolean =
+            !type.isAnnotationPresent(Metadata::class.java) && members.map { it.rawType }.toSet().size < members.size
 
         private fun recordMembers(type: Class<*>, constructor: Constructor<*>): List<Member>? {
             val components = type.recordComponents

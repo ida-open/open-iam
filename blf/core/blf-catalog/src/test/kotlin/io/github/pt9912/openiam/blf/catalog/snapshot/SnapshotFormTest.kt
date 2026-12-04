@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.catalog.snapshot
 
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.assertDeeplyImmutable
 import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import io.github.pt9912.openiam.blf.catalog.types.EnumOrderA
 import io.github.pt9912.openiam.blf.catalog.types.EnumOrderB
@@ -102,6 +104,43 @@ class SnapshotFormTest {
         assertTrue(derived.version.startsWith("sha256:"))
         assertImmutable(derived.propertyDefinitions)
         assertImmutable(derived.relationDefinitions)
+    }
+
+    @Test
+    fun `derive kopiert die enumValues, eine spätere Änderung der Liste des Aufrufers erreicht den Snapshot nicht`() {
+        val values = mutableListOf("A", "B")
+        val derived = SnapshotForm.derive(
+            "t", listOf(PropertyDefinition("e", DataType.ENUM, enumValues = values)), emptyList(),
+        )
+        values.add("C")
+        assertEquals(listOf("A", "B"), derived.propertyDefinitions.single().enumValues)
+        assertDeeplyImmutable(derived)
+    }
+
+    @Test
+    fun `decimal steht mit precision und scale in der Form, ein Maximum der Relation nur, wenn es gesetzt ist`() {
+        val snapshot = SchemaSnapshot(
+            "t", "",
+            listOf(PropertyDefinition("p", DataType.DECIMAL, decimal = DecimalDefinition(5, 2))),
+            listOf(RelationDefinition("r", "t", 0, null), RelationDefinition("s", "t", 1, 7)),
+        )
+        assertEquals(
+            """{"propertyDefinitions":[{"attributeId":"p","calculated":false,"dataType":"DECIMAL",""" +
+                """"decimal":{"precision":5,"scale":2},"indexed":false,"pseudonymization":"NONE",""" +
+                """"required":false,"unique":false}],""" +
+                """"relationDefinitions":[{"min":0,"relationId":"r","targetTypeId":"t"},""" +
+                """{"max":7,"min":1,"relationId":"s","targetTypeId":"t"}],"typeId":"t"}""",
+            SnapshotForm.canonical(snapshot),
+        )
+    }
+
+    @Test
+    fun `eine andere precision oder scale ergibt eine andere Version`() {
+        fun version(precision: Int, scale: Int) = SnapshotForm.derive(
+            "t", listOf(PropertyDefinition("p", DataType.DECIMAL, decimal = DecimalDefinition(precision, scale))),
+            emptyList(),
+        ).version
+        assertEquals(3, setOf(version(5, 2), version(6, 2), version(5, 3)).size)
     }
 
     private companion object {
