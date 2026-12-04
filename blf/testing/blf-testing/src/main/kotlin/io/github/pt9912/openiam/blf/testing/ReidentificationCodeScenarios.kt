@@ -27,9 +27,8 @@ internal object ReidentificationCodeScenarios {
 
     private const val ORDER_OPEN =
         "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
-    private const val NOT_BUILT =
-        "Mandantenzustand und nicht mehr vorhandenes Objekt bei Wiederholung, Gleichheit am Ablauf von " +
-            "COMMAND_ID_RETENTION"
+    private const val RETENTION_EDGE =
+        "Gleichheit am Ablauf von COMMAND_ID_RETENTION (Lücke der Spezifikation, Träger slice-216)"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),
@@ -41,7 +40,7 @@ internal object ReidentificationCodeScenarios {
             ::reportsAnUnavailableResolution,
         ),
         ContractCase("PSEUDO-E2E-006.17", "$seen; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
-        ContractCase("PSEUDO-E2E-006.18", "$seen; $NOT_BUILT", ::repeatsWithTheStateOfTheRepetition),
+        ContractCase("PSEUDO-E2E-006.18", "$seen; $RETENTION_EDGE", ::repeatsWithTheStateOfTheRepetition),
     )
 
     private fun Actors.requestAs(context: SecurityContext, commandId: String, attributeIds: List<String> = attributes) =

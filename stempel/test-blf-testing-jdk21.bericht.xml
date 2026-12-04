@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="358" failures="0" errors="0">
+<testsuite name="contract-test" tests="362" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -155,6 +155,8 @@
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.18 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.19 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.20 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.21 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.22 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.1 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.2 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.3 (Teil)"/>
@@ -164,6 +166,8 @@
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.7 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.8 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.9 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.10 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.11 (Teil)"/>
   <testcase classname="memory.policy" name="POL-CT-01"/>
   <testcase classname="memory.policy" name="POL-CT-02"/>
   <testcase classname="memory.policy" name="POL-CT-03"/>

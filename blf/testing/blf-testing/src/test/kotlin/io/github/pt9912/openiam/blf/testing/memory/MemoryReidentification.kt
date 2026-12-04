@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.ReidentifiedValues
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
@@ -35,45 +36,31 @@ class MemoryReidentification(
     override val grantTtl: Duration = Duration.ofHours(1),
     override val commandIdRetention: Duration = Duration.ofDays(7),
     private val personDefect: ReidentificationPersonDefect? = null,
+    private val repetitionDefect: RepetitionDefect? = null,
 ) : ReidentificationPort, ReidentificationFixture {
-    private class Stored(
-        val tenantId: TenantId,
-        val ref: GrantObject,
-        val clear: Map<String, String>,
-        val stable: Set<String>,
-        val lost: MutableSet<String> = HashSet(),
-    )
-
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
     private var outage: ResolutionOutage? = null
     private val people = ReidentificationPeople(personDefect)
+    private val tenants = TenantStates(repetitionDefect)
     private var counter = 0L
-    private val objects = ArrayList<Stored>()
+    private val objects = ReidentificationObjects()
     private val grants = LinkedHashMap<UUID, ReidentificationGrant>()
 
     @Synchronized
-    override fun tokenizedObject(tenantId: TenantId, plain: Map<String, String>): GrantObject =
-        GrantObject("contract-type", UUID(5L, ++counter)).also { objects += Stored(tenantId, it, plain, emptySet()) }
+    override fun tokenizedObject(tenantId: TenantId, plain: Map<String, String>) = objects.tokenized(tenantId, plain)
 
     @Synchronized
-    override fun stableObject(tenantId: TenantId, attributeId: String, plain: String): GrantObject =
-        GrantObject("contract-type", UUID(5L, ++counter)).also {
-            objects += Stored(tenantId, it, mapOf(attributeId to plain), setOf(attributeId))
-        }
+    override fun stableObject(tenantId: TenantId, attributeId: String, plain: String) =
+        objects.stable(tenantId, attributeId, plain)
 
     @Synchronized
-    override fun mixedObject(
-        tenantId: TenantId,
-        tokenized: Map<String, String>,
-        stable: Map<String, String>,
-    ): GrantObject = GrantObject("contract-type", UUID(5L, ++counter)).also {
-        objects += Stored(tenantId, it, tokenized + stable, stable.keys.toSet())
-    }
+    override fun mixedObject(tenantId: TenantId, tokenized: Map<String, String>, stable: Map<String, String>) =
+        objects.mixed(tenantId, tokenized, stable)
 
     @Synchronized
     override fun makeNotReidentifiable(objectRef: GrantObject, attributeId: String) {
-        objects.first { it.ref == objectRef }.lost += attributeId
+        objects.of(objectRef).lost += attributeId
     }
 
     override fun principal(
@@ -86,6 +73,24 @@ class MemoryReidentification(
         principalId, "USER", issuer, tenantId.value, null, if (canRead) permissions + READ else permissions, now,
         "corr-$principalId",
     )
+
+    @Synchronized
+    override fun setTenantState(tenantId: TenantId, state: TenantState) {
+        if (tenants.set(tenantId, state)) commands.clear()
+    }
+
+    @Synchronized
+    override fun deleteObject(objectRef: GrantObject) {
+        objects.delete(objectRef)
+        val named = objectRef.id.toString()
+        when (repetitionDefect) {
+            RepetitionDefect.DELETE_DROPS_RECORD -> commands.values.removeAll { it.content.contains(named) }
+            RepetitionDefect.DELETE_DROPS_DIGEST -> commands.replaceAll { _, recorded ->
+                if (recorded.content.contains(named)) Recorded("", recorded.result, recorded.createdAt) else recorded
+            }
+            else -> Unit
+        }
+    }
 
     @Synchronized
     override fun advance(by: Duration) {
@@ -143,6 +148,8 @@ class MemoryReidentification(
         }
         val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||
             (personDefect != null && personDefect == permissionBeforeIdentity[operation])
+        val repetition = commandId != null && isRepetition(context, operation, commandId)
+        tenants.admit(context, operation, repetition) { refusal(context, operation, commandId, grantId) }
         if (permissionFirst && context.identityId != null) requireAnyPermission(context)
         if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
     }
@@ -166,6 +173,23 @@ class MemoryReidentification(
         }
     }
 
+    /** Wahr, wenn eine gültige Aufzeichnung die Kennung trägt: der Aufruf ist eine Wiederholung (SPEC-443 Nr. 7). */
+    private fun isRepetition(context: SecurityContext, operation: String, commandId: String) =
+        commands[recordKey(context, operation, commandId)]?.let { !expired(it) } == true
+
+    /** Die Wirkung, die eine Verletzung der Abweisung wegen des Mandantenzustands gibt. */
+    private fun refusal(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) {
+        val grant = grantId?.let { grants[it] }
+        when {
+            repetitionDefect == RepetitionDefect.REFUSAL_RECORDED && commandId != null ->
+                commands[recordKey(context, operation, commandId)] = Recorded("refused", null, now)
+            grant != null && operation == "decide" && repetitionDefect == RepetitionDefect.REFUSED_DECIDE_APPLIES ->
+                grants[grant.grantId] = grant.copy(status = GrantStatus.APPROVED, approvedBy = actor(context))
+            grant != null && operation == "execute" && repetitionDefect == RepetitionDefect.REFUSED_EXECUTE_USES ->
+                grants[grant.grantId] = grant.copy(status = GrantStatus.USED, usedAt = now)
+        }
+    }
+
     /** Die Prüfung, die eine Verletzung vor `NOT_INITIALIZED` stellt. */
     private fun checkBeforeReady(context: SecurityContext, commandId: String?, grantId: UUID?) {
         when (defect) {
@@ -185,27 +209,7 @@ class MemoryReidentification(
         if (!CommandIdCheck.valid(commandId, null)) denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
     }
 
-    /**
-     * Die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2), allein bei eingebundener Identitätsverwaltung: ohne
-     * Zuordnung `IDENTITY_CONTEXT_MISSING`, mit einer, die sie nicht erfüllt, `ACCESS_DENIED`.
-     */
-    private fun requireIdentity(context: SecurityContext) {
-        if (defect == PseudonymDefect.REID_IDENTITY_UNCHECKED) return
-        if (!people.bound && defect != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
-        val assignment = people.assignment(context)
-        val accepted = when (assignment) {
-            IdentityAssignment.ACTIVE_PERSON -> true
-            IdentityAssignment.NONE -> false
-            IdentityAssignment.INACTIVE_PERSON -> defect == PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED
-            IdentityAssignment.LEAVING_PERSON -> defect == PseudonymDefect.REID_IDENTITY_LEAVING_ACCEPTED
-            IdentityAssignment.ACTIVE_SERVICE -> defect == PseudonymDefect.REID_IDENTITY_ANY_KIND
-            IdentityAssignment.ABSENT_IN_TENANT -> defect == PseudonymDefect.REID_IDENTITY_ABSENT_ACCEPTED
-        }
-        if (accepted) return
-        val missing = assignment == IdentityAssignment.NONE ||
-            defect == PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE
-        denied(if (missing) ErrorCode.IDENTITY_CONTEXT_MISSING else ErrorCode.ACCESS_DENIED)
-    }
+    private fun requireIdentity(context: SecurityContext) = people.requireCondition(context, defect)
 
     private fun tenantOf(context: SecurityContext) =
         TenantId(context.tenantId ?: denied(ErrorCode.TENANT_CONTEXT_MISSING))
@@ -249,7 +253,7 @@ class MemoryReidentification(
         val key = recordKey(context, operation, commandId)
         val recorded = commands[key]?.takeIf { !expired(it) }
         if (recorded != null && defect != PseudonymDefect.REID_COMMAND_ID_IGNORED) {
-            return repeated(recorded, content, recheck)
+            return repeated(recorded, content, recheck) { tenants.late(context, operation, it) }
         }
         val outcome = runCatching(run)
         if (outcome.isSuccess || defect == PseudonymDefect.REID_ERROR_RECORDED) {
@@ -284,13 +288,20 @@ class MemoryReidentification(
     }
 
     /** Die Wiederholung: Vergleich des Inhalts, dann die Berechtigung der Wiederholung (SPEC-443 Nr. 4). */
-    private fun <T> repeated(recorded: Recorded, content: String, recheck: () -> Unit): T {
+    private fun <T> repeated(
+        recorded: Recorded,
+        content: String,
+        recheck: () -> Unit,
+        late: (TenantStates.Point) -> Unit,
+    ): T {
         val permissionFirst = defect == PseudonymDefect.REID_REPEAT_PERMISSION_BEFORE_CONTENT
         if (permissionFirst) recheckRepetition(recheck)
         if (recorded.content != content && defect != PseudonymDefect.REID_COMMAND_CONFLICT_IGNORED) {
             denied(ErrorCode.COMMAND_ID_CONFLICT)
         }
+        late(TenantStates.Point.AFTER_CONTENT)
         if (!permissionFirst) recheckRepetition(recheck)
+        late(TenantStates.Point.AFTER_PERMISSION)
         return recorded.result as T
     }
 
@@ -327,16 +338,11 @@ class MemoryReidentification(
         return grant.copy(status = GrantStatus.EXPIRED).also { grants[it.grantId] = it }
     }
 
-    private fun requireReidentifiable(target: Stored, attributeIds: List<String>) {
-        if (attributeIds.any { it in target.lost }) denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
-    }
+    /** Wahr, wenn [gone] gilt und die Verletzung [wanted] eingespielt ist. */
+    private fun afterDelete(gone: Boolean, wanted: RepetitionDefect) = gone && repetitionDefect == wanted
 
-    /** Wahr, wenn `request` die angeforderten Attribute als stabil abweist, nach der Lesart der Verletzung. */
-    private fun rejectsAsStable(target: Stored, attributeIds: List<String>) = when (defect) {
-        PseudonymDefect.REID_STABLE_REIDENTIFIED, PseudonymDefect.REID_STABLE_AT_EXECUTE -> false
-        PseudonymDefect.REID_STABLE_ALL_ONLY -> attributeIds.all { it in target.stable }
-        PseudonymDefect.REID_STABLE_BY_OBJECT -> target.stable.isNotEmpty()
-        else -> attributeIds.any { it in target.stable }
+    private fun requireReidentifiable(target: StoredGrantObject, attributeIds: List<String>) {
+        if (attributeIds.any { it in target.lost }) denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
     }
 
     @Synchronized
@@ -350,8 +356,12 @@ class MemoryReidentification(
     ): UUID {
         admit(context, "request", commandId)
         val recheck = {
-            require(context, REQUEST)
-            if (defect != PseudonymDefect.REID_REPEAT_SKIPS_READ_RIGHT) requireRead(context)
+            val gone = objects.isGone(GrantObject(typeId, objectId))
+            if (!afterDelete(gone, RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_PERMISSION)) require(context, REQUEST)
+            val skipsRead = defect == PseudonymDefect.REID_REPEAT_SKIPS_READ_RIGHT ||
+                afterDelete(gone, RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_READ)
+            if (!skipsRead) requireRead(context)
+            if (afterDelete(gone, RepetitionDefect.REQUEST_REPEAT_NEEDS_OBJECT)) denied(ErrorCode.ACCESS_DENIED)
         }
         return idempotent(context, "request", commandId, "$typeId|$objectId|$attributeIds|$purpose", recheck) {
             create(context, typeId, objectId, attributeIds, purpose)
@@ -370,11 +380,10 @@ class MemoryReidentification(
         if (defect == PseudonymDefect.REID_IDENTITY_ON_REQUEST) requireIdentity(context)
         val tenantId = tenantOf(context)
         val ignoreTenant = defect == PseudonymDefect.REID_OBJECT_TENANT_IGNORED
-        val target = objects.firstOrNull {
-            (ignoreTenant || it.tenantId == tenantId) && it.ref == GrantObject(typeId, objectId)
-        } ?: denied(ErrorCode.ACCESS_DENIED)
+        val target = objects.find(tenantId, GrantObject(typeId, objectId), ignoreTenant)
+            ?: denied(ErrorCode.ACCESS_DENIED)
         if (!attributeIds.all { it in target.clear }) denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        if (rejectsAsStable(target, attributeIds)) {
+        if (objects.rejectsAsStable(target, attributeIds, defect)) {
             denied(
                 if (defect == PseudonymDefect.REID_STABLE_WRONG_CODE) {
                     ErrorCode.REIDENTIFICATION_DENIED
@@ -407,7 +416,9 @@ class MemoryReidentification(
     override fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String) {
         admit(context, "decide", commandId, grantId)
         val recheck = {
-            require(context, APPROVE)
+            val gone = grants[grantId]?.let { objects.isGone(it.objectRef) } == true
+            if (!afterDelete(gone, RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_PERMISSION)) require(context, APPROVE)
+            if (afterDelete(gone, RepetitionDefect.DECIDE_REPEAT_NEEDS_OBJECT)) denied(ErrorCode.ACCESS_DENIED)
             if (decision == GrantDecision.APPROVE && defect != PseudonymDefect.REID_REPEAT_SKIPS_IDENTITY) {
                 requireIdentity(context)
             }
@@ -472,7 +483,7 @@ class MemoryReidentification(
         if (!personEarly) requireOtherPerson(state, context)
         identity(IdentityStep.AFTER_FOUR_EYES)
         if (defect == PseudonymDefect.REID_DECIDE_REJECTS_LOST) {
-            requireReidentifiable(objects.first { it.ref == state.objectRef }, state.attributeIds)
+            requireReidentifiable(objects.of(state.objectRef), state.attributeIds)
         }
         grants[grantId] = if (!approving) {
             state.copy(status = GrantStatus.REJECTED)
@@ -485,7 +496,7 @@ class MemoryReidentification(
     /** Die Prüfungen von `execute` (SPEC-239 Nr. 4 b)); die Verletzungen ändern ihre Reihenfolge und ihre Codes. */
     private inner class Execution(val context: SecurityContext, val found: ReidentificationGrant) {
         var state = found
-        val target = objects.first { it.ref == found.objectRef }
+        val target = objects.of(found.objectRef)
 
         fun permission() {
             require(context, REQUEST)

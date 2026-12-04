@@ -9,11 +9,12 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
 /** Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Läufe und Principals. */
-interface PseudonymizationRunFixture {
+interface PseudonymizationRunFixture : TenantStateFixture {
     /** Legt den Lauf [run] im Mandanten [tenantId] an, wie ihn der Worker in `blf-security` führt. */
     fun seed(tenantId: TenantId, run: PseudonymizationRunView)
 
@@ -27,6 +28,12 @@ interface PseudonymizationRunFixture {
 
     /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch); ein frischer Aufbau ist `READY`. */
     fun setReady(ready: Boolean)
+
+    /** `COMMAND_ID_RETENTION` der Konfiguration (SPEC-444): Dauer der Aufzeichnung einer `commandId`. */
+    val commandIdRetention: Duration
+
+    /** Stellt die Uhr (Port `Clock`, SPEC-443 Nr. 7) um [by] vor. */
+    fun advance(by: Duration)
 }
 
 /** Aufbau der Szenarien von `PseudonymizationRunPort`: der Driving Port und die Fixture dahinter. */
@@ -47,8 +54,6 @@ object PseudonymizationRunScenarios {
     private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
     private const val ORDER_OPEN =
         "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
-    private const val NOT_BUILT =
-        "Mandantenzustand bei Wiederholung und Aufbewahrung der Aufzeichnung (COMMAND_ID_RETENTION)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PseudonymizationRunSubject): ContractReport =
@@ -63,10 +68,10 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.6", SEEN, ::ordersByTheUnsignedBytes),
         ContractCase("PSEUDO-E2E-009.7", SEEN, ::refusesBeforeReady),
         ContractCase("PSEUDO-E2E-009.8", "$SEEN; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
-        ContractCase("PSEUDO-E2E-009.9", "$SEEN; $NOT_BUILT", ::repeatsWithTheStateOfTheRepetition),
-    )
+        ContractCase("PSEUDO-E2E-009.9", SEEN, ::repeatsWithTheStateOfTheRepetition),
+    ) + PseudonymizationRunRepetitionScenarios.cases(SEEN)
 
-    private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
+    internal fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
         PseudonymizationRunView(
             UUID(0L, number), PseudonymizationRunKind.REKEY_VAULT, "contract-type", "attr-$number", seal, status,
             10 * number, 501, started,

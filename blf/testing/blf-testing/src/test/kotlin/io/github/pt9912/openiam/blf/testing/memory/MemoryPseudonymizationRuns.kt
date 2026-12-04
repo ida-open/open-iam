@@ -8,7 +8,9 @@ import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunView
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.PseudonymizationRunFixture
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -20,9 +22,13 @@ private const val MAX_LIMIT = 1000
 /** `PseudonymizationRunPort` im Speicher mit der Fixture dahinter (SPEC-484 Nr. 3 bis Nr. 5). */
 class MemoryPseudonymizationRuns(
     private val defect: PseudonymDefect?,
+    private val repetitionDefect: RepetitionDefect? = null,
+    override val commandIdRetention: Duration = Duration.ofDays(7),
 ) : PseudonymizationRunPort, PseudonymizationRunFixture {
     private val runs = ArrayList<Pair<TenantId, PseudonymizationRunView>>()
     private var ready = true
+    private var now = Instant.parse("2030-06-01T00:00:00Z")
+    private val tenants = TenantStates(repetitionDefect)
 
     @Synchronized
     override fun seed(tenantId: TenantId, run: PseudonymizationRunView) {
@@ -37,6 +43,16 @@ class MemoryPseudonymizationRuns(
         this.ready = ready
     }
 
+    @Synchronized
+    override fun advance(by: Duration) {
+        now = now.plus(by)
+    }
+
+    @Synchronized
+    override fun setTenantState(tenantId: TenantId, state: TenantState) {
+        if (tenants.set(tenantId, state)) commands.clear()
+    }
+
     private val readyUnchecked = mapOf(
         "list" to PseudonymDefect.RUN_LIST_READY_UNCHECKED,
         "read" to PseudonymDefect.RUN_READ_READY_UNCHECKED,
@@ -44,8 +60,8 @@ class MemoryPseudonymizationRuns(
     )
 
     /**
-     * Die Prüfung vor jeder anderen (SPEC-428 Nr. 2 a)); die Verletzungen lassen eine andere Prüfung vorangehen oder
-     * die Operation [operation] ohne die Prüfung laufen.
+     * Die Prüfung vor jeder anderen (SPEC-428 Nr. 2 a)), danach der Mandantenzustand (SPEC-300 Nr. 3 b)); die
+     * Verletzungen lassen eine andere Prüfung vorangehen oder die Operation [operation] ohne die Prüfung laufen.
      */
     private fun admit(
         context: SecurityContext,
@@ -54,9 +70,22 @@ class MemoryPseudonymizationRuns(
         commandId: String? = null,
         limit: Int? = null,
     ) {
-        if (ready) return
-        checkBeforeReady(context, runId, commandId, limit)
-        if (defect != readyUnchecked[operation]) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        if (!ready) {
+            checkBeforeReady(context, runId, commandId, limit)
+            if (defect != readyUnchecked[operation]) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        }
+        val repetition = commandId != null && live(recordKey(context, commandId)) != null
+        tenants.admit(context, operation, repetition) { refusal(context, runId, commandId) }
+    }
+
+    /** Die Wirkung, die eine Verletzung der Abweisung wegen des Mandantenzustands gibt. */
+    private fun refusal(context: SecurityContext, runId: UUID?, commandId: String?) {
+        if (runId == null || commandId == null) return
+        when (repetitionDefect) {
+            RepetitionDefect.REFUSAL_RECORDED -> commands[recordKey(context, commandId)] = Recorded(UUID(0L, 0L), now)
+            RepetitionDefect.REFUSED_RESUME_APPLIES -> runCatching { applyResume(context, runId) }
+            else -> Unit
+        }
     }
 
     /** Die Prüfung, die eine Verletzung vor `NOT_INITIALIZED` stellt. */
@@ -137,9 +166,28 @@ class MemoryPseudonymizationRuns(
         return find(context, runId)
     }
 
-    private class Recorded(val runId: UUID)
+    private class Recorded(val runId: UUID, var createdAt: Instant)
 
     private val commands = HashMap<List<String>, Recorded>()
+
+    /** Die gültige Aufzeichnung des Schlüssels; danach gilt die Kennung als neu (SPEC-443 Nr. 7). */
+    private fun live(key: List<String>) = commands[key]?.takeIf { !expired(it) }
+
+    /** Wahr, wenn die Aufzeichnung [recorded] abgelaufen ist: [commandIdRetention] ab ihrem Entstehen. */
+    private fun expired(recorded: Recorded): Boolean {
+        val retention = when (repetitionDefect) {
+            RepetitionDefect.RUN_RETENTION_IGNORED -> return false
+            RepetitionDefect.RUN_RETENTION_TOO_SHORT -> Duration.ofDays(1)
+            RepetitionDefect.RUN_RETENTION_TOO_LONG -> commandIdRetention.multipliedBy(2)
+            else -> commandIdRetention
+        }
+        val from = if (repetitionDefect == RepetitionDefect.RUN_RETENTION_FROM_FIRST) {
+            commands.values.minOf { it.createdAt }
+        } else {
+            recorded.createdAt
+        }
+        return !from.plus(retention).isAfter(now)
+    }
 
     /** Die Berechtigung der Wiederholung von `resume`, mit dem Stand der Wiederholung (SPEC-443 Nr. 4). */
     private fun recheck(context: SecurityContext) {
@@ -153,13 +201,13 @@ class MemoryPseudonymizationRuns(
         admit(context, "resume", runId, commandId)
         if (!CommandIdCheck.valid(commandId, defect)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         val key = recordKey(context, commandId)
-        val recorded = commands[key]
+        val recorded = live(key)
         if (recorded != null && defect != PseudonymDefect.RUN_COMMAND_ID_IGNORED) {
             repeated(context, recorded, runId)
             return
         }
         val outcome = runCatching { applyResume(context, runId) }
-        if (outcome.isSuccess || defect == PseudonymDefect.RUN_ERROR_RECORDED) commands[key] = Recorded(runId)
+        if (outcome.isSuccess || defect == PseudonymDefect.RUN_ERROR_RECORDED) commands[key] = Recorded(runId, now)
         outcome.getOrThrow()
     }
 
@@ -180,7 +228,10 @@ class MemoryPseudonymizationRuns(
         if (recorded.runId != runId && defect != PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED) {
             throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
         }
+        tenants.late(context, "resume", TenantStates.Point.AFTER_CONTENT)
         if (!permissionFirst) recheck(context)
+        tenants.late(context, "resume", TenantStates.Point.AFTER_PERMISSION)
+        if (repetitionDefect == RepetitionDefect.RUN_RETENTION_FROM_REPEAT) recorded.createdAt = now
     }
 
     private fun applyResume(context: SecurityContext, runId: UUID) {

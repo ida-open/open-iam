@@ -45,6 +45,29 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
 
     fun assignment(context: SecurityContext) = rows[key(context)]?.assignment ?: IdentityAssignment.NONE
 
+    /**
+     * Die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2), allein bei eingebundener Identitätsverwaltung: ohne
+     * Zuordnung `IDENTITY_CONTEXT_MISSING`, mit einer, die sie nicht erfüllt, `ACCESS_DENIED`; [pseudonym] ist die
+     * eingespielte Verletzung der Bedingung.
+     */
+    fun requireCondition(context: SecurityContext, pseudonym: PseudonymDefect?) {
+        if (pseudonym == PseudonymDefect.REID_IDENTITY_UNCHECKED) return
+        if (!bound && pseudonym != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
+        val assignment = assignment(context)
+        val accepted = when (assignment) {
+            IdentityAssignment.ACTIVE_PERSON -> true
+            IdentityAssignment.NONE -> false
+            IdentityAssignment.INACTIVE_PERSON -> pseudonym == PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED
+            IdentityAssignment.LEAVING_PERSON -> pseudonym == PseudonymDefect.REID_IDENTITY_LEAVING_ACCEPTED
+            IdentityAssignment.ACTIVE_SERVICE -> pseudonym == PseudonymDefect.REID_IDENTITY_ANY_KIND
+            IdentityAssignment.ABSENT_IN_TENANT -> pseudonym == PseudonymDefect.REID_IDENTITY_ABSENT_ACCEPTED
+        }
+        if (accepted) return
+        val missing = assignment == IdentityAssignment.NONE ||
+            pseudonym == PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE
+        throw BlfException(if (missing) ErrorCode.IDENTITY_CONTEXT_MISSING else ErrorCode.ACCESS_DENIED)
+    }
+
     /** Der Stand des Handelnden in der Transaktion der Handlung (SPEC-348 Nr. 4). */
     fun actor(context: SecurityContext): ActorRecord {
         val row = rows[key(context)]

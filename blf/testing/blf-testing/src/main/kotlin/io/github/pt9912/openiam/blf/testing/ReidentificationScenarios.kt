@@ -19,7 +19,7 @@ import java.util.UUID
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Objekte mit pseudonymisierten Attributen,
  * Principals mit Berechtigungen und die gesteuerte Uhr (SPEC-242: Port `Clock` ohne reale Wartezeit).
  */
-interface ReidentificationFixture {
+interface ReidentificationFixture : TenantStateFixture {
     /** `REIDENTIFICATION_GRANT_TTL` der Konfiguration (SPEC-247). */
     val grantTtl: Duration
 
@@ -52,6 +52,12 @@ interface ReidentificationFixture {
         canRead: Boolean = true,
         issuer: String = "contract-issuer",
     ): SecurityContext
+
+    /**
+     * Löscht das Objekt [objectRef]: Ein `request` darauf findet es nicht mehr. Freigaben des Objekts bestehen weiter;
+     * was `execute` einer solchen Freigabe liefert, legt die Fixture nicht fest.
+     */
+    fun deleteObject(objectRef: GrantObject)
 
     /** Stellt die Uhr um [by] vor. */
     fun advance(by: Duration)
@@ -144,7 +150,8 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.11", SEEN, ::repeatsByCommandId),
         ContractCase("PSEUDO-E2E-006.12", SEEN, ::executeChecksInTheSpecifiedOrder),
         ContractCase("PSEUDO-E2E-006.13", SEEN, ::notReidentifiableIsFoundByExecute),
-    ) + ReidentificationCodeScenarios.cases(SEEN) + ReidentificationPersonScenarios.cases(SEEN)
+    ) + ReidentificationCodeScenarios.cases(SEEN) + ReidentificationPersonScenarios.cases(SEEN) +
+        ReidentificationRepetitionScenarios.cases(SEEN)
 
     internal class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
         val requester = subject.fixture.principal(tenantId, "requester", setOf(REQUEST))

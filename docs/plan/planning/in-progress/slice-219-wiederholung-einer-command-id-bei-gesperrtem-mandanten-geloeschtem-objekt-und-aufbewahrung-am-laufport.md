@@ -91,7 +91,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main` `ReidentificationCodeScenarios`, `PseudonymizationRunScenarios` | update | der Teil-Vermerk `NOT_BUILT` von `006.18` und `009.9` nennt nach dem Slice allein die Gleichheit am Ablauf (`G-167-2`) |
 | `blf/testing/blf-testing/src/test` `RepetitionDefect` | neu | die Verletzungen zu Mandantenzustand, gelöschtem Objekt und Aufbewahrung; `PseudonymDefect` (597 Zeilen) bleibt unverändert |
 | `blf/testing/blf-testing/src/test` `TenantStates` | neu | Mandantenzustand beider Doubles an einer Stelle, mit den Einbauten der Stelle und der Reihenfolge |
-| `blf/testing/blf-testing/src/test` `ReidentificationObjects` | neu | die Objekte der Fixture (`Stored` samt `tokenizedObject` bis `makeNotReidentifiable`) aus `MemoryReidentification` herausgelöst, dazu `deleteObject`; `MemoryReidentification` (585 Zeilen) bleibt unter 600 |
+| `blf/testing/blf-testing/src/test` `ReidentificationObjects` | neu | die Objekte der Fixture (`Stored` samt `tokenizedObject` bis `makeNotReidentifiable`, die Lesart von `rejectsAsStable`) aus `MemoryReidentification` herausgelöst, dazu das Löschen; `MemoryReidentification` (585 Zeilen) bleibt unter 600 |
+| `blf/testing/blf-testing/src/test` `ReidentificationPeople` | update | trägt die Bedingung entscheidender Handlungen (`requireCondition`, aus `MemoryReidentification` herausgelöst), gleiche Prüfung und gleiche Verletzungen |
 | `blf/testing/blf-testing/src/test` `MemoryReidentification`, `MemoryPseudonymizationRuns` | update | Zustand des Mandanten vor Berechtigung, Zeitpunkt der Aufzeichnung und ihr Ablauf (Laufport), Wirkung des Löschens auf die Wiederholung |
 | `blf/testing/blf-testing/src/test` `RepetitionViolations`, `PseudonymViolationTest`, `PseudonymContracts` | neu / update | der Katalog je Verletzung mit den Fällen, die rot werden müssen; die Weiche der Kataloge in `PseudonymContracts.run`; die Fixture-Kennungen `006.1` bis `.22`, `009.1` bis `.11` |
 | `docs/plan/planning/open/slice-168-*.md` | update | Fixture-Pflicht in §1 und DoD: `setTenantState`, `deleteObject`, `advance` und `commandIdRetention` des Laufports, dazu `G-219-1` |
@@ -193,14 +194,27 @@ herstellbar oder am Port nicht sichtbar; jeder hat einen Träger:
   prüft es an der Tabelle der Freigaben (Zeile in der DoD von `slice-168`). Teil-Vermerk in `006.21`.
 
 **Kopplungen der Verletzungen (Begründung der Mengen):** Die Verletzungen von `RepetitionDefect` wirken allein, wo der
-Mandant nicht `ACTIVE` ist, ein Objekt gelöscht ist oder die Uhr vorgestellt wird; sie färben nur die Fälle dieses
-Slice, jede an dem Port, an dem sie wirkt. Die Verletzungen von `PseudonymDefect` und `ReidentificationPersonDefect`
-färben die neuen Fälle, wo ihre Wirkung im Aufbau vorkommt (Mengen im Lauf von `PseudonymViolationTest`; §7 nennt sie,
-soweit sie sich ändern): `006.21` und `006.22` rufen `request` und `decide` an, `009.10` und `009.11` rufen `resume`
-auf.
+Mandant nicht `ACTIVE` ist, ein Objekt gelöscht ist oder die Uhr vorgestellt wird; sie färben nur den Fall ihrer Zusage
+(`RepetitionViolations`). Bestehende Verletzungen färben die neuen Fälle, wo ihre Wirkung im Aufbau vorkommt; die Mengen
+in `PseudonymViolationTest` wachsen um diese Fälle, je aus der Wirkung abgeleitet:
+
+- `REID_COMMAND_ID_IGNORED`, `REID_COMMAND_CONFLICT_IGNORED` und `REID_REPEAT_REVALIDATES_STATE` färben `006.21` und
+  `006.22`: beide Fälle erwarten von der Wiederholung von `request` und `decide` das Ergebnis der Aufzeichnung, bei
+  anderem Inhalt `COMMAND_ID_CONFLICT` und keine erneute Prüfung des Zustands (`g2` ist bei der Wiederholung
+  `APPROVED`).
+- `REID_IDENTITY_CHECKED_UNBOUND` färbt `006.21` und `006.22`, weil beide ohne Zuordnung freigeben (die Menge wächst
+  mit jedem Szenario, das so freigibt, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`).
+- `REID_READ_NOT_REQUIRED`, `REID_REPEAT_SKIPS_PERMISSION` und `REID_REPEAT_SKIPS_READ_RIGHT` färben `006.22`: der
+  Fall wiederholt `request` nach dem Löschen ohne Berechtigung und ohne Leserecht.
+- `RUN_COMMAND_ID_IGNORED` und `RUN_COMMAND_CONFLICT_IGNORED` färben `009.10` und `009.11` (Wiederholung und
+  `COMMAND_ID_CONFLICT`); `RUN_RESUME_ANY_STATE` färbt `009.11`, weil die Kennung nach dem Ablauf als neu gilt und der
+  Lauf in `PENDING` `PSEUDONYMIZATION_RUN_STATE_INVALID` ist; `RUN_COMMAND_KEY_WITHOUT_PRINCIPAL` färbt `009.11`
+  (zwei Principals mit derselben Kennung); `RUN_ERROR_RECORDED` färbt `009.11` (der abgewiesene Aufruf nach dem Ablauf
+  zeichnet nichts auf), nicht `009.10`: die Abweisung wegen des Mandantenzustands geht der Aufzeichnung voraus.
 
 **Gelesen wurden (nicht geändert):** `SPEC-126` (Existenzaussagen, Typebene), `SPEC-239` Nr. 3 und 4, `SPEC-300` Nr. 3,
-`SPEC-382` Nr. 2, `SPEC-443` Nr. 1 bis 10, `SPEC-444`, `SPEC-484`. Der Diff ändert keine Stelle der Spezifikation.
+`SPEC-301` Nr. 1 b) und Nr. 2 (Übergänge: `RESUME` und `CANCEL_DELETION` führen nach `ACTIVE`), `SPEC-382` Nr. 2,
+`SPEC-443` Nr. 1 bis 10, `SPEC-444`, `SPEC-484`. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
