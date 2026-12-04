@@ -54,7 +54,8 @@ object TargetReferencesContract {
         listOf(
             ContractCase("REF-CT-01", ::findsInTheNamedBaseOnly).partial(
                 "Namen in anderer Schreibweise nicht geprüft: die Matching-Rule eines Namensattributs hängt vom " +
-                    "Schema des Verzeichnisses ab",
+                    "Schema des Verzeichnisses ab; der Fall setzt voraus, dass die Werte von cn, ou und dc ohne " +
+                    "Beachtung der Schreibweise gelten",
             ),
             ContractCase("REF-CT-02", ::removesOneValue),
             ContractCase("REF-CT-03", ::withinFollowsDistinguishedNames),
@@ -67,7 +68,11 @@ object TargetReferencesContract {
     private const val FORMER = "uid=alice,$PEOPLE"
     private const val NAME = "alice"
 
-    /** `FORMER` mit anderer Schreibweise der Typnamen und der Werte von `ou` und `dc` (caseIgnoreMatch). */
+    /**
+     * `FORMER` mit anderer Schreibweise der Typnamen und der Werte von `ou` und `dc`. Der Fall setzt voraus, dass der
+     * Adapter die Werte von `cn`, `ou` und `dc` ohne Beachtung der Schreibweise vergleicht (caseIgnoreMatch); ein
+     * Adapter, der die Regel nur für weniger Attribute kennt, vergleicht dort zeichengleich und besteht den Fall nicht.
+     */
     private const val OTHER_SPELLING = "UID=alice,OU=People,DC=Example,DC=Org"
 
     private val query = ReferenceQuery(

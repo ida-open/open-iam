@@ -145,6 +145,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/testing/open-iam-testing/src/main`, `src/test` | update | Fälle `REF-CT`, `SRC-CT`, `ISO-09`, `TGT-CT`, Aufbau des Driving Adapters, Doubles und Katalog der Verletzungen |
 | `blf/testing/blf-testing/src/main` | update | nur, wenn der Entscheid zu Lücke 10 `runCases`, `oracle` und `ContractCase` öffentlich macht |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Pflichten, die die Fälle jetzt verlangen (mehrere Treffer ohne `failure`, `position`, Abbruch, `STOP`, Wiederholung der Anlage, „alle“ mit leerer Begründung) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
