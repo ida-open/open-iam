@@ -12325,7 +12325,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - a) Ist `externalId` gesetzt, wirkt der Aufruf allein auf dieses Objekt, sonst legt er an; das Framework lässt
      `externalId` allein leer, wenn `readState` nichts gefunden hat. `apply` übernimmt nie ein vorhandenes Objekt:
      Trifft die Anlage auf eines, ist das Ergebnis `ALREADY_PRESENT` ohne weiteres Schreiben, und das Framework liest
-     und entscheidet nach SPEC-365 Nr. 2. Das gilt auch für die Wiederholung einer Anlage, deren Antwort verloren
+     und entscheidet nach SPEC-365 Nr. 2. Lesart der Spezifikation (Nr. 6 a) nannte die Wiederholung nicht): Das gilt
+     auch für die Wiederholung einer Anlage, deren Antwort verloren
      ging: Sie trifft das eigene Objekt wie jedes vorhandene und endet mit `ALREADY_PRESENT`, ohne ein zweites Objekt
      und mit dem festgehaltenen Nachweis (c)); dass es das eigene ist, erkennt das Framework am Nachweis (SPEC-365
      Nr. 3). In Zielen ohne eigene Konten benennt `matchValue` das Subjekt, und anlegen
@@ -12971,7 +12972,10 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
      `formerDn` in einer aus `referenceAccountBaseDns`, sonst `ACCESS_DENIED`, ohne Verbindung.
    - c) **Liegt in** heißt gleich oder untergeordnet nach `within`. Der LDAP-Connector zerlegt beide Distinguished Names
      nach RFC 4514 und vergleicht RDN für RDN von der Wurzel nach den Matching-Rules der Attribute, wo er die Regel
-     nicht kennt zeichengleich, nie als Textende und nie großzügiger als das Verzeichnis. Ein nicht zerlegbarer
+     nicht kennt zeichengleich. Die Regeln von `cn`, `ou` und `dc` kennt jeder Connector (RFC 4519: Groß- und
+     Kleinschreibung der Werte ohne Bedeutung; Lesart der Spezifikation: Nr. 4 c) nannte keine Attribute, und der Fall
+     `REF-CT-01` verlangt den Fund in anderer Schreibweise); jede weitere Regel ist ihm freigestellt. Der
+     Vergleich ist nie ein Textende und nie großzügiger als das Verzeichnis. Ein nicht zerlegbarer
      Distinguished Name liegt in keiner Basis. Ein maskiertes Komma gehört zum Wert und trennt keine RDN. Ein
      Attributtyp als OID und sein Name sind nicht dieselbe Schreibweise: `within` läuft ohne Verbindung und ohne das
      Schema des Verzeichnisses, ein OID-Typ gegen den Namen ist darum nicht gleich (dieselbe OID auf beiden Seiten
@@ -21525,3 +21529,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Lücken der Vertragsfälle der IAM-Ports: Form der Mittel des Aufrufers (Aufbau, Uhr, Hintergrundarbeit, Lesen, Auslösen, Berechtigung an einer Ressource, Ersatz des `IssuerRejectionPort`) und Hilfen der Fälle (SPEC-299 Nr. 2 d), e)); Begründung der Konfiguration „alle“ (SPEC-300 Nr. 2 e)) und Aufruf von `record` (`ISO-09`, SPEC-304 Nr. 1); OID-Typ, `value` des Halters und `STOP` bei `REF-CT` (SPEC-501 Nr. 4 c), 5, 6, 11); `position` und Abbruch beim Lesen (SPEC-358 Nr. 1, SPEC-500); mehrere Treffer, Wiederholung der Anlage und Zahl der Aufrufe von `beforeWrite` (SPEC-450 Nr. 5, 6, 10) |
 | 2026-12-04 | Berechtigungsabfragen, Nachzug: Listenstrich von Nr. 11 h), „jede andere Identität als die des Aufrufers“ für `unconsidered` bei `NOT_ACTIVE` und Rangfolge von Nr. 10 a) nach Schritt (1) von Nr. 11 f) (SPEC-387) |
 | 2026-12-04 | Berechtigungsabfragen, Nachzug: Aufbau und Orakel von `ISO-10` für alle sechs Operationen unter B und C, zweites Beispiel zu `limits.depth` mit beiden Seiten (SPEC-387 Nr. 11 d), SPEC-304 Nr. 1) |
+| 2026-12-04 | `REF-CT-01`: Der Connector kennt die Matching-Rules von `cn`, `ou` und `dc` (SPEC-501 Nr. 4 c)); die Wiederholung einer Anlage mit `ALREADY_PRESENT` ist als Lesart gekennzeichnet (SPEC-450 Nr. 6 a)) |
