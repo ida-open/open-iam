@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 5 · `SPEC-246` · `SPEC-242` (`PSEUDO-E2E-011`)
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-218
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
