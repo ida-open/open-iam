@@ -1,0 +1,386 @@
+package io.github.pt9912.openiam.iam.testing
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.OrderDecision
+import io.github.pt9912.openiam.iam.api.OrderFilter
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.DISCARDED
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.PENDING
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.QUARANTINED
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.RECONCILING
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.VERIFIED
+import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
+import java.time.Duration
+import java.util.UUID
+
+private const val READ = "provisioning.order.read"
+private const val DECIDE = "provisioning.order.decide"
+
+private const val NO_CODES = "ohne die Codes PROVISIONING_ORDER_STATE_INVALID und PROVISIONING_RESUME_REJECTED, die " +
+    "ErrorCode nicht führt; ohne Audit (PROVISIONING_DECISION) und Ereignis"
+
+private const val NO_PLAIN = "ohne die Entscheidung ohne Identitätsverwaltung (SPEC-119 Nr. 3 b)) und ohne " +
+    "Systemkontext (SPEC-382 Nr. 4)"
+
+/** Szenarien für den Driving Port `ProvisioningOrderPort` (`portId` [PORT_ID]) nach SPEC-483 und SPEC-119 Nr. 3. */
+object ProvisioningOrderContract {
+    const val PORT_ID = "provisioning-order"
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> ProvisioningOrderSubject): ContractReport = runIamCases(
+        PORT_ID,
+        adapterId,
+        factory,
+        listOf(
+            IamCase("POR-SC-01", ::reads).partial(
+                "ohne die Sicht auf Aufträge mit Versuchen, lesenden Wiederholungen, unbekanntem Ausgang und " +
+                    "nextRunAt: der Aufbau kennt sie nicht; ohne lastErrorCode; ohne die Policy auf Typebene bei " +
+                    "gelöschtem Quellobjekt (SPEC-126)",
+            ),
+            IamCase("POR-SC-02", ::filtersAndOrders).partial(
+                "ohne die Reihenfolge von Berechtigung, limit und Existenz bei list (Architect-Frage 1)",
+            ),
+            IamCase("POR-SC-03", ::pagesTheList).partial("ohne die Reihenfolge von Berechtigung und limit (Frage 1)"),
+            IamCase("POR-SC-04", ::decides).partial(
+                "$NO_CODES; ohne die Wirkung der Wiederaufnahme auf das Ziel (zuerst lesen, SPEC-119 Nr. 3), ohne " +
+                    "die Voraussetzungen von RENEW über das jüngste Paar hinaus (Quellobjekt, Ziel entfernt)",
+            ),
+            IamCase("POR-SC-05", ::checksTheOrder).partial(
+                "$NO_CODES; $NO_PLAIN; ohne den Fall einer unbekannten Kennung bei decide (Architect-Frage 2) und " +
+                    "ohne die Personen beim Anlegen (subjectPersonIds)",
+            ),
+            IamCase("POR-SC-06", ::repeatsByCommandId).partial(
+                "ohne die Geltung je Operation: allein decide ist gefahren; ohne die Bedingung nach SPEC-348 Nr. 2 " +
+                    "bei der Wiederholung und ohne Wiederholung nach einer Abweisung (SPEC-443 Nr. 4, 5)",
+            ),
+        ),
+    )
+
+    private class Run(subject: ProvisioningOrderSubject) {
+        val fixture = subject.fixture
+        val port = subject.port
+        val cast: Cast
+        var counter = 0
+        private var next = 0x500L
+
+        init {
+            fixture.reset()
+            cast = Cast(fixture)
+        }
+
+        fun cmd() = "cmd-${++counter}"
+
+        /** Der Aufrufer: eine Person, deren Identität keinem Quellobjekt der Aufträge entspricht. */
+        val caller = cast.other
+        val subject = cast.proposer.identityId
+
+        fun reading() = caller.context(READ)
+
+        fun deciding() = caller.context(DECIDE)
+
+        fun seed(
+            state: ProvisioningOrderState = QUARANTINED,
+            target: String = "t-1",
+            subject: UUID = this.subject,
+            reason: String? = "RETRIES_EXHAUSTED",
+            id: UUID = uuid(next++),
+            readable: Boolean = true,
+            superseded: Boolean = false,
+            createdAt: java.time.Instant = FIXED_NOW,
+            attempts: Int = 0,
+            readRetries: Int = 0,
+        ): ProvisioningOrderView = fixture.order(
+            OrderSeed(id, target, subject, state, reason, superseded, readable, createdAt, attempts, readRetries),
+        )
+
+        fun view(id: UUID) = port.read(reading(), id)
+
+        fun decide(
+            view: ProvisioningOrderView,
+            decision: OrderDecision,
+            ctx: SecurityContext = deciding(),
+            version: Long = view.version,
+            commandId: String = cmd(),
+        ) = port.decide(ctx, view.orderId, decision, version, commandId)
+
+        fun list(filter: OrderFilter = OrderFilter(null, null, null), cursor: String? = null, limit: Int? = null) =
+            port.list(reading(), filter, cursor, limit)
+
+        /** Die Abweisung lässt Zustand und `version` des Auftrags unverändert. */
+        fun refused(what: String, before: ProvisioningOrderView, call: () -> Any?) =
+            expectRejected(what, call).also {
+                oracle(view(before.orderId) == before) { "$what ändert den Auftrag: ${view(before.orderId)}" }
+            }
+    }
+
+    /** SPEC-483 Nr. 1 bis 3: die Sicht; unbekannt, fremder Mandant und nicht erlaubt sind nicht unterscheidbar. */
+    private fun reads(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val first = run.seed(QUARANTINED, "t-1", reason = "RETRIES_EXHAUSTED")
+        val second = run.seed(VERIFIED, "t-2", run.cast.third.identityId, reason = null, superseded = true)
+        oracle(first.state == QUARANTINED && first.lastReasonCode == "RETRIES_EXHAUSTED" && first.targetId == "t-1") {
+            "Aufbau der Fixture: $first"
+        }
+        oracle(run.view(first.orderId) == first) { "read: ${run.view(first.orderId)}, erwartet $first" }
+        oracle(run.view(second.orderId) == second) { "read: ${run.view(second.orderId)}, erwartet $second" }
+        val denied = ErrorCode.ACCESS_DENIED
+        val hidden = run.seed(readable = false)
+        expectCode(denied, "read ohne Berechtigung") { run.port.read(run.caller.context(), first.orderId) }
+        expectCode(denied, "read mit der Berechtigung zum Entscheiden") {
+            run.port.read(run.caller.context(DECIDE), first.orderId)
+        }
+        expectCode(denied, "read einer unbekannten Kennung ohne Berechtigung") {
+            run.port.read(run.caller.context(), uuid(0x777))
+        }
+        expectCode(denied, "read einer unbekannten Kennung") { run.port.read(run.reading(), uuid(0x777)) }
+        expectCode(denied, "read eines nicht erlaubten Auftrags") { run.port.read(run.reading(), hidden.orderId) }
+        expectCode(denied, "read im Mandanten B") {
+            run.port.read(run.caller.context(READ, tenant = TENANT_B), first.orderId)
+        }
+    }
+
+    /** SPEC-483 Nr. 4: Filter gelten zugleich; Reihenfolge der Kennungen; nicht erlaubte fehlen. */
+    private fun filtersAndOrders(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val other = run.cast.third.identityId
+        val keys = listOf(UUID(0L, 9L), UUID(0L, 5L), UUID(-1L, 3L), UUID(Long.MIN_VALUE, 1L), UUID(0L, 2L))
+        val a = run.seed(QUARANTINED, "t-1", id = keys[0])
+        val b = run.seed(PENDING, "t-1", other, null, id = keys[1])
+        val c = run.seed(QUARANTINED, "t-2", other, id = keys[2])
+        val d = run.seed(QUARANTINED, "t-1", other, id = keys[3])
+        val hidden = run.seed(QUARANTINED, "t-1", id = keys[4], readable = false)
+        fun idsOf(filter: OrderFilter) = run.list(filter).items.map { it.orderId }
+        fun sorted(vararg v: ProvisioningOrderView) = v.map { it.orderId }.sortedWith(UNSIGNED_ID_ORDER)
+        val all = run.list()
+        val unfiltered = all.items.map { it.orderId } == sorted(a, b, c, d)
+        oracle(unfiltered && all.nextCursor == null && all.restrictedToReadable) { "list ohne Filter: $all" }
+        oracle(idsOf(OrderFilter("t-1", null, null)) == sorted(a, b, d)) { "Filter targetId" }
+        oracle(idsOf(OrderFilter(null, QUARANTINED, null)) == sorted(a, c, d)) { "Filter state" }
+        oracle(idsOf(OrderFilter(null, null, other)) == sorted(b, c, d)) { "Filter subjectId" }
+        oracle(idsOf(OrderFilter("t-1", QUARANTINED, null)) == sorted(a, d)) { "Filter targetId und state" }
+        oracle(idsOf(OrderFilter("t-1", null, other)) == sorted(b, d)) { "Filter targetId und subjectId" }
+        oracle(idsOf(OrderFilter(null, QUARANTINED, other)) == sorted(c, d)) { "Filter state und subjectId" }
+        oracle(idsOf(OrderFilter("t-1", QUARANTINED, other)) == listOf(d.orderId)) { "Filter aller drei" }
+        oracle(idsOf(OrderFilter("t-3", null, null)).isEmpty() && idsOf(OrderFilter(null, DISCARDED, null)).isEmpty()) {
+            "Filter ohne Treffer"
+        }
+        val ofT2 = run.list(OrderFilter("t-2", null, null))
+        oracle(ofT2.items.map { it.orderId } == listOf(c.orderId) && !ofT2.restrictedToReadable) {
+            "restrictedToReadable ohne fehlenden Auftrag: $ofT2"
+        }
+        oracle(hidden.orderId !in idsOf(OrderFilter(null, null, null))) { "list nennt einen nicht erlaubten Auftrag" }
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Berechtigung") {
+            run.port.list(run.caller.context(), OrderFilter(null, null, null), null, null)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "list mit der Berechtigung zum Entscheiden") {
+            run.port.list(run.caller.context(DECIDE), OrderFilter(null, null, null), null, null)
+        }
+        val inB = run.port.list(run.caller.context(READ, tenant = TENANT_B), OrderFilter(null, null, null), null, null)
+        oracle(inB.items.isEmpty()) { "list im Mandanten B nennt Aufträge des Mandanten A: $inB" }
+    }
+
+    /** SPEC-483 Nr. 4, SPEC-288: `limit` zählt erlaubte Aufträge, `nextCursor` steht nur, wo ein erlaubter folgt. */
+    private fun pagesTheList(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val order = listOf(1L, 2L, 3L, 4L, 5L).map { UUID(0L, it) }
+        val a = run.seed(id = order[0])
+        run.seed(id = order[1], readable = false)
+        val b = run.seed(id = order[2])
+        val c = run.seed(id = order[3])
+        run.seed(id = order[4], readable = false)
+        val head = run.list(limit = 2)
+        val firstTwo = head.items.map { it.orderId } == listOf(a.orderId, b.orderId)
+        oracle(firstTwo && head.nextCursor == b.orderId.toString()) { "erste Seite, limit zählt erlaubte: $head" }
+        oracle(head.restrictedToReadable) { "restrictedToReadable der Seite mit fehlendem Auftrag: $head" }
+        val tail = run.list(cursor = head.nextCursor, limit = 2)
+        val last = tail.items.map { it.orderId } == listOf(c.orderId)
+        oracle(last && tail.nextCursor == null && tail.restrictedToReadable) {
+            "zweite Seite, danach folgt nur ein nicht erlaubter: $tail"
+        }
+        val exact = run.list(limit = 3)
+        oracle(exact.items.size == 3 && exact.nextCursor == null) { "nextCursor bei genau limit erlaubten: $exact" }
+        limitsTheList(run)
+    }
+
+    private fun limitsTheList(run: Run) {
+        repeat(DEFAULT_LIMIT + 5) { run.seed(target = "t-big", id = UUID(0x10L + it, 7L + 31 * it)) }
+        val filter = OrderFilter("t-big", null, null)
+        checksTheLimit("list von provisioning-order", DEFAULT_LIMIT + 5) { limit ->
+            val page = run.list(filter, null, limit)
+            page.items.size to (page.nextCursor != null)
+        }
+    }
+
+    /** SPEC-483 Nr. 5, SPEC-119 Nr. 3: Wirkung von `RESUME`, `DISCARD`, `RENEW`; Berechtigung; Zustand. */
+    private fun decides(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val resumed = run.seed(attempts = 3, readRetries = 2)
+        oracle(resumed.attempts == 3 && resumed.readRetries == 2) { "Aufbau der Fixture: $resumed" }
+        run.decide(resumed, OrderDecision.RESUME)
+        val after = run.view(resumed.orderId)
+        oracle(after.state == RECONCILING && after.attempts == 0 && after.readRetries == 0 &&
+            after.version > resumed.version && after.targetId == resumed.targetId &&
+            after.subjectId == resumed.subjectId) { "RESUME: $after" }
+        val discarded = run.seed(target = "t-2")
+        run.decide(discarded, OrderDecision.DISCARD)
+        val gone = run.view(discarded.orderId)
+        oracle(gone.state == DISCARDED && gone.version > discarded.version) { "DISCARD: $gone" }
+        oracle(run.view(resumed.orderId) == after) { "DISCARD ändert einen anderen Auftrag" }
+        val denied = ErrorCode.ACCESS_DENIED
+        val kept = run.seed(target = "t-3")
+        expectCode(denied, "decide ohne Berechtigung") {
+            run.decide(kept, OrderDecision.RESUME, ctx = run.caller.context(READ))
+        }
+        expectCode(denied, "decide mit der Berechtigung zum Lesen") {
+            run.decide(kept, OrderDecision.DISCARD, ctx = run.caller.context(READ))
+        }
+        oracle(run.view(kept.orderId) == kept) { "die Abweisungen ändern den Auftrag" }
+        decidesByState(run)
+        renews(run)
+    }
+
+    /** `RESUME` und `DISCARD` allein aus `QUARANTINED`; `RENEW` allein aus `DISCARDED`; Auftrag mit Ursachencode. */
+    private fun decidesByState(run: Run) {
+        for (state in listOf(PENDING, ProvisioningOrderState.IN_PROGRESS, ProvisioningOrderState.RETRYABLE,
+            RECONCILING, VERIFIED, DISCARDED)) {
+            val view = run.seed(state, "t-4", reason = null)
+            for (decision in listOf(OrderDecision.RESUME, OrderDecision.DISCARD)) {
+                run.refused("$decision eines Auftrags in $state", view) { run.decide(view, decision) }
+            }
+        }
+        val quarantined = run.seed(QUARANTINED, "t-4")
+        run.refused("RENEW eines Auftrags in QUARANTINED", quarantined) { run.decide(quarantined, OrderDecision.RENEW) }
+        for (reason in listOf("PRIVILEGE_EXCEEDED", "SCOPE_VIOLATION")) {
+            val barred = run.seed(QUARANTINED, "t-5", reason = reason)
+            run.refused("RESUME mit dem Ursachencode $reason", barred) { run.decide(barred, OrderDecision.RESUME) }
+            run.decide(barred, OrderDecision.DISCARD)
+            oracle(run.view(barred.orderId).state == DISCARDED) { "DISCARD mit dem Ursachencode $reason" }
+        }
+        val stale = run.seed(QUARANTINED, "t-5", superseded = true)
+        run.refused("RESUME eines überholten Auftrags", stale) { run.decide(stale, OrderDecision.RESUME) }
+        run.decide(stale, OrderDecision.DISCARD)
+        oracle(run.view(stale.orderId).state == DISCARDED) { "DISCARD eines überholten Auftrags" }
+    }
+
+    /** SPEC-119 Nr. 3 f): `RENEW` stellt den jüngsten Auftrag seines Paars neu und legt einen in `PENDING` an. */
+    private fun renews(run: Run) {
+        val older = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(2)))
+        val newest = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(1)))
+        run.refused("RENEW eines Auftrags, der nicht der jüngste seines Paars ist", older) {
+            run.decide(older, OrderDecision.RENEW)
+        }
+        oracle(run.list(OrderFilter("t-6", PENDING, null)).items.isEmpty()) { "die Abweisung legt einen Auftrag an" }
+        run.decide(newest, OrderDecision.RENEW)
+        val created = run.list(OrderFilter("t-6", PENDING, null)).items
+        oracle(created.size == 1 && created[0].subjectId == newest.subjectId && created[0].attempts == 0 &&
+            created[0].orderId != newest.orderId) { "RENEW: $created" }
+        oracle(run.view(newest.orderId).state == DISCARDED) { "RENEW ändert den verworfenen Auftrag" }
+    }
+
+    /** SPEC-483 Nr. 5: Berechtigung, Version, Zustand, dann Bedingung und eigene Person, zuletzt der Ursachencode. */
+    private fun checksTheOrder(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val order = run.seed()
+        val conflict = ErrorCode.OBJECT_VERSION_CONFLICT
+        expectCode(conflict, "decide mit falscher Version") { run.decide(order, OrderDecision.RESUME, version = 99) }
+        expectCode(conflict, "decide mit falscher Version ohne Identität") {
+            run.decide(order, OrderDecision.RESUME, ctx = run.caller.context(DECIDE, identified = false), version = 99)
+        }
+        val pending = run.seed(PENDING, "t-2", reason = null)
+        val state = run.refused("RESUME eines Auftrags in PENDING ohne Identität", pending) {
+            run.decide(pending, OrderDecision.RESUME, ctx = run.caller.context(DECIDE, identified = false))
+        }
+        oracle(state.code != ErrorCode.IDENTITY_CONTEXT_MISSING) { "der Zustand geht der Bedingung voraus" }
+        val noIdentity = run.caller.context(DECIDE, identified = false)
+        for (decision in listOf(OrderDecision.RESUME, OrderDecision.DISCARD)) {
+            expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "$decision ohne Identität des Principals") {
+                run.decide(order, decision, ctx = noIdentity)
+            }
+        }
+        conditions(run, order)
+        ownPerson(run)
+    }
+
+    private fun conditions(run: Run, order: ProvisioningOrderView) {
+        val service = run.cast.member("svc", "person-svc", IdentityKind.SERVICE)
+        val left = run.cast.member("left", "person-left").also {
+            run.fixture.identity(IdentitySeed(it.identityId, it.person, assignable = false))
+        }
+        val never = run.cast.member("never", "person-never").also {
+            run.fixture.identity(IdentitySeed(it.identityId, it.person, everActive = false))
+        }
+        for ((label, m) in listOf("der Art SERVICE" to service, "in DISABLED mit LEFT" to left,
+            "die nie ACTIVE war" to never)) {
+            for (decision in listOf(OrderDecision.RESUME, OrderDecision.DISCARD)) {
+                expectCode(ErrorCode.ACCESS_DENIED, "$decision durch eine Identität $label") {
+                    run.decide(order, decision, ctx = m.context(DECIDE))
+                }
+            }
+        }
+        oracle(run.view(order.orderId) == order) { "die Abweisungen ändern den Auftrag" }
+    }
+
+    /** SPEC-119 Nr. 3 e): kein Auftrag zur eigenen Person; die Prüfung geht dem Ursachencode voraus. */
+    private fun ownPerson(run: Run) {
+        val own = run.seed(QUARANTINED, "t-7", subject = run.caller.identityId)
+        val twin = Member("caller-twin", run.caller.identityId, run.caller.person)
+        run.fixture.link(twin.actor, twin.identityId)
+        for (decision in listOf(OrderDecision.RESUME, OrderDecision.DISCARD)) {
+            expectCode(ErrorCode.FOUR_EYES_VIOLATION, "$decision eines Auftrags zur eigenen Person") {
+                run.decide(own, decision)
+            }
+            expectCode(ErrorCode.FOUR_EYES_VIOLATION, "$decision zur Person durch einen anderen Principal") {
+                run.decide(own, decision, ctx = twin.context(DECIDE))
+            }
+        }
+        val barred = run.seed(QUARANTINED, "t-7", subject = run.caller.identityId, reason = "SCOPE_VIOLATION")
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "RESUME zur eigenen Person mit SCOPE_VIOLATION") {
+            run.decide(barred, OrderDecision.RESUME)
+        }
+        oracle(run.view(own.orderId) == own && run.view(barred.orderId) == barred) { "die Abweisungen ändern Aufträge" }
+        val foreign = run.seed(QUARANTINED, "t-7")
+        run.decide(foreign, OrderDecision.RESUME)
+        oracle(run.view(foreign.orderId).state == RECONCILING) { "RESUME eines Auftrags zu einer anderen Person" }
+    }
+
+    /** SPEC-443 Nr. 1 bis 4: Form, Wiederholung, anderer Inhalt, je Principal. */
+    private fun repeatsByCommandId(subject: ProvisioningOrderSubject) {
+        val run = Run(subject)
+        val order = run.seed()
+        run.decide(order, OrderDecision.RESUME, commandId = "dup")
+        val after = run.view(order.orderId)
+        run.decide(order, OrderDecision.RESUME, commandId = "dup")
+        oracle(run.view(order.orderId) == after) { "Wiederholung von decide wirkt erneut: ${run.view(order.orderId)}" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "decide mit anderem Inhalt") {
+            run.decide(order, OrderDecision.DISCARD, commandId = "dup")
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "decide mit anderer Version") {
+            run.decide(order, OrderDecision.RESUME, version = order.version + 5, commandId = "dup")
+        }
+        val without = run.caller.context(READ)
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von decide ohne Berechtigung") {
+            run.decide(order, OrderDecision.RESUME, ctx = without, commandId = "dup")
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "decide mit anderem Inhalt ohne Berechtigung") {
+            run.decide(order, OrderDecision.DISCARD, ctx = without, commandId = "dup")
+        }
+        val second = run.seed(target = "t-2")
+        val other = run.cast.third.context(DECIDE)
+        run.decide(second, OrderDecision.DISCARD, ctx = other, commandId = "dup")
+        oracle(run.view(second.orderId).state == DISCARDED) { "dieselbe commandId eines anderen Principals" }
+        val third = run.seed(target = "t-3")
+        for (bad in listOf("", "a b", "x".repeat(129))) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "decide mit commandId der Länge ${bad.length}") {
+                run.decide(third, OrderDecision.RESUME, commandId = bad)
+            }
+        }
+        oracle(run.view(third.orderId) == third) { "die Abweisungen ändern den Auftrag" }
+        for (good in listOf("x".repeat(128), "A-z_0.9:")) {
+            val view = run.seed(target = "t-9")
+            run.decide(view, OrderDecision.DISCARD, commandId = good)
+        }
+    }
+}

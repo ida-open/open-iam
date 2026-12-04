@@ -32,7 +32,8 @@ object PolicyQueryScenarios {
         "Gültigkeit der Rollen (Nr. 2), gemeinsamen Lesestand (Nr. 6) und Lesbarkeit der Werte (Nr. 5, Nr. 8)"
     private const val SEEN_LIMITS = SEEN_CHECK + "; limits.effort nur als Untergrenze (die Zahl der geprüften " +
         "Beziehungen)"
-    private const val SEEN_PATH = SEEN_CHECK + "; ein Knoten des Wegs gilt als lesbar (undisclosed ohne Fall)"
+    private const val SEEN_PATH = SEEN_CHECK + "; ein Knoten des Wegs gilt als lesbar (undisclosed ohne Fall), " +
+        "path nennt einen kürzesten Weg nur dort, wo allein einer besteht"
     private const val SEEN_DEPTH = SEEN_PATH + "; die Seitenwahl nur bei ungleicher Zahl der Beziehungen " +
         "(Gleichstand ohne Fall), limits.effort nicht gelesen"
     private const val SEEN_MATCHED = SEEN_PATH + "; roleId und assignmentId nur als Abwesenheit bei einer Regel ohne " +

@@ -33,6 +33,9 @@ class ContractGateTest {
             "deputy" to (1..9).map { "DEP-SC-%02d".format(it) },
             "sod-exception" to (1..5).map { "SOD-SC-%02d".format(it) },
             "access-report" to (1..8).map { "RPT-SC-%02d".format(it) },
+            "target-mapping" to (1..9).map { "MAP-SC-%02d".format(it) },
+            "target-adoption" to (1..11).map { "ADP-SC-%02d".format(it) },
+            "provisioning-order" to (1..6).map { "POR-SC-%02d".format(it) },
         )
     }
 
@@ -65,6 +68,9 @@ class ContractGateTest {
             "deputy" to listOf(1, 2, 3, 4, 5, 6, 7, 8).map { "DEP-SC-%02d".format(it) },
             "sod-exception" to (1..5).map { "SOD-SC-%02d".format(it) },
             "access-report" to listOf(1, 2, 3, 5, 6, 7, 8).map { "RPT-SC-%02d".format(it) },
+            "target-mapping" to (1..9).map { "MAP-SC-%02d".format(it) },
+            "target-adoption" to (1..11).map { "ADP-SC-%02d".format(it) },
+            "provisioning-order" to (1..6).map { "POR-SC-%02d".format(it) },
         ).flatMap { (port, ids) -> ids.map { port to it } }
         assertEquals(expected, partial)
         assertTrue(report.toJson().contains("\"teil\":\"ohne das Paar mit Attributtyp als OID"), report.toJson())

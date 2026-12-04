@@ -210,6 +210,29 @@ Selbstprobe der Hash-Funktion ändert sich nicht, die Probe von `contract-test.s
 Der erste `make gates` nach dem Entscheid fährt jede Einheit einmal (Rahmen und `stempel.sh` ändern sich); die
 Messung „ohne Stempeltreffer“ der Closure-Notiz ist dieser Lauf.
 
+**Belege des Implementers (2026-12-04, Liefer-Punkte 2 und 3; Messung auf einem Rechner, auf dem andere Läufe
+gleichzeitig fuhren, die Dauern sind Größenordnungen):**
+
+- Messung `make gates`: vorher (Stand vor der Umsetzung, alle Einheiten übernommen) 408 s, davon `contract-test` mit
+  Gradle 4 min 50 s. Nachher: erster Lauf ohne Stempeltreffer (alle 44 Einheiten fuhren, weil `stempel.sh` Eingang
+  jeder Einheit ist) 744 s; nach dem Rebase auf `main` mit sechs gefahrenen Einheiten 611 s; mit Stempeltreffern
+  (42 von 44 übernommen, zwei Stichproben) 83 s und 76 s. `contract-test.sh` allein: unter 0,1 s.
+- Mutationsprobe in einem Wegwerf-Arbeitsbaum, Reihenfolge des Plans: (1) zweiter Lauf ohne Änderung: beide
+  Testkit-Einheiten `uebernommen`, `herkunft` und Bericht liegen. (2) Zeile an `blf-api` geändert: alle Einheiten der
+  Hülle fuhren, auch beide Testkit-Einheiten. (3) Hash eines Stempels geändert: Einheit `gelaufen`. (4) `.bericht.xml`
+  gelöscht: Einheit `gelaufen`. (5) `.bericht.json` geändert, `STICHPROBE=test-blf-testing-jdk21`: „Bericht weicht vom
+  abgelegten ab“, Stempel und beide Berichtsdateien gelöscht, Exit 1. (6) `stempel/<K>` mit `ergebnis FAIL`, Bericht
+  ohne Stempel, fehlende zweite Berichtsdatei, JSON-Kopf `FAIL`: je Exit 1 von `stempel.sh check`. (7) Fall des
+  Testkits unter Verletzung rot (`CursorKeyContract`): Einheit `FAIL`, kein Stempel; dabei fand die Probe einen Mangel,
+  den die Schritte davor nicht zeigten: `contract-test.sh` meldete Exit 2 statt 1, weil der rote Lauf auch den Stempel
+  von `open-iam-testing` löschte; behoben, neuer Probefall, ohne die Korrektur rot gesehen. (8) `make
+  contract-test-probe`: 29 Fälle, 0 anders. Ein roter Lauf von `open-iam-testing` (`ContractGateTest` und
+  `ViolationTests` zu `sod-exception`) trat einmal in einem Wegwerf-Arbeitsbaum auf, in dem zwei `make test`
+  überlappten; er trat in keinem späteren Lauf auf und ist nicht erklärt.
+- Durchstiche (Nr. 3 a) der [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)) nicht
+  gefahren: Der Diff berührt kein Produktions-Modul und keinen Zweig von `gradle.sh` für `durchstich`, `keycloak`
+  oder `ganzer-weg`; er entfernt allein das Kommando `contract`. Die Entscheidung liegt bei Review und Verifikation.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/adr/0094-*.md`, `docs/plan/adr/README.md`, `spec/specification.md` | neu / update | Entscheid des Architect (erledigt) |
