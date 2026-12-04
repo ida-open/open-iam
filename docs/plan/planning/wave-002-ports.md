@@ -130,6 +130,9 @@ vergessen wird.
 | [slice-173](open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-177](in-progress/slice-177-szenarien-der-policy-abfragen-ohne-fall-und-vollstaendigkeit-der-rechterelevanz.md) | Szenarien von `check`, `explain`, `objects`, `identities` und Vollständigkeit von `rightsRelevant` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-185](open/slice-185-szenarien-der-driving-ports-des-audits-und-der-aussteller.md) | Szenarien der fünf Driving Ports des Audits und der Aussteller | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
+| [slice-186](open/slice-186-felder-des-audit-ereignisses-nach-der-spezifikation.md) | Felder des Audit-Ereignisses nach der Spezifikation (`lifecycle`, `policyChange` u. a.) | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
+| [slice-187](open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) | Lücken der Audit-Ports: Architect-Entscheid, danach Fälle | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -150,6 +153,11 @@ hinzu; `slice-166` und `slice-167` tragen sie nicht.
 Aus der Closure von `slice-166` kommt `slice-176` (die zwei Lücken, die `slice-166` benennt: Sortierfolge des Textes und
 Übergang nach `EXPIRED`, und die Fälle danach) hinzu; `slice-167`, `slice-168`, `slice-169` und `slice-173` tragen sie
 nicht.
+
+Aus der Closure von `slice-136` kommen `slice-185` (Szenarien der fünf Driving Ports `AuditQueryPort`, `AuditVerifier`,
+`AuditRetention`, `IssuerRejectionPort` und `IssuerKeyRecordPort`), `slice-186` (Felder von `AuditEvent` nach
+`SPEC-123`) und `slice-187` (Lücken der Audit-Ports: Architect-Entscheid, danach Fälle) hinzu; `slice-171`, `slice-173`
+und `slice-152` tragen sie nicht.
 
 Aus dem Review von `slice-162` kommt `slice-177` (Szenarien der vier Operationen von `PolicyQueryPort`, die `slice-162`
 nicht führt, und die Vollständigkeit von `rightsRelevant`); die Lücken der Spezifikation, die das Review nennt, hat der
@@ -181,9 +189,11 @@ Spezifikation die Lücken geschlossen hat) gehen `slice-147` voraus, damit der S
 ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die
 Spezifikation die Lücken geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und
 laufen unabhängig; `slice-171` folgt `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus;
-`slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
-Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
-von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
+`slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
+`slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
+die Lücken geschlossen hat; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des
+Architects und zieht den Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut
+`validFrom` im flachen Body von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
 
 Nicht in der Welle, obwohl nah am Umfang: `slice-075` (Test für Logik im Typmodul) und `slice-078` (Zonenregeln für
 Audit, Pseudonym-Schlüssel und `ProcessStepPort`) liegen ohne Welle in `open/`; ob sie der Welle zugeordnet werden,

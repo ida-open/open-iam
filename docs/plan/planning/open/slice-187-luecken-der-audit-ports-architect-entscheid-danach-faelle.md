@@ -1,0 +1,189 @@
+# Slice slice-187: Lücken der Audit-Ports: Architect-Entscheid, danach Fälle
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-458` · `SPEC-207` · `SPEC-222` · `SPEC-482` · `SPEC-441` · `SPEC-304` · `SPEC-299`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Lücken, die `slice-136` bei den Audit-Ports benannt statt gebaut hat, stehen in der Spezifikation fest,
+und Typen, Doubles und Fälle von `AuditKeyProvider`, `AuditVerifier` und `AuditChainStore` folgen ihr, soweit die
+Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern; der Architect bestätigt oder legt anders
+fest:
+
+- **G-2** `AuditSigningKey.publicKey`: Typ und Kodierung (`java.security.PublicKey`); Vorschlag: die Form in
+  `SPEC-458`.
+- **G-3** Form der Signatur von `ECDSA_P256` (`SPEC-207` sagt „losgelöste Signatur“): der Fall nimmt DER und `r‖s` als
+  gültig; die Prüfoperation braucht eine Form.
+- **G-6** `ChainVerification.result` bei Befunden nur der Schwere `NOTICE` (`SPEC-222` Nr. 4 g): `OK` oder `FINDINGS`;
+  die Szenarien prüfen heute allein `FINDINGS` bei `MANIPULATION`.
+- **G-8** Kennungen `AKP-CT-04` und `ISO-01` des Ports `audit-key`: in `SPEC-458` Nr. 5 aufnehmen oder streichen, und
+  `AuditKeyProvider` in die Liste der Isolationsfälle von `SPEC-304` Nr. 1 aufnehmen (Verifikation V-5).
+- **G-9** Reihenfolge von `InitializationReport.auditVerification` (`SPEC-482` Nr. 5): die Szenarien vergleichen nach
+  `tenantId`; Vorschlag: die Ordnung des Restore (`SPEC-222` Nr. 5) auch für den Bericht.
+- **G-10** `AuditChainStore.records` mit einem `after`, das die Kette nicht führt (`SPEC-441` Nr. 7 a)): `SPEC-481`
+  Nr. 3 verlangt dafür `SCHEMA_VALIDATION_FAILED`, das der Port nur erkennt, wenn `records` es unterscheidbar macht;
+  danach ein Fall in `PERS-CT` von `audit-chain-store`.
+- **G-11** Art der Ausnahme von `AuditKeyProvider.sign` für einen unbekannten und für den Schlüssel eines anderen
+  Geltungsraums (`SPEC-304` Nr. 1 „wie nicht vorhanden“, `SPEC-458` ohne Fehlercode): ob die Fälle die beiden gleich
+  antworten lassen.
+- **G-185-1** Kennungen der Szenarien der fünf Driving Ports (`SPEC-102`, `SPEC-299` Nr. 2 b)), die `slice-185` wählt;
+  Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+
+**Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
+Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
+`AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7
+trägt `slice-185` bzw. `slice-186`; G-4 und G-5 sind keine Lücke bzw. folgenlos.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
+  Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
+- Die Szenarien der fünf Driving Ports — `slice-185`; die Felder von `AuditEvent` — `slice-186`.
+- Umsetzung in `blf-security` und Prüfoperation — `wave-004-kern`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-10, G-11 und G-185-1 stehen in der Spezifikation fest
+      (Entscheid des Architect), und Typen, Doubles und Fälle folgen ihr; was am Port nicht sichtbar ist, steht als
+      Teil-Vermerk.
+- [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
+      (`AKP-CT`, Szenarien von `auditVerification`, `PERS-CT` von `audit-chain-store`).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update (Architect) | die Festlegungen; nicht dieser Lauf |
+| `blf/ports/blf-api/src/main` | update | Typ von `AuditSigningKey.publicKey`, `ChainVerification`, Rückgabe von `AuditChainStore.records`, soweit die Festlegung sie ändert |
+| `blf/testing/blf-testing/src/main`, `src/test` | update | Fälle `AKP-CT`, Szenarien `FLC-SC`, `PERS-CT`; Doubles und Katalog der Verletzungen |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
+aus, steht sie als Teil-Vermerk.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-2, G-3, G-6, G-8, G-9, G-10,
+G-11 und G-185-1, `slice-136` liegt in `done/`, und kein Slice, der dieselben Dateien in `blf-api` oder `blf-testing`
+ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus, damit der Signaturstand keine ungeklärte Form
+ablegt, und gibt `slice-185` den Entscheid zu G-10.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen ändern mehr als zwei Familien
+  (Schlüsselbestand, Prüfung, Kettenspeicher); der Slice teilt sich dann nach Familie.
+- `in-progress` → `open` (blockiert — Carveout?): Der Architect legt eine der Lücken anders fest, als der Plan sie
+  führt, und ändert damit eine `SPEC-*` der Ports von `slice-136`.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Architect entscheidet eine Lücke anders, als `slice-136` sie gewählt hat; die Fälle und Doubles von `slice-136`
+  sind dann nachzuziehen — **Ausgang:** bei Closure.
+- Eine Festlegung ist am Port nicht sichtbar (etwa die Prüfform von `ECDSA_P256` in `wave-004-kern`); sie steht als
+  Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/spec-luecke-ohne-traeger` (offen):
+jede Lücke trägt diesen Slice als Datei; `BEO-ALL/uebergebener-befund-ohne-traeger` (verkörpert): die Lücken von
+`slice-136` stehen hier, nicht als „Vorschlag“; `BEO-ALL/pflichtfall-widerspricht-der-zusage` (offen): ein Orakel
+bleibt innerhalb der Festlegung.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

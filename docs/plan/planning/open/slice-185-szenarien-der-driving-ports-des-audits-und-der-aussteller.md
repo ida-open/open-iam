@@ -1,0 +1,196 @@
+# Slice slice-185: Szenarien der fünf Driving Ports des Audits und der Aussteller
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität);
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md);
+[ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) (`Proposed`).
+
+**Berührte Spec-Stellen:** `SPEC-299` · `SPEC-102` · `SPEC-481` · `SPEC-482` · `SPEC-222` · `SPEC-300` · `SPEC-480` ·
+`SPEC-441` · `SPEC-123`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die fünf Driving Ports `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `IssuerRejectionPort` und
+`IssuerKeyRecordPort` führen Contract-Szenarien im Testkit `blf-testing`, die gegen ein Testdouble laufen und unter
+Mutation rot werden.
+
+`SPEC-299` Nr. 2 b) und `SPEC-102` verlangen die Szenarien je Driving Port, und die Abschnitte `SPEC-481`, `SPEC-482`,
+`SPEC-300` Nr. 2 e) und `SPEC-480` Nr. 6 f) nennen keine (Lücke G-1 aus `slice-136`); `slice-136` hat die Ports gebaut
+und die Szenarien als „benannt statt gebaut“ geführt. Der Slice leitet die Szenarien aus Wirkung und Fehlern des
+jeweiligen Abschnitts ab, nach dem Muster von `slice-171` (Fixture-Kennung `<KÜRZEL>-SC-nn`, `portId` je Port, Katalog
+der Verletzungen je Zusage); Kennungen, die die Spezifikation nicht festlegt, wählt der Plan und nennt sie als Lücke
+(Träger: `slice-187`).
+
+Dazu gehören die zwei Zusagen von `slice-135` §7, die `slice-136` als „benannt statt gebaut“ führt: der unbekannte
+Cursor von `AuditQueryPort` (`SPEC-481` Nr. 3: `SCHEMA_VALIDATION_FAILED`) und `AuditCheckpoint.headAuditId` samt
+`AuditHead` (`SPEC-222` Nr. 2 d)).
+
+**Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-171` trägt die Szenarien von `BusinessLogicRuntime`,
+`AllowlistPort`, `OperatorBindingPort` und `UndeterminedValuePort`, `slice-177` die der Policy-Abfragen, `slice-173`
+die Lücken der Einstiegs-Ports, `slice-152` die IAM-Fälle; kein Slice in `open/`, `next/` oder `in-progress/` nennt
+einen der fünf Ports als Gegenstand von Szenarien.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1) — `slice-152`; `ISO-09` ruft `IssuerRejectionPort.record` und prüft
+  `ISSUER_TENANT_REJECTED` im Audit der Installation, es ist ein Fall des Driving Adapters und braucht die
+  Mandantenverwaltung.
+- Die Nachweise `LIB-E2E-005`, `TEN-E2E-003` (`SPEC-481` Nr. 7) und `E2E-028`, `make audit-chain-verify` (`SPEC-482`
+  Nr. 8) — sie brauchen die Umsetzung, `wave-004-kern`.
+- Die Felder von `AuditEvent` nach `SPEC-123` — `slice-186`; ohne sie lässt sich kein Fall von `IssuerKeyRecordPort`
+  (`policyChange`) und keiner der geschützten Angaben von `AuditQueryPort` bilden, deshalb folgt dieser Slice ihm.
+- Die Entscheide G-2, G-3, G-6, G-8, G-9, G-10 und G-11 aus `slice-136` — `slice-187`; der Slice fragt nicht ab, was
+  die Spezifikation dort offen lässt.
+- Umsetzung der fünf Ports in `blf-security` und Prüfoperation — `wave-004-kern`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
+      vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es und nur die
+      Szenarien färbt, die dieselbe Zusage prüfen); ein Teil, den die Szenarien nicht prüfen, steht als Teil-Vermerk.
+- [ ] Der unbekannte Cursor von `AuditQueryPort` und `headAuditId`/`AuditHead` haben je einen Fall; die Prüfung der
+      Zusagen von `SPEC-481` Nr. 4 (geschützte Angaben) läuft gegen ein Double mit den Feldern aus `slice-186`.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/testing/blf-testing/src/main` | neu | Szenarien und je eine Fixture-Schnittstelle der fünf Ports |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles (`memory/`), Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Szenario-Tabelle (Kennung, `portId`, Quelle) nach seiner Lesung von `SPEC-481`,
+`SPEC-482`, `SPEC-222`, `SPEC-300` Nr. 2 e), `SPEC-480` Nr. 6 f), `SPEC-123`; die Fälle von `slice-136` zu
+`AuditKeyProvider` und zu `InitializationReport.auditVerification` bleiben dort.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-136`, `slice-186` und `slice-175` (ändert `SPEC-300` Nr. 2 e), die Szenarien
+von `IssuerRejectionPort` lesen die Fassung danach) liegen in `done/`, die Spezifikation legt fest, was
+`AuditChainStore.records` bei einem `after` tut, das die Kette nicht führt (G-10, Entscheid in `slice-187`), und kein
+Slice, der dieselben Dateien in `blf-testing` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: `make
+contract-test` führt dann jeden Driving Port der Liste.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Fünf Ports mit eigenen Fixtures wachsen über drei
+  Liefer-Punkte; sie teilen sich dann in Lesen (`AuditQueryPort`), Prüfen und Aufbewahren (`AuditVerifier`,
+  `AuditRetention`) und Aussteller (`IssuerRejectionPort`, `IssuerKeyRecordPort`).
+- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
+  geändert, oder [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md)
+  wird anders angenommen und ändert die zwei Aussteller-Ports.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Slice wächst an der Grenze von drei Liefer-Punkten, weil fünf Ports zusammenkommen — **Ausgang:** bei Closure.
+- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten (`SPEC-480` Nr. 6 f) nennt keines); das Szenario
+  wäre eine Erfindung — **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario).
+- [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) steht auf
+  `Proposed`; die Szenarien von `IssuerKeyRecordPort` und `IssuerRejectionPort` stehen auf ihr
+  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
+die DoD sagt nur zu, was die Abschnitte tragen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Zusage ein Fall
+mit Einbau im Katalog; `BEO-ALL/szenario-der-nachweisliste-ohne-fall` (offen): die Liste der Szenarien je Driving Port
+wird gegen die Fälle gelesen; `BEO-ALL/abschliessende-liste-unvollstaendig`: die Portliste ist die geschlossene Liste
+aus `SPEC-279` Nr. 1; `BEO-ALL/pflichtfall-widerspricht-der-zusage` (offen): kein Orakel enger als die Spezifikation
+(`slice-136` F-1: `RESTORE_GAP`).
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
