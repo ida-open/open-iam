@@ -99,19 +99,74 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/testing/open-iam-testing/build.gradle.kts` | neu | Kanten nach `SPEC-110`; Allowlist der Zeile unter `shapes` |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ContractGateTest.kt` | neu | Quelle des Berichts des Moduls; ohne Port der Liste leer, bis `slice-152` Fälle bringt |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | schreibt den Bericht in das Unterverzeichnis `blf-testing`, nicht mehr in das Wurzelverzeichnis |
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | Modul unter `iam/testing`; Sollform und Datei bleiben gleich (`exact`) |
-| `.a-check.yml` | update | Schicht, Kanten, Sperrlisten-Zone, Wurzeln, Zeile unter `shapes` |
-| `tools/repo/architecture/beispiele/` | neu | zwei Beispiele; Erwartung in `erwartet.txt` |
-| `tools/repo/gradle.sh`, `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | update | Lauf beider Module, ein Bericht |
-| `open-iam-testing` (`src/test`) | neu | Gerüst des Berichts, das `blf-testing` (`ContractReport`) verwendet |
-| `spec/specification.md` | update | Fälle in `SPEC-082`, Prüfmatrix `SPEC-279` Nr. 4 |
+| `.a-check.yml` | update | Schicht `iam-werkzeug`, Kanten, Zone der Sperrliste, Wurzeln, Zeile unter `shapes`; Kopf-Kommentar bleibt |
+| `tools/repo/architecture/beispiele/` | neu | `B30` (`blf-testing` mit Kante auf `open-iam-api`), `B31` (`open-iam-testing` mit Kante auf `open-iam-identity`); Erwartung in `erwartet.txt` |
+| `tools/repo/architecture-fixtures.sh` | update | `beispiele_soll` und Kopfzeile nennen B30 und B31 |
+| `harness/sensors/architecture-check.md` | update | Tabelle der Beispiele um Nr. 30 und 31 |
+| `tools/repo/gradle.sh`, `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | update | Lauf beider Module (`--continue`), Berichte je Modul, Zusammenführung zu einem Bericht, Proben |
+| `repo.mk`, `harness/README.md` §Sensors, `docs/developer/bauen-und-testen.md` | update | Kommentar und Zeilen von `make contract-test`, Modultabelle |
+| `spec/specification.md` | update | Fälle `ARCH-NEG-27` und `ARCH-NEG-28` in `SPEC-082` mit Aufbau und Gegenprobe, Zeile in der Historie |
+| `stempel/` | Lauf | Stempel von `test-open-iam-testing-jdk21` und `-jdk25` und die geänderten Stempel schreibt `make gates` |
 
 - Lesung vor dem Code: der Wortlaut von `SPEC-076` h), `SPEC-110` (Zeile `open-iam-testing`) und `SPEC-299` Nr. 2 steht;
   der Slice schreibt ihn nicht um. Was der Bau verlangt und die Spezifikation nicht führt, steht im Bericht als
   benannte Spec-Lücke.
-- Wie die Berichte beider Module zusammenkommen (ein Bericht je Modul im selben Verzeichnis und ein Schritt in
-  `contract-test.sh`, oder eine Quelle), entscheidet der Bau nach der kleinsten Form, die das Format von `SPEC-081`
-  unverändert lässt.
+- Wie die Berichte beider Module zusammenkommen, ist festgelegt (kleinste Form, die das Format von `SPEC-081`
+  unverändert lässt): Jedes Modul schreibt seinen Bericht in `<OPENIAM_CONTRACT_BERICHT>/<modul>/contract-test.json`
+  und `.xml`; `contract-test.sh` verlangt beide Berichte, führt die Befunde zu `contract-test.json` und die Testfälle
+  zu `contract-test.xml` zusammen und rechnet `status` aus der Summe der Befunde (`ERROR` vor `FAIL` vor `PASS`, ohne
+  Befund `ERROR`), nicht aus dem Kopf eines Moduls. Ein Modul ohne Fall ist so kein Fehler, solange die Summe Fälle
+  trägt; ein fehlender Bericht eines Moduls ist Exit `2`. Gradle fährt mit `--continue`, damit der Bericht des zweiten
+  Moduls auch bei rotem ersten entsteht.
+- Kriterien der `LH-*` im Bezug gegen den Weg:
+  - [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+    und [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)
+    (Messmethode: eine bewusst eingeführte verbotene Abhängigkeit lässt den Check fehlschlagen): `B30` und `B31`, je
+    mit Gegenprobe in derselben Build-Datei; dazu eine Mutationsprobe je neuer Zeile von `.a-check.yml` in einer
+    Wegwerfkopie (Bericht).
+  - [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Negative (ein Fall
+    verletzt den Vertrag, `make contract-test` blockiert): Die Exit-Zweige belegt `make contract-test-probe`
+    einschließlich „ein Modul rot“; der Fall selbst gehört `slice-152`.
+  - [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Boundary (eigener
+    Adapter) und [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b) (Testkit
+    optional, BOM): ungehalten in diesem Slice, siehe unten.
+
+**Benannt statt gebaut** (die DoD sagt es nicht zu):
+
+- Fälle, Doubles und Einstiege je IAM-Port (`TGT-CT`, `REF-CT`, `SRC-CT`, Use-Case-Ports, `ISO-08`, `ISO-09`):
+  `slice-152`, `slice-142`, `slice-143`. Der Bericht von `open-iam-testing` ist heute leer.
+- Die Prüfung „Port der geschlossenen Liste ohne Fall in dem Modul seiner Linie“ (`SPEC-299` Nr. 1 b)): `slice-147`;
+  die Zuordnung Port zu Modul steht in keiner maschinenlesbaren Form.
+- `OWN-ADAPTER-06` und das Testprojekt mit nur den veröffentlichten Artefakten (`SPEC-299` Nr. 5): `slice-147` bzw.
+  `slice-152`.
+- Spalte „Modul der Fälle“ je Port in der Anwenderdokumentation (`SPEC-299` Nr. 4, `docs/user/`): kommt mit den Fällen;
+  heute liegt kein Fall in `open-iam-testing`.
+- Ein Beispiel für die Kanten der Schicht `iam-werkzeug` im Quelltext (`edges`):
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1
+  verlangt für `edges`, `layers` und `resolution` keines je Zeile; die Mutationsproben stehen im Bericht.
+- Veröffentlichung, BOM-Eintrag, Release-Manifest: `wave-007-release`.
+- Das Verhalten von `--continue` im echten Gradle-Lauf belegt allein `make contract-test`; die Probe fährt einen Stub.
+
+**Spec-Lücken (benannt, nicht geraten):**
+
+- Die Prüfmatrix von `SPEC-279` Nr. 4 führt keine Zeile für `ARCH-NEG-27` und `ARCH-NEG-28` (Allowlist der Build-Datei
+  eines Testkit-Moduls); die Zeile von `HEX-01` nennt `ARCH-NEG-14` und `ARCH-NEG-02`. Der Slice ändert die Matrix
+  nicht; der Architect zieht sie nach.
+- `SPEC-279` Nr. 2 f) führt für `open-iam-testing` „kein Code“ und kein Modulpaket; die DoD nennt das Paket
+  (`io.github.pt9912.openiam.iam.testing`) bei „kein Code“. Beides zugleich trägt das Format der Tabelle nicht; der
+  Slice lässt die Zeile, bis das Modul Code trägt.
+- `SPEC-081`: `modul` ist „die betroffene Komponente“, im Testkit die `adapterId`; das Testkit-Modul steht nicht im
+  Befund, der Bericht je Modul liegt im Unterverzeichnis. Das Format bleibt unverändert.
+
+**Gelesen wurden:** `SPEC-081` (Bericht), `SPEC-279` Nr. 4 (Prüfmatrix, nicht geändert), die Kriterien von
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) und
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+Nr. 1.
 
 ## 4. Trigger
 
