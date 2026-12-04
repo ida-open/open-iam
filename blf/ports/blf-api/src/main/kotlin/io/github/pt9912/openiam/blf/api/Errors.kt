@@ -3,8 +3,9 @@ package io.github.pt9912.openiam.blf.api
 /**
  * Fehlercodes der Ports (SPEC-302, SPEC-440 Nr. 3, SPEC-501). Bis `CAUSES_MISSING` liefert eine Umsetzung den Code
  * heute; `REFERENCE_STATE_CHANGED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID`,
- * `PRINCIPAL_KEY_UNAVAILABLE` und die Codes ab `ALLOWLIST_INVALID` (SPEC-336, SPEC-357, SPEC-403, SPEC-428, SPEC-456,
- * SPEC-489) sind deklariert und haben keine Umsetzung.
+ * `PRINCIPAL_KEY_UNAVAILABLE`, die Codes ab `ALLOWLIST_INVALID` (SPEC-336, SPEC-357, SPEC-403, SPEC-428, SPEC-456,
+ * SPEC-489) und die vier Codes der führenden Quelle `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`,
+ * `SOURCE_LIMIT_EXCEEDED` und `SOURCE_COLUMN_MISSING` (SPEC-358 Nr. 1) sind deklariert und haben keine Umsetzung.
  */
 enum class ErrorCode {
     TENANT_CONTEXT_MISSING,
@@ -56,6 +57,10 @@ enum class ErrorCode {
     PORT_UNAVAILABLE,
     ARCHIVE_UNAVAILABLE,
     TRANSPORT_NOT_SECURED,
+    SOURCE_UNAVAILABLE,
+    SOURCE_FORMAT_INVALID,
+    SOURCE_LIMIT_EXCEEDED,
+    SOURCE_COLUMN_MISSING,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

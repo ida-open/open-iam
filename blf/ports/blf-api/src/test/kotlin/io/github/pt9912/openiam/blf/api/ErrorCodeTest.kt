@@ -4,7 +4,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Die Fehlercodes der Verweisfunktionen (SPEC-501) stehen in der Menge; ihre Namen sind der Wert nach außen. */
+/**
+ * Die Fehlercodes der Verweisfunktionen (SPEC-501) und der führenden Quelle (SPEC-358 Nr. 1) stehen in der Menge; ihre
+ * Namen sind der Wert nach außen.
+ */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
         "REFERENCE_STATE_CHANGED",
@@ -12,6 +15,18 @@ class ErrorCodeTest {
         "CONNECTOR_CONFIGURATION_INVALID",
         "PRINCIPAL_KEY_UNAVAILABLE",
     )
+
+    private val sourceCodes = listOf(
+        "SOURCE_UNAVAILABLE",
+        "SOURCE_FORMAT_INVALID",
+        "SOURCE_LIMIT_EXCEEDED",
+        "SOURCE_COLUMN_MISSING",
+    )
+
+    @Test
+    fun `die Codes von SPEC-358 sind in der Menge und tragen ihren Namen`() {
+        sourceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
 
     @Test
     fun `die Codes von SPEC-501 sind in der Menge und tragen ihren Namen`() {
@@ -27,6 +42,6 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        referenceCodes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
+        (referenceCodes + sourceCodes).forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }
