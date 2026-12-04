@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-299` · `SPEC-300` · `SPEC-308` · `SPEC-309` · `SPEC-314` · `SPEC-315` · `SPEC-423` ·
 `SPEC-424` · `SPEC-441` · `SPEC-443` · `SPEC-126` · `SPEC-288` · `SPEC-402`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Zweig slice-197)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
