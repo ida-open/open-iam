@@ -33,7 +33,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Für jede Stelle, an der ein Vertrag bei Ausfall des Adapters jedes `Throwable` hinnimmt, steht fest, ob ein
-`java.lang.Error` den Fall bestehen lässt, `ERROR` meldet oder `FAIL` — nach der Entscheidung des Architect zur Lesart von
+`java.lang.Error` den Fall bestehen lässt, `ERROR` meldet oder `FAIL` — nach der Entscheidung des Architect zur Lesart
+von
 `SPEC-382` Nr. 1 b) (Träger [`slice-193`](slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md)
 G-163-2) und dem Muster, das [`slice-192`](../in-progress/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
 für `SRP-CT-03` und `CKP-CT-03` setzt (`attemptWithException`: `Exception` bleibt grün, `Error` ist `ERROR`). Die

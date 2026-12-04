@@ -51,7 +51,8 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
   verlangt gleiche Antworten, `SPEC-382` nennt die beiden Felder für `DENY` nicht. Der Architect legt fest, ob sie bei
   `DENY` gleich, leer oder nicht Teil des Vertrags sind.
 
-Zu G-163-2 gehört die Frage aus [`slice-192`](../in-progress/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
+Zu G-163-2 gehört die Frage aus
+[`slice-192`](../in-progress/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
 (Review F-1, Verifikation V-3): Gilt die Lesart „ein `java.lang.Error` ist keine Ausnahme des Adapters“ für jeden
 Driven Port, und welches Verdikt trägt der `Error` je Port? Heute ist es uneinheitlich: `PolicyPort` `FAIL`
 (`runCases`), `SRP-CT-03` und `CKP-CT-03` `ERROR` (`slice-192`, Option C nach der Vorgabe des Architect vom
@@ -89,8 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
   zu G-163-1 bis G-163-3; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung
   der Stelle im Bericht).
-  `ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`: eine Ausnahme ist als Hinnahme erlaubt, ein `Error` färbt den
-  Fall (Verletzung im Katalog), sonst bleibt die Probe nach dem Entscheid mit `runCatching` stehen.
+  `ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`: eine Ausnahme ist als Hinnahme erlaubt, ein `Error` färbt
+  den Fall (Verletzung im Katalog), sonst bleibt die Probe nach dem Entscheid mit `runCatching` stehen.
 - [ ] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PolicyDefect`), darunter der Fall zum
       Lesen der Sicht bei Ausfall (G-163-2); `ISO-01` prüft für `DENY` die festgelegte Form statt allein `outcome`. Eine

@@ -60,20 +60,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` (`SRP-CT-03`) fassen allein `Exception`; ein
+- [x] `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` (`SRP-CT-03`) fassen allein `Exception`; ein
       Double, das bei Ausfall einen `java.lang.Error` wirft, macht `SRP-CT-03` bzw. `CKP-CT-03` zu `ERROR`, ein
       Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      *Nicht gesetzt:* Der Review (`95ee683d`) prüfte den Stand vor Option C; die Nacharbeit (`fabef55c`) hatte keinen
+      zweiten Review-Lauf, die Verifikation las und fuhr sie (§7).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -104,12 +106,20 @@ Architect, Träger `slice-193` G-163-2 (eine Entscheidung für alle drei Ports).
 Ausfall als `Error`-Untertyp endet (etwa `NoClassDefFoundError` aus einer Client-Bibliothek), besteht den Fall nicht,
 wird aber nicht als nicht konform ausgewiesen; der Fall meldet `ERROR`.
 
-**Verdikt bei einem `Error` — Option C gewählt.** `runCases` wandelt jedes `Throwable` je Fall in ein Verdikt: `FAIL`,
-bei `IOException`, `ContractError` oder `TransactionFailed` in der Ursachenkette `ERROR`. Der Fall fängt den `Error`
-deshalb selbst (`attemptWithException`) und wirft ihn als `ContractError` weiter; `runCases` bleibt unverändert.
-Alternativen bis zur Entscheidung des Architect: A) `FAIL` (der Fall verletzt die Zusage); B) den `Error` durchreichen,
-`runCases` fängt keinen `Error` (Abbruch des Laufs, Bericht-Semantik für alle Ports geändert). Entscheidet der Architect
-für A oder gegen die Lesart, ändert oder nimmt der Slice den Fall zurück.
+**Vorgabe des Architect (2026-12-04) und Option C.** Der Architect (Lauf open-iam-w1) hat am 2026-12-04 per NATS an
+den Lauf dieses Slice (open-iam-w2) vorgegeben: „`catch (Exception)` beibehalten als Lesart der Spezifikation
+(Architect-Frage, Träger `slice-193` G-163-2), Fall darf bei `Error` nicht `FAIL` (nicht-konform) melden; eine
+Entscheidung für alle drei Ports“. Die Vorgabe stand bis zur Closure nur im Chat und ist hier festgehalten; sie ändert
+keine Stelle der Spezifikation und beantwortet die Frage G-163-2 nicht, sie bindet den Lauf bis dahin. **Option C** ist
+die daraus gewählte Umsetzung (Entscheid des Laufs open-iam-w2, 2026-12-04): `runCases` wandelt jedes `Throwable` je
+Fall in ein Verdikt, `FAIL`, bei `IOException`, `ContractError` oder `TransactionFailed` in der Ursachenkette `ERROR`.
+Der Fall fängt den `Error` deshalb selbst (`attemptWithException`) und wirft ihn als `ContractError` weiter; `runCases`
+bleibt unverändert. Verworfen: A) `FAIL` — verletzt „nicht `FAIL`“; B) den `Error` durchreichen, `runCases` fängt keinen
+`Error` — Abbruch des Laufs, Bericht-Semantik für alle Ports geändert. „Eine Entscheidung für alle drei Ports“ ist mit
+diesem Slice nicht erreicht: `PolicyPort` führt den `Error` weiter als `FAIL` (`endsUnavailable`), `SRP-CT-03` und
+`CKP-CT-03` als `ERROR`, die `runCatching`-Stellen von `slice-199` als bestanden; das Verdikt je Port ist Teil der
+Frage an den Architect in `slice-193`. Die KDoc von `attemptWithException` begründet `ERROR` mit `SPEC-382` Nr. 1 b),
+die Abbildung auf `ERROR` trägt `SPEC-087`; auch diese Stelle nennt der Architect dort.
 
 **Mutation je Zusage.** Neue Verletzung `ROLE_ERROR_ON_OUTAGE` bzw. `KEY_ERROR_ON_OUTAGE`: Wer in `attemptWithException`
 `catch (Exception)` wieder auf `Throwable` stellt, lässt den `Error` als Antwort des Falls gelten; `ERROR` bleibt aus,
@@ -121,15 +131,15 @@ bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 - `ISO-01` von `CursorKeyContract` fasst `current` für einen Mandanten ohne Schlüssel ebenfalls mit `runCatching`. Die
   Form des Ergebnisses ist eine Lücke der Spezifikation; Träger ist G-163-1 in
   [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), der die Probe ohnehin
-  neu fasst. Die DoD dieses Slice sagt dazu nichts zu.
-  Vorschlag an den Planner für `slice-193`: eine DoD-Zeile „`ISO-01` `current(WITHOUT_KEYS)` fasst allein
-  `Exception`, ein `Error` färbt den Fall“, mit Verletzung im Katalog; sonst kann die Probe nach dem Entscheid des
-  Architect mit `runCatching` stehen bleiben.
-- Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form, ohne Träger: `expectFailure` in `ContractExpect.kt`
+  neu fasst. Die DoD dieses Slice sagt dazu nichts zu. `slice-193` trägt dazu seit der Closure eine Zeile in seiner DoD
+  („`ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`“).
+- Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form: `expectFailure` in `ContractExpect.kt`
   (`LKP-CT-03`, `DLA-CT-02`, `DMA-CT-03`, Schlüssel von Audit und Pseudonym), `SecretProviderContract.refuses`
-  (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Vorschlag an den Planner: ein Slice in `open/`, der je Stelle
-  entscheidet, weil `expectFailure` auch Fälle ohne Ausfall trägt, und erst nach der Antwort des Architect zur Lesart
-  oben beginnt. Die DoD dieses Slice sagt dazu nichts zu.
+  (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Träger ist
+  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md): je
+  Stelle entscheiden, weil `expectFailure` auch Fälle ohne Ausfall trägt; Start nach der Antwort des Architect zur
+    Lesart
+  oben. Die DoD dieses Slice sagt dazu nichts zu.
 
 ## 4. Trigger
 
@@ -164,8 +174,16 @@ dasteht.
 
 - Ein Adapter der Umsetzung wirft für den Ausfall einen `Error`-Untertyp (etwa `StackOverflowError` aus einer
   Bibliothek) und besteht den Fall bisher, der Slice macht ihn zu `ERROR` — die Lesart oben ist enger als `SPEC-500` für
-  `SRP-CT-03`. **Ausgang:** weiter offen; Träger: Architect-Entscheid (Frage gestellt). Bestätigt er die Lesart, bleibt
-  der Code oder wird `FAIL` (Option A); sonst wird der Fall für den betroffenen Provider zurückgenommen.
+  `SRP-CT-03`. **Ausgang:** weiter offen; Träger: Architect-Entscheid zu
+  [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) G-163-2 (Frage um das
+  Verdikt je Port ergänzt, Vorgabe vom 2026-12-04 in §3). Bestätigt er die Lesart mit `ERROR`, entfällt das Risiko;
+  sonst ändert `slice-193` oder `slice-199` das Verdikt oder nimmt den Fall für den betroffenen Provider zurück.
+- Das Verdikt eines `Error` ist je Port uneinheitlich (Verifikation V-3): `PolicyPort` `FAIL`, `SRP-CT-03` und
+  `CKP-CT-03` `ERROR`, übrige Stellen bestanden. **Ausgang:** eingetreten; Träger: `slice-193` (Frage) und
+  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  (übrige Stellen).
+- Die Nacharbeit zu Option C (`fabef55c`) hat keinen zweiten Review-Lauf (Verifikation V-1). **Ausgang:** eingetreten;
+  der Planner verzichtet auf einen Lauf `-r2`, Begründung in §7; die Verifikation las und fuhr die Nacharbeit.
 
 ## 7. Closure-Notiz
 
@@ -181,12 +199,41 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Der Review fand kein HIGH, ein MEDIUM (F-1), drei LOW und zwei INFO, die Verifikation kein HIGH, ein MEDIUM (V-1),
+  drei LOW (V-2 bis V-4) und zwei INFO (V-5, V-6); die sechs Mutationen der Verifikation (M1 bis M6) färbten die
+  erwarteten Fälle rot, die konforme Seite (`Exception` bei Ausfall) blieb grün. Beleg: @BELEG@
+- **Was ging anders als geplant:** Die DoD nannte `expectFailure` in beiden Verträgen, wo es nicht vorkommt (F-2,
+  behoben). Der Plan las die Klausel des `PolicyPort` auf `SRP-CT-03` und `CKP-CT-03` und schrieb „Die Spezifikation
+  entscheidet damit“ (F-1); der Architect gab dann am 2026-12-04 vor, `catch (Exception)` als Lesart zu führen und den
+  `Error` nicht als `FAIL` zu melden (§3, Vorgabe); der Lauf wählte Option C (`ERROR` über `attemptWithException`). Der
+  Beleg für die Vorgabe lag nur im Chat (V-2) und steht jetzt in §3. **Nacharbeit ohne zweiten Review-Lauf (V-1):** Der
+  Planner verzichtet auf einen Lauf `-r2` — die Nacharbeit ist klein (eine Funktion, zwei Verletzungen, die Menge der
+  `ERROR`-Fälle im Katalog, Wortlaut von §3), die Verifikation las sie am Quelltext und fuhr sie mit sechs Mutationen
+  ohne Mangel; eine Lücke, die ein zweiter Review-Lauf fände, ist damit nicht ausgeschlossen, und DoD Zeile 3 bleibt
+  deshalb ungesetzt. Berichte: [Review](../../../reviews/2026-12-04-slice-192-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-192-verifikation.md). Die Closure ergänzte außerdem das KDoc von
+  `runCases` um den `Error` des Adapters (V-5, nur Kommentar).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Eine Klausel, die die
+  Spezifikation für einen Port nennt (`SPEC-382` Nr. 1 b) beim `PolicyPort`), wird auf einen Nachbar-Port nur als Lesart
+  mit Frage an den Architect und Träger übertragen, nie als „die Spezifikation entscheidet“ (F-1); und eine Vorgabe des
+  Architect, die nur im Chat liegt, steht mit Datum und Absender im Plan, bevor der Lauf auf ihr baut (V-2). Benannte
+  Spec-Lücke: das Verdikt eines `Error` des Adapters je Port, Träger `slice-193` G-163-2. Es wurde nichts verkörpert,
+  deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-192.md` in
+  `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (V-1), `BEO-ALL/uebergebener-befund-ohne-traeger` (F-3, F-4, V-4),
+  `BEO-ALL/dod-sagt-ungebautes-zu` (F-2) und `BEO-ALL/spec-luecke-ohne-traeger` (V-2, V-3); neu angelegt:
+  `BEO-ALL/lesart-einer-port-klausel-auf-andere-ports-uebertragen` (F-1). Nicht angefallen:
+  `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-5: das KDoc war unvollständig, nicht falsch).
+- **Folge-Slices:** Angelegt in `open/`, beide in `wave-002-ports` und vor `slice-147`:
+  [`slice-199`](../open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  (weitere `Throwable`-Hinnahmen bei Ausfall: `expectFailure`, `SPV-CT-03`, `ProcessExecutionContract.refuses`; je
+  Stelle entscheiden, Start nach der Antwort des Architect zu G-163-2). `slice-193` trägt jetzt eine DoD-Zeile zu
+    `ISO-01`
+  `current(WITHOUT_KEYS)` und die Frage nach dem Verdikt je Port (V-3) mit der Stelle, die `ERROR` trägt; `slice-193`
+  liegt in `open/`, kein Slice ist verschoben.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (weiter offen mit Träger `slice-193` · eingetreten · eingetreten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

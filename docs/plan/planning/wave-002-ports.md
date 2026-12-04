@@ -255,8 +255,8 @@ voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` vor
 geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus und startet erst, wenn die Spezifikation
 die Lücken geschlossen hat; `slice-198` folgt `slice-171`, geht `slice-147` voraus und startet ebenso erst, wenn die
 Spezifikation die Lücken geschlossen hat; `slice-196` und `slice-198` ändern dieselben Dateien in `blf-testing` und
-laufen nacheinander; `slice-199` folgt `slice-192`, geht `slice-147` voraus und startet erst, wenn der Architect die Lesart
-zu `slice-193` G-163-2 entschieden hat; `slice-179` folgt `slice-175` und
+laufen nacheinander; `slice-199` folgt `slice-192`, geht `slice-147` voraus und startet erst, wenn der Architect die
+Lesart zu `slice-193` G-163-2 entschieden hat; `slice-179` folgt `slice-175` und
 geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
