@@ -177,10 +177,12 @@ und `SPEC-391` (Grenzen von Tiefe und Aufwand), `SPEC-394`, `SPEC-395`, die Last
 `docker ps` ohne Container: `make durchstich` Exit 0, `make durchstich-keycloak` Exit 0,
 `make durchstich-ganzer-weg` Exit 0.
 
-**Belege der Einarbeitung des Reviews.** Lokale Commits `744ea334` (Code, Stempel), `7ebb1677` (Bindung), nach dem
-Plan-Commit dieser Zeile; `make gates` grün auf dem Arbeitsstand von `744ea334` (Exit 0; `make contract-test`: 248
-Fälle PASS, 0 FAIL). Die drei Durchstiche je einzeln nacheinander auf `7ebb1677`, vorher und nachher `docker ps` ohne
-Container: Exit 0 jeweils. Noch nicht auf `main` (Push gestoppt).
+**Belege der Einarbeitung von Review und Verifikation.** Commits auf `main`, Vorgänger `74ae9833`: `f26fad05` (Code),
+`33f48964` (Bindung), `db5a89e9` (Code, `objects` über die eigene Identität), `c9df9aa1` (Stempel); danach allein Pläne.
+`make gates` grün auf dem Stand vor `c9df9aa1` (Exit 0; `make contract-test`: 299 Fälle PASS, 0 FAIL, davon 280 in
+`blf-testing`); `c9df9aa1` enthält allein die Stempel dieses Laufs. Die drei Durchstiche je einzeln nacheinander auf
+`c9df9aa1`, vorher und nachher `docker ps` ohne Container: `make durchstich`, `make durchstich-keycloak` und
+`make durchstich-ganzer-weg` Exit 0.
 
 ## 4. Trigger
 
