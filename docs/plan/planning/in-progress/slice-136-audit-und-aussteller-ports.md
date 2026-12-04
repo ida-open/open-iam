@@ -177,6 +177,23 @@ Mandanten und der Installation; `ISO-01` dieselbe `keyId` in drei Geltungsräume
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
+**Belege des Laufs** (Stand `8b9cfb28` auf Zweig `slice-136`, Merge-Stand mit `origin/main` bis `slice-162`; Maschine
+open-iam-w2):
+
+- `make gates` Exit 0 auf diesem Stand (`contract-test` PASS ohne FAIL, `solid-check` und `docs-check` ohne Befund).
+- `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`: je Exit 0 auf diesem Stand, nacheinander.
+- Jede Verletzung aus `AuditDefect` färbt in `AuditViolationTest` genau die Fälle rot, die die Liste dort nennt, und
+  jeder Fall von `audit-key` ist durch mindestens eine gedeckt; die Verletzungen `LIFE_VERIFICATION_*` und
+  `LIFE_FINDING_*` aus `EntryDefect` tun es in `EntryViolationTest` für `FLC-SC-02` und `-08` bis `-11`. Ein
+  Fehlschlag des ersten Laufs führte zu einer Änderung: `SIGN_IGNORES_SCOPE` löste den Schlüssel zuerst im
+  Geltungsraum auf und blieb für `ISO-01` grün; das Double sucht jetzt allein nach der `keyId`.
+- Mutationen am geprüften Code, je in einer Wegwerfkopie (eigener Arbeitsbaum, danach entfernt) rot gesehen: ohne die
+  Prüfung von `ChainVerification` bei `NOT_EXECUTED` und mit `HASH_MISMATCH` als `NOTICE` färben sich
+  `AuditVerificationTest` (zwei Tests, beide JDKs), `ContractGateTest` und `EntryViolationTest`; mit einem Vergleich der
+  Signatur in `AuditKeyContract.verifies` allein auf „nicht leer“ färben sich `AuditViolationTest` und
+  `ContractGateTest`; ohne die Prüfung von `FINDINGS` in `FLC-SC-10` bleibt `LIFE_FINDING_RESULT_OK` grün und
+  `EntryViolationTest` fällt aus.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
