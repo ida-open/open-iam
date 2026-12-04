@@ -64,8 +64,9 @@ object ContractTenants {
 /**
  * Führt die Fälle eines Ports aus, je Fall mit einem frischen Aufbau aus [factory]. Ein Fall, dessen Orakel verfehlt
  * wird, eine Ausnahme des Adapters oder ein Fehler im Aufbau ist `FAIL` mit Grund; eine verstrichene Frist
- * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Nie wird ein Fall übersprungen. Ein Aufbau,
- * der [AutoCloseable] ist, wird nach dem Fall geschlossen.
+ * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Ein `java.lang.Error` des Adapters ist
+ * `FAIL`, außer der Fall fängt ihn selbst und wirft ihn als [ContractError] weiter (`attemptWithException`): dann ist
+ * er `ERROR`. Nie wird ein Fall übersprungen. Ein Aufbau, der [AutoCloseable] ist, wird nach dem Fall geschlossen.
  */
 internal fun <S> runCases(
     portId: String,
