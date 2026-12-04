@@ -1,10 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxTrace
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -130,15 +133,53 @@ class OutboxUndNeuberechnungsspeicherTest {
             "markHandled" to { tx, t -> outbox.markHandled(tx, t, UUID.randomUUID(), Instant.EPOCH) },
             "markSent" to { tx, t -> outbox.markSent(tx, t, UUID.randomUUID(), Instant.EPOCH) },
             "purgeSent" to { tx, t -> outbox.purgeSent(tx, t, Instant.EPOCH, 1) },
-            "completeJob" to { tx, t -> jobs.completeJob(tx, t, UUID.randomUUID()) },
-            "openActivations" to { tx, t -> jobs.openActivations(tx, t) },
-            "findBlock" to { tx, t -> jobs.findBlock(tx, t, UUID.randomUUID(), "x") },
-            "unattachedCauses" to { tx, t -> jobs.unattachedCauses(tx, t, null, 1) },
-        )
+        ) + unsupportedOfJobs()
         for ((name, call) in calls) {
             assertThrows(UnsupportedOperationException::class.java, { tx(a) { call(it, a) } }, name)
             assertThrows(ScopeViolation::class.java, { tx(a) { call(it, b) } }, name)
         }
+    }
+
+    /** Jede Operation des Neuberechnungsspeichers, die der Adapter nicht umsetzt (vierzehn). */
+    private fun unsupportedOfJobs(): Map<String, (Transaction, TenantId) -> Unit> {
+        val any = UUID.randomUUID()
+        val activation = { t: TenantId -> ActivationJob(t, "p", 1, "identity", causes, null, false, 1) }
+        val cause = { t: TenantId -> OpenInputCause(t, any, any, "x", null, null, any, 1, null, causes, null) }
+        val block = { t: TenantId -> RecalculationBlock(t, any, "x", null, emptyList(), causes, Instant.EPOCH, 1) }
+        return mapOf(
+            "completeJob" to { tx, t -> jobs.completeJob(tx, t, any) },
+            "insertActivation" to { tx, t -> jobs.insertActivation(tx, t, activation(t)) },
+            "openActivations" to { tx, t -> jobs.openActivations(tx, t) },
+            "updateActivation" to { tx, t -> jobs.updateActivation(tx, t, activation(t), 1) },
+            "addOpenCause" to { tx, t -> jobs.addOpenCause(tx, t, cause(t)) },
+            "openCauses" to { tx, t -> jobs.openCauses(tx, t, listOf(any)) },
+            "removeOpenCauses" to { tx, t -> jobs.removeOpenCauses(tx, t, any) },
+            "attachJobs" to { tx, t -> jobs.attachJobs(tx, t, any, listOf(any)) },
+            "unattachedCauses" to { tx, t -> jobs.unattachedCauses(tx, t, null, 1) },
+            "findBlock" to { tx, t -> jobs.findBlock(tx, t, any, "x") },
+            "blocksOf" to { tx, t -> jobs.blocksOf(tx, t, any) },
+            "putBlock" to { tx, t -> jobs.putBlock(tx, t, block(t), null) },
+            "removeBlock" to { tx, t -> jobs.removeBlock(tx, t, any, "x", 1) },
+            "blocks" to { tx, t -> jobs.blocks(tx, t, null, 1) },
+        )
+    }
+
+    @Test
+    fun `update und insert eines Auftrags eines anderen Mandanten sind eine ScopeViolation ohne Kennung`() {
+        val a = newTenant()
+        val b = newTenant()
+        val foreign = job(b, UUID.randomUUID(), RecalculationStatus.PENDING, UUID.randomUUID())
+        val own = job(a, foreign.jobId, RecalculationStatus.PENDING, foreign.objectId)
+        tx(a) { jobs.insert(it, a, own) }
+        for ((name, call) in mapOf<String, (Transaction) -> Unit>(
+            "insert" to { tx -> jobs.insert(tx, a, foreign) },
+            "update" to { tx -> jobs.update(tx, a, foreign, 0) },
+        )) {
+            val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it) } }, name)
+            assertEquals(false, failure.message.orEmpty().contains(b.value), name)
+        }
+        assertEquals(listOf(own), tx(a) { jobs.list(it, a, null, null, null, 10) })
+        assertEquals(emptyList<RecalculationJob>(), tx(b) { jobs.list(it, b, null, null, null, 10) })
     }
 
     private fun job(

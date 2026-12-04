@@ -80,8 +80,12 @@ object UnusedRecalculationInputs : RecalculationStoreInputs {
 
 /** Die Vermerke braucht kein Test des Kerns. */
 object UnusedRecalculationBlocks : RecalculationStoreBlocks {
-    override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String): RecalculationBlock? =
-        throw UnsupportedOperationException()
+    override fun findBlock(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        attributeId: String,
+    ): RecalculationBlock? = throw UnsupportedOperationException()
 
     override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
         throw UnsupportedOperationException()

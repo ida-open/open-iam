@@ -34,7 +34,7 @@ internal object RecalculationStoreJobCases {
      * `list` ordnet aufsteigend nach `jobId` (vorzeichenlos), filtert nach `status` und `objectId` zugleich und nennt
      * jeden Auftrag in Seiten genau einmal; `countPending` und `countQuarantined` zählen je Stand der Regeln und
      * gleichen
-     * der Liste, `IN_PROGRESS` zählt nicht mit (Stand R3, der Fall liest ihn nicht); `unfinished` nennt `PENDING`,
+     * der Liste, `IN_PROGRESS` zählt in keiner (Stand R3); `unfinished` nennt `PENDING`,
      * `IN_PROGRESS` und `QUARANTINED` der genannten Objekte, nicht `COMPLETED`.
      */
     internal fun listsAndCounts(subject: RecalculationStoreSubject) {
@@ -97,7 +97,7 @@ internal object RecalculationStoreJobCases {
     private fun RecalculationStoreSubject.counts(all: List<RecalculationJob>) {
         fun fromList(status: RecalculationStatus) = all.filter { it.status == status }.groupingBy { it.ruleVersion }
             .eachCount().mapValues { it.value.toLong() }
-        val pending = pendingCount(A).filterKeys { it != R3 }
+        val pending = pendingCount(A)
         val quarantined = quarantinedCount(A)
         oracle(pending == mapOf(R1 to 1L, R2 to 2L)) {
             "countPending nennt nicht die Zahl je Stand der Regeln: $pending"

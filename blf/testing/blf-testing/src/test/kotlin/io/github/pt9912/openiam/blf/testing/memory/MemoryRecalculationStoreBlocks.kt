@@ -13,9 +13,9 @@ private fun RecalculationBlock.key() = BlockKey(objectId, attributeId)
 private val BLOCKS_PAGING =
     Paging(Defect.BLOCKS_IGNORES_AFTER, Defect.BLOCKS_AFTER_INCLUSIVE, Defect.BLOCKS_IGNORES_LIMIT)
 
-private val blockOrder = Comparator<BlockKey> { left, right ->
-    val byObject = unsignedUuidOrder.compare(left.objectId, right.objectId)
-    if (byObject != 0) byObject else left.attributeId.compareTo(right.attributeId)
+private fun blockOrder(defect: Defect?) = Comparator<BlockKey> { left, right ->
+    val byObject = keyId(defect, left.objectId, right.objectId)
+    if (byObject != 0) byObject else keyText(defect, left.attributeId, right.attributeId)
 }
 
 /**
@@ -28,7 +28,7 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) : Recalculatio
             .map { it.key to it.value as RecalculationBlock }
 
     private fun ordered(blocks: List<RecalculationBlock>) =
-        blocks.sortedWith { left, right -> blockOrder.compare(left.key(), right.key()) }
+        blocks.sortedWith { left, right -> blockOrder(defect).compare(left.key(), right.key()) }
 
     override fun findBlock(
         tx: Transaction,
@@ -62,11 +62,16 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) : Recalculatio
         val stored = blocks(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE)
             .firstOrNull { it.second.key() == block.key() }
         val allowed = when {
-            expectedVersion == null -> stored == null
-            stored == null -> false
+            expectedVersion == null -> stored == null || defect == Defect.BLOCK_PUT_NULL_OVERWRITES
+            stored == null -> defect == Defect.BLOCK_PUT_EXPECTED_CREATES
             else -> defect == Defect.BLOCK_PUT_STALE_ACCEPTED || stored.second.version == expectedVersion
         }
-        if (allowed) tx.memory().put(stored?.first ?: Key("block", tenantId.value, block.key()), block)
+        val written = if (defect == Defect.BLOCK_PUT_KEEPS_INPUTS && stored != null) {
+            block.copy(inputs = stored.second.inputs)
+        } else {
+            block
+        }
+        if (allowed) tx.memory().put(stored?.first ?: Key("block", tenantId.value, block.key()), written)
         return allowed
     }
 
@@ -81,7 +86,7 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) : Recalculatio
         val anyAttribute = defect == Defect.BLOCK_REMOVE_IGNORES_ATTRIBUTE
         val anyObject = defect == Defect.BLOCK_REMOVE_IGNORES_OBJECT
         val stored = blocks(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE)
-            .sortedWith { left, right -> blockOrder.compare(left.second.key(), right.second.key()) }
+            .sortedWith { left, right -> blockOrder(defect).compare(left.second.key(), right.second.key()) }
             .firstOrNull {
                 (anyObject || it.second.objectId == objectId) && (anyAttribute || it.second.attributeId == attributeId)
             } ?: return false
@@ -97,7 +102,10 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) : Recalculatio
         limit: Int,
     ): List<RecalculationBlock> {
         tx.checkScope(defect, tenantId)
-        return blocks(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
-            .pageAfter(RecalculationBlock::key, blockOrder, after?.key(), limit, defect, BLOCKS_PAGING)
+        val all = blocks(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
+        if (defect == Defect.BLOCKS_AFTER_NEEDS_ENTRY && after != null && all.none { it.key() == after.key() }) {
+            return emptyList()
+        }
+        return all.pageAfter(RecalculationBlock::key, blockOrder(defect), after?.key(), limit, defect, BLOCKS_PAGING)
     }
 }
