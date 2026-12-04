@@ -143,6 +143,9 @@ vergessen wird.
 | [slice-193](open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) | Lücken der Policy-Ports: Architect-Entscheid, danach Fälle | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-194](open/slice-194-szenarien-der-governance-ports-anfrage-vertretung-ausnahme-rezertifizierung-bericht.md) | Szenarien der fünf Ports der Governance in `open-iam-testing` | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-195](open/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) | Szenarien der vier Ports von Provisionierung und Bestandsaufnahme | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-196](open/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md) | Fehlercodes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl in `blf-api` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) |
+| [slice-197](open/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md) | Lücken der Rollen-, Zuweisungs-, Angebots- und Grant-Ports: Architect-Entscheid, danach Fälle | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports aus `slice-171`: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -202,6 +205,13 @@ fünf Ports der Governance) und `slice-195` (Szenarien der vier Ports von Provis
 die zwölf Architect-Fragen aus `slice-178` §3 tragen sie nicht, sie gehen nach der Verifikation von `slice-178` als
 Architect-Slice an den Planner.
 
+Aus der Verifikation von `slice-171` (V-1, V-6) kommen `slice-196` (die drei Einträge `TENANT_CONTEXT_AMBIGUOUS`,
+`QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` in `ErrorCode`, `G-171-7`, die die Spezifikation schon
+entscheidet) und `slice-198` (die Lücken der Einstiegs-Ports `G-171-1` bis `G-171-6` und `G-171-8`, die `slice-173`
+nicht führt; Architect-Entscheid, danach Fälle) hinzu. Aus der Verifikation von `slice-178` (V-4, Fragen 5 bis 15)
+kommt `slice-197` (die Lücken der vier Ports von Zugriff und Rollen nach der Bereinigung der Fragen 5, 13 und 15 und
+die Liste „In Punkt 1“ aus „Benannt statt gebaut“); `slice-194` und `slice-195` tragen sie nicht.
+
 Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
 Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
 
@@ -236,7 +246,11 @@ voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `sl
 `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-191` bis
 `slice-193` (Folgen von `slice-163`) folgen `slice-163` und gehen `slice-147` voraus (`slice-193` startet erst, wenn
 die Spezifikation die Lücken geschlossen hat); `slice-178` folgt `slice-148` und `slice-143` und geht `slice-147`
-voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` voraus; `slice-179` folgt `slice-175` und
+voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` voraus; `slice-196` folgt `slice-171` und
+geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus und startet erst, wenn die Spezifikation
+die Lücken geschlossen hat; `slice-198` folgt `slice-171`, geht `slice-147` voraus und startet ebenso erst, wenn die
+Spezifikation die Lücken geschlossen hat; `slice-196` und `slice-198` ändern dieselben Dateien in `blf-testing` und
+laufen nacheinander; `slice-179` folgt `slice-175` und
 geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
