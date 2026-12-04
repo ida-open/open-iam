@@ -50,8 +50,8 @@ Architect bestätigt oder legt anders fest:
   `OBJECT_NOT_FOUND`.
 - **G-5** Gilt „Existenz und Lesbarkeit des Ziels (sonst `RELATION_INVALID`)“ (`SPEC-383` Nr. 3) auch beim Entfernen?
 - **G-6** Inhalt von `ObjectWriteResult.relations` und `decisions` bei `delete`; Double leer.
-- **G-7** Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`, ebenso `PERS-CT-18` für den Datensatz mit
-  fremdem Mandanten): `SPEC-102` und `SPEC-299` nennen keine; Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+- **G-7** Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`): `SPEC-102` und `SPEC-299` nennen keine;
+  Vorschlag: Zeilen in `SPEC-299` Nr. 6.
 - **G-8** `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle
   (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich; `SPEC-440` Nr. 2 f) lässt den Anwendungsfall die
   ausgehenden Relationen vorher entfernen). Heute prüfen die Fälle von `object-store` und `relation-store` nur
