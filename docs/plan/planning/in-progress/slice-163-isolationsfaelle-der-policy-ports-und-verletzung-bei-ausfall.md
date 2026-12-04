@@ -58,24 +58,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Port der Policy sind die anwendbaren Fälle `ISO-*` benannt (welche, mit Begründung gegen `SPEC-304` Nr. 1 und
+- [x] Je Port der Policy sind die anwendbaren Fälle `ISO-*` benannt (welche, mit Begründung gegen `SPEC-304` Nr. 1 und
       `SPEC-388` Nr. 1) und laufen grün gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; die Fälle
       stehen in der Soll-Liste von `ContractGateTest`.
-- [ ] `endsUnavailable` im Kontrakt (`PolicyContract`, Fälle `POL-CT-02` und `-18`) fasst allein `FAILED` mit
+- [x] `endsUnavailable` im Kontrakt (`PolicyContract`, Fälle `POL-CT-02` und `-18`) fasst allein `FAILED` mit
       `POLICY_UNAVAILABLE` und die Ausnahme von Sicht oder Port (`SPEC-382` Nr. 1 b), `SPEC-385` Nr. 6); ein
       `java.lang.Error`, eine Ausnahme der Transaktion und ein Fehler im Aufbau des Falls enden nicht als bestandener
       Fall. `SRP-CT-03` und `CKP-CT-03` bleiben dabei ausgenommen (§3 „Benannt statt gebaut“).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -199,13 +199,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `SPEC-304` Nr. 1 nennt die Policy-Ports in der Liste, die Fälle sind aber für Datensätze geschrieben; für einen Port
-  ohne Datensatz (`CursorKeyProvider`) ist die Anwendung offen — **Ausgang:** bei Closure.
+  ohne Datensatz (`CursorKeyProvider`) ist die Anwendung offen — **Ausgang:** eingetreten: `ISO-01` und `ISO-03` sind
+  gebaut, ihr Orakel ruht für `SystemRoleProvider`, `CursorKeyProvider` und `PolicyPort` auf Mitteln des Aufrufers
+  (`assign`, `put`, `revoke`), nicht auf einer Operation des Ports (Review F-5, Verifikation V-4: eine Lesart); die
+  Probe auf einen Mandanten ohne Schlüssel setzt kein Orakel und geht als G-163-1 an `slice-193`.
 - Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Review F-6 hat keine äquivalente gefunden, der Katalog führt je Verletzung eine genaue Menge
+  roter Fälle, und die Mutationen der Verifikation färbten genau die erwarteten Fälle.
 - Der Katalog der Verletzungen wächst über die Liste hinaus, die `slice-137` führt, und `PolicyDefect` wird zur
-  gemeinsamen Stelle zweier Läufe — **Ausgang:** bei Closure.
+  gemeinsamen Stelle zweier Läufe — **Ausgang:** entfallen: der Merge mit `origin/main` (mit `slice-177` und
+  `slice-170`) war in `PolicyDefect` und den Doubles der Policy textuell konfliktfrei; Konflikt allein in einer Zelle
+  von `harness/README.md`, Wortmerge mit beiden Kennungen.
 - Eine Ausnahme von `view.find` bei Ausfall zählt als nicht auswertbar (`viaPort` fängt sie im selben `try`), hat aber
-  keinen Fall: Die Fragen von `POL-CT-02` und `-18` lesen keinen Wert der Sicht — **Ausgang:** bei Closure.
+  keinen Fall: Die Fragen von `POL-CT-02` und `-18` lesen keinen Wert der Sicht — **Ausgang:** weiter offen: Die Lesart
+  ist mit `SPEC-385` Nr. 6 begründet, aber vom Architect nicht bestätigt (G-163-2); das Double und der Fall folgen
+  mit `slice-193` (Verifikation V-2).
 
 ## 7. Closure-Notiz
 
@@ -221,12 +229,56 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Der Review fand kein HIGH, drei MEDIUM (F-1 bis F-3), ein LOW und zwei INFO, die Verifikation kein HIGH, zwei MEDIUM
+  (V-1, V-3), ein LOW (V-2) und INFO; die Mutationen M1 bis M3 der Verifikation färbten die erwarteten Fälle rot, M4
+  und M5 (Transaktion, Antwortzahl) blieben grün und gaben V-1. Beleg auf dem Merge-Stand mit `origin/main`
+  (`2c541381`): `make gates` Exit 0 auf `b6b895be` plus die Anpassung der Kontrakte (Commit `b7957c35`, ohne diese
+  Änderung war es rot, siehe unten), `contract-test` mit 287 Fällen `PASS` und 0 `FAIL`, Stempel von dem Lauf;
+  die Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `b7957c35`,
+  dem Stand mit allem Code (die Closure ändert allein Markdown unter `docs/`), weil mit `origin/main` Code hereinkam.
+  Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** DoD Zeile 2 und §3 trugen Zusagen, die allein die Lage eines `try` hielt (Transaktion
+  der `UnitOfWork`, Fehler im Aufbau des Falls, Antwortzahl im Stapel): behoben mit den Fällen
+  `POLICY_TRANSACTION_FAILS_ON_OUTAGE`, `POLICY_BATCH_TOO_FEW_ON_OUTAGE` und `POLICY_BATCH_TOO_MANY_ON_OUTAGE` (V-1),
+  das KDoc der Sicht auf die Lesart gebracht (F-1), Zeile 2 an §3 angeglichen (F-3), der konforme Weg „Port wirft“ mit
+  Double ergänzt (F-4). V-2: ein `view.find`, das bei Ausfall wirft, hat kein Double; der Befund ist als Restrisiko in §6
+  geführt, das Double folgt mit `slice-193`. Der Merge mit `origin/main` brachte `slice-170` mit: `ObjectInstance` führt `tenantId` und `id`;
+  `PolicyDataSourceContract` und `PolicyIsolationCases` übersetzten nicht, und `ISO-01` von `PolicyDataSource` war
+  rot, bis die Objekte von B den Mandanten B trugen (Commit `b7957c35`). **Nacharbeit ohne zweiten Review-Lauf:** Der
+  Review sah den Stand `5a258f1e`; die Nacharbeit (neue Doubles, Verletzungen, Fälle, Wortlaut von §3) haben allein
+  der Bauer und der Verifier gelesen (V-5), und die Anpassung nach dem Merge allein der Bauer; eine Lücke, die ein
+  zweiter Review-Lauf fände, ist damit nicht ausgeschlossen. Berichte:
+  [Review](../../../reviews/2026-12-04-slice-163-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-163-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Satz in KDoc oder
+  DoD, der eine **Grenze** zusagt („die Transaktion liegt außerhalb“, „ein Fehler im Aufbau endet nicht als bestanden“),
+  braucht einen Fall, der unter ihrem Bruch rot wird, sonst ist er eine Behauptung, die allein die Lage einer
+  Anweisung hält (V-1); und wo der Plan eine Lesart einer Spezifikation trägt, die zwei Sätze verbindet (`SPEC-385`
+  Nr. 6 und `SPEC-382` Nr. 1 b): Sicht und Port), steht sie als Lesart im Plan und im KDoc, mit dem Satz, der sie
+  nicht entscheidet (F-1). Benannte Spec-Lücken dieses Slice: G-163-1 (`current` ohne Schlüssel), G-163-2 (Linie
+  zwischen Sicht und Port bei Ausfall, Lesart nach `SPEC-385` Nr. 6) und G-163-3 (`code` und `model` bei `DENY`),
+  Träger `slice-193`. Die Closure ersetzte „Vorschlag für einen Träger“ in §3 durch angelegte Slices (siehe
+  Folge-Slices). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-163.md` in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-4, V-1, V-2), `BEO-ALL/dod-sagt-ungebautes-zu` (F-3, V-1),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-2, V-3), `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (V-5) und
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-1, V-1); kein Eintrag neu angelegt. Nicht angefallen:
+  `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (Review: keine neue Zeile über 120 Zeichen; die Anpassung nach dem Merge
+  ändert keine Zeile darüber).
+- **Folge-Slices:** Angelegt in `open/`, alle in `wave-002-ports` und vor `slice-147`: `slice-191` (Isolationsfälle
+  `ISO-*` der sechs Verträge mit Daten nach `SPEC-388` Nr. 1: `RightsChangeGuard`, `PolicyModelCompiler`,
+  `CalculatedValuePreview`, `EffectiveRoleSource`, `PlannedRelationSource`, `ResponsibilitySource`; `slice-073` trägt
+  keinen), `slice-192` (`SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`) und `slice-193` (die drei Lücken der
+  Policy-Ports G-163-1 bis G-163-3, Architect-Entscheid, danach Fälle). `POL-CT-20` und `POLICY_MAX_DURATION` als „nicht
+  auswertbar“ sind in `slice-160` aufgenommen (Ziel und DoD), kein eigener Slice. **Hinweis an den Lauf von
+  `slice-177`:** Dessen Zeile „Isolationsfälle der Policy-Ports“ zeigt auf diesen Slice, der `PolicyQueryPort`
+  ausdrücklich nicht führt (er steht weder in `SPEC-304` Nr. 1 noch in `SPEC-388` Nr. 1); die Closure hat `slice-177`
+  nicht angefasst, weil er in `in-progress/` liegt. Vorschlag: die Zeile durch „Negativtests der Abfragen über die
+  Mandantengrenze“ ersetzen und als Szenarien von `PolicyQueryPort` führen. `slice-193` und `slice-182` (Lücken der
+  Policy-Abfragen) tragen verschiedene Fragen; wo sie sich berühren (`code` und `model` einer Antwort, Schlüssel der
+  Cursor), gilt eine Entscheidung des Architect für beide.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (eingetreten · entfallen · entfallen · weiter offen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
