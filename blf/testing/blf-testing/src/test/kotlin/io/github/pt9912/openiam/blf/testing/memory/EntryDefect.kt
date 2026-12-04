@@ -342,4 +342,22 @@ enum class EntryDefect {
 
     /** Ein Befund der Prüfung lässt `state` auf `INITIALIZING`, obwohl `initialize` zurückkehrt. */
     LIFE_FINDING_NOT_READY,
+
+    /** Eine unversehrte Kette trägt `CHAIN_BROKEN` statt `RESTORE_GAP` für die Lücke des Restore. */
+    LIFE_RESTORE_GAP_AS_MANIPULATION,
+
+    /** `auditVerification` nennt die Prüfung der ersten Kette zweimal. */
+    LIFE_VERIFICATION_DUPLICATES_CHAIN,
+
+    /** Eine Kette ohne geladenen Schlüsselbestand ist `OK` statt `NOT_EXECUTED`. */
+    LIFE_NOT_EXECUTED_AS_OK,
+
+    /** Eine Kette ohne geladenen Schlüsselbestand fehlt in `auditVerification`. */
+    LIFE_NOT_EXECUTED_DROPS_CHAIN,
+
+    /** `NOT_EXECUTED` einer Kette trifft jede Kette. */
+    LIFE_NOT_EXECUTED_MIXES,
+
+    /** `NOT_EXECUTED` einer Kette lässt `initialize` mit `InitializationFailed` enden. */
+    LIFE_NOT_EXECUTED_FAILS_INITIALIZATION,
 }

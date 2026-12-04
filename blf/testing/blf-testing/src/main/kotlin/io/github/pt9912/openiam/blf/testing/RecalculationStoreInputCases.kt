@@ -18,11 +18,10 @@ internal object RecalculationStoreInputCases {
 
     /**
      * Offene Einträge mit und ohne `jobs` in zwei Mandanten: `unattachedCauses` nennt allein die ohne `jobs`, jeden
-     * genau
-     * einmal und unverändert, auch in Seiten; `openCauses` nennt allein die der genannten Objekte; `attachJobs` setzt
-     * `jobs` allein an den Einträgen der Änderung und allein beim ersten Mal, eine leere Liste lässt sie entfallen;
-     * `completeJob` entfernt den Auftrag aus jedem Eintrag, ein Eintrag mit leerer Liste entfällt; `removeOpenCauses`
-     * wirkt allein auf das Objekt.
+     * genau einmal und unverändert, auch in Seiten; `openCauses` nennt allein die der genannten Objekte; `attachJobs`
+     * setzt `jobs` allein an den Einträgen der Änderung und allein beim ersten Mal, eine leere Liste lässt sie
+     * entfallen; `completeJob` entfernt den Auftrag aus jedem Eintrag, ein Eintrag mit leerer Liste entfällt;
+     * `removeOpenCauses` wirkt allein auf das Objekt.
      */
     internal fun openCauseLifecycle(subject: RecalculationStoreSubject) = with(subject) {
         val first = openCause(A, 1, O1, "name")
@@ -138,10 +137,8 @@ internal object RecalculationStoreInputCases {
     /**
      * Aktivierungsaufträge zweier Typen T1 und T2 derselben `(packageId, sequence)`: je `(packageId, sequence, typeId)`
      * genau ein Auftrag, ein zweiter wird nicht angelegt (Ausnahme oder ohne Wirkung); `updateActivation` mit
-     * veralteter
-     * `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag dieses Typs; `openActivations`
-     * führt
-     * die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen.
+     * veralteter `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag dieses Typs;
+     * `openActivations` führt die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen.
      */
     internal fun activations(subject: RecalculationStoreSubject) = with(subject) {
         val first = activation(A, OBJECT_TYPE, 1)

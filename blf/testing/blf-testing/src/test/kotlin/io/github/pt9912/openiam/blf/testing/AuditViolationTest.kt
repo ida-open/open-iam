@@ -11,7 +11,7 @@ import org.junit.jupiter.api.TestFactory
  * prüft (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden
  * müssen. Die Menge ist gleich, nicht Teilmenge: ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall,
  * der die Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Fall vor dem Ausfall den Bestand liest (`AKP-CT-03`)
- * oder eine Signatur am Ende des Falls nachweist, dass der Aufbau noch arbeitet (`AKP-CT-02`, `AKP-CT-03`, `AKP-CT-04`).
+ * oder eine Signatur am Ende des Falls zeigt, dass der Aufbau noch arbeitet (`AKP-CT-02` bis `AKP-CT-04`).
  */
 class AuditViolationTest {
     private class Violation(val portId: String, val defect: AuditDefect, val failing: Set<String>)
@@ -34,6 +34,8 @@ class AuditViolationTest {
         key(AuditDefect.KEYS_INSTALLATION_TENANT_ID_SET, "AKP-CT-04"),
         key(AuditDefect.KEYS_WRONG_ALGORITHM, "AKP-CT-01", "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.KEY_SHARED_ACROSS_SCOPES, "ISO-01"),
+        key(AuditDefect.SIGN_EMPTY_DATA, "AKP-CT-01"),
+        key(AuditDefect.KEYS_THROW_WITHOUT_KEYS, "AKP-CT-04"),
     )
 
     @TestFactory

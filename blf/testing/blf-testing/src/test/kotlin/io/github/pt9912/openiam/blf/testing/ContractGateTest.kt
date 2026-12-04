@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Quelle des Berichts von `make contract-test` (SPEC-081): Die Fälle jedes Ports laufen gegen das vertragskonforme
- * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test dort
- * `contract-test.json` und `contract-test.xml`.
+ * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test
+ * `blf-testing/contract-test.json` und `blf-testing/contract-test.xml` darunter; `contract-test.sh` führt sie mit dem
+ * Bericht von `open-iam-testing` zusammen.
  */
 class ContractGateTest {
     private companion object {
@@ -68,7 +69,7 @@ class ContractGateTest {
 
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
-        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it), report) }
+        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it).resolve("blf-testing"), report) }
         report.assertPassed()
     }
 
@@ -82,8 +83,8 @@ class ContractGateTest {
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
-        val recalculation = listOf("outbox-store", "recalculation-store")
-        assertTrue(report.cases.none { it.portId in recalculation && it.partial != null }, "$partial")
+        val outboxAndJobs = listOf("outbox-store", "recalculation-store")
+        assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         val persistence = listOf("object-store", "relation-store")
         assertTrue(persistence.all { it to "PERS-CT-04" in partial }, "$partial")

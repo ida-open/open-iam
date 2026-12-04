@@ -87,9 +87,9 @@ internal object RecalculationStoreKeyCases {
 
     /**
      * `PERS-CT-25` (Eingänge): `addOpenCause` eines geführten Schlüssels ist ohne Wirkung; `unattachedCauses` ordnet
-     * nach
-     * `(changeId, objectId, attributeId, relationTypeId, targetId)` (Kennung vorzeichenlos, Text als UTF-8, fehlendes
-     * Feld zuerst), nennt jeden Eintrag einmal und beginnt hinter `after`, auch wenn der nichts mehr trägt.
+     * nach `(changeId, objectId, attributeId, relationTypeId, targetId)` (Kennung vorzeichenlos, Text als UTF-8,
+     * fehlendes Feld zuerst), nennt jeden Eintrag einmal, auch Einträge, die sich allein in `objectId`,
+     * `relationTypeId` oder `targetId` unterscheiden, und beginnt hinter `after`, auch wenn der nichts mehr trägt.
      */
     internal fun openEntryKeys(subject: RecalculationStoreSubject) = with(subject) {
         val c00 = byteId(0x00, 1)
@@ -97,13 +97,24 @@ internal object RecalculationStoreKeyCases {
         val missing = openCauseOf(A, c00, O1, null)
         val wide = openCauseOf(A, c00, O1, WIDE)
         val emoji = openCauseOf(A, c00, O1, EMOJI)
+        val withRelation = openCauseOf(A, c00, O1, "name", "rel")
+        val lowTarget = openCauseOf(A, c00, O1, "name", "rel", contractId(5))
+        val highTarget = openCauseOf(A, c00, O1, "name", "rel", highId(5))
+        val otherObject = openCauseOf(A, c00, recalcObject(2), "name")
         val e7f = openCauseOf(A, byteId(0x7f, 1), O1, "name")
         val e80 = openCauseOf(A, byteId(0x80, 1), O1, "name")
         val eff = openCauseOf(A, byteId(0xff, 1), O1, "name")
-        insertAll(causes = listOf(eff, emoji, named, e80, wide, e7f, missing))
+        insertAll(
+            causes = listOf(
+                eff, otherObject, emoji, highTarget, named, e80, wide, withRelation, e7f, lowTarget, missing,
+            ),
+        )
         unitOfWork.inTenant(A) { tx -> store.addOpenCause(tx, A, named.copy(causeVersion = 9, eventId = null)) }
-        val expected = listOf(missing, named, wide, emoji, e7f, e80, eff)
-        oracle(openCausesOf(A, O1).size == 7 && openCausesOf(A, O1).toSet() == expected.toSet()) {
+        val expected = listOf(
+            missing, named, withRelation, lowTarget, highTarget, wide, emoji, otherObject, e7f, e80, eff,
+        )
+        val stored = openCausesOf(A, O1, recalcObject(2))
+        oracle(stored.size == 11 && stored.toSet() == expected.toSet()) {
             "addOpenCause eines geführten Schlüssels legte einen Eintrag an oder änderte ihn"
         }
         oracle(unattached(A) == expected) {
@@ -123,9 +134,8 @@ internal object RecalculationStoreKeyCases {
 
     /**
      * `PERS-CT-25` (Vermerke): `blocks` ordnet nach `(objectId, attributeId)` wie die Einträge, jeder Vermerk einmal,
-     * nach
-     * `after` auch ohne Vermerk dahinter; `putBlock` ohne `expectedVersion` ist bei bestehendem Vermerk `false`, mit
-     * veralteter `expectedVersion` und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld.
+     * nach `after` auch ohne Vermerk dahinter; `putBlock` ohne `expectedVersion` ist bei bestehendem Vermerk `false`,
+     * mit veralteter `expectedVersion` und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld.
      */
     internal fun blockKeys(subject: RecalculationStoreSubject) = with(subject) {
         val o00 = byteId(0x00, 1)
@@ -180,8 +190,7 @@ internal object RecalculationStoreKeyCases {
     /**
      * `PERS-CT-26`: `eraseTenant` zählt Aufträge, Aktivierungsaufträge, offene Einträge und Vermerke als je einen
      * Datensatz (nicht die Kennungen in `jobs` und `inputs`), 6 Zeilen mit `limit` 4 ergeben 4, 2, 0; keine Zeile
-     * bleibt
-     * halb stehen, B ändert sich nicht.
+     * bleibt halb stehen, B ändert sich nicht.
      */
     internal fun eraseCounts(subject: RecalculationStoreSubject) = with(subject) {
         val twoJobs = openCause(A, 61, recalcObject(21), "a", jobs = listOf(contractId(1), contractId(2)))

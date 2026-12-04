@@ -30,7 +30,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
-| `make contract-test` | fährt die Fälle der Driven Ports und die Szenarien von `BackgroundWorkPort`, `RecalculationJobPort`, `FrameworkLifecycle`, `ReidentificationPort`, `PseudonymizationRunPort` und `PolicyQueryPort` (`checkModel`, `simulate`) aus `blf-testing` gegen Testdoubles im Speicher; Bericht JSON und JUnit XML unter `build/reports/contract-test/` mit Port und Teil-Vermerk je Fall, Exit 0, 1 oder 2 (Infrastruktur nicht erreichbar oder Frist des Adapters verstrichen: Exit 2; ein Timeout, den der Fall selbst hält: Exit 1); fährt vorher `make test`; Teil von `make gates` | nein |
+| `make contract-test` | fährt die Fälle der Driven Ports und die Szenarien von `BackgroundWorkPort`, `RecalculationJobPort`, `FrameworkLifecycle`, `ReidentificationPort`, `PseudonymizationRunPort` und `PolicyQueryPort` (`checkModel`, `simulate`) aus `blf-testing` und die Fälle der Ports von `open-iam-api` aus `open-iam-testing` in einem Lauf gegen Testdoubles im Speicher; ein Bericht JSON und JUnit XML unter `build/reports/contract-test/` mit Port und Teil-Vermerk je Fall (die Berichte der Module liegen darunter in `blf-testing/` und `open-iam-testing/`), der schlechtere Zweig bestimmt den Exit 0, 1 oder 2; ein Modul ohne Fall ist kein Fehler, solange der Bericht in der Summe Fälle trägt, ein fehlender Bericht eines Moduls ist Exit 2 (Infrastruktur nicht erreichbar oder Frist des Adapters verstrichen: Exit 2; ein Timeout, den der Fall selbst hält: Exit 1); fährt vorher `make test`; Teil von `make gates` | nein |
 | `make contract-test-probe` | probt die Exit-Zweige von `tools/repo/contract-test.sh` gegen einen Stub statt Gradle; kein Gate | nein |
 | `make a-check-fetch` | holt das Image von a-check unter dem Digest aus `a-check.mk` | ja |
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
@@ -114,6 +114,7 @@ Die Verzeichnisse zeigen die Hauptrolle im Hexagon (`SPEC-279` Nr. 2,
 | `blf/adapters/driving/` | Driving Adapter | OIDC, Spring Boot, Micronaut |
 | `blf/adapters/driven/` | Driven Adapter | Persistenz, Ablage, Messaging, Temporal, Telemetrie |
 | `blf/testing/` | Werkzeug außerhalb des Hexagons | `blf-testing` |
+| `iam/testing/` | Werkzeug außerhalb des Hexagons | `open-iam-testing` |
 | `iam/ports/` | Anwendungsschicht: Port-Modul | `open-iam-api` |
 | `iam/domain/` | Anwendungsschicht: Domain-Modell | `open-iam-domain` |
 | `iam/application/` | Anwendungsschicht | `open-iam-identity`, `-access`, `-governance`, `-provisioning` |

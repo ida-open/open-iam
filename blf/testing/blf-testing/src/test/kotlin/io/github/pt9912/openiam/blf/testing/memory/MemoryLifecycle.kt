@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.DeliveryReturnReport
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Finding
 import io.github.pt9912.openiam.blf.api.FindingCode
+import io.github.pt9912.openiam.blf.api.FindingSeverity
 import io.github.pt9912.openiam.blf.api.FrameworkLifecycle
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationReport
@@ -41,6 +42,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     private var reports = 0
     private var restored: List<TenantId> = emptyList()
     private val tampered = HashSet<TenantId?>()
+    private val unloaded = HashSet<TenantId?>()
 
     @Synchronized
     override fun state(): LifecycleState = state
@@ -73,6 +75,11 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     @Synchronized
     override fun tamperChain(tenantId: TenantId?) {
         tampered += tenantId
+    }
+
+    @Synchronized
+    override fun leaveKeysUnloaded(tenantId: TenantId?) {
+        unloaded += tenantId
     }
 
     override fun initialize(request: InitializationRequest): InitializationReport {
@@ -118,7 +125,13 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
             throw if (defect == EntryDefect.LIFE_FAILURE_DROPS_SUBJECT) InitializationFailed(failure.code) else failure
         }
         val report = buildReport(request)
-        val finding = report.auditVerification.orEmpty().any { it.findings.isNotEmpty() }
+        val checked = report.auditVerification.orEmpty()
+        val finding = checked.any { v -> v.findings.any { it.code == FindingCode.HASH_MISMATCH } }
+        val notExecuted = checked.any { it.result == VerificationResult.NOT_EXECUTED }
+        if (notExecuted && defect == EntryDefect.LIFE_NOT_EXECUTED_FAILS_INITIALIZATION) {
+            state = LifecycleState.CREATED
+            throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        }
         if (finding && defect == EntryDefect.LIFE_FINDING_FAILS_INITIALIZATION) {
             state = LifecycleState.CREATED
             throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE)
@@ -133,18 +146,36 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         return report
     }
 
+    /**
+     * Die Prüfung einer Kette nach einem Restore: Die Lücke des Restore ist `RESTORE_GAP` (`NOTICE`), die der
+     * Mandanten mit `FINDINGS`, die der Installation mit `OK` (SPEC-222 Nr. 4 g) legt es nicht fest).
+     */
     private fun verification(tenantId: TenantId?): ChainVerification {
         val mixes = defect == EntryDefect.LIFE_FINDING_MIXES_TENANTS
         val found = if (mixes) tampered.isNotEmpty() else tenantId in tampered
         val shownId = tenantId.takeIf { defect != EntryDefect.LIFE_VERIFICATION_TENANT_ID_MISSING }
-        if (!found || defect == EntryDefect.LIFE_FINDING_DROPPED) {
-            return ChainVerification(shownId, VerificationResult.OK)
+        val mixesNotExecuted = defect == EntryDefect.LIFE_NOT_EXECUTED_MIXES
+        val notLoaded = if (mixesNotExecuted) unloaded.isNotEmpty() else tenantId in unloaded
+        if (notLoaded) {
+            if (defect == EntryDefect.LIFE_NOT_EXECUTED_AS_OK) return ChainVerification(shownId, VerificationResult.OK)
+            return ChainVerification(shownId, VerificationResult.NOT_EXECUTED)
         }
-        val code = FindingCode.RESTORE_GAP.takeIf { defect == EntryDefect.LIFE_FINDING_WRONG_CODE }
-            ?: FindingCode.HASH_MISMATCH
-        val result = VerificationResult.OK.takeIf { defect == EntryDefect.LIFE_FINDING_RESULT_OK }
-            ?: VerificationResult.FINDINGS
-        return ChainVerification(shownId, result, findings = listOf(Finding(code)))
+        val gapCode = FindingCode.CHAIN_BROKEN.takeIf { defect == EntryDefect.LIFE_RESTORE_GAP_AS_MANIPULATION }
+            ?: FindingCode.RESTORE_GAP
+        val findings = mutableListOf(Finding(gapCode))
+        if (found && defect != EntryDefect.LIFE_FINDING_DROPPED) {
+            findings += Finding(
+                FindingCode.CHECKPOINT_OVERDUE.takeIf { defect == EntryDefect.LIFE_FINDING_WRONG_CODE }
+                    ?: FindingCode.HASH_MISMATCH,
+            )
+        }
+        val failing = findings.any { it.severity == FindingSeverity.MANIPULATION }
+        val result = when {
+            failing && defect == EntryDefect.LIFE_FINDING_RESULT_OK -> VerificationResult.OK
+            failing || tenantId != null -> VerificationResult.FINDINGS
+            else -> VerificationResult.OK
+        }
+        return ChainVerification(shownId, result, findings = findings)
     }
 
     private fun verifications(request: InitializationRequest): List<ChainVerification>? {
@@ -159,7 +190,13 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         val needsSequence = defect == EntryDefect.LIFE_VERIFICATION_INSTALLATION_NEEDS_SEQUENCE
         val installation = defect != EntryDefect.LIFE_VERIFICATION_NO_INSTALLATION &&
             (!needsSequence || restore.installationSequence != null)
-        return tenants.map(::verification) + listOfNotNull(if (installation) verification(null) else null)
+        val chains = tenants.map(::verification) + listOfNotNull(if (installation) verification(null) else null)
+        val dropped = if (defect == EntryDefect.LIFE_NOT_EXECUTED_DROPS_CHAIN) {
+            chains.filter { it.result != VerificationResult.NOT_EXECUTED }
+        } else {
+            chains
+        }
+        return if (defect == EntryDefect.LIFE_VERIFICATION_DUPLICATES_CHAIN) dropped + dropped.take(1) else dropped
     }
 
     private fun buildReport(request: InitializationRequest): InitializationReport {

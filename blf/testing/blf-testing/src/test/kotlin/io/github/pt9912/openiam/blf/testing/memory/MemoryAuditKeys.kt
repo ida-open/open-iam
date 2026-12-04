@@ -88,6 +88,9 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
     override fun keys(scope: TransactionScope): List<AuditSigningKey> {
         if (!reachable && defect == AuditDefect.KEYS_EMPTY_ON_UNREACHABLE) return emptyList()
         check(reachable) { "Schlüsselverwaltung nicht erreichbar" }
+        check(defect != AuditDefect.KEYS_THROW_WITHOUT_KEYS || slots.keys.any { it.first == scope }) {
+            "kein Schlüssel angelegt"
+        }
         return slots.filter { defect == AuditDefect.KEYS_IGNORE_SCOPE || it.key.first == scope }
             .map { shown(it.key.first, it.value.key) }
             .filter {
@@ -109,7 +112,12 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
             if (defect == AuditDefect.SIGN_UNKNOWN_KEY_EMPTY) return ByteArray(0)
             throw NoSuchElementException("unbekannter Schlüssel")
         }
-        val scheme = if (slot.key.algorithm == AuditKeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA"
+        require(data.isNotEmpty() || defect != AuditDefect.SIGN_EMPTY_DATA) { "leere Daten" }
+        val scheme = when {
+            slot.key.algorithm == AuditKeyAlgorithm.ED25519 -> "Ed25519"
+            scope == TransactionScope.Installation -> "SHA256withECDSAinP1363Format"
+            else -> "SHA256withECDSA"
+        }
         val signed = if (defect == AuditDefect.SIGN_OTHER_DATA) data + byteArrayOf(1) else data
         return Signature.getInstance(scheme).run {
             initSign(slot.pair.private)

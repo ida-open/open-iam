@@ -20,7 +20,8 @@ private fun blockOrder(defect: Defect?) = Comparator<BlockKey> { left, right ->
 
 /**
  * Vermerke des `RecalculationStore` im Speicher. `putBlock` ohne `expectedVersion` legt den Vermerk an, wo keiner
- * besteht, und ist sonst `false`; die Spezifikation legt das nicht fest.
+ * besteht, und ist sonst `false`; mit `expectedVersion` ersetzt es ihn allein bei gleicher `version` (SPEC-441
+ * Nr. 6 d)).
  */
 class MemoryRecalculationStoreBlocks(private val defect: Defect?) : RecalculationStoreBlocks {
     private fun blocks(tx: Transaction, tenantId: TenantId, ignoreTenant: Boolean) =

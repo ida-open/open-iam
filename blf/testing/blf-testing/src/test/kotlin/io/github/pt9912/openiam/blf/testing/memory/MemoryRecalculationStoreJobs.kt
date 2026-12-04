@@ -20,7 +20,13 @@ internal data class OpenCauseKey(
     val targetId: UUID?,
 )
 
-internal fun OpenInputCause.key() = OpenCauseKey(changeId, objectId, attributeId, relationTypeId, targetId)
+internal fun OpenInputCause.key(defect: Defect? = null) = OpenCauseKey(
+    if (defect == Defect.OPEN_CAUSE_KEY_WITHOUT_CHANGE) UUID(0, 0) else changeId,
+    if (defect == Defect.OPEN_CAUSE_KEY_WITHOUT_OBJECT) UUID(0, 0) else objectId,
+    attributeId.takeUnless { defect == Defect.OPEN_CAUSE_KEY_WITHOUT_ATTRIBUTE },
+    relationTypeId.takeUnless { defect == Defect.OPEN_CAUSE_KEY_WITHOUT_RELATION },
+    targetId.takeUnless { defect == Defect.OPEN_CAUSE_KEY_WITHOUT_TARGET },
+)
 
 /** Der Mandant eines Schlüssels `kind` im Speicher, `null` bei fremdem Schlüssel. */
 internal fun Key.tenantMatches(tenantId: TenantId, ignoreTenant: Boolean) = ignoreTenant || tenant == tenantId.value

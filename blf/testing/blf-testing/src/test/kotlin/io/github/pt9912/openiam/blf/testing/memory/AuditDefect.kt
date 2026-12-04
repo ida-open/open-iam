@@ -50,4 +50,10 @@ enum class AuditDefect {
 
     /** Gleiche `keyId` bedeutet in jedem Geltungsraum dasselbe Schlüsselpaar. */
     KEY_SHARED_ACROSS_SCOPES,
+
+    /** `sign` weist leere Daten ab. */
+    SIGN_EMPTY_DATA,
+
+    /** `keys` wirft für einen Geltungsraum ohne angelegten Schlüssel. */
+    KEYS_THROW_WITHOUT_KEYS,
 }

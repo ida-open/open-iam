@@ -93,11 +93,13 @@ object AuditKeyContract {
         custody.introduce(scopeA, "ed", AuditKeyAlgorithm.ED25519, start, null)
         custody.introduce(scopeA, "ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
         custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, start, null)
+        custody.introduce(installation, "inst-ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
         for (keyId in listOf("ed", "ec")) {
             expectSignature(scopeA, keyId, payload)
             expectSignature(scopeA, keyId, ByteArray(0))
         }
         expectSignature(installation, "inst", payload)
+        expectSignature(installation, "inst-ec", payload)
         oracle(byId(scopeA).getValue("ed").algorithm == AuditKeyAlgorithm.ED25519) { "keys nennt das Verfahren von ed" }
         oracle(byId(scopeA).getValue("ec").algorithm == AuditKeyAlgorithm.ECDSA_P256) {
             "keys nennt das Verfahren von ec nicht"
@@ -148,6 +150,9 @@ object AuditKeyContract {
      * (SPEC-222 Nr. 6 a)); `tenantId` ist der Mandant des Geltungsraums, in der Installation fehlt sie.
      */
     private fun listsEveryKeyWithItsState(subject: AuditKeySubject) = with(subject) {
+        oracle(provider.keys(scopeB).isEmpty() && provider.keys(installation).isEmpty()) {
+            "keys eines Geltungsraums ohne angelegten Schlüssel ist nicht die leere Liste"
+        }
         custody.introduce(scopeA, "expired", AuditKeyAlgorithm.ED25519, day(0), day(2))
         custody.introduce(scopeA, "revoked", AuditKeyAlgorithm.ECDSA_P256, day(1), null)
         custody.introduce(scopeA, "compromised", AuditKeyAlgorithm.ED25519, day(2), null)

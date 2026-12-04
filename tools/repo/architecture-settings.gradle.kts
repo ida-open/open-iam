@@ -107,6 +107,10 @@ artifacts(
     "open-iam-source-successfactors",
 )
 artifacts(
+    "iam/testing",
+    "open-iam-testing",
+)
+artifacts(
     "iam/bom",
     "open-iam-bom",
 )

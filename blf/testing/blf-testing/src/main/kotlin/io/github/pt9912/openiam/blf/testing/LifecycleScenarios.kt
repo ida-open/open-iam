@@ -55,6 +55,9 @@ interface LifecycleFixture {
      * so, dass die Prüfoperation `HASH_MISMATCH` meldet (SPEC-222 Nr. 4 e)).
      */
     fun tamperChain(tenantId: TenantId?)
+
+    /** Der Schlüsselbestand der Kette von [tenantId] (`null`: der Installation) ist nicht geladen (SPEC-222 Nr. 3). */
+    fun leaveKeysUnloaded(tenantId: TenantId?)
 }
 
 /** Aufbau der Szenarien von `FrameworkLifecycle`: der Driving Port und die Fixture dahinter. */
@@ -92,6 +95,7 @@ object LifecycleScenarios {
         ContractCase("FLC-SC-09", SEEN, ::verifiesEveryChainOfTheRestoredSet),
         ContractCase("FLC-SC-10", SEEN, ::reportsAFindingOfATenantWithoutFailing),
         ContractCase("FLC-SC-11", SEEN, ::reportsAFindingOfTheInstallationWithoutFailing),
+        ContractCase("FLC-SC-12", SEEN, ::reportsAChainWithoutLoadedKeysAsNotExecuted),
     )
 
     private fun LifecycleSubject.expectNotInitialized(what: String) =
@@ -228,7 +232,8 @@ object LifecycleScenarios {
     /**
      * Mit `RestoreNotice` nennt der Bericht je Mandant des wiederhergestellten Mandantensatzes eine Prüfung, auch für
      * einen Mandanten ohne Angabe in `lastKnownSequences`, und eine für die Installation, auch ohne
-     * `installationSequence` (SPEC-482 Nr. 5); eine unversehrte Kette ist `OK` ohne Befund.
+     * `installationSequence` (SPEC-482 Nr. 5); eine unversehrte Kette trägt keinen Befund `MANIPULATION`, wohl aber
+     * `RESTORE_GAP` (`NOTICE`), den die Lücke des Restore ausweist (SPEC-222 Nr. 5).
      */
     private fun verifiesEveryChainOfTheRestoredSet(subject: LifecycleSubject) = with(subject) {
         val notice = RestoreNotice("restore-2", started, mapOf(A.value to 3L))
@@ -238,11 +243,7 @@ object LifecycleScenarios {
         oracle(byTenant.keys == setOf(A, B, null)) {
             "auditVerification nennt die Ketten ${byTenant.keys}, erwartet A, B und die Installation"
         }
-        for ((tenantId, verification) in byTenant) {
-            oracle(verification.result == VerificationResult.OK && verification.findings.isEmpty()) {
-                "die unversehrte Kette von ${nameOf(tenantId)} ist ${verification.result} mit ${verification.findings}"
-            }
-        }
+        byTenant.keys.forEach { expectIntact(byTenant, it) }
     }
 
     /** Ein Befund `MANIPULATION` in der Kette von A lässt die Initialisierung nicht scheitern und steht bei A. */
@@ -275,16 +276,38 @@ object LifecycleScenarios {
         oracle(verification.result == VerificationResult.FINDINGS) {
             "die Prüfung von $name ist ${verification.result}"
         }
-        oracle(codes == listOf(FindingCode.HASH_MISMATCH to FindingSeverity.MANIPULATION)) {
-            "die Prüfung von $name nennt die Befunde $codes statt HASH_MISMATCH als MANIPULATION"
+        oracle((FindingCode.HASH_MISMATCH to FindingSeverity.MANIPULATION) in codes) {
+            "die Prüfung von $name nennt die Befunde $codes ohne HASH_MISMATCH als MANIPULATION"
         }
     }
 
     private fun expectIntact(byTenant: Map<TenantId?, ChainVerification>, tenantId: TenantId?) {
         val verification = byTenant[tenantId]
             ?: throw ContractViolation("auditVerification nennt ${nameOf(tenantId)} nicht")
-        oracle(verification.result == VerificationResult.OK && verification.findings.isEmpty()) {
-            "die Prüfung von ${nameOf(tenantId)} nennt ${verification.findings} statt keines Befunds"
+        val manipulation = verification.findings.filter { it.severity == FindingSeverity.MANIPULATION }
+        oracle(verification.result != VerificationResult.NOT_EXECUTED && manipulation.isEmpty()) {
+            "die Prüfung von ${nameOf(tenantId)} ist ${verification.result} mit den Befunden $manipulation"
         }
+    }
+
+    /**
+     * Eine Kette, deren Schlüsselbestand nicht geladen ist, ist `NOT_EXECUTED` ohne Befund und weitere Felder; die
+     * Initialisierung wird `READY`, die übrigen Ketten bleiben unberührt (SPEC-222 Nr. 4 g), SPEC-482 Nr. 5).
+     */
+    private fun reportsAChainWithoutLoadedKeysAsNotExecuted(subject: LifecycleSubject) = with(subject) {
+        fixture.restoredTenants(listOf(A, B))
+        fixture.leaveKeysUnloaded(A)
+        fixture.leaveKeysUnloaded(null)
+        val report = port.initialize(InitializationRequest(restore = RestoreNotice("restore-5", started, emptyMap())))
+        expectState(LifecycleState.READY, "nach NOT_EXECUTED")
+        val byTenant = verificationsOf(report)
+        for (tenantId in listOf(A, null)) {
+            val verification = byTenant[tenantId]
+                ?: throw ContractViolation("auditVerification nennt ${nameOf(tenantId)} nicht")
+            oracle(verification == ChainVerification(tenantId, VerificationResult.NOT_EXECUTED)) {
+                "die Prüfung von ${nameOf(tenantId)} ist $verification statt NOT_EXECUTED ohne weitere Felder"
+            }
+        }
+        expectIntact(byTenant, B)
     }
 }

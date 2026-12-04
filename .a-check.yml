@@ -38,6 +38,7 @@ layers:
   iam-app: {globs: ["iam/application/**"], role: app}
   iam-types: {globs: ["iam/types/**"], role: app}
   werkzeug: {globs: ["blf/testing/**"], role: app}
+  iam-werkzeug: {globs: ["iam/testing/**"], role: app}
   driving: {globs: ["blf/adapters/driving/**"], role: adapter, direction: driving}
   driven: {globs: ["blf/adapters/driven/**"], role: adapter, direction: driven}
   iam-driven: {globs: ["iam/adapters/driven/**"], role: adapter, direction: driven}
@@ -71,6 +72,11 @@ edges:
   - {from: werkzeug, to: kern-port}
   - {from: werkzeug, to: kern-domain}
   - {from: werkzeug, to: kern}
+  - {from: iam-werkzeug, to: kern-port}
+  - {from: iam-werkzeug, to: kern-domain}
+  - {from: iam-werkzeug, to: iam-port}
+  - {from: iam-werkzeug, to: iam-domain}
+  - {from: iam-werkzeug, to: werkzeug}
   - {from: driving, to: kern-port}
   - {from: driving, to: kern-domain}
   - {from: driving, to: kern}
@@ -129,6 +135,7 @@ edges:
   - {from: iam-domain, to: iam-types}
   - {from: iam-app, to: iam-types}
   - {from: werkzeug, to: iam-types}
+  - {from: iam-werkzeug, to: iam-types}
   - {from: driving, to: iam-types}
   - {from: driven, to: iam-types}
   - {from: iam-driven, to: iam-types}
@@ -327,8 +334,8 @@ constructs:
   - {pattern: '\bcom\.sun\.jndi\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
   # Sperrliste der Typmodule (ADR-0069 Nr. 7, SPEC-076 d)): Zone ist jeder Pfad ausser iam/types/. Kein Eintrag darf
   # einen Pfad unter iam/types/ treffen, sonst ist die Sperrliste dort still aus; eine neue Schicht kommt hierher.
-  - {pattern: '\b(java\.sql|javax|java\.io|java\.nio|java\.net|java\.lang\.reflect|java\.lang\.invoke|kotlin\.reflect\.full|jdk|sun|com\.sun)\.', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/bom/]}
-  - {pattern: '\b(Thread|Runtime|ProcessBuilder|System|ClassLoader)\s*[.(]|\bClass\.forName\b', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/bom/]}
+  - {pattern: '\b(java\.sql|javax|java\.io|java\.nio|java\.net|java\.lang\.reflect|java\.lang\.invoke|kotlin\.reflect\.full|jdk|sun|com\.sun)\.', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
+  - {pattern: '\b(Thread|Runtime|ProcessBuilder|System|ClassLoader)\s*[.(]|\bClass\.forName\b', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
 # Allowlist je Build-Datei: plugins und der dependencies-Block mit den Projektkanten der Matrizen (SPEC-061, SPEC-107,
 # SPEC-110) in jeder Konfiguration und den Fremdkoordinaten bzw. Katalog-Aliassen des Moduls. Jede andere Anweisung ist
 # shape-unlisted. Kanten aus Plugins, der Wurzel-Build-Datei und dem Versionskatalog sieht sie nicht (ADR-0069).
@@ -376,6 +383,7 @@ shapes:
   - {files: ["iam/adapters/driven/connectors/open-iam-connector-successfactors/build.gradle.kts"], dialect: kotlin, mode: allow-statements, allow: ['plugins { id("openiam.library") }', {pattern: 'dependencies\{(\w+\(project\(":(open-iam-api|blf-api|blf-model)"\)\);?)*\}', match: regex}]}
   - {files: ["iam/adapters/driven/sources/open-iam-source-csv/build.gradle.kts"], dialect: kotlin, mode: allow-statements, allow: ['plugins { id("openiam.library") }', {pattern: 'dependencies\{(\w+\(project\(":(open-iam-api|blf-api|blf-model)"\)\);?)*\}', match: regex}]}
   - {files: ["iam/adapters/driven/sources/open-iam-source-successfactors/build.gradle.kts"], dialect: kotlin, mode: allow-statements, allow: ['plugins { id("openiam.library") }', {pattern: 'dependencies\{(\w+\(project\(":(open-iam-api|blf-api|blf-model)"\)\);?)*\}', match: regex}]}
+  - {files: ["iam/testing/open-iam-testing/build.gradle.kts"], dialect: kotlin, mode: allow-statements, allow: ['plugins { id("openiam.library") }', {pattern: 'dependencies\{(\w+\(project\(":(open-iam-api|open-iam-domain|blf-api|blf-model|blf-testing)"\)\);?)*\}', match: regex}]}
   - {files: ["iam/bom/open-iam-bom/build.gradle.kts"], dialect: kotlin, mode: allow-statements, allow: ['plugins { id("openiam.bom") }']}
 resolution:
   kotlin:
@@ -424,6 +432,7 @@ resolution:
       - iam/adapters/driven/connectors/open-iam-connector-successfactors/src/main/kotlin/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-csv/src/main/kotlin/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/kotlin/io/github/pt9912/openiam
+      - iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam
       - iam/bom/open-iam-bom/src/main/kotlin/io/github/pt9912/openiam
       - referenzanwendung/src/main/kotlin/io/github/pt9912/openiam
   java:
@@ -472,5 +481,6 @@ resolution:
       - iam/adapters/driven/connectors/open-iam-connector-successfactors/src/main/java/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-csv/src/main/java/io/github/pt9912/openiam
       - iam/adapters/driven/sources/open-iam-source-successfactors/src/main/java/io/github/pt9912/openiam
+      - iam/testing/open-iam-testing/src/main/java/io/github/pt9912/openiam
       - iam/bom/open-iam-bom/src/main/java/io/github/pt9912/openiam
       - referenzanwendung/src/main/java/io/github/pt9912/openiam
