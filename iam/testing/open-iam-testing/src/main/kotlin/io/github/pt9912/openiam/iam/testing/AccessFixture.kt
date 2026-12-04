@@ -34,7 +34,7 @@ data class GrantRecord(val state: AssignmentState, val endReason: String?, val v
 
 /**
  * Die Mittel des Aufrufers für die Ports von Zugriff und Rollen (SPEC-299 Nr. 2 d)): Er stellt Identitäten, Rollen,
- * Angebote und Zugriffe her und liest den Zustand eines Zugriffs. [reset] stellt die Mandanten A und B
+ * Angebote, Zuweisungen und Zugriffe her und liest den Zustand eines Zugriffs. [reset] stellt die Mandanten A und B
  * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, stellt die Uhr auf [FIXED_NOW]
  * und nimmt jede Zuordnung zurück. Die Berechtigungen eines Aufrufs teilt `SecurityContext.permissions` zu.
  */
@@ -60,4 +60,13 @@ interface AccessFixture {
     fun grant(identityId: UUID, relationTypeId: String, targetId: UUID, validFrom: Instant? = null): UUID
 
     fun grantRecord(grantId: UUID): GrantRecord?
+
+    /**
+     * Legt eine direkte Zuweisung der Rolle an die Identität im Mandanten A an, `SCHEDULED` bei [validFrom] nach
+     * `now`, sonst `ACTIVE`; liefert die `assignmentId`.
+     */
+    fun assignment(identityId: UUID, roleId: UUID, validFrom: Instant? = null): UUID
+
+    /** Beendet die Zuweisung mit `REVOKED`; sie ist danach nicht mehr `SCHEDULED` oder `ACTIVE`. */
+    fun endAssignment(assignmentId: UUID)
 }

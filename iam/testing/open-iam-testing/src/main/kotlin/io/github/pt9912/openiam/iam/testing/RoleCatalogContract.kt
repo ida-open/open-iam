@@ -14,6 +14,8 @@ import io.github.pt9912.openiam.iam.api.RoleCatalogPort
 import io.github.pt9912.openiam.iam.api.RoleChangeView
 import io.github.pt9912.openiam.iam.api.RoleDefinition
 import io.github.pt9912.openiam.iam.api.RoleDefinitionInput
+import io.github.pt9912.openiam.iam.api.RoleView
+import java.time.Duration
 import java.util.UUID
 
 /** Aufbau der Szenarien von `RoleCatalogPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
@@ -57,6 +59,16 @@ private class RoleOps(private val port: RoleCatalogPort, private val cast: Cast)
     override fun delete(c: SecurityContext, id: UUID, expectedVersion: Long?, commandId: String) =
         port.propose(c, id, ChangeKind.DELETE, null, expectedVersion, commandId).record()
 
+    override fun proposeRaw(c: SecurityContext, id: UUID?, kind: ChangeKind, proposal: Proposal,
+        expectedVersion: Long?, commandId: String): ChangeRecord {
+        val input = when (proposal) {
+            Proposal.NONE -> null
+            Proposal.VALID -> full("form-$commandId")
+            Proposal.INVALID -> roleInput("form-$commandId", emptyList())
+        }
+        return port.propose(c, id, kind, input, expectedVersion, commandId).record()
+    }
+
     override fun decide(c: SecurityContext, changeId: UUID, decision: ApprovalDecision, expectedVersion: Long,
         commandId: String) = port.decide(c, changeId, decision, expectedVersion, commandId).record()
 
@@ -86,10 +98,13 @@ object RoleCatalogContract {
         factory,
         listOf(
             shared("ROL-SC-01") { it.proposesPending() },
-            shared("ROL-SC-02") { it.appliesOrRejects() },
+            shared("ROL-SC-02") { it.appliesOrRejects() }.partial(
+                "ohne den Ruheeintrag, den Neuberechnungsauftrag, das Audit-Ereignis und RoleChanged.v1 der " +
+                    "Wirkung (SPEC-308 Nr. 5), ohne den Weg über Objekt- und Relationsports (Nr. 6) und ohne " +
+                    "ROLE_IN_USE bei DELETE (Nr. 4)",
+            ),
             shared("ROL-SC-03") { it.needsASecondPerson() }.partial(
-                "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)), ohne die eigene Rolle des Freigebenden " +
-                    "(Nr. 3 d)) und ohne OWN_ADVANTAGE_REJECTED",
+                "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)) und ohne OWN_ADVANTAGE_REJECTED",
             ),
             shared("ROL-SC-04") { it.needsThePermission() },
             shared("ROL-SC-05") { it.keepsTheStates() }.partial(CODE_NOT_LISTED),
@@ -103,6 +118,13 @@ object RoleCatalogContract {
             ),
             IamCase("ROL-SC-11", ::needsAThirdPersonAsOwner).partial(CODE_NOT_LISTED),
             IamCase("ROL-SC-12", ::readsAChange),
+            shared("ROL-SC-13") { it.checksTheFormOfAProposal() },
+            IamCase("ROL-SC-14", ::refusesTheApprovalOfAnOwnRole).partial(
+                "ohne den Halter einer offenen Anfrage auf die Rolle (SPEC-308 Nr. 3 d) (2)), ohne eine Zuweisung " +
+                    "mit erreichtem validTo (SPEC-315 Nr. 6), ohne die Erhöhung der assignmentRevision, ohne " +
+                    "ROLE_IN_USE bei DELETE und ohne ROLE_APPROVAL_REQUIRED, SELF_APPOINTMENT_REJECTED und " +
+                    "OWN_ADVANTAGE_REJECTED der Freigabe",
+            ),
         ),
     )
 
@@ -121,9 +143,13 @@ object RoleCatalogContract {
             cast = Cast(subject.fixture)
         }
 
-        fun propose(input: RoleDefinitionInput, kind: ChangeKind = ChangeKind.CREATE, id: UUID? = null,
+        fun propose(input: RoleDefinitionInput?, kind: ChangeKind = ChangeKind.CREATE, id: UUID? = null,
             expectedVersion: Long? = null): RoleChangeView =
             subject.port.propose(cast.proposer.context("role.change.propose"), id, kind, input, expectedVersion,
+                "cmd-${++counter}")
+
+        fun decide(who: Member, change: RoleChangeView, decision: ApprovalDecision) =
+            subject.port.decide(who.context("role.change.approve"), change.changeId, decision, change.version,
                 "cmd-${++counter}")
     }
 
@@ -256,7 +282,10 @@ object RoleCatalogContract {
         }
     }
 
-    /** SPEC-314 Nr. 8: `change` liefert den Vorschlag in `PENDING`, `APPLIED`, `REJECTED` und `WITHDRAWN`. */
+    /**
+     * SPEC-314 Nr. 2 und Nr. 8: `change` verlangt `role.read` und liefert den Vorschlag in `PENDING`, `APPLIED`,
+     * `REJECTED` und `WITHDRAWN`; die Berechtigung geht der Existenz voraus.
+     */
     private fun readsAChange(subject: RoleCatalogSubject) {
         val run = Run(subject)
         val all = run.cast.proposer.context("role.read", "role.change.propose", "role.change.approve")
@@ -275,6 +304,70 @@ object RoleCatalogContract {
         oracle(subject.port.change(all, third.changeId) == withdrawn) { "change nach withdraw" }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "change einer unbekannten Kennung") {
             subject.port.change(all, uuid(0x999))
+        }
+        val denied = ErrorCode.ACCESS_DENIED
+        val others = run.cast.proposer.context("role.change.propose", "role.change.approve")
+        expectCode(denied, "change ohne role.read") { subject.port.change(others, created.changeId) }
+        expectCode(denied, "change ohne Berechtigung") {
+            subject.port.change(run.cast.other.context(), created.changeId)
+        }
+        expectCode(denied, "change einer unbekannten Kennung ohne role.read") {
+            subject.port.change(others, uuid(0x999))
+        }
+    }
+
+    /**
+     * SPEC-308 Nr. 3 d): `APPROVE` jeder Art wird abgewiesen, solange für eine Identität der Person des Freigebenden
+     * eine nicht beendete Zuweisung der Rolle besteht, auch einer verantworteten Dienstidentität; `REJECT` prüft es
+     * nicht.
+     */
+    private fun refusesTheApprovalOfAnOwnRole(subject: RoleCatalogSubject) {
+        val run = Run(subject)
+        val cast = run.cast
+        val fixture = subject.fixture
+        var n = 0
+        fun role() = fixture.role(roleDefinition("owned-${++n}", listOf(cast.third.actor)))
+        fun update(role: RoleView) = run.propose(roleInput("renamed-${++n}", listOf(cast.third.actor),
+            approvalRequired = true, stages = OWNERS_ONE, kinds = listOf(IdentityKind.PERSON)), ChangeKind.UPDATE,
+            role.roleId, role.version)
+        val tomorrow = FIXED_NOW.plus(Duration.ofDays(1))
+        val own = role()
+        fixture.assignment(cast.approver.identityId, own.roleId)
+        val change = update(own)
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "APPROVE bei eigener Zuweisung") {
+            run.decide(cast.approver, change, ApprovalDecision.APPROVE)
+        }
+        val rejected = run.decide(cast.approver, change, ApprovalDecision.REJECT)
+        oracle(rejected.state == CatalogChangeState.REJECTED) { "REJECT bei eigener Zuweisung: $rejected" }
+        val person = role().also { fixture.assignment(cast.sameAsApprover.identityId, it.roleId) }
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "APPROVE bei Zuweisung einer anderen Identität der Person") {
+            run.decide(cast.approver, update(person), ApprovalDecision.APPROVE)
+        }
+        val service = uuid(0x5100)
+        fixture.identity(IdentitySeed(service, "person-2", IdentityKind.SERVICE))
+        val owned = role().also { fixture.assignment(service, it.roleId) }
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "APPROVE bei Zuweisung einer verantworteten Dienstidentität") {
+            run.decide(cast.approver, update(owned), ApprovalDecision.APPROVE)
+        }
+        val scheduled = role().also { fixture.assignment(cast.approver.identityId, it.roleId, tomorrow) }
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "APPROVE bei vorgemerkter Zuweisung") {
+            run.decide(cast.approver, update(scheduled), ApprovalDecision.APPROVE)
+        }
+        val doomed = role()
+        val deletion = run.propose(null, ChangeKind.DELETE, doomed.roleId, doomed.version)
+        fixture.assignment(cast.approver.identityId, doomed.roleId)
+        expectCode(ErrorCode.FOUR_EYES_VIOLATION, "APPROVE eines DELETE bei eigener Zuweisung") {
+            run.decide(cast.approver, deletion, ApprovalDecision.APPROVE)
+        }
+        val ended = role()
+        fixture.endAssignment(fixture.assignment(cast.approver.identityId, ended.roleId))
+        val free = mapOf(
+            "beendeter Zuweisung" to ended, "Zuweisung einer anderen Rolle" to role(),
+            "Zuweisung einer anderen Person" to role().also { fixture.assignment(cast.third.identityId, it.roleId) },
+        )
+        for ((label, target) in free) {
+            val applied = run.decide(cast.approver, update(target), ApprovalDecision.APPROVE)
+            oracle(applied.state == CatalogChangeState.APPLIED) { "APPROVE bei $label: $applied" }
         }
     }
 }

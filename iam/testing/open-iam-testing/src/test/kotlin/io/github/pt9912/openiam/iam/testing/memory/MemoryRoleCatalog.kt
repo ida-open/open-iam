@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.ApprovalDecision
 import io.github.pt9912.openiam.iam.api.ApprovalStage
 import io.github.pt9912.openiam.iam.api.ApprovalStageKind
+import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.CatalogChangeState
 import io.github.pt9912.openiam.iam.api.ChangeKind
 import io.github.pt9912.openiam.iam.api.IamPage
@@ -61,6 +62,17 @@ enum class RoleRuleDefect {
     CHANGE_DENIED_WHEN_CLOSED,
     PERMISSION_CHARS_RANGE_A_TO_Z_LOWER,
     CHANGE_UNKNOWN_AS_DENIED,
+    CHANGE_UNCHECKED,
+    CHANGE_ANY_ROLE_PERMISSION,
+    CHANGE_EXISTENCE_BEFORE_PERMISSION,
+    OWN_ROLE_UNCHECKED,
+    OWN_ROLE_OF_THE_IDENTITY_ONLY,
+    OWN_ROLE_IGNORES_SERVICE,
+    OWN_ROLE_ANY_ROLE,
+    OWN_ROLE_ON_REJECT,
+    OWN_ROLE_IGNORES_SCHEDULED,
+    OWN_ROLE_COUNTS_ENDED,
+    OWN_ROLE_NOT_ON_DELETE,
 }
 
 private val NAME_CHARS = Regex("[A-Za-z0-9_.:-]+")
@@ -98,13 +110,24 @@ class MemoryRoleCatalog(
         decision: ApprovalDecision,
         expectedVersion: Long,
         commandId: String,
-    ): RoleChangeView = engine.decide(context, changeId, decision, expectedVersion, commandId, ::checkApproval).view()
+    ): RoleChangeView = engine.decide(context, changeId, decision, expectedVersion, commandId) { change, c ->
+        checkOwnRole(change, c, ApprovalDecision.APPROVE)
+        checkApproval(change, c)
+    }.also { if (decision == ApprovalDecision.REJECT) checkOwnRole(it, context, decision) }.view()
 
     override fun withdraw(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String) =
         engine.withdraw(context, changeId, expectedVersion, commandId).view()
 
     override fun change(context: SecurityContext, changeId: UUID): RoleChangeView {
-        if (context.permissions.none { it.startsWith("role.") }) throw rejected(ErrorCode.ACCESS_DENIED)
+        if (on(RoleRuleDefect.CHANGE_EXISTENCE_BEFORE_PERMISSION) && changeId !in engine.changes) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
+        val allowed = when {
+            on(RoleRuleDefect.CHANGE_UNCHECKED) -> true
+            on(RoleRuleDefect.CHANGE_ANY_ROLE_PERMISSION) -> context.permissions.any { it.startsWith("role.") }
+            else -> "role.read" in context.permissions
+        }
+        if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED)
         if (on(RoleRuleDefect.CHANGE_UNKNOWN_AS_DENIED) && changeId !in engine.changes) {
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
@@ -229,6 +252,35 @@ class MemoryRoleCatalog(
             linked && !sameAsDecider
         }
         if (!acceptable) throw rejectedByRule("ROLE_DEFINITION_INVALID")
+    }
+
+    /** SPEC-308 Nr. 3 d): keine nicht beendete Zuweisung der Rolle an eine Identität der Person des Freigebenden. */
+    private fun checkOwnRole(change: ChangeData<RoleDefinition>, c: SecurityContext, decision: ApprovalDecision) {
+        val skipped = on(RoleRuleDefect.OWN_ROLE_UNCHECKED) || change.kind == ChangeKind.CREATE ||
+            (decision == ApprovalDecision.REJECT && !on(RoleRuleDefect.OWN_ROLE_ON_REJECT)) ||
+            (change.kind == ChangeKind.DELETE && on(RoleRuleDefect.OWN_ROLE_NOT_ON_DELETE))
+        if (skipped) return
+        val identities = identitiesOfThePerson(c)
+        val held = world.assignments.values.any {
+            it.identityId in identities && (on(RoleRuleDefect.OWN_ROLE_ANY_ROLE) || it.roleId == change.objectId) &&
+                isNotEnded(it)
+        }
+        if (held) throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
+    }
+
+    private fun identitiesOfThePerson(c: SecurityContext): Set<UUID> {
+        val person = world.personOf(c)
+        val mine = c.identityId?.let(UUID::fromString)
+        return world.identities.values.filter {
+            if (on(RoleRuleDefect.OWN_ROLE_OF_THE_IDENTITY_ONLY)) it.identityId == mine
+            else it.person == person && (it.kind == IdentityKind.PERSON || !on(RoleRuleDefect.OWN_ROLE_IGNORES_SERVICE))
+        }.map { it.identityId }.toSet()
+    }
+
+    private fun isNotEnded(entry: AssignmentEntry) = when (entry.state) {
+        AssignmentState.ACTIVE -> true
+        AssignmentState.SCHEDULED -> !on(RoleRuleDefect.OWN_ROLE_IGNORES_SCHEDULED)
+        AssignmentState.ENDED -> on(RoleRuleDefect.OWN_ROLE_COUNTS_ENDED)
     }
 
     private fun checkApproval(change: ChangeData<RoleDefinition>, c: SecurityContext) {

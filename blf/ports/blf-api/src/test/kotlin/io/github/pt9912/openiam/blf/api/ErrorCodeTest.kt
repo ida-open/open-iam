@@ -5,8 +5,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Die Fehlercodes der Verweisfunktionen (SPEC-501) und der führenden Quelle (SPEC-358 Nr. 1) stehen in der Menge; ihre
- * Namen sind der Wert nach außen.
+ * Die Fehlercodes der Verweisfunktionen (SPEC-501), der führenden Quelle (SPEC-358 Nr. 1), des Mandantenkontexts
+ * (SPEC-302) und der Gleichheitsauswahl (SPEC-292, SPEC-238 Nr. 3) stehen in der Menge; ihre Namen sind der Wert nach
+ * außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -35,6 +36,12 @@ class ErrorCodeTest {
         "SOURCE_CONFIGURATION_INVALID",
     )
 
+    private val queryCodes = listOf(
+        "TENANT_CONTEXT_AMBIGUOUS",
+        "QUERY_ATTRIBUTE_NOT_INDEXED",
+        "PSEUDONYM_QUERY_UNSUPPORTED",
+    )
+
     @Test
     fun `die Codes der IAM-Ports sind in der Menge und tragen ihren Namen`() {
         iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
@@ -43,6 +50,11 @@ class ErrorCodeTest {
     @Test
     fun `die Codes von SPEC-358 sind in der Menge und tragen ihren Namen`() {
         sourceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
+
+    @Test
+    fun `die Codes von SPEC-302 SPEC-292 und SPEC-238 sind in der Menge und tragen ihren Namen`() {
+        queryCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
     @Test
@@ -59,7 +71,7 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes
+        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes
         codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }

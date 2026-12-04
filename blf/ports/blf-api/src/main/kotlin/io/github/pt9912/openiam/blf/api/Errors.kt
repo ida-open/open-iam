@@ -10,7 +10,8 @@ package io.github.pt9912.openiam.blf.api
  * `MANAGER_INVALID` (SPEC-345), `LIFECYCLE_TRANSITION_INVALID`, `LIFECYCLE_REASON_INVALID` (SPEC-120),
  * `PRINCIPAL_LINK_INVALID`, `PRINCIPAL_OPENING_INVALID` (SPEC-350), `SOURCE_CONFIGURATION_INVALID` (SPEC-368) und
  * `POLICY_RELATION_TARGET_MISSING` (SPEC-384 Nr. 3), dazu `OBJECT_REFERENCED` und `RELATION_INVALID` (SPEC-440 Nr. 3,
- * SPEC-125).
+ * SPEC-125), und die Codes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl `TENANT_CONTEXT_AMBIGUOUS`,
+ * `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` (SPEC-302, SPEC-292, SPEC-238 Nr. 3).
  */
 enum class ErrorCode {
     TENANT_CONTEXT_MISSING,
@@ -78,6 +79,18 @@ enum class ErrorCode {
     POLICY_RELATION_TARGET_MISSING,
     OBJECT_REFERENCED,
     RELATION_INVALID,
+
+    /** Kontext und Eingabe nennen verschiedene Mandanten, oder der Mandantenclaim enthält mehrere Werte (SPEC-302). */
+    TENANT_CONTEXT_AMBIGUOUS,
+
+    /** Gleichheitsauswahl nach einem Attribut ohne Pseudonymisierung, `@Indexed` und `@Unique` (SPEC-292). */
+    QUERY_ATTRIBUTE_NOT_INDEXED,
+
+    /**
+     * Bereichs-, Teiltext-, Muster- oder Sortierabfrage auf einem pseudonymisierten Attribut (SPEC-238 Nr. 2) und die
+     * Gleichheitsauswahl, deren Adresse den Wert oder Parameter trägt (SPEC-238 Nr. 3 a)).
+     */
+    PSEUDONYM_QUERY_UNSUPPORTED,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

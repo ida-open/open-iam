@@ -105,6 +105,71 @@ Welche weitere Datei den Enum liest (Zuordnung zu einem Status, Vollständigkeit
 ergänzt der Implementer nach `grep` auf `ErrorCode`; die Spezifikation führt die Zuordnung der drei Codes (400 bzw. 422)
 in ihrer Fehlertabelle.
 
+**Gemessen vor dem Code:** Der Slice liegt in `in-progress/` (Anspruch auf `main`), `slice-171` in `done/`;
+`slice-173` und `slice-198` liegen nicht in `in-progress/`. `grep` auf `ErrorCode.entries` und `ErrorCode.values` findet
+allein `ErrorCodeTest`; keine Stelle bildet den Enum auf einen Status ab oder zählt ihn.
+Einen Signaturstand führt das Repo nicht (`slice-147` liegt nicht in `done/`), nachzuziehen ist nichts.
+`AttributeQuery` trägt `tenantId`, `addressUse`, `cursor`, `limit` und den Wert; `from`, `to`, `prefix`, `contains`,
+`pattern` und `sort` (`SPEC-238` Nr. 3 b)) kennt der Port nicht. Die Welt der Fixture (`RuntimeWorld`) führt
+`KEY` (`@Unique`, `@Indexed`), `REF` (`@Indexed`), `NOTE` (ohne Index) und `FLAG`; ein pseudonymisiertes Attribut führt
+sie nicht.
+
+**Gebaut — `blf-api`:** `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` in
+`ErrorCode` mit KDoc und Stelle der Spezifikation; `ErrorCodeTest` führt die drei Namen in der Menge, im Wert nach
+außen (`valueOf`) und in der Meldung ohne Text, nach dem Muster der vier `SOURCE_*`-Codes.
+
+**Gebaut — Szenarien (`portId` `business-logic-runtime`):**
+
+| Code | Szenario | Fall (Spezifikation) |
+|---|---|---|
+| `TENANT_CONTEXT_AMBIGUOUS` | `BLR-SC-02` | je Operation (`validate`, `evaluate`, `analyzeDependencies`, `findByAttribute`) Kontext A und Eingabe B, dann Kontext B und Eingabe A (`SPEC-300` Nr. 2 a), `SPEC-456` Nr. 1); je Operation ein Principal ohne jedes Recht mit anderem Mandanten: `TENANT_CONTEXT_AMBIGUOUS`, nicht `ACCESS_DENIED` (`SPEC-300` Nr. 3 a) vor c)) |
+| `QUERY_ATTRIBUTE_NOT_INDEXED` | `BLR-SC-12` | `NOTE` ohne Index ergibt den Code, auch mit `limit` 0, `limit` 1001, Cursor ohne Kennung und Wert falschen Typs (Schritt (4) vor der Eingabe, `SPEC-238` Nr. 3 c)); ein Principal ohne Leseberechtigung für den Typ erhält `ACCESS_DENIED` (Schritt (1) vor (4)); das nicht deklarierte Attribut bleibt `ACCESS_DENIED` (Schritt (2), Fall besteht) |
+
+Je Zusage eine Verletzung im Katalog `DrivingDefect`, die allein das Szenario färbt, das sie prüft
+(`DrivingViolationTest` hält die Mengengleichheit): je Operation eine, die verschiedene Mandanten annimmt
+(`RT_VALIDATE_`, `RT_EVALUATE_`, `RT_ANALYZE_`, `RT_FIND_TENANT_MISMATCH_ACCEPTED`), eine, die `TENANT_CONTEXT_MISSING`
+meldet (`RT_TENANT_MISMATCH_AS_MISSING`), eine mit der Berechtigung vor dem Mandanten
+(`RT_TENANT_MISMATCH_AFTER_ACCESS`); für den Index eine, die ihn nicht prüft (`RT_FIND_NOT_INDEXED_ACCEPTED`), eine mit
+falschem Code (`RT_FIND_NOT_INDEXED_AS_INVALID`), je eine mit dem Index vor der Leseberechtigung für den Typ
+(`RT_FIND_INDEX_BEFORE_TYPE_READ`), vor der Deklaration (`RT_FIND_INDEX_BEFORE_DECLARATION`) und nach `limit`, Cursor
+und Typ des Werts (`RT_FIND_INDEX_AFTER_LIMIT`, `_AFTER_CURSOR`, `_AFTER_VALUE_TYPE`). Das Testdouble `MemoryRuntime`
+führt `NOTE` und `FLAG` ohne Index, `KEY` und `REF` mit.
+
+**Mutationsprobe (Wegwerf-Kopie des Stands, nicht im Arbeitsbaum):** In der Kopie entfielen (1) die Schleife von
+`BLR-SC-02` über den Principal ohne Recht, (2) in `BLR-SC-12` die beiden Fälle `NOTE` mit `limit` 0 und 1001, (3) der
+Fall `NOTE` mit dem Principal ohne Leseberechtigung für den Typ und (4) der Eintrag `PSEUDONYM_QUERY_UNSUPPORTED` in
+`ErrorCode`. Rot wurden `RT_TENANT_MISMATCH_AFTER_ACCESS` (1), `RT_FIND_INDEX_AFTER_LIMIT` (2),
+`RT_FIND_INDEX_BEFORE_TYPE_READ` (3) und zwei Fälle von `ErrorCodeTest` (4); jede andere Verletzung blieb grün.
+Entfällt allein der Fall mit `limit` 0, bleibt `RT_FIND_INDEX_AFTER_LIMIT` rot, weil `limit` 1001 dieselbe Verletzung
+färbt: Die beiden Ränder sind für diese Zusage nicht unterscheidend.
+
+**Benannt statt gebaut:**
+
+- `PSEUDONYM_QUERY_UNSUPPORTED` hat keinen Fall. Der Port kann ihn auslösen (`addressUse` `VALUE` oder `OTHER` auf einem
+  pseudonymisierten Attribut, `SPEC-238` Nr. 3 a)), aber die Welt der Fixture führt kein pseudonymisiertes Attribut, und
+  seine Gleichheitsauswahl verlangt die Berechtigung `pseudonym.query` (Schritt (2a)) und das Audit (Nr. 3 e)); beides
+  trägt die Fixture heute nicht. Die Bereichs-, Teiltext-, Muster- und Sortierabfrage (Nr. 3 b)) hat am Port keine
+  Eingabe. Träger: `wave-004-kern`, der Slice, der die Pseudonymabfrage umsetzt und die Fixture um ein
+  pseudonymisiertes Attribut erweitert; Trigger: sein Start. Der Teil-Vermerk der zwölf Szenarien nennt es.
+- `TENANT_CONTEXT_AMBIGUOUS` für einen Mandantenclaim mit mehreren Werten (`SPEC-300` Nr. 2 c)): Der Wert entsteht im
+  Driving Adapter vor dem Port; am Port ist er nicht auslösbar. Träger: der Slice, der den OIDC-Adapter
+  (`blf-security-oidc`) baut; Trigger: sein Start.
+- Die Reihenfolge von `addressUse` `OTHER` (`SCHEMA_VALIDATION_FAILED` bei einem nicht pseudonymisierten Attribut)
+  gegen `QUERY_ATTRIBUTE_NOT_INDEXED`: kein Fall (Lücke G-196-1).
+- Die Reihenfolge von `NOT_INITIALIZED` gegen `TENANT_CONTEXT_AMBIGUOUS` und gegen `TENANT_CONTEXT_MISSING` bei einem
+  nicht initialisierten Port: kein Fall (Lücke G-196-2).
+
+**Spec-Lücken (Frage an den Architect; kein Fall setzt eine als Wahrheit):**
+
+- G-196-1 `SPEC-238` Nr. 3 a) und c): Die Prüfreihenfolge nennt `addressUse` `OTHER` für ein nicht pseudonymisiertes
+  Attribut (`SCHEMA_VALIDATION_FAILED`) nicht; Schritt (4) nennt `QUERY_ATTRIBUTE_NOT_INDEXED` vor „`value`, `cursor`,
+  `limit`“. Bei `NOTE` mit `OTHER` ist offen, welcher Code gilt; kein Fall nennt die Kombination.
+- G-196-2 `SPEC-300` Nr. 3: Die Prüfung am Driving Port nennt `NOT_INITIALIZED` nicht; `BLR-SC-01` prüft allein
+  `NOT_INITIALIZED` vor `READY`, `BLR-SC-02` allein den Mandanten bei `READY`.
+
+**Gelesen wurden (nicht geändert):** `SPEC-025`, `SPEC-238` Nr. 2 und 3, `SPEC-253` Nr. 3, `SPEC-292`, `SPEC-300`
+Nr. 2 und 3, `SPEC-302`, `SPEC-456` Nr. 1. Der Diff ändert keine Stelle der Spezifikation.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
