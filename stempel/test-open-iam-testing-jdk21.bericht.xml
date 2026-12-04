@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="105" failures="0" errors="0">
+<testsuite name="contract-test" tests="115" failures="0" errors="0">
   <testcase classname="memory.target-references" name="REF-CT-01"/>
   <testcase classname="memory.target-references" name="REF-CT-02"/>
   <testcase classname="memory.target-references" name="REF-CT-03 (Teil)"/>
@@ -105,4 +105,14 @@
   <testcase classname="memory.provisioning-order" name="POR-SC-04 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-05 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-06 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-07 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-08 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-09 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-10 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-11 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-12 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-13 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-14 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-15 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-16 (Teil)"/>
 </testsuite>

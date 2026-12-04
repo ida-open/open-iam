@@ -34,6 +34,16 @@ import org.junit.jupiter.api.TestFactory
  *   liest (`expectPage` bzw. `expectDecision`).
  * - `NO_MODEL_ALLOWS`, `NO_MODEL_NAMES_MODEL`, `DECISION_WITHOUT_MODEL`: `ISO-10` liest `model` und `DENY` unter C, das
  *   keinen aktiven Stand trägt.
+ * - `NO_MODEL_LISTS`, `NO_MODEL_IDENTITIES_EMPTY`, `QUERY_UNCHECKED`: `ISO-10` fragt `objects` über `SELF` und
+ *   `identities` unter C ohne Stand (leer ohne `model` bzw. `ACCESS_DENIED`).
+ * - `LIST_DESCENDING`, `LIST_WITHOUT_MODEL`, `LIST_POSSIBLE_DROPPED`: `ISO-10` liest `objects` und `identities` unter B
+ *   mit zwei Kandidaten in aufsteigender Reihenfolge, mit `model` und mit dem abwesenden Kandidaten (`POSSIBLE`).
+ * - `ACTIVE_FALLS_BACK_CHECK`, `_EXPLAIN`, `_OBJECTS`, `_IDENTITIES`: je Operation allein `ISO-10`, das sie unter C
+ *   ohne aktiven Stand fragt.
+ * - `CHECK_REVERSED`: `PQP-SC-50` liest die Reihenfolge der Einträge, die sich in `unconsidered` unterscheiden.
+ * - `LIST_UNREADABLE_LISTED`: `PQP-SC-40` lässt neben dem Aufrufer allein lesbare Kandidaten gelten.
+ * - `DEPTH_OBJECT_SIDE_ONLY`: allein `PQP-SC-43` hat eine Seite der Identität mit Tiefe über 0; `PQP-SC-21` bleibt
+ *   grün.
  */
 class PolicyQueryAnswerViolationTest {
     private class Violation(val defect: PolicyQueryAnswerDefect, val failing: Set<String>)
@@ -64,7 +74,7 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.DECISION_HIDE_AS_DENY, 14, 15),
         v(PolicyQueryAnswerDefect.DECISION_ALLOWANCE_BEATS_PROHIBITION, 14, 15, 16, 23, 24, 30, 31),
         v(PolicyQueryAnswerDefect.DECISION_WITHOUT_MODEL, 14, 15, 18, 20, "ISO-10"),
-        v(PolicyQueryAnswerDefect.QUERY_UNCHECKED, 16, 20, 29, 36, 38, 45, 46, 47, 48, 49),
+        v(PolicyQueryAnswerDefect.QUERY_UNCHECKED, 16, 20, 29, 36, 38, 45, 46, 47, 48, 49, "ISO-10"),
         v(PolicyQueryAnswerDefect.QUERY_FOR_SELF, 14, 16, 19, 20, 21, 22, 24, 29, 37, 38, 39, 41, 42, 43, 44, 45, 46,
             48, 50, 51, "ISO-10"),
         v(PolicyQueryAnswerDefect.QUERY_PROHIBITION_IGNORED, 16),
@@ -74,7 +84,7 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.INACTIVE_STATUS_ON_ACTIVE, 18, 50),
         v(PolicyQueryAnswerDefect.INACTIVE_REASON, 18, 50),
         v(PolicyQueryAnswerDefect.INACTIVE_CODE, 18, 25, 32, 51),
-        v(PolicyQueryAnswerDefect.CHECK_REVERSED, 14, 15, 16, 18, 38),
+        v(PolicyQueryAnswerDefect.CHECK_REVERSED, 14, 15, 16, 18, 38, 50),
         v(PolicyQueryAnswerDefect.CHECK_DROPS_LAST, 14, 15, 16, 17, 18, 37, 38, 44, 45, 50, 51, "ISO-10"),
         v(PolicyQueryAnswerDefect.CHECK_BATCH_UNLIMITED, 17),
         v(PolicyQueryAnswerDefect.CHECK_BATCH_REJECTS_MAX, 17),
@@ -99,13 +109,14 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.PATH_NOT_REQUIRED, 22),
         v(PolicyQueryAnswerDefect.PATH_END_NOT_CHECKED, 22),
         v(PolicyQueryAnswerDefect.LIST_UNSORTED, 23, 30),
-        v(PolicyQueryAnswerDefect.LIST_DESCENDING, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40),
-        v(PolicyQueryAnswerDefect.LIST_UNREADABLE_LISTED, 23, 28, 30, 35),
+        v(PolicyQueryAnswerDefect.LIST_DESCENDING, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40,
+            "ISO-10"),
+        v(PolicyQueryAnswerDefect.LIST_UNREADABLE_LISTED, 23, 28, 30, 35, 40),
         v(PolicyQueryAnswerDefect.LIST_PROHIBITION_IGNORED, 23, 24, 30, 31),
         v(PolicyQueryAnswerDefect.LIST_NOT_RESTRICTED, 23, 24, 26, 30, 31, 33, 37, 39, 40),
-        v(PolicyQueryAnswerDefect.LIST_WITHOUT_MODEL, 23, 24, 26, 30, 31, 33, 37, 39, 40),
+        v(PolicyQueryAnswerDefect.LIST_WITHOUT_MODEL, 23, 24, 26, 30, 31, 33, 37, 39, 40, "ISO-10"),
         v(PolicyQueryAnswerDefect.LIST_POSSIBLE_DROPPED, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 39, 40, 46,
-            47, 51),
+            47, 51, "ISO-10"),
         v(PolicyQueryAnswerDefect.LIST_SELF_AS_ABSENT, 24, 37, 39),
         v(PolicyQueryAnswerDefect.LIST_CALLER_IDENTITY_AS_ABSENT, 31),
         v(PolicyQueryAnswerDefect.LIST_OWN_IDENTITY_AS_ABSENT, 24, 39),
@@ -133,17 +144,17 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.FORM_RELATION_TYPE_UNCHECKED, 29, 36),
         v(PolicyQueryAnswerDefect.FORM_TARGET_UNCHECKED, 29, 36),
         v(PolicyQueryAnswerDefect.NO_MODEL_ALLOWS, 37, "ISO-10"),
-        v(PolicyQueryAnswerDefect.NO_MODEL_LISTS, 37, 48),
+        v(PolicyQueryAnswerDefect.NO_MODEL_LISTS, 37, 48, "ISO-10"),
         v(PolicyQueryAnswerDefect.NO_MODEL_NAMES_MODEL, 37, 48, "ISO-10"),
         v(PolicyQueryAnswerDefect.ABSENT_WITHOUT_RULE_COMPLETE, 38, 39, 40),
         v(PolicyQueryAnswerDefect.REFUSED_COMPLETE, 38),
         v(PolicyQueryAnswerDefect.FAILED_COMPLETE, 50),
         v(PolicyQueryAnswerDefect.FAILED_MATCHED, 50),
         v(PolicyQueryAnswerDefect.FAILED_REASON, 50),
-        v(PolicyQueryAnswerDefect.FAILED_UNCONSIDERED, 50),
+        v(PolicyQueryAnswerDefect.FAILED_UNCONSIDERED_EMPTY, 50),
         v(PolicyQueryAnswerDefect.INACTIVE_COMPLETE, 38, 50),
         v(PolicyQueryAnswerDefect.INACTIVE_MATCHED, 50),
-        v(PolicyQueryAnswerDefect.INACTIVE_UNCONSIDERED, 50),
+        v(PolicyQueryAnswerDefect.INACTIVE_UNCONSIDERED_EMPTY, 50),
         v(PolicyQueryAnswerDefect.INACTIVE_LIMITS, 50),
         v(PolicyQueryAnswerDefect.MATCHED_UNSORTED, 41),
         v(PolicyQueryAnswerDefect.MATCHED_CASE_INSENSITIVE, 41),
@@ -162,13 +173,18 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.CHECK_QUERY_BEFORE_FORM, 16, 38, 45),
         v(PolicyQueryAnswerDefect.EXPLAIN_FORM_BEFORE_QUERY, 45),
         v(PolicyQueryAnswerDefect.LIST_FORM_BEFORE_QUERY, 46, 47),
-        v(PolicyQueryAnswerDefect.NO_MODEL_IDENTITIES_EMPTY, 49),
+        v(PolicyQueryAnswerDefect.NO_MODEL_IDENTITIES_EMPTY, 49, "ISO-10"),
         v(PolicyQueryAnswerDefect.NO_MODEL_OTHER_EMPTY, 48),
         v(PolicyQueryAnswerDefect.CALLER_INACTIVE_ALLOWED, 51),
         v(PolicyQueryAnswerDefect.CALLER_INACTIVE_OWN_ALLOWED, 51),
         v(PolicyQueryAnswerDefect.CALLER_INACTIVE_AS_DENY, 51),
         v(PolicyQueryAnswerDefect.CALLER_INACTIVE_AFTER_FORM, 46, 47, 51),
-        v(PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK, "ISO-10"),
+        v(PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_CHECK, "ISO-10"),
+        v(PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_EXPLAIN, "ISO-10"),
+        v(PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_OBJECTS, "ISO-10"),
+        v(PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_IDENTITIES, "ISO-10"),
+        v(PolicyQueryAnswerDefect.DEPTH_OBJECT_SIDE_ONLY, 43),
+        v(PolicyQueryAnswerDefect.LIST_CALLER_ONLY_COMPLETE, 40),
         v(PolicyQueryAnswerDefect.LIST_IGNORES_TENANT, "ISO-10"),
     )
 

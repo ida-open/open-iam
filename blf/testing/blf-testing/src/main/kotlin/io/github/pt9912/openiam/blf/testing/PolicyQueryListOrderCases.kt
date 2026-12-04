@@ -14,8 +14,8 @@ internal object PolicyQueryListOrderCases {
     /**
      * `complete` ist wahr genau dann, wenn die Frage über den Handelnden geht, auch wenn keine Regel `call.*` oder
      * `principal.*` liest und `unconsidered` leer ist: Über eine abwesende Identität ist es falsch, bei `objects` über
-     * `SELF` und über die eigene Identität des Aufrufers wahr; `identities` führt abwesende Identitäten, `complete` ist
-     * falsch, auch bei einem Kandidaten allein.
+     * `SELF` und über die eigene Identität des Aufrufers wahr; `identities` fragt nach Identitäten, `complete` ist
+     * falsch, auch wenn der Aufrufer der einzige Kandidat ist.
      */
     fun completeFollowsTheActor(kind: PolicyQueryKind) {
         val first = if (kind is IdentitiesKind) 1L else 3L
@@ -26,6 +26,9 @@ internal object PolicyQueryListOrderCases {
         if (kind is IdentitiesKind) {
             kind.candidates(2L..3L)
             expectPage("Identitäten neben dem ersten", kind.list(), kind.ids(1, 2, 3), false, none, active)
+            kind.callerIs(1L)
+            val own = kind.activate(kind.readable(setOf(1L)), kind.decide(OK, allowance), packageId = "own-only")
+            expectPage("Aufrufer als einziger Kandidat", kind.list(), kind.ids(1L), false, none, own)
         }
         if (kind is ObjectsKind) {
             expectPage("Handelnder", kind.list(ListCall(self = true)), kind.ids(1, 2, 3), true, none, active)
