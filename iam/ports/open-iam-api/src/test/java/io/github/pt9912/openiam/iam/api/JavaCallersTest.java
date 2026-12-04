@@ -52,7 +52,7 @@ class JavaCallersTest {
     private static <T> T recording(Class<T> port, Set<String> calls) {
         return port.cast(Proxy.newProxyInstance(port.getClassLoader(), new Class<?>[] {port}, (proxy, method, args) -> {
             calls.add(signature(method));
-            return null;
+            return method.getReturnType() == boolean.class ? Boolean.FALSE : null;
         }));
     }
 
