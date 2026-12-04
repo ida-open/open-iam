@@ -151,7 +151,8 @@ Aussagen-Berührung steht hier gar nicht.
 Nr. 9, `SPEC-313` Nr. 1 und Nr. 2, `SPEC-364` Nr. 1 und Nr. 6, `SPEC-366` Nr. 11 und Nr. 12, `SPEC-341` Nr. 11 und
 `SPEC-104` geschlossen; der Bau folgt dem Wortlaut (Operationen, Ergebnisse, `RoleDefinitionInput`, `ErrorCode` in
 Ergebnissen, `version` der Berichte, `ExemptionState`). Es bleiben keine: Der Architect hat L-11 (Beispiel `B32`
-gehört zu `ARCH-NEG-17`), L-12 (`old` und `new` als `List<TypedValue>?`) und L-13 (Typen der Rechte-Verträge) entschieden.
+gehört zu `ARCH-NEG-17`), L-12 (`old` und `new` als `List<TypedValue>?`) und L-13 (Typen der Rechte-Verträge)
+entschieden.
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
