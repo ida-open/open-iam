@@ -1,6 +1,6 @@
 # ADR-0083: Verwerfen quarantänierter Neuberechnungsaufträge mit unbestimmtem Wert danach
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -110,6 +110,7 @@ danach und einem Audit-Ereignis der Neuberechnung in derselben Transaktion**.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
+| 2026-12-04 | Accepted nach Freigabe des Operators | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

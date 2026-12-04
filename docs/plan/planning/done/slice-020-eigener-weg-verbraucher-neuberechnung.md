@@ -67,12 +67,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Verbraucher erhält und was er nicht zugesagt bekommt; Pflichtfall für Erklärung und Abweisung ohne sie.
 - [x] Das Verwerfen eines quarantänierten Auftrags ist festgelegt: Berechtigung, Audit-Ereignis, Abweisung in jedem
       anderen Zustand und der Stand des berechneten Werts danach, samt der Rechte, die an ihm hängen; Pflichtfall.
-- [ ] Spezifikation, Sicht und `docs/user/` sagen beides, und die Bedrohungen `THR-077` und `THR-078` tragen ihren
-      Ausgang (gemindert: `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050`). **Nicht abgehakt:** Die zwei Hinnahmen stehen in
+- [x] Spezifikation, Sicht und `docs/user/` sagen beides, und die Bedrohungen `THR-077` und `THR-078` tragen ihren
+      Ausgang (gemindert: `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050`). Die zwei Hinnahmen stehen in
       [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) und
-      [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md), und beide
-      sind `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7). Das Lastenheft ändert dieser
-      Slice nicht (§6).
+      [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md); beide
+      sind seit 2026-12-04 `Accepted` (Freigabe des Operators). Das Lastenheft ändert dieser Slice nicht (§6).
 - [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
