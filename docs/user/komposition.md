@@ -446,7 +446,10 @@ er gelten soll.
    nicht. Für einen anderen Mandanten weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht, auch
    bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Erfassen Sie die Abweisung eines gültig
    authentisierten Aufrufs mit `IssuerRejectionPort.record`; sie steht im Audit der Installation
-   (`ISSUER_TENANT_REJECTED`). Das gilt, gleich woher Sie den Mandanten
+   (`ISSUER_TENANT_REJECTED`), je Aussteller und Stunde bis zu 100 einzeln. Jede weitere im Fenster geht in ein
+   Sammelereignis (`ISSUER_REJECTION_SUMMARY`) mit Anzahl und Zeitbereich ein, das nach dem Ende des Fensters entsteht;
+   Zahl und Fenster stellen Sie ein (`ISSUER_REJECTION_LIMIT`, `ISSUER_REJECTION_WINDOW`). Das gilt, gleich woher Sie
+   den Mandanten
    nehmen, auch für einen selbst gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
    [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); bei einem
    [eigenen Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzen Sie sie selbst um.
@@ -528,7 +531,7 @@ ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Ausstell
 | `TOKEN_REJECTED` an den Zeitgrenzen | Uhr abweichend (Toleranz `TOKEN_CLOCK_SKEW`, 60 s) | Uhren abgleichen |
 | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
 | `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
-| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation | Claim beim Provider bzw. `tenants` korrigieren |
+| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation, je Aussteller und Stunde bis zu 100 einzeln, danach im Sammelereignis | Claim beim Provider bzw. `tenants` korrigieren |
 | `PERSISTENCE_UNAVAILABLE`, ohne dass ein Sicherheitskontext entsteht | Die Abweisung am Aussteller ließ sich nicht erfassen, oder die Kette des Mandanten ließ sich nicht lesen (Prüfung der abweichenden Mindestlänge, für diesen Mandanten wird kein Token angenommen) | Datenhaltung prüfen |
 | Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
 
