@@ -926,6 +926,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
 Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) (Nr. 7),
 [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) (Nr. 10),
 [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Nr. 2 g)) und
 [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
@@ -1070,10 +1071,35 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
                     relationTypeId? }
    ```
 
+   `ObjectStore` hat 13 Operationen und besteht nach Nr. 10 aus drei Teilen, die jede Operation genau einmal tragen:
+   `ObjectStoreReads` (`typeOf`, `find`, `versions`, `page`, `pageByValue`), `ObjectStoreWrites` (`insert`, `update`,
+   `delete`, `removeForms`, `eraseTenant`) und `ObjectStoreDeletions` (`recordDeletion`, `pendingDeletions`,
+   `confirmArchived`). `RelationStore` hat 7 und bleibt ein Interface.
+
    - a) `insert` und `update` schreiben die Version zugleich in die Historie und ersetzen die Gleichheitsformen der in
      `equalityForms` genannten Attribute; `delete` entfernt Objekt, Historie und Gleichheitsformen.
      `recordDeletion` führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne
      `objectId` (SPEC-125 f), SPEC-411 Nr. 2).
+     - (1) **Form von `equalityForms`:** je `attributeId` die Formen des Werts als Liste von `{ keyId, form }` (SPEC-235
+       Nr. 7, SPEC-256 Nr. 9: `key_id`, `form`). Eine Liste ersetzt die Formen des Attributs, eine leere entfernt sie;
+       ein Attribut, das die Map nicht nennt, behält sie (SPEC-235 Nr. 7 a)). Die Map nennt allein Attribute mit
+       `DETERMINISTIC`; wie der Adapter sie ablegt, wählt er.
+     - (2) **Eintrag einer Seite (Seitenform):** `page` und `pageByValue` liefern eine Liste von `{ id, version }`, in
+       `blf-api` ein Typ mit diesen zwei Feldern, ohne `nextCursor` und ohne Gesamtzahl. Dieselben zwei Felder tragen
+       die `items` von `ObjectPage`, der Seite der Driving Ports (SPEC-025, SPEC-440 Nr. 1); ob beide ein Typ sind,
+       legt dieser Abschnitt nicht fest. `nextCursor` und die Prüfung der Lesbarkeit je Treffer bildet der
+       Anwendungsfall (SPEC-238 Nr. 3 c) (5), SPEC-440 Nr. 4 b)): Er liest den Speicher mit `after` und `limit`,
+       bis `limit` lesbare Treffer und ein weiterer vorliegen oder die Liste endet. Der Speicher kennt keinen Cursor
+       außer `after`.
+     - (3) **`values` von `pageByValue`:** `COLUMN` vergleicht mit dem Wert der Spalte in dem Datentyp des Attributs,
+       `FORM_TABLE` mit dem Text der Form; ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts.
+     - (4) **Löschprotokoll:** Es ist über den Port allein durch `pendingDeletions` sichtbar. Ein Eintrag ist durch
+       `(tenantId, objectId)` bestimmt, der des Mandanten durch `tenantId` ohne `objectId`; `deletedAt` gehört nicht zur
+       Bestimmung. `recordDeletion` eines Eintrags, den das Löschprotokoll führt, ist ohne Wirkung: Der erste
+       `deletedAt` bleibt, und ein schon bestätigter Eintrag wird nicht erneut ausstehend (Lesart der Spezifikation:
+       SPEC-125 f) nennt `append` idempotent je `(tenantId, objectId)`, und SPEC-411 Nr. 5 lässt den zuerst
+       geschriebenen Eintrag gelten). `confirmArchived` entfernt den ausstehenden Eintrag und lässt das
+       Löschprotokoll stehen; ohne ausstehenden Eintrag ist es ohne Wirkung. `eraseTenant` lässt beides stehen (d)).
    - b) `update` und `delete` schreiben allein bei gespeicherter `version` = `expectedVersion`, sonst `false`.
      `forUpdate` sperrt die Zeile bis zum Ende der Transaktion. Wer Relationen einer Quelle anlegt oder entfernt,
      sperrt die Quelle; mehrere Objekte werden aufsteigend nach `typeId` und Kennung gesperrt.
@@ -1084,9 +1110,23 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      dass keiner mehr besteht. Ihn ruft allein der Löschlauf (SPEC-301 Nr. 5 b)). Der des `ObjectStore` lässt
      Löschprotokoll und ausstehende Einträge stehen. `removeForms` entfernt höchstens
      `limit` Gleichheitsformen eines Schlüssels (SPEC-240 Nr. 3) und zählt ebenso.
+     - (1) **Einheit der Zählung (Lesart der Spezifikation):** Das Lastenheft nennt keine Einheit. Ein Datensatz ist
+       beim `ObjectStore` ein Objekt, mit seiner Historie und seinen Gleichheitsformen als ein Stück (die Löschung eines
+       Objekts nimmt sie ebenso mit, Nr. 4 a)); beim `RelationStore` eine Relation. Der Aufruf zählt Objekte, nicht
+       Versionen und nicht Formen, und entfernt nie ein Objekt halb; `removeForms` zählt Formen.
    - e) `bySource` und `byTarget` liefern aufsteigend nach `relationId`; `after` nennt die `relationId` der letzten
      gelesenen Relation, die Seite beginnt danach. Eine Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes, ebenso
      die Textform in Kleinbuchstaben; jeder Speicher und jedes Testdoppel hält diese Ordnung.
+     - (1) **`page` und `pageByValue`** liefern ebenso aufsteigend nach der Kennung des Objekts, höchstens `limit`;
+       `after` nennt die Kennung des letzten gelesenen Eintrags, die Seite beginnt hinter ihr und führt sie nicht. Die
+       Seite beginnt nach der Kennung, nicht nach einer Stelle: Ein `after`, das kein Objekt (mehr) trägt, beginnt
+       hinter der nächstgrößeren Kennung. Ohne `after` beginnt sie vorn; jedes Objekt erscheint über die Seiten genau
+       einmal.
+     - (2) **`versions`** liefert jede gespeicherte Version, auch die aktuelle, aufsteigend nach `version`; ein Objekt
+       ohne Historie, auch ein gelöschtes oder eines anderen Typs bei dieser Kennung, liefert die leere Liste.
+     - (3) **`pendingDeletions`** ordnet nach `deletedAt`, bei Gleichstand nach `objectId` (Ordnung der Kennung nach
+       Satz 2; der Eintrag des Mandanten ohne `objectId` zuerst, wie `entry_key` in SPEC-411 Nr. 5); `limit` nennt
+       die ersten dieser Ordnung.
 5. **Outbox:**
 
    ```text
@@ -1158,6 +1198,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    mit seiner `typeId` offen ist.
    `unattachedCauses` dient dem Nachholen ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), `list` dem Port nach
    SPEC-489.
+
+   Der Port hat 24 Operationen und besteht nach Nr. 10 aus drei Teilen, die jede Operation genau einmal tragen:
+   `RecalculationStoreJobs` (`find`, `findByCause`, `insert`, `update`, `due`, `countPending`, `countQuarantined`,
+   `unfinished`, `list`, `completeJob`), `RecalculationStoreInputs` (`insertActivation`, `openActivations`,
+   `updateActivation`, `addOpenCause`, `openCauses`, `removeOpenCauses`, `attachJobs`, `unattachedCauses`,
+   `eraseTenant`) und `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`).
 7. **Audit:**
 
    ```text
@@ -1261,6 +1307,28 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-17` | `CommandStore`: in A Aufzeichnungen von `PRINCIPAL` mit `createdAt` 09:59:59.999999 (r0), 10:00:00.000000 (r1) und 10:00:00.000001 (r2), je eine von `PROCESS` und `SOURCE_RUN` um 08:00 und in B eine von `PRINCIPAL` um 08:00; `purge` mit `createdUntil` 10:00:00.000000 und `limit` 10; dann mit `createdUntil` 10:00:00.000001; zwei weitere von `PRINCIPAL` um 09:00 und `purge` mit `createdUntil` 10:00:00.000000 und `limit` 1, dreimal; drei Aufzeichnungen mit `digest`, `macKeyId` und `subjects` [o1, o2], [o2] und [o3], `dropDigests` für o1, nochmals für o1, für o2 und in B für o1 | 1 (r0; r1 und r2 bleiben); 1 (r1; r2 bleibt); 1, 1, 0; die Aufzeichnungen von `PROCESS`, `SOURCE_RUN` und B bleiben; nach `dropDigests` für o1 fehlen `digest` und `macKeyId` der ersten, ihre `questions`, `result` und `subjects` sind unverändert, die beiden anderen unverändert; die Wiederholung wirkt nicht; nach o2 fehlen sie auch an der zweiten, die dritte ist unverändert; in B ändert sich nichts |
    | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))` | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen |
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
+   | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt hinter der nächstgrößeren; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
+   | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1 | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels |
+   | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht |
+
+10. **Teile eines Ports:** Hat ein Port nach Nr. 3 bis Nr. 8 mehr Operationen, als `MAX_FUNCTIONS_PER_INTERFACE`
+    (SPEC-181) je Interface zulässt, besteht er in `blf-api` aus Teil-Interfaces, deren Vereinigung der Port ist. Das
+    ist die Auslegung der Einheit „Interface“ von SPEC-181, keine Lockerung: Die Schwelle zählt die Funktionen, die ein
+    Interface selbst deklariert (SPEC-077), und gilt je Teil mit demselben Wert; eine Ausnahme nach SPEC-080 gibt es
+    dafür nicht. Der Schnitt ist eine Rolle je Teil, kein Rest (SPEC-111, `SOLID-ISP-01`: das Review liest ihn).
+    - a) **Name:** Der Port heißt wie in Nr. 3 bis Nr. 8 und ist ein Interface dieses Namens; allein er steht in der
+      Liste der Driven Ports (SPEC-279 Nr. 1). Ein Teil ist kein Port, trägt keine `portId`, keine Fixture und keine
+      Zeile dieser Liste. Der Name eines Teils beginnt mit dem Namen des Ports; dadurch trifft ihn jede Prüfung, die den
+      Port nennt (`HEX-03`, `HEX-05`, SPEC-279 Nr. 4).
+    - b) **Vereinigung:** Der Port erweitert allein seine Teile und deklariert keine Funktion selbst. Jede Operation
+      seines Blocks steht in genau einem Teil, mit Name, Parametern, Typen und Reihenfolge wie im Block; es kommt keine
+      hinzu. Welche Teile ein Port hat, steht bei seinem Block (Nr. 4 und Nr. 6); ein anderer Schnitt ändert diesen
+      Block.
+    - c) **Verträge:** Ein Adapter setzt den Port um, nicht einen Teil allein. Die Fälle der Fixtures (SPEC-078, Nr. 9)
+      laufen gegen den Port mit seiner `portId`; ein Teil hat keine eigenen Fälle. Ein Aufrufer, der nur die
+      Operationen eines Teils braucht, darf den Teil als Typ nehmen.
+    - d) **Signaturstand:** Der Signaturstand der Ports (SPEC-532) trägt Teile und Port; eine Operation in einen anderen
+      Teil zu legen ändert ihn und ist eine Änderung des Blocks nach b).
 
 ### SPEC-442 — Audit einer Abweisung
 Technische Ausführung von [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n). Sie gilt, wenn eine
@@ -4381,7 +4449,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-178` | `MAX_CYCLOMATIC_COMPLEXITY` | 15 je Funktion | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): zyklomatische Komplexität einer Funktion |
 | `SPEC-179` | `MAX_LINES_PER_FUNCTION` | 60 | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): Zeilen einer Funktion |
 | `SPEC-180` | `MAX_LINES_PER_CLASS` | 600 | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): Zeilen einer Klasse |
-| `SPEC-181` | `MAX_FUNCTIONS_PER_INTERFACE` | 11 | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): öffentliche Funktionen eines Interface als Indikator der Interface-Breite (`SOLID-ISP-01`, SPEC-111) |
+| `SPEC-181` | `MAX_FUNCTIONS_PER_INTERFACE` | 11 | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): öffentliche Funktionen, die ein Interface selbst deklariert, als Indikator der Interface-Breite (`SOLID-ISP-01`, SPEC-111); ein Port mit mehr Operationen besteht aus Teilen, die je den Wert halten (SPEC-441 Nr. 10) |
 | `SPEC-182` | `DRIFT_POLICY` | `RECONCILE_MANAGED` | Umgang mit einer Abweichung des Zielzustands vom Sollzustand (SPEC-119 Nr. 3, SPEC-138 Nr. 6). `RECONCILE_MANAGED`: Abweichungen bei verwalteten Zielobjekten werden erkannt, als `DRIFT_DETECTED` auditiert und über einen neuen Auftrag auf den Sollzustand zurückgeführt; Konten und Zuordnungen außerhalb der Abbildung werden nie verändert, nur als `DRIFT_REPORTED` gemeldet (SPEC-138 Nr. 6). Die zweite zulässige Ausprägung `REPORT_ONLY` erkennt und auditiert nur (je Abweichung eines verwalteten Zielobjekts ein `DRIFT_DETECTED`, SPEC-123 g)), ohne Rückführung |
 | `SPEC-183` | `DRIFT_CHECK_INTERVAL` | 24 h | Abstand der Drift-Prüfung (Reconciliation mit Vollinventar, SPEC-140) je Ziel und Abbildung |
 | `SPEC-184` | `TRANSPORT_TLS_MIN_VERSION` | TLS 1.2 | Mindestversion der Transportabsicherung zu Zielsystemen, zum Issuer und für eingehende Verbindungen des REST-Driving-Adapters (SPEC-141 Nr. 3, SPEC-091 Nr. 4 und Nr. 5); ausgehandelt wird TLS 1.3, wo beide Seiten es unterstützen; Zertifikatskette und Servernamen werden immer geprüft, der Rückrufstatus in der Voreinstellung (SPEC-293); Suiten, Gruppen, Signaturverfahren und Schlüssellängen: SPEC-267 (Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28); Einstellungen des Anwenders: SPEC-276, SPEC-277, SPEC-293 |
@@ -7660,7 +7728,8 @@ Outbound Port.
      `open-iam-api` und `open-iam-domain` (SPEC-110).
    - **Hexagon:** Kern und Anwendungsschicht zusammen; seine Grenze nach außen bilden ausschließlich Ports.
    - **Port:** Schnittstelle, die das Hexagon nach außen begrenzt; öffentlich, versioniert und mit Vertragsprüfung
-     (SPEC-078, SPEC-299 Nr. 1).
+     (SPEC-078, SPEC-299 Nr. 1). Ein Port kann aus Teil-Interfaces bestehen, deren Vereinigung er ist (SPEC-441 Nr. 10);
+     die Listen dieser Nummer nennen Ports, keine Teile.
    - **Driving Port:** Schnittstelle der Anwendungsschicht, über die ein Aufrufer einen Use Case auslöst
      (`BusinessLogicRuntime`, SPEC-033; `ObjectCommandPort` und `ObjectQueryPort`, SPEC-440; `FrameworkLifecycle`,
      SPEC-428; `MessageIntakePort`, SPEC-429; `RuleCatalogPort`, SPEC-041; `AllowlistPort`, SPEC-336;
@@ -8034,8 +8103,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065), `P-05` bis `P-05g` und `P-09` (SPEC-066), `make release-evidence-check` mit Gegenproben (SPEC-090) | — (Lieferung) |
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
-| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-26` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-14` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7) | — (Gate) |
+| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-26` (SPEC-082) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-22` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-497](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -20413,3 +20482,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Persistenz-Ports, Mandant im Argument eines Aufrufs: Schlüssel und Aufzeichnung tragen `tenantId` des Aufrufs in jedem Geltungsraum, auch in `INSTALLATION` (SPEC-441 Nr. 2 g) (3)), `INSTALLATION` bleibt für den Mandanten des Aufrufs frei; Pflichtfall `PERS-CT-19`; Rückverfolgbarkeit [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | 2026-12-03 | Annotationen der Typdeklaration: Voreinstellungen der Elemente `managed`, `removedWithTarget` (`false`) und `readableViaObjectPorts` (`true`) von `@Relation` benannt (SPEC-253 Nr. 12) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
 | 2026-12-04 | Messaging-Port: Lesart zu Abonnement je Ziel statt je Typ (SPEC-429 Nr. 11 j), Fall `MSG-CT-05`) und Mittel des Aufrufers der Fälle von Messaging und Observability (SPEC-429 Nr. 11 e), SPEC-455 Nr. 7) |
+| 2026-12-04 | Persistenz-Ports, Objekt- und Relationsspeicher: Teile eines Ports mit mehr Operationen als `MAX_FUNCTIONS_PER_INTERFACE` als Auslegung der Einheit „Interface“ (SPEC-441 Nr. 10, SPEC-181, SPEC-279 Nr. 1), Schnitt von `ObjectStore` und `RecalculationStore`; Form von `equalityForms`, Seitenform und `values` von `page` und `pageByValue`, Ordnung von `page`, `pageByValue`, `versions` und `pendingDeletions`, Wirkung von `recordDeletion` und `confirmArchived`, Einheit der Zählung von `eraseTenant` (SPEC-441 Nr. 4), Fälle `PERS-CT-20` bis `PERS-CT-22` |
