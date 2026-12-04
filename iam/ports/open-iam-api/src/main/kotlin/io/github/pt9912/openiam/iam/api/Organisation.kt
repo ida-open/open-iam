@@ -11,6 +11,9 @@ data class OrganisationView(
     val organisationVersion: Long,
 )
 
+/** Eine Einheit (SPEC-341 Nr. 10 b)). */
+data class UnitView(val unitId: UUID, val name: String, val parentId: UUID?, val version: Long)
+
 /** Ergebnis einer Änderung an einer Einheit: ihre Kennung und die Version nach der Änderung (SPEC-337 Nr. 2). */
 data class UnitWriteResult(val unitId: UUID, val version: Long)
 
@@ -21,9 +24,6 @@ data class OrganisationWriteResult(val identityId: UUID, val organisationVersion
  * Driving Port der Organisation (SPEC-337 Nr. 2; Umsetzung `open-iam-identity`). Jeder schreibende Aufruf trägt
  * `commandId`; eine Wiederholung liefert das erste Ergebnis ohne zweite Wirkung. Eine abweichende erwartete Version ist
  * `OBJECT_VERSION_CONFLICT`, eine Abweisung wirft `BlfException`.
- *
- * Grenze: Eine Operation, die Einheiten liest, nennt SPEC-337 nicht beim Namen; der Port führt allein [get] und
- * [identitiesWithoutManager].
  */
 interface OrganisationPort {
     fun createUnit(context: SecurityContext, commandId: String, name: String, parentId: UUID?): UnitWriteResult
@@ -65,6 +65,9 @@ interface OrganisationPort {
     ): OrganisationWriteResult
 
     fun get(context: SecurityContext, identityId: UUID): OrganisationView
+
+    /** Die Einheiten des Mandanten, aufsteigend nach `unitId` (`organisation.read`, SPEC-341 Nr. 10 b)). */
+    fun units(context: SecurityContext, cursor: String?, limit: Int?): IamPage<UnitView>
 
     /** Die Identitäten ohne wirksame Vorgesetzte, seitenweise. */
     fun identitiesWithoutManager(context: SecurityContext, cursor: String?, limit: Int?): IamPage<UUID>

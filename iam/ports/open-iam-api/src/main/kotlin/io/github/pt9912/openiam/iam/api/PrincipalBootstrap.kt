@@ -21,8 +21,6 @@ data class PrincipalOpening(
  * `open-iam-identity`). Er nimmt keinen Sicherheitskontext und keine Berechtigung; den Mandanten trägt der Parameter
  * (SPEC-300 Nr. 3 f)). [openingId] ist ein Bezeichner nach SPEC-347 Nr. 2 b), ein ungültiger Wert ist
  * `PRINCIPAL_OPENING_INVALID` und wird von der Umsetzung abgewiesen. Eine Abweisung wirft `BlfException`.
- *
- * Grenze: Der Parameter `TenantId` ist eine Value Class; ein Java-Aufrufer ruft den Port nicht.
  */
 interface PrincipalBootstrapPort {
     /** Liefert bei derselben [openingId] mit demselben [until] den gespeicherten Stand ohne weitere Wirkung. */

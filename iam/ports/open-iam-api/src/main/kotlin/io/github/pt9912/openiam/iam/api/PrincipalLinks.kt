@@ -17,14 +17,14 @@ data class PrincipalLinkEntry(
     val op: PrincipalLinkOp,
     val issuer: String? = null,
     val principalId: String? = null,
-    val linkId: String? = null,
+    val linkId: UUID? = null,
     val identityId: UUID? = null,
     val expectedVersion: Long? = null,
 )
 
 /** Lesesicht einer Zuordnung (SPEC-349 Nr. 1); [issuer] und [principalId] fehlen, wo die Identität nicht besteht. */
 data class PrincipalLinkView(
-    val linkId: String,
+    val linkId: UUID,
     val issuer: String?,
     val principalId: String?,
     val identityId: UUID,
@@ -33,7 +33,7 @@ data class PrincipalLinkView(
 )
 
 /** Ergebnis einer Änderung: die Zeile nach der Wirkung, bei `UNLINK` nur `linkId`. */
-data class PrincipalLinkWriteResult(val linkId: String, val version: Long?)
+data class PrincipalLinkWriteResult(val linkId: UUID, val version: Long?)
 
 /** Zustand einer Anforderung (SPEC-346 Nr. 5), geschlossene Menge. */
 enum class PrincipalChangeState { OPEN, APPLIED, REJECTED, WITHDRAWN, EXPIRED, LAPSED }
@@ -45,7 +45,7 @@ data class PrincipalChangeEntryView(val entry: PrincipalLinkEntry, val affected:
 
 /** Lesesicht einer Anforderung (SPEC-346 Nr. 5) ohne `tenantId`. */
 data class PrincipalChangeRequestView(
-    val requestId: String,
+    val requestId: UUID,
     val entries: List<PrincipalChangeEntryView>,
     val requestedBy: ActorRecord,
     val requestedAt: Instant,
@@ -73,25 +73,25 @@ interface PrincipalLinkPort {
     fun approveChange(
         context: SecurityContext,
         commandId: String,
-        requestId: String,
+        requestId: UUID,
         expectedVersion: Long,
     ): PrincipalChangeRequestView
 
     fun rejectChange(
         context: SecurityContext,
         commandId: String,
-        requestId: String,
+        requestId: UUID,
         expectedVersion: Long,
     ): PrincipalChangeRequestView
 
     fun withdrawChange(
         context: SecurityContext,
         commandId: String,
-        requestId: String,
+        requestId: UUID,
         expectedVersion: Long,
     ): PrincipalChangeRequestView
 
-    fun get(context: SecurityContext, linkId: String): PrincipalLinkView
+    fun get(context: SecurityContext, linkId: UUID): PrincipalLinkView
 
     fun list(context: SecurityContext, identityId: UUID?, cursor: String?, limit: Int?): IamPage<PrincipalLinkView>
 

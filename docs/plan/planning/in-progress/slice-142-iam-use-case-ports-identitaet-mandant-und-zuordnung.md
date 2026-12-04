@@ -98,8 +98,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-api` (`TenantAdministration.kt`, `Identities.kt`, `Organisation.kt`, `IdentityLifecyclePort.kt`, `Dormancy.kt`, `PrincipalLinks.kt`, `PrincipalBootstrap.kt`, `SourcePort.kt`, `IamPage.kt`) | neu | die Driving Ports (`TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `IdentityLifecyclePort`, `DormancyPort`, `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`) und ihre Typen nach `SPEC-301`, `SPEC-341` Nr. 1, `SPEC-224`, `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-347`, `SPEC-349`, `SPEC-356` bis `SPEC-362`, `SPEC-366` |
 | `open-iam-api` (`IdentityParticipants.kt`, `IdentitySource.kt`) | neu | `IdentityLifecycleParticipant`, `IdentityRemovalParticipant`, `DurableMarkLedger`; `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` nach `SPEC-358` Nr. 1 |
-| `blf-api` (`Errors.kt`, `PermittedTenants.kt`, `src/test`) | update, neu | vier `SOURCE_*`-Codes in `ErrorCode`, der Test von `ErrorCode` hält sie in der Menge; `PermittedTenants` ist nach `SPEC-301` Nr. 3 c) ein Typ von `blf-api` |
-| `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | neu | ein Java-Aufrufer ruft jede Operation der sieben Driving Ports über einen aufzeichnenden Proxy; die Menge der Aufrufe gleicht der Menge der Operationen (`SPEC-104`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
+| `blf-api` (`Errors.kt`, `PermittedTenants.kt`, `Context.kt`, `src/test`) | update, neu | die vier `SOURCE_*`-Codes und die neun Codes der Eingabeprüfung in `ErrorCode` (`SPEC-358`, `SPEC-302`, `SPEC-345`, `SPEC-120`, `SPEC-350`, `SPEC-368`), der Test von `ErrorCode` hält sie in der Menge; `PermittedTenants` nach `SPEC-301` Nr. 3 c); `TenantId` ist eine finale Klasse mit Wertgleichheit statt einer Value Class (`SPEC-104`, `SPEC-300` Nr. 2 b)), ihr Quelltext bleibt, alle Module übersetzen neu |
+| `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | neu | ein Java-Aufrufer ruft jede Operation der Driving Ports und von `OperatorBindingPort` über einen aufzeichnenden Proxy, mit `new TenantId` und `PermittedTenants.Only`; die Menge der Aufrufe gleicht der Menge der Operationen (Fall `JAV-01`, `SPEC-104`); dazu keine Voreinstellung und `SourcePort` ohne eigene Operation, Teile 7, 6, 3; die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
 | `.a-check.yml` (Zeile `constructs`) | update | die acht Driving Ports tragen ihren Namen in der Regel, die Port-Deklarationen außerhalb von `open-iam-api` meldet (`SPEC-279` Nr. 4, `HEX-05`); ein Teil trifft sie über den Namensanfang (`SPEC-441` Nr. 10 a)); Probe: `interface SourcePortConfigurationX` in `open-iam-identity` ergibt `construct-leak` |
 | `open-iam-api` (`IdentityDirectory.kt`) | keine Änderung | abgeglichen gegen `SPEC-341` Nr. 1 a), Tabelle unten |
 | `open-iam-domain`, `open-iam-identity`, `open-iam-provisioning`, `referenzanwendung` | keine Änderung | `open-iam-api` darf `open-iam-domain` nicht lesen (`.a-check.yml`), die Typen der Ports stehen deshalb in `open-iam-api`; ohne Signaturänderung an `IdentityDirectory` fällt der Nachzug der Aufrufer weg, und die Umsetzung der neuen Ports ist nach §1 `wave-005-iam` |
@@ -111,8 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Vorbedingung der Fälle (§4) | `slice-148` liegt in `open/`, das Modul `open-iam-testing` besteht nicht in `settings.gradle.kts`; `slice-141` hat denselben Befund gegen `blf-testing` gemessen | DoD-Punkt 3 (`ISO-08`, `ISO-09`) ist nicht erfüllbar; der Lauf baut ihn nicht und legt das Modul nicht an, denn das ist der Gegenstand von `slice-148` |
 | `IdentityDirectory` gegen `SPEC-341` Nr. 1 a) | vorhanden: Zustand mit Grund (`lifecycle`), Person der Identität (`personIds`); es fehlen Art, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame Verantwortliche, Identitäten derselben Person, Ruheeinträge | Jede neue abstrakte Operation zwingt `RecordIdentityDirectory` und `FakeDirectory` zu Verhalten; die Umsetzung ist nach §1 `wave-005-iam`. Der Lauf ergänzt keine Operation und nennt die fehlenden unten |
-| Größe der Ports (`SPEC-181`: 11 Funktionen je Interface) | `SourcePort` führt 14 Operationen | Teile `SourcePortConfiguration`, `SourcePortRuns`, `SourcePortLinks`; der Port erweitert allein sie (Muster nach `SPEC-441` Nr. 10, Name des Teils beginnt mit dem Namen des Ports) |
-| `open-iam-api` aus Java | `TenantId` ist eine Value Class; ihr Konstruktor ist aus Java nicht aufrufbar | `PermittedTenants.Only(Set<TenantId>)` steht, wie `SPEC-301` Nr. 3 c) es festlegt; die Lücke steht unten |
+| Größe der Ports (`SPEC-181`: 11 Funktionen je Interface) | `SourcePort` führt 16 Operationen | Teile `SourcePortConfiguration`, `SourcePortRuns`, `SourcePortLinks`; der Port erweitert allein sie (Muster nach `SPEC-441` Nr. 10, Name des Teils beginnt mit dem Namen des Ports) |
+| `open-iam-api` aus Java | `TenantId` war eine Value Class; ihr Konstruktor ist aus Java nicht aufrufbar | die Spezifikation legt jetzt eine finale Klasse fest (`SPEC-104`, Fall `JAV-01`); der Lauf setzt sie um und fährt `make test` über alle Module |
 
 **Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
@@ -128,42 +128,19 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Prüfung der Portliste von `SPEC-279` Nr. 1 gegen die Fälle (Exit `2`) — Träger: `slice-147`; die Namen der
   Driving Ports und die Teile von `SourcePort` stehen dagegen in der Zeile `constructs` der `.a-check.yml` (ein
   Beispiel der Regel `ARCH-NEG-17` deckt sie; kein neuer Fall, die Regel ist unverändert).
-- `SourcePort.heldValues` (`SPEC-360` Nr. 6), Lesen der Quellen (`source.report.read`) — Spec-Lücke, Träger unten.
+- Die wirksame Konfiguration einer Quelle ist über keine Operation lesbar — offen, der Operator entscheidet; Träger:
+  die Entscheidung des Operators, danach `SPEC-366` Nr. 10; Trigger: seine Antwort.
 
-**Spec-Lücken** (im Bericht benannt, nicht erfunden; Träger: der Planner legt je Zeile einen Slice in `open/` an, bevor
-der Slice nach `done/` geht):
+**Spec-Lücken:** Die Lücken dieses Slice schließt die Spezifikation in `SPEC-301` Nr. 8, `SPEC-341` Nr. 10,
+`SPEC-349` Nr. 7 und `SPEC-366` Nr. 10; der Bau folgt ihnen. Zwei Stellen bleiben als Bau-Setzung benannt, im KDoc als
+„Grenze“ markiert:
 
-- `SPEC-341` Nr. 1 b): Der Vertrag `IdentityLifecycleParticipant` nennt Anlässe, aber weder Operationen noch Parameter;
-  `SPEC-314` Nr. 1 und `SPEC-341` Nr. 1: `IdentityRemovalParticipant` nennt weder Operation noch Parameter. Der Bau legt
-  je Anlass eine Operation mit Transaktion, Mandant und den Kennungen fest, die der Anlass nennt; der Planner schließt
-  die Zeile in der Spezifikation.
-- `SPEC-301`: kein Name der Übergangs-Operationen (`CREATE`, `SUSPEND`, `RESUME`, `REQUEST_DELETION`,
-  `CANCEL_DELETION`), keine Operation zum Lesen eines einzelnen Mandantensatzes (Nr. 3 c) nennt „Lesen“ und `list`) und
-  kein Ergebnistyp außer dem Mandantensatz; der Bau führt `transition(context, tenantId, transition)` mit einer
-  Zeichenkette, weil Nr. 2 einen nicht genannten Übergang (`DELETE_DUE`) am Port mit `TENANT_TRANSITION_INVALID`
-  abweist, und `get`.
-- Ergebnistypen der schreibenden Operationen von `OrganisationPort`, `IdentityPort`, `PrincipalLinkPort`,
-  `DormancyPort` und `SourcePort` (`SPEC-337` Nr. 2, `SPEC-338` Nr. 2 und Nr. 4, `SPEC-346` Nr. 4 und Nr. 5, `SPEC-340`
-  Nr. 5, `SPEC-356` Nr. 4): der Bau gibt den kleinsten Typ aus den Feldern zurück, die der Satz nennt (Kennung und
-  Version).
-- `SPEC-224` Nr. 3 und `SPEC-228` Anm. 1: Die Spezifikation nennt „Befehle des Ports `IdentityLifecyclePort`“ und die
-  Felder der REST-Anfrage und -Antwort, nicht die Operationen `execute` und `get` und nicht die Typen `LifecycleCommand`
-  und `IdentityLifecycleView`; der Bau setzt sie nach der REST-Schnittstelle.
-- `SPEC-359` Nr. 10: ob `runs(sourceId)` wie `report` Seiten trägt („Seiten nach SPEC-288“ steht bei beiden); der Bau
-  führt `runs` als Liste.
-- `SPEC-340` Nr. 5: Felder eines Ruheeintrags in der Antwort von `DormancyPort.list` außer „ob die Beziehung besteht“;
-  `SPEC-359` Nr. 10: Mengen von `counts`, `result`, `reason`, `flags` des Berichts; `SPEC-360` Nr. 6: Typ der
-  Antwort von `heldValues` (Operation nicht gebaut); `SPEC-356` Nr. 4: Signatur von `withdraw` und der Antwort von
-  `propose`; `SPEC-366` Nr. 2: Operation, die Quellen listet.
-- Typen von Kennungen (`linkId`, `requestId`, `entryId`, `changeId`, `blockId`, `runId`) außer `sourceId` (UUID,
-  `SPEC-356` Nr. 1 a)): Der Bau führt sie als `String`.
-- `SPEC-301` Nr. 3 c) mit `SPEC-104`: `PermittedTenants.ONLY(Set<TenantId>)` ist aus Java nicht bildbar, `TenantId`
-  ist eine Value Class; ebenso trägt `PrincipalBootstrapPort` (`SPEC-347` Nr. 1) einen Parameter `TenantId` und ist
-  aus Java nicht aufrufbar, wo `SPEC-349` Nr. 1 diese Zusage für ihn nicht gibt.
-- `SPEC-356` Nr. 4: ob `reject` den `contentDigest` trägt (die Prüfreihenfolge in a) gilt für `approve` und `reject`;
-  der Bau führt ihn auch bei `reject`).
-- `SPEC-362` Nr. 5 a): `MarkEntry.payload` ist ein `String?` in `blf-api` (Datentyp der Nutzlast fehlt in `SPEC-362`
-  Nr. 1); `DurableMarkLedger.record` und `closed` sind dort vollständig genannt.
+- `IdentityLifecyclePort`: `SPEC-224` Nr. 3 und `SPEC-228` Anm. 1 nennen „Befehle des Ports“ und die Felder der
+  REST-Anfrage und -Antwort, nicht die Operationen `execute` und `get` und nicht die Typen `LifecycleCommand` und
+  `IdentityLifecycleView`; der Bau setzt sie nach der REST-Schnittstelle. Träger: der Planner legt einen Slice in
+  `open/` an oder schließt die Zeile in der Spezifikation vor der Closure.
+- `OrganisationPort.createUnit` bis `moveUnit` und `IdentityPort` liefern `UnitWriteResult` und `IdentityWriteResult`
+  nach `SPEC-341` Nr. 10 a); die Wirkung einer Wiederholung mit derselben `commandId` ist Sache der Umsetzung.
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
@@ -174,8 +151,9 @@ der Slice nach `done/` geht):
   `SPEC-350`, `SPEC-368`) und im `ErrorCodeTest`; `requestedBy` und `decidedBy` der Anforderung sind `ActorRecord`
   (`SPEC-346` Nr. 5).
 - `JavaCallersTest` hält zusätzlich, dass keine Operation der Driving Ports eine Voreinstellung trägt (auch
-  `permitted` der Liste der Mandanten nicht, `SPEC-301` Nr. 3 c)) und dass `SourcePort` keine Operation selbst
-  deklariert und seine Teile (6, 5, 3) jede Operation genau einmal tragen (`SPEC-441` Nr. 10 b)).
+  `permitted` der Liste der Mandanten nicht, `SPEC-301` Nr. 8) und dass `SourcePort` keine Operation selbst deklariert
+  und seine Teile (7, 6, 3) jede Operation genau einmal tragen (`SPEC-441` Nr. 10 b)).
+- Kennungen, die das Framework vergibt, sind `UUID`; `openingId` und `markId` sind Text (`SPEC-341` Nr. 10).
 
 - Die Driving Ports nehmen `SecurityContext` als ersten Parameter, ohne Voreinstellung der Parameter (Java-Aufrufer);
   `PrincipalBootstrapPort` nimmt keinen (`SPEC-347` Nr. 1) und `TenantId`, wie `OperatorBindingPort`.
@@ -184,7 +162,8 @@ der Slice nach `done/` geht):
 - Datumsfelder sind `LocalDate` (Kalendertag, `SPEC-224` Nr. 1), Zeitpunkte `Instant`.
 
 **Gelesen wurden (nicht geändert):** `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-356`, `SPEC-359`,
-`SPEC-360`, `SPEC-361`, `SPEC-300`, `SPEC-314`, `SPEC-288`, `SPEC-110`, `SPEC-107`. Der Diff ändert keine Stelle der
+`SPEC-360`, `SPEC-361`, `SPEC-300`, `SPEC-314`, `SPEC-288`, `SPEC-110`, `SPEC-107`, `SPEC-302`, `SPEC-345`, `SPEC-350`,
+`SPEC-368`, `SPEC-411`. Der Diff ändert keine Stelle der
 Spezifikation.
 
 ## 4. Trigger
