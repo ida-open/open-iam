@@ -24,8 +24,8 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
  *
  * Beide Operationen verlangen `schema.read` mandantenweit, Deny-by-default, und ändern nichts. Ein unbekannter Typ
  * ergibt `null`, nachdem die Berechtigung bestanden hat; eine Abweisung der Berechtigung hängt nicht davon ab, ob der
- * Typ besteht. Ein Konflikt der Transaktion wird höchstens [maxAttempts] mal wiederholt, danach und bei
- * `UNAVAILABLE` ist das Ergebnis `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e)).
+ * Typ besteht. Nach einem Konflikt läuft die Transaktion erneut, insgesamt höchstens [maxAttempts] Ausführungen;
+ * nach der letzten und bei `UNAVAILABLE` ist das Ergebnis `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e)).
  *
  * Grenze: ohne Audit-Ereignis.
  */

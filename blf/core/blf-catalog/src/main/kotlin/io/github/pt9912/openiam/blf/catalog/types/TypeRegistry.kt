@@ -54,7 +54,7 @@ class TypeRegistry private constructor(snapshots: List<SchemaSnapshot>, val mark
                     emptyList()
                 }
             }
-            val assembled = TypeAssembly.assemble(classes.mapNotNull(reader::read), findings)
+            val assembled = TypeAssembly.assemble(classes.mapNotNull(reader::read), reader.failedTypes, findings)
             findings.failIfAny()
             return TypeRegistry(assembled.sortedBy { it.typeId }.map(::derive), markingsOf(assembled))
         }

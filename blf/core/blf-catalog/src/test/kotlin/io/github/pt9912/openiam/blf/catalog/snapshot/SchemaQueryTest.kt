@@ -34,6 +34,7 @@ class SchemaQueryTest {
     private var failures = mutableListOf<TransactionFailed.Kind>()
     private var policyFailure: ErrorCode? = null
     private val questions = mutableListOf<Question>()
+    private val locks = mutableListOf<LockMode>()
 
     private val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -46,11 +47,14 @@ class SchemaQueryTest {
     }
 
     private val authorization = object : AuthorizationStep {
-        override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) = Caller(
-            TenantId(context.tenantId!!),
-            Principal(context.issuer, context.principalId, context.principalType),
-            Call(Instant.EPOCH, context.permissions, context.correlationId),
-        )
+        override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+            locks += lock
+            return Caller(
+                TenantId(context.tenantId!!),
+                Principal(context.issuer, context.principalId, context.principalType),
+                Call(Instant.EPOCH, context.permissions, context.correlationId),
+            )
+        }
 
         override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
             this@SchemaQueryTest.questions += questions
@@ -85,10 +89,11 @@ class SchemaQueryTest {
     }
 
     @Test
-    fun `beide Operationen fragen schema read mandantenweit`() {
+    fun `beide Operationen fragen schema read mandantenweit unter geteilter Sperre des Mandantensatzes`() {
         query.listTypes(context())
         query.getType(context(), "scalars")
         assertEquals(List(2) { Question("schema.read", Resource(ResourceKind.TENANT, null)) }, questions)
+        assertEquals(List(2) { LockMode.SHARED }, locks)
     }
 
     @Test
@@ -130,7 +135,7 @@ class SchemaQueryTest {
     }
 
     @Test
-    fun `ein Konflikt der Transaktion wird wiederholt, höchstens fünfmal, UNAVAILABLE nicht`() {
+    fun `ein Konflikt der Transaktion führt zu höchstens fünf Ausführungen, UNAVAILABLE zu einer`() {
         failures = MutableList(4) { TransactionFailed.Kind.CONFLICT }
         assertEquals(registry.snapshots, query.listTypes(context()))
         assertEquals(5, executions)
@@ -153,10 +158,13 @@ class SchemaQueryTest {
 
     @Test
     fun `die Operationen ändern nichts - der Satz der Typen bleibt, auch nach Abweisungen`() {
-        val before = registry.snapshots
-        query.listTypes(context())
+        val before = registry.snapshots.toList()
+        val answer = query.listTypes(context())
         code { query.listTypes(context(permissions = emptySet())) }
+        assertEquals(before, answer)
         assertEquals(before, registry.snapshots)
+        assertEquals(before, query.listTypes(context()))
+        assertEquals(before.first(), query.getType(context(), before.first().typeId))
     }
 
     @Test

@@ -60,11 +60,13 @@ data class SchemaSnapshot(
     )
 
     /** Die Attribute, die der Weg prüft: `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`; kein anderer Datentyp erscheint. */
-    val attributes: Map<String, AttributeDeclaration> = propertyDefinitions.mapNotNull { property ->
-        AttributeType.entries.firstOrNull { it.name == property.dataType.name }?.let {
-            AttributeDeclaration(property.attributeId, it, property.required, property.calculated)
-        }
-    }.associateBy { it.attributeId }
+    val attributes: Map<String, AttributeDeclaration> = java.util.Collections.unmodifiableMap(
+        propertyDefinitions.mapNotNull { property ->
+            AttributeType.entries.firstOrNull { it.name == property.dataType.name }?.let {
+                AttributeDeclaration(property.attributeId, it, property.required, property.calculated)
+            }
+        }.associateBy { it.attributeId },
+    )
 }
 
 /**

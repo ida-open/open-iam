@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
@@ -9,7 +11,9 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.types.RelationMarking
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** Typ der Anwendung, der `identity` erweitert (SPEC-253 Nr. 8). */
 @ExtendsType("identity")
@@ -18,6 +22,19 @@ data class DepartmentExtension(val x_department: String?)
 class ApplicationTypes : TypeModuleProvider {
     override val types: List<Class<*>> = listOf(DepartmentExtension::class.java)
 }
+
+/** Je eine Erweiterung der fünf Typen: Freigegeben sind genau vier (SPEC-253 Nr. 8). */
+@ExtendsType("role")
+data class RoleExtension(val x_note: String?)
+
+@ExtendsType("access_offer")
+data class AccessOfferExtension(val x_note: String?)
+
+@ExtendsType("account")
+data class AccountExtension(val x_note: String?)
+
+@ExtendsType("org_unit")
+data class OrgUnitExtension(val x_note: String?)
 
 /**
  * Die drei Typartefakte der IAM-Module gegen die Typregistratur (SPEC-253 Nr. 7 und Nr. 10, Nr. 12 d)): Der Test
@@ -131,6 +148,32 @@ class TypartefakteTest {
         assertEquals(expected.keys, declared.toSet())
         assertEquals(expected, declared.associateWith { (typeId, relationId) -> markings.relation(typeId, relationId) })
     }
+
+    @Test
+    fun `erweiterbar sind genau identity, role, access_offer und account, nicht org_unit`() {
+        val providers = java.util.ServiceLoader.load(TypeModuleProvider::class.java, javaClass.classLoader).toList()
+        fun extended(vararg extensions: Class<*>) = TypeRegistry.register(
+            providers + object : TypeModuleProvider {
+                override val types: List<Class<*>> = extensions.toList()
+            },
+        )
+        val extensions = mapOf(
+            "identity" to (DepartmentExtension::class.java to "x_department"),
+            "role" to (RoleExtension::class.java to "x_note"),
+            "access_offer" to (AccessOfferExtension::class.java to "x_note"),
+            "account" to (AccountExtension::class.java to "x_note"),
+        )
+        extensions.forEach { (typeId, extension) ->
+            val (type, attributeId) = extension
+            assertTrue(attributeId in names(extended(type), typeId), typeId)
+        }
+        val failure = assertThrows<BlfException> { extended(OrgUnitExtension::class.java) }
+        assertEquals(ErrorCode.TYPE_REGISTRATION_INVALID, failure.code)
+        assertEquals("org_unit: Erweiterung eines Typs ohne @Extensible", failure.message)
+    }
+
+    private fun names(registry: TypeRegistry, typeId: String) =
+        registry.snapshot(typeId)!!.propertyDefinitions.map { it.attributeId }
 
     @Test
     fun `eine Erweiterung der Anwendung ergibt mit identity einen Snapshot`() {
