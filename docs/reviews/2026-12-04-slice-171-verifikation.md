@@ -109,9 +109,10 @@ Punkte zu schließen:
 
 1. **V-1:** G-171-7 braucht einen Träger. Vorschlag: ein Slice in `open/` von `wave-002-ports` mit dem Ziel
    „Enum-Einträge `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED`, `PSEUDONYM_QUERY_UNSUPPORTED` in
-   `blf-api` samt Signaturstand“. Danach folgen Fälle in `BLR-SC-02` und `-12` und, wo `PSEUDONYM_QUERY_UNSUPPORTED` Pseudonymisierte
-   trifft, bei `slice-167` oder dessen Folge. In der Closure von `slice-171` unter „Folge-Slices“ nennen. Der Eintrag
-   „Architect-Frage“ in G-171-7 entfällt, weil die Spec die Codes schon entscheidet.
+   `blf-api` samt Signaturstand“. Danach folgen Fälle in `BLR-SC-02` und `-12` und, wo
+   `PSEUDONYM_QUERY_UNSUPPORTED` Pseudonymisierte trifft, bei `slice-167` oder dessen Folge. In der Closure von
+   `slice-171` unter „Folge-Slices“ nennen. Der Eintrag „Architect-Frage“ in G-171-7 entfällt, weil die Spec die Codes
+   schon entscheidet.
 2. **V-2:** Entweder nennt der Teil-Vermerk der vier Ports `OWN-ADAPTER-02`, oder der README-Satz verliert den
    Halbsatz. Das ist ein Nachzug im Plan-Diff, nicht in der DoD.
 3. **V-3:** Die Closure-Notiz nennt den Beleg der drei Durchstich-Targets mit Commit `627a663f` und der Dateiliste bis
