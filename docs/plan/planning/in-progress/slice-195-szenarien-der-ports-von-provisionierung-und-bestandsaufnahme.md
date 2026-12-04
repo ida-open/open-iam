@@ -185,6 +185,8 @@ Nacharbeit nach dem Review (je Verletzung des Katalogs färbt zusätzlich die ne
 | N2 | Szenario geschwächt: `POR-SC-05` ruft `conditionBeforePerson` nicht mehr | rot: `ViolationTests` bei `FOUR_EYES_BEFORE_CONDITION` |
 | N3 | Szenario geschwächt: `needsNoIdentityToProposeAndWithdraw` entfällt | rot: `ViolationTests` bei `PROPOSE_NEEDS_IDENTITY`, `WITHDRAW_NEEDS_IDENTITY` |
 | N4 | Double von `TargetChange`: Version einer beendeten Änderung ungeprüft | rot: `ContractGateTest` „jeder Fall besteht“ |
+| N5 | Szenario geschwächt: `POR-SC-04` ohne den Fall „unbekannte Kennung ohne Berechtigung“ | rot: `ViolationTests` bei `DECIDE_EXISTENCE_BEFORE_PERMISSION` |
+| N6 | Szenario geändert: `resumeDerivation` einer unbekannten Neuableitung mit Berechtigung statt ohne | rot: `ContractGateTest` „jeder Fall besteht“ |
 
 ### Benannt statt gebaut
 
