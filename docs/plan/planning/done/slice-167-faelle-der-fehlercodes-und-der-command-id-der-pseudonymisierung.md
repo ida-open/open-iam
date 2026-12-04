@@ -252,7 +252,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** Angelegt in `open/`, alle in `wave-002-ports` und vor `slice-147`:
   [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
   (`G-167-1` bis `G-167-4`: Architect-Entscheid, danach Fälle),
-  [`slice-217`](../next/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md)
+  [`slice-217`](../in-progress/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md)
   (`G-167-5`: Person je Zuordnung),
   [`slice-218`](../open/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) (`G-167-7`:
   `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung) und
