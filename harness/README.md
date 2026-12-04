@@ -101,9 +101,11 @@ Suppression prüft `make solid-check`. `make architecture-check` prüft `HEX-06`
 `make contract-test` fährt die Fälle der Ports, die `blf-api` und `open-iam-api` deklarieren und für die ein Slice
 Fälle mitgebracht hat, gegen Testdoubles; von `TGT-CT` fährt er die Fälle, die der Port von `open-iam-api` heute
 trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus, `-11`, `-12` und `-14` laufen als
-Teil-Fälle); Fälle gegen einen Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299`
-Nr. 1 b)) behauptet die Tabelle nicht. `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei
-Durchstich-Targets laufen an der
+Teil-Fälle); die Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
+`UndeterminedValuePort` tragen im Bericht je einen Teil-Vermerk mit dem, was sie nicht prüfen (ohne Regelsprache,
+Engine, Identitätsverwaltung und das Testprojekt von `OWN-ADAPTER-02`); Fälle gegen einen Adapter mit Datenbank und die
+Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
+`make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
 Änderung erst nach grünem `make gates` in den Hauptzweig kommt

@@ -1,0 +1,273 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.AffectedObject
+import io.github.pt9912.openiam.blf.api.Effect
+import io.github.pt9912.openiam.blf.api.EffectKind
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.CORRELATION
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.PACKAGE
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.dependencies
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.evaluation
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.first
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.full
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.id
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.query
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.second
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.text
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.validation
+import io.github.pt9912.openiam.blf.testing.RuntimeSupport.world
+
+/**
+ * Szenarien des Driving Ports `BusinessLogicRuntime` (SPEC-025, SPEC-456 Nr. 1 bis Nr. 4 und Nr. 7, SPEC-238 Nr. 3),
+ * soweit sie am Port sichtbar sind; `portId` [PORT_ID]. Die Fixture-Kennung `BLR-SC-nn` zählt die Szenarien des
+ * Abschnitts. Die Szenarien `BLR-SC-09` ff. (Abhängigkeiten, Gleichheitsauswahl) liegen in [RuntimeReadScenarios].
+ */
+object RuntimeScenarios {
+    const val PORT_ID = "business-logic-runtime"
+    private const val SEEN = "ohne die Regelsprache (Ausdrücke, Pfade, REG-E2E-017), TENANT_CONTEXT_AMBIGUOUS und " +
+        "QUERY_ATTRIBUTE_NOT_INDEXED (ErrorCode führt sie nicht), die Keine-Aussage-Regel nach SPEC-456 Nr. 6, " +
+        "Pseudonyme, POLICY_UNAVAILABLE, POLICY_LIMIT_EXCEEDED und PERSISTENCE_UNAVAILABLE, Audit-Ereignisse, " +
+        "affectedObjects mit berechneten Attributen anderer Objekte und die Eindeutigkeit der decisionId"
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> RuntimeSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, scenarios)
+
+    private val scenarios = listOf(
+        ContractCase("BLR-SC-01", SEEN, ::refusesBeforeReady),
+        ContractCase("BLR-SC-02", SEEN, ::requiresTheTenant),
+        ContractCase("BLR-SC-03", SEEN, ::evaluatesTheActiveStand),
+        ContractCase("BLR-SC-04", SEEN, ::evaluatesANamedStand),
+        ContractCase("BLR-SC-05", SEEN, ::checksTheSchemaVersion),
+        ContractCase("BLR-SC-06", SEEN, ::simulates),
+        ContractCase("BLR-SC-07", SEEN, ::validates),
+        ContractCase("BLR-SC-08", SEEN, ::checksPermissionAndExistence),
+        ContractCase("BLR-SC-09", SEEN, RuntimeReadScenarios::analyzesDependencies),
+        ContractCase("BLR-SC-10", SEEN, RuntimeReadScenarios::writesNothing),
+        ContractCase("BLR-SC-11", SEEN, RuntimeReadScenarios::selectsByEquality),
+        ContractCase("BLR-SC-12", SEEN, RuntimeReadScenarios::checksTheQuery),
+    )
+
+    private val decide = Effect(PACKAGE, "d1", EffectKind.DECIDE, decision = "ALLOW", explanation = "because")
+    private val request = Effect(PACKAGE, "a1", EffectKind.REQUEST_ACTION, action = "NOTIFY")
+
+    /** Vor `READY` ist jede Operation `NOT_INITIALIZED`. */
+    private fun refusesBeforeReady(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full()
+        fixture.setReady(false)
+        val schema = fixture.schemaVersion()
+        expectCode(ErrorCode.NOT_INITIALIZED, "validate vor READY") { port.validate(context, validation()) }
+        expectCode(ErrorCode.NOT_INITIALIZED, "evaluate vor READY") { port.evaluate(context, evaluation()) }
+        expectCode(ErrorCode.NOT_INITIALIZED, "analyzeDependencies vor READY") {
+            port.analyzeDependencies(context, dependencies())
+        }
+        expectCode(ErrorCode.NOT_INITIALIZED, "findByAttribute vor READY") {
+            port.findByAttribute(context, query(text("r1"), schema))
+        }
+        fixture.setReady(true)
+        oracle(port.validate(context, validation()).valid) { "validate nach READY ist nicht gültig" }
+    }
+
+    /** Ohne `tenantId` im Sicherheitskontext endet jede Operation mit `TENANT_CONTEXT_MISSING`. */
+    private fun requiresTheTenant(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full().copy(tenantId = null)
+        val schema = fixture.schemaVersion()
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "validate ohne tenantId") { port.validate(context, validation()) }
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "evaluate ohne tenantId") { port.evaluate(context, evaluation()) }
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "analyzeDependencies ohne tenantId") {
+            port.analyzeDependencies(context, dependencies())
+        }
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "findByAttribute ohne tenantId") {
+            port.findByAttribute(context, query(text("r1"), schema))
+        }
+    }
+
+    /** Ohne `rulePackageVersion` gilt der aktive Stand; ohne `ruleId` gelten `DECIDE` und `REQUEST_ACTION`. */
+    private fun evaluatesTheActiveStand(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full()
+        val result = port.evaluate(context, evaluation())
+        val trace = result.trace
+        oracle(trace.packageId == PACKAGE && trace.rulePackageVersion == "2" && trace.inputObjectVersion == 3L) {
+            "der Trace nennt Paket ${trace.packageId}, Stand ${trace.rulePackageVersion}, Objektversion " +
+                "${trace.inputObjectVersion} statt $PACKAGE, 2, 3"
+        }
+        oracle(trace.correlationId == CORRELATION && !trace.persisted) {
+            "der Trace nennt correlationId ${trace.correlationId} oder persisted ${trace.persisted}"
+        }
+        oracle(trace.matchedRuleIds.sorted() == listOf("a1", "d1")) {
+            "matchedRuleIds nennt ${trace.matchedRuleIds} statt die zutreffenden Regeln DECIDE und REQUEST_ACTION"
+        }
+        oracle(trace.effects.toSet() == setOf(decide, request) && trace.effects.size == 2) {
+            "effects nennt ${trace.effects} statt die Wirkungen der zutreffenden Regeln"
+        }
+        val one = port.evaluate(context, evaluation(ruleId = "a1")).trace
+        oracle(one.matchedRuleIds == listOf("a1") && one.effects == listOf(request)) {
+            "evaluate mit ruleId nennt ${one.matchedRuleIds} statt allein die genannte Regel"
+        }
+    }
+
+    /** Eine genannte `rulePackageVersion` ist der aktive oder ein früher aktivierter Stand, sonst nicht verfügbar. */
+    private fun evaluatesANamedStand(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full()
+        val earlier = port.evaluate(context, evaluation(version = "1")).trace
+        oracle(earlier.rulePackageVersion == "1" && earlier.matchedRuleIds == listOf("rv1")) {
+            "evaluate mit dem früher aktivierten Stand 1 wertet ${earlier.rulePackageVersion} " +
+                "mit ${earlier.matchedRuleIds} aus"
+        }
+        val active = port.evaluate(context, evaluation(version = "2")).trace
+        oracle(active.rulePackageVersion == "2" && active.matchedRuleIds.sorted() == listOf("a1", "d1")) {
+            "evaluate mit dem aktiven Stand 2 wertet ${active.rulePackageVersion} aus"
+        }
+        for (version in listOf("3", "0", "")) {
+            expectCode(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "evaluate mit dem nie aktiven Stand '$version'") {
+                port.evaluate(context, evaluation(version = version))
+            }
+        }
+    }
+
+    /** Eine `schemaVersion`, die nicht die des Snapshots ist, ist `UNSUPPORTED_CONTRACT_VERSION`; ohne gilt dieser. */
+    private fun checksTheSchemaVersion(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full()
+        val current = fixture.schemaVersion()
+        port.validate(context, validation(schemaVersion = current))
+        port.evaluate(context, evaluation(schemaVersion = current))
+        port.validate(context, validation(schemaVersion = null))
+        port.evaluate(context, evaluation(schemaVersion = null))
+        expectCode(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, "validate mit anderer schemaVersion") {
+            port.validate(context, validation(schemaVersion = "$current-other"))
+        }
+        expectCode(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, "evaluate mit anderer schemaVersion") {
+            port.evaluate(context, evaluation(schemaVersion = "$current-other"))
+        }
+    }
+
+    /** `change` gilt allein mit `simulate`; die Simulation wertet den geänderten Stand aus und ändert nichts. */
+    private fun simulates(subject: RuntimeSubject) = with(subject) {
+        world()
+        val context = full()
+        val flagged = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true))
+        val writes = fixture.writes(A)
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "evaluate mit change ohne simulate") {
+            port.evaluate(context, evaluation(change = flagged))
+        }
+        fixture.seedObject(A, id(3), 1L, mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true)))
+        val flaggedStored = port.evaluate(context, evaluation(objectId = id(3)))
+        oracle(flaggedStored.rejections.isEmpty() && "d2" in flaggedStored.trace.matchedRuleIds) {
+            "evaluate ohne simulate nennt Abweisungen (SPEC-456 Nr. 3 b)) oder wertet die Bedingung nicht aus"
+        }
+        val stored = port.evaluate(context, evaluation())
+        oracle(stored.rejections.isEmpty() && "d2" !in stored.trace.matchedRuleIds && !stored.trace.persisted) {
+            "evaluate ohne simulate nennt Abweisungen oder wertet einen geänderten Stand aus"
+        }
+        val simulated = port.evaluate(context, evaluation(simulate = true, change = flagged))
+        oracle(simulated.trace.matchedRuleIds.sorted() == listOf("a1", "d1", "d2") && !simulated.trace.persisted) {
+            "die Simulation nennt ${simulated.trace.matchedRuleIds} (persisted ${simulated.trace.persisted}) " +
+                "statt die Regeln des geänderten Stands"
+        }
+        oracle(simulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+            "die Simulation nennt Abweisungen ${simulated.rejections} statt allein die der aktiven Stände"
+        }
+        oracle(
+            AffectedObject(RuntimeWorld.TYPE, first) in simulated.affectedObjects &&
+                !simulated.restrictedToReadable,
+        ) {
+            "die Simulation nennt das Objekt nicht in affectedObjects oder meldet restrictedToReadable"
+        }
+        val unchanged = port.evaluate(context, evaluation(simulate = true))
+        oracle(unchanged.trace.matchedRuleIds.sorted() == listOf("a1", "d1") && unchanged.rejections.isEmpty()) {
+            "die Simulation ohne change wertet nicht den gespeicherten Stand aus"
+        }
+        val after = port.evaluate(context, evaluation())
+        oracle(after.trace.matchedRuleIds == stored.trace.matchedRuleIds && fixture.writes(A) == writes) {
+            "die Simulation ändert den gespeicherten Stand oder schreibt"
+        }
+    }
+
+    /** `validate` prüft Schema und Regeln der aktiven Stände, nicht die Eindeutigkeit, und schreibt nichts. */
+    private fun validates(subject: RuntimeSubject) = with(subject) {
+        world()
+        fixture.seedObject(A, second, 1L, mapOf(RuntimeWorld.KEY to text("k1")))
+        val context = full()
+        val writes = fixture.writes(A)
+        val flagFalse = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(false), RuntimeWorld.NOTE to text("x"))
+        val valid = port.validate(context, validation(properties = flagFalse))
+        oracle(valid.valid && valid.schemaViolations.isEmpty() && valid.rejections.isEmpty()) {
+            "validate eines gültigen neuen Objekts ist nicht gültig: $valid"
+        }
+        val unknown = port.validate(context, validation(properties = mapOf("unknown" to text("x"))))
+        oracle(!unknown.valid && unknown.schemaViolations.isNotEmpty()) { "ein unbekanntes Attribut ist gültig" }
+        val wrongType = port.validate(context, validation(properties = mapOf(RuntimeWorld.FLAG to text("yes"))))
+        oracle(!wrongType.valid && wrongType.schemaViolations.isNotEmpty()) { "ein Wert falschen Typs ist gültig" }
+        val duplicate = port.validate(context, validation(properties = mapOf(RuntimeWorld.KEY to text("k1"))))
+        oracle(duplicate.valid && duplicate.schemaViolations.isEmpty()) {
+            "validate prüft die Eindeutigkeit (SPEC-456 Nr. 2: nicht die Eindeutigkeit)"
+        }
+        val flagged = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true))
+        val rejected = port.validate(context, validation(properties = flagged))
+        oracle(!rejected.valid && rejected.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+            "validate nennt Abweisungen ${rejected.rejections} (valid ${rejected.valid}) statt die des aktiven Stands"
+        }
+        val changed = port.validate(context, validation(objectId = first, properties = flagged))
+        oracle(!changed.valid && changed.rejections.map { it.ruleId } == listOf("j2")) {
+            "validate einer Änderung nennt Abweisungen ${changed.rejections}"
+        }
+        val removal = validation(objectId = first, properties = mapOf(RuntimeWorld.NOTE to null))
+        oracle(port.validate(context, removal).valid) {
+            "validate mit entfernendem null ist nicht gültig"
+        }
+        val onObject = port.validate(context, validation(objectId = first, properties = mapOf("unknown" to text("x"))))
+        oracle(!onObject.valid && fixture.writes(A) == writes) {
+            "validate mit objectId prüft das Schema nicht oder schreibt"
+        }
+    }
+
+    /** Berechtigung vor Auswertung; ein nicht vorhandenes Objekt, auch eines anderen Mandanten, ist nicht gefunden. */
+    private fun checksPermissionAndExistence(subject: RuntimeSubject) = with(subject) {
+        world()
+        fixture.seedObject(B, second, 1L, mapOf(RuntimeWorld.FLAG to TypedValue.Bool(false)))
+        val nobody = fixture.principal(A, "nobody", emptySet())
+        val creator = fixture.principal(A, "creator", emptySet(), mayCreate = true)
+        val reader = fixture.principal(A, "reader", setOf(first))
+        val schema = fixture.principal(A, "schema", emptySet(), mayReadSchema = true)
+        val denied = ErrorCode.ACCESS_DENIED
+        expectCode(denied, "evaluate ohne object.read") { port.evaluate(nobody, evaluation()) }
+        expectCode(denied, "evaluate mit allein schema.read") { port.evaluate(schema, evaluation()) }
+        expectCode(denied, "validate eines Objekts ohne object.read") { port.validate(nobody, validation(first)) }
+        expectCode(denied, "validate eines Objekts mit allein object.create") {
+            port.validate(creator, validation(first))
+        }
+        expectCode(denied, "validate eines neuen Objekts ohne object.create") { port.validate(nobody, validation()) }
+        expectCode(denied, "validate eines neuen Objekts mit allein object.read") {
+            port.validate(reader, validation())
+        }
+        expectCode(denied, "analyzeDependencies ohne schema.read") { port.analyzeDependencies(reader, dependencies()) }
+        oracle(port.evaluate(reader, evaluation()).trace.inputObjectVersion == 3L) {
+            "evaluate mit object.read ist abgewiesen"
+        }
+        oracle(port.validate(reader, validation(first)).valid && port.validate(creator, validation()).valid) {
+            "validate mit object.read bzw. object.create ist abgewiesen"
+        }
+        oracle(port.analyzeDependencies(schema, dependencies()).rules.isNotEmpty()) {
+            "analyzeDependencies mit schema.read ist abgewiesen"
+        }
+        val context = full()
+        val missing = ErrorCode.OBJECT_NOT_FOUND
+        expectCode(missing, "evaluate eines unbekannten Objekts") { port.evaluate(context, evaluation(id(9))) }
+        expectCode(missing, "validate eines unbekannten Objekts") { port.validate(context, validation(id(9))) }
+        expectCode(missing, "evaluate eines Objekts eines anderen Mandanten") {
+            port.evaluate(context, evaluation(second))
+        }
+        expectCode(missing, "validate eines Objekts eines anderen Mandanten") {
+            port.validate(context, validation(second))
+        }
+    }
+}

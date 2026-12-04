@@ -1,0 +1,379 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.BindingKind
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Endpoint
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.OperatorBindingPort
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.SingleHolder
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+
+/**
+ * Ein erfasstes Ereignis `OPERATOR_BINDING_CHANGE` (SPEC-357 Nr. 3): [outcome] ist `EXECUTED` oder `REJECTED`; die
+ * übrigen Felder gelten für `EXECUTED`. [text] ist die Form, in der das Ereignis gespeichert wird.
+ */
+data class BindingChange(
+    val outcome: String,
+    val actor: Actor,
+    val addedBindingIds: Set<String>,
+    val removedBindingIds: Set<String>,
+    val changedBindingIds: Set<String>,
+    val text: String,
+)
+
+/**
+ * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen und zu lesen: der übernommene Stand eines
+ * Mandanten, die erfassten Ereignisse, die Ziele, die eine Kennung nennen, die Ziele, die der Vertrag
+ * `TargetRemovalParticipant` als entfernt erhielt, und ein Ausfall der Transaktion. Die Mandanten
+ * [ContractTenants.A] und [ContractTenants.B] bestehen.
+ */
+interface OperatorBindingFixture {
+    /** Der zuletzt übernommene Stand des Mandanten; vor der ersten Übernahme leer. */
+    fun adopted(tenantId: TenantId): List<OperatorBinding>
+
+    /** Die Ereignisse `OPERATOR_BINDING_CHANGE` des Mandanten in der Reihenfolge ihrer Erfassung. */
+    fun changes(tenantId: TenantId): List<BindingChange>
+
+    /**
+     * Das Ziel [targetId] führt eine wirksame Abbildung, deren Zielkonfiguration [bindingId] nennt, ohne dass ein
+     * übernommener Stand diese Bindung führt (`TargetRemovalParticipant.targetsNaming`, SPEC-357 Nr. 2).
+     */
+    fun nameTarget(tenantId: TenantId, targetId: String, bindingId: String)
+
+    /** Die `targetId`, für die der Vertrag `removed` in der Transaktion einer Übernahme des Mandanten erhielt. */
+    fun removedTargets(tenantId: TenantId): List<String>
+
+    /** Die Transaktion der nächsten Übernahme scheitert; die folgende gelingt wieder (SPEC-087). */
+    fun failNextAdoption()
+}
+
+/** Aufbau der Szenarien von `OperatorBindingPort`: der Driving Port und die Fixture dahinter. */
+class OperatorBindingSubject(val port: OperatorBindingPort, val fixture: OperatorBindingFixture)
+
+/**
+ * Szenarien des Driving Ports `OperatorBindingPort` (SPEC-357 Nr. 1 bis Nr. 4, soweit am Port sichtbar); `portId`
+ * [PORT_ID]. Die Fixture-Kennung `OBP-SC-nn` zählt die Szenarien des Abschnitts.
+ */
+object OperatorBindingScenarios {
+    const val PORT_ID = "operator-binding"
+    private const val MAX_ID = 64
+    private const val SEEN = "ohne die Folgen der Entfernung eines Ziels nach SPEC-357 Nr. 4 a) bis i), den Hinweis " +
+        "nach SPEC-501 Nr. 10, singleHolder (Nr. 7), die Form von location je adapterType, die Angaben einer Quelle " +
+        "über das Netz, gleichzeitige Übernahmen desselben Werts, den Neubeginn der Läufe nach einem Fehler und das " +
+        "Verhältnis der tenantId einer Bindung zu der der Übergabe"
+    private val unchecked = Actor("any-issuer", "any-person")
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> OperatorBindingSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, scenarios)
+
+    private val scenarios = listOf(
+        ContractCase("OBP-SC-01", SEEN, ::adoptsAndRecordsTheChange),
+        ContractCase("OBP-SC-02", SEEN, ::comparesEveryField),
+        ContractCase("OBP-SC-03", SEEN, ::checksTheFormOfTheBindingId),
+        ContractCase("OBP-SC-04", SEEN, ::checksWhatEveryKindNeeds),
+        ContractCase("OBP-SC-05", SEEN, ::bindsAValueInOneTenantOnly),
+        ContractCase("OBP-SC-06", SEEN, ::requiresTheCompleteList),
+        ContractCase("OBP-SC-07", SEEN, ::removesATargetOnlyByItsBindingId),
+        ContractCase("OBP-SC-08", SEEN, ::treatsAnUnknownRemovedIdByTheTargetsItNames),
+        ContractCase("OBP-SC-09", SEEN, ::keepsTenantsApart),
+        ContractCase("OBP-SC-10", SEEN, ::keepsTheStateWhenTheTransactionFails),
+    )
+
+    private fun source(number: Int, id: String = "src-$number", tenantId: TenantId = A) = OperatorBinding(
+        tenantId, id, BindingKind.SOURCE, "csv", location = "/data/$id-$number.csv",
+    )
+
+    private fun target(
+        number: Int,
+        id: String = "tgt-$number",
+        targetId: String = "target-$number",
+        tenantId: TenantId = A,
+    ) = OperatorBinding(
+        tenantId, id, BindingKind.TARGET, "contract-target", targetId = targetId,
+        endpoints = listOf(Endpoint("https", "host-$number.example", 443)),
+        secretRefs = listOf(SecretRef("scope-$number", "secret-$number")),
+        technicalAccounts = listOf("account-$number"),
+    )
+
+    private fun OperatorBindingSubject.apply(
+        tenantId: TenantId,
+        bindings: List<OperatorBinding>,
+        removed: List<String> = emptyList(),
+        by: Actor? = null,
+    ) = port.apply(tenantId, bindings, removed, by)
+
+    private fun OperatorBindingSubject.executed(tenantId: TenantId = A) =
+        fixture.changes(tenantId).filter { it.outcome == "EXECUTED" }
+
+    private fun OperatorBindingSubject.rejected(tenantId: TenantId = A) =
+        fixture.changes(tenantId).count { it.outcome == "REJECTED" }
+
+    private fun OperatorBindingSubject.expectInvalid(
+        what: String,
+        tenantId: TenantId = A,
+        removed: List<String> = emptyList(),
+        bindings: List<OperatorBinding>,
+    ) {
+        val before = Triple(fixture.adopted(tenantId), executed(tenantId).size, rejected(tenantId))
+        val failure = runCatching { apply(tenantId, bindings, removed) }.exceptionOrNull()
+        oracle(failure is BlfException && failure.code == ErrorCode.OPERATOR_BINDING_INVALID) {
+            "apply mit $what endet mit $failure statt OPERATOR_BINDING_INVALID"
+        }
+        oracle(Triple(fixture.adopted(tenantId), executed(tenantId).size, rejected(tenantId) - 1) == before) {
+            "apply mit $what ändert den Stand, erfasst ein EXECUTED oder erfasst kein REJECTED"
+        }
+        val message = failure?.message.orEmpty()
+        oracle(listOf(A, B).filter { it != tenantId }.none { it.value in message }) {
+            "die Abweisung von $what nennt einen anderen Mandanten"
+        }
+    }
+
+    /** Die Übernahme schreibt den Stand und ein Ereignis ohne Pfade, Adressen und Namen von Secrets. */
+    private fun adoptsAndRecordsTheChange(subject: OperatorBindingSubject) = with(subject) {
+        val source = source(1)
+        val target = target(1)
+        oracle(fixture.adopted(A).isEmpty()) { "vor der ersten Übernahme ist der Stand nicht leer" }
+        apply(A, listOf(source, target))
+        oracle(fixture.adopted(A).toSet() == setOf(source, target)) { "der übernommene Stand ist nicht die Liste" }
+        val first = executed().single()
+        oracle(first.actor == Actor("system", "operator-binding")) { "ohne changedBy ist der Urheber ${first.actor}" }
+        oracle(first.addedBindingIds == setOf("src-1", "tgt-1") && first.removedBindingIds.isEmpty()) {
+            "das erste Ereignis nennt hinzugefügt ${first.addedBindingIds}, entfernt ${first.removedBindingIds}"
+        }
+        val secret = target.secretRefs.single()
+        val hidden = listOf(source.location!!, target.endpoints.single().host, secret.name, secret.scope)
+        oracle(hidden.none { it in first.text }) {
+            "das Ereignis nennt einen Pfad, eine Adresse oder einen Namen eines Secrets"
+        }
+        val moved = target.copy(endpoints = listOf(Endpoint("https", "other.example", 8443)))
+        apply(A, listOf(source, moved), by = unchecked)
+        val second = executed().last()
+        oracle(second.actor == unchecked) { "mit changedBy ist der Urheber ${second.actor} statt $unchecked" }
+        oracle(second.changedBindingIds == setOf("tgt-1") && second.addedBindingIds.isEmpty()) {
+            "das Ereignis der geänderten Bindung nennt geändert ${second.changedBindingIds}"
+        }
+        apply(A, listOf(moved), listOf("src-1"))
+        oracle(executed().last().removedBindingIds == setOf("src-1") && executed().size == 3) {
+            "das Ereignis der entfernten Bindung nennt entfernt ${executed().last().removedBindingIds}"
+        }
+    }
+
+    /** Eine gleiche Liste ändert nichts; jede Änderung eines Felds ist eine Änderung der Bindung. */
+    private fun comparesEveryField(subject: OperatorBindingSubject) = with(subject) {
+        val source = source(1)
+        val base = target(1)
+        apply(A, listOf(source, base))
+        apply(A, listOf(base, source))
+        oracle(executed().size == 1) { "eine gleiche, umgeordnete Liste erfasst ein Ereignis" }
+        val variants = mapOf(
+            "adapterType" to base.copy(adapterType = "other-target"),
+            "targetId" to base.copy(targetId = "target-other"),
+            "endpoints" to base.copy(endpoints = listOf(Endpoint("https", "host-1.example", 444))),
+            "secretRefs" to base.copy(secretRefs = listOf(SecretRef("scope-1", "secret-other"))),
+            "workloadIdentity" to base.copy(workloadIdentity = "workload-1"),
+            "technicalAccounts" to base.copy(technicalAccounts = listOf("account-other")),
+            "referenceSecretRefs" to base.copy(referenceSecretRefs = listOf(SecretRef("scope-ref", "secret-ref"))),
+            "singleHolder" to base.copy(singleHolder = SingleHolder("contract-class", "contract-reason")),
+            "settings" to base.copy(settings = mapOf("setting" to listOf("value"))),
+        )
+        for ((field, variant) in variants) {
+            val count = executed().size
+            apply(A, listOf(source, variant))
+            oracle(executed().size == count + 1 && executed().last().changedBindingIds == setOf("tgt-1")) {
+                "die Änderung von $field ist keine Änderung der Bindung"
+            }
+            oracle(fixture.adopted(A).toSet() == setOf(source, variant)) {
+                "der Stand nach der Änderung von $field weicht ab"
+            }
+            apply(A, listOf(source, base))
+        }
+        val count = executed().size
+        apply(A, listOf(source.copy(location = "/data/other.csv"), base))
+        oracle(executed().size == count + 1) { "die Änderung von location ist keine Änderung der Bindung" }
+    }
+
+    /** `bindingId` hat 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant eindeutig. */
+    private fun checksTheFormOfTheBindingId(subject: OperatorBindingSubject) = with(subject) {
+        val kept = source(0)
+        apply(A, listOf(kept))
+        val invalid = listOf("", "a".repeat(MAX_ID + 1), "a.b", "a b", "ä", "a/b", "a:b")
+        for ((index, id) in invalid.withIndex()) {
+            expectInvalid("bindingId '${id.take(8)}…'", bindings = listOf(kept, source(index + 1, id)))
+        }
+        expectInvalid("zweimal derselben bindingId", bindings = listOf(kept, source(1, "same"), source(2, "same")))
+        val valid = listOf("a", "a".repeat(MAX_ID), "Az09_-", "9")
+        val stand = valid.withIndex().map { (index, id) -> source(index + 10, id) }
+        apply(A, listOf(kept) + stand)
+        oracle(fixture.adopted(A).map { it.bindingId }.toSet() == setOf("src-0") + valid) {
+            "eine bindingId mit 1 oder 64 Zeichen aus allen erlaubten Zeichenarten wird abgewiesen"
+        }
+    }
+
+    /** Eine Quelle nennt `location`, ein Ziel `targetId` und einen Endpunkt; die Verweise zählen allein beim Ziel. */
+    private fun checksWhatEveryKindNeeds(subject: OperatorBindingSubject) = with(subject) {
+        val invalid = mapOf(
+            "Quelle ohne location" to listOf(source(1).copy(location = null)),
+            "Ziel ohne targetId" to listOf(target(1).copy(targetId = null)),
+            "Ziel ohne Endpunkt" to listOf(target(1).copy(endpoints = emptyList())),
+            "zwei Bindungen mit derselben targetId" to listOf(target(1), target(2, targetId = "target-1")),
+            "Quelle mit referenceSecretRefs" to
+                listOf(source(1).copy(referenceSecretRefs = listOf(SecretRef("s", "n")))),
+            "referenceSecretRefs gleich einer secretRef" to
+                listOf(target(1).copy(referenceSecretRefs = target(1).secretRefs)),
+        )
+        for ((what, list) in invalid) expectInvalid(what, bindings = list)
+        val bare = target(2).copy(secretRefs = emptyList(), technicalAccounts = emptyList())
+        apply(A, listOf(source(1), bare))
+        oracle(fixture.adopted(A).toSet() == setOf(source(1), bare)) {
+            "ein Ziel mit einem Endpunkt, ohne Secret und Konto, oder eine Quelle mit allein location wird abgewiesen"
+        }
+    }
+
+    private class Claim(
+        val name: String,
+        val holder: (TenantId, String, Int) -> OperatorBinding,
+        val rival: (TenantId, String, Int) -> OperatorBinding = holder,
+    )
+
+    private fun withTarget(tenantId: TenantId, id: String, change: (OperatorBinding) -> OperatorBinding) =
+        change(target(1, id, "target-$id", tenantId).copy(secretRefs = emptyList(), technicalAccounts = emptyList()))
+
+    private fun secretTarget(tenantId: TenantId, id: String, value: Int) =
+        withTarget(tenantId, id) { it.copy(secretRefs = listOf(SecretRef("shared", "secret-$value"))) }
+
+    private val claims = listOf(
+        Claim("secretRef", ::secretTarget),
+        Claim("workloadIdentity", { tenant, id, value ->
+            withTarget(tenant, id) { it.copy(workloadIdentity = "workload-$value") }
+        }),
+        Claim("location", { tenant, id, value -> source(value, id, tenant).copy(location = "/shared/$value.csv") }),
+        Claim("referenceSecretRef", ::secretTarget) { tenant, id, value ->
+            withTarget(tenant, id) { it.copy(referenceSecretRefs = listOf(SecretRef("shared", "secret-$value"))) }
+        },
+    )
+
+    /**
+     * Jede `SecretRef`, `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, auch als
+     * `referenceSecretRefs`; die Abweisung nennt den anderen Mandanten nicht. Eine abgewiesene Übergabe belegt nichts,
+     * eine entfernte Bindung gibt ihren Wert frei.
+     */
+    private fun bindsAValueInOneTenantOnly(subject: OperatorBindingSubject) = with(subject) {
+        for (claim in claims) {
+            val held = claim.holder(A, "a-1", 1)
+            apply(A, listOf(held))
+            expectInvalid("${claim.name} eines anderen Mandanten", B, bindings = listOf(claim.rival(B, "b-1", 1)))
+            expectInvalid(
+                "${claim.name} mit zweimal derselben bindingId", B,
+                bindings = listOf(claim.holder(B, "b-2", 2), claim.holder(B, "b-2", 3)),
+            )
+            apply(A, listOf(held, claim.holder(A, "a-2", 2)))
+            oracle(fixture.adopted(A).size == 2) { "${claim.name}: eine abgewiesene Übergabe belegt einen Wert" }
+            apply(A, listOf(claim.holder(A, "a-2", 2)), listOf("a-1"))
+            val freed = claim.rival(B, "b-1", 1)
+            apply(B, listOf(freed))
+            oracle(fixture.adopted(B) == listOf(freed)) {
+                "${claim.name}: eine entfernte Bindung gibt ihren Wert nicht frei"
+            }
+            apply(B, emptyList(), listOf("b-1"))
+            apply(A, emptyList(), listOf("a-2"))
+        }
+    }
+
+    /** Der Stand ist die vollständige Liste: Eine Bindung weder in `bindings` noch in `removedBindingIds` fehlt. */
+    private fun requiresTheCompleteList(subject: OperatorBindingSubject) = with(subject) {
+        val source = source(1)
+        val target = target(1)
+        apply(A, listOf(source, target))
+        expectInvalid("einer ausgelassenen Bindung", bindings = listOf(source))
+        expectInvalid(
+            "einer Kennung in bindings und removedBindingIds", removed = listOf("tgt-1"),
+            bindings = listOf(source, target),
+        )
+        apply(A, listOf(source), listOf("tgt-1"))
+        oracle(fixture.adopted(A) == listOf(source)) { "die ausdrücklich entfernte Bindung bleibt im Stand" }
+        apply(A, listOf(target), listOf("src-1"))
+        oracle(fixture.adopted(A) == listOf(target)) { "die ausdrücklich entfernte Quelle bleibt im Stand" }
+        oracle(fixture.removedTargets(A) == listOf("target-1")) {
+            "der Vertrag der Entfernung erhielt ${fixture.removedTargets(A)} statt allein target-1"
+        }
+    }
+
+    /** Ein Ziel entfällt nur mit der Kennung seiner Bindung in `removedBindingIds`; ein Ersatz entfernt es nicht. */
+    private fun removesATargetOnlyByItsBindingId(subject: OperatorBindingSubject) = with(subject) {
+        val first = target(1)
+        val second = target(2)
+        apply(A, listOf(source(1), first, second))
+        oracle(fixture.removedTargets(A).isEmpty()) { "die erste Übernahme entfernt ein Ziel" }
+        apply(A, listOf(first, second), listOf("src-1"))
+        oracle(fixture.removedTargets(A).isEmpty()) { "das Entfernen einer Quelle entfernt ein Ziel" }
+        val replacement = target(3, "tgt-1b", "target-1")
+        apply(A, listOf(replacement, second), listOf("tgt-1"))
+        oracle(fixture.removedTargets(A).isEmpty()) { "ein Ersatz mit derselben targetId entfernt das Ziel" }
+        val change = executed().last()
+        oracle(change.removedBindingIds == setOf("tgt-1") && change.addedBindingIds == setOf("tgt-1b")) {
+            "das Ereignis des Ersatzes nennt entfernt ${change.removedBindingIds}, neu ${change.addedBindingIds}"
+        }
+        apply(A, listOf(replacement), listOf("tgt-2"))
+        oracle(fixture.removedTargets(A) == listOf("target-2")) {
+            "das Entfernen der Zielbindung nennt ${fixture.removedTargets(A)} statt target-2"
+        }
+        oracle(fixture.adopted(A) == listOf(replacement)) { "der Stand nach dem Entfernen weicht ab" }
+    }
+
+    /** Eine Kennung ohne Stand entfernt allein die Ziele, die sie nennen, und ohne Ziel hat sie keine Wirkung. */
+    private fun treatsAnUnknownRemovedIdByTheTargetsItNames(subject: OperatorBindingSubject) = with(subject) {
+        val source = source(1)
+        apply(A, listOf(source))
+        val count = executed().size
+        apply(A, listOf(source), listOf("gone"))
+        oracle(executed().size == count && fixture.removedTargets(A).isEmpty()) {
+            "eine Kennung ohne Stand und ohne Ziel, das sie nennt, hat eine Wirkung"
+        }
+        fixture.nameTarget(A, "target-9", "gone")
+        apply(A, listOf(source), listOf("gone"))
+        oracle(fixture.removedTargets(A) == listOf("target-9")) {
+            "eine Kennung ohne Stand entfernt ${fixture.removedTargets(A)} statt das Ziel, das sie nennt"
+        }
+        fixture.nameTarget(A, "target-8", "gone-2")
+        apply(A, listOf(source, target(8, "tgt-8", "target-8")), listOf("gone-2"))
+        oracle(fixture.removedTargets(A) == listOf("target-9")) {
+            "ein Ersatz mit derselben targetId entfernt das Ziel"
+        }
+    }
+
+    private fun keepsTenantsApart(subject: OperatorBindingSubject) = with(subject) {
+        apply(A, listOf(source(1, "shared-id")))
+        apply(B, listOf(source(2, "shared-id", B)))
+        oracle(fixture.adopted(A).single().location != fixture.adopted(B).single().location) {
+            "dieselbe bindingId in zwei Mandanten führt dieselbe Bindung"
+        }
+        apply(A, emptyList(), listOf("shared-id"))
+        oracle(fixture.adopted(A).isEmpty() && fixture.adopted(B).size == 1) {
+            "das Entfernen in A berührt den Stand von B"
+        }
+        oracle(executed(B).size == 1 && executed(A).size == 2) {
+            "ein Ereignis steht in der Kette eines anderen Mandanten"
+        }
+    }
+
+    private fun keepsTheStateWhenTheTransactionFails(subject: OperatorBindingSubject) = with(subject) {
+        val held = source(1)
+        fixture.failNextAdoption()
+        expectFailure("apply mit scheiternder Transaktion") { apply(A, listOf(held)) }
+        oracle(fixture.adopted(A).isEmpty() && fixture.changes(A).isEmpty()) {
+            "die gescheiterte Übernahme hinterlässt Stand oder Ereignis"
+        }
+        apply(B, listOf(source(1, tenantId = B)))
+        oracle(fixture.adopted(B).size == 1) {
+            "die gescheiterte Übernahme hält einen Wert gegen einen anderen Mandanten"
+        }
+        apply(A, listOf(source(2)))
+        oracle(fixture.adopted(A).size == 1) { "die Übernahme nach dem Fehler gelingt nicht" }
+    }
+}

@@ -1,0 +1,434 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.testing.memory.DrivingDefect.*
+import io.github.pt9912.openiam.blf.api.AddressUse
+import io.github.pt9912.openiam.blf.api.AffectedObject
+import io.github.pt9912.openiam.blf.api.AttributeQuery
+import io.github.pt9912.openiam.blf.api.AttributeRead
+import io.github.pt9912.openiam.blf.api.AttributeWrite
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BusinessLogicRuntime
+import io.github.pt9912.openiam.blf.api.DecisionTrace
+import io.github.pt9912.openiam.blf.api.DependencyGraph
+import io.github.pt9912.openiam.blf.api.DependencyRequest
+import io.github.pt9912.openiam.blf.api.Effect
+import io.github.pt9912.openiam.blf.api.EffectKind
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EvaluationRequest
+import io.github.pt9912.openiam.blf.api.EvaluationResult
+import io.github.pt9912.openiam.blf.api.ObjectPage
+import io.github.pt9912.openiam.blf.api.ObjectPageItem
+import io.github.pt9912.openiam.blf.api.RuleDependencies
+import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.SchemaViolation
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValidationRequest
+import io.github.pt9912.openiam.blf.api.ValidationResult
+import io.github.pt9912.openiam.blf.testing.RuntimePackageSeed
+import io.github.pt9912.openiam.blf.testing.RuleCondition
+import io.github.pt9912.openiam.blf.testing.RuntimeRuleSeed
+import io.github.pt9912.openiam.blf.testing.RuntimeFixture
+import io.github.pt9912.openiam.blf.testing.RuntimeWorld
+import io.github.pt9912.openiam.blf.testing.RuntimeVersionSeed
+import java.time.Instant
+import java.util.UUID
+
+private const val SCHEMA = "contract-schema-1"
+private const val READ = "object.read"
+private const val CREATE = "object.create"
+private const val SCHEMA_READ = "schema.read"
+private const val TYPE_READ = "type.read"
+private const val DEFAULT_LIMIT = 100
+private const val MAX_LIMIT = 1000
+
+/**
+ * `BusinessLogicRuntime` im Speicher mit der Fixture dahinter (SPEC-025, SPEC-456). Eine Regel hat die Bedingung
+ * [RuleCondition]; die Rechte eines Principals trägt sein Sicherheitskontext als `object.read:<id>`, `object.create`,
+ * `schema.read` und `type.read`.
+ */
+class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, RuntimeFixture {
+    private class Stored(
+        val tenantId: TenantId,
+        val id: UUID,
+        val version: Long,
+        var properties: Map<String, TypedValue>,
+    )
+
+    private val objects = ArrayList<Stored>()
+    private val packages = HashMap<TenantId, LinkedHashMap<String, RuntimePackageSeed>>()
+    private val writes = HashMap<TenantId, Long>()
+    private var ready = true
+
+    @Synchronized
+    override fun setReady(ready: Boolean) {
+        this.ready = ready
+    }
+
+    override fun schemaVersion() = SCHEMA
+
+    @Synchronized
+    override fun seedObject(tenantId: TenantId, id: UUID, version: Long, properties: Map<String, TypedValue>) {
+        objects += Stored(tenantId, id, version, properties)
+    }
+
+    @Synchronized
+    override fun installPackage(tenantId: TenantId, pack: RuntimePackageSeed) {
+        packages.getOrPut(tenantId) { LinkedHashMap() }[pack.packageId] = pack
+    }
+
+    override fun principal(
+        tenantId: TenantId,
+        principalId: String,
+        readable: Set<UUID>,
+        mayCreate: Boolean,
+        mayReadSchema: Boolean,
+        mayReadType: Boolean,
+    ) = SecurityContext(
+        principalId, "USER", "contract-issuer", tenantId.value, null,
+        readable.map { "$READ:$it" }.toSet() + listOfNotNull(
+            CREATE.takeIf { mayCreate }, SCHEMA_READ.takeIf { mayReadSchema }, TYPE_READ.takeIf { mayReadType },
+        ),
+        Instant.EPOCH, "corr",
+    )
+
+    @Synchronized
+    override fun writes(tenantId: TenantId): Long = writes[tenantId] ?: 0L
+
+    private fun write(tenantId: TenantId) {
+        writes[tenantId] = writes(tenantId) + 1
+    }
+
+    private fun admit(context: SecurityContext, requested: TenantId): TenantId {
+        if (!ready && defect != RT_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        val tenant = context.tenantId
+            ?: if (defect == RT_TENANT_FROM_REQUEST) requested.value
+            else throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
+        return TenantId(tenant)
+    }
+
+    private fun missing() =
+        if (defect == RT_OBJECT_MISSING_AS_DENIED) ErrorCode.ACCESS_DENIED else ErrorCode.OBJECT_NOT_FOUND
+
+    private fun mayRead(context: SecurityContext, id: UUID) = "$READ:$id" in context.permissions
+
+    private fun find(tenantId: TenantId, id: UUID): Stored? = objects.firstOrNull {
+        it.id == id && (it.tenantId == tenantId || defect == RT_OBJECT_OF_OTHER_TENANT_VISIBLE)
+    }
+
+    private fun checkSchemaVersion(version: String?, unchecked: DrivingDefect) {
+        val wrong = version != null && version != SCHEMA
+        if ((wrong && defect != unchecked) || (version == null && defect == RT_SCHEMA_VERSION_NULL_REFUSED)) {
+            throw BlfException(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
+        }
+    }
+
+    private fun matches(rule: RuntimeRuleSeed, state: Map<String, TypedValue>) =
+        rule.condition == RuleCondition.ALWAYS || state[RuntimeWorld.FLAG] == TypedValue.Bool(true)
+
+    /** Der Stand [version] des Pakets: der aktive ohne Angabe, sonst ein früher aktivierter oder der aktive. */
+    private fun stand(
+        tenantId: TenantId,
+        pack: RuntimePackageSeed,
+        version: String?,
+        ignoresVersion: Boolean,
+    ): RuntimeVersionSeed {
+        val named = version?.takeUnless { ignoresVersion } ?: pack.active
+        val known = pack.versions.firstOrNull { it.version == named }
+        val earlier = named != pack.active && defect == RT_STAND_ACTIVE_ONLY
+        return when {
+            known != null && !earlier -> known
+            defect == RT_STAND_UNKNOWN_ACCEPTED || defect == RT_ANALYZE_VERSION_UNCHECKED ->
+                pack.versions.first { it.version == pack.active }
+            else -> throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "stand $named of ${tenantId.value}")
+        }
+    }
+
+    private fun activeStands(tenantId: TenantId): List<Pair<RuntimePackageSeed, RuntimeVersionSeed>> =
+        packages[tenantId].orEmpty().values.map { pack ->
+            pack to pack.versions.first { it.version == pack.active }
+        }
+
+    // evaluate
+
+    @Synchronized
+    override fun evaluate(context: SecurityContext, request: EvaluationRequest): EvaluationResult {
+        val tenantId = admit(context, request.tenantId)
+        val denied = !mayRead(context, request.objectId) && defect != RT_EVALUATE_ACCESS_UNCHECKED &&
+            !(defect == RT_EVALUATE_SCHEMA_READ_SUFFICES && SCHEMA_READ in context.permissions)
+        if (denied) throw BlfException(ErrorCode.ACCESS_DENIED)
+        checkSchemaVersion(request.schemaVersion, RT_EVALUATE_SCHEMA_VERSION_UNCHECKED)
+        val stored = find(tenantId, request.objectId)
+            ?: throw BlfException(missing())
+        if (request.change != null && !request.simulate && defect != RT_CHANGE_WITHOUT_SIMULATE_ACCEPTED) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        if (request.simulate && defect == RT_SIMULATE_WRITES) write(tenantId)
+        val state = stateOf(stored, request)
+        val pack = packages[tenantId].orEmpty()[request.packageId]
+            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+        val used = stand(tenantId, pack, request.rulePackageVersion, defect == RT_STAND_IGNORES_VERSION)
+        return result(request, stored, state, pack, used, tenantId)
+    }
+
+    private fun stateOf(stored: Stored, request: EvaluationRequest): Map<String, TypedValue> {
+        val change = request.change?.takeIf { request.simulate && defect != RT_SIMULATE_IGNORES_CHANGE }
+        val state = stored.properties.toMutableMap()
+        change?.properties?.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
+        if (change != null && defect == RT_SIMULATE_CHANGES_STATE) stored.properties = state
+        return state
+    }
+
+    private fun result(
+        request: EvaluationRequest,
+        stored: Stored,
+        state: Map<String, TypedValue>,
+        pack: RuntimePackageSeed,
+        used: RuntimeVersionSeed,
+        tenantId: TenantId,
+    ): EvaluationResult {
+        val kinds = setOf(EffectKind.DECIDE, EffectKind.REQUEST_ACTION)
+        val chosen = used.rules.filter { rule ->
+            val selected = if (request.ruleId != null && defect != RT_EVALUATE_IGNORES_RULE_ID) {
+                rule.ruleId == request.ruleId
+            } else {
+                rule.kind in kinds || defect == RT_EVALUATE_ALL_KINDS
+            }
+            selected && matches(rule, state)
+        }
+        val version = if (defect == RT_TRACE_VERSION_FIRST) pack.versions.first().version else used.version
+        val trace = DecisionTrace(
+            UUID.randomUUID(), pack.packageId, version,
+            if (defect == RT_TRACE_INPUT_VERSION_ZERO) 0L else stored.version,
+            chosen.map { it.ruleId },
+            if (defect == RT_EFFECTS_DROPPED) emptyList() else chosen.map { effect(pack.packageId, it) },
+            if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
+            defect == RT_TRACE_PERSISTED,
+        )
+        val rejections = if (request.simulate || defect == RT_REJECTIONS_WITHOUT_SIMULATE) {
+            rejections(tenantId, state).takeUnless { defect == RT_SIMULATE_REJECTIONS_DROPPED }.orEmpty()
+        } else {
+            emptyList()
+        }
+        val affected = if (request.simulate && defect != RT_SIMULATE_AFFECTED_EMPTY) {
+            listOf(AffectedObject(request.typeId, stored.id))
+        } else {
+            emptyList()
+        }
+        return EvaluationResult(trace, affected, request.simulate && defect == RT_SIMULATE_RESTRICTED, rejections)
+    }
+
+    private fun effect(packageId: String, rule: RuntimeRuleSeed): Effect {
+        val dropped = defect == RT_EFFECT_FIELDS_DROPPED
+        return Effect(
+            packageId, rule.ruleId, rule.kind, rule.attributeId, rule.code,
+            rule.decision.takeUnless { dropped }, rule.explanation.takeUnless { dropped },
+            rule.action.takeUnless { dropped },
+        )
+    }
+
+    private fun rejections(tenantId: TenantId, state: Map<String, TypedValue>): List<RuleRejection> {
+        val stands = if (defect == RT_VALIDATE_EARLIER_STANDS) {
+            packages[tenantId].orEmpty().values.flatMap { pack -> pack.versions.map { pack to it } }
+        } else {
+            activeStands(tenantId)
+        }
+        return stands.flatMap { (pack, version) ->
+            version.rules.filter { it.kind == EffectKind.REJECT && matches(it, state) }
+                .map { RuleRejection(pack.packageId, version.version, it.ruleId, it.code.orEmpty()) }
+        }
+    }
+
+    // validate
+
+    @Synchronized
+    override fun validate(context: SecurityContext, request: ValidationRequest): ValidationResult {
+        val tenantId = admit(context, request.tenantId)
+        val existing = request.objectId.takeUnless { defect == RT_VALIDATE_IGNORES_OBJECT }
+        requireValidationRight(context, existing)
+        checkSchemaVersion(request.schemaVersion, RT_VALIDATE_SCHEMA_VERSION_UNCHECKED)
+        val base = existing?.let {
+            find(tenantId, it)?.properties
+                ?: throw BlfException(missing())
+        }.orEmpty()
+        val violations = violations(tenantId, request, existing)
+        val state = base.toMutableMap()
+        request.properties.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
+        val rejections = if (defect == RT_VALIDATE_IGNORES_RULES) emptyList() else rejections(tenantId, state)
+        if (defect == RT_VALIDATE_WRITES) write(tenantId)
+        val valid = violations.isEmpty() && (rejections.isEmpty() || defect == RT_VALIDATE_REJECTIONS_KEEP_VALID)
+        return ValidationResult(valid, violations, rejections, emptyList())
+    }
+
+    private fun requireValidationRight(context: SecurityContext, objectId: UUID?) {
+        val allowed = if (objectId != null) {
+            defect == RT_VALIDATE_READ_UNCHECKED || mayRead(context, objectId) ||
+                (defect == RT_VALIDATE_CREATE_SUFFICES_FOR_OBJECT && CREATE in context.permissions)
+        } else {
+            defect == RT_VALIDATE_CREATE_UNCHECKED || CREATE in context.permissions
+        }
+        if (!allowed) throw BlfException(ErrorCode.ACCESS_DENIED)
+    }
+
+    private fun violations(tenantId: TenantId, request: ValidationRequest, objectId: UUID?): List<SchemaViolation> =
+        request.properties.flatMap { (attribute, value) ->
+            val declared = attribute in attributes
+            val unknown = !declared && defect != RT_VALIDATE_ACCEPTS_UNKNOWN_ATTRIBUTE
+            val wrongType = declared && value != null && !fits(attribute, value) &&
+                defect != RT_VALIDATE_ACCEPTS_WRONG_TYPE
+            val removal = value == null && defect == RT_VALIDATE_REMOVAL_INVALID
+            val duplicate = attribute == RuntimeWorld.KEY && defect == RT_VALIDATE_CHECKS_UNIQUENESS &&
+                objects.any { it.tenantId == tenantId && it.id != objectId && it.properties[attribute] == value }
+            listOf(
+                unknown to "UNKNOWN_ATTRIBUTE", wrongType to "TYPE_MISMATCH", removal to "NOT_NULLABLE",
+                duplicate to "NOT_UNIQUE",
+            )
+                .filter { it.first }.map { SchemaViolation("properties.$attribute", it.second) }
+        }
+
+    private val attributes = mapOf(
+        RuntimeWorld.FLAG to true, RuntimeWorld.KEY to false, RuntimeWorld.REF to false, RuntimeWorld.NOTE to false,
+    )
+
+    private fun fits(attribute: String, value: TypedValue) =
+        if (attributes.getValue(attribute)) value is TypedValue.Bool else value is TypedValue.Text
+
+    // analyzeDependencies
+
+    @Synchronized
+    override fun analyzeDependencies(context: SecurityContext, request: DependencyRequest): DependencyGraph {
+        val tenantId = admit(context, request.tenantId)
+        if (SCHEMA_READ !in context.permissions && defect != RT_ANALYZE_ACCESS_UNCHECKED) {
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
+        if (request.packageId == null && request.rulePackageVersion != null &&
+            defect != RT_ANALYZE_VERSION_WITHOUT_PACKAGE_ACCEPTED
+        ) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        if (defect == RT_ANALYZE_WRITES) write(tenantId)
+        val stands = selected(tenantId, request)
+        val rules = stands.flatMap { (pack, version) ->
+            version.rules.map { dependencies(pack.packageId, version.version, it) }
+        }
+        val ordered = if (defect == RT_ANALYZE_UNSORTED) rules
+        else rules.sortedWith(compareBy({ it.packageId }, { it.ruleId }))
+        return DependencyGraph(ordered)
+    }
+
+    private fun selected(
+        tenantId: TenantId,
+        request: DependencyRequest,
+    ): List<Pair<RuntimePackageSeed, RuntimeVersionSeed>> {
+        val all = packages[tenantId].orEmpty().values
+        if (defect == RT_ANALYZE_ALL_STANDS) return all.flatMap { pack -> pack.versions.map { pack to it } }
+        val chosen = request.packageId?.takeUnless { defect == RT_ANALYZE_PACKAGE_FILTER_IGNORED }
+            ?.let { id ->
+                val found = all.firstOrNull { it.packageId == id }
+                    ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+                listOf(found)
+            }
+            ?: all.toList()
+        val version = request.rulePackageVersion.takeUnless { defect == RT_ANALYZE_VERSION_IGNORED }
+        return chosen.map { pack -> pack to stand(tenantId, pack, version, false) }
+    }
+
+    private fun dependencies(packageId: String, version: String, rule: RuntimeRuleSeed): RuleDependencies {
+        val reads = if (rule.condition == RuleCondition.FLAG_SET && defect != RT_ANALYZE_READS_DROPPED) {
+            listOf(AttributeRead(RuntimeWorld.TYPE, RuntimeWorld.FLAG, emptyList()))
+        } else {
+            emptyList()
+        }
+        val writes = when {
+            defect == RT_ANALYZE_WRITES_DROPPED -> null
+            defect == RT_ANALYZE_WRITES_ALWAYS -> AttributeWrite(RuntimeWorld.TYPE, RuntimeWorld.NOTE)
+            rule.kind == EffectKind.SET_CALCULATED_ATTRIBUTE ->
+                rule.attributeId?.let { AttributeWrite(RuntimeWorld.TYPE, it) }
+            else -> null
+        }
+        return RuleDependencies(packageId, version, rule.ruleId, reads, writes)
+    }
+
+    // findByAttribute
+
+    @Synchronized
+    override fun findByAttribute(context: SecurityContext, query: AttributeQuery): ObjectPage {
+        val tenantId = admit(context, query.tenantId)
+        requireQueryAllowed(context, query)
+        if (defect == RT_FIND_WRITES) write(tenantId)
+        val order = if (defect == RT_FIND_SIGNED_ORDER) Comparator.naturalOrder() else unsignedUuidOrder
+        val hits = objects.filter { it.tenantId == tenantId || defect == RT_FIND_IGNORES_TENANT }
+            .filter { it.properties[query.attributeId] == query.value }
+        val sorted = if (defect == RT_FIND_UNSORTED) hits else hits.sortedWith { l, r -> order.compare(l.id, r.id) }
+        val after = query.cursor?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        val inclusive = defect == RT_FIND_CURSOR_INCLUSIVE
+        val rest = if (after == null) sorted else sorted.filter {
+            order.compare(it.id, after).let { c -> if (inclusive) c >= 0 else c > 0 }
+        }
+        val defaultSize = if (defect == RT_FIND_DEFAULT_LIMIT_WRONG) DEFAULT_LIMIT / 2 else DEFAULT_LIMIT
+        val size = if (defect == RT_FIND_IGNORES_LIMIT) rest.size else query.limit ?: defaultSize
+        return page(context, rest, size)
+    }
+
+    /** Die Prüfreihenfolge: Berechtigung für Typ und Attribut, dann die Eingabe (SPEC-238 Nr. 3 c)). */
+    private fun requireQueryAllowed(context: SecurityContext, query: AttributeQuery) {
+        if (defect == RT_FIND_ACCESS_AFTER_INPUT) checkInput(query)
+        val typeRead = TYPE_READ in context.permissions || defect == RT_FIND_TYPE_READ_UNCHECKED
+        val declared = query.attributeId in attributes || defect == RT_FIND_UNDECLARED_ATTRIBUTE_ALLOWED
+        if (!typeRead || !declared) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (defect != RT_FIND_ACCESS_AFTER_INPUT) checkInput(query)
+    }
+
+    private fun checkInput(query: AttributeQuery) {
+        val invalid = ErrorCode.SCHEMA_VALIDATION_FAILED
+        val limit = query.limit
+        if (limit != null && limit !in limitRange() && defect != RT_FIND_LIMIT_UNCHECKED) throw BlfException(invalid)
+        val badCursor = query.cursor != null && runCatching { UUID.fromString(query.cursor) }.isFailure
+        if (badCursor && defect != RT_FIND_CURSOR_UNCHECKED) throw BlfException(invalid)
+        if (!fits(query.attributeId, query.value) && defect != RT_FIND_VALUE_TYPE_UNCHECKED) {
+            throw BlfException(invalid)
+        }
+        if (query.addressUse == AddressUse.OTHER &&
+            defect != RT_FIND_OTHER_ADDRESS_ACCEPTED
+        ) {
+            throw BlfException(invalid)
+        }
+    }
+
+    private fun limitRange(): IntRange {
+        val low = when (defect) {
+            RT_FIND_LIMIT_ONE_REFUSED -> 2
+            RT_FIND_LIMIT_ZERO_ACCEPTED -> 0
+            else -> 1
+        }
+        val high = when (defect) {
+            RT_FIND_LIMIT_MAX_EXCLUSIVE -> MAX_LIMIT - 1
+            RT_FIND_LIMIT_ABOVE_MAX_ACCEPTED -> MAX_LIMIT + 1
+            else -> MAX_LIMIT
+        }
+        return low..high
+    }
+
+    private fun page(context: SecurityContext, rest: List<Stored>, size: Int): ObjectPage {
+        fun visible(hit: Stored) = mayRead(context, hit.id) || defect == RT_FIND_SHOWS_UNREADABLE
+        val items = ArrayList<Stored>()
+        var traversed = 0
+        var counted = 0
+        for (hit in rest) {
+            if (counted == size) break
+            traversed++
+            if (visible(hit)) items += hit
+            if (visible(hit) || defect == RT_FIND_HIDDEN_COUNTS) counted++
+        }
+        val tail = rest.drop(traversed)
+        val follows = when (defect) {
+            RT_FIND_CURSOR_ALWAYS -> true
+            RT_FIND_CURSOR_FOR_HIDDEN -> tail.isNotEmpty()
+            else -> tail.any(::visible)
+        }
+        val cursor = items.lastOrNull()?.takeIf { follows }?.id?.toString()
+        val version = { hit: Stored -> if (defect == RT_FIND_VERSION_ZERO) 0L else hit.version }
+        return ObjectPage(items.map { ObjectPageItem(it.id, version(it)) }, cursor)
+    }
+}
