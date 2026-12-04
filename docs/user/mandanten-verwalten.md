@@ -20,9 +20,13 @@ sie handeln: Jede Aktion an einem Mandanten, auch das Anlegen, zählt als Aufruf
 Mandanten als Liste, ergänzen Sie eine neue Kennung in der Konfiguration und initialisieren damit, bevor jemand den
 Mandanten anlegt. Die Liste der Mandanten nennt ebenso allein die, für die der Aussteller gilt. Eine Abweisung, weil der
 Aussteller nicht für den Mandanten gilt, steht im Audit der Installation (`ISSUER_TENANT_REJECTED`), ebenso eine
-abgewiesene Aktion gegen einen nicht vorhandenen Mandanten. Beides zählt je Aussteller gemeinsam: Bis zu 100 je
-Stunde stehen einzeln dort, jede weitere im Fenster geht in ein Sammelereignis mit Anzahl und Zeitbereich ein;
-Principal und Mandant dieser weiteren stehen darin nicht. Die Metrik `blf.issuer.rejections` zählt jede.
+abgewiesene Aktion gegen einen nicht vorhandenen Mandanten, den der Aussteller nennt; nennt er ihn nicht, weist der
+Aufruf schon am Aussteller ab. Beides zählt je Aussteller gemeinsam: Bis zur Zahl `ISSUER_REJECTION_LIMIT`
+(voreingestellt 100) je Fenster `ISSUER_REJECTION_WINDOW` (voreingestellt 1 Stunde) stehen einzeln dort, jede weitere
+im Fenster geht in ein Sammelereignis mit Anzahl und Zeitbereich ein; Principal und Mandant dieser weiteren stehen
+darin nicht. Die zwei Werte und ihre Fehler:
+[Mandant eines Aufrufs](komposition.md#den-mandanten-eines-aufrufs-bestimmen). Die Metrik
+`blf.issuer.rejections` zählt jede.
 
 1. Teilen Sie `tenant.manage` zu. Mit der ausgelieferten Policy entscheidet allein das **Berechtigungsmodell der
    Installation** bzw. Ihre eigene Policy
