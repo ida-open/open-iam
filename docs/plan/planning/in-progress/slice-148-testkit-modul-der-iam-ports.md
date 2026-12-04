@@ -148,7 +148,9 @@ Aussagen-Berührung steht hier gar nicht.
   [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1
   verlangt für `edges`, `layers` und `resolution` keines je Zeile; die Mutationsproben stehen im Bericht.
 - Veröffentlichung, BOM-Eintrag, Release-Manifest: `wave-007-release`.
-- Das Verhalten von `--continue` im echten Gradle-Lauf belegt allein `make contract-test`; die Probe fährt einen Stub.
+- `--continue` im Lauf von Gradle: Mit `org.gradle.parallel=true` starten beide Test-Tasks zugleich; das Entfernen des
+  Schalters färbte in einer Wegwerfkopie keinen Lauf rot (rotes `blf-testing`, rotes `open-iam-testing`). Er schützt
+  den Lauf mit einem Worker und ist unbelegt; die Probe fährt einen Stub.
 
 **Spec-Lücken (benannt, nicht geraten):**
 
