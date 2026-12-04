@@ -15,7 +15,17 @@ import io.github.pt9912.openiam.blf.api.Relation
  * Klassenname, wenn die Klasse keine gültige `typeId` hat.
  */
 internal class ClassReader(private val findings: Findings) {
+    /** Die `typeId` der Klassen mit `@ObjectType` und einem Fehler; ein Verweis auf sie meldet keinen Folgefehler. */
+    val failedTypes = mutableSetOf<String>()
+
     fun read(type: Class<*>): DeclaredType? {
+        val declared = declare(type)
+        val objectType = type.getAnnotation(ObjectType::class.java)
+        if (declared == null && objectType != null) failedTypes += objectType.id
+        return declared
+    }
+
+    private fun declare(type: Class<*>): DeclaredType? {
         val objectType = type.getAnnotation(ObjectType::class.java)
         val extends = type.getAnnotation(ExtendsType::class.java)
         val rawId = objectType?.id ?: extends?.typeId

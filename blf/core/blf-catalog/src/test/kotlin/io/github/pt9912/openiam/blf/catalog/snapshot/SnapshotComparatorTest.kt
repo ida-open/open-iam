@@ -326,6 +326,57 @@ class SnapshotComparatorTest {
         assertEquals(setOf("kind"), result.changes.map { it.typeId }.toSet())
     }
 
+    @Test
+    fun `die Merkmale einer Änderung decken jedes Feld der Definitionen, ein neues Feld bräuchte einen Fall`() {
+        val base = text()
+        val attribute = mapOf(
+            "dataType" to base.copy(dataType = DataType.UUID),
+            "elementType" to base.copy(elementType = DataType.TEXT),
+            "required" to base.copy(required = true),
+            "range" to base.copy(range = range("1", "2")),
+            "size" to base.copy(size = SizeDefinition(1, 2)),
+            "decimal" to base.copy(decimal = DecimalDefinition(2, 1)),
+            "enumValues" to base.copy(enumValues = listOf("A")),
+            "unique" to base.copy(unique = true),
+            "indexed" to base.copy(indexed = true),
+            "calculated" to base.copy(calculated = true),
+            "pseudonymization" to base.copy(pseudonymization = Pseudonymization.TOKENIZED),
+        )
+        assertEquals(fieldsOf(PropertyDefinition::class.java) - "attributeId", attribute.keys)
+        attribute.forEach { (name, changed) ->
+            assertEquals(listOf(name), compareProperty(base, changed).changes.map { it.property }, name)
+        }
+        val origin = relation(max = 3)
+        val relations = mapOf(
+            "targetTypeId" to origin.copy(targetTypeId = "y"),
+            "min" to origin.copy(min = 1),
+            "max" to origin.copy(max = 4),
+        )
+        assertEquals(fieldsOf(RelationDefinition::class.java) - "relationId", relations.keys)
+        relations.forEach { (name, changed) ->
+            assertEquals(listOf(name), compareRelations(listOf(origin), listOf(changed)).changes.map { it.property })
+        }
+    }
+
+    private fun fieldsOf(type: Class<*>): Set<String> =
+        type.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
+
+    @Test
+    fun `eine Änderung von precision, scale oder max zwischen abgeleiteten Snapshots ist sichtbar`() {
+        fun derived(precision: Int, max: Int?) = SnapshotForm.derive(
+            "t", listOf(PropertyDefinition("p", DataType.DECIMAL, decimal = DecimalDefinition(precision, 2))),
+            listOf(relation(max = max)),
+        )
+        assertEquals(
+            listOf("decimal" to COMPATIBLE),
+            SnapshotComparator.compare(derived(5, 3), derived(6, 3)).changes.map { it.property to it.classification },
+        )
+        assertEquals(
+            listOf("max" to INCOMPATIBLE),
+            SnapshotComparator.compare(derived(5, null), derived(5, 3)).changes.map { it.property to it.classification },
+        )
+    }
+
     private fun release(type: Class<*>) = TypeRegistry.register(
         listOf(
             object : TypeModuleProvider {
