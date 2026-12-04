@@ -250,70 +250,80 @@ class MemoryReidentification(
         }
     }
 
-    @Synchronized
-    override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues {
-        val found = grantOf(context, grantId)
+    /** Die Prüfungen von `execute` (SPEC-239 Nr. 4 b)); die Verletzungen ändern ihre Reihenfolge und ihre Codes. */
+    private inner class Execution(val context: SecurityContext, val found: ReidentificationGrant) {
         var state = found
-        val permission = {
+        val target = objects.first { it.ref == found.objectRef }
+
+        fun permission() {
             require(context, REQUEST)
             requireRead(context)
         }
-        val owner = {
+
+        fun owner() {
             val anyone = defect == PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL
-            if (!isRequester(found, context) && !anyone) {
-                denied(
-                    if (defect == PseudonymDefect.REID_EXECUTE_OTHER_PRINCIPAL_DENIED_CODE) {
-                        ErrorCode.REIDENTIFICATION_DENIED
-                    } else {
-                        ErrorCode.ACCESS_DENIED
-                    },
-                )
-            }
+            if (isRequester(found, context) || anyone) return
+            denied(
+                if (defect == PseudonymDefect.REID_EXECUTE_OTHER_PRINCIPAL_DENIED_CODE) {
+                    ErrorCode.REIDENTIFICATION_DENIED
+                } else {
+                    ErrorCode.ACCESS_DENIED
+                },
+            )
         }
-        val approved = {
+
+        fun approved() {
             state = if (defect == PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY) found else current(found)
-            if (state.status != GrantStatus.APPROVED) {
-                val unapproved = state.status == GrantStatus.REQUESTED || state.status == GrantStatus.REJECTED
-                denied(
-                    if (unapproved && defect == PseudonymDefect.REID_EXECUTE_UNAPPROVED_ACCESS_DENIED) {
-                        ErrorCode.ACCESS_DENIED
-                    } else {
-                        ErrorCode.REIDENTIFICATION_GRANT_INVALID
-                    },
-                )
-            }
+            if (state.status == GrantStatus.APPROVED) return
+            val unapproved = state.status == GrantStatus.REQUESTED || state.status == GrantStatus.REJECTED
+            denied(
+                if (unapproved && defect == PseudonymDefect.REID_EXECUTE_UNAPPROVED_ACCESS_DENIED) {
+                    ErrorCode.ACCESS_DENIED
+                } else {
+                    ErrorCode.REIDENTIFICATION_GRANT_INVALID
+                },
+            )
         }
-        val target = objects.first { it.ref == found.objectRef }
-        val reidentifiable = {
+
+        fun reidentifiable() {
             if (defect == PseudonymDefect.REID_STABLE_AT_EXECUTE && found.attributeIds.any { it in target.stable }) {
                 denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
             }
             val lost = found.attributeIds.any { it in target.lost }
-            if (lost && defect == PseudonymDefect.REID_EXECUTE_LOST_MARKS_USED) {
-                grants[grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
-            }
-            if (lost && defect != PseudonymDefect.REID_EXECUTE_LOST_PARTIAL) {
-                denied(
-                    if (defect == PseudonymDefect.REID_EXECUTE_LOST_WRONG_CODE) {
-                        ErrorCode.REIDENTIFICATION_GRANT_INVALID
-                    } else {
-                        ErrorCode.REIDENTIFICATION_NOT_POSSIBLE
-                    },
-                )
-            }
+            if (!lost || defect == PseudonymDefect.REID_EXECUTE_LOST_PARTIAL) return
+            if (defect == PseudonymDefect.REID_EXECUTE_LOST_MARKS_USED) markUsed()
+            denied(
+                if (defect == PseudonymDefect.REID_EXECUTE_LOST_WRONG_CODE) {
+                    ErrorCode.REIDENTIFICATION_GRANT_INVALID
+                } else {
+                    ErrorCode.REIDENTIFICATION_NOT_POSSIBLE
+                },
+            )
         }
-        val steps = when (defect) {
-            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION -> listOf(approved, permission, owner, reidentifiable)
-            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER -> listOf(permission, approved, owner, reidentifiable)
-            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_OWNER -> listOf(permission, reidentifiable, owner, approved)
-            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE -> listOf(permission, owner, reidentifiable, approved)
-            else -> listOf(permission, owner, approved, reidentifiable)
+
+        fun markUsed() {
+            grants[found.grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
         }
-        steps.forEach { it() }
-        if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) {
-            grants[grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
+
+        fun steps(): List<() -> Unit> = when (defect) {
+            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION ->
+                listOf(::approved, ::permission, ::owner, ::reidentifiable)
+            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER ->
+                listOf(::permission, ::approved, ::owner, ::reidentifiable)
+            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_OWNER ->
+                listOf(::permission, ::reidentifiable, ::owner, ::approved)
+            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE ->
+                listOf(::permission, ::owner, ::reidentifiable, ::approved)
+            else -> listOf(::permission, ::owner, ::approved, ::reidentifiable)
         }
-        val values = state.attributeIds.filter { it !in target.lost }
-        return ReidentifiedValues(values.associateWith { ClearValue(target.clear.getValue(it)) })
+    }
+
+    @Synchronized
+    override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues {
+        val execution = Execution(context, grantOf(context, grantId))
+        execution.steps().forEach { it() }
+        if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) execution.markUsed()
+        val values = execution.state.attributeIds.filter { it !in execution.target.lost }
+        return ReidentifiedValues(values.associateWith { ClearValue(execution.target.clear.getValue(it)) })
     }
 }
