@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.SecurityContext
-import io.github.pt9912.openiam.iam.api.AssignmentEndReason
 import io.github.pt9912.openiam.iam.api.AssignmentOrigin
 import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
 import io.github.pt9912.openiam.iam.api.AssignmentState
@@ -92,7 +91,7 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
         managers[identityId] = managerId
     }
 
-    override fun assignment(
+    override fun assignmentWith(
         identityId: UUID,
         roleId: UUID,
         validFrom: Instant?,
@@ -110,14 +109,6 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
         val entry = AssignmentEntry(access.nextId(), identityId, roleId, start, validTo, state, null, origin, version)
         access.assignments[entry.id] = entry
         return entry.id
-    }
-
-    override fun endAssignment(assignmentId: UUID) {
-        access.assignments[assignmentId]?.let {
-            it.state = AssignmentState.ENDED
-            it.endReason = AssignmentEndReason.REVOKED
-            it.version++
-        }
     }
 
     override fun endGrant(grantId: UUID) {

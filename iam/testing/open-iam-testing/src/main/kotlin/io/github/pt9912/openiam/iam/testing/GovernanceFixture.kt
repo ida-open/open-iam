@@ -25,21 +25,17 @@ interface GovernanceFixture : AccessFixture {
     fun manager(identityId: UUID, managerId: UUID)
 
     /**
-     * Legt eine Zuweisung der Rolle [roleId] an [identityId] im Mandanten A an, ohne den Aufruf des Ports: `SCHEDULED`
-     * bei [validFrom] nach `now` und bei einer Identität, die nie `ACTIVE` war, sonst `ACTIVE`; Herkunft `DIRECT`,
-     * `version` [version]. Ein [validTo] vor oder gleich `now` ist erlaubt: Der Datensatz steht dann in `ACTIVE`, bevor
+     * Wie [AccessFixture.assignment], mit Ende [validTo] und `version` [version]; `SCHEDULED` auch bei einer Identität,
+     * die nie `ACTIVE` war. Ein [validTo] vor oder gleich `now` ist erlaubt: Der Datensatz steht dann in `ACTIVE`, bevor
      * die Zeitsteuerung ihn beendet (SPEC-315 Nr. 6).
      */
-    fun assignment(
+    fun assignmentWith(
         identityId: UUID,
         roleId: UUID,
         validFrom: Instant? = null,
         validTo: Instant? = null,
         version: Long = 1L,
     ): UUID
-
-    /** Beendet die Zuweisung mit `REVOKED`, wie der Entzug des Ports. */
-    fun endAssignment(assignmentId: UUID)
 
     /** Beendet den Zugriff mit `REVOKED`, wie der Entzug des Ports. */
     fun endGrant(grantId: UUID)

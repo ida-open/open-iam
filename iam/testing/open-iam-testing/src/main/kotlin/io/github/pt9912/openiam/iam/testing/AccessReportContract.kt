@@ -184,11 +184,11 @@ object AccessReportContract {
             assignment(run.subject, active)
             assignment(run.subject, scheduled, validFrom = FIXED_NOW.plus(days(1)))
             endAssignment(assignment(run.subject, revoked))
-            assignment(run.subject, lapsed, validTo = FIXED_NOW)
-            assignment(run.subject, alive, validTo = soon)
+            assignmentWith(run.subject, lapsed, validTo = FIXED_NOW)
+            assignmentWith(run.subject, alive, validTo = soon)
         }
         val never = run.identity(uuid(0x2100), everActive = false)
-        run.fixture.assignment(never, planned)
+        run.fixture.assignmentWith(never, planned)
         val shown = run.byIdentity().items.of(ReportEntryKind.ROLE).associate { it.roleId to it }
         oracle(shown.keys == setOf(active, scheduled, alive)) { "Zuweisungen im Bericht: ${shown.keys}" }
         oracle(shown.getValue(active).state == AssignmentState.ACTIVE && shown.getValue(alive).state ==
@@ -264,7 +264,7 @@ object AccessReportContract {
         oracle(run.byRole(run.roles[1]).items.isEmpty()) { "byRole ohne Zuweisung" }
         oracle(run.byOffer(run.offerB.offerId).items.isEmpty()) { "byOffer ohne Zugriff" }
         oracle(run.port.export(run.ctx, AccessReportFilter(run.peer, null, null)).entries.isEmpty()) { "export" }
-        val assignment = run.fixture.assignment(run.subject, run.roles[0], version = 4)
+        val assignment = run.fixture.assignmentWith(run.subject, run.roles[0], version = 4)
         val grant = run.fixture.grant(run.subject, "rel.a", run.target(1))
         val grantVersion = run.fixture.grantRecord(grant)?.version
         val before = run.byIdentity().items
@@ -359,8 +359,8 @@ object AccessReportContract {
     /** SPEC-313 Nr. 2: `version` des Eintrags ist die des Datensatzes von Zuweisung und Zugriff. */
     private fun carriesTheVersion(subject: AccessReportSubject) {
         val run = Run(subject)
-        val first = run.fixture.assignment(run.subject, run.roles[0], version = 7)
-        val second = run.fixture.assignment(run.subject, run.roles[1], version = 12)
+        val first = run.fixture.assignmentWith(run.subject, run.roles[0], version = 7)
+        val second = run.fixture.assignmentWith(run.subject, run.roles[1], version = 12)
         val grant = run.fixture.grant(run.subject, "rel.a", run.target(1))
         val entries = run.byIdentity().items
         val versions = entries.of(ReportEntryKind.ROLE).associate { it.assignmentId to it.version }
