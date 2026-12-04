@@ -46,7 +46,8 @@ für die Driving Adapter von IAM: ein Einstieg, den ein Aufrufer mit seinem Adap
 d) füllt, hier gegen ein Double, das den Vertrag erfüllt, und eines mit Verletzung. Der Slice ist der Träger, den
 `slice-141` §3 und §6 für `TGT-CT`, `REF-CT` und `SRC-CT` und `slice-142` für `ISO-08` und `ISO-09` nennen;
 `slice-148` legt das Modul an und liefert keinen Fall.
-`ISO-09` ruft `IssuerRejectionPort.record` (`slice-136`) und prüft `ISSUER_TENANT_REJECTED` im Audit der Installation.
+`ISO-09` ruft in der Zielform `IssuerRejectionPort.record` (`slice-136`) und prüft `ISSUER_TENANT_REJECTED` im Audit der
+Installation; gebaut ist die Hälfte ohne den Aufruf (§3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -70,25 +71,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `REF-CT-01` bis `-03`, `SRC-CT-01` bis `-05` und `ISO-08`, `ISO-09` (als Driving-Adapter-Double: Mandant aus dem
-      Aufruf ohne Bindung an die Authentisierung, Aussteller ohne Bindung an den Mandanten) stehen in
+- [x] `REF-CT-01` bis `-03` (ohne das OID-Paar und den Ausgang nach `STOP`, §3), `SRC-CT-01` bis `-05` und `ISO-08`,
+      `ISO-09` (ohne den Aufruf von `IssuerRejectionPort.record` und das Audit der Installation, §3) stehen in
       `open-iam-testing` mit je einem Double, das den Vertrag erfüllt, und je einem mit eingespielter Verletzung; jeder
-      Fall ist grün gegen das erste, rot gegen das zweite (Mutationsprobe am Double).
-- [ ] `TGT-CT-01` bis `-15` stehen in `open-iam-testing` gegen ein Double des `ProvisioningTarget`, soweit der Port sie
-      heute trägt; jeder Fall, der `checkMapping`, `listAccounts` oder `runDate` aus `Clock` verlangt, ist im Bericht
-      als nicht lauffähig benannt, mit Träger und Trigger (Angleichung, siehe §1), nichts erfunden.
-- [ ] `make gates` grün; `make contract-test` führt die neuen Fälle im Lauf mit `blf-testing` und im Bericht
+      gebaute Fall ist grün gegen das erste, rot gegen das zweite (Mutationsprobe am Double).
+- [x] `TGT-CT-01` bis `-06` stehen in `open-iam-testing` gegen ein Double des `ProvisioningTarget`, `TGT-CT-11`, `-12`
+      und `-14` als Teil-Fälle mit Teil-Vermerk im Bericht; die Fälle, die `checkMapping`, `listAccounts`, `runDate`
+      oder `lockShared` verlangen, sind in §3 mit Träger und Trigger benannt (Angleichung, siehe §1), nichts erfunden.
+- [x] `make gates` grün; `make contract-test` führt die neuen Fälle im Lauf mit `blf-testing` und im Bericht
       (`SPEC-081`) mit `modul`.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/developer/bauen-und-testen.md`).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/developer/bauen-und-testen.md`).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -115,8 +116,8 @@ hier gar nicht.
   `checkMapping`, `listAccounts`, `TargetRef.runDate`, `ApplySession.lockShared`, `ProvisioningCommand.allowedChanges`
   und `lastVerified`, `TargetObject.attributes`, `ObservedObject.administrativeRights` und `foundBy`
   `STABLE_ID`/`PRESELECTED_ID`. Die Angleichung trägt `wave-005-iam` (Plan `slice-141` §1).
-- `IssuerRejectionPort` ist in `blf-api` nicht deklariert (`git grep` ohne Treffer in `*.kt`); `slice-136`
-  (`in-progress/`) trägt ihn.
+- `IssuerRejectionPort` steht seit `slice-136` in `IssuerPorts.kt` (`blf-api`), ohne Umsetzung in `blf-security`;
+  der Aufruf braucht einen Weg im `DrivingAdapterHarness`, den `SPEC-299` Nr. 2 d) nicht regelt (Architect-Frage).
 
 **Gebaut (Fälle je `portId`, jeder grün gegen das konforme Double, rot gegen je eine eingespielte Verletzung):**
 
@@ -284,15 +285,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; wird sie anders
-  angenommen, ist das Nacharbeit an Ort und Doubles — **Ausgang:** bei Closure.
-- Die Fälle `TGT-CT`, die `checkMapping`, `listAccounts` oder `runDate` verlangen, laufen vor der Angleichung nicht;
-  ihr Maß fehlt dann bis `wave-005-iam` bzw. `wave-006-adapter` — **Ausgang:** bei Closure (weiter offen mit Träger
-  der Roadmap-Zeilen, falls die Angleichung dann nicht liegt).
-- `SRC-CT-01` bis `-04`, `ISO-08` und `ISO-09` warten auf `slice-142`, das auf `slice-140` wartet; die Reihenfolge
-  verzögert den Slice, nicht den Plan — **Ausgang:** bei Closure.
+  angenommen, ist das Nacharbeit an Ort und Doubles — **Ausgang:** weiter offen; Träger: die Annahme der ADR; Trigger:
+  ihre Annahme oder Änderung.
+- Die Fälle `TGT-CT`, die `checkMapping`, `listAccounts`, `runDate` oder `lockShared` verlangen, laufen vor der
+  Angleichung nicht; ihr Maß fehlt bis dahin — **Ausgang:** weiter offen; Träger: `wave-005-iam` bzw.
+  `wave-006-adapter`; Trigger: Start des Slice der Angleichung von `ProvisioningTarget`.
+- `SRC-CT-01` bis `-04`, `ISO-08` und `ISO-09` warteten auf `slice-142` — **Ausgang:** entfallen; `slice-142` liegt in
+  `done/`, die Fälle stehen.
 - Der Slice liegt an der Aufwandsgrenze (drei Familien von Fällen); erreicht
-  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze`
-  mit ihm 3×, ist sie eine Lücke — **Ausgang:** bei Closure.
+  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie eine Lücke — **Ausgang:** eingetreten; der Slice
+  baut die Fälle der Ports, die der Port trägt, und trägt den Rest als Teil-Fälle mit Träger.
+- Die Architect-Fragen in §3 (Spalten 1 bis 9: `REF-CT-03` OID-Paar und maskiertes Komma, `REF-CT-02` Ausgang nach
+  `STOP`, `position` der Quelle, Code beim Abbruch von `SRC-CT-03`, Form des Aufbaus für Driving Adapter,
+  `beforeWrite`-Aufrufe je `apply`, `AMBIGUOUS`, Ergebnis der Wiederholung von `TGT-CT-06`, `ReferenceHolder` am
+  `formerDn`) und die Sichtbarkeit der `internal`-Hilfen in `blf-testing` — **Ausgang:** weiter offen; Träger:
+  `slice-183` (Architect-Slice); Trigger: Start von `slice-183`.
+- `ISO-09` ohne Aufruf von `IssuerRejectionPort.record` und ohne Audit der Installation — **Ausgang:** weiter offen;
+  Träger: `slice-179` (Umsetzung in `blf-security`), `slice-186` (Felder von `AuditEvent`), `slice-185` (Szenarien);
+  Trigger: Start von `slice-179`.
+- `IamCases.kt` ist eine Kopie der Hilfen aus `blf-testing` und kein Test bindet sie an deren Stand —
+  **Ausgang:** weiter offen; Träger: `slice-183` (Sichtbarkeit der Hilfen); Trigger: Start von `slice-183`.
 
 ## 7. Closure-Notiz
 
@@ -308,12 +320,32 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle, die `checkMapping`, `listAccounts`, `runDate` oder `lockShared` verlangen, gehen an
+`wave-005-iam` und `wave-006-adapter`, der Audit-Teil von `ISO-09` an `slice-179`, `slice-185` und `slice-186`,
+die Fragen an den Architect an `slice-183`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 299 Fälle PASS (`blf-testing` 280,
+  `open-iam-testing` 19); je Fall steht eine Verletzung im Katalog, die Mengen der roten Fälle sind gleich geprüft.
+  Beleg: Die drei Durchstich-Targets enden auf `main` (3d3674ea) mit Exit 0; `make gates` auf dem Closure-Stand mit
+  Exit 0.
+- **Was ging anders als geplant:** Der Auftrag nannte alle Fälle; gebaut sind die, die der Port heute trägt, die übrigen
+  stehen mit Träger in §3. Der Review fand ein Orakel, das eine konforme Meldung mit einer Ziffer rot färbte
+  (`SRC-CT-03`), einen Teil-Vermerk, der zu viel sagte (`TGT-CT-12`), und drei Lesarten, die im Code standen statt als
+  Frage an den Architect; die Verifikation fand die DoD ohne Einschränkung für die Teil-Fälle. Alles Code-Mögliche
+  ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-152-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-152-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Fall, der eine
+  Eigenschaft einer Meldung oder eines Ergebnisses prüft, prüft sie gegen einen Wert, der in einer konformen Meldung
+  nicht vorkommt, und gegen die Spezifikation, nicht gegen eine Lesart des Baus; und ein Teil-Fall nennt im Vermerk,
+  welche Teile er fährt, nicht welche er fahren soll. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-3, Verifikation M4)
+  und `BEO-ALL/dod-sagt-ungebautes-zu` (Verifikation V-1) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/`.
+- **Folge-Slices:** `slice-183`, `slice-179`, `slice-185`, `slice-186`; die übrigen Punkte stehen mit Träger und
+  Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
