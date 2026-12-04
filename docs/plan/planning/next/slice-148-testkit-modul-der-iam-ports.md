@@ -43,12 +43,12 @@ Allowlist, in `settings.gradle.kts` und `.a-check.yml`, und `make contract-test`
 `blf-testing` in einem Lauf mit einem Bericht — damit die Fälle der IAM-Ports (`slice-152`, `slice-142`, `slice-143`)
 einen Ort
 haben, den `blf-testing` nicht erreichen darf; die Fälle `TGT-CT`, `REF-CT`, `SRC-CT` trägt
-[`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md).
+[`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Fälle und Doubles der IAM-Ports — `TGT-CT`, `REF-CT`, `SRC-CT`:
-  [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); `ISO-08`/`ISO-09` für
+  [`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); `ISO-08`/`ISO-09` für
   IAM-Driving-Adapter: `slice-142`, `slice-143`; dieser Slice legt allein den Ort an.
 - Die Vollständigkeit der Portliste gegen `SPEC-279` Nr. 1 für die Ports von `open-iam-api` — `slice-147`; bis dahin
   ist ein Lauf von `open-iam-testing` ohne Fall kein Fehler, solange der Bericht in Summe Fälle trägt.
