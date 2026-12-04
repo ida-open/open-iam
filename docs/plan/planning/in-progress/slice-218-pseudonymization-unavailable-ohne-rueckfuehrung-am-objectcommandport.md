@@ -60,8 +60,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Fixture von `ObjectCommandScenarios` stellt Schlüsselstand (kein aktiver Schlüssel, Siegelungsgrenze,
       Schlüssel fehlt im Bestand) her.
-- [ ] Je Ursache ein Fall zu `PSEUDO-E2E-011` mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein
-      Double mit Verletzung.
+- [ ] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
+      Verletzung: kein aktiver Schlüssel und Siegelungsgrenze (`PSEUDO-E2E-011`), fehlender erfasster Schlüssel
+      (`SPEC-236` Nr. 5). Der Ausfall von Provider und Tresor und die übrigen Punkte unter „Benannt statt gebaut“
+      (§3) sagt die DoD nicht zu.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -131,26 +133,34 @@ Pseudonymisierung vor Berechtigung, Version, Schema oder Relationsziel, Fehler a
 Ursache die Ränder: Zustand des genannten aktiven Schlüssels (`revokedAt`, `compromisedFrom`, `destroyedAt`, 127 und
 128 Bit), Grenze (eine zu früh, eine zu spät, Wiederverwendung, stabiles Attribut, anderer Mandant, neuer Schlüssel),
 fehlender Schlüssel je erfasstem Zustand und je Ausnahme. Bestehende Verletzungen färben die neuen Fälle mit, wo diese
-auf ihrer Zusage aufbauen (Recht für `create`, unbekanntes Attribut, erwartete Version, fehlendes Relationsziel,
-Relationen der Anlage, Teilzustand vor einem späteren Fehler); der Kopf von `ObjectPortViolationTest` nennt es.
+auf ihrer Zusage aufbauen: über `precedes` `CMD_CREATE_RIGHT_UNCHECKED`, `CMD_UPDATE_RIGHT_UNCHECKED`,
+`CMD_UNKNOWN_ATTRIBUTE_ACCEPTED`, `CMD_VERSION_UNCHECKED`, `CMD_VERSION_ONLY_LOWER_REJECTED` und
+`CMD_RELATION_TARGET_MISSING_NOT_FOUND`, über die Relation der Anlage `CMD_CREATE_IGNORES_RELATIONS` und
+`CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES`; der Kopf von `ObjectPortViolationTest` nennt sie.
 
-**Lesarten und Lücken (Architect, Vorschlagstext in §6):** `L-218-1` (Lesart, in den Fällen gebaut): Eine Mutation, die
-kein pseudonymisiertes Attribut nennt (ein `create` eines Typs ohne, ein `update` ohne dieses Attribut), ist von den
-Ursachen nicht betroffen, gelesen aus `SPEC-235` Nr. 7 a), `SPEC-236` Nr. 7 a) Satz 4 und `SPEC-443` Nr. 3 (der Digest
-braucht den `MAC`-Schlüssel nur für einen genannten Wert). Die Lücken `G-218-1` bis `G-218-3` entscheidet die
-Spezifikation nicht; die Fälle behaupten dazu nichts.
+**Lesarten und Lücken (Architect, Vorschlagstext in §6):** `L-218-1` (Lesart, in den Fällen gebaut): Eine Mutation,
+die kein pseudonymisiertes Attribut nennt (ein `create` eines Typs ohne, ein `update` ohne dieses Attribut), ist von
+den Ursachen nicht betroffen, gelesen aus `SPEC-235` Nr. 7 a), `SPEC-236` Nr. 7 a) Satz 4 und `SPEC-443` Nr. 3 (der
+Digest braucht den `MAC`-Schlüssel nur für einen genannten Wert). Die Fälle behaupten allein die erste Hälfte von
+`G-218-1` (`L-218-1`: Gelingen ohne pseudonymisierten Wert, Verletzung `CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS`); zu
+`G-218-2` bis `G-218-4` behaupten sie nichts: Bei fehlendem `MAC`-Schlüssel lässt das Orakel der Fehler früherer
+Schritte beide Reihenfolgen zu (`G-218-4`).
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):** je Punkt, ob die Spezifikation entscheidet; Träger sind
 Vorschläge an den Planner, bis er sie anlegt.
 
 - Der Tresoreintrag, das Ereignis und das Log von `PSEUDO-E2E-011` — am Port nicht sichtbar (Teil-Vermerk der Fälle);
-  Träger `wave-004-kern`, wie Audit und Outbox in `slice-170` §1.
+  Träger der Folge-Slice unten (Prüfung am Kern, Szenarien mit dem Tresor), dazu `wave-004-kern` für Audit und Outbox
+  wie in `slice-170` §1.
 - `SPEC-242` `PSEUDO-E2E-011`, erste Hälfte (Aufruf von Provider oder Tresor scheitert): `SPEC-236` Nr. 5 und Nr. 8
-  entscheiden; die Fixture baut nur den Schlüsselstand. Vorschlag: ein Folge-Slice „weitere Ursachen von
-  `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`“ mit dem Ausfall des Providers und des Tresors, dem Vorrang der
-  Siegelzeile (`SPEC-236` Nr. 7 a), neuer Schlüssel aktiv, Abgleich noch nicht gelaufen), der zurückgerollten Siegelung
-  (`SPEC-246`, braucht Eindeutigkeit oder Regeln als Aufbau), dem zweimal doppelten Suchschlüssel (`SPEC-237` Nr. 4)
-  und der Wiederholung mit vernichtetem `MAC`-Schlüssel der Aufzeichnung (`SPEC-443` Nr. 3).
+  entscheiden; die Fixture baut nur den Schlüsselstand. Vorschlag (der Planner legt ihn bei der Closure in `open/`
+  an): Titel „Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`“; Start-Trigger: `slice-218`
+  liegt in `done/` und `slice-169` hat `G-218-1` bis `G-218-4` entschieden; Dateien: `ObjectPortFixture`,
+  `ObjectPseudonymScenarios`, `MemoryObjectPseudonyms`, `ObjectPortDefect`, `ObjectPortViolationTest`; Gegenstand: dem
+  Ausfall des Providers und des Tresors, dem Vorrang der Siegelzeile (`SPEC-236` Nr. 7 a), neuer Schlüssel aktiv,
+  Abgleich noch nicht gelaufen), der zurückgerollten Siegelung (`SPEC-246`, braucht Eindeutigkeit oder Regeln als
+  Aufbau), dem zweimal doppelten Suchschlüssel (`SPEC-237` Nr. 4) und der Wiederholung mit vernichtetem
+  `MAC`-Schlüssel der Aufzeichnung (`SPEC-443` Nr. 3).
 - Die Zahl 2^32 selbst: Die Fälle prüfen den Rand an `remaining` des Providers, nicht an 4294967296 Aufrufen; der
   Provider zählt (`SPEC-246`), das Framework zählt nicht.
 
@@ -187,20 +197,30 @@ dasteht.
 - Eine der drei Ursachen ist an keinem Port herstellbar — **Ausgang:** bei Closure.
 - `ObjectCommandScenarios` überschreitet die Klassengrenze der SOLID-Schwellen — **Ausgang:** bei Closure.
 
-**Lücken der Spezifikation, die der Lauf fand (Vorschlag an den Architect, Träger-Vorschlag `slice-169`, derselbe
-Abschnitt `SPEC-236`):** Die Fälle behaupten zu ihnen nichts.
+**Lücken der Spezifikation, die der Lauf fand (Frage an den Architect; Träger `slice-169`, derselbe Abschnitt
+`SPEC-236`, dort als Absatz geführt):**
 
 - `G-218-1` (Lesart `L-218-1`): Welche Mutation braucht welchen Zweck? `SPEC-236` Nr. 5 nennt „die Operation“, die
   Formen oder Suchschlüssel bildet; `SPEC-443` Nr. 3 braucht den `MAC`-Schlüssel für jeden genannten Wert, `SPEC-236`
-  Nr. 7 a) den `VAULT`-Schlüssel nur für die Siegelung. Offen ist, ob ein `DETERMINISTIC`-Wert bei fehlendem aktiven
-  `VAULT`-Schlüssel gelingt. Vorschlagstext für `SPEC-236` Nr. 5: „Eine Mutation braucht die Schlüssel der Zwecke, die
-  sie für ihre genannten pseudonymisierten Werte nutzt: den aktiven `MAC`-Schlüssel für jeden (`SPEC-443` Nr. 3,
-  `SPEC-237` Nr. 3), den aktiven `VAULT`-Schlüssel allein für eine Siegelung (`TOKENIZED`, neuer Eintrag). Eine
-  Mutation ohne genannten pseudonymisierten Wert ist von dieser Nummer nicht betroffen.“
+  Nr. 7 a) den `VAULT`-Schlüssel nur für die Siegelung. Dass ein `DETERMINISTIC`-Wert ohne aktiven `VAULT`-Schlüssel
+  gelingt, trägt `SPEC-236` Nr. 7 a) nahe (Tresor allein für Klartext im Tresor); offen ist, ob die Wiederverwendung
+  eines Tokens ohne aktiven `VAULT`-Schlüssel gelingt (`SPEC-236` Nr. 7 a) sagt `UNAVAILABLE`, kein Fall prüft es).
+  Vorschlagstext für `SPEC-236` Nr. 5: „Eine Mutation braucht die Schlüssel der Zwecke, die sie für ihre genannten
+  pseudonymisierten Werte nutzt: den aktiven `MAC`-Schlüssel für jeden (`SPEC-443` Nr. 3, `SPEC-237` Nr. 3), den
+  aktiven `VAULT`-Schlüssel allein für eine Siegelung (`TOKENIZED`, neuer Eintrag). Eine Mutation ohne genannten
+  pseudonymisierten Wert ist von dieser Nummer nicht betroffen.“
 - `G-218-2`: Nennt der Provider einen Schlüssel mit `retiredAt` als aktiv, endet die Mutation nach `SPEC-236` Nr. 5
   nicht ausdrücklich mit `UNAVAILABLE`: Die Aufzählung nennt `revokedAt`, `compromisedFrom`, `destroyedAt` und zu kurze
   Länge, `SPEC-236` Nr. 3 sagt, ein Schlüssel mit `retiredAt` „bildet nichts Neues“. Vorschlagstext: „…, `retiredAt`,
   `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt“.
+- `G-218-4`: `SPEC-440` Nr. 5 c) legt die `commandId` vor Berechtigung (e), Version (g) und Schema (h); `SPEC-443` Nr. 3
+  bildet ihren Inhalt für jeden genannten pseudonymisierten Wert mit dem aktiven `MAC`-Schlüssel und nennt bei nicht
+  nutzbarem Schlüssel `UNAVAILABLE`; `SPEC-235` Nr. 4 setzt die Pseudonymisierung hinter Berechtigung, Version und
+  Schema. Bei fehlendem oder untauglichem `MAC`-Schlüssel ist die Reihenfolge damit nicht eindeutig; das Orakel von
+  `OCP-SC-17` lässt für Zeilen des `MAC`-Schlüssels beide zu, für `VAULT`, Siegelungsgrenze und fehlenden Schlüssel
+  gilt die Reihenfolge von `SPEC-235` Nr. 4. Vorschlagstext für `SPEC-440` Nr. 5 c): „Der Inhalt der `commandId` mit
+  einem pseudonymisierten Wert wird erst nach Schritt h) gebildet; bei einer Wiederholung (Vergleich in c)) gilt
+  `UNAVAILABLE` bei nicht nutzbarem Schlüssel schon dort.“
 - `G-218-3`: Fehlt ein erfasster `VAULT`-Schlüssel in `keys`? `SPEC-236` Nr. 5 spricht von „einem Schlüssel“ ohne Zweck,
   die Operation bildet Formen und Suchschlüssel allein mit `MAC`-Schlüsseln. Vorschlagstext: „…, in `keys` ein
   `MAC`-Schlüssel fehlt …; ein fehlender `VAULT`-Schlüssel hält eine Mutation nur an, wenn sie einen Eintrag mit

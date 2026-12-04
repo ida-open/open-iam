@@ -53,6 +53,12 @@ ihr, soweit die Festlegung am Port sichtbar ist:
   Abschnitts“, und `SPEC-236` Nr. 8 schweigt. Die Stelle entscheidet es nicht: Es bleibt eine Lücke und eine Frage an
   den Architect (gilt Nr. 2 g) für den Tresor — dann `ScopeViolation` —, oder legt `SPEC-236` für diesen Fall `null`
   fest).
+- **G-218-1 bis G-218-4** (aus `slice-218`, Verfügbarkeit nach `SPEC-236` Nr. 5; Vorschlagstexte und Begründung stehen
+  in `slice-218` §6 und wandern mit der Closure von `slice-218` hierher): `G-218-1` welche Mutation welchen
+  Schlüsselzweck braucht (offen: Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel), `G-218-2` ein als
+  aktiv genannter Schlüssel mit `retiredAt`, `G-218-3` ein fehlender `VAULT`-Schlüssel in `keys`, `G-218-4` die
+  Reihenfolge von `SPEC-440` Nr. 5 c) (`commandId`, `MAC`-Schlüssel nach `SPEC-443` Nr. 3) gegen `SPEC-235` Nr. 4 bei
+  fehlendem `MAC`-Schlüssel.
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-166` (Typen und Abweisungen der Driving Ports und der
 Ablage), `slice-167` (Fälle zu drei Fehlercodes und zur `commandId`) und `slice-147` (Signaturstand) tragen keine der

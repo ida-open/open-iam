@@ -16,10 +16,16 @@ import java.time.Instant
  * ist vom Schlüsselstand nicht betroffen (Lesart aus SPEC-235 Nr. 7 a), SPEC-236 Nr. 7 a) und SPEC-443 Nr. 3).
  */
 internal object ObjectPseudonymScenarios {
+    private const val SEEN = "ohne Tresoreintrag, Ereignis, Audit und Log, ohne Ausfall eines Aufrufs von Provider " +
+        "und Tresor, Siegelzeile (SPEC-236 Nr. 7), zurückgerollte Siegelung, doppelten Suchschlüssel und " +
+        "Wiederholung mit vernichtetem MAC-Schlüssel; die Reihenfolge von UNAVAILABLE gegenüber Berechtigung, " +
+        "Version, Schema und Relationsziel bei nicht nutzbarem MAC-Schlüssel offen " +
+        "(SPEC-440 Nr. 5 c) gegen SPEC-235 Nr. 4)"
+
     val cases: List<ContractCase<ObjectPortsSubject>> = listOf(
-        ContractCase("OCP-SC-17", ::refusesWithoutAnActiveKey),
-        ContractCase("OCP-SC-18", ::refusesAtTheSealLimit),
-        ContractCase("OCP-SC-19", ::refusesWhenARecordedKeyIsMissing),
+        ContractCase("OCP-SC-17", SEEN, ::refusesWithoutAnActiveKey),
+        ContractCase("OCP-SC-18", SEEN, ::refusesAtTheSealLimit),
+        ContractCase("OCP-SC-19", SEEN, ::refusesWhenARecordedKeyIsMissing),
     )
 
     private val epoch = Instant.EPOCH
@@ -51,7 +57,7 @@ internal object ObjectPseudonymScenarios {
             if (!shortage.named) book.deactivate(purpose)
             book.push()
             probe.refuses(what)
-            probe.precedes(what)
+            probe.precedes(what, lenient = purpose == KeyPurpose.MAC)
             probe.plain(what)
             book.replaceActive(purpose)
             probe.succeeds(what)

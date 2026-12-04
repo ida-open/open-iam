@@ -179,21 +179,36 @@ internal class PseudonymProbe(
         }
     }
 
-    /** Die Fehler der Schritte vor der Pseudonymisierung bleiben, was sie sind (SPEC-235 Nr. 4, SPEC-440 Nr. 5). */
-    fun precedes(what: String) {
+    /**
+     * Die Fehler der Schritte vor der Pseudonymisierung bleiben, was sie sind (SPEC-235 Nr. 4, SPEC-440 Nr. 5). Bei
+     * einem `MAC`-Schlüssel, der nicht nutzbar ist, legt die Spezifikation die Reihenfolge nicht eindeutig
+     * (SPEC-440 Nr. 5 c) mit SPEC-443 Nr. 3 gegen SPEC-235 Nr. 4): [lenient] lässt dann auch
+     * `PSEUDONYMIZATION_UNAVAILABLE` zu.
+     */
+    fun precedes(what: String, lenient: Boolean = false) {
         val nobody = subject.fixture.principal(A, "nobody", ObjectRights(readTypes = setOf(PseudonymModel.PERSON)))
         val fresh = { subject.commandId() }
-        expectCode(ErrorCode.ACCESS_DENIED, "create ohne Recht ($what)") {
+        fun expectEarlier(code: ErrorCode, label: String, call: () -> Any?) {
+            val failure = runCatching(call).exceptionOrNull()
+            val allowed = if (lenient) setOf(code, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) else setOf(code)
+            oracle(failure is BlfException && failure.code in allowed) {
+                "$label ($what) endet mit ${failure ?: "einem Ergebnis"}, erwartet $allowed"
+            }
+        }
+        expectEarlier(ErrorCode.ACCESS_DENIED, "create ohne Recht") {
             subject.commands.create(nobody, creation.copy(commandId = fresh(), relations = emptyList()))
         }
-        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "update mit falscher Version ($what)") {
+        expectEarlier(ErrorCode.ACCESS_DENIED, "update ohne Recht") {
+            subject.commands.update(nobody, update.copy(commandId = fresh(), addRelations = emptyList()))
+        }
+        expectEarlier(ErrorCode.OBJECT_VERSION_CONFLICT, "update mit falscher Version") {
             subject.commands.update(context, update.copy(commandId = fresh(), expectedVersion = before.version + 1))
         }
-        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "create mit unbekanntem Attribut ($what)") {
+        expectEarlier(ErrorCode.SCHEMA_VALIDATION_FAILED, "create mit unbekanntem Attribut") {
             val unknown = creation.properties + ("bogus" to text("x"))
             subject.commands.create(context, creation.copy(commandId = fresh(), properties = unknown))
         }
-        expectCode(ErrorCode.RELATION_INVALID, "create mit fehlendem Ziel ($what)") {
+        expectEarlier(ErrorCode.RELATION_INVALID, "create mit fehlendem Ziel") {
             val missing = listOf(RelationAddition(PseudonymModel.LINK, lowId(404)))
             subject.commands.create(context, creation.copy(commandId = fresh(), relations = missing))
         }

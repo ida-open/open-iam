@@ -13,7 +13,11 @@ import org.junit.jupiter.api.TestFactory
  * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario den Zustand, den eine andere Zusage herstellt, als
  * Aufbau braucht: Jedes Szenario legt Objekte mit `create` an und ändert sie mit der erwarteten Version 1
  * (`CMD_CREATE_STARTS_AT_ZERO`), die erwartete Version einer Änderung baut auf `update` auf, und die Relationen eines
- * Szenarios bauen auf `createRelation` und der Version 1 der Relation auf.
+ * Szenarios bauen auf `createRelation` und der Version 1 der Relation auf. `OCP-SC-17` bis `-19` bauen zusätzlich auf
+ * die Fehler vor der Pseudonymisierung (`CMD_CREATE_RIGHT_UNCHECKED`, `CMD_UPDATE_RIGHT_UNCHECKED`,
+ * `CMD_UNKNOWN_ATTRIBUTE_ACCEPTED`, `CMD_VERSION_UNCHECKED`, `CMD_VERSION_ONLY_LOWER_REJECTED`,
+ * `CMD_RELATION_TARGET_MISSING_NOT_FOUND`) und auf die Relation der Anlage und der Änderung
+ * (`CMD_CREATE_IGNORES_RELATIONS`, `CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES`) auf.
  */
 class ObjectPortViolationTest {
     private class Violation(val portId: String, val defect: ObjectPortDefect, val failing: Set<String>)
@@ -45,7 +49,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_SUSPENDED_ALLOWED, 15),
         cmd(ObjectPortDefect.CMD_DELETED_AS_SUSPENDED, 15),
         cmd(ObjectPortDefect.CMD_CREATE_RIGHT_UNCHECKED, 11, 17, 18, 19),
-        cmd(ObjectPortDefect.CMD_UPDATE_RIGHT_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_UPDATE_RIGHT_UNCHECKED, 11, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_DELETE_RIGHT_UNCHECKED, 11),
         cmd(ObjectPortDefect.CMD_RELATION_CREATE_RIGHT_UNCHECKED, 11),
         cmd(ObjectPortDefect.CMD_RELATION_DELETE_RIGHT_UNCHECKED, 9, 11),
