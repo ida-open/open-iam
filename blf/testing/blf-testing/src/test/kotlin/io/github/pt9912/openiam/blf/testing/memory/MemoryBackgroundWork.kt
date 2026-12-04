@@ -110,36 +110,45 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
     private fun suspendedState(state: TenantState?) = state == TenantState.SUSPENDED ||
         (state == TenantState.DELETION_PENDING && defect != EntryDefect.WORK_DELETION_PENDING_PROCESSES)
 
+    private class Claim(val taken: List<String>, val more: Boolean)
+
     private fun group(work: BackgroundWork, tenantId: TenantId, context: TenantId): WorkResult {
-        val taken: List<String>
-        val more: Boolean
-        synchronized(this) {
-            if (tenantId in unavailable) refuse(ErrorCode.PERSISTENCE_UNAVAILABLE)
-            val state = tenants[tenantId]
-            if (suspendedState(state) && defect == EntryDefect.WORK_SUSPENDED_THROWS) refuse(ErrorCode.TENANT_SUSPENDED)
-            val rests = defect == EntryDefect.WORK_SUSPENDED_STOPS_ALL || work in resting
-            if (suspendedState(state) && rests && defect != EntryDefect.WORK_SUSPENDED_PROCESSES) {
-                return WorkResult(0, false)
-            }
-            val list = units.getOrPut(work to tenantId) { ArrayList() }
-            val size = when (defect) {
-                EntryDefect.WORK_PROCESSES_ALL -> Int.MAX_VALUE
-                EntryDefect.WORK_GROUP_SHORT -> GROUP_SIZE - 1
-                EntryDefect.WORK_GROUP_PLUS_ONE -> GROUP_SIZE + 1
-                else -> GROUP_SIZE
-            }
-            taken = list.take(size)
-            if (defect != EntryDefect.WORK_NO_LEASE) list.removeAll(taken.toSet())
-            more = moreAfter(list.size - if (defect == EntryDefect.WORK_NO_LEASE) taken.size else 0, taken.size)
-        }
+        val claim = claim(work, tenantId) ?: return WorkResult(0, false)
         if (defect == EntryDefect.WORK_NO_LEASE) Thread.sleep(RACE_WINDOW_MILLIS)
-        var leaked = 0
-        synchronized(this) {
-            if (defect == EntryDefect.WORK_NO_LEASE) units[work to tenantId]?.removeAll(taken.toSet())
-            done.getOrPut(work) { ArrayList() } += taken.map { ProcessedUnit(context, tenantId, it) }
-            if (defect == EntryDefect.WORK_TENANT_SCOPE_LEAKS) leaked = leak(work, tenantId, taken.size)
-        }
-        return WorkResult(taken.size + leaked, more)
+        val leaked = synchronized(this) { finish(work, tenantId, context, claim.taken) }
+        return WorkResult(claim.taken.size + leaked, claim.more)
+    }
+
+    /** Übernimmt höchstens eine Gruppe; `null`, wo die Arbeit im Zustand des Mandanten ruht. */
+    private fun claim(work: BackgroundWork, tenantId: TenantId): Claim? = synchronized(this) {
+        if (tenantId in unavailable) refuse(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        if (rests(work, tenants[tenantId])) return null
+        val list = units.getOrPut(work to tenantId) { ArrayList() }
+        val taken = list.take(groupLimit())
+        val leased = defect != EntryDefect.WORK_NO_LEASE
+        if (leased) list.removeAll(taken.toSet())
+        Claim(taken, moreAfter(list.size - if (leased) 0 else taken.size, taken.size))
+    }
+
+    private fun rests(work: BackgroundWork, state: TenantState?): Boolean {
+        if (!suspendedState(state)) return false
+        if (defect == EntryDefect.WORK_SUSPENDED_THROWS) refuse(ErrorCode.TENANT_SUSPENDED)
+        val resting = defect == EntryDefect.WORK_SUSPENDED_STOPS_ALL || work in this.resting
+        return resting && defect != EntryDefect.WORK_SUSPENDED_PROCESSES
+    }
+
+    private fun groupLimit() = when (defect) {
+        EntryDefect.WORK_PROCESSES_ALL -> Int.MAX_VALUE
+        EntryDefect.WORK_GROUP_SHORT -> GROUP_SIZE - 1
+        EntryDefect.WORK_GROUP_PLUS_ONE -> GROUP_SIZE + 1
+        else -> GROUP_SIZE
+    }
+
+    /** Schließt ab und liefert die Zahl der Einheiten anderer Mandanten, die `WORK_TENANT_SCOPE_LEAKS` bearbeitet. */
+    private fun finish(work: BackgroundWork, tenantId: TenantId, context: TenantId, taken: List<String>): Int {
+        if (defect == EntryDefect.WORK_NO_LEASE) units[work to tenantId]?.removeAll(taken.toSet())
+        done.getOrPut(work) { ArrayList() } += taken.map { ProcessedUnit(context, tenantId, it) }
+        return if (defect == EntryDefect.WORK_TENANT_SCOPE_LEAKS) leak(work, tenantId, taken.size) else 0
     }
 
     private fun moreAfter(left: Int, takenCount: Int): Boolean = when (defect) {
