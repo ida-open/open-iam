@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-299` · `SPEC-300` · `SPEC-308` · `SPEC-309` · `SPEC-314` · `SPEC-315` · `SPEC-423` ·
 `SPEC-424` · `SPEC-441` · `SPEC-443` · `SPEC-126` · `SPEC-288` · `SPEC-402`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Zweig slice-197)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -154,6 +154,54 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/testing/open-iam-testing/src/test` | update | Katalog der Verletzungen je Festlegung und je Szenario, Mengengleichheit in den `ViolationTests` |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Entscheide des Architect zu Liefer-Punkt 1** (Lastenheft zuerst; Stellen in `spec/specification.md`; keine Lücke
+liegt hinter dem Port, jeder Entscheid ist am Port sichtbar; eine Entscheidung mit Architektur-Wirkung gibt es nicht,
+daher keine ADR). „Lesart“ heißt: Das Lastenheft schweigt, die Spezifikation legt fest und kennzeichnet es.
+
+| Lücke | Stelle | Entscheid | Lesart |
+|---|---|---|---|
+| 1 | `SPEC-299` Nr. 2 d) | **offen**, gemeinsam mit Lücke 5 von `slice-183` (Form des Aufbaus, Mittel des Aufrufers) | — |
+| 2 | `SPEC-308` Nr. 2 c), `SPEC-423` Nr. 2 | `requestedBy` ist der Principal; ein anderer, auch derselben Person, ist `ACCESS_DENIED`; Reihenfolge Berechtigung, Existenz, Urheberschaft, Version, Zustand | ja |
+| 3 | `SPEC-308` Nr. 2 e) | `OBJECT_VERSION_CONFLICT` bei `propose` (`UPDATE`, `DELETE`) und `withdraw`; bei `propose` nach Berechtigung und Existenz, vor `ROLE_CHANGE_PENDING` | ja |
+| 4 | `SPEC-308` Nr. 2 e) | `baseVersion` ist `expectedVersion` ist die `version` der Rolle; bei `CREATE` fehlt beides | ja |
+| 6 | `SPEC-314` Nr. 2 | `change` verlangt `role.read` | ja |
+| 7 | `SPEC-309` Nr. 1 d), `SPEC-424` Nr. 1 f) | `version` ist 1 bei der Anlage, jeder Übergang und der Entzug erhöhen um 1 | ja |
+| 8 | `SPEC-309` Nr. 4 | keine Lücke: Zeile `COMMAND` von `SPEC-402` Nr. 2, `origins` `[COMMAND]`, `actors` der Aufrufer | nein |
+| 9 | `SPEC-309` Nr. 3 b), c), `SPEC-314` Nr. 2 | unbekannte Rolle oder Identität (auch fremder Mandant) `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung des Typs `ACCESS_DENIED`; `assignments` einer unbekannten Identität ebenso, einer bekannten ohne Zuweisung leere Seite | ja |
+| 10 | `SPEC-314` Nr. 2 und Nr. 8 e) | nur nicht beendete Zuweisungen in der Liste; `limit` nach `SPEC-288`, außerhalb `SCHEMA_VALIDATION_FAILED` | ja |
+| 11 | `SPEC-314` Nr. 3 | keine Lücke: Berechtigung vor Bedingung, `IDENTITY_CONTEXT_MISSING` hinter Existenz, Version und Zustand | nein |
+| 12 | `SPEC-308` Nr. 2 d) | Form je Art, jede andere Kombination `SCHEMA_VALIDATION_FAILED` vor der Berechtigung | ja |
+| 14 | `SPEC-423` Nr. 1 b) | `ACCESS_OFFER_INVALID` mit Pfad `relationTypeId`, vor `UNIQUENESS_VIOLATED` | ja |
+
+Codes, die `ErrorCode` führt und die diese Entscheide tragen: `ACCESS_DENIED`, `OBJECT_NOT_FOUND`,
+`OBJECT_VERSION_CONFLICT`, `SCHEMA_VALIDATION_FAILED`; `ACCESS_OFFER_INVALID` führt es nicht (Lücke 14: Teil-Vermerk
+`wave-005-iam`). Die Fälle von `slice-178` widersprechen keinem Entscheid (gegen den Code gelesen); nachzuziehen
+sind die Gegenprobe zu Lücke 2 (Principal derselben Person), die Beendeten in der Liste (`ASG-SC-07`) und die Codes
+in `ROL-SC-05`, `ROL-SC-07`, `ASG-SC-02` und `ASG-SC-07`.
+
+**Liste „In Punkt 1“: entschieden die Spezifikation, baubar oder Träger** (Vermerk für Punkt 2 und 3):
+
+| Eintrag | Spezifikation | Baubar mit `AccessFixture` und `ErrorCode` | Sonst |
+|---|---|---|---|
+| eigene Rolle des Freigebenden (`SPEC-308` Nr. 3 d)) | entscheidet | ja für die nicht beendete und die beendete Zuweisung, auch einer verantworteten Dienstidentität (Fixture braucht die Zuweisung; `FOUR_EYES_VIOLATION`) | Halter einer offenen Anfrage: `slice-194` |
+| Selbstbenennung und Vorteil (Nr. 3 e)) | entscheidet | nein: `SELF_APPOINTMENT_REJECTED` fehlt in `ErrorCode`; der Vorteil gilt mit der ausgelieferten Policy | `wave-005-iam` |
+| Mehrnutzer- und Service-Account-Rechte (Nr. 3 f), `SPEC-309` Nr. 8) | entscheidet | nein: Ziel mit Abbildung nicht herstellbar, `ROLE_APPROVAL_REQUIRED` fehlt | `wave-005-iam`, `slice-195` |
+| `ROLE_IN_USE` (Nr. 4) | entscheidet | nein: Code fehlt; Zuweisung als Zustand wäre herstellbar | `wave-005-iam` |
+| Ruheeintrag (Nr. 5) | entscheidet | nein: keiner der vier Ports liest ihn | Szenarien der Ports der Identität |
+| Neuberechnungsauftrag, Audit, Ereignisse (Nr. 5, `SPEC-314` Nr. 4, 5) | entscheidet | erst nach Lücke 1: Mittel, den Zustand zu lesen, und `IamBackgroundWorkPort` (`SPEC-531`, `ROLE_RECALCULATION`) im Aufbau | Lücke 1 |
+| Weg über Objekt- und Relationsports (Nr. 6) | entscheidet | nein: `MANAGED_TYPE_WRITE_REJECTED` fehlt, Aufbau ohne `ObjectCommandPort` | `wave-005-iam` |
+| `AssignmentGate` | entschieden: kein Port nach `SPEC-299` Nr. 1 b), `SPEC-314` Nr. 1 | **entfällt** als Szenario dieses Slice | geprüft von den Fällen der Umsetzung |
+| Funktionstrennung der Zuweisung (`SPEC-309` Nr. 3 g) bis j)) | entscheidet | `i` Selbstzuweisung: gebaut (`ASG-SC-02`); `g`, `h`, `j`: nein, `SOD_CONFLICT` fehlt, Regelpaket und Ausnahme nicht herstellbar, `RULE` über `assign` nicht erreichbar | `wave-005-iam`, `slice-194` |
+| Zeitsteuerung (`SPEC-315` Nr. 4 bis 7) | entscheidet | erst nach Lücke 1: verstellbare Uhr und `IamBackgroundWorkPort` (`ASSIGNMENT_DUE`) im Aufbau | Lücke 1 |
+| `ACCESS_OFFER_IN_USE` | entscheidet | nein: Code fehlt, offene Anfrage nicht herstellbar | `wave-005-iam`, `slice-194` |
+| Zugriffsschranke (`SPEC-424` Nr. 2 bis 3) | entscheidet | nein: Weg über Relationsports ohne `ObjectCommandPort` im Aufbau, Codes fehlen | `wave-005-iam` |
+| Mandanten-Szenario von `access-grant` | entscheidet (`SPEC-300` Nr. 6: wie unbekannte `grantId`) | erst nach Lücke 1 (Berechtigung an Quellobjekt, Art und Ziel); `ACCESS_NOT_GRANTED` fehlt | `wave-005-iam`, Lücke 1 |
+
+**Abstimmung mit `slice-183`:** Lücke 1 und Lücke 5 von `slice-183` entscheiden dieselbe Stelle (`SPEC-299` Nr. 2 d),
+`SPEC-304` Nr. 1) und sind nicht getrennt zu treffen; sie bleiben offen, bis ein Lauf beide entscheidet. Drei Einträge
+der Liste hängen an Lücke 1 (Audit und Ereignisse, Zeitsteuerung, Mandanten-Szenario), ebenso die Bindung der
+Berechtigung von `GRT-SC-03` an Quellobjekt, Art und Ziel.
 
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
