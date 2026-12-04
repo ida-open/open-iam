@@ -278,8 +278,8 @@ dasteht.
   eingetreten; die Lücken G-171-1 bis G-171-8 stehen in §3, kein Szenario setzt sie als Wahrheit.
 - G-171-1 bis G-171-6 und G-171-8 (erste `version`, Code bei scheiternder Transaktion, Fehlerliste von
   `UndeterminedValuePort`, Ordnung von `matchedRuleIds` und `effects`, `portId` und Kennungen, „Abweichung des
-  Ergebnisses“, offene Lesarten) — **Ausgang:** weiter offen; Träger: Architect-Frage, Träger offen; Trigger: seine
-  Antwort.
+  Ergebnisses“, offene Lesarten) — **Ausgang:** weiter offen; Träger: `slice-198` (Architect-Entscheid, danach Fälle);
+  Trigger: Start von `slice-198`.
 - G-171-7: Die Einträge `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
   fehlen in `ErrorCode` — **Ausgang:** weiter offen; Träger: `slice-196` (ErrorCode-Einträge); Trigger: Start von
   `slice-196`.
@@ -304,7 +304,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Gegenstand: Das Testprojekt von `OWN-ADAPTER-02` geht an `slice-147`, die `ErrorCode`-Einträge an `slice-196`, die
-Lücken G-171-1 bis -6 und -8 an den Architect, die Umsetzung der vier Ports an `wave-004-kern`.
+Lücken G-171-1 bis -6 und -8 an `slice-198`, die Umsetzung der vier Ports an `wave-004-kern`.
 
 - **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
   Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS
@@ -328,7 +328,7 @@ Lücken G-171-1 bis -6 und -8 an den Architect, die Umsetzung der vier Ports an 
 - **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, F-3, F-4) und
   `BEO-ALL/dod-sagt-ungebautes-zu` (Verifikation V-2) traten wieder auf; die Funde stehen als Datei unter
   `evidence/`.
-- **Folge-Slices:** `slice-147`, `slice-196`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Folge-Slices:** `slice-147`, `slice-196`, `slice-198`; die übrigen Punkte stehen mit Träger und Trigger in §6.
 - **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
