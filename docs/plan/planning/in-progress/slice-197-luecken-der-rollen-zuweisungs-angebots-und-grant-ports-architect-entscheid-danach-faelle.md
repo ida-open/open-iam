@@ -117,29 +117,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken 2 bis 4, 6 bis 12 und 14 aus §1 stehen fest (`SPEC-308`, `SPEC-309`, `SPEC-313`, `SPEC-314`,
+- [x] Die Lücken 2 bis 4, 6 bis 12 und 14 aus §1 stehen fest (`SPEC-308`, `SPEC-309`, `SPEC-313`, `SPEC-314`,
       `SPEC-423`, `SPEC-424`, `SPEC-288`; Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke); Lücke 1
       steht offen und ist nicht Teil dieses Punktes (§3, Abstimmung mit `slice-183`); eine Lücke, die der Architect
       hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` mit einer
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` mit einer
       Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft;
       die Teil-Vermerke von `slice-178` fallen weg, wo die Festlegung sie schließt.
-- [ ] Je Eintrag der Liste „In Punkt 1“ ein Szenario mit Verletzung, soweit er ohne Entscheid des Architects baubar ist
+- [x] Je Eintrag der Liste „In Punkt 1“ ein Szenario mit Verletzung, soweit er ohne Entscheid des Architects baubar ist
       (`AccessFixture` stellt den Zustand her, `ErrorCode` führt den Code); jeder andere Eintrag steht im Teil-Vermerk
-      mit seinem Träger (`wave-005-iam`; für die Reste von Lücke 1 der Slice, den §3 nennt) oder als Frage an den
-      Architect.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      ohne Slice-Kennung (der Code nennt keinen Träger, `AGENTS.md` §3.7) und mit seinem Träger in der Tabelle von §3
+      (`wave-005-iam`, `slice-194`, `slice-195`; für die Reste von Lücke 1 der Slice, den §3 nennt) oder als Frage an
+      den Architect.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -266,11 +267,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als ein Fall von `slice-178` sie auslässt oder liest; Fälle und Doubles
-  von `slice-178` sind dann nachzuziehen — **Ausgang:** bei Closure.
+  von `slice-178` sind dann nachzuziehen — **Ausgang:** eingetreten. Die Festlegung zu `decide` einer unbekannten
+  Kennung ohne Lesen (`ROL-SC-07`, `OFR-SC-07`) und die Liste `assignments` (`ASG-SC-07`) widersprachen den Fällen von
+  `slice-178`; beide sind samt Doubles nachgezogen.
 - Eine Festlegung ist am Port nicht sichtbar oder verlangt Zustand, den `AccessFixture` nicht herstellt; sie steht als
-  Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+  Teil-Vermerk statt als Fall — **Ausgang:** eingetreten. Die nicht freigegebene Rolle bei `assign` (`ASG-SC-02`) und
+  `ACCESS_OFFER_INVALID` (`OFR-SC-10`) stehen als Teil-Vermerk; die Reste von Lücke 1 (Zustand lesen, Zeitsteuerung,
+  Mandanten-Szenario, Berechtigung von `GRT-SC-03`) trägt [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md).
 - Ein Eintrag der Liste „In Punkt 1“ verlangt einen Fehlercode, den `ErrorCode` erst mit `wave-005-iam` führt; sein
-  Szenario läuft erst dann, und der Teil-Vermerk nennt den Träger — **Ausgang:** bei Closure.
+  Szenario läuft erst dann, und der Teil-Vermerk nennt den Träger — **Ausgang:** eingetreten. Selbstbenennung,
+  Mehrnutzer-Rechte, `ROLE_IN_USE`, Weg über Objekt- und Relationsports, `SOD_CONFLICT`, `ACCESS_OFFER_IN_USE` und
+  Zugriffsschranke stehen als Teil-Vermerke; der Träger `wave-005-iam` (bzw. `slice-194`, `slice-195`) steht in der
+  Tabelle von §3, nicht im Code.
+- Zwei Lesarten der Spezifikation stehen offen gegen Wortlaut und Lastenheft: die Entscheidung von `decide` ohne
+  `role.read` gegen die Existenzaussage von `SPEC-126` (V-3 der Verifikation) und die zwei Lesarten mit neuer Zusage
+  ohne Kriterium im Lastenheft, Zurückziehen allein durch `requestedBy` und Abweisung eines Werts, der nicht stehen
+  soll (V-8) — **Ausgang:** weiter offen; Träger ist die Entscheidung des Operators über die Lesart, ein Change
+  Request am Lastenheft folgt allein, wenn er sie zusagen will.
 
 ## 7. Closure-Notiz
 
@@ -286,12 +299,46 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md) (Reste von Lücke 1); weitere offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review, Zweitlesen der Spezifikation (andere Maschine) und
+  Verifikation je in frischem Kontext. Die Verifikation fuhr den Ausgangsstand grün (671 Tests) und färbte mit drei von
+  vier Mutationen genau die erwarteten Szenarien. Der Review fand das `decide`-Orakel (F-1), das strenger war als
+  `SPEC-126`; die Spezifikation wurde vor dem Code nachgezogen, nicht der Fall gegen sie gebaut.
+- **Was ging anders als geplant:** Lücke 1 steht offen statt festgestellt (Plan-Änderung nach dem Review, DoD und
+  Start-Trigger sind angeglichen), und ihre Reste trägt `slice-202`. Die Verifikation fand die Reihenfolge von `limit`
+  ohne Fall (V-1) und `revoke` mit kleinerer `expectedVersion` ohne Fall (V-6); beide behob der Implementer in
+  `1ddb40b3`. **Vorbehalt:** Diese Nacharbeit hat kein Verifier nachgelesen; die Mutation M4 lief nach ihr nicht neu.
+  V-4 ist mit dem Wortlaut von DoD Punkt 3 nachgezogen, V-2 mit dem Verweis in Lücke 5 von `slice-183`.
+- **Beleg der Durchstiche (V-5):** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+  endeten nach dem Bericht des Implementers mit Exit 0 auf dem Stand vor dem Rebase (`a939365c`, Vorgänger auf dem
+  Hauptzweig: `0fda50ab`). Danach änderten sich in diesem Slice allein die Entwicklerdoku (`6a7057cc`), der Stempel
+  (`72eec29b`) und Testkit-Code samt Stempel (`1ddb40b3`). Der Beleg ist ein **Bericht des Implementers**
+  (Logdateien im Scratchpad, ohne Commit); der Verifier fuhr die Durchstiche nicht, und dieser Lauf auch nicht.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-197.md),
+  [Zweitlesen der Spezifikation](../../../reviews/2026-12-04-slice-197-spec-zweitlesen.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-197-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Legt die
+  Spezifikation in einem Slice eine Reihenfolge fest (`limit` nach der Berechtigung und vor Existenz und Auswertung),
+  bekommt sie im selben Slice je Nachbar einen Fall, der sie vertauscht färbt, oder einen namentlichen Teil-Vermerk;
+  eine Festlegung, die der Architect trifft, ist erst mit ihrem Folge-Fall im Slice getragen, nicht mit der Zeile in der
+  Spezifikation. Der Verifier fand beides, die Reihenfolge ohne Fall und die Festlegung ohne Folge-Fall, erst nach dem
+  Review. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je Auftreten eine Datei `evidence/slice-197.md` unter
+  `BEO-ALL/pflichtfall-widerspricht-der-zusage` (Review F-1, V-3), `BEO-ALL/dod-sagt-ungebautes-zu` (F-2, V-4),
+  `BEO-ALL/spec-luecke-ohne-traeger` (F-3, V-2), `BEO-ALL/auslassung-ohne-benennung` (F-4, V-1),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-5), `BEO-ALL/tragende-stelle-ohne-fall` (F-6, V-6),
+  `BEO-ALL/spec-zeile-sagt-mehr-als-ihre-tragende-stelle` (F-7, F-9), `BEO-ALL/beleg-und-gelaufener-stand-getrennt`
+  (V-5) und `BEO-ALL/kennung-doppelt-ohne-gate` (F-12, V-7). Kein Zähler gesetzt. Mit mindestens drei Dateien und noch
+  ohne Ausgang stehen `pflichtfall-widerspricht-der-zusage` und `spec-luecke-ohne-traeger`; die Welle-Closure liest
+  sie. Ohne eigenen Eintrag bleibt die Lesart „Wert, der nicht stehen soll“ (F-10, V-8): INFO, im Plan als
+  akzeptiertes Negativ geführt.
+- **Folge-Slices:** [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md)
+  (Reste von Lücke 1);
+  [slice-183](../open/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md) (Lücke 5, jetzt gemeinsam mit Lücke 1 zu entscheiden); [slice-200](../open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md)
+  (Punkt 12: doppelte Überschrift `### SPEC-367`, V-7). Offene Fragen an den Operator ohne Slice: V-3 (Entscheidung von
+  `decide` ohne `role.read` gegen die Existenzaussage von `SPEC-126`) und V-8 (zwei Lesarten mit neuer Zusage ohne
+  Kriterium im Lastenheft), siehe §6.
+- **Risiken aus §6:** Die drei Risiken des Slice sind eingetreten und tragen ihre Ausgänge in §6; die vierte Zeile
+  (Lesarten V-3, V-8) steht weiter offen mit dem Operator als Träger.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
