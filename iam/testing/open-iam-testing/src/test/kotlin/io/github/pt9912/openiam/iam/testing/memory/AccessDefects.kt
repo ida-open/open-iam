@@ -20,6 +20,18 @@ enum class ChangeDefect {
     /** Eine unbekannte Kennung beantwortet `get` vor der Prüfung der Berechtigung mit `OBJECT_NOT_FOUND`. */
     EXISTENCE_BEFORE_PERMISSION,
 
+    /** Ein unbekanntes Objekt beantwortet `propose` (`UPDATE`, `DELETE`) ohne Berechtigung mit `OBJECT_NOT_FOUND`. */
+    PROPOSE_EXISTENCE_BEFORE_PERMISSION,
+
+    /** Ein unbekannter Vorschlag beantwortet `withdraw` ohne Berechtigung mit `OBJECT_NOT_FOUND`. */
+    WITHDRAW_EXISTENCE_BEFORE_PERMISSION,
+
+    /** `APPROVE` prüft die Vier-Augen-Regel vor dem Zustand. */
+    DECIDE_FOUR_EYES_BEFORE_STATE,
+
+    /** `list` ordnet nach der vorzeichenbehafteten Ordnung der Kennung. */
+    LIST_SIGNED_ORDER,
+
     /** Ein unbekannter Vorschlag beantwortet `decide` ohne Berechtigung mit `OBJECT_NOT_FOUND`. */
     DECIDE_EXISTENCE_BEFORE_PERMISSION,
 

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.iam.api.RoleAssignmentPort
 import io.github.pt9912.openiam.iam.api.RoleAssignmentView
 import io.github.pt9912.openiam.iam.api.RoleDefinition
 import io.github.pt9912.openiam.iam.testing.IdentitySeed
+import io.github.pt9912.openiam.iam.testing.UNSIGNED_ID_ORDER
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -58,6 +59,9 @@ enum class AssignmentDefect {
     REVOKE_FOREIGN_ASSIGNMENT,
     REVOKE_ONLY_ACTIVE,
     LIST_UNSORTED,
+    LIST_SIGNED_ORDER,
+    REVOKE_EXISTENCE_BEFORE_PERMISSION,
+    LIST_EXISTENCE_BEFORE_PERMISSION,
     LIST_LIMIT_IGNORED,
     LIST_CURSOR_AT_LIMIT,
     LIST_ALL_IDENTITIES,
@@ -210,6 +214,9 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         expectedVersion: Long,
         commandId: String,
     ): RoleAssignmentView {
+        if (on(AssignmentDefect.REVOKE_EXISTENCE_BEFORE_PERMISSION) && assignmentId !in world.assignments) {
+            throw rejectedByRule("ROLE_NOT_ASSIGNED")
+        }
         permit(context, "role.revoke", AssignmentDefect.REVOKE_UNCHECKED)
         return log.once(context, "revoke", commandId, listOf(identityId, assignmentId, expectedVersion)) {
             val found = world.assignments[assignmentId] ?: throw rejectedByRule("ROLE_NOT_ASSIGNED")
@@ -225,6 +232,12 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
             end(found)
             found.view()
         }
+    }
+
+    private fun order(entries: List<AssignmentEntry>) = when {
+        on(AssignmentDefect.LIST_UNSORTED) -> entries
+        on(AssignmentDefect.LIST_SIGNED_ORDER) -> entries.sortedBy { it.id }
+        else -> entries.sortedWith(compareBy(UNSIGNED_ID_ORDER) { it.id })
     }
 
     private fun end(entry: AssignmentEntry) {
@@ -243,6 +256,9 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
 
     override fun assignments(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?):
         IamPage<RoleAssignmentView> {
+        if (on(AssignmentDefect.LIST_EXISTENCE_BEFORE_PERMISSION) && identityId !in world.identities) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
         permit(context, "access.report.read", AssignmentDefect.LIST_UNCHECKED)
         if (!world.inTenantA(context) && !on(AssignmentDefect.LIST_FOREIGN_TENANT)) {
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
@@ -250,7 +266,7 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         val mine = world.assignments.values.filter {
             it.identityId == identityId || on(AssignmentDefect.LIST_ALL_IDENTITIES)
         }
-        val ordered = if (on(AssignmentDefect.LIST_UNSORTED)) mine else mine.sortedBy { it.id }
+        val ordered = order(mine)
         val rest = if (cursor == null) ordered else ordered.dropWhile { it.id.toString() != cursor }.drop(1)
         val size = if (on(AssignmentDefect.LIST_LIMIT_IGNORED)) rest.size else limit ?: rest.size
         val page = rest.take(size)

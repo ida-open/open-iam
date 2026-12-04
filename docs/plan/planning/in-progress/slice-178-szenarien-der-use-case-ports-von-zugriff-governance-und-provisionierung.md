@@ -56,7 +56,9 @@ und `TargetMappingPort`.
 `SPEC-299` Nr. 2 b) verlangt die Szenarien je Driving Port. `slice-143` baut allein Signaturen und Typen und nennt die
 Fälle „benannt statt gebaut“ unter der Kennung `PORT-CT`, die keine Spezifikation führt; `slice-152` trägt `TGT-CT`,
 `REF-CT`, `SRC-CT` und `ISO-08`, `ISO-09` der Driving Adapter von IAM, nicht diese Ports; `slice-148` legt das Modul an
-und liefert keinen Fall. Der Slice ist der Träger der Szenarien dieser dreizehn Ports. Er leitet sie aus Wirkung und
+und liefert keinen Fall. Der Slice trägt die Szenarien von vier dieser dreizehn Ports (Zugriff und Rollen); die
+Governance-Ports trägt
+`slice-194`, die Ports von Provisionierung und Bestandsaufnahme `slice-195`. Er leitet sie aus Wirkung und
 Fehlern des jeweiligen Abschnitts ab, nach dem Muster von `slice-162` (Fixture-Kennung `<KÜRZEL>-SC-nn`, `portId` je
 Port, Katalog der Verletzungen je Zusage); Kennungen und Formen, die die Spezifikation nicht festlegt, wählt der Plan
 nicht, er nennt sie als Lücke an den Architect.
@@ -130,7 +132,7 @@ Definition und die Besonderheit.
 |---|---|---|
 | `ROL-SC-01`, `OFR-SC-01` | Vorschlag `PENDING`, `CREATE` ohne lesbares Objekt, `UPDATE` und `DELETE` ohne Wirkung vor der Freigabe (`SPEC-308` Nr. 2, `SPEC-423` Nr. 2, Nr. 4) | — |
 | `ROL-SC-02`, `OFR-SC-02` | `APPROVE` wirkt je Art, `REJECT` wirkt nicht, `decidedBy` und `decidedAt`, `requestedBy` bleibt (`SPEC-308` Nr. 2, Nr. 5) | — |
-| `ROL-SC-03`, `OFR-SC-03` | zweite Person, Identität des Freigebenden, `REJECT` ohne Vier-Augen-Regel (`SPEC-308` Nr. 3 b), `SPEC-314` Nr. 3) | ohne Identität des Vorschlagenden, ohne eigene Rolle (`SPEC-308` Nr. 3 d)), ohne `OWN_ADVANTAGE_REJECTED` |
+| `ROL-SC-03`, `OFR-SC-03` | zweite Person, Identität des Freigebenden, `REJECT` ohne Vier-Augen-Regel (`SPEC-308` Nr. 3 b), `SPEC-314` Nr. 3) | ohne Identität des Vorschlagenden, ohne eigene Rolle (`SPEC-308` Nr. 3 d)), ohne `OWN_ADVANTAGE_REJECTED`; Lesart: `REJECT` durch den Vorschlagenden ist zulässig |
 | `ROL-SC-04`, `OFR-SC-04` | Berechtigung je Operation vor der Aussage über Existenz (`SPEC-314` Nr. 2, `SPEC-126`) | — |
 | `ROL-SC-05`, `OFR-SC-05` | Zustände, Rücknahme allein durch den Vorschlagenden (`SPEC-308` Nr. 2) | Code der Abweisung |
 | `ROL-SC-06`, `OFR-SC-06` | höchstens ein offener Vorschlag je Objekt, je neues Objekt einer (`SPEC-308` Nr. 2 a)) | Code der Abweisung |
@@ -139,7 +141,7 @@ Definition und die Besonderheit.
 | `ROL-SC-09`, `OFR-SC-09` | `commandId`: Form, Wiederholung, anderer Inhalt, je Principal (`SPEC-443` Nr. 1 bis 4) | — |
 | `ROL-SC-10` | Definition einer Rolle, Voreinstellungen (`SPEC-308` Nr. 1) | Erweiterungen `x_`, Code der Abweisung |
 | `ROL-SC-11` | `owners` nennt eine dritte Person, zum Vorschlag und zur Freigabe (`SPEC-308` Nr. 1 b), Nr. 3 c)) | Code der Abweisung |
-| `ROL-SC-12` | `change` liefert den Vorschlag in jedem Zustand (`SPEC-314` Nr. 8) | — |
+| `ROL-SC-12` | `change` liefert den Vorschlag in `PENDING`, `APPLIED`, `REJECTED` und `WITHDRAWN` (`SPEC-314` Nr. 8) | — |
 | `OFR-SC-10` | Definition eines Angebots, Voreinstellungen, Eindeutigkeit der Beziehungsart (`SPEC-423` Nr. 1) | Erweiterungen, `displayAttributeId`, Zielart, Code der Abweisung |
 | `OFR-SC-11` | kein `APPROVE` bei eigenem Zugriff der Person des Freigebenden (`SPEC-423` Nr. 3 a)) | offene Anfrage, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED` |
 | `ASG-SC-01` | `assign` direkt: Zustand, Beginn, Herkunft `DIRECT` (`SPEC-309` Nr. 1, 2, 4) | `causes`, Relation, erste Aktivierung |
@@ -156,7 +158,7 @@ Definition und die Besonderheit.
 | `GRT-SC-05` | `commandId`: Wiederholung und anderer Inhalt (`SPEC-443` Nr. 2 bis 4) | Form der `commandId` |
 
 **Kopplungen im Katalog** (`AccessCatalog`): Eine Verletzung färbt mehr als ihr Szenario, wo andere Szenarien die
-Wirkung zum Aufbau brauchen: `REVOKE_KEEPS_STATE` (alle Szenarien von `role-assignment` und drei von `access-grant`,
+Wirkung zum Aufbau brauchen: `REVOKE_KEEPS_STATE` (fünf Szenarien von `role-assignment` und drei von `access-grant`,
 sie beenden Zuweisungen als Aufbau), `LIST_ALL_IDENTITIES` (die Szenarien, die `assignments` lesen),
 `PENDING_BLOCKS_CREATE` (die Szenarien mit mehreren offenen `CREATE`), `CREATE_APPLIED_AT_PROPOSAL` und
 `UPDATE_APPLIED_AT_PROPOSAL` (die Szenarien, die nach `REJECT`, `WITHDRAWN` und `PENDING` „nicht lesbar“ bzw.
@@ -185,8 +187,8 @@ entfernt: rot sind `REVOKE_ALL_OF_ROLE` und `LIST_ALL_IDENTITIES`. Vor der Probe
 Verletzung `SAME_PERSON_MAY_APPROVE` schaltete auch den Vergleich des Principals ab; seitdem vergleicht sie allein den
 Principal.
 
-**Benannt statt gebaut** (Träger: ein Folge-Slice, den die Closure in `open/` anlegt, die Kennung vergibt der Planner;
-Trigger: die Closure dieses Slice):
+**Benannt statt gebaut** (Träger: Punkt 2 `slice-194`, Punkt 3 `slice-195`, beide in `open/`; Trigger: die Closure
+dieses Slice):
 
 - Liefer-Punkt 2: `AccessRequestPort`, `RecertificationPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`
   (`SPEC-310`, `SPEC-311`, `SPEC-312`, `SPEC-313`, `SPEC-412`, `SPEC-436`). Grund: Der Umfang von Punkt 1 trägt den
@@ -210,11 +212,12 @@ Trigger: die Closure dieses Slice):
   die Abweisung ohne Zustandsänderung, die Doubles tragen den Code der Spezifikation in der Meldung von
   `SCHEMA_VALIDATION_FAILED`.
 
-**Architect-Fragen** (Lücken der Spezifikation, die der Lauf nicht gewählt hat; Träger offen, Trigger: die Antwort des
-Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die sie nicht nennt):
+**Architect-Fragen** (Lücken der Spezifikation, die der Lauf nicht gewählt hat; Trigger: die Antwort des
+Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die sie nicht nennt): Träger offen
+(Architect-Slice folgt nach der Verifikation).
 
 1. Form der Mittel des Aufrufers für die Use-Case-Ports (`SPEC-299` Nr. 2 d)): `AccessFixture` ist Bau-Setzung dieses
-   Slice (Identitäten, Zuordnung der Principals, Rollen, Angebote, Zugriffe, Uhr); die Berechtigung teilt
+   Slice (Identitäten, Zuordnung der Principals, Rollen, Angebote, Zugriffe, Beziehungsarten); die Berechtigung teilt
    `SecurityContext.permissions` zu (`SPEC-308` Nr. 8 nennt `call.permissions` der ausgelieferten Policy); für
    `relation.delete` mit Quellobjekt, Art und Ziel (`SPEC-424` Nr. 4 a)) fehlt ein Mittel.
 2. Code von `withdraw` durch einen Principal, der nicht `requestedBy` ist (`SPEC-308` Nr. 2, `SPEC-423` Nr. 2), und ob
@@ -240,6 +243,12 @@ Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die s
     Identität mit gegebener Berechtigung.
 12. `proposed` bei `DELETE` und `roleId` bei `CREATE` (`SPEC-314` Nr. 8): ob ein Wert, der nicht stehen soll, abgewiesen
     wird; die Szenarien geben ihn nie an.
+13. Ordnung der Kennungen in Listen: `SPEC-314` Nr. 8 e) ordnet „aufsteigend nach der Kennung“, `SPEC-441` Nr. 4 e)
+    als vorzeichenlose Folge der 16 Bytes. Lesart der Szenarien: die vorzeichenlose Folge (`UNSIGNED_ID_ORDER`); die
+    Doubles vergeben Kennungen mit und ohne höchstes Bit.
+14. `UPDATE` mit abweichender `relationTypeId` (`SPEC-423` Nr. 1 b)): Lesart `OFR-SC-10`: Abweisung statt Ignorieren.
+15. `assignments` einer Identität des Mandanten A im Mandanten B (`SPEC-300` Nr. 6): `ASG-SC-07` liest die Abweisung,
+    `list` von Rolle und Angebot eine leere Seite; die Spezifikation legt beides nicht fest.
 
 **Hinweis zum Träger:**
 `docs/plan/planning/open/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md`

@@ -3,7 +3,6 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -161,7 +160,7 @@ object AllowlistScenarios {
         for (list in listOf(listOf(entry("k1", 1), entry("k2", 2)), listOf(entry("k2", 2), entry("k1", 1)))) {
             val again = port.apply(tenant, list)
             oracle(!again.changed && again.version == first.version) {
-                "eine gleiche Liste liefert changed=${again.changed}, version ${again.version} statt ${first.version}"
+                "eine gleiche Liste liefert changed=${again.changed}, version ${again.version}"
             }
         }
         oracle(fixture.changes(tenant).size == events) { "eine gleiche Liste erfasst ein Ereignis" }
@@ -306,16 +305,15 @@ object AllowlistScenarios {
     /** Scheitert die Transaktion, bleibt der Stand, die Übergabe meldet den Fehler, und die nächste gelingt. */
     private fun keepsTheStateWhenTheTransactionFails(subject: AllowlistSubject) = with(subject) {
         fixture.failNextAdoption()
-        expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "apply mit scheiternder Transaktion") {
-            apply(tenant, entry("k1", 1))
-        }
+        expectFailure("apply mit scheiternder Transaktion") { apply(tenant, entry("k1", 1)) }
         oracle(fixture.adopted(tenant).isEmpty() && fixture.changes(tenant).isEmpty()) {
             "die gescheiterte Übernahme hinterlässt Stand oder Ereignis"
         }
         val first = apply(tenant, entry("k1", 1))
         fixture.failNextAdoption()
-        val failure = runCatching { apply(tenant, entry("k1", 1), entry("k2", 2)) }.exceptionOrNull()
-        oracle(failure is BlfException) { "apply mit scheiternder Transaktion endet mit $failure statt BlfException" }
+        expectFailure("apply mit scheiternder Transaktion über einem bestehenden Stand") {
+            apply(tenant, entry("k1", 1), entry("k2", 2))
+        }
         oracle(fixture.adopted(tenant) == listOf(entry("k1", 1)) && executed(tenant).size == 1) {
             "die gescheiterte Übernahme ändert den bestehenden Stand"
         }

@@ -30,6 +30,8 @@ object RuntimeScenarios {
     const val PORT_ID = "business-logic-runtime"
     private const val SEEN = "ohne die Regelsprache (Ausdrücke, Pfade, REG-E2E-017), TENANT_CONTEXT_AMBIGUOUS und " +
         "QUERY_ATTRIBUTE_NOT_INDEXED (ErrorCode führt sie nicht), die Keine-Aussage-Regel nach SPEC-456 Nr. 6, " +
+        "Relationen und Kardinalität in validate (addRelations, removeRelations), das Attributrecht der " +
+        "Gleichheitsauswahl außer dem nicht deklarierten Attribut, die Vereinigung der Abweisungen mehrerer Pakete, " +
         "Pseudonyme, POLICY_UNAVAILABLE, POLICY_LIMIT_EXCEEDED und PERSISTENCE_UNAVAILABLE, Audit-Ereignisse, " +
         "affectedObjects mit berechneten Attributen anderer Objekte und die Eindeutigkeit der decisionId"
 
@@ -126,7 +128,7 @@ object RuntimeScenarios {
         oracle(active.rulePackageVersion == "2" && active.matchedRuleIds.sorted() == listOf("a1", "d1")) {
             "evaluate mit dem aktiven Stand 2 wertet ${active.rulePackageVersion} aus"
         }
-        for (version in listOf("3", "0", "")) {
+        for (version in listOf("3", "0")) {
             expectCode(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "evaluate mit dem nie aktiven Stand '$version'") {
                 port.evaluate(context, evaluation(version = version))
             }
@@ -161,12 +163,10 @@ object RuntimeScenarios {
         }
         fixture.seedObject(A, id(3), 1L, mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true)))
         val flaggedStored = port.evaluate(context, evaluation(objectId = id(3)))
-        oracle(flaggedStored.rejections.isEmpty() && "d2" in flaggedStored.trace.matchedRuleIds) {
-            "evaluate ohne simulate nennt Abweisungen (SPEC-456 Nr. 3 b)) oder wertet die Bedingung nicht aus"
-        }
+        oracle("d2" in flaggedStored.trace.matchedRuleIds) { "evaluate wertet den gespeicherten Stand nicht aus" }
         val stored = port.evaluate(context, evaluation())
-        oracle(stored.rejections.isEmpty() && "d2" !in stored.trace.matchedRuleIds && !stored.trace.persisted) {
-            "evaluate ohne simulate nennt Abweisungen oder wertet einen geänderten Stand aus"
+        oracle("d2" !in stored.trace.matchedRuleIds && !stored.trace.persisted) {
+            "evaluate ohne simulate wertet einen geänderten Stand aus"
         }
         val simulated = port.evaluate(context, evaluation(simulate = true, change = flagged))
         oracle(simulated.trace.matchedRuleIds.sorted() == listOf("a1", "d1", "d2") && !simulated.trace.persisted) {

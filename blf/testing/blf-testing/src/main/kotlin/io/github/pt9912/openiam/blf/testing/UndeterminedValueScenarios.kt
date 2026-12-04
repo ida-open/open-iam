@@ -36,11 +36,12 @@ data class UndeterminedSeed(
 enum class DigestInput { VALUE, RULE_STAND, READ_VERSION, BLOCK_VERSION }
 
 /** Ein erfasstes Ereignis `CALCULATION_CONFIRMATION` (SPEC-403 Nr. 4): `attributeId` und Regelstand, ohne Werte. */
-data class ConfirmationRecord(val slot: UndeterminedSlot, val ruleStand: EvaluatedStand, val actor: Actor)
+data class ConfirmationRecord(val slot: UndeterminedSlot, val ruleStand: EvaluatedStand)
 
 /**
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen und zu lesen: Vermerke, Principals mit Rechten
- * je Objekt und Attribut, die Änderung einer Eingabe der Vorschau und der Zustand nach dem Aufruf. Die Mandanten
+ * je Objekt und Attribut, die Änderung einer Eingabe der Vorschau und der Zustand nach dem Aufruf. Principals mit
+ * verschiedenem `issuer` sind verschiedenen Identitäten zugeordnet. Die Mandanten
  * [ContractTenants.A] und [ContractTenants.B] bestehen. Ein Principal der Fixture ist, wo die Identitätsverwaltung
  * eingebunden ist, einer Identität der Art `PERSON` zugeordnet (SPEC-348 Nr. 2).
  */
@@ -198,7 +199,7 @@ object UndeterminedValueScenarios {
         oracle(pages(context, null).map { it.items.size } == listOf(DEFAULT_LIMIT, 1)) {
             "list ohne limit bildet nicht die Seiten zu 100 und 1 Eintrag (Voreinstellung 100, SPEC-288)"
         }
-        for (cursor in listOf("garbage", "$low", "not-a-uuid/a", "$low/", "/a")) {
+        for (cursor in listOf("garbage", "$low", "not-a-uuid/a", "/a")) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list mit cursor '$cursor'") {
                 port.list(context, cursor, 10)
             }

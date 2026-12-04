@@ -68,7 +68,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
             throw BlfException(ErrorCode.ALLOWLIST_INVALID)
         }
         if (same(stand.entries, entries) && defect != AL_EQUAL_LIST_CHANGES) {
-            return AllowlistState(stand.version, false)
+            return AllowlistState(stand.version, defect == AL_EQUAL_LIST_REPORTS_CHANGED)
         }
         val before = stand.entries
         if (failNext) fail(scope, stand, entries)

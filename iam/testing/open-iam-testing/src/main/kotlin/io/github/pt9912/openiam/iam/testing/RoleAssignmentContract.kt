@@ -223,7 +223,7 @@ object RoleAssignmentContract {
         }
     }
 
-    /** SPEC-314 Nr. 2: jede Operation verlangt ihre Berechtigung, vor der Prüfung der Eingaben. */
+    /** SPEC-314 Nr. 2: `assign`, `revoke` und `assignments` verlangen ihre Berechtigung vor Existenz und Eingaben. */
     private fun needsThePermission(subject: RoleAssignmentSubject) {
         val run = Run(subject)
         val role = run.role("plain")
@@ -239,6 +239,12 @@ object RoleAssignmentContract {
             run.assign(uuid(0x777), ctx = without(ASSIGN))
         }
         expectCode(denied, "revoke ohne role.revoke") { run.revoke(assigned, ctx = without(REVOKE)) }
+        expectCode(denied, "revoke einer unbekannten Zuweisung ohne role.revoke") {
+            run.port.revoke(without(REVOKE), run.target.identityId, uuid(0x779), 1, run.cmd())
+        }
+        expectCode(denied, "assignments einer unbekannten Identität ohne access.report.read") {
+            run.port.assignments(without(READ), uuid(0x778), null, null)
+        }
         expectCode(denied, "assignments ohne access.report.read") {
             run.port.assignments(without(READ), run.target.identityId, null, null)
         }
@@ -292,7 +298,8 @@ object RoleAssignmentContract {
     /** SPEC-314 Nr. 8 e): aufsteigend nach `assignmentId`, seitenweise, nur die Identität, nur der Mandant. */
     private fun listsInPages(subject: RoleAssignmentSubject) {
         val run = Run(subject)
-        val ids = listOf("a", "b", "c").map { run.assign(run.role(it)).assignmentId }.sorted()
+        val ids = listOf("a", "b", "c").map { run.assign(run.role(it)).assignmentId }
+            .sortedWith(UNSIGNED_ID_ORDER)
         run.assign(run.role("d"), who = run.cast.approver.identityId)
         val reader = run.caller.context(READ)
         val all = run.port.assignments(reader, run.target.identityId, null, null)

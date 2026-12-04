@@ -66,7 +66,8 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         if (!record) return
         if (failNext) fail(tenantId, bindings, wanted.keys)
         claims.entries.removeAll { it.value == tenantId && defect != OB_CLAIM_NOT_RELEASED }
-        wanted.keys.forEach { claims[it] = tenantId }
+        wanted.filterValues { it != "reference" || defect != OB_CLAIM_REFERENCE_NOT_HELD }.keys
+            .forEach { claims[it] = tenantId }
         stands[key(tenantId)] = bindings
         removals.getOrPut(tenantId) { ArrayList() } += gone
         if (defect != OB_CHANGE_NOT_RECORDED) {
@@ -95,8 +96,8 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         if (!invalid) return
         if (defect == OB_INVALID_APPLIED) stands[key(tenantId)] = bindings
         if (defect != OB_INVALID_NOT_RECORDED) record(tenantId, "REJECTED", old, old, emptyList(), null)
-        val named = defect == OB_CLAIM_NAMES_HOLDER && holder != null
-        throw BlfException(ErrorCode.OPERATOR_BINDING_INVALID, if (named) "gebunden in ${holder?.value}" else "invalid")
+        val text = if (defect == OB_CLAIM_NAMES_HOLDER && holder != null) "gebunden in ${holder.value}" else "invalid"
+        throw BlfException(ErrorCode.OPERATOR_BINDING_INVALID, text)
     }
 
     /** Wahr, wenn ein Wert der Herkunft [origin], den ein anderer Mandant hält, nach der Verletzung geprüft wird. */
@@ -201,7 +202,6 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         naming[tenantId].orEmpty().filter { it.second == bindingId }.map { it.first }
 
     private fun same(old: List<OperatorBinding>, new: List<OperatorBinding>): Boolean {
-        if (defect == OB_COMPARE_ORDER_SENSITIVE) return old.map(::form) == new.map(::form)
         val byId = old.associateBy { it.bindingId }
         return old.size == new.size &&
             new.all { binding -> byId[binding.bindingId]?.let { form(it) == form(binding) } == true }
