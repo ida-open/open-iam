@@ -263,6 +263,14 @@ sie prüft jetzt nach der Existenz. Probe (13) mit nur einem statt vier weiteren
 färbte `ORDER_WITHOUT_ASSIGNMENT_ID` nicht: Zwei Zugriffe derselben Art ordnen sich auch ohne den vierten Schlüssel
 zufällig richtig, vier tun es nicht.
 
+**Mutationsprobe der Nachträge** (Wegwerf-Kopie, `tools/repo/gradle.sh test`): (14) der Aufruf von
+`checksTheLimitOrder` aus `RPT-SC-04` entfernt: rot sind `LIMIT_BEFORE_PERMISSION`, `LIMIT_AFTER_EXISTENCE` und
+`ZERO_ACCEPTED` von `access-report`; (15) der Fall „conflicts mit limit 0 ohne `sod.conflict.read`“ entfernt: rot ist
+`LIMIT_BEFORE_PERMISSION` von `sod-exception`; (16) der Fall „list im Mandanten B mit limit 0“ aus `DEP-SC-08`
+entfernt: rot ist `LIMIT_AFTER_EXISTENCE` von `deputy`; (17) der Fall der Dienstidentität der eigenen Person aus
+`SOD-SC-02` entfernt: rot ist `SELF_BY_IDENTITY_ONLY` von `sod-exception`, der Fall ist seit dem Wegfall der zweiten
+`PERSON`-Identität der einzige, der ihn färbt.
+
 **Gelesen wurden** (nicht geändert): die Anforderungen des Bezugs im Lastenheft ganz (Vertretung, Funktionstrennung,
 befristete Zuweisungen, Berichte), `SPEC-126`, `SPEC-288`, `SPEC-299` Nr. 2, `SPEC-300` Nr. 6, `SPEC-304` Nr. 1,
 `SPEC-310` Nr. 1 bis 4 (nur zur Abgrenzung), `SPEC-311`, `SPEC-312` (nur zur Abgrenzung), `SPEC-313`, `SPEC-314` Nr. 1
