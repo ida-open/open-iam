@@ -134,6 +134,7 @@ vergessen wird.
 | [slice-179](open/slice-179-hintergrundarbeit-der-sammelereignisse-der-abweisungen-in-blf-api-und-testkit.md) | `BackgroundWork.ISSUER_REJECTION_SUMMARY` in `blf-api` samt Signaturstand und Szenarien im Testkit | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
 | [slice-180](open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) | Lücken der Objekt-Ports:
 | [slice-182](open/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md) | Lücken der Policy-Abfragen: Architect-Entscheid, danach Fälle | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-183](open/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md) | Lücken der IAM-Vertragsfälle: Architect-Entscheid, danach Fälle | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | [slice-185](open/slice-185-szenarien-der-driving-ports-des-audits-und-der-aussteller.md) | Szenarien der fünf Driving Ports des Audits und der Aussteller | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | [slice-186](open/slice-186-felder-des-audit-ereignisses-nach-der-spezifikation.md) | Felder des Audit-Ereignisses nach der Spezifikation (`lifecycle`, `policyChange` u. a.) | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | [slice-187](open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) | Lücken der Audit-Ports: Architect-Entscheid, danach Fälle | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
@@ -170,6 +171,10 @@ Architect in `SPEC-387` Nr. 9 und Nr. 10 geschlossen.
 Aus der Verifikation von `slice-177` (F-5) kommt `slice-182` (die zehn Lücken der Spezifikation, die der Lauf antraf,
 und der aktive Stand je Geltungsraum von `PolicyQueryPort`, den `slice-163` nicht trägt; Lücke 10 ist als gelesen zu
 bestätigen) hinzu.
+
+Aus der Verifikation von `slice-152` (V-3) kommt `slice-183` (die Lücken der Spezifikation zu `REF-CT`, `SRC-CT`,
+`ISO-09` und `TGT-CT`, die Form des Aufbaus für Driving Adapter und die Sichtbarkeit von `runCases`, `oracle` und
+`ContractCase`, die `slice-152` als „Architect-Frage, Träger offen“ führt) hinzu.
 
 Aus der Closure von `slice-170` kommen `slice-180` (die Lücken G-1 bis G-9, die `slice-170` und seine Verifikation
 benennen, darunter `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle, und die
@@ -210,7 +215,9 @@ ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso vor
 `slice-180` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-180` folgt `slice-170`;
 `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt
 `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus; `slice-182` folgt `slice-177`, geht `slice-147`
-voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-178` folgt `slice-148` und
+voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-183` folgt `slice-152`, geht
+`slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-178` folgt
+`slice-148` und
 `slice-143` und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht
 `slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
