@@ -12,6 +12,15 @@ import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
+import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
+import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReports
+import io.github.pt9912.openiam.iam.testing.memory.MemoryDeputies
+import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
+import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
+import io.github.pt9912.openiam.iam.testing.memory.SodDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
+import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWorld
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
@@ -95,6 +104,30 @@ internal object MemoryContracts {
         AccessGrantSubject(MemoryAccessGrants(world, defect), world)
     }
 
+    fun deputy(
+        defect: DeputyDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = DeputyContract.run(ADAPTER_ID) {
+        val world = MemoryGovernanceWorld()
+        DeputySubject(MemoryDeputies(world, defect, command, paging), world)
+    }
+
+    fun sodException(
+        defect: SodDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = SodExceptionContract.run(ADAPTER_ID) {
+        val world = MemoryGovernanceWorld()
+        SodExceptionSubject(MemorySodExceptions(world, defect, command, paging), world)
+    }
+
+    fun accessReport(defect: ReportDefect? = null, paging: PageDefect? = null): ContractReport =
+        AccessReportContract.run(ADAPTER_ID) {
+            val world = MemoryGovernanceWorld()
+            AccessReportSubject(MemoryAccessReports(world, defect, paging), world)
+        }
+
     private fun targetRef(): TargetRef {
         val grants = listOf("g-a", "g-b", "g-c").map { TargetGrant("group", it) }
         val mapping = TargetMapping(
@@ -111,5 +144,6 @@ internal object MemoryContracts {
 
     fun runAll(): ContractReport = listOf(
         references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
+        deputy(), sodException(), accessReport(),
     ).reduce(ContractReport::plus)
 }

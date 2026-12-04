@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
+import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
+import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.PageDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
+import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
@@ -15,7 +20,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
-/** Die Verletzungen der Doubles aller vier Ports und die Fälle, die sie rot färben müssen. */
+/** Die Verletzungen der Doubles aller Ports und die Fälle, die sie rot färben müssen. */
 class ViolationTests {
     private val references = mapOf(
         ReferenceDefect.FIND_IGNORES_SEARCH_BASE to v("REF-CT-01", "REF-CT-03"),
@@ -180,4 +185,50 @@ class ViolationTests {
     @TestFactory
     fun `access-grant faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
         violationTests(GrantDefect.entries.toTypedArray(), AccessCatalog.grants) { MemoryContracts.accessGrant(it) }
+
+    @TestFactory
+    fun `deputy faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(DeputyDefect.entries.toTypedArray(), GovernanceCatalog.deputies) { MemoryContracts.deputy(it) }
+
+    @TestFactory
+    fun `deputy faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), GovernanceCatalog.deputyCommands) {
+            MemoryContracts.deputy(command = it)
+        }
+
+    @TestFactory
+    fun `deputy faerbt jede Verletzung der Seiten genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(PageDefect.entries.toTypedArray(), GovernanceCatalog.deputyPages) {
+            MemoryContracts.deputy(paging = it)
+        }
+
+    @TestFactory
+    fun `sod-exception faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(SodDefect.entries.toTypedArray(), GovernanceCatalog.sodExceptions) {
+            MemoryContracts.sodException(it)
+        }
+
+    @TestFactory
+    fun `sod-exception faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), GovernanceCatalog.sodCommands) {
+            MemoryContracts.sodException(command = it)
+        }
+
+    @TestFactory
+    fun `sod-exception faerbt jede Verletzung von limit und Cursor genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(GovernanceCatalog.sodPages.keys.toTypedArray(), GovernanceCatalog.sodPages) {
+            MemoryContracts.sodException(paging = it)
+        }
+
+    @TestFactory
+    fun `access-report faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(ReportDefect.entries.toTypedArray(), GovernanceCatalog.reports) {
+            MemoryContracts.accessReport(it)
+        }
+
+    @TestFactory
+    fun `access-report faerbt jede Verletzung der Seiten genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(PageDefect.entries.toTypedArray(), GovernanceCatalog.reportPages) {
+            MemoryContracts.accessReport(paging = it)
+        }
 }

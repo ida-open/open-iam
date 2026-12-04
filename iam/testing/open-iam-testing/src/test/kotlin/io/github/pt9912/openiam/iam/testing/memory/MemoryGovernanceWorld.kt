@@ -1,0 +1,163 @@
+package io.github.pt9912.openiam.iam.testing.memory
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.iam.api.AssignmentEndReason
+import io.github.pt9912.openiam.iam.api.AssignmentOrigin
+import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
+import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.DeputyshipAppointedAs
+import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
+import io.github.pt9912.openiam.iam.api.DeputyshipState
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.SodExceptionState
+import io.github.pt9912.openiam.iam.testing.AccessFixture
+import io.github.pt9912.openiam.iam.testing.GovernanceFixture
+import io.github.pt9912.openiam.iam.testing.IdentitySeed
+import io.github.pt9912.openiam.iam.testing.SodRuleSeed
+import java.time.Instant
+import java.util.UUID
+
+/** Eine Vertretung im Speicher. */
+class DeputyEntry(
+    val id: UUID,
+    val represented: UUID,
+    val deputy: UUID,
+    val validFrom: Instant,
+    val validTo: Instant,
+    val appointedBy: ActorRecord,
+    val appointedAt: Instant,
+    val appointedAs: DeputyshipAppointedAs,
+    var state: DeputyshipState,
+    var endReason: DeputyshipEndReason?,
+    var endedBy: ActorRecord?,
+    var endedAt: Instant?,
+    var version: Long,
+)
+
+/** Eine Ausnahme der Funktionstrennung im Speicher. */
+class ExceptionEntry(
+    val id: UUID,
+    val identityId: UUID,
+    val personId: UUID,
+    val identityIds: List<UUID>,
+    val packageId: String,
+    val sodRuleId: String,
+    val justification: String,
+    val grantedBy: ActorRecord,
+    val grantedAt: Instant,
+    val validUntil: Instant,
+    var state: SodExceptionState,
+    var version: Long,
+)
+
+/** Die Meldung eines Konflikts (SPEC-311 Nr. 6): Schlüssel `(identityId, packageId, sodRuleId, cause, causeRef)`. */
+class ConflictNotice(
+    val identityId: UUID,
+    val packageId: String,
+    val sodRuleId: String,
+    val causeRef: String,
+    val detectedAt: Instant,
+)
+
+/**
+ * Der Zustand der Testdoubles der Governance im Speicher, zugleich die Fixture des Aufrufers. Zugriff und Rollen hält
+ * [access]; dieser Zustand kommt hinzu.
+ */
+class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
+    GovernanceFixture, AccessFixture by access {
+    val managers = HashMap<UUID, UUID>()
+    val formerManagers = HashSet<Pair<UUID, UUID>>()
+    val deputies = LinkedHashMap<UUID, DeputyEntry>()
+    val rules = ArrayList<SodRuleSeed>()
+    val exceptions = LinkedHashMap<UUID, ExceptionEntry>()
+    val notices = ArrayList<ConflictNotice>()
+    val now: Instant get() = access.now
+
+    override fun reset() {
+        access.reset()
+        managers.clear()
+        formerManagers.clear()
+        deputies.clear()
+        rules.clear()
+        exceptions.clear()
+        notices.clear()
+    }
+
+    override fun manager(identityId: UUID, managerId: UUID) {
+        managers[identityId]?.let { formerManagers += identityId to it }
+        managers[identityId] = managerId
+    }
+
+    override fun assignment(
+        identityId: UUID,
+        roleId: UUID,
+        validFrom: Instant?,
+        validTo: Instant?,
+        version: Long,
+    ): UUID {
+        val start = validFrom ?: now
+        val ever = access.identities[identityId]?.everActive ?: true
+        val state = if (start.isAfter(now) || !ever) AssignmentState.SCHEDULED else AssignmentState.ACTIVE
+        val actor = Actor("contract-issuer", "fixture")
+        val origin = AssignmentOrigin(
+            AssignmentOriginKind.DIRECT, actor, null, null, null, null, null,
+            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(actor.issuer, actor.principalId))), emptyList(),
+        )
+        val entry = AssignmentEntry(access.nextId(), identityId, roleId, start, validTo, state, null, origin, version)
+        access.assignments[entry.id] = entry
+        return entry.id
+    }
+
+    override fun endAssignment(assignmentId: UUID) {
+        access.assignments[assignmentId]?.let {
+            it.state = AssignmentState.ENDED
+            it.endReason = AssignmentEndReason.REVOKED
+            it.version++
+        }
+    }
+
+    override fun endGrant(grantId: UUID) {
+        access.grants[grantId]?.let {
+            it.state = AssignmentState.ENDED
+            it.endReason = "REVOKED"
+            it.version++
+        }
+    }
+
+    override fun assignmentVersion(assignmentId: UUID): Long? = access.assignments[assignmentId]?.version
+
+    /** Der Port der Ausnahmen bestimmt die Konflikte einer aktivierten Regel (SPEC-311 Nr. 6). */
+    var onActivation: (SodRuleSeed) -> Unit = {}
+
+    override fun sodRule(rule: SodRuleSeed) {
+        rules.removeAll { it.packageId == rule.packageId && it.sodRuleId == rule.sodRuleId }
+        rules += rule
+        if (rule.active) onActivation(rule)
+    }
+
+    /** Die Person der Identität (SPEC-348 Nr. 5); `null` bei einer unbekannten. */
+    fun person(identityId: UUID): String? = access.identities[identityId]?.person
+
+    /** Die Kennung der Person in `personId` eines `ActorRecord`: gleich für alle Identitäten derselben Person. */
+    fun personId(person: String): UUID = UUID.nameUUIDFromBytes("person/$person".toByteArray())
+
+    fun actorRecord(c: SecurityContext): ActorRecord {
+        val identity = c.identityId?.let(UUID::fromString)
+        return ActorRecord(c.issuer, c.principalId, identity, identity?.let(::person)?.let(::personId))
+    }
+
+    fun identityOf(c: SecurityContext): UUID? = c.identityId?.let(UUID::fromString)
+
+    /** Die Identität der Art `PERSON` der Person, sonst die erste ihrer Identitäten. */
+    fun primary(person: String): UUID {
+        val own = access.identities.values.filter { it.person == person }
+        return (own.firstOrNull { it.kind == IdentityKind.PERSON } ?: own.first()).identityId
+    }
+
+    fun identitiesOf(person: String): List<UUID> =
+        access.identities.values.filter { it.person == person }.map { it.identityId }
+}
