@@ -80,6 +80,9 @@ internal object ResumeTargetScenarios {
         expectCode(denied, "resumeTarget im Mandanten B") {
             run.resume(ctx = run.caller.context(ORDER_READ, ORDER_DECIDE, tenant = TENANT_B))
         }
+        run.fixture.storedMappingInTenantB("t-1")
+        val inB = run.resume(ctx = run.caller.context(ORDER_READ, ORDER_DECIDE, tenant = TENANT_B))
+        oracle(inB.items.isEmpty() && !inB.restrictedToReadable) { "resumeTarget im Mandanten B, eigene Abbildung: $inB" }
         val withoutMapping = run.seed(target = "t-3")
         expectCode(denied, "resumeTarget eines Ziels ohne Abbildung") { run.resume("t-3") }
         expectCode(denied, "resumeTarget eines unbekannten Ziels mit Berechtigung") { run.resume("t-9") }
@@ -187,9 +190,15 @@ internal object ResumeTargetScenarios {
         run.fixture.storedMapping("t-5")
         val own = run.seed(target = "t-5", subject = run.caller.identityId)
         val ownStale = run.seed(target = "t-5", subject = run.caller.identityId, superseded = true)
+        val ownDenied = run.seed(target = "t-5", subject = run.caller.identityId, decidable = false)
         val foreign = run.seed(target = "t-5")
         val items = run.resume("t-5").items.associateBy { it.orderId }
-        oracle(items.keys == setOf(own.orderId, ownStale.orderId, foreign.orderId)) { "Aufträge der Menge: $items" }
+        val expected = setOf(own.orderId, ownStale.orderId, ownDenied.orderId, foreign.orderId)
+        oracle(items.keys == expected) { "Aufträge der Menge: $items" }
+        val denied = items.getValue(ownDenied.orderId)
+        oracle(denied.result == ResumeOutcome.REJECTED && denied.code == ErrorCode.ACCESS_DENIED) {
+            "Auftrag zur eigenen Person ohne Berechtigung: $denied"
+        }
         oracle(items.getValue(foreign.orderId).result == ResumeOutcome.RESUMED) { "Auftrag zu einer anderen Person" }
         for (order in listOf(own, ownStale)) {
             val item = items.getValue(order.orderId)
@@ -197,7 +206,7 @@ internal object ResumeTargetScenarios {
                 "Auftrag zur eigenen Person: $item"
             }
         }
-        run.unchanged("resumeTarget zur eigenen Person", own, ownStale)
+        run.unchanged("resumeTarget zur eigenen Person", own, ownStale, ownDenied)
         oracle(run.view(foreign.orderId).state == RECONCILING) { "die übrigen Aufträge werden aufgenommen" }
     }
 

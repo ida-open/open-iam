@@ -1,4 +1,4 @@
-# Slice slice-204: Szenarien von InventoryPort und den übrigen Operationen von ProvisioningOrderPort
+# Slice slice-204: Szenarien von resumeTarget, releasableTargets und confirmAccountRelease von ProvisioningOrderPort
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -52,7 +52,7 @@ Rückführung nach §4 trennt ihn ab.
   `TargetAdoptionPort` — `slice-195`; sie liegen gebaut vor, ihre Fixture ist der Aufbau, den dieser Slice erweitert.
 - Die Architect-Fragen aus `slice-195` §3 — Träger offen, Trigger: seine Antwort; dieser Slice wählt keine Antwort und
   prüft nur, was die Spezifikation schon festlegt.
-- `InventoryPort` — der Folge-Slice, den der Planner nach der Rückführung (§4) anlegt; der Aufbau (Ziele mit
+- `InventoryPort` — der Folge-Slice, den w1 anlegt (Nummer folgt; Rückführung nach §4); der Aufbau (Ziele mit
   freigegebener Abbildung, Konten im Ziel, Läufe, Berichte, Ausnehmungen) ist ein eigener Gegenstand, den der Lauf nicht
   trägt.
 - Fehlercodes, die `ErrorCode` nicht führt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`) — `slice-205`
@@ -105,15 +105,15 @@ i)); sie liest die Freigabe zum Löschen (`release`, Nr. 9 d)). Alle neuen Szena
 | Szenario | Zusage (Quelle) | Gegenbeispiel im Fall |
 |---|---|---|
 | `POR-SC-07` `resumeTarget` Menge und Wirkung | Aufträge des Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED`: `RECONCILING`, beide Zähler 0; überholter Auftrag `REJECTED` und unverändert; leere Menge ohne Fehler (`SPEC-483` Nr. 6, `SPEC-119` Nr. 3 d)) | anderes Ziel, fünf andere Ursachencodes, jeder andere Zustand mit `RETRIES_EXHAUSTED` |
-| 08 Berechtigung | Berechtigung und Abbildung zuerst, auch bei leerer Menge; je Auftrag; für keinen erteilt `ACCESS_DENIED`; `items` nur lesbare, sonst `restrictedToReadable` (Nr. 6 a), b), c), e)) | ohne `decide`, `read` allein, Ziel ohne Abbildung, unbekanntes Ziel, Mandant B, alle Aufträge ohne Berechtigung, gemischte Menge, nicht lesbarer Auftrag |
-| 09 Bedingung und eigene Person | nach der Berechtigung `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`; allein eigene Person: `FOUR_EYES_VIOLATION` ohne Änderung, sonst je Auftrag `REJECTED` mit Code; Bedingung vor Person, Person vor Ursache (Nr. 6 d), f), `SPEC-119` Nr. 3 b), e)) | ohne Identität, Art `SERVICE`, `LEFT`, nie `ACTIVE`, anderer Principal derselben Identität, überholter eigener Auftrag, gemischte Menge |
+| 08 Berechtigung | Berechtigung und Abbildung zuerst, auch bei leerer Menge; je Auftrag; für keinen erteilt `ACCESS_DENIED`; `items` nur lesbare, sonst `restrictedToReadable` (Nr. 6 a), b), c), e)) | ohne `decide`, `read` allein, Ziel ohne Abbildung, unbekanntes Ziel, Mandant B (auch mit eigener Abbildung desselben Ziels), alle Aufträge ohne Berechtigung, gemischte Menge, nicht lesbarer Auftrag |
+| 09 Bedingung und eigene Person | nach der Berechtigung `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`; allein eigene Person: `FOUR_EYES_VIOLATION` ohne Änderung, sonst je Auftrag `REJECTED` mit Code; Bedingung vor Person, Person vor Ursache (Nr. 6 d), f), `SPEC-119` Nr. 3 b), e)) | ohne Identität, Art `SERVICE`, `LEFT`, nie `ACTIVE`, anderer Principal derselben Identität, überholter eigener Auftrag, eigener Auftrag ohne Berechtigung, gemischte Menge |
 | 10 `commandId` | Form, Wiederholung liefert das erste Ergebnis, anderer Inhalt `COMMAND_ID_CONFLICT`, Berechtigung nach Vergleich, je Principal und Operation (`SPEC-443` Nr. 1 bis 4) | Wiederholung nach neuem Auftrag, anderes Ziel, ohne Berechtigung, anderer Principal, `decide` mit derselben Kennung |
 | 11 `releasableTargets` Liste | genau die Ziele nach Nr. 9 b) mit Grundlage, aufsteigend nach `targetId`; für eine Identität ohne `DELETED` leer; ändert nichts (Nr. 10) | je andere Form des Paars (fünf), `REMOVED` allein bei entferntem und nie verwaltetem Ziel, `ACTIVE`, `LEFT`, andere Identität, Text- statt Zahlenordnung |
 | 12 `releasableTargets` Zugriff | Berechtigung vor Existenz, Mandant B, keine entscheidende Handlung (Nr. 10, `SPEC-126`) | ohne Berechtigung, Berechtigungen der Aufträge, unbekannte Kennung mit und ohne Berechtigung, Mandant B, ohne Identität, Art `SERVICE`, eigene Person |
-| 13 `confirmAccountRelease` Wirkung | je Ziel eine Freigabe mit Grundlage, Bestätigendem und Zeitpunkt; ändert Ziele, Aufträge und Paare nicht (Nr. 9 d), e)) | Ziele ohne Grundlage ohne Freigabe, andere Identität, Auftrag unverändert |
+| 13 `confirmAccountRelease` Wirkung | je Ziel eine Freigabe mit Grundlage, Bestätigendem und Zeitpunkt; ändert Ziele, Aufträge und Paare nicht (Nr. 9 d), e)) | Ziele ohne Grundlage ohne Freigabe, andere Identität mit einem Paar zu einem genannten Ziel, Auftrag unverändert |
 | 14 `confirmAccountRelease` Zielliste | `targetIds` nennt genau die Ziele, die Identität ist `DELETED`; vor Bedingung und Person (Nr. 9 b), c)) | je ein Ziel weniger, je Form eine mehr, unbekanntes Ziel, leere Liste, nur bestätigtes Ziel, `ACTIVE`, `LEFT`, eigene Person und fehlende Identität mit falschen Zielen |
 | 15 `confirmAccountRelease` Berechtigung, Bedingung, Person | Berechtigung, Existenz, Bedingung, Person der Identität und der `subjectPersonIds` genannter Paare (Nr. 9 a), c)) | ohne Berechtigung, unbekannte Kennung, Mandant B, ohne Identität, drei Arten der Identität, anderer Principal derselben Person, Auftrag zu einer Person, nicht genanntes Paar mit dieser Person |
-| 16 `confirmAccountRelease` `commandId` | wie 10; die Wiederholung wertet die Ziele nicht neu aus (`SPEC-443` Nr. 4) | Wiederholung nach Änderung des Paars, anderer Inhalt, ohne Berechtigung, anderer Principal, `resumeTarget` mit derselben Kennung |
+| 16 `confirmAccountRelease` `commandId` | wie 10; die Wiederholung wertet die Ziele nicht neu aus (`SPEC-443` Nr. 4) | Wiederholung nach Änderung des Paars, anderer Inhalt, umgestellte Liste der Ziele, ohne Berechtigung, anderer Principal, `resumeTarget` mit derselben Kennung |
 
 Quellen sind `SPEC-483` Nr. 1, 5, 6, 9, 10, `SPEC-119` Nr. 3, `SPEC-125` i), `SPEC-126`, `SPEC-348` Nr. 2, 5, 6,
 `SPEC-443` und `SPEC-299` Nr. 2.
@@ -129,7 +129,8 @@ Verweise der Abschnitte.
 genau die Szenarien rot, die ihre Zusage prüfen (Mengengleichheit, `ViolationTests`); `SHARED_BETWEEN_OPERATIONS`
 färbt jetzt `POR-SC-10` und `POR-SC-16`, weil mit `resumeTarget` und `confirmAccountRelease` mehr als eine Operation
 läuft. Nicht lesbar und deshalb ohne Verletzung: das Audit, der Rest der Berechtigung je `sourceTypeId`
-(`ANY_OF_TYPE`) und was in den Teil-Vermerken steht.
+(`ANY_OF_TYPE`) und was in den Teil-Vermerken steht. Das Orakel von `POR-SC-13` hält die Liste nach dem Bestätigen
+nicht fest (Frage 15 bleibt gelesen, nicht entschieden); `POR-SC-11` nimmt Ziele mit bestehender Freigabe nicht auf.
 
 **Mutationsprobe** (Wegwerf-Kopie des committeten Stands, `tools/repo/gradle.sh test`, danach entfernt):
 
@@ -137,18 +138,18 @@ läuft. Nicht lesbar und deshalb ohne Verletzung: das Audit, der Rest der Berech
 |---|---|---|
 | M1 | Double von `resumeTarget`: der Zähler der lesenden Wiederholungen bleibt bei der Aufnahme | rot: `ContractGateTest` „jeder Fall besteht“ |
 | M2 | Szenario geschwächt: `POR-SC-15` ruft `ownPerson` nicht mehr | rot: `ViolationTests` bei `OWN_PERSON_ALLOWED`, `OWN_IDENTITY_ONLY`, `PERSON_BEFORE_CONDITION` |
-| M3 | Szenario geschwächt: `POR-SC-10` prüft die Wiederholung nicht mehr gegen das erste Ergebnis | grün, überlebt: `otherScopes` und der Fall mit anderem Inhalt prüfen dieselbe Zusage; die Verletzung `REPLAY_RERUNS` (im Katalog nach dieser Probe) färbt 10 und 16 |
+| M3 | Szenario geschwächt: `POR-SC-10` prüft die Wiederholung nicht mehr gegen das erste Ergebnis | grün, überlebt: die Zusage „Wiederholung liefert das erste Ergebnis“ hängt in `POR-SC-10` allein an `otherScopes`, das den zweiten Auftrag noch in `QUARANTINED` erwartet; `REPLAY_RERUNS` (nach der Probe im Katalog) färbt 10 und 16 |
 | M4 | Szenario geschwächt: `POR-SC-14` ohne die Fälle „je Form ein Ziel mehr“ | rot: `ViolationTests` bei `SUPERSET_ACCEPTED`, `ANY_KIND_ACCEPTED` und den fünf `SET_`-Verletzungen |
 
 ### Benannt statt gebaut
 
 | Was | Träger | Trigger |
 |---|---|---|
-| `InventoryPort` (`request`, `report`, `previewAssignment`, `assign`, `exempt`, `liftExemption`, `exemptions`): braucht einen eigenen Aufbau für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und Ausnehmungen; Liefer-Punkt 1 trägt dieser Lauf nicht | Folge-Slice, den der Planner nach der Rückführung (§4, `in-progress` → `next`, Zerlegung) anlegt; Träger offen bis dahin | Entscheid des Planners über die Zerlegung |
-| Lücken der Spezifikation, die die Fragen 10 bis 18 unten nennen; Audit (`PROVISIONING_DECISION`, `ACCOUNT_RELEASE`), Ereignisse, `PROVISIONING_RESUME_REJECTED`, `ACCOUNT_RELEASE_INVALID` | `slice-205` (Architect-Entscheid, danach Fälle) | Start von `slice-205` |
+| `InventoryPort` (`request`, `report`, `previewAssignment`, `assign`, `exempt`, `liftExemption`, `exemptions`): braucht einen eigenen Aufbau für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und Ausnehmungen; Liefer-Punkt 1 trägt dieser Lauf nicht | Folge-Slice, den w1 anlegt (Nummer folgt; Rückführung §4, `in-progress` → `next`, Zerlegung) | Anlage des Folge-Slice durch w1 |
+| Lücken der Spezifikation, die die Fragen 10 bis 18 unten nennen; Audit (`PROVISIONING_DECISION`, `ACCOUNT_RELEASE`), Ereignisse, `PROVISIONING_RESUME_REJECTED`, `ACCOUNT_RELEASE_INVALID` | `slice-205` (Architect-Entscheid, danach Fälle; w1 nimmt die Fragen 10 bis 19 dort auf) | Aufnahme der Fragen in `slice-205` durch w1, danach dessen Start |
 | Wirkung von `resumeTarget` auf das Ziel (zuerst lesen), Ende der Freigabe beim Übergang aus `DELETED` (`SPEC-483` Nr. 9 e)) | `wave-005-iam` | Start des ersten Slice, der die Ports in `open-iam-provisioning` umsetzt |
 
-### Architect-Fragen (Träger `slice-205`, Trigger: Start von `slice-205`)
+### Architect-Fragen (Träger `slice-205`; w1 nimmt die Fragen 10 bis 19 dort auf, Trigger: Aufnahme und Start)
 
 Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nennen sie. Die Fragen 1 bis 9 stehen in
 [`slice-195`](../done/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) §3.
@@ -168,6 +169,8 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
     kleingeschriebenes ASCII, dessen Textordnung von der Zahlenordnung abweicht.
 18. `confirmAccountRelease` einer Identität in `PLANNED` oder einem anderen Zustand außer `DELETED`: der Aufbau führt
     `ACTIVE` und `DISABLED` mit `LEFT`.
+19. `releasableTargets` und `confirmAccountRelease` bei auf einzelne Objekte eingeschränkter Berechtigung: `SPEC-126`
+    verlangt dann `ACCESS_DENIED` statt `OBJECT_NOT_FOUND`; `SecurityContext.permissions` ist flach.
 
 ## 4. Trigger
 
@@ -191,11 +194,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung —
-  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 10 bis 18).
+  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 10 bis 19).
 - Der Aufbau für die Freigabe zum Löschen (`PairKind`, `deleted`, `release`) und die gespeicherte Abbildung beschreiben
   Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b),
   ihre Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
-- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Rückführung, Folge-Slice des Planners).
+- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Rückführung, Folge-Slice von w1).
 
 ## 7. Closure-Notiz
 

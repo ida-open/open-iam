@@ -60,6 +60,9 @@ enum class ReleaseDefect {
     CONFIRMED_AT_EPOCH,
     CONFIRM_DISCARDS_ORDERS,
     REPLAY_RERUNS,
+    CONTENT_AS_SET,
+    RELEASE_FOR_ALL_IDENTITIES,
+    LIST_REJECTS_OWN_PERSON,
 }
 
 internal enum class ReleaseStep { INVALID, CONDITION, PERSON }
@@ -94,6 +97,9 @@ internal class MemoryAccountRelease(
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
         if (on(ReleaseDefect.LIST_NEEDS_CONDITION)) access.checkCondition(c, ConditionFlaws())
+        if (on(ReleaseDefect.LIST_REJECTS_OWN_PERSON) && exists && ownPerson(c, identityId)) {
+            throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
+        }
         if (!exists) {
             if (on(ReleaseDefect.LIST_UNKNOWN_EMPTY)) return ReleasableTargets(emptyList())
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
@@ -139,12 +145,15 @@ internal class MemoryAccountRelease(
 
     fun confirm(c: SecurityContext, identityId: UUID, targetIds: List<String>, commandId: String) {
         val gate = { permit(c, identityId) }
-        commands.once(c, "confirmAccountRelease", commandId, listOf(identityId, targetIds), gate,
+        commands.once(c, "confirmAccountRelease", commandId, listOf(identityId, content(targetIds)), gate,
             on(ReleaseDefect.REPLAY_RERUNS)) {
             confirmed(c, identityId, targetIds)
             Unit
         }
     }
+
+    private fun content(targetIds: List<String>): Any =
+        if (on(ReleaseDefect.CONTENT_AS_SET)) targetIds.toSet() else targetIds
 
     /** Nr. 9 a): `provisioning.account.release` an der Identität, dann ihre Existenz. */
     private fun permit(c: SecurityContext, identityId: UUID) {
@@ -178,6 +187,9 @@ internal class MemoryAccountRelease(
         for (target in written) {
             val basis = if (on(ReleaseDefect.BASIS_ALWAYS_REMOVED)) ReleaseBasis.REMOVED else expected.getValue(target)
             record(identityId, target, basis, c)
+            if (on(ReleaseDefect.RELEASE_FOR_ALL_IDENTITIES)) {
+                world.pairs.keys.filter { it.second == target }.forEach { record(it.first, target, basis, c) }
+            }
             if (on(ReleaseDefect.CONFIRM_DISCARDS_ORDERS)) discard(identityId, target)
         }
     }
@@ -200,7 +212,7 @@ internal class MemoryAccountRelease(
     /** Nr. 9 c): die Identität gehört zur Person des Principals, oder Personen eines Auftrags eines genannten Paars. */
     private fun checkPerson(c: SecurityContext, identityId: UUID, targetIds: List<String>) {
         if (on(ReleaseDefect.OWN_PERSON_ALLOWED)) return
-        val persons = listOfNotNull(access.personOf(c), access.personOf(access.actorOf(c))).toSet()
+        val persons = personsOf(c)
         val person = access.identities[identityId]?.person
         val sameIdentity = c.identityId?.let(UUID::fromString) == identityId
         val isOwn = if (on(ReleaseDefect.OWN_IDENTITY_ONLY)) sameIdentity else person in persons
@@ -209,6 +221,11 @@ internal class MemoryAccountRelease(
         val orders = !on(ReleaseDefect.ORDER_PERSONS_IGNORED) && ofOrders
         if (isOwn || orders) throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
     }
+
+    private fun personsOf(c: SecurityContext) =
+        listOfNotNull(access.personOf(c), access.personOf(access.actorOf(c))).toSet()
+
+    private fun ownPerson(c: SecurityContext, identityId: UUID) = access.identities[identityId]?.person in personsOf(c)
 
     private fun unnamed() = on(ReleaseDefect.ORDER_PERSONS_UNNAMED)
 

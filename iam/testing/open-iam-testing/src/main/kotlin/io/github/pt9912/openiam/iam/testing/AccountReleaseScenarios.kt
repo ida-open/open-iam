@@ -86,7 +86,10 @@ internal class ReleaseRun(val run: OrderRun) {
         noRelease(what, identity)
     }
 
-    /** Die Abweisung `ACCOUNT_RELEASE_INVALID`, die `ErrorCode` nicht führt: Sie trägt keinen der anderen Codes. */
+    /**
+     * Die Abweisung nach SPEC-483 Nr. 9 b): Der Code `ACCOUNT_RELEASE_INVALID` fehlt in `ErrorCode`, der Fall verlangt
+     * jede Abweisung, deren Code keiner der fünf in [OTHER_CODES] ist.
+     */
     fun invalid(what: String, identity: UUID = gone, call: () -> Any?): BlfException {
         val failure = expectRejected(what, call)
         oracle(failure.code !in OTHER_CODES) {
@@ -158,18 +161,17 @@ internal object AccountReleaseScenarios {
     fun effect(subject: ProvisioningOrderSubject) {
         val r = ReleaseRun(OrderRun(subject))
         val order = r.run.seed(target = "t-10", subject = r.gone)
-        val before = r.list()
+        val other = r.deletedWith("person-other", "t-3" to PairKind.NEVER_MANAGED, "t-1" to PairKind.REMOVED)
         r.confirm()
         for ((target, basis) in r.bases) {
             val record = r.run.fixture.release(r.gone, target)
             oracle(record == ReleaseRecord(basis, r.run.caller.name, FIXED_NOW)) { "Freigabe zu $target: $record" }
         }
         oracle(r.releases(r.gone, r.kept.keys).values.all { it == null }) { "Freigabe zu einem Ziel, das nicht zählt" }
-        oracle(r.list() == before) { "confirmAccountRelease ändert die freigebbaren Ziele: ${r.list()}" }
         r.run.unchanged("confirmAccountRelease", order)
         oracle(r.run.fixture.orderState(order.orderId) == QUARANTINED) { "confirmAccountRelease ändert einen Auftrag" }
-        val other = r.deletedWith("person-other", "t-3" to PairKind.NEVER_MANAGED)
-        oracle(r.releases(other, listOf("t-3")).values.all { it == null }) { "Freigabe zu einer anderen Identität" }
+        val unreleased = r.releases(other, listOf("t-3", "t-1")).values.all { it == null }
+        oracle(unreleased) { "Freigabe zu einer anderen Identität mit einem Paar zu einem genannten Ziel" }
     }
 
     /** SPEC-483 Nr. 9 b): `targetIds` nennt genau die Ziele; die Identität ist `DELETED`; vor der Bedingung. */
@@ -299,6 +301,9 @@ internal object AccountReleaseScenarios {
         r.run.fixture.pair(r.gone, "t-10", PairKind.CONFIRMED)
         r.confirm(commandId = "dup")
         oracle(r.releases(r.gone, r.releasable) == first) { "die Wiederholung ändert die Freigaben" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "confirmAccountRelease mit umgestellter Liste") {
+            r.confirm(ids = r.releasable.reversed(), commandId = "dup")
+        }
         r.refused(ErrorCode.COMMAND_ID_CONFLICT, "confirmAccountRelease mit anderem Inhalt", second) {
             r.confirm(second, listOf("t-5"), commandId = "dup")
         }

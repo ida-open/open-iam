@@ -30,6 +30,9 @@ private const val NO_RESUME = "ohne den Code PROVISIONING_RESUME_REJECTED beim �
 
 private const val NO_RELEASE = "ohne Audit (ACCOUNT_RELEASE)"
 
+private const val NO_RESTRICTED = "ohne die auf einzelne Objekte eingeschränkte Berechtigung (SPEC-126: dann " +
+    "ACCESS_DENIED statt OBJECT_NOT_FOUND): SecurityContext.permissions ist flach (Architect-Frage 19)"
+
 private const val NO_PLAIN = "ohne die Entscheidung ohne Identitätsverwaltung (SPEC-119 Nr. 3 b)) und ohne " +
     "Systemkontext (SPEC-382 Nr. 4)"
 
@@ -56,7 +59,7 @@ object ProvisioningOrderContract {
                 "Wirkung der Wiederaufnahme auf das Ziel (zuerst lesen, SPEC-119 Nr. 3), ohne die " +
                 "Voraussetzungen von RENEW über das jüngste Paar hinaus (Quellobjekt, Ziel entfernt) und " +
                 "ohne die Berechtigung je Auftrag am Quellobjekt (OrderSeed.readable wirkt allein auf read und " +
-                "list); resumeTarget, releasableTargets und confirmAccountRelease führt kein Fall",
+                "list, OrderSeed.decidable allein auf resumeTarget)",
         ),
         ContractCase("POR-SC-05", ::checksTheOrder).partial(
             "$NO_CODES; $NO_PLAIN; ohne den Code einer unbekannten Kennung mit Berechtigung bei decide, ohne die " +
@@ -98,11 +101,11 @@ object ProvisioningOrderContract {
                 "bestehender Freigabe (Frage 15) und ohne ein Paar mit AccountCreation oder " +
                 "outcomeUnknown (SPEC-125 i) (3))",
         ),
-        ContractCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial(NO_RELEASE),
+        ContractCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial("$NO_RELEASE; $NO_RESTRICTED"),
         ContractCase("POR-SC-13", AccountReleaseScenarios::effect).partial(
             "$NO_RELEASE; ohne removedVersion der Freigabe, ohne ACCOUNT_RELEASE (Audit) und ohne das Ende der " +
                 "Freigabe beim Übergang aus DELETED (SPEC-483 Nr. 9 e)); ohne ein zweites Bestätigen " +
-                "(Frage 15)",
+                "und ohne die Liste nach dem Bestätigen (Frage 15)",
         ),
         ContractCase("POR-SC-14", AccountReleaseScenarios::invalid).partial(
             "$NO_RELEASE; ohne den Code ACCOUNT_RELEASE_INVALID, den ErrorCode nicht führt: der Fall prüft die " +
@@ -111,7 +114,7 @@ object ProvisioningOrderContract {
         ),
         ContractCase("POR-SC-15", AccountReleaseScenarios::conditionAndPerson).partial(
             "$NO_RELEASE; $NO_PLAIN; ohne die Personen eines früheren Verantwortlichen einer Dienstidentität " +
-                "(identity_responsible) und ohne die Personen der Principals beim Anlegen der Aufträge",
+                "(identity_responsible) und ohne die Personen der Principals beim Anlegen der Aufträge; $NO_RESTRICTED",
         ),
         ContractCase("POR-SC-16", AccountReleaseScenarios::commandId).partial(
             "$NO_RELEASE; ohne die Bedingung nach SPEC-348 Nr. 2 bei der Wiederholung und ohne Wiederholung " +
