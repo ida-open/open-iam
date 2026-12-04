@@ -64,7 +64,7 @@ nennt den fehlenden Träger):
    und seine Aufrufe liest, damit die Aufruf-Hälfte von `ISO-09` baubar wird; dazu, was als Begründung der
    Konfiguration „alle“ zählt (`SPEC-300` Nr. 2 e): leer, Leerzeichen). `AdapterCall` und `DrivingAdapterHarness` sind
    heute Bau-Setzung von `slice-152`. Der Entscheid zu dieser Lücke ist **gemeinsam mit Lücke 1 von
-   [slice-197](../in-progress/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md)
+   [slice-197](../done/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md)
    zu treffen**: die Form der Mittel des Aufrufers im Aufbau der Rollen-, Zuweisungs-, Angebots- und Grant-Ports
    (Zustand lesen, verstellbare Uhr, `IamBackgroundWorkPort`); beide betreffen dieselbe Stelle der Spezifikation
    (`SPEC-299` Nr. 2 d)). Die Reste, die auf diesen Entscheid warten, trägt
