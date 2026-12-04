@@ -111,7 +111,7 @@ Ausnahme, `keyState` nie `null`: **Abweichung** der Signatur (`PseudonymKeyState
 | c) Form der Abweisung | `VLT-CT-02`, `ISO-04` | `VAULT_DUPLICATE_WRONG_CODE`, `VAULT_DUPLICATE_WITHOUT_CONTEXT`, bestehende `VAULT_DUPLICATE_SILENT` |
 | d) `addRef`/`reseal` unbekannt | `VLT-CT-06` | `VAULT_ADDREF_UNKNOWN_SILENT`, `VAULT_RESEAL_UNKNOWN_SILENT`, Meldung: `VAULT_FAILURE_MESSAGE_LEAKS_SEALED` |
 | e) `release` unbekannt | `VLT-CT-06` | `VAULT_RELEASE_UNKNOWN_THROWS`, `VAULT_RELEASE_IGNORES_ATTRIBUTE` |
-| b) `find`/`get` für Unbekanntes und Fremdes (anderer Mandant, anderer Attributkontext) liefern `null` | `VLT-CT-06`, `ISO-01`, `ISO-02`, `ISO-06` | `VAULT_GET_THROWS_FOR_UNKNOWN`, `VAULT_GET_PLACEHOLDER_FOR_UNKNOWN`, `VAULT_FIND_THROWS_FOR_UNKNOWN`, `VAULT_READ_THROWS_FOR_FOREIGN` |
+| b) `find`/`get` für Unbekanntes und Fremdes (anderer Mandant, anderer Attributkontext) liefern `null` | `VLT-CT-06` (zusammen mit weiteren Fällen), `ISO-01`, `ISO-06`; `ISO-02` fährt `find` nur mit dem Kontext von B und hält `expectNotFound` (G-165-5) | `VAULT_GET_THROWS_FOR_UNKNOWN`, `VAULT_GET_PLACEHOLDER_FOR_UNKNOWN`, `VAULT_FIND_THROWS_FOR_UNKNOWN`, `VAULT_READ_THROWS_FOR_FOREIGN` |
 | f) `reseal` auf fremden Suchschlüssel; mit behaltenem eigenem Suchschlüssel (`SPEC-241` Nr. 2 b)) | `VLT-CT-06`; `VLT-CT-04` | `VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP`; `VAULT_RESEAL_REJECTS_OWN_LOOKUP` |
 | g) `limit` (Rand: gleich, darüber, leer) | `VLT-CT-06`, `VLT-CT-05` | `VAULT_ERASE_IGNORES_LIMIT`, `VAULT_ERASE_COUNT_IS_LIMIT`, `VAULT_ERASE_ONE_OVER_LIMIT`, `VAULT_ERASE_ONE_UNDER_LIMIT` |
 | h) `activeKeyId` ohne aktiven | `PKP-CT-05` | `ACTIVE_KEY_IGNORES_REVOCATION`, `ACTIVE_KEY_IGNORES_RETIREMENT`, `ACTIVE_KEY_IGNORES_DESTRUCTION`, `ACTIVE_KEY_EMPTY_WHEN_NONE` |
