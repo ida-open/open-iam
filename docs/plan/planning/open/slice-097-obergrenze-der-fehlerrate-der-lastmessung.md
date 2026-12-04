@@ -83,7 +83,8 @@ Entscheidung des Menschen zur Obergrenze ist in diesem Plan unter §4 nachgetrag
 Slice in `open/`.
 
 **Stand 2026-12-04:** Die Entscheidung des Menschen liegt vor (NATS, „deine Empfehlungen“): Option 2, Grenze je
-Operationsart bei 1 %; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) trägt sie in Anforderung und Gegenprobe seit Lastenheft 0.100.0 (Träger:
+Operationsart bei 1 %; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) trägt sie in Anforderung und
+Gegenprobe seit Lastenheft 0.100.0 (Träger:
 [slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt
 (c)). Offen ist die Spec-Folge dieses Slice: `SPEC-203` Nr. 1 führt die Fehlerrate noch ohne Zielwert und ohne
 Pflichtfall. Der Slice bleibt in `open/`, bis `slice-070` in `done/` liegt (Reihenfolge oben). Die Festlegung zur

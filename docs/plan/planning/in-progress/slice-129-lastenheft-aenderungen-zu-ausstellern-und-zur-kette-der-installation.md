@@ -103,28 +103,28 @@ Nummer je Änderung steht in der Historie des Lastenhefts (`harness/README.md` �
 
 ## 2. Definition of Done
 
-- [ ] (a): Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe).
-- [ ] (b): Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe, mit der Änderung
+- [x] (a): Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe).
+- [x] (b): Das Lastenheft trägt die vom Operator gewählte Option (Option 1 im Wortlaut der Freigabe, mit der Änderung
       von [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
       [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
       f) samt Glossar); bei Option 0 steht keine Lastenheft-Änderung, die Entscheidung
       steht in der Review-Notiz.
-- [ ] (c): Das Lastenheft trägt die vom Operator gewählte Option (Option 2 im Wortlaut der Freigabe, mit der Zahl des
+- [x] (c): Das Lastenheft trägt die vom Operator gewählte Option (Option 2 im Wortlaut der Freigabe, mit der Zahl des
       Operators in
       [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)
       Anforderung und Gegenprobe); bei Option 1 steht keine Lastenheft-Änderung, die Entscheidung steht in der
       Review-Notiz und in `slice-097`.
-- [ ] Der Lastenheft-Kopf trägt nach (c) die Version 0.100.0, die Historie je Änderung eine Zeile mit Datum und
+- [x] Der Lastenheft-Kopf trägt nach (c) die Version 0.100.0, die Historie je Änderung eine Zeile mit Datum und
       Änderung ((a) 0.98.0, (b) 0.99.0, (c) 0.100.0; Version-Bump je Änderung als eigene, reviewte Änderung); das
       Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make docs-check` und `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge-Spec-Änderung zum Wachstum als Folge-Slice
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt die Folge-Spec-Änderung zum Wachstum als Folge-Slice
       oder eigenen Lauf und stellt `slice-097` auf den Stand nach (c).
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -201,7 +201,8 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - Spec-Folge zu (b), Träger:
   [slice-175](../open/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) (Review F-1,
   Verifikation V-1). Die Stellen der Spezifikation, die je Abweisung ein Ereignis führen und dem Lastenheft oberhalb
-  der festgelegten Zahl widersprechen: `ISO-09` (jede Abweisung am Aussteller ruft `IssuerRejectionPort.record` und steht
+  der festgelegten Zahl widersprechen: `ISO-09` (jede Abweisung am Aussteller ruft `IssuerRejectionPort.record` und
+  steht
   im Audit der Installation), `SPEC-300` Nr. 2 e) (fügt `ISSUER_TENANT_REJECTED` an), `SPEC-123` Nr. 6 samt der
   abschließenden Liste der Ereignisarten (das Sammelereignis ist keine der genannten Arten), `SPEC-301` Nr. 4 (je
   abgewiesene Aktion ein Ereignis), `SPEC-222` und `SPEC-352` (`ISSUER_TENANT_REJECTED` als Ereignis der Kette). Dazu
@@ -248,12 +249,57 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Freigabe des Operators (Option 1 zu (a) und (b), Option 2 mit 1 % zu (c)) trug den
+  Schnitt: Das Lastenheft änderte sich in drei Commits mit je eigenem Bump (0.98.0, 0.99.0, 0.100.0), getrennt von Plan,
+  Reports und Closure, und die Decken-Regel hielt (keine ADR-, Slice-, Spezifikations-Kennung im Lastenheft). Review,
+  Zweitlesen durch einen zweiten Kontext und Verifikation fanden 0 HIGH; die Verifikation las den Wortlaut zu (a), (b)
+  und (c) Zeichen für Zeichen gegen die Freigabe ohne Abweichung und fuhr `make docs-check-host` und `make gates` selbst
+  (je Exit 0). Was die Leser an Lesart fanden, ging als Frage an den Operator (`LF-129-1` bis `LF-129-5`); der
+  freigegebene Wortlaut blieb unverändert. Der Bericht `2026-12-03-slice-129` ist ein Zeitdokument des Teils (a) und
+  bleibt, wie er ist.
+- **Was ging anders als geplant:**
+  - Die Spec-Folge zu (b) hatte zuerst keinen Träger als Datei: §6 nannte „ein Slice, den der Planner bei der Closure
+    anlegt“ (Verifikation V-1). Der Träger ist jetzt
+    [slice-175](../open/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md); da `slice-174`
+    vergeben war, beginnen die Slices der Lastenheft-Änderung zu den Lesart-Fragen ab `slice-176` (Drift-Log der Roadmap
+    nachgezogen).
+  - Die Liste der Folgestellen war zu kurz (V-2): Es fehlten `SPEC-222`, `SPEC-352`, die abschließende Liste der
+    Ereignisarten in `SPEC-123` und zwei Dokumente unter `docs/user/`. Sie stehen in §6 und in `slice-175`.
+  - V-3 (§4 mit gemischtem Datum im Stand) und V-4 (Umformung der Glieder in
+    [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) und Zeichensetzung
+    im Glossar ohne eigene Historienzeile) sind in §4 und §3 benannt; das Lastenheft ändert sich dafür nicht.
+  - V-5: `SPEC-203` Nr. 1 widerspricht [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) 0.100.0; der
+    Plan von [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md) führt jetzt die Entscheidung
+    (Option 2 mit 1 %) in §4 und §6.
+- **Steering-Loop-Eintrag (geschärfte Regel, benannte Spec-Lücke):** (1) Ein Träger „ein Slice, den der Planner anlegt“
+  ist kein Träger; die Plan-Änderung, die eine Spec-Folge benennt, legt die Datei im selben Lauf an (Verifikation V-1;
+  Klasse `BEO-ALL/uebergebener-befund-ohne-traeger`, schon verkörpert). (2) Die Liste der Folgestellen einer Zusage
+  entsteht aus der Suche nach ihren Begriffen und Kennungen über `spec/` und `docs/user/`, nicht aus dem, was der Review
+  fand (V-2; neu `BEO-ALL/folgestelle-der-zusage-nicht-benannt`, 1×). (3) Benannte Spec-Lücke: Die Spezifikation
+  widerspricht dem Lastenheft 0.99.0 und 0.100.0 an acht Stellen; Träger `slice-175` und `slice-097`. Eine Hard Rule
+  entsteht erst mit dem 3×.
+- **Beobachtungs-Register (`../observations/`):** Neu, mit `evidence/slice-129.md`:
+  `BEO-ALL/folgestelle-der-zusage-nicht-benannt` (V-2). Vorhandene Klassen zitiert, je mit weiterer Datei in
+  `evidence/`: `BEO-ALL/abschliessende-liste-unvollstaendig` (`SPEC-123`, `LF-129-5`; damit 4×, offen — die
+  Welle-Closure liest sie), `BEO-ALL/spec-aussage-ueberlebt-die-lastenheft-entscheidung` (V-1, V-5; 2×),
+  `BEO-ALL/zusage-ohne-prueffall` (`LF-129-4`) und `BEO-ALL/uebergebener-befund-ohne-traeger` (V-1). Keine Klasse für
+  V-3 (ein Zustandsfeld mit gemischtem Datum, LOW, einmal). Kein Zähler gesetzt.
+- **Folge-Slices:** [slice-175](../open/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md)
+  (Spezifikation zum Sammelereignis, Zähler und zu den Werten, mit allen Stellen aus V-1 und V-2; Start mit diesem Slice
+  in `done/`); die Spec-Folge zu (c) (`SPEC-203` Nr. 1 und Pflichtfall) trägt
+  [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md). `LF-129-1` bis `LF-129-5` tragen den
+  Operator (Drift-Log der Roadmap); mit seiner Antwort folgt ein Slice der Lastenheft-Änderung ab `slice-176`.
+- **Risiken aus §6:** (1) Abnahme des Lastenhefts zwischen Plan und Start: entfallen (blieb `Draft`). (2) Verlust
+  oberhalb der Zahl: entfallen (vom Operator hingenommen). (3) Fehlerrate (c): entfallen mit 0.100.0. (4) Nummern des
+  Wachstums: weiter offen, Träger `slice-175`. (5) Spec-Folge zu (b): eingetreten, `slice-175`. (6) `SPEC-203` Nr. 1:
+  eingetreten, `slice-097`. (7) `LF-129-1` bis `LF-129-5`: weiter offen, Träger der Operator, Zeilen gleicher Kennung im
+  Drift-Log der Roadmap, Trigger: seine Antwort.
+- **Drei Paarungen:** Anker sind f) von
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und die Negative von
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) im Lastenheft 0.100.0
+  sowie die Anforderung von [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance); die Folge-Slices sind
+  `slice-175`, `slice-097` und der Slice ab `slice-176`; das Register sind die fünf Klassen oben. Die Zeile der DoD
+  bleibt offen: Die Paarungen trägt die nächste Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

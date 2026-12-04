@@ -33,8 +33,8 @@ Herkunft: Review und Verifikation von `slice-129` (MEDIUM-1, V-1, V-2); die Bedr
 
 **Liefer-Punkte (drei):**
 
-1. **Festlegung in der Spezifikation.** Die Werte (N = 100, Fenster 1 Stunde, beide Konfigurationswerte, Entscheidung des
-   Operators vom 2026-12-04), das Sammelereignis (Anzahl, erster und letzter Zeitpunkt), der Zähler und die
+1. **Festlegung in der Spezifikation.** Die Werte (N = 100, Fenster 1 Stunde, beide Konfigurationswerte, Entscheidung
+   des Operators vom 2026-12-04), das Sammelereignis (Anzahl, erster und letzter Zeitpunkt), der Zähler und die
    Erfassung ohne Aufrufer unter der Hintergrundarbeit des Kerns (Review INFO-3). Folgestellen, die je Abweisung ein
    Ereignis sagen: `ISO-09` (Vertragsfall), `SPEC-300` Nr. 2 e), `SPEC-123` Nr. 6 samt der abschließenden Liste der
    Ereignisarten (das Sammelereignis ist keine der genannten Arten), `SPEC-301` Nr. 4, `SPEC-222` und `SPEC-352`
@@ -50,10 +50,12 @@ Herkunft: Review und Verifikation von `slice-129` (MEDIUM-1, V-1, V-2); die Bedr
 
 - Eine Änderung des Lastenhefts — die Lesart-Fragen `LF-129-1` bis `LF-129-5` entscheidet der Operator; ändert er den
   Wortlaut, folgt ein Slice der Lastenheft-Änderung ab `slice-176` mit eigenem Bump.
-- `SPEC-203` Nr. 1 und der Pflichtfall der Fehlerrate (Option 2 mit 1 % zu `LH-QA-05`) — Träger ist
+- `SPEC-203` Nr. 1 und der Pflichtfall der Fehlerrate (Option 2 mit 1 % zu
+  [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)) — Träger ist
   [slice-097](slice-097-obergrenze-der-fehlerrate-der-lastmessung.md); eine Spezifikation, zwei Läufe an derselben
   Nr. 1 wären die Doppelfassung, die `slice-097` §6 ausschließt.
-- Code des Zählers und des Sammelereignisses — der Slice ändert Text; Code folgt mit der Welle, die `IssuerRejectionPort`
+- Code des Zählers und des Sammelereignisses — der Slice ändert Text; Code folgt mit der Welle, die
+  `IssuerRejectionPort`
   und die Mandantenverwaltung baut.
 
 ## 2. Definition of Done
