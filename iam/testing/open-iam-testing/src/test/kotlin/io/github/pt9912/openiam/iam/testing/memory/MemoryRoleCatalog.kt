@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.ApprovalDecision
 import io.github.pt9912.openiam.iam.api.ApprovalStage
 import io.github.pt9912.openiam.iam.api.ApprovalStageKind
+import io.github.pt9912.openiam.iam.api.CatalogChangeState
 import io.github.pt9912.openiam.iam.api.ChangeKind
 import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.IdentityKind
@@ -57,10 +58,13 @@ enum class RoleRuleDefect {
     APPROVE_OWNER_PERSON_UNCHECKED,
     APPROVE_OWNER_COMPARED_BY_PRINCIPAL,
     CHANGE_STALE,
+    CHANGE_DENIED_WHEN_CLOSED,
+    PERMISSION_CHARS_RANGE_A_TO_Z_LOWER,
     CHANGE_UNKNOWN_AS_DENIED,
 }
 
 private val NAME_CHARS = Regex("[A-Za-z0-9_.:-]+")
+private val WIDE_NAME_CHARS = Regex("[A-z0-9_.:-]+")
 private val OWNERS_STAGE = listOf(ApprovalStage(ApprovalStageKind.OWNERS, 1, null))
 
 /** `RoleCatalogPort` im Speicher nach SPEC-308 und SPEC-314. */
@@ -104,6 +108,10 @@ class MemoryRoleCatalog(
         if (on(RoleRuleDefect.CHANGE_UNKNOWN_AS_DENIED) && changeId !in engine.changes) {
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
+        val closed = engine.changes[changeId]?.state.let {
+            it == CatalogChangeState.REJECTED || it == CatalogChangeState.WITHDRAWN
+        }
+        if (closed && on(RoleRuleDefect.CHANGE_DENIED_WHEN_CLOSED)) throw rejected(ErrorCode.ACCESS_DENIED)
         if (on(RoleRuleDefect.CHANGE_STALE)) firstSeen[changeId]?.let { return it.view() }
         return engine.change(changeId).view()
     }
@@ -161,9 +169,12 @@ class MemoryRoleCatalog(
         if (broken) throw rejectedByRule("ROLE_DEFINITION_INVALID")
     }
 
+    private fun allowed(name: String) =
+        (if (on(RoleRuleDefect.PERMISSION_CHARS_RANGE_A_TO_Z_LOWER)) WIDE_NAME_CHARS else NAME_CHARS).matches(name)
+
     private fun permissionChecks(d: RoleDefinition) = listOf(
         RoleRuleDefect.PERMISSION_CHARS_UNCHECKED to
-            d.permissions.any { it.isNotEmpty() && !NAME_CHARS.matches(it) },
+            d.permissions.any { it.isNotEmpty() && !allowed(it) },
         RoleRuleDefect.PERMISSION_EMPTY_ACCEPTED to d.permissions.any { it.isEmpty() },
         RoleRuleDefect.PERMISSION_LENGTH_UNBOUNDED to d.permissions.any { it.length > 128 },
         RoleRuleDefect.PERMISSION_DUPLICATES_ACCEPTED to (d.permissions.toSet().size != d.permissions.size),

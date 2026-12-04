@@ -15,6 +15,12 @@ internal val TENANT_B: String = ContractTenants.B.value
 
 internal fun uuid(number: Long): UUID = UUID(0L, number)
 
+/** Die Ordnung der Kennungen: vorzeichenlose Folge der 16 Bytes, höchstwertiges Byte zuerst (SPEC-441 Nr. 4 e)). */
+internal val UNSIGNED_ID_ORDER: Comparator<UUID> = Comparator { a, b ->
+    java.lang.Long.compareUnsigned(a.mostSignificantBits, b.mostSignificantBits).takeIf { it != 0 }
+        ?: java.lang.Long.compareUnsigned(a.leastSignificantBits, b.leastSignificantBits)
+}
+
 /** Eine handelnde Person des Falls: ein Principal im Mandanten A mit einer Identität einer Person. */
 internal class Member(val name: String, val identityId: UUID, val person: String) {
     val actor = Actor(ISSUER, name)

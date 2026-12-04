@@ -61,7 +61,7 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         policyReads: Set<UndeterminedSlot>,
         issuer: String,
     ) = SecurityContext(
-        principalId, "USER", issuer, tenantId.value, "identity-$principalId",
+        principalId, "USER", issuer, tenantId.value, "identity-$issuer-$principalId",
         readOn.map { "$READ:${name(it)}" }.toSet() + confirmOn.map { "$CONFIRM:${name(it)}" }.toSet() +
             policyReads.map { "$POLICY:${name(it)}" }.toSet(),
         Instant.EPOCH, "corr",
@@ -278,9 +278,14 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         val tenantId = tenantOf(context)
         val slot = UndeterminedSlot(objectId, attributeId)
         val afterPermission = defect == UV_CONFIRM_INPUTS_AFTER_PERMISSION
+        if (defect == UV_CONFIRM_INPUTS_AFTER_MARK && markOf(tenantId, slot, false) == null) {
+            throw BlfException(ErrorCode.UNDETERMINED_CONFIRMATION_INVALID)
+        }
         if (!afterPermission) requireInputs(previewDigest, commandId)
         val principal = context.principalId.takeUnless { shared() }.orEmpty()
-        val key = listOf(tenantId.value, context.issuer, principal, commandId)
+        val tenantPart = tenantId.value.takeUnless { defect == UV_CONFIRM_COMMAND_IGNORES_TENANT }.orEmpty()
+        val issuerPart = context.issuer.takeUnless { defect == UV_CONFIRM_COMMAND_IGNORES_ISSUER }.orEmpty()
+        val key = listOf(tenantPart, issuerPart, principal, commandId)
         val done = commands[key]
         if (done != null && repeats(done, objectId, attributeId, previewDigest)) {
             if (!confirmable(context, slot)) throw BlfException(ErrorCode.ACCESS_DENIED)
@@ -303,7 +308,9 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
     private fun shared() = defect == UV_CONFIRM_COMMAND_SHARED_ACROSS_PRINCIPALS
 
     private fun repeats(done: Done, objectId: UUID, attributeId: String, digest: String): Boolean {
-        val same = done.objectId == objectId && done.attributeId == attributeId && done.digest == digest
+        val same = (done.objectId == objectId || defect == UV_CONFIRM_CONFLICT_IGNORES_OBJECT) &&
+            (done.attributeId == attributeId || defect == UV_CONFIRM_CONFLICT_IGNORES_ATTRIBUTE) &&
+            (done.digest == digest || defect == UV_CONFIRM_CONFLICT_IGNORES_DIGEST)
         if (!same && defect != UV_CONFIRM_COMMAND_CONFLICT_IGNORED) {
             throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
         }
@@ -335,7 +342,11 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
     }
 
     private fun requireOtherPerson(context: SecurityContext, mark: Mark) {
-        val self = Actor(context.issuer, context.principalId) in mark.seed.causedBy
+        val self = if (defect == UV_CAUSE_COMPARES_PRINCIPAL_ID_ONLY) {
+            mark.seed.causedBy.any { it.principalId == context.principalId }
+        } else {
+            Actor(context.issuer, context.principalId) in mark.seed.causedBy
+        }
         val refused = (self && defect != UV_CAUSE_SELF_ALLOWED) ||
             (mark.seed.causeUnknown && defect != UV_CAUSE_UNKNOWN_ALLOWED) ||
             (defect == UV_CAUSE_ANY_REFUSED && mark.seed.causedBy.isNotEmpty())
@@ -359,7 +370,6 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
     private fun record(tenantId: TenantId, slot: UndeterminedSlot, context: SecurityContext, mark: Mark?) {
         if (defect == UV_CONFIRM_NOT_RECORDED) return
         val stand = mark?.stand ?: records[tenantId].orEmpty().last().ruleStand
-        val actor = Actor(context.issuer, context.principalId)
-        records.getOrPut(tenantId) { ArrayList() } += ConfirmationRecord(slot, stand, actor)
+        records.getOrPut(tenantId) { ArrayList() } += ConfirmationRecord(slot, stand)
     }
 }

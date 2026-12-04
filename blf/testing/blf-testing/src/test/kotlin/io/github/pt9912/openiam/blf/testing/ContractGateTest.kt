@@ -66,7 +66,8 @@ class ContractGateTest {
                 listOf("PERS-CT-01", "PERS-CT-08", "PERS-CT-17", "PERS-CT-18", "PERS-CT-19", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
-        ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures + DrivingMemoryContracts.expectedFixtures +
+        ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
+            DrivingMemoryContracts.expectedFixtures +
             PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +
             AuditMemoryContracts.expectedFixtures
     }

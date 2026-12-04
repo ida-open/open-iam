@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.iam.api.ApprovalDecision
 import io.github.pt9912.openiam.iam.api.CatalogChangeState
 import io.github.pt9912.openiam.iam.api.ChangeKind
 import io.github.pt9912.openiam.iam.api.IamPage
+import io.github.pt9912.openiam.iam.testing.UNSIGNED_ID_ORDER
 import java.time.Instant
 import java.util.UUID
 
@@ -89,6 +90,9 @@ internal class ChangeEngine<D>(
         content: Any?,
         build: () -> D?,
     ): ChangeData<D> {
+        if (on(ChangeDefect.PROPOSE_EXISTENCE_BEFORE_PERMISSION) && kind != ChangeKind.CREATE && objectId !in store) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
         permit(c, perms.propose, ChangeDefect.PROPOSE_UNCHECKED)
         return once(c, "propose", commandId, listOf(objectId, kind, expectedVersion, content)) {
             val existing = if (kind == ChangeKind.CREATE) null
@@ -191,6 +195,9 @@ internal class ChangeEngine<D>(
         if (!on(ChangeDefect.DECIDE_VERSION_AFTER_STATE) && !on(ChangeDefect.DECIDE_VERSION_AFTER_FOUR_EYES)) {
             checkChangeVersion(change, expectedVersion, ChangeDefect.DECIDE_VERSION_UNCHECKED)
         }
+        if (on(ChangeDefect.DECIDE_FOUR_EYES_BEFORE_STATE) && decision == ApprovalDecision.APPROVE) {
+            checkFourEyes(c, change)
+        }
         val ignoresState = if (decision == ApprovalDecision.APPROVE) on(ChangeDefect.APPROVE_IGNORES_STATE)
         else on(ChangeDefect.REJECT_IGNORES_STATE)
         if (change.state != CatalogChangeState.PENDING && !ignoresState) throw rejectedByRule("STATE_INVALID")
@@ -236,6 +243,9 @@ internal class ChangeEngine<D>(
     }
 
     fun withdraw(c: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String): ChangeData<D> {
+        if (on(ChangeDefect.WITHDRAW_EXISTENCE_BEFORE_PERMISSION) && changeId !in changes) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
         permit(c, perms.propose, ChangeDefect.WITHDRAW_UNCHECKED)
         return once(c, "withdraw", commandId, listOf(changeId, expectedVersion)) {
             val change = load(changeId)
@@ -262,7 +272,11 @@ internal class ChangeEngine<D>(
     fun list(c: SecurityContext, cursor: String?, limit: Int?): IamPage<Stored<D>> {
         permit(c, perms.read, ChangeDefect.LIST_UNCHECKED)
         if (!world.inTenantA(c) && !on(ChangeDefect.LIST_FOREIGN_TENANT)) return IamPage(emptyList(), null)
-        val ordered = if (on(ChangeDefect.LIST_UNSORTED)) store.values.toList() else store.values.sortedBy { it.id }
+        val ordered = when {
+            on(ChangeDefect.LIST_UNSORTED) -> store.values.toList()
+            on(ChangeDefect.LIST_SIGNED_ORDER) -> store.values.sortedBy { it.id }
+            else -> store.values.sortedWith(compareBy(UNSIGNED_ID_ORDER) { it.id })
+        }
         val rest = if (cursor == null) ordered else ordered.dropWhile { it.id.toString() != cursor }.drop(1)
         val size = if (on(ChangeDefect.LIST_LIMIT_IGNORED)) rest.size else limit ?: rest.size
         val page = rest.take(size)

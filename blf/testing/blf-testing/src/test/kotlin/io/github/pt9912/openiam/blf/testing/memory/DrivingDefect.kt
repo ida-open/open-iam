@@ -48,7 +48,7 @@ enum class DrivingDefect {
     /** Der Gegenstand des Ereignisses nennt nicht die `tenantId`. */
     AL_EVENT_OBJECT_WRONG,
 
-    /** Das Ereignis trägt die `version` des Vorstands. */
+    /** Das Ereignis trägt die `version` vor der Übernahme. */
     AL_EVENT_VERSION_STALE,
 
     /** Das Ereignis nennt hinzugefügte als entfernte Schlüssel und umgekehrt. */
@@ -111,6 +111,12 @@ enum class DrivingDefect {
     /** Eine gescheiterte Übernahme erfasst ein Ereignis `EXECUTED`. */
     AL_FAILURE_RECORDS_EVENT,
 
+    /** Die Pakete aller Mandanten gelten für jeden Mandanten. */
+    RT_PACKAGES_ACROSS_TENANTS,
+
+    /** `apply` meldet bei gleicher Liste `changed`, ohne `version` und Ereignis zu ändern. */
+    AL_EQUAL_LIST_REPORTS_CHANGED,
+
     // OperatorBindingPort
 
     /** Der Vergleich übergeht `settings`. */
@@ -143,9 +149,6 @@ enum class DrivingDefect {
     /** Der Vergleich übergeht `technicalAccounts`. */
     OB_COMPARE_IGNORES_ACCOUNTS,
 
-    /** Der Vergleich beachtet die Reihenfolge der Liste. */
-    OB_COMPARE_ORDER_SENSITIVE,
-
     /** Eine gleiche Liste erfasst ein Ereignis. */
     OB_EQUAL_LIST_RECORDED,
 
@@ -169,6 +172,9 @@ enum class DrivingDefect {
 
     /** Das Ereignis nennt keine geänderte Bindung. */
     OB_EVENT_OMITS_CHANGED,
+
+    /** Ein `referenceSecretRef`, den ein Mandant hält, belegt den Wert nicht. */
+    OB_CLAIM_REFERENCE_NOT_HELD,
 
     /** Das Ereignis nennt hinzugefügte als entfernte Bindungen und umgekehrt. */
     OB_EVENT_SWAPS_ADDED_AND_REMOVED,
@@ -427,6 +433,27 @@ enum class DrivingDefect {
     /** Dieselbe `commandId` mit anderem Inhalt wird ausgeführt. */
     UV_CONFIRM_COMMAND_CONFLICT_IGNORED,
 
+    /** Eine `commandId` gilt über Mandanten hinweg. */
+    UV_CONFIRM_COMMAND_IGNORES_TENANT,
+
+    /** Eine `commandId` gilt für den Aussteller `issuer` nicht gesondert. */
+    UV_CONFIRM_COMMAND_IGNORES_ISSUER,
+
+    /** Derselbe `commandId` mit anderem Digest, sonst gleichen Eingaben, ist kein Konflikt. */
+    UV_CONFIRM_CONFLICT_IGNORES_DIGEST,
+
+    /** Derselbe `commandId` mit anderer `objectId`, sonst gleichen Eingaben, ist kein Konflikt. */
+    UV_CONFIRM_CONFLICT_IGNORES_OBJECT,
+
+    /** Derselbe `commandId` mit anderer `attributeId`, sonst gleichen Eingaben, ist kein Konflikt. */
+    UV_CONFIRM_CONFLICT_IGNORES_ATTRIBUTE,
+
+    /** Die Pflichtangaben werden nach der Prüfung des Vermerks geprüft. */
+    UV_CONFIRM_INPUTS_AFTER_MARK,
+
+    /** Der Vergleich der Urheber nimmt allein die `principalId`. */
+    UV_CAUSE_COMPARES_PRINCIPAL_ID_ONLY,
+
     /** Eine `commandId` gilt für alle Principals. */
     UV_CONFIRM_COMMAND_SHARED_ACROSS_PRINCIPALS,
 
@@ -536,9 +563,6 @@ enum class DrivingDefect {
 
     /** Die Simulation übernimmt die Änderung in das Objekt. */
     RT_SIMULATE_CHANGES_STATE,
-
-    /** `evaluate` ohne `simulate` nennt Abweisungen. */
-    RT_REJECTIONS_WITHOUT_SIMULATE,
 
     /** `validate` lässt ein unbekanntes Attribut zu. */
     RT_VALIDATE_ACCEPTS_UNKNOWN_ATTRIBUTE,

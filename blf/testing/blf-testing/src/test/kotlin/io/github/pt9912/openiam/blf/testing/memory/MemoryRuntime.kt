@@ -57,7 +57,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     )
 
     private val objects = ArrayList<Stored>()
-    private val packages = HashMap<TenantId, LinkedHashMap<String, RuntimePackageSeed>>()
+    private val packages = LinkedHashMap<TenantId, LinkedHashMap<String, RuntimePackageSeed>>()
     private val writes = HashMap<TenantId, Long>()
     private var ready = true
 
@@ -133,20 +133,27 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         pack: RuntimePackageSeed,
         version: String?,
         ignoresVersion: Boolean,
+        acceptsUnknown: Boolean = defect == RT_STAND_UNKNOWN_ACCEPTED,
     ): RuntimeVersionSeed {
         val named = version?.takeUnless { ignoresVersion } ?: pack.active
         val known = pack.versions.firstOrNull { it.version == named }
         val earlier = named != pack.active && defect == RT_STAND_ACTIVE_ONLY
         return when {
             known != null && !earlier -> known
-            defect == RT_STAND_UNKNOWN_ACCEPTED || defect == RT_ANALYZE_VERSION_UNCHECKED ->
-                pack.versions.first { it.version == pack.active }
+            acceptsUnknown -> pack.versions.first { it.version == pack.active }
             else -> throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "stand $named of ${tenantId.value}")
         }
     }
 
+    private fun packagesOf(tenantId: TenantId): Map<String, RuntimePackageSeed> =
+        if (defect == RT_PACKAGES_ACROSS_TENANTS) {
+            LinkedHashMap<String, RuntimePackageSeed>().also { all -> packages.values.forEach { all.putAll(it) } }
+        } else {
+            packages[tenantId].orEmpty()
+        }
+
     private fun activeStands(tenantId: TenantId): List<Pair<RuntimePackageSeed, RuntimeVersionSeed>> =
-        packages[tenantId].orEmpty().values.map { pack ->
+        packagesOf(tenantId).values.map { pack ->
             pack to pack.versions.first { it.version == pack.active }
         }
 
@@ -166,7 +173,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         }
         if (request.simulate && defect == RT_SIMULATE_WRITES) write(tenantId)
         val state = stateOf(stored, request)
-        val pack = packages[tenantId].orEmpty()[request.packageId]
+        val pack = packagesOf(tenantId)[request.packageId]
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         val used = stand(tenantId, pack, request.rulePackageVersion, defect == RT_STAND_IGNORES_VERSION)
         return result(request, stored, state, pack, used, tenantId)
@@ -206,7 +213,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
             defect == RT_TRACE_PERSISTED,
         )
-        val rejections = if (request.simulate || defect == RT_REJECTIONS_WITHOUT_SIMULATE) {
+        val rejections = if (request.simulate) {
             rejections(tenantId, state).takeUnless { defect == RT_SIMULATE_REJECTIONS_DROPPED }.orEmpty()
         } else {
             emptyList()
@@ -228,9 +235,13 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         )
     }
 
-    private fun rejections(tenantId: TenantId, state: Map<String, TypedValue>): List<RuleRejection> {
-        val stands = if (defect == RT_VALIDATE_EARLIER_STANDS) {
-            packages[tenantId].orEmpty().values.flatMap { pack -> pack.versions.map { pack to it } }
+    private fun rejections(
+        tenantId: TenantId,
+        state: Map<String, TypedValue>,
+        earlierStands: Boolean = false,
+    ): List<RuleRejection> {
+        val stands = if (earlierStands) {
+            packagesOf(tenantId).values.flatMap { pack -> pack.versions.map { pack to it } }
         } else {
             activeStands(tenantId)
         }
@@ -255,7 +266,8 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val violations = violations(tenantId, request, existing)
         val state = base.toMutableMap()
         request.properties.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
-        val rejections = if (defect == RT_VALIDATE_IGNORES_RULES) emptyList() else rejections(tenantId, state)
+        val earlier = defect == RT_VALIDATE_EARLIER_STANDS
+        val rejections = if (defect == RT_VALIDATE_IGNORES_RULES) emptyList() else rejections(tenantId, state, earlier)
         if (defect == RT_VALIDATE_WRITES) write(tenantId)
         val valid = violations.isEmpty() && (rejections.isEmpty() || defect == RT_VALIDATE_REJECTIONS_KEEP_VALID)
         return ValidationResult(valid, violations, rejections, emptyList())
@@ -292,7 +304,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     )
 
     private fun fits(attribute: String, value: TypedValue) =
-        if (attributes.getValue(attribute)) value is TypedValue.Bool else value is TypedValue.Text
+        if (attributes[attribute] == true) value is TypedValue.Bool else value is TypedValue.Text
 
     // analyzeDependencies
 
@@ -321,7 +333,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         tenantId: TenantId,
         request: DependencyRequest,
     ): List<Pair<RuntimePackageSeed, RuntimeVersionSeed>> {
-        val all = packages[tenantId].orEmpty().values
+        val all = packagesOf(tenantId).values
         if (defect == RT_ANALYZE_ALL_STANDS) return all.flatMap { pack -> pack.versions.map { pack to it } }
         val chosen = request.packageId?.takeUnless { defect == RT_ANALYZE_PACKAGE_FILTER_IGNORED }
             ?.let { id ->
@@ -331,7 +343,9 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             }
             ?: all.toList()
         val version = request.rulePackageVersion.takeUnless { defect == RT_ANALYZE_VERSION_IGNORED }
-        return chosen.map { pack -> pack to stand(tenantId, pack, version, false) }
+        return chosen.map { pack ->
+            pack to stand(tenantId, pack, version, false, acceptsUnknown = defect == RT_ANALYZE_VERSION_UNCHECKED)
+        }
     }
 
     private fun dependencies(packageId: String, version: String, rule: RuntimeRuleSeed): RuleDependencies {
