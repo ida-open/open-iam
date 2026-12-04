@@ -15442,7 +15442,10 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
    `recertification.decide`, der Security Officer mit `recertification.escalation.decide` und Principals mit
    `recertification.read`; wer `recertification.approve` hat, liest allein die Kampagne ohne Positionen und Bericht und
    die Vorschau des Starts (Nr. 7 g)). Jeder andere, auch ein Prüfender oder Security Officer ohne diese Berechtigung,
-   erhält `ACCESS_DENIED`.
+   erhält `ACCESS_DENIED`. **Form der Vertretung:** Jede Ausgabe nennt die vertretene Identität als Objekt
+   `represented { identityId }` (Position, Bericht, `approvers` und `lastRecertification` nach SPEC-313 Nr. 2; Fall
+   `GOV-E2E-056`); ein Feld `representedIdentityId` steht nur in einer Eingabe (Entscheidung, SPEC-331) sowie in
+   Ereignissen und Audit. Ohne Vertretung fehlt `represented`, es steht nie ein leeres Objekt.
 7. **Zustimmung einer zweiten Person bei `autoRevoke`** ([LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) h)): Eine
    Kampagne wird nach der Anlage nicht geändert: Kein Port, keine Operation der Schnittstelle und keine Verarbeitung
    schreibt `roleIds`, `offerIds`, `identityIds`, `reviewers`, `deadline` oder `autoRevoke`. Zugestimmt wird so genau
@@ -15725,7 +15728,7 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
      origin { kind: DIRECT | RULE | REQUEST | PREEXISTING, principal?, requestId?, approvers[]?, rulePackageVersion?,
               decisionId? },
      exceptions[] { exceptionId, packageId, sodRuleId, validUntil },
-     lastRecertification? { campaignId, status, decidedBy?, decidedAt? }, version?
+     lastRecertification? { campaignId, status, decidedBy?, decidedAt?, represented? { identityId } }, version?
    }
    ```
 
@@ -15736,9 +15739,10 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
 
    Bei `ACCESS` ist `assignmentId` die `accessId`; `roleId`, `roleName`, `exceptions` fehlen, `PREEXISTING` steht für
    eine Beziehung ohne Datensatz, ohne `validFrom`. `approvers` steht nur bei `REQUEST` und nennt je Zustimmung den
-   Principal und bei einer Vertretung `representedIdentityId`; `lastRecertification` nennt dann ebenfalls
-   `representedIdentityId`; `exceptions` nennt die Ausnahmen aus `origin.exceptionIds` und die gültigen, die einen
-   Konflikt dieser Zuweisung decken. Begründungen und Gründe der Deaktivierung enthält kein Eintrag.
+   Principal und bei einer Vertretung `represented { identityId }`; `lastRecertification` nennt dann ebenfalls
+   `represented { identityId }` (Form nach SPEC-312 Nr. 6); `exceptions` nennt die Ausnahmen aus
+   `origin.exceptionIds` und die gültigen, die einen Konflikt dieser Zuweisung decken.
+   Begründungen und Gründe der Deaktivierung enthält kein Eintrag.
 3. **Attribute und Pseudonymisierung:** `identityAttributes` enthält die Attribute, die der Aufrufer nach SPEC-126
    lesen darf; ein pseudonymisiertes Attribut erscheint nur als Form (SPEC-235 Nr. 3). Kein Bericht ruft die
    Rückführung auf (SPEC-239).
@@ -16159,6 +16163,7 @@ SPEC-344, SPEC-367 und SPEC-399. Jedes Szenario prüft Zustände, Audit, Ereigni
 | GOV-E2E-053 | Freigabe gleichzeitig mit Zuweisung ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f), SPEC-308 Nr. 3 d)): Person F gibt die Änderung der Rolle R frei, ohne Zuweisung und ohne Anfrage auf R; zugleich wird F die Rolle R direkt zugewiesen, im zweiten Fall ein Antrag für F auf R gestellt, im dritten ein Antrag für eine von F verantwortete Dienstidentität; je Fall beide Reihenfolgen des Haltepunkts zwischen Prüfung und Schreiben (Fehlerinjektion, SPEC-087); Lesen der `assignmentRevision` | Je Lauf wie eine der beiden seriellen Reihenfolgen: Zuweisung bzw. Antrag zuerst, dann `FOUR_EYES_VIOLATION` bei der Freigabe und der Vorschlag bleibt `PENDING`; Freigabe zuerst, dann besteht die Zuweisung bzw. der Antrag erst danach; nie eine Freigabe neben einer zu diesem Zeitpunkt bestehenden Zuweisung oder Anfrage; die `assignmentRevision` der Identitäten von F ist nach der Freigabe erhöht |
 | GOV-E2E-054 | Voreinstellungen und Konflikte am Port ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) b), [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod) d); SPEC-314 Nr. 8 c), SPEC-311 Nr. 6 d)): Vorschlag `CREATE` einer Rolle ohne `approvalRequired`, `approvalStages` und `identityKinds`, danach ein `UPDATE` ohne `identityKinds`; Regel über R1 und R2, Identität I trägt beide; `conflicts` nach der Veröffentlichung der Regel, nach einer Ausnahme für I, nach deren Ablauf in einem Ausfall und nach dem Entzug von R2 | `proposed` und `definition` der angelegten Rolle tragen `approvalRequired = true`, eine Stufe `OWNERS` mit einer Zustimmung und `identityKinds = [PERSON]`; der `UPDATE` ist `ROLE_DEFINITION_INVALID` mit dem Attributpfad `identityKinds` und legt keinen Vorschlag an; `conflicts` nennt den Konflikt von I zuerst mit leerem `exceptions`, danach mit der Ausnahme in `ACTIVE`, nach dem Ablauf mit ihr in `EXPIRED` (und der Meldung `EXCEPTION_EXPIRED`), nach dem Entzug von R2 nicht mehr |
 | GOV-E2E-055 | Versionen am Port ([LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte); SPEC-312 Nr. 3 c), SPEC-313 Nr. 2): Kampagne mit zwei Positionen und zwei Prüfenden, die den Bericht lesen; der erste entscheidet die erste Position, der zweite entscheidet sie mit der gelesenen `version`, danach die zweite Position mit ihrer; Bericht einer Identität mit einer Zuweisung, einem Zugriff mit Datensatz und einer Beziehung ohne Datensatz; Entzug von Zuweisung und Zugriff mit der `version` aus dem Bericht und mit einer überholten | Die Entscheidung des zweiten Prüfenden über die erste Position ist `OBJECT_VERSION_CONFLICT`, die über die zweite gelingt; mit der neu gelesenen `version` ist die über die erste `RECERTIFICATION_ITEM_DECIDED`; der Bericht führt `version` bei Zuweisung und Zugriff mit Datensatz und nicht bei der Beziehung ohne Datensatz; der Entzug mit der `version` des Eintrags gelingt, mit der überholten ist er `OBJECT_VERSION_CONFLICT` und ändert nichts |
+| GOV-E2E-056 | Form der Vertretung in der Ausgabe ([LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte); SPEC-312 Nr. 6, SPEC-313 Nr. 2): Kampagne mit zwei Positionen, die erste entscheidet die Vertretung B für die verhinderte Prüfende A mit `representedIdentityId` A, die zweite entscheidet B im eigenen Namen; Bericht der Kampagne und Bericht der Identität mit der bestätigten Zuweisung | In Position und Kampagnenbericht der ersten Position steht `represented { identityId }` mit A, in der zweiten fehlt `represented`; `lastRecertification` im Bericht der Identität trägt `represented { identityId }` mit A; in keiner Ausgabe steht `representedIdentityId` |
 
 - a) In jedem Szenario tragen Begründungen und pseudonymisierte Attribute synthetische Personendaten; ein
   Payload-Scanner über Audit-Ereignisse, Outbox, Logs, Telemetrie, Fehlerantworten und Exporte findet keinen Treffer.
@@ -21115,3 +21120,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Negative Fixtures: das Beispiel der zwölf Driving-Port-Namen in `open-iam-access` gehört zum Fall `ARCH-NEG-17` (Aufbau und Gegenprobe in SPEC-082); die Prüfmatrix von `HEX-05` nennt den Fall schon |
 | 2026-12-04 | Vorschau der Zuordnung: `old` und `new` einer Änderung sind `List<TypedValue>?` wie die der Differenz des Ziels, bei `hidden` beide `null` (SPEC-364 Nr. 3) |
 | 2026-12-04 | Verträge der Rechte in der Zuweisungsschranke: Typen von `permissions` (`Set<String>`) und von `identityIds` und `identityId` (`UUID`, SPEC-309 Nr. 8 f)) |
+| 2026-12-04 | Form der Vertretung in der Ausgabe der Rezertifizierung: `represented { identityId }` in Position, Bericht, `approvers` und `lastRecertification`; `representedIdentityId` nur in Eingabe, Ereignis und Audit; Fall `GOV-E2E-056` |
