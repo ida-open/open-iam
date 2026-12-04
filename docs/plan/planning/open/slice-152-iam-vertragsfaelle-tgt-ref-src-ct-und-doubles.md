@@ -13,6 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen);
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`),
@@ -20,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
 **Berührte Spec-Stellen:** `SPEC-299` · `SPEC-110` · `SPEC-450` · `SPEC-501` · `SPEC-358` · `SPEC-509` · `SPEC-279` ·
-`SPEC-081`
+`SPEC-081` · `SPEC-304` · `SPEC-300`
 
 **Verantwortlich:** —
 
@@ -40,8 +41,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Vertragsfälle der IAM-Driven-Ports stehen mit ihren Doubles in `open-iam-testing`: `REF-CT-01` bis `-03`
 (`TargetReferencePort`, `SPEC-501`), `SRC-CT-01` bis `-05` (`IdentitySource`, `SPEC-358`, `SPEC-509` Nr. 1) und
 `TGT-CT-01` bis `-15` (`ProvisioningTarget`, `SPEC-450`); je Fall läuft er grün gegen ein vertragskonformes Double und
-rot gegen eines mit eingespielter Verletzung. Der Slice ist der Träger, den `slice-141` §3 und §6 für diese Fälle
-nennt; `slice-148` legt das Modul an und liefert keinen Fall.
+rot gegen eines mit eingespielter Verletzung. Dazu stehen `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b))
+für die Driving Adapter von IAM: ein Einstieg, den ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2
+d) füllt, hier gegen ein Double, das den Vertrag erfüllt, und eines mit Verletzung. Der Slice ist der Träger, den
+`slice-141` §3 und §6 für `TGT-CT`, `REF-CT` und `SRC-CT` und `slice-142` für `ISO-08` und `ISO-09` nennen;
+`slice-148` legt das Modul an und liefert keinen Fall.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -65,9 +69,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `REF-CT-01` bis `-03` und `SRC-CT-01` bis `-05` stehen in `open-iam-testing` mit je einem Double, das den Vertrag
-      erfüllt, und je einem mit eingespielter Verletzung; jeder Fall ist grün gegen das erste, rot gegen das zweite
-      (Mutationsprobe am Double).
+- [ ] `REF-CT-01` bis `-03`, `SRC-CT-01` bis `-05` und `ISO-08`, `ISO-09` (als Driving-Adapter-Double: Mandant aus dem
+      Aufruf ohne Bindung an die Authentisierung, Aussteller ohne Bindung an den Mandanten) stehen in
+      `open-iam-testing` mit je einem Double, das den Vertrag erfüllt, und je einem mit eingespielter Verletzung; jeder
+      Fall ist grün gegen das erste, rot gegen das zweite (Mutationsprobe am Double).
 - [ ] `TGT-CT-01` bis `-15` stehen in `open-iam-testing` gegen ein Double des `ProvisioningTarget`, soweit der Port sie
       heute trägt; jeder Fall, der `checkMapping`, `listAccounts` oder `runDate` aus `Clock` verlangt, ist im Bericht
       als nicht lauffähig benannt, mit Träger und Trigger (Angleichung, siehe §1), nichts erfunden.
@@ -94,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-testing` (`src/test`: Fälle `REF-CT`, `SRC-CT`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1 gegen Doubles |
+| `open-iam-testing` (`src/test`: Fälle `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1, `SPEC-304` Nr. 1 gegen Doubles |
 | `open-iam-testing` (`src/test`: Fälle `TGT-CT`) | neu | Fälle nach `SPEC-450` gegen ein Double des heutigen Ports |
 | `open-iam-testing` (`src/main` oder `src/test`: Doubles) | neu | je Port ein vertragskonformes Double und eines mit Verletzung; wo sie liegen, folgt dem Aufbau von `slice-148` |
 | `docs/developer/bauen-und-testen.md` | update | Fälle der IAM-Ports in `make contract-test` |
@@ -104,6 +109,8 @@ Aussagen-Berührung steht hier gar nicht.
   oder als Fall mit Träger, nicht als erfundener Stub.
 - `SRC-CT-05` (`sameAs`) hängt allein an `FieldKey` aus `slice-141`; `SRC-CT-01` bis `-04` hängen an `IdentitySource`
   aus `slice-142`. Der Plan führt alle fünf, weil `SPEC-358` sie als eine Reihe führt.
+- `ISO-08` und `ISO-09` laufen im Gerüst von `slice-134` gegen `TenantAdministrationPort` und die Driving Ports aus
+  `slice-142`; `ISO-09` ruft die Mandantenverwaltung und die Liste der Mandanten (`SPEC-304` Nr. 1).
 - Die drei Punkte der DoD (`REF-CT`/`SRC-CT`, `TGT-CT`, Gate-Lauf) sind unabhängig lieferbar; wächst `TGT-CT` über die
   Aufwandsgrenze, geht es in einen eigenen Slice (Rückführung unten).
 
@@ -113,11 +120,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `slice-148` (Modul `open-iam-testing`) und `slice-141` (`TargetReferencePort`,
-`FieldKey`) liegen in `done/`; für `SRC-CT-01` bis `-04` auch `slice-142` (Deklaration von `IdentitySource`), die selbst
-`slice-140` (`OperatorBinding`) voraussetzt; liegt `slice-142` noch nicht in `done/`, startet der Slice mit `REF-CT` und
-`TGT-CT`, und `SRC-CT-01` bis `-04` folgen. Kein Slice, der dieselben Dateien in `open-iam-testing` ändert, liegt in
-`in-progress/`. [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; ein Bau
-darauf trägt das Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr`.
+`FieldKey`) liegen in `done/`; für `SRC-CT-01` bis `-04`, `ISO-08` und `ISO-09` auch `slice-142` (Deklaration von
+`IdentitySource` und der Driving Ports), die selbst `slice-140` (`OperatorBinding`) voraussetzt; liegt `slice-142` noch
+nicht in `done/`, startet der Slice mit `REF-CT` und `TGT-CT`, und `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09` folgen
+(Start der `ISO`-Fälle nach `slice-148` und `slice-142`). Kein Slice, der dieselben Dateien in `open-iam-testing`
+ändert, liegt in `in-progress/`.
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; ein Bau darauf trägt das
+Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr`.
 
 Kein Kreis: `slice-141` und `slice-148` nennen diesen Slice als Folge, nicht als Voraussetzung; er geht `slice-147`
 (`OWN-ADAPTER-06`) voraus.
@@ -149,8 +158,8 @@ dasteht.
 - Die Fälle `TGT-CT`, die `checkMapping`, `listAccounts` oder `runDate` verlangen, laufen vor der Angleichung nicht;
   ihr Maß fehlt dann bis `wave-005-iam` bzw. `wave-006-adapter` — **Ausgang:** bei Closure (weiter offen mit Träger
   der Roadmap-Zeilen, falls die Angleichung dann nicht liegt).
-- `SRC-CT-01` bis `-04` warten auf `slice-142`, das auf `slice-140` wartet; die Reihenfolge verzögert den Slice, nicht
-  den Plan — **Ausgang:** bei Closure.
+- `SRC-CT-01` bis `-04`, `ISO-08` und `ISO-09` warten auf `slice-142`, das auf `slice-140` wartet; die Reihenfolge
+  verzögert den Slice, nicht den Plan — **Ausgang:** bei Closure.
 - Der Slice liegt an der Aufwandsgrenze (drei Familien von Fällen); erreicht
   `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze`
   mit ihm 3×, ist sie eine Lücke — **Ausgang:** bei Closure.

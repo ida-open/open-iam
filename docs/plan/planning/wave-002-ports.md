@@ -153,7 +153,8 @@ nicht.
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
-Fälle) hinzu; die Zeilen für `auditVerification` und `DISCARDED` stehen in `slice-136` und `slice-150`.
+Fälle) hinzu; die Zeile für `auditVerification` steht in `slice-136`; Fixture, Szenarien und Double von
+`RecalculationJobPort` für `DISCARDED` trägt `slice-173`.
 
 Aus dem Review von `slice-139` kommt `slice-153` (Prüfwert-Fall `MSG-CT-15`, Szenarien gegen die Umsetzungen der
 Driving Ports von Prozess und Messaging) hinzu; er liegt außerhalb der Welle in `wave-004-kern`, weil er die
@@ -166,10 +167,10 @@ geht `slice-143` voraus (Verweis-Typen und `FieldKey`; die Typen von `Provisioni
 nicht), `slice-144` geht
 `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-148`
 (Testkit-Modul der IAM-Ports,
-[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152`,
-`slice-142` und `slice-143` voraus; `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT` und Doubles) folgt `slice-148`,
-`slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis `slice-151` (Rest von `slice-135`,
-`Persistence.kt` in `blf-api`) laufen
+[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152` voraus
+(`TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`); `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`,
+`ISO-09` und Doubles) folgt `slice-148`, `slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis
+`slice-151` (Rest von `slice-135`, `Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
 bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus `slice-138`, `slice-165` und `slice-166`;
