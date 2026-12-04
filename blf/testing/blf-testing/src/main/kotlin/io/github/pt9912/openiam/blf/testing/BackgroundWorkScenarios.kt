@@ -4,7 +4,14 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWork.AUDIT_CHECKPOINT
 import io.github.pt9912.openiam.blf.api.BackgroundWork.CLEANUP
 import io.github.pt9912.openiam.blf.api.BackgroundWork.EVENT_DELIVERY
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_ABORT
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_CLEANUP
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_STEP
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_WAKE
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PSEUDONYMIZATION_RUN
 import io.github.pt9912.openiam.blf.api.BackgroundWork.RECALCULATION
+import io.github.pt9912.openiam.blf.api.BackgroundWork.RECALCULATION_CATCHUP
+import io.github.pt9912.openiam.blf.api.BackgroundWork.RULE_ACTIVATION
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -15,9 +22,17 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 /** Eine bearbeitete Einheit: im Kontext von [tenantId] bearbeitet, gehörig zu [ownerTenantId] (SPEC-486 Nr. 1 a)). */
 data class ProcessedUnit(val tenantId: TenantId, val ownerTenantId: TenantId, val unitId: String)
 
+/** Ein angehaltener Aufruf von `runDue` (SPEC-087: Haltepunkt); [reached] ist wahr, sobald er dort steht. */
+interface ProcessingHold {
+    val reached: Boolean
+
+    /** Lässt den Aufruf weiterlaufen. */
+    fun release()
+}
+
 /**
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Mandanten, fällige Einheiten, Ausfall eines
- * Mandanten und der Zustand der Initialisierung. [ownedWork] ist die Arbeit, die die Umsetzung nach der Spalte
+ * Mandanten, Haltepunkt und Zustand der Initialisierung. [ownedWork] ist die Arbeit, die die Umsetzung nach der Spalte
  * „Umsetzung“ von SPEC-486 führt; jede andere weist sie ab.
  */
 interface BackgroundWorkFixture {
@@ -37,6 +52,12 @@ interface BackgroundWorkFixture {
 
     /** Die bearbeiteten Einheiten der Arbeit [work] in der Reihenfolge, in der sie bearbeitet wurden. */
     fun processed(work: BackgroundWork): List<ProcessedUnit>
+
+    /**
+     * Hält den nächsten Aufruf von `runDue` für [work] an, nachdem er seine Gruppe übernommen hat und bevor er sie
+     * abschließt, bis [ProcessingHold.release] ruft.
+     */
+    fun holdNextProcessing(work: BackgroundWork): ProcessingHold
 
     /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch). */
     fun setReady(ready: Boolean)
@@ -84,6 +105,15 @@ object BackgroundWorkScenarios {
     private val unknown = TenantId("contract-unknown")
     private val nothing = WorkResult(0, false)
 
+    /** Arbeit, die im gesperrten Mandanten ruht (SPEC-301 Nr. 6 a)): Neuberechnung, Prozesse, Pseudonymisierung. */
+    private val resting = setOf(
+        RECALCULATION, RECALCULATION_CATCHUP, RULE_ACTIVATION, PROCESS_STEP, PROCESS_WAKE, PROCESS_ABORT,
+        PSEUDONYMIZATION_RUN,
+    )
+
+    /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */
+    private val continuing = setOf(EVENT_DELIVERY, CLEANUP, PROCESS_CLEANUP)
+
     private fun BackgroundWorkSubject.owned() = fixture.ownedWork.sortedBy { it.ordinal }
 
     private fun BackgroundWorkSubject.setUp(vararg tenants: Pair<TenantId, TenantState>) =
@@ -130,54 +160,72 @@ object BackgroundWorkScenarios {
     }
 
     /**
-     * Zwei gleichzeitige Aufrufe auf dieselbe Gruppe wirken je Einheit einmal: Die Summe von `processed` ist die Größe
-     * der Gruppe, keine Einheit steht zweimal unter den bearbeiteten, keine ist fällig geblieben.
+     * Zwei Aufrufe auf dieselbe Gruppe, der zweite, während der erste die Gruppe hält, wirken je Einheit einmal: Die
+     * Summe von `processed` ist die Größe der Gruppe, keine Einheit steht zweimal unter den bearbeiteten, keine ist
+     * fällig geblieben.
      */
     private fun twoConcurrentCalls(subject: BackgroundWorkSubject) = with(subject) {
         setUp(A to TenantState.ACTIVE)
         for (work in owned()) {
             val size = fixture.groupSize(work)
             fixture.makeDue(work, A, size)
-            val calls = List(2) { Background(timing) { tenantRun(work, A) } }
-            val sum = calls.map { it.result() }.sumOf { it.processed }
-            oracle(sum == size) { "zwei gleichzeitige Aufrufe von $work bearbeiten $sum Einheiten statt $size" }
+            val hold = fixture.holdNextProcessing(work)
+            val first = Background(timing) { tenantRun(work, A) }
+            oracle(awaitTrue(timing) { hold.reached }) { "der erste Aufruf von $work erreicht den Haltepunkt nicht" }
+            val second = try {
+                tenantRun(work, A)
+            } finally {
+                hold.release()
+            }
+            val sum = first.result().processed + second.processed
+            oracle(sum == size) { "zwei überlappende Aufrufe von $work bearbeiten $sum Einheiten statt $size" }
             val units = fixture.processed(work).map { it.unitId }
             oracle(units.size == units.toSet().size) {
-                "zwei gleichzeitige Aufrufe von $work bearbeiten eine Einheit doppelt"
+                "zwei überlappende Aufrufe von $work bearbeiten eine Einheit doppelt"
             }
-            oracle(fixture.due(work, A) == 0) { "nach zwei gleichzeitigen Aufrufen von $work ist noch Arbeit fällig" }
+            oracle(fixture.due(work, A) == 0) { "nach zwei überlappenden Aufrufen von $work ist noch Arbeit fällig" }
         }
     }
 
     /**
-     * Gesperrter Mandant (`SUSPENDED` und `DELETION_PENDING`, SPEC-301 Nr. 6 a)): Die Neuberechnung ruht, `processed`
-     * ist 0, es gibt keinen Fehler, der Auftrag bleibt und wird nach der Entsperrung bearbeitet; die Zustellung
+     * Gesperrter Mandant (`SUSPENDED` und `DELETION_PENDING`, SPEC-301 Nr. 6 a)): Je geführter Arbeit, die ruht,
+     * ist `processed` 0 ohne Fehler, der Auftrag bleibt und wird nach der Entsperrung bearbeitet; die Zustellung
      * bestätigter Ereignisse und das Entfernen abgelaufener Zeilen laufen weiter.
      */
     private fun suspendedTenant(subject: BackgroundWorkSubject) = with(subject) {
         for (state in listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)) {
-            setUp(A to state)
-            if (RECALCULATION in fixture.ownedWork) restsInSuspendedTenant(state)
-            for (work in listOf(EVENT_DELIVERY, CLEANUP).filter { it in fixture.ownedWork }) {
+            for (work in owned()) {
                 fixture.tenant(A, state)
-                fixture.makeDue(work, A, 1)
-                oracle(tenantRun(work, A).processed == 1) { "$work ruht im Mandanten in $state" }
+                when (work) {
+                    in resting -> restsInSuspendedTenant(work, state)
+                    in continuing -> {
+                        fixture.makeDue(work, A, 1)
+                        oracle(tenantRun(work, A).processed == 1) { "$work ruht im Mandanten in $state" }
+                    }
+                    else -> Unit
+                }
             }
-            fixture.tenant(A, TenantState.ACTIVE)
         }
     }
 
-    private fun BackgroundWorkSubject.restsInSuspendedTenant(state: TenantState) {
-        fixture.makeDue(RECALCULATION, A, 1)
-        val resting = tenantRun(RECALCULATION, A)
-        oracle(resting.processed == 0) { "RECALCULATION im Zustand $state bearbeitet ${resting.processed} Einheiten" }
-        val all = port.runDue(RECALCULATION, WorkScope.AllTenants).processed
-        oracle(all == 0) { "RECALCULATION mit ALL_TENANTS bearbeitet $all Einheiten des Mandanten im Zustand $state" }
-        oracle(fixture.due(RECALCULATION, A) == 1) { "der Auftrag im Zustand $state ist nicht geblieben" }
+    private fun BackgroundWorkSubject.restsInSuspendedTenant(work: BackgroundWork, state: TenantState) {
+        fixture.makeDue(work, A, 1)
+        val resting = tenantRun(work, A)
+        oracle(resting.processed == 0) { "$work im Zustand $state bearbeitet ${resting.processed} Einheiten" }
+        val all = port.runDue(work, WorkScope.AllTenants).processed
+        oracle(all == 0) { "$work mit ALL_TENANTS bearbeitet $all Einheiten des Mandanten im Zustand $state" }
+        oracle(fixture.due(work, A) == 1) { "der Auftrag von $work im Zustand $state ist nicht geblieben" }
         fixture.tenant(A, TenantState.ACTIVE)
-        oracle(tenantRun(RECALCULATION, A).processed == 1) {
-            "der Auftrag aus dem Zustand $state wird nach der Entsperrung nicht bearbeitet"
+        oracle(tenantRun(work, A).processed == 1) {
+            "der Auftrag von $work aus dem Zustand $state wird nach der Entsperrung nicht bearbeitet"
         }
+    }
+
+    /** Die Arbeit der Umsetzung, die im gesperrten Mandanten ruht; jede Umsetzung führt mindestens eine. */
+    private fun BackgroundWorkSubject.restingWork(): BackgroundWork {
+        val work = owned().firstOrNull { it in resting }
+        oracle(work != null) { "die Umsetzung führt keine Arbeit, die im gesperrten Mandanten ruht" }
+        return work!!
     }
 
     /**
@@ -216,22 +264,22 @@ object BackgroundWorkScenarios {
      * `more` wahr, wenn bei einem Mandanten mehr fällig ist; der gesperrte ruht, der gelöschte bleibt unberührt.
      */
     private fun allTenants(subject: BackgroundWorkSubject) = with(subject) {
-        oracle(RECALCULATION in fixture.ownedWork) { "die Umsetzung führt RECALCULATION nicht" }
-        val size = fixture.groupSize(RECALCULATION)
+        val work = restingWork()
+        val size = fixture.groupSize(work)
         setUp(D to TenantState.ACTIVE, C to TenantState.DELETED, B to TenantState.SUSPENDED, A to TenantState.ACTIVE)
-        fixture.makeDue(RECALCULATION, D, 1)
-        fixture.makeDue(RECALCULATION, C, 1)
-        fixture.makeDue(RECALCULATION, B, 1)
-        fixture.makeDue(RECALCULATION, A, size + 1)
-        val result = port.runDue(RECALCULATION, WorkScope.AllTenants)
+        fixture.makeDue(work, D, 1)
+        fixture.makeDue(work, C, 1)
+        fixture.makeDue(work, B, 1)
+        fixture.makeDue(work, A, size + 1)
+        val result = port.runDue(work, WorkScope.AllTenants)
         oracle(result == WorkResult(size + 1, true)) {
             "ALL_TENANTS liefert $result statt (${size + 1}, wahr): eine Gruppe von A und die Einheit von D"
         }
-        val units = fixture.processed(RECALCULATION)
+        val units = fixture.processed(work)
         oracle(units.all { it.tenantId == it.ownerTenantId }) { "ALL_TENANTS vermischt Mandanten: $units" }
         val order = units.map { it.tenantId }
         oracle(order == List(size) { A } + D) { "ALL_TENANTS bearbeitet nicht erst die Gruppe von A, dann D: $order" }
-        val rests = listOf(A, B, C).map { fixture.due(RECALCULATION, it) }
+        val rests = listOf(A, B, C).map { fixture.due(work, it) }
         oracle(rests == listOf(1, 1, 1)) { "ALL_TENANTS lässt die Reste von A, B und C nicht stehen: $rests" }
     }
 
@@ -240,15 +288,16 @@ object BackgroundWorkScenarios {
      * diesem Code (SPEC-486 Nr. 1 b)); die Einheit des ausgefallenen Mandanten bleibt.
      */
     private fun failingTenantInAllTenants(subject: BackgroundWorkSubject) = with(subject) {
+        val work = owned().first()
         setUp(C to TenantState.ACTIVE, B to TenantState.ACTIVE, A to TenantState.ACTIVE)
-        listOf(A, B, C).forEach { fixture.makeDue(RECALCULATION, it, 1) }
+        listOf(A, B, C).forEach { fixture.makeDue(work, it, 1) }
         fixture.setUnavailable(B, true)
         expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "ALL_TENANTS mit einem ausgefallenen Mandanten") {
-            port.runDue(RECALCULATION, WorkScope.AllTenants)
+            port.runDue(work, WorkScope.AllTenants)
         }
-        val owners = fixture.processed(RECALCULATION).map { it.ownerTenantId }
+        val owners = fixture.processed(work).map { it.ownerTenantId }
         oracle(owners == listOf(A, C)) { "ALL_TENANTS bearbeitet bei Ausfall von B nicht A und C: $owners" }
-        oracle(fixture.due(RECALCULATION, B) == 1) { "die Einheit des ausgefallenen Mandanten ist nicht geblieben" }
+        oracle(fixture.due(work, B) == 1) { "die Einheit des ausgefallenen Mandanten ist nicht geblieben" }
     }
 
     /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`, vor Mandant und Arbeit geprüft (SPEC-428 Nr. 2). */

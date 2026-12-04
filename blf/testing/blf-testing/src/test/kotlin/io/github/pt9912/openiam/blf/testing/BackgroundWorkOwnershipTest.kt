@@ -1,0 +1,31 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.testing.memory.MemoryBackgroundWork
+import org.junit.jupiter.api.Test
+
+/**
+ * Die Szenarien von `BackgroundWorkPort` laufen je Umsetzung (SPEC-486 Nr. 4, Spalte „Umsetzung“): Jede Umsetzung,
+ * die allein ihre Arbeit führt, besteht sie, ohne dass eine Arbeit des Kerns vorausgesetzt ist.
+ */
+class BackgroundWorkOwnershipTest {
+    private fun runFor(owned: Set<BackgroundWork>) =
+        BackgroundWorkScenarios.run("memory-owned") {
+            MemoryBackgroundWork(null, owned).let { BackgroundWorkSubject(it, it) }
+        }
+
+    @Test
+    fun `die Umsetzung der Prozess-Engine besteht die Szenarien mit ihrer Arbeit`() {
+        runFor(MemoryBackgroundWork.PROCESS_WORK).assertPassed()
+    }
+
+    @Test
+    fun `die Umsetzung der Sicherheit besteht die Szenarien mit ihrer Arbeit`() {
+        runFor(MemoryBackgroundWork.SECURITY_WORK).assertPassed()
+    }
+
+    @Test
+    fun `die Umsetzung der Engine besteht die Szenarien mit ihrer Arbeit`() {
+        runFor(MemoryBackgroundWork.KERNEL_WORK - MemoryBackgroundWork.SECURITY_WORK).assertPassed()
+    }
+}

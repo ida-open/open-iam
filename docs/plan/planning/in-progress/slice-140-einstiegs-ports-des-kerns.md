@@ -60,13 +60,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs neuen Ports und `InitializationParticipant` stehen mit den Typen ihrer Signaturen
-      (`BusinessLogicRuntime` mit den Typen aus `SPEC-025` und `SPEC-456`); die drei vorhandenen sind gegen die
-      Spezifikation abgeglichen, jede Abweichung behoben oder benannt.
+- [ ] Die sechs neuen Ports stehen mit den Typen ihrer Signaturen (`BusinessLogicRuntime` mit den Typen aus
+      `SPEC-025` und `SPEC-456`); `InitializationParticipant` ist benannt statt gebaut (§3, G-1); die vier vorhandenen
+      Ports sind gegen die Spezifikation abgeglichen, jede Abweichung behoben oder benannt.
 - [ ] Die Contract-Szenarien nach `SPEC-486` Nr. 4 (kein Fälliges, Gruppe mit Rest, zwei gleichzeitige Aufrufe,
       gesperrter Mandant, fremde Arbeit, `ALL_TENANTS`) und die Szenarien der übrigen Ports dieses Slice, soweit ihr
       Abschnitt sie nennt, laufen im Gerüst von `slice-134` gegen ein Double, rot unter Mutation.
-- [ ] Aufrufer des Durchstichs sind nachgezogen, `make durchstich` grün.
+- [ ] Kein Aufrufer ist nachzuziehen (§3, keine Signaturänderung); `make durchstich` grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -133,9 +133,9 @@ die dieselbe Zusage prüfen.
 
 | `portId` | Szenarien | Quelle |
 |---|---|---|
-| `background-work` | `BGW-SC-01` kein Fälliges, `-02` Gruppe mit Rest (Grenze: genau die Gruppengröße, eine mehr), `-03` zwei gleichzeitige Aufrufe, `-04` gesperrter Mandant, `-05` fremde Arbeit und fremder Geltungsraum, `-06` `ALL_TENANTS` mit gesperrtem und gelöschtem Mandanten, `-07` Ausfall eines Mandanten (`SPEC-486` Nr. 1 b)), `-08` vor `READY` | `SPEC-486` Nr. 1, 3 und 4 |
-| `recalculation-job` | `RJP-SC-01` Seiten und Reihenfolge, `-02` `limit` (Ränder), `-03` Filter zugleich, `-04` nicht lesbare Aufträge und `restrictedToReadable`, `-05` Berechtigung vor Zustand, `-06` fremde und unbekannte Kennung, `-07` Zustand, `-08` `commandId` | `SPEC-489` Nr. 1 bis 3; `E2E-038`, `SEC-93`, `SEC-100` am Port |
-| `framework-lifecycle` | `FLC-SC-01` vor `initialize`, `-02` Bericht und `READY`, `-03` zweiter Aufruf, `-04` Fehler und erneuter Aufruf, `-05` `shutdown`, `-06` während `INITIALIZING` | `SPEC-428` Nr. 2, 4, 5, 7; `E2E-028` am Port |
+| `background-work` | `BGW-SC-01` kein Fälliges, `-02` Gruppe mit Rest (Grenze: genau die Gruppengröße, eine mehr), `-03` zwei Aufrufe auf dieselbe Gruppe, der zweite während der erste sie hält (Haltepunkt der Fixture), `-04` gesperrter Mandant: je geführter Arbeit ruht sie oder läuft weiter nach `SPEC-301` Nr. 6 a), `-05` fremde Arbeit und fremder Geltungsraum, `-06` `ALL_TENANTS` mit gesperrtem und gelöschtem Mandanten, `-07` Ausfall eines Mandanten (`SPEC-486` Nr. 1 b)), `-08` vor `READY`, `-09` unbekannter und gelöschter Mandant; je Umsetzung über `ownedWork` der Fixture, `BackgroundWorkOwnershipTest` fährt sie für `blf-engine`, `blf-process` und `blf-security` | `SPEC-486` Nr. 1, 3 und 4 |
+| `recalculation-job` | `RJP-SC-01` Seiten und Reihenfolge, `-02` `limit` (Ränder), `-03` Filter zugleich, `-04` nicht lesbare Aufträge und `restrictedToReadable`, `-05` Berechtigung vor Zustand, `-06` fremde und unbekannte Kennung, `-07` Zustand, `-08` `commandId` (Wiederholung, Konflikt, Unabhängigkeit), `-09` Form der `commandId`, `-10` vor `READY`, `-11` gesperrter und gelöschter Mandant | `SPEC-489` Nr. 1 bis 4; `E2E-038`, `SEC-93`, `SEC-100` am Port |
+| `framework-lifecycle` | `FLC-SC-01` vor `initialize`, `-02` Bericht und `READY`, `-03` andere Anfrage nach `READY`, `-04` Fehler und erneuter Aufruf, `-05` `shutdown` mit offener Arbeit, `-06` `shutdown` ohne offene Arbeit, `-07` Aufruf während `INITIALIZING`, `-08` Bericht nennt `restoreId` und Verbraucher | `SPEC-428` Nr. 2, 4, 5, 7; `E2E-028` am Port |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
@@ -144,26 +144,35 @@ die dieselbe Zusage prüfen.
   deklariert (Lücke G-1). Die erste Zeile der DoD gilt ohne ihn.
 - `InitializationReport.auditVerification`: sein Typ `ChainVerification` (`SPEC-482` Nr. 4) gehört zum Audit-Port
   (Lücke G-2, Träger `slice-136`).
-- Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und `UndeterminedValuePort`: ihr
-  Abschnitt nennt keine (`SPEC-025`, `SPEC-336`, `SPEC-357`, `SPEC-403`); `REG-E2E-017` (`analyzeDependencies`)
-  braucht die Regelsprache (`wave-004-kern`).
+- Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und `UndeterminedValuePort`:
+  `SPEC-299` Nr. 2 b) verlangt sie je Driving Port, und `OWN-ADAPTER-02` nennt die von `BusinessLogicRuntime`; die
+  Abschnitte `SPEC-025`, `SPEC-336`, `SPEC-357`, `SPEC-403` führen keine. Kein Slice trägt sie. Vorschlag für den
+  Planner: ein Slice in `open/` für die Szenarien dieser vier Ports einschließlich `OWN-ADAPTER-02`; `REG-E2E-017`
+  (`analyzeDependencies`) braucht die Regelsprache (`wave-004-kern`).
+- Fehler nach `SPEC-489` Nr. 4 `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und `PERSISTENCE_UNAVAILABLE`: ohne Fall,
+  Teil-Vermerk von `RJP-SC-nn`; sie brauchen die Fehlerinjektion der Policy und der Datenhaltung (`wave-004-kern`).
 - Engine-Anteile von `E2E-028`, `E2E-029`, `E2E-038`, `E2E-050`, `E2E-051`, `E2E-052`, `SEC-70`, `SEC-93` bis `SEC-101`:
   Auslösung der Neuberechnung, Audit-Ereignisse, Restore, Broker; sie hängen an der Umsetzung (`wave-004-kern`).
   Die Szenarien tragen Teil-Vermerke.
 - `ISO-08` und `ISO-09`: `slice-142` (§1).
-- Die Abweichungen der Objekt-Ports (Abgleich oben) und die Umsetzung aller Ports: `wave-004-kern`.
+- Die Umsetzung aller Ports: `wave-004-kern`.
+- Die Abweichungen von `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` (Abgleich oben): kein Träger.
+  Vorschlag für den Planner: ein Slice in `open/` vor `slice-147`, der die fehlenden Operationen und Typen nach
+  `SPEC-440` Nr. 1 und `SPEC-001` deklariert; `slice-147` legt sonst den Teilstand des Signaturstands ab.
 
 **Spec-Lücken (nicht erfunden; Träger-Vorschlag je Lücke):**
 
 - G-1 `InitializationParticipant` (Operationen und Typen). Vorschlag: Änderung von `SPEC-428` Nr. 1 durch den Architect,
-  danach ein Slice in `open/`, der den Typ deklariert; Module und Adapter, die an der Initialisierung teilnehmen
-  (`SPEC-428` Nr. 1), brauchen ihn.
-- G-2 `ChainVerification` im Bericht: `slice-136` deklariert `AuditVerifier` mit dem Typ; der Bericht trägt das Feld
-  danach.
+  danach ein Slice in `open/` (noch nicht angelegt), der den Typ deklariert; Module und Adapter, die an der
+  Initialisierung teilnehmen (`SPEC-428` Nr. 1), brauchen ihn.
+- G-2 `ChainVerification` im Bericht: `slice-136` deklariert `AuditVerifier` mit dem Typ, nennt aber
+  `InitializationReport.auditVerification` nicht. Vorschlag für den Planner: die Zeile in `slice-136` aufnehmen; der
+  Bericht trägt das Feld danach.
 - G-3 `RestoreNotice.lastKnownSequences`: Elementform nicht genannt (gewählt: `Map<String, Long>`, Schlüssel
   `tenantId`).
 - G-4 `InitializationReport`: Elementtypen von `unreachable[]` (gewählt `List<String>`, Namen der Ports), `value` und
-  `defaultValue` von `tlsDeviations` und `scope` (gewählt `String`), `pendingArchiveEntries` (gewählt `Long`).
+  `defaultValue` von `tlsDeviations` und `scope` (gewählt `String`), `pendingArchiveEntries` (gewählt `Long`);
+  `Endpoint.port` (gewählt `Int`) und `ShutdownReport.unfinished` (gewählt `Int`) nennt die Spezifikation ohne Typ.
 - G-5 `InitializationFailed.code`: die Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a) offen; `ErrorCode`
   führt die Codes, die der Abschnitt namentlich nennt.
 - G-6 `OperatorBinding`: Elementtypen von `technicalAccounts[]` und `workloadIdentity` (gewählt `String`), Verhältnis
@@ -174,19 +183,20 @@ die dieselbe Zusage prüfen.
   `FLC-SC-nn`. Vorschlag: Zeilen in `SPEC-299` Nr. 6.
 - G-8 `RecalculationJobPort`: Form des Cursors (gewählt `String`); `RecalculationStatus` führt `DISCARDED` nicht
   (`SPEC-004` a)); `Persistence.kt` gehört `slice-135`: Sicht und Filter können `DISCARDED` nicht nennen,
-  `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). Vorschlag: der Slice des
-  Neuberechnungsspeichers (`slice-150`).
+  `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). Vorschlag für den Planner:
+  `DISCARDED` in den Plan von `slice-150` (Neuberechnungsspeicher) aufnehmen; dessen Plan nennt es nicht.
 - G-9 `UndeterminedPreview.previewDigest`: Kodierung nicht genannt (gewählt `String`); `blockVersion` (gewählt `Long`);
   `value` ist nullbar (Lesart von `SPEC-461` Nr. 2: fehlt `value`, ist das Attribut nicht gesetzt).
 - G-10 `ValidationResult.schemaViolations[].code`: Menge der Codes nicht genannt (gewählt `String`).
-- G-11 Ordnung der `jobId` in `list` (`SPEC-489` Nr. 2 „aufsteigend“): gewählt die vorzeichenlose Ordnung der
-  Kennungen (`SPEC-441` Nr. 4 e)); das Szenario trennt die Lesarten.
 - G-12 `WorkResult.more` im gesperrten Mandanten (`SPEC-486` Nr. 1 nennt allein `processed` 0): das Szenario prüft
-  `more` dort nicht. Welche Arbeit im gesperrten Mandanten ruht, legt `SPEC-301` Nr. 6 a) für die Neuberechnung
-  (ruht), die Zustellung bestätigter Ereignisse und das Entfernen abgelaufener Zeilen (laufen) fest; für die übrige
-  Arbeit des Kerns steht dort nichts, das Szenario prüft sie nicht.
+  `more` dort nicht (echte Lücke). Welche Arbeit ruht, legt `SPEC-301` Nr. 6 a) fest: Neuberechnung samt Nachholen und
+  Aktivierung, Prozesse und Läufe der Pseudonymisierung ruhen; Zustellung bestätigter Ereignisse, Entfernen
+  abgelaufener Zeilen und abgelaufener erwarteter Ereignisse laufen weiter. `EVENT_PROCESSING` und `AUDIT_CHECKPOINT`
+  nennt der Absatz nicht; `BGW-SC-04` prüft sie nicht.
 - G-13 Form von `RestoreNotice.restoreId` (`SPEC-428` Nr. 6): Die Spezifikation nennt keinen Code für eine ungültige
   Angabe; der Typ weist sie mit `IllegalArgumentException` ab, die Komposition sieht den Fehler vor `initialize`.
+- G-14 Art der Ausnahme bei `INITIALIZATION_STATE_INVALID` (`SPEC-428` Nr. 5): gewählt `BlfException` ohne Änderung von
+  `state` (nicht `InitializationFailed`, das Nr. 4 den Schritten zuordnet); `FLC-SC-03`, `-05`, `-07` prüfen `state`.
 
 **Grenzen mit Fall:** Gruppengröße (genau eine Gruppe, eine mehr; eine weniger und eine mehr bearbeitet), `limit`
 (1, 1000, 0, 1001, -1, ohne Angabe), `commandId` (1, 128, 0 und 129 Zeichen, Zeichenmenge), `restoreId` (1, 64, 0 und

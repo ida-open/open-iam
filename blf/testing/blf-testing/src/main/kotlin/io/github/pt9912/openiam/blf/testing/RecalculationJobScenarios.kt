@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.util.UUID
@@ -20,6 +21,12 @@ import java.util.UUID
 interface RecalculationJobFixture {
     /** Legt den Auftrag im Mandanten an, wie die Neuberechnung ihn führt (SPEC-004). */
     fun seed(tenantId: TenantId, job: RecalculationJobView)
+
+    /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch). */
+    fun setReady(ready: Boolean)
+
+    /** Setzt den Zustand des Mandanten (SPEC-301 Nr. 1); ein nicht genannter Mandant ist `ACTIVE`. */
+    fun setTenantState(tenantId: TenantId, state: TenantState)
 
     /** Zustand des Auftrags nach SPEC-004 a) als Name; `null` für einen Auftrag, den der Mandant nicht führt. */
     fun statusOf(tenantId: TenantId, jobId: UUID): String?
@@ -50,7 +57,8 @@ object RecalculationJobScenarios {
     private const val DEFAULT_LIMIT = 100
     private const val MAX_COMMAND_ID = 128
     private const val SEEN = "ohne Audit-Ereignis, Metrik und Neuberechnung; ein verworfener Auftrag fehlt in der " +
-        "Sicht; die Berechtigung bei der Wiederholung einer commandId (SPEC-443 Nr. 4) bleibt ungeprüft"
+        "Sicht; die Berechtigung bei der Wiederholung einer commandId (SPEC-443 Nr. 4) und POLICY_UNAVAILABLE, " +
+        "POLICY_LIMIT_EXCEEDED und PERSISTENCE_UNAVAILABLE (SPEC-489 Nr. 4) bleiben ungeprüft"
     private val rule = RuleVersion("contract-package", "1")
     private val Q = RecalculationStatus.QUARANTINED
     private val P = RecalculationStatus.PENDING
@@ -70,6 +78,8 @@ object RecalculationJobScenarios {
         ContractCase("RJP-SC-07", SEEN, ::changesAQuarantinedJobOnly),
         ContractCase("RJP-SC-08", SEEN, ::repeatsByCommandId),
         ContractCase("RJP-SC-09", SEEN, ::checksTheFormOfTheCommandId),
+        ContractCase("RJP-SC-10", SEEN, ::refusesBeforeReady),
+        ContractCase("RJP-SC-11", SEEN, ::refusesInASuspendedTenant),
     )
 
     private fun objectId(number: Long) = UUID(0L, 1000L + number)
@@ -369,5 +379,56 @@ object RecalculationJobScenarios {
         oracle(fixture.statusOf(A, UUID(0L, 1L)) == "PENDING" && fixture.statusOf(A, UUID(0L, 2L)) == "DISCARDED") {
             "eine commandId mit 128 Zeichen oder aus allen erlaubten Zeichenarten wird abgewiesen"
         }
+        seed(A, job(3, 1, Q))
+        port.resume(context, UUID(0L, 3L), "x")
+        oracle(fixture.statusOf(A, UUID(0L, 3L)) == "PENDING") { "eine commandId mit einem Zeichen wird abgewiesen" }
+    }
+
+    /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`, vor Berechtigung und Auftrag (SPEC-428 Nr. 2). */
+    private fun refusesBeforeReady(subject: RecalculationJobSubject) = with(subject) {
+        seed(A, job(1, 1, Q))
+        val outsider = fixture.principal(A, "outsider", emptySet(), emptySet())
+        fixture.setReady(false)
+        for (context in listOf(full(), outsider)) {
+            expectCode(ErrorCode.NOT_INITIALIZED, "list vor READY") {
+                port.list(context, RecalculationJobFilter(), null, null)
+            }
+            expectCode(ErrorCode.NOT_INITIALIZED, "resume vor READY") { port.resume(context, UUID(0L, 1L), "c-1") }
+            expectCode(ErrorCode.NOT_INITIALIZED, "discard eines unbekannten Auftrags vor READY") {
+                port.discard(context, unknownJob, "c-2")
+            }
+        }
+        oracle(fixture.statusOf(A, UUID(0L, 1L)) == "QUARANTINED") { "ein Aufruf vor READY ändert den Auftrag" }
+        fixture.setReady(true)
+        port.resume(full(), UUID(0L, 1L), "c-1")
+        oracle(fixture.statusOf(A, UUID(0L, 1L)) == "PENDING") { "resume nach READY wirkt nicht" }
+    }
+
+    /**
+     * In `SUSPENDED` und `DELETION_PENDING` ist jeder Aufruf `TENANT_SUSPENDED`, auch `list`, vor der Berechtigung; in
+     * `DELETED` ist er `TENANT_UNKNOWN` (SPEC-301 Nr. 6, SPEC-300 Nr. 3).
+     */
+    private fun refusesInASuspendedTenant(subject: RecalculationJobSubject) = with(subject) {
+        seed(A, job(1, 1, Q))
+        val outsider = fixture.principal(A, "outsider", emptySet(), emptySet())
+        val states = mapOf(
+            TenantState.SUSPENDED to ErrorCode.TENANT_SUSPENDED,
+            TenantState.DELETION_PENDING to ErrorCode.TENANT_SUSPENDED,
+            TenantState.DELETED to ErrorCode.TENANT_UNKNOWN,
+        )
+        for ((state, code) in states) {
+            fixture.setTenantState(A, state)
+            for (context in listOf(full(), outsider)) {
+                expectCode(code, "list im Zustand $state") { port.list(context, RecalculationJobFilter(), null, null) }
+                expectCode(code, "resume im Zustand $state") { port.resume(context, UUID(0L, 1L), "c-$state") }
+                expectCode(code, "discard im Zustand $state") { port.discard(context, UUID(0L, 1L), "d-$state") }
+            }
+        }
+        oracle(fixture.statusOf(A, UUID(0L, 1L)) == "QUARANTINED") {
+            "ein Aufruf im gesperrten Mandanten ändert den Auftrag"
+        }
+        fixture.setTenantState(A, TenantState.ACTIVE)
+        port.resume(full(), UUID(0L, 1L), "c-active")
+        oracle(fixture.statusOf(A, UUID(0L, 1L)) == "PENDING") { "resume im entsperrten Mandanten wirkt nicht" }
     }
 }

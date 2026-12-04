@@ -52,4 +52,21 @@ class EntryTypesTest {
         assertFalse(text.contains("preview-digest-4711"), text)
         assertTrue(text.contains("score"), text)
     }
+
+    @Test
+    fun `die Textform der Eingaben der Laufzeit nennt keinen Wert`() {
+        val secret = TypedValue.Text("geheimer-wert-4711")
+        val query = AttributeQuery(
+            TenantId("t"), "person", "mail", secret, AddressUse.NONE, null, null, "1", "corr",
+        )
+        val validation = ValidationRequest(
+            TenantId("t"), "corr", "person", null, null, mapOf("mail" to secret), emptyList(), emptyList(),
+        )
+        val change = ProposedChange(mapOf("mail" to secret), emptyList(), emptyList())
+
+        listOf(query.toString(), validation.toString(), change.toString()).forEach {
+            assertFalse(it.contains("geheimer-wert-4711"), it)
+        }
+        assertTrue(query.toString().contains("mail") && validation.toString().contains("person"))
+    }
 }

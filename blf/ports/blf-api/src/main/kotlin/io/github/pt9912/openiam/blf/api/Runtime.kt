@@ -11,7 +11,7 @@ data class RelationRemoval(val relationTypeId: String, val relationId: UUID)
 /**
  * Eingabe von `validate` (SPEC-456): ohne [objectId] prüft sie ein neues Objekt, mit [objectId] die Änderung am
  * gespeicherten; `null` in [properties] entfernt den Wert (SPEC-440 Nr. 2 c)). [tenantId] gleicht dem Mandanten des
- * Sicherheitskontexts (SPEC-300 Nr. 2 a)).
+ * Sicherheitskontexts (SPEC-300 Nr. 2 a)). Die Textform nennt keinen Wert (SPEC-128).
  */
 data class ValidationRequest(
     val tenantId: TenantId,
@@ -22,7 +22,10 @@ data class ValidationRequest(
     val properties: Map<String, TypedValue?>,
     val addRelations: List<RelationAddition>,
     val removeRelations: List<RelationRemoval>,
-)
+) {
+    override fun toString(): String =
+        "ValidationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
+}
 
 /** Verletzung des Schemas am Pfad [path] (SPEC-456). */
 data class SchemaViolation(val path: String, val code: String)
@@ -70,12 +73,14 @@ data class DecisionTrace(
     val persisted: Boolean,
 )
 
-/** Änderung, mit der eine Simulation den Stand auswertet (SPEC-456, `EvaluationRequest.change`). */
+/** Änderung, mit der eine Simulation den Stand auswertet (SPEC-456); die Textform nennt keinen Wert (SPEC-128). */
 data class ProposedChange(
     val properties: Map<String, TypedValue?>,
     val addRelations: List<RelationAddition>,
     val removeRelations: List<RelationRemoval>,
-)
+) {
+    override fun toString(): String = "ProposedChange(properties=${properties.keys})"
+}
 
 /** Eingabe von `evaluate` (SPEC-456 Nr. 3): [change] gilt allein mit [simulate]. */
 data class EvaluationRequest(
@@ -128,7 +133,10 @@ data class DependencyGraph(val rules: List<RuleDependencies>)
 /** Verwendung der Adresse einer Gleichheitsabfrage (SPEC-025). */
 enum class AddressUse { NONE, VALUE, OTHER }
 
-/** Gleichheitsauswahl (SPEC-025, SPEC-238 Nr. 3); diese Signatur ist die einzige der Operation. */
+/**
+ * Gleichheitsauswahl (SPEC-025, SPEC-238 Nr. 3); diese Signatur ist die einzige der Operation. Die Textform nennt
+ * `value` nicht (SPEC-128).
+ */
 data class AttributeQuery(
     val tenantId: TenantId,
     val typeId: String,
@@ -139,7 +147,10 @@ data class AttributeQuery(
     val limit: Int?,
     val schemaVersion: String,
     val correlationId: String,
-)
+) {
+    override fun toString(): String =
+        "AttributeQuery(typeId=$typeId, attributeId=$attributeId, addressUse=$addressUse, correlationId=$correlationId)"
+}
 
 /** Kennung und `version` eines Objekts in einer Seite (SPEC-025, SPEC-440 Nr. 4 b)). */
 data class ObjectPageItem(val id: UUID, val version: Long)

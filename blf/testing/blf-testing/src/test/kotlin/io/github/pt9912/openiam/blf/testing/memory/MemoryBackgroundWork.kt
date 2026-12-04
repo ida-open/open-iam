@@ -10,24 +10,36 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.testing.BackgroundWorkFixture
 import io.github.pt9912.openiam.blf.testing.ProcessedUnit
+import io.github.pt9912.openiam.blf.testing.ProcessingHold
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val GROUP_SIZE = 3
-private const val RACE_WINDOW_MILLIS = 150L
+private const val HOLD_MILLIS = 20_000L
 
 /**
- * `BackgroundWorkPort` im Speicher mit der Fixture dahinter (SPEC-486). Das Double führt die Arbeit des Kerns außer
- * den Arbeiten der Prozess-Engine (`blf-process`); eine Einheit ist ein Eintrag, den ein Aufruf bearbeitet. Im
- * gesperrten Mandanten ruhen die Neuberechnung, ihr Nachholen und die Aktivierung (SPEC-301 Nr. 6 a)).
+ * `BackgroundWorkPort` im Speicher mit der Fixture dahinter (SPEC-486). Das Double führt [ownedWork]; eine Einheit ist
+ * ein Eintrag, den ein Aufruf bearbeitet. Im gesperrten Mandanten ruhen Neuberechnung, Prozesse und die Läufe der
+ * Pseudonymisierung (SPEC-301 Nr. 6 a)); Zustellung, Entfernen und die übrige Arbeit laufen.
  */
-class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPort, BackgroundWorkFixture {
-    override val ownedWork: Set<BackgroundWork> = setOf(
-        BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RULE_ACTIVATION,
-        BackgroundWork.CLEANUP, BackgroundWork.EVENT_PROCESSING, BackgroundWork.EVENT_DELIVERY,
-        BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN,
-    )
+class MemoryBackgroundWork(
+    private val defect: EntryDefect?,
+    override val ownedWork: Set<BackgroundWork> = KERNEL_WORK,
+) : BackgroundWorkPort, BackgroundWorkFixture {
+    private class Hold(val work: BackgroundWork) : ProcessingHold {
+        @Volatile
+        override var reached = false
 
+        val released = CountDownLatch(1)
+
+        override fun release() = released.countDown()
+    }
+
+    private var hold: Hold? = null
     private val resting = setOf(
         BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RULE_ACTIVATION,
+        BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
+        BackgroundWork.PSEUDONYMIZATION_RUN,
     )
     private val tenants = LinkedHashMap<TenantId, TenantState>()
     private val units = HashMap<Pair<BackgroundWork, TenantId>, MutableList<String>>()
@@ -53,6 +65,9 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
 
     @Synchronized
     override fun processed(work: BackgroundWork): List<ProcessedUnit> = done[work].orEmpty().toList()
+
+    @Synchronized
+    override fun holdNextProcessing(work: BackgroundWork): ProcessingHold = Hold(work).also { hold = it }
 
     @Synchronized
     override fun setReady(ready: Boolean) {
@@ -114,9 +129,15 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
 
     private fun group(work: BackgroundWork, tenantId: TenantId, context: TenantId): WorkResult {
         val claim = claim(work, tenantId) ?: return WorkResult(0, false)
-        if (defect == EntryDefect.WORK_NO_LEASE) Thread.sleep(RACE_WINDOW_MILLIS)
+        pause(work)
         val leaked = synchronized(this) { finish(work, tenantId, context, claim.taken) }
         return WorkResult(claim.taken.size + leaked, claim.more)
+    }
+
+    private fun pause(work: BackgroundWork) {
+        val held = synchronized(this) { hold?.takeIf { it.work == work }?.also { hold = null } } ?: return
+        held.reached = true
+        held.released.await(HOLD_MILLIS, TimeUnit.MILLISECONDS)
     }
 
     /** Übernimmt höchstens eine Gruppe; `null`, wo die Arbeit im Zustand des Mandanten ruht. */
@@ -134,7 +155,15 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
         if (!suspendedState(state)) return false
         if (defect == EntryDefect.WORK_SUSPENDED_THROWS) refuse(ErrorCode.TENANT_SUSPENDED)
         val resting = defect == EntryDefect.WORK_SUSPENDED_STOPS_ALL || work in this.resting
-        return resting && defect != EntryDefect.WORK_SUSPENDED_PROCESSES
+        return resting && defect != EntryDefect.WORK_SUSPENDED_PROCESSES && (defect == null || defect != runsInSuspended(work))
+    }
+
+    /** Die Verletzung, die allein [work] im gesperrten Mandanten laufen lässt. */
+    private fun runsInSuspended(work: BackgroundWork): EntryDefect? = when (work) {
+        BackgroundWork.RECALCULATION_CATCHUP -> EntryDefect.WORK_SUSPENDED_CATCHUP_RUNS
+        BackgroundWork.RULE_ACTIVATION -> EntryDefect.WORK_SUSPENDED_ACTIVATION_RUNS
+        BackgroundWork.PSEUDONYMIZATION_RUN -> EntryDefect.WORK_SUSPENDED_PSEUDONYMIZATION_RUNS
+        else -> null
     }
 
     private fun groupLimit() = when (defect) {
@@ -219,5 +248,24 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
         totals.processed += result.processed
         totals.more = if (defect == EntryDefect.WORK_ALL_MORE_LAST_ONLY) result.more else totals.more || result.more
         return defect == EntryDefect.WORK_ALL_ONE_GROUP_TOTAL && result.processed > 0
+    }
+
+    companion object {
+        /** Die Arbeit von `blf-engine` und `blf-security` (SPEC-486, Spalte „Umsetzung“). */
+        val KERNEL_WORK: Set<BackgroundWork> = setOf(
+            BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RULE_ACTIVATION,
+            BackgroundWork.CLEANUP, BackgroundWork.EVENT_PROCESSING, BackgroundWork.EVENT_DELIVERY,
+            BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN,
+        )
+
+        /** Die Arbeit von `blf-process`. */
+        val PROCESS_WORK: Set<BackgroundWork> = setOf(
+            BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
+            BackgroundWork.PROCESS_CLEANUP,
+        )
+
+        /** Die Arbeit von `blf-security`. */
+        val SECURITY_WORK: Set<BackgroundWork> =
+            setOf(BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN)
     }
 }

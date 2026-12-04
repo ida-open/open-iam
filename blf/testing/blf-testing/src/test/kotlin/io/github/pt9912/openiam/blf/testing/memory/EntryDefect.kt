@@ -34,6 +34,15 @@ enum class EntryDefect {
     /** Die Neuberechnung ruht im gesperrten Mandanten nicht. */
     WORK_SUSPENDED_PROCESSES,
 
+    /** `RECALCULATION_CATCHUP` ruht im gesperrten Mandanten nicht. */
+    WORK_SUSPENDED_CATCHUP_RUNS,
+
+    /** `RULE_ACTIVATION` ruht im gesperrten Mandanten nicht. */
+    WORK_SUSPENDED_ACTIVATION_RUNS,
+
+    /** `PSEUDONYMIZATION_RUN` ruht im gesperrten Mandanten nicht. */
+    WORK_SUSPENDED_PSEUDONYMIZATION_RUNS,
+
     /** Im gesperrten Mandanten ruht jede Arbeit, auch Zustellung und Entfernen. */
     WORK_SUSPENDED_STOPS_ALL,
 
@@ -228,6 +237,27 @@ enum class EntryDefect {
 
     /** Eine leere `commandId` gilt. */
     JOB_CMD_EMPTY_ACCEPTED,
+
+    /** Eine `commandId` hat mindestens 2 Zeichen. */
+    JOB_CMD_MIN_LENGTH_2,
+
+    /** Aufrufe vor `READY` wirken. */
+    JOB_READY_UNCHECKED,
+
+    /** Aufrufe vor `READY` prüfen die Berechtigung zuerst. */
+    JOB_READY_AFTER_PERMISSION,
+
+    /** Im gesperrten Mandanten wirken die Aufrufe. */
+    JOB_SUSPENDED_ALLOWED,
+
+    /** Im gesperrten Mandanten wirkt `list`. */
+    JOB_SUSPENDED_LIST_ALLOWED,
+
+    /** Im gesperrten Mandanten prüft der Aufruf die Berechtigung vor dem Zustand des Mandanten. */
+    JOB_SUSPENDED_AFTER_PERMISSION,
+
+    /** Ein gelöschter Mandant ist `TENANT_SUSPENDED`. */
+    JOB_DELETED_AS_SUSPENDED,
 
     /** Ein Aufruf eines anderen Ports ist vor `READY` möglich. */
     LIFE_PROBE_OPEN,

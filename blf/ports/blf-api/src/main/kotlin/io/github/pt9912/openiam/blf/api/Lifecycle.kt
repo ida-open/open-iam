@@ -106,8 +106,10 @@ class InitializationFailed(
 
 /**
  * Driving Port der Initialisierung (SPEC-428; Umsetzung `blf-engine`). Das Framework startet nicht selbst: Die
- * Komposition ruft [initialize] je Prozess genau einmal (SPEC-428 Nr. 1). Ein Fehler von [initialize] ist
- * [InitializationFailed] und lässt [state] auf `CREATED` (SPEC-428 Nr. 4).
+ * Komposition ruft [initialize] je Prozess genau einmal (SPEC-428 Nr. 1). Ein Fehler der Schritte ist
+ * [InitializationFailed] und lässt [state] auf `CREATED` (SPEC-428 Nr. 4). Ein Aufruf während `INITIALIZING`, nach
+ * `CLOSED` oder nach `READY` mit anderer Anfrage ist eine [BlfException] mit `INITIALIZATION_STATE_INVALID`; [state]
+ * bleibt, wie er ist (SPEC-428 Nr. 5).
  *
  * Grenze: Der Vertrag `InitializationParticipant` (SPEC-428 Nr. 1) ist nicht deklariert.
  */

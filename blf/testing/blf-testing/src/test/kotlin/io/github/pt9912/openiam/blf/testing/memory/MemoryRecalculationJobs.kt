@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationJobView
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.RecalculationJobFixture
 import java.time.Instant
 import java.util.UUID
@@ -31,12 +32,54 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
     private class Command(val jobId: UUID)
 
     private val jobs = ArrayList<Stored>()
+    private val states = HashMap<TenantId, TenantState>()
+    private var ready = true
     private val commands = HashMap<List<String>, Command>()
 
     @Synchronized
     override fun seed(tenantId: TenantId, job: RecalculationJobView) {
         jobs += Stored(tenantId, job, job.status.name)
     }
+
+    @Synchronized
+    override fun setReady(ready: Boolean) {
+        this.ready = ready
+    }
+
+    @Synchronized
+    override fun setTenantState(tenantId: TenantId, state: TenantState) {
+        states[tenantId] = state
+    }
+
+    /** Die Prüfungen vor der Berechtigung: Initialisierung, Mandantenkontext, Zustand des Mandanten. */
+    private fun admit(context: SecurityContext, forList: Boolean = false): TenantId {
+        if (!ready && defect != EntryDefect.JOB_READY_UNCHECKED && defect != EntryDefect.JOB_READY_AFTER_PERMISSION) {
+            throw BlfException(ErrorCode.NOT_INITIALIZED)
+        }
+        val tenantId = tenantOf(context)
+        if (defect == EntryDefect.JOB_SUSPENDED_AFTER_PERMISSION && context.permissions.isEmpty()) {
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
+        if (!ready && defect == EntryDefect.JOB_READY_AFTER_PERMISSION && context.permissions.isEmpty()) {
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
+        requireActive(tenantId, forList)
+        return tenantId
+    }
+
+    private fun requireActive(tenantId: TenantId, forList: Boolean) {
+        val state = states[tenantId] ?: TenantState.ACTIVE
+        val allowed = defect == EntryDefect.JOB_SUSPENDED_ALLOWED ||
+            (forList && defect == EntryDefect.JOB_SUSPENDED_LIST_ALLOWED)
+        when {
+            state == TenantState.ACTIVE -> Unit
+            state == TenantState.DELETED -> throw BlfException(deletedCode())
+            !allowed -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
+        }
+    }
+
+    private fun deletedCode() =
+        if (defect == EntryDefect.JOB_DELETED_AS_SUSPENDED) ErrorCode.TENANT_SUSPENDED else ErrorCode.TENANT_UNKNOWN
 
     @Synchronized
     override fun statusOf(tenantId: TenantId, jobId: UUID): String? =
@@ -85,7 +128,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         cursor: String?,
         limit: Int?,
     ): RecalculationJobPage {
-        val tenantId = tenantOf(context)
+        val tenantId = admit(context, forList = true)
         val defaultLimit = if (defect == EntryDefect.JOB_LIST_DEFAULT_LIMIT_WRONG) DEFAULT_LIMIT / 2 else DEFAULT_LIMIT
         val size = limit ?: defaultLimit
         if (size !in limitRange() && defect != EntryDefect.JOB_LIST_LIMIT_UNCHECKED) {
@@ -167,7 +210,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         commandId: String,
         apply: (Stored) -> Unit,
     ) {
-        val tenantId = tenantOf(context)
+        val tenantId = admit(context)
         requireForm(commandId)
         val key = commandKey(operation, tenantId, context, commandId)
         if (repeats(key, jobId)) return
@@ -197,7 +240,8 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
 
     private fun requireForm(commandId: String) {
         val empty = commandId.isEmpty() && defect == EntryDefect.JOB_CMD_EMPTY_ACCEPTED
-        val valid = empty || (commandId.length in 1..maxLength() && COMMAND_ID.matches(commandId))
+        val minLength = if (defect == EntryDefect.JOB_CMD_MIN_LENGTH_2) 2 else 1
+        val valid = empty || (commandId.length in minLength..maxLength() && COMMAND_ID.matches(commandId))
         if (!valid && defect != EntryDefect.JOB_CMD_FORM_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }

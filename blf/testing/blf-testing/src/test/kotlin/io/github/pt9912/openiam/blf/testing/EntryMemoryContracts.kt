@@ -29,7 +29,7 @@ internal object EntryMemoryContracts {
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Einstiegs-Ports des Kerns führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         BackgroundWorkScenarios.PORT_ID to (1..9).map { "BGW-SC-%02d".format(it) },
-        RecalculationJobScenarios.PORT_ID to (1..9).map { "RJP-SC-%02d".format(it) },
+        RecalculationJobScenarios.PORT_ID to (1..11).map { "RJP-SC-%02d".format(it) },
         LifecycleScenarios.PORT_ID to (1..8).map { "FLC-SC-%02d".format(it) },
     )
 }
