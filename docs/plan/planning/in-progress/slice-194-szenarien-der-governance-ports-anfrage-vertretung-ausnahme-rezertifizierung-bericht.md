@@ -14,6 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:**
 [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung);
 [LH-FA-40](../../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod);
+[LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen);
 [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte);
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
@@ -138,14 +139,14 @@ Gültigkeit, Regeln der Funktionstrennung mit Paketversion.
 | `DEP-SC-01` | `deputy` | `appoint` durch die vertretene Person: `ACTIVE`, `SELF`, Beginn `now` ohne `validFrom`, Gültigkeit, `appointedBy`; `get` liefert dasselbe (`SPEC-412` Nr. 1, 3) | `version`, Audit, Ereignis, `assignmentRevision` |
 | `DEP-SC-02` | `deputy` | Stellung: die vertretene Person oder ihre wirksame Vorgesetzte (`MANAGER`), jeder andere, eine frühere Vorgesetzte und eine Vorgesetzte, die `LEFT` ist, `ACCESS_DENIED` (`SPEC-412` Nr. 3, `SPEC-337` Nr. 5) | `SECURITY_HOLD`, `TEMPORARY_ABSENCE`, `PLANNED` der Vorgesetzten |
 | `DEP-SC-03` | `deputy` | Berechtigung `deputy.appoint` vor Bedingung und vor Existenz, Existenz vor Bedingung, Bedingung (`IDENTITY_CONTEXT_MISSING`, nicht `ACTIVE`, nicht `PERSON`) (`SPEC-412` Nr. 3, `SPEC-348` Nr. 2, `SPEC-126`) | Code der Abweisung bei unbekannter Identität, fälliger Austritt |
-| `DEP-SC-04` | `deputy` | Selbstbenennung: eigene Identität und Identität der eigenen Person als vertretende, auch als Vorgesetzte (`SPEC-412` Nr. 3 a)) | Code der Abweisung, Reihenfolge gegen die Eingaben |
+| `DEP-SC-04` | `deputy` | Selbstbenennung: die eigene Identität als vertretende, auch als Vorgesetzte (`SPEC-412` Nr. 3 a)) | Code der Abweisung, Reihenfolge gegen die Eingaben; zweite Identität der Art `PERSON` derselben Person (Lesart offen, Frage 8) |
 | `DEP-SC-05` | `deputy` | Eingaben: Art, `LEFT`, gleiche Identität (Vorgesetzte), `validTo` gegen `validFrom` und `now`, Höchstdauer 90 Tage an der Grenze ab `now` und ab `validFrom` (`SPEC-412` Nr. 3 b), `SPEC-433`) | Code der Abweisung, `DELETED`, fälliger Austritt, Höchstdauer nicht gleich 90, Art der vertretenen Identität |
 | `DEP-SC-06` | `deputy` | Überschneidung je vertretener Identität in `[validFrom, validTo)`, Anschluss zulässig, andere vertretene Identität und beendete Vertretung sperren nicht (`SPEC-412` Nr. 3 c)) | Code der Abweisung |
 | `DEP-SC-07` | `deputy` | `end`: vertretene und vertretende Person ohne Erlaubnis, Vorgesetzte mit `deputy.end`, jeder andere abgewiesen; `ENDED`, `TERMINATED`, `endedBy`, `endedAt`; genau diese Vertretung, auch neben einer zweiten aktiven; eine Vorgesetzte mit `LEFT` beendet nicht; beendete nicht erneut, falsche Version ohne Wirkung (`SPEC-412` Nr. 4 a)) | Code der Abweisung, Audit, Ereignis |
 | `DEP-SC-08` | `deputy` | `get` und `list`: Beteiligte ohne Erlaubnis, andere mit `deputy.read`; `list` je Identität als vertretene und vertretende, aufsteigend, seitenweise, Mandant (`SPEC-412` Nr. 7, `SPEC-314` Nr. 8 e)) | Verhalten von `list` einer fremden Identität ohne Erlaubnis (Frage 2) |
 | `DEP-SC-09` | `deputy` | `commandId` von `appoint` und `end`: Form, Wiederholung, anderer Inhalt, je Principal, je Operation, Wiederholung ohne Berechtigung (`SPEC-443` Nr. 1 bis 4) | — |
-| `SOD-SC-01` | `sod-exception` | `approve`: `ACTIVE`, Felder, `identityIds` der Person, `grantedBy` (`SPEC-311` Nr. 4 b), c)) | `version`, Audit (`SOD_EXCEPTION_CHANGE`) |
-| `SOD-SC-02` | `sod-exception` | `sod.exception.approve` vor Existenz und Bedingung vor Selbstausschluss vor Eingaben; Bedingung (`IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`); Selbstausschluss `FOUR_EYES_VIOLATION` auch für die Dienstidentität der eigenen Person (`SPEC-311` Nr. 4 a)) | Zuteilung allein an die Systemrolle, Vergleich mit Zustimmenden (Nr. 5 b)) |
+| `SOD-SC-01` | `sod-exception` | `approve`: `ACTIVE`, Felder, `identityIds` mit der Identität und ihrer Dienstidentität, `grantedBy` (`SPEC-311` Nr. 4 b), c)) | `version`, Audit (`SOD_EXCEPTION_CHANGE`) |
+| `SOD-SC-02` | `sod-exception` | `sod.exception.approve` vor Existenz und Bedingung vor Selbstausschluss vor Eingaben; Bedingung (`IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`); Selbstausschluss `FOUR_EYES_VIOLATION` auch für die Dienstidentität der eigenen Person (`SPEC-311` Nr. 4 a)) | Zuteilung allein an die Systemrolle, Vergleich mit Zustimmenden (Nr. 5 b)), zweite Identität der Art `PERSON` derselben Person (Lesart offen, Frage 8) |
 | `SOD-SC-03` | `sod-exception` | Eingaben: Begründung 1 bis 2000, `validUntil` nach `now` und höchstens 90 Tage, aktive und bekannte Regel, `LEFT`-Identität, Mandant (`SPEC-311` Nr. 4 b), e), `SPEC-324`) | Code der Abweisung, `DELETED`, Höchstdauer nicht gleich 90 |
 | `SOD-SC-04` | `sod-exception` | `commandId` von `approve`: Form, Wiederholung, anderer Inhalt, je Principal, Wiederholung ohne Berechtigung (`SPEC-443` Nr. 1 bis 4) | Geltung je Operation: der Port hat eine schreibende Operation |
 | `SOD-SC-05` | `sod-exception` | `conflicts`: `sod.conflict.read`; Konflikt bei zwei Rollen einer Regel an Identitäten einer Person mit überlappender Gültigkeit; Felder, Ausnahmen mit Stand (Paket und Regel); beendete Zuweisung und Anschluss ohne Konflikt; Ordnung, Seiten, Mandant (`SPEC-311` Nr. 2, 6, `SPEC-314` Nr. 8 e)) | `EXCEPTION_EXPIRED`, `causes`, `detectedAt`, Audit und Ereignis der Meldung, Nachholen nach Ausfall |
@@ -213,9 +214,10 @@ Architect):
    der Person“); `SOD-SC-05` baut den Konflikt mit einer Identität `PERSON` und ihrer Dienstidentität. Verwandt:
    `IdentitySeed.person` führt zwei Identitäten der Art `PERSON` zu einer Person (der Aufbau von `slice-178`:
    `sameAsProposer`, `sameAsApprover`), `SPEC-348` Nr. 5 nennt als Person einer `PERSON`-Identität sie selbst;
-   vier Fälle setzen diese Gleichheit voraus: `DEP-SC-04` (`sameAsProposer` als vertretende Identität; die zweite
-   Identität der Vorgesetzten), `SOD-SC-02` (`sameAsProposer` als Begünstigte) und `SOD-SC-01` (`sameAsApprover`
-   gehört zu `identityIds`); ihre Teil-Vermerke nennen es.
+   die Pflichtmenge der Szenarien verlangt sie nicht: Der Fall „zweite Identität der Art `PERSON` derselben Person“
+   fehlt in `DEP-SC-04` und `SOD-SC-02`, und `SOD-SC-01` prüft von `identityIds` allein die Identität und ihre
+   Dienstidentität; die Teil-Vermerke nennen „nicht geprüft, Lesart offen“. `SPEC-412` Nr. 9 und `SPEC-348` Nr. 5 nehmen
+   zwei Identitäten, die das System nicht als dieselbe Person erkennt, ausdrücklich aus (`slice-200`).
 9. Ordnung von `kind` im Bericht über beide Arten (`SPEC-313` Nr. 5 nennt `kind`, nicht seine Ordnung) und
    `RPT-SC-06` prüft die Ordnung je Art allein. `limit` (Voreinstellung 100, Grenzen 1 bis 1000) prüfen `DEP-SC-08`,
    `SOD-SC-05` und `RPT-SC-06` nach `SPEC-288` mit `checksTheLimit` von `slice-197`.
@@ -237,7 +239,8 @@ allein bei der Geltung der
 `commandId` je Operation von `sod-exception` (leere Menge, Teil-Vermerk von `SOD-SC-04`).
 
 
-**Mutationsprobe** (Wegwerf-Kopie des committeten Stands, Szenario geändert, `gradle.sh contract`; der Katalog verlangt
+**Mutationsprobe** (Wegwerf-Kopie des committeten Stands, Szenario geändert, `tools/repo/gradle.sh test`, der engste
+Lauf der Szenarien; der Katalog verlangt
 rot, das Szenario färbt nicht mehr): (1) die Ausnahme mit genau 90 Tagen aus `SOD-SC-03` entfernt: rot ist
 `DURATION_LIMIT_EXCLUSIVE`; (2) die Zuweisung mit `validTo` gleich `now` aus `RPT-SC-03` auf eine Sekunde davor gesetzt:
 rot ist `EXPIRED_AT_BOUNDARY_SHOWN`; (3) der Abruf mit `limit` gleich der Zahl der Einträge aus `RPT-SC-06` entfernt:
@@ -260,7 +263,8 @@ sie prüft jetzt nach der Existenz. Probe (13) mit nur einem statt vier weiteren
 färbte `ORDER_WITHOUT_ASSIGNMENT_ID` nicht: Zwei Zugriffe derselben Art ordnen sich auch ohne den vierten Schlüssel
 zufällig richtig, vier tun es nicht.
 
-**Gelesen wurden** (nicht geändert): `SPEC-126`, `SPEC-288`, `SPEC-299` Nr. 2, `SPEC-300` Nr. 6, `SPEC-304` Nr. 1,
+**Gelesen wurden** (nicht geändert): die Anforderungen des Bezugs im Lastenheft ganz (Vertretung, Funktionstrennung,
+befristete Zuweisungen, Berichte), `SPEC-126`, `SPEC-288`, `SPEC-299` Nr. 2, `SPEC-300` Nr. 6, `SPEC-304` Nr. 1,
 `SPEC-310` Nr. 1 bis 4 (nur zur Abgrenzung), `SPEC-311`, `SPEC-312` (nur zur Abgrenzung), `SPEC-313`, `SPEC-314` Nr. 1
 bis 3, 8, `SPEC-324`, `SPEC-337` Nr. 5, `SPEC-348`, `SPEC-412`, `SPEC-424` Nr. 1, `SPEC-433`, `SPEC-436` (nur zur
 Abgrenzung), `SPEC-443` Nr. 1 bis 4.

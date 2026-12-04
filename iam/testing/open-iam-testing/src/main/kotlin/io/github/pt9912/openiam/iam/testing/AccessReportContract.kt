@@ -243,6 +243,7 @@ object AccessReportContract {
             expectCode(denied, "$name einer unbekannten Kennung ohne access.report.read") { call(without) }
             expectCode(ErrorCode.OBJECT_NOT_FOUND, "$name einer unbekannten Kennung") { call(run.ctx) }
         }
+        checksTheLimitOrder(run, without, unknown)
         val foreign = run.reader.context(READ, tenant = TENANT_B)
         for ((name, call) in known) expectCode(ErrorCode.OBJECT_NOT_FOUND, "$name im Mandanten B") { call(foreign) }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "export einer unbekannten Identität") {
@@ -251,6 +252,28 @@ object AccessReportContract {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "export eines unbekannten Angebots") {
             run.port.export(run.ctx, AccessReportFilter(null, null, unknown))
         }
+    }
+
+    /** SPEC-314 Nr. 8 e): `limit` 0 nach der Berechtigung und vor der Existenz der Kennung und des Mandanten. */
+    private fun checksTheLimitOrder(run: Run, without: SecurityContext, unknown: UUID) {
+        val denied = ErrorCode.ACCESS_DENIED
+        val schema = ErrorCode.SCHEMA_VALIDATION_FAILED
+        val foreign = run.reader.context(READ, tenant = TENANT_B)
+        expectCode(denied, "byIdentity mit limit 0 ohne access.report.read") {
+            run.byIdentity(ctx = without, limit = 0)
+        }
+        expectCode(denied, "byRole mit limit 0 ohne access.report.read") {
+            run.byRole(run.roles[0], without, limit = 0)
+        }
+        expectCode(denied, "byOffer mit limit 0 ohne access.report.read") {
+            run.byOffer(run.offerA.offerId, without, limit = 0)
+        }
+        expectCode(schema, "byIdentity einer unbekannten Kennung mit limit 0") { run.byIdentity(unknown, limit = 0) }
+        expectCode(schema, "byRole einer unbekannten Kennung mit limit 0") { run.byRole(unknown, limit = 0) }
+        expectCode(schema, "byOffer einer unbekannten Kennung mit limit 0") { run.byOffer(unknown, limit = 0) }
+        expectCode(schema, "byIdentity im Mandanten B mit limit 0") { run.byIdentity(ctx = foreign, limit = 0) }
+        expectCode(schema, "byRole im Mandanten B mit limit 0") { run.byRole(run.roles[0], foreign, limit = 0) }
+        expectCode(schema, "byOffer im Mandanten B mit limit 0") { run.byOffer(run.offerA.offerId, foreign, limit = 0) }
     }
 
     /** SPEC-313 Nr. 1: ohne Zuweisung und ohne Zugriff leer, kein Fehler; die Abrufe ändern nichts. */

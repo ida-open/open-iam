@@ -78,6 +78,8 @@ enum class PageDefect {
     ABOVE_MAX_ACCEPTED,
     MAX_REJECTED,
     ONE_REJECTED,
+    LIMIT_BEFORE_PERMISSION,
+    LIMIT_AFTER_EXISTENCE,
 }
 
 /** Die Einträge aufsteigend nach der Kennung ([id]); eine Verletzung ordnet nach Anlegen bzw. mit Vorzeichen. */
@@ -87,15 +89,27 @@ internal fun <T> byId(entries: List<T>, id: (T) -> UUID, defect: PageDefect?): L
     else -> entries.sortedWith(compareBy(UNSIGNED_ID_ORDER, id))
 }
 
+/** Die Regeln für `limit` mit der Verletzung von [defect]. */
+internal fun limitRulesOf(defect: PageDefect?) = LimitRules(
+    defect == PageDefect.DEFAULT_UNBOUNDED, defect == PageDefect.ZERO_ACCEPTED,
+    defect == PageDefect.NEGATIVE_ACCEPTED, defect == PageDefect.ABOVE_MAX_ACCEPTED,
+    defect == PageDefect.MAX_REJECTED, defect == PageDefect.ONE_REJECTED,
+)
+
+/** `limit` nach der Berechtigung ([permit]) und vor der Existenz ([exists]); SPEC-314 Nr. 8 e). */
+internal fun <T> limitBetween(defect: PageDefect?, limit: Int?, permit: () -> Unit, exists: () -> T): T {
+    val rules = limitRulesOf(defect)
+    if (defect == PageDefect.LIMIT_BEFORE_PERMISSION) rules.validate(limit)
+    permit()
+    if (defect != PageDefect.LIMIT_AFTER_EXISTENCE) rules.validate(limit)
+    return exists().also { if (defect == PageDefect.LIMIT_AFTER_EXISTENCE) rules.validate(limit) }
+}
+
 /** Die Seite ab [cursor] aus der geordneten Liste [ordered]; [key] ist der Schlüssel des Eintrags für den Cursor. */
 internal fun <T> pageOf(ordered: List<T>, key: (T) -> String, cursor: String?, limit: Int?, defect: PageDefect?):
     IamPage<T> {
     val rest = if (cursor == null) ordered else ordered.dropWhile { key(it) != cursor }.drop(1)
-    val rules = LimitRules(
-        defect == PageDefect.DEFAULT_UNBOUNDED, defect == PageDefect.ZERO_ACCEPTED,
-        defect == PageDefect.NEGATIVE_ACCEPTED, defect == PageDefect.ABOVE_MAX_ACCEPTED,
-        defect == PageDefect.MAX_REJECTED, defect == PageDefect.ONE_REJECTED,
-    )
+    val rules = limitRulesOf(defect)
     val size = if (defect == PageDefect.LIMIT_IGNORED) rest.size else rules.pageSize(limit, rest.size)
     val page = rest.take(size)
     val atLimit = defect == PageDefect.CURSOR_AT_LIMIT && limit != null && page.size == limit && page.isNotEmpty()

@@ -27,7 +27,6 @@ internal object GovernanceCatalog {
         DeputyDefect.FORMER_MANAGER_MAY_APPOINT to listOf(2),
         DeputyDefect.ANY_MANAGER_MAY_APPOINT to listOf(2, 7),
         DeputyDefect.SELF_APPOINTMENT_ALLOWED to listOf(4),
-        DeputyDefect.SELF_BY_IDENTITY_ONLY to listOf(4),
         DeputyDefect.SELF_NOT_CHECKED_FOR_MANAGER to listOf(4),
         DeputyDefect.DEPUTY_KIND_UNCHECKED to listOf(5),
         DeputyDefect.DEPUTY_LEFT_ACCEPTED to listOf(5),
@@ -192,18 +191,27 @@ internal object GovernanceCatalog {
         if (it == CommandDefect.SHARED_BETWEEN_OPERATIONS) emptySet() else numbers("SOD-SC", 4)
     }
 
-    /** Die Seiten von `deputy` (`DEP-SC-08`). */
-    val deputyPages: Map<PageDefect, Set<String>> = PageDefect.entries.associateWith { numbers("DEP-SC", 8) }
+    /** Die Seiten von `deputy` (`DEP-SC-08`); die Reihenfolge von Berechtigung und `limit` bleibt offen (Frage 2). */
+    val deputyPages: Map<PageDefect, Set<String>> = (PageDefect.entries - PageDefect.LIMIT_BEFORE_PERMISSION)
+        .associateWith { numbers("DEP-SC", 8) }
 
-    /** Die Seiten von `sod-exception`: `limit` und Cursor; die Ordnung färbt `SodDefect`. */
+    /**
+     * Die Seiten von `sod-exception`: `limit` und Cursor; die Ordnung färbt `SodDefect`. `LIMIT_AFTER_EXISTENCE` fehlt:
+     * Ein fremder Mandant ist hier eine leere Seite, ohne Abweisung, die der Prüfung vorausginge.
+     */
     val sodPages: Map<PageDefect, Set<String>> = listOf(
         PageDefect.LIMIT_IGNORED, PageDefect.CURSOR_AT_LIMIT, PageDefect.NO_CURSOR, PageDefect.DEFAULT_UNBOUNDED,
         PageDefect.ZERO_ACCEPTED, PageDefect.NEGATIVE_ACCEPTED, PageDefect.ABOVE_MAX_ACCEPTED,
-        PageDefect.MAX_REJECTED, PageDefect.ONE_REJECTED,
+        PageDefect.MAX_REJECTED, PageDefect.ONE_REJECTED, PageDefect.LIMIT_BEFORE_PERMISSION,
     ).associateWith { numbers("SOD-SC", 5) }
 
-    /** Die Seiten von `access-report` (`RPT-SC-06`); ohne Cursor fehlt er auch dem Export (`RPT-SC-07`). */
+    /** Die Seiten von `access-report` (`RPT-SC-06`); `limit` und Berechtigung stehen in `RPT-SC-04`. */
     val reportPages: Map<PageDefect, Set<String>> = PageDefect.entries.associateWith {
-        if (it == PageDefect.NO_CURSOR) numbers("RPT-SC", 6, 7) else numbers("RPT-SC", 6)
+        when (it) {
+            PageDefect.NO_CURSOR -> numbers("RPT-SC", 6, 7)
+            PageDefect.ZERO_ACCEPTED -> numbers("RPT-SC", 4, 6)
+            PageDefect.LIMIT_BEFORE_PERMISSION, PageDefect.LIMIT_AFTER_EXISTENCE -> numbers("RPT-SC", 4)
+            else -> numbers("RPT-SC", 6)
+        }
     }
 }

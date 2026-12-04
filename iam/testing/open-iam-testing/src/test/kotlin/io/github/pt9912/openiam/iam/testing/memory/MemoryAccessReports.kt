@@ -83,13 +83,17 @@ class MemoryAccessReports(
         existenceFirst: ReportDefect,
         unchecked: ReportDefect,
         emptyWhenUnknown: ReportDefect,
+        limit: Int? = null,
     ): Boolean {
         val present = exists && visibleTenant(c)
         if (on(existenceFirst) && !present) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        if (!on(unchecked) && "access.report.read" !in c.permissions) throw rejected(ErrorCode.ACCESS_DENIED)
-        if (present) return true
-        if (on(emptyWhenUnknown)) return false
-        throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        val permitted = {
+            if (!on(unchecked) && "access.report.read" !in c.permissions) throw rejected(ErrorCode.ACCESS_DENIED)
+        }
+        return limitBetween(paging, limit, permitted) {
+            if (!present && !on(emptyWhenUnknown)) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+            present
+        }
     }
 
     private fun touch() {
@@ -100,21 +104,21 @@ class MemoryAccessReports(
         IamPage<AccessReportEntry> {
         val known = identityId in world.access.identities
         val present = gate(context, known, ReportDefect.BY_IDENTITY_EXISTENCE_BEFORE_PERMISSION,
-            ReportDefect.BY_IDENTITY_UNCHECKED, ReportDefect.BY_IDENTITY_UNKNOWN_EMPTY)
+            ReportDefect.BY_IDENTITY_UNCHECKED, ReportDefect.BY_IDENTITY_UNKNOWN_EMPTY, limit)
         return if (present) page(identityEntries(identityId), cursor, limit) else page(emptyList(), cursor, limit)
     }
 
     override fun byRole(context: SecurityContext, roleId: UUID, cursor: String?, limit: Int?):
         IamPage<AccessReportEntry> {
         val present = gate(context, roleId in world.access.roles, ReportDefect.BY_ROLE_EXISTENCE_BEFORE_PERMISSION,
-            ReportDefect.BY_ROLE_UNCHECKED, ReportDefect.BY_ROLE_UNKNOWN_EMPTY)
+            ReportDefect.BY_ROLE_UNCHECKED, ReportDefect.BY_ROLE_UNKNOWN_EMPTY, limit)
         return if (present) page(roleEntries(roleId), cursor, limit) else page(emptyList(), cursor, limit)
     }
 
     override fun byOffer(context: SecurityContext, offerId: UUID, cursor: String?, limit: Int?):
         IamPage<AccessReportEntry> {
         val present = gate(context, offerId in world.access.offers, ReportDefect.BY_OFFER_EXISTENCE_BEFORE_PERMISSION,
-            ReportDefect.BY_OFFER_UNCHECKED, ReportDefect.BY_OFFER_UNKNOWN_EMPTY)
+            ReportDefect.BY_OFFER_UNCHECKED, ReportDefect.BY_OFFER_UNKNOWN_EMPTY, limit)
         return if (present) page(offerEntries(offerId), cursor, limit) else page(emptyList(), cursor, limit)
     }
 

@@ -26,7 +26,6 @@ enum class DeputyDefect {
     FORMER_MANAGER_MAY_APPOINT,
     ANY_MANAGER_MAY_APPOINT,
     SELF_APPOINTMENT_ALLOWED,
-    SELF_BY_IDENTITY_ONLY,
     SELF_NOT_CHECKED_FOR_MANAGER,
     DEPUTY_KIND_UNCHECKED,
     DEPUTY_LEFT_ACCEPTED,
@@ -167,9 +166,7 @@ class MemoryDeputies(
     private fun checkSelfAppointment(own: UUID?, dep: UUID, asManager: Boolean) {
         if (on(DeputyDefect.SELF_APPOINTMENT_ALLOWED) || own == null) return
         if (asManager && on(DeputyDefect.SELF_NOT_CHECKED_FOR_MANAGER)) return
-        val same = if (on(DeputyDefect.SELF_BY_IDENTITY_ONLY)) dep == own
-        else world.person(dep) == world.person(own)
-        if (same) throw rejectedByRule("SELF_APPOINTMENT_REJECTED")
+        if (world.person(dep) == world.person(own)) throw rejectedByRule("SELF_APPOINTMENT_REJECTED")
     }
 
     private fun checkInput(rep: UUID, dep: UUID, from: Instant, to: Instant) {
@@ -301,9 +298,10 @@ class MemoryDeputies(
         IamPage<DeputyshipView> {
         val own = world.identityOf(context)
         val allowed = own == identityId || "deputy.read" in context.permissions || on(DeputyDefect.LIST_UNCHECKED)
-        if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED)
-        if (!world.access.inTenantA(context) && !on(DeputyDefect.LIST_FOREIGN_TENANT)) {
-            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        limitBetween(paging, limit, { if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED) }) {
+            if (!world.access.inTenantA(context) && !on(DeputyDefect.LIST_FOREIGN_TENANT)) {
+                throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+            }
         }
         val mine = world.deputies.values.filter {
             on(DeputyDefect.LIST_ALL_IDENTITIES) ||
