@@ -148,7 +148,8 @@ Aussagen-Berührung steht hier gar nicht.
   [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1
   verlangt für `edges`, `layers` und `resolution` keines je Zeile; die Mutationsproben stehen im Bericht.
 - Veröffentlichung, BOM-Eintrag, Release-Manifest: `wave-007-release`.
-- `--continue` im Lauf von Gradle: Mit `org.gradle.parallel=true` starten beide Test-Tasks zugleich; das Entfernen des
+- `--continue` im Lauf von Gradle (Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger: Start dieses
+  Slice): Mit `org.gradle.parallel=true` starten beide Test-Tasks zugleich; das Entfernen des
   Schalters färbte in einer Wegwerfkopie keinen Lauf rot (rotes `blf-testing`, rotes `open-iam-testing`). Er schützt
   den Lauf mit einem Worker und ist unbelegt; die Probe fährt einen Stub.
 
@@ -162,6 +163,14 @@ Aussagen-Berührung steht hier gar nicht.
   Slice lässt die Zeile, bis das Modul Code trägt.
 - `SPEC-081`: `modul` ist „die betroffene Komponente“, im Testkit die `adapterId`; das Testkit-Modul steht nicht im
   Befund, der Bericht je Modul liegt im Unterverzeichnis. Das Format bleibt unverändert.
+- Rückverfolgbarkeit: `ARCH-NEG-27` und `-28` stehen in den Zeilen von
+  [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) und
+  [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+  nicht in der Zeile von
+  [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (dem Kriterium des
+  Modulgrenzen-Gates); `ARCH-NEG-26` fehlt dort ebenso. Der Slice ändert sie nicht; Frage an den Architect.
+
+Träger der drei Spec-Lücken und der Frage zur Rückverfolgbarkeit: Architect (w1); Trigger: seine Antwort.
 
 **Gelesen wurden:** `SPEC-081` (Bericht), `SPEC-279` Nr. 4 (Prüfmatrix, nicht geändert), die Kriterien von
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
@@ -213,6 +222,9 @@ dasteht.
 - Ein neues Modul ohne Eintrag in Sollform, Schicht oder Wurzeln prüft das Gate nicht (`SPEC-279` Nr. 2); die
   Kopplungs-Zeile am Kopf von `.a-check.yml` ist die Liste, und der Beispiel-Lauf (Beispiel 2) belegt die Zeile unter
   `shapes` — **Ausgang:** bei Closure.
+- Offen, mit Träger: die Spec-Lücken und die Frage zur Rückverfolgbarkeit aus §3 (Träger: Architect (w1); Trigger:
+  seine Antwort) und der unbelegte `--continue` (Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger:
+  Start dieses Slice).
 
 ## 7. Closure-Notiz
 

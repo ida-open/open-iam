@@ -7,10 +7,10 @@
 # wo er eine Zahl nennt, die Zahl der testcase im zusammengefuehrten JUnit XML. Die Faelle decken beide Module mit Fall,
 # ein Modul ohne Fall (je Modul), beide ohne Fall, ein Modul rot (je Modul) bei Gradle gruen und rot, einen Fall mit
 # art ERROR neben einem roten Modul, einen Bericht mit unbekanntem Status und ohne Kopf, den fehlenden Bericht je Modul
-# und einen Bericht aus einem frueheren Lauf.
+# (JSON oder XML fehlt) und einen Bericht aus einem frueheren Lauf.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
-# Grenze: Der Stub ersetzt Gradle; ob die Tests des Testkits ihren Bericht schreiben und ob --continue beide Module
-# fahren laesst, belegt allein make contract-test.
+# Grenze: Der Stub ersetzt Gradle; ob die Tests des Testkits ihren Bericht schreiben, belegt allein
+# make contract-test; die Wirkung von --continue belegt kein Lauf.
 set -euo pipefail
 
 wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -41,6 +41,8 @@ schreibe() {
 }
 schreibe blf-testing "${STUB_BLF:-}"
 schreibe open-iam-testing "${STUB_IAM:-}"
+# STUB_OHNE=<Datei unter dem Berichtsverzeichnis>: diese Datei fehlt.
+[ -z "${STUB_OHNE:-}" ] || rm -f "$OPENIAM_CONTRACT_BERICHT/$STUB_OHNE"
 exit "${STUB_EXIT:-0}"
 STUB
 
@@ -100,6 +102,10 @@ fall "kein Bericht von open-iam-testing, Gradle rot" 2 "kein Bericht des Moduls 
 fall "kein Bericht von blf-testing, Gradle gruen" 2 "kein Bericht des Moduls blf-testing" 0 "" \
 	"$(kopf PASS "$pass2")"
 fall "kein Bericht, Gradle rot" 2 "kein Bericht des Moduls blf-testing" 1 "" ""
+STUB_OHNE=open-iam-testing/contract-test.xml fall "XML von open-iam-testing fehlt" 2 \
+	"kein Bericht des Moduls open-iam-testing" 0 "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+STUB_OHNE=blf-testing/contract-test.json fall "JSON von blf-testing fehlt" 2 \
+	"kein Bericht des Moduls blf-testing" 0 "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 ALT="$(kopf PASS "$pass")" fall "Bericht eines frueheren Laufs" 2 "kein Bericht des Moduls blf-testing" 0 "" ""
 
 echo "contract-test-probe: $faelle Faelle, $fehler anders als erwartet"
