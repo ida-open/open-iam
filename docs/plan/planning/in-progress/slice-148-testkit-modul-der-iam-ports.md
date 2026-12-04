@@ -154,26 +154,16 @@ Aussagen-Berührung steht hier gar nicht.
   Schalters färbte in einer Wegwerfkopie keinen Lauf rot (rotes `blf-testing`, rotes `open-iam-testing`). Er schützt
   den Lauf mit einem Worker und ist unbelegt; die Probe fährt einen Stub.
 
-**Spec-Lücken (benannt, nicht geraten):**
+**Spec-Lücken (benannt, nicht geraten; erledigt):** Der Architect hat sie in der Spezifikation geschlossen (Commits
+`37ea12ec`, `5303ae80`); der Slice hat die Spezifikation dazu nicht geändert.
 
-- Die Prüfmatrix von `SPEC-279` Nr. 4 führt keine Zeile für `ARCH-NEG-27` und `ARCH-NEG-28` (Allowlist der Build-Datei
-  eines Testkit-Moduls); die Zeile von `HEX-01` nennt `ARCH-NEG-14` und `ARCH-NEG-02`. Der Slice ändert die Matrix
-  nicht; der Architect zieht sie nach.
-- `SPEC-279` Nr. 2 f) führt für `open-iam-testing` „kein Code“ und kein Modulpaket; die DoD nennt das Paket
-  (`io.github.pt9912.openiam.iam.testing`) bei „kein Code“. Beides zugleich trägt das Format der Tabelle nicht; der
-  Slice lässt die Zeile, bis das Modul Code trägt.
-- `SPEC-081`: `modul` ist „die betroffene Komponente“, im Testkit die `adapterId`; das Testkit-Modul steht nicht im
-  Befund, der Bericht je Modul liegt im Unterverzeichnis. Das Format bleibt unverändert.
-- Rückverfolgbarkeit: `ARCH-NEG-27` und `-28` stehen in den Zeilen von
-  [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) und
-  [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
-  nicht in der Zeile von
-  [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (dem Kriterium des
-  Modulgrenzen-Gates); `ARCH-NEG-26` fehlt dort ebenso. Der Slice ändert sie nicht; Frage an den Architect.
+- Prüfmatrix von `SPEC-279` Nr. 4: die Zeile von `HEX-01` nennt `ARCH-NEG-27` und `ARCH-NEG-28`.
+- `SPEC-279` Nr. 2 f): `open-iam-testing` führt sein Modulpaket.
+- `SPEC-081`: `modul` im Bericht des Testkits ist im Wortlaut der Spezifikation festgelegt.
+- Rückverfolgbarkeit: `ARCH-NEG-27` und `-28` stehen in der Zeile von
+  [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene).
 
-Träger der drei Spec-Lücken und der Frage zur Rückverfolgbarkeit: Architect (w1); Trigger: seine Antwort.
-
-**Gelesen wurden:** `SPEC-081` (Bericht), `SPEC-279` Nr. 4 (Prüfmatrix, nicht geändert), die Kriterien von
+**Gelesen wurden:** `SPEC-081` (Bericht), `SPEC-279` Nr. 4 (Prüfmatrix), die Kriterien von
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) und
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
@@ -223,9 +213,8 @@ dasteht.
 - Ein neues Modul ohne Eintrag in Sollform, Schicht oder Wurzeln prüft das Gate nicht (`SPEC-279` Nr. 2); die
   Kopplungs-Zeile am Kopf von `.a-check.yml` ist die Liste, und der Beispiel-Lauf (Beispiel 2) belegt die Zeile unter
   `shapes` — **Ausgang:** bei Closure.
-- Offen, mit Träger: die Spec-Lücken und die Frage zur Rückverfolgbarkeit aus §3 (Träger: Architect (w1); Trigger:
-  seine Antwort) und der unbelegte `--continue` (Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger:
-  Start dieses Slice).
+- Offen, mit Träger: der unbelegte `--continue` (Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger:
+  Start dieses Slice). Die Spec-Lücken aus §3 sind erledigt.
 
 ## 7. Closure-Notiz
 
