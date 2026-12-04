@@ -4862,7 +4862,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-445` | `TRANSACTION_MAX_ATTEMPTS` | 5 (ganze Zahl, mindestens 1); je Installation | Höchstzahl der Ausführungen eines Transaktionsskripts bei `CONFLICT` (SPEC-441 Nr. 2 e)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-494` | `CORRELATION_ID_TOKEN_MAX_LENGTH` | ohne Default; ganze Zahl von 36 bis 128; je Installation, gilt in jedem Mandanten | Legt bei der Initialisierung ausdrücklich die andere Form der Korrelationskennung und ihre Höchstlänge fest (SPEC-042 h)); ohne Angabe ist die Kennung eine UUID; ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
-| `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) und der Einträge je Seite der Listen der Berechtigungsabfragen (SPEC-387 Nr. 7 a)); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c), bei den Listen SPEC-387 Nr. 11 f)) |
+| `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) und der Einträge je Seite der Listen der Berechtigungsabfragen (SPEC-387 Nr. 7 a)) und der Listen der Governance-Ports (SPEC-314 Nr. 8 e)); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c), bei den Listen der Berechtigungsabfragen SPEC-387 Nr. 11 f), bei denen der Governance-Ports SPEC-314 Nr. 8 e)) |
 | `SPEC-503` | `REFERENCE_REMOVAL_MAX_REFERENCES` | 1000; fest | Höchstzahl der References eines Aufrufs von `TargetReferencePort.remove` und seiner Audit-Ereignisse (SPEC-501 Nr. 4 e) und Nr. 7) |
 | `SPEC-510` | `RECALCULATION_CLAIM_SIZE` | 16 (ganze Zahl, mindestens 1), konfigurierbar | Höchstzahl der Neuberechnungsaufträge, die eine Übernahme in einer Transaktion übernimmt (SPEC-004 j)) |
 | `SPEC-511` | `RECALCULATION_WORKER_THREADS` | 1 (ganze Zahl, mindestens 1), konfigurierbar | Fäden der Worker der Neuberechnung je Replikat (SPEC-004 j)) |
@@ -14660,7 +14660,8 @@ Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berech
      und Zustand. Lesart der Spezifikation:
      [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f) nennt „den Ändernden“ als Principal und
      lässt offen, mit welchem Code ein anderer abgewiesen wird und an welcher Stelle der Prüfung; „eigene
-     zurückziehen“ gehört nach SPEC-314 Nr. 2 zur Berechtigung, die SPEC-126 vor die Versionsprüfung stellt.
+     zurückziehen“ gehört nach SPEC-314 Nr. 2 zur Berechtigung, die SPEC-126 vor die Versionsprüfung stellt; sie hängt
+     am vorhandenen Vorschlag und folgt deshalb der Existenz (f)).
    - d) **Form des Vorschlags** (Form der Anfrage vor der Berechtigung, `SCHEMA_VALIDATION_FAILED`, SPEC-440 Nr. 5):
      `CREATE` trägt `proposed`, aber weder `roleId` noch `expectedVersion`; `UPDATE` trägt `roleId`,
      `expectedVersion` und `proposed`; `DELETE` trägt `roleId` und `expectedVersion`, aber kein `proposed`. Jede
@@ -14675,10 +14676,20 @@ Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berech
      ist die `version` des Vorschlags. Lesart der Spezifikation: Nr. 3 nennt `OBJECT_VERSION_CONFLICT` allein für die
      Entscheidung und Nr. 2 nennt `baseVersion` ohne Wert; SPEC-126 stellt die Berechtigung vor die Versionsprüfung,
      und SPEC-440 Nr. 2 a) legt Beginn und Schritt der `version` einer Rolle als Objekt fest.
+   - f) **Existenz des Vorschlags** (`decide`, `withdraw`, `change`): Eine `changeId`, die der Mandant nicht führt, auch
+     die eines anderen Mandanten, ist `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung für den Typ des
+     Vorschlags (`role.read`, SPEC-314 Nr. 2) `ACCESS_DENIED` (SPEC-126). `role.change.propose` und
+     `role.change.approve` machen den Vorschlag nicht lesbar: Wer allein freigeben darf, erhält für eine unbekannte
+     `changeId` `ACCESS_DENIED`. Die Urheberschaft nach c) folgt der Existenz und verrät nichts: Ohne `role.read` ist
+     eine unbekannte wie eine fremde `changeId` `ACCESS_DENIED`; wer `role.read` hat, liest den Vorschlag ohnehin.
+     Lesart der Spezifikation: [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f) verlangt für
+     Freigeben und Zurückziehen je eine Berechtigung und nennt keine zum Lesen eines Vorschlags; SPEC-314 Nr. 2 nennt
+     bei `role.change.approve` anders als bei `access.request.approve` kein Lesen, und eine Berechtigung zum Ändern
+     ist keine zum Lesen (SPEC-126).
 3. **Freigabe durch eine zweite Person:** `APPROVE` und `REJECT` sind entscheidende Handlungen. Die Prüfreihenfolge ist
-   Berechtigung, Existenz, erwartete Version des Vorschlags (`OBJECT_VERSION_CONFLICT`), Zustand, Bedingung nach
-   SPEC-348 Nr. 2 und bei `APPROVE` Identität des Vorschlagenden, Vier-Augen-Regel, vorlegende Person (SPEC-348 Nr. 12),
-   eigene Rolle (d)), Bedingungen nach Nr. 1 und Nr. 4, Mehrnutzer- und Service-Account-Rechte (f)).
+   Berechtigung, Existenz (Nr. 2 f)), erwartete Version des Vorschlags (`OBJECT_VERSION_CONFLICT`), Zustand,
+   Bedingung nach SPEC-348 Nr. 2 und bei `APPROVE` Identität des Vorschlagenden, Vier-Augen-Regel, vorlegende Person
+   (SPEC-348 Nr. 12), eigene Rolle (d)), Bedingungen nach Nr. 1 und Nr. 4, Mehrnutzer- und Service-Account-Rechte (f)).
    - a) `requestedBy` ist ein `ActorRecord` (SPEC-348 Nr. 4). Trägt er keine `identityId`, die der Mandant führt, oder
      ist dem Principal des Vorschlagenden bei der Freigabe keine vorhandene Identität zugeordnet, ist `APPROVE`
      `IDENTITY_CONTEXT_MISSING`.
@@ -15221,9 +15232,12 @@ IAM-Modul `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen i
    Zustände `PENDING`, `APPLIED`, `REJECTED`, `WITHDRAWN` und Übergänge gelten wie SPEC-308 Nr. 2 mit
    `access.offer.change.propose` bzw. `access.offer.change.approve`; zurückziehen darf nur `requestedBy`. Jeder andere
    Übergang ist `ACCESS_OFFER_CHANGE_STATE_INVALID`; je Angebot ist höchstens ein Vorschlag `PENDING`
-   (`ACCESS_OFFER_CHANGE_PENDING`). Wer zurückziehen darf, die Form des Vorschlags und `expectedVersion` gelten wie
-   SPEC-308 Nr. 2 c) bis e), mit `access.offer.change.propose`, `offerId` statt `roleId` und der `version` des
-   Angebots statt der der Rolle.
+   (`ACCESS_OFFER_CHANGE_PENDING`). Wer zurückziehen darf, die Form des Vorschlags, `expectedVersion` und die Existenz
+   des Vorschlags gelten wie SPEC-308 Nr. 2 c) bis f), mit diesen Namen: `access.offer.change.propose`,
+   `access.offer.change.approve` und `access.offer.read` statt `role.change.propose`, `role.change.approve` und
+   `role.read`, `offerId` statt `roleId`, die `version` des Angebots statt der der Rolle,
+   `ACCESS_OFFER_CHANGE_PENDING` statt `ROLE_CHANGE_PENDING`, und statt der Bedingungen nach SPEC-308 Nr. 1 und Nr. 4
+   die nach Nr. 1 und Nr. 4 dieser Stelle.
 3. **Freigabe durch eine zweite Person:** `APPROVE` und `REJECT` sind entscheidende Handlungen. Reihenfolge, Identität
    des Vorschlagenden und Vier-Augen-Regel gelten wie SPEC-308 Nr. 3, a) und b), ebenso die vorlegende Person (SPEC-348
    Nr. 12); freigegeben wird genau der vorgelegte Inhalt. Außerdem:
@@ -15952,8 +15966,13 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
 1. **Abruf:** `byIdentity(identityId)`, `byRole(roleId)`, `byOffer(offerId)` und `export(filter)` mit demselben Filter,
    `AccessReportFilter { identityId?, roleId?, offerId? }` mit genau einem Feld (SPEC-314 Nr. 8 a)); Berechtigung
    `access.report.read`, sonst `ACCESS_DENIED`. Eine Identität, Rolle oder ein Angebot, das der Mandant
-   nicht führt, auch die eines anderen Mandanten, ist `OBJECT_NOT_FOUND` (SPEC-126). Ohne Zuweisung und ohne Zugriff ist
-   das Ergebnis leer und kein Fehler. `byIdentity` nennt Zuweisungen und Zugriffe, `byOffer` die Zugriffe der
+   nicht führt, auch die eines anderen Mandanten, ist `OBJECT_NOT_FOUND` (SPEC-126); die Berechtigung
+   `access.report.read` steht vor jeder Aussage über Existenz und ist hier die Leseberechtigung, die SPEC-126 für die
+   Antwort verlangt, ohne weitere Leseberechtigung des Typs. Lesart der Spezifikation:
+   [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) c) verlangt für den unberechtigten Principal eine
+   Zugriffsverweigerung und für den berechtigten, der eine Kennung des Mandanten B abfragt, das Verhalten wie bei einer
+   nicht vorhandenen; eine weitere Leseberechtigung nennt es nicht. Ohne Zuweisung und ohne Zugriff
+   ist das Ergebnis leer und kein Fehler. `byIdentity` nennt Zuweisungen und Zugriffe, `byOffer` die Zugriffe der
    Beziehungsart des Angebots (SPEC-424 Nr. 1).
 2. **Eintrag:**
 
@@ -16101,9 +16120,9 @@ Technische Ausführung der gemeinsamen Regeln von
    von Zuweisungen; die Operation nennt dieselben Zuweisungen wie der Bericht, SPEC-313 Nr. 2).
    Die Liste führt damit allein nicht beendete Zuweisungen (`SCHEDULED`, `ACTIVE`; eine mit `validTo` ≤ `now` ist
    beendet, SPEC-315 Nr. 6). Eine Identität, die der Mandant nicht führt, auch die eines anderen Mandanten, ist wie
-   beim Bericht `OBJECT_NOT_FOUND`, ohne uneingeschränkte Berechtigung am Typ `ACCESS_DENIED` (SPEC-313 Nr. 1,
-   SPEC-126); eine Identität ohne Zuweisung liefert eine leere Seite (Lesart der Spezifikation: SPEC-313 Nr. 1 nennt
-   beides für `byIdentity`, die Operation `assignments` nennt es nicht).
+   beim Bericht mit `access.report.read` `OBJECT_NOT_FOUND`, ohne sie `ACCESS_DENIED` vor jeder Aussage über Existenz
+   (SPEC-313 Nr. 1, SPEC-126); eine Identität ohne Zuweisung liefert eine leere Seite (Lesart der Spezifikation:
+   SPEC-313 Nr. 1 nennt beides für `byIdentity`, die Operation `assignments` nennt es nicht).
 
    Die Vorschläge zu einer Rolle liest `RoleCatalogPort.change` mit `role.read`, Existenzaussagen nach SPEC-126
    (Lesart der Spezifikation: Die Tabelle nennt keine Berechtigung für das Lesen eines Vorschlags; er trägt die
@@ -16119,7 +16138,8 @@ Technische Ausführung der gemeinsamen Regeln von
    `IDENTITY_CONTEXT_MISSING`, bei nicht erfüllter Bedingung `ACCESS_DENIED`, ohne Zustandsänderung.
    Die Bedingung folgt der Berechtigung (SPEC-348 Nr. 2), auch bei der Wiederholung (SPEC-443 Nr. 4): Ohne
    Berechtigung ist das Ergebnis `ACCESS_DENIED`, auch ohne zugeordnete Identität. Wo ein Abschnitt eine
-   Prüfreihenfolge nennt (SPEC-308 Nr. 3, SPEC-423 Nr. 3), steht sie dort hinter Existenz, Version und Zustand.
+   Prüfreihenfolge nennt (SPEC-308 Nr. 3, SPEC-423 Nr. 3), steht die Bedingung dort hinter Existenz, Version und
+   Zustand.
 4. **Audit** (SPEC-123): Jede Änderung erzeugt in ihrer Transaktion ein Ereignis; zeitgesteuerte und das Scheitern
    einer Anfrage tragen `actor { issuer = "system", principalId = "governance-scheduler" }`.
 
@@ -16264,8 +16284,11 @@ Technische Ausführung der gemeinsamen Regeln von
      darf, und `nextCursor` steht allein, wenn ein weiterer lesbarer folgt (SPEC-483 Nr. 4); eine Liste der Anfragen
      enthält allein, was er lesen darf (SPEC-310 Nr. 7). Die Kennungen ordnen als vorzeichenlose Folge ihrer 16 Bytes
      (SPEC-441 Nr. 4 e)). `limit` ohne Angabe und seine Obergrenze nennt SPEC-288; ein Wert außerhalb ist
-     `SCHEMA_VALIDATION_FAILED`. Lesart der Spezifikation: SPEC-288 nennt als Gegenstand die Gleichheitsauswahl, die
-     Listen dieser Ports nennen `limit` ohne Wert (SPEC-313 Nr. 5, SPEC-440 Nr. 4 b)) und folgen ihm.
+     `SCHEMA_VALIDATION_FAILED`, geprüft nach der Berechtigung der Operation (SPEC-126) und vor Existenz und
+     Auswertung; eine Liste ohne Berechtigung der Tabelle in Nr. 2 prüft die Form zuerst. Lesart der Spezifikation:
+     Die Listen dieser Ports nennen `limit` ohne Wert (SPEC-313 Nr. 5, SPEC-440 Nr. 4 b)); die Reihenfolge folgt den
+     lesenden Abfragen (SPEC-387 Nr. 11 f)), nicht dem ändernden Aufruf (SPEC-440 Nr. 5): Wer nichts lesen darf,
+     erfährt nichts über die Form.
 
 ### SPEC-315 — Befristete Zuweisungen und Zeitsteuerung
 Technische Ausführung von [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen) und der Fristen aus
@@ -21379,3 +21402,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | `SPEC-352` Nr. 7 g): Die Hintergrundarbeit prüft nach der Sperre `over_count` und Fälligkeit neu, ein Sammelereignis mit `count` 0 entsteht nicht. |
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen: Zurückziehen allein durch den Principal des Vorschlags (`ACCESS_DENIED`), Form des Vorschlags je Art, `expectedVersion` und `baseVersion`, Berechtigung von `change`, `version` von Zuweisung und Zugriff, Existenzaussagen von `assign` und `assignments`, nicht beendete Zuweisungen der Liste, `limit` der Listen, `UPDATE` eines Angebots mit anderer Beziehungsart; Querverweise zu `causes` einer direkten Zuweisung und zur Reihenfolge von Berechtigung und Identität; Lesarten gekennzeichnet |
 | 2026-12-04 | Berechtigungsabfragen, Lücken der Szenarien: `complete` allein nach dem Handelnden, `unconsidered` und `matched`, Richtung von `path` und `limits.depth` bei Verzweigung, Form von `check` und `explain`, Reihenfolge von `policy.query`, Form und `limit` mit `OBJECT_QUERY_MAX_LIMIT` (SPEC-288), `identities` ohne Modell, `FAILED` und `NOT_ACTIVE` in der Erklärung, nicht aktive Identität des Aufrufers, Fall `ISO-10` für `PolicyQueryPort` (SPEC-387 Nr. 11, SPEC-304 Nr. 1) |
+| 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen, Nachzug: Existenz des Vorschlags (`decide`, `withdraw`, `change`) nach SPEC-126 mit `role.read` bzw. `access.offer.read`, Urheberschaft hinter der Existenz; `assignments` wie der Bericht mit `access.report.read` als Leseberechtigung der Existenzaussage; `limit` der Listen der Governance-Ports in SPEC-288, Berechtigung vor Form; Namensabbildung in SPEC-423 Nr. 2 |
