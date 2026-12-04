@@ -248,6 +248,18 @@ gesetzt: rot ist `CONFLICT_ENDS_INCLUSIVE`; (6) der Abruf von `end` einer unbeka
 nichts: `SELF_BY_IDENTITY_ONLY` fängt auch der Fall der Vorgesetzten mit einer zweiten Identität ihrer Person, beide
 Fälle prüfen dieselbe Zusage.
 
+**Mutationsprobe der Nacharbeit** (Wegwerf-Kopie des committeten Stands, Szenario geändert): (7) `fourth` in `DEP-SC-07`
+erst nach dem letzten gelingenden `end` angelegt: rot ist `END_ENDS_ALL_ACTIVE_OF_REPRESENTED`; (8) der Aufruf von
+`endsNotByAFormerManager` entfernt: rot ist `MANAGER_LEFT_EFFECTIVE`; (9) die Ausnahme in einem zweiten Paket mit
+derselben Regelkennung aus `SOD-SC-05` entfernt: rot ist `EXCEPTIONS_IGNORE_PACKAGE`; (10) der Aufruf von
+`limitsTheList` aus `DEP-SC-08` entfernt: rot sind alle sechs Verletzungen von `limit` bei `deputy`; (11) die
+Wiederholung von `appoint` ohne Berechtigung aus `DEP-SC-09` entfernt: rot ist `REPLAY_SKIPS_PERMISSION`; (12) der Fall
+ohne `deputy.appoint` und ohne Identität aus `DEP-SC-03` entfernt: rot ist `CONDITION_BEFORE_PERMISSION`. Die
+Verletzung `CONDITION_BEFORE_PERMISSION` prüfte zuerst vor der Existenz und färbte damit auch den Fall der Existenz;
+sie prüft jetzt nach der Existenz. Probe (13) mit nur einem statt vier weiteren Zugriffen des Angebots in `RPT-SC-06`
+färbte `ORDER_WITHOUT_ASSIGNMENT_ID` nicht: Zwei Zugriffe derselben Art ordnen sich auch ohne den vierten Schlüssel
+zufällig richtig, vier tun es nicht.
+
 **Gelesen wurden** (nicht geändert): `SPEC-126`, `SPEC-288`, `SPEC-299` Nr. 2, `SPEC-300` Nr. 6, `SPEC-304` Nr. 1,
 `SPEC-310` Nr. 1 bis 4 (nur zur Abgrenzung), `SPEC-311`, `SPEC-312` (nur zur Abgrenzung), `SPEC-313`, `SPEC-314` Nr. 1
 bis 3, 8, `SPEC-324`, `SPEC-337` Nr. 5, `SPEC-348`, `SPEC-412`, `SPEC-424` Nr. 1, `SPEC-433`, `SPEC-436` (nur zur

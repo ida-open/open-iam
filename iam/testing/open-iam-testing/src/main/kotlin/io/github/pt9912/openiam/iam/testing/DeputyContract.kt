@@ -429,6 +429,10 @@ object DeputyContract {
         }
         val foreign = run.represented.context(READ, tenant = TENANT_B)
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { run.port.get(foreign, view.deputyshipId) }
+        listsDeputyships(run, view, foreign)
+    }
+
+    private fun listsDeputyships(run: Run, view: DeputyshipView, foreign: SecurityContext) {
         val ids = mutableListOf(view.deputyshipId)
         for ((n, who) in listOf(run.manager, run.bystander).withIndex()) {
             val from = FIXED_NOW.plus(days(10L * (n + 1)))
