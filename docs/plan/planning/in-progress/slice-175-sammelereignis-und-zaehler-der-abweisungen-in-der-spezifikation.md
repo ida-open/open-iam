@@ -80,17 +80,18 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
 
 ## 2. Definition of Done
 
-- [ ] Die Spezifikation führt Sammelereignis, Zähler und die zwei Werte; keine der Folgestellen aus §1 Punkt 1 sagt
+- [x] Die Spezifikation führt Sammelereignis, Zähler und die zwei Werte; keine der Folgestellen aus §1 Punkt 1 sagt
       noch „je Abweisung ein Ereignis“ ohne die Obergrenze, und die Liste der Ereignisarten in `SPEC-123` ist mit dem
       Sammelereignis weiter abschließend.
-- [ ] Der Zähler gilt je Aussteller gemeinsam für beide Wege; Zeitpunkt und Ausfall des Sammelereignisses und seine
+- [x] Der Zähler gilt je Aussteller gemeinsam für beide Wege; Zeitpunkt und Ausfall des Sammelereignisses und seine
       Zugehörigkeit zu den Ereignissen der Installation sind in der Spezifikation entschieden, ohne das Lastenheft zu
       erweitern; ein Pflichtfall mit mehr als N und der Zähler sind Fälle der Spezifikation.
-- [ ] Register und Pflichtfälle (`THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`) stehen mit je einem
+- [x] Register und Pflichtfälle (`THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`) stehen mit je einem
       auflösenden Verweis auf ihre Anforderung; die Nummern sind gegen den Bestand geprüft.
-- [ ] Die ADR zur Obergrenze steht im ADR-Index, mit Re-Evaluierungs-Trigger; die zwei Dokumente unter `docs/user/`
+- [x] Die ADR zur Obergrenze steht im ADR-Index, mit Re-Evaluierungs-Trigger; die zwei Dokumente unter `docs/user/`
       sagen dasselbe wie die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün.
+- [ ] `make docs-check` und `make gates` grün. (`make docs-check-host` grün, 0 Befunde; `make gates` offen bis zur
+      Closure.)
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -101,16 +102,26 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
 
 ## 3. Plan (vor Code)
 
-| Datei / Komponente | Änderungs-Art | Begründung |
-|---|---|---|
-| `spec/specification.md` (`SPEC-300` Nr. 2 e), `ISO-09`) | update | Abweisung am Aussteller: einzeln bis N, darüber Sammelereignis |
-| `spec/specification.md` (`SPEC-123` Nr. 6, Ereignisliste) | update | Sammelereignis als Art; Liste bleibt abschließend |
-| `spec/specification.md` (`SPEC-301` Nr. 4) | update | abgewiesene Aktion der Mandantenverwaltung: dieselbe Regel |
-| `spec/specification.md` (`SPEC-222`, `SPEC-352`) | update | Ereignisse der Kette der Installation |
-| `spec/specification.md` (Werte, Zähler, Hintergrundarbeit) | update | N, Fenster, Metrik, Erfassung ohne Aufrufer |
-| `spec/specification.md` (Register, `SEC-*`, `E2E-056`) | update | `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`; Fall mit mehr als N und Zähler |
-| `docs/plan/adr/` (neue ADR, Index) | neu | Obergrenze: gewählter Weg, Verlust, Trigger |
-| `docs/user/komposition.md`, `docs/user/mandanten-verwalten.md` | update | Zusage der Doku gleich der Spezifikation |
+| Datei / Komponente | Änderungs-Art | Begründung | Stand |
+|---|---|---|---|
+| `spec/specification.md` (`SPEC-300` Nr. 2 e), `ISO-09`, `SEC-80`) | update | Abweisung am Aussteller: einzeln bis N, darüber Sammelereignis | gebaut |
+| `spec/specification.md` (`SPEC-123` Aktion, Feld, `objectRef`; `SPEC-222` Nr. 1 b)) | update | Sammelereignis als Art; die Liste bleibt abschließend | gebaut |
+| `spec/specification.md` (`SPEC-301` Nr. 4) | update | abgewiesene Aktion der Mandantenverwaltung: dieselbe Regel, ein Zähler | gebaut |
+| `spec/specification.md` (`SPEC-352` Nr. 7, Nr. 6) | update | Obergrenze, Zähler, Zeitpunkt und Ausfall, Zugehörigkeit zur Kette der Installation | gebaut |
+| `spec/specification.md` (`SPEC-533` bis `SPEC-536`, `SPEC-486`, `SPEC-446`, `SPEC-386` Nr. 6, Fehlercode) | update | N, Fenster, Metrik, Abstand der Hintergrundarbeit, Zählerdatensatz, Sperrreihenfolge | gebaut |
+| `spec/specification.md` (`THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, `SPEC-053`, Rückverfolgbarkeit, Historie) | update | Register, Fälle, Abdeckung | gebaut |
+| `docs/plan/adr/0093-…` und `docs/plan/adr/README.md` | neu | Obergrenze: gewählter Weg, Verlust, Hinnahmen, Trigger | gebaut |
+| `docs/user/komposition.md`, `docs/user/mandanten-verwalten.md` | update | Zusage der Doku gleich der Spezifikation | gebaut |
+| `BackgroundWork.ISSUER_REJECTION_SUMMARY`, Signaturstand, Szenarien in `blf-api` und `blf-testing` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger Folge-Slice (Vorschlag `slice-179`) |
+| Zählerdatensatz, Sammelereignis, Hintergrundarbeit, Metrik in `blf-security`; Erfassung in der Mandantenverwaltung; `SEC-112` bis `SEC-114`, `E2E-056` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger `wave-004-kern` und `wave-005-iam` (Roadmap) |
+
+**Lesarten der Spezifikation** (im Text als „Lesart der Spezifikation“ gekennzeichnet; das Lastenheft sagt es nicht):
+Zuschnitt des Fensters (fest, ab der ersten Abweisung, kein Raster) · `count` zählt allein die Abweisungen oberhalb der
+Zahl · Zeitpunkt des Sammelereignisses nach dem Ende des Fensters, durch Hintergrundarbeit oder die nächste Abweisung ·
+Ausfall: `PERSISTENCE_UNAVAILABLE` auch oberhalb der Zahl, ein nicht festschreibbares Sammelereignis wird wiederholt ·
+Zugehörigkeit zur Kette der Installation über die Ausnahmeliste in
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und das Glossar · `outcome`
+`REJECTED` und kein `reasonCode` beim Sammelereignis · Metrik je Aussteller und Weg.
 
 ## 4. Trigger
 
@@ -134,7 +145,13 @@ Lerneintrag.
 - Der Operator ändert nach dem Schreiben der Spezifikation den Wortlaut des Lastenhefts doch noch —
   **Ausgang:** bei Closure.
 - Nummern von `THR-*`, `SEC-*` und der ADR werden zwischen Plan und Start von einem anderen Slice vergeben —
-  **Ausgang:** bei Closure; der Lauf prüft sie vor dem Vergeben gegen den Bestand.
+  **Ausgang:** entfallen: Der Lauf hat `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, `SPEC-533` bis
+  `SPEC-536` und ADR 0093 gegen den Hauptzweig und alle Zweige geprüft; keine Doppel.
+- Die Lesarten der Spezifikation (§3) sind keine Zusage des Lastenhefts; der Operator kann eine anders lesen —
+  **Ausgang:** weiter offen, Fragen im Bericht dieses Laufs; eine andere Lesart ändert die Spezifikation, nicht das
+  Lastenheft.
+- Der Code der Folge ist ohne Träger, wenn `slice-179` und die Wellen ihn nicht aufnehmen — **Ausgang:** weiter offen,
+  Träger: Vorschlag `slice-179` und `wave-004-kern`, `wave-005-iam` (§3, Stand).
 
 ## 7. Closure-Notiz
 
