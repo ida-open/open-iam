@@ -34,11 +34,11 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Fälle `SRP-CT-03` (`SystemRoleProvider`) und `CKP-CT-03` (`CursorKeyProvider`) nehmen eine Ausnahme des
-Adapters hin, aber keinen `java.lang.Error`: `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` fassen heute jedes
-`Throwable` und lassen einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den Fall als rot bzw. `ERROR`, wie
-`endsUnavailable` des `PolicyPort` es seit
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382`
-Nr. 1 b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
+Adapters hin, aber keinen `java.lang.Error`: `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` fassen
+heute jedes `Throwable` und lassen einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den
+Fall als rot bzw. `ERROR`, wie `endsUnavailable` des `PolicyPort` es seit
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382` Nr. 1
+b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
 
 **Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 §3 „Benannt statt gebaut“ (letzter Punkt), Review F-3 und Verifikation V-3; die DoD von `slice-163` nimmt beide Fälle
