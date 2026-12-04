@@ -152,7 +152,8 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> {
         check(tx, tenantId)
         val tenant = if (defect == Defect.IGNORES_TENANT_READ) null else tenantId.value
-        return versionsOf(tx, tenant, typeId, objectId).map { it.second }
+        val stored = versionsOf(tx, tenant, typeId, objectId, defect == Defect.VERSIONS_IGNORE_TYPE).map { it.second }
+        return if (defect == Defect.VERSIONS_NEWEST_FIRST) stored.reversed() else stored
     }
 
     override fun page(
@@ -242,16 +243,28 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         check(tx, tenantId)
         checkEntry(tenantId, entry)
-        tx.memory().put(Key("deletion-log", tenantId.value, entryKey(entry)), entry)
-        if (defect != Defect.DELETION_NOT_PENDING) {
-            tx.memory().put(Key("deletion-pending", tenantId.value, entryKey(entry)), entry)
+        val logKey = Key("deletion-log", tenantId.value, entryKey(entry))
+        val pendingKey = Key("deletion-pending", tenantId.value, entryKey(entry))
+        val logged = tx.memory().get(logKey) != null
+        val repends = defect == Defect.DELETION_REPENDS_CONFIRMED && tx.memory().get(pendingKey) == null
+        if (logged && defect != Defect.DELETION_RERECORD_OVERWRITES && !repends) return
+        if (!logged || defect == Defect.DELETION_RERECORD_OVERWRITES) tx.memory().put(logKey, entry)
+        if (defect != Defect.DELETION_NOT_PENDING) tx.memory().put(pendingKey, entry)
+    }
+
+    /** Die Ordnung bei gleichem `deletedAt`: nach `objectId` als Text, der Eintrag des Mandanten (leer) zuerst. */
+    private fun tieOrder(): Comparator<DeletionEntry> = when (defect) {
+        Defect.PENDING_TIE_REVERSED -> compareBy<DeletionEntry> { it.objectId?.toString().orEmpty() }.reversed()
+        Defect.PENDING_TIE_SIGNED -> Comparator { left, right ->
+            signedUuidOrder.compare(left.objectId ?: UUID(0, 0), right.objectId ?: UUID(0, 0))
         }
+        else -> compareBy { it.objectId?.toString().orEmpty() }
     }
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry> {
         check(tx, tenantId)
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
-        val oldestFirst = compareBy<DeletionEntry>({ it.deletedAt }, { it.objectId?.toString().orEmpty() })
+        val oldestFirst = compareBy<DeletionEntry> { it.deletedAt }.then(tieOrder())
         val ordered = tx.memory().entries("deletion-pending").filterKeys { ignoreTenant || it.tenant == tenantId.value }
             .values.map { it as DeletionEntry }
             .sortedWith(if (defect == Defect.PENDING_NEWEST_FIRST) oldestFirst.reversed() else oldestFirst)
@@ -275,28 +288,39 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         check(tx, tenantId)
         val own = objectsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE).keys
         val doomed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
+        var versionRows = 0
+        var formRows = 0
         for (key in doomed) {
             val erased = key.id as ObjectKey
             tx.memory().remove(key)
-            if (defect != Defect.ERASE_KEEPS_HISTORY) {
-                versionsOf(tx, key.tenant, erased.typeId, erased.objectId).forEach { tx.memory().remove(it.first) }
-            }
-            if (defect != Defect.ERASE_KEEPS_FORMS) {
-                formsOf(tx, key.tenant, erased.typeId, erased.objectId).forEach { tx.memory().remove(it.first) }
-            }
+            val versions = versionsOf(tx, key.tenant, erased.typeId, erased.objectId)
+            versionRows += versions.size
+            if (defect != Defect.ERASE_KEEPS_HISTORY) versions.forEach { tx.memory().remove(it.first) }
+            val forms = formsOf(tx, key.tenant, erased.typeId, erased.objectId)
+            formRows += forms.sumOf { (it.second as List<*>).size }
+            if (defect != Defect.ERASE_KEEPS_FORMS) forms.forEach { tx.memory().remove(it.first) }
+        }
+        if (defect == Defect.ERASE_REMOVES_LOG) {
+            tx.memory().entries("deletion-log").keys.filter { it.tenant == tenantId.value }
+                .forEach { tx.memory().remove(it) }
         }
         if (defect == Defect.ERASE_REMOVES_PENDING) {
             tx.memory().entries("deletion-pending").keys.filter { it.tenant == tenantId.value }
                 .forEach { tx.memory().remove(it) }
         }
-        return if (defect == Defect.ERASE_COUNT_IS_LIMIT) limit else doomed.size
+        return when (defect) {
+            Defect.ERASE_COUNT_IS_LIMIT -> limit
+            Defect.ERASE_COUNTS_VERSIONS -> versionRows
+            Defect.ERASE_COUNTS_FORMS -> formRows
+            else -> doomed.size
+        }
     }
 
     private fun entryKey(entry: DeletionEntry) = entry.objectId?.toString().orEmpty()
 
     private fun formText(value: TypedValue): String? = when (value) {
         is TypedValue.Text -> value.value
-        is PseudonymizedValue -> value.form
+        is PseudonymizedValue -> if (defect == Defect.FORM_TABLE_IGNORES_PSEUDONYMIZED) null else value.form
         else -> null
     }
 
@@ -304,6 +328,9 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     private fun paged(entries: List<ObjectEntry>, after: UUID?, limit: Int, ignoresAfter: Defect): List<ObjectEntry> {
         val order = if (defect == Defect.PAGE_ORDER_SIGNED) signedUuidOrder else unsignedUuidOrder
         val inclusive = defect == Defect.PAGE_AFTER_INCLUSIVE
+        if (defect == Defect.PAGE_AFTER_NEEDS_OBJECT && after != null && entries.none { it.id == after }) {
+            return emptyList()
+        }
         val behind = entries.sortedWith { left, right -> order.compare(left.id, right.id) }.filter {
             after == null || defect == ignoresAfter ||
                 order.compare(it.id, after).let { compared -> if (inclusive) compared >= 0 else compared > 0 }
@@ -311,10 +338,16 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         return if (defect == Defect.PAGE_IGNORES_LIMIT) behind else behind.take(limit)
     }
 
-    private fun versionsOf(tx: Transaction, tenant: String?, typeId: String, objectId: UUID) =
+    private fun versionsOf(
+        tx: Transaction,
+        tenant: String?,
+        typeId: String,
+        objectId: UUID,
+        anyType: Boolean = false,
+    ) =
         tx.memory().entries("object-version").filter { (key, _) ->
             val own = key.id as VersionKey
-            (tenant == null || key.tenant == tenant) && own.typeId == typeId && own.objectId == objectId
+            (tenant == null || key.tenant == tenant) && (anyType || own.typeId == typeId) && own.objectId == objectId
         }.map { it.key to it.value as ObjectInstance }.sortedBy { it.second.version }
 
     private fun formsOf(tx: Transaction, tenant: String?, typeId: String, objectId: UUID) =

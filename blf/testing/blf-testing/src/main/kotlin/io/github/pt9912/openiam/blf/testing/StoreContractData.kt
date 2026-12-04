@@ -13,6 +13,12 @@ internal const val CODE_ATTRIBUTE = "code"
 /** Attribut von [OBJECT_TYPE] mit `DETERMINISTIC` und `@Unique` über die Formtabelle (SPEC-256 Nr. 9). */
 internal const val FORM_ATTRIBUTE = "email"
 
+/** Zweites Attribut von [OBJECT_TYPE] mit `DETERMINISTIC`, ohne `@Unique`, Gleichheitsformen in der Formtabelle. */
+internal const val SECOND_FORM_ATTRIBUTE = "phone"
+
+/** Ein Typ, den kein Objekt des Falls trägt; `versions` mit ihm liefert die leere Liste. */
+internal const val OTHER_OBJECT_TYPE = "contract-other-object"
+
 /** Relationsart von [OBJECT_TYPE] nach [OBJECT_TYPE] ohne `max`. */
 internal const val RELATION_MANY = "contract-relation"
 
@@ -24,6 +30,9 @@ internal const val KEY_TWO = "contract-key-2"
 
 /** Eine Kennung, deren höchstes Bit gesetzt ist: nach der vorzeichenlosen Bytefolge hinter jeder `contractId`. */
 internal fun highId(number: Long): UUID = UUID(Long.MIN_VALUE, number)
+
+/** Eine Kennung, deren erstes Byte [first] ist, nach der vorzeichenlosen Bytefolge geordnet nach [first] und [low]. */
+internal fun byteId(first: Int, low: Long): UUID = UUID(first.toLong() shl 56, low)
 
 internal fun contractObjectWith(id: UUID, version: Long, name: String, code: String? = null) = ObjectInstance(
     OBJECT_TYPE, id, version,
@@ -38,6 +47,9 @@ internal fun contractForm(keyId: String, text: String) = EqualityForm(keyId, "$k
 
 internal fun formsOf(vararg forms: EqualityForm): Map<String, List<EqualityForm>> =
     mapOf(FORM_ATTRIBUTE to forms.toList())
+
+internal fun formsOf(attributeId: String, vararg forms: EqualityForm): Map<String, List<EqualityForm>> =
+    mapOf(attributeId to forms.toList())
 
 /**
  * Der Aufruf endet mit einer [StoreViolation] des Codes [code], die höchstens [typeId], [attributeId] und

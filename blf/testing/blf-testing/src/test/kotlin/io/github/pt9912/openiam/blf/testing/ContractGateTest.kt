@@ -35,7 +35,8 @@ class ContractGateTest {
             "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) },
             "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
             "object-store" to listOf(
-                "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
+                "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
+                "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
             ),
             "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05"),
             "outbox-store" to listOf("PERS-CT-01", "ISO-01"),

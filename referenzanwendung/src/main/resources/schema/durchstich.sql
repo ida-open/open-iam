@@ -224,7 +224,8 @@ CREATE TABLE IF NOT EXISTS rel_account_of (
     CONSTRAINT fk_rel_account_of_target FOREIGN KEY (tenant_id, target_id) REFERENCES obj_identity (tenant_id, id)
         ON DELETE RESTRICT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS rel_account_of_source ON rel_account_of (tenant_id, source_id);
+-- max 1: eindeutig auf [tenant_id, source_id]; Name ux_ + 16 Hexziffern SHA-256('<Tabelle>.source_id'), SPEC-256 Nr. 4
+CREATE UNIQUE INDEX IF NOT EXISTS ux_f97aae2865bc20f4 ON rel_account_of (tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS rel_account_of_target ON rel_account_of (tenant_id, target_id);
 
 -- Verantwortliche einer Dienstidentitaet (SPEC-253 Nr. 10 d)): Quelle die Dienstidentitaet, Ziel die verantwortliche Identitaet.
@@ -240,7 +241,8 @@ CREATE TABLE IF NOT EXISTS rel_identity_responsible (
     CONSTRAINT fk_rel_identity_responsible_target FOREIGN KEY (tenant_id, target_id) REFERENCES obj_identity (tenant_id, id)
         ON DELETE RESTRICT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS rel_identity_responsible_source ON rel_identity_responsible (tenant_id, source_id);
+-- max 1: eindeutig auf [tenant_id, source_id]; Name ux_ + 16 Hexziffern SHA-256('<Tabelle>.source_id'), SPEC-256 Nr. 4
+CREATE UNIQUE INDEX IF NOT EXISTS ux_773732f5fbf94168 ON rel_identity_responsible (tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS rel_identity_responsible_target ON rel_identity_responsible (tenant_id, target_id);
 
 CREATE TABLE IF NOT EXISTS iam_target_pair (

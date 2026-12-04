@@ -28,6 +28,7 @@ object RelationStoreContract {
     private const val TYPE = RELATION_MANY
     private const val LIMIT = 100
     private const val MAX_PAGES = 20
+    private const val MAX_ERASE_CALLS = 20
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> RelationStoreSubject): ContractReport =
@@ -159,7 +160,11 @@ object RelationStoreContract {
         oracle(find(A, second) == null) { "die zweite Relation bei max 1 blieb stehen" }
         insert(A, relation(A, 5, 2, 3, type = RELATION_SINGLE))
         insert(A, relation(A, 6, 1, 3, type = RELATION_MANY))
-        unitOfWork.inTenant(A) { tx -> oracle(store.delete(tx, A, RELATION_SINGLE, single.relationId, 1)) { "delete" } }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.delete(tx, A, RELATION_SINGLE, single.relationId, 1)) {
+                "delete der Relation bei max 1 mit gültiger Version ist false"
+            }
+        }
         insert(A, second)
         oracle(find(A, second) == second) { "nach dem Entfernen der Relation ist eine neue bei max 1 nicht zulässig" }
 
@@ -300,6 +305,19 @@ object RelationStoreContract {
         }
     }
 
+    /** Ruft `eraseTenant` mit [limit], bis es 0 nennt; jede Zahl ist höchstens [limit] (SPEC-441 Nr. 4 d)). */
+    private fun RelationStoreSubject.erasedWithLimit(tenantId: TenantId, limit: Int): List<Int> = buildList {
+        repeat(MAX_ERASE_CALLS) {
+            val erased = unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+                store.eraseTenant(tx, tenantId, limit)
+            }
+            oracle(erased <= limit) { "eraseTenant mit limit $limit nannte $erased" }
+            add(erased)
+            if (erased == 0) return@buildList
+        }
+        throw ContractViolation("eraseTenant nennt nach $MAX_ERASE_CALLS Aufrufen weiter Relationen")
+    }
+
     /**
      * `ISO-03`: `delete` und `eraseTenant` unter A mit einer Relation, die nur B trägt, wirken nicht auf B;
      * `eraseTenant` entfernt höchstens `limit` Relationen des Mandanten und nennt ihre Zahl.
@@ -322,8 +340,8 @@ object RelationStoreContract {
         }
         val own = (1L..3L).map { relation(A, 40 + it, 29 + it, 30 + it) }
         own.forEach { insert(A, it) }
-        val counts = (0..3).map { unitOfWork.execute(TransactionScope.Tenant(A)) { tx -> store.eraseTenant(tx, A, 2) } }
-        oracle(counts == listOf(2, 1, 0, 0)) { "eraseTenant mit limit 2 nannte $counts statt [2, 1, 0, 0]" }
+        val counts = erasedWithLimit(A, 2)
+        oracle(counts.sum() == own.size) { "eraseTenant mit limit 2 nannte $counts, zusammen nicht ${own.size}" }
         oracle(own.all { find(A, it) == null }) { "eraseTenant ließ Relationen von A stehen" }
         oracle(find(B, onlyB) == onlyB) { "eraseTenant unter A entfernte eine Relation aus B" }
     }
