@@ -52,7 +52,7 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
   `DENY` gleich, leer oder nicht Teil des Vertrags sind.
 
 Zu G-163-2 gehört die Frage aus
-[`slice-192`](../in-progress/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
+[`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
 (Review F-1, Verifikation V-3): Gilt die Lesart „ein `java.lang.Error` ist keine Ausnahme des Adapters“ für jeden
 Driven Port, und welches Verdikt trägt der `Error` je Port? Heute ist es uneinheitlich: `PolicyPort` `FAIL`
 (`runCases`), `SRP-CT-03` und `CKP-CT-03` `ERROR` (`slice-192`, Option C nach der Vorgabe des Architect vom
