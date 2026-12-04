@@ -19272,7 +19272,8 @@ Gegenstand der Abschnitte dieses Kapitels:
     | `@Extensible`, `@Managed`, `@ParticipantRequired` | Klasse | keine |
     | `@Relation` (wiederholbar) | Klasse | `id: String`, `target: String` |
     | `@Relation` (weiter) | Klasse | `min: Int` (0), `max: Int` (`RELATION_UNBOUNDED`) |
-    | `@Relation` (weiter) | Klasse | `managed`, `removedWithTarget`, `readableViaObjectPorts` (je `Boolean`) |
+    | `@Relation` (weiter) | Klasse | `managed` (`false`), `removedWithTarget` (`false`): `Boolean` |
+    | `@Relation` (weiter) | Klasse | `readableViaObjectPorts: Boolean` (`true`) |
     | `@Attribute` | Attribut | `id: String` |
     | `@Required`, `@Unique`, `@Indexed`, `@Calculated` | Attribut | keine |
     | `@Range` | Attribut | `min: String`, `max: String` |
@@ -20358,3 +20359,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Pseudonymisierung und Ablage, Signaturen: Tresor und Schlüsselsatz mit Fehlerformen (SPEC-236 Nr. 8, Fälle `PKP-CT-05` und `VLT-CT-06`), Zeitgrenze der Freigabe, Aufruf der Abweisung mit `REIDENTIFICATION_NOT_POSSIBLE` und Ordnung der Prüfung von `execute` (SPEC-239 Nr. 3 g), Nr. 4), Typen der Kennungen und Ordnung der Läufe (SPEC-484), Typen der Ablage (SPEC-411 Nr. 1); Typen der Ergebnisse der Berechtigungsabfragen: `PackageRef`, `ModelCheckReport`, `SimulationResult`, `limits`, `path`, `unconsidered`, `model` (SPEC-387 Nr. 9) |
 | 2026-12-03 | Ausfall von `SystemRoleProvider` am Autorisierungsschritt: `POLICY_UNAVAILABLE` ohne Frage an den Port, ohne Versuch und Audit-Ereignis, nie `ACCESS_DENIED` (SPEC-382 Nr. 3), Fall `POL-CT-20` |
 | 2026-12-03 | Persistenz-Ports, Mandant im Argument eines Aufrufs: Schlüssel und Aufzeichnung tragen `tenantId` des Aufrufs in jedem Geltungsraum, auch in `INSTALLATION` (SPEC-441 Nr. 2 g) (3)), `INSTALLATION` bleibt für den Mandanten des Aufrufs frei; Pflichtfall `PERS-CT-19`; Rückverfolgbarkeit [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| 2026-12-03 | Annotationen der Typdeklaration: Voreinstellungen der Elemente `managed`, `removedWithTarget` (`false`) und `readableViaObjectPorts` (`true`) von `@Relation` benannt (SPEC-253 Nr. 12) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |

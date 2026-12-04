@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-440` · `SPEC-441` · `SPEC-279` · `SPEC-078`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-149`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `typeOf`, `delete`, `versions`, `page`, `pageByValue`, `removeForms`, `equalityForms`, das Löschprotokoll und
 `eraseTenant`; für den `RelationStore` `find`, `between`, `byTarget` mit `after` und `eraseTenant`. Dazu der
 Geltungsraum-Fall `PERS-CT-18` (`SPEC-441` Nr. 9) für beide Ports. Der Slice ist Rest von
-[`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück schließt
+[`slice-135`](../done/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück schließt
 (Liste „benannt statt gebaut“ dort in §3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
