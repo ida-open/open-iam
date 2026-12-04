@@ -94,14 +94,105 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`) | update | Rest von `OutboxStore` und `RecalculationStore` samt Typen (`OutboxPosition`, `OutboxTrace`, Vermerke, Aufträge); `DISCARDED` in `RecalculationStatus` |
-| Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
-| `blf/testing/blf-testing/src/main` | update | Fälle (auch `PERS-CT-18`) für `outbox-store` und `recalculation-store`, Katalog der Verletzungen |
-| `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Outbox, Neuberechnung), Beobachter des Geltungsraums für die neuen Operationen |
+| `blf-api` (`Persistence.kt`) | update | `OutboxStore` mit seinen acht Operationen, `OutboxEntry` mit `traceContext` und `handledAt`, `OutboxPosition`, `OutboxTrace`; `RecalculationStore` als Vereinigung von `RecalculationStoreJobs`, `RecalculationStoreInputs` und `RecalculationStoreBlocks` (Schnitt und Operationen je Teil nach `SPEC-441` Nr. 6 und Nr. 10), `ActivationJob`, `OpenInputCause`, `RecalculationBlock` mit `RecalculationBlockInput`; `RecalculationStatus.DISCARDED` |
+| `blf-api` (`RecalculationJobs.kt`) | update | Der Satz „Grenze“ im KDoc von `RecalculationJobPort` sagt, dass der Typ `DISCARDED` nicht führt; er wird auf den Stand nach diesem Slice gebracht |
+| Implementierer und Aufrufer von `OutboxStore`, `RecalculationStore` und `OutboxEntry` in `blf-engine`, `blf-process`, `blf-testing`, `referenzanwendung` | update | mechanisch, eine Ursache: neue Operationen und zwei Felder von `OutboxEntry`; was ein Test nicht braucht, wirft `UnsupportedOperationException` bzw. `error` |
+| `blf-persistence-postgresql` (`PostgresStores.kt`, `PostgresRecalculationStore.kt`) | update | umgesetzt wird, was das Schema des Durchstichs trägt: Outbox `trace` und `eraseTenant`, Aufträge `countPending`, `countQuarantined`, `unfinished`, `list` und `eraseTenant` der Aufträge; der Rest wirft `UnsupportedOperationException`, die Grenze steht im KDoc (unten) |
+| `referenzanwendung/src/durchstich` | update | Fälle der umgesetzten Operationen gegen PostgreSQL (`make durchstich`) |
+| `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `PERS-CT-05`, `PERS-CT-12`, `PERS-CT-13`, `PERS-CT-18`, `ISO-01`, `ISO-02`, `ISO-03`, `ISO-06` für `outbox-store` und `recalculation-store`; die Aufbauten tragen die Mittel nach `SPEC-299` Nr. 2 d) (Zeile ohne gültiges `CauseSet`, Inhalt einer versandten Zeile) |
+| `blf/testing/blf-testing/src/test` | update und neu | Doubles der beiden Ports (der Neuberechnungsspeicher in drei Teilen wie der Port), `Defect`, Katalog der Verletzungen in `ContractViolationTest`, Fixture-Liste in `ContractGateTest`, Beobachter des Geltungsraums in `MemoryDoublesTest` |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update, falls sie die beiden Ports oder die Zahl der Fälle nennen | Zeile von `make durchstich` und `make contract-test` folgen dem gebauten Stand |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-- Lesung vor dem Code: `SPEC-441` Nr. 5 und Nr. 6 gegen die Deklaration; offene Stellen (Ordnung von `unsent`,
-  Gleichheit der Grenze von `purgeSent`) stehen im Bericht als benannte Spec-Lücke und werden nicht erfunden.
+- Lesung vor dem Code: `SPEC-441` Nr. 5, Nr. 6, Nr. 9 (`PERS-CT-05`, `-12`, `-13`, `-18`) und Nr. 10 gegen die
+  Deklaration; was die Spezifikation nicht führt, steht unten als benannte Spec-Lücke und wird nicht erfunden.
+- Die Fälle halten ihr Gerüst aus `slice-134`; die Beobachter des Geltungsraums aus `slice-135` sind die Orakel für
+  `PERS-CT-18` und `ISO-01` bis `ISO-03` der neuen Operationen. Muster ist
+  [`slice-149`](../done/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md):
+  je Fall eine eingespielte Verletzung im Katalog, und für jede Operation, die nach Ziel, Attribut, Reihenfolge oder
+  Mandant unterscheidet, ein Gegenbeispiel (Lehre der Verifikation von `slice-149`).
+- **Boundary und Negative der `LH-*` im Bezug gegen den Weg:**
+  - [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung):
+    Die Boundary „zweimal zugestellt, keine doppelten Änderungen“ hat Fälle in `attachJobs` zweimal, `insert` mit
+    derselben Ursache (seit `slice-135`), `insertActivation` zweimal, `markHandled` und `markSent` zweimal. Die
+    Negative „Zyklus“ gehört dem Regelpaket, nicht dem Speicher: ungehaltenes Verbot dieses Slice, Träger
+    `wave-004-kern`.
+  - [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse):
+    „Nach dem Versand ohne Inhalt: Kennung, Zeitpunkt, auslösende Personen, Prüfwert“ liest `PERS-CT-05` über
+    `trace` und den Inhalt der Zeile. „Ein später zugestelltes Ereignis wird abgewiesen“ gehört dem Kern:
+    ungehaltenes Verbot dieses Slice, Träger `wave-004-kern`.
+  - [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung):
+    `PERS-CT-18` und `ISO-01` bis `ISO-03`, `ISO-06` je Operation.
+  - [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität):
+    Der Port ist die Vereinigung seiner Teile, die Fälle laufen gegen den Port (`SPEC-441` Nr. 10 c)).
+
+**Gebaut in diesem Lauf** (je Fall eine eingespielte Verletzung, die ihn rot färbt):
+
+| Port (`portId`) | Fälle |
+|---|---|
+| `outbox-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-05`, `PERS-CT-13`, `PERS-CT-18`, `ISO-01`, `ISO-03`, `ISO-06` (`unsent`, `unhandled`) |
+| `recalculation-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-06` (seit `slice-135`), `PERS-CT-12` ganz, `PERS-CT-18`, `ISO-01`, `ISO-02` (mit den neuen Abfragen), `ISO-03`, `ISO-06` (`due`, `unattachedCauses`, `openActivations`, `blocks`) |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- PostgreSQL-Adapter, Outbox: `unsent`, `unhandled`, `markHandled`, `markSent` und `purgeSent` — das Schema des
+  Durchstichs führt weder `handled_at` noch `sent_at` noch `trace_context`, und `body` ist `NOT NULL`, sodass
+  `markSent` den Inhalt nicht entfernen kann; der Adapter wirft `UnsupportedOperationException`. Träger:
+  `wave-003-persistenz`.
+- PostgreSQL-Adapter, Neuberechnung: `completeJob`, `attachJobs`, die Aktivierungsaufträge, die offenen Urheber und die
+  Vermerke — das Schema führt keine Tabelle dafür; `eraseTenant` des Adapters zählt allein Aufträge (die einzige
+  Tabelle der vier Arten). Träger: `wave-003-persistenz`.
+- Die Fälle dieses Slice gegen den Adapter über Subjects: der Adapter braucht die Tabellen der Fälle und das Mittel für
+  eine Zeile ohne gültiges `CauseSet`; der Durchstich prüft dagegen die umgesetzten Operationen. Träger:
+  `wave-003-persistenz`.
+- Aufrufer der neuen Operationen: Zustellen und Wiederholen (`unsent`, `unhandled`, `markSent`, `purgeSent`), das
+  Nachholen aus `unattachedCauses`, der Aktivierungs-Worker, die Logik der Vermerke, das Übernehmen des Trace-Kontexts
+  in `traceContext` (`OutboxEventWriter` schreibt `null`) und die Wirkung von `DISCARDED` im `RecalculationRunner`.
+  Träger: `wave-004-kern`.
+- `RecalculationJobPort`: Fixture, Szenarien und Double nennen `DISCARDED` weiter als Namen und lassen den Zustand in
+  `list` weg; ob `list` einen verworfenen Auftrag zeigt, legt `SPEC-489` Nr. 2 nicht fest (Lücke unten). Die Typen von
+  Filter und Sicht tragen den Wert jetzt. Träger: Architect-Entscheid, danach `slice-173`.
+
+**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`); die Fälle prüfen allein, was
+die Spezifikation festlegt, und lesen den Rest wie unten, ohne ihn zu behaupten:**
+
+- Keine Fixture-Zeile in `SPEC-441` Nr. 9 für Vermerke (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`),
+  `attachJobs`, `completeJob`, `countPending` und `unfinished`: Ihre Prosa steht in `SPEC-386` Nr. 8 e) und Nr. 9 a),
+  `SPEC-004` l); die Fälle laufen unter `PERS-CT-12` (Rest) und den ISO-Fällen, ein Pflichtfall fehlt.
+- Typen, die die Spezifikation nur nennt: `ActivationJob.cursor` (gewählt `UUID?`), `sequence` (`Long`), `baseline` des
+  Vermerks (gewählt `TypedValue?`), `changeId` und `jobs` (`UUID`, `List<UUID>?`; `null` heißt „fehlt“, leer heißt
+  „entfällt“), `OutboxEntry.traceContext` (`TraceContext?`).
+- `after` von `unattachedCauses` und `blocks`: Typ und Ordnung nicht festgelegt. Gewählt ist der zuletzt gelesene
+  Eintrag; die Ordnung ist die des Speichers, die Fälle prüfen „jeder Eintrag genau einmal“, nicht die Ordnung. Die
+  Identität eines offenen Eintrags (`changeId`, `objectId`, `attributeId?`, `relationTypeId?`, `targetId?`) steht nicht;
+  `addOpenCause` mit gleicher Identität zweimal hat keinen Fall.
+- `putBlock` mit `expectedVersion` ohne Wert bei bestehendem Vermerk (anlegen, ersetzen oder `false`): offen; der Fall
+  prüft ohne Vermerk, mit passender und mit veralteter `version`. `removeBlock` ist ein Compare-and-Set auf `version`.
+- `purgeSent`: ob eine Zeile mit `sentAt` gleich `sentUntil` entfernt wird, steht nicht (die Frist des Ablaufs
+  `SPEC-402` Nr. 3 c) nennt „ab“, der Parameter „bis“); der Fall prüft Zeilen davor und danach und `limit` auf der
+  Grenze. Das Double entfernt allein `sentAt` vor `sentUntil`.
+- `markHandled` und `markSent` mit unbekannter `eventId` (auch einer, die nur ein anderer Mandant führt): gelesen als
+  `false` ohne Wirkung („setzt allein beim ersten Mal“).
+- `unsent` und `unhandled` bei einer Zeile ohne gültiges `CauseSet`: `OutboxEntry.causes` ist Pflicht, die Zeile hat
+  keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`.
+- `completeJob`: ob der Aufruf den Zustand des Auftrags setzt, steht nicht; gelesen als „entfernt den Auftrag aus jedem
+  Eintrag und den Eintrag mit leerer Liste“ (`SPEC-386` Nr. 8 e)); der Fall liest den Zustand nicht.
+- `countPending`: ob `IN_PROGRESS` zählt, steht nicht (Metrik `SPEC-015`); der Fall zählt `PENDING` und lässt
+  `IN_PROGRESS` aus. `unfinished`: ob `DISCARDED` zählt, steht nicht; `PENDING`, `IN_PROGRESS` und `QUARANTINED` zählen
+  nach `SPEC-386` Nr. 4 g), `COMPLETED` nicht; der Fall nennt `DISCARDED` nicht.
+- `RecalculationStore.eraseTenant`: Einheit der Zählung nicht festgelegt (`SPEC-441` Nr. 4 d) (1) nennt sie für Objekte
+  und Relationen); gelesen als eine Zeile jeder der vier Arten (Auftrag, Aktivierungsauftrag, offener Urheber, Vermerk).
+- Reihenfolge von `openActivations`, `blocksOf`, `openCauses` und `unattachedCauses`: nicht festgelegt, die Fälle
+  vergleichen als Menge.
+- Ob `RecalculationJobPort.list` einen verworfenen Auftrag zeigt (`SPEC-489` Nr. 2); das Double lässt ihn weg.
+
+**Gelesen wurden (nicht geändert):** `SPEC-441` Nr. 1 bis Nr. 6, Nr. 9 und Nr. 10, `SPEC-004`, `SPEC-489`, `SPEC-386`
+Nr. 8 e) und Nr. 9 a), `SPEC-402` Nr. 1 bis Nr. 3, `SPEC-492` Nr. 3, `SPEC-455` Nr. 3, `SPEC-299` Nr. 2 d),
+`SPEC-304` Nr. 1, `SPEC-078`, `SPEC-279` Nr. 1 und Nr. 4, dazu Nr. 4 und Nr. 5 von
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).
+Der Diff ändert keine Stelle der Spezifikation. `.a-check.yml` ist geprüft: das Muster für Port-Deklarationen hat
+kein `\b` am Ende und trifft die Teile `RecalculationStoreJobs`, `RecalculationStoreInputs` und
+`RecalculationStoreBlocks` (Zone `blf/ports/blf-api/`); keine Änderung nötig.
 
 ## 4. Trigger
 
