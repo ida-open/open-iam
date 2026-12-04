@@ -155,6 +155,18 @@ geschlossen):
 `SPEC-102`; [`LH-FA-50`](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-FA-21`](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
+**Belege des Laufs** (Stand `82177bca` auf dem Hauptzweig, Code in `39c46c24`; Maschine w1):
+
+- `make gates` Exit 0 auf dem Stand vor dem Doku-Rebase (`contract-test`: 223 Fälle PASS, `solid-check` 0 Befunde,
+  `docs-check` 0 Befunde); danach nur Markdown anderer Läufe nachgezogen, Push über den Doku-Weg des Hooks.
+- Jede der 47 Verletzungen aus `PolicyQueryDefect` färbt in `PolicyQueryViolationTest` genau die Szenarien rot, die die
+  Liste dort nennt; die Menge ist gleich, nicht Teilmenge, und jedes Szenario `PQP-SC-01` bis `PQP-SC-13` ist durch
+  mindestens eine Verletzung gedeckt. Zwei Abweichungen des ersten Laufs führten zu Änderungen: `PQP-SC-10` war
+  symmetrisch (Umkehrung der Ergebnisse blieb grün) und ist umgestellt; drei gewollte Kopplungen stehen in der KDoc der
+  Testklasse.
+- `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`: je Exit 0 auf `82177bca`, nacheinander,
+  vor jedem Lauf `docker ps` ohne fremden Container.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
