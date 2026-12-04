@@ -333,7 +333,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   akzeptiertes Negativ geführt.
 - **Folge-Slices:** [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md)
   (Reste von Lücke 1);
-  [slice-183](../next/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md) (Lücke 5, jetzt gemeinsam mit Lücke 1 zu entscheiden); [slice-200](../open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md)
+  [slice-183](../in-progress/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md) (Lücke 5, jetzt gemeinsam mit Lücke 1 zu entscheiden); [slice-200](../open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md)
   (Punkt 12: doppelte Überschrift `### SPEC-367`, V-7). Offene Fragen an den Operator ohne Slice: V-3 (Entscheidung von
   `decide` ohne `role.read` gegen die Existenzaussage von `SPEC-126`) und V-8 (zwei Lesarten mit neuer Zusage ohne
   Kriterium im Lastenheft), siehe §6.

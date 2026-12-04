@@ -254,7 +254,7 @@ Architect; die Form der Fixture (Nr. 1) passt zu Lücke 5 von `slice-183`, die s
     `ASG-SC-07` liest die Abweisung. Die Identität eines anderen Mandanten folgt `SPEC-300` Nr. 6 (wie nicht vorhanden).
 
 **Hinweis zum Träger:**
-`docs/plan/planning/next/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md`
+`docs/plan/planning/in-progress/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md`
 trägt im Kopf die Kennung `slice-182`, der Dateiname `slice-183`.
 
 **Gelesen wurden** (nicht geändert): `SPEC-126`, `SPEC-299`, `SPEC-300` Nr. 6, `SPEC-308`, `SPEC-309`, `SPEC-314`
