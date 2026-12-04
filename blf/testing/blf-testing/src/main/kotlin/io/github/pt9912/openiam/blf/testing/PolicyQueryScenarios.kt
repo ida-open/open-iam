@@ -22,15 +22,19 @@ import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.TYPE
  * vorbehaltene Aktion und die Bedingung entscheidender Handlungen (Nr. 3), die Gültigkeit der Rollen zum Zeitpunkt des
  * Abrufs (Nr. 2), der gemeinsame Lesestand (Nr. 6), die Authentisierung des Cursors (Nr. 7 c)), die Doppel in
  * `unconsidered` (der Aufbau kann keine herstellen) und die Antwort einer abwesenden Identität, wenn keine Regel
- * `call.*` oder `principal.*` liest. Der aktive Stand je Geltungsraum ist am Double nicht gesichert (Träger
- * `slice-163`); eine leere `packageId` und eine mit 65 Zeichen sind von einem unbekannten Stand am Port nicht zu
- * unterscheiden, weil kein Stand mit ihnen besteht.
+ * `call.*` oder `principal.*` liest. Der aktive Stand je Geltungsraum ist am Double nicht gesichert; eine leere
+ * `packageId` und eine mit 65 Zeichen sind von einem unbekannten Stand am Port nicht zu unterscheiden, weil kein
+ * Stand mit ihnen besteht.
  */
 object PolicyQueryScenarios {
     const val PORT_ID = "policy-query"
     private const val SEEN_READS = "ohne die Lesbarkeit der Werte (SPEC-387 Nr. 8: ohne Datenhaltung nicht sichtbar)"
     private const val SEEN_CHECK = "ohne vorbehaltene Aktion und entscheidende Handlungen (SPEC-387 Nr. 3), " +
         "Gültigkeit der Rollen (Nr. 2), gemeinsamen Lesestand (Nr. 6) und Lesbarkeit der Werte (Nr. 5, Nr. 8)"
+    private const val SEEN_LIMITS = SEEN_CHECK + "; limits.effort nur als Untergrenze (die Zahl der geprüften " +
+        "Beziehungen), limits.depth nur ohne Verzweigung des Wegs"
+    private const val SEEN_PATH = SEEN_CHECK + "; ein Knoten des Wegs gilt als lesbar (undisclosed ohne Fall), die " +
+        "Richtung eines Schritts REVERSE nur als Menge von fromId und toId"
     private const val SEEN_LIST = "ohne Authentisierung des Cursors (SPEC-387 Nr. 7 c)), Lesestand und Lesbarkeit " +
         "je Wert (Nr. 5, Nr. 8); lesbar ist, was object.read erlaubt"
 
@@ -70,8 +74,8 @@ object PolicyQueryScenarios {
         case(18, SEEN_CHECK, PolicyQueryCheckCases::deniesAnIdentityThatIsNotActive),
         case(19, SEEN_CHECK, PolicyQueryExplainCases::namesEveryRuleThatApplies),
         case(20, SEEN_CHECK, PolicyQueryExplainCases::explainsAnAbsentIdentity),
-        case(21, SEEN_CHECK, PolicyQueryExplainCases::countsDepthAndEffort),
-        case(22, SEEN_CHECK, PolicyQueryExplainCases::namesThePathOfARule),
+        case(21, SEEN_LIMITS, PolicyQueryExplainCases::countsDepthAndEffort),
+        case(22, SEEN_PATH, PolicyQueryExplainCases::namesThePathOfARule),
     ) + lists(23, SEEN_LIST, PolicyQueryListCases::listsReadableCandidatesInOrder) +
         lists(24, SEEN_LIST, PolicyQueryListCases::listsPossibleCandidatesOfAnAbsentIdentity) +
         lists(25, SEEN_LIST, PolicyQueryListCases::skipsIdentitiesThatAreNotActive) +

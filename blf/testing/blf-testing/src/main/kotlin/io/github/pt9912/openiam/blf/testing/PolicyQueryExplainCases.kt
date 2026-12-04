@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.QueryOutcome
 import io.github.pt9912.openiam.blf.api.QuerySubject
 import io.github.pt9912.openiam.blf.api.RuleEffect
 import io.github.pt9912.openiam.blf.testing.PolicyQueryCheckCases.ask
+import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.IDENTITY_TYPE
 import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.TYPE
 
 /** `PQP-SC-19` bis `PQP-SC-22`: `explain` (SPEC-387 Nr. 4 bis Nr. 6, Nr. 9 d), e), Nr. 10 e), g)). */
@@ -93,6 +94,10 @@ internal object PolicyQueryExplainCases {
         fixture.relate(tenantId, "holder", contractId(identity), contractId(NODE))
     }
 
+    /** Erlaubnis `object.read` an den Knoten des Wegs: der Knoten vom Typ `group-type` und die Identitäten. */
+    private fun readableNodes() =
+        listOf(allowance("r-node", READ, "group-type"), allowance("r-identity", READ, IDENTITY_TYPE))
+
     /**
      * `limits.depth` ist 0 ohne Beziehungsweg und die Zahl der Beziehungen des Wegs ohne Verzweigung (zwei Schritte:
      * zwei); `limits.effort` ist nie negativ und mindestens so groß wie die Zahl der geprüften Beziehungen; scheitert
@@ -106,7 +111,7 @@ internal object PolicyQueryExplainCases {
         val tooMuch = allowance("f-effort", WRITE).copy(fails = exceeded, exceeds = RuleLimit.EFFORT)
         activate(
             allowance("a-path", READ).copy(path = listOf(member, holder)), allowance("a-plain", UPDATE),
-            tooDeep, tooMuch, granted = false,
+            tooDeep, tooMuch, *readableNodes().toTypedArray(), granted = false,
         )
         val me = fixture.principalFor(tenantId, identityOf(OWN))
         val plain = port.explain(me, ask(self, UPDATE)).limits
@@ -130,14 +135,17 @@ internal object PolicyQueryExplainCases {
 
     /**
      * `path` steht bei einer zutreffenden Regel mit Beziehungsweg und nennt dessen Schritte vom Objekt zur Identität
-     * mit Beziehungsart und Richtung; eine Regel ohne Weg trägt keinen, eine mit einem Weg, der nicht besteht, trifft
-     * nicht zu.
+     * mit Beziehungsart und Richtung; eine Regel ohne Weg trägt keinen, eine mit einem Weg, der nicht besteht oder
+     * an einem anderen Knoten als der Identität endet, trifft nicht zu. Die Knoten des Wegs sind lesbar
+     * (`object.read`); ein nicht lesbarer Knoten macht die Regel zu `undisclosed` (SPEC-387 Nr. 9 e)), was der Aufbau
+     * nicht prüft.
      */
     fun namesThePathOfARule(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         connect(OWN)
         activate(
             allowance("a-path", READ).copy(path = listOf(member, holder)), allowance("a-plain", READ),
             allowance("a-nowhere", READ).copy(path = listOf(StepSeed("unused", PathDirection.FORWARD))),
+            allowance("a-elsewhere", READ).copy(path = listOf(member)), *readableNodes().toTypedArray(),
             granted = false,
         )
         val me = fixture.principalFor(tenantId, identityOf(OWN))

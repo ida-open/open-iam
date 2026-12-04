@@ -71,8 +71,11 @@ internal object PolicyQueryListCases {
 
     /**
      * Für eine abwesende Identität bleiben Regeln mit `call.*` oder `principal.*` unberücksichtigt (`unconsidered`,
-     * aufsteigend, nur die der Aktion der Frage), `complete` ist falsch; ein Kandidat steht mit `POSSIBLE`, nicht mit
-     * allein unberücksichtigter Erlaubnis. Über den Aufrufer selbst gelten sie vollständig.
+     * aufsteigend, nur die der Aktion der Frage), `complete` ist falsch, auch wenn allein ein Verbot unberücksichtigt
+     * bleibt; ein Kandidat steht mit `POSSIBLE`, nicht mit allein unberücksichtigter Erlaubnis. Über den Aufrufer
+     * selbst gelten sie vollständig: bei `objects` die Liste über `SELF` und über die eigene Identität, bei
+     * `identities` die Identität des Aufrufers unter den Kandidaten (`complete` bleibt dort falsch, weil die übrigen
+     * Kandidaten abwesend sind).
      */
     fun listsPossibleCandidatesOfAnAbsentIdentity(kind: PolicyQueryKind) {
         kind.candidates(1L..4L)
@@ -84,14 +87,28 @@ internal object PolicyQueryListCases {
             kind.decide("t-call", allowance).copy(readsCaller = true, typeId = "other-type"),
         )
         expectPage("Abwesende", kind.list(), kind.ids(2, 4), false, listOf("b-call", "c-call"), active)
-        if (kind is ObjectsKind) {
-            expectPage("Handelnder", kind.list(ListCall(self = true)), kind.ids(2, 3), true, emptyList(), active)
+        when (kind) {
+            is ObjectsKind -> {
+                expectPage("Handelnder", kind.list(ListCall(self = true)), kind.ids(2, 3), true, emptyList(), active)
+                kind.callerIs(OWN_IDENTITY)
+                val own = kind.list(ListCall(own = true))
+                expectPage("eigene Identität", own, kind.ids(2, 3), true, emptyList(), active)
+            }
+            is IdentitiesKind -> {
+                kind.callerIs(3)
+                expectPage("Aufrufer", kind.list(), kind.ids(2, 3, 4), false, listOf("b-call", "c-call"), active)
+            }
         }
+        val banOnly = kind.activate(
+            kind.readable(), kind.decide(OK, allowance, setOf(1, 2)),
+            kind.decide("b-call", prohibition, setOf(4)).copy(readsCaller = true), packageId = "ban-only",
+        )
+        expectPage("allein unberücksichtigtes Verbot", kind.list(), kind.ids(1, 2), false, listOf("b-call"), banOnly)
     }
 
     /**
-     * Ein nicht aktiver Handelnder ist `DENY`: die Liste ist leer, für aktive nicht (`objects`); eine nicht aktive
-     * Identität steht nicht in der Liste (`identities`).
+     * Über eine nicht aktive Identität ist die Entscheidung `DENY`: die Liste ist leer, über eine aktive nicht
+     * (`objects`); eine nicht aktive Identität steht nicht in der Liste (`identities`).
      */
     fun skipsIdentitiesThatAreNotActive(kind: PolicyQueryKind) {
         val fixture = kind.setup.fixture
@@ -254,5 +271,6 @@ internal object PolicyQueryListCases {
 
     private const val READ = "object.read"
     private const val GONE = 3L
+    private const val OWN_IDENTITY = 9L
     private const val DEFAULT_LIMIT = 100
 }

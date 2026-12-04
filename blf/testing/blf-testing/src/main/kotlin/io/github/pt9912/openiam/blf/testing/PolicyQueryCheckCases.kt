@@ -20,6 +20,7 @@ internal object PolicyQueryCheckCases {
     private const val DELETE = "object.delete"
     private const val WRITE = "attribute.write"
     private const val ATTRIBUTE_READ = "attribute.read"
+    private const val CREATE = "object.create"
     private const val OWN = 1L
     private const val OTHER = 2L
     private const val GONE = 3L
@@ -87,7 +88,8 @@ internal object PolicyQueryCheckCases {
     /**
      * Eine abwesende Identität: Regeln mit `call.*` oder `principal.*` bleiben unberücksichtigt und stehen in
      * `unconsidered` (aufsteigend, nur die der Aktion und des Typs der Frage), `complete` ist falsch; statt `ALLOW`
-     * steht `POSSIBLE`, und trifft allein eine unberücksichtigte Erlaubnis zu, ist es `DENY`.
+     * steht `POSSIBLE` (auch wenn allein ein Verbot unberücksichtigt bleibt), und trifft allein eine unberücksichtigte
+     * Erlaubnis zu, ist es `DENY`.
      */
     fun decidesForAnAbsentIdentity(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         fixture.addIdentity(tenantId, identityOf(OTHER))
@@ -98,11 +100,13 @@ internal object PolicyQueryCheckCases {
             allowance("u-call", UPDATE).copy(readsCaller = true),
             prohibition("d-ban", DELETE), allowance("d-call", DELETE).copy(readsCaller = true),
             prohibition("h-ban", ATTRIBUTE_READ), allowance("h-call", ATTRIBUTE_READ).copy(readsCaller = true),
+            allowance("n-allow", CREATE), prohibition("n-call", CREATE).copy(readsCaller = true),
             queryGrant(OTHER), granted = false,
         )
         val other = QuerySubject.Identity(identityOf(OTHER))
         val questions = listOf(
             ask(other, READ), ask(other, UPDATE), ask(other, DELETE), ask(other, ATTRIBUTE_READ, attributeId = "a"),
+            ask(other, CREATE),
         )
         val found = port.check(caller, questions)
         oracle(found.size == questions.size) { "check liefert ${found.size} Ergebnisse" }
@@ -112,6 +116,8 @@ internal object PolicyQueryCheckCases {
         expectDecision("allein unberücksichtigte Erlaubnis", found[1], deny, false, listOf("u-call"), active)
         expectDecision("Verbot neben unberücksichtigter Erlaubnis", found[2], deny, false, listOf("d-call"), active)
         expectDecision("Verbot für das Attribut", found[3], QueryOutcome.HIDE, false, listOf("h-call"), active)
+        val banned = listOf("n-call")
+        expectDecision("Erlaubnis neben allein unberücksichtigtem Verbot", found[4], possible, false, banned, active)
         val self = port.check(caller, listOf(ask(QuerySubject.Self, READ)))
         expectDecision("derselbe Eintrag für den Handelnden", self[0], deny, true, emptyList(), active)
     }
