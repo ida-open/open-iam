@@ -63,7 +63,7 @@ sichtbar ist:
   Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel entscheidet `SPEC-236` Nr. 7 a) ausdrücklich (wer
   einen vorhandenen Eintrag wiederverwendet, fährt nur fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile nennt,
   sonst `UNAVAILABLE`); sie ist ungeprüft, weil das Double keine Siegelzeile führt, und gehört dem Folge-Slice
-  [`slice-220`](slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md), nicht der Frage
+  [`slice-225`](slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md), nicht der Frage
   an den Architect. Vorschlagstext für `SPEC-236` Nr. 5: „Eine Mutation braucht die Schlüssel der Zwecke, die sie für
   ihre genannten pseudonymisierten Werte nutzt: den aktiven `MAC`-Schlüssel für jeden (`SPEC-443` Nr. 3, `SPEC-237`
   Nr. 3), den aktiven `VAULT`-Schlüssel allein für eine Siegelung (`TOKENIZED`, neuer Eintrag). Eine Mutation ohne

@@ -160,7 +160,7 @@ Dateien in `open/` (Stand der Closure).
   wie in `slice-170` §1.
 - `SPEC-242` `PSEUDO-E2E-011`, erste Hälfte (Aufruf von Provider oder Tresor scheitert): `SPEC-236` Nr. 5 und Nr. 8
   entscheiden; die Fixture baut nur den Schlüsselstand. Träger:
-  [slice-220](../open/slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
+  [slice-225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
   „Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`“; Start: `slice-218` in `done/` und
   `slice-169` hat `G-218-1` bis `G-218-4` entschieden). Gegenstand: Ausfall von Provider und Tresor, Vorrang der
   Siegelzeile (`SPEC-236` Nr. 7 a), neuer Schlüssel aktiv, Abgleich noch nicht gelaufen, dazu die Wiederverwendung eines
@@ -213,7 +213,7 @@ Stand der Closure); hier steht allein die Kennung:
 - `G-218-1` (Lesart `L-218-1`): welche Mutation welchen Schlüsselzweck braucht. Nur die erste Hälfte ist offen (ein
   `DETERMINISTIC`-Wert ohne aktiven `VAULT`-Schlüssel); die Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel
   entscheidet `SPEC-236` Nr. 7 a) ausdrücklich mit `UNAVAILABLE` und ist ungeprüft, weil das Double keine Siegelzeile
-  führt (Verifikation V-3; Träger `slice-220`).
+  führt (Verifikation V-3; Träger `slice-225`).
 - `G-218-2`: ein als aktiv genannter Schlüssel mit `retiredAt`.
 - `G-218-3`: ein fehlender `VAULT`-Schlüssel in `keys`.
 - `G-218-4`: die Reihenfolge von `SPEC-440` Nr. 5 c) (`commandId`, `MAC`-Schlüssel nach `SPEC-443` Nr. 3) gegen
@@ -249,14 +249,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Pseudonymisierung dahinter); behoben mit `lenient`, die Lesart steht als `G-218-4`. Die DoD sagte „je Ursache ein Fall
   zu `PSEUDO-E2E-011`“ und meinte nur die zweite Hälfte der Zeile (F-4, behoben). Die Lücken `G-218-1` bis `G-218-4`
   und der Folge-Slice standen als „Vorschlag“ ohne Gegenstück im Träger (F-3, V-1); die Closure zog sie in `slice-169`
-  ein und legte `slice-220` an. `G-218-1` war nur zur Hälfte offen: Die Wiederverwendung eines Tokens ohne aktiven
-  `VAULT`-Schlüssel entscheidet `SPEC-236` Nr. 7 a) ausdrücklich (V-3); sie geht an `slice-220`, nicht an den Architect.
+  ein und legte `slice-225` an. `G-218-1` war nur zur Hälfte offen: Die Wiederverwendung eines Tokens ohne aktiven
+  `VAULT`-Schlüssel entscheidet `SPEC-236` Nr. 7 a) ausdrücklich (V-3); sie geht an `slice-225`, nicht an den Architect.
   Das KDoc von `ObjectPseudonymScenarios` und §3 sagten die Reihenfolge ohne ihre Ausnahme (V-2), der Teil-Vermerk
   nannte nicht alles, was die Fälle auslassen (V-4); beides ist nachgezogen (`f2f2c0c5`, nur Kommentar und Vermerk;
   der Vermerk steht im Bericht, daher neue Stempel). Der Review sagte, kein Code-Commit trage Stempel (V-5): `23a83f7a`
   und `f029bfc3` tragen Code und Stempel im selben Commit; `AGENTS.md` §3.8 verbietet das nicht, die Aussage des Reviews
   stimmte nicht. V-6 (INFO): Die Schlüsselsätze je Mandant (`SPEC-236` Nr. 1) trägt kein Fall, Mutation M6 überlebt; der
-  Plan sagt dazu nichts zu, ein Folgefall steht in `slice-220` nicht, die Zeile steht im Register. V-7 (INFO): `main`
+  Plan sagt dazu nichts zu, ein Folgefall steht in `slice-225` nicht, die Zeile steht im Register. V-7 (INFO): `main`
   ging nach dem geprüften Stand um 34 Commits weiter; der Merge ist konfliktfrei, `make gates` und die Durchstiche sind
   auf dem Merge-Stand neu gelaufen. **Nacharbeit ohne zweiten Review-Lauf:** Der Planner verzichtet auf einen Lauf
   `-r2` — die Nacharbeit (`f029bfc3`) ist klein (Orakel, Teil-Vermerk, DoD- und Plan-Wortlaut, Erwartungsmengen), die
@@ -276,7 +276,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (F-4) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-2, V-4); keine
   neue Klasse. Nicht angefallen: `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen).
 - **Folge-Slices:** Angelegt in `open/`, in `wave-002-ports` und vor `slice-147`:
-  [slice-220](../open/slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
+  [slice-225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
   (Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, zweimal doppelter Suchschlüssel,
   Wiederholung mit vernichtetem `MAC`-Schlüssel; Start nach `slice-218` und der Antwort zu `slice-169`).
   [slice-169](../open/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
