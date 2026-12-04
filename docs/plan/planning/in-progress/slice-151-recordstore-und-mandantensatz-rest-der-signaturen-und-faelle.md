@@ -52,7 +52,8 @@ schließt.
   statt gebaut und läuft, sobald `slice-059` den Wert führt (Trigger in §6).
 - Der Löschlauf eines Mandanten, der diese Felder liest — Gegenstand der Welle der IAM-Module (`wave-005-iam`) und des
   Kerns; hier allein Felder und Fälle der Ports.
-- Umsetzung durch den PostgreSQL-Adapter — `wave-003-persistenz`.
+- Umsetzung durch den PostgreSQL-Adapter, soweit §3 sie als „benannt statt gebaut“ führt — `wave-003-persistenz`; der
+  Adapter setzt um, was das Schema des Durchstichs trägt.
 
 ## 2. Definition of Done
 
@@ -90,14 +91,84 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`) | update | Rest von `RecordStore` (`RecordQuery`, `RecordViolation`) und die übrigen Felder von `Tenant` |
-| Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen und Felder |
-| `blf/testing/blf-testing/src/main` | update | Fälle (auch `PERS-CT-18`) für `record-store` und `tenant-registry`, Katalog der Verletzungen |
-| `blf/testing/blf-testing/src/test` | update | Doubles (Records, Mandantensatz), Beobachter des Geltungsraums für die neuen Operationen |
+| `blf-api` (`Persistence.kt`) | update | `RecordStore` mit `insertIfAbsent`, `delete`, `count`, `eraseTenant`; `RecordQuery` mit `from`, `descending`, `after`; `RecordPage.next`, `RecordCursor`, `RecordViolation`; `Tenant` mit `since`, `deletionDueAt`, `erasureStartedAt`, `keyDestructionPending`, `recordedDestroyedKeys` |
+| Aufrufer und Implementierer in `blf-process` (`ProcessKernel`, Test), `blf-catalog`, `blf-engine`, `blf-security`, `open-iam-access`, `open-iam-identity`, `open-iam-provisioning` (je Test), Referenzanwendung (`src/durchstich`, `src/messung`) | update | mechanisch, eine Ursache: neue Operationen (was ein Test nicht braucht, wirft `UnsupportedOperationException`), `since` als Pflichtfeld von `Tenant`, `RecordQuery` mit benannten Argumenten |
+| `blf-persistence-postgresql` (`PostgresStores.kt`, `PostgresUnitOfWork.kt`) | update | umgesetzt wird, was das Schema des Durchstichs trägt: `PostgresRecordStore.insertIfAbsent`, `delete`, `count`, `find` mit `from`, `descending`, `after` und `next`, `RecordViolation` außer für den Primärschlüssel; `PostgresTenantRegistry` mit den fünf Feldern; der Rest wirft `UnsupportedOperationException` nach der Prüfung des Geltungsraums, die Grenze steht im KDoc |
+| `referenzanwendung/src/main/resources/schema` (`durchstich.sql`) | update | fünf Spalten von `blf_tenant` |
+| `referenzanwendung/src/durchstich` | neu und update | neu: `RecordstoreUndMandantensatzTest` gegen PostgreSQL (`make durchstich`); update: `Tenant` mit `since` in den übrigen Tests |
+| `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `-09`, `-10`, `-14`, `-18`, `ISO-01` bis `ISO-04` für `record-store` (`RecordStoreContract`, `RecordStoreRules`, `RecordStoreQueries`, `RecordStoreIsolation`, `RecordStoreScope`, `RecordStoreSupport`) und `PERS-CT-11` für `tenant-registry` (`TenantRegistryContract`); `RecordContractTable` trägt die zweite Tabelle und den eindeutigen Index |
+| `blf/testing/blf-testing/src/test` | update | Doubles `MemoryRecordStore`, `MemoryTenantRegistry` (in `MemoryRegistryAndAudit`), `MemoryPersistence`; Katalog der Verletzungen (`Defect`, `ContractViolationTest`), Fixture-Liste und Teil-Vermerke in `ContractGateTest`, `MemoryDoublesTest` |
+| `harness/README.md` | update | Zeile von `make durchstich` nennt Datensätze und Mandantensätze |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-- Lesung vor dem Code: `SPEC-446` Nr. 3 und `SPEC-441` Nr. 3 gegen die Deklaration; welche Fälle die Felder von `Tenant`
-  lesen, steht in `SPEC-441` Nr. 9 — wo sie keinen nennt, steht die Spec-Lücke im Bericht.
+- Lesung vor dem Code: `SPEC-446` Nr. 3 und Nr. 5, `SPEC-441` Nr. 2 g), Nr. 3, Nr. 9 und Nr. 10 gegen die Deklaration;
+  welche Fälle die Felder von `Tenant` lesen, steht in `SPEC-441` Nr. 9: `PERS-CT-11` nennt `insert` und `update` „mit
+  abgeschlossenen und offenen Einträgen in `locks`“ und „jeder Eintrag unverändert gelesen“, die fünf Felder nennt keine
+  Zeile; sie laufen unter `PERS-CT-11` (Frage 4 unten).
+- Muster ist [`slice-150`](../done/slice-150-outbox-und-neuberechnungsspeicher-rest-der-signaturen-und-faelle.md) und
+  [`slice-149`](../done/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md): je Fall eine
+  eingespielte Verletzung im Katalog; für jede Operation, die nach Ziel, Attribut, Schlüsselfeld, Reihenfolge oder
+  Mandant unterscheidet, ein Gegenbeispiel, das allein dieses Feld unterscheidet (Lehre der Reviews und Verifikationen
+  beider Slices); jede Zusage im KDoc hat einen Fall; Lesarten, die die Spezifikation offenlässt, stehen als Frage an
+  den Architect vor dem Bau, nicht als Lesart im Code.
+- Aufbau gegen die Spezifikation durchgerechnet: Die Reihenfolge der Seiten folgt `SPEC-446` Nr. 3 f) (Spalten des Index
+  nach den `equals`, dann der Primärschlüssel, aufsteigend, fehlende Werte zuletzt); `eraseTenant` entfernt „höchstens
+  `limit`“, die Fälle verlangen deshalb keine feste Folge der Zahlen, sondern: Zahl gleich der entfernten, nie mehr als
+  `limit`, nie ein Datensatz, auf den noch ein verbliebener verweist, am Ende nichts mehr in A, B unverändert.
+- **Boundary und Negative der `LH-*` im Bezug gegen den Weg:**
+  - [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung): Boundary
+    (Eindeutigkeit): `ISO-04` (derselbe Primärschlüssel und derselbe Wert des eindeutigen Index in A und B, das zweite
+    Mal in A eine `RecordViolation` ohne Hinweis auf B). Boundary (Vertragsfälle): jeder Fall läuft gegen ein
+    vertragskonformes Double und rot gegen eines mit eingespielter Verletzung; der Lauf gegen den mitgelieferten Adapter
+    ist ungehalten (`wave-003-persistenz`). Negative (Objekt eines anderen Mandanten): `ISO-01` bis `ISO-03` je
+    Operation (`get`, `find`, `count`, `update`, `delete`, `insertIfAbsent`, `eraseTenant`), `PERS-CT-18` je Operation
+    mit `ScopeViolation`. Negative (mandantenübergreifende Operation, Relation über die Grenze, Mandantenkontext, nicht
+    ausgewiesener Mandant, Aussteller): Gegenstand der Driving Ports und der Objektspeicher, ungehaltenes Verbot dieses
+    Slice; Träger `slice-140` bis `slice-143` bzw.
+    [slice-149](../done/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md).
+  - [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung): „Ein Objekt kann nicht
+    gelöscht werden, solange eingehende Referenzen bestehen“ gehört dem `ObjectStore`; für den `RecordStore` entspricht
+    ihm `delete` eines verwiesenen Datensatzes (`RecordViolation` mit dem Namen des Fremdschlüssels, `PERS-CT-09`).
+  - [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung): Die Felder von `Tenant` speichert der Port
+    unverändert (`PERS-CT-11`, je Feld ein Satz, der sich allein in diesem Feld unterscheidet); Löschfrist, Rücknahme,
+    Restore, Vernichtung der Schlüssel und die Negative (Berechtigung, Zustand) gehören dem Anwendungsfall und dem
+    Löschlauf: ungehaltenes Verbot dieses Slice, Träger `wave-005-iam` und der Kern.
+  - [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität): Negative (verletzte
+    Fehler- oder Idempotenzsemantik): `ContractViolationTest` führt je Verletzung die Fälle, die rot werden müssen.
+
+**Fragen an den Architect, vor dem Bau benannt (Lücken oder offene Lesarten der Spezifikation; kein Eingriff in `spec/`,
+die gewählte Form steht im Code und ist hier als gewählt gekennzeichnet):**
+
+1. `RecordCursor` hat in `SPEC-446` Nr. 3 keinen Typ. Gewählt: `RecordCursor(position: List<TypedValue?>)`, die Werte
+   der Ordnungsspalten des letzten gelieferten Datensatzes; er gilt für die Abfrage, die ihn lieferte. Frage: Typ und
+   Form (undurchsichtig oder nicht).
+2. `tenantId?` und `Value` in `SPEC-446` Nr. 3: Der Port nimmt `tenantId` als Pflicht und führt von `Value` allein
+   `TEXT`, `BIGINTEGER` und `BOOLEAN` (`TypedValue`); eine Tabelle `blf_installation_` ohne Mandant und `DECIMAL`,
+   `DATE`, `DATETIME`, `UUID`, `JSON` sind nicht gebaut. Frage: Träger der Signatur ohne Mandant.
+3. Typen der neuen Felder von `Tenant` (`SPEC-301` Nr. 1): gewählt `since: Instant` (Pflicht), `deletionDueAt` und
+   `erasureStartedAt: Instant?`, `keyDestructionPending: Boolean?`, `recordedDestroyedKeys: List<String>?` (`keyId` als
+   Text). Offen: ob `keyDestructionPending` „falsch“ und ein leeres `recordedDestroyedKeys` vom fehlenden Feld
+   verschieden sind; kein Fall hält die Unterscheidung (kein Fall speichert `false` oder eine leere Liste).
+4. `PERS-CT-11` nennt die fünf Felder nicht; sie laufen unter dieser Zeile („jeder Eintrag unverändert gelesen“). Frage:
+   ob `SPEC-441` Nr. 9 eine Zeile ergänzt.
+5. `descending` mit fehlenden Werten: „kehrt die Ordnung um“ lässt offen, ob die fehlenden Werte danach zuerst stehen.
+   Kein Fall hält es; das Double kehrt die ganze Ordnung um, der Adapter (`NULLS FIRST`) ebenso.
+6. `from` und `to` zusammen mit `descending`: Ob `from` die untere Grenze des Werts bleibt oder der Anfang der Folge
+   ist, sagt die Spezifikation nicht; kein Fall verbindet sie, der Adapter und das Double lesen `from` als untere
+   Grenze.
+7. `limit` kleiner als 1 und ein `after` einer anderen Abfrage sind nicht festgelegt; kein Fall.
+8. Der Name von `RecordViolation.table` bei einem `delete` eines verwiesenen Datensatzes (die Tabelle des Schreibens
+   oder die des Fremdschlüssels): kein Fall hält `table` dort, das Double nennt die verweisende Tabelle, der Adapter die
+   des Schreibens.
+9. `insertIfAbsent` mit belegtem Wert eines eindeutigen Index bei freiem Primärschlüssel ist eine `RecordViolation`:
+   gelesen aus „Verletzt ein Schreiben … einen eindeutigen Index“ und „liefert statt dessen `false`, wenn der
+   Primärschlüssel belegt ist“; Frage: bestätigen.
+10. `SPEC-446` Nr. 3 g), letzter Satz („Legen zwei Transaktionen denselben Schlüssel an …“) und `SPEC-441` Nr. 2 d)
+    (gleichzeitiges Anlegen eines Schlüssels ist `CONFLICT`) lassen für die zweite Transaktion `RecordViolation` oder
+    `CONFLICT` zu; kein Pflichtfall nennt es. Der Adapter gibt für einen belegten Primärschlüssel `CONFLICT`. Frage:
+    welche Antwort gilt für ein zweites `insert` in derselben Transaktion, und ob `SPEC-441` Nr. 9 einen Fall ergänzt.
+11. `SPEC-446` Nr. 3 g): „die Transaktion lässt sich danach allein zurückrollen“ hat keinen Fall; die Doubles halten sie
+    nicht.
 
 ## 4. Trigger
 
