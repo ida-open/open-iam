@@ -49,6 +49,10 @@ Dazu die Mittel aus `slice-167`: `setReady` (beide Fixtures), `bindIdentityManag
 Principals zu einer Identität nach Art und Zustand), `failResolution` (Ausfall von Tresor oder Provider bei der
 Auflösung), `commandIdRetention` (Dauer der Aufzeichnung einer `commandId`) und `principal` mit Aussteller; im Kern
 braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
+`G-217-2` (aus `slice-217`): Ohne eingebundene Identitätsverwaltung gibt es weder Zuordnung noch Person
+(`SPEC-346` Nr. 3 f)); dass die Person dort nicht zählt, ist am Port nicht herstellbar und steht als Teil-Vermerk von
+`PSEUDO-E2E-006.19`. Ob der Kern es herstellen kann (Zuordnung vor der Einbindung), prüft dieser Slice; gelingt es,
+bekommt `006.19` den Fall und die Verletzung `PERSON_CHECKED_UNBOUND`.
 Dazu kommen aus `slice-217` Identität und Person je Zuordnung (`assign` mit `AssignedIdentity`; der Wechsel der
 Person einer Dienstidentität; die im Sicherheitskontext genannte Identität, `PSEUDO-E2E-006.19` und `.20`) und aus
 `slice-219` Mandantenzustand, Uhr des Laufports und Löschen eines Objekts, soweit diese Slices vor diesem laufen; sonst

@@ -141,18 +141,22 @@ des Freigebenden gilt zum Zeitpunkt der Freigabe.
 **Benannt statt gebaut (die DoD sagt es nicht zu).** Je Punkt: Lücke der Spezifikation (Architect) oder Aufbau nicht
 herstellbar; jeder hat einen Träger:
 
-- **G-217-1, Lesart (Architect), Träger-Vorschlag `slice-216`:** Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d):
+- **G-217-1, Lesart (Architect), Träger** (Punkt 5)
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  **:** Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d):
   nennt der Kontext eine fremde Identität und trägt die Zeile eine nicht geführte oder nicht aktive, folgt aus der
   Listenfolge `IDENTITY_CONTEXT_MISMATCH`, die Spezifikation sagt es nicht ausdrücklich. Kein Fall. Vorschlagstext für
   `SPEC-346` Nr. 3: „Die Schritte a) bis d) gelten in dieser Reihenfolge; ein Kontext, der eine fremde Identität nennt,
   endet nach b) mit `IDENTITY_CONTEXT_MISMATCH`, auch wenn die Identität der Zeile nach c) oder d) abzuweisen wäre.“
-  Eine Zeile dazu in `slice-216` (Entscheid), der Fall danach in einem Folge-Slice von `slice-168`; im Teil-Vermerk von
-  `006.20` steht der Punkt.
-- **G-217-2, Aufbau nicht herstellbar, Träger `slice-168` (Teil-Vermerk in `006.19`):** Ohne eingebundene
+  Der Entscheid steht in `slice-216`, der Fall folgt ihm dort; im Teil-Vermerk von `006.20` steht der Punkt.
+- **G-217-2, Aufbau nicht herstellbar, Träger** (Teil-Vermerk in `006.19`)
+  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md)**:** Ohne eingebundene
   Identitätsverwaltung gibt es weder Zuordnung noch Person (`SPEC-346` Nr. 3 f)); dass die Person dort nicht zählt,
   lässt sich am Port nicht herstellen (kein Principal einer Person ohne Zuordnung);
   `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
-- **Selbst-`REJECT`, auch durch dieselbe Person:** liegt bei `slice-216` (`G-167-3`); das Double wendet den Vergleich
+- **Selbst-`REJECT`, auch durch dieselbe Person:** liegt bei
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  (`G-167-3`, Punkt 6); das Double wendet den Vergleich
   der Personen wie den der Principals auf `APPROVE` und `REJECT` an (strenger als `SPEC-484` Nr. 1), kein Fall prüft
   `REJECT` durch dieselbe Person. Vorschlag für `slice-216`: entscheidet der Architect `REJECT` frei, fällt der
   Vergleich der Personen im Double auf `APPROVE`.
@@ -160,6 +164,16 @@ herstellbar; jeder hat einen Träger:
   `slice-168`.
 - `MISMATCH` bei der Wiederholung einer `commandId` (`SPEC-443` Nr. 4, erster Schritt) und mit Aussteller eines anderen
   Mandanten: Fälle der Wiederholung gehören zu `006.18` und `slice-219`; hier steht allein der erste Aufruf.
+
+**Kopplungen der Verletzungen (Begründung der Mengen):** `PERSON_ANY_ASSIGNED_DENIED` färbt auch `006.20`, weil dort
+Anfordernder und Freigebender je eine Zuordnung tragen und die Freigabe gelingen muss. `REID_IDENTITY_CHECKED_UNBOUND`
+färbt 18 von 20 Szenarien, weil jedes ohne Zuordnung freigibt, auch `006.20` im Teil ohne Einbindung; die Menge wächst
+mit jedem Szenario, das so freigibt (Hinweis `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`).
+`REID_REQUEST_READY_UNCHECKED`, `_READ_`, `_DECIDE_` und `_EXECUTE_READY_UNCHECKED` färben `006.20`, weil es vor `READY`
+an jeder Operation eine fremde Identität nennt und `NOT_INITIALIZED` erwartet; Reihenfolge vor der Berechtigung und vor
+`READY` hat je Operation eine Verletzung (`MISMATCH_READ_`/`_EXECUTE_`…).
+`MemoryReidentification.kt` hat 585 von 600 Zeilen; die nächste Verletzungsreihe (`slice-168`, `slice-216`) schneidet
+vorher, nicht danach.
 
 **Gelesen wurden (nicht geändert):** `SPEC-239` Nr. 3, `SPEC-300` Nr. 3, `SPEC-346` Nr. 1 und Nr. 3, `SPEC-348` Nr. 1
 bis 8, `SPEC-382` Nr. 2, `SPEC-428` Nr. 2, `SPEC-443` Nr. 1 bis 5, `SPEC-484` Nr. 1. Der Diff ändert keine Stelle der

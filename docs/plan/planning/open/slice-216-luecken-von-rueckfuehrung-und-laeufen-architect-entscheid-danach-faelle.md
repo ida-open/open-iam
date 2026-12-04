@@ -57,6 +57,19 @@ schärft die Spezifikation und kennzeichnet die Lesart. Die Lücken:
    `PSEUDONYMIZATION_UNAVAILABLE` und `REIDENTIFICATION_GRANT_INVALID` hin. Frage an den Architect: Ausfall vor oder
    nach dem Zustand.
 
+Dazu zwei Punkte aus `slice-217`, beide ohne eigenen Slice, mit Vorschlagstext:
+
+5. `G-217-1` Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d): nennt der Sicherheitskontext eine fremde Identität
+   und trägt die Zeile eine nicht geführte oder nicht aktive, folgt `IDENTITY_CONTEXT_MISMATCH` nur aus der Listenfolge,
+   die Spezifikation sagt es nicht ausdrücklich (Lesart, Frage an den Architect). Vorschlagstext für `SPEC-346` Nr. 3:
+   „Die Schritte a) bis d) gelten in dieser Reihenfolge; ein Kontext, der eine fremde Identität nennt, endet nach b)
+   mit `IDENTITY_CONTEXT_MISMATCH`, auch wenn die Identität der Zeile nach c) oder d) abzuweisen wäre.“ Der Fall steht
+   in `PSEUDO-E2E-006.20` als Teil-Vermerk (`slice-217`) und folgt dem Entscheid.
+6. Zu `G-167-3`: das Double von `PSEUDO-E2E-006.19` (`slice-217`) wendet den Vergleich der Personen
+   (`SPEC-348` Nr. 5) wie den der Principals auf `APPROVE` und `REJECT` an. Vorschlag: Entscheidet der Architect
+   `REJECT` für den Anfordernden frei, fällt der Vergleich der Personen im Double auf `APPROVE`; entscheidet er ihn
+   abgewiesen, bekommt `REJECT` durch dieselbe Person einen Fall und eine Verletzung.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-176` trägt `G-166-1` (Sortierfolge) und `G-166-2`
 (Übergang nach `EXPIRED`), keine dieser vier Lücken; `slice-169` und `slice-168` nennen sie nicht; die
 Selbst-`REJECT`-Frage trägt allein dieser Slice. `slice-176` und dieser Slice ändern dieselben Szenarien von
@@ -80,7 +93,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken 1 bis 4 stehen in der Spezifikation fest (Entscheid des Architect, Lastenheft zuerst, mit
-      Lesart-Kennzeichnung).
+      Lesart-Kennzeichnung); `G-217-1` (Punkt 5) ebenso, und der Entscheid zu Punkt 6 steht im Double von `slice-217`.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder Szenario in `blf-testing` mit einer Verletzung, die es
       und nur die Fälle färbt, die dieselbe Zusage prüfen; das Double von Selbst-`REJECT` folgt dem Entscheid
       (strenger als die Festlegung wäre ein Befund); was am Port nicht sichtbar ist, steht als Teil-Vermerk.
