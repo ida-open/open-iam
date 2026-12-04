@@ -42,6 +42,21 @@ internal object ObjectStoreRules {
             "pageByValue COLUMN nannte ${byColumn(A, null, LIMIT, "name", "gleich")}, erwartet allein die Träger"
         }
         versionsAndDeletion(mid, all)
+        columnNamesTheAttribute()
+    }
+
+    /** `pageByValue` mit `COLUMN` vergleicht den Wert des genannten Attributs, nicht den eines anderen. */
+    private fun ObjectStoreSubject.columnNamesTheAttribute() {
+        val first = byteId(0x10, 1)
+        val second = byteId(0x20, 1)
+        unitOfWork.inTenant(A) { tx ->
+            store.insert(tx, A, contractObjectWith(first, 1, "alpha", "beta"))
+            store.insert(tx, A, contractObjectWith(second, 1, "beta", "gamma"))
+        }
+        val byCode = byColumn(A, null, LIMIT, CODE_ATTRIBUTE, "beta")
+        val byName = byColumn(A, null, LIMIT, "name", "beta")
+        oracle(byCode == entries(first)) { "pageByValue COLUMN mit dem Attribut $CODE_ATTRIBUTE nannte $byCode" }
+        oracle(byName == entries(second)) { "pageByValue COLUMN mit dem Attribut name nannte $byName" }
     }
 
     private fun ObjectStoreSubject.versionsAndDeletion(mid: UUID, all: List<ObjectEntry>) {

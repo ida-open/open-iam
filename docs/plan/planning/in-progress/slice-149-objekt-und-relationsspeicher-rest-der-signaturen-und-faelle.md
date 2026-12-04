@@ -109,8 +109,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Port (`portId`) | Fälle |
 |---|---|
-| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` (Ordnung, `after`, `versions`), `PERS-CT-21` (Gleichheitsformen, `PseudonymizedValue`, `removeForms`), `PERS-CT-22` (Löschprotokoll, Zähleinheit von `eraseTenant`), `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
-| `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`), `ISO-03`, `ISO-05` |
+| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` (Ordnung, `after`, `versions`, Attribut von `pageByValue` `COLUMN`), `PERS-CT-21` (Gleichheitsformen, `PseudonymizedValue`, `removeForms`), `PERS-CT-22` (Löschprotokoll, Zähleinheit von `eraseTenant`), `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
+| `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`, `between` je Paar), `ISO-03`, `ISO-05` |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
@@ -144,9 +144,15 @@ geschlossen; die Fälle `PERS-CT-20` bis `PERS-CT-22` und die Typen folgen seine
   Löschprotokolls.
 - Offen, kein Eingriff in `spec/`: `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender
   Quelle (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich); die Fälle prüfen eingehende Relationen und
-  das Ziel.
+  das Ziel. Beides prüft der Anwendungsfall; Träger: [`slice-140`](../done/slice-140-einstiegs-ports-des-kerns.md)
+  und der erste Slice mit Code der Objekt-Anwendungsfälle in `wave-004-kern` (Trigger: der Start des Slice, der
+  `ObjectCommandPort` und `ObjectQueryPort` umsetzt).
+- Offen: Die Seitenform `ObjectPage` und `RelationPage` mit `nextCursor` (`SPEC-440`) entsteht nicht; sie bildet der
+  Anwendungsfall, Träger: [`slice-170`](../open/slice-170-objekt-ports-operationen-und-typen-nach-der-spezifikation.md).
 - Offen: Das Löschprotokoll und `DeletionEntry` mit `tenantId` (`SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
   `tenantId`“); der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
+- Die Lücke zu `SPEC-181` (dreizehn Operationen, elf je Schnittstelle) schließt `SPEC-441` Nr. 10; der Schnitt in
+  `ObjectStoreReads`, `ObjectStoreWrites` und `ObjectStoreDeletions` folgt ihr, die Aufrufer sind nachgezogen.
 
 **Gelesen wurden (nicht geändert):** `SPEC-440` Nr. 2 f), Nr. 3, Nr. 4 b), `SPEC-441` Nr. 2 g), Nr. 4, Nr. 9,
 `SPEC-125` b), f), `SPEC-411` Nr. 1, Nr. 2 und Nr. 5, `SPEC-235` Nr. 7, `SPEC-238` Nr. 2 und Nr. 3, `SPEC-240` Nr. 1,

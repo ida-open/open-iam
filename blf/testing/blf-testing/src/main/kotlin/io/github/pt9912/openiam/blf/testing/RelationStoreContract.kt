@@ -275,6 +275,12 @@ object RelationStoreContract {
         val toTarget = numbers.mapIndexed { index, id -> relation(A, id + 10, sources[index], target) } +
             RelationInstance(A, highId(2), TYPE, contractId(55), contractId(target), 1)
         (fromSource + toTarget).forEach { insert(A, it) }
+        oracle((fromSource + toTarget).all { between(A, it.sourceId, it.targetId) == it }) {
+            "between nennt nicht für jedes Paar aus Quelle und Ziel genau die Relation"
+        }
+        oracle(between(A, contractId(source), contractId(target)) == null) {
+            "between liefert zu einem Paar ohne Relation eine Relation mit gleicher Quelle oder gleichem Ziel"
+        }
         seed(B, 51L, 52L, 56L)
         insert(B, relation(B, 90, source, 51))
         insert(B, relation(B, 91, 56, target))

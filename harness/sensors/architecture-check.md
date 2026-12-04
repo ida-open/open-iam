@@ -32,7 +32,7 @@ Ein Prüfer, a-check (Image per Digest aus `a-check.mk`, mit der UID des Aufrufe
 |---|---|---|
 | Schichten und Kanten | Importe gegen die Richtung der Schichten (`HEX-01`, `-03`, `-04`, Kanten in Typmodule) | `layers`, `edges` |
 | Technik | Importe von Frameworks, Treibern, Clients und Exportern außerhalb ihres Adapters (`HEX-02`) | `tech` |
-| Port-Namen | Schnittstelle mit einem Namen aus `SPEC-279` Nr. 1 außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
+| Port-Namen | Schnittstelle, deren Name mit einem Namen aus `SPEC-279` Nr. 1 beginnt (auch ein Teil eines Ports, `SPEC-441` Nr. 10 a)), außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
 | Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1 (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
@@ -93,6 +93,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 26 | `ARCH-NEG-24` | `B26Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
 | 27 | `ARCH-NEG-25` | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
 | 28 | `ARCH-NEG-26` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
+| 29 | Teil eines Ports | `B29PortTeilname.kt` (`blf-policy`) | `construct-leak` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
