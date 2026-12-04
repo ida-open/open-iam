@@ -51,6 +51,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     private fun doCreate(tenantId: TenantId, context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
         val grants = Grants(context)
+        early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         if (d(CMD_UNKNOWN_TYPE_BEFORE_PERMISSION)) requireKnown(command.typeId)
         if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
         command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
@@ -59,13 +60,49 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         if (mismatch(command.schemaVersion) && d(CMD_SCHEMA_VERSION_MUTATES)) {
             w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version, emptyMap())
         }
+        early(CMD_PSEUDO_BEFORE_SCHEMA, tenantId, command.typeId, command.properties)
         checkSchema(command.typeId, command.properties.keys, command.schemaVersion)
+        early(CMD_PSEUDO_BEFORE_RELATIONS, tenantId, command.typeId, command.properties)
         val added = plan(tenantId, grants, command.typeId, null, command.relations)
         checkCardinality(command.typeId, added, emptyList(), emptyList())
+        val properties = pseudonymized(tenantId, command.typeId, command.properties) {
+            val kept = unnamed(command.typeId, command.properties)
+            w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version, kept)
+            write(tenantId, id, added)
+        }
         val bumped = if (d(CMD_CREATE_RELATIONS_BUMP_VERSION) && added.isNotEmpty()) 1 else 0
-        w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, command.properties)
+        w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, properties)
         val written = if (d(CMD_CREATE_IGNORES_RELATIONS)) emptyList() else write(tenantId, id, added)
         return result(id, version + bumped, if (d(CMD_CREATE_RESULT_NO_RELATIONS)) emptyList() else written)
+    }
+
+    /** Die Eigenschaften nach der Pseudonymisierung; [partial] ist die Wirkung der Verletzung, die sie hinterlässt. */
+    private fun pseudonymized(
+        tenantId: TenantId,
+        typeId: String,
+        properties: Map<String, TypedValue>,
+        partial: () -> Unit,
+    ): Map<String, TypedValue> = try {
+        w.pseudonyms.pseudonymize(tenantId, typeId, properties)
+    } catch (failure: BlfException) {
+        if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE)) {
+            partial()
+        }
+        throw failure
+    }
+
+    /** Die Eigenschaften ohne die pseudonymisierten Attribute des Typs. */
+    private fun <V> unnamed(typeId: String, properties: Map<String, V>): Map<String, V> =
+        properties.filterKeys { it !in w.pseudonyms.modes(typeId) }
+
+    /** Die Verletzung [candidate] pseudonymisiert vor ihrer Stelle; das Ergebnis entfällt. */
+    private fun early(
+        candidate: ObjectPortDefect,
+        tenantId: TenantId,
+        typeId: String,
+        props: Map<String, TypedValue?>,
+    ) {
+        if (d(candidate)) w.pseudonyms.pseudonymize(tenantId, typeId, named(props))
     }
 
     private fun result(id: UUID, version: Long, relations: List<WrittenRelation>) = ObjectWriteResult(
@@ -207,26 +244,40 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     private fun doUpdate(tenantId: TenantId, context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
         val grants = Grants(context)
+        early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
+        if (right) early(CMD_PSEUDO_BEFORE_VERSION, tenantId, command.typeId, command.properties)
         val stored = locate(tenantId, command.typeId, command.objectId, right, command.expectedVersion)
+        early(CMD_PSEUDO_BEFORE_SCHEMA, tenantId, command.typeId, command.properties)
         checkSchema(command.typeId, command.properties.keys, command.schemaVersion)
-        val merged = merge(stored.properties, command.properties)
-        val changed = merged != stored.properties || (d(CMD_UPDATE_NULL_ABSENT_BUMPS) && nullsAbsent(stored, command))
+        val kept = merge(stored.properties, unnamed(command.typeId, command.properties))
         val bumpsEarly = d(CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES)
-        if (bumpsEarly) apply(stored, merged, changed)
+        if (bumpsEarly) apply(stored, kept, changed(stored, kept, command))
         command.addRelations.forEach { requireRelationRight(grants, it.relationTypeId) }
         command.removeRelations.forEach { requireRelationDeleteRight(grants, it.relationTypeId) }
+        early(CMD_PSEUDO_BEFORE_RELATIONS, tenantId, command.typeId, command.properties)
         val added = plan(tenantId, grants, command.typeId, stored.id, command.addRelations)
         val removed = removals(tenantId, stored.id, command.removeRelations)
         val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
         checkCardinality(command.typeId, added, existing, removed)
-        if (!bumpsEarly) apply(stored, merged, changed)
+        val formed = pseudonymized(tenantId, command.typeId, named(command.properties)) {
+            apply(stored, kept, true)
+            write(tenantId, stored.id, added)
+        }
+        val merged = merge(stored.properties, command.properties + formed)
+        if (!bumpsEarly) apply(stored, merged, changed(stored, merged, command))
         removed.forEach { w.relationsOf(tenantId).remove(it.relationId) }
         val written = write(tenantId, stored.id, added)
         val relationBump = d(CMD_UPDATE_RELATION_BUMPS_VERSION) && (added.isNotEmpty() || removed.isNotEmpty())
         if (relationBump) stored.version++
         return result(stored.id, stored.version, written)
     }
+
+    private fun named(properties: Map<String, TypedValue?>): Map<String, TypedValue> =
+        properties.mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
+
+    private fun changed(stored: StoredObject, merged: Map<String, TypedValue>, command: ObjectUpdate) =
+        merged != stored.properties || (d(CMD_UPDATE_NULL_ABSENT_BUMPS) && nullsAbsent(stored, command))
 
     private fun nullsAbsent(stored: StoredObject, command: ObjectUpdate) =
         command.properties.any { (name, value) -> value == null && name !in stored.properties }

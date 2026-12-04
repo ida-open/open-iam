@@ -157,8 +157,9 @@ vergessen wird.
 | [slice-220](open/slice-220-szenarien-des-inventoryport-mit-aufbau-fuer-konten-und-bestandsaufnahme-laeufe.md) | Szenarien des `InventoryPort` mit Aufbau für Konten und Bestandsaufnahme-Läufe | [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-216](open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Läufen: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-217](done/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md) | Person je Zuordnung in der Fixture der Rückführung: dieselbe Person und `IDENTITY_CONTEXT_MISMATCH` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
-| [slice-218](in-progress/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-218](done/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-219](open/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md) | Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt und Aufbewahrung am Laufport | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-225](open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) | Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`: Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, doppelter Suchschlüssel, Wiederholung mit vernichtetem Schlüssel | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -268,6 +269,11 @@ Aufbewahrung, Selbst-`REJECT`, Ausfall gegenüber dem Zustand bei `execute`; Arc
 Mandanten, gelöschtem Objekt und die Aufbewahrung am Laufport) hinzu; `slice-176`, `slice-168` und `slice-169` tragen
 sie nicht.
 
+Aus Plan, Review und Verifikation von `slice-218` (F-3, V-1, V-3) kommt `slice-225` (die Ursachen von
+`PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`, die `slice-218` benennt statt baut: Ausfall von Provider und
+Tresor, Siegelzeile, zurückgerollte Siegelung, zweimal doppelter Suchschlüssel, Wiederholung mit vernichtetem
+`MAC`-Schlüssel); die vier Lücken `G-218-1` bis `G-218-4` trägt `slice-169`.
+
 Aus dem Review und der Verifikation von `slice-192` (F-3, V-4) kommt `slice-215` (die weiteren Hinnahmen von
 `Throwable` bei Ausfall: `expectFailure` in `ContractExpect.kt`, `SecretProviderContract.refuses`,
 `ProcessExecutionContract.refuses`; je Stelle entscheiden, nach der Antwort des Architect zu `slice-193` G-163-2).
@@ -323,9 +329,10 @@ Spezifikation die Lücken geschlossen hat; `slice-205` ändert dieselben Dateien
 geht `slice-147` voraus und ändert dieselben Dateien in `open-iam-testing` wie `slice-204` und `slice-205`;
 `slice-203` (dringend, Operator-Anforderung) geht `slice-147` voraus und läuft parallel zu allem, das `tools/repo/`
 zu `contract-test`, Stempel und `gradle.sh` nicht berührt;
-`slice-216` bis `slice-219` folgen `slice-167` und gehen `slice-147` voraus; `slice-216` startet erst, wenn die
-Spezifikation die Lücken geschlossen hat; `slice-216` und `slice-176` sowie `slice-216` bis `slice-219` ändern
-dieselben Dateien in `blf-testing` und laufen nacheinander;
+`slice-216` bis `slice-219` folgen `slice-167` und gehen `slice-147` voraus; `slice-225` folgt `slice-218` und
+`slice-169`, geht `slice-147` voraus und startet erst, wenn die Spezifikation `G-218-1` bis `G-218-4` entschieden hat;
+`slice-216` startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-216` und `slice-176` sowie
+`slice-216` bis `slice-225` ändern dieselben Dateien in `blf-testing` und laufen nacheinander;
 `slice-196` folgt `slice-171` und geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus
 und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-198` folgt `slice-171`,
 geht `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-196` und

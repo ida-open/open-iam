@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-236` · `SPEC-441` · `SPEC-500`
+**Berührte Spec-Stellen:** `SPEC-236` (Nr. 5 und Nr. 7 für `G-218-1` bis `G-218-3`) · `SPEC-441` · `SPEC-500` ·
+`SPEC-440` Nr. 5 c) und `SPEC-443` Nr. 3 (`G-218-4`) · `SPEC-235` Nr. 4 (`G-218-4`)
 
 **Verantwortlich:** —
 
@@ -34,9 +35,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die vier Lücken, die `slice-165` benannt statt gebaut hat, stehen in der Spezifikation fest, und
-`PseudonymVault` und `PseudonymKeyProvider` in `blf-api`, ihre Doubles und ihre Fälle (`VLT-CT`, `PKP-CT`) folgen
-ihr, soweit die Festlegung am Port sichtbar ist:
+**Ziel:** Die vier Lücken, die `slice-165` benannt statt gebaut hat, und die vier Lücken von `slice-218`
+(`G-218-1` bis `G-218-4`) stehen in der Spezifikation fest, und `PseudonymVault` und `PseudonymKeyProvider` in
+`blf-api`, ihre Doubles und ihre Fälle (`VLT-CT`, `PKP-CT`), dazu `OCP-SC-17` bis `-19` am `ObjectCommandPort`
+(Orakel, Teil-Vermerk, Erwartungsmengen im Katalog `ObjectPortDefect`) folgen ihr, soweit die Festlegung am Port
+sichtbar ist:
 
 - **G-165-1:** `eraseTenant` mit `limit` 0 oder negativ. `SPEC-236` Nr. 8 g) und `SPEC-441` Nr. 4 d) nennen den Rand
   nicht; bei `limit` 0 liefert ein Adapter 0, obwohl Einträge bestehen, und ein Aufruf in einer Schleife bis 0 endet
@@ -53,6 +56,37 @@ ihr, soweit die Festlegung am Port sichtbar ist:
   Abschnitts“, und `SPEC-236` Nr. 8 schweigt. Die Stelle entscheidet es nicht: Es bleibt eine Lücke und eine Frage an
   den Architect (gilt Nr. 2 g) für den Tresor — dann `ScopeViolation` —, oder legt `SPEC-236` für diesen Fall `null`
   fest).
+- **G-218-1:** Welche Mutation braucht welchen Schlüsselzweck? `SPEC-236` Nr. 5 nennt „die Operation“, die Formen
+  oder Suchschlüssel bildet; `SPEC-443` Nr. 3 braucht den `MAC`-Schlüssel für jeden genannten Wert, `SPEC-236` Nr. 7 a)
+  den `VAULT`-Schlüssel nur für die Siegelung. Dass ein `DETERMINISTIC`-Wert ohne aktiven `VAULT`-Schlüssel gelingt,
+  trägt `SPEC-236` Nr. 7 a) nahe (Tresor allein für Klartext im Tresor). Nur diese Hälfte ist offen: Die
+  Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel entscheidet `SPEC-236` Nr. 7 a) ausdrücklich (wer
+  einen vorhandenen Eintrag wiederverwendet, fährt nur fort, wenn `activeKeyId(VAULT)` den Schlüssel der Zeile nennt,
+  sonst `UNAVAILABLE`); sie ist ungeprüft, weil das Double keine Siegelzeile führt, und gehört dem Folge-Slice
+  [`slice-225`](slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md), nicht der Frage
+  an den Architect. Vorschlagstext für `SPEC-236` Nr. 5: „Eine Mutation braucht die Schlüssel der Zwecke, die sie für
+  ihre genannten pseudonymisierten Werte nutzt: den aktiven `MAC`-Schlüssel für jeden (`SPEC-443` Nr. 3, `SPEC-237`
+  Nr. 3), den aktiven `VAULT`-Schlüssel allein für eine Siegelung (`TOKENIZED`, neuer Eintrag). Eine Mutation ohne
+  genannten pseudonymisierten Wert ist von dieser Nummer nicht betroffen.“ Die Fälle `OCP-SC-17` bis `-19` behaupten
+  davon die erste Hälfte (Lesart `L-218-1`, Verletzung `CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS`).
+- **G-218-2:** Nennt der Provider einen Schlüssel mit `retiredAt` als aktiv, endet die Mutation nach `SPEC-236` Nr. 5
+  nicht ausdrücklich mit `UNAVAILABLE`: Die Aufzählung nennt `revokedAt`, `compromisedFrom`, `destroyedAt` und zu kurze
+  Länge, `SPEC-236` Nr. 3 sagt, ein Schlüssel mit `retiredAt` „bildet nichts Neues“. Vorschlagstext: „…, `retiredAt`,
+  `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt“.
+- **G-218-3:** Fehlt ein erfasster `VAULT`-Schlüssel in `keys`? `SPEC-236` Nr. 5 spricht von „einem Schlüssel“ ohne
+  Zweck, die Operation bildet Formen und Suchschlüssel allein mit `MAC`-Schlüsseln. Vorschlagstext: „…, in `keys` ein
+  `MAC`-Schlüssel fehlt …; ein fehlender `VAULT`-Schlüssel hält eine Mutation nur an, wenn sie einen Eintrag mit
+  diesem `sealKeyId` öffnen müsste (`SPEC-236` Nr. 7 c))“.
+- **G-218-4:** `SPEC-440` Nr. 5 c) legt die `commandId` vor Berechtigung (e), Version (g) und Schema (h); `SPEC-443`
+  Nr. 3 bildet ihren Inhalt für jeden genannten pseudonymisierten Wert mit dem aktiven `MAC`-Schlüssel und nennt bei
+  nicht nutzbarem Schlüssel `UNAVAILABLE`; `SPEC-235` Nr. 4 setzt die Pseudonymisierung hinter Berechtigung, Version
+  und Schema. Bei fehlendem oder untauglichem `MAC`-Schlüssel ist die Reihenfolge damit nicht eindeutig; das Orakel
+  von `OCP-SC-17` lässt für Zeilen des `MAC`-Schlüssels beide zu (`lenient`), für `VAULT`, Siegelungsgrenze und
+  fehlenden Schlüssel gilt die Reihenfolge von `SPEC-235` Nr. 4. Vorschlagstext für `SPEC-440` Nr. 5 c): „Der Inhalt
+  der `commandId` mit einem pseudonymisierten Wert wird erst nach Schritt h) gebildet; bei einer Wiederholung
+  (Vergleich in c)) gilt `UNAVAILABLE` bei nicht nutzbarem Schlüssel schon dort.“ Entscheidet der Architect für die
+  frühe Reihenfolge, wird das Orakel der `MAC`-Zeilen von `OCP-SC-17` strenger oder in die andere Richtung gezogen und
+  `precedes` angepasst.
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-166` (Typen und Abweisungen der Driving Ports und der
 Ablage), `slice-167` (Fälle zu drei Fehlercodes und zur `commandId`) und `slice-147` (Signaturstand) tragen keine der
@@ -90,6 +124,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ausnahme“, und `ISO-03` prüft für `addRef`, `release` und `reseal` unter dem eigenen Mandanten die Form nach
       `SPEC-236` Nr. 8 d) und e) statt „jede Ausnahme“. Eine Festlegung, die der Architect hinter den Port legt,
       steht mit dieser Angabe in §7.
+      Zu `G-218-1` bis `G-218-4` (Verfügbarkeit nach `SPEC-236` Nr. 5, Reihenfolge nach `SPEC-440` Nr. 5 c)) folgen
+      Orakel und Teil-Vermerk von `OCP-SC-17` bis `-19` der Festlegung (`lenient` der `MAC`-Zeilen fällt oder bleibt);
+      je Festlegung, die am Port sichtbar ist, ein Fall und ein Eintrag in `ObjectPortDefect`; eine Festlegung ohne
+      Wirkung am Port steht mit dieser Angabe in §7.
 - [ ] Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für Adapter-Autoren
       ändert.
 - [ ] `make gates` grün.
@@ -116,6 +154,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main` (`PseudonymVault.kt`, `PseudonymKeys.kt`) | update | Form von `eraseTenant`, `insert`, `activeKeyId` und der Aufrufe mit fremdem Kontext nach der Festlegung; KDoc |
 | `blf/testing/blf-testing/src/main` (`PseudonymVaultContract.kt`, `PseudonymKeyContract.kt`) | update | Fälle zu `limit`, `refCount`, Wahl des aktiven Schlüssels (soweit am Port sichtbar); `ISO-01`, `-02`, `-03`, `-06` prüfen die festgelegte Form |
 | `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
+| `blf/testing/blf-testing` (`ObjectPseudonymScenarios`, `ObjectPortDefect`, `memory/MemoryObjectPseudonyms`) | update | Orakel, Teil-Vermerk und Verletzungen von `OCP-SC-17` bis `-19` nach der Festlegung zu `G-218-1` bis `G-218-4` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -127,9 +166,10 @@ allein ein Verhalten festlegt, sagt erst sie.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-165-1, G-165-3, G-165-4 und
-G-165-5 (Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-165` liegt in `done/`, und
-kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: der
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-165-1, G-165-3, G-165-4,
+G-165-5 und `G-218-1` bis `G-218-4` (Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt),
+`slice-165` liegt in `done/`, und kein Slice,
+der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: der
 Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -156,6 +196,8 @@ dasteht.
 
 - Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
   **Ausgang:** bei Closure.
+- Die Festlegung zu `G-218-4` zieht die Reihenfolge von `UNAVAILABLE` gegen Berechtigung, Version und Schema anders
+  als das Orakel von `OCP-SC-17` und färbt bestehende Fälle von `slice-218` rot — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
