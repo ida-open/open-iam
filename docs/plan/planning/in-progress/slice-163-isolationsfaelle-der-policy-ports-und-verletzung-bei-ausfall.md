@@ -232,12 +232,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
   Der Review fand kein HIGH, drei MEDIUM (F-1 bis F-3), ein LOW und zwei INFO, die Verifikation kein HIGH, zwei MEDIUM
   (V-1, V-3), ein LOW (V-2) und INFO; die Mutationen M1 bis M3 der Verifikation färbten die erwarteten Fälle rot, M4
-  und M5 (Transaktion, Antwortzahl) blieben grün und gaben V-1. Beleg auf dem Merge-Stand mit `origin/main`
-  (`2c541381`): `make gates` Exit 0 auf `b6b895be` plus die Anpassung der Kontrakte (Commit `b7957c35`, ohne diese
-  Änderung war es rot, siehe unten), `contract-test` mit 287 Fällen `PASS` und 0 `FAIL`, Stempel von dem Lauf;
-  die Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `b7957c35`,
-  dem Stand mit allem Code (die Closure ändert allein Markdown unter `docs/`), weil mit `origin/main` Code hereinkam.
-  Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+  und M5 (Transaktion, Antwortzahl) blieben grün und gaben V-1. Beleg auf dem Stand mit `origin/main` (`74ae9833`,
+  zweiter Merge): `make gates` Exit 0 auf `731dc996` (`contract-test`: 306 Fälle `PASS`, 0 `FAIL`; Stempel von dem
+  Lauf); die Durchstiche `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf
+  demselben Stand, dem mit allem Code (die Closure ändert danach allein Markdown unter `docs/` und Stempel), weil mit
+  `origin/main` Code hereinkam. Der erste Merge (`2c541381`) war ohne die Anpassung der Kontrakte (Commit `b7957c35`)
+  nicht übersetzbar (siehe unten). Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
 - **Was ging anders als geplant:** DoD Zeile 2 und §3 trugen Zusagen, die allein die Lage eines `try` hielt (Transaktion
   der `UnitOfWork`, Fehler im Aufbau des Falls, Antwortzahl im Stapel): behoben mit den Fällen
   `POLICY_TRANSACTION_FAILS_ON_OUTAGE`, `POLICY_BATCH_TOO_FEW_ON_OUTAGE` und `POLICY_BATCH_TOO_MANY_ON_OUTAGE` (V-1),
