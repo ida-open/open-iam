@@ -114,6 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
   [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)): Die Engine liest `attributes`
   und kennt `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` nicht; die Anwendungsfälle der Objekte sind nicht Teil
   dieses Slice.
+- Contract-Szenarien von `SchemaQueryPort` im Testkit: `SPEC-255` Nr. 5 nennt keine; der Nachweis ist `E2E-037`
+  (`SPEC-085`), die Fälle je Operation stehen in den Tests von `blf-catalog`.
 - Das Verbot, eine Registrierung gegen einen früheren Stand abzuweisen
   ([LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), Negative),
   hält die Form der API: Die Registratur nimmt keinen früheren Stand und ruft den Vergleich nicht.

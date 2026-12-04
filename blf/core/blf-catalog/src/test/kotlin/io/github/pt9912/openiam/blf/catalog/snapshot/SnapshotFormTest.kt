@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import io.github.pt9912.openiam.blf.catalog.types.EnumOrderA
 import io.github.pt9912.openiam.blf.catalog.types.EnumOrderB
 import io.github.pt9912.openiam.blf.catalog.types.Golden
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /** Kanonische Form, Version und Reihenfolge-Unabhängigkeit der Ableitung (SPEC-255 Nr. 1 und Nr. 2, SPEC-253 Nr. 4 d)). */
 class SnapshotFormTest {
@@ -100,8 +100,8 @@ class SnapshotFormTest {
         assertEquals(listOf("a", "b"), derived.propertyDefinitions.map { it.attributeId })
         assertEquals(listOf("r1", "r2"), derived.relationDefinitions.map { it.relationId })
         assertTrue(derived.version.startsWith("sha256:"))
-        assertThrows<UnsupportedOperationException> { (derived.propertyDefinitions as MutableCollection<*>).clear() }
-        assertThrows<UnsupportedOperationException> { (derived.relationDefinitions as MutableCollection<*>).clear() }
+        assertImmutable(derived.propertyDefinitions)
+        assertImmutable(derived.relationDefinitions)
     }
 
     private companion object {

@@ -18,13 +18,22 @@ class TypeRegistryInvalidTest {
     private fun failure(vararg classes: Class<*>): BlfException =
         assertThrows<BlfException> { TypeRegistry.register(listOf(provider(*classes))) }
 
+    /** Die Ablehnung der Registrierung oder `null`, wenn sie gelingt. */
+    private fun outcome(vararg classes: Class<*>): BlfException? =
+        try {
+            TypeRegistry.register(listOf(provider(*classes)))
+            null
+        } catch (rejection: BlfException) {
+            rejection
+        }
+
     /** Je Fall die Klassen und der Pfad, mit dem die Meldung beginnt; der Test sammelt jede Abweichung. */
     private fun check(cases: List<Pair<List<Class<*>>, String>>) {
         val deviations = cases.mapNotNull { (classes, path) ->
-            val failure = failure(*classes.toTypedArray())
-            val message = failure.message.orEmpty()
-            if (failure.code == ErrorCode.TYPE_REGISTRATION_INVALID && message.startsWith("$path: ")) null
-            else "${classes.map { it.simpleName }}: erwartet $path, war ${failure.code} $message"
+            val failure = outcome(*classes.toTypedArray())
+            val message = failure?.message.orEmpty()
+            if (failure?.code == ErrorCode.TYPE_REGISTRATION_INVALID && message.startsWith("$path: ")) null
+            else "${classes.map { it.simpleName }}: erwartet $path, war ${failure?.code ?: "keine Ablehnung"} $message"
         }
         assertEquals(emptyList<String>(), deviations)
     }

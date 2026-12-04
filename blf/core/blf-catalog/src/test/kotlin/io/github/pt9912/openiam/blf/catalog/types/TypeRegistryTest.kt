@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RangeDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import java.net.URLClassLoader
 import java.nio.file.Files
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -128,10 +129,9 @@ class TypeRegistryTest {
 
     @Test
     fun `Snapshots und Listen sind unveränderlich`() {
-        fun mutate(list: List<*>) = assertThrows<UnsupportedOperationException> { (list as MutableCollection<*>).clear() }
-        mutate(registry.snapshots)
-        mutate(registry.snapshot("scalars")!!.propertyDefinitions)
-        mutate(registry.snapshot("cardinalities")!!.relationDefinitions)
+        assertImmutable(registry.snapshots)
+        assertImmutable(registry.snapshot("scalars")!!.propertyDefinitions)
+        assertImmutable(registry.snapshot("cardinalities")!!.relationDefinitions)
     }
 
     @Test

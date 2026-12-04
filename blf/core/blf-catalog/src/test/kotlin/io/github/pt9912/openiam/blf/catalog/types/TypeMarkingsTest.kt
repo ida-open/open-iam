@@ -1,11 +1,11 @@
 package io.github.pt9912.openiam.blf.catalog.types
 
+import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /** Kennzeichnungen als eigene Sicht neben den Snapshots (SPEC-253 Nr. 12 d)). */
 class TypeMarkingsTest {
@@ -54,9 +54,7 @@ class TypeMarkingsTest {
 
     @Test
     fun `die Sicht ist unveränderlich`() {
-        assertThrows<UnsupportedOperationException> { (markings.managedTypes as MutableCollection<*>).clear() }
-        assertThrows<UnsupportedOperationException> {
-            (markings.participantRequiredTypes as MutableCollection<*>).clear()
-        }
+        assertImmutable(markings.managedTypes)
+        assertImmutable(markings.participantRequiredTypes)
     }
 }

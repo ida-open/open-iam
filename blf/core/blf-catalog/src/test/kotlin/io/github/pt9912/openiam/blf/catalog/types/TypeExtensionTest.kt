@@ -22,6 +22,14 @@ class TypeExtensionTest {
     private fun failure(vararg classes: Class<*>): BlfException =
         assertThrows<BlfException> { TypeRegistry.register(listOf(provider(*classes))) }
 
+    private fun outcome(vararg classes: Class<*>): BlfException? =
+        try {
+            TypeRegistry.register(listOf(provider(*classes)))
+            null
+        } catch (rejection: BlfException) {
+            rejection
+        }
+
     @Test
     fun `der erweiterte Typ ergibt einen Snapshot mit den Attributen des Frameworks und den Erweiterungen`() {
         assertEquals(listOf("identity", "role"), extended.snapshots.map { it.typeId })
@@ -72,9 +80,10 @@ class TypeExtensionTest {
             listOf(ExtensionOfUnknown::class.java) to "nobody",
         )
         val deviations = cases.mapNotNull { (classes, path) ->
-            val failure = failure(*classes.toTypedArray())
-            val ok = failure.code == ErrorCode.TYPE_REGISTRATION_INVALID && failure.message!!.startsWith("$path: ")
-            if (ok) null else "${classes.map { it.simpleName }}: erwartet $path, war ${failure.code} ${failure.message}"
+            val failure = outcome(*classes.toTypedArray())
+            val ok = failure?.code == ErrorCode.TYPE_REGISTRATION_INVALID && failure.message!!.startsWith("$path: ")
+            if (ok) null
+            else "${classes.map { it.simpleName }}: erwartet $path, war ${failure?.code ?: "keine Ablehnung"} ${failure?.message}"
         }
         assertEquals(emptyList<String>(), deviations)
     }
