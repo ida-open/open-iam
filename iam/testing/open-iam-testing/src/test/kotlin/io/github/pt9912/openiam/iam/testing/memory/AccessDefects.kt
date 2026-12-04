@@ -110,8 +110,11 @@ enum class ChangeDefect {
     /** `decide` prüft die Vier-Augen-Regel vor der Version. */
     DECIDE_VERSION_AFTER_FOUR_EYES,
 
-    /** Ein unbekannter Vorschlag beantwortet `decide` mit `ACCESS_DENIED`. */
+    /** Ein unbekannter Vorschlag beantwortet `decide` mit `ACCESS_DENIED`, auch mit uneingeschränktem Lesen. */
     DECIDE_UNKNOWN_AS_DENIED,
+
+    /** Ein unbekannter Vorschlag beantwortet `decide` ohne uneingeschränktes Lesen mit `OBJECT_NOT_FOUND`. */
+    DECIDE_UNKNOWN_WITHOUT_READ_NOT_FOUND,
 
     /** `propose` eines `UPDATE` prüft die Version des Objekts nicht. */
     UPDATE_VERSION_UNCHECKED,
@@ -188,8 +191,14 @@ enum class ChangeDefect {
     /** `withdraw` prüft den Zustand vor der Version. */
     WITHDRAW_STATE_BEFORE_VERSION,
 
-    /** Ein unbekannter Vorschlag beantwortet `withdraw` mit `ACCESS_DENIED`. */
+    /** Ein unbekannter Vorschlag beantwortet `withdraw` mit `ACCESS_DENIED`, auch mit uneingeschränktem Lesen. */
     WITHDRAW_UNKNOWN_AS_DENIED,
+
+    /** Ein unbekannter Vorschlag beantwortet `withdraw` ohne uneingeschränktes Lesen mit `OBJECT_NOT_FOUND`. */
+    WITHDRAW_UNKNOWN_WITHOUT_READ_NOT_FOUND,
+
+    /** Die Urheberschaft von `withdraw` vergleicht allein die `principalId`, nicht den `issuer`. */
+    WITHDRAW_AUTHOR_IGNORES_ISSUER,
 
     /** Die falsche Version von `withdraw` ist kein `OBJECT_VERSION_CONFLICT`. */
     WITHDRAW_VERSION_WRONG_CODE,

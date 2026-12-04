@@ -205,6 +205,13 @@ internal class ChangeEngine<D>(
     private fun load(changeId: UUID, missing: ErrorCode = ErrorCode.OBJECT_NOT_FOUND) =
         changes[changeId] ?: throw rejected(missing)
 
+    /** SPEC-308 Nr. 2 f): unbekannte `changeId` ohne uneingeschränktes Lesen `ACCESS_DENIED`, sonst unbekannt. */
+    private fun missing(c: SecurityContext, asDenied: ChangeDefect, leaks: ChangeDefect): ErrorCode = when {
+        on(asDenied) -> ErrorCode.ACCESS_DENIED
+        on(leaks) || perms.read in c.permissions -> ErrorCode.OBJECT_NOT_FOUND
+        else -> ErrorCode.ACCESS_DENIED
+    }
+
     private fun checkChangeVersion(change: ChangeData<D>, expected: Long, skipped: ChangeDefect) {
         if (!on(skipped) && change.version != expected) throw rejected(ErrorCode.OBJECT_VERSION_CONFLICT)
     }
@@ -227,8 +234,8 @@ internal class ChangeEngine<D>(
             if (replayed && load(changeId).state != CatalogChangeState.PENDING) throw rejectedByRule("STATE_INVALID")
         }
         return once(c, "decide", commandId, listOf(changeId, decision, expectedVersion)) {
-            val change = load(changeId, if (on(ChangeDefect.DECIDE_UNKNOWN_AS_DENIED)) ErrorCode.ACCESS_DENIED
-            else ErrorCode.OBJECT_NOT_FOUND)
+            val change = load(changeId, missing(c, ChangeDefect.DECIDE_UNKNOWN_AS_DENIED,
+                ChangeDefect.DECIDE_UNKNOWN_WITHOUT_READ_NOT_FOUND))
             decideChecked(c, change, decision, expectedVersion, approveCheck)
         }
     }
@@ -296,8 +303,8 @@ internal class ChangeEngine<D>(
         }
         permit(c, perms.propose, ChangeDefect.WITHDRAW_UNCHECKED)
         return once(c, "withdraw", commandId, listOf(changeId, expectedVersion)) {
-            val change = load(changeId, if (on(ChangeDefect.WITHDRAW_UNKNOWN_AS_DENIED)) ErrorCode.ACCESS_DENIED
-            else ErrorCode.OBJECT_NOT_FOUND)
+            val change = load(changeId, missing(c, ChangeDefect.WITHDRAW_UNKNOWN_AS_DENIED,
+                ChangeDefect.WITHDRAW_UNKNOWN_WITHOUT_READ_NOT_FOUND))
             val author = { checkWithdrawAuthor(c, change) }
             val version = { checkWithdrawVersion(change, expectedVersion) }
             val state = { checkWithdrawState(change) }
@@ -314,7 +321,8 @@ internal class ChangeEngine<D>(
     }
 
     private fun checkWithdrawAuthor(c: SecurityContext, change: ChangeData<D>) {
-        val own = change.requestedBy.issuer == c.issuer && change.requestedBy.principalId == c.principalId
+        val sameIssuer = change.requestedBy.issuer == c.issuer || on(ChangeDefect.WITHDRAW_AUTHOR_IGNORES_ISSUER)
+        val own = sameIssuer && change.requestedBy.principalId == c.principalId
         val requester = world.personOf(Actor(change.requestedBy.issuer, change.requestedBy.principalId))
         val samePerson = on(ChangeDefect.WITHDRAW_BY_SAME_PERSON) && requester != null && requester == world.personOf(c)
         if (own || samePerson || on(ChangeDefect.WITHDRAW_BY_ANYONE)) return

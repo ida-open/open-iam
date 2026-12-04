@@ -75,11 +75,11 @@ enum class AssignmentDefect {
     UNKNOWN_ROLE_DENIED_WITH_READ,
     UNKNOWN_IDENTITY_NOT_FOUND_WITHOUT_READ,
     UNKNOWN_IDENTITY_DENIED_WITH_READ,
+    UNKNOWN_ROLE_CHECKED_FIRST,
     FOREIGN_TENANT_IDENTITY_ACCEPTED,
     LIST_INCLUDES_ENDED,
     LIST_ONLY_ACTIVE,
     LIST_UNKNOWN_IDENTITY_EMPTY,
-    LIST_UNKNOWN_NOT_FOUND_WITHOUT_READ,
     LIST_UNKNOWN_DENIED_WITH_READ,
     LIST_KNOWN_WITHOUT_ASSIGNMENT_NOT_FOUND,
     LIMIT_DEFAULT_UNBOUNDED,
@@ -182,11 +182,22 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
     }
 
     private fun checkExistence(c: SecurityContext, identity: IdentitySeed?, role: Stored<RoleDefinition>?) {
+        val checks = listOf(
+            { checkIdentityKnown(c, identity) },
+            { checkRoleKnown(c, role) },
+        )
+        (if (on(AssignmentDefect.UNKNOWN_ROLE_CHECKED_FIRST)) checks.reversed() else checks).forEach { it() }
+    }
+
+    private fun checkIdentityKnown(c: SecurityContext, identity: IdentitySeed?) {
         val foreign = !world.inTenantA(c) && !on(AssignmentDefect.FOREIGN_TENANT_IDENTITY_ACCEPTED)
         if (foreign || (identity == null && !on(AssignmentDefect.UNKNOWN_IDENTITY_ACCEPTED))) {
             throw unknown(c, "object.read", on(AssignmentDefect.UNKNOWN_IDENTITY_NOT_FOUND_WITHOUT_READ),
                 on(AssignmentDefect.UNKNOWN_IDENTITY_DENIED_WITH_READ))
         }
+    }
+
+    private fun checkRoleKnown(c: SecurityContext, role: Stored<RoleDefinition>?) {
         if (role == null && !on(AssignmentDefect.UNKNOWN_ROLE_ACCEPTED)) {
             throw unknown(c, "role.read", on(AssignmentDefect.UNKNOWN_ROLE_NOT_FOUND_WITHOUT_READ),
                 on(AssignmentDefect.UNKNOWN_ROLE_DENIED_WITH_READ))
@@ -311,8 +322,10 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         val foreign = !world.inTenantA(context) && !on(AssignmentDefect.LIST_FOREIGN_TENANT)
         val absent = identityId !in world.identities && !on(AssignmentDefect.LIST_UNKNOWN_IDENTITY_EMPTY)
         if (foreign || absent) {
-            throw unknown(context, "object.read", on(AssignmentDefect.LIST_UNKNOWN_NOT_FOUND_WITHOUT_READ),
-                on(AssignmentDefect.LIST_UNKNOWN_DENIED_WITH_READ))
+            throw rejected(
+                if (on(AssignmentDefect.LIST_UNKNOWN_DENIED_WITH_READ)) ErrorCode.ACCESS_DENIED
+                else ErrorCode.OBJECT_NOT_FOUND,
+            )
         }
     }
 
