@@ -17,7 +17,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 [slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt (b),
 Lastenheft 0.99.0.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-175`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
