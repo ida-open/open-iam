@@ -155,7 +155,8 @@ class MemoryBackgroundWork(
         if (!suspendedState(state)) return false
         if (defect == EntryDefect.WORK_SUSPENDED_THROWS) refuse(ErrorCode.TENANT_SUSPENDED)
         val resting = defect == EntryDefect.WORK_SUSPENDED_STOPS_ALL || work in this.resting
-        return resting && defect != EntryDefect.WORK_SUSPENDED_PROCESSES && (defect == null || defect != runsInSuspended(work))
+        return resting && defect != EntryDefect.WORK_SUSPENDED_PROCESSES &&
+            (defect == null || defect != runsInSuspended(work))
     }
 
     /** Die Verletzung, die allein [work] im gesperrten Mandanten laufen lässt. */
