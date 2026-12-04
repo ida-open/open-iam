@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`main`, `test`) | update | Fälle zu den Operationen; Double mit Verletzungsliste |
 | Aufrufer von `PolicyQueryPort` | update | folgen der Signatur; eine Ursache |
 
-- Der Signaturstand ([`slice-147`](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
+- Der Signaturstand ([`slice-147`](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
   `SPEC-532` Nr. 6 nach, wenn er vor diesem Slice abgelegt wurde.
 
 ## 4. Trigger
