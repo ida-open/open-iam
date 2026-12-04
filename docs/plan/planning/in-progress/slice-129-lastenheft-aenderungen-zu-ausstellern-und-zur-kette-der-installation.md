@@ -196,19 +196,37 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   ein Ereignis). Dazu kommen die Werte N = 100 und Fenster 1 Stunde, das Sammelereignis, der Zähler und das Register
   (`THR-091`, `THR-092`); die Erfassung des Sammelereignisses ohne Aufrufer gehört in der Spezifikation unter die
   Hintergrundarbeit des Kerns (Review INFO-3), die Gegenprobe der Fehlerrate an der Grenze trägt `slice-097` (INFO-1,
-  INFO-2). — **Ausgang:** weiter offen bis zur Anlage des Träger-Slice; Lastenheft sticht, bis die
-  Stellen nachgezogen sind.
+  INFO-2). — **Ausgang:** weiter offen bis zur Anlage des Träger-Slice; Lastenheft sticht, bis die Stellen nachgezogen
+  sind.
 - Lesart-Frage `LF-129-1` an den Operator: Ob die Zahl der Einzelereignisse für die Abweisungen am Aussteller und die
-  abgewiesenen Aktionen der Mandantenverwaltung gemeinsam gilt (N insgesamt je Aussteller und Fenster) oder je Weg
-  (bis 2N, zwei Zähler); im ersten Fall mischt die Anzahl des Sammelereignisses zwei Arten. Der Wortlaut bleibt
-  unverändert. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators.
+  abgewiesenen Aktionen der Mandantenverwaltung gemeinsam gilt (N insgesamt je Aussteller und Fenster) oder je Weg (bis
+  2N, zwei Zähler); im ersten Fall mischt die Anzahl des Sammelereignisses zwei Arten; ob der Zähler alle Abweisungen
+  zählt, und was der Aussteller einer Aktion der Mandantenverwaltung ist, wenn der Aufrufer keinen nennt (Zweitlesen
+  F-3, F-5). Der Wortlaut bleibt unverändert. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger:
+  Antwort des Operators.
 - Lesart-Frage `LF-129-2` an den Operator: Wann das Sammelereignis entsteht (am Ende des Fensters, bei der nächsten
   Abweisung, beim Schließen), was gilt, wenn es nicht schreibbar ist
   ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n) greift oberhalb der Zahl
-  nicht), ob
-  ein Akzeptanzkriterium mit mehr als der festgelegten Zahl und mit dem Zähler zur Zusage gehört, und ob der Zähler
-  jede Abweisung zählt oder nur die oberhalb der Zahl. Der Wortlaut bleibt unverändert. **Ausgang:** weiter offen;
-  Träger: Entscheidung des Operators; Trigger: Antwort des Operators.
+  nicht), ob ein Akzeptanzkriterium mit mehr als der festgelegten Zahl und mit dem Zähler zur Zusage gehört, und ob der
+  Zähler jede Abweisung zählt oder nur die oberhalb der Zahl. Der Wortlaut bleibt unverändert. **Ausgang:** weiter
+  offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators.
+- Lesart-Frage `LF-129-3` an den Operator: Der Satz in
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a), die Erfassung einer
+  Abweisung am Aussteller „erfasst das Audit der Installation die Abweisung
+  ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f))“, steht ohne Obergrenze
+  neben der Negative und f) mit Obergrenze; ob er mit der Obergrenze von f) gilt (Verweis auf f)) oder je Abweisung ein
+  Ereignis sagt. Ein neuer Satz entsteht nicht. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger:
+  Antwort des Operators (Review Zweitlesen F-1).
+- Lesart-Frage `LF-129-4` an den Operator: Ob ein Akzeptanzfall zur Obergrenze (mehr als die festgelegte Zahl: letzte
+  einzelne, erste im Sammelereignis, Anzahl und Zeitbereich, Zähler gleich der Zahl aller Abweisungen) und eine
+  Messmethode des Zählers zur Zusage im Lastenheft gehören; sonst trägt ein Pflichtfall der Spezifikation. Ein Fall im
+  Lastenheft ist eine Zusage mehr. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des
+  Operators (Zweitlesen F-2).
+- Lesart-Frage `LF-129-5` an den Operator: Das Sammelereignis steht in der Aufzählung der Ereignisse der Installation in
+  [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) nicht, nur im Glossar; und
+  es fasst Abweisungen je Aussteller zusammen, die mehrere Mandanten nennen können, während f) sagt, jedes
+  Audit-Ereignis gehöre genau einem Mandanten. Ob das Sammelereignis ein Ereignis der Installation ist. **Ausgang:**
+  weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators (Zweitlesen F-6).
 
 ## 7. Closure-Notiz
 
