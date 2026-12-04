@@ -242,13 +242,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   der `UnitOfWork`, Fehler im Aufbau des Falls, Antwortzahl im Stapel): behoben mit den Fällen
   `POLICY_TRANSACTION_FAILS_ON_OUTAGE`, `POLICY_BATCH_TOO_FEW_ON_OUTAGE` und `POLICY_BATCH_TOO_MANY_ON_OUTAGE` (V-1),
   das KDoc der Sicht auf die Lesart gebracht (F-1), Zeile 2 an §3 angeglichen (F-3), der konforme Weg „Port wirft“ mit
-  Double ergänzt (F-4). V-2: ein `view.find`, das bei Ausfall wirft, hat kein Double; der Befund ist als Restrisiko in §6
-  geführt, das Double folgt mit `slice-193`. Der Merge mit `origin/main` brachte `slice-170` mit: `ObjectInstance` führt `tenantId` und `id`;
-  `PolicyDataSourceContract` und `PolicyIsolationCases` übersetzten nicht, und `ISO-01` von `PolicyDataSource` war
-  rot, bis die Objekte von B den Mandanten B trugen (Commit `b7957c35`). **Nacharbeit ohne zweiten Review-Lauf:** Der
-  Review sah den Stand `5a258f1e`; die Nacharbeit (neue Doubles, Verletzungen, Fälle, Wortlaut von §3) haben allein
-  der Bauer und der Verifier gelesen (V-5), und die Anpassung nach dem Merge allein der Bauer; eine Lücke, die ein
-  zweiter Review-Lauf fände, ist damit nicht ausgeschlossen. Berichte:
+  Double ergänzt (F-4). V-2: ein `view.find`, das bei Ausfall wirft, hat kein Double; der Befund ist als Restrisiko in
+  §6 geführt, das Double folgt mit `slice-193`. Der Merge mit `origin/main` brachte `slice-170` mit: `ObjectInstance`
+  führt `tenantId` und `id`; `PolicyDataSourceContract` und `PolicyIsolationCases` übersetzten nicht, und `ISO-01` von
+  `PolicyDataSource` war rot, bis die Objekte von B den Mandanten B trugen (Commit `b7957c35`). **Nacharbeit ohne
+  zweiten Review-Lauf:** Der Review sah den Stand `5a258f1e`; die Nacharbeit (neue Doubles, Verletzungen, Fälle,
+  Wortlaut von §3) haben allein der Bauer und der Verifier gelesen (V-5), und die Anpassung nach dem Merge allein der
+  Bauer; eine Lücke, die ein zweiter Review-Lauf fände, ist damit nicht ausgeschlossen. Berichte:
   [Review](../../../reviews/2026-12-04-slice-163-review.md),
   [Verifikation](../../../reviews/2026-12-04-slice-163-verifikation.md).
 - **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Satz in KDoc oder
