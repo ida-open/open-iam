@@ -82,7 +82,7 @@ object PolicyDataSourceContract {
         val shared = listOf(1L, 2L, 3L).map(::contractId)
         val ofA = shared + listOf(contractId(4), contractId(5), high)
         insertObjects(A, ofA.map { contractObject(it, 1, "aus A") })
-        insertObjects(B, (shared + contractId(9)).map { contractObject(it, 7, "aus B") })
+        insertObjects(B, (shared + contractId(9)).map { contractObject(it, 7, "aus B", B) })
         view(A) { view ->
             oracle(view.find(OBJECT_TYPE, shared[0]) == contractObject(shared[0], 1, "aus A")) {
                 "find unter A liefert nicht den Stand von A für die gemeinsame Kennung"

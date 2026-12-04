@@ -67,7 +67,7 @@ import java.util.UUID
  * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)). `delete`, `createRelation`, `deleteRelation`, `list`,
  * `getRelation` und `listRelations` sind nicht umgesetzt und enden mit [UnsupportedOperationException]; ein Command
  * mit `relations`, `addRelations` oder `removeRelations` endet ebenso, bevor es etwas schreibt. Die Ergebnisse tragen
- * keine Relationen und keine Entscheidungen. Träger der Umsetzung ist die Zeile `wave-004-kern` der Roadmap.
+ * keine Relationen und keine Entscheidungen. Kein Szenario von `make contract-test` läuft gegen die Komponente.
  */
 class ObjectComponent(
     private val unitOfWork: UnitOfWork,

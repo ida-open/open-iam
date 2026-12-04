@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
 
@@ -34,8 +35,14 @@ internal fun highId(number: Long): UUID = UUID(Long.MIN_VALUE, number)
 /** Eine Kennung, deren erstes Byte [first] ist, nach der vorzeichenlosen Bytefolge geordnet nach [first] und [low]. */
 internal fun byteId(first: Int, low: Long): UUID = UUID(first.toLong() shl 56, low)
 
-internal fun contractObjectWith(id: UUID, version: Long, name: String, code: String? = null) = ObjectInstance(
-    ContractTenants.A, id, OBJECT_TYPE, OBJECT_SCHEMA, version,
+internal fun contractObjectWith(
+    id: UUID,
+    version: Long,
+    name: String,
+    code: String? = null,
+    tenantId: TenantId = ContractTenants.A,
+) = ObjectInstance(
+    tenantId, id, OBJECT_TYPE, OBJECT_SCHEMA, version,
     buildMap {
         put("name", TypedValue.Text(name))
         code?.let { put(CODE_ATTRIBUTE, TypedValue.Text(it)) }

@@ -172,12 +172,12 @@ class MemoryDoublesTest {
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
         objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x"))
+            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x", B))
         }
         val found = objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
             objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
         }
-        assertEquals(contractObject(contractId(1), 1, "x"), found)
+        assertEquals(contractObject(contractId(1), 1, "x", B), found)
     }
 
     @Test

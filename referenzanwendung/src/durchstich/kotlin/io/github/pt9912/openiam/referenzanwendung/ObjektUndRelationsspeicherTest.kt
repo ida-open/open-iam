@@ -285,6 +285,19 @@ class ObjektUndRelationsspeicherTest {
     }
 
     @Test
+    fun `ein Datensatz mit dem Mandanten B ist im Mandanten A eine ScopeViolation, ohne etwas zu schreiben`() {
+        val a = newTenant()
+        val b = newTenant()
+        val id = UUID.randomUUID()
+        tx(a) { objects.insert(it, a, obj(a, "identity", id)) }
+        val foreign = obj(b, "identity", UUID.randomUUID())
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.insert(it, a, foreign) } }
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.update(it, a, obj(b, "identity", id, 2), 1) } }
+        assertEquals(listOf(1L), tx(a) { objects.versions(it, a, "identity", id) }.map { it.version })
+        assertTrue(tx(b) { objects.page(it, b, "identity", null, 10) }.isEmpty())
+    }
+
+    @Test
     fun `eine Operation mit dem Mandanten B in TENANT von A ist eine ScopeViolation ohne Kennung`() {
         val a = newTenant()
         val b = newTenant()

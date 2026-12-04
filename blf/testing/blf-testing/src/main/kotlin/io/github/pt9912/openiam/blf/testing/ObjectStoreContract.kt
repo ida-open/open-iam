@@ -243,10 +243,14 @@ object ObjectStoreContract {
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
             "find" to { tx -> store.find(tx, t, OBJECT_TYPE, id, false) },
             "insert" to { tx ->
-                store.insert(tx, t, contractObjectWith(fresh, 1, "neu"), formsOf(contractForm(KEY_ONE, "n")))
+                store.insert(
+                    tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
+                )
             },
             "update" to { tx ->
-                store.update(tx, t, contractObjectWith(fresh, 2, "neu"), 1, formsOf(contractForm(KEY_ONE, "m")))
+                store.update(
+                    tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
+                )
             },
             "delete" to { tx -> store.delete(tx, t, OBJECT_TYPE, fresh, 2) },
             "versions" to { tx -> store.versions(tx, t, OBJECT_TYPE, id) },
@@ -335,10 +339,10 @@ object ObjectStoreContract {
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(shared, 7, "aus B"))
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B"))
-            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B"))
-            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B"))
+            store.insert(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
         }
         oracle(find(A, shared) == contractObjectWith(shared, 2, "aus A, neu")) {
             "unter A erscheint nicht der Stand von A"

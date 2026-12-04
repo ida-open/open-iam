@@ -44,6 +44,11 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         if (defect != Defect.SCOPE_NOT_CHECKED) tx.requireScope(tenantId)
     }
 
+    /** Ein Datensatz mit `tenantId` eines anderen Mandanten als dem Argument: [ScopeViolation] (SPEC-441 Nr. 2 g)). */
+    private fun checkInstance(tenantId: TenantId, instance: ObjectInstance) {
+        if (defect != Defect.ARGUMENT_TENANT_IGNORED && instance.tenantId != tenantId) throw ScopeViolation()
+    }
+
     private fun checkEntry(tenantId: TenantId, entry: DeletionEntry) {
         if (defect != Defect.ARGUMENT_TENANT_IGNORED && entry.tenantId != tenantId) throw ScopeViolation()
     }
@@ -90,6 +95,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
         check(tx, tenantId)
+        checkInstance(tenantId, instance)
         val key = key(tenantId, instance.typeId, instance.id)
         if (tx.memory().get(key) != null) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId)
         if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_INSERT) requireUnique(tx, tenantId, instance, equalityForms)
@@ -106,6 +112,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
         check(tx, tenantId)
+        checkInstance(tenantId, instance)
         val (key, value) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )

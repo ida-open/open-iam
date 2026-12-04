@@ -53,7 +53,9 @@ am Driving Port festlegt**: `delete` entfernt die ausgehenden Relationen in ders
 eingehende Referenzen weisen mit `OBJECT_REFERENCED` ab, `createRelation` mit fehlender Quelle weist mit
 `OBJECT_NOT_FOUND` ab (Nr. 3). Was `RelationStore` und `ObjectStore` bei ausgehender Relation und fehlender Quelle
 melden (`OBJECT_REFERENCED`, `RELATION_INVALID`), legt `SPEC-441` Nr. 4 c) nicht ausdrücklich fest; das bleibt die
-Lücke von `slice-149` und die Frage an den Architect, kein Gegenstand hier.
+Lücke von `slice-149` und die Frage an den Architect, kein Gegenstand hier. Träger: die Frage an den Architect bei
+`slice-149` (Zeile dort vom Planner zu führen); bis zur Entscheidung steht kein Fall dazu in `object-store` und
+`relation-store`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,9 +76,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` führen die Operationen, Typen und Felder der Liste
       in §1; jeder Aufrufer in Kern, IAM-Modulen und Referenzanwendung ist nachgezogen, `make durchstich` und die
-      beiden anderen Durchstiche grün.
+      beiden anderen Durchstiche grün. Die Durchstiche laufen nicht in `make gates`
+      ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); der Beleg nennt den Stand
+      (Commit auf dem Hauptzweig-Merge-Stand), auf dem sie liefen.
 - [ ] Die Fälle der neuen Operationen (je Operation Happy, Boundary — `limit`, `cursor`, `expectedVersion` — und
-      Negative nach `SPEC-440` Nr. 3, soweit der Port sie allein beantwortet) laufen im Gerüst von `slice-134` grün
+      Negative nach `SPEC-440` Nr. 3, soweit der Port sie allein beantwortet: ohne die Codes, die Audit, Regeln,
+      Eindeutigkeit, Pseudonymisierung, verwaltete Typen oder die Fehlerinjektion von Policy und Datenhaltung
+      brauchen, siehe §3 „Benannt statt gebaut“) laufen im Gerüst von `slice-134` grün
       gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog der Verletzungen je Zusage).
 - [ ] `make gates` grün.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/user/eigenen-adapter-schreiben.md`).
@@ -93,6 +99,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 3. Plan (vor Code)
 
+**Vermerk zur Reihenfolge:** Dieser Abschnitt wurde **nach** dem Code geschrieben, nicht davor: Der Planner ließ ihn
+leer („Der Implementer ergänzt die Zeilen nach seiner Lesung“), und der Lauf trug ihn nach `ObjectCommandPort`,
+Aufrufern, Adapter, Szenarien und Testdouble nach. Die Abschnitte „Gemessen vor dem Code“ und „Gebaut“ beschreiben das
+Gebaute; sie sind kein Plan im Sinne von Plan → Diff → Code. Der Text darunter bleibt unverändert, die Historie hält
+`git`. Lerneintrag für den Planner: siehe §6.
+
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
@@ -103,11 +115,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main` (`Objects.kt`, `Errors.kt`) | update | Operationen und Typen der Liste in §1; `ObjectInstance` trägt `id`, `tenantId`, `schemaVersion`; `ErrorCode` um `OBJECT_REFERENCED` und `RELATION_INVALID` |
 | `blf/core/blf-engine/src/main` (`ObjectComponent.kt`, `Evaluator.kt`, `RecalculationScheduler.kt`) | update | `ObjectInstance.id`; die Object-Komponente trägt `schemaVersion` und weist eine fremde mit `UNSUPPORTED_CONTRACT_VERSION` ab; die neuen Operationen und Relationen in Commands enden mit `UnsupportedOperationException` (Träger `wave-004-kern`), kein Ersatz des Vertrags |
 | `blf/core/blf-engine/src/test` (`ObjectComponentSpecTest.kt` neu; `InMemory.kt`, `RecalculationTest.kt`) | neu, update | Fälle der Felder, die die Komponente trägt; Aufrufer von `ObjectInstance` |
-| `blf/adapters/driven/blf-persistence-postgresql` (`PostgresStores.kt`) | update | eine Ursache: `ObjectInstance.schemaVersion` braucht einen Träger in der Zeile (Spalte `schema_version`, SPEC-256 Nr. 2) |
+| `blf/adapters/driven/blf-persistence-postgresql` (`PostgresStores.kt`) | update | eine Ursache: `ObjectInstance.schemaVersion` braucht einen Träger in der Zeile (Spalte `schema_version`, SPEC-256 Nr. 2); `insert` und `update` weisen einen Datensatz eines anderen Mandanten mit `ScopeViolation` ab |
 | `referenzanwendung` (`durchstich.sql`, Durchstich-Tests, `Steuerung.kt`) | update | Spalte `schema_version` in den Objekttabellen und in den Zeilen, die Tests und Messung von Hand schreiben |
 | `iam/application` (`open-iam-provisioning`, `open-iam-identity`, `open-iam-access`) | update | mechanisch, eine Ursache: `ObjectInstance.id`, `tenantId`, `schemaVersion`; `Accounts` trägt `NO_CATALOG_VERSION` (siehe unten) |
-| `blf/testing/blf-testing/src/main` (`ObjectPortFixture.kt`, `ObjectPortSupport.kt`, `ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `ObjectCommandScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`) | neu | Fixture und Szenarien der beiden Driving Ports; `ContractData.kt`, `StoreContractData.kt`, `PolicyEntryCases.kt`, `PolicyDataSourceContract.kt` ziehen `ObjectInstance` nach |
-| `blf/testing/blf-testing/src/test` (`memory/ObjectWorld.kt`, `memory/MemoryObjectCommands.kt`, `memory/MemoryObjectQueries.kt`, `memory/MemoryObjectPorts.kt`, `memory/ObjectPortDefect.kt`, `ObjectPortMemoryContracts.kt`, `ObjectPortViolationTest.kt`) | neu | Testdouble, eigener Katalog der Verletzungen, Einstieg und Prüfung je Verletzung; `ContractGateTest.kt` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen); `memory/MemoryObjectAndRelationStores.kt`, `memory/MemoryPolicyData.kt` ziehen `ObjectInstance` nach |
+| `blf/testing/blf-testing/src/main` (`ObjectPortFixture.kt`, `ObjectPortSupport.kt`, `ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `ObjectCommandScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`) | neu | Fixture und Szenarien der beiden Driving Ports; `ObjectStoreRecordTenantContract.kt` (neu); `ContractData.kt`, `StoreContractData.kt`, `PolicyEntryCases.kt`, `PolicyDataSourceContract.kt`, `ObjectStoreContract.kt`, `ObjectStoreIsolation.kt`, `ObjectStoreSupport.kt`, `RelationStoreContract.kt` ziehen `ObjectInstance` nach (Datensatz mit dem Mandanten des Arguments) |
+| `blf/testing/blf-testing/src/test` (`memory/ObjectWorld.kt`, `memory/MemoryObjectCommands.kt`, `memory/MemoryObjectQueries.kt`, `memory/MemoryObjectPorts.kt`, `memory/ObjectPortDefect.kt`, `ObjectPortMemoryContracts.kt`, `ObjectPortViolationTest.kt`) | neu | Testdouble, eigener Katalog der Verletzungen, Einstieg und Prüfung je Verletzung; `ContractGateTest.kt` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen); `ObjectStoreRecordTenantTest.kt` (neu); `memory/MemoryObjectAndRelationStores.kt` prüft den Mandanten des Datensatzes, `memory/MemoryPolicyData.kt`, `MemoryDoublesTest.kt` ziehen `ObjectInstance` nach |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Zeile von `make contract-test` (Bindung [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), Ports ohne Zahl), Operationen der Objekt-Ports für Adapter-Schreiber |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -143,12 +155,18 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
   Teil-Vermerk der Szenarien; Träger `wave-004-kern` (Umsetzung, Ereignisse, Regeln) und die Fehlerinjektion der
   Policy und der Datenhaltung.
 - Attributschutz (`attribute.read`, `HIDE`) und pseudonymisierte Attribute beim Lesen: Teil-Vermerk; `wave-004-kern`.
-- Die Umsetzung der neuen Operationen in der Object-Komponente: `wave-004-kern`; bis dahin enden sie mit
-  `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze).
+- Die Umsetzung der neuen Operationen in der Object-Komponente: Bis dahin enden sie mit
+  `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze). Die Zeile `wave-004-kern` der Roadmap nennt sie
+  nicht, und kein Slice führt sie. Träger-Vorschlag an den Planner: neuer Slice „ObjectComponent: `delete`, `list` und
+  Relationen umsetzen und die Szenarien `OCP` und `OQP` gegen sie fahren“.
 - `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
   (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier.
-- Die Version des Snapshots für ein `account`, das `open-iam-provisioning` ohne Katalog schreibt (`NO_CATALOG_VERSION`,
-  leer): Das Modul schreibt `account` über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter`
+- **Benannte Abweichung von `SPEC-001` und `SPEC-256` Nr. 2:** `schemaVersion` ist dort Pflicht mit der Version des
+  Snapshots; ein `account`, das `open-iam-provisioning` ohne Katalog schreibt, trägt `NO_CATALOG_VERSION` (leer), und
+  die von Hand geschriebenen Zeilen der Durchstiche (`ProzessTest`, `ProvisionierungsspeicherTest`, `GanzerWegTest`,
+  `KeycloakDurchstichTest`, `Steuerung`) tragen `schema_version` als `''`. Träger-Vorschlag an den Planner: neuer
+  Slice „Anwendungsfälle des führenden Moduls schreiben über `ObjectWriter` mit der Version des Snapshots“. Zur
+  Sache: Das Modul schreibt `account` über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter`
   (`SPEC-440` Nr. 6 b)) trägt die Version. Träger: neu anzulegen, Gegenstand „Anwendungsfälle des führenden Moduls
   schreiben über `ObjectWriter`“, Start: `ObjectWriter` liegt in `blf-api`.
 
@@ -169,6 +187,12 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
   leer, kein Fall.
 - G-7 Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`): `SPEC-102` und `SPEC-299` nennen keine (wie G-7
   von `slice-140`); Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+
+**Mandant im Datensatz (`SPEC-441` Nr. 2 g) (3)):** `PostgresObjectStore` und das Double weisen `insert` und `update`
+mit einem `ObjectInstance` eines anderen Mandanten als dem Argument mit `ScopeViolation` ab; Fall `OSR-CT-01` in
+`ObjectStoreRecordTenantContract` (eigene Datei, die Liste von `object-store` bleibt), Verletzung
+`Defect.ARGUMENT_TENANT_IGNORED` des Speichers (`ObjectStoreRecordTenantTest`), Fall im Durchstich
+`ObjektUndRelationsspeicherTest`. Die Fälle der Objektspeicher legen Datensätze mit dem Mandanten ihres Arguments an.
 
 **Grenzen mit Fall:** `expectedVersion` (eine darunter, eine darüber, 0, größte Zahl; je für `update`, `delete`,
 `deleteRelation`), `limit` (1, 1000, 0, 1001, -1, ohne Angabe; Seiten zu 100 und 1 bei 101 Objekten), `cursor` (nicht
@@ -216,7 +240,11 @@ dasteht.
 
 - `ObjectInstance` ändert Feldnamen und trifft viele Aufrufer; ein übersehener Aufrufer bricht ein Modul —
   **Ausgang:** bei Closure.
-- Die Spezifikation legt die Form von `ObjectPage` für `list` nicht fest — **Ausgang:** bei Closure.
+- Die Spezifikation legt die Form von `ObjectPage` für `list` nicht fest — **Ausgang:** entfallen; `SPEC-440` Nr. 4 b)
+  und `SPEC-441` Nr. 4 e) (2) legen Kennung und `version` fest, `ObjectPage` trägt sie (§3).
+- Lerneintrag für den Planner (gezählt, nicht verkörpert): Ein Slice, dessen §3 der Planner leer lässt („der
+  Implementer ergänzt“), bekommt den Plan nach dem Code; der Bericht nennt die Reihenfolge. Der Planner füllt §3 mit
+  Datei-Tabelle und Abgrenzung vor `in-progress/`, oder der Implementer schreibt den Plan vor dem ersten Code-Commit.
 
 ## 7. Closure-Notiz
 

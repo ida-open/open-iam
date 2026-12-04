@@ -170,6 +170,7 @@ class PostgresObjectStore : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
         val connection = tx.jdbc(tenantId)
+        if (instance.tenantId != tenantId) throw ScopeViolation()
         requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
@@ -185,6 +186,7 @@ class PostgresObjectStore : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
         val connection = tx.jdbc(tenantId)
+        if (instance.tenantId != tenantId) throw ScopeViolation()
         requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
