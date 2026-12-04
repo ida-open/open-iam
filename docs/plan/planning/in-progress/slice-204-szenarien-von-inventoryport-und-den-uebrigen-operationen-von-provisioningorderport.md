@@ -141,6 +141,17 @@ nicht fest (Frage 15 bleibt gelesen, nicht entschieden); `POR-SC-11` nimmt Ziele
 | M3 | Szenario geschwächt: `POR-SC-10` prüft die Wiederholung nicht mehr gegen das erste Ergebnis | grün, überlebt: die Zusage „Wiederholung liefert das erste Ergebnis“ hängt in `POR-SC-10` allein an `otherScopes`, das den zweiten Auftrag noch in `QUARANTINED` erwartet; `REPLAY_RERUNS` (nach der Probe im Katalog) färbt 10 und 16 |
 | M4 | Szenario geschwächt: `POR-SC-14` ohne die Fälle „je Form ein Ziel mehr“ | rot: `ViolationTests` bei `SUPERSET_ACCEPTED`, `ANY_KIND_ACCEPTED` und den fünf `SET_`-Verletzungen |
 
+Nacharbeit nach dem Review (Wegwerf-Kopie, je eine Änderung):
+
+| Nr. | Änderung | Ergebnis |
+|---|---|---|
+| N1 | Double von `resumeTarget`: die Menge ohne Mandantenfilter | rot: `ContractGateTest` „jeder Fall besteht“ |
+| N2 | Double von `resumeTarget`: eigene Person vor der Berechtigung je Auftrag | rot: `ContractGateTest` |
+| N3 | Double von `confirmAccountRelease`: Freigabe für jede Identität mit einem Paar zum Ziel | rot: `ContractGateTest` |
+| N4 | Double von `confirmAccountRelease`: Inhalt der `commandId` als Menge der Ziele | rot: `ContractGateTest` |
+| N5 | Szenario geschwächt: `POR-SC-16` ohne den Fall „umgestellte Liste“ | rot: `ViolationTests` bei `CONTENT_AS_SET` |
+| N6 | Szenario geschwächt: `POR-SC-09` ohne den Auftrag zur eigenen Person ohne Berechtigung | rot: `ContractGateTest` |
+
 ### Benannt statt gebaut
 
 | Was | Träger | Trigger |
