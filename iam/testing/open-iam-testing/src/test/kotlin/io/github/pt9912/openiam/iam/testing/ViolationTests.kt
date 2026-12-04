@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
@@ -268,5 +269,23 @@ class ViolationTests {
     fun `target-adoption faerbt jede Verletzung von limit genau ihr Szenario rot`(): List<DynamicTest> =
         violationTests(TargetConfigCatalog.pages.toTypedArray(), TargetConfigCatalog.adoptionPages) {
             MemoryContracts.targetAdoption(paging = it)
+        }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(OrderDefect.entries.toTypedArray(), ProvisioningOrderCatalog.defects) {
+            MemoryContracts.provisioningOrder(it)
+        }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), ProvisioningOrderCatalog.commands) {
+            MemoryContracts.provisioningOrder(command = it)
+        }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung der Seiten genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(ProvisioningOrderCatalog.pages.keys.toTypedArray(), ProvisioningOrderCatalog.pages) {
+            MemoryContracts.provisioningOrder(paging = it)
         }
 }

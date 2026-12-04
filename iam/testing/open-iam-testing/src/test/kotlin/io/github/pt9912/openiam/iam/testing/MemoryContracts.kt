@@ -20,7 +20,10 @@ import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
+import io.github.pt9912.openiam.iam.testing.memory.MemoryOrderWorld
+import io.github.pt9912.openiam.iam.testing.memory.MemoryProvisioningOrders
 import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetAdoption
+import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetMapping
 import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetWorld
 import io.github.pt9912.openiam.iam.testing.memory.TargetChangeEngine
@@ -133,6 +136,15 @@ internal object MemoryContracts {
             AccessReportSubject(MemoryAccessReports(world, defect, paging), world)
         }
 
+    fun provisioningOrder(
+        defect: OrderDefect? = null,
+        command: CommandDefect? = null,
+        paging: PageDefect? = null,
+    ): ContractReport = ProvisioningOrderContract.run(ADAPTER_ID) {
+        val world = MemoryOrderWorld()
+        ProvisioningOrderSubject(MemoryProvisioningOrders(world, defect, command, paging), world)
+    }
+
     private fun targetConfig(
         defect: TargetConfigDefect?,
         command: CommandDefect?,
@@ -171,6 +183,6 @@ internal object MemoryContracts {
 
     fun runAll(): ContractReport = listOf(
         references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
-        deputy(), sodException(), accessReport(), targetMapping(), targetAdoption(),
+        deputy(), sodException(), accessReport(), targetMapping(), targetAdoption(), provisioningOrder(),
     ).reduce(ContractReport::plus)
 }
