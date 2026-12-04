@@ -99,6 +99,11 @@ derselben Stelle der Spezifikation; beide Entscheide gehören zusammen, die Lüc
 - Die Audit-Hälfte von `ISO-09` (`ISSUER_TENANT_REJECTED`, `ISSUER_REJECTION_LIMIT`, Sammelereignis) — sie braucht die
   Umsetzung von `IssuerRejectionPort` in `blf-security` (`wave-004-kern`) und `slice-179`; hier allein die
   Aufruf-Hälfte.
+- Der Bau der Mittel des Aufrufers für Zugriff, Rollen und Governance (`FixtureClock`, `FixtureReads`,
+  `FixtureRights`, `FixtureTenants`, `work`, `deputyship`, `leave`, `changeManager`) — der Slice legt ihre Form fest
+  (Lücke 5, Tabelle „Form der Mittel“ in §3), baut sie aber nicht; Fall, Verletzung und Double dazu liefern
+  `slice-199`, `slice-201` und `slice-202`, je der Slice, der das Mittel zuerst braucht. DoD-Zeile 2 gilt für die
+  Festlegungen, deren Fall dieser Slice trägt.
 - Die Fälle, die Typen von `open-iam-api` verlangen (`TGT-CT-07` bis `-10`, `-13`, `-15`, Rest von `-11`, `-12`, `-14`)
   — `wave-005-iam`.
 - Eine Änderung des Lastenhefts — der Architect prüft es zuerst; braucht eine Lücke eine Zusage, die dort fehlt, ist
@@ -246,6 +251,20 @@ bleibt, was einen Code braucht, den `ErrorCode` nicht führt (`wave-005-iam`), u
 5. `docs/developer/bauen-und-testen.md` und `harness/README.md` nachziehen (Teil-Vermerke, Zeile von `make
    contract-test`, keine Zahl aus dem Bestand).
 
+**Dateien nach dem Beleg der Durchstiche** (`AGENTS.md` §6; Beleg: `make durchstich`, `make durchstich-keycloak` und
+`make durchstich-ganzer-weg` Exit 0, von `open-iam-w1` gefahren auf `main` `eedf5d53`, das alle Bau-Commits des Slice
+enthält). `git diff --name-only eedf5d53..b1c75876` nennt außerhalb von Markdown, `docs/`, `spec/` und `stempel/`:
+
+- `blf/ports/blf-api/src/main/…/Errors.kt` und `…/src/test/…/ErrorCodeTest.kt` — ein neuer Wert
+  `IDENTITY_CONTEXT_MISMATCH` am Ende des Enums, eingebracht von `slice-218`. Die Dateien liegen als einzige im Pfad
+  der Referenzanwendung (sie hängt von `blf-api` ab). Der Beleg dafür ist die Closure von `slice-218`: Die drei
+  Durchstiche liefen dort mit Exit 0 auf `9f8bef86`, das `eedf5d53` enthält und auf `main` liegt; die Verifikation fand
+  keinen ordinal-, `values`- oder `entries`-basierten Zugriff auf `ErrorCode` in Produktivcode. Auf dem Stand dieser
+  Closure sind die Durchstiche nicht neu gelaufen.
+- Dateien unter `blf/testing/` und `iam/testing/` (Testkits, von `slice-217`, `slice-218`, `slice-204`, `slice-182` und
+  der Nacharbeit dieses Slice). Die Referenzanwendung hängt weder von `blf-testing` noch von `open-iam-testing` ab
+  (`referenzanwendung/build.gradle.kts`); sie liegen nicht im Weg der Durchstiche.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -278,9 +297,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als ein Fall von `slice-152` sie auslässt oder liest; Fälle und Doubles
-  von `slice-152` sind dann nachzuziehen — **Ausgang:** bei Closure.
+  von `slice-152` sind dann nachzuziehen — **Ausgang:** eingetreten und erledigt: Fälle und Doubles sind nachgezogen
+  (`REF-CT-03`, `REF-CT-02`, `SRC-CT-01`, `SRC-CT-03`, `TGT-CT-01`, `TGT-CT-06`, `ISO-09`).
 - Eine Festlegung ist am Port nicht sichtbar (etwa die Zahl der `beforeWrite`-Aufrufe bei einem Ziel mit einem
-  Aufruf); sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+  Aufruf); sie steht als Teil-Vermerk statt als Fall — **Ausgang:** eingetreten: `TGT-CT-04` berichtet `teil`, und
+  `REF-CT-01` führt „Namen in anderer Schreibweise nicht geprüft“; beide stehen als akzeptierte Negative in §3.
+- Die Lesarten, die der Operator noch nicht bestätigt hat — „alle“ mit leerer oder nur aus Leerraum bestehender
+  Begründung wird auch bei einem eigenen Adapter abgewiesen (`SPEC-300` Nr. 2 e)), ein OID-Typ gegen den Namen
+  desselben Typs ist nicht dieselbe Schreibweise, `position` beginnt bei 1 —, die Fälle und die Anwenderdokumentation
+  binden, während [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) und
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) `Proposed` sind — **Ausgang:**
+  weiter offen, Träger Operator-Entscheidung (Bestätigung der Lesarten und Annahme beider ADRs). Kippt eine Antwort,
+  kippen Fall, Verletzung und Anwenderdokumentation je Lesart zugleich; die Lesart steht in der Spezifikation
+  gekennzeichnet.
 
 ## 7. Closure-Notiz
 
