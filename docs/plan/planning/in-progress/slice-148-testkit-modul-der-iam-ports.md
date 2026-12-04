@@ -63,30 +63,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Modul angelegt: `iam/testing/open-iam-testing` mit Build-Datei (Plugin `openiam.library`, Kanten allein zu
+- [x] Modul angelegt: `iam/testing/open-iam-testing` mit Build-Datei (Plugin `openiam.library`, Kanten allein zu
       `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model`, `blf-testing`), Zeile in `settings.gradle.kts` und in
       `tools/repo/architecture-settings.gradle.kts`, in `.a-check.yml` Schicht `iam-werkzeug` (Rolle `app`, Kanten nach
       innen), Zone der Sperrliste, Wurzeln unter `resolution` und Zeile unter `shapes`; `make architecture-check` grün
       (`SPEC-076` h)).
-- [ ] Beispiele nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1: je ein
+- [x] Beispiele nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1: je ein
       Fall in `SPEC-082` (nächste freie Nummern) mit Aufbau und Gegenprobe — Build-Datei von `blf-testing` mit Kante auf
-      `open-iam-api`, Build-Datei von `open-iam-testing` mit Kante auf `open-iam-identity` — und Zeile in der
-      Prüfmatrix von `SPEC-279` Nr. 4; `make architecture-fixtures` grün.
-- [ ] `make contract-test` führt die Tests beider Testkit-Module (`tools/repo/gradle.sh`, `contract-test.sh`) in einem
+      `open-iam-api`, Build-Datei von `open-iam-testing` mit Kante auf `open-iam-identity`; `make architecture-fixtures`
+      grün. Die Zeile in der Prüfmatrix von `SPEC-279` Nr. 4 und das Modulpaket in Nr. 2 f) trägt der Architect in
+      der Spezifikation (erledigt, §3).
+- [x] `make contract-test` führt die Tests beider Testkit-Module (`tools/repo/gradle.sh`, `contract-test.sh`) in einem
       Lauf, ein Bericht JSON und JUnit XML mit `modul` je Befund, der schlechtere Zweig bestimmt den Exit
       (`SPEC-299` Nr. 2, `SPEC-081`); `make contract-test-probe` deckt den Zweig „ein Modul rot“ ab; `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: `docs/developer/bauen-und-testen.md` (Modultabelle, `make contract-test`), die Zeile von
-      `make contract-test` in `harness/README.md` §Sensors im selben Commit, das Modulpaket in der Tabelle von
-      `SPEC-279` Nr. 2 f) (`kein Code` bleibt, bis das Modul Code trägt).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update: `docs/developer/bauen-und-testen.md` (Modultabelle, `make contract-test`), die Zeile von
+      `make contract-test` in `harness/README.md` §Sensors im selben Commit.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -206,15 +206,20 @@ dasteht.
 
 - [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; wird sie anders
   angenommen, ist das Nacharbeit an Modul und Beispielen (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen; Träger: die Annahme der ADR; Trigger: ihre Annahme oder Änderung.
 - Ein Lauf von `open-iam-testing` ohne Fall lässt `make contract-test` rot werden (Exit `2`, „kein Fall lief“), obwohl
   `blf-testing` Fälle trägt; die Zusammenführung muss „kein Fall“ über die Summe beider Berichte prüfen —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; die Zusammenführung prüft die Summe, die Probe belegt den Zweig „Modul ohne Fall“.
 - Ein neues Modul ohne Eintrag in Sollform, Schicht oder Wurzeln prüft das Gate nicht (`SPEC-279` Nr. 2); die
   Kopplungs-Zeile am Kopf von `.a-check.yml` ist die Liste, und der Beispiel-Lauf (Beispiel 2) belegt die Zeile unter
-  `shapes` — **Ausgang:** bei Closure.
-- Offen, mit Träger: der unbelegte `--continue` (Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger:
-  Start dieses Slice). Die Spec-Lücken aus §3 sind erledigt.
+  `shapes` — **Ausgang:** eingetreten und benannt; die Grenze steht in `harness/sensors/architecture-check.md`, für ein
+  Modul ohne Beispiel hält sie kein Gate.
+- Der unbelegte `--continue` (Gradle startet beide Test-Tasks parallel, sein Entfernen färbte keinen Lauf rot) —
+  **Ausgang:** weiter offen; Träger: der nächste Slice, der `contract-test.sh` ändert; Trigger: Start dieses Slice.
+- Die Kante `iam-werkzeug` → `iam-types` und die Zone der Sperrliste für `iam/testing/` folgen
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) und gehen
+  über den Wortlaut von `SPEC-076` h) hinaus (Verifikation F-V6, F-V7) — **Ausgang:** weiter offen; Träger: die
+  Annahme von [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md); Trigger: ihre Annahme.
 
 ## 7. Closure-Notiz
 
@@ -230,12 +235,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle und Doubles der IAM-Ports gehen an `slice-152` (`TGT-CT`, `REF-CT`, `SRC-CT`) und `slice-178`
+(Fälle der 13 Ports von `slice-143`), die Prüfung der Portliste gegen die Fälle und `OWN-ADAPTER-06` an `slice-147`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt beide Testkit-Module in einem Lauf
+  mit einem Bericht (223 Fälle PASS in `blf-testing`, 0 in `open-iam-testing`), `make contract-test-probe` deckt den
+  Zweig je Modul ab (18 Fälle); 25 von 27 Mutationen der Verifikation waren rot, die zwei überlebenden (Altbericht,
+  Zählattribute im XML) haben jetzt eigene Probe-Fälle. Beleg: Die drei Durchstich-Targets enden auf `main`
+  (c8863a7f) mit Exit 0; der Slice berührt keinen Code des Durchstichs. `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Die Spezifikation trug die Matrixzeile und das Modulpaket, die die DoD dem Slice
+  zuschrieb, erst nach dem Bau (Architect); die DoD ist angeglichen. Der Review fand eine Zusage zu `--continue`
+  ohne Beleg, Doku, die Fälle in `open-iam-testing` behauptete, und Spec-Lücken ohne Träger; die Verifikation fand zwei
+  Zweige der Probe ohne unterscheidenden Fall. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-148-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-148-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Slice, der
+  ein Skript mit mehreren Zweigen ändert, bringt je Zweig einen Probe-Fall, der unter dem Bruch dieses Zweigs allein
+  rot wird (Altbericht, Zählattribut, fehlende Datei je Format), und eine Zusage zu einem Schalter steht im Kommentar
+  nur, wenn ein Lauf sie belegt. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1, Verifikation F-V1)
+  und `BEO-ALL/tragende-stelle-ohne-fall` (Verifikation F-V3, F-V4) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/`. `BEO-ALL/abweichung-gedeckt-von-proposed-adr` trat mit
+  [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) auf (Risiko in §6).
+- **Folge-Slices:** `slice-152`, `slice-178`, `slice-147`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
