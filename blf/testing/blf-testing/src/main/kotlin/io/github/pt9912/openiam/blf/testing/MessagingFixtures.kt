@@ -9,19 +9,25 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Ersatz von `MessageIntakePort` mit vorgegebenen Antworten und Aufrufjournal: Je Nachricht (Header `messageId`)
- * bestimmt eine Antwortfolge, was die Zustellung mit der laufenden Nummer (ab 1) liefert; sie darf werfen (Abbruch).
- * Ohne Folge lautet die Antwort `ACKNOWLEDGE`.
+ * Ersatz von `MessageIntakePort` mit vorgegebenen Antworten und Aufrufjournal: Je Nachricht (Header `messageId`) und
+ * auf Wunsch je Abonnement bestimmt eine Antwortfolge, was die Zustellung mit der laufenden Nummer (ab 1; je Abonnement
+ * die Nummer unter seinen Zustellungen) liefert; sie darf werfen (Abbruch). Ohne Folge lautet die Antwort
+ * `ACKNOWLEDGE`.
  */
 class RecordingIntake : MessageIntakePort {
     /** Eine Zustellung an die Verarbeitung: das Abonnement und die Nachricht, wie der Adapter sie lieferte. */
     class Delivery(val subscription: String, val message: InboundMessage)
 
     private val answers = ConcurrentHashMap<String, (Int) -> IntakeResult>()
+    private val subscriptionAnswers = ConcurrentHashMap<Pair<String, String>, (Int) -> IntakeResult>()
     private val journal = ConcurrentHashMap<String, CopyOnWriteArrayList<Delivery>>()
 
     fun respond(messageId: UUID, answer: (deliveryNumber: Int) -> IntakeResult) {
         answers[messageId.toString()] = answer
+    }
+
+    fun respond(messageId: UUID, subscription: String, answer: (deliveryNumber: Int) -> IntakeResult) {
+        subscriptionAnswers[messageId.toString() to subscription] = answer
     }
 
     fun deliveries(messageId: UUID): List<Delivery> = journal[messageId.toString()]?.toList().orEmpty()
@@ -29,7 +35,11 @@ class RecordingIntake : MessageIntakePort {
     override fun receive(subscription: String, message: InboundMessage): IntakeResult {
         val id = message.headers[MessagingContract.MESSAGE_ID_HEADER].orEmpty()
         val list = journal.computeIfAbsent(id) { CopyOnWriteArrayList() }
-        val number = synchronized(list) { list.add(Delivery(subscription, message)); list.size }
+        val (number, own) = synchronized(list) {
+            list.add(Delivery(subscription, message))
+            list.size to list.count { it.subscription == subscription }
+        }
+        subscriptionAnswers[id to subscription]?.let { return it(own) }
         return answers[id]?.invoke(number) ?: IntakeResult.ACKNOWLEDGE
     }
 }
@@ -87,11 +97,15 @@ interface BrokerFixture {
 /**
  * Aufbau der Fälle von `MessagePublisher`: der Adapter, dessen Empfang die Verarbeitung des übergebenen Ersatzes ruft,
  * und der Broker dahinter. [satisfiesDurability] ist falsch, wenn der Broker Nr. 12 nicht erfüllen kann; dann scheitert
- * `verify` mit `REQUIRED` stets (SPEC-429 Nr. 14 b)).
+ * `verify` mit `REQUIRED` stets (SPEC-429 Nr. 14 b)). Der Aufrufer stellt den Adapter mit einem Backoff nach `RETRY`
+ * von höchstens 100 ms ein (SPEC-429 Nr. 11 h)). [onClose] beendet Adapter und Broker nach dem Fall.
  */
 class MessagingSubject(
     val publisher: MessagePublisher,
     val broker: BrokerFixture,
     val satisfiesDurability: Boolean = true,
     val timing: ContractTiming = ContractTiming(),
-)
+    private val onClose: () -> Unit = {},
+) : AutoCloseable {
+    override fun close() = onClose()
+}

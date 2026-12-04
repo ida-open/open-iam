@@ -11,19 +11,26 @@ import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.testing.BrokerFixture
+import io.github.pt9912.openiam.blf.testing.MessagingContract
 import io.github.pt9912.openiam.blf.testing.StoredMessage
 import io.github.pt9912.openiam.blf.testing.TargetViolation
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.util.UUID
 
 /**
  * Broker mit [BrokerFixture.NODES] Knoten im Speicher und dem Adapter davor: Eine Nachricht gilt als bestätigt, wenn
  * mindestens zwei Knoten sie führen; ein Verbraucherfaden stellt sie jedem passenden Abonnement zu, bis die
- * Verarbeitung `ACKNOWLEDGE` liefert (SPEC-429 Nr. 2, Nr. 6 und Nr. 12).
+ * Verarbeitung `ACKNOWLEDGE` liefert (SPEC-429 Nr. 2, Nr. 6 und Nr. 12). Mit [duplicateDeliveries] stellt er jede
+ * Nachricht doppelt zu (SPEC-429 Nr. 3: mindestens einmal); [close] beendet den Verbraucherfaden.
  */
-class MemoryBroker(private val intake: MessageIntakePort, private val defect: EngineDefect?) :
-    MessagePublisher,
-    BrokerFixture {
+class MemoryBroker(
+    private val intake: MessageIntakePort,
+    private val defect: EngineDefect?,
+    private val duplicateDeliveries: Boolean = false,
+) : MessagePublisher,
+    BrokerFixture,
+    AutoCloseable {
     private class Held(val message: OutboundMessage, val key: String, val nodes: MutableSet<Int>)
 
     private class Subscription(val name: String, val types: Set<String>, var active: Boolean) {
@@ -42,6 +49,11 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     private var readRight = true
     private var unchecked = false
 
+    @Volatile
+    private var closed = false
+
+    private val consumer = Thread(::consume, CONSUMER_THREAD).apply { isDaemon = true }
+
     override val violations = listOf(
         TargetViolation(TARGET, "replication.factor"),
         TargetViolation(TARGET, "min.insync.replicas"),
@@ -51,7 +63,13 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     override val leaderNode = 0
 
     init {
-        Thread(::consume).apply { isDaemon = true }.start()
+        consumer.start()
+    }
+
+    override fun close() {
+        closed = true
+        consumer.interrupt()
+        consumer.join(CLOSE_WAIT_MILLIS)
     }
 
     @Synchronized
@@ -86,13 +104,14 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     private fun bind(request: BrokerVerification) {
         val late = defect == EngineDefect.SUBSCRIPTION_STARTS_AT_FIRST_RECEIVE && !consumers
         for (wanted in request.subscriptions) {
-            subscriptions.getOrPut(wanted.name) { Subscription(wanted.name, wanted.types.toSet(), !late) }
+            val types = wanted.types.filter { defect != EngineDefect.IGNORES_RELATION_TYPE || it != RELATION_TYPE }
+            subscriptions.getOrPut(wanted.name) { Subscription(wanted.name, types.toSet(), !late) }
         }
     }
 
     @Synchronized
     override fun publish(message: OutboundMessage) {
-        if (!reachable) return refuse(EngineDefect.PUBLISH_OK_WHEN_UNREACHABLE, IOException("Broker nicht erreichbar"))
+        if (!reachable) return refuse(EngineDefect.PUBLISH_OK_WHEN_UNREACHABLE, UncheckedIOException(IOException("Broker nicht erreichbar")))
         if (full) return refuse(EngineDefect.PUBLISH_OK_WHEN_FULL, IllegalStateException("Speicher voll"))
         val up = (0 until BrokerFixture.NODES).filter { running[it] && !removed[it] }
         val needed = if (defect == EngineDefect.CONFIRMS_WITH_ONE_COPY) 1 else REQUIRED_COPIES
@@ -103,7 +122,9 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
             else -> up.toSet()
         }
         if (defect == EngineDefect.PUBLISH_BEFORE_STORED) {
-            Thread { Thread.sleep(LATE_STORE_MILLIS); synchronized(this) { store(message, holders) } }.start()
+            Thread({ Thread.sleep(LATE_STORE_MILLIS); synchronized(this) { store(message, holders) } }, LATE_THREAD)
+                .apply { isDaemon = true }
+                .start()
         } else {
             store(message, holders)
         }
@@ -116,7 +137,9 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     private fun store(message: OutboundMessage, holders: Set<Int>) {
         val key = if (defect == EngineDefect.CHANGES_KEY) message.key.lowercase() else message.key
         held[message.messageId] = Held(message, key, holders.toMutableSet())
-        val matching = subscriptions.values.filter { message.type in it.types && it.active }
+        val matching = subscriptions.values.filter {
+            (message.type in it.types || defect == EngineDefect.DELIVERS_UNSUBSCRIBED_TYPES) && it.active
+        }
         val receivers = if (defect == EngineDefect.ONE_ROLE_ONLY) matching.take(1) else matching
         if (consumers || defect != EngineDefect.DROPS_WHILE_CONSUMERS_DOWN) {
             receivers.forEach { it.unacknowledged.add(message.messageId) }
@@ -177,10 +200,15 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     private class Due(val subscription: Subscription, val id: UUID, val message: OutboundMessage)
 
     private fun consume() {
-        while (true) {
-            val due = synchronized(this) { dueDeliveries() }
-            due.forEach(::deliver)
-            Thread.sleep(POLL_MILLIS)
+        try {
+            while (!closed) {
+                val due = synchronized(this) { dueDeliveries() }
+                due.forEach(::deliver)
+                if (duplicateDeliveries) due.forEach(::deliver)
+                Thread.sleep(POLL_MILLIS)
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
@@ -198,7 +226,8 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
 
     private fun deliver(due: Due) {
         val message = due.message
-        val inbound = InboundMessage(typeOf(message), headersOf(message), bodyOf(message))
+        val redelivery = (due.subscription.deliveries[due.id] ?: 0) > 0
+        val inbound = InboundMessage(typeOf(message), headersOf(message), bodyOf(message, redelivery))
         val name = due.subscription.name.let { if (defect == EngineDefect.RENAMES_SUBSCRIPTION) it.lowercase() else it }
         val result = runCatching { intake.receive(name, inbound) }
         synchronized(this) { settle(due, result) }
@@ -210,8 +239,11 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
     private fun headersOf(message: OutboundMessage) =
         if (defect == EngineDefect.DROPS_HEADERS) message.headers.filterKeys { it in KEPT_HEADERS } else message.headers
 
-    private fun bodyOf(message: OutboundMessage) =
-        if (defect == EngineDefect.CHANGES_BODY) String(message.body, Charsets.UTF_8).toByteArray() else message.body
+    private fun bodyOf(message: OutboundMessage, redelivery: Boolean) = when {
+        defect == EngineDefect.CHANGES_BODY -> String(message.body, Charsets.UTF_8).toByteArray()
+        defect == EngineDefect.EMPTIES_BODY_ON_REDELIVERY && redelivery -> ByteArray(0)
+        else -> message.body
+    }
 
     private fun settle(due: Due, result: Result<IntakeResult>) {
         val subscription = due.subscription
@@ -224,10 +256,17 @@ class MemoryBroker(private val intake: MessageIntakePort, private val defect: En
             else -> false
         }
         val dropped = defect == EngineDefect.DROPS_AFTER_MAX_DELIVERIES && count >= MAX_DELIVERIES
+        if (acknowledged && defect == EngineDefect.ACKNOWLEDGE_REMOVES_FOR_ALL_ROLES) {
+            subscriptions.values.forEach { it.unacknowledged.remove(due.id) }
+        }
         if (acknowledged || abandoned || dropped) subscription.unacknowledged.remove(due.id)
     }
 
     private companion object {
+        const val CONSUMER_THREAD = "memory-broker-consumer"
+        const val LATE_THREAD = "memory-broker-late-store"
+        const val CLOSE_WAIT_MILLIS = 1_000L
+        const val RELATION_TYPE = MessagingContract.RELATION_TYPE
         const val TARGET = "contract-target"
         const val REQUIRED_COPIES = 2
         const val POLL_MILLIS = 3L

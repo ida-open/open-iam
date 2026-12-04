@@ -46,6 +46,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   zum Signaturstand und steht hier.
 - Adapter für Kafka, NATS, Temporal und OpenTelemetry und ihre Testumgebungen — `wave-006-adapter`.
 - Zustellung ohne Messaging-Adapter und `EventWriter` — `slice-071` und `wave-004-kern`.
+- Der Prüfwert-Fall `MSG-CT-15` und die Szenarien gegen die Umsetzungen von `ProcessStepPort` (`REG-E2E-018`,
+  `SEC-95`), `ProcessInstanceQueryPort` (`E2E-040`, `SEC-93`) und `MessageIntakePort` —
+  [`slice-153`](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) in
+  `wave-004-kern`: Sie brauchen die Umsetzungen des Kerns, und der Ersatz des Testkits ist keine (`SPEC-454` Nr. 12 e)).
+- Die Angleichung der Typen in `Process.kt` an `SPEC-457` und `SPEC-401` (§3 Abweichungen) — Zeile `wave-004-kern` der
+  Roadmap.
 
 ## 2. Definition of Done
 
@@ -56,10 +62,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die sechs Ports stehen mit den Typen ihrer Signaturen; `ProcessStarter`, `ProcessCommandHandler`, `StepEvaluation`
       stimmen mit der Spezifikation überein oder die Abweichung ist benannt.
-- [ ] `PRC-CT` (`SPEC-454` Nr. 12), `MSG-CT` (`SPEC-429` Nr. 11) und `OBS-CT` (`SPEC-455` Nr. 7) laufen im Gerüst von
-      `slice-134` grün gegen ein vertragskonformes Testdouble, rot gegen eines mit Verletzung.
-- [ ] Zu `ProcessStepPort`, `ProcessInstanceQueryPort` und `MessageIntakePort` stehen die Szenarien, die ihr Abschnitt
-      nennt; wo er keine nennt, steht die Spec-Lücke im Bericht.
+- [ ] `PRC-CT` (`SPEC-454` Nr. 12), `MSG-CT-01` bis `MSG-CT-14` (`SPEC-429` Nr. 11) und `OBS-CT` (`SPEC-455` Nr. 7)
+      laufen im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble, rot gegen eines mit Verletzung;
+      `MSG-CT-15` steht nicht darin, fehlt im Bericht und gilt als nicht ausführbar (§3).
+- [ ] Zu `ProcessStepPort` und `MessageIntakePort` stehen die Ersatz-Doubles der Fälle (`ScriptedStepPort`,
+      `RecordingIntake`); Szenarien gegen Umsetzungen gehören nicht zu diesem Slice (§1, §3).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -83,30 +90,60 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api`: `ProcessExecution.kt`, `ProcessQuery.kt`, `Messaging.kt`, `Observability.kt` | create | die sechs Ports mit den Typen ihrer Signaturen; neue Dateien, `Process.kt` bleibt unberührt |
+| `blf-api`: `ProcessExecution.kt`, `Observability.kt` | update | `ProcessAdvance` prüft `delay` (mindestens 0, ganze Millisekunden, `SPEC-454` Nr. 1); KDoc zu `end`, `unregister`, `timestamp` und `parent` nach `SPEC-455` Nr. 1 und Nr. 3 |
+| `blf-api` (`src/test`): `ProcessAdvanceTest.kt` | create | Grenzen von `delay`: null, eine Millisekunde, negativ, unter einer Millisekunde |
 | `blf-api`: `Errors.kt` | update | `MESSAGING_CONFIGURATION_INVALID` im `ErrorCode`, den `verify` liefert (`SPEC-429` Nr. 9 a)) |
-| `blf-testing` (`src/main`): `ProcessExecutionContract.kt`, `MessagingContract.kt`, `ObservabilityContract.kt` | create | `PRC-CT`, `MSG-CT`, `OBS-CT` im Gerüst von `slice-134` |
-| `blf-testing` (`src/main`): `MessagingFixtures.kt`, `EngineContractSupport.kt` | create | Ersatz von `MessageIntakePort`, Mittel des Brokers, Warte-Hilfen; der Ersatz von `ProcessStepPort` und der Test-Empfänger stehen bei ihren Fällen |
-| `blf-testing` (`src/test`): `memory/MemoryProcessEngine.kt`, `MemoryBroker.kt`, `MemoryObservability.kt`, `EngineDefect.kt`, `MemoryEngineContracts.kt` | create | vertragskonforme Testdoubles mit eingespielten Verletzungen |
-| `blf-testing` (`src/test`): `EngineContractViolationTest.kt`, `EngineContractsTest.kt` | create | Fall rot gegen die Verletzung, grün gegen das Double |
+| `blf-testing` (`src/main`): `ProcessExecutionContract.kt`, `MessagingContract.kt`, `ObservabilityContract.kt` | create | `PRC-CT`, `MSG-CT-01` bis `-14`, `OBS-CT` im Gerüst von `slice-134`; der Ersatz `ScriptedStepPort` antwortet nach `SPEC-454` Nr. 3 b) |
+| `blf-testing` (`src/main`): `MessagingFixtures.kt`, `EngineContractSupport.kt` | create | Ersatz von `MessageIntakePort`, Mittel des Brokers, Warte-Hilfen |
+| `blf-testing` (`src/main`): `ContractCases.kt` | update | ein Aufbau, der `AutoCloseable` ist, wird nach dem Fall geschlossen; `partialWhen` führt den Teil-Vermerk eines Laufs, der etwas ausließ (`MSG-CT-10` bei einem Broker ohne `SPEC-429` Nr. 12) |
+| `blf-testing` (`src/test`): `memory/MemoryProcessEngine.kt`, `MemoryBroker.kt`, `MemoryObservability.kt`, `EngineDefect.kt`, `MemoryEngineContracts.kt` | create | vertragskonforme Testdoubles mit eingespielten Verletzungen; je Double ein `close`, das seine Fäden beendet, und eine Fassung mit doppeltem Aufruf bzw. doppelter Zustellung |
+| `blf-testing` (`src/test`): `EngineContractViolationTest.kt`, `EngineContractsTest.kt` | create | Fall rot gegen die Verletzung, grün gegen das Double und gegen die doppelte Fassung, kein Faden nach dem Lauf |
 | `blf-testing` (`src/test`): `ContractGateTest.kt` | update | der Bericht von `make contract-test` führt die drei Ports mit (zwei Zeilen) |
 | Aufrufer in `blf-process`, `blf-engine` | entfällt | `ProcessStarter`, `ProcessCommandHandler` und `StepEvaluation` bleiben unverändert (Abweichungen unten), keine Signaturänderung |
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+  Spezifikation nicht führt, steht als benannte Spec-Lücke und wird nicht erfunden. Die Lücken, die der Lauf fand
+  (`delay`, `end`, `Registration`, Zahlen und Kennungen der Fälle), hat der Architect in `SPEC-454`, `SPEC-429` und
+  `SPEC-455` geschlossen; Code und Fälle folgen der Festlegung.
 - **Gelesen wurden** (nicht geändert): `SPEC-078`, `SPEC-299` Nr. 2, `SPEC-440` Nr. 6, `SPEC-124`, `SPEC-128`,
-  `SPEC-131`, `SPEC-304` Nr. 1 (`ISO-*` gilt für diese Ports nicht, sie führen keine mandantengebundenen Daten).
-- **Abweichungen vom Bestand, benannt, nicht angeglichen:** (1) `StepInputs` trägt `decisionId` statt
-  `trace: DecisionTrace?` (`SPEC-457`): `DecisionTrace` steht nicht in `blf-api`. (2) `ProcessDeclarations` führt allein
-  `commands`, ohne `eventTypes` und `activities`. (3) `ProcessCommandHandler.execute` nimmt `tx` (`SPEC-401` Nr. 3 nennt
-  `execute(context, fields)`; der Handler läuft in der Transaktion des Schritts). (4) `CommandRejected.event` ist
-  Pflicht, die Spezifikation führt `event?`. (5) `ProcessCommands` und `ProcessCommand` fehlen in `blf-api`.
-  `ProcessStarter` stimmt mit `SPEC-440` Nr. 6 überein. Eine Angleichung ändert `Process.kt`, das ein paralleler
-  Slice ändert, und die Aufrufer.
-- **Benannt statt gebaut:** der Prüfwert-Fall von `MSG-CT` (`SPEC-429` Nr. 11 f)) — er braucht `MessageIntakePort` des
-  Frameworks und eine anstehende Verarbeitung, nicht den Adapter; die Namensbildung `blf_<INSTALLATION_ID>_<Rolle>`
-  (`MSG-CT-11` prüft allein, dass der Adapter den Namen unverändert verwendet); Szenarien gegen die Umsetzungen von
-  `ProcessStepPort` und `ProcessInstanceQueryPort` (`SPEC-491` Nr. 5 nennt `E2E-040` und `SEC-93`, `SPEC-454` Nr. 12
-  allein den Ersatz); `MSG-CT` und `PRC-CT` gegen einen Adapter mit Testumgebung (`wave-006-adapter`).
+  `SPEC-131`, `SPEC-166`, `SPEC-304` Nr. 1 (`ISO-*` gilt für diese Ports nicht, sie führen keine
+  mandantengebundenen Daten).
+- **Abweichungen vom Bestand, gegen den Stand von `main` nach `slice-135` gelesen, benannt, nicht angeglichen:**
+  (1) `StepInputs` trägt `decisionId` statt `trace: DecisionTrace?` (`SPEC-457`); `DecisionTrace` steht in keinem Modul:
+  der Code weicht von der Spezifikation ab, Träger `wave-004-kern`. (2) `ProcessDeclarations` führt allein `commands`,
+  ohne `eventTypes` und `activities`: der Code weicht ab (Teilmenge), Träger `wave-004-kern`. (3)
+  `ProcessCommandHandler.execute` nimmt `tx` statt `execute(context, fields)` allein: eine Lesart der Spezifikation,
+  `SPEC-401` Nr. 3 verlangt die
+  Transaktion des Schritts und legt ihre Übergabe nicht fest. (5) `ProcessCommands` und `ProcessCommand` fehlen in
+  `blf-api` (`SPEC-401` Nr. 3 b)): der Code weicht ab, Träger `wave-004-kern`. Die frühere Abweichung (4)
+  (`CommandRejected.event` als Pflicht) besteht nicht mehr: `event` ist seit `slice-135` optional. `ProcessStarter`
+  stimmt mit `SPEC-440` Nr. 6 überein.
+- **Benannt statt gebaut:**
+  - **Gegenstand:** der Prüfwert-Fall `MSG-CT-15` (`SPEC-429` Nr. 11 f)) — er braucht `MessageIntakePort` aus
+    `blf-engine`. Er steht nicht im Testkit, fehlt im Bericht und gilt als nicht ausführbar, nicht als bestanden
+    (`SPEC-429` Nr. 11 i), `SPEC-081`). Träger:
+    [`slice-153`](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
+  - **Gegenstand:** die Szenarien gegen die Umsetzungen von `ProcessStepPort` (`REG-E2E-018`, `SEC-95`) und
+    `ProcessInstanceQueryPort` (`E2E-040`, `SEC-93`). Träger: `slice-153`.
+  - **Gegenstand:** `MSG-CT` und `PRC-CT` gegen einen Adapter mit Testumgebung — `wave-006-adapter`.
+  - Die Namensbildung `blf_<INSTALLATION_ID>_<Rolle>`: `MSG-CT-11` prüft allein die unveränderte Verwendung, die
+    Bildung prüft `MSG-E2E-009` (`SPEC-429` Nr. 11 i)).
+- **Grenzen der Fälle** (gelesen gegen die Spezifikation, kein Fall ohne Zusage):
+  - `MSG-CT-05` verlangt, dass ein Typ allein der Rolle `process` nur diese Rolle erreicht. `SPEC-429` Nr. 6 lässt zu,
+    dass `receive` einen Typ erhält, den die Rolle nicht verarbeitet; ein Adapter, der so filtert, wird rot. Der
+    Architect liest diese Zeile vor der Closure (Lücke, Träger Architect).
+  - Das Backoff nach `RETRY` stellt der Aufrufer auf höchstens 100 ms (`SPEC-429` Nr. 11 h)); ein Adapter, der es
+    nicht verkürzen lässt, fährt `MSG-CT-04` nicht in seiner Frist. Die Zahl der Zustellungen ist überall eine
+    Untergrenze; nur `MSG-CT-03` und `PRC-CT-01`/`-03`/`-05` verlangen danach, dass die Aufrufe enden.
+  - `end(result)` überträgt das Ergebnis (`OBS-CT-01`, zwei verschiedene), `unregister` beendet das Abrufen
+    (`OBS-CT-04`), `cancel` einer unbekannten Ausführung lässt eine weitere unberührt (`PRC-CT-05`): die Fälle
+    stehen, weil `SPEC-455` Nr. 1 a) und b) und `SPEC-454` Nr. 4 es zusagen.
+  - `OBS-CT-01` prüft den `timestamp` allein bei einem Eintrag, der auf die Millisekunde genau ist; ob ein Adapter
+    feinere Eingaben abschneidet oder rundet, legt die Spezifikation nicht fest.
+- **Laufzeit:** `EngineContractViolationTest` fährt je eingespielte Verletzung alle Fälle ihres Ports mit der Frist von
+  2 s bis zum Rotwerden; der Lauf dauert rund anderthalb Minuten, `make contract-test` fährt vorher `make test`.
+  `PUBLISH_BEFORE_STORED` verzögert das Speichern um 200 ms; eine kleinere Frist erweiterte die Flanke eines
+  Stillstands der JVM, die den Fall grün färbte, deshalb bleibt sie.
 - Out-of-Scope-Prüfung gegen §1: keine Änderung berührt `log`-Schreibweg, Adapter oder `EventWriter`.
 
 ## 4. Trigger
@@ -144,9 +181,14 @@ dasteht.
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten und geschlossen; die Lücken in `SPEC-454`, `SPEC-429` und `SPEC-455` hat der
+  Architect festgelegt, der Code folgt. Offen bleibt die Lesart von `MSG-CT-05` (§3 Grenzen) — Träger: Architect.
 - [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) steht auf `Proposed`; eine abweichende Annahme ändert
-  den Messaging-Port (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
+  den Messaging-Port (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** weiter offen; der Port folgt
+  `SPEC-429` auf `main`, nicht der ADR; der Prüfwert (`MSG-CT-15`,
+  [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) Nr. 7) hängt an ihr und steht bei `slice-153`;
+  Trigger: Annahme oder Ablösung der ADR durch den Menschen.
+- Fall und Szenarien, die §3 als benannt führt — **Ausgang:** weiter offen; Träger: `slice-153`.
 
 ## 7. Closure-Notiz
 
