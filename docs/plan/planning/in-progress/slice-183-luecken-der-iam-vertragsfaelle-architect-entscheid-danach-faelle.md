@@ -116,25 +116,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken 1 bis 10 stehen fest: 1 bis 4 und 6 bis 9 in `SPEC-501`, `SPEC-358`, `SPEC-500` und `SPEC-450`, 5 in
+- [x] Die Lücken 1 bis 10 stehen fest: 1 bis 4 und 6 bis 9 in `SPEC-501`, `SPEC-358`, `SPEC-500` und `SPEC-450`, 5 in
       `SPEC-299` Nr. 2 d) bzw. `SPEC-304` Nr. 1 (zusammen mit Lücke 1 von `slice-197`), 10 als Entscheid zur
       Sichtbarkeit (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke).
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` bzw.
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` bzw.
       `blf-testing` mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen; die Teil-Vermerke
       von `slice-152` fallen weg, wo die Festlegung sie schließt; die Sichtbarkeit folgt dem Entscheid zu Lücke 10, und
       bleibt die Kopie `IamCases.kt`, bindet ein Test sie an die Vorlage.
-- [ ] Doku und Register: Teil-Vermerke in `docs/developer/bauen-und-testen.md` nachgezogen, die Zeile von
+- [x] Doku und Register: Teil-Vermerke in `docs/developer/bauen-und-testen.md` nachgezogen, die Zeile von
       `make contract-test` in `harness/README.md` bei geänderter Bindung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -325,12 +325,66 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Architect schloss alle zehn Lücken vor dem Bau, das Lastenheft schwieg zu allen und
+  blieb unberührt; die Spezifikation trägt je Lücke die Lesart-Kennzeichnung. Spezifikation (Zweitlesen w3, andere
+  Maschine), Bau, Review und Verifikation liefen je in frischem Kontext. Vier Mutationen der Verifikation (M-A, M-B,
+  M-D, M-E) färbten genau die vorgesehenen Fälle; M-D belegt, dass `OneRunnerTest` rot werden kann. `runCases`,
+  `ContractCase` und `oracle` sind öffentlich, die Kopie `IamCases.kt` entfällt, `make solid-check` blieb ohne
+  Ausnahme und ohne Schwellenänderung. `slice-199`, `slice-201` und `slice-202` sind entsperrt, Lücke 1 von
+  `slice-197` ist beantwortet.
+- **Was ging anders als geplant:** Der Review fand zwei MEDIUM: Die Anwenderdokumentation nannte nicht, was die
+  Pflichtfälle jetzt verlangen (F-1, behoben in `2943efc9`), und die Fitness-Zeile von
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) trug den Schutz gegen eine
+  zweite Fassung nicht (F-2, im Code durch `OneRunnerTest` behoben, in der ADR-Zeile bei der Closure). Das Zweitlesen
+  fand die Schwelle der Schnittstellenbreite nicht im Entscheid (w3 F-1, Teil-Interfaces in Spezifikation und §3).
+  Die Verifikation fand sieben LOW und drei INFO, keinen HIGH oder MEDIUM: V-3 (Lesart der Wiederholung ohne
+  Kennzeichnung) und V-5 (`REF-CT-01` strenger als die Prosa zu den Matching-Rules) behob der Architect in `48f81cd1`;
+  V-1, V-4, V-6, V-7 und V-8 zog die Closure nach (Träger in `slice-147` §1 und in der Doku-Zeile der DoD von
+  `slice-202`, Fitness-Zeile von
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md),
+  Ausschluss in §1, Namen der Hilfen in `slice-199`); V-2 steht als Risiko in
+  §6; V-9 ist eine KDoc-Zeile von 121 Zeichen in `src/test` und bleibt beim Implementer (INFO, kein Fix durch den
+  Planner). Review F-4 (Randform des Leerraums, nur `" \t "` geprüft) und F-5 (`expectCode` steht noch zweimal) bleiben
+  INFO ohne Träger: kein Fall hängt davon ab.
+- **Grenze des Belegs (V-10):** Kein Adapter außer den Testdoubles läuft gegen die geänderten Fälle; `KeycloakTarget`
+  ist nicht an `ProvisioningTargetContract` gebunden. Die Aussage von
+  [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), die Fälle bestünden bei
+  Erfüllung des Vertrags, ist hier allein an den Doubles belegt; ein Adapter mit eigener Matching-Regeltabelle ist der
+  Fall, den erst ein echter Connector zeigt (V-5). Die Grenze trägt `wave-005-iam`, sie ist keine Lücke dieses Slice.
+- **Beleg:** `make gates` Exit 0 auf `d8d66c65` (`contract-test`: 473 Fälle `PASS`, 0 `FAIL`, `blf-testing` 358,
+  `open-iam-testing` 115; Stempel von dem Lauf unverändert); die Closure ändert danach allein Markdown unter `docs/`.
+  Durchstiche: `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 von w1 auf `main`
+  `eedf5d53`; die Dateien danach stehen in §3 — die zwei von `blf-api` belegt die Closure von `slice-218` (Durchstiche
+  Exit 0 auf `9f8bef86`), die Testkits liegen nicht im Weg der Durchstiche. Auf dem Stand dieser Closure sind sie nicht
+  neu gelaufen.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-183.md),
+  [Zweitlesen der Spezifikation](../../../reviews/2026-12-04-slice-183-spec-zweitlesen.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-183-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Nennt ein Plan
+  einen Träger für eine offene Frage (`slice-147` für den ABI-Umfang) oder verweist ein ADR auf eine Folgepflicht
+  (Anwenderdoku je Port), trägt der Planner die Frage im Plan des Trägers ein, bevor der Slice nach `done/` geht — der
+  Träger weiß es sonst nicht (Träger benannt, Träger weiß es nicht). Und: Hat der Plan eine DoD-Zeile mit „je
+  Festlegung … ein Fall“, nennt §1 den Ausschluss der Festlegungen, deren Fall ein Folge-Slice baut. Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je ein Auftreten, `evidence/slice-183.md`:
+  - `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (V-1), `BEO-ALL/lesart-ohne-kennzeichnung-im-text` (V-3),
+    `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (Review F-1) und
+    `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (Review F-7) erreichen damit je **3×**; sie stehen `offen`, der
+    Ausgang gehört dem Lese-Schritt der Closure von `wave-002-ports`.
+  - `BEO-ALL/pflichtfall-widerspricht-der-zusage` (V-5, Review F-3), `BEO-ALL/folgepflicht-einer-adr-ohne-traeger`
+    (V-7), `BEO-ALL/dod-sagt-ungebautes-zu` (V-6), `BEO-ALL/zeile-ueber-120-ausserhalb-src-main` (V-9) und
+    `BEO-ALL/randwert-ohne-fall` (Review F-4).
+  - Ohne Register-Eintrag, je ein Auftreten ohne Klasse: V-2 (offene Bestätigung ohne Ausgang im Plan, jetzt Risiko in
+    §6), V-4 und Review F-2 (Fitness-Zeile trägt den Träger der Prüfung nicht), V-8 (Folgeplan trägt entfallenen
+    Namen), V-10 (Grenze des Belegs, nur Doubles), Review F-5 (`expectCode` zweimal), F-6 (Pflichtfall vor Bestätigung
+    der Lesart; §6) und die Klassen des Zweitlesens (Berichtswert ohne Definition, Wirkung auf ABI-Umfang nicht
+    belegt, Spec-Festlegung vor Annahme der tragenden ADR).
+- **Folge-Slices:** keine neuen. Die Träger der Befunde: ABI-Umfang `slice-147` (§1), Anwenderdokumentation je Port
+  `slice-202` (Doku-Zeile der DoD), Bau der Mittel `slice-199`, `slice-201`, `slice-202`; die Lesarten und die Annahme
+  von [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) und
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) liegen beim Operator.
+- **Risiken aus §6:** siehe die Ausgänge dort — zwei erledigt (eingetreten und nachgezogen, Teil-Vermerke), eines weiter
+  offen (Lesarten beim Operator).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
