@@ -49,13 +49,13 @@ Testdouble:
 - `ObjectInstance`: Feld `id` statt `objectId`, dazu `tenantId` und `schemaVersion` nach `SPEC-001`.
 
 Der Slice trägt damit den Rest, den `slice-149` für ausgehende Relationen offen lässt, **soweit die Spezifikation ihn
-am Driving Port festlegt**: `delete` entfernt die ausgehenden Relationen in derselben Transaktion (`SPEC-440` Nr. 2 f)),
-eingehende Referenzen weisen mit `OBJECT_REFERENCED` ab, `createRelation` mit fehlender Quelle weist mit
+am Driving Port festlegt**: `delete` entfernt die ausgehenden Relationen in derselben Transaktion (`SPEC-440` Nr. 2
+f)), eingehende Referenzen weisen mit `OBJECT_REFERENCED` ab, `createRelation` mit fehlender Quelle weist mit
 `OBJECT_NOT_FOUND` ab (Nr. 3). Was `RelationStore` und `ObjectStore` bei ausgehender Relation und fehlender Quelle
 melden (`OBJECT_REFERENCED`, `RELATION_INVALID`), legt `SPEC-441` Nr. 4 c) nicht ausdrücklich fest; das bleibt die
-Lücke von `slice-149` und die Frage an den Architect, kein Gegenstand hier. Träger: die Frage an den Architect bei
-`slice-149` (Zeile dort vom Planner zu führen); bis zur Entscheidung steht kein Fall dazu in `object-store` und
-`relation-store`.
+Lücke von `slice-149` und die Frage an den Architect, kein Gegenstand hier. Träger:
+[`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8); bis zur
+Entscheidung steht kein Fall dazu in `object-store` und `relation-store`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,27 +74,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` führen die Operationen, Typen und Felder der Liste
+- [x] `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` führen die Operationen, Typen und Felder der Liste
       in §1; jeder Aufrufer in Kern, IAM-Modulen und Referenzanwendung ist nachgezogen, `make durchstich` und die
       beiden anderen Durchstiche grün. Die Durchstiche laufen nicht in `make gates`
       ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); der Beleg nennt den Stand
       (Commit auf dem Hauptzweig-Merge-Stand), auf dem sie liefen.
-- [ ] Die Fälle der neuen Operationen (je Operation Happy, Boundary — `limit`, `cursor`, `expectedVersion` — und
+- [x] Die Fälle der neuen Operationen (je Operation Happy, Boundary — `limit`, `cursor`, `expectedVersion` — und
       Negative nach `SPEC-440` Nr. 3, soweit der Port sie allein beantwortet: ohne die Codes, die Audit, Regeln,
       Eindeutigkeit, Pseudonymisierung, verwaltete Typen oder die Fehlerinjektion von Policy und Datenhaltung
       brauchen, siehe §3 „Benannt statt gebaut“) laufen im Gerüst von `slice-134` grün
       gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog der Verletzungen je Zusage).
-- [ ] `make gates` grün.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/user/eigenen-adapter-schreiben.md`).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/user/eigenen-adapter-schreiben.md`).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -157,20 +157,23 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
 - Attributschutz (`attribute.read`, `HIDE`) und pseudonymisierte Attribute beim Lesen: Teil-Vermerk; `wave-004-kern`.
 - Die Umsetzung der neuen Operationen in der Object-Komponente: Bis dahin enden sie mit
   `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze). Die Zeile `wave-004-kern` der Roadmap nennt sie
-  nicht, und kein Slice führt sie. Träger-Vorschlag an den Planner: neuer Slice „ObjectComponent: `delete`, `list` und
-  Relationen umsetzen und die Szenarien `OCP` und `OQP` gegen sie fahren“.
+  nicht, und kein Slice führt sie.
+  Träger: [`slice-178`](../open/slice-178-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
 - `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
-  (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier.
+  (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier;
+  Träger: [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8).
 - **Benannte Abweichung von `SPEC-001` und `SPEC-256` Nr. 2:** `schemaVersion` ist dort Pflicht mit der Version des
   Snapshots; ein `account`, das `open-iam-provisioning` ohne Katalog schreibt, trägt `NO_CATALOG_VERSION` (leer), und
   die von Hand geschriebenen Zeilen der Durchstiche (`ProzessTest`, `ProvisionierungsspeicherTest`, `GanzerWegTest`,
-  `KeycloakDurchstichTest`, `Steuerung`) tragen `schema_version` als `''`. Träger-Vorschlag an den Planner: neuer
-  Slice „Anwendungsfälle des führenden Moduls schreiben über `ObjectWriter` mit der Version des Snapshots“. Zur
-  Sache: Das Modul schreibt `account` über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter`
-  (`SPEC-440` Nr. 6 b)) trägt die Version. Träger: neu anzulegen, Gegenstand „Anwendungsfälle des führenden Moduls
-  schreiben über `ObjectWriter`“, Start: `ObjectWriter` liegt in `blf-api`.
+  `KeycloakDurchstichTest`, `Steuerung`) tragen `schema_version` als `''`. Zur Sache: Das Modul schreibt `account`
+  über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter` (`SPEC-440` Nr. 6 b)) trägt die
+  Version. Träger:
+[`slice-179`](../open/slice-179-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
 
-**Spec-Lücken (nicht erfunden; gewählte Form im Double; Träger-Vorschlag im Bericht):**
+**Spec-Lücken (nicht erfunden; gewählte Form im Double; Träger siehe unten):**
+
+Träger der Lücken G-1 bis G-7 und der Frage G-8 zu `OBJECT_REFERENCED`:
+[`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md).
 
 - G-1 Code und Form, wenn die Quelle einer Relation nicht den Typ der Deklaration hat oder das Ziel nicht den
   Zieltyp (`SPEC-440` Nr. 2 b), `SPEC-125` a) nennen es nicht): Double `RELATION_INVALID`, kein Fall.
@@ -239,12 +242,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `ObjectInstance` ändert Feldnamen und trifft viele Aufrufer; ein übersehener Aufrufer bricht ein Modul —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Kern, IAM-Module und Referenzanwendung übersetzen, `make gates` und die drei Durchstiche
+  sind grün (Beleg in §7).
 - Die Spezifikation legt die Form von `ObjectPage` für `list` nicht fest — **Ausgang:** entfallen; `SPEC-440` Nr. 4 b)
   und `SPEC-441` Nr. 4 e) (2) legen Kennung und `version` fest, `ObjectPage` trägt sie (§3).
-- Lerneintrag für den Planner (gezählt, nicht verkörpert): Ein Slice, dessen §3 der Planner leer lässt („der
-  Implementer ergänzt“), bekommt den Plan nach dem Code; der Bericht nennt die Reihenfolge. Der Planner füllt §3 mit
-  Datei-Tabelle und Abgrenzung vor `in-progress/`, oder der Implementer schreibt den Plan vor dem ersten Code-Commit.
+- Der Plan entsteht nach dem Code, weil der Planner §3 leer ließ — **Ausgang:** eingetreten: §3 trägt den Vermerk zur
+  Reihenfolge (Review F-3); Beleg `BEO-ALL/plan-nach-code`, `evidence/slice-170.md`. Der Lerneintrag steht in §7.
+- Eine neue Pflicht (Mandant im Datensatz, `SPEC-441` Nr. 2 g) (3)) hält im Code ohne Fall im Einstieg ihres Ports —
+  **Ausgang:** eingetreten: Review F-2 und Verifikation V-1; behoben mit dem Fall in `PERS-CT-18` von `object-store`
+  und dem Einbau `ARGUMENT_TENANT_IGNORED`. Beleg `BEO-ALL/tragende-stelle-ohne-fall` und
+  `BEO-ALL/pflichtfall-ausserhalb-des-einstiegs-seines-ports`.
 
 ## 7. Closure-Notiz
 
@@ -260,12 +267,51 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Die Szenarien `OCP-SC-01` bis `-16` und `OQP-SC-01` bis `-07` laufen gegen ein Double mit eigenem Katalog
+  `ObjectPortDefect`; `ObjectPortViolationTest` hält die Menge der gefärbten Fälle gleich dem Katalog, die sechs
+  Mutationen der Verifikation färbten je Fälle rot. Review: 0 HIGH, 4 MEDIUM, 4 INFO; Verifikation: 0 HIGH, 1 MEDIUM
+  (V-1), 1 LOW (V-2), 4 INFO. Beleg: @@BELEG@@
+- **Was ging anders als geplant:** §3 stand bei Start leer und entstand nach dem Code (F-3); die Object-Komponente
+  trägt die neuen Operationen nicht (`UnsupportedOperationException`, F-1), `account` trägt `schemaVersion` `''`
+  (F-4, F-8), die Mandantenprüfung des Datensatzes fehlte in Adapter und Double (F-2), und der Pflichtfall dazu lag
+  unter eigener `portId` neben dem Einstieg von `object-store` (V-1). Behoben in der Closure: V-1 (der Fall ist Teil
+  von `PERS-CT-18` der `portId` `object-store`; V-6, die Kennung `OSR-CT-01` und die `portId` ohne Zeile in der
+  Spezifikation, entfällt damit) und V-2 (Zeile gekürzt); V-3 gelesen, die Nacharbeit zu F-2 hat keinen zweiten
+  Review-Lauf, nur die Verifikation. F-1, F-4 und die Frage zu `OBJECT_REFERENCED` hatten keinen Träger (V-4), V-5
+  keinen Eintrag unter den Lücken: alle vier tragen jetzt Slices, siehe Folge-Slices. Berichte:
+  [Review](../../../reviews/2026-12-04-slice-170-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-170-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Der Planner füllt §3
+  mit Datei-Tabelle und Abgrenzung vor `in-progress/`, oder der Implementer schreibt den Plan vor dem ersten
+  Code-Commit — ein Plan, der „der Implementer ergänzt“ sagt, wird nach dem Code geschrieben. Ein Pflichtfall steht in
+  der Liste des Ports, den ein Adapter fährt (`portId` des Einstiegs), nicht unter eigener `portId`: Sonst besteht ein
+  Adapter ohne die Zusage. Und ein Träger „Vorschlag an den Planner“ ist ein Slice in `open/` mit Kennung im Plan,
+  bevor der Slice schließt; eine Operation, die mit `UnsupportedOperationException` endet, nennt in der KDoc einen
+  Träger, der sie wirklich führt. Spec-Lücken dieses Slice: G-1 bis G-7 (Plan §3), dazu die Frage zu
+  `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle (G-8) und die Lesart zum
+  `cursor` ohne Eintrag (G-9, V-5); Träger
+  [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md). Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-170.md` in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2), `BEO-ALL/dod-sagt-ungebautes-zu` (F-6),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-1, F-4, V-4), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (V-2),
+  `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (V-3) und `BEO-ALL/spec-luecke-ohne-traeger` (V-5, V-6); neu
+  angelegt `BEO-ALL/plan-nach-code` (F-3) und `BEO-ALL/pflichtfall-ausserhalb-des-einstiegs-seines-ports` (V-1), je
+  Stand offen. Die übrigen Klassen stehen schon auf `verkörpert` bzw. `offen`.
+- **Folge-Slices:**
+  [`slice-178`](../open/slice-178-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+  (Umsetzung von `delete`, `list` und Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP` gegen sie) in
+  `wave-004-kern`;
+[`slice-179`](../open/slice-179-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
+  (`account` über `ObjectWriter` mit der Version des Snapshots, ersetzt `NO_CATALOG_VERSION`) in `wave-005-iam`;
+  [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (Lücken der
+  Objekt-Ports G-1 bis G-9: Architect-Entscheid, danach Fälle) in `wave-002-ports` vor `slice-147`; alle in `open/`.
+  Die Frage zu `OBJECT_REFERENCED` und `RELATION_INVALID` trägt `slice-180` (G-8), ihr Trigger in der Zeile
+  `wave-004-kern` der Roadmap nennt `slice-178`. Offen bleibt: `ObjectWriter` (`SPEC-440` Nr. 6 b)) hat in
+  `wave-004-kern` keinen eigenen Slice; `slice-179` startet erst mit ihm; der Schnitt der Welle benennt ihn bei der
+  Eröffnung (Drift-Log der Roadmap).
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen · eingetreten · eingetreten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
