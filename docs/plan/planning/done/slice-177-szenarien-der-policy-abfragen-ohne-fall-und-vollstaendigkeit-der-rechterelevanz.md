@@ -53,7 +53,8 @@ Nr. 9 und Nr. 10 festgelegt; der Slice leitet daraus die Szenarien ab (Fixture-K
 - Die Umsetzung der Abfragen in `blf-policy` — `wave-004-kern`; hier stehen Fixture, Szenarien und Double.
 - Negativtests der Abfragen über die Mandantengrenze: `PolicyQueryPort` steht nicht in der Liste von `SPEC-304` Nr. 1;
   ob die Spezifikation ihn aufnimmt, trägt Nr. 11 von
-  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md). Die Szenarien
+  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
+  Die Szenarien
   lesen sie nicht.
 - Die Lesbarkeit von Werten und Objekten (`SPEC-387` Nr. 5, Nr. 8 Satz 3) und die Offenlegung in `matched`
   (`undisclosed`): Das Szenario hat keine Datenhaltung, der Lesestand ist ohne sie nicht beobachtbar; die Szenarien
@@ -228,7 +229,8 @@ dasteht.
   Vermerke stehen in §3 und im Bericht der Szenarien.
 
 **Lücken der Spezifikation, die der Lauf antraf** (kein Szenario liest sie, außer Lücke 10) — **Ausgang: weiter
-offen, Träger: [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md)**:
+offen, Träger:
+  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md)**:
 
 1. `POSSIBLE` und `complete` einer abwesenden Identität, wenn keine Regel `call.*` oder `principal.*` liest (Nr. 2 sagt
    „`complete` ist falsch, statt `ALLOW` steht `POSSIBLE`“, Nr. 7 a) „`complete` allein, ob alle Regeln berücksichtigt
@@ -343,7 +345,8 @@ Implementer) hat kein Kontext außerhalb des Baus gelesen oder gefahren; der Nac
 - **Steering-Loop-Eintrag:** **Benannte Spec-Lücke:** die zehn Lücken in §6 (`complete` ohne `call.*`, `matched`,
   `REVERSE`, `attributeId`, Reihenfolge von Form und `policy.query`, `identities` ohne Modell, `reason` bei `FAILED`,
   nicht aktive eigene Identität, Verweis auf `SPEC-288`), Träger
-  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md). **Gelernt:** Ein
+  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
+  **Gelernt:** Ein
   Fall, dessen Aufbau die
   benannte Grenze voraussetzt, wird von einer Umsetzung nach der Spezifikation rot (F-1); zu jeder Zusage, die eine
   Liste und eine Einzelabfrage gemeinsam tragen, gehört der Fall für jeden Rand (Aufrufer, eigene Identität, allein
@@ -373,7 +376,8 @@ Implementer) hat kein Kontext außerhalb des Baus gelesen oder gefahren; der Nac
   [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
 - **Drei Paarungen:** Anker: keine neue Regel mit Herkunfts-Anker, keine Zeile in `AGENTS.md` oder Reviewer-Skill.
   Folge-Slice: keiner angelegt; der Träger ist
-  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md). Register: die zehn
+  [`slice-182`](../in-progress/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
+  Register: die zehn
   Verzeichnisse oben; jedes trägt ein nicht
   leeres `evidence/`.
 
