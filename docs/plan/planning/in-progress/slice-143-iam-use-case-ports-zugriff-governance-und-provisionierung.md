@@ -71,12 +71,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder` und `AssignmentRevision` stehen mit den Typen
       ihrer Signaturen in `open-iam-api`;
-      `ProvisioningOrderPort` nutzt die Typen von `slice-141` (`FieldKey`, Verweis-Typen), soweit `SPEC-483` sie
-      nennt, und
-      die vorhandenen Typen von `Provisioning.kt`; Typen von `SPEC-450`, die noch nicht angeglichen sind, nennt der
-      Bericht.
-- [ ] Je Port nennt der Bericht die `SPEC-*`-Stelle jeder Operation; Ports oder Operationen ohne Stelle sind als
-      Spec-Lücke mit Träger benannt (Architect), nichts erfunden.
+      `ProvisioningOrderPort` nutzt keinen Typ von `slice-141` und keinen aus `Provisioning.kt`, denn `SPEC-483` nennt
+      keinen; `TargetMappingPort` trägt den vorhandenen `TargetMapping`, und der Abstand dieses Typs zu `SPEC-452`
+      steht im Bericht.
+- [ ] Je Port nennt der Bericht die `SPEC-*`-Stelle jeder Operation; Ports oder Operationen ohne Block der
+      Spezifikation sind als Spec-Lücke mit Träger benannt (Architect) und im KDoc als Grenze markiert.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
