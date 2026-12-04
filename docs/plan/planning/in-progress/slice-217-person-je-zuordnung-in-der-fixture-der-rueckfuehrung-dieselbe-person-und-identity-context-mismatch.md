@@ -59,24 +59,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `assign` der Fixture von `ReidentificationScenarios` trägt eine Person; zwei Principals derselben Person und
+- [x] `assign` der Fixture von `ReidentificationScenarios` trägt eine Person; zwei Principals derselben Person und
       einer anderer Personen sind herstellbar.
-- [ ] Ein Szenario zu `SPEC-348` Nr. 5 (zwei Principals einer Person: `REIDENTIFICATION_DENIED`, zwei Personen:
+- [x] Ein Szenario zu `SPEC-348` Nr. 5 (zwei Principals einer Person: `REIDENTIFICATION_DENIED`, zwei Personen:
       gelingt) und eines zu `IDENTITY_CONTEXT_MISMATCH` (`SPEC-346` Nr. 3 b)), je rot gegen ein Double mit Verletzung;
       Teil-Vermerk von `PSEUDO-E2E-006.15` nachgezogen.
-- [ ] Setzt `slice-168` die Fixture im Kern schon um, zieht dieser Slice die Person dort nach; sonst nennt `slice-168`
+- [x] Setzt `slice-168` die Fixture im Kern schon um, zieht dieser Slice die Person dort nach; sonst nennt `slice-168`
       sie in seiner Fixture-Pflicht (eine Zeile dort).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      Der Review (MEDIUM F-1) prüfte den Stand vor der Nacharbeit; die Nacharbeit (`d6a1f741`, `bb8390b7`, `7c82f81f`)
+      hatte keinen zweiten Review-Lauf, die Verifikation las und fuhr sie (§7); kein `-r2` (Entscheid des Leads,
+      2026-12-04).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -223,8 +226,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `PseudonymDefect` überschreitet 600 Zeilen und `make solid-check` bricht; der Schnitt der Datei geht dem Einbau
-  voraus — **Ausgang:** bei Closure.
-- Der Kern (`slice-168`) kennt die Person nicht und die Szenarien laufen dort rot — **Ausgang:** bei Closure.
+  voraus — **Ausgang:** entfallen; die Einbauten stehen in `ReidentificationPersonDefect`, `PseudonymDefect` bleibt
+  bei 597 Zeilen, `make solid-check` meldet 0 Befunde.
+- Der Kern (`slice-168`) kennt die Person nicht und die Szenarien laufen dort rot — **Ausgang:** weiter offen;
+  Träger [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md): Fixture-Pflicht
+  in §1 und DoD (`assign` mit `AssignedIdentity`, Wechsel der Person einer Dienstidentität, genannte Identität im
+  Sicherheitskontext). Kein Kern liegt vor, kein Szenario läuft dort rot.
+- Die Nacharbeit zum MEDIUM des Reviews hat keinen zweiten Review-Lauf — **Ausgang:** eingetreten; der Planner
+  verzichtet auf einen Lauf `-r2` (Entscheid des Leads), Begründung in §7; die Verifikation las die Nacharbeit
+  Zeile für Zeile und fuhr sechs Mutationen.
+- `MemoryReidentification.kt` hat 585 von 600 Zeilen; `slice-168` und `slice-216` ändern denselben Double —
+  **Ausgang:** weiter offen; Träger `slice-168` und
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md): Der
+  Schnitt der Datei geht dem Einbau der nächsten Verletzungsreihe voraus (§3).
 
 ## 7. Closure-Notiz
 
@@ -240,12 +254,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Der Review fand kein HIGH, ein MEDIUM (F-1, Träger fehlen), zwei LOW und drei INFO, die Verifikation kein HIGH, kein
+  MEDIUM, ein LOW (V-F-1) und vier INFO (V-F-2 bis V-F-5); von sechs Mutationen der Verifikation färbten fünf die
+  erwarteten Fälle rot, eine überlebte (V-F-1), und die Erwartungsmengen von sechs Verletzungen stimmten von Hand
+  nachgerechnet. Der Schnitt von `PseudonymDefect` hielt: Die Einbauten stehen in `ReidentificationPersonDefect`, die
+  Datei bleibt bei 597 Zeilen. Beleg: Merge mit `origin/main` (`9b09a973`, Stand von `main` zur Zeit des Laufs, Merge
+  `81a15906`, ohne Konflikt, 50 Dateien; der Zweig lag 32 Commits dahinter); `make gates` Exit 0 auf `4e6f5dae`
+  (`contract-test`: 470 Fälle `PASS`, 0 `FAIL`, davon `blf-testing` 355 und `open-iam-testing` 115; `solid-check`: 0
+  Befunde; `stempel-probe`: 45 Fälle, 0 anders als erwartet; Stempel des Laufs im Commit `5199954d`); `make
+  docs-check-host` grün; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf
+  `5199954d`, weil mit `origin/main` Code hereinkam; die Closure ändert danach allein Markdown unter `docs/`. Der
+  Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Die Träger der Lücken `G-217-1` und `G-217-2` und des Vergleichs der Personen bei
+  `REJECT` standen als Satz im Plan, nicht in `slice-216` und `slice-168` (Review F-1, MEDIUM); die Nacharbeit schrieb
+  sie dort ein, die Verifikation fand den Kopf von `slice-216` ("vier Lücken", Spec-Stellen ohne `SPEC-346` und
+  `SPEC-348`, DoD mit Verweis auf das Double von `slice-217`) und den Prüfauftrag aus `G-217-2` ohne DoD-Zeile noch
+  nicht nachgezogen (V-F-2, V-F-3); die Closure zog beides nach. Zwei weitere Funde der Verifikation tragen jetzt je
+  einen Punkt in `slice-216` (genannt in §3 dieses Plans unter "Benannt statt gebaut"): `G-217-3` (V-F-1, Stand des
+  Handelnden ohne Einbindung hat keinen Fall; Mutation m4 überlebte) und `G-217-4` (V-F-4, das Double nimmt im
+  Verwaltungskontext eine genannte Identität an, lockerer als `SPEC-346` Nr. 3 e)). Der Teil-Vermerk von `006.19` im
+  Code nennt `G-217-3` noch nicht; er zieht beim Fall nach (`slice-216`), die Closure ändert keinen Code. **Nacharbeit
+  ohne zweiten Review-Lauf:** Der Planner verzichtet auf einen Lauf `-r2` (Entscheid des Leads, 2026-12-04) — die
+  Nacharbeit (`d6a1f741`, `bb8390b7`, `7c82f81f`) ist klein, die Verifikation las sie Zeile für Zeile und fuhr sechs
+  Mutationen; eine Lücke, die ein zweiter Review-Lauf fände, ist damit nicht ausgeschlossen, und die Review-Zeile der
+  DoD nennt es. Berichte: [Review](../../../reviews/2026-12-04-slice-217-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-217-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Befund oder eine
+  Lücke, die ein Plan "im Plan von `slice-NNN`" oder als Vorschlag benennt, steht als Datei-Text im tragenden Slice
+  von `open/`, und zwar im Kopf (Berührte Spec-Stellen, Ziel), im Trigger und in einer DoD-Zeile, die ein Abschluss
+  abnehmen kann — ein Absatz allein in §1 trägt nicht. Zweitens: Das Orakel eines Falls ist der Wortlaut der
+  Spezifikation, nicht eine Lesart; wo das Double strenger oder lockerer ist (`REJECT` durch dieselbe Person,
+  Verwaltungskontext), steht es im Vermerk des Falls, nicht nur im KDoc. Drittens: Eine Verletzung, die einen zweiten
+  Fall färbt, trägt die Begründung der Kopplung im Plan und an der Zeile. Benannte Spec-Lücken: `G-217-1` (Rangfolge
+  von `SPEC-346` Nr. 3 b) gegen c) und d)) und der Selbst-`REJECT` durch dieselbe Person, Träger `slice-216` Punkte 5
+  und 6. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-217.md` in
+  `BEO-ALL/spec-luecke-ohne-traeger` (Review F-1), `BEO-ALL/uebergebener-befund-ohne-traeger` (V-F-2, V-F-3),
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (V-F-2), `BEO-ALL/tragende-stelle-ohne-fall` (V-F-1),
+  `BEO-ALL/randwert-ohne-fall` (Review F-3, V-F-4), `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (Review F-2) und
+  `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (Review F-1, Nacharbeit); keine neue Beobachtung. Nicht angefallen:
+  `BEO-ALL/plan-tabelle-neben-dem-code` (die Tabelle von §3 stimmte mit dem Diff überein),
+  `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine Zeile über 120 Zeichen),
+  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (`G-217-2` bereits in §3 zitiert, kein neues Auftreten).
+- **Folge-Slices:** Keiner angelegt. Die Träger liegen in `open/`:
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) (Punkte
+  5 bis 8: `G-217-1`, Selbst-`REJECT` durch dieselbe Person, `G-217-3`, `G-217-4`) und
+  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) (Fixture-Pflicht mit
+  Person, Prüfauftrag `G-217-2` in der DoD). Beide Köpfe, Ziele, Trigger und DoD sind nachgezogen; kein Slice ist
+  verschoben.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · weiter offen mit Träger `slice-168` · eingetreten ·
+  weiter offen mit Träger `slice-168` und `slice-216`).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
