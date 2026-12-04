@@ -156,7 +156,7 @@ internal object RecordStoreQueries {
     /** `count` mit `lock` sperrt nichts: Eine zweite Transaktion erhält den gezählten Datensatz ohne Warten. */
     private fun countsTakeNoLock(subject: RecordStoreSubject) = with(subject) {
         val held = Signal(timing)
-        val finish = Signal(timing)
+        val finish = Signal(timing.holding())
         val holder = Background(timing) {
             unitOfWork.inTenant(A) { tx ->
                 val query = index("g1", lock = LockMode.EXCLUSIVE)

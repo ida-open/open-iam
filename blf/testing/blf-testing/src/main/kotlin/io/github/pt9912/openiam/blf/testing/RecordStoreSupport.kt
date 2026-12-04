@@ -130,3 +130,11 @@ internal fun RecordStoreSubject.expectViolation(
         "$what: die Meldung nennt einen fremden Wert"
     }
 }
+
+/**
+ * Die Frist eines Halters, der warten muss, solange die Gegenseite eine Frist lang beobachtet: länger als diese, damit
+ * der Halter die Sperre nicht schon beim Ablauf der Frist der Gegenseite abgibt.
+ */
+internal fun ContractTiming.holding() = copy(deadline = deadline.multipliedBy(HOLD_FACTOR))
+
+private const val HOLD_FACTOR = 3L

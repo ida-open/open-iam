@@ -87,7 +87,7 @@ internal object RecordStoreScope {
         )
         for ((name, call) in calls) {
             val held = Signal(timing)
-            val finish = Signal(timing)
+            val finish = Signal(timing.holding())
             val holder = Background(timing) {
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                     oracle(runCatching { call(tx) }.exceptionOrNull() is ScopeViolation) {

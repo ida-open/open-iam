@@ -281,7 +281,7 @@ internal object RecordStoreRules {
 
     private fun caseOfLock(subject: RecordStoreSubject) = with(subject) {
         val held = Signal(timing)
-        val finish = Signal(timing)
+        val finish = Signal(timing.holding())
         val holder = Background(timing) {
             unitOfWork.inTenant(A) { tx ->
                 store.get(tx, A, table.name, key("Abc-1"), LockMode.EXCLUSIVE)
