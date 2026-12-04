@@ -19534,7 +19534,12 @@ Gegenstand der Abschnitte dieses Kapitels:
      Konstruktor nach Nr. 4 c) keine Nebenwirkung hat. Ein Typmodul, das ohne diese Prüfung übersetzt ist, hielte
      jedes Feld für nullbar; kein Gate liest das, der Test eines Typartefakts (Nr. 7) hält die Pflichtfelder seiner
      Typen gegen die Erwartung, und die Annahme gilt, bis `kotlin-reflect` in die Allowlist kommt oder der Compiler
-     die Prüfung ändert.
+     die Prüfung ändert. **Java (Lesart der Spezifikation):** Eine Java-Klasse, die kein Record ist, gibt die Namen
+     ihrer Konstruktorparameter nicht her. Die Typregistratur ordnet Parameter und Felder dann nur zu, wenn jede Feldart
+     (Typ) in der Klasse genau einmal vorkommt; hat die Klasse zwei Felder gleichen Typs, ist sie
+     `TYPE_REGISTRATION_INVALID`, denn die Zuordnung wäre geraten. Ein Record kennt seine Komponenten und gilt
+     immer. Das Lastenheft nennt Java-Typen über Annotationen
+     ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) und sagt zur Zuordnung nichts.
 5. **Typisierter Zugriff:** Der typisierte Zugriff nutzt die Kotlin-Typen. Der Mapper der Typregistratur überträgt
    zwischen Typ und `properties: Map<String, TypedValue>` (SPEC-001); einen `UndeterminedValue` bildet er nicht auf
    `null` ab, sondern scheitert für dieses Attribut mit `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 e)); diese
@@ -20799,3 +20804,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Typdeklaration: Form von `attributeId` mit Großbuchstaben, Eindeutigkeit ohne Unterschied der Schreibweise und Kleinschreibung der Spalte `a_<attributeId>` (SPEC-253 Nr. 2, SPEC-256 Nr. 2); Lesen der Felder und der Nullbarkeit ohne `kotlin-reflect` (SPEC-253 Nr. 4 g)); Abweisungen von `@Size` mit `min` über `max`, `ENUM` ohne Konstante, Kardinalität einer Relation und `@Relation` an einer Erweiterung; Merkmal, Reihenfolge und Dezimaltext des Vergleichs (SPEC-255 Nr. 2 und Nr. 3) |
 | 2026-12-04 | Ports von Identität, Mandant, Zuordnung und Quellen, Signaturen: `TenantId` als finale Klasse und Java-Nutzbarkeit der Ports mit Fall `JAV-01` (SPEC-300 Nr. 2 b), SPEC-104); Mandantenverwaltung mit Befehl als Text, Reihenfolge der Eingabeprüfung, `get`, Ergebnis und Ordnung von `list`, `suspendOwn` ohne Antwort und Fall `TEN-E2E-010` (SPEC-301 Nr. 8); Ports von Identität, Organisation (`units`) und Ruheeinträgen mit Ergebnissen, Seiten und Kennungen als UUID, Verträge `IdentityLifecycleParticipant` und `IdentityRemovalParticipant` mit Operationen und Parametern, Fall `IDN-E2E-053` (SPEC-341 Nr. 10); `PrincipalLinkPort` und `PrincipalBootstrapPort` (SPEC-349 Nr. 7); `SourcePort` mit Teilen, `sources`, Seite von `runs`, `reject` mit `contentDigest`, Mengen, `counts` und Einträgen des Berichts, Antwort von `heldValues`, Typ von `payload` und Fall `QUE-E2E-053` (SPEC-356 Nr. 4, SPEC-359 Nr. 10, SPEC-360 Nr. 6, SPEC-362 Nr. 5, SPEC-366 Nr. 10) |
 | 2026-12-04 | Persistenz-Ports, Outbox und Neuberechnung: Grenze von `purgeSent`, `markHandled` und `markSent` mit unbekannter `eventId`, Wirkung von `completeJob`, Zustände von `countPending`, `countQuarantined` und `unfinished`, `list` ohne `status` mit verworfenen Aufträgen (SPEC-441 Nr. 5 und Nr. 6, SPEC-489 Nr. 2), `putBlock` ohne `expectedVersion` bei bestehendem Vermerk, Schlüssel und Ordnung von `unattachedCauses` und `blocks`, Einheit der Zählung von `eraseTenant`, Fälle `PERS-CT-23` bis `PERS-CT-26` |
+| 2026-12-04 | Typdeklaration, Java-Klasse ohne Record: Zuordnung von Konstruktorparametern und Feldern nur bei eindeutigen Feldtypen, sonst `TYPE_REGISTRATION_INVALID` (SPEC-253 Nr. 4 g)) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
