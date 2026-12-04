@@ -631,4 +631,172 @@ enum class Defect {
 
     /** Der Schlüssel eines offenen Eintrags führt die `targetId` nicht. */
     OPEN_CAUSE_KEY_WITHOUT_TARGET,
+
+    /** `insert` mit belegtem Primärschlüssel überschreibt den Datensatz, statt eine `RecordViolation` zu melden. */
+    RECORD_PK_NOT_ENFORCED,
+
+    /** `insert` und `insertIfAbsent` prüfen den eindeutigen Index nicht. */
+    RECORD_UNIQUE_NOT_ENFORCED_ON_INSERT,
+
+    /** `update` prüft den eindeutigen Index nicht. */
+    RECORD_UNIQUE_NOT_ENFORCED_ON_UPDATE,
+
+    /** Zwei Datensätze ohne Wert kollidieren im eindeutigen Index. */
+    RECORD_UNIQUE_NULLS_COLLIDE,
+
+    /** `update`, das den Wert des eindeutigen Index unverändert setzt, kollidiert mit dem eigenen Datensatz. */
+    RECORD_UNIQUE_COLLIDES_WITH_SELF,
+
+    /** Der eindeutige Index vergleicht Texte ohne Unterschied der Schreibweise. */
+    RECORD_UNIQUE_CASE_INSENSITIVE,
+
+    /** Die Verletzung des eindeutigen Index nennt `primary_key` statt des Index. */
+    RECORD_VIOLATION_WRONG_CONSTRAINT,
+
+    /** `insert` prüft `required` nicht. */
+    RECORD_REQUIRED_NOT_ENFORCED_ON_INSERT,
+
+    /** `update` prüft `required` nicht. */
+    RECORD_REQUIRED_NOT_ENFORCED_ON_UPDATE,
+
+    /** `insert` prüft den Fremdschlüssel nicht. */
+    RECORD_FK_NOT_ENFORCED_ON_INSERT,
+
+    /** `update` prüft den Fremdschlüssel nicht. */
+    RECORD_FK_NOT_ENFORCED_ON_UPDATE,
+
+    /** `delete` entfernt einen Datensatz, auf den ein anderer verweist. */
+    RECORD_FK_NOT_ENFORCED_ON_DELETE,
+
+    /** `insertIfAbsent` auf einen belegten Schlüssel meldet `false` und ersetzt den Datensatz. */
+    RECORD_INSERT_IF_ABSENT_OVERWRITES,
+
+    /** `insertIfAbsent` auf einen belegten Schlüssel meldet `true`, ohne zu schreiben. */
+    RECORD_INSERT_IF_ABSENT_ALWAYS_TRUE,
+
+    /** `insertIfAbsent` prüft den eindeutigen Index nicht. */
+    RECORD_INSERT_IF_ABSENT_IGNORES_UNIQUE,
+
+    /** `insertIfAbsent` hält den Schlüssel ohne Unterschied der Schreibweise für belegt. */
+    RECORD_INSERT_IF_ABSENT_CASE_INSENSITIVE,
+
+    /** `update` vergleicht allein die erste Spalte von `expected`. */
+    RECORD_UPDATE_EXPECTED_FIRST_ONLY,
+
+    /** `delete` vergleicht allein die erste Spalte von `expected`. */
+    RECORD_DELETE_EXPECTED_FIRST_ONLY,
+
+    /** `update` hält einen fehlenden Wert in `expected` nie für gleich dem fehlenden. */
+    RECORD_UPDATE_MISSING_NEVER_MATCHES,
+
+    /** `delete` hält einen fehlenden Wert in `expected` nie für gleich dem fehlenden. */
+    RECORD_DELETE_MISSING_NEVER_MATCHES,
+
+    /** `delete` auf einen Schlüssel ohne Datensatz meldet `true`. */
+    RECORD_DELETE_ABSENT_TRUE,
+
+    /** `find` beachtet `from` nicht. */
+    RECORD_FROM_IGNORED,
+
+    /** `from` schließt die Grenze stets ein. */
+    RECORD_FROM_ALWAYS_INCLUSIVE,
+
+    /** `from` schließt die Grenze stets aus. */
+    RECORD_FROM_ALWAYS_EXCLUSIVE,
+
+    /** `to` schließt die Grenze stets ein. */
+    RECORD_TO_ALWAYS_INCLUSIVE,
+
+    /** `to` schließt die Grenze stets aus. */
+    RECORD_TO_ALWAYS_EXCLUSIVE,
+
+    /** `from` lässt Datensätze ohne Wert in der Spalte zu. */
+    RECORD_FROM_KEEPS_MISSING,
+
+    /** `to` lässt Datensätze ohne Wert in der Spalte zu. */
+    RECORD_TO_KEEPS_MISSING,
+
+    /** `find` beachtet `limit` nicht. */
+    RECORD_LIMIT_IGNORED,
+
+    /** `find` beachtet `descending` nicht. */
+    RECORD_DESCENDING_IGNORED,
+
+    /** `descending` kehrt die Spalten vor dem Primärschlüssel um, nicht aber ihn selbst. */
+    RECORD_DESCENDING_TIE_ASCENDING,
+
+    /** `descending` nimmt `limit` Datensätze aufsteigend und kehrt dann die Seite um. */
+    RECORD_DESCENDING_LIMIT_BEFORE_REVERSE,
+
+    /** `after` gilt auch bei `descending` in aufsteigender Ordnung. */
+    RECORD_DESCENDING_AFTER_ASCENDING,
+
+    /** `find` beachtet `after` nicht. */
+    RECORD_AFTER_IGNORED,
+
+    /** `find` beginnt bei `after` statt dahinter. */
+    RECORD_AFTER_INCLUSIVE,
+
+    /** `find` nennt nie ein `next`. */
+    RECORD_NEXT_NEVER,
+
+    /** `find` nennt `next`, sobald die Seite voll ist, auch wenn nichts folgt. */
+    RECORD_NEXT_WHEN_FULL,
+
+    /** `next` steht hinter dem ersten Datensatz der nächsten Seite statt hinter dem letzten dieser. */
+    RECORD_NEXT_SKIPS_ONE,
+
+    /** `count` beachtet `equals` nicht. */
+    RECORD_COUNT_IGNORES_EQUALS,
+
+    /** `count` beachtet `from` nicht. */
+    RECORD_COUNT_IGNORES_FROM,
+
+    /** `count` beachtet `to` nicht. */
+    RECORD_COUNT_IGNORES_TO,
+
+    /** `count` zählt höchstens `limit`. */
+    RECORD_COUNT_LIMITED,
+
+    /** `count` zählt allein hinter `after`. */
+    RECORD_COUNT_AFTER,
+
+    /** `count` sperrt die gezählten Datensätze mit `lock`. */
+    RECORD_COUNT_LOCKS,
+
+    /** `count` zählt keinen Datensatz ohne Wert in der ersten Spalte der Abfrage. */
+    RECORD_COUNT_SKIPS_MISSING,
+
+    /** `eraseTenant` entfernt die Datensätze, auf die verwiesen wird, vor den verweisenden. */
+    RECORD_ERASE_PARENTS_FIRST,
+
+    /** `eraseTenant` lässt die Datensätze der verweisenden Tabelle stehen. */
+    RECORD_ERASE_SKIPS_CHILD_TABLE,
+
+    /** `eraseTenant` entfernt die Datensätze aller Mandanten. */
+    RECORD_ERASE_IGNORES_TENANT,
+
+    /** `get` und `find` sperren, bevor sie den Geltungsraum prüfen. */
+    RECORD_SCOPE_CHECK_AFTER_LOCK,
+
+    /** `insert` und `update` speichern `since` nicht. */
+    REGISTRY_DROPS_SINCE,
+
+    /** `insert` und `update` speichern `deletionDueAt` nicht. */
+    REGISTRY_DROPS_DELETION_DUE_AT,
+
+    /** `insert` und `update` speichern `erasureStartedAt` nicht. */
+    REGISTRY_DROPS_ERASURE_STARTED_AT,
+
+    /** `insert` und `update` speichern `keyDestructionPending` nicht. */
+    REGISTRY_DROPS_KEY_DESTRUCTION_PENDING,
+
+    /** `insert` und `update` speichern `recordedDestroyedKeys` nicht. */
+    REGISTRY_DROPS_DESTROYED_KEYS,
+
+    /** `update` behält ein optionales Feld, das der neue Satz nicht trägt. */
+    REGISTRY_UPDATE_KEEPS_OPTIONALS,
+
+    /** `insert` und `update` speichern `recordedDestroyedKeys` aufsteigend sortiert. */
+    REGISTRY_SORTS_DESTROYED_KEYS,
 }

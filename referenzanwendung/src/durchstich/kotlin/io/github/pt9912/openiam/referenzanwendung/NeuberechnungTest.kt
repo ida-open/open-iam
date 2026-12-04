@@ -77,7 +77,7 @@ class NeuberechnungTest {
 
     private fun tenant(): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), TenantState.ACTIVE, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), TenantState.ACTIVE, 1, Instant.EPOCH)) }
         return id
     }
 

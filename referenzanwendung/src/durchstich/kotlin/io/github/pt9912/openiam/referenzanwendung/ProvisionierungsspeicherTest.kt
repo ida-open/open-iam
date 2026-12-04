@@ -60,7 +60,7 @@ class ProvisionierungsspeicherTest {
     /** Mandant mit Identität und Rolle unter den Kennungen dieses Tests. */
     private fun tenant(): TenantId {
         val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)) }
         connections().use { c ->
             for (sql in listOf(
                 "INSERT INTO obj_identity (tenant_id, id, version, x_given_name, x_family_name) VALUES (?, ?, 1, 'Ada', 'Lovelace')",

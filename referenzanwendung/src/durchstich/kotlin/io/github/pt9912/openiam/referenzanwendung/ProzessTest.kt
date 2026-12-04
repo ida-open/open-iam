@@ -89,7 +89,7 @@ class ProzessTest {
     /** Mandant mit der Rolle des Pakets als Datensatz und dem aktiven Stand 1.1.0. */
     private fun tenant(approvalRequired: Boolean? = false): TenantId {
         val tenant = mandanten.next()
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)) }
         connections().use { c ->
             c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required, permissions) VALUES (?, ?, 1, 'berichte', ?, '[\"reports.read\"]')").use {
                 it.setString(1, tenant.value)
