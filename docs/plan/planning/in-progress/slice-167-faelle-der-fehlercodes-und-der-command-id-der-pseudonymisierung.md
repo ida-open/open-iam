@@ -88,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/main` | update | `ReidentificationFixture` und `PseudonymizationRunFixture` um die Mittel des Aufrufers (`setReady`, Identitätsverwaltung, Ausfall von Tresor und Provider); fünf Szenarien `PSEUDO-E2E-006.14` bis `.18` und drei `PSEUDO-E2E-009.7` bis `.9` |
-| `blf/testing/blf-testing/src/main` | neu | `CommandIdForm` (gültige und ungültige Kennungen auf den Rändern der Form, von beiden Ports geteilt); die Fälle von `ReidentificationScenarios` für Fehlercodes und `commandId` in einer eigenen Datei (die Datei hat 454 Zeilen, die Klassengrenze ist 600) |
+| `blf/testing/blf-testing/src/main` | neu | `CommandIdForm` (gültige und ungültige Kennungen auf den Rändern der Form, von beiden Ports geteilt); `ReidentificationCodeScenarios`: die fünf Szenarien von `ReidentificationPort` in einer eigenen Datei (`ReidentificationScenarios` hat 496 Zeilen, die Klassengrenze ist 600) |
 | `blf/testing/blf-testing/src/test` | update | `MemoryReidentification` und `MemoryPseudonymizationRuns`: Initialisierung, Identität, Ausfall, Form und Wiederholung nach `SPEC-443` Nr. 1 bis 5; `PseudonymDefect`, `PseudonymViolationTest`: je Zusage ein Einbau; `PseudonymContracts` (Kennungen) |
 | `blf/testing/blf-testing/src/test` | neu | `CommandIdCheck`: die Form der `commandId` an einer Stelle für beide Doubles, mit den Einbauten an ihren Rändern |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | keine Änderung | die Zeile von `make contract-test` nennt die Driving Ports ohne Zahl und ohne Fehlercode; keine neue Aussage |
