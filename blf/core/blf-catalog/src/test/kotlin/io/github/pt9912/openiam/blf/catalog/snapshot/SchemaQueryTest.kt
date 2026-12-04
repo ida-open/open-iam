@@ -157,7 +157,7 @@ class SchemaQueryTest {
     }
 
     @Test
-    fun `die Operationen ändern nichts - der Satz der Typen bleibt, auch nach Abweisungen`() {
+    fun `listTypes und getType liefern denselben Satz, auch nach einer abgewiesenen Anfrage`() {
         val before = registry.snapshots.toList()
         val answer = query.listTypes(context())
         code { query.listTypes(context(permissions = emptySet())) }

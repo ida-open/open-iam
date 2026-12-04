@@ -1,4 +1,4 @@
-# Slice slice-162: `PolicyQueryPort`: `checkModel`, `simulate`, `limits` und `path[]`
+# Slice slice-163: Isolationsfälle `ISO-*` der Policy-Ports und Verletzung nur bei Ausfall der Sicht
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,15 +11,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [`wave-002-ports`](../wave-002-ports.md).
 
-**Bezug:** [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen);
-[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik);
-[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) (Scope);
-[ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
+**Bezug:** [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-387` Nr. 1, Nr. 6 und Nr. 8 · `SPEC-382` · `SPEC-500`
+**Berührte Spec-Stellen:** `SPEC-304` Nr. 1 · `SPEC-388` Nr. 1 · `SPEC-382` Nr. 8 · `SPEC-500`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-163
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -34,23 +33,23 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `PolicyQueryPort` führt die zwei Operationen `checkModel` und `simulate` und die Felder, die
-[`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) als Lücke der Spezifikation benannt ausgelassen
-hat: `limits` der `Explanation`, `path[]` von `MatchedRule` und den Elementtyp von `unconsidered`. Die Fälle der
-Abfragen laufen im Gerüst von `slice-134` gegen ein Testdouble und rot gegen eines mit Verletzung.
+**Ziel:** Die Isolationsfälle `ISO-*` aus `SPEC-304` Nr. 1 laufen im Gerüst von `slice-134` je Port der Policy —
+`PolicyPort`, `PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider` — in zwei Mandanten A und B, grün gegen
+ein vertragskonformes Testdouble und rot gegen eines, das Mandanten vermischt. Dazu gehört die Schärfung der Verletzung
+`endsUnavailable` im Double von [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md): Sie lässt
+bisher jede `RuntimeException` des Adapters als „nicht auswertbar“ gelten.
 
-**Spec-Lücke, vor dem Bau benannt:** Die Spezifikation legt nicht fest, (1) welchen Typ und welche Form `packageRef`
-hat, (2) woraus die Elemente von `ModelCheckReport` bestehen — Nr. 8 nennt drei Bestandteile (Inhaltsfehler, Ergebnisse
-der Prüffälle, rechterelevante Kennungen), nicht deren Elementform —, (3) welchen Typ `draft` und `active` von
-`SimulationResult { draft, active?, differs }` haben (offen ist allein der Typ), (4) was `limits` nennt („Tiefe und
-Aufwand“, Nr. 6) und in welcher Form, (5) welche Form `path[]` hat und (6) welchen Elementtyp `unconsidered` führt (im
-Code `String`). Der Architect legt sie vor dem Bau fest (`SPEC-*` oder ADR); der Slice erfindet sie nicht.
+**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+(`ISO-*`) und Verifikation V-4. Weder `slice-142` noch `slice-143` noch `slice-147` führen einen dieser Fälle.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Umsetzung der Abfragen in `blf-policy` — `wave-004-kern` (`slice-073`); hier stehen Port, Typen, Double und Fälle.
-- Die Berechtigung der Abfragen und die Blätterfolge — bestehen seit `slice-137` und ändern sich nicht.
-- Isolationsfälle der Policy-Ports — `slice-163`.
+- Die Isolationsfälle der Persistenz-Ports und der Driving Adapter (`ISO-01` bis `ISO-07` dort, `ISO-08`, `ISO-09`) —
+  `slice-134` bis `slice-143`; hier stehen allein die Ports der Policy.
+- Der Persistenzadapter von `PolicyDataSource` und die ausgelieferte Policy — `wave-003-persistenz` bzw. `slice-073`;
+  die Fälle laufen gegen Doubles.
+- Ein Fall, dessen Orakel `SPEC-304` für einen dieser Ports nicht ableiten lässt — er steht als Lücke beim Architect,
+  nicht als erfundener Fall.
 
 ## 2. Definition of Done
 
@@ -59,11 +58,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyQueryPort` trägt `checkModel` und `simulate` mit den Typen aus der Festlegung des Architect, `Explanation`
-      trägt `limits`, `MatchedRule` `path[]`, `unconsidered` den festgelegten Elementtyp; die KDoc nennt keine Lücke
-      mehr.
-- [ ] Die Fälle zu `checkModel` und `simulate` (`SPEC-387` Nr. 8) laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble und rot gegen eines mit Verletzung.
+- [ ] Je Port der Policy sind die anwendbaren Fälle `ISO-*` benannt (welche, mit Begründung gegen `SPEC-304` Nr. 1 und
+      `SPEC-388` Nr. 1) und laufen grün gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; die Fälle
+      stehen in der Soll-Liste von `ContractGateTest`.
+- [ ] `endsUnavailable` im Double fasst allein die Ausnahme, die `SPEC-382` Nr. 1 b) als „nicht auswertbar“ nennt; eine
+      andere Ausnahme des Adapters endet nicht als bestandener Fall.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,12 +85,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`PolicyQuery.kt`) | update | zwei Operationen, `limits`, `path[]`, `unconsidered`, Typen der Ergebnisse |
-| `blf-testing` (`main`, `test`) | update | Fälle zu den Operationen; Double mit Verletzungsliste |
-| Aufrufer von `PolicyQueryPort` | update | folgen der Signatur; eine Ursache |
-
-- Der Signaturstand ([`slice-147`](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
-  `SPEC-532` Nr. 6 nach, wenn er vor diesem Slice abgelegt wurde.
+| `blf-testing` (`main`) | update | Fälle `ISO-*` je Port; Aufbau mit zwei Mandanten und gleichen Kennungen |
+| `blf-testing` (`PolicyDefect`, Doubles) | update | Verletzung je Fall, die Mandanten vermischt; `endsUnavailable` enger |
+| `blf-testing` (`ContractGateTest`) | update | Soll-Liste führt die Kennungen |
 
 ## 4. Trigger
 
@@ -99,15 +95,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) liegt in
-`done/`, und der Architect hat die sechs Lücken aus §1 in der Spezifikation geschlossen (Stand von `SPEC-387` auf
-`main`, keine der sechs Formen mehr offen).
+`done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die Doubles der Policy.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegung der Lücken wächst zu einem eigenen Modell (etwa
-  ein Format für `packageRef`); sie geht in einen Slice davor.
-- `in-progress` → `open` (blockiert — Carveout?): Der Architect legt die Form anders als der Plan an und ändert dabei
-  Name oder Operation von `SPEC-387` Nr. 1.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Orakel eines `ISO-*` für `SystemRoleProvider` oder
+  `CursorKeyProvider` ist offen; der Slice schneidet diese Ports ab und führt sie in einem Folge-Slice mit der
+  Festlegung.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-304` Nr. 1 ändert Aufbau oder Orakel der Fälle.
 
 ## 5. Closure-Trigger
 
@@ -124,12 +119,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung des Architects zieht sich, während `slice-147` den Signaturstand ablegt; dann zieht der Stand nach —
+- `SPEC-304` Nr. 1 nennt die Policy-Ports in der Liste, die Fälle sind aber für Datensätze geschrieben; für einen Port
+  ohne Datensatz (`CursorKeyProvider`) ist die Anwendung offen — **Ausgang:** bei Closure.
+- Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
   **Ausgang:** bei Closure.
-- Eine Sicherung des Doubles (etwa die Prüfung, dass `simulate` den Entwurf nicht wirksam macht) hält im Code ohne Fall
-  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
-- Die Welle `wave-002-ports` schließt erst mit diesem Slice; bleibt die Festlegung aus, hält sie die Welle auf —
-  **Ausgang:** bei Closure.
+- Der Katalog der Verletzungen wächst über die Liste hinaus, die `slice-137` führt, und `PolicyDefect` wird zur
+  gemeinsamen Stelle zweier Läufe — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -165,7 +160,7 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
 Liste „Ausdrücklich NICHT“ gelesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
-unter ihrem Bruch rot wird. `BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt` (verkörpert): die Lücken haben hier
-ihren Träger.
+unter ihrem Bruch rot wird. `BEO-ALL/abschliessende-liste-unvollstaendig` (offen): die Menge der Ports ist die Liste aus
+`SPEC-304` Nr. 1.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

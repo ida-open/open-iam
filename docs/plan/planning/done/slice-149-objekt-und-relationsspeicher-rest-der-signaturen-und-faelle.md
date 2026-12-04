@@ -151,7 +151,8 @@ geschlossen; die Fälle `PERS-CT-20` bis `PERS-CT-22` und die Typen folgen seine
   und der erste Slice mit Code der Objekt-Anwendungsfälle in `wave-004-kern` (Trigger: der Start des Slice, der
   `ObjectCommandPort` und `ObjectQueryPort` umsetzt).
 - Offen: Die Seitenform `ObjectPage` und `RelationPage` mit `nextCursor` (`SPEC-440`) entsteht nicht; sie bildet der
-  Anwendungsfall, Träger: [`slice-170`](../open/slice-170-objekt-ports-operationen-und-typen-nach-der-spezifikation.md).
+  Anwendungsfall, Träger:
+  [`slice-170`](../in-progress/slice-170-objekt-ports-operationen-und-typen-nach-der-spezifikation.md).
 - Offen: Das Löschprotokoll und `DeletionEntry` mit `tenantId` (`SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
   `tenantId`“); der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
 - Die Lücke zu `SPEC-181` (dreizehn Operationen, elf je Schnittstelle) schließt `SPEC-441` Nr. 10; der Schnitt in

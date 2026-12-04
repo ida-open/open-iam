@@ -59,21 +59,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typregistratur: Laden über `ServiceLoader`, Prüfung der Deklarationen, Referenzen und geschlossenen Mengen, Fehler
+- [x] Typregistratur: Laden über `ServiceLoader`, Prüfung der Deklarationen, Referenzen und geschlossenen Mengen, Fehler
       mit Feldpfad; Fall je Fehlerart (Negative) und je Datentyp nach `SPEC-254`.
-- [ ] Snapshot-Ableitung und Versionskennung deterministisch (zwei Läufe, gleiche Bytes) und `SnapshotComparator` nach
+- [x] Snapshot-Ableitung und Versionskennung deterministisch (zwei Läufe, gleiche Bytes) und `SnapshotComparator` nach
       `SPEC-255` Nr. 3; `SchemaQueryPort` steht in `blf-api` und ist von `blf-catalog` umgesetzt, Fall je Operation.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -114,8 +114,12 @@ Aussagen-Berührung steht hier gar nicht.
   [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)): Die Engine liest `attributes`
   und kennt `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` nicht; die Anwendungsfälle der Objekte sind nicht Teil
   dieses Slice.
-- Contract-Szenarien von `SchemaQueryPort` im Testkit: `SPEC-255` Nr. 5 nennt keine; der Nachweis ist `E2E-037`
-  (`SPEC-085`), die Fälle je Operation stehen in den Tests von `blf-catalog`.
+- Contract-Szenarien von `SchemaQueryPort` im Testkit: `SPEC-255` Nr. 5 nennt keine; die Fälle je Operation stehen in
+  den Tests von `blf-catalog`. Die Nachweise `E2E-030`, `E2E-035` und `E2E-037` (`SPEC-085`) sind nicht gebaut; Träger
+  ist die Zeile `wave-007-kompositionen` der [Roadmap](../in-progress/roadmap.md), Trigger: Start dieser Welle.
+- `schemaVersion` von `ObjectChanged.v2` (`SPEC-465` Nr. 1): `SchemaSnapshot` führt die Version, der
+  `OutboxEventWriter` setzt sie nicht; Träger ist die Zeile `wave-004-kern` der
+  [Roadmap](../in-progress/roadmap.md), Trigger: Start des Slice, der den `EventWriter` an die Typregistratur bindet.
 - Das Verbot, eine Registrierung gegen einen früheren Stand abzuweisen
   ([LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), Negative),
   hält die Form der API: Die Registratur nimmt keinen früheren Stand und ruft den Vergleich nicht.
@@ -185,20 +189,29 @@ dasteht.
 
 - `SchemaSnapshot(typeId, attributes)` und die Sicht `attributes` bleiben als zweite Form in `blf-api`, die
   Referenzanwendung baut `identity` weiter in ihr — **Ausgang:** weiter offen; Träger ist der Halbsatz zu `slice-145` in
-  der Zeile `wave-004-kern` der [Roadmap](roadmap.md), Trigger: Start des ersten Slice mit Code in
+  der Zeile `wave-004-kern` der [Roadmap](../in-progress/roadmap.md), Trigger: Start des ersten Slice mit Code in
   `blf-engine` oder `blf-rules`, der einen Wert der Datentypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` oder `LIST` prüft;
   mit ihm entfallen Konstruktor und Sicht.
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** entfallen; weder Review noch Verifikation nennen die Größe
+  als Befund, der Slice blieb in einem Lauf, die Klasse bekommt keine Datei und bleibt bei 2×.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten; Attributform, Dezimaltext und zusätzliche Abweisungen (Review F-6, F-11, F-12)
+  schloss der Spezifikations-Nachzug `591484ee`; die Java-Lesart (Verifikation V-2) ist weiter offen, Träger:
+  Spezifikations-Nachzug zu `SPEC-253` Nr. 4 g) (Architect), Trigger: seine Entscheidung zu Namen über `-parameters`,
+  Stelle wie bei Kotlin oder allein Records; Register: `BEO-ALL/spec-luecke-ohne-traeger`.
 - Die Erweiterung (`SPEC-253` Nr. 8, 9) und die Kennzeichnungen verlängern den Slice; sprengt das die Aufwandsgrenze,
-  geht die Erweiterung in einen eigenen Slice, nie ohne Träger — **Ausgang:** bei Closure.
+  geht die Erweiterung in einen eigenen Slice, nie ohne Träger — **Ausgang:** entfallen; Erweiterung und
+  Kennzeichnungen sind in diesem Slice gebaut (`TypeExtensionTest`, `TypeMarkingsTest`, `TypartefakteTest`), die
+  Aufwandsgrenze hielt.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten; Review F-3 und F-10 sowie Verifikation M01 bis M28 (alle rot) hält jede Sicherung, bis auf
+  den Zweig `? extends` der Listen (F-15, INFO): weiter offen, Träger: das Register,
+`BEO-ALL/tragende-stelle-ohne-fall`.
 - Die drei Kopien des `DeclarationReader` aus `slice-144` bleiben stehen, wenn die Tests der Typartefakte nicht auf die
   Registratur umgestellt werden (Trigger der Zusammenführung, `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; die drei Kopien sind entfernt, die Tests der Typartefakte stützen sich auf die Registratur
+  (Verifikation, `git grep`). Die Klasse trat in anderer Form wieder auf (V-1, `schemaVersion`), siehe §7.
 
 ## 7. Closure-Notiz
 
@@ -214,12 +227,100 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen. Bau, Review, Verifikation, Einarbeitung und Planner sind „gleiche Maschine, anderer Kontext“
+(`modul-08-agentenrollen.md`): Subagenten desselben Kontexts der Maschine `open-iam-w1`, kein zweiter Mensch und keine
+zweite Maschine.
+
+- **Ergebnis:** `blf-catalog` lädt Typmodule über `ServiceLoader`, prüft sie (`TYPE_REGISTRATION_INVALID` mit
+  Feldpfad, ganz oder gar nicht), nimmt die Erweiterung eines Framework-Typs (`@ExtendsType`) und die Kennzeichnungen
+  nach `SPEC-253` Nr. 8, 9 und 12 d) auf und leitet je Typ den Snapshot mit Versionskennung ab (`SPEC-255` Nr. 2,
+  `SPEC-259`); `SnapshotComparator` vergleicht nach `SPEC-255` Nr. 3, `SchemaQueryPort` steht in `blf-api` und ist als
+  `SchemaQuery` umgesetzt. Die drei Kopien des `DeclarationReader` entfallen, `TypartefakteTest` prüft die drei
+  Typartefakte gegen die Registratur. Bau `f1cb4596`, `9cd532b9`, `2f044750`, `0576bb36`; Einarbeitung des Reviews
+  `57f07b09`, `ed4a6ea3`, Stempel `14672e13`; Spezifikations-Nachzug `591484ee`. Review
+  [`docs/reviews/2026-12-04-slice-145.md`](../../../reviews/2026-12-04-slice-145.md) (`8328224e`): 0 HIGH, 7 MEDIUM,
+  6 LOW, 4 INFO. Verifikation
+  [`docs/reviews/2026-12-04-slice-145-verifikation.md`](../../../reviews/2026-12-04-slice-145-verifikation.md)
+  (`ac2ec0df`): 0 HIGH, 1 MEDIUM, 3 LOW, 2 INFO; 28 Mutationen, alle rot; Zeilen 1 und 2 der DoD bestätigt.
+- **DoD, Stand der Closure:** Zeile 1 und 2 (Liefer-Punkte): bestätigt durch die Verifikation. Zeile 3 (`make gates`),
+  4 (Review), 5 (Doku-Update: `docs/referenzanwendung/schema-werkzeuge.md` §9 steht im Ist-Zustand), 6 bis 9: gesetzt,
+  belegt durch Review, Verifikation, den Beleg unten und diese Notiz. Keine Zeile hängt an einer `Proposed`-ADR.
+- **Beleg der Pflichtläufe nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 (Verifikation V-5):**
+  - Gefahren in dieser Closure in einem Arbeitsbaum außerhalb des Repos (`git worktree`) auf `ac2ec0df` (Vorfahr von
+    `origin/main`, sauber vor und nach den Läufen), nacheinander: `make gates`, `make durchstich`,
+    `make durchstich-keycloak`, `make durchstich-ganzer-weg`, je Exit 0; `docker ps` vor jedem Lauf und danach ohne
+    Container; 05:30 bis 05:37.
+  - Der Satz in §3 („Exit 0 auf `14672e13`“) ist damit durch einen Lauf auf einem Stand belegt, der `blf/`, `iam/` und
+    `referenzanwendung/` mit den Änderungen von `slice-142` und `slice-150` trägt; der Slice berührt diese nicht.
+  - Danach ändert die Closure im Code allein den Namen eines Falls in `SchemaQueryTest` (V-4); `make gates` lief
+    darauf erneut, Exit 0 (Stempel im Commit des Falls).
+  - Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf dem Hauptzweig bis zur Übernahme nicht
+    weiter ändern.
+- **Was hat funktioniert:** Die Mutationen von Review (jede Aussage „Fall wird rot“ als Mutation auf dem Stand) und
+  Verifikation (28 von 28 rot) fanden, was die Zusage „Fälle je Fehlerart“ nicht trägt: Unveränderlichkeit nur der
+  obersten Ebene (F-1), Zuordnung nach Stelle (F-2), Grenzen ohne Gleichheitsfall (F-5). Die Spezifikation schloss die
+  Lücken, die der Plan als Lesart benannt hatte (`591484ee`), statt dass der Code sie festlegte.
+- **Was ging anders als geplant:**
+  - **Review F-1 bis F-5, F-8 bis F-10, F-13, F-16:** behoben vor der Closure (`57f07b09`, `ed4a6ea3`), je mit Fall und
+    Mutation.
+  - **Review F-6, F-11, F-12:** durch die Spezifikation `591484ee` geschlossen (`SPEC-253` Nr. 2 und Nr. 8 c),
+    `SPEC-254` Nr. 1, `SPEC-255` Nr. 2); die Verifikation las sie.
+  - **Review F-7:** Träger der zweiten Form von `SchemaSnapshot` ist der Halbsatz „aus `slice-145` weiter offen“ in
+    `wave-004-kern`. **F-14, F-15 (INFO):** weiter offen, Träger: das Register
+(`BEO-ALL/annahme-ueber-den-compiler-ohne-pruefung`,
+    `BEO-ALL/tragende-stelle-ohne-fall`). **F-17:** siehe V-1.
+  - **V-1 (MEDIUM):** Der Plan nannte `schemaVersion` nirgends; Roadmap-Zeile `wave-003-persistenz` und Zeile R-44 von
+    `CO-008` nannten `slice-145` als Träger. Nachgezogen: Halbsatz in `wave-004-kern` (Schreiber setzt die Version aus
+    `SchemaSnapshot.version`, Trigger: Start des Slice, der den `EventWriter` an die Typregistratur bindet), in
+    `wave-003-persistenz` gestrichen (`validTo?` bleibt dort mit eigenem Trigger), Geschichtszeile in `CO-008`, Zeile im
+    Drift-Log der Roadmap, Bullet in §3.
+  - **V-2:** Die Java-Lesart (Klasse ohne Record mit zwei Feldern gleichen Typs ist `TYPE_REGISTRATION_INVALID`) ist
+    strenger als `SPEC-253` Nr. 4 g) (nennt allein die Kotlin-Klasse). Weiter offen, §6.
+  - **V-3:** `E2E-030`, `E2E-035`, `E2E-037` haben jetzt einen Träger (Zeile `wave-007-kompositionen`, §3), und
+    `docs/referenzanwendung/schema-werkzeuge.md` §9 sagt „noch nicht gebaut“ statt „zeigt im Nachweis“.
+  - **V-4:** Der Fall heißt jetzt `listTypes und getType liefern denselben Satz, auch nach einer abgewiesenen Anfrage`;
+    er belegt, was sein Name sagt. **V-5:** durch den Beleg oben. **V-6:** am Stand der Closure steht keine Zeile über
+    120 Zeichen in `src/main` unter `blf/`, `iam/` und `referenzanwendung/` (Zählung in Zeichen über die versionierten
+    Dateien); entfallen, `IdentityLifecyclePort.kt` gehört `slice-142`.
+- **Steering-Loop-Eintrag:** **Benannte Spec-Lücke:** `SPEC-253` Nr. 4 g) regelt das Lesen allein für die Kotlin-Klasse;
+  Java-Klassen ohne Record ohne Lesart (V-2), Träger: Spezifikations-Nachzug (Architect). **Gelernt:** Ein Trigger, der
+  `slice-145` als Träger nennt, hängt am Gegenstand, den dessen DoD zusagt; wer einen Slice plant, sucht seine Kennung
+  in Roadmap und Carveouts (`git grep slice-<Kennung>`) und nimmt jede Zusage, die ihn nennt, in §1 bis §3 auf oder
+  streicht sie dort — sonst trifft der Trigger ein, ohne dass jemand es merkt (V-1, F-17). Das Register zählt die Klasse
+  `trigger-nennt-slice-der-ihn-nicht-traegt` mit dieser Closure zum zweiten Mal, `offen`. **Neuer Sensor:** keiner;
+  **geschärfte Regel:** keine neu, unter 3×.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-145.md`, kein Zähler gesetzt:
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-3, F-10, F-15)
+  - `BEO-ALL/randwert-ohne-fall` (F-5)
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-13)
+  - `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` (F-17, V-1; **2×, `offen`**)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-7)
+  - `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-5)
+  - neu `BEO-ALL/unveraenderlichkeit-nur-auf-der-obersten-ebene` (F-1)
+  - neu `BEO-ALL/zuordnung-nach-stelle-statt-nach-name` (F-2)
+  - neu `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (F-4)
+  - neu `BEO-ALL/spec-luecke-ohne-traeger` (F-6, F-11, F-12, V-2)
+  - neu `BEO-ALL/folgefehler-vor-ursache` (F-8)
+  - neu `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (F-9, V-4)
+  - neu `BEO-ALL/annahme-ueber-den-compiler-ohne-pruefung` (F-14)
+  - neu `BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung` (F-16)
+  - neu `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (V-3)
+  - Keine Klasse trifft: `grosse-aenderung-an-der-aufwandsgrenze` (keine Größen-Befunde, §6),
+    `kotlin-zeile-ueber-120-zeichen` (V-6 trifft am Stand nicht mehr zu).
+  - Schwelle 3: Keine Klasse erreicht mit dieser Closure 3× neu; `wave-002-ports` läuft, der Lese-Schritt gehört in
+    ihre Closure (`/close-welle`).
+- **Folge-Slices:** keiner neu. Träger der offenen Punkte: `wave-004-kern` (`schemaVersion` aus dem Snapshot, zweite
+  Form des Snapshots, Mapper, Typen je IAM-Modul), `wave-007-kompositionen` (`E2E-030`, `E2E-035`, `E2E-037`),
+  `wave-003-persistenz` (`validTo?`), der Spezifikations-Nachzug zu `SPEC-253` Nr. 4 g) (Architect) und das Register.
+- **Risiken aus §6:** alle mit Ausgang: entfallen die Aufwandsgrenze, die Erweiterung und die drei Kopien des
+  `DeclarationReader`; eingetreten die Spec-Lücken (F-6, F-11, F-12 geschlossen durch `591484ee`, V-2 weiter offen mit
+  Träger) und die Sicherungen ohne Fall (behoben bis auf F-15); weiter offen die zweite Form von `SchemaSnapshot`
+  (Träger `wave-004-kern`).
+- **Drei Paarungen:** Anker: keine neue Regel mit Herkunfts-Anker, keine Zeile in `AGENTS.md` oder Reviewer-Skill.
+  Folge-Slice: keiner angelegt; Träger sind Wellen, Spezifikations-Nachzug und Register (oben). Register: die 15
+  Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
