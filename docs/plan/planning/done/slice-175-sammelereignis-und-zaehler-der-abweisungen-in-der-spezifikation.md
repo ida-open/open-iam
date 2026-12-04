@@ -92,14 +92,13 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
       auflösenden Verweis auf ihre Anforderung; die Nummern sind gegen den Bestand geprüft.
 - [x] Die ADR zur Obergrenze steht im ADR-Index, mit Re-Evaluierungs-Trigger; die zwei Dokumente unter `docs/user/`
       sagen dasselbe wie die Spezifikation.
-- [ ] `make docs-check` und `make gates` grün. (`make docs-check-host` grün, 0 Befunde; `make gates` offen bis zur
-      Closure.)
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
+- [x] `make docs-check` und `make gates` grün. (`make docs-check-host` 0 Befunde; `make gates` Exit 0 vor dem Move.)
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel
       nach Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine angefallen“ notiert; kein Zähler wird
       gesetzt.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der nächsten Welle-Closure.
 
 ## 3. Plan (vor Code)
@@ -150,13 +149,14 @@ Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Der Operator ändert nach dem Schreiben der Spezifikation den Wortlaut des Lastenhefts doch noch —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Das Lastenheft liegt bei 0.100.0, `spec/lastenheft.md` ist im Diff des Slice unverändert.
 - Nummern von `THR-*`, `SEC-*` und der ADR werden zwischen Plan und Start von einem anderen Slice vergeben —
   **Ausgang:** entfallen: Der Lauf hat `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, `SPEC-533` bis
   `SPEC-536` und ADR 0093 gegen den Hauptzweig und alle Zweige geprüft; keine Doppel.
 - Die Lesarten der Spezifikation (§3) sind keine Zusage des Lastenhefts; der Operator kann eine anders lesen —
-  **Ausgang:** weiter offen, Fragen im Bericht dieses Laufs; eine andere Lesart ändert die Spezifikation, nicht das
-  Lastenheft.
+  **Ausgang:** weiter offen, Träger der Operator (Fragen im Bericht dieses Laufs); sie hängen an `Proposed`
+  [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) und gelten als Hinnahme erst
+  mit deren Annahme; eine andere Lesart ändert die Spezifikation, nicht das Lastenheft.
 - Der Code der Folge ist ohne Träger, wenn `slice-179` und die Wellen ihn nicht aufnehmen — **Ausgang:** entfallen:
   `slice-179` liegt in `open/`, die Zeilen von `wave-004-kern` und `wave-005-iam` in der Roadmap nennen Zähler,
   Sammelereignis, Metrik, `IssuerRejectionPort` und die Fälle `SEC-112` bis `SEC-114` und `E2E-056` mit Trigger
@@ -164,12 +164,46 @@ Lerneintrag.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine w1, anderer
+  Kontext). Das Review fand kein HIGH, sechs MEDIUM, sechs LOW und drei INFO, die Verifikation kein HIGH und kein
+  MEDIUM (vier LOW, vier INFO). Die Verifikation rechnete die Fälle `E2E-056` und `SEC-112` bis `SEC-114` aus dem
+  Text nach; `spec/lastenheft.md` bleibt im Diff unverändert, elf Lesarten sind als solche gekennzeichnet. Beleg:
+  `make docs-check-host` 0 Befunde, `make gates` Exit 0 auf dem Stand vor dem Move; keine Durchstiche, die Commits
+  ändern allein Markdown ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+  Berichte: [Review](../../../reviews/2026-12-04-slice-175.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-175-verifikation.md).
+- **Was ging anders als geplant:** Das Review fand, was der Plan als erledigt führte: Lesarten ohne Vermerk (F-3),
+  den Träger des Codes nur als Vorschlag (F-5), die Sicht der Hintergrundarbeit nicht nachgezogen (F-2) und einen
+  Fall-Aufbau gegen die Prüfreihenfolge der eigenen Spezifikation (F-1). Die Verifikation fand danach vier LOW
+  (V-1 bis V-4), die der Architect in `3678150b`, `c42c13b6`, `0918f46f` und `66f70184` behob.
+  **Vorbehalt:** V-1 bis V-4 sind nicht nachverifiziert. Das Doppel `### SPEC-367`
+  (F-15, V-8) besteht auf `main` vor dem Slice und liegt nicht im Diff.
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Eine Zeile der
+  Roadmap, die ungebauten Code trägt, nennt Port oder Weg nur, wenn die Spezifikation ihn für diesen Fall festlegt;
+  sonst nennt sie den Gegenstand ohne Mechanismus. Wer eine Lesart festlegt, setzt den Vermerk im selben Commit, nicht
+  erst, wenn der Plan ihn zusagt; ein Fall, dessen Aufbau Zustände verlangt, rechnet die Prüfreihenfolge der
+  Spezifikation einmal durch. Zwei Klassen haben mit diesem Slice drei Belege:
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger`
+  (`slice-145`, `slice-162`, `slice-175`) und `BEO-ALL/sicht-satz-widerspricht-spec-nach-festlegung` (`slice-019`,
+  `slice-020`, `slice-175`); beide stehen auf `offen`, die Verkörperung liegt beim Menschen. Es wurde nichts verkörpert,
+  deshalb steht kein Feld `liegt in`. Spec-Lücke: keine neue benannte.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-175.md` in
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (F-5), `BEO-ALL/sicht-satz-widerspricht-spec-nach-festlegung` (V-4),
+  `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (F-7, V-1), `BEO-ALL/abweichung-gedeckt-von-proposed-adr`
+  (Hinnahme auf `Proposed` [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-15, V-8), `BEO-ALL/randwert-ohne-fall` (F-4, F-12),
+  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (F-1), `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` (F-2) und
+  `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (Nacharbeit ohne zweiten Lauf); neu angelegt, Stand offen:
+  `BEO-ALL/lesart-ohne-kennzeichnung-im-text` (F-3) und `BEO-ALL/traeger-zeile-sagt-mehr-als-die-spezifikation` (V-2).
+  Die übrigen Klassen der Berichte haben keinen Eintrag; die Aufnahme liegt beim Menschen.
+- **Folge-Slices:** `slice-179` (Hintergrundarbeit der Sammelereignisse in `blf-api` und Testkit) in `open/`,
+  `wave-002-ports`; Zähler, Sammelereignis und Metrik trägt die Zeile von `wave-004-kern`, das Zählen in der
+  Mandantenverwaltung die von `wave-005-iam`, je mit Trigger. Das Doppel `### SPEC-367` trägt kein Slice (Anweisung des
+  Operators): Hinweis an die Maschinen w2 und w3, die die Spezifikation schreiben; der Träger steht damit außerhalb des
+  Repos, und das Doppel bleibt bis zu ihrer Antwort offen.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (zweimal entfallen, einmal weiter offen mit Träger: der Operator,
+  und die Hinnahme gilt erst mit der Annahme von `Proposed`
+  [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
