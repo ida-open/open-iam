@@ -115,8 +115,8 @@ Audit, Ereignisse, Neuberechnungsaufträge und Zeitsteuerung, solange die Form d
 nicht festliegt, noch Fälle, die einen Code verlangen, den `ErrorCode` nicht führt; bei `DeputyPort`,
 `SodExceptionPort` und `AccessReportPort` fehlen Audit, Ereignisse, Zeitsteuerung, die Wirkung des Lebenszyklus, die
 Zuteilung allein an die Systemrolle, die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` und
-`exceptions` und Fälle mit einem Code, den `ErrorCode` nicht führt (Träger `slice-201`); Fälle gegen einen Adapter mit Datenbank und die Prüfung
-gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
+`exceptions` und Fälle mit einem Code, den `ErrorCode` nicht führt (Träger `slice-201`); Fälle gegen einen Adapter mit
+Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
