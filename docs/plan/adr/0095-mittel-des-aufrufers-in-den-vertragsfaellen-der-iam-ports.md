@@ -56,18 +56,24 @@ und einem Ersatz des `IssuerRejectionPort` aus dem Testkit; die Hilfen der Fäll
 1. **Aufbau.** Je Port ein `<Port>Subject` aus dem Port des Adapters, einer Fixture und, wo ein Fall Fälliges auslöst,
    `work: IamBackgroundWorkPort` desselben Adapters. Eine Voraussetzung, die ein anderer Port herstellt, stellt die
    Fixture her; der Aufbau trägt nie mehrere Ports der Fälle.
-2. **Sechs Arten von Mitteln**, geschlossen: Herstellen (im Mandanten A, `forTenant(B)` für B), Lesen (Sichten mit
+2. **Teil-Interfaces je Art.** Eine Fixture besteht aus Teil-Interfaces, deren Vereinigung sie ist: dem Teil für das
+   Herstellen (bei `AccessFixture` der Bestand) und je einem Teil für Uhr, Lesen, Berechtigung und zweiten Mandanten;
+   jedes hält `MAX_FUNCTIONS_PER_INTERFACE` (`SPEC-181`). Das legt die Einheit „Interface“ aus wie bei den Teilen eines
+   Ports (`SPEC-441` Nr. 10), lockert nichts und braucht keine Ausnahme nach `SPEC-080`. Der Aufrufer setzt die
+   Vereinigung um.
+3. **Sechs Arten von Mitteln**, geschlossen: Herstellen (im Mandanten A, `forTenant(B)` für B), Lesen (Sichten mit
    Typen aus `blf-api` und `blf-model`: `AuditEventDraft`, `OutboxEntry`, `RecalculationJobView`; Datensatz-Sichten
    des Testkits), Uhr (`setNow(at)`; `reset` stellt `FIXED_NOW`), Hintergrundarbeit (allein über `work`), Auslösen (über
    den Weg des Frameworks, nie das Ergebnis schreiben), Berechtigung (`permissions` mandantenweit, `allow(actor,
    action, on)` an einer Ressource). Eine siebte Art ist eine Änderung dieser Entscheidung.
-3. **Uhr als Methode der Fixture** (`AccessFixture.setNow`), nicht als Uhr aus dem Testkit: Der Aufrufer besitzt die
+4. **Uhr als Methode der Fixture** (`AccessFixture.setNow`), nicht als Uhr aus dem Testkit: Der Aufrufer besitzt die
    Zeitquelle seines Adapters schon (`reset` setzt sie auf `FIXED_NOW`); `ClockSubject` führt dieselbe Form als Mittel
    des Aufrufers.
-4. **Ersatz des `IssuerRejectionPort`** (`RecordingIssuerRejections`) aus dem Testkit, vom Aufrufer dem Adapter
-   eingehängt und im `DrivingAdapterSubject` übergeben, wie `RecordingIntake` für `MessageIntakePort`.
-5. **Pflicht je Mittel.** Fehlt ein Mittel, ist jeder Fall, der es braucht, nicht ausführbar und kein Bestanden.
-6. **Hilfen der Fälle öffentlich:** `runCases`, `ContractCase` und `oracle` in `blf-testing` sind öffentlich;
+5. **Ersatz des `IssuerRejectionPort`** (`RecordingIssuerRejections`) aus dem Testkit, vom Aufrufer dem Adapter
+   eingehängt und im `DrivingAdapterSubject` übergeben, wie `RecordingIntake` für `MessageIntakePort`; er liegt in
+   `open-iam-testing`, weil `ISO-09` dort läuft.
+6. **Pflicht je Mittel.** Fehlt ein Mittel, ist jeder Fall, der es braucht, nicht ausführbar und kein Bestanden.
+7. **Hilfen der Fälle öffentlich:** `runCases`, `ContractCase` und `oracle` in `blf-testing` sind öffentlich;
    `open-iam-testing` entfernt seine Kopie (`IamCases.kt`) und nutzt sie. Ein Ablauf, eine Einstufung.
 
 ## Verglichene Alternativen
@@ -76,7 +82,8 @@ Form der Mittel:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Fixture-Schnittstellen je Port-Familie, vom Aufrufer umgesetzt; Mittel in sechs Arten (gewählt)** | Bestand von vier Fixtures und ihren Doubles bleibt; der Aufrufer setzt um, was sein System kennt (Datenhaltung, Zeitquelle); Orakel lesen typisierte Sichten; wächst additiv | Jede neue Methode bricht Umsetzer der Schnittstelle (vor 1.0 hinnehmbar); der Aufrufer schreibt Code je Familie |
+| **A — Fixture-Schnittstellen je Port-Familie, vom Aufrufer umgesetzt; Mittel in sechs Arten, Teil-Interfaces je Art (gewählt)** | Bestand von vier Fixtures und ihren Doubles bleibt; der Aufrufer setzt um, was sein System kennt (Datenhaltung, Zeitquelle); Orakel lesen typisierte Sichten; wächst additiv | Jede neue Methode bricht Umsetzer der Schnittstelle (vor 1.0 hinnehmbar); der Aufrufer schreibt Code je Familie |
+| A′ — dieselbe Form, aber eine Schnittstelle je Fixture mit allen Mitteln und eine Ausnahme in `tools/repo/solid/ausnahmen.txt` | Kein Umbau des Bestands | `AccessFixture` hätte 16 Funktionen gegen 11; eine Ausnahme nach `SPEC-080` lockert die Regel für die Schnittstelle, die am häufigsten wächst, und braucht Begründung und Frist (`AGENTS.md` §3.6) |
 | B — eine Weltbeschreibung als Datenstruktur, zwei Methoden `apply(world)` und `snapshot()` | Stabile Schnittstelle; Erweiterung additiv ohne Bruch | Zweites Modell neben den Port-Typen für Zuweisung, Zugriff, Anfrage, Kampagne, Audit; Lesen von Audit und Outbox nur als Schnappschuss; Neubau aller Fixtures und Doubles |
 | C — der Aufrufer übergibt die Driven Ports (`RecordStore`, `OutboxStore`, `AuditChainStore`, `Clock`), das Testkit stellt Zustand selbst her und liest | Kein Fixture-Code beim Aufrufer | Das Testkit müsste die Datensatz-Layouts der Fachmodule kennen (Kante auf Fachmodul, [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md) Nr. 2 verbietet sie); ein Adapter ohne eigene Datenhaltung (Client einer weiteren Komposition) kann es nicht |
 | D — kein Mittel; Zustand nur über die Ports herstellen und lesen | Nichts Neues, nichts zu umsetzen | `everActive`, Person, Zuordnung der Principals, Zugriffe, Beziehungsarten, Audit und Outbox sind über keinen Port herstellbar oder lesbar; Pflichtfälle blieben unprüfbar |
@@ -85,7 +92,7 @@ Sichtbarkeit der Hilfen der Fälle:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **E — `runCases`, `ContractCase`, `oracle` öffentlich, Kopie entfällt (gewählt)** | Ein Ablauf, keine Drift; entspricht der Annahme von [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); drei Namen mehr in der API | Die Hilfen sind API und folgen dem ABI-Vergleich; `oracle` ist ein Name auf oberster Ebene des Pakets |
+| **E — `runCases`, `ContractCase`, `oracle` öffentlich, Kopie entfällt (gewählt)** | Ein Ablauf, keine Drift; entspricht der Annahme von [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); drei Namen mehr in der API | Die Hilfen sind öffentliche API eines veröffentlichten Artefakts; ob der ABI-Vergleich `blf-testing` erfasst, legt `SPEC-079` nicht ausdrücklich fest; `oracle` ist ein Name auf oberster Ebene des Pakets |
 | F — Kopie behalten, per Test an das Original binden | Keine neue API | Der Test müsste das Verhalten des Originals ein zweites Mal beschreiben (zwei Tabellen driften gegeneinander) oder Quelltext lesen (spröde); die Kopie bleibt |
 | G — Kopie behalten ohne Bindung | Kein Aufwand | Driftet, bis ein Fall rot wird oder, schlimmer, nicht rot wird: Ein Fall wird in einem Modul als `ERROR`, im anderen als `FAIL` berichtet |
 
@@ -97,7 +104,9 @@ Sichtbarkeit der Hilfen der Fälle:
 - Positiv: `blf-testing` und `open-iam-testing` stufen Fälle gleich ein; die Kopie entfällt.
 - Negativ: Jede neue Methode einer Fixture-Schnittstelle bricht Aufrufer, die sie umsetzen. Akzeptiert vor 1.0, die
   Folge heißt: Ab 1.0 wächst eine Fixture allein über eine neue Schnittstelle (Trigger unten).
-- Negativ: `blf-testing` führt drei Namen mehr in der öffentlichen API.
+- Negativ: `blf-testing` führt drei Namen mehr in der öffentlichen API. Offen bleibt, ob der ABI-Vergleich
+  `blf-testing` erfasst (`SPEC-079` nennt „öffentliche Maven-APIs“, das Gate besteht noch nicht); die Entscheidung
+  hängt nicht davon ab.
 - Folgepflicht: Fixtures, Aufbauten, Doubles und Verletzungen in `open-iam-testing` ziehen nach (je Mittel ein Fall mit
   Verletzung); `IamCases.kt` entfällt; die Anwenderdokumentation nennt je Port Aufbau und Mittel
   ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
@@ -110,7 +119,7 @@ Sichtbarkeit der Hilfen der Fälle:
 | Fälle mit Verletzung (Mengengleichheit je Katalog) | Je Mittel ein Fall, der es braucht, und eine Verletzung, die ihn färbt: Uhr ohne Wirkung, `work` ohne Lauf, Adapter ohne Aufruf von `record`, Erlaubnis nicht an die Ressource gebunden | `make contract-test` |
 | Test in `blf-testing` (Sichtbarkeit) | `runCases`, `ContractCase` und `oracle` sind öffentlich (Reflexion auf den Modifikator); die Kopie `IamCases.kt` entfällt | `make test` |
 | a-check (`shapes`, Kanten) | Kanten von `open-iam-testing` unverändert nach [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); die Sichten nutzen allein Typen aus `blf-api` und `blf-model` | `make architecture-check` |
-| Beispiel-Adapter | `OWN-ADAPTER-02` besteht mit dem Aufbau eines Driving Adapters über die veröffentlichte API | `make contract-test` |
+| Prüfung der Schnittstellenbreite | Jedes Teil-Interface einer Fixture hält `MAX_FUNCTIONS_PER_INTERFACE`; `iam/testing` liegt in der Prüfmenge, keine Ausnahme | `make solid-check` |
 
 ## Re-Evaluierungs-Trigger
 

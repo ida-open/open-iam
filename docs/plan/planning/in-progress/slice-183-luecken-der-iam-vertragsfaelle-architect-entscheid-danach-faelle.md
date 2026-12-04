@@ -186,15 +186,34 @@ Spezifikation, Signaturen setzt der Slice, der das Mittel zuerst braucht:
 
 | Mittel (Art) | Form | Wer braucht es |
 |---|---|---|
-| Uhr (c) | `AccessFixture.setNow(at: Instant)`, auch rückwärts; `reset()` stellt `FIXED_NOW` | `slice-199`, `slice-201`, `slice-202` |
+| Uhr (c) | Teil `FixtureClock` mit `setNow(at: Instant)`, auch rückwärts; `reset()` stellt `FIXED_NOW` | `slice-199`, `slice-201`, `slice-202` |
 | Hintergrundarbeit (d) | Konstruktorparameter `work: IamBackgroundWorkPort` des Aufbaus, hinter `fixture`; Aufbau mit `work` allein für Ports, deren Fall Fälliges auslöst | `slice-199` (`GOVERNANCE_DUE`), `slice-201` (`GOVERNANCE_DUE`), `slice-202` (`ROLE_RECALCULATION`, `ASSIGNMENT_DUE`) |
-| Lesen (b) | `AccessFixture.auditEvents(): List<AuditEventDraft>` (Kettenreihenfolge), `outbox(): List<OutboxEntry>` (ungesendet), `recalculationJobs(): List<RecalculationJobView>`; je Mandant über `forTenant`; Datensatz-Sichten nach dem Muster von `GrantRecord` für Vertretung, Ausnahme, Anfrage, Kampagne, wo der Port keine Sicht liefert | `slice-201`, `slice-202`; `slice-199` für den Zustand der Kampagne |
-| Herstellen (a), zweiter Mandant | `AccessFixture.forTenant(tenantId: String): AccessFixture`; `this` ist A | `slice-202` (Mandanten-Szenario von `access-grant`) |
+| Lesen (b) | Teil `FixtureReads` mit `auditEvents(): List<AuditEventDraft>` (Kettenreihenfolge), `outbox(): List<OutboxEntry>` (ungesendet), `recalculationJobs(): List<RecalculationJobView>`; je Mandant über `forTenant`; Datensatz-Sichten nach dem Muster von `GrantRecord` für Vertretung, Ausnahme, Anfrage, Kampagne, wo der Port keine Sicht liefert | `slice-201`, `slice-202`; `slice-199` für den Zustand der Kampagne |
+| Herstellen (a), zweiter Mandant | Teil `FixtureTenants` mit `forTenant(tenantId: String): AccessFixture`; `this` ist A | `slice-202` (Mandanten-Szenario von `access-grant`) |
 | Herstellen (a), Governance | `GovernanceFixture.deputyship(representedId, deputyId, validFrom, validTo): UUID` (wirksam); Stufen, `owners` und benannte Zustimmende über `AccessFixture.role(definition)` (`approvalStages`, `owners`), Vorgesetzte über `manager` | `slice-199` |
 | Auslösen (e) | `GovernanceFixture.leave(identityId)` (Übergang nach `DISABLED` mit `LEFT`), `changeManager(identityId, managerId)`; beide über den Weg des Frameworks | `slice-201` |
-| Berechtigung (f) | `AccessFixture.allow(actor: Actor, action: String, on: ResourceRef)` mit `ResourceRef.Object(id)` und `ResourceRef.Relation(sourceId, relationTypeId, targetId)`; ein Kontext ohne die Aktion in `permissions` trägt sie | `slice-202` (`GRT-SC-03`, Mandanten-Szenario), `slice-199` für Berechtigungen am Objekt, wo ein Szenario sie braucht |
+| Berechtigung (f) | Teil `FixtureRights` mit `allow(actor: Actor, action: String, on: ResourceRef)` mit `ResourceRef.Object(id)` und `ResourceRef.Relation(sourceId, relationTypeId, targetId)`; ein Kontext ohne die Aktion in `permissions` trägt sie | `slice-202` (`GRT-SC-03`, Mandanten-Szenario), `slice-199` für Berechtigungen am Objekt, wo ein Szenario sie braucht |
 | `IssuerRejectionPort` (Driving Adapter) | `RecordingIssuerRejections : IssuerRejectionPort` im Testkit (`calls()`, `clear()`); `DrivingAdapterSubject(adapter, rejections)`; `AdapterCall` trägt `correlationId`; `ISO-09` prüft je Abweisung am Aussteller einen Aufruf mit `issuer`, `principalId`, `tenantId` B, `correlationId` | `slice-183` selbst (Lücke 5) |
 | Konfiguration „alle“ | `ISO-09` weist „alle“ mit leerer und mit nur aus Leerraum bestehender Begründung ab (zwei Läufe neben „ohne Angabe“, „beide“, „leere Liste“) | `slice-183` selbst |
+
+**Form der Schnittstelle (Zweitlesen F-1):** `AccessFixture` behält seine zehn Funktionen (Herstellen) und erbt von den
+vier Teilen `FixtureClock` (1 Funktion), `FixtureReads` (3), `FixtureRights` (1) und `FixtureTenants` (1); sie zählen je
+Interface (`SPEC-181`, Wert 11), die Vereinigung ist `AccessFixture`. `GovernanceFixture` führt selbst `manager`,
+`assignmentWith`, `endGrant`, `assignmentVersion`, `sodRule`, `deputyship`, `leave` und `changeManager` (8). Der
+Implementer **baut** die Teil-Interfaces, sobald er das erste Mittel dieser Art braucht, und lässt `AccessFixture`
+**nie** eine Funktion über die zehn hinaus selbst deklarieren; **lässt** jede Ausnahme in
+`tools/repo/solid/ausnahmen.txt`
+und jede Änderung der Schwelle. `make solid-check` hält es (Zeile in der Fitness Function der ADR). Wächst ein Teil über
+11, wird er geteilt.
+
+**Berichtswert `teil`** (Zweitlesen F-3): in der Spezifikation definiert (Nr. 2 c)); der Fall `TGT-CT-04`
+berichtet ihn wie
+bisher. **Ort von `RecordingIssuerRejections`** (F-7): `open-iam-testing`. **Offen (F-5, Träger `slice-147`):** ob der
+ABI-Vergleich `blf-testing` heute erfasst; die Entscheidung hängt nicht davon ab, `slice-147` stellt es beim
+Signaturstand
+fest. **Operator-Fragen (F-4):** (1) Bestätigt der Operator die Lesart, dass „alle“ mit leerer oder nur aus Leerraum
+bestehender Begründung auch bei einem eigenen Adapter abzuweisen ist (`SPEC-300` Nr. 2 e))? (2) Bleibt die Lesart „OID
+gegen Name ist falsch“ und `position` ab 1?
 
 **Wer baut die gemeinsamen Mittel (Uhr, Lesen, `forTenant`, `allow`):** der Slice, der sie als erster braucht und
 startet; jeder weitere nutzt sie und baut sie nicht doppelt (die Slices ändern dieselben Dateien und laufen nie
