@@ -27,7 +27,13 @@ internal object PolicyQueryModelCases {
 
     private fun PolicyQuerySetup.check(ref: PackageRef) = port.checkModel(caller, ref)
 
-    /** Kennungen aus Regeln in anderer Reihenfolge und mit Wiederholung: jede Liste aufsteigend und ohne Doppel. */
+    /**
+     * Kennungen aus Regeln in anderer Reihenfolge und mit Wiederholung: jede Liste aufsteigend und ohne Doppel. Dazu
+     * die Menge nach SPEC-386 Nr. 1: der Schritt `roleOwner` nennt die Relationsart `roleOwner` und das Attribut
+     * `owners`, `reviewer` allein die Relationsart `reviewer`, und ein berechnetes Attribut, das eine Regel liest,
+     * bringt alle Attribute und Beziehungen, die seine Berechnung transitiv liest; ein berechnetes Attribut, das keine
+     * Regel liest, bringt nichts.
+     */
     fun rightsRelevantAreAscendingAndDistinct(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         val rules = listOf(
             allowance("r-1", READ).copy(
@@ -48,6 +54,23 @@ internal object PolicyQueryModelCases {
         oracle(none == RightsRelevant(emptyList(), emptyList(), emptyList())) {
             "ein Modell ohne Kennungen nennt rightsRelevant $none"
         }
+        val steps = listOf(
+            allowance("r-5", READ).copy(roleOwner = true, relationTypeIds = setOf("manager")),
+            allowance("r-6", UPDATE).copy(reviewer = true),
+            allowance("r-7", DELETE).copy(attributeIds = setOf("calc-a")),
+        )
+        val calculated = listOf(
+            CalculatedSeed("calc-a", setOf("base-x", "calc-b"), setOf("calc-rel-1")),
+            CalculatedSeed("calc-b", setOf("base-y"), setOf("calc-rel-2", "manager")),
+            CalculatedSeed("calc-c", setOf("base-z"), setOf("calc-rel-3")),
+        )
+        val derived = check(model(ModelSeed(steps, calculated = calculated), packageId = "derived")).rightsRelevant
+        val full = RightsRelevant(
+            listOf("base-x", "base-y", "calc-a", "calc-b", "owners"),
+            listOf("calc-rel-1", "calc-rel-2", "manager", "reviewer", "roleOwner"),
+            emptyList(),
+        )
+        oracle(derived == full) { "rightsRelevant mit Schritten und berechnetem Attribut ist $derived, erwartet $full" }
     }
 
     /**
