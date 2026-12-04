@@ -69,6 +69,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im Klon).
 - [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
       die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten.
+- [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
+      setzt `setReady`, `bindIdentityManagement`, `assign` und `failResolution` (`ReidentificationFixture`) und
+      `setReady` (`PseudonymizationRunFixture`) um, und jede Szenario, die sie nutzt, bleibt dabei grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
