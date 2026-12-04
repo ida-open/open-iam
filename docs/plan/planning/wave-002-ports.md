@@ -141,6 +141,8 @@ vergessen wird.
 | [slice-191](open/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md) | Isolationsfälle `ISO-*` der sechs Verträge mit Daten nach der Spezifikation | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-192](in-progress/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md) | `SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`, kein `Error` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | [slice-193](open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) | Lücken der Policy-Ports: Architect-Entscheid, danach Fälle | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
+| [slice-194](open/slice-194-szenarien-der-governance-ports-anfrage-vertretung-ausnahme-rezertifizierung-bericht.md) | Szenarien der fünf Ports der Governance in `open-iam-testing` | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-195](open/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) | Szenarien der vier Ports von Provisionierung und Bestandsaufnahme | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -195,6 +197,11 @@ der Welle in `wave-004-kern` und `wave-005-iam`, weil sie Umsetzungen brauchen, 
 Aus dem Verifikationsbericht von `slice-143` (V-1) kommt `slice-178` (Szenarien der dreizehn Use-Case-Ports von Zugriff,
 Governance und Provisionierung in `open-iam-testing`; `slice-152` trägt sie nicht).
 
+Aus dem Plan von `slice-178` (Liefer-Punkte 2 und 3, dort „Benannt statt gebaut“) kommen `slice-194` (Szenarien der
+fünf Ports der Governance) und `slice-195` (Szenarien der vier Ports von Provisionierung und Bestandsaufnahme) hinzu;
+die zwölf Architect-Fragen aus `slice-178` §3 tragen sie nicht, sie gehen nach der Verifikation von `slice-178` als
+Architect-Slice an den Planner.
+
 Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
 Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
 
@@ -229,7 +236,8 @@ voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `sl
 `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-191` bis
 `slice-193` (Folgen von `slice-163`) folgen `slice-163` und gehen `slice-147` voraus (`slice-193` startet erst, wenn
 die Spezifikation die Lücken geschlossen hat); `slice-178` folgt `slice-148` und `slice-143` und geht `slice-147`
-voraus; `slice-179` folgt `slice-175` und geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
+voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` voraus; `slice-179` folgt `slice-175` und
+geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
 die Lücken geschlossen hat; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der
