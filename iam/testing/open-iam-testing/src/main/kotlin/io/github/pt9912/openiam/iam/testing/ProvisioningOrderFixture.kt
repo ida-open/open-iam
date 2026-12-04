@@ -44,6 +44,9 @@ interface ProvisioningOrderFixture : AccessFixture {
     /** Legt im Mandanten A eine gespeicherte Abbildung des Ziels an (SPEC-483 Nr. 6 a)), Quelltyp `identity`. */
     fun storedMapping(targetId: String)
 
+    /** Legt im Mandanten B eine gespeicherte Abbildung desselben Ziels an (SPEC-483 Nr. 1, Nr. 6 a)). */
+    fun storedMappingInTenantB(targetId: String)
+
     /** Der Lebenszyklus der Identität ist `DELETED` (SPEC-125 i)); sie wurde mit [identity] angelegt. */
     fun deleted(identityId: UUID)
 
@@ -62,10 +65,17 @@ enum class PairKind {
     /** Das Ziel ist entfernt und nicht neu freigegeben; das Paar hat ein `account`, nicht bestätigt. */
     REMOVED,
 
-    /** Das Paar ist belegt nie verwaltet (SPEC-125 i) (3)); das Ziel besteht. */
+    /**
+     * Das Paar ist belegt nie verwaltet (SPEC-125 i) (3)): kein `account`, `everManaged` falsch, kein
+     * `AccountCreation`, und sein einziger Auftrag ist `DISCARDED` ohne unbekannten Ausgang, sodass das Paar ein
+     * „Paar mit Auftrag“ ist (SPEC-483 Nr. 9 b)); das Ziel besteht.
+     */
     NEVER_MANAGED,
 
-    /** Das Ziel ist entfernt und nicht neu freigegeben; das Paar ist sonst belegt nie verwaltet, ohne `account`. */
+    /**
+     * Das Ziel ist entfernt und nicht neu freigegeben; das Paar ist sonst belegt nie verwaltet wie bei [NEVER_MANAGED]:
+     * ohne `account`, mit einem Auftrag in `DISCARDED`.
+     */
     REMOVED_NEVER_MANAGED,
 
     /** Das Ziel ist entfernt und danach neu freigegeben; das Paar hat ein aktives `account`, nicht bestätigt. */

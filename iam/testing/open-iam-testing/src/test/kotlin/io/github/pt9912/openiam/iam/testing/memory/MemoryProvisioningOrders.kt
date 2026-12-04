@@ -43,6 +43,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
     ProvisioningOrderFixture, AccessFixture by access {
     val orders = LinkedHashMap<UUID, OrderEntry>()
     val mappings = LinkedHashSet<String>()
+    val mappingsB = LinkedHashSet<String>()
     val deleted = LinkedHashSet<UUID>()
     val pairs = LinkedHashMap<Pair<UUID, String>, PairEntry>()
     val releases = HashMap<Pair<UUID, String>, ReleaseRecord>()
@@ -51,6 +52,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
         access.reset()
         orders.clear()
         mappings.clear()
+        mappingsB.clear()
         deleted.clear()
         pairs.clear()
         releases.clear()
@@ -58,6 +60,10 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
 
     override fun storedMapping(targetId: String) {
         mappings.add(targetId)
+    }
+
+    override fun storedMappingInTenantB(targetId: String) {
+        mappingsB.add(targetId)
     }
 
     override fun deleted(identityId: UUID) {

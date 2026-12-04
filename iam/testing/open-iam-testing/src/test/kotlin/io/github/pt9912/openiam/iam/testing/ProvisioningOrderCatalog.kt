@@ -101,8 +101,9 @@ internal object ProvisioningOrderCatalog {
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     /**
-     * Die Verletzungen von `resumeTarget` (07 bis 10). `STATE_KEPT`, `SET_IGNORES_STATE` und `READ_PERMISSION_ACCEPTED`
-     * färben auch 10, weil die Wiederholung die Wirkung der ersten Aufrufe im Aufbau braucht.
+     * Die Verletzungen von `resumeTarget` (07 bis 10). `STATE_KEPT` und `SET_IGNORES_STATE` färben auch 10, weil die
+     * Wiederholung die Wirkung der ersten Aufrufe im Aufbau braucht; `READ_PERMISSION_ACCEPTED` färbt 10 über den Fall
+     * „Wiederholung ohne Berechtigung“.
      */
     val batches: Map<BatchDefect, Set<String>> = listOf(
         BatchDefect.SET_IGNORES_STATE to listOf(7, 10),
@@ -120,7 +121,7 @@ internal object ProvisioningOrderCatalog {
         BatchDefect.MAPPING_NOT_REQUIRED to listOf(8),
         BatchDefect.EMPTY_SET_NEEDS_NO_PERMISSION to listOf(8),
         BatchDefect.FOREIGN_TENANT to listOf(8),
-        BatchDefect.ORDER_PERMISSION_IGNORED to listOf(8),
+        BatchDefect.ORDER_PERMISSION_IGNORED to listOf(8, 9),
         BatchDefect.NONE_PERMITTED_AS_RESULT to listOf(8),
         BatchDefect.CONDITION_BEFORE_PERMISSION to listOf(9),
         BatchDefect.NO_IDENTITY_ACCEPTED to listOf(9),
@@ -133,6 +134,9 @@ internal object ProvisioningOrderCatalog {
         BatchDefect.OWN_PERSON_AFTER_REASON to listOf(9),
         BatchDefect.PERSON_BEFORE_CONDITION to listOf(9),
         BatchDefect.REPLAY_RERUNS to listOf(10),
+        BatchDefect.SET_ACROSS_TENANTS to listOf(8),
+        BatchDefect.OWN_PERSON_BEFORE_ORDER_PERMISSION to listOf(9),
+        BatchDefect.RESTRICTED_ALWAYS_SET to listOf(7, 8),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     /**
@@ -185,5 +189,8 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.CONFIRMED_AT_EPOCH to listOf(13),
         ReleaseDefect.CONFIRM_DISCARDS_ORDERS to listOf(13),
         ReleaseDefect.REPLAY_RERUNS to listOf(16),
+        ReleaseDefect.CONTENT_AS_SET to listOf(16),
+        ReleaseDefect.RELEASE_FOR_ALL_IDENTITIES to listOf(13),
+        ReleaseDefect.LIST_REJECTS_OWN_PERSON to listOf(12),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 }
