@@ -144,7 +144,7 @@ Die Entscheidung wird erneut geprüft, wenn eine dieser Bedingungen eintritt:
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-03 | Proposed | [slice-148](../planning/open/slice-148-testkit-modul-der-iam-ports.md) |
+| 2026-12-03 | Proposed | [slice-148](../planning/in-progress/slice-148-testkit-modul-der-iam-ports.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
