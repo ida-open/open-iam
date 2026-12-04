@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-299` · `SPEC-025` · `SPEC-456` · `SPEC-336` · `SPEC-357` · `SPEC-403` · `SPEC-102` ·
-`SPEC-279`
+`SPEC-279` · `SPEC-238` · `SPEC-443` · `SPEC-300` · `SPEC-348` · `SPEC-302`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-171`)
 
@@ -37,8 +37,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Driving Ports `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
 `UndeterminedValuePort` führen Contract-Szenarien im Testkit `blf-testing`, die gegen ein Testdouble laufen und unter
-Mutation rot werden; und der Beispiel-Adapter `OWN-ADAPTER-02` (`SPEC-299` Nr. 5) besteht sie einmal vertragskonform und
-fällt einmal mit eingespielter Abweichung des Ergebnisses im betroffenen Szenario.
+Mutation rot werden; und die Orakel von `OWN-ADAPTER-02` (`SPEC-299` Nr. 5) stehen: Ein Double für
+`BusinessLogicRuntime` besteht alle Szenarien vertragskonform und fällt mit eingespielter Abweichung des Ergebnisses im
+betroffenen Szenario. Das Testprojekt mit nur veröffentlichten Artefakten, das `SPEC-299` Nr. 5 dafür nennt, ist
+benannt statt gebaut (§3).
 
 `SPEC-299` Nr. 2 b) verlangt die Szenarien je Driving Port, und die Abschnitte `SPEC-025`, `SPEC-336`, `SPEC-357` und
 `SPEC-403` nennen keine; `slice-140` baut die Szenarien der übrigen Driving Ports (`BackgroundWorkPort`,
@@ -54,6 +56,8 @@ Spezifikation nicht festlegt, wählt der Plan und nennt sie als Lücke (Träger:
 - `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1) — `slice-152`, weil `ISO-09` die Mandantenverwaltung aufruft.
 - Umsetzung der vier Ports in `blf-engine`, `blf-catalog`, `blf-security` — `wave-004-kern`.
 - Szenarien von `BackgroundWorkPort`, `RecalculationJobPort` und `FrameworkLifecycle` — `slice-140`.
+- Das Testprojekt von `OWN-ADAPTER-02` mit nur veröffentlichten Artefakten als Abhängigkeit — braucht einen eigenen
+  Aufbau außerhalb von `blf-testing` und das Inventar, das `OWN-ADAPTER-03` prüft; Träger `slice-147` (§3).
 - Die Formen, die `slice-173` an den Architect gibt (`OperatorBinding`, `UndeterminedPreview`, `ValidationResult`):
   der Slice fragt sie nicht ab, wo die Spezifikation sie nicht nennt.
 
@@ -67,9 +71,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es und nur die
       Szenarien färbt, die dieselbe Zusage prüfen); ein Teil, den die Szenarien nicht prüfen, steht als Teil-Vermerk.
-- [ ] `OWN-ADAPTER-02`: Beispiel-Adapter für `BusinessLogicRuntime` in einem Testprojekt, das nur veröffentlichte
-      Artefakte trägt; vertragskonform bestehen alle Szenarien, mit Abweichung des Ergebnisses schlägt das betroffene
-      Szenario fehl.
+- [ ] Orakel von `OWN-ADAPTER-02`: Das Testdouble von `BusinessLogicRuntime` besteht vertragskonform alle Szenarien,
+      und jede eingespielte Abweichung des Ergebnisses färbt das betroffene Szenario rot; das Testprojekt mit nur
+      veröffentlichten Artefakten ist benannt statt gebaut (§3, Träger `slice-147`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -91,14 +95,127 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` | neu | Szenarien und je eine Fixture-Schnittstelle der vier Ports |
-| `blf/testing/blf-testing/src/test` | neu | Testdoubles (`memory/`), Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
-| Testprojekt des Beispiel-Adapters (Ort legt der Implementer fest, `SPEC-299` Nr. 5) | neu | `OWN-ADAPTER-02`; nur veröffentlichte Artefakte als Abhängigkeit |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `blf/testing/blf-testing/src/main` | neu | Fixture-Schnittstellen und Szenarien der vier Ports: `RuntimeFixture`, `RuntimeSupport`, `RuntimeScenarios`, `RuntimeReadScenarios`, `AllowlistScenarios`, `OperatorBindingScenarios`, `UndeterminedValueScenarios`, `UndeterminedConfirmScenarios` |
+| `blf/testing/blf-testing/src/test` | neu | Testdoubles (`memory/MemoryRuntime`, `MemoryAllowlist`, `MemoryOperatorBindings`, `MemoryUndeterminedValues`), Katalog `memory/DrivingDefect`, Einstieg `DrivingMemoryContracts`, Prüfung der Verletzungen `DrivingViolationTest`; `ContractGateTest` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen) |
+| `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die vier Ports |
+| `harness/README.md` | update | Zeile von `make contract-test` bleibt (nennt keine Ports); der Absatz „Nicht behauptet“ nennt, was die Szenarien der vier Ports ungeprüft lassen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `blf-api`, `spec/` | keine Änderung | die Signaturen der vier Ports bleiben; der Diff ändert keine Stelle der Spezifikation |
 
-Der Implementer ergänzt die Szenario-Tabelle (Kennung, `portId`, Quelle) nach seiner Lesung von `SPEC-025`,
-`SPEC-456`, `SPEC-336`, `SPEC-357`, `SPEC-403`.
+**Gemessen vor dem Code:** Der Slice liegt in `in-progress/` (Anspruch auf `main`), `slice-140` in `done/`; `slice-163`
+und `slice-177` in `in-progress/` ändern in `blf-testing` die Dateien ihrer Ports und mit diesem Slice allein
+`ContractGateTest.kt` (die Liste der Kennungen). `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
+`UndeterminedValuePort` liegen in `blf-api` mit den Typen aus `slice-140`; `blf-testing` führt für sie keine Datei.
+`ErrorCode` kennt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` nicht
+(Lücke G-21). `slice-147` (in `open/`) nennt `OWN-ADAPTER-02` in seinem Ziel; dieser Slice geht ihm voraus.
+
+**Gebaut — Szenarien (Fixture-Kennung, `portId`):** Die Szenarien laufen gegen ein Testdouble in `blf-testing/src/test`
+(wie `slice-140`; `SPEC-102` nennt keine, Lücke G-7). Eine Verletzung je Zusage im Katalog `DrivingDefect`, je Szenario
+mindestens eine, die es und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft
+(`DrivingViolationTest` hält die Mengengleichheit je Verletzung). Die Szenarien stehen im Bericht mit Teil-Vermerk, was
+sie nicht prüfen.
+
+| `portId` | Szenarien | Quelle |
+|---|---|---|
+| `business-logic-runtime` | `BLR-SC-01` vor `READY`, `-02` ohne `tenantId` im Kontext, `-03` `evaluate` im aktiven Stand (Trace, Wirkungen, `ruleId`), `-04` genannter Stand (aktiv, früher aktiviert, nie aktiv), `-05` `schemaVersion`, `-06` Simulation (`change` ohne `simulate`, Abweisungen, `persisted`, kein Schreiben), `-07` `validate` (Schema, Eindeutigkeit nicht geprüft, Regeln der aktiven Stände, Entfernen), `-08` Berechtigung und Existenz (auch anderer Mandant), `-09` `analyzeDependencies` (Auswahl, Ordnung, `writes`, Fehler), `-10` keine Operation schreibt, `-11` Gleichheitsauswahl (Mandant, Lesbarkeit, Ordnung, Seiten, Cursor), `-12` Prüfreihenfolge und Eingabe der Gleichheitsauswahl (`limit`, Cursor, Typ, `addressUse`, Typ- und Attributrecht) | `SPEC-025`, `SPEC-456` Nr. 1 bis 4 und 7, `SPEC-238` Nr. 3 c), `SPEC-300` Nr. 2 a), `SPEC-042` c) |
+| `allowlist` | `ALW-SC-01` vor `READY`, `-02` vollständige Liste und `version`, `-03` gleiche Liste (auch umgeordnet, leer gegen leer), `-04` Vergleich je Feld, `-05` Ereignis (Urheber, Gegenstand, drei Mengen), `-06` ungültige Liste (doppelte `keyId`, Schlüssel unter zwei Principals oder mit und ohne, Kodierung), `-07` was die Prüfung offen lässt, `-08` Mandant unbekannt, gesperrt, gelöscht, `-09` Geltungsräume getrennt, `-10` Scheitern der Transaktion | `SPEC-336` Nr. 1 bis 3 und 5, `SPEC-302` |
+| `operator-binding` | `OBP-SC-01` Übernahme und Ereignis (ohne Pfade, Adressen, Namen von Secrets), `-02` Vergleich je Feld, `-03` Form der `bindingId` (1, 64, 0 und 65 Zeichen, Zeichenmenge, doppelt), `-04` Quelle und Ziel (`location`, `targetId`, Endpunkt, Verweise), `-05` Wert in einem Mandanten (`SecretRef`, `workloadIdentity`, `location`, Verweis; Meldung, abgewiesene Übergabe, Freigabe), `-06` vollständige Liste, `-07` Ziel nur über seine `bindingId` entfernen (Weglassen, Ersatz, Quelle), `-08` Kennung ohne Stand, `-09` Mandanten getrennt, `-10` Scheitern der Transaktion | `SPEC-357` Nr. 1 bis 4 |
+| `undetermined-value` | `UVP-SC-01` `list` (Ordnung, Seiten, Cursor), `-02` `limit` (Ränder, Voreinstellung) und Form des Cursors, `-03` Lesbarkeit (Berechtigung und Policy, `restrictedToReadable`, Cursor), `-04` `preview` ohne Schreiben, `-05` `previewDigest` an seinen vier Eingaben, `-06` Abweisungen der Vorschau, `-07` Pflichtangaben und Form der `commandId`, `-08` Bestätigung, Wiederholung, `COMMAND_ID_CONFLICT`, `-09` Reihenfolge der Abweisungen, `-10` Urheber (`FOUR_EYES_VIOLATION`), `-11` geänderter Wert | `SPEC-403` Nr. 1 bis 4, `SPEC-443` Nr. 1 bis 4, `SPEC-288` |
+
+**Gebaut — Fixture-Mittel (`SPEC-299` Nr. 2 d)):** je Port eine Fixture-Schnittstelle für den Zustand, den der Port
+nicht herstellt (Initialisierung, Mandantenzustand, Objekte, Regelpakete, Vermerke, Principals mit Rechten,
+übernommener Stand, erfasste Ereignisse, Ausfall der Transaktion). Der Typ der Welt von `BusinessLogicRuntime`
+(`RuntimeWorld`) und die Bedingungen der Regeln (`RuleCondition`) legt das Testkit fest; die Fixture des Aufrufers
+bildet sie in seiner Regelsprache.
+
+**Grenzen mit Fall:** `limit` von `list` und `findByAttribute` (1, 1000, 0, 1001, -1, ohne Angabe: 100 und 1 Treffer);
+`bindingId` (1, 64, 0 und 65 Zeichen); `commandId` (128 und 129 Zeichen, 0, Zeichenmenge); Seiten (genau `limit`
+Einträge ohne `nextCursor`, `limit` 1); Versionen einer Allowlist (nächste `version`, gleiche Liste, leere gegen
+leere).
+
+**Kriterien des Bezugs gegen den Weg (Schritt 13):**
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Boundary (eigener Adapter)
+und Negative (Verletzung der Semantik blockiert): je Zusage eine Verletzung im Katalog, die den Fall rot färbt —
+gehalten; die Prüfung „Port nur über ein internes Paket“ und der ABI-Vergleich sind `make api-compatibility-check`
+(`wave-008-release`) — ungehaltenes Verbot dieses Slice.
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+Negative (Kern importiert IAM- oder Adapter-Klassen): `make architecture-check` über `blf-testing`, das keine
+IAM-Abhängigkeit trägt — gehalten durch das Gate, nicht durch einen Fall.
+
+**Mutationsprobe (Wegwerf-Kopie des Arbeitsstands, fünf Eingriffe; vier rot gesehen, einer nicht):**
+
+| Eingriff | Erwartung | Beobachtet |
+|---|---|---|
+| Double: `AL_VERSION_NOT_INCREMENTED` unwirksam (die `version` steigt immer) | die Verletzung färbt kein Szenario | `DrivingViolationTest` rot für `AL_VERSION_NOT_INCREMENTED` |
+| Szenario `ALW-SC-03`: Prüfung von `changed` und `version` der gleichen Liste entfernt | `AL_EQUAL_LIST_CHANGES` und `AL_COMPARE_ORDER_SENSITIVE` verlieren ein Szenario | **nicht rot**: die Prüfung der Ereigniszahl im selben Szenario hält dieselbe Zusage; die Prüfung von `version` ist dort doppelt |
+| Szenario `UVP-SC-10`: Fall „unbekannter Urheber“ entfernt | `UV_CAUSE_UNKNOWN_ALLOWED` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `UV_CAUSE_UNKNOWN_ALLOWED` |
+| Szenario `OBP-SC-02`: Variante `settings` entfernt | `OB_COMPARE_IGNORES_SETTINGS` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `OB_COMPARE_IGNORES_SETTINGS` |
+| Szenario `BLR-SC-11`: der nicht lesbare Treffer hinter dem letzten lesbaren entfernt | `RT_FIND_CURSOR_FOR_HIDDEN` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `RT_FIND_CURSOR_FOR_HIDDEN` |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Das Testprojekt von `OWN-ADAPTER-02` (`SPEC-299` Nr. 5): ein Projekt, das nur veröffentlichte Artefakte (`blf-api`,
+  `blf-testing`) als Abhängigkeit trägt und einen Adapter für `BusinessLogicRuntime` gegen die Szenarien fährt, einmal
+  konform, einmal mit Abweichung. Es braucht ein eigenes Gradle-Projekt mit veröffentlichten Koordinaten und das
+  Inventar, das `OWN-ADAPTER-03` prüft; beides gehört zum Prüfaufbau von `slice-147`, das `OWN-ADAPTER-01`, `-02`,
+  `-04` und `-05` führt (Träger: `slice-147`). **Trigger:** `slice-147` beginnt; die Fixture `RuntimeFixture` und die
+  Szenarien `BLR-SC-nn` liegen dann vor, das Testprojekt bindet sie. Die Rückführung `in-progress` → `next` aus §4
+  (eigener Aufbau) wird dafür nicht gebraucht: Der Slice bleibt mit den Orakeln.
+- Die Wirkung der Allowlist auf die Aktivierung (`SPEC-336` Nr. 4 und Nr. 5, `RULE_PACKAGE_NOT_APPROVED`), die Kennung
+  des Ereignisses der Installation, `INSTALLATION_CONFIGURATION_INVALID` (Auslöser nicht genannt), der Compare-and-Set
+  bei gleichzeitigen Übergaben und die Eignung eines Schlüssels je `algorithm`: Teil-Vermerk von `ALW-SC-nn`; die
+  ersten beiden brauchen `RuleCatalogPort` und die Umsetzung (`wave-004-kern`).
+- Die Folgen der Entfernung eines Ziels (`SPEC-357` Nr. 4 a) bis i)), der Hinweis nach `SPEC-501` Nr. 10,
+  `singleHolder` (Nr. 7), die Form von `location` je `adapterType`, die Angaben einer Quelle über das Netz,
+  gleichzeitige Übernahmen desselben Werts, der Neubeginn der Läufe nach einem Fehler: Teil-Vermerk von `OBP-SC-nn`;
+  die Folgen brauchen `open-iam-provisioning` und `blf-security` (`wave-004-kern`).
+- `OWN_ADVANTAGE_REJECTED`, die Bedingung nach `SPEC-348` Nr. 2 (`IDENTITY_CONTEXT_MISSING`), die Person und der
+  gebundene Urheber von `FOUR_EYES_VIOLATION`, die Audit-Ereignisse der Abweisungen, die Folgen (Nr. 5) und der Restore
+  (Nr. 6): Teil-Vermerk von `UVP-SC-nn`; sie brauchen die Engine und die Identitätsverwaltung (`wave-004-kern`).
+- Die Keine-Aussage-Regel von `validate` und `evaluate` (`SPEC-456` Nr. 6), Pseudonyme (`SPEC-238` Nr. 3 a), e)),
+  `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`, `affectedObjects` mit berechneten
+  Attributen anderer Objekte, die Ableitung der Lesezugriffe aus Ausdrücken (`REG-E2E-017`) und die Eindeutigkeit der
+  `decisionId`: Teil-Vermerk von `BLR-SC-nn`; sie brauchen die Regelsprache, die Policy und die Datenhaltung
+  (`wave-004-kern`).
+- `ISO-08` und `ISO-09`: `slice-152` (§1). Die Umsetzung der vier Ports: `wave-004-kern`.
+
+**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag `slice-173`, soweit nicht anders genannt):**
+
+- G-15 `SPEC-336`: Wert der ersten `version` (vor der ersten Übernahme ist der Stand leer, ohne Zahl); die Szenarien
+  prüfen allein, dass die nächste `version` um 1 steigt. Der Code des Fehlers bei scheiternder Transaktion (Nr. 5:
+  „meldet den Fehler“): gewählt `PERSISTENCE_UNAVAILABLE` aus der Fehlerliste von Nr. 1.
+  `INSTALLATION_CONFIGURATION_INVALID` hat in Nr. 1 keinen Auslöser. Die Kodierung des Schlüssels je `algorithm`
+  (Länge, `SubjectPublicKeyInfo`) prüft kein Szenario; die Beispiele sind 32 Byte lang.
+- G-16 `SPEC-357`: Der Code des Fehlers bei scheiternder Transaktion (Nr. 3) ist nicht genannt; das Szenario verlangt
+  eine Ausnahme. Die Menge der `adapterType` und die Form von `location` je Typ („CSV-Adapter: absoluter Dateipfad“)
+  sind offen; die Beispiele nennen `csv` und `contract-target`. Welche Quelle „über das Netz“ liegt, ist an keinem
+  `adapterType` festgelegt; die Szenarien prüfen `endpoints` und `secretRefs` einer Quelle nicht. Ob das Ereignis
+  `removed` eine Kennung ohne Stand nennt, ist offen; das Szenario prüft es nicht. Das Verhältnis von `tenantId` der
+  Bindung zu dem der Übergabe (schon G-6) prüft kein Szenario.
+- G-17 `SPEC-403`: Die Spezifikation führt keine Fehlerliste des Ports (`NOT_INITIALIZED`, Mandantenzustand): kein
+  Szenario. Die Kodierung von `previewDigest` ist nicht genannt (G-9); „fehlt“ ist im typisierten API der leere Wert
+  (Lesart, `UVP-SC-07`). Die Ordnung von `attributeId` (Zeichenfolge) und von `objectId` (hier die vorzeichenlose Folge
+  der Bytes nach `SPEC-441` Nr. 4 e), wie bei `RecalculationJobPort`) steht nicht in Nr. 2 a); die Szenarien nutzen
+  ASCII-Namen. Ob `confirm` neben `calculated.value.confirm` auch `calculated.value.read` verlangt, sagt Nr. 2 nicht
+  ausdrücklich („je am Objekt mit `attributeId`“); die Szenarien gewähren beide und prüfen es nicht. Die „Person“ eines
+  Urhebers (Nr. 4) hat am Port keine Form; die Szenarien prüfen den Principal und `unknown`.
+- G-18 `SPEC-456`: Die Elemente von `matchedRuleIds` und `effects` sind ungeordnet genannt; die Szenarien vergleichen
+  als Menge. Der Pfad und der Code eines Eintrags von `schemaViolations` sind nicht festgelegt (G-10); die Szenarien
+  prüfen allein `valid` und dass ein Eintrag besteht. Der Inhalt von `decisions` bei `validate` ist nicht genannt; kein
+  Szenario. Die Ordnung der Prüfung von `UNSUPPORTED_CONTRACT_VERSION` gegen `OBJECT_NOT_FOUND` und `ACCESS_DENIED` ist
+  nicht festgelegt; kein Szenario verlangt eine Reihenfolge.
+- G-19 `SPEC-102`/`SPEC-299` Nr. 6: Kennungen `business-logic-runtime` und `BLR-SC-nn`, `allowlist` und `ALW-SC-nn`,
+  `operator-binding` und `OBP-SC-nn`, `undetermined-value` und `UVP-SC-nn` sind gewählt (Fortsetzung von G-7;
+  Vorschlag: Zeilen in `SPEC-299` Nr. 6).
+- G-20 `SPEC-299` Nr. 5, `OWN-ADAPTER-02`: „Abweichung des Ergebnisses“ nennt nicht, welches Ergebnis; die Orakel
+  prüfen jede Verletzung des Katalogs `RT_*`. Das Testprojekt hat keinen Ort (§3, benannt).
+- G-21 `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS` (`SPEC-300` Nr. 2 a)), `QUERY_ATTRIBUTE_NOT_INDEXED` und
+  `PSEUDONYM_QUERY_UNSUPPORTED` (`SPEC-238` Nr. 3) nicht; ein Adapter kann sie nicht werfen, die Szenarien prüfen sie
+  nicht. Träger-Vorschlag: der Slice, der `ErrorCode` um die Codes der Abschnitte ergänzt.
+
+**Gelesen wurden (nicht geändert):** `SPEC-025`, `SPEC-042` c), `SPEC-102`, `SPEC-238` Nr. 3, `SPEC-279` Nr. 1,
+`SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2, `SPEC-302`, `SPEC-336`, `SPEC-348` Nr. 2, `SPEC-357`, `SPEC-403`, `SPEC-441`
+Nr. 4 e), `SPEC-443` Nr. 1 bis 4, `SPEC-456`, `SPEC-461` Nr. 3. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
