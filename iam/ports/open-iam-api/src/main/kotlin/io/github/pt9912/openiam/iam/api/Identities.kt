@@ -25,7 +25,7 @@ data class IdentityCreation(
     val managerId: UUID? = null,
 )
 
-/** Ergebnis einer schreibenden Operation: die Identität und die `version` ihres Datensatzes (SPEC-224 Nr. 1). */
+/** Ergebnis einer schreibenden Operation: die Identität und die `version` ihres Datensatzes (SPEC-341 Nr. 10 a)). */
 data class IdentityWriteResult(val identityId: UUID, val version: Long)
 
 /** Auswahl des Berichts über Dienstidentitäten (SPEC-338 Nr. 7). */
@@ -41,7 +41,7 @@ data class ServiceIdentityView(
 
 /** Wegfalleintrag einer Verantwortlichen (SPEC-338 Nr. 5). */
 data class ResponsibilityLoss(
-    val lossId: String,
+    val lossId: UUID,
     val serviceIdentityId: UUID,
     val responsibleId: UUID,
     val occurredAt: Instant,

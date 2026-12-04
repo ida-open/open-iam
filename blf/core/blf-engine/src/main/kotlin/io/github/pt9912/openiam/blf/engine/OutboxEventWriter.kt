@@ -44,6 +44,7 @@ class OutboxEventWriter(
             type = event.type,
             key = event.key,
             headers = mapOf("tenantId" to tenantId.value),
+            traceContext = null,
             body = body,
             messageDigest = Sha256.hex(body),
             causes = event.causes,

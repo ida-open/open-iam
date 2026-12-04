@@ -24,6 +24,8 @@ import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
+import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -184,7 +186,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
 }
 
-class InMemoryOutbox(private val state: InMemoryState) : OutboxStore {
+class InMemoryOutbox(private val state: InMemoryState) : OutboxStore by UnusedOutbox {
     var failWith: RuntimeException? = null
 
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
@@ -235,7 +237,10 @@ class PermissionAuthorization(private val state: InMemoryState) : AuthorizationS
 }
 
 /** Aufträge im Speicher; `due` nach `nextRunAt`, Sperren gibt es nicht. */
-class InMemoryJobs(private val state: InMemoryState) : RecalculationStore {
+class InMemoryJobs(private val state: InMemoryState) :
+    RecalculationStore,
+    RecalculationStoreInputs by UnusedRecalculationInputs,
+    RecalculationStoreBlocks by UnusedRecalculationBlocks {
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean) = state.jobs[tenantId to jobId]
 
     override fun findByCause(
@@ -272,6 +277,26 @@ class InMemoryJobs(private val state: InMemoryState) : RecalculationStore {
         }
         .sortedBy { it.nextRunAt }
         .take(limit)
+
+    override fun countPending(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long> =
+        throw UnsupportedOperationException()
+
+    override fun countQuarantined(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long> =
+        throw UnsupportedOperationException()
+
+    override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
+        throw UnsupportedOperationException()
+
+    override fun list(
+        tx: Transaction,
+        tenantId: TenantId,
+        status: RecalculationStatus?,
+        objectId: UUID?,
+        after: UUID?,
+        limit: Int,
+    ): List<RecalculationJob> = throw UnsupportedOperationException()
+
+    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) = throw UnsupportedOperationException()
 }
 
 /** Mandanten mit ihrem Zustand; [beforeFind] läuft vor jedem Lesen eines Mandantensatzes. */

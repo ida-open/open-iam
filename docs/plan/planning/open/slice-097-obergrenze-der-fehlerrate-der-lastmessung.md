@@ -12,8 +12,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Berührte Spec-Stellen:** `SPEC-203` Nr. 1
 
 **Träger der Lastenheft-Änderung:**
-[slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
-Punkt 3 (Ausgang: weiter offen).
+[slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+Punkt 3 (Option 2 mit 1 %, Lastenheft 0.100.0).
 
 **Verantwortlich:** —
 
@@ -82,8 +82,13 @@ seriellen Grenze, dieser den zur Fehlerrate, im selben Absatz; nacheinander, nic
 Entscheidung des Menschen zur Obergrenze ist in diesem Plan unter §4 nachgetragen. Ohne die Entscheidung bleibt der
 Slice in `open/`.
 
-**Stand 2026-12-03:** zurückgeführt nach `open/` (blockiert); die Entscheidung des Menschen steht aus. Die Festlegung
-zur Fehlerrate, die ein Lauf vorab in `SPEC-203` schrieb, ist zurückgenommen — sie nahm die Entscheidung vorweg.
+**Stand 2026-12-04:** Die Entscheidung des Menschen liegt vor (NATS, „deine Empfehlungen“): Option 2, Grenze je
+Operationsart bei 1 %; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) trägt sie in Anforderung und
+Gegenprobe seit Lastenheft 0.100.0 (Träger:
+[slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt
+(c)). Offen ist die Spec-Folge dieses Slice: `SPEC-203` Nr. 1 führt die Fehlerrate noch ohne Zielwert und ohne
+Pflichtfall. Der Slice bleibt in `open/`, bis `slice-070` in `done/` liegt (Reihenfolge oben). Die Festlegung zur
+Fehlerrate, die ein Lauf vorab in `SPEC-203` schrieb, ist zurückgenommen — sie nahm die Entscheidung vorweg.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -118,10 +123,11 @@ Version-Bump). Optionen:
 
 **Träger:** Die Lastenheft-Änderung von
 [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) ist Punkt 3 in
-[slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md),
+[slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md),
 mit den drei Optionen und einem Wortlaut-Vorschlag für Option 2.
-**Ausgang:** weiter offen, Träger slice-129 Punkt 3; die Spec-Folge (`SPEC-203` Nr. 1) folgt nach dem Lastenheft in
-diesem Slice.
+**Ausgang:** entschieden: Option 2 mit 1 % (Lastenheft 0.100.0); die Spec-Folge (`SPEC-203` Nr. 1 mit dem Zielwert
+1 % je Operationsart, Pflichtfall „Lauf, in dem jede Anfrage schnell scheitert“ mit Ergebnis `FAIL`, Gegenprobe an der
+Grenze) liegt in diesem Slice. Die ADR „akzeptiert“ und der Satz „keine Grenze“ aus Option 1 entfallen.
 
 - Die Entscheidung kippt die Zielwerte von [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) mit
   — **Ausgang:** bei Closure; die Zielwerte bleiben ausdrücklich Gegenstand dieses Slice nur, soweit die Fehlerrate

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.api
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -9,10 +10,7 @@ import java.util.UUID
 /**
  * Vertrag, über den `open-iam-identity` in seiner Transaktion die Anlässe des Lebenszyklus und der Organisation meldet
  * (SPEC-341 Nr. 1 b)); Umsetzung `open-iam-access` und `open-iam-governance`. Für das Löschen gilt allein
- * [IdentityRemovalParticipant]. Jede Operation läuft in der Transaktion des Aufrufers.
- *
- * Grenze: SPEC-341 Nr. 1 b) nennt die Anlässe, nicht Operationen und Parameter; Namen und Parameter legt dieser
- * Vertrag je Anlass fest.
+ * [IdentityRemovalParticipant]. Jede Operation läuft in der Transaktion des Aufrufers (SPEC-341 Nr. 10 c)).
  */
 interface IdentityLifecycleParticipant {
     fun firstActivation(tx: Transaction, tenantId: TenantId, identityId: UUID)
@@ -30,18 +28,23 @@ interface IdentityLifecycleParticipant {
         managerId: UUID?,
     )
 
-    /** Darf die Benennung mit einer `BlfException` abweisen (SPEC-338 Nr. 4). */
-    fun responsibleNamed(tx: Transaction, tenantId: TenantId, serviceId: UUID, responsibleId: UUID)
+    /** Darf die Benennung mit einer `BlfException` abweisen; [actors] sind die Handelnden (SPEC-338 Nr. 4). */
+    fun responsibleNamed(
+        tx: Transaction,
+        tenantId: TenantId,
+        serviceId: UUID,
+        responsibleId: UUID,
+        actors: List<ActorRecord>,
+    )
 
-    /** Zuordnen eines Principals (SPEC-346 Nr. 9); [previousIdentityId] fehlt bei einer neuen Zuordnung. */
-    fun principalLinked(tx: Transaction, tenantId: TenantId, identityId: UUID, previousIdentityId: UUID?)
+    /** Nach `LINK` und `RELINK` bei einer Identität `DISABLED` mit `LEFT` oder `DELETED`; nennt den Principal. */
+    fun principalLinked(tx: Transaction, tenantId: TenantId, identityId: UUID, issuer: String, principalId: String)
 }
 
 /**
  * Vertrag, den `open-iam-identity` in der Transaktion eines Löschens aufruft (SPEC-314 Nr. 1); Umsetzung
  * `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`.
- *
- * Grenze: Die Spezifikation nennt weder Operation noch Parameter; dieser Vertrag führt sie als Einzige.
+ * Eine `BlfException` bricht die Löschung ab (SPEC-341 Nr. 10 d)).
  */
 fun interface IdentityRemovalParticipant {
     fun removeIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID)

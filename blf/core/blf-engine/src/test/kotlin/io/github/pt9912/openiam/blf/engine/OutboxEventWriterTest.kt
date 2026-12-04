@@ -30,7 +30,7 @@ class OutboxEventWriterTest {
     private val appended = mutableListOf<OutboxEntry>()
     private val started = mutableListOf<Pair<Transaction, OutboxEntry>>()
 
-    private val outbox = object : OutboxStore {
+    private val outbox = object : OutboxStore by UnusedOutbox {
         override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
             calls += "append"
             appended += entry
@@ -116,7 +116,7 @@ class OutboxEventWriterTest {
 
     @Test
     fun `scheitert das Anhaengen, laeuft ProcessStarter nicht`() {
-        val failing = object : OutboxStore {
+        val failing = object : OutboxStore by UnusedOutbox {
             override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry): Unit =
                 throw IllegalStateException("kein Platz")
         }
