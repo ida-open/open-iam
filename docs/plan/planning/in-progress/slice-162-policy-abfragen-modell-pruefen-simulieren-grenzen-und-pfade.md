@@ -163,16 +163,26 @@ Regel einen leeren Weg haben kann (`MatchedRule.path`): kein Fall liest es, Trä
 `SPEC-102`; [`LH-FA-50`](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-FA-21`](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
-**Belege des Laufs** (Stand `82177bca` auf dem Hauptzweig, Code in `39c46c24`; Maschine w1):
+**Belege des Laufs** (Stand `1fe164b5` auf dem Hauptzweig, Code in `c8b611c4`, danach nur Markdown und Stempel; Maschine
+w1):
 
-- `make gates` Exit 0 auf dem Stand vor dem Doku-Rebase (`contract-test`: 223 Fälle PASS, `solid-check` 0 Befunde,
-  `docs-check` 0 Befunde); danach nur Markdown anderer Läufe nachgezogen, Push über den Doku-Weg des Hooks.
-- Jede der 47 Verletzungen aus `PolicyQueryDefect` färbt in `PolicyQueryViolationTest` genau die Szenarien rot, die die
-  Liste dort nennt; die Menge ist gleich, nicht Teilmenge, und jedes Szenario `PQP-SC-01` bis `PQP-SC-13` ist durch
-  mindestens eine Verletzung gedeckt. Zwei Abweichungen des ersten Laufs führten zu Änderungen: `PQP-SC-10` war
-  symmetrisch (Umkehrung der Ergebnisse blieb grün) und ist umgestellt; drei gewollte Kopplungen stehen in der KDoc der
-  Testklasse.
-- `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`: je Exit 0 auf `82177bca`, nacheinander,
+- `make gates` Exit 0 auf `1fe164b5` nach dem letzten Rebase mit Code (`contract-test`: 223 Fälle PASS, `solid-check` 0
+  Befunde, `stempel-check` gültig).
+- Jede Verletzung aus `PolicyQueryDefect` färbt in `PolicyQueryViolationTest` genau die Szenarien rot, die die Liste
+  dort nennt; die Menge ist gleich, nicht Teilmenge, und jedes Szenario `PQP-SC-01` bis `PQP-SC-13` ist durch
+  mindestens eine Verletzung gedeckt. Die Kopplungen stehen in der KDoc der Testklasse.
+- Die Mutationen des Reviews sind je eine Verletzung des Katalogs und rot gesehen: M-1 `PROCESS_PROHIBITION_SKIPPED`
+  (`PQP-SC-10`), M-2 `PROCESS_PROHIBITION_ANY` (`PQP-SC-10`), M-3 `UNDECIDABLE_BEHIND_ALLOWANCE` (`PQP-SC-03`, `-11`),
+  M-6 `SIM_DRAFT_WITHOUT_MODEL` (`PQP-SC-07`), M-7 `CHECK_FORM_BEFORE_PERMISSION` (`PQP-SC-05`), M-8
+  `SIMULATE_BATCH_BEFORE_PERMISSION` (`PQP-SC-13`) und `SIMULATE_FORM_BEFORE_PERMISSION` (`PQP-SC-12`), M-9
+  `ERRORS_DESCENDING`, `ERRORS_UNSORTED` und fünf weitere der Reihenfolge (`PQP-SC-02`), M-11
+  `PERMISSION_PROHIBITION_IGNORED` (`PQP-SC-04`, `-12`), M-12 `RESULTS_HIDE_PASSES` (`PQP-SC-03`); M-4 entfällt mit
+  `ModelSeed.typeIds`, M-5 und M-10 sind Grenzen (oben, „Benannt statt gebaut“).
+- Der Typtest liest die Feldnamen: In einer Wegwerfkopie auf `1fe164b5` umbenannt (`PolicyLimits.effort` und
+  `PathStep.fromId`), färbt `PolicyQueryTypesTest` rot auf beiden JDKs (`make test`, Exit 2); die Kopie ist entfernt.
+  Dass `model` von `ObjectResult` und `IdentityResult` nullbar ist, hält allein die Übersetzung des Tests; ein
+  Rückbau auf nicht nullbar wurde nicht gefahren.
+- `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`: je Exit 0 auf `1fe164b5`, nacheinander,
   vor jedem Lauf `docker ps` ohne fremden Container.
 
 ## 4. Trigger
