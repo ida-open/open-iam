@@ -33,7 +33,7 @@ class EntryTypesTest {
     fun `InitializationFailed ist eine BlfException und traegt Code und Gegenstand`() {
         val failure = InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "UnitOfWork")
 
-        assertTrue(failure is BlfException)
+        assertTrue(BlfException::class.java.isAssignableFrom(failure::class.java))
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals("UnitOfWork", failure.port)
         assertEquals(null, failure.parameter)

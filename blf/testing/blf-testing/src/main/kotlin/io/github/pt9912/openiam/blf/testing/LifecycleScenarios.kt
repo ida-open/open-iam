@@ -54,7 +54,7 @@ class LifecycleSubject(
  */
 object LifecycleScenarios {
     const val PORT_ID = "framework-lifecycle"
-    private const val SEEN = "ohne die Schritte nach Nr. 3, Restore, Abbruch zwischen Schritten und Abschalten beim Start"
+    private const val SEEN = "ohne die Schritte nach Nr. 3, Restore, Abbruch zwischen Schritten, Abschalten beim Start"
     private val started = Instant.parse("2030-01-01T00:00:00Z")
     private val initial = InitializationRequest()
     private val other = InitializationRequest(deliveryReturn = DeliveryReturn("DEC-2030-01"))
@@ -127,7 +127,8 @@ object LifecycleScenarios {
             oracle(thrown is InitializationFailed) { "initialize endet mit $thrown statt InitializationFailed" }
             val seen = thrown as InitializationFailed
             oracle(seen.code == failure.code && seen.port == failure.port && seen.parameter == failure.parameter) {
-                "InitializationFailed nennt Code, Port oder Parameter nicht: ${seen.code} ${seen.port} ${seen.parameter}"
+                "InitializationFailed nennt Code, Port oder Parameter nicht: " +
+                    "${seen.code}, ${seen.port}, ${seen.parameter}"
             }
             oracle(seen.target == failure.target && seen.tenantId == failure.tenantId) {
                 "InitializationFailed nennt Ziel oder Mandanten nicht: ${seen.target} ${seen.tenantId}"
@@ -162,7 +163,7 @@ object LifecycleScenarios {
         expectState(LifecycleState.CLOSED, "nach shutdown")
     }
 
-    /** Ein Aufruf während `INITIALIZING` ist `INITIALIZATION_STATE_INVALID`; die erste Initialisierung endet `READY`. */
+    /** Ein Aufruf während `INITIALIZING` ist `INITIALIZATION_STATE_INVALID`; die erste endet `READY`. */
     private fun refusesAnInitializationDuringInitializing(subject: LifecycleSubject) = with(subject) {
         val hold = fixture.holdNextInitialization()
         val first = Background(timing) { port.initialize(initial) }
