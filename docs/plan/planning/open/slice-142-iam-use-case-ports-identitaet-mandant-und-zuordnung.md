@@ -115,7 +115,7 @@ ebenso (er ändert `open-iam-api`), und kein Slice, der dieselbe Datei in `blf-a
 `in-progress/`.
 
 **Vorbedingung von `IdentitySource`:**
-[`slice-140`](../in-progress/slice-140-einstiegs-ports-des-kerns.md)
+[`slice-140`](../done/slice-140-einstiegs-ports-des-kerns.md)
 liegt in `done/`:
 `IdentitySource.open` nimmt `OperatorBinding` (`SPEC-358` Nr. 1, `SPEC-357` Nr. 1),
 den Typ von `OperatorBindingPort`.
