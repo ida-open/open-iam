@@ -1,0 +1,198 @@
+# Slice slice-180: Lücken der Objekt-Ports: Architect-Entscheid, danach Fälle
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+(Scope);
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-441` · `SPEC-125` · `SPEC-238` · `SPEC-383` · `SPEC-299` · `SPEC-102`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Lücken, die `slice-170` bei `ObjectCommandPort` und `ObjectQueryPort` benannt statt gebaut hat, stehen in
+der Spezifikation fest, und Double, Szenarien und Fälle der Objekt-Ports (`object-command`, `object-query`) folgen
+ihr, soweit die Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern (`slice-170` §3); der
+Architect bestätigt oder legt anders fest:
+
+- **G-1** Code, wenn die Quelle einer Relation nicht den Typ der Deklaration hat oder das Ziel nicht den Zieltyp
+  (`SPEC-440` Nr. 2 b), `SPEC-125` a)); Double `RELATION_INVALID`, bisher kein Fall.
+- **G-2** Reihenfolge von `ACCESS_DENIED` und `SCHEMA_VALIDATION_FAILED` bei `limit`, `cursor` und Form der Anfrage
+  von `list` und `listRelations` (`SPEC-440` Nr. 5 legt sie nur für ändernde Aufrufe fest).
+- **G-3** Zählen nicht lesbare Einträge von `listRelations` gegen `limit` (für `list` sagt es `SPEC-238` Nr. 3 c) (5),
+  `SPEC-440` Nr. 4 c) schweigt); Double: sie zählen nicht.
+- **G-4** `removeRelations` mit einer `relationId`, die nicht zur Quelle gehört oder fehlt; Double
+  `OBJECT_NOT_FOUND`.
+- **G-5** Gilt „Existenz und Lesbarkeit des Ziels (sonst `RELATION_INVALID`)“ (`SPEC-383` Nr. 3) auch beim Entfernen?
+- **G-6** Inhalt von `ObjectWriteResult.relations` und `decisions` bei `delete`; Double leer.
+- **G-7** Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`, ebenso `PERS-CT-18` für den Datensatz mit
+  fremdem Mandanten): `SPEC-102` und `SPEC-299` nennen keine; Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+- **G-8** `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle
+  (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich; `SPEC-440` Nr. 2 f) lässt den Anwendungsfall die
+  ausgehenden Relationen vorher entfernen). Heute prüfen die Fälle von `object-store` und `relation-store` nur
+  eingehende Relationen und das Ziel; das Double meldet `OBJECT_REFERENCED` allein bei eingehender Relation. Das ist
+  die Frage an den Architect aus `slice-149` §6 und `slice-170` §1; der Träger in der Roadmap (Zeile
+  `wave-004-kern`) bleibt, dieser Slice führt die Festlegung.
+- **G-9** Ein `cursor` in Form einer Kennung, die nichts nennt (Verifikation V-5 von `slice-170`): Das Double nimmt
+  ihn an (`QRY_CURSOR_MUST_EXIST` färbt `OQP-SC-02` und `-06` rot); `SPEC-440` Nr. 4 b) und `SPEC-441` Nr. 4 e)
+  nennen als Abweisung die Form. Festlegung: Abweisung oder Annahme.
+
+Die Kennungen heißen hier `G-1` bis `G-9` **von `slice-170`**; Verweise in §7 nennen sie mit dem Slice.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
+  Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
+- Die Umsetzung in `ObjectComponent` und die Fälle gegen sie — `slice-178`.
+- `ObjectStore` und `RelationStore` im PostgreSQL-Adapter (`OBJECT_REFERENCED` bei jedem Fremdschlüssel) —
+  `wave-003-persistenz`; hier die Fälle der Driven Ports, soweit G-8 sie ändert.
+- Audit-Ereignisse, Ereignisse der Outbox, Regeln, verwaltete Typen, Eindeutigkeit, Pseudonymisierung und die
+  Fehlerinjektion von Policy und Datenhaltung — `wave-004-kern`, `slice-170` §3 „Benannt statt gebaut“.
+- Eine Wahl, die die Festlegung hinter den Port legt: ein Fall am Port wäre nicht herstellbar. Der Slice nennt sie
+  dann in §7, statt einen Fall zuzusagen.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Double, Szenarien und KDoc der Objekt-Ports entsprechen der Festlegung zu den Lücken der Liste in §1; jede Form,
+      die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung der Stelle im Bericht).
+- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
+      eines mit Verletzung (Kataloge `ObjectPortDefect` und der Speicher); darunter G-8 an `object-store` und
+      `relation-store` (ausgehende Relation, fehlende Quelle) und G-9 (`cursor`). Eine Festlegung, die der Architect
+      hinter den Port legt, steht mit dieser Angabe in §7.
+- [ ] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
+      Adapter-Autoren ändert.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-api/src/main` (`Objects.kt`, `Errors.kt`, `Persistence.kt`) | update, soweit die Festlegung es verlangt | Formen und Codes nach der Festlegung; KDoc |
+| `blf/testing/blf-testing/src/main` (`ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`, `ObjectStoreContract.kt`, `RelationStoreContract.kt`) | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
+| `blf/testing/blf-testing/src/test` (`memory/`, `ObjectPortDefect.kt`) | update | Doubles folgen der Festlegung; Einbauten im Katalog |
+| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen, sobald die Festlegung steht, und schreibt sie **vor** dem ersten Code-Commit: Welche
+der Lücken eine Signatur ändert und welche allein ein Verhalten festlegt, sagt erst sie.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-1 bis G-9 von `slice-170`
+(der Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-170` liegt in `done/`, und kein
+Slice, der dieselbe Datei in `blf-api` oder `blf-testing` ändert, liegt in `in-progress/`. Der Slice geht `slice-147`
+voraus: Der Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen wachsen auseinander; sie teilen sich dann
+  nach Port in zwei Slices (Befehle; Abfragen und Speicher).
+- `in-progress` → `open` (blockiert — Carveout?): Die Festlegung der Spezifikation wird vor dem Start wieder geändert
+  oder ist nicht eindeutig.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Festlegung ändert die Signatur einer Operation oder eines Typs, nachdem `slice-147` den Signaturstand abgelegt
+  hat — **Ausgang:** bei Closure.
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+- Der Slice wächst über drei Liefer-Punkte, weil die Lücken mehrere Ports treffen — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen:
+`BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): die DoD sagt nur zu, was die Spezifikation am Port festlegt;
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Zusage ein Fall mit Einbau, der ihn rot färbt;
+`BEO-ALL/uebergebener-befund-ohne-traeger` (offen): was dieser Plan benennt, trägt eine Kennung in `open/`.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

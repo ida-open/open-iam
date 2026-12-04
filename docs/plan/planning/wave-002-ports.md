@@ -130,6 +130,7 @@ vergessen wird.
 | [slice-173](open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-177](open/slice-177-szenarien-der-policy-abfragen-ohne-fall-und-vollstaendigkeit-der-rechterelevanz.md) | Szenarien von `check`, `explain`, `objects`, `identities` und Vollständigkeit von `rightsRelevant` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [slice-180](open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) | Lücken der Objekt-Ports: Architect-Entscheid, danach Fälle | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -155,6 +156,12 @@ Aus dem Review von `slice-162` kommt `slice-177` (Szenarien der vier Operationen
 nicht führt, und die Vollständigkeit von `rightsRelevant`); die Lücken der Spezifikation, die das Review nennt, hat der
 Architect in `SPEC-387` Nr. 9 und Nr. 10 geschlossen.
 
+Aus der Closure von `slice-170` kommen `slice-180` (die Lücken G-1 bis G-9, die `slice-170` und seine Verifikation
+benennen, darunter `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle, und die
+Fälle danach) hinzu; `slice-178` (Umsetzung von `delete`, `list` und den Relationen in `ObjectComponent`) und
+`slice-179` (Anwendungsfälle des führenden Moduls über `ObjectWriter` mit der Version des Snapshots) liegen außerhalb
+der Welle in `wave-004-kern` und `wave-005-iam`, weil sie Umsetzungen brauchen, die diese Welle nicht baut.
+
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
@@ -178,9 +185,10 @@ und Doubles) folgt `slice-148`, `slice-141` und `slice-142` und geht `slice-147`
 voraus (Signaturstand, Vollständigkeit); `slice-165` bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus
 `slice-138`, `slice-165` und `slice-166`; `slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die
 Spezifikation die Lücken geschlossen hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form
-ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die
-Spezifikation die Lücken geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und
-laufen unabhängig; `slice-171` folgt `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus;
+ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso voraus (`slice-172`, `slice-173` und
+`slice-180` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-180` folgt `slice-170`; `slice-170`
+und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig;
+`slice-171` folgt `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus;
 `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
