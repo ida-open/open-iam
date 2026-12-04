@@ -1,7 +1,7 @@
 # Review-Report: slice-129 (Verifikation) — 2026-12-04
 
-**Review-Art:** Verifikation (Modul 11) — Lastenheft-Änderung und Plan gegen DoD, Freigabe des Operators und Plan §1; Frage:
-Bauen wir es richtig? Kein Code-Review, keine Validierung. Keine DoD-Kästchen gesetzt (Sache der Closure).
+**Review-Art:** Verifikation (Modul 11) — Lastenheft-Änderung und Plan gegen DoD, Freigabe des Operators und Plan §1;
+Frage: Bauen wir es richtig? Kein Code-Review, keine Validierung. Keine DoD-Kästchen gesetzt (Sache der Closure).
 
 **Vorbehalt:** gleiche Maschine, anderer Kontext (Modul 8). Der Verifier-Subagent liest in frischem Kontext; Zusagen des
 Implementers sind gegen Belege gelesen, Sensoren selbst gefahren.
@@ -11,7 +11,8 @@ Implementers sind gegen Belege gelesen, Sensoren selbst gefahren.
 
 **Skill:** keiner (Verifier-Rolle) · **Modell:** `claude-sonnet-5-5` · **Datum:** 2026-12-04
 
-> **Zitier-Form.** Dieser Report friert ein. Er zitiert Kennungen, `make <target>` und Baseline-Stellen als Tag + Pfad in
+> **Zitier-Form.** Dieser Report friert ein. Er zitiert Kennungen, `make <target>` und Baseline-Stellen als Tag + Pfad
+> in
 > Inline-Code (`v7.0.0` · `regelwerk/modul-11-verification.md`). Das Feld `Pfad` nennt den Stand des Laufs. Der Report
 > `2026-12-03-slice-129` (Teil (a)) ist ein Zeitdokument des Standes 0.97.0 auf 0.98.0 und wird nicht fortgeschrieben.
 
@@ -30,12 +31,14 @@ Implementers sind gegen Belege gelesen, Sensoren selbst gefahren.
 **Läufe dieses Verifiers (Worktree `open-iam-slice-129`):**
 
 - `make docs-check-host` Exit 0: 1406 Dateien, 0 Befunde.
-- `make gates` Exit 0 (`contract-test` 197 Fälle PASS, `stempel-check` gültig); danach Arbeitsbaum sauber, keine neuen Stempel.
+- `make gates` Exit 0 (`contract-test` 197 Fälle PASS, `stempel-check` gültig); danach Arbeitsbaum sauber, keine neuen
+  Stempel.
 - `git diff origin/main...slice-129 -- spec/lastenheft.md` Zeichen für Zeichen gegen die Freigabe gelesen.
 - `grep` über die hinzugefügten Zeilen und über das ganze Lastenheft nach `ADR`, `slice`, `SPEC-`, `ARC-`, `LF-`, Welle,
   Hash, `THR-`, `SEC-`, `E2E-`: kein Treffer.
 - Durchstich-Targets: nicht verlangt und nicht gefahren; der Diff ändert außerhalb von `docs/`, `spec/` nichts, und jede
-  geänderte Datei ist Markdown (ADR-0071 Nr. 3 a) greift nicht).
+  geänderte Datei ist Markdown
+  ([ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) greift nicht).
 
 ---
 
@@ -53,14 +56,14 @@ Implementers sind gegen Belege gelesen, Sensoren selbst gefahren.
 
 ## Wortlaut gegen die Freigabe
 
-- (a): Klausel wortgleich. Die Umformung der zwei vorangehenden Glieder (je ein „und“ weniger, Semikolon-Kette mit „; und“
-  am Schluss) ändert keinen Inhalt und steht nicht in der Freigabe (V-4).
+- (a): Klausel wortgleich. Die Umformung der zwei vorangehenden Glieder (je ein „und“ weniger, Semikolon-Kette mit „;
+  und“ am Schluss) ändert keinen Inhalt und steht nicht in der Freigabe (V-4).
 - (b): jedes Glied der Freigabe da, nichts darüber hinaus; „festgelegte Zahl“ statt Wert (Muster 0.95.0); keine
   Summen-Obergrenze; „Zähler zählt die Abweisungen“ ohne Einschränkung.
-- (c): zwei Sätze, Zeichen für Zeichen gleich der Freigabe (Gegenprobe: „Ein Lauf, in dem jede Anfrage schnell scheitert,
-  lässt das Gate fehlschlagen.“).
-- Seit dem Zweitlesen (`9c687519`) ändert sich am Lastenheft allein die Zeichensetzung des Glossars (`cf47814d`, das zweite
-  „und“ vor dem letzten Glied); kein neuer Wortlaut über die Freigabe.
+- (c): zwei Sätze, Zeichen für Zeichen gleich der Freigabe (Gegenprobe: „Ein Lauf, in dem jede Anfrage schnell
+  scheitert, lässt das Gate fehlschlagen.“).
+- Seit dem Zweitlesen (`9c687519`) ändert sich am Lastenheft allein die Zeichensetzung des Glossars (`cf47814d`, das
+  zweite „und“ vor dem letzten Glied); kein neuer Wortlaut über die Freigabe.
 
 ## Review-Findings und Zweitlesen: tatsächlich behoben oder geführt?
 
@@ -124,11 +127,12 @@ gemischtem Datum · Umformung bestehender Glieder · Spezifikation sagt weniger 
 
 ## Verdikt
 
-**Verdikt: Lastenheft bestätigt, Slice nicht merge-reif.** Der Lastenheft-Wortlaut deckt die Freigabe in (a), (b) und (c)
-Zeichen für Zeichen; Decken-Regel, Kopf und Historie tragen; `make docs-check-host` und `make gates` sind grün. Das
-MEDIUM betrifft den Plan, nicht das Lastenheft.
+**Verdikt: Lastenheft bestätigt, Slice nicht merge-reif.** Der Lastenheft-Wortlaut deckt die Freigabe in (a), (b) und
+(c) Zeichen für Zeichen; Decken-Regel, Kopf und Historie tragen; `make docs-check-host` und `make gates` sind grün.
+Das MEDIUM betrifft den Plan, nicht das Lastenheft.
 
-**Merge-blockierend:** ja für V-1 und V-2 (Plan-Änderung, kein Eingriff ins Lastenheft; ein Absatz in §6 und ein Träger).
+**Merge-blockierend:** ja für V-1 und V-2 (Plan-Änderung, kein Eingriff ins Lastenheft; ein Absatz in §6 und ein
+Träger).
 
 **Offene DoD-Punkte:** Closure-Notiz (§7), Beobachtungs-Register, Risiko-Ausgänge aus §6, die drei Paarungen; Stand von
 `slice-097` nach (c). Alle sind Sache der Closure.
