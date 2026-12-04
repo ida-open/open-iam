@@ -55,7 +55,7 @@ class ContractGateTest {
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }.toSet()
         val expected = setOf(
-            "target-references" to "REF-CT-03",
+            "target-references" to "REF-CT-01",
             "driving-adapter" to "ISO-09",
             "provisioning-target" to "TGT-CT-11",
             "provisioning-target" to "TGT-CT-12",
@@ -73,7 +73,8 @@ class ContractGateTest {
             "provisioning-order" to (1..16).map { "POR-SC-%02d".format(it) },
         ).flatMap { (port, ids) -> ids.map { port to it } }
         assertEquals(expected, partial)
-        assertTrue(report.toJson().contains("\"teil\":\"ohne das Paar mit Attributtyp als OID"), report.toJson())
+        assertTrue(report.toJson().contains("\"teil\":\"Namen in anderer Schreibweise nicht geprüft"), report.toJson())
+        assertTrue(report.toJson().contains("\"teil\":\"ohne das Ereignis ISSUER_TENANT_REJECTED"), report.toJson())
     }
 
     @Test

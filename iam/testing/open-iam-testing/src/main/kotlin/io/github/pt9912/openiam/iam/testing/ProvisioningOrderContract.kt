@@ -2,7 +2,10 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.OrderDecision
 import io.github.pt9912.openiam.iam.api.OrderFilter
@@ -36,31 +39,31 @@ object ProvisioningOrderContract {
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> ProvisioningOrderSubject): ContractReport =
-        runIamCases(PORT_ID, adapterId, factory, orderCases() + resumeCases() + releaseCases())
+        runCases(PORT_ID, adapterId, factory, orderCases() + resumeCases() + releaseCases())
 
     /** Die Szenarien von `read`, `list` und `decide`. */
     private fun orderCases() = listOf(
-        IamCase("POR-SC-01", ::reads).partial(
+        ContractCase("POR-SC-01", ::reads).partial(
             "ohne die Sicht auf Aufträge mit unbekanntem Ausgang und nextRunAt: der Aufbau kennt sie nicht; " +
                 "ohne lastErrorCode; ohne die Policy auf Typebene bei gelöschtem Quellobjekt (SPEC-126)",
         ),
-        IamCase("POR-SC-02", ::filtersAndOrders).partial(
+        ContractCase("POR-SC-02", ::filtersAndOrders).partial(
             "ohne die Reihenfolge von Berechtigung, limit und Existenz bei list (Architect-Frage 1)",
         ),
-        IamCase("POR-SC-03", ::pagesTheList).partial("ohne die Reihenfolge von Berechtigung und limit (Frage 1)"),
-        IamCase("POR-SC-04", ::decides).partial(
+        ContractCase("POR-SC-03", ::pagesTheList).partial("ohne die Reihenfolge von Berechtigung und limit (Frage 1)"),
+        ContractCase("POR-SC-04", ::decides).partial(
             "$NO_CODES; die Fälle nehmen an, dass decide die version erhöht (Architect-Frage 7); ohne die " +
                 "Wirkung der Wiederaufnahme auf das Ziel (zuerst lesen, SPEC-119 Nr. 3), ohne die " +
                 "Voraussetzungen von RENEW über das jüngste Paar hinaus (Quellobjekt, Ziel entfernt) und " +
                 "ohne die Berechtigung je Auftrag am Quellobjekt (OrderSeed.readable wirkt allein auf read und " +
                 "list); resumeTarget, releasableTargets und confirmAccountRelease führt kein Fall",
         ),
-        IamCase("POR-SC-05", ::checksTheOrder).partial(
+        ContractCase("POR-SC-05", ::checksTheOrder).partial(
             "$NO_CODES; $NO_PLAIN; ohne den Code einer unbekannten Kennung mit Berechtigung bei decide, ohne die " +
                 "Personen beim Anlegen (subjectPersonIds) und ohne zwei Identitäten der Art PERSON derselben " +
                 "Person (Lesart offen, Architect-Frage 9)",
         ),
-        IamCase("POR-SC-06", ::repeatsByCommandId).partial(
+        ContractCase("POR-SC-06", ::repeatsByCommandId).partial(
             "ohne die Geltung je Operation: allein decide ist gefahren; ohne die Bedingung nach SPEC-348 Nr. 2 " +
                 "bei der Wiederholung und ohne Wiederholung nach einer Abweisung (SPEC-443 Nr. 4, 5)",
         ),
@@ -68,21 +71,21 @@ object ProvisioningOrderContract {
 
     /** Die Szenarien von `resumeTarget`. */
     private fun resumeCases() = listOf(
-        IamCase("POR-SC-07", ResumeTargetScenarios::effect).partial(
+        ContractCase("POR-SC-07", ResumeTargetScenarios::effect).partial(
             "$NO_RESUME; ohne die Ordnung der items (Architect-Frage 11) und ohne die version der " +
                 "aufgenommenen Aufträge (Frage 14); ohne die Wirkung auf das Ziel (zuerst lesen)",
         ),
-        IamCase("POR-SC-08", ResumeTargetScenarios::permission).partial(
+        ContractCase("POR-SC-08", ResumeTargetScenarios::permission).partial(
             "$NO_RESUME; die Berechtigung je sourceTypeId der Abbildung (ANY_OF_TYPE) nur als Ziel mit und " +
                 "ohne gespeicherte Abbildung (Frage 10); ohne den Auftrag, der lesbar nicht, aber entscheidbar " +
                 "ist, und ohne Principal mit provisioning.order.decide ohne provisioning.order.read (Frage 12)",
         ),
-        IamCase("POR-SC-09", ResumeTargetScenarios::conditionAndPerson).partial(
+        ContractCase("POR-SC-09", ResumeTargetScenarios::conditionAndPerson).partial(
             "$NO_RESUME; $NO_PLAIN; ohne die Bedingung bei leerer Menge (Frage 13) und ohne zwei " +
                 "Identitäten der Art PERSON derselben Person (Frage 9); ohne die Personen beim Anlegen " +
                 "(subjectPersonIds)",
         ),
-        IamCase("POR-SC-10", ResumeTargetScenarios::commandId).partial(
+        ContractCase("POR-SC-10", ResumeTargetScenarios::commandId).partial(
             "ohne die Bedingung nach SPEC-348 Nr. 2 bei der Wiederholung und ohne Wiederholung nach einer " +
                 "Abweisung (SPEC-443 Nr. 4, 5)",
         ),
@@ -90,27 +93,27 @@ object ProvisioningOrderContract {
 
     /** Die Szenarien von `releasableTargets` und `confirmAccountRelease`. */
     private fun releaseCases() = listOf(
-        IamCase("POR-SC-11", AccountReleaseScenarios::lists).partial(
+        ContractCase("POR-SC-11", AccountReleaseScenarios::lists).partial(
             "$NO_RELEASE; ohne die Ordnung nach Kollation oder Großschreibung (Frage 17); ohne Ziele mit " +
                 "bestehender Freigabe (Frage 15) und ohne ein Paar mit AccountCreation oder " +
                 "outcomeUnknown (SPEC-125 i) (3))",
         ),
-        IamCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial(NO_RELEASE),
-        IamCase("POR-SC-13", AccountReleaseScenarios::effect).partial(
+        ContractCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial(NO_RELEASE),
+        ContractCase("POR-SC-13", AccountReleaseScenarios::effect).partial(
             "$NO_RELEASE; ohne removedVersion der Freigabe, ohne ACCOUNT_RELEASE (Audit) und ohne das Ende der " +
                 "Freigabe beim Übergang aus DELETED (SPEC-483 Nr. 9 e)); ohne ein zweites Bestätigen " +
                 "(Frage 15)",
         ),
-        IamCase("POR-SC-14", AccountReleaseScenarios::invalid).partial(
+        ContractCase("POR-SC-14", AccountReleaseScenarios::invalid).partial(
             "$NO_RELEASE; ohne den Code ACCOUNT_RELEASE_INVALID, den ErrorCode nicht führt: der Fall prüft die " +
                 "Abweisung ohne Freigabe; ohne doppelte Kennungen und andere Reihenfolge der Liste (Frage " +
                 "16) und ohne die Zustände der Identität außer ACTIVE, DISABLED und DELETED (Frage 18)",
         ),
-        IamCase("POR-SC-15", AccountReleaseScenarios::conditionAndPerson).partial(
+        ContractCase("POR-SC-15", AccountReleaseScenarios::conditionAndPerson).partial(
             "$NO_RELEASE; $NO_PLAIN; ohne die Personen eines früheren Verantwortlichen einer Dienstidentität " +
                 "(identity_responsible) und ohne die Personen der Principals beim Anlegen der Aufträge",
         ),
-        IamCase("POR-SC-16", AccountReleaseScenarios::commandId).partial(
+        ContractCase("POR-SC-16", AccountReleaseScenarios::commandId).partial(
             "$NO_RELEASE; ohne die Bedingung nach SPEC-348 Nr. 2 bei der Wiederholung und ohne Wiederholung " +
                 "nach einer Abweisung (SPEC-443 Nr. 4, 5)",
         ),

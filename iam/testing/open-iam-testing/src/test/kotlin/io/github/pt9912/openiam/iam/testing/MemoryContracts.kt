@@ -78,7 +78,10 @@ internal object MemoryContracts {
     }
 
     fun driving(defect: DrivingDefect? = null): ContractReport =
-        DrivingAdapterContract.run(ADAPTER_ID) { DrivingAdapterSubject(MemoryDrivingAdapter(defect)) }
+        DrivingAdapterContract.run(ADAPTER_ID) {
+            val rejections = RecordingIssuerRejections()
+            DrivingAdapterSubject(MemoryDrivingAdapter(defect, rejections), rejections)
+        }
 
     fun target(defect: TargetDefect? = null, reportsRejected: Boolean = true): ContractReport =
         ProvisioningTargetContract.run(ADAPTER_ID) {
