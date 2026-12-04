@@ -1,0 +1,99 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.testing.memory.PolicyQueryDefect
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.TestFactory
+
+/**
+ * Jedes Szenario von `PolicyQueryPort` wird rot, wenn das Testdouble die Zusage bricht, die es prüft
+ * (SPEC-299 Nr. 2 c)): je Verletzung genau die Szenarien, die rot werden müssen. Die Menge ist gleich, nicht Teilmenge:
+ * ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die Zusage nicht prüft. Eine
+ * Kopplung ist gewollt, wo ein Szenario dieselbe Hilfe nutzt (`CHECK_PERMISSION_WITHOUT_ACTIVE`: jedes Szenario ruft
+ * `checkModel` vor der Aktivierung eines Modells), dieselbe Zusage aus einer zweiten Richtung liest (`SIM_REVERSED`,
+ * `SIM_DROPS_LAST`: jedes Szenario mit mehreren Einträgen) oder nach `simulate` weiterfragt (`SIM_ACTIVATES_DRAFT`:
+ * der Entwurf nennt die Erlaubnis `policy.model.simulate` nicht, ein Aufruf danach ist `ACCESS_DENIED`).
+ */
+class PolicyQueryViolationTest {
+    private class Violation(val defect: PolicyQueryDefect, val failing: Set<String>)
+
+    private fun v(defect: PolicyQueryDefect, vararg failing: Int) =
+        Violation(defect, failing.map { "PQP-SC-%02d".format(it) }.toSet())
+
+    private val violations = listOf(
+        v(PolicyQueryDefect.RIGHTS_UNSORTED, 1),
+        v(PolicyQueryDefect.RIGHTS_DUPLICATES, 1),
+        v(PolicyQueryDefect.RIGHTS_ATTRIBUTES_MISSING, 1),
+        v(PolicyQueryDefect.RIGHTS_RELATIONS_MISSING, 1),
+        v(PolicyQueryDefect.RIGHTS_PERMISSIONS_MISSING, 1),
+        v(PolicyQueryDefect.ERRORS_DROPPED, 2),
+        v(PolicyQueryDefect.ERRORS_WITHOUT_RULE_ID, 2),
+        v(PolicyQueryDefect.ERRORS_WITHOUT_FIELD_PATH, 2),
+        v(PolicyQueryDefect.ERRORS_CODE_GENERIC, 2),
+        v(PolicyQueryDefect.ERRORS_LEAK_VALUE, 2),
+        v(PolicyQueryDefect.RESULTS_SORTED, 3),
+        v(PolicyQueryDefect.RESULTS_PASSED_ALWAYS, 3),
+        v(PolicyQueryDefect.RESULTS_FAILED_PASSES, 3),
+        v(PolicyQueryDefect.RESULTS_ACTUAL_IS_EXPECTED, 3),
+        v(PolicyQueryDefect.RESULTS_FAILED_AS_DENY, 3),
+        v(PolicyQueryDefect.RESULTS_HIDE_AS_DENY, 3),
+        v(PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED, 4),
+        v(PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE, 1, 2, 3, 4, 5, 6),
+        v(PolicyQueryDefect.REF_DIGEST_IGNORED, 5),
+        v(PolicyQueryDefect.REF_VERSION_IGNORED, 5),
+        v(PolicyQueryDefect.REF_SCOPE_IGNORED, 5),
+        v(PolicyQueryDefect.REF_RULE_PACKAGE_ACCEPTED, 5),
+        v(PolicyQueryDefect.REF_UNKNOWN_ACCEPTED, 5),
+        v(PolicyQueryDefect.REF_LENGTH_SHORT, 6),
+        v(PolicyQueryDefect.REF_PATTERN_NARROW, 6),
+        v(PolicyQueryDefect.SIM_REVERSED, 7, 8, 9, 10, 11),
+        v(PolicyQueryDefect.SIM_DROPS_LAST, 6, 7, 8, 9, 10, 11, 12, 13),
+        v(PolicyQueryDefect.SIM_DIFFERS_NEVER, 7, 8, 9),
+        v(PolicyQueryDefect.SIM_DIFFERS_ALWAYS, 7, 9),
+        v(PolicyQueryDefect.SIM_ACTIVE_FROM_DRAFT, 7, 8, 9),
+        v(PolicyQueryDefect.SIM_ACTIVE_WITHOUT_MODEL, 7),
+        v(PolicyQueryDefect.SIM_ACTIVATES_DRAFT, 5, 8, 13),
+        v(PolicyQueryDefect.SIM_ACTIVE_ALWAYS_PRESENT, 9),
+        v(PolicyQueryDefect.SIM_ABSENT_NOT_DIFFERS, 9),
+        v(PolicyQueryDefect.PROCESS_RULE_FOR_PRINCIPALS, 10),
+        v(PolicyQueryDefect.PROCESS_ANY, 10),
+        v(PolicyQueryDefect.PROCESS_PLAIN_ALLOWANCE, 10),
+        v(PolicyQueryDefect.UNDECIDABLE_THROWS, 11),
+        v(PolicyQueryDefect.UNDECIDABLE_ALLOWS, 11),
+        v(PolicyQueryDefect.UNDECIDABLE_CODE_LOST, 11),
+        v(PolicyQueryDefect.UNDECIDABLE_CODE_ACCESS_DENIED, 11),
+        v(PolicyQueryDefect.SIMULATE_WITHOUT_ACTIVE, 12),
+        v(PolicyQueryDefect.SIMULATE_PERMISSION_UNCHECKED, 12),
+        v(PolicyQueryDefect.BATCH_UNLIMITED, 13),
+        v(PolicyQueryDefect.BATCH_REJECTS_MAX, 13),
+        v(PolicyQueryDefect.BATCH_MAX_PLUS_ONE, 13),
+        v(PolicyQueryDefect.BATCH_EMPTY_REJECTED, 13),
+    )
+
+    @TestFactory
+    fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {
+        DynamicTest.dynamicTest("${it.defect}") {
+            val report = PolicyQueryMemoryContracts.run(it.defect)
+            val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
+            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
+            assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+        }
+    }
+
+    @TestFactory
+    fun `jedes Szenario ist durch eine Verletzung gedeckt`() = listOf(
+        DynamicTest.dynamicTest(PolicyQueryScenarios.PORT_ID) {
+            val covered = violations.flatMap { it.failing }.toSet()
+            val all = PolicyQueryMemoryContracts.run(null).cases.map { it.fixtureId }.toSet()
+            assertEquals(all, covered, "Szenarien ohne Verletzung, die sie rot färbt: ${all - covered}")
+        },
+    )
+
+    @TestFactory
+    fun `jede eingespielte Verletzung ist verbaut`() = PolicyQueryDefect.entries.map { defect ->
+        DynamicTest.dynamicTest(defect.name) {
+            assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
+        }
+    }
+}
