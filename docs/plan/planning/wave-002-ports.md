@@ -123,6 +123,7 @@ vergessen wird.
 | [slice-165](in-progress/slice-165-signaturen-von-tresor-und-schluesselsatz-der-pseudonymisierung.md) | Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-166](open/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-167](open/slice-167-faelle-der-fehlercodes-und-der-command-id-der-pseudonymisierung.md) | Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-169](open/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md) | Lücken von Tresor und Schlüsselsatz: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -136,6 +137,9 @@ Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration
 Aus der Closure von `slice-137` kommen `slice-162` (Operationen und Felder von `PolicyQueryPort`, die die
 Spezifikation offen lässt) und `slice-163` (`ISO-*` der Policy-Ports) hinzu. Ihre übrigen Reste liegen außerhalb der
 Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161` (`POL-CT-06`) in `wave-005-iam`.
+
+Aus der Closure von `slice-165` kommt `slice-169` (die vier Lücken, die `slice-165` benennt, und die Fälle danach)
+hinzu; `slice-166` und `slice-167` tragen sie nicht.
 
 Aus dem Review von `slice-139` kommt `slice-153` (Prüfwert-Fall `MSG-CT-15`, Szenarien gegen die Umsetzungen der
 Driving Ports von Prozess und Messaging) hinzu; er liegt außerhalb der Welle in `wave-004-kern`, weil er die
@@ -154,8 +158,9 @@ nicht), `slice-144` geht
 `Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
-bis `slice-167` (Lücken und Fälle aus `slice-138`; `slice-165` und `slice-166` starten erst, wenn die Spezifikation
-die Lücken geschlossen hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt;
+bis `slice-167` und `slice-169` (Lücken und Fälle aus `slice-138` und `slice-165`; `slice-165`, `slice-166` und
+`slice-169` starten erst, wenn die Spezifikation die Lücken geschlossen hat) gehen `slice-147`
+voraus, damit der Signaturstand keine ungeklärte Form ablegt;
 `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
