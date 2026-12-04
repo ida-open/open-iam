@@ -84,7 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` (`ObjectPortFixture`, `ObjectPseudonymScenarios` neu, `ObjectCommandScenarios`) | update, neu | `ObjectPortFixture`: `declareType` nimmt die Pseudonymisierung je Attribut, dazu `setKeys`, `recordKeys`, `limitSeals`; `ObjectPseudonymScenarios`: `OCP-SC-17` bis `-19` (je Ursache ein Fall); `ObjectCommandScenarios`: Liste und Teil-Vermerk |
+| `blf/testing/blf-testing/src/main` (`ObjectPortFixture`, `ObjectPseudonymScenarios` neu, `ObjectPseudonymSupport` neu, `ObjectCommandScenarios`) | update, neu | `ObjectPortFixture`: `declareType` nimmt die Pseudonymisierung je Attribut, dazu `setKeys`, `recordKeys`, `limitSeals`; `ObjectPseudonymScenarios`: `OCP-SC-17` bis `-19` (je Ursache ein Fall); `ObjectPseudonymSupport`: Modell `person`, Schlüsselsatz der Fälle, Probe mit den Prüfungen je Aufbau; `ObjectCommandScenarios`: Liste und Teil-Vermerk |
 | `blf/testing/blf-testing/src/test` (`memory/ObjectWorld`, `memory/MemoryObjectPseudonyms` neu, `memory/MemoryObjectCommands`, `memory/ObjectPortDefect`, `ObjectPortMemoryContracts`, `ObjectPortViolationTest`) | update, neu | Testdouble: Schlüsselstand, Siegelzähler und Pseudonymisierung der Eingabe; eigene Verletzungen je Zusage; Erwartungsmenge je Verletzung |
 | `harness/README.md` | update | Zeile von `make contract-test`: Bindung [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (additiv) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -124,6 +124,15 @@ das gelesene Objekt trägt anstelle des Klartexts eine `PseudonymizedValue` (`SP
 Die Fehler früherer Schritte gehen vor (`SPEC-235` Nr. 4, `SPEC-440` Nr. 5): ohne Recht `ACCESS_DENIED`, falsche
 erwartete Version `OBJECT_VERSION_CONFLICT`, ein unbekanntes Attribut `SCHEMA_VALIDATION_FAILED`, ein fehlendes
 Ziel `RELATION_INVALID`.
+
+**Gebaut — Verletzungen (`ObjectPortDefect`, Präfix `CMD_PSEUDO_`):** je Zusage eine, mit Erwartungsmenge im Katalog von
+`ObjectPortViolationTest`: Klartext statt Fehler, Teilzustand, aufgezeichneter Fehler, Klartext in der Meldung, die
+Pseudonymisierung vor Berechtigung, Version, Schema oder Relationsziel, Fehler auch ohne pseudonymisierten Wert; je
+Ursache die Ränder: Zustand des genannten aktiven Schlüssels (`revokedAt`, `compromisedFrom`, `destroyedAt`, 127 und
+128 Bit), Grenze (eine zu früh, eine zu spät, Wiederverwendung, stabiles Attribut, anderer Mandant, neuer Schlüssel),
+fehlender Schlüssel je erfasstem Zustand und je Ausnahme. Bestehende Verletzungen färben die neuen Fälle mit, wo diese
+auf ihrer Zusage aufbauen (Recht für `create`, unbekanntes Attribut, erwartete Version, fehlendes Relationsziel,
+Relationen der Anlage, Teilzustand vor einem späteren Fehler); der Kopf von `ObjectPortViolationTest` nennt es.
 
 **Lesarten und Lücken (Architect, Vorschlagstext in §6):** `L-218-1` (Lesart, in den Fällen gebaut): Eine Mutation, die
 kein pseudonymisiertes Attribut nennt (ein `create` eines Typs ohne, ein `update` ohne dieses Attribut), ist von den

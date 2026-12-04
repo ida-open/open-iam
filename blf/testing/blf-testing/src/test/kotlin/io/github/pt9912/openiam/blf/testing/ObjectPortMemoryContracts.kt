@@ -21,7 +21,7 @@ internal object ObjectPortMemoryContracts {
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Objekt-Ports führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
-        ObjectCommandScenarios.PORT_ID to (1..16).map { "OCP-SC-%02d".format(it) },
+        ObjectCommandScenarios.PORT_ID to (1..19).map { "OCP-SC-%02d".format(it) },
         ObjectQueryScenarios.PORT_ID to (1..7).map { "OQP-SC-%02d".format(it) },
     )
 }

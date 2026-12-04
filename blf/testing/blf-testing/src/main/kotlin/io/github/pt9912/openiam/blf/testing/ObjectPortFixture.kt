@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -36,15 +39,26 @@ data class RelationDeclaration(
 
 /**
  * Mittel des Aufrufers, den Zustand hinter den Driving Ports herzustellen, den die Ports nicht herstellen: die
- * Typen mit ihren Attributen, darunter die berechneten (SPEC-440 Nr. 2 g)), die Relationsarten der Installation, die
- * Kennungen der nächsten Anlagen, die Initialisierung, den Zustand der Mandanten und die Principals.
+ * Typen mit ihren Attributen, darunter die berechneten (SPEC-440 Nr. 2 g)) und die pseudonymisierten (SPEC-235
+ * Nr. 1), die Relationsarten der Installation, die Kennungen der nächsten Anlagen, die Initialisierung, den Zustand
+ * der Mandanten, den Schlüsselstand der Pseudonymisierung (SPEC-236 Nr. 3 und Nr. 4, SPEC-246) und die Principals.
+ * Ein frischer Aufbau führt je Mandant einen aktiven, erfassten `MAC`-Schlüssel `mac-1` und einen aktiven, erfassten
+ * `VAULT`-Schlüssel `vault-1`, je 256 Bit, ohne erreichte Siegelungsgrenze.
  */
 interface ObjectPortFixture {
     /** Die Version des Snapshots der Installation (SPEC-440 Nr. 2 g)). */
     val schemaVersion: String
 
-    /** Legt den Typ [typeId] mit den Attributen [attributes] an, davon die berechneten in [calculated]. */
-    fun declareType(typeId: String, attributes: Set<String>, calculated: Set<String> = emptySet())
+    /**
+     * Legt den Typ [typeId] mit den Attributen [attributes] an, davon die berechneten in [calculated] und die
+     * pseudonymisierten in [pseudonymized] mit ihrer Art.
+     */
+    fun declareType(
+        typeId: String,
+        attributes: Set<String>,
+        calculated: Set<String> = emptySet(),
+        pseudonymized: Map<String, PseudonymizationMode> = emptyMap(),
+    )
 
     fun declareRelation(declaration: RelationDeclaration)
 
@@ -56,6 +70,26 @@ interface ObjectPortFixture {
 
     /** Setzt den Zustand des Mandanten (SPEC-301 Nr. 1); ein nicht genannter Mandant ist `ACTIVE`. */
     fun setTenantState(tenantId: TenantId, state: TenantState)
+
+    /**
+     * Der Schlüsselsatz des Mandanten hinter dem Port der Schlüssel: [keys] nennt `keys`, [active] je Zweck das
+     * Ergebnis von `activeKeyId`; fehlt ein Zweck, ist `activeKeyId` eine Ausnahme.
+     */
+    fun setKeys(tenantId: TenantId, keys: List<PseudonymKeyState>, active: Map<KeyPurpose, String>)
+
+    /**
+     * Der Abgleich des Frameworks mit dem Schlüsselsatz läuft (SPEC-236 Nr. 4): Was `keys` nennt, ist danach erfasst,
+     * mit `activatedAt` für den aktiven Schlüssel und den Zeitpunkten des Zustands; erfasst bleibt auch, was `keys`
+     * später nicht mehr nennt.
+     */
+    fun recordKeys(tenantId: TenantId)
+
+    /**
+     * Der Provider hat unter dem aktiven `VAULT`-Schlüssel des Mandanten noch [remaining] Siegelungen (SPEC-246):
+     * Jede weitere Siegelung zählt, und ohne Rest verweigert `seal`. Ein Schlüssel, der später aktiv wird, beginnt mit
+     * der Höchstzahl.
+     */
+    fun limitSeals(tenantId: TenantId, remaining: Long)
 
     /** Ein Principal `(issuer, principalId)` des Mandanten mit den Rechten [rights]. */
     fun principal(

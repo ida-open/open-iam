@@ -2,6 +2,9 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -43,16 +46,33 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
     private var generated = 0L
     private var ready = true
 
+    /** Schlüsselsatz, Siegelzähler und Pseudonymisierung (SPEC-235, SPEC-236, SPEC-246). */
+    val pseudonyms = MemoryObjectPseudonyms(defect)
+
     val declarations = HashMap<String, RelationDeclaration>()
     val objects = HashMap<TenantId, MutableMap<UUID, StoredObject>>()
     val relations = HashMap<TenantId, MutableMap<UUID, RelationInstance>>()
     private val ledger = HashMap<List<String>, Recorded>()
+    private val unavailable = HashMap<List<String>, BlfException>()
 
     fun d(candidate: ObjectPortDefect) = defect == candidate
 
-    override fun declareType(typeId: String, attributes: Set<String>, calculated: Set<String>) {
+    override fun declareType(
+        typeId: String,
+        attributes: Set<String>,
+        calculated: Set<String>,
+        pseudonymized: Map<String, PseudonymizationMode>,
+    ) {
         types[typeId] = attributes to calculated
+        pseudonyms.declare(typeId, pseudonymized)
     }
+
+    override fun setKeys(tenantId: TenantId, keys: List<PseudonymKeyState>, active: Map<KeyPurpose, String>) =
+        pseudonyms.setKeys(tenantId, keys, active)
+
+    override fun recordKeys(tenantId: TenantId) = pseudonyms.recordKeys(tenantId)
+
+    override fun limitSeals(tenantId: TenantId, remaining: Long) = pseudonyms.limitSeals(tenantId, remaining)
 
     override fun declareRelation(declaration: RelationDeclaration) {
         declarations[declaration.relationTypeId] = declaration
@@ -155,6 +175,7 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
         work: () -> Any,
     ): Any {
         val key = ledgerKey(tenantId, context, operation, commandId)
+        unavailable[key]?.let { throw it }
         val previous = ledger[key]
         if (previous != null) {
             if (previous.content != content && !d(CMD_CID_CONFLICT_IGNORED)) {
@@ -163,7 +184,14 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
             if (previous.result != null && !d(CMD_CID_REPLAY_REAPPLIES)) return previous.result
         }
         if (d(CMD_CID_RECORDS_REJECTION)) ledger[key] = Recorded(content, null)
-        val result = work()
+        val result = try {
+            work()
+        } catch (failure: BlfException) {
+            if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_UNAVAILABLE_IS_REPLAYED)) {
+                unavailable[key] = failure
+            }
+            throw failure
+        }
         if (!d(CMD_CID_NOT_RECORDED)) ledger[key] = Recorded(content, result)
         return result
     }

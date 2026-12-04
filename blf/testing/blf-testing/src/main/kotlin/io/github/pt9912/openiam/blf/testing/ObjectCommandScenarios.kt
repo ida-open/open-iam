@@ -19,5 +19,6 @@ object ObjectCommandScenarios {
         runCases(PORT_ID, adapterId, factory, scenarios.map { it.partial(SEEN) })
 
     private val scenarios: List<ContractCase<ObjectPortsSubject>> =
-        ObjectWriteScenarios.cases + ObjectRelationWriteScenarios.cases + ObjectCommandRuleScenarios.cases
+        ObjectWriteScenarios.cases + ObjectRelationWriteScenarios.cases + ObjectCommandRuleScenarios.cases +
+            ObjectPseudonymScenarios.cases
 }
