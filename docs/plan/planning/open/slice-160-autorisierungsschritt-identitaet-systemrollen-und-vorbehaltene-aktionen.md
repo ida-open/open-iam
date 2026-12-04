@@ -17,7 +17,8 @@ Autorisierungsschritt in `blf-security`).
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) (Nr. 6: vorbehaltene Aktionen).
 
-**Berührte Spec-Stellen:** `SPEC-382` Nr. 2 c) bis e), Nr. 3 und Nr. 4 · `SPEC-383` · `SPEC-500` (`SRP-CT`)
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 2 c) bis e), Nr. 3, Nr. 4 und Nr. 8 · `SPEC-383` · `SPEC-393` · `SPEC-500`
+(`SRP-CT`)
 
 **Verantwortlich:** —
 
@@ -40,9 +41,15 @@ zu fragen; bei einer vorbehaltenen Aktion (`SPEC-383`) ohne die Systemrolle `sec
 bestimmt der Schritt je Entscheidung über `SystemRoleProvider` und trägt sie in `Subject.systemRoles`. Ein Systemkontext
 erhält nie eine vorbehaltene Aktion (`SPEC-382` Nr. 4).
 
+Dazu gehört der Ausfall des Providers am Schritt, `POL-CT-20` (`SPEC-382` Nr. 8): Wirft `SystemRoleProvider` oder
+überschreitet der Aufruf `POLICY_MAX_DURATION` (`SPEC-393`), ist das „nicht auswertbar“ nach `SPEC-382` Nr. 1 b) — der
+Schritt endet mit `POLICY_UNAVAILABLE`, nie mit `ACCESS_DENIED` oder `ALLOW`, ohne Frage an den Port, ohne Wirkung und
+ohne Audit-Ereignis; danach ist der Principal wieder erreichbar.
+
 **Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
 (Aufruf von `SystemRoleProvider`, Prüfung vorbehaltener Aktionen) und Verifikation V-1, V-2 (Nr. 2 c) war dort nicht
-benannt).
+benannt); `POL-CT-20` und `POLICY_MAX_DURATION` als „nicht auswertbar“ aus der Closure von
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) (Review F-2 c)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -68,9 +75,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist wie eine fehlende Berechtigung der Operation erfasst.
 - [ ] Der Schritt fragt `SystemRoleProvider` je Entscheidung und füllt `Subject.systemRoles`; eine vorbehaltene Aktion
       ohne `security-officer` endet mit `ACCESS_DENIED`, in einem Systemkontext immer; bei Ausfall des Providers trägt
-      der Principal die Rolle nie (`SRP-CT-03`).
+      der Principal die Rolle nie (`SRP-CT-03`); bei Wurf oder Zeitüberschreitung des Providers endet der Schritt mit
+      `POLICY_UNAVAILABLE` (`POL-CT-20`, `SPEC-382` Nr. 8).
 - [ ] Je Weg ein Fall im Test des Schritts — nicht aktive Identität, vorbehaltene Aktion mit und ohne Rolle,
-      Systemkontext, Ausfall des Providers —, jeder rot unter dem Bruch seiner Sicherung (Mutationsprobe).
+      Systemkontext, Ausfall des Providers (Wurf und Überschreitung von `POLICY_MAX_DURATION`) —, jeder rot unter dem
+      Bruch seiner Sicherung (Mutationsprobe).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

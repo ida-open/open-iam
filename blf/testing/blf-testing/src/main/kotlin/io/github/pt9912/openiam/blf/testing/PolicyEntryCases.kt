@@ -56,12 +56,12 @@ internal object PolicyEntryCases {
         val question = request(A, "object.read", objectOf())
         expectOutcome("vor dem Ausfall", decide(question), Outcome.ALLOW)
         determinations.setAvailable(false)
-        oracle(endsUnavailable { decide(question) }) { "decide bei nicht auswertbaren Festlegungen ist nicht FAILED" }
-        oracle(endsUnavailable { decideBatch(A, listOf(question)).single() }) {
+        oracle(tryDecide(question).endsUnavailable()) { "decide bei nicht auswertbaren Festlegungen ist nicht FAILED" }
+        oracle(tryDecideBatch(A, listOf(question)).endsUnavailable(1)) {
             "decideBatch bei nicht auswertbaren Festlegungen ist nicht FAILED"
         }
         val installation = InstallationPolicyRequest("tenant.manage", principal, PolicyFixtures.call())
-        oracle(endsUnavailable { decideInstallation(installation) }) {
+        oracle(tryDecideInstallation(installation).endsUnavailable()) {
             "decideInstallation bei nicht auswertbaren Festlegungen ist nicht FAILED"
         }
     }

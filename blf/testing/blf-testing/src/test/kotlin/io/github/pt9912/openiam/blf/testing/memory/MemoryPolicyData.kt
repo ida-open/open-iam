@@ -17,7 +17,10 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 
 /** `PolicyDataSource` im Speicher über den Objekten und Beziehungen derselben Datenhaltung. */
-class MemoryPolicyData(private val defect: PolicyDefect?) : PolicyDataSource {
+class MemoryPolicyData(
+    private val defect: PolicyDefect?,
+    private val determinations: MemoryDeterminations,
+) : PolicyDataSource {
     private var frozen: Pair<List<Pair<String, ObjectInstance>>, List<RelationInstance>>? = null
 
     private fun stand(tx: Transaction): Pair<List<Pair<String, ObjectInstance>>, List<RelationInstance>> {
@@ -29,6 +32,8 @@ class MemoryPolicyData(private val defect: PolicyDefect?) : PolicyDataSource {
     }
 
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView {
+        val failing = defect == PolicyDefect.POLICY_VIEW_THROWS_ON_OUTAGE && !determinations.available
+        check(!failing) { "Sicht nicht erreichbar" }
         val (objects, relations) = stand(tx)
         val tenant = (scope as? TransactionScope.Tenant)?.tenantId
         val sees = tenant != null || defect == PolicyDefect.VIEW_INSTALLATION_SEES_TENANTS

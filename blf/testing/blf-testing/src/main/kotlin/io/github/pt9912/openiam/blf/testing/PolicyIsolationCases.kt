@@ -1,0 +1,91 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.PolicyFixtures.TYPE
+import io.github.pt9912.openiam.blf.testing.PolicyFixtures.objectOf
+import io.github.pt9912.openiam.blf.testing.PolicyFixtures.request
+import java.util.UUID
+
+/** Die Isolationsfälle `ISO-01` und `ISO-03` von `PolicyPort` (SPEC-304 Nr. 1, SPEC-388 Nr. 1). */
+internal object PolicyIsolationCases {
+    private val onlyInB = contractId(41)
+    private val levelOnlyInB = contractId(42)
+    private val levelOnlyInA = contractId(43)
+    private val nowhere = contractId(44)
+    private val asked = listOf(onlyInB, levelOnlyInB, levelOnlyInA, nowhere)
+
+    val cases = listOf(
+        ContractCase("ISO-01", ::decisionsReadOnlyTheViewOfTheTenant),
+        ContractCase("ISO-03", ::revocationAndDeletionStayInTheTenant),
+    )
+
+    /** Objekt des Typs der Fälle; ohne [level] trägt es allein `name`. */
+    private fun instance(tenantId: TenantId, id: UUID, level: TypedValue?): ObjectInstance {
+        val properties = if (level == null) mapOf("name" to TypedValue.Text("x")) else mapOf("level" to level)
+        return ObjectInstance(tenantId, id, TYPE, OBJECT_SCHEMA, 1, properties)
+    }
+
+    private fun PolicySubject.insertObjects(tenantId: TenantId, vararg objects: ObjectInstance) =
+        unitOfWork.inTenant(tenantId) { tx -> objects.forEach { seed.insert(tx, tenantId, it) } }
+
+    private fun PolicySubject.readsOf(tenantId: TenantId) =
+        asked.map { decide(request(tenantId, "object.read", objectOf(it))) }
+
+    private fun PolicySubject.batchOf(tenantId: TenantId) =
+        decideBatch(tenantId, asked.map { request(tenantId, "object.read", objectOf(it)) })
+
+    private fun expectOutcomes(what: String, actual: List<PolicyDecision>, expected: List<Outcome>) =
+        oracle(outcomes(actual) == expected) { "$what: ${outcomes(actual)}, erwartet $expected" }
+
+    /**
+     * `ISO-01`: Dieselbe Erlaubnis, die einen Wert von `level` braucht, in A und B. Objekte: eines nur in B, eines in A
+     * ohne und in B mit `level`, eines in A mit und in B mit unbestimmtem `level`, dazu eine Kennung, die nirgends
+     * besteht. Unter A gilt allein der Bestand von A (das Objekt nur in B wie die Kennung, die nirgends besteht), unter
+     * B allein der von B, einzeln, im Stapel und nach Fragen unter dem anderen Mandanten.
+     */
+    private fun decisionsReadOnlyTheViewOfTheTenant(subject: PolicySubject) = with(subject) {
+        for (tenant in listOf(A, B)) determinations.determine(tenant, allow("object.read").copy(attributeId = "level"))
+        insertObjects(A, instance(A, levelOnlyInB, null), instance(A, levelOnlyInA, TypedValue.Integer(5)))
+        insertObjects(
+            B,
+            instance(B, onlyInB, TypedValue.Integer(3)),
+            instance(B, levelOnlyInB, TypedValue.Integer(3)),
+            instance(B, levelOnlyInA, UndeterminedValue),
+        )
+        val expectedInA = listOf(Outcome.DENY, Outcome.DENY, Outcome.ALLOW, Outcome.DENY)
+        val expectedInB = listOf(Outcome.ALLOW, Outcome.ALLOW, Outcome.DENY, Outcome.DENY)
+        expectOutcomes("Einzelentscheidungen unter A", readsOf(A), expectedInA)
+        expectOutcomes("Einzelentscheidungen unter B", readsOf(B), expectedInB)
+        expectOutcomes("Einzelentscheidungen unter A nach B", readsOf(A), expectedInA)
+        expectOutcomes("Stapel unter A", batchOf(A), expectedInA)
+        expectOutcomes("Stapel unter B", batchOf(B), expectedInB)
+    }
+
+    /**
+     * `ISO-03`: Dieselbe Erlaubnis in A und B. Der Entzug unter A trifft allein A, in jeder Instanz; `deleteTenant`
+     * von A, das keine Festlegung mehr trägt, ändert B nicht.
+     */
+    private fun revocationAndDeletionStayInTheTenant(subject: PolicySubject) = with(subject) {
+        val permit = allow("object.read")
+        determinations.determine(A, permit)
+        determinations.determine(B, permit)
+        val inA = request(A, "object.read", objectOf())
+        val inB = request(B, "object.read", objectOf())
+        expectOutcome("A vor dem Entzug", decide(inA), Outcome.ALLOW)
+        expectOutcome("B vor dem Entzug", decide(inB), Outcome.ALLOW)
+        determinations.revoke(A, permit)
+        expectOutcome("A nach dem Entzug", decide(inA, secondInstance), Outcome.DENY)
+        expectOutcome("B nach dem Entzug unter A", decide(inB), Outcome.ALLOW)
+        expectOutcome("B nach dem Entzug unter A, zweite Instanz", decide(inB, secondInstance), Outcome.ALLOW)
+        policy.deleteTenant(A)
+        expectOutcome("A nach deleteTenant", decide(inA), Outcome.DENY)
+        expectOutcome("B nach deleteTenant von A ohne Festlegungen", decide(inB), Outcome.ALLOW)
+    }
+}

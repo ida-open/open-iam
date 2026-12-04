@@ -34,13 +34,19 @@ class PolicyDataSourceSubject(
     val seed: ObjectSeed,
 )
 
-/** Fälle des Ports `PolicyDataSource` (`portId` [PORT_ID]) nach SPEC-388 Nr. 7 f) (`PDS-CT`). */
+/**
+ * Fälle des Ports `PolicyDataSource` (`portId` [PORT_ID]) nach SPEC-388 Nr. 7 f) (`PDS-CT`) und SPEC-304 Nr. 1
+ * (`ISO-01`).
+ */
 object PolicyDataSourceContract {
     const val PORT_ID = "policy-data-source"
     private const val LINK = "contract-link"
     private const val OTHER_LINK = "contract-other-link"
     private const val PAGE = 2
     private const val MAX_PAGES = 20
+    private const val LARGE_PAGE = 10
+    private val NODE = contractId(100)
+    private val ONLY_B_NODE = contractId(110)
 
     /** Kennung mit gesetztem höchstem Bit: nach der vorzeichenlosen Bytefolge (SPEC-441 Nr. 4 e)) die größte. */
     private val high = UUID(Long.MIN_VALUE, 1)
@@ -60,6 +66,7 @@ object PolicyDataSourceContract {
         ContractCase("PDS-CT-03", ::dormantFollowsTheSource),
         ContractCase("PDS-CT-04", ::undeterminedAndPseudonymizedStayWhatTheyAre),
         ContractCase("PDS-CT-05", ::viewsSeeCommittedChangesAndInstallationSeesNothing),
+        ContractCase("ISO-01", ::readsStayInTheTenant),
     )
 
     private fun <T> PolicyDataSourceSubject.view(
@@ -229,6 +236,97 @@ object PolicyDataSourceContract {
             oracle(view.relations(LINK, node, RelationEnd.SOURCE, null, PAGE).isEmpty()) {
                 "die Sicht der Installation führt Beziehungen"
             }
+        }
+    }
+
+    /**
+     * `ISO-01`: Objekte und Beziehungen mit gleichen Kennungen in A und B, dazu Kennungen nur in B vor, zwischen und
+     * hinter denen von A. Die Sicht nennt unter A (und unter B) allein den Bestand des eigenen Mandanten; ein `after`
+     * mit einer Kennung nur in B setzt hinter ihr fort wie hinter einer, die nirgends besteht, und keine Zahl nennt B.
+     */
+    private fun readsStayInTheTenant(subject: PolicyDataSourceSubject) = with(subject) {
+        val objectsOfA = listOf(1L, 3L, 5L).map { contractObject(contractId(it), 1, "aus A") }
+        val objectsOfB = listOf(1L, 2L, 3L, 4L, 6L).map { contractObject(contractId(it), 2, "aus B", B) }
+        insertObjects(A, objectsOfA)
+        insertObjects(B, objectsOfB)
+        val linksOfA = linksAtNode(A, 201L to 301L, 203L to 303L)
+        val linksOfB = linksAtNode(B, 201L to 302L, 202L to 302L, 204L to 304L)
+        insertRelations(A, linksOfA)
+        insertRelations(B, linksOfB + relation(B, contractId(205), ONLY_B_NODE, contractId(305)))
+        view(A) { view ->
+            expectObjectsOf(view, A, objectsOfA)
+            expectLinksOf(view, A, linksOfA)
+            expectNoNodeOnlyInB(view, A)
+        }
+        view(B) { view ->
+            expectObjectsOf(view, B, objectsOfB)
+            expectLinksOf(view, B, linksOfB)
+        }
+    }
+
+    /** Beziehungen von [NODE] zu den Zielen, je Paar aus Kennung der Beziehung und Kennung des Ziels. */
+    private fun linksAtNode(tenantId: TenantId, vararg pairs: Pair<Long, Long>) =
+        pairs.map { (id, target) -> relation(tenantId, contractId(id), NODE, contractId(target)) }
+
+    /** `find` für jede Kennung von 0 bis 7 und `page` hinter jeder, mit zwei Seitengrößen: allein [own]. */
+    private fun expectObjectsOf(view: PolicyReadView, tenantId: TenantId, own: List<ObjectInstance>) {
+        val ids = (0L..7L).map(::contractId)
+        for (id in ids) {
+            val found = view.find(OBJECT_TYPE, id)
+            oracle(found == own.firstOrNull { it.id == id }) { "find($id) unter $tenantId liefert $found" }
+        }
+        for (limit in listOf(1, LARGE_PAGE)) {
+            for (after in listOf<UUID?>(null) + ids) {
+                val expected = own.filter { after == null || unsignedOrder.compare(it.id, after) > 0 }.take(limit)
+                val paged = view.page(OBJECT_TYPE, after, limit)
+                oracle(paged == expected) {
+                    "page(after $after, limit $limit) unter $tenantId liefert ${paged.map { it.id }}, " +
+                        "erwartet ${expected.map { it.id }}"
+                }
+            }
+        }
+    }
+
+    /** `relations` hinter jeder Kennung von 200 bis 206 und `count` am Ziel und an der Quelle: allein [own]. */
+    private fun expectLinksOf(view: PolicyReadView, tenantId: TenantId, own: List<RelationInstance>) {
+        for (limit in listOf(1, LARGE_PAGE)) {
+            for (after in listOf<UUID?>(null) + (200L..206L).map(::contractId)) {
+                val expected = own.filter { after == null || unsignedOrder.compare(it.relationId, after) > 0 }
+                    .take(limit)
+                val read = view.relations(LINK, NODE, RelationEnd.SOURCE, after, limit)
+                oracle(read == expected.map { ViewRelation(it, false) }) {
+                    "relations(after $after, limit $limit) unter $tenantId liefert ${read.map { it.relation }}"
+                }
+            }
+        }
+        oracle(view.count(LINK, NODE, RelationEnd.SOURCE) == own.size.toLong()) {
+            "count unter $tenantId liefert ${view.count(LINK, NODE, RelationEnd.SOURCE)}, erwartet ${own.size}"
+        }
+        for (target in own.map { it.targetId }.distinct()) {
+            val expected = own.filter { it.targetId == target }
+            val read = view.relations(LINK, target, RelationEnd.TARGET, null, LARGE_PAGE)
+            oracle(read == expected.map { ViewRelation(it, false) }) {
+                "relations am Ziel $target unter $tenantId liefert ${read.map { it.relation }}"
+            }
+            oracle(view.count(LINK, target, RelationEnd.TARGET) == expected.size.toLong()) {
+                "count am Ziel $target unter $tenantId liefert ${view.count(LINK, target, RelationEnd.TARGET)}"
+            }
+        }
+    }
+
+    /** Ein Knoten, dessen Beziehungen allein B trägt, hat unter A keine und die Zahl 0, am Anfang und hinter ihnen. */
+    private fun expectNoNodeOnlyInB(view: PolicyReadView, tenantId: TenantId) {
+        for (after in listOf<UUID?>(null, contractId(205))) {
+            oracle(view.relations(LINK, ONLY_B_NODE, RelationEnd.SOURCE, after, LARGE_PAGE).isEmpty()) {
+                "relations eines Knotens nur in B unter $tenantId nennt Beziehungen (after $after)"
+            }
+        }
+        val counted = view.count(LINK, ONLY_B_NODE, RelationEnd.SOURCE)
+        oracle(counted == 0L) {
+            "count eines Knotens nur in B unter $tenantId liefert $counted"
+        }
+        oracle(view.count(LINK, contractId(305), RelationEnd.TARGET) == 0L) {
+            "count am Ziel nur in B unter $tenantId verrät eine Beziehung"
         }
     }
 }

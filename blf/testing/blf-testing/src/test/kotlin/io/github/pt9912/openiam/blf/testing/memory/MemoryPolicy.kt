@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyPort
@@ -18,7 +19,7 @@ import io.github.pt9912.openiam.blf.testing.PolicyDeterminations
 import java.util.UUID
 
 /** Festlegungen je Mandant im Speicher, von allen Instanzen der Umsetzung geteilt. */
-class MemoryDeterminations : PolicyDeterminations {
+class MemoryDeterminations(private val defect: PolicyDefect? = null) : PolicyDeterminations {
     private val byTenant = HashMap<TenantId, MutableList<Determination>>()
 
     @Volatile
@@ -32,7 +33,11 @@ class MemoryDeterminations : PolicyDeterminations {
 
     @Synchronized
     override fun revoke(tenantId: TenantId, determination: Determination) {
-        byTenant[tenantId]?.remove(determination)
+        if (defect == PolicyDefect.POLICY_REVOKE_ALL_TENANTS) {
+            byTenant.values.forEach { it.remove(determination) }
+        } else {
+            byTenant[tenantId]?.remove(determination)
+        }
     }
 
     override fun setAvailable(available: Boolean) {
@@ -63,6 +68,7 @@ private enum class Condition { NONE, ABSENT, KNOWN, UNKNOWN }
  */
 class MemoryPolicy(private val store: MemoryDeterminations, private val defect: PolicyDefect?) : PolicyPort {
     private val cache = HashMap<PolicyRequest, PolicyDecision>()
+    private val seen = HashMap<Pair<String, UUID>, ObjectInstance?>()
     private val failed = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
 
     @Synchronized
@@ -73,7 +79,12 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> {
         val decisions = requests.map { decide(view, it) }
-        return if (defect == PolicyDefect.POLICY_BATCH_REVERSED) decisions.reversed() else decisions
+        return when {
+            defect == PolicyDefect.POLICY_BATCH_REVERSED -> decisions.reversed()
+            defect == PolicyDefect.POLICY_BATCH_TOO_FEW_ON_OUTAGE && !store.available -> decisions.drop(1)
+            defect == PolicyDefect.POLICY_BATCH_TOO_MANY_ON_OUTAGE && !store.available -> decisions + decisions
+            else -> decisions
+        }
     }
 
     override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision {
@@ -98,6 +109,8 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
     private fun unavailable(): PolicyDecision = when (defect) {
         PolicyDefect.POLICY_FAIL_OPEN -> PolicyDecision(Outcome.ALLOW)
         PolicyDefect.POLICY_UNAVAILABLE_AS_DENY -> PolicyDecision(Outcome.DENY)
+        PolicyDefect.POLICY_UNAVAILABLE_AS_ERROR -> throw Error("Fehler der Laufzeit")
+        PolicyDefect.POLICY_THROWS_ON_OUTAGE -> throw IllegalStateException("Festlegungen nicht erreichbar")
         else -> failed
     }
 
@@ -228,11 +241,19 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         }
         val objectId = resource.objectId
         if (resource.kind != ResourceKind.OBJECT || objectId == null) return Condition.ABSENT
-        return when (view.find(resource.typeId.orEmpty(), objectId)?.properties?.get(attributeId)) {
+        return when (read(view, resource.typeId.orEmpty(), objectId)?.properties?.get(attributeId)) {
             null -> Condition.ABSENT
             UndeterminedValue, is PseudonymizedValue -> Condition.UNKNOWN
             else -> Condition.KNOWN
         }
+    }
+
+    /** Liest über die Sicht; allein mit [PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS] hält sie das Objekt. */
+    private fun read(view: PolicyReadView, typeId: String, objectId: UUID): ObjectInstance? {
+        if (defect != PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS) return view.find(typeId, objectId)
+        val key = typeId to objectId
+        if (key !in seen) seen[key] = view.find(typeId, objectId)
+        return seen[key]
     }
 
     private fun relationCondition(relationTypeId: String, targetId: UUID?, resource: Resource): Condition {

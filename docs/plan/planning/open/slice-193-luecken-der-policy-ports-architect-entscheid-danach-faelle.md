@@ -1,0 +1,194 @@
+# Slice slice-193: Lücken der Policy-Ports: Architect-Entscheid, danach Fälle
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:** [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 · `SPEC-385` Nr. 6 · `SPEC-387` Nr. 7 c)
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die drei Lücken, die
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) benennt und die
+die Spezifikation nicht entscheidet, stehen fest, und `PolicyPort`, `PolicyDataSource` und `CursorKeyProvider` mit ihren
+Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
+
+- **G-163-1:** `CursorKeyProvider.current(tenantId)` für einen Mandanten ohne Schlüssel. `SPEC-387` Nr. 7 c) nennt das
+  Ergebnis nicht (Ausnahme, kein Ergebnis oder ein erzeugter Schlüssel); `slice-163` hält die Probe ohne Orakel.
+- **G-163-2:** Die Linie zwischen Sicht und Port bei Ausfall. `slice-163` liest `SPEC-385` Nr. 6 („eine nicht lesbare
+  Datenhaltung“ ist `POLICY_UNAVAILABLE`) und `SPEC-382` Nr. 1 b) („eine Ausnahme des Adapters“) so, dass eine Ausnahme
+  beim Bilden der Sicht, im Lesen der Sicht (`view.find`) oder im Port „nicht auswertbar“ ist, die der Transaktion der
+  `UnitOfWork` und ein `java.lang.Error` nicht. Die Lesart ist bestätigt oder geändert; danach hat das Lesen der Sicht
+  (`view.find` wirft bei Ausfall) ein konformes Double und einen Fall, der unter dem Bruch rot wird.
+- **G-163-3:** `PolicyDecision` bei `DENY`: `code` und `model`. `ISO-01` hält für „Objekt nur in B“ und „Kennung, die
+  nirgends besteht“ allein dasselbe `outcome`;
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) f) „gibt nichts preis“
+  verlangt gleiche Antworten, `SPEC-382` nennt die beiden Felder für `DENY` nicht. Der Architect legt fest, ob sie bei
+  `DENY` gleich, leer oder nicht Teil des Vertrags sind.
+
+**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
+Review F-1 und Verifikation V-2 (G-163-2), §3 „Kriterien der Anforderungen gegen den Weg“ (G-163-3) und Verifikation V-4
+(G-163-1).
+
+**Berührung mit `slice-182`** (Lücken der Policy-*Abfragen*, auf `main`): Dieser Slice trägt allein die Fragen der
+Ports von `slice-163`. `slice-182` führt `PolicyQueryPort`: Nr. 8 (`reason` und `complete` bei `FAILED`, also ebenfalls
+Ausfall — wie die Lesart G-163-2 gilt, gilt sie dort) und Nr. 11 (aktiver Stand je Geltungsraum, ob `SPEC-304` Nr. 1
+den Port aufnimmt). Eine Entscheidung des Architect zu G-163-2 oder G-163-3 gilt für beide Slices, und der später
+startende zieht sie nach, statt sie zu doppeln; der Implementer prüft beim Start beide Listen gegeneinander.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
+  Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
+- Die Lücken der Policy-Abfragen (`PolicyQueryPort`), darunter Nr. 8 und Nr. 11 dort — `slice-182`.
+- Isolationsfälle der sechs Verträge mit Daten — `slice-191`.
+- Die Einengung der Hinnahme in `SRP-CT-03` und `CKP-CT-03` — `slice-192`.
+- Ausfall des Providers und Zeitüberschreitung am Autorisierungsschritt — `slice-160`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
+  zu G-163-1 bis G-163-3; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung
+  der Stelle im Bericht).
+- [ ] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
+      vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PolicyDefect`), darunter der Fall zum
+      Lesen der Sicht bei Ausfall (G-163-2); `ISO-01` prüft für `DENY` die festgelegte Form statt allein `outcome`. Eine
+      Festlegung, die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-api/src/main` (`SystemAccess.kt`, `Authorization.kt`, `PolicyData.kt`) | update | Form von `current` ohne Schlüssel und von `PolicyDecision` bei `DENY` nach der Festlegung; KDoc |
+| `blf/testing/blf-testing/src/main` (`CursorKeyContract`, `PolicyContract`, `PolicyIsolationCases`) | update | Fälle zu den Festlegungen; `ISO-01` prüft die festgelegte Form |
+| `blf/testing/blf-testing/src/test` (`PolicyDefect`, `MemoryPolicy`, `MemoryPolicyData`, `PolicyViolationTest`) | update | Doubles folgen der Festlegung; Katalog: je Festlegung ein Einbau, dazu `view.find` wirft bei Ausfall |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der drei Lücken eine Signatur ändert und welche
+allein ein Verhalten festlegt, sagt erst sie.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-163-1 bis G-163-3 (Architect hat
+sie festgelegt oder als am Port nicht beobachtbar erklärt),
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
+`done/`, und kein Slice, der dieselben Dateien in `blf-api` oder `blf-testing` ändert, liegt in `in-progress/`. Der
+Slice geht `slice-147` (Signaturstand) voraus: Er legt keine Form ab, die die Spezifikation noch nicht trägt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die drei Festlegungen wachsen auseinander; sie teilen sich
+  dann nach Port.
+- `in-progress` → `open` (blockiert — Carveout?): Die Festlegung der Spezifikation wird vor dem Start wieder geändert
+  oder ist nicht eindeutig.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
+  **Ausgang:** bei Closure.
+- Die Entscheidung zu G-163-3 fällt mit der von `slice-182` zu `PolicyQueryPort` zusammen oder widerspricht ihr —
+  **Ausgang:** bei Closure.
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
+Liste „Ausdrücklich NICHT“ lesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
+unter ihrem Bruch rot wird. `BEO-ALL/abschliessende-liste-unvollstaendig` (offen): die Menge der Lücken ist die Liste
+aus §1.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

@@ -119,7 +119,7 @@ vergessen wird.
 | [slice-151](done/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md) | `RecordStore` und Mandantensatz: Rest der Signaturen, Fälle `PERS-CT-09`, `-10`, `-14` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-152](done/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md) | IAM-Vertragsfälle `TGT-CT`, `REF-CT`, `SRC-CT` und ihre Doubles in `open-iam-testing` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
 | [slice-162](done/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) | `PolicyQueryPort`: `checkModel`, `simulate`, `limits`, `path[]` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
-| [slice-163](in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+| [slice-163](done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
 | [slice-165](done/slice-165-signaturen-von-tresor-und-schluesselsatz-der-pseudonymisierung.md) | Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-166](done/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-167](open/slice-167-faelle-der-fehlercodes-und-der-command-id-der-pseudonymisierung.md) | Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
@@ -138,6 +138,9 @@ vergessen wird.
 | [slice-185](open/slice-185-szenarien-der-driving-ports-des-audits-und-der-aussteller.md) | Szenarien der fünf Driving Ports des Audits und der Aussteller | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | [slice-186](open/slice-186-felder-des-audit-ereignisses-nach-der-spezifikation.md) | Felder des Audit-Ereignisses nach der Spezifikation (`lifecycle`, `policyChange` u. a.) | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | [slice-187](open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) | Lücken der Audit-Ports: Architect-Entscheid, danach Fälle | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
+| [slice-191](open/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md) | Isolationsfälle `ISO-*` der sechs Verträge mit Daten nach der Spezifikation | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-192](open/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md) | `SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`, kein `Error` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
+| [slice-193](open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) | Lücken der Policy-Ports: Architect-Entscheid, danach Fälle | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -151,6 +154,13 @@ Gerüst von `make contract-test` (`slice-134`), je Familie von Ports Deklaration
 Aus der Closure von `slice-137` kommen `slice-162` (Operationen und Felder von `PolicyQueryPort`, die die
 Spezifikation offen lässt) und `slice-163` (`ISO-*` der Policy-Ports) hinzu. Ihre übrigen Reste liegen außerhalb der
 Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161` (`POL-CT-06`) in `wave-005-iam`.
+
+Aus der Closure von `slice-163` kommen `slice-191` (Isolationsfälle der sechs Verträge mit Daten nach `SPEC-388`
+Nr. 1), `slice-192` (Hinnahme von `Exception` statt `Throwable` in `SRP-CT-03` und `CKP-CT-03`) und `slice-193` (die
+drei Lücken der Policy-Ports: `current` ohne Schlüssel, Linie zwischen Sicht und Port bei Ausfall, `code` und `model`
+bei `DENY`, und die Fälle danach) hinzu; `POL-CT-20` und die Zeitüberschreitung `POLICY_MAX_DURATION` trägt
+`slice-160` (`wave-003-persistenz`). `slice-193` und `slice-182` (Lücken der Policy-Abfragen) tragen verschiedene
+Fragen und gleichen sich beim Start gegeneinander ab.
 
 Aus der Closure von `slice-165` kommt `slice-169` (die vier Lücken, die `slice-165` benennt, und die Fälle danach)
 hinzu; `slice-166` und `slice-167` tragen sie nicht.
@@ -216,10 +226,11 @@ ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso vor
 `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt
 `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus; `slice-182` folgt `slice-177`, geht `slice-147`
 voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-183` folgt `slice-152`, geht
-`slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-178` folgt
-`slice-148` und
-`slice-143` und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht
-`slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
+`slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-191` bis
+`slice-193` (Folgen von `slice-163`) folgen `slice-163` und gehen `slice-147` voraus (`slice-193` startet erst, wenn
+die Spezifikation die Lücken geschlossen hat); `slice-178` folgt `slice-148` und `slice-143` und geht `slice-147`
+voraus; `slice-179` folgt `slice-175` und geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
+`slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
 die Lücken geschlossen hat; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der
 Festlegung des

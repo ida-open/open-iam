@@ -23,7 +23,11 @@ class MemorySystemRoles(private val defect: PolicyDefect?) : SystemRoleAssignmen
 
     @Synchronized
     override fun revoke(tenantId: TenantId, issuer: String, principalId: String) {
-        assigned -= Holder(tenantId, issuer, principalId)
+        if (defect == PolicyDefect.ROLE_REVOKE_ALL_TENANTS) {
+            assigned.removeAll { it.issuer == issuer && it.principalId == principalId }
+        } else {
+            assigned -= Holder(tenantId, issuer, principalId)
+        }
     }
 
     @Synchronized
@@ -59,6 +63,7 @@ class MemorySystemRoles(private val defect: PolicyDefect?) : SystemRoleAssignmen
 class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
     private val keys = LinkedHashMap<Pair<TenantId, String>, CursorKey>()
     private val current = HashMap<TenantId, String>()
+    private var lastPut: Pair<TenantId, String>? = null
     private val read = HashMap<Pair<TenantId, String>, CursorKey>()
     private var reachable = true
 
@@ -67,6 +72,10 @@ class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
         val stored = if (defect == PolicyDefect.KEY_SHORT) CursorKey(key.keyId, key.key.copyOf(SHORT_BYTES)) else key
         if (defect == PolicyDefect.KEY_EARLIER_DROPPED) keys.keys.removeAll { it.first == tenantId }
         keys[tenantId to key.keyId] = stored
+        if (defect == PolicyDefect.KEY_PUT_REPLACES_IN_ALL_TENANTS) {
+            keys.keys.filter { it.second == key.keyId }.forEach { keys[it] = stored }
+        }
+        lastPut = tenantId to key.keyId
         if (defect != PolicyDefect.KEY_CURRENT_STALE || tenantId !in current) current[tenantId] = key.keyId
     }
 
@@ -81,6 +90,8 @@ class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
             if (defect == PolicyDefect.KEY_SUBSTITUTE_ON_OUTAGE) return CursorKey("substitute", ByteArray(KEY_BYTES))
             throw IllegalStateException("Verwahrung nicht erreichbar")
         }
+        if (defect == PolicyDefect.KEY_CURRENT_IGNORES_TENANT) lastPut?.let { return keys.getValue(it) }
+        if (defect == PolicyDefect.KEY_CURRENT_FOREIGN_WITHOUT_OWN && tenantId !in current) return keys.values.first()
         return keys.getValue(tenantId to current.getValue(tenantId))
     }
 

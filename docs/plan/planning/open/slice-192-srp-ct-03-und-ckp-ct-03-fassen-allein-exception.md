@@ -1,4 +1,4 @@
-# Slice slice-163: Isolationsfälle `ISO-*` der Policy-Ports und Verletzung nur bei Ausfall der Sicht
+# Slice slice-192: `SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`, kein `Error`
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,16 +11,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [`wave-002-ports`](../wave-002-ports.md).
 
-**Bezug:** [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
-[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+**Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-304` Nr. 1 · `SPEC-388` Nr. 1 · `SPEC-382` Nr. 8 · `SPEC-500`
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 b) · `SPEC-500` (`SRP-CT`, `CKP-CT`)
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-163
+**Verantwortlich:** —
 
-**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
 ---
 
@@ -33,23 +33,24 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Isolationsfälle `ISO-*` aus `SPEC-304` Nr. 1 laufen im Gerüst von `slice-134` je Port der Policy —
-`PolicyPort`, `PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider` — in zwei Mandanten A und B, grün gegen
-ein vertragskonformes Testdouble und rot gegen eines, das Mandanten vermischt. Dazu gehört die Schärfung der Verletzung
-`endsUnavailable` im Double von [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md): Sie lässt
-bisher jede `RuntimeException` des Adapters als „nicht auswertbar“ gelten.
+**Ziel:** Die Fälle `SRP-CT-03` (`SystemRoleProvider`) und `CKP-CT-03` (`CursorKeyProvider`) nehmen eine Ausnahme des
+Adapters hin, aber keinen `java.lang.Error`: `refuses` und `expectFailure` fassen heute jedes `Throwable` und lassen
+einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den Fall als rot bzw. `ERROR`, wie
+`endsUnavailable` des `PolicyPort` es seit
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382`
+Nr. 1 b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
 
-**Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
-(`ISO-*`) und Verifikation V-4. Weder `slice-142` noch `slice-143` noch `slice-147` führen einen dieser Fälle.
+**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
+§3 „Benannt statt gebaut“ (letzter Punkt), Review F-3 und Verifikation V-3; die DoD von `slice-163` nimmt beide Fälle
+aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Isolationsfälle der Persistenz-Ports (`ISO-01` bis `ISO-07` dort) — `slice-134` bis `slice-143`; die der Driving
-  Adapter (`ISO-08`, `ISO-09`) — `slice-152`; hier stehen allein die Ports der Policy.
-- Der Persistenzadapter von `PolicyDataSource` und die ausgelieferte Policy — `wave-003-persistenz` bzw. `slice-073`;
-  die Fälle laufen gegen Doubles.
-- Ein Fall, dessen Orakel `SPEC-304` für einen dieser Ports nicht ableiten lässt — er steht als Lücke beim Architect,
-  nicht als erfundener Fall.
+- Ein neuer Fall oder eine neue Verletzung über die Einengung hinaus — der Slice ändert die Hinnahme, nicht die Menge
+  der Fälle.
+- Die Prüfung des Ausfalls des Providers am Autorisierungsschritt (`POL-CT-20`) — `slice-160`.
+- Andere Kontrakte mit `Throwable`-Hinnahme außerhalb der Policy-Ports — sie stehen in keinem Befund; findet der Lauf
+  welche, nennt er sie in §7 als Folge-Slice statt sie mitzunehmen.
 
 ## 2. Definition of Done
 
@@ -58,11 +59,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Port der Policy sind die anwendbaren Fälle `ISO-*` benannt (welche, mit Begründung gegen `SPEC-304` Nr. 1 und
-      `SPEC-388` Nr. 1) und laufen grün gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; die Fälle
-      stehen in der Soll-Liste von `ContractGateTest`.
-- [ ] `endsUnavailable` im Double fasst allein die Ausnahme, die `SPEC-382` Nr. 1 b) als „nicht auswertbar“ nennt; eine
-      andere Ausnahme des Adapters endet nicht als bestandener Fall.
+- [ ] `refuses` und `expectFailure` in `SystemRoleContract` und `CursorKeyContract` fassen allein `Exception`; ein
+      Double, das bei Ausfall einen `java.lang.Error` wirft, färbt `SRP-CT-03` bzw. `CKP-CT-03` rot, ein Double mit
+      `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -85,24 +84,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` (`main`) | update | Fälle `ISO-*` je Port; Aufbau mit zwei Mandanten und gleichen Kennungen |
-| `blf-testing` (`PolicyDefect`, Doubles) | update | Verletzung je Fall, die Mandanten vermischt; `endsUnavailable` enger |
-| `blf-testing` (`ContractGateTest`) | update | Soll-Liste führt die Kennungen |
+| `blf/testing/blf-testing/src/main` (`SystemRoleContract`, `CursorKeyContract`) | update | Hinnahme von `Throwable` auf `Exception` |
+| `blf/testing/blf-testing/src/test` (`PolicyDefect`, `MemoryPolicySystem`, `PolicyViolationTest`) | update | Verletzung „wirft `Error` bei Ausfall“ je Port, in der Menge der roten Fälle |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md) liegt in
-`done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die Doubles der Policy.
+**Start** (`next` → `in-progress`):
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
+`done/`, und kein Slice in `in-progress/` ändert `SystemRoleContract`, `CursorKeyContract` oder `PolicyDefect`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Orakel eines `ISO-*` für `SystemRoleProvider` oder
-  `CursorKeyProvider` ist offen; der Slice schneidet diese Ports ab und führt sie in einem Folge-Slice mit der
-  Festlegung.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-304` Nr. 1 ändert Aufbau oder Orakel der Fälle.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): nicht zu erwarten; der Slice ist eine Einengung an zwei
+  Stellen.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 1 b) nennt für Provider oder Schlüssel eine andere
+  Hinnahme als `Exception`.
 
 ## 5. Closure-Trigger
 
@@ -119,12 +119,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `SPEC-304` Nr. 1 nennt die Policy-Ports in der Liste, die Fälle sind aber für Datensätze geschrieben; für einen Port
-  ohne Datensatz (`CursorKeyProvider`) ist die Anwendung offen — **Ausgang:** bei Closure.
-- Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
-  **Ausgang:** bei Closure.
-- Der Katalog der Verletzungen wächst über die Liste hinaus, die `slice-137` führt, und `PolicyDefect` wird zur
-  gemeinsamen Stelle zweier Läufe — **Ausgang:** bei Closure.
+- Ein Adapter der Umsetzung wirft für den Ausfall einen `Error`-Untertyp (etwa `StackOverflowError` aus einer
+  Bibliothek) und besteht den Fall bisher — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -159,8 +155,7 @@ nicht mehr.
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
-Liste „Ausdrücklich NICHT“ gelesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
-unter ihrem Bruch rot wird. `BEO-ALL/abschliessende-liste-unvollstaendig` (offen): die Menge der Ports ist die Liste aus
-`SPEC-304` Nr. 1.
+Liste „Ausdrücklich NICHT“ lesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
+unter ihrem Bruch rot wird.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
