@@ -37,10 +37,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Adapters hin, aber keinen `java.lang.Error`: `refuses` und `expectFailure` fassen heute jedes `Throwable` und lassen
 einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den Fall als rot bzw. `ERROR`, wie
 `endsUnavailable` des `PolicyPort` es seit
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382`
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382`
 Nr. 1 b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
 
-**Herkunft:** [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
+**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 §3 „Benannt statt gebaut“ (letzter Punkt), Review F-3 und Verifikation V-3; die DoD von `slice-163` nimmt beide Fälle
 aus.
 
@@ -94,7 +94,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
 `done/`, und kein Slice in `in-progress/` ändert `SystemRoleContract`, `CursorKeyContract` oder `PolicyDefect`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

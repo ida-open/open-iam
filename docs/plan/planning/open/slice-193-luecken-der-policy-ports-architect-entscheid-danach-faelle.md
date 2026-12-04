@@ -34,7 +34,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die drei Lücken, die
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) benennt und die
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) benennt und die
 die Spezifikation nicht entscheidet, stehen fest, und `PolicyPort`, `PolicyDataSource` und `CursorKeyProvider` mit ihren
 Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
 
@@ -51,7 +51,7 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
   verlangt gleiche Antworten, `SPEC-382` nennt die beiden Felder für `DENY` nicht. Der Architect legt fest, ob sie bei
   `DENY` gleich, leer oder nicht Teil des Vertrags sind.
 
-**Herkunft:** [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
+**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 Review F-1 und Verifikation V-2 (G-163-2), §3 „Kriterien der Anforderungen gegen den Weg“ (G-163-3) und Verifikation V-4
 (G-163-1).
 
@@ -121,7 +121,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-163-1 bis G-163-3 (Architect hat
 sie festgelegt oder als am Port nicht beobachtbar erklärt),
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
 `done/`, und kein Slice, der dieselben Dateien in `blf-api` oder `blf-testing` ändert, liegt in `in-progress/`. Der
 Slice geht `slice-147` (Signaturstand) voraus: Er legt keine Form ab, die die Spezifikation noch nicht trägt.
 

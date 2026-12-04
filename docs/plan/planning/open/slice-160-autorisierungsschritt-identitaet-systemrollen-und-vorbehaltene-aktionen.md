@@ -49,7 +49,7 @@ ohne Audit-Ereignis; danach ist der Principal wieder erreichbar.
 **Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
 (Aufruf von `SystemRoleProvider`, Prüfung vorbehaltener Aktionen) und Verifikation V-1, V-2 (Nr. 2 c) war dort nicht
 benannt); `POL-CT-20` und `POLICY_MAX_DURATION` als „nicht auswertbar“ aus der Closure von
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) (Review F-2 c)).
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) (Review F-2 c)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

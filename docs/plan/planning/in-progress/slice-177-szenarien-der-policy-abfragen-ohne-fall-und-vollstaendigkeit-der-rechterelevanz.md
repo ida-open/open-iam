@@ -52,7 +52,7 @@ Nr. 9 und Nr. 10 festgelegt; der Slice leitet daraus die Szenarien ab (Fixture-K
 
 - Die Umsetzung der Abfragen in `blf-policy` — `wave-004-kern`; hier stehen Fixture, Szenarien und Double.
 - Isolationsfälle der Policy-Ports —
-  [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
+  [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
 - Die Lesbarkeit von Werten und Objekten (`SPEC-387` Nr. 5, Nr. 8 Satz 3) und die Offenlegung in `matched`
   (`undisclosed`): Das Szenario hat keine Datenhaltung, der Lesestand ist ohne sie nicht beobachtbar; die Szenarien
   tragen den Teil-Vermerk.

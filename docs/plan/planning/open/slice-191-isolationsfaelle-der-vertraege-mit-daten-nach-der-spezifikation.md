@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 und die Isolationsfälle `ISO-*` aus `SPEC-304` Nr. 1 laufen im Gerüst von `slice-134` je Vertrag in zwei Mandanten A und
 B, grün gegen ein vertragskonformes Double und rot gegen eines, das Mandanten vermischt.
 
-**Herkunft:** [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
+**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 §3 „Benannt statt gebaut“, Review F-2 (a) und Verifikation V-3. `SPEC-304` Nr. 1 verlangt die Fälle für „die Verträge
 nach `SPEC-388` Nr. 1“; `slice-163` führt allein die Ports der Policy (`PolicyPort`, `PolicyDataSource`,
 `SystemRoleProvider`, `CursorKeyProvider`). Geprüft vor dem Schnitt: `slice-073` (ausgelieferte Policy) nennt keinen der
@@ -56,7 +56,7 @@ ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
 - Die Umsetzung der Verträge in `blf-policy`, `blf-engine` und `open-iam-access` — `wave-004-kern` und `wave-005-iam`;
   hier stehen Deklaration, Double und Fälle.
 - Die vier Ports der Policy —
-  [`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
+  [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
 - `PolicyQueryPort` — steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von `SPEC-388` Nr. 1; ob die
   Isolationsfälle ihn aufnehmen, entscheidet der Architect zu Nr. 11 von `slice-182`, dort steht auch der Träger.
 - Eine Signatur, die `SPEC-388` Nr. 1 offen lässt — sie steht als Lücke beim Architect; der Slice erfindet keine.
@@ -111,7 +111,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[`slice-163`](../in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
 `done/`, `slice-170` (Objekt-Ports) liegt in `done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die
 Doubles der Policy. Der Slice geht `slice-147` (Signaturstand) voraus.
 
