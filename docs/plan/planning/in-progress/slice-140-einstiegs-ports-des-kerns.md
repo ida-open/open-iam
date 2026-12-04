@@ -176,18 +176,32 @@ die dieselbe Zusage prüfen.
   (`SPEC-004` a)); `Persistence.kt` gehört `slice-135`: Sicht und Filter können `DISCARDED` nicht nennen,
   `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). Vorschlag: der Slice des
   Neuberechnungsspeichers (`slice-150`).
-- G-9 `UndeterminedPreview.previewDigest`: Kodierung nicht genannt (gewählt `String`); `blockVersion` (gewählt `Long`).
+- G-9 `UndeterminedPreview.previewDigest`: Kodierung nicht genannt (gewählt `String`); `blockVersion` (gewählt `Long`);
+  `value` ist nullbar (Lesart von `SPEC-461` Nr. 2: fehlt `value`, ist das Attribut nicht gesetzt).
 - G-10 `ValidationResult.schemaViolations[].code`: Menge der Codes nicht genannt (gewählt `String`).
 - G-11 Ordnung der `jobId` in `list` (`SPEC-489` Nr. 2 „aufsteigend“): gewählt die vorzeichenlose Ordnung der
   Kennungen (`SPEC-441` Nr. 4 e)); das Szenario trennt die Lesarten.
+- G-12 `WorkResult.more` im gesperrten Mandanten (`SPEC-486` Nr. 1 nennt allein `processed` 0): das Szenario prüft
+  `more` dort nicht. Welche Arbeit im gesperrten Mandanten ruht, legt `SPEC-301` Nr. 6 a) für die Neuberechnung
+  (ruht), die Zustellung bestätigter Ereignisse und das Entfernen abgelaufener Zeilen (laufen) fest; für die übrige
+  Arbeit des Kerns steht dort nichts, das Szenario prüft sie nicht.
+- G-13 Form von `RestoreNotice.restoreId` (`SPEC-428` Nr. 6): Die Spezifikation nennt keinen Code für eine ungültige
+  Angabe; der Typ weist sie mit `IllegalArgumentException` ab, die Komposition sieht den Fehler vor `initialize`.
+
+**Grenzen mit Fall:** Gruppengröße (genau eine Gruppe, eine mehr; eine weniger und eine mehr bearbeitet), `limit`
+(1, 1000, 0, 1001, -1, ohne Angabe), `commandId` (1, 128, 0 und 129 Zeichen, Zeichenmenge), `restoreId` (1, 64, 0 und
+65 Zeichen, Zeichenmenge). Je Grenze trägt `EntryDefect` die Verletzung am Rand; für `restoreId` fährt der Lauf die
+Mutation des Ausdrucks (Bericht). Zweiter Aussteller und zweiter Mandant: `RJP-SC-08` (`commandId` je
+`(issuer, principalId)` und Mandant unabhängig), `RJP-SC-06` (Auftrag eines anderen Mandanten, gleiche Objektkennung),
+`BGW-SC-02` (Einheit des Mandanten B bleibt).
 
 **Rollen der Fabrikmittel (Aufbau der Fälle, `SPEC-299` Nr. 2 d)):** je Driving Port ein `...Fixture` für den Zustand,
 den der Port nicht herstellt (fällige Arbeit, Mandanten, Aufträge, Principals, Ausfall, Initialisierungsfehler).
 
 **Gelesen wurden (nicht geändert):** `SPEC-001`, `SPEC-004`, `SPEC-025`, `SPEC-029`, `SPEC-033`, `SPEC-041`, `SPEC-102`,
-`SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2 und 3, `SPEC-336`, `SPEC-357`, `SPEC-358` Nr. 1, `SPEC-403`,
-`SPEC-428`, `SPEC-440` Nr. 1 bis 4, `SPEC-443` Nr. 1, `SPEC-456`, `SPEC-461` Nr. 5, `SPEC-482` Nr. 4, `SPEC-486`,
-`SPEC-489`. Der Diff ändert keine Stelle der Spezifikation.
+`SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2 und 3, `SPEC-301` Nr. 6, `SPEC-336`, `SPEC-357`,
+`SPEC-358` Nr. 1, `SPEC-403`, `SPEC-428`, `SPEC-440` Nr. 1 bis 4, `SPEC-443` Nr. 1 bis 5, `SPEC-456`, `SPEC-461` Nr. 5,
+`SPEC-482` Nr. 4, `SPEC-486`, `SPEC-489`. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
