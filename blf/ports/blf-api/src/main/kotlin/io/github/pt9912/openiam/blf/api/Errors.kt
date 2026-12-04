@@ -11,7 +11,8 @@ package io.github.pt9912.openiam.blf.api
  * `PRINCIPAL_LINK_INVALID`, `PRINCIPAL_OPENING_INVALID` (SPEC-350), `SOURCE_CONFIGURATION_INVALID` (SPEC-368) und
  * `POLICY_RELATION_TARGET_MISSING` (SPEC-384 Nr. 3), dazu `OBJECT_REFERENCED` und `RELATION_INVALID` (SPEC-440 Nr. 3,
  * SPEC-125), und die Codes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl `TENANT_CONTEXT_AMBIGUOUS`,
- * `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` (SPEC-302, SPEC-292, SPEC-238 Nr. 3).
+ * `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` (SPEC-302, SPEC-292, SPEC-238 Nr. 3), dazu
+ * `IDENTITY_CONTEXT_MISMATCH` (SPEC-346 Nr. 3, SPEC-350).
  */
 enum class ErrorCode {
     TENANT_CONTEXT_MISSING,
@@ -91,6 +92,9 @@ enum class ErrorCode {
      * Gleichheitsauswahl, deren Adresse den Wert oder Parameter trägt (SPEC-238 Nr. 3 a)).
      */
     PSEUDONYM_QUERY_UNSUPPORTED,
+
+    /** Der Sicherheitskontext nennt eine Identität, die nicht die zugeordnete ist, auch ohne Zuordnung. */
+    IDENTITY_CONTEXT_MISMATCH,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */
