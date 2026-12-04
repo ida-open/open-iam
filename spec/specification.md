@@ -4466,17 +4466,19 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
     und Nr. 9 und ändern keine Zusage des Lastenhefts):
     - a) **`complete` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)):** Das
       Lastenheft lässt das Ergebnis über eine abwesende Identität „nie als vollständig“ erscheinen, gleich ob Liste,
-      Einzelentscheidung oder Erklärung. `complete` ist wahr genau dann, wenn die Frage über den Handelnden geht
-      (`SELF` oder die eigene Identität des Aufrufers); es hängt von keiner Regel, keinem Ausgang (`FAILED`) und keinem
-      Zustand der Identität ab. Bei einer abwesenden Identität stehen `complete` falsch und statt `ALLOW` `POSSIBLE`
-      auch dann, wenn keine Regel `call.*` oder `principal.*` liest und `unconsidered` leer ist. `identities` führt
-      neben dem Aufrufer Identitäten, die abwesend sind: `complete` ist dort falsch, auch bei einem Kandidaten allein.
-    - b) **`unconsidered` einer Liste:** Es nennt die Regeln nach Nr. 10 e) für die Frage der Liste (Aktion, Typ des
-      Objekts bzw. des Zielobjekts, `attributes`, `relationTypes`), unabhängig von Seite und Kandidaten; Regeln eines
-      anderen Typs stehen nicht darin. Eine Liste hat Kandidaten eines Typs: `objects` Objekte von `typeId`,
-      `identities` Identitäten; Kandidaten verschiedener Typen gibt es nicht. Die Lesbarkeit eines Kandidaten (Nr. 7)
-      fragt `object.read` für den Aufrufer, ausgewertet wie beim Handelnden, und trägt nichts zu `unconsidered` bei.
-      Über eine nicht aktive Identität ist `unconsidered` leer (h)).
+      Einzelentscheidung oder Erklärung. `complete` ist falsch genau dann, wenn die Frage eine abwesende Identität
+      betrifft; über den Handelnden (`SELF` oder die eigene Identität des Aufrufers) und bei einem Eintrag von
+      `simulate` mit `process` (er hat keine Identität, SPEC-382 Nr. 1 i)) ist es wahr. Es hängt von keiner Regel,
+      keinem Ausgang (`FAILED`) und keinem Zustand der Identität ab. Bei einer abwesenden Identität stehen `complete`
+      falsch und statt `ALLOW` `POSSIBLE` auch dann, wenn keine Regel `call.*` oder `principal.*` liest und
+      `unconsidered` leer ist. `identities` fragt nach Identitäten, nicht nach dem Aufrufer: `complete` ist dort falsch,
+      auch wenn der Aufrufer der einzige Kandidat ist.
+    - b) **`unconsidered` einer Liste (Lesart der Spezifikation):** Es nennt die Regeln nach Nr. 10 e) für die Frage der
+      Liste (Aktion, Typ des Objekts bzw. des Zielobjekts, `attributes`, `relationTypes`), unabhängig von Seite und
+      Kandidaten; Regeln eines anderen Typs stehen nicht darin. Eine Liste hat Kandidaten eines Typs: `objects` Objekte
+      von `typeId`, `identities` Identitäten; Kandidaten verschiedener Typen gibt es nicht. Die Lesbarkeit eines
+      Kandidaten (Nr. 7) fragt `object.read` für den Aufrufer, ausgewertet wie beim Handelnden, und trägt nichts zu
+      `unconsidered` bei. Auch über eine nicht aktive Identität nennt die Liste sie (h)).
     - c) **`matched` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a)):** Je
       zutreffender Regel (Nr. 6) steht ein Eintrag, nicht je Rolle oder Zuweisung. `permission` nennt den
       Berechtigungsnamen der Regel und fehlt bei einer Regel ohne `permission`; `roleId` und `assignmentId` nennen die
@@ -4501,42 +4503,49 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
       (SPEC-385 Nr. 5), und `Z` liegt vier Beziehungen von `O` entfernt. Bei `POLICY_MAX_DEPTH` von mindestens 4 ist
       `limits.depth` gleich 4, und `path` hat die drei Einträge `O` nach `A`, `A` nach `B`, `B` nach `I`, alle
       `FORWARD`.
-    - e) **Form von `check` und `explain`:** Eine Anfrage ohne `attributeId` bei `attribute.*` und `calculated.value.*`
-      sowie ohne `relationTypeId` oder `targetId` bei `relation.*` ist ein Fehler des Aufrufs, kein Fehler des Eintrags:
-      Der Aufruf endet mit `SCHEMA_VALIDATION_FAILED`, ohne dass ein Eintrag entschieden wird. Die Codes eines Eintrags
-      nach Nr. 6 sind allein `ACCESS_DENIED`, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`.
-    - f) **Reihenfolge einer Abfrage** (Lesart der Spezifikation; wie die Prüfreihenfolge in SPEC-238 Nr. 3 c) geht die
-      Berechtigung des Aufrufs der Form voraus): (1) Mandantenkontext, Mandantenzustand und Identität des Aufrufers mit
-      ihrem Zustand (SPEC-382 Nr. 2 a) bis c), hier i)); (2) bei `explain` und `objects` über eine andere Identität und
-      bei `identities` am Zielobjekt die Berechtigung `policy.query` (Nr. 4) mit dem Code nach Nr. 5; (3) die Form: die
-      Angaben nach e), die Grenze des Stapels (Nr. 6), `limit` und `cursor` (Nr. 7), jeweils `SCHEMA_VALIDATION_FAILED`;
-      (4) die Auswertung. Bei `check` gilt `policy.query` je Eintrag (Nr. 4) und geht in die Antwort des Eintrags ein;
-      weil die Form dem ganzen Aufruf gilt, geht sie allen Einträgen voraus. Beispiel: `objects` über eine andere
-      Identität mit `limit` 0 ist ohne `policy.query` `ACCESS_DENIED` und mit ihr `SCHEMA_VALIDATION_FAILED`; über
-      `SELF` mit `limit` 0 ist es `SCHEMA_VALIDATION_FAILED`. `limit` 1 und 1000 sind zulässig, 0 und 1001 sind
-      `SCHEMA_VALIDATION_FAILED`, ohne Angabe gilt 100.
-    - g) **`identities` ohne aktives Modell:** Ohne aktives Modell ist jede Entscheidung `DENY` (SPEC-384 Nr. 7), auch
-      `policy.query` am Zielobjekt (Nr. 4): `identities` ist `ACCESS_DENIED`, nicht eine leere Liste; eine leere Liste
-      ohne `model` gibt es allein für `objects` über den Aufrufer (Nr. 9 f) (1)).
-    - h) **`FAILED` und nicht aktive Identität in Entscheidung und Erklärung (Lesart der Spezifikation zu
+    - e) **Form von `check` und `explain` (Lesart der Spezifikation):** Eine Anfrage ohne `attributeId` bei
+      `attribute.*` und `calculated.value.*` sowie ohne `relationTypeId` oder `targetId` bei `relation.*` ist ein Fehler
+      des Aufrufs, kein Fehler des Eintrags: Der Aufruf endet mit `SCHEMA_VALIDATION_FAILED`, ohne dass ein Eintrag
+      entschieden wird. Die Codes eines Eintrags nach Nr. 6 sind allein `ACCESS_DENIED`, `POLICY_UNAVAILABLE` und
+      `POLICY_LIMIT_EXCEEDED`.
+    - f) **Reihenfolge einer Abfrage** (Lesart der Spezifikation; wie in der Prüfreihenfolge nach SPEC-238 Nr. 3 c) geht
+      eine Berechtigung, die der Aufruf als Ganzes braucht, der Form voraus): (1) Mandantenkontext, Mandantenzustand und
+      Identität des Aufrufers mit ihrem Zustand (SPEC-382 Nr. 2 a) bis c), hier i)); (2) bei `explain` und `objects`
+      über eine andere Identität und bei `identities` am Zielobjekt die Berechtigung `policy.query` (Nr. 4) mit dem Code
+      nach Nr. 5; (3) die Form: die Angaben nach e), die Grenze des Stapels (Nr. 6), `limit` und `cursor` (Nr. 7),
+      jeweils `SCHEMA_VALIDATION_FAILED`; (4) die Auswertung. Bei `check` gilt `policy.query` je Eintrag (Nr. 4) und ist
+      eine Antwort des Eintrags, nicht des Aufrufs; die Form gilt dem ganzen Aufruf und geht deshalb den Einträgen
+      voraus. Schritt (1) geht jeder Prüfung der Operation voraus, auch dem „vor allem anderen“ von Nr. 10 a), das die
+      Prüfungen von `simulate` meint. Beispiel: `objects` über eine andere Identität mit `limit` 0 ist ohne
+      `policy.query` `ACCESS_DENIED` und mit ihr `SCHEMA_VALIDATION_FAILED`; über `SELF` mit `limit` 0 ist es
+      `SCHEMA_VALIDATION_FAILED`. `limit` 1 und 1000 sind zulässig, 0 und 1001 sind `SCHEMA_VALIDATION_FAILED`, ohne
+      Angabe gilt 100.
+    - g) **`identities` ohne aktives Modell (Lesart der Spezifikation):** Ohne aktives Modell ist jede Entscheidung
+      `DENY` (SPEC-384 Nr. 7), auch `policy.query` am Zielobjekt (Nr. 4): `identities` ist `ACCESS_DENIED`, nicht eine
+      leere Liste; eine leere Liste ohne `model` gibt es allein für `objects` über den Aufrufer (Nr. 9 f) (1)).
+    - - h) **`FAILED` und nicht aktive Identität in Entscheidung und Erklärung (Lesart der Spezifikation zu
       [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
-      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a)):** Bei `FAILED` ist die Entscheidung `DENY` mit
-      dem `code` nach Nr. 6; die Erklärung nennt kein `matched`, kein `reason` und kein `unconsidered`, weil eine
-      gefundene Erlaubnis das `DENY` nicht ändert
-      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) und eine abgebrochene Auswertung keine zutreffende
-      Regel festlegt; `limits` folgt Nr. 10 g). Bei `identityStatus` `NOT_ACTIVE` sind `matched` und `unconsidered`
-      leer, `reason` fehlt, und `limits` ist `{ depth: 0, effort: 0 }`, weil nichts ausgewertet wird. In beiden Fällen
-      folgt `complete` allein a).
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a) und f)):** Bei `FAILED` ist die Entscheidung `DENY`
+      mit dem `code` nach Nr. 6; die Erklärung nennt kein `matched` und kein `reason`, weil eine gefundene Erlaubnis das
+      `DENY` nicht ändert ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) und eine abgebrochene Auswertung
+      keine zutreffende Regel festlegt; `limits` folgt Nr. 10 g). Bei `identityStatus` `NOT_ACTIVE` ist `matched` leer,
+      `reason` fehlt, und `limits` ist `{ depth: 0, effort: 0 }`, weil nichts ausgewertet wird. `unconsidered` nennt in
+      beiden Fällen für eine abwesende Identität die Regeln nach Nr. 10 e), weil
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f) das Ergebnis über sie auch als Erklärung diese Regeln
+      nennen lässt; es ist allein leer, wenn der Stand die Regeln nicht liefert (eine nicht lesbare Datenhaltung oder
+      ein Stand mit nicht registrierter Kennung, SPEC-385 Nr. 6), und für den Handelnden, der keine hat. `complete`
+      folgt allein a).
     - i) **Nicht aktive Identität des Aufrufers (Lesart der Spezifikation zu
       [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) d)):** Ist dem Principal des Aufrufs eine Identität
       zugeordnet und nicht `active`, ist jede Operation des Ports `ACCESS_DENIED` (SPEC-382 Nr. 2 c)), ohne den Port zu
       fragen und auch für `SELF` und für die eigene Identität; die Abweisung wird protokolliert (SPEC-128). Eine andere
       nicht aktive Identität, nach der gefragt wird, ist dagegen `DENY` mit `identityStatus` `NOT_ACTIVE` (Nr. 6). Ohne
       zugeordnete Identität gilt dies nicht.
-    - j) **Aktiver Stand je Geltungsraum:** Jede Operation liest den aktiven Stand des Geltungsraums des
-      Sicherheitskontexts (Nr. 8, Nr. 9 a)) und keinen anderen; ein Mandant ohne aktiven Stand fällt nicht auf den eines
-      anderen Mandanten oder der Installation zurück (Nr. 9 f) (1)). Das Testkit hält das mit dem Fall `ISO-10`
-      (SPEC-304 Nr. 1).
+    - j) **Aktiver Stand je Geltungsraum (Lesart der Spezifikation zu
+      [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)):** Jede Operation liest den aktiven Stand des
+      Geltungsraums des Sicherheitskontexts (Nr. 8, Nr. 9 a)) und keinen anderen; ein Mandant ohne aktiven Stand fällt
+      nicht auf den eines anderen Mandanten oder der Installation zurück (Nr. 9 f) (1)). Das Testkit hält das mit dem
+      Fall `ISO-10` (SPEC-304 Nr. 1).
 
 ### SPEC-388 — Autorisierung: Verträge, Datensätze, Audit, Mandant und Datenschutz
 Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -9334,7 +9343,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    `TenantRegistry`, `ISO-08` jedem Driving Adapter, der einen Mandanten nicht aus einem verifizierten Claim nimmt
    (SPEC-300 Nr. 2 c)), `ISO-09` jedem Driving Adapter, der Principals eines Ausstellers annimmt (SPEC-300 Nr. 2 e)),
    `ISO-10` dem Driving Port `PolicyQueryPort` (SPEC-387 Nr. 11 j)). Jeder eigene Adapter besteht sie (SPEC-300 Nr. 5
-   b)).
+   b)), außer `ISO-10`: Der Port gilt allein für die ausgelieferte Policy, eine eigene Umsetzung hat er nicht
+   (SPEC-387 Nr. 1).
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
@@ -21423,3 +21433,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Berechtigungsabfragen, Lücken der Szenarien: `complete` allein nach dem Handelnden, `unconsidered` und `matched`, Richtung von `path` und `limits.depth` bei Verzweigung, Form von `check` und `explain`, Reihenfolge von `policy.query`, Form und `limit` mit `OBJECT_QUERY_MAX_LIMIT` (SPEC-288), `identities` ohne Modell, `FAILED` und `NOT_ACTIVE` in der Erklärung, nicht aktive Identität des Aufrufers, Fall `ISO-10` für `PolicyQueryPort` (SPEC-387 Nr. 11, SPEC-304 Nr. 1) |
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen, Nachzug: Existenz des Vorschlags (`decide`, `withdraw`, `change`) nach SPEC-126 mit `role.read` bzw. `access.offer.read`, Urheberschaft hinter der Existenz; `assignments` wie der Bericht mit `access.report.read` als Leseberechtigung der Existenzaussage; `limit` der Listen der Governance-Ports in SPEC-288, Berechtigung vor Form; Namensabbildung in SPEC-423 Nr. 2 |
 | 2026-12-04 | Stempel: Der Bericht von `make contract-test` stammt aus der Einheit des Test-Tasks von `blf-testing` und `open-iam-testing` (Berichtsdateien neben dem Stempel, Abweichung in der Stichprobe, Datei `herkunft`); `make contract-test` fährt keinen eigenen Lauf; die Contract-Tests des Release-Gates und mit Testumgebung bleiben nie übernommen (SPEC-513 Anm. 6, SPEC-081, SPEC-299 Nr. 2, SPEC-024) |
+| 2026-12-04 | Berechtigungsabfragen, Nachbesserung: `unconsidered` auch bei `FAILED` und nicht aktiver Identität ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)), `complete` bei `process` und bei `identities`, Rangfolge der Prüfungen mit `simulate`, `ISO-10` ohne eigenen Adapter, Kennzeichnung der Lesarten (SPEC-387 Nr. 11) |

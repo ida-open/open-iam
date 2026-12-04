@@ -131,6 +131,24 @@ Richtung von `fromId` und `toId`, `limits.depth` bei Verzweigung (d), mit Beispi
 trägt kein Szenario (eine Liste hat Kandidaten eines Typs), Lücke 10 ist als Übernahme bestätigt (kein neues Szenario),
 und `limits.effort` genau bleibt Teil-Vermerk von `PQP-SC-21`.
 
+**Nachbesserung nach Review und Zweitlesen** (Fälle, die der Implementer nachzieht; Befunde im Review-Report):
+
+- `unconsidered` bei `FAILED` und `NOT_ACTIVE` über eine abwesende Identität (Nr. 11 h)): Die Regeln nach Nr. 10 e)
+  stehen darin, leer ist es nur beim Handelnden und wenn der Stand sie nicht liefert. `PQP-SC-50` liest bisher „leer“
+  und ist umzustellen; die Verletzung dazu zieht mit.
+- `complete` bei einem Eintrag von `simulate` mit `process`: wahr (Nr. 11 a)); `PQP-SC-10` liest `draft.complete`. Bei
+  `identities` mit dem Aufrufer als einzigem Kandidaten: falsch; ein Szenario, wo der Aufbau es herstellt, sonst
+  Teil-Vermerk.
+- Review F-2 (Mutation M1): Der Aufbau von `PQP-SC-43` gibt der Seite der Identität eine Tiefe über 0 (der Schritt wird
+  von beiden Seiten erweitert, SPEC-385 Nr. 5), sodass `limits.depth` als Summe beider Seiten von der Tiefe der Seite
+  des Objekts allein verschieden ist; eine Verletzung „Tiefe der Seite des Objekts allein“ färbt `PQP-SC-43` und nur die
+  Szenarien, die `limits.depth` lesen. Bleibt der Aufbau nicht herstellbar, steht die Summe in `SEEN_DEPTH`.
+- Review F-3 (Mutation M2): `ISO-10` fragt unter B und unter C jede Operation, die die Spezifikation nennt (`check`,
+  `explain`, `objects`, `identities`, `checkModel`, `simulate`): unter B mit dem Stand von B, unter C ohne aktiven Stand
+  (`explain` ist `DENY` ohne `model`, `objects` über `SELF` leer ohne `model`, `identities` `ACCESS_DENIED`). Die
+  Verletzung „Rückfall auf den Stand eines anderen Geltungsraums“ je Operation färbt `ISO-10`.
+- Review F-8: die KDoc-Zeile über 120 Zeichen umbrechen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -166,6 +184,11 @@ dasteht.
   dann nachzuziehen — **Ausgang:** bei Closure.
 - Eine Festlegung ist am Port nicht sichtbar (etwa `limits.effort` genau oder die Lesbarkeit der Knoten); sie steht als
   Teil-Vermerk statt als Szenario — **Ausgang:** bei Closure.
+- Kopplung zu
+  [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md): Entscheidet der
+  Architect dort G-163-3 so, dass `model` bei `DENY` nicht zum Vertrag gehört, sind `ISO-10` (Spezifikation und
+  Fall) und die Orakel mit `model` bei `DENY` nachzuziehen; entscheidet er G-163-2 anders als die Lesart von `FAILED` in
+  Nr. 11 h), gilt dasselbe für `PQP-SC-50` — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
