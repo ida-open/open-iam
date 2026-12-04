@@ -254,7 +254,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (`G-167-1` bis `G-167-4`: Architect-Entscheid, danach Fälle),
   [`slice-217`](../in-progress/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md)
   (`G-167-5`: Person je Zuordnung),
-  [`slice-218`](../next/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) (`G-167-7`:
+  [`slice-218`](../in-progress/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) (`G-167-7`:
   `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung) und
   [`slice-219`](../open/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md)
   (`G-167-6`: Mandantenzustand, Uhr, Löschen). `slice-176` trägt die Lücken nicht (Sortierfolge und `EXPIRED`),
