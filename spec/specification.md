@@ -7824,7 +7824,7 @@ SPEC-080.
 | `ARCH-NEG-10` | Koordinate einer Client-Bibliothek eines Provisionierungsziels in der Build-Datei eines Fachmoduls |
 | `ARCH-NEG-12` | je Typmodul ein ausgeschriebener Name eines nach SPEC-076 d) gesperrten JDK-Typs |
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
-| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module |
+| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access` |
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
@@ -7872,6 +7872,19 @@ trägt die fünf erlaubten Kanten in den Zeilen 6 bis 10 (Gegenprobe, ohne Befun
 `implementation(project(":open-iam-identity"))`. Der einzige Befund je Beispiel ist die Zeile 5 (Regel
 `shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Lässt die Allowlist des Moduls die Kante zu, entfällt
 der Befund; das belegt, dass das Beispiel genau diese Zeile trifft.
+
+**Aufbau und Gegenprobe zu `ARCH-NEG-17` in `open-iam-access`:** Die Zeile für Port-Namen unter `constructs` führt jeden
+Namen einzeln, und ein Beispiel mit einem Namen (`PolicyPort`) lässt einen anderen Eintrag still entfallen. Das zweite
+Beispiel gehört deshalb zum selben Fall und trägt keine eigene Kennung: Die Regel ist `HEX-05`, der Verstoß derselbe
+(ein Port außerhalb der Port-Module), nur die Namen sind die der Use-Case-Verträge von `open-iam-api` (SPEC-279 Nr. 1)
+`AccessGrantPort`, `AccessOfferPort`, `AccessReportPort`, `AccessRequestPort`, `DeputyPort`, `InventoryPort`,
+`RecertificationPort`, `RoleAssignmentPort`, `RoleCatalogPort`, `SodExceptionPort`, `TargetAdoptionPort` und
+`TargetMappingPort`. Die Datei liegt im Paket `beispiel` von `open-iam-access` und trägt in Zeile 1 die `package`-Zeile,
+Zeile 2 ist leer, in den Zeilen 3 bis 14 steht je Name eine Schnittstelle `interface <Name>` ohne Rumpf, in der
+Reihenfolge der Aufzählung. Befund ist jede der Zeilen 3 bis 14 (zwölf, Regel `construct-leak`, Zeile des Textmusters
+für Port-Namen); die `package`-Zeile hat keinen, ihr Paket ist nicht `adapter.driving` oder `adapter.driven`. Nimmt man
+einen Namen aus dem Muster, entfällt genau der Befund seiner Zeile; das belegt, dass die Zeile jeden der zwölf Namen
+einzeln trifft.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -14631,6 +14644,13 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
      }
      ```
 
+     Typen: `permissions` ist eine Menge von Namen, `Set<String>`, in den Parametern und im Ergebnis von
+     `permissions`; `identityId` und die Elemente von `identityIds` und des Ergebnisses von `serviceAccountIdentities`
+     sind Kennungen von Identitäten, `UUID` (`identityIds` als `Set<UUID>?`, fehlend heißt ohne Einschränkung auf
+     Identitäten). Lesart der Spezifikation: Die Namen sind die der `permissions` einer Rolle (Nr. 8 a)), die
+     Kennung einer Identität ist eine `UUID` wie überall in dieser Spezifikation; eine eigene Typklasse tragen beide
+     nicht.
+
      `open-iam-access` ruft `MultiUserTargetPermissions` in der Schranke und bei der Rollenfreigabe; ist `account`
      registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`). `open-iam-provisioning` ruft `UnapprovedAssignments` bei der
      Freigabe der Abbildung und beim Zuordnen eines Service-Accounts; ist `role` registriert, ist er Pflicht
@@ -18233,8 +18253,13 @@ bis d).
    am Konto bewirken, mit `kind` aus `ATTRIBUTE`, `ASSIGN`, `REVOKE`, `ACTIVATE`, `DEACTIVATE` und `DELETE`
    (geschlossen, SPEC-121 Nr. 1) und dem Namen des Zielfelds bzw. Zielobjekts. Attributwerte sind nach SPEC-363 Nr. 8
    maskiert; Werte, die aus einem Attribut stammen, das der Principal an der Identität nicht lesen darf, fehlen mit
-   `hidden = true`. `previewDigest` ist SHA-256 über je Eintrag den gelesenen Stand des Kontos, die Versionen von
-   Identität und Lebenszyklus, `desiredVersion`, die Version der Abbildung, den Stand der Ausnehmung und die Änderungen.
+   `hidden = true`. `old` und `new` einer Änderung sind wie die einer Differenz des Ziels (SPEC-450 Nr. 2 a1))
+   `List<TypedValue>?`: die Werte des Zielfelds, einwertig als Liste mit einem Element, `null` heißt „nicht
+   vorhanden“; bei `hidden = true` sind beide `null`. Lesart der Spezifikation: Die Änderungen der Vorschau sind die
+   Differenzen, die der Auftrag nach SPEC-365 Nr. 5 c) gegen den Sollzustand schreibt; ein Zielfeld kann mehrere Werte
+   führen, und `TypedValue` hat keine Listenform. `previewDigest` ist SHA-256 über je Eintrag den gelesenen Stand des
+   Kontos, die Versionen von Identität und Lebenszyklus, `desiredVersion`, die Version der Abbildung, den Stand der
+   Ausnehmung und die Änderungen.
 4. **Zuordnen** (`inventory.assign`), eine entscheidende Handlung: In dieser Reihenfolge Berechtigung, Existenz, die
    Bedingung nach SPEC-348 Nr. 2, Selbstausschluss (keine Identität der eigenen Person, auch nicht eine verantwortete
    Dienstidentität, `FOUR_EYES_VIOLATION`), Leseberechtigung für jedes Identitätsattribut, aus dem eine gezeigte
@@ -21087,3 +21112,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Governance-Ports, Signaturen: Sicherheitskontext als erster Parameter jeder Operation, Operationen und Ergebnisse von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessRequestPort`, `SodExceptionPort`, `RecertificationPort` und `AccessReportPort`, Typen der Felder, Voreinstellungen beim Anlegen am Port, Stand der Ausnahmen in `conflicts`, `version` der Position und des Berichtseintrags, Lesen der Zuweisungen mit `access.report.read` und Java-Nutzbarkeit mit `JAV-01` über die Ports der Governance, der Bestandsaufnahme, der Zielkonfiguration und der Aufträge (SPEC-314 Nr. 8, SPEC-311 Nr. 6 d), SPEC-312 Nr. 3 c) und Nr. 9, SPEC-313, SPEC-104); Fälle `GOV-E2E-054` und `GOV-E2E-055` |
 | 2026-12-04 | Bestandsaufnahme am Port, Signaturen: Ergebnisse, Seiten und Berichte ohne Lauf von `InventoryPort`, Zustand `ENDED` der Ausnehmung, Vertrag `MatchAttributeDirectory`; Signaturen der Verträge `DormancyRecorder` und `AssignmentRevision` mit dem Weg, auf dem ein unterlegener Schreiber es erfährt (SPEC-364 Nr. 1 und Nr. 6, SPEC-366 Nr. 11 und Nr. 12, SPEC-341 Nr. 11); Fall `BES-E2E-053` |
 | 2026-12-04 | Rückverfolgbarkeit zur Modulgrenze: die Fälle der Kanten des Moduls `blf-policy` und der Testkits (SPEC-082) ergänzt | [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) |
+| 2026-12-04 | Negative Fixtures: das Beispiel der zwölf Driving-Port-Namen in `open-iam-access` gehört zum Fall `ARCH-NEG-17` (Aufbau und Gegenprobe in SPEC-082); die Prüfmatrix von `HEX-05` nennt den Fall schon |
+| 2026-12-04 | Vorschau der Zuordnung: `old` und `new` einer Änderung sind `List<TypedValue>?` wie die der Differenz des Ziels, bei `hidden` beide `null` (SPEC-364 Nr. 3) |
+| 2026-12-04 | Verträge der Rechte in der Zuweisungsschranke: Typen von `permissions` (`Set<String>`) und von `identityIds` und `identityId` (`UUID`, SPEC-309 Nr. 8 f)) |
