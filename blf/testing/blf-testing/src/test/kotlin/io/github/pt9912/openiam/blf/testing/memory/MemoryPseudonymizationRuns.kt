@@ -37,6 +37,12 @@ class MemoryPseudonymizationRuns(
         this.ready = ready
     }
 
+    private val readyUnchecked = mapOf(
+        "list" to PseudonymDefect.RUN_LIST_READY_UNCHECKED,
+        "read" to PseudonymDefect.RUN_READ_READY_UNCHECKED,
+        "resume" to PseudonymDefect.RUN_RESUME_READY_UNCHECKED,
+    )
+
     /**
      * Die Prüfung vor jeder anderen (SPEC-428 Nr. 2 a)); die Verletzungen lassen eine andere Prüfung vorangehen oder
      * die Operation [operation] ohne die Prüfung laufen.
@@ -49,29 +55,29 @@ class MemoryPseudonymizationRuns(
         limit: Int? = null,
     ) {
         if (ready) return
+        checkBeforeReady(context, runId, commandId, limit)
+        if (defect != readyUnchecked[operation]) throw BlfException(ErrorCode.NOT_INITIALIZED)
+    }
+
+    /** Die Prüfung, die eine Verletzung vor `NOT_INITIALIZED` stellt. */
+    private fun checkBeforeReady(context: SecurityContext, runId: UUID?, commandId: String?, limit: Int?) {
         when (defect) {
-            PseudonymDefect.RUN_READY_AFTER_PERMISSION ->
-                if (READ !in context.permissions && RESUME !in context.permissions) {
-                    throw BlfException(ErrorCode.ACCESS_DENIED)
-                }
+            PseudonymDefect.RUN_READY_AFTER_PERMISSION -> requireAnyPermission(context)
             PseudonymDefect.RUN_READY_AFTER_TENANT -> tenantOf(context)
-            PseudonymDefect.RUN_READY_AFTER_FORM -> {
-                if (commandId != null && !CommandIdCheck.valid(commandId, null)) {
-                    throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-                }
-                if (limit != null && (limit < 1 || limit > MAX_LIMIT)) {
-                    throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-                }
-            }
-            PseudonymDefect.RUN_READY_AFTER_LOOKUP -> if (runId != null) find(context, runId)
+            PseudonymDefect.RUN_READY_AFTER_FORM -> requireForm(commandId, limit)
+            PseudonymDefect.RUN_READY_AFTER_LOOKUP -> runId?.let { find(context, it) }
             else -> Unit
         }
-        val unchecked = when (operation) {
-            "list" -> PseudonymDefect.RUN_LIST_READY_UNCHECKED
-            "read" -> PseudonymDefect.RUN_READ_READY_UNCHECKED
-            else -> PseudonymDefect.RUN_RESUME_READY_UNCHECKED
-        }
-        if (defect != unchecked) throw BlfException(ErrorCode.NOT_INITIALIZED)
+    }
+
+    private fun requireAnyPermission(context: SecurityContext) {
+        if (READ !in context.permissions && RESUME !in context.permissions) throw BlfException(ErrorCode.ACCESS_DENIED)
+    }
+
+    private fun requireForm(commandId: String?, limit: Int?) {
+        val badLimit = limit != null && (limit < 1 || limit > MAX_LIMIT)
+        val badId = commandId != null && !CommandIdCheck.valid(commandId, null)
+        if (badLimit || badId) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
     }
 
     private fun tenantOf(context: SecurityContext) =
@@ -146,25 +152,35 @@ class MemoryPseudonymizationRuns(
     override fun resume(context: SecurityContext, runId: UUID, commandId: String) {
         admit(context, "resume", runId, commandId)
         if (!CommandIdCheck.valid(commandId, defect)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        val key = listOf(
-            if (defect == PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_TENANT) "" else context.tenantId.orEmpty(),
-            if (defect == PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_ISSUER) "" else context.issuer,
-            if (defect == PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_PRINCIPAL) "" else context.principalId,
-            commandId,
-        )
+        val key = recordKey(context, commandId)
         val recorded = commands[key]
         if (recorded != null && defect != PseudonymDefect.RUN_COMMAND_ID_IGNORED) {
-            val permissionFirst = defect == PseudonymDefect.RUN_REPEAT_PERMISSION_BEFORE_CONTENT
-            if (permissionFirst) recheck(context)
-            if (recorded.runId != runId && defect != PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED) {
-                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
-            }
-            if (!permissionFirst) recheck(context)
+            repeated(context, recorded, runId)
             return
         }
         val outcome = runCatching { applyResume(context, runId) }
         if (outcome.isSuccess || defect == PseudonymDefect.RUN_ERROR_RECORDED) commands[key] = Recorded(runId)
         outcome.getOrThrow()
+    }
+
+    private fun recordKey(context: SecurityContext, commandId: String): List<String> {
+        fun part(value: String, dropped: PseudonymDefect) = if (defect == dropped) "" else value
+        return listOf(
+            part(context.tenantId.orEmpty(), PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_TENANT),
+            part(context.issuer, PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_ISSUER),
+            part(context.principalId, PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_PRINCIPAL),
+            commandId,
+        )
+    }
+
+    /** Die Wiederholung: Vergleich des Inhalts, dann die Berechtigung der Wiederholung (SPEC-443 Nr. 4). */
+    private fun repeated(context: SecurityContext, recorded: Recorded, runId: UUID) {
+        val permissionFirst = defect == PseudonymDefect.RUN_REPEAT_PERMISSION_BEFORE_CONTENT
+        if (permissionFirst) recheck(context)
+        if (recorded.runId != runId && defect != PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED) {
+            throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+        }
+        if (!permissionFirst) recheck(context)
     }
 
     private fun applyResume(context: SecurityContext, runId: UUID) {
