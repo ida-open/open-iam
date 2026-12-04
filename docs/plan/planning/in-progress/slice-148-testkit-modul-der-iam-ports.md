@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/sensors/architecture-check.md` | update | Tabelle der Beispiele um Nr. 30 und 31 |
 | `tools/repo/gradle.sh`, `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | update | Lauf beider Module (`--continue`), Berichte je Modul, Zusammenführung zu einem Bericht, Proben |
 | `repo.mk`, `harness/README.md` §Sensors, `docs/developer/bauen-und-testen.md` | update | Kommentar und Zeilen von `make contract-test`, Modultabelle |
-| `spec/specification.md` | update | Fälle `ARCH-NEG-27` und `ARCH-NEG-28` in `SPEC-082` mit Aufbau und Gegenprobe, Zeile in der Historie |
+| `spec/specification.md` | update | Fälle `ARCH-NEG-27` und `ARCH-NEG-28` in `SPEC-082` mit Aufbau und Gegenprobe, Bereich `ARCH-NEG-14` bis `-28` in zwei Zeilen der Rückverfolgbarkeit, Zeile in der Historie |
 | `stempel/` | Lauf | Stempel von `test-open-iam-testing-jdk21` und `-jdk25` und die geänderten Stempel schreibt `make gates` |
 
 - Lesung vor dem Code: der Wortlaut von `SPEC-076` h), `SPEC-110` (Zeile `open-iam-testing`) und `SPEC-299` Nr. 2 steht;
@@ -203,7 +203,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; wird sie anders
-  angenommen, ist das Nacharbeit an Modul und Beispielen — **Ausgang:** bei Closure.
+  angenommen, ist das Nacharbeit an Modul und Beispielen (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) —
+  **Ausgang:** bei Closure.
 - Ein Lauf von `open-iam-testing` ohne Fall lässt `make contract-test` rot werden (Exit `2`, „kein Fall lief“), obwohl
   `blf-testing` Fälle trägt; die Zusammenführung muss „kein Fall“ über die Summe beider Berichte prüfen —
   **Ausgang:** bei Closure.
