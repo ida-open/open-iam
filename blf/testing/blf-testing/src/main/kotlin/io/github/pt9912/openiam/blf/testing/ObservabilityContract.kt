@@ -50,7 +50,8 @@ interface SignalReceiver {
 /**
  * Aufbau der Fälle von `ObservabilityPort`: der Adapter und sein Empfänger. [export] lässt den Adapter einmal
  * exportieren und kehrt zurück, wenn der Zyklus beendet ist; [bufferCapacity] ist die Zahl der Signale, die sein Puffer
- * fasst; [withCurrentContext] führt den Block mit [TraceContext] als laufendem Kontext des Adapters aus.
+ * fasst; [withCurrentContext] führt den Block mit [TraceContext] als laufendem Kontext des Adapters aus; [onClose]
+ * beendet den Adapter nach dem Fall.
  */
 class ObservabilitySubject(
     val port: ObservabilityPort,
@@ -59,7 +60,10 @@ class ObservabilitySubject(
     val export: () -> Unit,
     val withCurrentContext: (TraceContext, () -> Unit) -> Unit,
     val timing: ContractTiming = ContractTiming(),
-)
+    private val onClose: () -> Unit = {},
+) : AutoCloseable {
+    override fun close() = onClose()
+}
 
 /** Fälle des Ports `ObservabilityPort` (`portId` [PORT_ID]) nach SPEC-455 Nr. 7 (`OBS-CT`). */
 object ObservabilityContract {
@@ -69,6 +73,9 @@ object ObservabilityContract {
     private val running = TraceContext("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
     private val logged = Instant.parse("2030-03-01T10:00:00.123Z")
     private val attributes = mapOf("operation" to "contract", "result" to "ok")
+
+    /** Attribute eines `SpanStart`: ohne `result`, das `end` setzt (SPEC-455 Nr. 1 a)). */
+    private val spanAttributes = mapOf("operation" to "contract")
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> ObservabilitySubject): ContractReport =
@@ -100,16 +107,16 @@ object ObservabilityContract {
         port.record("blf.policy.decision.duration", DURATION, counterAttributes)
         port.gauge("blf.recalculation.pending") { listOf(Sample(GAUGE_VALUE, gaugeAttributes)) }
         port.log(LogEntry(LogLevel.WARN, logged, "contract entry", fields))
-        port.startSpan(SpanStart("contract.span", null, attributes)).end("ok")
-        port.startSpan(SpanStart("contract.denied", null, attributes)).end("denied")
+        port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
+        port.startSpan(SpanStart("contract.denied", null, spanAttributes)).end("denied")
         val signals = exported()
         val expected = mapOf(
             "blf.policy.decision" to ReceivedSignal.Counter("blf.policy.decision", COUNT_DELTA, counterAttributes),
             "blf.policy.decision.duration" to
                 ReceivedSignal.Distribution("blf.policy.decision.duration", DURATION, counterAttributes),
             "contract entry" to ReceivedSignal.Log(LogLevel.WARN, logged, "contract entry", fields),
-            "contract.span" to ReceivedSignal.Span("contract.span", "", attributes, "ok"),
-            "contract.denied" to ReceivedSignal.Span("contract.denied", "", attributes, "denied"),
+            "contract.span" to ReceivedSignal.Span("contract.span", "", spanAttributes, "ok"),
+            "contract.denied" to ReceivedSignal.Span("contract.denied", "", spanAttributes, "denied"),
         )
         for ((name, signal) in expected) {
             val named = signals.filter { nameOf(it) == name }.map { it.untraced() }
@@ -136,16 +143,16 @@ object ObservabilityContract {
      * neuen, von den anderen verschiedenen Trace.
      */
     private fun spansFollowParentOrRunningContext(subject: ObservabilitySubject) = with(subject) {
-        val child = port.startSpan(SpanStart("contract.child", parent, attributes))
+        val child = port.startSpan(SpanStart("contract.child", parent, spanAttributes))
         child.end("ok")
         withCurrentContext(running) {
             val current = port.currentTraceContext()
             oracle(current != null && traceId(current) == traceId(running)) {
                 "currentTraceContext liefert $current im laufenden Kontext $running"
             }
-            port.startSpan(SpanStart("contract.running", null, attributes)).end("ok")
+            port.startSpan(SpanStart("contract.running", null, spanAttributes)).end("ok")
         }
-        port.startSpan(SpanStart("contract.fresh", null, attributes)).end("ok")
+        port.startSpan(SpanStart("contract.fresh", null, spanAttributes)).end("ok")
         val spans = exported().filterIsInstance<ReceivedSignal.Span>().associateBy { it.name }
         oracle(spans["contract.child"]?.traceId == traceId(parent)) {
             "der Span mit parent liegt im Trace ${spans["contract.child"]?.traceId} statt ${traceId(parent)}"
@@ -168,7 +175,7 @@ object ObservabilityContract {
                 port.count("blf.events.rejected", 1, attributes)
                 port.record("blf.object.command.duration", n.toDouble(), attributes)
                 port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
-                port.startSpan(SpanStart("contract.span", null, attributes)).end("ok")
+                port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
                 port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
             }
             export()

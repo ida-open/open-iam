@@ -48,6 +48,7 @@ internal object MemoryEngineContracts {
                     export = adapter::export,
                     withCurrentContext = adapter::withCurrentContext,
                     timing = timing,
+                    onClose = adapter::close,
                 )
             }
         },

@@ -6,7 +6,9 @@ import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,10 +36,40 @@ class EngineContractsTest {
     }
 
     @Test
+    fun `jeder Fall besteht gegen einen vertragskonformen Adapter mit Abonnement je Ziel`() {
+        val report = MessagingContract.run("memory-per-target") { intake ->
+            val broker = MemoryBroker(intake, null, subscribesPerTarget = true)
+            MessagingSubject(broker, broker, timing = MemoryEngineContracts.fastTiming, onClose = broker::close)
+        }
+        report.assertPassed()
+    }
+
+    @Test
     fun `nach einem Lauf bleibt kein Faden eines Testdoubles zurueck`() {
         MemoryEngineContracts.ports.values.forEach { it(null, MemoryEngineContracts.fastTiming).assertPassed() }
         val leftover = awaitNoThreads()
         assertEquals(emptyList<String>(), leftover, "Fäden der Testdoubles nach dem Lauf")
+    }
+
+    @Test
+    fun `nach dem Fall haelt ein voller Puffer keinen Aufrufer des Testdoubles mehr`() {
+        val adapters = mutableListOf<MemoryObservability>()
+        val report = ObservabilityContract.run("memory-blocking") {
+            val adapter = MemoryObservability(EngineDefect.BLOCKS_WHEN_FULL).also(adapters::add)
+            ObservabilitySubject(
+                port = adapter,
+                receiver = adapter,
+                bufferCapacity = MemoryObservability.CAPACITY,
+                export = adapter::export,
+                withCurrentContext = adapter::withCurrentContext,
+                timing = MemoryEngineContracts.fastTiming,
+                onClose = adapter::close,
+            )
+        }
+        assertEquals(setOf("OBS-CT-03"), report.failures.map { it.fixtureId }.toSet())
+        val limit = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        while (adapters.any { it.blocked() > 0 } && System.nanoTime() < limit) Thread.sleep(20)
+        assertEquals(List(adapters.size) { 0 }, adapters.map { it.blocked() }, "gehaltene Aufrufer je Fall")
     }
 
     @Test

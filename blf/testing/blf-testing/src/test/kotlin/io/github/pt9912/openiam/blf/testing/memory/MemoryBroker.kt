@@ -22,12 +22,15 @@ import java.util.UUID
  * Broker mit [BrokerFixture.NODES] Knoten im Speicher und dem Adapter davor: Eine Nachricht gilt als bestätigt, wenn
  * mindestens zwei Knoten sie führen; ein Verbraucherfaden stellt sie jedem passenden Abonnement zu, bis die
  * Verarbeitung `ACKNOWLEDGE` liefert (SPEC-429 Nr. 2, Nr. 6 und Nr. 12). Mit [duplicateDeliveries] stellt er jede
- * Nachricht doppelt zu (SPEC-429 Nr. 3: mindestens einmal); [close] beendet den Verbraucherfaden.
+ * Nachricht doppelt zu (SPEC-429 Nr. 3: mindestens einmal); mit [subscribesPerTarget] abonniert er je Ziel und stellt
+ * jeder Rolle auch Typen zu, die sie nicht verarbeitet (SPEC-429 Nr. 6: sie quittiert sie mit `ACKNOWLEDGE`);
+ * [close] beendet den Verbraucherfaden.
  */
 class MemoryBroker(
     private val intake: MessageIntakePort,
     private val defect: EngineDefect?,
     private val duplicateDeliveries: Boolean = false,
+    private val subscribesPerTarget: Boolean = false,
 ) : MessagePublisher,
     BrokerFixture,
     AutoCloseable {
@@ -111,7 +114,12 @@ class MemoryBroker(
 
     @Synchronized
     override fun publish(message: OutboundMessage) {
-        if (!reachable) return refuse(EngineDefect.PUBLISH_OK_WHEN_UNREACHABLE, UncheckedIOException(IOException("Broker nicht erreichbar")))
+        if (!reachable) {
+            return refuse(
+                EngineDefect.PUBLISH_OK_WHEN_UNREACHABLE,
+                UncheckedIOException(IOException("Broker nicht erreichbar")),
+            )
+        }
         if (full) return refuse(EngineDefect.PUBLISH_OK_WHEN_FULL, IllegalStateException("Speicher voll"))
         val up = (0 until BrokerFixture.NODES).filter { running[it] && !removed[it] }
         val needed = if (defect == EngineDefect.CONFIRMS_WITH_ONE_COPY) 1 else REQUIRED_COPIES
@@ -138,7 +146,7 @@ class MemoryBroker(
         val key = if (defect == EngineDefect.CHANGES_KEY) message.key.lowercase() else message.key
         held[message.messageId] = Held(message, key, holders.toMutableSet())
         val matching = subscriptions.values.filter {
-            (message.type in it.types || defect == EngineDefect.DELIVERS_UNSUBSCRIBED_TYPES) && it.active
+            (message.type in it.types || subscribesPerTarget) && it.active
         }
         val receivers = if (defect == EngineDefect.ONE_ROLE_ONLY) matching.take(1) else matching
         if (consumers || defect != EngineDefect.DROPS_WHILE_CONSUMERS_DOWN) {

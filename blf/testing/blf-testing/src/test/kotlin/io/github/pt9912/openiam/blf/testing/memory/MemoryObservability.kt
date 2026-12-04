@@ -12,13 +12,14 @@ import io.github.pt9912.openiam.blf.testing.SignalReceiver
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Adapter und Empfänger im Speicher: Signale gehen in einen Puffer der Größe [CAPACITY], der Export liest die
  * Momentwerte und liefert den Puffer an den Empfänger, wenn er erreichbar ist; ein voller Puffer verwirft das neue
- * Signal.
+ * Signal. [close] gibt jeden Aufrufer frei, den ein voller Puffer mit `BLOCKS_WHEN_FULL` hält; [blocked] zählt sie.
  */
-class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort, SignalReceiver {
+class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort, SignalReceiver, AutoCloseable {
     private class Gauge(val name: String, val read: () -> List<Sample>, val first: List<Sample>?) {
         var unregistered = false
     }
@@ -31,6 +32,17 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
 
     @Volatile
     private var reachable = true
+
+    @Volatile
+    private var closed = false
+    private val waiting = AtomicInteger()
+
+    /** Die Zahl der Aufrufer, die ein voller Puffer gerade hält. */
+    fun blocked(): Int = waiting.get()
+
+    override fun close() {
+        closed = true
+    }
 
     override fun received(): List<ReceivedSignal> = synchronized(delivered) { delivered.toList() }
 
@@ -58,7 +70,14 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
     private fun offer(signal: ReceivedSignal) {
         if (!reachable && defect == EngineDefect.THROWS_WHEN_UNREACHABLE) error("Empfänger nicht erreichbar")
         synchronized(buffer) {
-            while (buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) Thread.sleep(WAIT_MILLIS)
+            waiting.incrementAndGet()
+            try {
+                while (!closed && buffer.size >= CAPACITY && defect == EngineDefect.BLOCKS_WHEN_FULL) {
+                    Thread.sleep(WAIT_MILLIS)
+                }
+            } finally {
+                waiting.decrementAndGet()
+            }
             if (buffer.size < CAPACITY) buffer.add(signal)
         }
     }

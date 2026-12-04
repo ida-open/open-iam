@@ -129,9 +129,14 @@ Aussagen-Berührung steht hier gar nicht.
   - Die Namensbildung `blf_<INSTALLATION_ID>_<Rolle>`: `MSG-CT-11` prüft allein die unveränderte Verwendung, die
     Bildung prüft `MSG-E2E-009` (`SPEC-429` Nr. 11 i)).
 - **Grenzen der Fälle** (gelesen gegen die Spezifikation, kein Fall ohne Zusage):
-  - `MSG-CT-05` verlangt, dass ein Typ allein der Rolle `process` nur diese Rolle erreicht. `SPEC-429` Nr. 6 lässt zu,
-    dass `receive` einen Typ erhält, den die Rolle nicht verarbeitet; ein Adapter, der so filtert, wird rot. Der
-    Architect liest diese Zeile vor der Closure (Lücke, Träger Architect).
+  - `MSG-CT-05` prüft, dass jede Rolle jede Nachricht ihrer Typen erhält, die Quittung einer Rolle die der anderen
+    nicht löscht und `RelationChanged.v2` versandt wird. Den Ausschluss fremder Typen prüft er nicht: `SPEC-429` Nr. 6
+    lässt zu, dass `receive` einen Typ erhält, den die Rolle nicht verarbeitet (dann `ACKNOWLEDGE`); ein Adapter mit
+    Abonnement je Ziel besteht (`EngineContractsTest`).
+  - Die Mittel des Aufrufers, die die Fälle brauchen (`BrokerFixture.setStorageFull`, `setConsumersRunning`,
+    `setReachable`, `stored`, `state`, `leaderNode`; `ObservabilitySubject.export`, `bufferCapacity`), stehen nicht in
+    den Listen von `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7; der Adapter-Autor liest sie aus dem Code. Träger:
+    Architect, nächste Fassung `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7.
   - Das Backoff nach `RETRY` stellt der Aufrufer auf höchstens 100 ms (`SPEC-429` Nr. 11 h)); ein Adapter, der es
     nicht verkürzen lässt, fährt `MSG-CT-04` nicht in seiner Frist. Die Zahl der Zustellungen ist überall eine
     Untergrenze; nur `MSG-CT-03` und `PRC-CT-01`/`-03`/`-05` verlangen danach, dass die Aufrufe enden.
@@ -182,7 +187,11 @@ dasteht.
   eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
   erfunden — **Ausgang:** eingetreten und geschlossen; die Lücken in `SPEC-454`, `SPEC-429` und `SPEC-455` hat der
-  Architect festgelegt, der Code folgt. Offen bleibt die Lesart von `MSG-CT-05` (§3 Grenzen) — Träger: Architect.
+  Architect festgelegt, der Code folgt.
+- `MSG-CT-05` fixierte eine strengere Lesart von `SPEC-429` Nr. 5 d) und Nr. 6 als die Zusage — **Ausgang:** entfallen;
+  der Fall prüft den Ausschluss fremder Typen nicht mehr, ein Adapter mit Abonnement je Ziel besteht (§3 Grenzen).
+- Die Mittel des Aufrufers der Fälle stehen nicht vollständig in der Spezifikation — **Ausgang:** weiter offen als
+  benannte Grenze (§3 Grenzen); Träger: Architect, nächste Fassung `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7.
 - [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) steht auf `Proposed`; eine abweichende Annahme ändert
   den Messaging-Port (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** weiter offen; der Port folgt
   `SPEC-429` auf `main`, nicht der ADR; der Prüfwert (`MSG-CT-15`,

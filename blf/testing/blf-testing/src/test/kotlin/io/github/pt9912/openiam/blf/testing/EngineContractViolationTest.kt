@@ -38,7 +38,6 @@ class EngineContractViolationTest {
         v("messaging", EngineDefect.NO_REDELIVERY_AFTER_ABORT, "MSG-CT-03"),
         v("messaging", EngineDefect.DROPS_AFTER_MAX_DELIVERIES, "MSG-CT-04"),
         v("messaging", EngineDefect.ONE_ROLE_ONLY, "MSG-CT-02", "MSG-CT-05", "MSG-CT-06", "MSG-CT-07", "MSG-CT-14"),
-        v("messaging", EngineDefect.DELIVERS_UNSUBSCRIBED_TYPES, "MSG-CT-05"),
         v("messaging", EngineDefect.ACKNOWLEDGE_REMOVES_FOR_ALL_ROLES, "MSG-CT-05"),
         v("messaging", EngineDefect.IGNORES_RELATION_TYPE, "MSG-CT-05"),
         v("messaging", EngineDefect.EMPTIES_BODY_ON_REDELIVERY, "MSG-CT-09"),
