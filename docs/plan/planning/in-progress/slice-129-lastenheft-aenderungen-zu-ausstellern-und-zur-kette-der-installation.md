@@ -114,8 +114,9 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
       [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)
       Anforderung und Gegenprobe); bei Option 1 steht keine Lastenheft-Änderung, die Entscheidung steht in der
       Review-Notiz und in `slice-097`.
-- [ ] Der Lastenheft-Kopf trägt die nächste Version, die Historie eine Zeile mit Datum und Änderung (Version-Bump als
-      eigene, reviewte Änderung); das Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
+- [ ] Der Lastenheft-Kopf trägt nach (c) die Version 0.100.0, die Historie je Änderung eine Zeile mit Datum und
+      Änderung ((a) 0.98.0, (b) 0.99.0, (c) 0.100.0; Version-Bump je Änderung als eigene, reviewte Änderung); das
+      Lastenheft nennt weder diesen Slice noch eine ADR noch die Spezifikation.
 - [ ] `make docs-check` und `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review.
@@ -131,10 +132,10 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a)) | update | (a): Klausel in der Ausnahmeliste |
-| `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Negative, Aussteller eines anderen Mandanten) | update | (b): „Jede Abweisung am Aussteller steht im Audit“ mit Obergrenze je Fenster |
-| `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | (b): abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten |
-| `spec/lastenheft.md` ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)) | update | (c): Obergrenze der Fehlerrate; entfällt bei Option 1 |
-| `spec/lastenheft.md` (Kopf, Historie) | update | Version-Bump und Historienzeile |
+| `spec/lastenheft.md` ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Negative, Aussteller eines anderen Mandanten) | update | (b), Option 1: „Jede Abweisung am Aussteller steht im Audit“ wird zu: je Aussteller und Zeitfenster bis zur festgelegten Zahl einzeln, darüber als Sammelereignis, Verweis auf [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) |
+| `spec/lastenheft.md` ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f), Glossar) | update | (b), Option 1: die Regel steht einmal in f) und gilt für Abweisungen am Aussteller und für abgewiesene Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten; das Glossar nennt das Sammelereignis |
+| `spec/lastenheft.md` ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)) | update | (c), Option 2: Anforderung und Gegenprobe im Wortlaut der Freigabe |
+| `spec/lastenheft.md` (Kopf, Historie) | update | ein Bump je Änderung: (a) 0.98.0, (b) 0.99.0, (c) 0.100.0, je mit Historienzeile |
 | `docs/reviews/<datum>-slice-129-….md` | neu | Review-Report (Reviewer, nicht dieser Lauf) |
 
 Die Reihenfolge der Commits: Lastenheft-Änderung als eigener Commit (Kennung
@@ -156,8 +157,10 @@ Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt
 eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
 **Stand (2026-12-03):** Freigabe des Operators vom 2026-12-03 (NATS, „Freigabe von 126-129, 131“). (a) freigegeben
-und umgesetzt (Option 1, Lastenheft 0.97.0); (b), (c): Rückfrage an den Operator vom 2026-12-03 mit Vorschlag
-Option 1/N=100/1 h bzw. Option 2/1 %, Lastenheft folgt nach Antwort in einem weiteren Bump.
+und umgesetzt (Option 1, Lastenheft 0.98.0 nach der Zusammenführung mit `origin/main`, das 0.97.0 trägt).
+Entscheidung des Operators vom 2026-12-04 (NATS, „deine Empfehlungen“): (b) Option 1, N = 100 und Fenster 1 Stunde
+als Konfigurationswerte der Spezifikation, keine Summen-Obergrenze; (c) Option 2 mit 1 %. Umgesetzt: (b) in
+Lastenheft 0.99.0, (c) in 0.100.0, je Änderung ein eigener Commit mit eigenem Bump.
 
 **Rückführungen — vorab benennen:**
 
@@ -180,7 +183,7 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 
 - Die Obergrenze der Fehlerrate (c) ist eine Zusage über die Zielwerte von
   [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)
-  hinaus; die Zahl steht aus. — **Ausgang:** weiter offen bis zur Entscheidung des Operators; Träger dieser Punkt,
+  hinaus; die Zahl (1 %) hat der Operator am 2026-12-04 festgelegt. — **Ausgang:** entfallen mit Lastenheft 0.100.0;
   die Spec-Folge trägt [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
 - Die Nummern des Wachstums verschieben sich gegenüber `slice-028` (siehe §3, Nummern); der Lauf der Spec-Änderung
   prüft sie vor dem Vergeben gegen den Bestand. — **Ausgang:** bei Closure.
