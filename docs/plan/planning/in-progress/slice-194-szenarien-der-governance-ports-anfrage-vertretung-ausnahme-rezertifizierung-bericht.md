@@ -55,8 +55,8 @@ Architect. Die Doubles brauchen Vorgesetzte, Zuweisungen mit Gültigkeit und Reg
 
 - Die Signaturen und Typen der Ports — `slice-143`; der Slice startet erst, wenn sie in `done/` liegen.
 - Das Modul `open-iam-testing`, `make contract-test` über beide Testkit-Module — `slice-148`.
-- Die Szenarien von `AccessRequestPort` (mit Bestellkatalog und Sammelanfrage) und `RecertificationPort` — ein
-  Folge-Slice je Port, den der Planner bei der Closure in `open/` anlegt; sie brauchen Rollen mit Genehmigungsstufen,
+- Die Szenarien von `AccessRequestPort` (mit Bestellkatalog und Sammelanfrage) und `RecertificationPort` —
+  `slice-199`; sie brauchen Rollen mit Genehmigungsstufen,
   Zustimmende mit Eigenschaft, Kampagnenzustand und Zeitsteuerung, die der Lauf nicht herstellt (§3).
 - Die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort` (Liefer-Punkt 1) —
   `slice-178`; er legt Form des Aufbaus (`AccessFixture`), Kürzel- und Katalogform fest, der Slice folgt ihr und
@@ -137,29 +137,30 @@ Gültigkeit, Regeln der Funktionstrennung mit Paketversion.
 |---|---|---|---|
 | `DEP-SC-01` | `deputy` | `appoint` durch die vertretene Person: `ACTIVE`, `SELF`, Beginn `now` ohne `validFrom`, Gültigkeit, `appointedBy`; `get` liefert dasselbe (`SPEC-412` Nr. 1, 3) | `version`, Audit, Ereignis, `assignmentRevision` |
 | `DEP-SC-02` | `deputy` | Stellung: die vertretene Person oder ihre wirksame Vorgesetzte (`MANAGER`), jeder andere, eine frühere Vorgesetzte und eine Vorgesetzte, die `LEFT` ist, `ACCESS_DENIED` (`SPEC-412` Nr. 3, `SPEC-337` Nr. 5) | `SECURITY_HOLD`, `TEMPORARY_ABSENCE`, `PLANNED` der Vorgesetzten |
-| `DEP-SC-03` | `deputy` | Berechtigung `deputy.appoint` vor Existenz, Existenz vor Bedingung, Bedingung (`IDENTITY_CONTEXT_MISSING`, nicht `ACTIVE`, nicht `PERSON`) (`SPEC-412` Nr. 3, `SPEC-348` Nr. 2, `SPEC-126`) | Code der Abweisung bei unbekannter Identität, fälliger Austritt |
+| `DEP-SC-03` | `deputy` | Berechtigung `deputy.appoint` vor Bedingung und vor Existenz, Existenz vor Bedingung, Bedingung (`IDENTITY_CONTEXT_MISSING`, nicht `ACTIVE`, nicht `PERSON`) (`SPEC-412` Nr. 3, `SPEC-348` Nr. 2, `SPEC-126`) | Code der Abweisung bei unbekannter Identität, fälliger Austritt |
 | `DEP-SC-04` | `deputy` | Selbstbenennung: eigene Identität und Identität der eigenen Person als vertretende, auch als Vorgesetzte (`SPEC-412` Nr. 3 a)) | Code der Abweisung, Reihenfolge gegen die Eingaben |
 | `DEP-SC-05` | `deputy` | Eingaben: Art, `LEFT`, gleiche Identität (Vorgesetzte), `validTo` gegen `validFrom` und `now`, Höchstdauer 90 Tage an der Grenze ab `now` und ab `validFrom` (`SPEC-412` Nr. 3 b), `SPEC-433`) | Code der Abweisung, `DELETED`, fälliger Austritt, Höchstdauer nicht gleich 90, Art der vertretenen Identität |
 | `DEP-SC-06` | `deputy` | Überschneidung je vertretener Identität in `[validFrom, validTo)`, Anschluss zulässig, andere vertretene Identität und beendete Vertretung sperren nicht (`SPEC-412` Nr. 3 c)) | Code der Abweisung |
-| `DEP-SC-07` | `deputy` | `end`: vertretene und vertretende Person ohne Erlaubnis, Vorgesetzte mit `deputy.end`, jeder andere abgewiesen; `ENDED`, `TERMINATED`, `endedBy`, `endedAt`; genau diese Vertretung; beendete nicht erneut, falsche Version ohne Wirkung (`SPEC-412` Nr. 4 a)) | Code der Abweisung, Audit, Ereignis |
-| `DEP-SC-08` | `deputy` | `get` und `list`: Beteiligte ohne Erlaubnis, andere mit `deputy.read`; `list` je Identität als vertretene und vertretende, aufsteigend, seitenweise, Mandant (`SPEC-412` Nr. 7, `SPEC-314` Nr. 8 e)) | Verhalten von `list` einer fremden Identität ohne Erlaubnis |
-| `DEP-SC-09` | `deputy` | `commandId` von `appoint` und `end`: Form, Wiederholung, anderer Inhalt, je Principal, je Operation (`SPEC-443` Nr. 1 bis 4) | — |
+| `DEP-SC-07` | `deputy` | `end`: vertretene und vertretende Person ohne Erlaubnis, Vorgesetzte mit `deputy.end`, jeder andere abgewiesen; `ENDED`, `TERMINATED`, `endedBy`, `endedAt`; genau diese Vertretung, auch neben einer zweiten aktiven; eine Vorgesetzte mit `LEFT` beendet nicht; beendete nicht erneut, falsche Version ohne Wirkung (`SPEC-412` Nr. 4 a)) | Code der Abweisung, Audit, Ereignis |
+| `DEP-SC-08` | `deputy` | `get` und `list`: Beteiligte ohne Erlaubnis, andere mit `deputy.read`; `list` je Identität als vertretene und vertretende, aufsteigend, seitenweise, Mandant (`SPEC-412` Nr. 7, `SPEC-314` Nr. 8 e)) | Verhalten von `list` einer fremden Identität ohne Erlaubnis (Frage 2) |
+| `DEP-SC-09` | `deputy` | `commandId` von `appoint` und `end`: Form, Wiederholung, anderer Inhalt, je Principal, je Operation, Wiederholung ohne Berechtigung (`SPEC-443` Nr. 1 bis 4) | — |
 | `SOD-SC-01` | `sod-exception` | `approve`: `ACTIVE`, Felder, `identityIds` der Person, `grantedBy` (`SPEC-311` Nr. 4 b), c)) | `version`, Audit (`SOD_EXCEPTION_CHANGE`) |
 | `SOD-SC-02` | `sod-exception` | `sod.exception.approve` vor Existenz und Bedingung vor Selbstausschluss vor Eingaben; Bedingung (`IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`); Selbstausschluss `FOUR_EYES_VIOLATION` auch für die Dienstidentität der eigenen Person (`SPEC-311` Nr. 4 a)) | Zuteilung allein an die Systemrolle, Vergleich mit Zustimmenden (Nr. 5 b)) |
 | `SOD-SC-03` | `sod-exception` | Eingaben: Begründung 1 bis 2000, `validUntil` nach `now` und höchstens 90 Tage, aktive und bekannte Regel, `LEFT`-Identität, Mandant (`SPEC-311` Nr. 4 b), e), `SPEC-324`) | Code der Abweisung, `DELETED`, Höchstdauer nicht gleich 90 |
-| `SOD-SC-04` | `sod-exception` | `commandId` von `approve`: Form, Wiederholung, anderer Inhalt, je Principal (`SPEC-443` Nr. 1 bis 4) | Geltung je Operation: der Port hat eine schreibende Operation |
-| `SOD-SC-05` | `sod-exception` | `conflicts`: `sod.conflict.read`; Konflikt bei zwei Rollen einer Regel an Identitäten einer Person mit überlappender Gültigkeit; Felder, Ausnahmen mit Stand; beendete Zuweisung und Anschluss ohne Konflikt; Ordnung, Seiten, Mandant (`SPEC-311` Nr. 2, 6, `SPEC-314` Nr. 8 e)) | `EXCEPTION_EXPIRED`, `causes`, `detectedAt`, Audit und Ereignis der Meldung, Nachholen nach Ausfall |
+| `SOD-SC-04` | `sod-exception` | `commandId` von `approve`: Form, Wiederholung, anderer Inhalt, je Principal, Wiederholung ohne Berechtigung (`SPEC-443` Nr. 1 bis 4) | Geltung je Operation: der Port hat eine schreibende Operation |
+| `SOD-SC-05` | `sod-exception` | `conflicts`: `sod.conflict.read`; Konflikt bei zwei Rollen einer Regel an Identitäten einer Person mit überlappender Gültigkeit; Felder, Ausnahmen mit Stand (Paket und Regel); beendete Zuweisung und Anschluss ohne Konflikt; Ordnung, Seiten, Mandant (`SPEC-311` Nr. 2, 6, `SPEC-314` Nr. 8 e)) | `EXCEPTION_EXPIRED`, `causes`, `detectedAt`, Audit und Ereignis der Meldung, Nachholen nach Ausfall |
 | `RPT-SC-01` | `access-report` | `byIdentity`: Zuweisungen und Zugriffe der Identität mit den Feldern des Eintrags, nicht die einer anderen (`SPEC-313` Nr. 1, 2) | `identityAttributes`, `responsible`, `lastRecertification`, `exceptions`, `origin` außer `DIRECT` der Zuweisung |
 | `RPT-SC-02` | `access-report` | `byRole` nennt allein die Zuweisungen der Rolle, `byOffer` allein die Zugriffe der Beziehungsart des Angebots (`SPEC-313` Nr. 1) | wie `RPT-SC-01` |
 | `RPT-SC-03` | `access-report` | Stand: `SCHEDULED` und `ACTIVE` stehen, `ENDED` und `validTo` ≤ Abruf fehlen, an der Grenze (`SPEC-313` Nr. 4) | Zugriffe mit `validTo` |
 | `RPT-SC-04` | `access-report` | `access.report.read` vor Existenz je Operation, unbekannte Kennung `OBJECT_NOT_FOUND`, Mandant (`SPEC-313` Nr. 1, `SPEC-126`) | — |
 | `RPT-SC-05` | `access-report` | ohne Zuweisung und ohne Zugriff leer, kein Fehler; die Abrufe ändern nichts (`SPEC-313` Nr. 1) | Audit, Log |
-| `RPT-SC-06` | `access-report` | Ordnung (`identityId`, `assignmentId`), Seiten, `nextCursor` allein bei weiterem Eintrag (`SPEC-313` Nr. 5, `SPEC-314` Nr. 8 e)) | Ordnung von `kind` über beide Arten, Voreinstellung von `limit` |
+| `RPT-SC-06` | `access-report` | Ordnung (`identityId`, Rolle bzw. Angebot, `assignmentId`), Seiten, `limit` (`SPEC-288`), `nextCursor` allein bei weiterem Eintrag (`SPEC-313` Nr. 5, `SPEC-314` Nr. 8 e)) | Ordnung von `kind` über beide Arten |
 | `RPT-SC-07` | `access-report` | `export`: dieselben Einträge wie die Sichten, `tenantId`, `generatedAt`, `filter`; genau ein Feld, sonst `SCHEMA_VALIDATION_FAILED` (`SPEC-313` Nr. 5, `SPEC-314` Nr. 8 a)) | Form des JSON, konsistenter Lesestand |
 | `RPT-SC-08` | `access-report` | `version` des Eintrags ist die des Datensatzes von Zuweisung und Zugriff (`SPEC-313` Nr. 2) | `PREEXISTING` ohne `version` |
 
-**Benannt statt gebaut** (Träger: ein Folge-Slice je Punkt, den der Planner bei der Closure in `open/` anlegt, die
-Kennung vergibt er; Trigger: die Closure dieses Slice):
+**Benannt statt gebaut** (Träger: `slice-199` für die beiden Ports, `slice-201` für die Punkte zu den gebauten Ports
+(den legt w1 an), `slice-200` für die Lücken der Spezifikation; Trigger: die Closure dieses Slice, für `slice-200` die
+Antwort des Architect):
 
 - `AccessRequestPort` samt Bestellkatalog und Sammelanfrage (`SPEC-310`, `SPEC-413`, `SPEC-425`, `SPEC-436`). Grund: Die
   Szenarien brauchen Rollen mit Genehmigungsstufen, Zustimmende mit Eigenschaft (`owners`, `approvers`, Vorgesetzte),
@@ -167,7 +168,7 @@ Kennung vergibt er; Trigger: die Closure dieses Slice):
   `GovernanceFixture` stellen das nicht her, und der Umfang der drei gebauten Ports trägt den Lauf.
 - `RecertificationPort` (`SPEC-312`). Grund: Kampagnenzustand, Positionen, Start mit Vorlage und Zustimmung,
   Zeitsteuerung des Fristendes; wie bei `AccessRequestPort` fehlt die Form der Mittel.
-- Zu den gebauten Ports (Träger wie oben, bis ein Slice sie trägt): Zeitsteuerung der Vertretung und der Ausnahme
+- Zu den gebauten Ports (Träger `slice-201`): Zeitsteuerung der Vertretung und der Ausnahme
   (`EXPIRED`, `SPEC-315` Nr. 4, 5), Wirkung des Lebenszyklus und des Wechsels der Vorgesetzten auf Vertretung und
   Ausnahme (`SPEC-412` Nr. 4 b) bis e), `SPEC-311` Nr. 4 e)), Entscheidung in Vertretung (`SPEC-412` Nr. 6, gehört zu
   `AccessRequestPort` und `RecertificationPort`), Trennung der Ausnahme von Anfrage und Zuweisung (`SPEC-311` Nr. 5),
@@ -193,14 +194,16 @@ Architect):
    Code.
 2. Wer `list(identityId)` einer fremden Identität ohne `deputy.read` ruft (`SPEC-412` Nr. 7 „anderen allein mit
    `deputy.read`“): Abweisung oder Seite mit allein den eigenen Vertretungen; `DEP-SC-08` hält allein fest, dass nichts
-   Fremdes erscheint.
+   Fremdes erscheint, auch bei einer unbekannten Identität (Abweisung oder leere Seite).
 3. Code von `end` bei falscher `expectedVersion` und bei unbekannter Kennung mit `deputy.end` (`SPEC-412` Nr. 4 a) nennt
    beides nicht); die Szenarien prüfen die Abweisung ohne Code. Ohne `deputy.end` ist eine unbekannte Kennung
    `ACCESS_DENIED` (`SPEC-126`, Berechtigung vor Existenz).
 4. Beginn und Schritt von `version` einer Vertretung und einer Ausnahme (`SPEC-412` Nr. 1, `SPEC-311` Nr. 4); die
    Szenarien prüfen allein, dass `end` sie erhöht.
 5. Ob `validFrom` in der Vergangenheit zulässig ist (`SPEC-412` Nr. 3 b) fordert `validTo` nach `validFrom` und nach
-   `now`, nennt keine Grenze für `validFrom`); kein Szenario nennt `validFrom` vor `now`.
+   `now`, nennt keine Grenze für `validFrom`); kein Szenario nimmt eine Vertretung mit `validFrom` vor `now` an. Zwei
+   Abweisungen in `DEP-SC-05` nennen `validFrom` vor `now`, sie hängen allein an `validTo` und fallen unter jeder
+   Antwort gleich aus.
 6. Wie ein Aufrufer die Systemrolle `security-officer` ausweist (`SPEC-311` Nr. 4 a), `SPEC-314` Nr. 2): Der Kontext
    trägt allein `permissions`; `SOD-SC-02` prüft die Berechtigung, nicht die Zuteilung allein an die Systemrolle.
 7. Form der Mittel des Aufrufers für Governance (`SPEC-299` Nr. 2 d)): `GovernanceFixture` ist Bau-Setzung dieses Slice
@@ -210,9 +213,12 @@ Architect):
    der Person“); `SOD-SC-05` baut den Konflikt mit einer Identität `PERSON` und ihrer Dienstidentität. Verwandt:
    `IdentitySeed.person` führt zwei Identitäten der Art `PERSON` zu einer Person (der Aufbau von `slice-178`:
    `sameAsProposer`, `sameAsApprover`), `SPEC-348` Nr. 5 nennt als Person einer `PERSON`-Identität sie selbst;
-   `SOD-SC-01` zählt `sameAsApprover` zu `identityIds`.
+   vier Fälle setzen diese Gleichheit voraus: `DEP-SC-04` (`sameAsProposer` als vertretende Identität; die zweite
+   Identität der Vorgesetzten), `SOD-SC-02` (`sameAsProposer` als Begünstigte) und `SOD-SC-01` (`sameAsApprover`
+   gehört zu `identityIds`); ihre Teil-Vermerke nennen es.
 9. Ordnung von `kind` im Bericht über beide Arten (`SPEC-313` Nr. 5 nennt `kind`, nicht seine Ordnung) und
-   Voreinstellung und Obergrenze von `limit` (`SPEC-288`); `RPT-SC-06` prüft die Ordnung je Art allein.
+   `RPT-SC-06` prüft die Ordnung je Art allein. `limit` (Voreinstellung 100, Grenzen 1 bis 1000) prüfen `DEP-SC-08`,
+   `SOD-SC-05` und `RPT-SC-06` nach `SPEC-288` mit `checksTheLimit` von `slice-197`.
 10. `origin` und `version` eines Zugriffs ohne Datensatz und die Herkunft eines Zugriffs aus `AccessFixture.grant`
     (`SPEC-424` Nr. 1 c): ein vor dem Angebot entstandener Zugriff hat keinen Datensatz, `SPEC-313` Nr. 2 sagt
     `PREEXISTING` ohne `version`); die Szenarien lesen `origin` allein bei der Zuweisung.
@@ -222,7 +228,12 @@ Architect):
 
 **Gebaut** (Stand des Laufs): die Szenarien `DEP-SC-01` bis `-09`, `SOD-SC-01` bis `-05`, `RPT-SC-01` bis `-08` mit
 `GovernanceFixture`, den Doubles und dem Katalog; `GovernanceCatalog` führt je Verletzung die Menge der roten Szenarien,
-`ViolationTests` hält sie gleich. Eine Verletzung ohne rotes Szenario führt der Katalog allein bei der Geltung der
+`ViolationTests` hält sie gleich. `end` beendet genau eine Vertretung, auch gegen eine zweite aktive derselben
+vertretenen Identität (`DEP-SC-07`); eine Vorgesetzte mit `LEFT` beendet nicht (`DEP-SC-07`); die Ausnahmen eines
+Konflikts tragen `packageId` und `sodRuleId` (`SOD-SC-05`); der Bericht ordnet nach `assignmentId` (`RPT-SC-06`);
+`limit` der fünf Listen prüft `checksTheLimit`; eine Wiederholung ohne Berechtigung ist `ACCESS_DENIED`, mit anderem
+Inhalt `COMMAND_ID_CONFLICT` (`DEP-SC-09`, `SOD-SC-04`). Eine Verletzung ohne rotes Szenario führt der Katalog
+allein bei der Geltung der
 `commandId` je Operation von `sod-exception` (leere Menge, Teil-Vermerk von `SOD-SC-04`).
 
 
@@ -277,11 +288,11 @@ dasteht.
 
 - Die Architect-Fragen aus `slice-178` §3 und die elf aus §3 dieses Plans sind offen; die Antwort ändert Form des
   Aufbaus oder Codes, die Szenarien dieses Slice nennen — **Ausgang:** bei Closure (Träger: für Rollen, Zuweisung,
-  Angebot und Zugriff `slice-197`; für die Fragen dieses Plans „Architect-Frage, Träger offen, Trigger: seine Antwort“).
+  Angebot und Zugriff `slice-197`; für die Fragen dieses Plans `slice-200`, Trigger: die Antwort des Architect).
 - `AccessRequestPort` und `RecertificationPort` haben nach diesem Slice keine Szenarien; `SPEC-299` Nr. 2 b) bleibt für
-  beide offen — **Ausgang:** bei Closure (Träger: ein Folge-Slice je Port, den der Planner in `open/` anlegt).
+  beide offen — **Ausgang:** bei Closure (Träger: `slice-199`).
 - Die Doubles der Governance tragen Zeit nur als feste Uhr; was Zeitsteuerung braucht (`EXPIRED`, Fristende), ist
-  „Benannt statt gebaut“ — **Ausgang:** bei Closure.
+  „Benannt statt gebaut“ — **Ausgang:** bei Closure (Träger: `slice-201`).
 
 ## 7. Closure-Notiz
 

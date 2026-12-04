@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.RoleAssignmentPort
 import io.github.pt9912.openiam.iam.api.RoleAssignmentView
 import io.github.pt9912.openiam.iam.api.RoleDefinition
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -23,8 +22,6 @@ class RoleAssignmentSubject(val port: RoleAssignmentPort, val fixture: AccessFix
 private const val ASSIGN = "role.assign"
 private const val REVOKE = "role.revoke"
 private const val READ = "access.report.read"
-
-private fun days(n: Long): Duration = Duration.ofDays(n)
 
 /** Szenarien für den Driving Port `RoleAssignmentPort` (`portId` [PORT_ID]) nach SPEC-309, SPEC-314 und SPEC-315. */
 object RoleAssignmentContract {

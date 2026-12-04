@@ -8,7 +8,6 @@ import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.SodConflictCause
 import io.github.pt9912.openiam.iam.api.SodExceptionPort
 import io.github.pt9912.openiam.iam.api.SodExceptionState
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -19,8 +18,6 @@ private const val APPROVE = "sod.exception.approve"
 private const val CONFLICTS = "sod.conflict.read"
 private const val PACKAGE = "pkg-a"
 private const val RULE = "rule-1"
-
-private fun days(n: Long): Duration = Duration.ofDays(n)
 
 private const val NO_CODE = "ohne den Code SOD_EXCEPTION_INVALID, den ErrorCode nicht führt"
 
@@ -34,10 +31,14 @@ object SodExceptionContract {
         adapterId,
         factory,
         listOf(
-            IamCase("SOD-SC-01", ::approves).partial("ohne version und Audit (SOD_EXCEPTION_CHANGE)"),
+            IamCase("SOD-SC-01", ::approves).partial(
+                "ohne version und Audit (SOD_EXCEPTION_CHANGE); zwei Identitäten PERSON gleicher IdentitySeed.person " +
+                    "zählen zu identityIds (Architect-Frage 8)",
+            ),
             IamCase("SOD-SC-02", ::checksTheOrder).partial(
                 "ohne die Zuteilung allein an die Systemrolle security-officer und ohne den Vergleich mit den " +
-                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b))",
+                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b)); zwei Identitäten PERSON " +
+                    "gleicher IdentitySeed.person gelten als eine Person (Architect-Frage 8)",
             ),
             IamCase("SOD-SC-03", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, SOD_EXCEPTION_MAX_DURATION ungleich 90 Tage und die Person nach einem " +
@@ -238,6 +239,13 @@ object SodExceptionContract {
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "approve mit anderem Inhalt") {
             run.approve(justification = "other", commandId = "dup")
         }
+        val without = run.officer.context(CONFLICTS)
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von approve ohne sod.exception.approve") {
+            run.approve(commandId = "dup", ctx = without)
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "approve mit anderem Inhalt ohne sod.exception.approve") {
+            run.approve(justification = "other", commandId = "dup", ctx = without)
+        }
         val independent = run.approve(ctx = run.second.context(APPROVE), commandId = "dup")
         oracle(independent.exceptionId != first.exceptionId && independent.grantedBy.principalId == run.second.name) {
             "dieselbe commandId eines anderen Principals: $independent"
@@ -299,9 +307,27 @@ object SodExceptionContract {
         paging(run, found.map { it.identityId })
         reportsExceptions(run, ofService)
         reportsLateIdentity(run)
+        limitsConflicts(run)
         val inB = runCatching { run.conflicts(run.officer.context(CONFLICTS, tenant = TENANT_B)) }
         oracle(inB.exceptionOrNull() is BlfException || inB.getOrNull()?.items?.isEmpty() == true) {
             "conflicts im Mandanten B nennt Konflikte des Mandanten A"
+        }
+    }
+
+    /** SPEC-288: `limit` ohne Angabe, 0, negativ und über der Obergrenze an einer Liste mit mehr als 100 Konflikten. */
+    private fun limitsConflicts(run: Run) {
+        val (r1, r2) = run.roles
+        repeat(DEFAULT_LIMIT) {
+            val identity = UUID(0, 0x4000L + it)
+            run.fixture.identity(IdentitySeed(identity, "person-limit-$it"))
+            run.fixture.assignment(identity, r1)
+            run.fixture.assignment(identity, r2)
+        }
+        run.rule(RULE, "v2", r1, r2)
+        val total = run.conflicts(limit = MAX_LIMIT).items.size
+        checksTheLimit("conflicts", total) { limit ->
+            val page = run.conflicts(limit = limit)
+            page.items.size to (page.nextCursor != null)
         }
     }
 
@@ -317,6 +343,8 @@ object SodExceptionContract {
     private fun reportsExceptions(run: Run, ofService: UUID) {
         val own = run.approve()
         run.approve(rule = "rule-2")
+        run.fixture.sodRule(SodRuleSeed("pkg-b", RULE, run.roles.drop(3), "v1"))
+        run.approve(pkg = "pkg-b", rule = RULE)
         run.approve(on = run.fresh().identityId)
         val listed = run.conflicts().items.single { it.identityId == run.person.identityId }.exceptions
         oracle(listed.map { it.exceptionId } == listOf(own.exceptionId)) { "Ausnahmen des Konflikts: $listed" }

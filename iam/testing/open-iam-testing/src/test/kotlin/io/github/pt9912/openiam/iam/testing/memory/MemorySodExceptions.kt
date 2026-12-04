@@ -15,7 +15,6 @@ import io.github.pt9912.openiam.iam.api.SodExceptionState
 import io.github.pt9912.openiam.iam.api.SodExceptionView
 import io.github.pt9912.openiam.iam.testing.SodRuleSeed
 import io.github.pt9912.openiam.iam.testing.UNSIGNED_ID_ORDER
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -65,14 +64,13 @@ enum class SodDefect {
     CAUSE_REF_IS_PACKAGE,
     EXCEPTIONS_ALL,
     EXCEPTIONS_IGNORE_RULE,
+    EXCEPTIONS_IGNORE_PACKAGE,
     EXCEPTIONS_IGNORE_IDENTITIES,
     EXCEPTIONS_NONE,
     CONFLICTS_FOREIGN_TENANT,
     CONFLICTS_UNSORTED,
     CONFLICTS_SIGNED_ORDER,
 }
-
-private val MAX_DURATION: Duration = Duration.ofHours(24L * 90)
 
 /** `SodExceptionPort` im Speicher nach SPEC-311 Nr. 4 und Nr. 6 d). */
 class MemorySodExceptions(
@@ -107,11 +105,13 @@ class MemorySodExceptions(
         if (on(SodDefect.EXISTENCE_BEFORE_PERMISSION) && (!known(identityId) || ruleOf(packageId, sodRuleId) == null)) {
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
-        if (!on(SodDefect.APPROVE_UNCHECKED) && "sod.exception.approve" !in context.permissions) {
-            throw rejected(ErrorCode.ACCESS_DENIED)
+        val permitted = {
+            if (!on(SodDefect.APPROVE_UNCHECKED) && "sod.exception.approve" !in context.permissions) {
+                throw rejected(ErrorCode.ACCESS_DENIED)
+            }
         }
         val content = listOf(identityId, packageId, sodRuleId, justification, validUntil)
-        return commands.once(context, "approve", commandId, content) {
+        return commands.once(context, "approve", commandId, content, permitted) {
             create(context, identityId, packageId, sodRuleId, justification, validUntil)
         }
     }
@@ -194,7 +194,7 @@ class MemorySodExceptions(
             else -> until.isAfter(world.now)
         }
         if (!afterNow) throw invalid
-        val limit = world.now.plus(MAX_DURATION)
+        val limit = world.now.plus(NINETY_DAYS)
         val exceeded = if (on(SodDefect.DURATION_LIMIT_EXCLUSIVE)) !until.isBefore(limit) else until.isAfter(limit)
         if (exceeded && !on(SodDefect.DURATION_UNCHECKED)) throw invalid
     }
@@ -273,7 +273,8 @@ class MemorySodExceptions(
 
     private fun view(notice: ConflictNotice, rule: SodRuleSeed, identities: List<UUID>): SodConflictView {
         val covering = world.exceptions.values.filter {
-            (it.packageId == rule.packageId || on(SodDefect.EXCEPTIONS_IGNORE_RULE)) &&
+            (it.packageId == rule.packageId || on(SodDefect.EXCEPTIONS_IGNORE_RULE) ||
+                on(SodDefect.EXCEPTIONS_IGNORE_PACKAGE)) &&
                 (it.sodRuleId == rule.sodRuleId || on(SodDefect.EXCEPTIONS_IGNORE_RULE)) &&
                 (it.identityIds.containsAll(identities) || on(SodDefect.EXCEPTIONS_IGNORE_IDENTITIES))
         }.filter { !on(SodDefect.EXCEPTIONS_NONE) }

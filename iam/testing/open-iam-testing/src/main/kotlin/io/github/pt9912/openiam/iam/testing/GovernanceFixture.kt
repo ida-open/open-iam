@@ -26,8 +26,8 @@ interface GovernanceFixture : AccessFixture {
 
     /**
      * Wie [AccessFixture.assignment], mit Ende [validTo] und `version` [version]; `SCHEDULED` auch bei einer Identität,
-     * die nie `ACTIVE` war. Ein [validTo] vor oder gleich `now` ist erlaubt: Der Datensatz steht dann in `ACTIVE`, bevor
-     * die Zeitsteuerung ihn beendet (SPEC-315 Nr. 6).
+     * die nie `ACTIVE` war. Ein [validTo] vor oder gleich `now` ist erlaubt: Der Datensatz steht dann in `ACTIVE`,
+     * bevor die Zeitsteuerung ihn beendet (SPEC-315 Nr. 6).
      */
     fun assignmentWith(
         identityId: UUID,
