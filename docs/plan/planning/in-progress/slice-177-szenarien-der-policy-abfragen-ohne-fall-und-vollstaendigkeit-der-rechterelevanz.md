@@ -51,8 +51,10 @@ Nr. 9 und Nr. 10 festgelegt; der Slice leitet daraus die Szenarien ab (Fixture-K
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Umsetzung der Abfragen in `blf-policy` — `wave-004-kern`; hier stehen Fixture, Szenarien und Double.
-- Isolationsfälle der Policy-Ports —
-  [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
+- Negativtests der Abfragen über die Mandantengrenze: `PolicyQueryPort` steht nicht in der Liste von `SPEC-304` Nr. 1;
+  ob die Spezifikation ihn aufnimmt, trägt Nr. 11 von
+  [`slice-182`](../open/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md). Die Szenarien
+  lesen sie nicht.
 - Die Lesbarkeit von Werten und Objekten (`SPEC-387` Nr. 5, Nr. 8 Satz 3) und die Offenlegung in `matched`
   (`undisclosed`): Das Szenario hat keine Datenhaltung, der Lesestand ist ohne sie nicht beobachtbar; die Szenarien
   tragen den Teil-Vermerk.
@@ -242,6 +244,9 @@ offen, Träger: `slice-182`**:
 10. Aus dem Review (F-13): `SPEC-387` Nr. 7 a) verweist für `limit` auf `SPEC-288`, ohne die Abweisung von `limit` unter
     1 und über der Grenze mit `SCHEMA_VALIDATION_FAILED` für die Listen zu wiederholen. `PQP-SC-26` und `-33` lesen den
     Verweis als Übernahme; ob die Lesart gilt, entscheidet der Architect.
+
+**Abgleich:** `slice-182` (Lücken der Policy-Abfragen) und `slice-193` (Lücken der Policy-Ports, Maschine w2) berühren
+sich in Nr. 8 (Ausfall) und Nr. 11 (aktiver Stand je Geltungsraum); beide sind abzugleichen, bevor einer startet.
 
 **Aktiver Stand je Geltungsraum am Double von `PolicyQueryPort`:** Ein Double, das auf den aktiven Stand eines anderen
 Geltungsraums zurückfällt, lässt alle Szenarien grün. `slice-163` führt die Isolationsfälle von `PolicyPort`,
