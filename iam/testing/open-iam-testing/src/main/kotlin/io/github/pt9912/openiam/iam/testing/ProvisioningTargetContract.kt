@@ -120,8 +120,9 @@ object ProvisioningTargetContract {
                 "ohne foundBy STABLE_ID und PRESELECTED_ID: FoundBy führt die Werte nicht",
             ),
             IamCase("TGT-CT-12", ::sendsRevocationsFirst).partial(
-                "nur der erste Fall: ohne attributes, lastVerified und freigeschaltetes Feld führt der Port die " +
-                    "Fälle 2 bis 8 nicht",
+                "nur der erste Fall, von dessen vier Störungen drei am ASSIGN (Definition, Fähigkeit, Timeout); ohne " +
+                    "abgewiesenen Wert, attributes, lastVerified und freigeschaltetes Feld führt der Port ihn und " +
+                    "die Fälle 2 bis 8 nicht",
             ),
             IamCase("TGT-CT-14", ::keepsRevocationsAfterAnError).partial(
                 "nur der erste und der sechste Fall: ohne Zielwirkung bei verlorener Antwort, attributes und " +
@@ -214,8 +215,10 @@ object ProvisioningTargetContract {
         }
         val first = applyTo(wanted, session())
         val written = fixture.writes().size
-        oracle(first.failure == null && written > 0 && only().assignments == setOf(grantA, grantB)) {
-            "erstes apply: ${first.outcome} (${first.failure}), Zuordnungen ${only().assignments}"
+        val assigns = fixture.writes().count { it.action == TargetAction.ASSIGN && it.grant == grantB }
+        oracle(first.failure == null && written > 0 && assigns == 1 && only().assignments == setOf(grantA, grantB)) {
+            "erstes apply: ${first.outcome} (${first.failure}), $assigns ASSIGN von $grantB, " +
+                "Zuordnungen ${only().assignments}"
         }
         val second = applyTo(wanted, session())
         oracle(second.failure == null && fixture.writes().size == written) {
@@ -332,27 +335,36 @@ object ProvisioningTargetContract {
     }
 
     /**
-     * Erster Fall: `apply` mit zwei Entzügen und einer neuen Zuordnung, die scheitert (nicht vorhandene Definition):
-     * beide Entzüge sind vor jedem anderen schreibenden Aufruf gesendet und im Ziel wirksam, die fremde Zuordnung
-     * bleibt, die neue fehlt, und `failure` ist gesetzt.
+     * Erster Fall: `apply` mit zwei Entzügen und einer neuen Zuordnung, die scheitert; gefahren sind drei der vier
+     * Störungen (nicht vorhandene Definition, fehlende Fähigkeit, Timeout am `ASSIGN`): beide Entzüge sind vor jedem
+     * anderen schreibenden Aufruf gesendet und im Ziel wirksam, die fremde Zuordnung bleibt, die neue fehlt, und
+     * `failure` ist gesetzt.
      */
     private fun sendsRevocationsFirst(subject: ProvisioningTargetSubject) = with(subject) {
-        seed(TargetObjectSeed("ext-1", matchValue, assignments = setOf(grantA, grantB, foreign)))
-        fixture.failWrite(TargetAction.ASSIGN, ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT,
-            "TARGET_DEFINITION_MISSING"))
-        val result = applyTo(vorgabe("ext-1", null, listOf(grantC)), session())
-        oracle(result.outcome == ProvisioningResult.Outcome.FAILED && result.failure != null) {
-            "scheiternde Zuordnung: ${result.outcome} (${result.failure}), erwartet FAILED mit failure"
+        val faults = listOf(
+            ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "TARGET_DEFINITION_MISSING"),
+            ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "CAPABILITY_MISSING"),
+            ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, "TIMEOUT"),
+        )
+        for (fault in faults) {
+            seed(TargetObjectSeed("ext-1", matchValue, assignments = setOf(grantA, grantB, foreign)))
+            fixture.failWrite(TargetAction.ASSIGN, fault)
+            val result = applyTo(vorgabe("ext-1", null, listOf(grantC)), session())
+            val what = fault.reasonCode
+            oracle(result.outcome == ProvisioningResult.Outcome.FAILED && result.failure != null) {
+                "scheiternde Zuordnung ($what): ${result.outcome} (${result.failure}), erwartet FAILED mit failure"
+            }
+            val writes = fixture.writes()
+            val lastRevoke = writes.indexOfLast { it.action == TargetAction.REVOKE }
+            val firstOther = writes.indexOfFirst { it.action != TargetAction.REVOKE }
+            val revoked = writes.count { it.action == TargetAction.REVOKE && it.applied } == 2
+            oracle(revoked && (firstOther < 0 || lastRevoke < firstOther)) {
+                "Reihenfolge der schreibenden Aufrufe ($what): $writes, erwartet beide Entzüge zuerst und wirksam"
+            }
+            oracle(only().assignments == setOf(foreign)) {
+                "Zuordnungen im Ziel ($what): ${only().assignments}, erwartet allein $foreign"
+            }
         }
-        val writes = fixture.writes()
-        val lastRevoke = writes.indexOfLast { it.action == TargetAction.REVOKE }
-        val firstOther = writes.indexOfFirst { it.action != TargetAction.REVOKE }
-        oracle(writes.count { it.action == TargetAction.REVOKE && it.applied } == 2 && (firstOther < 0 ||
-            lastRevoke < firstOther)) {
-            "Reihenfolge der schreibenden Aufrufe: $writes, erwartet beide Entzüge zuerst und wirksam"
-        }
-        oracle(only().assignments == setOf(foreign)) { "Zuordnungen im Ziel: ${only().assignments}, erwartet allein " +
-            "$foreign" }
     }
 
     /**
@@ -378,8 +390,12 @@ object ProvisioningTargetContract {
             only().assignments == setOf(grantC)) {
             "Wiederholung: ${retry.outcome} (${retry.failure}), Ziel ${only()}"
         }
-        oracle(fixture.writes().count { it.action == TargetAction.REVOKE } == 2) {
-            "ein wirksamer Entzug ging zweimal: ${fixture.writes()}"
+        val counts = fixture.writes().groupingBy { it.action }.eachCount()
+        val exact = counts[TargetAction.REVOKE] == 2 && counts[TargetAction.ASSIGN] == 1 &&
+            counts[TargetAction.DEACTIVATE] == 2
+        oracle(exact) {
+            "die Wiederholung sendet mehr als fehlt: Versuche je Art $counts, erwartet je Entzug einen, " +
+                "das Deaktivieren zwei (ein Fehlversuch, eine Wirkung) und die Zuordnung einen"
         }
         reportsRejectedRevocations(subject)
     }

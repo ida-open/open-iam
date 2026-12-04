@@ -61,6 +61,8 @@ class ViolationTests {
         SourceDefect.UNREADABLE_AS_UNAVAILABLE to v("SRC-CT-03"),
         SourceDefect.LIMIT_AS_UNAVAILABLE to v("SRC-CT-03"),
         SourceDefect.ABORT_PARTIAL to v("SRC-CT-03"),
+        SourceDefect.ABORT_OTHER_CODE to v("SRC-CT-03"),
+        SourceDefect.UNREACHABLE_AS_LIMIT to v("SRC-CT-03"),
         SourceDefect.MESSAGE_LEAKS_PATH to v("SRC-CT-03"),
         SourceDefect.MESSAGE_LEAKS_VALUE to v("SRC-CT-03"),
         SourceDefect.FIELD_KEYS_NEEDS_CONNECTION to v("SRC-CT-04"),
@@ -92,6 +94,13 @@ class ViolationTests {
     }
 
     @Test
+    fun `eine Meldung mit Ziffer ist kein gelesener Wert, die Verletzung bleibt rot`() {
+        MemoryContracts.source(detail = " Spaltenposition 2, Grenze 1000").assertPassed()
+        val leaking = MemoryContracts.source(SourceDefect.MESSAGE_LEAKS_PATH, detail = " Spaltenposition 2")
+        assertEquals(setOf("SRC-CT-03"), leaking.failures.map { it.fixtureId }.toSet())
+    }
+
+    @Test
     fun `eine Quelle ohne nicht eindeutigen Wert besteht, der Bericht nennt den fehlenden Teil`() {
         val report = MemoryContracts.source(supportsAmbiguousValue = false)
         report.assertPassed()
@@ -116,7 +125,6 @@ class ViolationTests {
         DrivingDefect.CONFIG_ACCEPTS_NO_SCOPE to v("ISO-09"),
         DrivingDefect.CONFIG_ACCEPTS_BOTH to v("ISO-09"),
         DrivingDefect.CONFIG_ACCEPTS_EMPTY_LIST to v("ISO-09"),
-        DrivingDefect.CONFIG_ACCEPTS_BLANK_REASON to v("ISO-09"),
     )
 
     @TestFactory

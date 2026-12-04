@@ -40,11 +40,12 @@ internal object MemoryContracts {
         sameAs: SameAsDefect = SameAsDefect.CORRECT,
         adapterType: String = "memory",
         supportsAmbiguousValue: Boolean = true,
+        detail: String = "",
     ): ContractReport = IdentitySourceContract.run(ADAPTER_ID) {
         val fixture = MemorySourceFixture(supportsAmbiguousValue)
         val binding = OperatorBinding(TenantId("contract-a"), "binding-1", BindingKind.SOURCE, adapterType)
-        IdentitySourceSubject(MemoryIdentitySource(fixture, defect, adapterType), fixture, TenantId("contract-a"),
-            binding, sameAs.compare)
+        val source = MemoryIdentitySource(fixture, defect, adapterType, detail)
+        IdentitySourceSubject(source, fixture, TenantId("contract-a"), binding, sameAs.compare)
     }
 
     fun driving(defect: DrivingDefect? = null): ContractReport =

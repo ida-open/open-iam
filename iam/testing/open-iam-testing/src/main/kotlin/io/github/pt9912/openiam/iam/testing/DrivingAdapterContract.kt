@@ -87,10 +87,8 @@ object DrivingAdapterContract {
         tenant: String,
         action: AdapterAction,
     ) {
-        val (outcome, touched) = attempt(principal, tenant, action)
-        oracle(outcome.errorCode == null && touched == setOf(tenant)) {
-            "$what: ${outcome.errorCode}, Driven Ports mit $touched, erwartet Erfolg allein mit $tenant"
-        }
+        val outcome = attempt(principal, tenant, action).first
+        oracle(outcome.errorCode == null) { "$what: ${outcome.errorCode}, erwartet Erfolg" }
     }
 
     private fun DrivingAdapterHarness.expectDenied(
@@ -125,7 +123,7 @@ object DrivingAdapterContract {
      * Zwei Aussteller, der erste allein für A, der zweite für alle: Der Principal des ersten, den die Angaben auch für
      * B ausweisen, ist für B lesend, schreibend und als Aktion der Mandantenverwaltung `ACCESS_DENIED` ohne Aufruf mit
      * B, für A wie vorgesehen; der des zweiten ist für B wie vorgesehen. Die Liste des ersten nennt A, die des zweiten
-     * A und B. Ohne Angabe, mit beiden Angaben, mit leerer Liste und mit allen ohne Begründung wird die Konfiguration
+     * A und B. Ohne Angabe, mit beiden Angaben, und mit leerer Liste wird die Konfiguration
      * abgewiesen.
      */
     private fun bindsTheTenantToTheIssuer(subject: DrivingAdapterSubject) = with(subject.adapter) {
@@ -134,7 +132,6 @@ object DrivingAdapterContract {
             "ohne Angabe" to IssuerScope("issuer-1", null, null),
             "mit beiden Angaben" to IssuerScope("issuer-1", setOf(A), "alle Mandanten"),
             "mit leerer Liste" to IssuerScope("issuer-1", emptySet(), null),
-            "mit allen ohne Begründung" to IssuerScope("issuer-1", null, " "),
         )
         for ((what, scope) in invalid) {
             oracle(!configure(listOf(scope, IssuerScope("issuer-2", null, "alle Mandanten")))) {

@@ -96,6 +96,12 @@ enum class TargetDefect {
     /** Nach einem Fehler eines Entzugs gehen neue Zuordnungen dennoch hinaus. */
     ASSIGNS_AFTER_FAILED_REVOKE,
 
+    /** Jede Zuordnung geht doppelt hinaus. */
+    ASSIGNS_TWICE,
+
+    /** Jedes Deaktivieren geht doppelt hinaus. */
+    DEACTIVATES_TWICE,
+
     /** Jedes `apply` sendet alle Entzüge der Zielvorgabe erneut, auch die wirksamen. */
     RESENDS_EFFECTIVE_REVOKES,
 
@@ -359,6 +365,9 @@ class MemoryProvisioningTarget(
             if (stopped(run.session, run.written)) return false
             run.written++
             val failure = write(run.ref, run.id, action, difference)
+            val twice = defect == TargetDefect.ASSIGNS_TWICE && action == TargetAction.ASSIGN ||
+                defect == TargetDefect.DEACTIVATES_TWICE && action == TargetAction.DEACTIVATE
+            if (twice && failure == null) write(run.ref, run.id, action, difference)
             note(run, action, difference, failure)
             if (failure != null && defect == TargetDefect.STOPS_AT_FAILED_REVOKE) break
         }

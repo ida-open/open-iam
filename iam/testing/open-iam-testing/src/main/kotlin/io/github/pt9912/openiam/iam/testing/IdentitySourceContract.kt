@@ -154,10 +154,12 @@ object IdentitySourceContract {
     /**
      * Quelle nicht erreichbar, Inhalt unlesbar, über einer Grenze, Abbruch während des Lesens: `SOURCE_UNAVAILABLE`,
      * `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch einer der Codes der Quelle; nie ein Teilinhalt
-     * als vollständig, und die Meldung nennt weder einen gelesenen Wert noch den Pfad.
+     * als vollständig, und die Meldung nennt weder einen gelesenen Wert noch den Pfad. Die Werte des Falls sind
+     * eindeutig, damit eine Meldung mit Ziffer („Spaltenposition 2“, SPEC-358 Nr. 2) kein Treffer ist.
      */
     private fun reportsFailuresAsCodes(subject: IdentitySourceSubject) = with(subject) {
-        val secrets = records.flatMap { it.values } + fixture.location
+        val unique = listOf("a", "b", "c").map { "Zq-Wert-4711-$it" }.map { mapOf("id" to it, "name" to it) }
+        val secrets = unique.flatMap { it.values } + fixture.location
         val setups = listOf<Triple<String, () -> Unit, ErrorCode?>>(
             Triple("Quelle nicht erreichbar", fixture::makeUnreachable, ErrorCode.SOURCE_UNAVAILABLE),
             Triple("Inhalt unlesbar", fixture::makeUnreadable, ErrorCode.SOURCE_FORMAT_INVALID),
@@ -165,7 +167,7 @@ object IdentitySourceContract {
             Triple("Abbruch während des Lesens", { fixture.abortAfter(1) }, null),
         )
         for ((what, setup, code) in setups) {
-            fixture.setContent(columns, records)
+            fixture.setContent(listOf("id", "name"), unique)
             setup()
             val failure = runCatching { read() }.let { attempt ->
                 attempt.exceptionOrNull() ?: throw io.github.pt9912.openiam.blf.testing.ContractViolation(
@@ -176,8 +178,9 @@ object IdentitySourceContract {
             val expected = code?.let { setOf(it) } ?: sourceCodes
             oracle(failure is BlfException && failure.code in expected) { "$what: $failure, erwartet $expected" }
             val message = failure.message.orEmpty()
-            oracle(secrets.none { message.contains(it) }) { "$what: die Meldung nennt einen gelesenen Wert oder den " +
-                "Pfad" }
+            oracle(secrets.none { message.contains(it) }) {
+                "$what: die Meldung nennt einen gelesenen Wert oder den Pfad"
+            }
         }
     }
 

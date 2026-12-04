@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.testing.CaseResult
 import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.ContractReport
@@ -60,7 +61,10 @@ private fun <S> runOne(portId: String, adapterId: String, factory: () -> S, case
         CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS, partial = case.partial ?: case.partialWhen(subject))
     } catch (failure: Throwable) {
         val unreachable = generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }.take(16)
-            .any { it is ContractError || it is java.io.IOException }
+            .any {
+                it is ContractError || it is java.io.IOException ||
+                    (it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT)
+            }
         val verdict = if (unreachable) Verdict.ERROR else Verdict.FAIL
         val detail = if (failure is ContractViolation) failure.message.orEmpty()
         else "${failure::class.java.simpleName}: ${failure.message}"

@@ -59,6 +59,12 @@ enum class SourceDefect {
     /** Die Meldung eines Fehlers nennt einen gelesenen Wert. */
     MESSAGE_LEAKS_VALUE,
 
+    /** Eine nicht erreichbare Quelle ist `SOURCE_LIMIT_EXCEEDED`. */
+    UNREACHABLE_AS_LIMIT,
+
+    /** Ein Abbruch beim Lesen ist `ACCESS_DENIED`, kein Code der Quelle. */
+    ABORT_OTHER_CODE,
+
     /** `fieldKeys` braucht die Verbindung. */
     FIELD_KEYS_NEEDS_CONNECTION,
 
@@ -200,6 +206,7 @@ class MemoryIdentitySource(
     private val fixture: MemorySourceFixture,
     private val defect: SourceDefect?,
     override val adapterType: String = "memory",
+    private val detail: String = "",
 ) : IdentitySource {
     private var calls = 0
 
@@ -215,13 +222,16 @@ class MemoryIdentitySource(
             SourceDefect.MESSAGE_LEAKS_VALUE -> " ${fixture.records.firstOrNull()?.get("name")}"
             else -> ""
         }
-        return BlfException(code, "${code.name}$detail")
+        return BlfException(code, "${code.name}$detail${this.detail}")
     }
 
     override fun open(tenantId: TenantId, binding: OperatorBinding, request: SourceRequest): SourceSnapshot {
         when {
             fixture.unreachable && defect == SourceDefect.UNREACHABLE_EMPTY -> return snapshot(emptyList(), request)
-            fixture.unreachable -> throw failure(ErrorCode.SOURCE_UNAVAILABLE)
+            fixture.unreachable -> throw failure(
+                if (defect == SourceDefect.UNREACHABLE_AS_LIMIT) ErrorCode.SOURCE_LIMIT_EXCEEDED
+                else ErrorCode.SOURCE_UNAVAILABLE,
+            )
             fixture.unreadable -> throw failure(
                 if (defect == SourceDefect.UNREADABLE_AS_UNAVAILABLE) ErrorCode.SOURCE_UNAVAILABLE
                     else ErrorCode.SOURCE_FORMAT_INVALID,
@@ -262,7 +272,10 @@ class MemoryIdentitySource(
                 for ((index, record) in built.withIndex()) {
                     if (limit != null && index >= limit) {
                         if (defect == SourceDefect.ABORT_PARTIAL) return@sequence
-                        throw failure(ErrorCode.SOURCE_UNAVAILABLE)
+                        throw failure(
+                            if (defect == SourceDefect.ABORT_OTHER_CODE) ErrorCode.ACCESS_DENIED
+                            else ErrorCode.SOURCE_UNAVAILABLE,
+                        )
                     }
                     yield(record)
                 }

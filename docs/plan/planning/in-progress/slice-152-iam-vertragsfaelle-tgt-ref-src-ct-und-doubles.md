@@ -128,7 +128,8 @@ hier gar nicht.
   stellt (Aufruf, Konfiguration, die Mandanten, mit denen der Adapter einen Driven Port ruft). `portId`
   `driving-adapter`.
 - `provisioning-target` (`SPEC-450` Nr. 10), soweit der Port sie heute trägt: `TGT-CT-01` bis `-06`, `-11` (Teil),
-  `-12` (erster Fall), `-14` (erster und sechster Fall). Teil-Fälle tragen im Bericht den Teil-Vermerk `teil`.
+  `-12` (erster Fall mit drei seiner vier Störungen), `-14` (erster und sechster Fall). Teil-Fälle tragen im Bericht den
+  Teil-Vermerk `teil`.
 
 **Benannt statt gebaut (Träger und Trigger; kein Stub, der ohne Verhalten antwortet):**
 
@@ -146,6 +147,15 @@ hier gar nicht.
 | `REF-CT-03` Paar mit Attributtyp als OID und das mit maskiertem Komma als wahrer Fall | Orakel „wahr allein für gleich, untergeordnet und andere Schreibweise desselben“ legt nicht fest, ob die OID-Schreibweise „dieselbe“ ist | Frage an den Architect (Spec-Lücke 1) | Antwort des Architect |
 | `REF-CT-02` Ergebnis nach `STOP` aus `lockShared` | `ReferenceResult` hat keinen Wert `STOPPED`, `SPEC-501` Nr. 6 nennt keinen | Frage an den Architect (Spec-Lücke 2) | Antwort des Architect |
 | Lesart zur Länge und Stelle von `position` | `SPEC-358` Nr. 1 nennt den Anfang der Zählung nicht | Frage an den Architect (Spec-Lücke 3) | Antwort des Architect |
+| `SPEC-500` `SRC-CT-03`: Code beim Abbruch (Spec-Lücke 4) | Der Fall verlangt einen der vier `SOURCE_*`-Codes (die geschlossene Menge nach `SPEC-358` Nr. 1), nicht einen bestimmten | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `SPEC-304` Aufbau `AdapterCall`/`DrivingAdapterHarness` (Spec-Lücke 5) | Bau-Setzung dieses Slice; der Fall verlangt bei Erfolg allein `errorCode == null`, nicht, welche Driven Ports der Adapter ruft | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `ISO-09` Konfiguration „alle“ mit leerer oder Leerzeichen-Begründung (Teil von Spec-Lücke 5) | `SPEC-300` Nr. 2 e) sagt „mit Begründung“, nicht, was als Begründung zählt; der Fall prüft allein „ohne jede Angabe“, „beide Angaben“ und „leere Liste“ | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-04` Zahl der `beforeWrite` (Spec-Lücke 6) | `SPEC-450` Nr. 10 legt sie nicht fest | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-01` `AMBIGUOUS` bei zwei Treffern (Spec-Lücke 7) | `SPEC-450` Nr. 5 gegen Nr. 7 | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-06` Ergebnis der Wiederholung (Spec-Lücke 8) | `SPEC-450` Nr. 10 nennt es nicht | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `REF-CT-01` Wert des `holders` am `formerDn`, Vergleich nach Matching-Rule (Spec-Lücke 9) | `SPEC-501` Nr. 5 | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| Sichtbarkeit von `runCases`, `ContractCase`, `oracle` in `blf-testing` | `internal`; `open-iam-testing` führt die Kopie `IamCases.kt`; sie driftet, bis die Frage beantwortet ist (angeglichen ist die Einstufung von `TransactionFailed` als nicht beobachtbar) | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-12` vierte Störung des ersten Falls (abgewiesener Wert) | verlangt `attributes` | `wave-005-iam` | Typen in `open-iam-api` |
 
 **Fälle über den Wortlaut der Zeile hinaus (aus der Zusage des Spec-Satzes abgeleitet, nicht aus der Zeile):**
 
@@ -153,8 +163,8 @@ hier gar nicht.
   `holders` keinen Fall am `formerDn`-Zweig.
 - `SRC-CT-05` (6): das Paar `ID` gegen `id` unter türkischer Ländereinstellung (`SPEC-509` Nr. 1 b): das Ergebnis
   hängt von ihr nicht ab); die Paare (1) und (2) trennen einen Vergleich mit Ländereinstellung nicht.
-- `ISO-09`: Konfiguration mit leerer Liste und mit „alle“ ohne Begründung (`SPEC-300` Nr. 2 e): „nicht leere Liste“,
-  „alle mit Begründung“); die Zeile nennt „ohne und mit beiden Angaben“.
+- `ISO-09`: Konfiguration mit leerer Liste (`SPEC-300` Nr. 2 e): „nicht leere Liste“); die Zeile nennt „ohne und mit
+  beiden Angaben“.
 - `TGT-CT-02`: die Differenz vor dem ersten `apply` (`SPEC-450` Nr. 5), sonst läuft „danach keine Differenz“ leer.
 
 **Spec-Lücken und Lesarten (je Fundstelle; die Fälle setzen keine Lesart, sie lassen die Stelle aus; Frage an den
@@ -200,8 +210,8 @@ Architect):**
   trägt“ zu — die Tabelle oben ist die Liste dessen, was er nicht trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13`,
   `-15` ganz; `-11`, `-12`, `-14` zum Teil).
 
-**Mutationsprobe (Stand `7d74e59d` plus die Änderung des Eintrags unten; Wegwerf-Kopie unter dem Scratchpad, nie in
-der Arbeitskopie):**
+**Mutationsprobe (Wegwerf-Kopie des Stands dieses Zweigs vor der Nacharbeit zum Review, außerhalb der Arbeitskopie;
+kein Hash, weil der Stand beim Rebase einen anderen erhielt):**
 
 *Ebene A — Verletzungen an den Doubles.* Jede Zusage der Fälle hat eine eingespielte Verletzung im Katalog
 (`ReferenceDefect`, `SourceDefect`, `SameAsDefect`, `DrivingDefect`, `TargetDefect`); `ViolationTests` fährt je
@@ -222,7 +232,7 @@ der Katalog der Verletzungen, die allein diese Klausel färbte, nicht mehr aufge
 | M5 | `ISO-09`: Liste des zweiten Ausstellers prüft nur den Fehlercode | `LIST_ALL_ONLY_FIRST` überlebt: gefangen |
 | M6 | `SRC-CT-05`: türkische Ländereinstellung durch `Locale.ROOT` ersetzt | im ersten Lauf überlebte keine Verletzung, weil `DEFAULT_LOCALE` auch durch andere Paare rot wurde; die Verletzung ist auf einen Vergleich je Zeichen mit der Ländereinstellung umgestellt und das Paar `ID`/`id` ergänzt (siehe oben); zweiter Lauf: siehe Zeile M6b |
 | M6b | wie M6, mit der umgestellten Verletzung | `DEFAULT_LOCALE` überlebt, als einziger Fehlschlag des Laufs: gefangen |
-| M8 | `REF-CT-01`: den gleichnamigen Eintrag außerhalb der Konto-Basis aus den ersten zwei Läufen entfernt | `HOLDERS_ANYWHERE` bleibt rot: der dritte Lauf (Eintrag an `formerDn`) färbt sie ebenfalls; die Klausel ist doppelt gedeckt |
+| M8 | `REF-CT-01`: den gleichnamigen Eintrag außerhalb der Konto-Basis aus den ersten zwei Läufen entfernt | Mutation überlebt, keine gefangene: `HOLDERS_ANYWHERE` bleibt rot, weil der dritte Lauf (Eintrag an `formerDn`) sie ebenfalls färbt; die Klausel ist doppelt gedeckt, der Katalog fängt sie nicht |
 
 M7 (zweiter `STOP` erst beim 99. Aufruf) färbte den konformen Aufbau selbst rot und taugt nicht als Mutation; er zählt
 nicht. Nicht gefahren, weil der Plan sie nicht zusagt: Mutationen an `ObjectMapping`-Feldern des Aufbaus, an `DELETE`

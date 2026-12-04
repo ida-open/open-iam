@@ -28,6 +28,8 @@ internal object TargetCatalog {
         TargetDefect.ASSIGNS_BEFORE_REVOKES to v("TGT-CT-12", "TGT-CT-14"),
         TargetDefect.STOPS_AT_FAILED_REVOKE to v("TGT-CT-14"),
         TargetDefect.ASSIGNS_AFTER_FAILED_REVOKE to v("TGT-CT-14"),
+        TargetDefect.ASSIGNS_TWICE to v("TGT-CT-02", "TGT-CT-14"),
+        TargetDefect.DEACTIVATES_TWICE to v("TGT-CT-14"),
         TargetDefect.RESENDS_EFFECTIVE_REVOKES to v("TGT-CT-14"),
         TargetDefect.FAILURE_SWALLOWED to v("TGT-CT-12", "TGT-CT-14"),
         TargetDefect.RETRYABLE_AS_PERMANENT to v("TGT-CT-14"),

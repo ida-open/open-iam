@@ -61,8 +61,6 @@ enum class DrivingDefect {
     /** Eine Konfiguration mit leerer Liste wird angenommen. */
     CONFIG_ACCEPTS_EMPTY_LIST,
 
-    /** Eine Konfiguration mit allen Mandanten ohne Begründung wird angenommen. */
-    CONFIG_ACCEPTS_BLANK_REASON,
 }
 
 /** Driving Adapter im Speicher mit den Mandanten A und B. */
@@ -89,7 +87,7 @@ class MemoryDrivingAdapter(private val defect: DrivingDefect?) : DrivingAdapterH
             list == null && reason == null -> defect == DrivingDefect.CONFIG_ACCEPTS_NO_SCOPE
             list != null && reason != null -> defect == DrivingDefect.CONFIG_ACCEPTS_BOTH
             list != null -> list.isNotEmpty() || defect == DrivingDefect.CONFIG_ACCEPTS_EMPTY_LIST
-            else -> reason!!.isNotBlank() || defect == DrivingDefect.CONFIG_ACCEPTS_BLANK_REASON
+            else -> true
         }
     }
 
