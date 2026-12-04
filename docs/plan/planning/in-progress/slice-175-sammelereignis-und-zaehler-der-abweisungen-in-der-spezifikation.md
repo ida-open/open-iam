@@ -71,7 +71,8 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
   ein Slice der Lastenheft-Änderung folgt nicht.
 - `SPEC-203` Nr. 1 und der Pflichtfall der Fehlerrate (Option 2 mit 1 % zu
   [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)) — Träger ist
-  [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md); eine Spezifikation, zwei Läufe an derselben
+  [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md); eine Spezifikation,
+  zwei Läufe an derselben
   Nr. 1 wären die Doppelfassung, die `slice-097` §6 ausschließt.
 - Code des Zählers und des Sammelereignisses — der Slice ändert Text; Code folgt mit der Welle, die
   `IssuerRejectionPort`
