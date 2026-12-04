@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantState
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -85,8 +86,8 @@ object UnitOfWorkContract {
 
     private fun suspendWaitsForTheMutation(subject: UnitOfWorkSubject) = with(subject) {
         unitOfWork.execute(TransactionScope.Installation) { tx ->
-            tenants.insert(tx, Tenant(A, TenantState.ACTIVE, 1))
-            tenants.insert(tx, Tenant(B, TenantState.ACTIVE, 1))
+            tenants.insert(tx, Tenant(A, TenantState.ACTIVE, 1, Instant.EPOCH))
+            tenants.insert(tx, Tenant(B, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         suspendWaitsForRunningMutation(unitOfWork, tenants, timing)
     }

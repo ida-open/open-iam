@@ -17,7 +17,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
  * Aufbau der Fälle von `TenantRegistry`: die `UnitOfWork` und der Speicher. Jeder Fall legt die Mandantensätze, die er
  * liest, mit `insert` im Geltungsraum der Installation an, auch die von [ContractTenants.A] und [ContractTenants.B],
  * und liest sie über `find` im Geltungsraum des Mandanten (SPEC-441 Nr. 3 f)); weitere Kennungen der Fälle heißen
- * `contract-p`, `contract-q` und `contract-r`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
+ * `contract-p`, `contract-q`, `contract-r`, `contract-state-<zustand>`, `contract-field-<feld>` und
+ * `contract-update-<verlauf>`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
  */
 class TenantRegistrySubject(
     val unitOfWork: UnitOfWork,
@@ -38,10 +39,7 @@ object TenantRegistryContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
-        ContractCase("PERS-CT-11", ::recordsLocksAndScopes).partial(
-            "ohne die Felder since, deletionDueAt, erasureStartedAt, keyDestructionPending und recordedDestroyedKeys " +
-                "(nicht im Typ Tenant)",
-        ),
+        ContractCase("PERS-CT-11", ::recordsLocksAndScopes),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-07", ::lockOfOneTenantLeavesTheOther),
     )
@@ -58,7 +56,7 @@ object TenantRegistryContract {
      * er unverändert sichtbar.
      */
     private fun abortKeepsNothing(subject: TenantRegistrySubject) = with(subject) {
-        val created = Tenant(A, TenantState.ACTIVE, 1)
+        val created = Tenant(A, TenantState.ACTIVE, 1, SINCE)
         val write: (Transaction) -> Unit = { tx -> store.insert(tx, created) }
         abortAfterEachWrite(unitOfWork, TransactionScope.Installation, listOf(write), PORT_ID) { find(A) == null }
         insert(created)
@@ -75,6 +73,7 @@ object TenantRegistryContract {
     private fun recordsLocksAndScopes(subject: TenantRegistrySubject) {
         recordsAndLocks(subject)
         updatesWithVersion(subject)
+        updatesEveryField(subject)
         scopesAndOrder(subject)
     }
 
@@ -86,8 +85,8 @@ object TenantRegistryContract {
      * ebenso `insert` mit `tenant.tenantId`; `list` allein in der Installation, aufsteigend nach der UTF-8-Bytefolge.
      */
     private fun scopesAndOrder(subject: TenantRegistrySubject) = with(subject) {
-        val own = Tenant(P, TenantState.ACTIVE, 1)
-        val other = Tenant(Q, TenantState.SUSPENDED, 2)
+        val own = Tenant(P, TenantState.ACTIVE, 1, SINCE)
+        val other = Tenant(Q, TenantState.SUSPENDED, 2, SINCE)
         insert(own, other)
         unitOfWork.execute(TransactionScope.Installation) { tx ->
             oracle(store.find(tx, P, LockMode.NONE) == own) { "find in der Installation liefert nicht den Satz von P" }
@@ -99,7 +98,7 @@ object TenantRegistryContract {
         expectScopeError("find des Satzes von Q im Mandanten P", Q) {
             unitOfWork.read(P) { tx -> store.find(tx, Q, LockMode.NONE) }
         }
-        val third = Tenant(R, TenantState.ACTIVE, 1)
+        val third = Tenant(R, TenantState.ACTIVE, 1, SINCE)
         expectScopeError("insert des Satzes von R im Mandanten P", R) {
             unitOfWork.execute(TransactionScope.Tenant(P)) { tx -> store.insert(tx, third) }
         }
@@ -118,7 +117,11 @@ object TenantRegistryContract {
 
     private fun orderedList(subject: TenantRegistrySubject) = with(subject) {
         val ids = listOf("0num", "Zeta", "_under", "alpha", "-dash")
-        insert(*ids.mapIndexed { index, id -> Tenant(TenantId(id), TenantState.entries[index % 4], 1) }.toTypedArray())
+        insert(
+            *ids.mapIndexed { index, id ->
+                Tenant(TenantId(id), TenantState.entries[index % 4], 1, SINCE)
+            }.toTypedArray(),
+        )
         val all = unitOfWork.execute(TransactionScope.Installation) { tx -> store.list(tx, null) }
         val mine = all.map { it.tenantId.value }.filter { it in ids }
         oracle(mine == listOf("-dash", "0num", "Zeta", "_under", "alpha")) {
@@ -143,7 +146,7 @@ object TenantRegistryContract {
      */
     private fun updatesWithVersion(subject: TenantRegistrySubject) = with(subject) {
         val withLocks = Tenant(
-            Q, TenantState.SUSPENDED, 3,
+            Q, TenantState.SUSPENDED, 3, SINCE,
             listOf(TenantLock(LOCKED_AT, LOCKED_AT.plusSeconds(60)), TenantLock(LOCKED_AT.plusSeconds(120))),
         )
         insert(withLocks)
@@ -160,6 +163,63 @@ object TenantRegistryContract {
         oracle(!again) { "update mit der version vor dem letzten update meldete true" }
     }
 
+    /**
+     * Mandantensätze, die einander Feld für Feld folgen, wie der Löschvorgang sie schreibt (SPEC-301 Nr. 1 c)): `due`
+     * trägt `deletionDueAt`, `started` zusätzlich `erasureStartedAt`, `pending` zusätzlich `keyDestructionPending`,
+     * `keys` zusätzlich `recordedDestroyedKeys` (nicht aufsteigend); dazu `since` auf einem Mikrosekundenwert.
+     */
+    private fun fieldTenants(): List<Tenant> {
+        fun tenant(name: String) = Tenant(TenantId("contract-field-$name"), TenantState.DELETION_PENDING, 1, SINCE)
+        val due = tenant("due").copy(deletionDueAt = DUE_AT)
+        val started = due.copy(tenantId = TenantId("contract-field-started"), erasureStartedAt = STARTED_AT)
+        val pending = started.copy(tenantId = TenantId("contract-field-pending"), keyDestructionPending = true)
+        val keys = pending.copy(
+            tenantId = TenantId("contract-field-keys"), recordedDestroyedKeys = listOf("key-2", "key-1"),
+        )
+        val since = tenant("since").copy(state = TenantState.ACTIVE, since = SINCE.plusMillis(1).plusNanos(1_000))
+        return listOf(since, due, started, pending, keys)
+    }
+
+    /**
+     * `update` speichert jedes Feld, auch ein neu gesetztes, und `since` (Löschvorgang, SPEC-301 Nr. 1 c)), und nimmt
+     * ein Feld zurück, das der neue Satz nicht trägt (`CANCEL_DELETION`: `deletionDueAt` entfällt).
+     */
+    private fun updatesEveryField(subject: TenantRegistrySubject) = with(subject) {
+        val run = Tenant(TenantId("contract-update-run"), TenantState.ACTIVE, 1, SINCE)
+        val pending = run.copy(
+            state = TenantState.DELETION_PENDING, version = 2, since = SINCE.plusSeconds(10), deletionDueAt = DUE_AT,
+            locks = listOf(TenantLock(SINCE.plusSeconds(10))),
+        )
+        val started = pending.copy(
+            version = 3, erasureStartedAt = STARTED_AT, keyDestructionPending = true,
+            recordedDestroyedKeys = listOf("key-2"),
+        )
+        val continued = started.copy(version = 4, recordedDestroyedKeys = listOf("key-2", "key-1"))
+        updateAlong(run, listOf(pending, started, continued))
+        val cancel = Tenant(TenantId("contract-update-cancel"), TenantState.ACTIVE, 1, SINCE)
+        val requested = cancel.copy(
+            state = TenantState.DELETION_PENDING, version = 2, since = SINCE.plusSeconds(10), deletionDueAt = DUE_AT,
+            locks = listOf(TenantLock(SINCE.plusSeconds(10))),
+        )
+        val cancelled = requested.copy(
+            state = TenantState.ACTIVE, version = 3, since = SINCE.plusSeconds(20), deletionDueAt = null,
+            locks = listOf(TenantLock(SINCE.plusSeconds(10), SINCE.plusSeconds(20))),
+        )
+        updateAlong(cancel, listOf(requested, cancelled))
+    }
+
+    private fun TenantRegistrySubject.updateAlong(initial: Tenant, steps: List<Tenant>) {
+        insert(initial)
+        var version = initial.version
+        for (next in steps) {
+            val updated = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, next, version) }
+            oracle(updated) { "update auf version ${next.version} wurde abgewiesen" }
+            val read = find(next.tenantId)
+            oracle(read == next) { "update speichert nicht jedes Feld unverändert: $read, erwartet $next" }
+            version = next.version
+        }
+    }
+
     private fun TenantRegistrySubject.lockSubject() = LockSubject(
         unitOfWork, A, timing, conflictAllowed = false, reentry = false,
         acquire = { tx, mode -> store.find(tx, A, mode) },
@@ -169,16 +229,18 @@ object TenantRegistryContract {
      * Jeder Mandantensatz unverändert gelesen, Sperren halten einander an, Vorrang der wartenden ausschließlichen.
      */
     private fun recordsAndLocks(subject: TenantRegistrySubject) = with(subject) {
-        val stored = TenantState.entries.mapIndexed { index, state ->
-            Tenant(TenantId("contract-state-${state.name.lowercase().replace('_', '-')}"), state, index + 1L)
+        val byState = TenantState.entries.mapIndexed { index, state ->
+            val id = TenantId("contract-state-${state.name.lowercase().replace('_', '-')}")
+            Tenant(id, state, index + 1L, SINCE.plusSeconds(index.toLong()))
         }
+        val stored = byState + fieldTenants()
         insert(*stored.toTypedArray())
         for (tenant in stored) {
             for (mode in LockMode.entries) {
                 oracle(find(tenant.tenantId, mode) == tenant) { "find mit $mode liest $tenant nicht unverändert" }
             }
         }
-        insert(Tenant(A, TenantState.ACTIVE, 1))
+        insert(Tenant(A, TenantState.ACTIVE, 1, SINCE))
         val locks = lockSubject()
         locks.sharedHoldsExclusive()
         locks.exclusiveHoldsShared()
@@ -186,7 +248,7 @@ object TenantRegistryContract {
     }
 
     private fun lockOfOneTenantLeavesTheOther(subject: TenantRegistrySubject) = with(subject) {
-        insert(Tenant(A, TenantState.ACTIVE, 1), Tenant(B, TenantState.ACTIVE, 1))
+        insert(Tenant(A, TenantState.ACTIVE, 1, SINCE), Tenant(B, TenantState.ACTIVE, 1, SINCE))
         suspendWaitsForRunningMutation(unitOfWork, store, timing)
     }
 
@@ -196,12 +258,12 @@ object TenantRegistryContract {
      * Installation gelingt jeder Aufruf, ebenso die Aufrufe mit P.
      */
     private fun scopeIsChecked(subject: TenantRegistrySubject) = with(subject) {
-        val own = Tenant(P, TenantState.ACTIVE, 1)
-        val other = Tenant(Q, TenantState.ACTIVE, 1)
+        val own = Tenant(P, TenantState.ACTIVE, 1, SINCE)
+        val other = Tenant(Q, TenantState.ACTIVE, 1, SINCE)
         insert(own, other)
         val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
             "find" to { tx -> store.find(tx, Q, LockMode.SHARED) },
-            "insert" to { tx -> store.insert(tx, Tenant(R, TenantState.ACTIVE, 1)) },
+            "insert" to { tx -> store.insert(tx, Tenant(R, TenantState.ACTIVE, 1, SINCE)) },
             "update" to { tx -> store.update(tx, other.copy(state = TenantState.SUSPENDED, version = 2), 1) },
             "list" to { tx -> store.list(tx, null) },
         )
@@ -217,7 +279,7 @@ object TenantRegistryContract {
         unitOfWork.execute(TransactionScope.Installation) { tx ->
             oracle(store.find(tx, Q, LockMode.NONE) == other) { "find von Q in der Installation" }
             oracle(store.update(tx, other.copy(version = 2), 1)) { "update von Q in der Installation" }
-            store.insert(tx, Tenant(R, TenantState.ACTIVE, 1))
+            store.insert(tx, Tenant(R, TenantState.ACTIVE, 1, SINCE))
             oracle(store.list(tx, null).size >= 3) { "list in der Installation" }
         }
         unitOfWork.execute(TransactionScope.Tenant(P)) { tx ->
@@ -228,6 +290,12 @@ object TenantRegistryContract {
 }
 
 private val LOCKED_AT = java.time.Instant.parse("2030-01-02T03:04:05Z")
+
+private val SINCE = java.time.Instant.parse("2030-03-04T05:06:07.123456Z")
+
+private val DUE_AT = java.time.Instant.parse("2030-04-05T00:00:00Z")
+
+private val STARTED_AT = java.time.Instant.parse("2030-04-06T07:08:09.654321Z")
 
 /**
  * `ISO-07` (SPEC-304 Nr. 1): Eine laufende Mutation unter A hält den Mandantensatz geteilt; `SUSPEND` von A (Sperre

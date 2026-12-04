@@ -17,8 +17,11 @@ enum class ReportOriginKind { DIRECT, RULE, REQUEST, PREEXISTING }
 /** Verantwortliche einer Dienstidentität; [effective] ist falsch, wo keine wirksam ist (SPEC-312 Nr. 6). */
 data class ResponsibleView(val identityId: UUID?, val effective: Boolean)
 
-/** Zustimmende einer Anfrage im Bericht; [representedIdentityId] steht bei einer Vertretung (SPEC-313 Nr. 2). */
-data class ReportApprover(val issuer: String, val principalId: String, val representedIdentityId: UUID?)
+/** Die vertretene Identität in der Ausgabe: `represented { identityId }` (SPEC-312 Nr. 6, SPEC-313 Nr. 2). */
+data class RepresentedIdentity(val identityId: UUID)
+
+/** Zustimmende einer Anfrage im Bericht; [represented] steht bei einer Vertretung, sonst fehlt es (SPEC-313 Nr. 2). */
+data class ReportApprover(val issuer: String, val principalId: String, val represented: RepresentedIdentity?)
 
 /**
  * `origin` eines Eintrags (SPEC-313 Nr. 2): [approvers] steht allein bei `REQUEST`, [rulePackageVersion] und
@@ -36,19 +39,21 @@ data class ReportOrigin(
 /** Eine Ausnahme, die die Zuweisung nennt oder deckt (SPEC-313 Nr. 2). */
 data class ReportException(val exceptionId: UUID, val packageId: String, val sodRuleId: String, val validUntil: Instant)
 
-/** Die jüngste Rezertifizierung einer Zuweisung (SPEC-313 Nr. 2); [representedIdentityId] steht bei Vertretung. */
+/** Die jüngste Rezertifizierung einer Zuweisung (SPEC-313 Nr. 2); [represented] steht bei Vertretung. */
 data class LastRecertification(
     val campaignId: UUID,
     val status: RecertificationItemStatus,
     val decidedBy: ActorRecord?,
     val decidedAt: Instant?,
-    val representedIdentityId: UUID?,
+    val represented: RepresentedIdentity?,
 )
 
 /**
  * Eintrag des Berichts (SPEC-313 Nr. 2). Bei `ACCESS` ist [assignmentId] die `accessId`, [roleId], [roleName] und
  * [exceptions] fehlen bzw. sind leer; [state] ist `SCHEDULED` oder `ACTIVE` (SPEC-313 Nr. 4). [identityAttributes]
- * trägt allein, was der Aufrufer lesen darf, ein pseudonymisiertes Attribut als Form (SPEC-313 Nr. 3).
+ * trägt allein, was der Aufrufer lesen darf, ein pseudonymisiertes Attribut als Form (SPEC-313 Nr. 3). [version] ist
+ * die `version` des Datensatzes der Zuweisung bzw. des Zugriffs, fehlt bei `PREEXISTING` und ist `expectedVersion` von
+ * `RoleAssignmentPort.revoke` und `AccessGrantPort.revoke` (SPEC-313 Nr. 2).
  */
 data class AccessReportEntry(
     val identityId: UUID,
@@ -69,13 +74,12 @@ data class AccessReportEntry(
     val origin: ReportOrigin,
     val exceptions: List<ReportException>,
     val lastRecertification: LastRecertification?,
+    val version: Long?,
 )
 
 /**
- * Filter eines Berichts: genau eines der Felder ist gesetzt (SPEC-332). Der Typ prüft das nicht.
- *
- * Grenze: Die Spezifikation nennt „denselben Filter“ der Sichten und des Exports, nicht seine Felder (SPEC-313 Nr. 1);
- * der Filter folgt den Parametern der Schnittstelle.
+ * Filter eines Berichts: genau eines der Felder ist gesetzt (SPEC-332); kein oder mehr als ein Feld ist
+ * `SCHEMA_VALIDATION_FAILED` (SPEC-314 Nr. 8 a)). Der Typ prüft das nicht.
  */
 data class AccessReportFilter(val identityId: UUID?, val roleId: UUID?, val offerId: UUID?)
 

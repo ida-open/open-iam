@@ -446,8 +446,12 @@ er gelten soll.
    nicht. Für einen anderen Mandanten weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht, auch
    bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Erfassen Sie die Abweisung eines gültig
    authentisierten Aufrufs mit `IssuerRejectionPort.record`; sie steht im Audit der Installation
-   (`ISSUER_TENANT_REJECTED`). Das gilt, gleich woher Sie den Mandanten
-   nehmen, auch für einen selbst gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
+   (`ISSUER_TENANT_REJECTED`), je Aussteller und Zeitfenster bis zu einer Zahl einzeln. Jede weitere im Fenster geht in
+   ein Sammelereignis (`ISSUER_REJECTION_SUMMARY`) mit Anzahl und Zeitbereich ein, das nach dem Ende des Fensters
+   entsteht. Die Zahl `ISSUER_REJECTION_LIMIT` ist eine ganze Zahl ab 1, voreingestellt 100; das Fenster
+   `ISSUER_REJECTION_WINDOW` ist eine Dauer über 0, voreingestellt 1 Stunde; ein anderer Wert ist
+   `INSTALLATION_CONFIGURATION_INVALID`. Das gilt, gleich woher Sie den Mandanten nehmen, auch für einen selbst
+   gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
    [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); bei einem
    [eigenen Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzen Sie sie selbst um.
 4. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
@@ -528,7 +532,7 @@ ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Ausstell
 | `TOKEN_REJECTED` an den Zeitgrenzen | Uhr abweichend (Toleranz `TOKEN_CLOCK_SKEW`, 60 s) | Uhren abgleichen |
 | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
 | `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
-| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation | Claim beim Provider bzw. `tenants` korrigieren |
+| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation, je Aussteller und Stunde bis zu 100 einzeln, danach im Sammelereignis (Zahl und Fenster: [Mandant eines Aufrufs](#den-mandanten-eines-aufrufs-bestimmen)) | Claim beim Provider bzw. `tenants` korrigieren |
 | `PERSISTENCE_UNAVAILABLE`, ohne dass ein Sicherheitskontext entsteht | Die Abweisung am Aussteller ließ sich nicht erfassen, oder die Kette des Mandanten ließ sich nicht lesen (Prüfung der abweichenden Mindestlänge, für diesen Mandanten wird kein Token angenommen) | Datenhaltung prüfen |
 | Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
 
@@ -873,7 +877,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt (etwa `AuditKeyProvider`); unverträgliche Modulversionen | Port anbinden; Versionen angleichen |
 | `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
 | `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration oder ein [verlangter Typ](#nachschlagen-verlangte-typartefakte) fehlt (`typeId` in `parameter`) | Typmodul korrigieren bzw. Typartefakt einbinden, neu bauen |
-| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, einem Aussteller, der nicht für alle Mandanten gilt, einer globalen bzw. verbindungsbezogenen TLS-Abweichung oder einer abweichenden Mindestlänge von Signaturschlüsseln; `COMMAND_ID_RETENTION`, `TRANSACTION_MAX_ATTEMPTS` oder `CORRELATION_ID_TOKEN_MAX_LENGTH` ungültig | Wert setzen bzw. wiederherstellen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, einem Aussteller, der nicht für alle Mandanten gilt, einer globalen bzw. verbindungsbezogenen TLS-Abweichung oder einer abweichenden Mindestlänge von Signaturschlüsseln; `COMMAND_ID_RETENTION`, `TRANSACTION_MAX_ATTEMPTS`, `CORRELATION_ID_TOKEN_MAX_LENGTH`, `ISSUER_REJECTION_LIMIT` (keine ganze Zahl ab 1) oder `ISSUER_REJECTION_WINDOW` (keine Dauer über 0) ungültig | Wert setzen bzw. wiederherstellen |
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |

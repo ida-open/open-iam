@@ -93,9 +93,10 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 26 | `ARCH-NEG-24` | `B26Worker<Modul>.kt` (Paket `adapter.driving` von `open-iam-provisioning`) | `forbidden-construct` |
 | 27 | `ARCH-NEG-25` | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
 | 28 | `ARCH-NEG-26` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
-| 29 | Teil eines Ports | `B29PortTeilname.kt` (`blf-policy`) | `construct-leak` |
+| 29 | `ARCH-NEG-17` | `B29PortTeilname.kt` (`blf-policy`) | `construct-leak` |
 | 30 | `ARCH-NEG-27` | `build.gradle.kts` von `blf-testing` mit Kante zu `open-iam-api` | `shape-unlisted` |
 | 31 | `ARCH-NEG-28` | `build.gradle.kts` von `open-iam-testing` mit Kante zu `open-iam-identity` | `shape-unlisted` |
+| 32 | `ARCH-NEG-17` | `B32PortNamen.kt` (`open-iam-access`), je eine Schnittstelle mit einem der zwölf Namen in `constructs` | zwölf `construct-leak` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -147,3 +148,6 @@ Die akzeptierten Negative aus
    beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die Listen unter
    `forbidden_constructs` sind dieselbe Menge; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1 ab, das
    Review hält sie.
+9. **Zeile unter `shapes` eines neuen Moduls:** Fehlt sie, prüft `make architecture-check` die Build-Datei des Moduls
+   nicht und meldet nichts. Für `blf-testing` und `open-iam-testing` meldet es allein `make architecture-fixtures`: Das
+   Beispiel des Moduls (Nr. 30, 31) verliert seinen erwarteten Befund. Für ein Modul ohne Beispiel meldet es kein Gate.

@@ -64,6 +64,11 @@ Eintrag das Modul der Umsetzung.
   [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung); Lastenheft
   [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
   [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung).
+- `ISSUER_REJECTION_SUMMARY` (`blf-security`): Spezifikation
+  [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
+  [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) Nr. 7; Lastenheft
+  [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f),
+  [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a).
 
 ## Hintergrundarbeit der IAM-Module
 

@@ -97,6 +97,23 @@ class RecordIdentityDirectoryTest {
         override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record) =
             throw UnsupportedOperationException()
 
+        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+            throw UnsupportedOperationException()
+
+        override fun delete(
+            tx: Transaction,
+            tenantId: TenantId,
+            table: String,
+            key: List<TypedValue>,
+            expected: Record,
+        ): Boolean = throw UnsupportedOperationException()
+
+        override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+            throw UnsupportedOperationException()
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+            throw UnsupportedOperationException()
+
         override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
             throw UnsupportedOperationException()
     }

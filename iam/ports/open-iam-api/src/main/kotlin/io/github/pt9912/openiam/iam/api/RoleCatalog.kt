@@ -8,12 +8,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Definition einer Rolle (SPEC-308 Nr. 1) mit den Erweiterungsattributen `x_` in [extensions]. Der Typ trägt die
- * vollständige Definition, auch im Vorschlag (SPEC-308 Nr. 2), und prüft keinen Wert: Einen Verstoß weist die Umsetzung
- * ab.
- *
- * Grenze: Die Voreinstellungen „ohne Angabe“ der Nr. 1 füllt der Typ nicht; ob der Port fehlende Angaben beim Anlegen
- * ergänzt, nennt die Spezifikation nicht.
+ * Vollständige Definition einer Rolle (SPEC-308 Nr. 1) mit den Erweiterungsattributen `x_` in [extensions]; sie steht
+ * in `RoleView` und in `proposed` des Vorschlags (SPEC-314 Nr. 8 c)). Der Typ prüft keinen Wert: Einen Verstoß
+ * weist die Umsetzung ab.
  */
 data class RoleDefinition(
     val name: String,
@@ -23,6 +20,23 @@ data class RoleDefinition(
     val approvalRequired: Boolean,
     val approvalStages: List<ApprovalStage>,
     val identityKinds: List<IdentityKind>,
+    val maxAssignmentDays: Int?,
+    val extensions: Map<String, TypedValue>,
+)
+
+/**
+ * Definition im Vorschlag (SPEC-314 Nr. 8 c)): [approvalRequired], [approvalStages] und [identityKinds] sind nullbar.
+ * Ein nicht genanntes Feld ist bei `CREATE` die Voreinstellung nach SPEC-308 Nr. 1, bei `UPDATE` ein Verstoß gegen die
+ * Definition, den die Umsetzung abweist.
+ */
+data class RoleDefinitionInput(
+    val name: String,
+    val description: String,
+    val permissions: List<String>,
+    val owners: List<Actor>,
+    val approvalRequired: Boolean?,
+    val approvalStages: List<ApprovalStage>?,
+    val identityKinds: List<IdentityKind>?,
     val maxAssignmentDays: Int?,
     val extensions: Map<String, TypedValue>,
 )
@@ -49,12 +63,9 @@ data class RoleChangeView(
 )
 
 /**
- * Driving Port des Rollenkatalogs (SPEC-314 Nr. 1; Umsetzung `open-iam-access`): Vorschlag, Freigabe, Rücknahme und
- * Lesen (SPEC-308 Nr. 2, Nr. 3 und Nr. 7). Schreibende Aufrufe tragen `commandId` und liefern bei Wiederholung das
- * erste Ergebnis. Eine Abweisung wirft `BlfException`.
- *
- * Grenze: Die Spezifikation nennt den Port, keinen Block seiner Operationen. Name, Parameter und Ergebnis
- * jeder Operation folgen dem Block von [AccessOfferPort] (SPEC-423 Nr. 2) und den Zeilen der Schnittstelle (SPEC-327).
+ * Driving Port des Rollenkatalogs (SPEC-314 Nr. 1 und Nr. 8; Umsetzung `open-iam-access`): Vorschlag, Freigabe,
+ * Rücknahme und Lesen (SPEC-308 Nr. 2, Nr. 3 und Nr. 7). Schreibende Aufrufe tragen `commandId` und liefern bei
+ * Wiederholung das erste Ergebnis. Eine Abweisung wirft `BlfException`.
  */
 interface RoleCatalogPort {
     /**
@@ -65,7 +76,7 @@ interface RoleCatalogPort {
         context: SecurityContext,
         roleId: UUID?,
         kind: ChangeKind,
-        proposed: RoleDefinition?,
+        proposed: RoleDefinitionInput?,
         expectedVersion: Long?,
         commandId: String,
     ): RoleChangeView
@@ -85,8 +96,8 @@ interface RoleCatalogPort {
     fun change(context: SecurityContext, changeId: UUID): RoleChangeView
 
     /** `role.read` oder die Leseberechtigung des Objekts (SPEC-308 Nr. 7). */
-    fun role(context: SecurityContext, roleId: UUID): RoleView
+    fun get(context: SecurityContext, roleId: UUID): RoleView
 
-    /** Die Rollen, seitenweise (SPEC-288). */
-    fun roles(context: SecurityContext, cursor: String?, limit: Int?): IamPage<RoleView>
+    /** Die Rollen, aufsteigend nach `roleId`, seitenweise (SPEC-314 Nr. 8 e)). */
+    fun list(context: SecurityContext, cursor: String?, limit: Int?): IamPage<RoleView>
 }

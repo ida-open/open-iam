@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -39,11 +40,11 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     private val erasing = TenantId("t-5")
     private val broken = TenantId("t-6")
     private val registry = MemoryTenantRegistry(
-        Tenant(tenant, TenantState.ACTIVE, 1),
-        Tenant(active, TenantState.ACTIVE, 1),
-        Tenant(suspended, TenantState.SUSPENDED, 1),
-        Tenant(deleted, TenantState.DELETED, 1),
-        Tenant(erasing, TenantState.DELETION_PENDING, 1),
+        Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH),
+        Tenant(active, TenantState.ACTIVE, 1, Instant.EPOCH),
+        Tenant(suspended, TenantState.SUSPENDED, 1, Instant.EPOCH),
+        Tenant(deleted, TenantState.DELETED, 1, Instant.EPOCH),
+        Tenant(erasing, TenantState.DELETION_PENDING, 1, Instant.EPOCH),
     )
 
     private class UnavailableFor(private val inner: UnitOfWork, private val failing: TransactionScope) : UnitOfWork {
@@ -198,7 +199,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
 
     @Test
     fun `scheitert ein Mandant mit PERSISTENCE_UNAVAILABLE, bearbeitet ALL_TENANTS die übrigen und endet mit diesem Code`() {
-        registry.insert(installation, Tenant(unavailable, TenantState.ACTIVE, 1))
+        registry.insert(installation, Tenant(unavailable, TenantState.ACTIVE, 1, Instant.EPOCH))
         listOf(unavailable, tenant, active).forEach { seed(it) }
 
         val failure = assertThrows<BlfException> {
@@ -225,7 +226,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
 
     @Test
     fun `ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler`() {
-        registry.insert(installation, Tenant(broken, TenantState.ACTIVE, 1))
+        registry.insert(installation, Tenant(broken, TenantState.ACTIVE, 1, Instant.EPOCH))
         val tenants = FindFails(registry, broken, BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED))
 
         val failure = assertThrows<BlfException> {
@@ -258,7 +259,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     fun `ein gelöschter Mandant mit Ausfall lässt ALL_TENANTS nicht scheitern, es öffnet für ihn keine Transaktion`() {
         registry.insert(object : Transaction {
             override val scope = TransactionScope.Installation
-        }, Tenant(unavailable, TenantState.DELETED, 1))
+        }, Tenant(unavailable, TenantState.DELETED, 1, Instant.EPOCH))
         seed(tenant)
 
         val result = port().runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)

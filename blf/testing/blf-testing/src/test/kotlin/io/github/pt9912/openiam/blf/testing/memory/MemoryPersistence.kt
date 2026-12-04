@@ -24,7 +24,10 @@ class MemoryPersistence(val defect: Defect? = null, private val timing: Contract
     private val relations = MemoryRelationStore(defect)
     private val outbox = MemoryOutboxStore(database)
     private val jobs = MemoryRecalculationStore(defect)
-    private val table = RecordContractTable("contract_record", "contract_record_by_grp_rank")
+    private val table = RecordContractTable(
+        "contract_record", "contract_record_by_grp_rank", "contract_record_by_code", "contract_record_child",
+        "contract_record_child_parent_fk",
+    )
     private val records = MemoryRecordStore(defect, table)
     private val tenants = MemoryTenantRegistry(defect)
     private val audit = MemoryAuditLog(database)

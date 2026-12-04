@@ -98,7 +98,8 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
 
 /** Ein Verzeichnis, in dem die genannten Mandanten `ACTIVE` sind, für die Fälle, die den Zustand nicht prüfen. */
 fun activeTenants(first: TenantId, second: TenantId? = null) =
-    MemoryTenantRegistry(*listOfNotNull(first, second).map { Tenant(it, TenantState.ACTIVE, 1) }.toTypedArray())
+    MemoryTenantRegistry(*listOfNotNull(first, second).map { Tenant(it, TenantState.ACTIVE, 1,
+        Instant.EPOCH) }.toTypedArray())
 
 /** Mandantensätze des Falls; `list` liefert die im Zustand, ohne Zustand alle, aufsteigend nach Kennung (SPEC-441 Nr. 3). */
 class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
@@ -166,6 +167,23 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         rows[id] = Record(current.fields + changes.fields)
         return true
     }
+
+    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+        throw UnsupportedOperationException()
+
+    override fun delete(
+        tx: Transaction,
+        tenantId: TenantId,
+        table: String,
+        key: List<TypedValue>,
+        expected: Record,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+        throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        throw UnsupportedOperationException()
 
     override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
         val columns = query.index?.let(indexes::getValue) ?: keys.getValue(table)

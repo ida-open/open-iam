@@ -143,7 +143,9 @@ class KeycloakDurchstichTest {
         tenants: Mandanten = mandanten,
     ): Scene {
         val tenant = if (bound) tenants.next() else tenants.unbound()
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
         connections().use { c ->
             listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
                 .forEach { (id, name, permission) ->

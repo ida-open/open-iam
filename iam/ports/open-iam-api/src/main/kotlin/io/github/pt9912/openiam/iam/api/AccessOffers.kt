@@ -7,12 +7,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Definition eines Zugriffsangebots (SPEC-423 Nr. 1) mit den Erweiterungsattributen `x_` in [extensions]. Der Typ trägt
- * die vollständige Definition und prüft keinen Wert: Einen Verstoß weist die Umsetzung ab. [responsibleRelationTypeId]
+ * Vollständige Definition eines Zugriffsangebots (SPEC-423 Nr. 1) mit den Erweiterungsattributen `x_` in [extensions]
+ * (SPEC-314 Nr. 8 c)). Der Typ prüft keinen Wert: Einen Verstoß weist die Umsetzung ab. [responsibleRelationTypeId]
  * steht mit einer Stufe `OWNERS` und fehlt ohne sie (SPEC-423 Nr. 1 c)).
- *
- * Grenze: Die Voreinstellungen „ohne Angabe“ der Nr. 1 füllt der Typ nicht; ob der Port fehlende Angaben beim Anlegen
- * ergänzt, nennt die Spezifikation nicht.
  */
 data class AccessOfferDefinition(
     val name: String,
@@ -21,6 +18,24 @@ data class AccessOfferDefinition(
     val approvalRequired: Boolean,
     val approvalStages: List<ApprovalStage>,
     val identityKinds: List<IdentityKind>,
+    val maxAccessDays: Int?,
+    val responsibleRelationTypeId: String?,
+    val displayAttributeId: String?,
+    val extensions: Map<String, TypedValue>,
+)
+
+/**
+ * Definition im Vorschlag (SPEC-314 Nr. 8 c)): [approvalRequired], [approvalStages] und [identityKinds] sind nullbar.
+ * Ein nicht genanntes Feld ist bei `CREATE` die Voreinstellung nach SPEC-423 Nr. 1, bei `UPDATE` ein Verstoß gegen die
+ * Definition, den die Umsetzung abweist.
+ */
+data class AccessOfferDefinitionInput(
+    val name: String,
+    val description: String,
+    val relationTypeId: String,
+    val approvalRequired: Boolean?,
+    val approvalStages: List<ApprovalStage>?,
+    val identityKinds: List<IdentityKind>?,
     val maxAccessDays: Int?,
     val responsibleRelationTypeId: String?,
     val displayAttributeId: String?,
@@ -49,8 +64,8 @@ data class AccessOfferChangeView(
 )
 
 /**
- * Driving Port der Zugriffsangebote (SPEC-423 Nr. 2; Umsetzung `open-iam-access`). Schreibende Aufrufe tragen
- * `commandId` und liefern bei Wiederholung das erste Ergebnis. Eine Abweisung wirft `BlfException`.
+ * Driving Port der Zugriffsangebote (SPEC-423 Nr. 2, SPEC-314 Nr. 8; Umsetzung `open-iam-access`). Schreibende Aufrufe
+ * tragen `commandId` und liefern bei Wiederholung das erste Ergebnis. Eine Abweisung wirft `BlfException`.
  */
 interface AccessOfferPort {
     /**
@@ -61,7 +76,7 @@ interface AccessOfferPort {
         context: SecurityContext,
         offerId: UUID?,
         kind: ChangeKind,
-        proposed: AccessOfferDefinition?,
+        proposed: AccessOfferDefinitionInput?,
         expectedVersion: Long?,
         commandId: String,
     ): AccessOfferChangeView

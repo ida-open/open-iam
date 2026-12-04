@@ -67,7 +67,9 @@ class PersistenzSignaturenTest {
         app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
     }
 
     @Test
@@ -92,7 +94,7 @@ class PersistenzSignaturenTest {
     fun `update speichert state, version und jeden Eintrag von locks, eine veraltete version ist false`() {
         val a = newTenant()
         val locked = Tenant(
-            a, TenantState.SUSPENDED, 2,
+            a, TenantState.SUSPENDED, 2, Instant.EPOCH,
             listOf(TenantLock(Instant.parse("2030-01-02T03:04:05.123456Z"), Instant.parse("2030-01-03T00:00:00Z")),
                 TenantLock(Instant.parse("2030-02-01T00:00:00Z"))),
         )
@@ -101,7 +103,7 @@ class PersistenzSignaturenTest {
         fun find() = tx(a) { app.tenants.find(it, a, LockMode.NONE) }
 
         assertEquals(false, update(locked, 5))
-        assertEquals(Tenant(a, TenantState.ACTIVE, 1), find())
+        assertEquals(Tenant(a, TenantState.ACTIVE, 1, Instant.EPOCH), find())
         assertEquals(true, update(locked, 1))
         assertEquals(locked, find())
         assertEquals(false, update(locked, 1))
@@ -145,7 +147,7 @@ class PersistenzSignaturenTest {
         val suffix = UUID.randomUUID().toString().take(8)
         val states = mapOf("B$suffix" to TenantState.ACTIVE, "a$suffix" to TenantState.DELETED, "_$suffix" to TenantState.SUSPENDED)
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            states.forEach { (id, state) -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1)) }
+            states.forEach { (id, state) -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH)) }
         }
         fun list(state: TenantState?) = app.unitOfWork.execute(TransactionScope.Installation) { app.tenants.list(it, state) }
             .filter { it.tenantId.value.endsWith(suffix) }

@@ -148,7 +148,7 @@ in `in-progress/`.
 **Vorbedingung der Fälle:** [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`;
 `SPEC-299` Nr. 2 a) nennt `blf-testing` noch. Bei Annahme liegen `TGT-CT`, `REF-CT` und `SRC-CT` und ihre Doubles in
 `open-iam-testing`, und sie warten auf
-[`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md) in `done/`.
+[`slice-148`](../done/slice-148-testkit-modul-der-iam-ports.md) in `done/`.
 Die Deklaration der Ports und Typen (erster
 Liefer-Punkt der DoD) läuft davon unberührt.
 

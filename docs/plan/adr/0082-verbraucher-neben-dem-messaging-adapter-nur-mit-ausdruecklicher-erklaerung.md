@@ -1,6 +1,6 @@
 # ADR-0082: Verbraucher neben einem Messaging-Adapter nur mit ausdrücklicher Erklärung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -119,6 +119,7 @@ Empfangs nach der Bestätigung des Brokers zugestellt bekommen**.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
+| 2026-12-04 | Accepted nach Freigabe des Operators | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

@@ -33,11 +33,13 @@ import org.junit.jupiter.api.Test;
  * {@code Set.of}, darunter {@code new TenantId("t1")} und {@code new PermittedTenants.Only(...)}. Eine Operation, die
  * ein Aufrufer nur mit Kotlin-Mitteln erreicht ({@code suspend}, eine {@code @JvmInline} Value Class), übersetzt hier
  * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
- * Test hält außerdem, dass keine Operation der Ports von {@code open-iam-api} eine Voreinstellung trägt und dass
+ * Test hält außerdem, dass keine Operation der unten gelisteten Ports und Verträge eine Voreinstellung trägt und dass
  * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)). Eine Operation zählt mit Name und
- * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die Ports von Zugriff, Governance und
- * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision} und
- * {@code MatchAttributeDirectory}; kein Port trägt mehr als elf Operationen (SPEC-181).
+ * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die dreizehn Ports von Zugriff, Governance und
+ * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision},
+ * {@code MatchAttributeDirectory}, {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}. Höchstens elf
+ * Operationen (SPEC-181) prüft der Test allein für diese dreizehn Ports. Nicht in der Probe: {@code IdentitySource},
+ * {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -50,7 +52,7 @@ class JavaCallersTest {
     private static <T> T recording(Class<T> port, Set<String> calls) {
         return port.cast(Proxy.newProxyInstance(port.getClassLoader(), new Class<?>[] {port}, (proxy, method, args) -> {
             calls.add(signature(method));
-            return null;
+            return method.getReturnType() == boolean.class ? Boolean.FALSE : null;
         }));
     }
 
@@ -208,14 +210,14 @@ class JavaCallersTest {
     void roleCatalogPort() {
         Set<String> calls = new HashSet<>();
         RoleCatalogPort port = recording(RoleCatalogPort.class, calls);
-        RoleDefinition definition = new RoleDefinition("r", "d", List.of("p"), List.of(ACTOR), true, STAGES,
-                List.of(IdentityKind.PERSON), null, Map.of());
+        RoleDefinitionInput definition = new RoleDefinitionInput("r", "d", List.of("p"), List.of(ACTOR), null, null,
+                null, null, Map.of());
         port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
         port.decide(CONTEXT, ID, ApprovalDecision.APPROVE, 1L, "c2");
         port.withdraw(CONTEXT, ID, 1L, "c3");
         port.change(CONTEXT, ID);
-        port.role(CONTEXT, ID);
-        port.roles(CONTEXT, null, null);
+        port.get(CONTEXT, ID);
+        port.list(CONTEXT, null, null);
         assertEquals(declared(RoleCatalogPort.class), calls);
     }
 
@@ -233,8 +235,8 @@ class JavaCallersTest {
     void accessOfferPort() {
         Set<String> calls = new HashSet<>();
         AccessOfferPort port = recording(AccessOfferPort.class, calls);
-        AccessOfferDefinition definition = new AccessOfferDefinition("n", "d", "rel", true, STAGES,
-                List.of(IdentityKind.PERSON), null, "resp", null, Map.of("x_a", new TypedValue.Text("v")));
+        AccessOfferDefinitionInput definition = new AccessOfferDefinitionInput("n", "d", "rel", true, STAGES,
+                null, null, "resp", null, Map.of("x_a", new TypedValue.Text("v")));
         port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
         port.decide(CONTEXT, ID, ApprovalDecision.REJECT, 1L, "c2");
         port.withdraw(CONTEXT, ID, 1L, "c3");
@@ -290,7 +292,7 @@ class JavaCallersTest {
         port.decideStart(CONTEXT, ID, ApprovalDecision.APPROVE, "digest", 1L, "c3");
         port.withdrawStart(CONTEXT, ID, 1L, "c4");
         port.decide(CONTEXT, ID, ID, RecertificationDecision.CONFIRM, null, 1L, "c5");
-        port.campaign(CONTEXT, ID);
+        port.get(CONTEXT, ID);
         port.report(CONTEXT, ID, null, null);
         assertEquals(declared(RecertificationPort.class), calls);
     }
@@ -390,8 +392,25 @@ class JavaCallersTest {
     void assignmentRevision() {
         Set<String> calls = new HashSet<>();
         AssignmentRevision revision = recording(AssignmentRevision.class, calls);
-        revision.advance(TX, TENANT, Set.of(ID));
+        revision.advance(TX, TENANT, List.of(ID));
         assertEquals(declared(AssignmentRevision.class), calls);
+    }
+
+    @Test
+    void multiUserTargetPermissions() {
+        Set<String> calls = new HashSet<>();
+        MultiUserTargetPermissions contract = recording(MultiUserTargetPermissions.class, calls);
+        contract.permissions(TX, TENANT, null);
+        contract.serviceAccountIdentities(TX, TENANT, Set.of("p"));
+        assertEquals(declared(MultiUserTargetPermissions.class), calls);
+    }
+
+    @Test
+    void unapprovedAssignments() {
+        Set<String> calls = new HashSet<>();
+        UnapprovedAssignments contract = recording(UnapprovedAssignments.class, calls);
+        contract.exists(TX, TENANT, Set.of("p"), Set.of(ID));
+        assertEquals(declared(UnapprovedAssignments.class), calls);
     }
 
     @Test
@@ -422,7 +441,8 @@ class JavaCallersTest {
             AccessOfferPort.class, AccessGrantPort.class, AccessRequestPort.class, SodExceptionPort.class,
             RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
             InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class, DormancyRecorder.class,
-            AssignmentRevision.class, MatchAttributeDirectory.class);
+            AssignmentRevision.class, MatchAttributeDirectory.class, MultiUserTargetPermissions.class,
+            UnapprovedAssignments.class);
 
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
