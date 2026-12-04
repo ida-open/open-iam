@@ -59,25 +59,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs Ports stehen mit den Typen ihrer Signaturen (`SPEC-279` Nr. 2 e)); Name, Operation und Fehlercodes
+- [x] Die sechs Ports stehen mit den Typen ihrer Signaturen (`SPEC-279` Nr. 2 e)); Name, Operation und Fehlercodes
       entsprechen den genannten `SPEC-*`; `InitializationReport.auditVerification` führt `ChainVerification`.
-- [ ] `AKP-CT` (`SPEC-458` Nr. 5) und `ISO-01` für `AuditKeyProvider` laufen im Gerüst von `slice-134` grün gegen ein
+- [x] `AKP-CT` (`SPEC-458` Nr. 5) und `ISO-01` für `AuditKeyProvider` laufen im Gerüst von `slice-134` grün gegen ein
       vertragskonformes Testdouble, rot gegen eines mit Verletzung; die Szenarien von `FrameworkLifecycle` zu
       `InitializationReport.auditVerification` ebenso.
-- [ ] Für die Driving Ports dieses Slice stehen keine Contract-Szenarien: ihre Abschnitte nennen keine, `ISO-09` ist
+- [x] Für die Driving Ports dieses Slice stehen keine Contract-Szenarien: ihre Abschnitte nennen keine, `ISO-09` ist
       ein Fall des Driving Adapters und nicht gebaut (Träger `slice-152`); die Spec-Lücke G-1 steht in §3 des Plans
       unter „Spec-Lücken“.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -278,12 +278,62 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext). Das
+  Review fand kein HIGH, sieben MEDIUM, zwei LOW und vier INFO, die Verifikation kein HIGH und kein MEDIUM (drei LOW,
+  vier INFO); sieben von acht Mutationen der Verifikation färbten je einen Test rot, jede Verletzung von `AuditDefect`
+  und die neuen von `EntryDefect` färbt genau die Fälle ihrer Liste. Beleg auf dem Stand mit `origin/main` (`dc991684`,
+  Merge `c3409334`): `make docs-check-host` 0 Befunde; `make gates` Exit 0 (`contract-test`: 232 Fälle `PASS`, 0 `FAIL`;
+  die Stempel der Einheiten, deren Eingang sich mit dem Merge änderte, schreibt der Lauf und stehen im Commit danach);
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf dem Stand mit allem Code;
+  die Commits danach ändern allein Markdown unter `docs/` und `stempel/`. Ein erster Lauf von `make gates` überlappte
+  den eines anderen Arbeitsbaums und nannte dessen Pfad im Bericht; der Beleg ist der zweite Lauf. Der Beleg gilt für
+  den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Ein Orakel war enger als die Spezifikation (F-1): `FLC-SC-09` bis `-11` verlangten
+  für unversehrte Ketten `OK` ohne Befund, wo `SPEC-222` Nr. 5 nach einem Restore `RESTORE_GAP` ausweist. Dazu kamen die
+  Zusage aus `slice-135` §7 ohne Träger im Plan (F-2), Träger-Vorschläge ohne Slice (F-3, F-5, V-3), eine DoD weiter als
+  §3 (F-4), der Rand `NOT_EXECUTED` ohne Fall (F-6, `FLC-SC-12`), zwei Zeilen von `AKP-CT-01` ohne Verletzung (F-7, V-2:
+  die Zeile der Installation mit `ECDSA_P256` ist in der Nacharbeit zur Verifikation durch
+  `SIGN_INSTALLATION_ECDSA_FOREIGN` gedeckt) und Zeilen über 120 Zeichen (F-8, V-1). Alles behoben vor der Closure, bis
+  auf die Träger: sie legt diese Closure an. Doku-Update: `harness/README.md` §Sensors nennt in der Bindung von `make
+  contract-test` die Anforderung; `docs/developer/bauen-und-testen.md` nennt die Driven Ports und `FrameworkLifecycle`
+  schon, kein Nachzug. Berichte: [Review](../../../reviews/2026-12-04-slice-136-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-136-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Das Orakel eines Falls,
+  dessen Gegenstand die Spezifikation an eine Bedingung bindet, verlangt nicht mehr, als sie festlegt; das konforme
+  Double trägt jeden Nebenbefund, den die Spezifikation ausweist (hier `RESTORE_GAP` nach dem Restore), sonst besteht es
+  nur, weil es ihn nicht kennt, und eine Umsetzung nach der Spezifikation fällt durch. Und ein „Träger-Vorschlag“ im
+  Plan ist kein Träger: Die Closure legt den Slice in `open/` an und nennt seine Kennung im Plan, bevor das Review sie
+  verlangt; eine Nacharbeit zu einem MEDIUM geht durch einen zweiten Review-Lauf oder die Closure sagt, dass sie nur die
+  Verifikation gelesen hat (V-4: hier gelesen, kein zweiter Lauf). Spec-Lücken dieses Slice: G-1 bis G-11 (G-4 keine
+  Lücke, G-5 folgenlos), Träger `slice-185` (G-1), `slice-186` (G-7) und `slice-187` (G-2, G-3, G-6, G-8, G-9, G-10,
+  G-11 und die Kennungen der Szenarien von `slice-185`). Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+  Klassen dieses Laufs ohne Eintrag im Register (die Aufnahme liegt beim Menschen): „Randfall des Berichts ohne Fall und
+  ohne Vermerk“ (F-6), „Lückenliste enthält Lesarten, die die Spezifikation trägt“ (F-10), „KDoc-Zusage ohne Fall“
+  (F-12), „Fallname außerhalb der Liste der Spezifikation, im Plan benannt“ (V-5), „DoD-Verweis ohne Ziel“ (V-7).
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-136.md` in
+  `BEO-ALL/pflichtfall-widerspricht-der-zusage` (F-1; mit ihr liegen vier Dateien vor, Stand offen: `slice-016`,
+  `slice-020`, `slice-139`, `slice-136`), `BEO-ALL/tragende-stelle-ohne-fall` (F-7, V-2, F-11),
+  `BEO-ALL/dod-sagt-ungebautes-zu` (F-4), `BEO-ALL/uebergebener-befund-ohne-traeger` (F-2, F-3, F-5, V-3),
+  `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (V-4), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-8, V-1),
+  `BEO-ALL/review-zitiert-stand-vor-dem-rebase` (F-9, V-6) und `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (F-13).
+  Kein Zähler gesetzt; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` bekommt keine Datei (siehe §6).
+- **Folge-Slices:** `slice-185` (Szenarien der fünf Driving Ports `AuditQueryPort`, `AuditVerifier`, `AuditRetention`,
+  `IssuerRejectionPort`, `IssuerKeyRecordPort`; Start: `slice-136`, `slice-186` und `slice-175` in `done/`, G-10
+  festgelegt), `slice-186` (Felder von `AuditEvent` nach `SPEC-123`, G-7; Start: `slice-136` in `done/`) und `slice-187`
+  (Lücken der Audit-Ports: Architect-Entscheid, danach Fälle; Start: die Spezifikation schließt die Lücken), alle in
+  `wave-002-ports` vor `slice-147`, in `open/`. `slice-152` nennt `IssuerRejectionPort` (`ISO-09` ruft
+  `IssuerRejectionPort.record` und prüft `ISSUER_TENANT_REJECTED` im Audit der Installation) und `slice-136` in `done/`
+  im Start-Trigger. Geprüft vor dem Anlegen: `slice-171`, `slice-173` und `slice-177` tragen den Gegenstand nicht.
+- **Risiken aus §6:**
+  - Aufwandsgrenze — **entfallen:** Review und Verifikation führen den Slice nicht als große Änderung an der
+    Aufwandsgrenze; ein Eintrag in `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` entsteht nicht, der Zähler bleibt
+    bei zwei Dateien.
+  - Operation oder Typ nur in Prosa — **eingetreten:** G-1 bis G-11 sind benannt, nicht erfunden; Träger `slice-185`,
+    `slice-186`, `slice-187`.
+  - [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) `Proposed` —
+    **weiter offen:** `IssuerKeyRecordPort` und `IssuerRejectionPort` stehen auf ihr
+    (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`); Trigger: die Annahme durch den Operator, bei abweichender Annahme
+    Nacharbeit an beiden Ports in `slice-185`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
