@@ -88,6 +88,7 @@ data class CampaignReportItem(
     val decidedBy: ActorRecord?,
     val decidedAt: Instant?,
     val representedIdentityId: UUID?,
+    val version: Long,
     val identityKind: IdentityKind,
     val responsible: ResponsibleView?,
     val identityAttributes: Map<String, TypedValue>,
@@ -127,15 +128,9 @@ data class CampaignStartPreview(
 )
 
 /**
- * Driving Port der Rezertifizierung (SPEC-314 Nr. 1; Umsetzung `open-iam-governance`). Schreibende Aufrufe tragen
- * `commandId`. Eine Abweisung wirft `BlfException`. Kein Port schreibt nach der Anlage `roleIds`, `offerIds`,
- * `identityIds`, `reviewers`, `deadline` oder `autoRevoke` (SPEC-312 Nr. 7).
- *
- * Grenze: `start`, `previewStart`, `decideStart`, `withdrawStart` (SPEC-312 Nr. 7) und `decide` (SPEC-312 Nr. 3)
- * stehen mit Parametern. Anlegen, Lesen der Kampagne und Bericht stehen als Prosa (SPEC-312 Nr. 2 und Nr. 6) und als
- * Zeile der Schnittstelle (SPEC-331), ohne Parameter und Ergebnis; das Ergebnis von `start`, `decideStart`,
- * `withdrawStart` und `decide` nennt keine Stelle, die Form des Berichts auch nicht. Der Block führt
- * keinen Sicherheitskontext; er steht als erster Parameter.
+ * Driving Port der Rezertifizierung (SPEC-314 Nr. 1 und Nr. 8, SPEC-312 Nr. 9; Umsetzung `open-iam-governance`).
+ * Schreibende Aufrufe tragen `commandId`. Eine Abweisung wirft `BlfException`. Kein Port schreibt nach der Anlage
+ * `roleIds`, `offerIds`, `identityIds`, `reviewers`, `deadline` oder `autoRevoke` (SPEC-312 Nr. 7).
  */
 interface RecertificationPort {
     /** `recertification.manage`; legt die Kampagne in `DRAFT` an (SPEC-312 Nr. 2). */
@@ -169,8 +164,9 @@ interface RecertificationPort {
     ): CampaignView
 
     /**
-     * Entscheidet die Position [assignmentId], eine entscheidende Handlung (SPEC-312 Nr. 3);
-     * [representedIdentityId] nennt die vertretene Person bei einer Entscheidung in Vertretung (SPEC-412 Nr. 6).
+     * Entscheidet die Position [assignmentId], eine entscheidende Handlung (SPEC-312 Nr. 3); [expectedVersion] ist die
+     * `version` der Position, wie der Bericht sie nennt (SPEC-312 Nr. 3 c)). [representedIdentityId] nennt die
+     * vertretene Person bei einer Entscheidung in Vertretung (SPEC-412 Nr. 6).
      */
     fun decide(
         context: SecurityContext,
@@ -182,9 +178,9 @@ interface RecertificationPort {
         commandId: String,
     ): CampaignItem
 
-    /** Die Kampagne ohne Positionen und Bericht (SPEC-312 Nr. 6). */
-    fun campaign(context: SecurityContext, campaignId: UUID): CampaignView
+    /** Die Kampagne ohne Positionen (SPEC-312 Nr. 9). */
+    fun get(context: SecurityContext, campaignId: UUID): CampaignView
 
-    /** Kampagne und Bericht lesen Prüfende mit `recertification.decide`, andere nach SPEC-312 Nr. 6. */
+    /** Kopf und Positionen als Seite, aufsteigend nach `assignmentId`; wer ihn lesen darf, regelt SPEC-312 Nr. 6. */
     fun report(context: SecurityContext, campaignId: UUID, cursor: String?, limit: Int?): CampaignReport
 }

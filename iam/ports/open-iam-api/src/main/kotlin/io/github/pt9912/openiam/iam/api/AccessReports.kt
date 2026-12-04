@@ -48,7 +48,9 @@ data class LastRecertification(
 /**
  * Eintrag des Berichts (SPEC-313 Nr. 2). Bei `ACCESS` ist [assignmentId] die `accessId`, [roleId], [roleName] und
  * [exceptions] fehlen bzw. sind leer; [state] ist `SCHEDULED` oder `ACTIVE` (SPEC-313 Nr. 4). [identityAttributes]
- * trägt allein, was der Aufrufer lesen darf, ein pseudonymisiertes Attribut als Form (SPEC-313 Nr. 3).
+ * trägt allein, was der Aufrufer lesen darf, ein pseudonymisiertes Attribut als Form (SPEC-313 Nr. 3). [version] ist
+ * die `version` des Datensatzes der Zuweisung bzw. des Zugriffs, fehlt bei `PREEXISTING` und ist `expectedVersion` von
+ * `RoleAssignmentPort.revoke` und `AccessGrantPort.revoke` (SPEC-313 Nr. 2).
  */
 data class AccessReportEntry(
     val identityId: UUID,
@@ -69,13 +71,12 @@ data class AccessReportEntry(
     val origin: ReportOrigin,
     val exceptions: List<ReportException>,
     val lastRecertification: LastRecertification?,
+    val version: Long?,
 )
 
 /**
- * Filter eines Berichts: genau eines der Felder ist gesetzt (SPEC-332). Der Typ prüft das nicht.
- *
- * Grenze: Die Spezifikation nennt „denselben Filter“ der Sichten und des Exports, nicht seine Felder (SPEC-313 Nr. 1);
- * der Filter folgt den Parametern der Schnittstelle.
+ * Filter eines Berichts: genau eines der Felder ist gesetzt (SPEC-332); kein oder mehr als ein Feld ist
+ * `SCHEMA_VALIDATION_FAILED` (SPEC-314 Nr. 8 a)). Der Typ prüft das nicht.
  */
 data class AccessReportFilter(val identityId: UUID?, val roleId: UUID?, val offerId: UUID?)
 

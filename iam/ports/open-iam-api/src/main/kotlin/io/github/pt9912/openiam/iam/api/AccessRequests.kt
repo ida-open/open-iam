@@ -104,12 +104,6 @@ data class AccessRequestView(
  * `open-iam-governance`). Schreibende Aufrufe tragen `commandId`; eine Wiederholung liefert das erste Ergebnis
  * (SPEC-436 Nr. 5). Eine Abweisung wirft `BlfException`. Die Ausführung einer genehmigten Anfrage ist keine Operation
  * des Ports (SPEC-329).
- *
- * Grenze: `catalog` und `catalogTargets` (SPEC-413 Nr. 1), `previewBundle`, `submitBundle` und `withdrawBundle`
- * (SPEC-436 Nr. 1) stehen mit Signatur, `decide` mit Parametern (SPEC-310 Nr. 4). `submit`, `withdraw`, `get` und
- * `list` stehen als Prosa (SPEC-310 Nr. 3, Nr. 5, Nr. 7) und als Zeile der Schnittstelle (SPEC-329), ohne Parameter
- * und Ergebnis; das Ergebnis von `decide` nennt keine Stelle. Der Filter von `list` nennt allein `bundleId`
- * (SPEC-436 Nr. 6); weitere Filter nennt die Spezifikation nicht.
  */
 interface AccessRequestPort {
     /** `access.request.self` bzw. `access.request.other` (SPEC-310 Nr. 3). */

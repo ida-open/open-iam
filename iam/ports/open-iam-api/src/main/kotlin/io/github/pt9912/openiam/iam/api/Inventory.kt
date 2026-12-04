@@ -45,10 +45,8 @@ data class InventoryEntryView(
 )
 
 /**
- * Der jüngste Bericht eines Ziels (SPEC-363 Nr. 8): [runId] nennt den Lauf, aus dem er stammt.
- *
- * Grenze: Die Spezifikation nennt den Ergebnistyp von `report` nicht; der Bericht trägt die `runId` des
- * gelesenen Laufs, weil das Lesen mit ihr erfasst wird (SPEC-366 Nr. 3).
+ * Der jüngste Bericht eines Ziels (SPEC-363 Nr. 8): [runId] nennt den Lauf, aus dem er stammt; [entries] steht
+ * aufsteigend nach `entryNo` (SPEC-366 Nr. 11 b)).
  */
 data class InventoryReport(val runId: UUID, val entries: IamPage<InventoryEntryView>)
 
@@ -77,13 +75,12 @@ data class AssignmentPreviewEntry(val externalId: String, val identityId: UUID, 
 /** Ergebnis der Vorschau: [previewDigest] ist SHA-256 über den gelesenen Stand (SPEC-364 Nr. 3). */
 data class AssignmentPreview(val entries: List<AssignmentPreviewEntry>, val previewDigest: String)
 
+/** Zustand einer Ausnehmung, geschlossene Menge; sie gilt allein in `ACTIVE` (SPEC-364 Nr. 1 und Nr. 6). */
+enum class ExemptionState { ACTIVE, ENDED }
+
 /**
  * Lesesicht einer Ausnehmung (SPEC-364 Nr. 1) ohne `tenantId`, Schlüssel und Suchwerte; [justification] und
- * [externalId] entfallen mit dem Ende der Ausnehmung.
- *
- * Grenze: Die Spezifikation nennt den Ergebnistyp von `exemptions` nicht; der Typ führt die Felder des
- * Datensatzes ohne `keyId`, `accountMac` und `matchMac`. Einen Zustand „beendet“ (SPEC-364 Nr. 6) führt der Datensatz
- * nicht, der Typ also keinen.
+ * [externalId] fehlen, wo sie entfernt wurden oder die Ablage sie nicht führt (SPEC-366 Nr. 11 d)).
  */
 data class AccountExemptionView(
     val exemptionId: UUID,
@@ -91,6 +88,7 @@ data class AccountExemptionView(
     val externalId: String?,
     val justification: String?,
     val until: Instant?,
+    val state: ExemptionState,
     val exemptedBy: ActorRecord,
     val causes: CauseSet,
     val version: Long,
@@ -100,19 +98,18 @@ data class AccountExemptionView(
  * Driving Port der Bestandsaufnahme der Zielsysteme und der Zuordnung ihrer Konten (SPEC-366 Nr. 1, SPEC-363,
  * SPEC-364; Umsetzung `open-iam-provisioning`). Schreibende Aufrufe tragen `commandId` und liefern bei Wiederholung
  * das erste Ergebnis ohne zweite Wirkung. Eine Abweisung wirft `BlfException`.
- *
- * Grenze: Der Block in SPEC-364 Nr. 1 führt keinen Sicherheitskontext; jeder Port trägt den Mandantenkontext
- * (SPEC-366 Nr. 6), der Kontext steht als erster Parameter. `request`, `report` und `exemptions`
- * stehen in Prosa ohne Ergebnistyp, `assign`, `exempt` und `liftExemption` im Block ohne Ergebnis.
  */
 interface InventoryPort {
     /** `inventory.run`; legt den Lauf in `RUNNING` an (SPEC-363 Nr. 2). */
     fun request(context: SecurityContext, targetId: String, commandId: String): InventoryRunView
 
-    /** `inventory.read`; das Lesen wird erfasst (SPEC-363 Nr. 8). */
+    /**
+     * `inventory.read`; das Lesen wird erfasst (SPEC-363 Nr. 8). Hat kein Lauf des Ziels `COMPLETED` erreicht, ist das
+     * `OBJECT_NOT_FOUND` (SPEC-366 Nr. 11 b)).
+     */
     fun report(context: SecurityContext, targetId: String, cursor: String?, limit: Int?): InventoryReport
 
-    /** `inventory.assign`; ohne Wirkung (SPEC-364 Nr. 3). */
+    /** `inventory.assign`; ohne Wirkung; je Eintrag der Anfrage, in ihrer Reihenfolge (SPEC-366 Nr. 11 c)). */
     fun previewAssignment(context: SecurityContext, targetId: String, entries: List<AssignmentEntry>): AssignmentPreview
 
     /** `inventory.assign`, entscheidende Handlung; [previewDigest] stammt aus der Vorschau (SPEC-364 Nr. 4). */
@@ -137,7 +134,7 @@ interface InventoryPort {
     /** `inventory.exemption.lift`; keine entscheidende Handlung (SPEC-364 Nr. 6). */
     fun liftExemption(context: SecurityContext, exemptionId: UUID, expectedVersion: Long, commandId: String)
 
-    /** Die Ausnehmungen des Ziels; `inventory.read` (SPEC-366 Nr. 2). */
+    /** Die Ausnehmungen des Ziels, auch beendete, aufsteigend nach `exemptionId`; `inventory.read` (Nr. 11 d)). */
     fun exemptions(
         context: SecurityContext,
         targetId: String,

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.api
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import java.time.Instant
 import java.util.UUID
@@ -49,12 +50,12 @@ enum class TargetDerivationState { RUNNING, COMPLETED, INCOMPLETE, SUPERSEDED }
 /** Zustand eines Fehleintrags der Neuableitung, geschlossene Menge (SPEC-408 Nr. 7 d) (5)). */
 enum class TargetDerivationFailureState { PENDING, QUARANTINED }
 
-/** Fehleintrag eines Paars der Neuableitung; [lastErrorCode] ist Text. */
+/** Fehleintrag eines Paars der Neuableitung. */
 data class TargetDerivationFailureView(
     val subjectId: UUID,
     val state: TargetDerivationFailureState,
     val attempts: Int,
-    val lastErrorCode: String?,
+    val lastErrorCode: ErrorCode?,
 )
 
 /**

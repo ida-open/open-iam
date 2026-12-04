@@ -14,9 +14,6 @@ data class MatchProtection(val attributes: Set<MatchAttributeRef>, val relationT
  * Umsetzung `open-iam-provisioning`. [protection] nennt die Quellattribute der Abgleichsmerkmale der aktuellen
  * Abbildungen aller Ziele und der Abbildungen nicht abgeschlossener Aufträge, bei berechneten Merkmalen ihre Eingaben
  * (SPEC-365 Nr. 4 b)). Ohne `open-iam-provisioning` ist die Menge leer.
- *
- * Grenze: Die Spezifikation nennt Gegenstand und Umsetzer, nicht Name, Parameter und Ergebnis der Operation
- *; der Aufruf läuft in der Transaktion des Aufrufers.
  */
 fun interface MatchAttributeDirectory {
     fun protection(tx: Transaction, tenantId: TenantId): MatchProtection

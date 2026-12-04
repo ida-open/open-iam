@@ -210,14 +210,14 @@ class JavaCallersTest {
     void roleCatalogPort() {
         Set<String> calls = new HashSet<>();
         RoleCatalogPort port = recording(RoleCatalogPort.class, calls);
-        RoleDefinition definition = new RoleDefinition("r", "d", List.of("p"), List.of(ACTOR), true, STAGES,
-                List.of(IdentityKind.PERSON), null, Map.of());
+        RoleDefinitionInput definition = new RoleDefinitionInput("r", "d", List.of("p"), List.of(ACTOR), null, null,
+                null, null, Map.of());
         port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
         port.decide(CONTEXT, ID, ApprovalDecision.APPROVE, 1L, "c2");
         port.withdraw(CONTEXT, ID, 1L, "c3");
         port.change(CONTEXT, ID);
-        port.role(CONTEXT, ID);
-        port.roles(CONTEXT, null, null);
+        port.get(CONTEXT, ID);
+        port.list(CONTEXT, null, null);
         assertEquals(declared(RoleCatalogPort.class), calls);
     }
 
@@ -235,8 +235,8 @@ class JavaCallersTest {
     void accessOfferPort() {
         Set<String> calls = new HashSet<>();
         AccessOfferPort port = recording(AccessOfferPort.class, calls);
-        AccessOfferDefinition definition = new AccessOfferDefinition("n", "d", "rel", true, STAGES,
-                List.of(IdentityKind.PERSON), null, "resp", null, Map.of("x_a", new TypedValue.Text("v")));
+        AccessOfferDefinitionInput definition = new AccessOfferDefinitionInput("n", "d", "rel", true, STAGES,
+                null, null, "resp", null, Map.of("x_a", new TypedValue.Text("v")));
         port.propose(CONTEXT, null, ChangeKind.CREATE, definition, null, "c1");
         port.decide(CONTEXT, ID, ApprovalDecision.REJECT, 1L, "c2");
         port.withdraw(CONTEXT, ID, 1L, "c3");
@@ -292,7 +292,7 @@ class JavaCallersTest {
         port.decideStart(CONTEXT, ID, ApprovalDecision.APPROVE, "digest", 1L, "c3");
         port.withdrawStart(CONTEXT, ID, 1L, "c4");
         port.decide(CONTEXT, ID, ID, RecertificationDecision.CONFIRM, null, 1L, "c5");
-        port.campaign(CONTEXT, ID);
+        port.get(CONTEXT, ID);
         port.report(CONTEXT, ID, null, null);
         assertEquals(declared(RecertificationPort.class), calls);
     }
@@ -392,7 +392,7 @@ class JavaCallersTest {
     void assignmentRevision() {
         Set<String> calls = new HashSet<>();
         AssignmentRevision revision = recording(AssignmentRevision.class, calls);
-        revision.advance(TX, TENANT, Set.of(ID));
+        revision.advance(TX, TENANT, List.of(ID));
         assertEquals(declared(AssignmentRevision.class), calls);
     }
 

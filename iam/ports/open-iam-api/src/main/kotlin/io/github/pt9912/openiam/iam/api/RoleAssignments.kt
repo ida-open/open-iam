@@ -15,9 +15,6 @@ enum class AssignmentOriginKind { DIRECT, RULE, REQUEST }
 /**
  * `origin` einer Zuweisung (SPEC-309 Nr. 1): [principal] nennt bei `DIRECT` den Handelnden, [requestId] steht bei
  * `REQUEST`, [packageId], [definitionId], [rulePackageVersion] und [decisionId] stehen bei `RULE` (SPEC-309 Nr. 4).
- *
- * Grenze: Die Spezifikation nennt die Typen der Felder nicht; `packageId`, `definitionId`,
- * `rulePackageVersion` und `decisionId` sind Text.
  */
 data class AssignmentOrigin(
     val kind: AssignmentOriginKind,
@@ -45,13 +42,10 @@ data class RoleAssignmentView(
 )
 
 /**
- * Driving Port der direkten Zuweisung und des direkten Entzugs von Rollen (SPEC-314 Nr. 1; Umsetzung
+ * Driving Port der direkten Zuweisung und des direkten Entzugs von Rollen (SPEC-314 Nr. 1 und Nr. 8; Umsetzung
  * `open-iam-access`). Die Herkunft nimmt kein Parameter an: `origin` einer direkten Zuweisung ist `DIRECT`, `REQUEST`
  * entsteht über `AssignmentGate` (SPEC-309 Nr. 4). Schreibende Aufrufe tragen `commandId` und liefern bei Wiederholung
  * das erste Ergebnis. Eine Abweisung wirft `BlfException`.
- *
- * Grenze: Die Spezifikation nennt den Port, keinen Block seiner Operationen. Name, Parameter und Ergebnis
- * folgen SPEC-309 Nr. 4 und Nr. 5, SPEC-315 Nr. 3 e) und den Zeilen der Schnittstelle (SPEC-328).
  */
 interface RoleAssignmentPort {
     /**
@@ -76,7 +70,7 @@ interface RoleAssignmentPort {
         commandId: String,
     ): RoleAssignmentView
 
-    /** Die Zuweisungen der Identität, seitenweise (SPEC-288). */
+    /** Die Zuweisungen der Identität, aufsteigend nach `assignmentId`; `access.report.read` (SPEC-314 Nr. 8). */
     fun assignments(
         context: SecurityContext,
         identityId: UUID,

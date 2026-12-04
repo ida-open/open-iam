@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.api
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import java.time.Instant
 import java.util.UUID
@@ -23,7 +24,8 @@ data class OrderFilter(val targetId: String?, val state: ProvisioningOrderState?
 
 /**
  * Sicht auf einen Auftrag (SPEC-483 Nr. 2): ohne `desired`, `verification`, Kennungen im Ziel, Zuordnungen, Personen
- * und `causes`; Attributwerte und Pseudonyme verlassen den Port nicht. [lastErrorCode] und [lastReasonCode] sind Text.
+ * und `causes`; Attributwerte und Pseudonyme verlassen den Port nicht. [lastErrorCode] ist ein `ErrorCode`,
+ * [lastReasonCode] ein Ursachencode als Text (SPEC-314 Nr. 8 b)).
  */
 data class ProvisioningOrderView(
     val orderId: UUID,
@@ -34,7 +36,7 @@ data class ProvisioningOrderView(
     val attempts: Int,
     val readRetries: Int,
     val nextRunAt: Instant?,
-    val lastErrorCode: String?,
+    val lastErrorCode: ErrorCode?,
     val lastReasonCode: String?,
     val outcomeUnknown: Boolean,
     val superseded: Boolean,
@@ -54,10 +56,8 @@ enum class ResumeOutcome { RESUMED, REJECTED }
 
 /**
  * Ein Auftrag im Ergebnis von `resumeTarget`; [code] steht bei `REJECTED`.
- *
- * Grenze: [code] ist Text: `PROVISIONING_RESUME_REJECTED` (SPEC-483 Nr. 6 c)) steht nicht in `ErrorCode`.
  */
-data class ResumeItem(val orderId: UUID, val result: ResumeOutcome, val code: String?)
+data class ResumeItem(val orderId: UUID, val result: ResumeOutcome, val code: ErrorCode?)
 
 /** Ergebnis von `resumeTarget`: nur lesbare Aufträge, sonst ist [restrictedToReadable] wahr (SPEC-483 Nr. 6 e)). */
 data class ResumeResult(val items: List<ResumeItem>, val restrictedToReadable: Boolean)
