@@ -14,7 +14,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 `SEC-114` · `E2E-056`
 
 **Träger der Lastenheft-Änderung:**
-[slice-129](../in-progress/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt (b),
+[slice-129](../done/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt (b),
 Lastenheft 0.99.0.
 
 **Verantwortlich:** —
