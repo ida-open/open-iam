@@ -279,8 +279,8 @@ Gegenstand: Der Rest im PostgreSQL-Adapter geht an `wave-003-persistenz`, die Au
   223 Fälle PASS; die Verifikationen fuhren 56 Mutationen (46 und 10), 52 waren rot, die überlebenden
   (Schlüsselfolge der offenen Urheber) haben jetzt Fälle. Beleg: Die drei Durchstich-Targets enden auf `main`
   (ac035252) mit Exit 0, auch bei w2 (zweite Verifikation); seither änderten sich allein Testkit, KDoc, Plan und
-  Stempel, kein Code des Adapters oder des Durchstichs. Nach der Nacharbeit zu den Verifikationen lief `make gates` mit Exit 0;
-  die Verifikation hat die Nacharbeit gelesen, ein eigenes Nach-Review gab es nicht.
+  Stempel, kein Code des Adapters oder des Durchstichs. Nach der Nacharbeit zu den Verifikationen lief `make gates` mit
+  Exit 0; die Verifikation hat die Nacharbeit gelesen, ein eigenes Nach-Review gab es nicht.
 - **Was ging anders als geplant:** Sechzehn Lesarten der Spezifikation waren offen und kamen vom Architect nach dem Bau;
   das Double musste an `purgeSent` (inklusiv), `putBlock` und `eraseTenant` angepasst werden. Der Review fand zwei
   Kommentare zu `DISCARDED`, die nicht mehr stimmten, und einen Aktivierungsauftrag ohne `packageId` im Schlüssel,
