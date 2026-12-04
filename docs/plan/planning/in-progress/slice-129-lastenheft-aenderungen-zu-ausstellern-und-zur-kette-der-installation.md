@@ -27,8 +27,8 @@ Abweisung am Aussteller zur abschließenden Ausnahmeliste passt (NS2-M-2) und wi
 unbegrenztes Wachstum durch Abweisungen gebremst wird (NS2-M-1 und seine Klasse); dazu die Entscheidung des Menschen
 zur Obergrenze der Fehlerrate der Lastmessung (Träger-Punkt von
 [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md)). Alles ist eine Änderung des
-Lastenhefts (Draft 0.93.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die nächste Version trägt der
-Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). Die Bedrohungen selbst stehen in
+Lastenhefts (Draft; Stand nach diesem Slice 0.100.0) und damit eine eigene, reviewte Änderung mit Version-Bump; die
+Nummer je Änderung steht in der Historie des Lastenhefts (`harness/README.md` §Safety). Die Bedrohungen selbst stehen in
 `slice-028` §3 mit dem Ausgang „offen, Träger dieser Slice“; sie sind kein Risiko dieses Slice.
 
 **Liefer-Punkte (drei):**
@@ -93,7 +93,7 @@ Kopf nach der Freigabe, hier steht keine Nummer (`harness/README.md` §Safety). 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Code — der Slice ändert Text des Lastenhefts; Code folgt in einem eigenen Slice, wenn die Entscheidung ihn verlangt.
-- Die Spec-Änderung zum Wachstum (Register `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, ADR 0088 zur
+- Die Spec-Änderung zum Wachstum (Register `THR-091`, `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056`, eine ADR zur
   Obergrenze, Werte von N und Fenster) — die Spezifikation präzisiert das Lastenheft und greift ihm nicht vor; sie
   folgt **nach** der Freigabe in einem eigenen Lauf.
 - Die Spec-Folge zur Fehlerrate (`SPEC-203` Nr. 1, Pflichtfall `PERF-GATE` bei Option 2 beziehungsweise der Satz bei
@@ -146,14 +146,15 @@ Lauf; `slice-028` trägt sie, bis sie liegt.
 **Nummern:** Der Block, den `slice-028` für die Spec-Änderung zum Wachstum reserviert hat (`THR-090`, `THR-091`,
 `SEC-111` bis `SEC-113`, ADR 0087), ist verschoben: `slice-030` hat `THR-090`, `SEC-111` und
 [`ADR-0087`](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) vergeben. Die
-Spec-Änderung zum Wachstum nimmt `THR-091` und `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056` und ADR 0088; `slice-028`
-liegt in `done/` und bleibt unverändert.
+Spec-Änderung zum Wachstum nimmt `THR-091` und `THR-092`, `SEC-112` bis `SEC-114`, `E2E-056` und eine
+ADR, deren Nummer noch nicht vergeben ist (0088 trägt eine andere Entscheidung; der Lauf nimmt die nächste freie);
+`slice-028` liegt in `done/` und bleibt unverändert.
 
 ## 4. Trigger
 
 **Start** (`open` → `next`): Der Operator hat (a), (b) und (c) entschieden — beobachtbar als Entscheidung in einer
 Review-Notiz oder in diesem §4 nachgetragen, mit der gewählten Option je Punkt (bei (c) mit der Zahl) —
-**und** der Version-Bump des Lastenhefts (Stand 0.93.0; die nächste Version trägt der Kopf nach der Freigabe) ist als
+**und** der Version-Bump des Lastenhefts (Stand nach diesem Slice 0.100.0) ist als
 eigene, reviewte Änderung freigegeben. Ohne beides bleibt der Slice in `open/`.
 
 **Stand (2026-12-03):** Freigabe des Operators vom 2026-12-03 (NATS, „Freigabe von 126-129, 131“). (a) freigegeben
@@ -187,6 +188,27 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   die Spec-Folge trägt [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
 - Die Nummern des Wachstums verschieben sich gegenüber `slice-028` (siehe §3, Nummern); der Lauf der Spec-Änderung
   prüft sie vor dem Vergeben gegen den Bestand. — **Ausgang:** bei Closure.
+
+- Spec-Folge zu (b), Träger: ein Slice, den der Planner bei der Closure anlegt (Review F-1). Vier Stellen der
+  Spezifikation führen je Abweisung ein Ereignis und widersprechen dem Lastenheft oberhalb der festgelegten Zahl:
+  `ISO-09` (jede Abweisung am Aussteller ruft `IssuerRejectionPort.record` und steht im Audit der Installation),
+  `SPEC-300` Nr. 2 e) (fügt `ISSUER_TENANT_REJECTED` an), `SPEC-123` Nr. 6 und `SPEC-301` Nr. 4 (je abgewiesene Aktion
+  ein Ereignis). Dazu kommen die Werte N = 100 und Fenster 1 Stunde, das Sammelereignis, der Zähler und das Register
+  (`THR-091`, `THR-092`); die Erfassung des Sammelereignisses ohne Aufrufer gehört in der Spezifikation unter die
+  Hintergrundarbeit des Kerns (Review INFO-3), die Gegenprobe der Fehlerrate an der Grenze trägt `slice-097` (INFO-1,
+  INFO-2). — **Ausgang:** weiter offen bis zur Anlage des Träger-Slice; Lastenheft sticht, bis die
+  Stellen nachgezogen sind.
+- Lesart-Frage `LF-129-1` an den Operator: Ob die Zahl der Einzelereignisse für die Abweisungen am Aussteller und die
+  abgewiesenen Aktionen der Mandantenverwaltung gemeinsam gilt (N insgesamt je Aussteller und Fenster) oder je Weg
+  (bis 2N, zwei Zähler); im ersten Fall mischt die Anzahl des Sammelereignisses zwei Arten. Der Wortlaut bleibt
+  unverändert. **Ausgang:** weiter offen; Träger: Entscheidung des Operators; Trigger: Antwort des Operators.
+- Lesart-Frage `LF-129-2` an den Operator: Wann das Sammelereignis entsteht (am Ende des Fensters, bei der nächsten
+  Abweisung, beim Schließen), was gilt, wenn es nicht schreibbar ist
+  ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n) greift oberhalb der Zahl
+  nicht), ob
+  ein Akzeptanzkriterium mit mehr als der festgelegten Zahl und mit dem Zähler zur Zusage gehört, und ob der Zähler
+  jede Abweisung zählt oder nur die oberhalb der Zahl. Der Wortlaut bleibt unverändert. **Ausgang:** weiter offen;
+  Träger: Entscheidung des Operators; Trigger: Antwort des Operators.
 
 ## 7. Closure-Notiz
 
