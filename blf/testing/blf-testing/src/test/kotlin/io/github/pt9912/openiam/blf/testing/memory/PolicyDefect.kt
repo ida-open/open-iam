@@ -54,6 +54,9 @@ enum class PolicyDefect {
     /** Die Sicht der Installation führt die Objekte und Beziehungen der Mandanten. */
     VIEW_INSTALLATION_SEES_TENANTS,
 
+    /** Der Entzug einer Zuteilung gilt in jedem Mandanten. */
+    ROLE_REVOKE_ALL_TENANTS,
+
     /** Die Zuteilung gilt für jeden Aussteller. */
     ROLE_IGNORES_ISSUER,
 
@@ -78,6 +81,15 @@ enum class PolicyDefect {
     /** `byId` liefert den Schlüssel einer Kennung auch eines anderen Mandanten. */
     KEY_IGNORES_TENANT,
 
+    /** `current` nennt den zuletzt abgelegten Schlüssel eines beliebigen Mandanten. */
+    KEY_CURRENT_IGNORES_TENANT,
+
+    /** `current` nennt für einen Mandanten ohne Schlüssel den Schlüssel eines anderen. */
+    KEY_CURRENT_FOREIGN_WITHOUT_OWN,
+
+    /** Ein abgelegter Schlüssel ersetzt den Schlüssel gleicher `keyId` in jedem Mandanten. */
+    KEY_PUT_REPLACES_IN_ALL_TENANTS,
+
     /** Der Schlüssel hat 128 statt 256 Bit. */
     KEY_SHORT,
 
@@ -95,6 +107,18 @@ enum class PolicyDefect {
 
     /** Bei nicht auswertbaren Festlegungen gilt `DENY` statt `FAILED`. */
     POLICY_UNAVAILABLE_AS_DENY,
+
+    /** Bei nicht auswertbaren Festlegungen wirft der Port einen `java.lang.Error`. */
+    POLICY_UNAVAILABLE_AS_ERROR,
+
+    /** Bei nicht auswertbaren Festlegungen wirft die Lesesicht beim Bilden; der Port selbst bleibt auswertbar. */
+    POLICY_VIEW_FAILS_ON_OUTAGE,
+
+    /** Die Entscheidung hält ein gelesenes Objekt je Kennung ohne den Mandanten der Sicht. */
+    POLICY_READS_OBJECT_ACROSS_TENANTS,
+
+    /** Der Entzug einer Festlegung trifft die gleiche Festlegung in jedem Mandanten. */
+    POLICY_REVOKE_ALL_TENANTS,
 
     /** Jede Instanz hält eine einmal getroffene Entscheidung. */
     POLICY_DECISION_CACHED,

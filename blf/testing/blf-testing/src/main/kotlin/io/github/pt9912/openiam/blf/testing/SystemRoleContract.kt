@@ -19,7 +19,10 @@ interface SystemRoleAssignments {
 /** Aufbau der Fälle von `SystemRoleProvider`: der Port und die Quelle der Zuteilung dahinter. */
 class SystemRoleSubject(val provider: SystemRoleProvider, val assignments: SystemRoleAssignments)
 
-/** Fälle des Ports `SystemRoleProvider` (`portId` [PORT_ID]) nach SPEC-500 (`SRP-CT`) und SPEC-382 Nr. 3. */
+/**
+ * Fälle des Ports `SystemRoleProvider` (`portId` [PORT_ID]) nach SPEC-500 (`SRP-CT`), SPEC-382 Nr. 3 und
+ * SPEC-304 Nr. 1 (`ISO-01`, `ISO-03`).
+ */
 object SystemRoleContract {
     const val PORT_ID = "system-role"
     private val A = ContractTenants.A
@@ -36,6 +39,8 @@ object SystemRoleContract {
         ContractCase("SRP-CT-01", ::grantsOnlyTheAssignedPrincipal),
         ContractCase("SRP-CT-02", ::revocationTakesEffectAtTheNextCall),
         ContractCase("SRP-CT-03", ::neverGrantsWhenTheSourceIsUnreachable),
+        ContractCase("ISO-01", ::readsStayInTheTenant),
+        ContractCase("ISO-03", ::revocationStaysInTheTenant),
     )
 
     private fun SystemRoleSubject.expect(tenantId: TenantId, issuer: String, principalId: String, assigned: Boolean) {
@@ -76,5 +81,45 @@ object SystemRoleContract {
                 "roles($A, $ISSUER, $principalId) liefert bei nicht erreichbarer Quelle $roles"
             }
         }
+    }
+
+    /**
+     * `ISO-01`: Zuteilung allein in B, in A und B für denselben Principal und allein in A; gelesen unter beiden
+     * Mandanten und zwei Ausstellern. Eine Zuteilung nur in B ist unter A wie nicht vorhanden.
+     */
+    private fun readsStayInTheTenant(subject: SystemRoleSubject) = with(subject) {
+        assignments.assign(B, ISSUER, "principal-1")
+        assignments.assign(A, OTHER_ISSUER, "principal-2")
+        assignments.assign(B, OTHER_ISSUER, "principal-2")
+        assignments.assign(A, ISSUER, "principal-3")
+        expect(A, ISSUER, "principal-1", false)
+        expect(B, ISSUER, "principal-1", true)
+        expect(A, OTHER_ISSUER, "principal-1", false)
+        expect(B, OTHER_ISSUER, "principal-1", false)
+        expect(A, OTHER_ISSUER, "principal-2", true)
+        expect(B, OTHER_ISSUER, "principal-2", true)
+        expect(A, ISSUER, "principal-2", false)
+        expect(B, ISSUER, "principal-2", false)
+        expect(A, ISSUER, "principal-3", true)
+        expect(B, ISSUER, "principal-3", false)
+    }
+
+    /**
+     * `ISO-03`: Entzug unter A für einen Principal, dem A und B die Rolle zuteilen, und für einen, dem allein B sie
+     * zuteilt: B bleibt unverändert, der Entzug einer nicht erteilten Zuteilung lässt A und B unberührt.
+     */
+    private fun revocationStaysInTheTenant(subject: SystemRoleSubject) = with(subject) {
+        assignments.assign(A, ISSUER, "principal-1")
+        assignments.assign(B, ISSUER, "principal-1")
+        assignments.assign(B, ISSUER, "principal-2")
+        expect(A, ISSUER, "principal-1", true)
+        expect(B, ISSUER, "principal-1", true)
+        expect(B, ISSUER, "principal-2", true)
+        assignments.revoke(A, ISSUER, "principal-1")
+        assignments.revoke(A, ISSUER, "principal-2")
+        expect(A, ISSUER, "principal-1", false)
+        expect(A, ISSUER, "principal-2", false)
+        expect(B, ISSUER, "principal-1", true)
+        expect(B, ISSUER, "principal-2", true)
     }
 }

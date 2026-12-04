@@ -16,8 +16,8 @@ class MemoryPolicySystem(private val defect: PolicyDefect?) {
     private val objects = MemoryObjectStore(null)
     private val relations = MemoryRelationStore(null)
     private val seed = ObjectSeed { tx, tenantId, instance -> objects.insert(tx, tenantId, instance) }
-    private val data = MemoryPolicyData(defect)
-    private val determinations = MemoryDeterminations()
+    private val determinations = MemoryDeterminations(defect)
+    private val data = MemoryPolicyData(defect, determinations)
 
     fun policy() = PolicySubject(
         MemoryPolicy(determinations, defect), MemoryPolicy(determinations, defect), determinations, unitOfWork, data,

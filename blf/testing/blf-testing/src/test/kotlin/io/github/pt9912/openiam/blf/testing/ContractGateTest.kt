@@ -30,10 +30,10 @@ class ContractGateTest {
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
-            "policy" to (1..19).filter { it != 6 }.map { "POL-CT-%02d".format(it) },
-            "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) },
-            "system-role" to (1..3).map { "SRP-CT-%02d".format(it) },
-            "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) },
+            "policy" to (1..19).filter { it != 6 }.map { "POL-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
+            "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) } + "ISO-01",
+            "system-role" to (1..3).map { "SRP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
+            "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
             "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
             "object-store" to listOf(
                 "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
