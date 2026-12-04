@@ -229,6 +229,22 @@ Planner an.
 - **Umsetzung der Verträge** in `blf-policy`, `blf-engine`, `open-iam-access`: `wave-004-kern` und `wave-005-iam`,
   nicht dieser Slice (§1).
 
+**Belege des Implementers** (Zweig `slice-191`, Stand `8d2c6cbe` mit dem Merge von `origin/main` `58fdab18`; der Stand
+liegt noch nicht auf dem Hauptzweig):
+
+- `make gates` Exit 0 auf dem Inhalt von `8d2c6cbe` (`contract-test`: 465 Fälle `PASS`, 0 `FAIL`; `solid-check` und
+  `architecture-check` ohne Befund; `docs-check-host` ohne Befund). Vor dem Merge dieselbe Prüfung grün auf `199b70c7`.
+- `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `8d2c6cbe` (der Diff ändert
+  Kotlin unter `blf/`, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
+- Rot gesehen: Der erste Lauf von `make test` war rot bei `PREVIEW_AFFECTED_ACROSS_TENANTS`: Die Vorprüfung „genau ein
+  Eintrag je Objekt“ lag im Hilfsaufruf, den auch `ISO-03` nutzt, und färbte ihn mit. Die Erwartungsmenge aus der
+  Wirkung (nur `ISO-01`) war richtig, der Fall zu breit; die Vorprüfung steht jetzt allein in `ISO-01`. Zweite Probe in
+  einer Wegwerfkopie von `199b70c7`: Die Doubles nennen ihre Einträge in umgekehrter Reihenfolge; alle Fälle gegen die
+  konformen Doubles bestehen (das Orakel ist nicht enger als die Spezifikation), allein die Marke von
+  `OWNERS_DORMANT_FROM_OTHER_TENANT` hing an der Stelle in der Liste und ist seitdem ohne Reihenfolge (`8d2c6cbe`).
+- Je Fall rot unter einer Verletzung: `PolicyViolationTest` hält je Verletzung die genaue Menge der roten Fälle und
+  einen Teil der Meldung; „jeder Fall ist durch eine Verletzung gedeckt“ und „jede Verletzung ist eingespielt“ bleiben.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
