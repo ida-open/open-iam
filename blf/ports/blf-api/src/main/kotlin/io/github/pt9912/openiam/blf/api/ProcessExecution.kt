@@ -12,8 +12,23 @@ data class ProcessExecutionRef(val tenantId: TenantId, val instanceId: UUID, val
 /** Weiterer Verlauf nach einem Schritt: sofort wieder aufrufen, nach `delay` oder `wake` wieder aufrufen, beenden. */
 enum class ProcessNext { CONTINUE, WAIT, DONE }
 
-/** Ergebnis von [ProcessStepPort.advance]; `delay` rechnet das Framework mit [Clock] (SPEC-454 Nr. 3 d)). */
-data class ProcessAdvance(val next: ProcessNext, val delay: Duration? = null)
+/**
+ * Ergebnis von [ProcessStepPort.advance]. `delay` ist eine Dauer von mindestens 0 mit der Auflösung einer Millisekunde
+ * und gilt allein bei `WAIT`; das Framework rechnet es mit [Clock] (SPEC-454 Nr. 1 und Nr. 3 d)). Ein `WAIT` ohne
+ * `delay` liefert allein ein Aufrufer außer dem Framework; der Adapter liest es als `WAIT` mit der Wartezeit der Engine
+ * (SPEC-454 Nr. 5), nie als „allein nach `wake`“.
+ */
+data class ProcessAdvance(val next: ProcessNext, val delay: Duration? = null) {
+    init {
+        require(delay == null || (!delay.isNegative && delay.nano % NANOS_PER_MILLI == 0)) {
+            "delay ist eine Dauer von mindestens 0 in ganzen Millisekunden: $delay"
+        }
+    }
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000
+    }
+}
 
 /**
  * Driven Port zur Workflow-Engine (SPEC-454 Nr. 1): Der Adapter sorgt allein dafür, dass

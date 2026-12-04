@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.testing.ReceivedSignal
 import io.github.pt9912.openiam.blf.testing.SignalReceiver
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
@@ -17,12 +19,15 @@ import java.util.UUID
  * Signal.
  */
 class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort, SignalReceiver {
-    private class Gauge(val name: String, val read: () -> List<Sample>, val first: List<Sample>?)
+    private class Gauge(val name: String, val read: () -> List<Sample>, val first: List<Sample>?) {
+        var unregistered = false
+    }
 
     private val buffer = ArrayList<ReceivedSignal>()
     private val delivered = ArrayList<ReceivedSignal>()
     private val gauges = ArrayList<Gauge>()
     private val current = ThreadLocal<TraceContext?>()
+    private var lastTrace: String? = null
 
     @Volatile
     private var reachable = true
@@ -68,14 +73,19 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
 
     override fun log(entry: LogEntry) {
         val fields = if (defect == EngineDefect.DROPS_LOG_FIELDS) emptyMap() else attributes(entry.fields)
-        offer(ReceivedSignal.Log(entry.level, entry.message, fields))
+        val timestamp = if (defect == EngineDefect.LOG_TIMESTAMP_AT_EXPORT) Instant.now() else entry.timestamp
+        offer(ReceivedSignal.Log(entry.level, timestamp.truncatedTo(ChronoUnit.MILLIS), entry.message, fields))
     }
 
     override fun gauge(name: String, read: () -> List<Sample>): Registration {
         val first = if (defect == EngineDefect.GAUGE_READ_ONCE) read() else null
         val gauge = Gauge(name, read, first)
         synchronized(gauges) { gauges.add(gauge) }
-        return Registration { synchronized(gauges) { gauges.remove(gauge) } }
+        return Registration {
+            check(!gauge.unregistered || defect != EngineDefect.UNREGISTER_TWICE_THROWS) { "bereits abgemeldet" }
+            gauge.unregistered = true
+            if (defect != EngineDefect.UNREGISTER_KEEPS_READING) synchronized(gauges) { gauges.remove(gauge) }
+        }
     }
 
     override fun startSpan(span: SpanStart): Span {
@@ -83,19 +93,24 @@ class MemoryObservability(private val defect: EngineDefect?) : ObservabilityPort
         return object : Span {
             override fun context() = TraceContext("00-$traceId-${UUID.randomUUID().toString().take(SPAN_ID)}-01")
 
-            override fun end(result: String) =
-                offer(ReceivedSignal.Span(name(span.name), traceId, attributes(span.attributes), result))
+            override fun end(result: String) {
+                val reported = if (defect == EngineDefect.END_RESULT_CONSTANT) "ok" else result
+                offer(ReceivedSignal.Span(name(span.name), traceId, attributes(span.attributes), reported))
+            }
         }
     }
 
     private fun traceIdOf(span: SpanStart): String {
         val parent = span.parent
         val running = current.get()
-        return when {
+        val chosen = when {
             parent != null && defect != EngineDefect.PARENT_IGNORED -> traceId(parent)
             parent == null && running != null && defect != EngineDefect.CURRENT_IGNORED -> traceId(running)
+            defect == EngineDefect.FRESH_SPAN_JOINS_LAST_TRACE && lastTrace != null -> lastTrace!!
             else -> UUID.randomUUID().toString().replace("-", "")
         }
+        lastTrace = chosen
+        return chosen
     }
 
     private fun traceId(context: TraceContext) = context.traceparent.split("-")[1]

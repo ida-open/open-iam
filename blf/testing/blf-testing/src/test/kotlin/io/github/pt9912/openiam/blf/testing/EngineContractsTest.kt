@@ -1,6 +1,15 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.BrokerVerification
+import io.github.pt9912.openiam.blf.api.Durability
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
+import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Die Fälle von Prozess, Messaging und Observability bestehen gegen das vertragskonforme Testdouble. */
@@ -17,4 +26,56 @@ class EngineContractsTest {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
         assertEquals(MemoryEngineContracts.expectedFixtures, byPort)
     }
+
+    @Test
+    fun `jeder Fall besteht gegen einen vertragskonformen Adapter mit doppeltem Aufruf und doppelter Zustellung`() {
+        MemoryEngineContracts.duplicatingPorts.values.map { it(null, MemoryEngineContracts.fastTiming) }
+            .reduce(ContractReport::plus).assertPassed()
+    }
+
+    @Test
+    fun `nach einem Lauf bleibt kein Faden eines Testdoubles zurueck`() {
+        MemoryEngineContracts.ports.values.forEach { it(null, MemoryEngineContracts.fastTiming).assertPassed() }
+        val leftover = awaitNoThreads()
+        assertEquals(emptyList<String>(), leftover, "Fäden der Testdoubles nach dem Lauf")
+    }
+
+    @Test
+    fun `der Bericht fuehrt MSG-CT-15 nicht und traegt gegen das Double ohne Einschraenkung keinen Teil-Vermerk`() {
+        assertTrue(report.cases.none { it.fixtureId == "MSG-CT-15" })
+        assertTrue(report.cases.none { it.partial != null }, "${report.cases.filter { it.partial != null }}")
+    }
+
+    @Test
+    fun `ein Broker ohne Dauerhaftigkeit fuehrt MSG-CT-10 mit Vermerk im Bericht`() {
+        val result = MessagingContract.run("memory-without-durability") { intake ->
+            val broker = MemoryBroker(intake, null)
+            val publisher = WithoutDurability(broker)
+            MessagingSubject(publisher, broker, false, MemoryEngineContracts.fastTiming, onClose = broker::close)
+        }
+        val ten = result.cases.single { it.fixtureId == "MSG-CT-10" }
+        assertTrue(ten.partial.orEmpty().startsWith("bei einem Broker ohne Nr. 12"), "${ten.partial}")
+    }
+
+    /** Ein Adapter, dessen Broker Nr. 12 nicht erfüllt: `verify` mit `REQUIRED` scheitert stets (Nr. 14 b)). */
+    private class WithoutDurability(private val delegate: MemoryBroker) : MessagePublisher by delegate {
+        override fun verify(request: BrokerVerification): BrokerVerdict =
+            delegate.verify(request.copy(durability = Durability.DEVIATION)).also {
+                if (request.durability == Durability.REQUIRED && it == BrokerVerdict.VERIFIED) {
+                    throw BlfException(ErrorCode.MESSAGING_CONFIGURATION_INVALID, "Ziel t, Einstellung r.f")
+                }
+            }
+    }
+
+    private fun awaitNoThreads(): List<String> {
+        val limit = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        var names = engineThreads()
+        while (names.isNotEmpty() && System.nanoTime() < limit) {
+            Thread.sleep(20)
+            names = engineThreads()
+        }
+        return names
+    }
+
+    private fun engineThreads() = Thread.getAllStackTraces().keys.map { it.name }.filter { it.startsWith("memory-") }
 }

@@ -7,12 +7,14 @@ import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.TraceContext
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Was der Test-Empfänger von einem Signal sieht (SPEC-455 Nr. 7). [Span] trägt die Attribute des `SpanStart` und das
- * Ergebnis, das `end` mitgab, getrennt: Wie der Adapter das Ergebnis überträgt, legt die Spezifikation nicht fest.
+ * Ergebnis, das `end` mitgab (der Wert des Attributs `result`, Nr. 1 a)), getrennt; [Log] den Zeitpunkt des Eintrags
+ * auf die Millisekunde (Nr. 1 c))).
  */
 sealed interface ReceivedSignal {
     data class Span(
@@ -30,6 +32,7 @@ sealed interface ReceivedSignal {
 
     data class Log(
         val level: LogLevel,
+        val timestamp: Instant,
         val message: String,
         val fields: Map<String, String>,
     ) : ReceivedSignal
@@ -64,6 +67,7 @@ object ObservabilityContract {
 
     private val parent = TraceContext("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
     private val running = TraceContext("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01")
+    private val logged = Instant.parse("2030-03-01T10:00:00.123Z")
     private val attributes = mapOf("operation" to "contract", "result" to "ok")
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
@@ -84,7 +88,10 @@ object ObservabilityContract {
         return receiver.received()
     }
 
-    /** Je ein Zähler, eine Verteilung, ein Momentwert, ein Logeintrag, ein Span: unverändert am Empfänger. */
+    /**
+     * Je ein Zähler, eine Verteilung, ein Momentwert, ein Logeintrag, zwei Spans mit verschiedenem `result`:
+     * unverändert am Empfänger, der Logeintrag mit seinem Zeitpunkt auf die Millisekunde.
+     */
     private fun deliversEachSignalUnchanged(subject: ObservabilitySubject) = with(subject) {
         val counterAttributes = mapOf("outcome" to "ALLOW")
         val gaugeAttributes = mapOf("tenant_id" to "contract-a")
@@ -92,15 +99,17 @@ object ObservabilityContract {
         port.count("blf.policy.decision", COUNT_DELTA, counterAttributes)
         port.record("blf.policy.decision.duration", DURATION, counterAttributes)
         port.gauge("blf.recalculation.pending") { listOf(Sample(GAUGE_VALUE, gaugeAttributes)) }
-        port.log(LogEntry(LogLevel.WARN, Instant.parse("2030-03-01T10:00:00Z"), "contract entry", fields))
+        port.log(LogEntry(LogLevel.WARN, logged, "contract entry", fields))
         port.startSpan(SpanStart("contract.span", null, attributes)).end("ok")
+        port.startSpan(SpanStart("contract.denied", null, attributes)).end("denied")
         val signals = exported()
         val expected = mapOf(
             "blf.policy.decision" to ReceivedSignal.Counter("blf.policy.decision", COUNT_DELTA, counterAttributes),
             "blf.policy.decision.duration" to
                 ReceivedSignal.Distribution("blf.policy.decision.duration", DURATION, counterAttributes),
-            "contract entry" to ReceivedSignal.Log(LogLevel.WARN, "contract entry", fields),
+            "contract entry" to ReceivedSignal.Log(LogLevel.WARN, logged, "contract entry", fields),
             "contract.span" to ReceivedSignal.Span("contract.span", "", attributes, "ok"),
+            "contract.denied" to ReceivedSignal.Span("contract.denied", "", attributes, "denied"),
         )
         for ((name, signal) in expected) {
             val named = signals.filter { nameOf(it) == name }.map { it.untraced() }
@@ -122,7 +131,10 @@ object ObservabilityContract {
         is ReceivedSignal.Log -> signal.message
     }
 
-    /** Ein Span mit `parent` liegt im Trace des Elternteils, einer ohne im laufenden Kontext. */
+    /**
+     * Ein Span mit `parent` liegt im Trace des Elternteils, einer ohne im laufenden Kontext, einer ohne beides in einem
+     * neuen, von den anderen verschiedenen Trace.
+     */
     private fun spansFollowParentOrRunningContext(subject: ObservabilitySubject) = with(subject) {
         val child = port.startSpan(SpanStart("contract.child", parent, attributes))
         child.end("ok")
@@ -133,12 +145,17 @@ object ObservabilityContract {
             }
             port.startSpan(SpanStart("contract.running", null, attributes)).end("ok")
         }
+        port.startSpan(SpanStart("contract.fresh", null, attributes)).end("ok")
         val spans = exported().filterIsInstance<ReceivedSignal.Span>().associateBy { it.name }
         oracle(spans["contract.child"]?.traceId == traceId(parent)) {
             "der Span mit parent liegt im Trace ${spans["contract.child"]?.traceId} statt ${traceId(parent)}"
         }
         oracle(spans["contract.running"]?.traceId == traceId(running)) {
             "der Span ohne parent liegt im Trace ${spans["contract.running"]?.traceId} statt ${traceId(running)}"
+        }
+        val fresh = spans["contract.fresh"]?.traceId
+        oracle(!fresh.isNullOrEmpty() && fresh != traceId(parent) && fresh != traceId(running)) {
+            "der Span ohne parent und ohne laufenden Kontext liegt im Trace $fresh statt in einem neuen"
         }
     }
 
@@ -167,6 +184,8 @@ object ObservabilityContract {
         port.gauge("blf.archive.pending.age") { listOf(Sample(level.get().toDouble())) }
         port.gauge("blf.audit.checkpoint.age") { if (failing.get()) error("read scheitert") else listOf(Sample(1.0)) }
         port.gauge("iam.access.due.age") { listOf(Sample(STEADY)) }
+        val reads = AtomicInteger()
+        val registration = port.gauge("iam.source.due.age") { reads.incrementAndGet(); listOf(Sample(STEADY)) }
         val first = gauges(exported())
         oracle(first["blf.archive.pending.age"].orEmpty().isNotEmpty()) { "kein Wert des Momentwerts am Empfänger" }
         level.set(RISEN.toLong())
@@ -183,6 +202,12 @@ object ObservabilityContract {
         oracle(third["blf.audit.checkpoint.age"].orEmpty().let { it.isNotEmpty() && it.all { v -> v == 1.0 } }) {
             "nach dem Abruf ohne Fehler fehlt der Wert: $third"
         }
+        oracle(reads.get() > 0) { "read des Momentwerts wird nie abgerufen" }
+        registration.unregister()
+        val calls = reads.get()
+        exported()
+        oracle(reads.get() == calls) { "nach unregister ruft der Adapter read weiter ab" }
+        oracle(runCatching { registration.unregister() }.isSuccess) { "das zweite unregister wirft" }
     }
 
     private fun gauges(signals: List<ReceivedSignal>): Map<String, List<Double>> =

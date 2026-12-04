@@ -13,8 +13,11 @@ import java.util.UUID
 
 /**
  * Fälle des Ports `MessagePublisher` (`portId` [PORT_ID]) nach SPEC-429 Nr. 11 (`MSG-CT`). Die Spezifikation nennt die
- * Fälle ohne Kennung; sie tragen hier die Nummer ihrer Reihenfolge in Nr. 11, Buchstabe a), b), c), d) und f) folgen
- * als 12 bis 15. Der Prüfwert (Buchstabe f)) braucht die Verarbeitung des Frameworks und ist kein Fall dieses Testkits.
+ * Fälle ohne Kennung; sie tragen hier die Nummer ihrer Reihenfolge im ersten Satz von Nr. 11: `MSG-CT-01` bis `-11`.
+ * `MSG-CT-10` führt zugleich Buchstabe a), `MSG-CT-12` Buchstabe b), `-13` Buchstabe c) und `-14` Buchstabe d)
+ * (Buchstabe g)). `MSG-CT-15` (Prüfwert, Buchstabe f)) braucht die Umsetzung von `MessageIntakePort` aus `blf-engine`
+ * und steht nicht in diesem Testkit; der Bericht führt ihn nicht, er gilt als nicht ausführbar (Buchstabe i)) und
+ * nicht als bestanden.
  */
 object MessagingContract {
     const val PORT_ID = "messaging"
@@ -27,19 +30,24 @@ object MessagingContract {
     const val RELATION_TYPE = "RelationChanged.v2"
     const val PROCESS_ONLY_TYPE = "IdentityLifecycleChanged.v1"
 
-    /** Zahl der Wiederholungen von MSG-CT-04: `viele` nennt die Spezifikation ohne Zahl. */
-    const val MANY_RETRIES = 40
+    /** Zahl der Wiederholungen von MSG-CT-04: mindestens 25 aufeinanderfolgende `RETRY` (SPEC-429 Nr. 11 h)). */
+    const val MANY_RETRIES = 25
 
     private val recalculation = SubscriptionRequest("blf_inst-1_recalculation", listOf(OBJECT_TYPE, RELATION_TYPE))
     private val process =
         SubscriptionRequest("blf_inst-1_process", listOf(OBJECT_TYPE, RELATION_TYPE, PROCESS_ONLY_TYPE))
     private val roles = listOf(recalculation, process)
 
-    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) {
+    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) : AutoCloseable {
         val timing get() = subject.timing
         val broker get() = subject.broker
         val publisher get() = subject.publisher
         private var counter = 0
+
+        /** Was der Lauf von `MSG-CT-10` ausließ (`null`: nichts). */
+        var skipped: String? = null
+
+        override fun close() = subject.close()
 
         fun message(
             type: String = OBJECT_TYPE,
@@ -61,6 +69,14 @@ object MessagingContract {
             val durability = if (subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION
             val verdict = publisher.verify(BrokerVerification(requests, durability))
             oracle(verdict == BrokerVerdict.VERIFIED) { "verify liefert $verdict bei erreichbarem Broker" }
+        }
+
+        /** Beobachtet zweimal [ContractTiming.waitWindow] lang; liefert die Zustellungen nach jedem Fenster. */
+        fun stableDeliveries(message: OutboundMessage): Pair<Int, Int> {
+            settle(timing)
+            val first = intake.deliveries(message.messageId).size
+            settle(timing)
+            return first to intake.deliveries(message.messageId).size
         }
 
         fun awaitDelivery(message: OutboundMessage, subscription: String, what: String) = oracle(
@@ -85,7 +101,7 @@ object MessagingContract {
         ContractCase("MSG-CT-07", ::keepsMessagesSentBeforeTheFirstReceive),
         ContractCase("MSG-CT-08", ::keepsHeadersAndKey),
         ContractCase("MSG-CT-09", ::keepsTypeAndBodyByteEqual),
-        ContractCase("MSG-CT-10", ::rejectsUnsuitableTargets),
+        ContractCase("MSG-CT-10", { it.skipped }, ::rejectsUnsuitableTargets),
         ContractCase("MSG-CT-11", ::usesSubscriptionNamesUnchanged),
         ContractCase("MSG-CT-12", ::reportsUnreachableBeforeInvalid),
         ContractCase("MSG-CT-13", ::failsWithOneNodeLeft),
@@ -119,10 +135,14 @@ object MessagingContract {
         rig.awaitDelivery(message, process.name, "nach der Wiederherstellung")
     }
 
+    /** Ein Fehler von `publish` ist jede `RuntimeException` ohne festen Typ (SPEC-429 Nr. 1). */
+    private fun publishFails(rig: Rig, message: OutboundMessage) =
+        runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
+
     private fun refusesPublish(rig: Rig, what: String, impair: () -> Unit, restore: () -> Unit) {
         impair()
         val message = rig.message()
-        oracle(runCatching { rig.publisher.publish(message) }.isFailure) { "publish gelingt bei $what" }
+        oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
         oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
         restore()
     }
@@ -142,11 +162,15 @@ object MessagingContract {
         oracle(awaitCount(rig.timing, 3) { rig.intake.deliveries(message.messageId).size }) {
             "nach RETRY und Abbruch stellt der Broker ${rig.intake.deliveries(message.messageId).size} von 3 Malen zu"
         }
-        settle(rig.timing)
-        oracle(rig.intake.deliveries(message.messageId).size == 3) { "nach ACKNOWLEDGE stellt der Broker erneut zu" }
+        val (settled, later) = rig.stableDeliveries(message)
+        oracle(settled == later) { "nach ACKNOWLEDGE stellt der Broker erneut zu: $settled, dann $later" }
     }
 
-    /** [MANY_RETRIES] Mal `RETRY`: Die Nachricht geht nicht verloren, der Broker legt sie nicht ab. */
+    /**
+     * [MANY_RETRIES] Mal `RETRY`: Die Nachricht geht nicht verloren, der Broker legt sie nicht ab. Der Aufrufer stellt
+     * das Backoff nach `RETRY` auf höchstens 100 ms (SPEC-429 Nr. 11 h)); die Zahl der Zustellungen ist eine
+     * Untergrenze.
+     */
     private fun redeliversManyTimesWithoutLoss(rig: Rig) {
         rig.ready(listOf(process))
         val message = rig.message()
@@ -154,20 +178,36 @@ object MessagingContract {
             if (n <= MANY_RETRIES) IntakeResult.RETRY else IntakeResult.ACKNOWLEDGE
         }
         rig.publisher.publish(message)
-        oracle(awaitCount(rig.timing, MANY_RETRIES + 1) { rig.intake.deliveries(message.messageId).size }) {
-            "nach ${rig.intake.deliveries(message.messageId).size} Zustellungen endet die Wiederholung"
-        }
+        val reached = awaitCount(rig.timing, MANY_RETRIES + 1) { rig.intake.deliveries(message.messageId).size }
+        oracle(reached) { "nach ${rig.intake.deliveries(message.messageId).size} Zustellungen endet die Wiederholung" }
     }
 
-    /** Je Rolle jede Nachricht ihrer Typen; ein Typ allein der einen Rolle erreicht nur sie. */
+    /**
+     * Je Rolle jede Nachricht ihrer Typen (`ObjectChanged.v2` und `RelationChanged.v2` an beide); ein Typ allein der
+     * Rolle `process` erreicht allein sie; die Quittung einer Rolle nimmt die Nachricht den anderen nicht.
+     */
     private fun deliversEachMessageToEachRole(rig: Rig) {
         rig.ready()
         val shared = rig.message()
+        val relation = rig.message(type = RELATION_TYPE)
         val processOnly = rig.message(type = PROCESS_ONLY_TYPE)
-        rig.publisher.publish(shared)
-        rig.publisher.publish(processOnly)
-        roles.forEach { rig.awaitDelivery(shared, it.name, "geteilter Typ") }
+        val retried = rig.message()
+        rig.intake.respond(retried.messageId, process.name) { n ->
+            if (n == 1) IntakeResult.RETRY else IntakeResult.ACKNOWLEDGE
+        }
+        listOf(shared, relation, processOnly, retried).forEach(rig.publisher::publish)
+        listOf(shared, relation).forEach { message ->
+            roles.forEach { rig.awaitDelivery(message, it.name, "Typ ${message.type}") }
+        }
         rig.awaitDelivery(processOnly, process.name, "Typ der Rolle process")
+        rig.awaitDelivery(retried, recalculation.name, "Nachricht mit RETRY der anderen Rolle")
+        val ownDeliveries = { rig.intake.deliveries(retried.messageId).count { it.subscription == process.name } }
+        oracle(awaitCount(rig.timing, 2, ownDeliveries)) {
+            "nach der Quittung der Rolle recalculation stellt der Broker der Rolle process nicht erneut zu"
+        }
+        settle(rig.timing)
+        val reached = rig.intake.deliveries(processOnly.messageId).map { it.subscription }
+        oracle(reached.all { it == process.name }) { "der Typ allein der Rolle process erreicht auch $reached" }
     }
 
     /** Alle Verbraucher fallen aus, nachdem sie empfangen haben: Was währenddessen versandt wird, kommt danach an. */
@@ -206,21 +246,32 @@ object MessagingContract {
         oracle(key == message.key) { "der Broker führt den Schlüssel $key statt ${message.key}" }
     }
 
-    /** Typ und Inhalt byte-gleich, auch Bytes, die kein UTF-8 sind (Nr. 4). */
+    /** Typ und Inhalt byte-gleich, auch Bytes, die kein UTF-8 sind, bei jeder Zustellung, auch der erneuten (Nr. 4). */
     private fun keepsTypeAndBodyByteEqual(rig: Rig) {
         rig.ready(listOf(process))
         val body = ByteArray(BYTE_VALUES) { it.toByte() } + "{\"ä\":\"€\"}\r\n".toByteArray()
         val message = rig.message(body = body)
+        rig.intake.respond(message.messageId) { n -> if (n == 1) IntakeResult.RETRY else IntakeResult.ACKNOWLEDGE }
         rig.publisher.publish(message)
-        rig.awaitDelivery(message, process.name, "Inhalt")
-        val received = rig.intake.deliveries(message.messageId).first().message
-        oracle(received.type == message.type) { "type ${received.type} statt ${message.type}" }
-        oracle(received.body.contentEquals(body)) { "body weicht von den versandten Bytes ab" }
+        val redelivered = awaitCount(rig.timing, 2) { rig.intake.deliveries(message.messageId).size }
+        oracle(redelivered) {
+            "nach RETRY stellt der Broker nicht erneut zu"
+        }
+        for ((number, delivery) in rig.intake.deliveries(message.messageId).withIndex()) {
+            oracle(delivery.message.type == message.type) {
+                "Zustellung ${number + 1}: type ${delivery.message.type} statt ${message.type}"
+            }
+            oracle(delivery.message.body.contentEquals(body)) {
+                "Zustellung ${number + 1}: body weicht von den versandten Bytes ab"
+            }
+        }
     }
 
     /** `verify` mit verletzendem Ziel und ohne Leserecht: `MESSAGING_CONFIGURATION_INVALID` (Nr. 9, Nr. 11 a)). */
     private fun rejectsUnsuitableTargets(rig: Rig) {
         if (!rig.subject.satisfiesDurability) {
+            rig.skipped = "bei einem Broker ohne Nr. 12 (Nr. 14 b)) nur der Fehler mit REQUIRED; ohne verletzendes " +
+                "Ziel, ohne Leserecht und ohne DEVIATION"
             expectInvalid(rig, Durability.REQUIRED, null)
             return
         }
@@ -265,7 +316,7 @@ object MessagingContract {
         val others = (0 until BrokerFixture.NODES).filter { it != rig.broker.leaderNode }
         others.forEach { rig.broker.setNodeRunning(it, false) }
         val message = rig.message()
-        oracle(runCatching { rig.publisher.publish(message) }.isFailure) { "publish gelingt mit einem Knoten" }
+        oracle(publishFails(rig, message)) { "publish gelingt mit einem Knoten" }
         oracle(rig.broker.stored(message.messageId) == null) { "der Broker führt die Nachricht trotz des Fehlers" }
     }
 

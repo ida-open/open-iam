@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryProcessEngine
 import java.time.Duration
 
+internal typealias Entry = (EngineDefect?, ContractTiming) -> ContractReport
+
 /** Die Einstiege von Prozess, Messaging und Observability gegen die Testdoubles im Speicher, je Fall frisch. */
 internal object MemoryEngineContracts {
     val fastTiming = ContractTiming(waitWindow = Duration.ofMillis(150), deadline = Duration.ofSeconds(2))
@@ -13,17 +15,27 @@ internal object MemoryEngineContracts {
     const val ADAPTER = "memory"
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble mit der Verletzung. */
-    val ports: Map<String, (EngineDefect?, ContractTiming) -> ContractReport> = linkedMapOf(
+    val ports: Map<String, Entry> = ports(duplicates = false)
+
+    /** Dieselben Einstiege gegen Testdoubles, die jeden Aufruf und jede Zustellung doppelt ausführen (Nr. 3, Nr. 5). */
+    val duplicatingPorts: Map<String, Entry> = ports(duplicates = true)
+
+    private fun ports(duplicates: Boolean): Map<String, Entry> = linkedMapOf(
         ProcessExecutionContract.PORT_ID to { defect, timing ->
             ProcessExecutionContract.run(ADAPTER) { steps ->
-                val engine = MemoryProcessEngine(steps, defect)
-                ProcessExecutionSubject(engine, engine, timing)
+                val engine = MemoryProcessEngine(steps, defect, duplicates)
+                ProcessExecutionSubject(engine, engine, timing, engine::close)
             }
         },
         MessagingContract.PORT_ID to { defect, timing ->
             MessagingContract.run(ADAPTER) { intake ->
-                val broker = MemoryBroker(intake, defect)
-                MessagingSubject(broker, broker, timing = timing)
+                val broker = MemoryBroker(intake, defect, duplicates)
+                MessagingSubject(
+                    publisher = broker,
+                    broker = broker,
+                    timing = timing,
+                    onClose = broker::close,
+                )
             }
         },
         ObservabilityContract.PORT_ID to { defect, timing ->

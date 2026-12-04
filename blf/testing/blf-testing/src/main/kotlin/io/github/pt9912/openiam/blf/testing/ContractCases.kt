@@ -23,13 +23,21 @@ class ContractError(message: String, cause: Throwable? = null) : RuntimeExceptio
 /**
  * Ein Fall eines Ports: [fixtureId] (SPEC-078) und sein Ablauf gegen den Aufbau [S] aus der Fabrik des Aufrufers.
  * [partial] nennt, was die Zeile der Spezifikation verlangt und der Fall nicht prüft; der Bericht trägt es als
- * Teil-Vermerk.
+ * Teil-Vermerk. [partialWhen] nennt dasselbe für das, was der Lauf gegen diesen Aufbau ausließ (`null`: nichts).
  */
-internal class ContractCase<S>(val fixtureId: String, val partial: String?, val body: (S) -> Unit) {
+internal class ContractCase<S>(
+    val fixtureId: String,
+    val partial: String?,
+    val body: (S) -> Unit,
+    val partialWhen: (S) -> String? = { null },
+) {
     constructor(fixtureId: String, body: (S) -> Unit) : this(fixtureId, null, body)
 
+    constructor(fixtureId: String, partialWhen: (S) -> String?, body: (S) -> Unit) :
+        this(fixtureId, null, body, partialWhen)
+
     /** Derselbe Fall mit dem Teil-Vermerk [remark]: der Teil der Zeile, den er nicht prüft. */
-    fun partial(remark: String) = ContractCase(fixtureId, remark, body)
+    fun partial(remark: String) = ContractCase(fixtureId, remark, body, partialWhen)
 }
 
 /** Mandanten der Fälle (SPEC-304 Nr. 1: zwei Mandanten A und B); der Aufrufer legt sie in seiner Datenhaltung an. */
@@ -41,7 +49,8 @@ object ContractTenants {
 /**
  * Führt die Fälle eines Ports aus, je Fall mit einem frischen Aufbau aus [factory]. Ein Fall, dessen Orakel verfehlt
  * wird, eine Ausnahme des Adapters oder ein Fehler im Aufbau ist `FAIL` mit Grund; eine verstrichene Frist
- * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Nie wird ein Fall übersprungen.
+ * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Nie wird ein Fall übersprungen. Ein Aufbau,
+ * der [AutoCloseable] ist, wird nach dem Fall geschlossen.
  */
 internal fun <S> runCases(
     portId: String,
@@ -52,8 +61,14 @@ internal fun <S> runCases(
     check(cases.map { it.fixtureId }.toSet().size == cases.size) { "doppelter Fall in $portId" }
     val results = cases.map { case ->
         try {
-            case.body(factory())
-            CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS, partial = case.partial)
+            val subject = factory()
+            try {
+                case.body(subject)
+            } finally {
+                (subject as? AutoCloseable)?.close()
+            }
+            val partial = case.partial ?: case.partialWhen(subject)
+            CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS, partial = partial)
         } catch (failure: Throwable) {
             val verdict = if (isUnreachable(failure)) Verdict.ERROR else Verdict.FAIL
             CaseResult(portId, adapterId, case.fixtureId, verdict, describe(failure), case.partial)
