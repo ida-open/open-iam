@@ -1,0 +1,362 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+/**
+ * Eingespielte Verletzung des Vertrags von `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440). Ein Double ohne
+ * [ObjectPortDefect] erfüllt ihn; mit einem bricht es genau die Zusage, die der Name nennt, und der Fall, der sie
+ * prüft, muss rot werden (ObjectPortViolationTest). `CMD_` verletzt `ObjectCommandPort`, `QRY_` `ObjectQueryPort`.
+ */
+enum class ObjectPortDefect {
+    /** Die Form der `commandId` wird nicht geprüft. */
+    CMD_CID_UNCHECKED,
+
+    /** Eine `commandId` mit 128 Zeichen wird abgewiesen. */
+    CMD_CID_LENGTH_127,
+
+    /** Eine `commandId` mit 129 Zeichen wird angenommen. */
+    CMD_CID_LENGTH_129,
+
+    /** Eine leere `commandId` wird angenommen. */
+    CMD_CID_EMPTY_ACCEPTED,
+
+    /** Eine `commandId` mit einem Zeichen wird abgewiesen. */
+    CMD_CID_MIN_2,
+
+    /** Die `commandId` eines Erfolgs wird nicht aufgezeichnet: Die Wiederholung wirkt noch einmal. */
+    CMD_CID_NOT_RECORDED,
+
+    /** Dieselbe `commandId` mit anderem Inhalt wird als Wiederholung behandelt. */
+    CMD_CID_CONFLICT_IGNORED,
+
+    /** Die Wiederholung mit gleichem Inhalt wirkt noch einmal und liefert ein neues Ergebnis. */
+    CMD_CID_REPLAY_REAPPLIES,
+
+    /** Eine `commandId` gilt für alle Operationen zugleich. */
+    CMD_CID_SHARED_ACROSS_OPERATIONS,
+
+    /** Eine `commandId` gilt für alle Principals zugleich. */
+    CMD_CID_SHARED_ACROSS_PRINCIPALS,
+
+    /** Eine `commandId` gilt über alle Aussteller. */
+    CMD_CID_IGNORES_ISSUER,
+
+    /** Eine `commandId` gilt über alle Mandanten. */
+    CMD_CID_IGNORES_TENANT,
+
+    /** Auch ein abgewiesener Aufruf zeichnet seine `commandId` auf. */
+    CMD_CID_RECORDS_REJECTION,
+
+    /** Der Inhalt eines `update` für den Vergleich nennt die erwartete Version nicht. */
+    CMD_CID_CONTENT_WITHOUT_VERSION,
+
+    /** Eine ändernde Operation wirkt vor `READY`. */
+    CMD_READY_UNCHECKED,
+
+    /** Eine ändernde Operation wirkt im gesperrten Mandanten. */
+    CMD_SUSPENDED_ALLOWED,
+
+    /** Ein gelöschter Mandant endet mit `TENANT_SUSPENDED`. */
+    CMD_DELETED_AS_SUSPENDED,
+
+    /** `create` prüft `object.create` nicht. */
+    CMD_CREATE_RIGHT_UNCHECKED,
+
+    /** `update` prüft `object.update` nicht. */
+    CMD_UPDATE_RIGHT_UNCHECKED,
+
+    /** `delete` prüft `object.delete` nicht. */
+    CMD_DELETE_RIGHT_UNCHECKED,
+
+    /** Das Anlegen einer Relation prüft `relation.create` nicht. */
+    CMD_RELATION_CREATE_RIGHT_UNCHECKED,
+
+    /** Das Entfernen einer Relation prüft `relation.delete` nicht. */
+    CMD_RELATION_DELETE_RIGHT_UNCHECKED,
+
+    /** Die Berechtigung wird nach der Existenz geprüft: Eine fehlende Kennung ist ohne Recht `OBJECT_NOT_FOUND`. */
+    CMD_PERMISSION_AFTER_EXISTENCE,
+
+    /** Die Berechtigung wird nach der erwarteten Version geprüft. */
+    CMD_PERMISSION_AFTER_VERSION,
+
+    /** Ein unbekannter Typ endet vor der Berechtigung mit `SCHEMA_VALIDATION_FAILED`. */
+    CMD_UNKNOWN_TYPE_BEFORE_PERMISSION,
+
+    /** Ein unbekanntes Attribut wird angenommen. */
+    CMD_UNKNOWN_ATTRIBUTE_ACCEPTED,
+
+    /** Ein berechnetes Attribut wird angenommen. */
+    CMD_CALCULATED_ATTRIBUTE_ACCEPTED,
+
+    /** Eine fremde `schemaVersion` wird angenommen. */
+    CMD_SCHEMA_VERSION_UNCHECKED,
+
+    /** Eine fremde `schemaVersion` weist ab, nachdem `create` das Objekt geschrieben hat. */
+    CMD_SCHEMA_VERSION_MUTATES,
+
+    /** Das Ergebnis nennt keine `schemaVersion`. */
+    CMD_RESULT_SCHEMA_VERSION_EMPTY,
+
+    /** Ein angelegtes Objekt hat die `version` 0. */
+    CMD_CREATE_STARTS_AT_ZERO,
+
+    /** `create` legt die Relationen des Befehls nicht an. */
+    CMD_CREATE_IGNORES_RELATIONS,
+
+    /** Das Ergebnis von `create` nennt die angelegten Relationen nicht. */
+    CMD_CREATE_RESULT_NO_RELATIONS,
+
+    /** Eine Relation bei der Anlage erhöht die `version` des Objekts. */
+    CMD_CREATE_RELATIONS_BUMP_VERSION,
+
+    /** Eine Änderung erhöht die `version` nicht. */
+    CMD_UPDATE_NO_VERSION_BUMP,
+
+    /** Eine Änderung erhöht die `version` um 2. */
+    CMD_UPDATE_BUMPS_BY_TWO,
+
+    /** Eine Änderung ohne geänderten Wert erhöht die `version`. */
+    CMD_UPDATE_NOOP_BUMPS,
+
+    /** `null` für ein fehlendes Attribut gilt als Änderung. */
+    CMD_UPDATE_NULL_ABSENT_BUMPS,
+
+    /** `null` entfernt den Wert nicht. */
+    CMD_UPDATE_NULL_KEEPS_VALUE,
+
+    /** Ein nicht genanntes Attribut entfällt. */
+    CMD_UPDATE_DROPS_UNNAMED,
+
+    /** Relationen in einer Änderung erhöhen die `version` des Objekts. */
+    CMD_UPDATE_RELATION_BUMPS_VERSION,
+
+    /** Die Werte gelten, auch wenn eine Relation der Änderung abgewiesen wird. */
+    CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES,
+
+    /** Die erwartete Version wird nicht geprüft. */
+    CMD_VERSION_UNCHECKED,
+
+    /** Allein eine zu kleine erwartete Version weist ab. */
+    CMD_VERSION_ONLY_LOWER_REJECTED,
+
+    /** Allein eine zu große erwartete Version weist ab. */
+    CMD_VERSION_ONLY_HIGHER_REJECTED,
+
+    /** Eine fehlende Kennung endet mit `OBJECT_VERSION_CONFLICT`. */
+    CMD_MISSING_IS_VERSION_CONFLICT,
+
+    /** Eine Änderung findet das Objekt eines anderen Mandanten. */
+    CMD_OBJECT_IGNORES_TENANT,
+
+    /** Die erwartete Version einer zu entfernenden Relation im `update` wird nicht geprüft. */
+    CMD_RELATION_REMOVE_VERSION_UNCHECKED,
+
+    /** `min` der Kardinalität wird nicht geprüft. */
+    CMD_CARDINALITY_MIN_UNCHECKED,
+
+    /** `min` gilt für den Stand ohne die angelegten Relationen der Änderung. */
+    CMD_CARDINALITY_MIN_BEFORE_ADD,
+
+    /** `max` der Kardinalität wird nicht geprüft. */
+    CMD_CARDINALITY_MAX_UNCHECKED,
+
+    /** `max` der Kardinalität lässt eine Relation mehr zu. */
+    CMD_CARDINALITY_MAX_PLUS_ONE,
+
+    /** `delete` prüft die erwartete Version nicht. */
+    CMD_DELETE_VERSION_UNCHECKED,
+
+    /** Die Version der Löschung ist die letzte, nicht die letzte plus 1. */
+    CMD_DELETE_VERSION_UNCHANGED,
+
+    /** `delete` entfernt das Objekt nicht. */
+    CMD_DELETE_KEEPS_OBJECT,
+
+    /** `delete` entfernt die ausgehenden Relationen nicht. */
+    CMD_DELETE_KEEPS_OUTGOING,
+
+    /** Eine Relation des Objekts auf sich selbst zählt als eingehende Referenz. */
+    CMD_DELETE_SELF_REFERENCE_BLOCKS,
+
+    /** `delete` weist ein Objekt mit eingehender Referenz nicht ab. */
+    CMD_DELETE_IGNORES_REFERENCES,
+
+    /** `delete` entfernt die eingehenden Relationen und weist nicht ab. */
+    CMD_DELETE_CASCADES_INCOMING,
+
+    /** Die eingehenden Referenzen werden vor der erwarteten Version geprüft. */
+    CMD_DELETE_REFERENCED_BEFORE_VERSION,
+
+    /** Die ausgehenden Relationen entfallen, bevor eine eingehende Referenz abweist. */
+    CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK,
+
+    /** `OBJECT_REFERENCED` nennt auch Kennungen nicht lesbarer Referenzierer. */
+    CMD_DELETE_REFERENCED_NAMES_ALL,
+
+    /** Eine angelegte Relation hat die `version` 0. */
+    CMD_RELATION_STARTS_AT_ZERO,
+
+    /** `createRelation` legt eine bestehende Relation ein zweites Mal an. */
+    CMD_RELATION_EXISTING_DUPLICATES,
+
+    /** Eine fehlende Quelle endet mit `RELATION_INVALID`. */
+    CMD_RELATION_MISSING_SOURCE_INVALID,
+
+    /** Ein fehlendes Ziel endet mit `OBJECT_NOT_FOUND`. */
+    CMD_RELATION_TARGET_MISSING_NOT_FOUND,
+
+    /** Ein Ziel, das der Principal nicht lesen darf, wird angenommen. */
+    CMD_RELATION_TARGET_UNREADABLE_ACCEPTED,
+
+    /** Ein nicht lesbares Ziel endet mit `ACCESS_DENIED`, nicht mit `RELATION_INVALID`. */
+    CMD_RELATION_TARGET_UNREADABLE_DISTINGUISHABLE,
+
+    /** Ein Ziel eines anderen Mandanten wird angenommen. */
+    CMD_RELATION_TARGET_OTHER_TENANT_ACCEPTED,
+
+    /** Das Anlegen oder Entfernen einer Relation erhöht die `version` der Quelle. */
+    CMD_RELATION_BUMPS_OBJECT_VERSION,
+
+    /** `deleteRelation` prüft die erwartete Version nicht. */
+    CMD_RELATION_DELETE_VERSION_UNCHECKED,
+
+    /** Die Version der Löschung einer Relation ist die letzte, nicht die letzte plus 1. */
+    CMD_RELATION_DELETE_VERSION_UNCHANGED,
+
+    /** `deleteRelation` entfernt die Relation nicht. */
+    CMD_RELATION_DELETE_KEEPS_RELATION,
+
+    /** Eine fehlende Relation endet mit `ACCESS_DENIED`, auch mit dem Recht. */
+    CMD_RELATION_MISSING_DENIED,
+
+    /** Eine lesende Operation wirkt vor `READY`. */
+    QRY_READY_UNCHECKED,
+
+    /** Eine lesende Operation wirkt im gesperrten Mandanten. */
+    QRY_SUSPENDED_ALLOWED,
+
+    /** `get` liefert ein Objekt eines anderen Mandanten. */
+    QRY_GET_IGNORES_TENANT,
+
+    /** `get` liefert ein Objekt, das der Principal nicht lesen darf. */
+    QRY_GET_UNREADABLE_ACCEPTED,
+
+    /** Ein Objekt, das der Principal nicht lesen darf, endet mit `OBJECT_NOT_FOUND`. */
+    QRY_GET_UNREADABLE_NOT_FOUND,
+
+    /** Eine fehlende Kennung endet ohne Leserecht am Typ mit `OBJECT_NOT_FOUND`. */
+    QRY_GET_MISSING_UNPRIVILEGED_NOT_FOUND,
+
+    /** Die gelesene Instanz trägt keine `schemaVersion`. */
+    QRY_GET_SCHEMA_VERSION_EMPTY,
+
+    /** Seiten und Listen sind nicht nach Kennung geordnet. */
+    QRY_ORDER_UNSORTED,
+
+    /** Seiten und Listen ordnen nach der vorzeichenbehafteten Kennung. */
+    QRY_ORDER_SIGNED,
+
+    /** Die Seite beginnt mit dem Eintrag `cursor`. */
+    QRY_CURSOR_INCLUSIVE,
+
+    /** Ein `cursor` ohne die Form einer Kennung wird angenommen. */
+    QRY_CURSOR_MALFORMED_ACCEPTED,
+
+    /** `limit` wird nicht geprüft. */
+    QRY_LIMIT_UNCHECKED,
+
+    /** `limit` 1000 wird abgewiesen. */
+    QRY_LIMIT_MAX_EXCLUSIVE,
+
+    /** `limit` 1001 wird angenommen. */
+    QRY_LIMIT_ABOVE_MAX_ACCEPTED,
+
+    /** `limit` 0 wird angenommen. */
+    QRY_LIMIT_ZERO_ACCEPTED,
+
+    /** `limit` 1 wird abgewiesen. */
+    QRY_LIMIT_ONE_REJECTED,
+
+    /** Die Voreinstellung von `limit` ist 50. */
+    QRY_LIST_DEFAULT_LIMIT_WRONG,
+
+    /** `list` beachtet `limit` nicht. */
+    QRY_LIST_IGNORES_LIMIT,
+
+    /** `list` nennt Objekte aller Mandanten. */
+    QRY_LIST_IGNORES_TENANT,
+
+    /** `list` ohne Leserecht am Typ liefert eine leere Seite. */
+    QRY_LIST_NO_PRECONDITION,
+
+    /** `list` nennt auch Objekte, die der Principal nicht lesen darf. */
+    QRY_LIST_SHOWS_UNREADABLE,
+
+    /** Ein nicht lesbares Objekt zählt gegen `limit`. */
+    QRY_LIST_UNREADABLE_COUNTS,
+
+    /** Jede nicht leere Seite trägt `nextCursor`. */
+    QRY_LIST_CURSOR_ALWAYS,
+
+    /** `nextCursor` steht auch, wenn allein ein nicht lesbares Objekt folgt. */
+    QRY_LIST_CURSOR_FOR_UNREADABLE,
+
+    /** `nextCursor` nennt das erste Objekt der nächsten Seite. */
+    QRY_LIST_CURSOR_IS_NEXT_ID,
+
+    /** `getRelation` und `listRelations` nennen Relationen anderer Mandanten. */
+    QRY_RELATION_IGNORES_TENANT,
+
+    /** Eine Relation, deren Deklaration das Lesen über die Objekt-Ports ausschließt, ist lesbar. */
+    QRY_RELATION_HIDDEN_READABLE,
+
+    /** Eine fehlende Relation endet auch mit Leserecht am Quelltyp mit `ACCESS_DENIED`. */
+    QRY_RELATION_MISSING_DENIED,
+
+    /** Eine fehlende Relation endet ohne Leserecht am Quelltyp mit `OBJECT_NOT_FOUND`. */
+    QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND,
+
+    /** Eine Relation mit nicht lesbarer Quelle ist lesbar. */
+    QRY_RELATION_SOURCE_UNREADABLE_ACCEPTED,
+
+    /** Eine Relation mit nicht lesbarem Ziel ist lesbar. */
+    QRY_RELATION_TARGET_UNREADABLE_ACCEPTED,
+
+    /** `listRelations` nennt Einträge, deren anderes Ende nicht lesbar ist. */
+    QRY_RELATION_OTHER_END_UNREADABLE_SHOWN,
+
+    /** `listRelations` mit `sourceId` und `targetId` wird angenommen. */
+    QRY_RELATIONS_BOTH_ENDS_ACCEPTED,
+
+    /** `listRelations` ohne `sourceId` und `targetId` wird angenommen. */
+    QRY_RELATIONS_NO_END_ACCEPTED,
+
+    /** `listRelations` wählt nicht nach dem genannten Ende. */
+    QRY_RELATIONS_END_IGNORED,
+
+    /** `listRelations` nimmt ein Ende an, das der Principal nicht lesen darf. */
+    QRY_RELATIONS_END_UNREADABLE_ACCEPTED,
+
+    /** `create` legt eine doppelt genannte Relation zweimal an. */
+    CMD_CREATE_DUPLICATE_TARGETS,
+
+    /** Eine Relationsart ohne Deklaration endet mit `ACCESS_DENIED`. */
+    CMD_UNKNOWN_RELATION_TYPE_DENIED,
+
+    /** `delete` verlangt `relation.delete` für die ausgehenden Relationen. */
+    CMD_DELETE_ASKS_RELATION_RIGHT,
+
+    /** `createRelation` prüft `max` vor der bestehenden Relation und weist sie an der Grenze ab. */
+    CMD_RELATION_MAX_BEFORE_EXISTING,
+
+    /** `get` liefert ein Objekt unter einem anderen Typ als dem genannten. */
+    QRY_GET_IGNORES_TYPE,
+
+    /** `list` nennt auch Objekte anderer Typen. */
+    QRY_LIST_IGNORES_TYPE,
+
+    /** `getRelation` liefert eine Relation unter einer anderen Relationsart als der genannten. */
+    QRY_RELATION_TYPE_IGNORED,
+
+    /** `listRelations` nennt auch Relationen anderer Arten. */
+    QRY_RELATIONS_TYPE_IGNORED,
+}

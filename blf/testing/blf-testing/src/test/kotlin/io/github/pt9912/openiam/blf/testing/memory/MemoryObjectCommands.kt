@@ -1,0 +1,430 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCommandPort
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationToRemove
+import io.github.pt9912.openiam.blf.api.RelationWriteResult
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WrittenRelation
+import io.github.pt9912.openiam.blf.testing.RelationDeclaration
+import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect.*
+import java.util.UUID
+
+/**
+ * `ObjectCommandPort` im Speicher (SPEC-440 Nr. 1 bis Nr. 3, SPEC-125, SPEC-443): Reihenfolge der Prüfungen nach
+ * SPEC-440 Nr. 5 (Form, Mandant, `commandId`, Berechtigung, Existenz und Version, Schema, Kardinalität, Schreiben).
+ * Ein Fehler verändert nichts: Jede Operation prüft vollständig, bevor sie schreibt.
+ */
+internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandPort {
+    private val d = w::d
+
+    private class Added(val relationTypeId: String, val targetId: UUID, val existing: RelationInstance?)
+
+    private fun form(typeId: String?, attributeIds: Set<String>, relationTypeIds: List<String>) {
+        typeId?.let(w::requireIdentifier)
+        attributeIds.forEach(w::requireIdentifier)
+        relationTypeIds.forEach(w::requireIdentifier)
+    }
+
+    @Synchronized
+    override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
+        val tenantId = w.admit(context)
+        w.requireCommandId(command.commandId)
+        form(command.typeId, command.properties.keys, command.relations.map { it.relationTypeId })
+        w.requireActive(tenantId, write = true)
+        val content = command.copy(commandId = "")
+        return w.once(tenantId, context, "create", command.commandId, content) {
+            doCreate(tenantId, context, command)
+        } as ObjectWriteResult
+    }
+
+    private fun doCreate(tenantId: TenantId, context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
+        val grants = Grants(context)
+        if (d(CMD_UNKNOWN_TYPE_BEFORE_PERMISSION)) requireKnown(command.typeId)
+        if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
+        command.relations.forEach { requireRelationRight(grants, it.relationTypeId) }
+        val id = w.newId()
+        val version = if (d(CMD_CREATE_STARTS_AT_ZERO)) 0L else 1L
+        if (mismatch(command.schemaVersion) && d(CMD_SCHEMA_VERSION_MUTATES)) {
+            w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version, emptyMap())
+        }
+        checkSchema(command.typeId, command.properties.keys, command.schemaVersion)
+        val added = plan(tenantId, grants, command.typeId, null, command.relations)
+        checkCardinality(command.typeId, added, emptyList(), emptyList())
+        val bumped = if (d(CMD_CREATE_RELATIONS_BUMP_VERSION) && added.isNotEmpty()) 1 else 0
+        w.objectsOf(tenantId)[id] = StoredObject(id, command.typeId, version + bumped, command.properties)
+        val written = if (d(CMD_CREATE_IGNORES_RELATIONS)) emptyList() else write(tenantId, id, added)
+        return result(id, version + bumped, if (d(CMD_CREATE_RESULT_NO_RELATIONS)) emptyList() else written)
+    }
+
+    private fun result(id: UUID, version: Long, relations: List<WrittenRelation>) = ObjectWriteResult(
+        id, version, if (d(CMD_RESULT_SCHEMA_VERSION_EMPTY)) "" else w.schemaVersion, relations,
+        emptyList(),
+    )
+
+    private fun denied(): Nothing = throw BlfException(ErrorCode.ACCESS_DENIED)
+
+    private fun requireKnown(typeId: String) {
+        if (w.attributes(typeId) == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    private fun requireRelationRight(grants: Grants, relationTypeId: String) {
+        if (!grants.createsRelation(relationTypeId) && !d(CMD_RELATION_CREATE_RIGHT_UNCHECKED)) denied()
+    }
+
+    private fun requireRelationDeleteRight(grants: Grants, relationTypeId: String) {
+        if (!grants.deletesRelation(relationTypeId) && !d(CMD_RELATION_DELETE_RIGHT_UNCHECKED)) denied()
+    }
+
+    private fun mismatch(schemaVersion: String?) = schemaVersion != null && schemaVersion != w.schemaVersion
+
+    /** Unbekannter Typ, unbekanntes oder berechnetes Attribut und fremde `schemaVersion` (SPEC-440 Nr. 2 g)). */
+    private fun checkSchema(typeId: String, attributeIds: Set<String>, schemaVersion: String?) {
+        val attributes = w.attributes(typeId) ?: throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        if (!attributes.containsAll(attributeIds) && !d(CMD_UNKNOWN_ATTRIBUTE_ACCEPTED)) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        if (attributeIds.any { it in w.calculated(typeId) } && !d(CMD_CALCULATED_ATTRIBUTE_ACCEPTED)) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        if (mismatch(schemaVersion) && !d(CMD_SCHEMA_VERSION_UNCHECKED)) {
+            throw BlfException(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
+        }
+    }
+
+    /**
+     * Die Relationen, die ein Aufruf anlegt: Art deklariert, Quelle vom Typ der Deklaration, Ziel im Mandanten, lesbar
+     * und vom Zieltyp, sonst `RELATION_INVALID` (SPEC-125 a), SPEC-383 Nr. 3); eine bestehende legt keine zweite an
+     * (SPEC-440 Nr. 2 e)).
+     */
+    private fun plan(
+        tenantId: TenantId,
+        grants: Grants,
+        sourceTypeId: String,
+        sourceId: UUID?,
+        additions: List<RelationAddition>,
+    ): List<Added> = (if (d(CMD_CREATE_DUPLICATE_TARGETS)) additions else additions.distinct()).map { addition ->
+        val declaration = declaration(addition.relationTypeId)
+        if (declaration.sourceTypeId != sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        val target = target(tenantId, grants, addition.targetId)
+        if (target.typeId != declaration.targetTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        val present = existing(tenantId, addition.relationTypeId, sourceId, target.id)
+        Added(addition.relationTypeId, addition.targetId, present.takeUnless { d(CMD_RELATION_EXISTING_DUPLICATES) })
+    }
+
+    /** Die Deklaration der Relationsart; eine unbekannte ist nach der Berechtigung `SCHEMA_VALIDATION_FAILED`. */
+    private fun declaration(relationTypeId: String): RelationDeclaration {
+        val code = if (d(CMD_UNKNOWN_RELATION_TYPE_DENIED)) ErrorCode.ACCESS_DENIED
+        else ErrorCode.SCHEMA_VALIDATION_FAILED
+        return w.declarations[relationTypeId] ?: throw BlfException(code)
+    }
+
+    /** Ein nicht vorhandenes und ein nicht lesbares Ziel sind nicht unterscheidbar (SPEC-126). */
+    private fun target(tenantId: TenantId, grants: Grants, targetId: UUID): StoredObject {
+        val own = w.objectsOf(tenantId)[targetId]
+        val found = if (d(CMD_RELATION_TARGET_OTHER_TENANT_ACCEPTED)) own ?: w.findAnyTenant(targetId) else own
+        if (found == null) {
+            val code = if (d(CMD_RELATION_TARGET_MISSING_NOT_FOUND)) ErrorCode.OBJECT_NOT_FOUND
+            else ErrorCode.RELATION_INVALID
+            throw BlfException(code)
+        }
+        if (!grants.reads(found) && !d(CMD_RELATION_TARGET_UNREADABLE_ACCEPTED)) {
+            val code = if (d(CMD_RELATION_TARGET_UNREADABLE_DISTINGUISHABLE)) ErrorCode.ACCESS_DENIED
+            else ErrorCode.RELATION_INVALID
+            throw BlfException(code)
+        }
+        return found
+    }
+
+    private fun existing(
+        tenantId: TenantId,
+        relationTypeId: String,
+        sourceId: UUID?,
+        targetId: UUID,
+    ): RelationInstance? =
+        sourceId?.let { source ->
+            w.relationsOf(tenantId).values.firstOrNull {
+                it.relationTypeId == relationTypeId && it.sourceId == source && it.targetId == targetId
+            }
+        }
+
+    /** Kardinalität der Relationsarten des Typs für den Stand nach der Änderung, auch `min` (SPEC-440 Nr. 2 c)). */
+    private fun checkCardinality(
+        typeId: String,
+        added: List<Added>,
+        existing: List<RelationInstance>,
+        removed: List<RelationInstance>,
+    ) {
+        for (declaration in w.declarations.values.filter { it.sourceTypeId == typeId }) {
+            val kept = existing.count { it.relationTypeId == declaration.relationTypeId } -
+                removed.count { it.relationTypeId == declaration.relationTypeId }
+            val fresh = added.count { it.relationTypeId == declaration.relationTypeId && it.existing == null }
+            val withoutFresh = !d(CMD_CARDINALITY_MIN_BEFORE_ADD)
+            val minCount = kept + if (withoutFresh) fresh else 0
+            val extra = if (d(CMD_CARDINALITY_MAX_PLUS_ONE)) 1 else 0
+            val maxAllowed = declaration.max?.plus(extra) ?: Int.MAX_VALUE
+            val minOk = minCount >= declaration.min || d(CMD_CARDINALITY_MIN_UNCHECKED)
+            val maxOk = kept + fresh <= maxAllowed || d(CMD_CARDINALITY_MAX_UNCHECKED)
+            if (!minOk || !maxOk) throw BlfException(ErrorCode.RELATION_INVALID)
+        }
+    }
+
+    private fun write(tenantId: TenantId, sourceId: UUID, added: List<Added>): List<WrittenRelation> =
+        added.map { plan ->
+            val stored = plan.existing ?: RelationInstance(
+                tenantId, w.newId(), plan.relationTypeId, sourceId, plan.targetId,
+                if (d(CMD_RELATION_STARTS_AT_ZERO)) 0 else 1,
+            ).also { w.relationsOf(tenantId)[it.relationId] = it }
+            WrittenRelation(plan.relationTypeId, stored.relationId, plan.targetId)
+        }
+
+    @Synchronized
+    override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
+        val tenantId = w.admit(context)
+        w.requireCommandId(command.commandId)
+        form(command.typeId, command.properties.keys, command.addRelations.map { it.relationTypeId })
+        w.requireActive(tenantId, write = true)
+        val content = if (d(CMD_CID_CONTENT_WITHOUT_VERSION)) {
+            command.copy(commandId = "", expectedVersion = 0)
+        } else {
+            command.copy(commandId = "")
+        }
+        return w.once(tenantId, context, "update", command.commandId, content) {
+            doUpdate(tenantId, context, command)
+        } as ObjectWriteResult
+    }
+
+    private fun doUpdate(tenantId: TenantId, context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
+        val grants = Grants(context)
+        val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
+        val stored = locate(tenantId, command.typeId, command.objectId, right, command.expectedVersion)
+        checkSchema(command.typeId, command.properties.keys, command.schemaVersion)
+        val merged = merge(stored.properties, command.properties)
+        val changed = merged != stored.properties || (d(CMD_UPDATE_NULL_ABSENT_BUMPS) && nullsAbsent(stored, command))
+        val bumpsEarly = d(CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES)
+        if (bumpsEarly) apply(stored, merged, changed)
+        command.addRelations.forEach { requireRelationRight(grants, it.relationTypeId) }
+        command.removeRelations.forEach { requireRelationDeleteRight(grants, it.relationTypeId) }
+        val added = plan(tenantId, grants, command.typeId, stored.id, command.addRelations)
+        val removed = removals(tenantId, stored.id, command.removeRelations)
+        val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
+        checkCardinality(command.typeId, added, existing, removed)
+        if (!bumpsEarly) apply(stored, merged, changed)
+        removed.forEach { w.relationsOf(tenantId).remove(it.relationId) }
+        val written = write(tenantId, stored.id, added)
+        val relationBump = d(CMD_UPDATE_RELATION_BUMPS_VERSION) && (added.isNotEmpty() || removed.isNotEmpty())
+        if (relationBump) stored.version++
+        return result(stored.id, stored.version, written)
+    }
+
+    private fun nullsAbsent(stored: StoredObject, command: ObjectUpdate) =
+        command.properties.any { (name, value) -> value == null && name !in stored.properties }
+
+    private fun merge(stored: Map<String, TypedValue>, update: Map<String, TypedValue?>): Map<String, TypedValue> {
+        if (update.isEmpty()) return stored
+        val replaced = if (d(CMD_UPDATE_DROPS_UNNAMED)) emptyMap() else stored
+        val merged = replaced.toMutableMap()
+        update.forEach { (name, value) ->
+            if (value == null) {
+                if (!d(CMD_UPDATE_NULL_KEEPS_VALUE)) merged.remove(name)
+            } else {
+                merged[name] = value
+            }
+        }
+        return merged
+    }
+
+    private fun apply(stored: StoredObject, merged: Map<String, TypedValue>, changed: Boolean) {
+        val bump = d(CMD_UPDATE_NOOP_BUMPS) || (changed && !d(CMD_UPDATE_NO_VERSION_BUMP))
+        stored.properties = merged
+        if (bump) stored.version += if (d(CMD_UPDATE_BUMPS_BY_TWO)) 2 else 1
+    }
+
+    /**
+     * Berechtigung, Existenz und erwartete Version (SPEC-440 Nr. 5 e) und g), SPEC-126): Für eine nicht vorhandene
+     * Kennung entscheidet die Berechtigung für den Typ; ohne Recht ist die Antwort `ACCESS_DENIED`.
+     */
+    private fun locate(
+        tenantId: TenantId,
+        typeId: String,
+        objectId: UUID,
+        right: Boolean,
+        expected: Long,
+    ): StoredObject {
+        val before = !d(CMD_PERMISSION_AFTER_EXISTENCE) && !d(CMD_PERMISSION_AFTER_VERSION)
+        if (before && !right) denied()
+        if (before) requireKnown(typeId)
+        val found = if (d(CMD_OBJECT_IGNORES_TENANT)) w.findAnyTenant(objectId) else w.find(tenantId, typeId, objectId)
+        val missing = if (d(CMD_MISSING_IS_VERSION_CONFLICT)) ErrorCode.OBJECT_VERSION_CONFLICT
+        else ErrorCode.OBJECT_NOT_FOUND
+        val stored = found ?: throw BlfException(missing)
+        if (!before && d(CMD_PERMISSION_AFTER_EXISTENCE) && !right) denied()
+        checkVersion(stored, expected)
+        if (d(CMD_PERMISSION_AFTER_VERSION) && !right) denied()
+        return stored
+    }
+
+    private fun checkVersion(stored: StoredObject, expected: Long) {
+        val conflict = when {
+            d(CMD_VERSION_UNCHECKED) -> false
+            d(CMD_VERSION_ONLY_LOWER_REJECTED) -> expected < stored.version
+            d(CMD_VERSION_ONLY_HIGHER_REJECTED) -> expected > stored.version
+            else -> expected != stored.version
+        }
+        if (conflict) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+    }
+
+    private fun removals(tenantId: TenantId, sourceId: UUID, removals: List<RelationToRemove>): List<RelationInstance> =
+        removals.map { removal ->
+            val relation = w.relationsOf(tenantId)[removal.relationId]
+                ?.takeIf { it.relationTypeId == removal.relationTypeId && it.sourceId == sourceId }
+                ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+            if (relation.version != removal.expectedVersion && !d(CMD_RELATION_REMOVE_VERSION_UNCHECKED)) {
+                throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            }
+            relation
+        }
+
+    @Synchronized
+    override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
+        val tenantId = w.admit(context)
+        w.requireCommandId(command.commandId)
+        form(command.typeId, emptySet(), emptyList())
+        w.requireActive(tenantId, write = true)
+        return w.once(tenantId, context, "delete", command.commandId, command.copy(commandId = "")) {
+            doDelete(tenantId, context, command)
+        } as ObjectWriteResult
+    }
+
+    private fun doDelete(tenantId: TenantId, context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
+        val grants = Grants(context)
+        val right = grants.deletes(command.typeId) || d(CMD_DELETE_RIGHT_UNCHECKED)
+        val expected = if (d(CMD_DELETE_VERSION_UNCHECKED)) -1L else command.expectedVersion
+        val stored = if (d(CMD_DELETE_REFERENCED_BEFORE_VERSION)) {
+            locate(tenantId, command.typeId, command.objectId, right, expected = Long.MIN_VALUE).also {
+                checkReferences(tenantId, grants, it)
+            }
+        } else {
+            locate(tenantId, command.typeId, command.objectId, right, expected)
+        }
+        val outgoing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
+        if (d(CMD_DELETE_ASKS_RELATION_RIGHT)) {
+            outgoing.forEach { if (!grants.deletesRelation(it.relationTypeId)) denied() }
+        }
+        if (d(CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK)) removeAll(tenantId, outgoing)
+        if (!d(CMD_DELETE_REFERENCED_BEFORE_VERSION)) checkReferences(tenantId, grants, stored)
+        if (!d(CMD_DELETE_KEEPS_OUTGOING)) removeAll(tenantId, outgoing)
+        if (d(CMD_DELETE_CASCADES_INCOMING)) removeAll(tenantId, incoming(tenantId, stored))
+        if (!d(CMD_DELETE_KEEPS_OBJECT)) w.objectsOf(tenantId).remove(stored.id)
+        val version = if (d(CMD_DELETE_VERSION_UNCHANGED)) stored.version else stored.version + 1
+        return result(stored.id, version, emptyList())
+    }
+
+    private fun removeAll(tenantId: TenantId, relations: List<RelationInstance>) =
+        relations.forEach { w.relationsOf(tenantId).remove(it.relationId) }
+
+    private fun incoming(tenantId: TenantId, stored: StoredObject): List<RelationInstance> {
+        val selfCounts = d(CMD_DELETE_SELF_REFERENCE_BLOCKS)
+        return w.relationsOf(tenantId).values.filter {
+            it.targetId == stored.id && (selfCounts || it.sourceId != stored.id)
+        }
+    }
+
+    /** Eingehende Referenzen: `OBJECT_REFERENCED`, das nur die Kennungen lesbarer Referenzierer nennt (SPEC-126). */
+    private fun checkReferences(tenantId: TenantId, grants: Grants, stored: StoredObject) {
+        val referencing = incoming(tenantId, stored)
+        if (referencing.isEmpty() || d(CMD_DELETE_IGNORES_REFERENCES)) return
+        if (d(CMD_DELETE_CASCADES_INCOMING)) return
+        val visible = referencing.filter {
+            d(CMD_DELETE_REFERENCED_NAMES_ALL) ||
+                w.objectsOf(tenantId)[it.sourceId]?.let(grants::reads) == true
+        }
+        throw BlfException(ErrorCode.OBJECT_REFERENCED, "OBJECT_REFERENCED: ${visible.map { it.sourceId }}")
+    }
+
+    @Synchronized
+    override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult {
+        val tenantId = w.admit(context)
+        w.requireCommandId(command.commandId)
+        w.requireIdentifier(command.relationTypeId)
+        w.requireActive(tenantId, write = true)
+        return w.once(tenantId, context, "createRelation", command.commandId, command.copy(commandId = "")) {
+            doCreateRelation(tenantId, context, command)
+        } as RelationWriteResult
+    }
+
+    private fun doCreateRelation(
+        tenantId: TenantId,
+        context: SecurityContext,
+        command: RelationCreation,
+    ): RelationWriteResult {
+        val grants = Grants(context)
+        requireRelationRight(grants, command.relationTypeId)
+        val declaration = declaration(command.relationTypeId)
+        val missing = if (d(CMD_RELATION_MISSING_SOURCE_INVALID)) ErrorCode.RELATION_INVALID
+        else ErrorCode.OBJECT_NOT_FOUND
+        val source = w.find(tenantId, declaration.sourceTypeId, command.sourceId) ?: throw BlfException(missing)
+        val target = target(tenantId, grants, command.targetId)
+        if (target.typeId != declaration.targetTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        val duplicate = existing(tenantId, command.relationTypeId, source.id, target.id)
+        val added = listOf(Added(command.relationTypeId, target.id, null))
+        val own = w.relationsOf(tenantId).values.filter { it.sourceId == source.id }
+        if (d(CMD_RELATION_MAX_BEFORE_EXISTING)) checkCardinality(source.typeId, added, own, emptyList())
+        if (duplicate != null && !d(CMD_RELATION_EXISTING_DUPLICATES)) {
+            return RelationWriteResult(duplicate.relationId, duplicate.version)
+        }
+        checkCardinality(source.typeId, added, own, emptyList())
+        val relation = write(tenantId, source.id, added).single()
+        if (d(CMD_RELATION_BUMPS_OBJECT_VERSION)) source.version++
+        return RelationWriteResult(relation.relationId, w.relationsOf(tenantId).getValue(relation.relationId).version)
+    }
+
+    @Synchronized
+    override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult {
+        val tenantId = w.admit(context)
+        w.requireCommandId(command.commandId)
+        w.requireIdentifier(command.relationTypeId)
+        w.requireActive(tenantId, write = true)
+        return w.once(tenantId, context, "deleteRelation", command.commandId, command.copy(commandId = "")) {
+            doDeleteRelation(tenantId, context, command)
+        } as RelationWriteResult
+    }
+
+    private fun doDeleteRelation(
+        tenantId: TenantId,
+        context: SecurityContext,
+        command: RelationDeletion,
+    ): RelationWriteResult {
+        val grants = Grants(context)
+        if (!grants.deletesRelation(command.relationTypeId) && !d(CMD_RELATION_DELETE_RIGHT_UNCHECKED)) {
+            denied()
+        }
+        val declaration = declaration(command.relationTypeId)
+        val relation = w.relationsOf(tenantId)[command.relationId]
+            ?.takeIf { it.relationTypeId == command.relationTypeId }
+        val missing = if (d(CMD_RELATION_MISSING_DENIED)) ErrorCode.ACCESS_DENIED else ErrorCode.OBJECT_NOT_FOUND
+        relation ?: throw BlfException(missing)
+        if (relation.version != command.expectedVersion && !d(CMD_RELATION_DELETE_VERSION_UNCHECKED)) {
+            throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+        }
+        val own = w.relationsOf(tenantId).values.filter { it.sourceId == relation.sourceId }
+        val source = w.objectsOf(tenantId).getValue(relation.sourceId)
+        checkCardinality(source.typeId, emptyList(), own, listOf(relation))
+        if (!d(CMD_RELATION_DELETE_KEEPS_RELATION)) w.relationsOf(tenantId).remove(relation.relationId)
+        if (d(CMD_RELATION_BUMPS_OBJECT_VERSION)) source.version++
+        check(declaration.relationTypeId == relation.relationTypeId) { "Art der Relation" }
+        val version = if (d(CMD_RELATION_DELETE_VERSION_UNCHANGED)) relation.version else relation.version + 1
+        return RelationWriteResult(relation.relationId, version)
+    }
+}

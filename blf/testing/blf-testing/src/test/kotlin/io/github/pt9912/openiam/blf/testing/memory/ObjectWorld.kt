@@ -1,0 +1,195 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.ObjectPortFixture
+import io.github.pt9912.openiam.blf.testing.ObjectRights
+import io.github.pt9912.openiam.blf.testing.RelationDeclaration
+import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect.*
+import java.time.Instant
+import java.util.UUID
+
+private const val MAX_COMMAND_ID = 128
+private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]+")
+private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
+
+/** Ein gespeichertes Objekt: Kennung, Typ, Version und Werte. */
+internal class StoredObject(
+    val id: UUID,
+    val typeId: String,
+    var version: Long,
+    var properties: Map<String, TypedValue>,
+)
+
+/** Der erste Aufruf einer `commandId`: Inhalt und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3). */
+internal class Recorded(val content: Any, val result: Any?)
+
+/**
+ * Der Zustand hinter den Objekt-Ports im Speicher und die Fixture, die ihn herstellt (SPEC-440, SPEC-125). Die Rechte
+ * eines Principals trägt sein Sicherheitskontext als Zeichenketten, die [Grants] liest. Die Ports
+ * [MemoryObjectCommands] und [MemoryObjectQueries] teilen diesen Zustand und tragen die Verletzung [defect].
+ */
+internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
+    override val schemaVersion = "sha256:contract-schema"
+
+    private val types = HashMap<String, Pair<Set<String>, Set<String>>>()
+    private val states = HashMap<TenantId, TenantState>()
+    private val ids = ArrayDeque<UUID>()
+    private var generated = 0L
+    private var ready = true
+
+    val declarations = HashMap<String, RelationDeclaration>()
+    val objects = HashMap<TenantId, MutableMap<UUID, StoredObject>>()
+    val relations = HashMap<TenantId, MutableMap<UUID, RelationInstance>>()
+    private val ledger = HashMap<List<String>, Recorded>()
+
+    fun d(candidate: ObjectPortDefect) = defect == candidate
+
+    override fun declareType(typeId: String, attributes: Set<String>, calculated: Set<String>) {
+        types[typeId] = attributes to calculated
+    }
+
+    override fun declareRelation(declaration: RelationDeclaration) {
+        declarations[declaration.relationTypeId] = declaration
+    }
+
+    override fun nextIds(vararg ids: UUID) {
+        this.ids.addAll(ids)
+    }
+
+    override fun setReady(ready: Boolean) {
+        this.ready = ready
+    }
+
+    override fun setTenantState(tenantId: TenantId, state: TenantState) {
+        states[tenantId] = state
+    }
+
+    override fun principal(tenantId: TenantId, principalId: String, rights: ObjectRights, issuer: String) =
+        SecurityContext(principalId, "USER", issuer, tenantId.value, null, encode(rights), Instant.EPOCH, "corr")
+
+    private fun encode(rights: ObjectRights): Set<String> =
+        rights.readTypes.map { "read:$it" }.toSet() + rights.readObjects.map { "read-object:$it" } +
+            rights.create.map { "create:$it" } + rights.update.map { "update:$it" } +
+            rights.delete.map { "delete:$it" } + rights.createRelation.map { "create-relation:$it" } +
+            rights.deleteRelation.map { "delete-relation:$it" }
+
+    fun newId(): UUID = ids.removeFirstOrNull() ?: UUID(1L, ++generated)
+
+    fun attributes(typeId: String): Set<String>? = types[typeId]?.first
+
+    fun calculated(typeId: String): Set<String> = types[typeId]?.second.orEmpty()
+
+    fun objectsOf(tenantId: TenantId): MutableMap<UUID, StoredObject> = objects.getOrPut(tenantId) { LinkedHashMap() }
+
+    fun relationsOf(tenantId: TenantId): MutableMap<UUID, RelationInstance> =
+        relations.getOrPut(tenantId) { LinkedHashMap() }
+
+    /** Das Objekt der Kennung im Mandanten, mit der Prüfung auf den Typ; ohne die Prüfung bei [ignoreType]. */
+    fun find(tenantId: TenantId, typeId: String, id: UUID): StoredObject? =
+        objectsOf(tenantId)[id]?.takeIf { it.typeId == typeId }
+
+    fun findAnyTenant(id: UUID): StoredObject? = objects.values.firstNotNullOfOrNull { it[id] }
+
+    /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`; ohne Mandant im Kontext `TENANT_CONTEXT_MISSING`. */
+    fun admit(context: SecurityContext): TenantId {
+        if (!ready && !d(CMD_READY_UNCHECKED) && !d(QRY_READY_UNCHECKED)) {
+            throw BlfException(ErrorCode.NOT_INITIALIZED)
+        }
+        return TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
+    }
+
+    /** `SUSPENDED` und `DELETION_PENDING` enden mit `TENANT_SUSPENDED`, `DELETED` mit `TENANT_UNKNOWN`. */
+    fun requireActive(tenantId: TenantId, write: Boolean) {
+        val suspended = if (write) CMD_SUSPENDED_ALLOWED else QRY_SUSPENDED_ALLOWED
+        val deleted =
+            if (d(CMD_DELETED_AS_SUSPENDED)) ErrorCode.TENANT_SUSPENDED else ErrorCode.TENANT_UNKNOWN
+        when (states[tenantId] ?: TenantState.ACTIVE) {
+            TenantState.ACTIVE -> Unit
+            TenantState.DELETED -> throw BlfException(deleted)
+            else -> if (!d(suspended)) throw BlfException(ErrorCode.TENANT_SUSPENDED)
+        }
+    }
+
+    /** Form einer Kennung der Typdeklaration (SPEC-253 Nr. 2). */
+    fun requireIdentifier(identifier: String) {
+        if (!IDENTIFIER.matches(identifier)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    /** `commandId`: 1 bis 128 Zeichen `[A-Za-z0-9_.:-]` (SPEC-443 Nr. 1). */
+    fun requireCommandId(commandId: String) {
+        val minLength = if (d(CMD_CID_MIN_2)) 2 else 1
+        val maxLength = when {
+            d(CMD_CID_LENGTH_127) -> MAX_COMMAND_ID - 1
+            d(CMD_CID_LENGTH_129) -> MAX_COMMAND_ID + 1
+            else -> MAX_COMMAND_ID
+        }
+        val empty = commandId.isEmpty() && d(CMD_CID_EMPTY_ACCEPTED)
+        val valid = empty || (commandId.length in minLength..maxLength && COMMAND_ID.matches(commandId))
+        if (!valid && !d(CMD_CID_UNCHECKED)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    private fun ledgerKey(tenantId: TenantId, context: SecurityContext, operation: String, commandId: String) = listOf(
+        if (d(CMD_CID_IGNORES_TENANT)) "" else tenantId.value,
+        if (d(CMD_CID_IGNORES_ISSUER)) "" else context.issuer,
+        if (d(CMD_CID_SHARED_ACROSS_PRINCIPALS)) "" else context.principalId,
+        if (d(CMD_CID_SHARED_ACROSS_OPERATIONS)) "" else operation,
+        commandId,
+    )
+
+    /**
+     * Führt [work] einmal je `commandId` aus: Die Wiederholung mit gleichem [content] liefert das erste Ergebnis, mit
+     * anderem `COMMAND_ID_CONFLICT` (SPEC-443 Nr. 3 bis Nr. 5); ein Fehler wird nicht aufgezeichnet.
+     */
+    fun once(
+        tenantId: TenantId,
+        context: SecurityContext,
+        operation: String,
+        commandId: String,
+        content: Any,
+        work: () -> Any,
+    ): Any {
+        val key = ledgerKey(tenantId, context, operation, commandId)
+        val previous = ledger[key]
+        if (previous != null) {
+            if (previous.content != content && !d(CMD_CID_CONFLICT_IGNORED)) {
+                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+            }
+            if (previous.result != null && !d(CMD_CID_REPLAY_REAPPLIES)) return previous.result
+        }
+        if (d(CMD_CID_RECORDS_REJECTION)) ledger[key] = Recorded(content, null)
+        val result = work()
+        if (!d(CMD_CID_NOT_RECORDED)) ledger[key] = Recorded(content, result)
+        return result
+    }
+}
+
+/** Die Rechte, die der Sicherheitskontext trägt (Gegenstück zu `ObjectWorld.principal`). */
+internal class Grants(private val context: SecurityContext) {
+    private fun has(grant: String) = grant in context.permissions
+
+    fun reads(typeId: String) = has("read:$typeId")
+
+    fun readsObject(objectId: UUID) = has("read-object:$objectId")
+
+    fun reads(stored: StoredObject) = reads(stored.typeId) || readsObject(stored.id)
+
+    /** `object.read` für mindestens ein Objekt des Typs (`ANY_OF_TYPE`, SPEC-383). */
+    fun readsAny(typeId: String, objects: Collection<StoredObject>) =
+        reads(typeId) || objects.any { it.typeId == typeId && readsObject(it.id) }
+
+    fun creates(typeId: String) = has("create:$typeId")
+
+    fun updates(typeId: String) = has("update:$typeId")
+
+    fun deletes(typeId: String) = has("delete:$typeId")
+
+    fun createsRelation(relationTypeId: String) = has("create-relation:$relationTypeId")
+
+    fun deletesRelation(relationTypeId: String) = has("delete-relation:$relationTypeId")
+}

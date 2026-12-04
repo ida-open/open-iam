@@ -1,0 +1,184 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.TestFactory
+
+/**
+ * Jedes Szenario der Objekt-Ports wird rot, wenn das Testdouble die Zusage bricht, die es prüft (SPEC-299 Nr. 2 c)):
+ * je Verletzung der Port, in den sie eingespielt ist, und genau die Szenarien, die rot werden müssen. Die Menge ist
+ * gleich, nicht Teilmenge: ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die
+ * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario den Zustand, den eine andere Zusage herstellt, als
+ * Aufbau braucht: Jedes Szenario legt Objekte mit `create` an und ändert sie mit der erwarteten Version 1
+ * (`CMD_CREATE_STARTS_AT_ZERO`), die erwartete Version einer Änderung baut auf `update` auf, und die Relationen eines
+ * Szenarios bauen auf `createRelation` und der Version 1 der Relation auf.
+ */
+class ObjectPortViolationTest {
+    private class Violation(val portId: String, val defect: ObjectPortDefect, val failing: Set<String>)
+
+    private val every = (1..16).toList().toIntArray()
+
+    private fun cmd(defect: ObjectPortDefect, vararg scenarios: Int) =
+        Violation(ObjectCommandScenarios.PORT_ID, defect, scenarios.map { "OCP-SC-%02d".format(it) }.toSet())
+
+    private fun qry(defect: ObjectPortDefect, vararg scenarios: Int) =
+        Violation(ObjectQueryScenarios.PORT_ID, defect, scenarios.map { "OQP-SC-%02d".format(it) }.toSet())
+
+    private val violations = listOf(
+        cmd(ObjectPortDefect.CMD_CID_UNCHECKED, 13),
+        cmd(ObjectPortDefect.CMD_CID_LENGTH_127, 13),
+        cmd(ObjectPortDefect.CMD_CID_LENGTH_129, 13),
+        cmd(ObjectPortDefect.CMD_CID_EMPTY_ACCEPTED, 13),
+        cmd(ObjectPortDefect.CMD_CID_MIN_2, 13),
+        cmd(ObjectPortDefect.CMD_CID_NOT_RECORDED, 14),
+        cmd(ObjectPortDefect.CMD_CID_CONFLICT_IGNORED, 14),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_REAPPLIES, 14),
+        cmd(ObjectPortDefect.CMD_CID_SHARED_ACROSS_OPERATIONS, 14),
+        cmd(ObjectPortDefect.CMD_CID_SHARED_ACROSS_PRINCIPALS, 14),
+        cmd(ObjectPortDefect.CMD_CID_IGNORES_ISSUER, 14),
+        cmd(ObjectPortDefect.CMD_CID_IGNORES_TENANT, 14),
+        cmd(ObjectPortDefect.CMD_CID_RECORDS_REJECTION, 14),
+        cmd(ObjectPortDefect.CMD_CID_CONTENT_WITHOUT_VERSION, 14),
+        cmd(ObjectPortDefect.CMD_READY_UNCHECKED, 15),
+        cmd(ObjectPortDefect.CMD_SUSPENDED_ALLOWED, 15),
+        cmd(ObjectPortDefect.CMD_DELETED_AS_SUSPENDED, 15),
+        cmd(ObjectPortDefect.CMD_CREATE_RIGHT_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_UPDATE_RIGHT_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_DELETE_RIGHT_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_RELATION_CREATE_RIGHT_UNCHECKED, 11),
+        cmd(ObjectPortDefect.CMD_RELATION_DELETE_RIGHT_UNCHECKED, 9, 11),
+        cmd(ObjectPortDefect.CMD_PERMISSION_AFTER_EXISTENCE, 11),
+        cmd(ObjectPortDefect.CMD_PERMISSION_AFTER_VERSION, 11),
+        cmd(ObjectPortDefect.CMD_UNKNOWN_TYPE_BEFORE_PERMISSION, 11),
+        cmd(ObjectPortDefect.CMD_UNKNOWN_ATTRIBUTE_ACCEPTED, 12),
+        cmd(ObjectPortDefect.CMD_CALCULATED_ATTRIBUTE_ACCEPTED, 12),
+        cmd(ObjectPortDefect.CMD_SCHEMA_VERSION_UNCHECKED, 1, 12),
+        cmd(ObjectPortDefect.CMD_SCHEMA_VERSION_MUTATES, 1),
+        cmd(ObjectPortDefect.CMD_RESULT_SCHEMA_VERSION_EMPTY, 1, 3),
+        cmd(ObjectPortDefect.CMD_CREATE_STARTS_AT_ZERO, *every),
+        cmd(ObjectPortDefect.CMD_CREATE_IGNORES_RELATIONS, 2, 10),
+        cmd(ObjectPortDefect.CMD_CREATE_RESULT_NO_RELATIONS, 2, 10),
+        cmd(ObjectPortDefect.CMD_CREATE_RELATIONS_BUMP_VERSION, 2, 6, 10),
+        cmd(ObjectPortDefect.CMD_UPDATE_NO_VERSION_BUMP, 3, 4, 5, 6, 12, 14, 16),
+        cmd(ObjectPortDefect.CMD_UPDATE_BUMPS_BY_TWO, 3, 4, 5, 6, 12, 14, 16),
+        cmd(ObjectPortDefect.CMD_UPDATE_NOOP_BUMPS, 3, 5, 10),
+        cmd(ObjectPortDefect.CMD_UPDATE_NULL_ABSENT_BUMPS, 3),
+        cmd(ObjectPortDefect.CMD_UPDATE_NULL_KEEPS_VALUE, 3),
+        cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5),
+        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_BUMPS_VERSION, 5, 10),
+        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES, 5),
+        cmd(ObjectPortDefect.CMD_VERSION_UNCHECKED, 4, 6, 7, 14),
+        cmd(ObjectPortDefect.CMD_VERSION_ONLY_LOWER_REJECTED, 4, 6, 7, 14),
+        cmd(ObjectPortDefect.CMD_VERSION_ONLY_HIGHER_REJECTED, 4, 6),
+        cmd(ObjectPortDefect.CMD_MISSING_IS_VERSION_CONFLICT, 4, 6, 11),
+        cmd(ObjectPortDefect.CMD_OBJECT_IGNORES_TENANT, 4, 6, 16),
+        cmd(ObjectPortDefect.CMD_RELATION_REMOVE_VERSION_UNCHECKED, 5),
+        cmd(ObjectPortDefect.CMD_CARDINALITY_MIN_UNCHECKED, 10),
+        cmd(ObjectPortDefect.CMD_CARDINALITY_MIN_BEFORE_ADD, 6, 10),
+        cmd(ObjectPortDefect.CMD_CARDINALITY_MAX_UNCHECKED, 8, 10),
+        cmd(ObjectPortDefect.CMD_CARDINALITY_MAX_PLUS_ONE, 8, 10),
+        cmd(ObjectPortDefect.CMD_DELETE_VERSION_UNCHECKED, 6, 7, 14, 16),
+        cmd(ObjectPortDefect.CMD_DELETE_VERSION_UNCHANGED, 6, 7, 14),
+        cmd(ObjectPortDefect.CMD_DELETE_KEEPS_OBJECT, 6, 16),
+        cmd(ObjectPortDefect.CMD_DELETE_KEEPS_OUTGOING, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_SELF_REFERENCE_BLOCKS, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_IGNORES_REFERENCES, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_CASCADES_INCOMING, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_BEFORE_VERSION, 6, 7, 14, 16),
+        cmd(ObjectPortDefect.CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_REFERENCED_NAMES_ALL, 7),
+        cmd(ObjectPortDefect.CMD_RELATION_STARTS_AT_ZERO, 2, 5, 7, 8, 9, 10, 14),
+        cmd(ObjectPortDefect.CMD_RELATION_EXISTING_DUPLICATES, 5, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_MISSING_SOURCE_INVALID, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_TARGET_MISSING_NOT_FOUND, 2, 5, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_TARGET_UNREADABLE_ACCEPTED, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_TARGET_UNREADABLE_DISTINGUISHABLE, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_TARGET_OTHER_TENANT_ACCEPTED, 2),
+        cmd(ObjectPortDefect.CMD_RELATION_BUMPS_OBJECT_VERSION, 7, 8, 9, 11, 13, 15),
+        cmd(ObjectPortDefect.CMD_RELATION_DELETE_VERSION_UNCHECKED, 9),
+        cmd(ObjectPortDefect.CMD_RELATION_DELETE_VERSION_UNCHANGED, 9),
+        cmd(ObjectPortDefect.CMD_RELATION_DELETE_KEEPS_RELATION, 7, 9, 14),
+        cmd(ObjectPortDefect.CMD_RELATION_MISSING_DENIED, 9),
+        qry(ObjectPortDefect.QRY_READY_UNCHECKED, 7),
+        qry(ObjectPortDefect.QRY_SUSPENDED_ALLOWED, 7),
+        qry(ObjectPortDefect.QRY_GET_IGNORES_TENANT, 1),
+        qry(ObjectPortDefect.QRY_GET_UNREADABLE_ACCEPTED, 1),
+        qry(ObjectPortDefect.QRY_GET_UNREADABLE_NOT_FOUND, 1),
+        qry(ObjectPortDefect.QRY_GET_MISSING_UNPRIVILEGED_NOT_FOUND, 1),
+        qry(ObjectPortDefect.QRY_GET_SCHEMA_VERSION_EMPTY, 1),
+        qry(ObjectPortDefect.QRY_ORDER_UNSORTED, 2, 6),
+        qry(ObjectPortDefect.QRY_ORDER_SIGNED, 2, 6),
+        qry(ObjectPortDefect.QRY_CURSOR_INCLUSIVE, 2, 3, 4, 6),
+        qry(ObjectPortDefect.QRY_CURSOR_MALFORMED_ACCEPTED, 3, 6),
+        qry(ObjectPortDefect.QRY_LIMIT_UNCHECKED, 3, 6),
+        qry(ObjectPortDefect.QRY_LIMIT_MAX_EXCLUSIVE, 3, 6),
+        qry(ObjectPortDefect.QRY_LIMIT_ABOVE_MAX_ACCEPTED, 3, 6),
+        qry(ObjectPortDefect.QRY_LIMIT_ZERO_ACCEPTED, 3, 6),
+        qry(ObjectPortDefect.QRY_LIMIT_ONE_REJECTED, 2, 3, 6),
+        qry(ObjectPortDefect.QRY_LIST_DEFAULT_LIMIT_WRONG, 3),
+        qry(ObjectPortDefect.QRY_LIST_IGNORES_LIMIT, 2, 3, 4, 6),
+        qry(ObjectPortDefect.QRY_LIST_IGNORES_TENANT, 2),
+        qry(ObjectPortDefect.QRY_LIST_NO_PRECONDITION, 4),
+        qry(ObjectPortDefect.QRY_LIST_SHOWS_UNREADABLE, 4),
+        qry(ObjectPortDefect.QRY_LIST_UNREADABLE_COUNTS, 4),
+        qry(ObjectPortDefect.QRY_LIST_CURSOR_ALWAYS, 2, 3, 4, 6),
+        qry(ObjectPortDefect.QRY_LIST_CURSOR_FOR_UNREADABLE, 4),
+        qry(ObjectPortDefect.QRY_LIST_CURSOR_IS_NEXT_ID, 2, 3, 4),
+        qry(ObjectPortDefect.QRY_RELATION_IGNORES_TENANT, 5, 6),
+        qry(ObjectPortDefect.QRY_RELATION_HIDDEN_READABLE, 5, 6),
+        qry(ObjectPortDefect.QRY_RELATION_MISSING_DENIED, 5),
+        qry(ObjectPortDefect.QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND, 5),
+        qry(ObjectPortDefect.QRY_RELATION_SOURCE_UNREADABLE_ACCEPTED, 5),
+        qry(ObjectPortDefect.QRY_RELATION_TARGET_UNREADABLE_ACCEPTED, 5, 6),
+        qry(ObjectPortDefect.QRY_RELATION_OTHER_END_UNREADABLE_SHOWN, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_BOTH_ENDS_ACCEPTED, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_NO_END_ACCEPTED, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_END_IGNORED, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_END_UNREADABLE_ACCEPTED, 6),
+        cmd(ObjectPortDefect.CMD_CREATE_DUPLICATE_TARGETS, 2),
+        cmd(ObjectPortDefect.CMD_UNKNOWN_RELATION_TYPE_DENIED, 12),
+        cmd(ObjectPortDefect.CMD_DELETE_ASKS_RELATION_RIGHT, 7),
+        cmd(ObjectPortDefect.CMD_RELATION_MAX_BEFORE_EXISTING, 8),
+        qry(ObjectPortDefect.QRY_GET_IGNORES_TYPE, 1),
+        qry(ObjectPortDefect.QRY_LIST_IGNORES_TYPE, 2),
+        qry(ObjectPortDefect.QRY_RELATION_TYPE_IGNORED, 5),
+        qry(ObjectPortDefect.QRY_RELATIONS_TYPE_IGNORED, 6),
+    )
+
+    @TestFactory
+    fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {
+        DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
+            assertTrue(it.failing.isNotEmpty(), "${it.defect} färbt kein Szenario rot")
+            val report = ObjectPortMemoryContracts.ports.getValue(it.portId)(it.defect)
+            val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
+            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
+            assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+        }
+    }
+
+    @TestFactory
+    fun `jedes Szenario ist durch eine Verletzung gedeckt`() = ObjectPortMemoryContracts.ports.keys.map { port ->
+        DynamicTest.dynamicTest(port) {
+            val covered = violations.filter { it.portId == port }.flatMap { it.failing }.toSet()
+            val all = ObjectPortMemoryContracts.ports.getValue(port)(null).cases.map { it.fixtureId }.toSet()
+            assertEquals(all, covered, "Szenarien ohne Verletzung, die sie rot färbt: ${all - covered}")
+        }
+    }
+
+    @TestFactory
+    fun `jede eingespielte Verletzung ist in einem Port verbaut`() = ObjectPortDefect.entries.map { defect ->
+        DynamicTest.dynamicTest(defect.name) {
+            assertTrue(violations.count { it.defect == defect } == 1, "$defect ist nicht genau einmal eingespielt")
+        }
+    }
+
+    @TestFactory
+    fun `der Port einer Verletzung folgt dem Praefix ihres Namens`() = violations.map {
+        DynamicTest.dynamicTest(it.defect.name) {
+            val prefix = mapOf(ObjectCommandScenarios.PORT_ID to "CMD_", ObjectQueryScenarios.PORT_ID to "QRY_")
+            assertTrue(it.defect.name.startsWith(prefix.getValue(it.portId)), "${it.defect} in ${it.portId}")
+        }
+    }
+}
