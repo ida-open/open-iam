@@ -130,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `ObjectWriter` liegt bei Start nicht gebaut vor, weil kein Slice ihn trägt — **Ausgang:** bei Closure; Träger:
-  der Schnitt von `wave-004-kern` (siehe `slice-178` §6).
+  der Schnitt von `wave-004-kern` (siehe `slice-181` §6).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 

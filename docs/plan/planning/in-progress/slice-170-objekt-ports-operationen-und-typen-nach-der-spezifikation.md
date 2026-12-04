@@ -158,7 +158,7 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
 - Die Umsetzung der neuen Operationen in der Object-Komponente: Bis dahin enden sie mit
   `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze). Die Zeile `wave-004-kern` der Roadmap nennt sie
   nicht, und kein Slice führt sie.
-  Träger: [`slice-178`](../open/slice-178-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
+  Träger: [`slice-181`](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
 - `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
   (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier;
   Träger: [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8).
@@ -304,7 +304,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   angelegt `BEO-ALL/plan-nach-code` (F-3) und `BEO-ALL/pflichtfall-ausserhalb-des-einstiegs-seines-ports` (V-1), je
   Stand offen. Die übrigen Klassen stehen schon auf `verkörpert` bzw. `offen`.
 - **Folge-Slices:**
-  [`slice-178`](../open/slice-178-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+  [`slice-181`](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
   (Umsetzung von `delete`, `list` und Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP` gegen sie) in
   `wave-004-kern`;
 [`slice-179`](../open/slice-179-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
@@ -312,7 +312,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (Lücken der
   Objekt-Ports G-1 bis G-9: Architect-Entscheid, danach Fälle) in `wave-002-ports` vor `slice-147`; alle in `open/`.
   Die Frage zu `OBJECT_REFERENCED` und `RELATION_INVALID` trägt `slice-180` (G-8), ihr Trigger in der Zeile
-  `wave-004-kern` der Roadmap nennt `slice-178`. Offen bleibt: `ObjectWriter` (`SPEC-440` Nr. 6 b)) hat in
+  `wave-004-kern` der Roadmap nennt `slice-181`. Offen bleibt: `ObjectWriter` (`SPEC-440` Nr. 6 b)) hat in
   `wave-004-kern` keinen eigenen Slice; `slice-179` startet erst mit ihm; der Schnitt der Welle benennt ihn bei der
   Eröffnung (Drift-Log der Roadmap).
 - **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen · eingetreten · eingetreten).

@@ -1,4 +1,4 @@
-# Slice slice-178: ObjectComponent: `delete`, `list` und Relationen umsetzen, Szenarien `OCP` und `OQP` fahren
+# Slice slice-181: ObjectComponent: `delete`, `list` und Relationen umsetzen, Szenarien `OCP` und `OQP` fahren
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er

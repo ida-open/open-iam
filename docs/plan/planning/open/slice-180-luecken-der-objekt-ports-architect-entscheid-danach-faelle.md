@@ -68,7 +68,7 @@ Die Kennungen heißen hier `G-1` bis `G-9` **von `slice-170`**; Verweise in §7 
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Die Umsetzung in `ObjectComponent` und die Fälle gegen sie — `slice-178`.
+- Die Umsetzung in `ObjectComponent` und die Fälle gegen sie — `slice-181`.
 - `ObjectStore` und `RelationStore` im PostgreSQL-Adapter (`OBJECT_REFERENCED` bei jedem Fremdschlüssel) —
   `wave-003-persistenz`; hier die Fälle der Driven Ports, soweit G-8 sie ändert.
 - Audit-Ereignisse, Ereignisse der Outbox, Regeln, verwaltete Typen, Eindeutigkeit, Pseudonymisierung und die
