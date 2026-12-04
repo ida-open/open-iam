@@ -115,16 +115,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `Provisioning.kt` | `TargetMapping` führt die Teilmenge des Wegs (`objects` ohne `attributes`, `container`, `namePatterns`, `releasedFields` u. a.), nicht `SPEC-452` Nr. 1 | `TargetMappingPort.read` und `proposeMapping` tragen den vorhandenen Typ; der Bericht nennt den Abstand |
 | Größe der Ports (`SPEC-181`: 11 Funktionen je Interface) | größter Port: `AccessRequestPort` mit 10 Operationen | keine Teile nötig (`SPEC-441` Nr. 10 gilt ab 12); der Test hält die Obergrenze |
 | `ErrorCode` gegen die Codes der Spezifikation | die Codes der Governance, der Zielkonfiguration, der Bestandsaufnahme und der Aufträge (`ROLE_DEFINITION_INVALID`, `ACCESS_REQUEST_STATE_INVALID`, `CAMPAIGN_INVALID`, `TARGET_CHANGE_STATE_INVALID`, `EXEMPTION_INVALID`, `PROVISIONING_ORDER_STATE_INVALID` u. a.) stehen nicht in `ErrorCode` | Gegenstand der Umsetzung, siehe „Benannt statt gebaut“ |
-| Vorbedingung der Fälle | `slice-148` liegt in `in-progress/`, `open-iam-testing` besteht nicht auf `main` | keine Fälle in diesem Slice |
+| Vorbedingung der Fälle | `slice-148` liegt in `in-progress/`; `open-iam-testing` führt in `make contract-test` keinen Fall | keine Fälle in diesem Slice |
 
-**Gebaut** (Plan; die Tabelle oben folgt dem Stand der Übergabe):
+**Gebaut:**
 
 - `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort`, `AccessGrantPort`, `AccessRequestPort`,
   `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort`, `ProvisioningOrderPort`,
   `InventoryPort`, `TargetAdoptionPort` und `TargetMappingPort` als Interfaces in `open-iam-api`, jede Operation mit
   `SecurityContext` als erstem Parameter und ohne Voreinstellung eines Parameters; dazu die Verträge
   `MatchAttributeDirectory`, `DormancyRecorder` und `AssignmentRevision` (in der Transaktion des Aufrufers).
-- Je Port die Stelle jeder Operation in dessen KDoc und in der Tabelle des Berichts.
+- Je Port die Stelle der Spezifikation in dessen KDoc; ein Port ohne Block der Spezifikation trägt dort die Markierung
+  „Grenze“.
+- `JavaCallersTest` ruft jede Operation der dreizehn Ports und der drei Verträge über einen aufzeichnenden Proxy aus
+  Java und hält, dass keine Operation eine Voreinstellung trägt und kein Port mehr als elf Operationen.
+- Die Namen der Ports, die `constructs` noch nicht führte, stehen in `.a-check.yml`.
 
 **Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
