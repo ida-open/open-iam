@@ -26,7 +26,10 @@ internal object PolicyQueryIsolationCases {
     private val onlyInB = contractId(12)
     private val identityOnlyInB = identityOf(13)
 
-    val cases = listOf(ContractCase("ISO-10", ::activeStandIsPerScope))
+    private const val SEEN = "ohne die Lesbarkeit je Wert (SPEC-387 Nr. 5, Nr. 8: ohne Datenhaltung nicht sichtbar), " +
+        "ohne die Seitenwahl bei Gleichstand und ohne den Rückfall auf den Stand der Installation bei check unter C"
+
+    val cases = listOf(ContractCase("ISO-10", SEEN, ::activeStandIsPerScope))
 
     private fun PolicyQuerySubject.populate(tenant: TenantId) {
         fixture.addObject(tenant, TYPE, objectId)
