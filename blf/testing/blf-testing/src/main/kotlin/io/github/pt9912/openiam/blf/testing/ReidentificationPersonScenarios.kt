@@ -10,8 +10,8 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
 import java.util.UUID
 
 /**
- * Die Szenarien von `ReidentificationPort` zu dieselben Person und zur genannten Identität (SPEC-348 Nr. 5, SPEC-346
- * Nr. 3 b), SPEC-239 Nr. 3 c)); die Person je Zuordnung stellt `ReidentificationFixture.assign` her.
+ * Die Szenarien von `ReidentificationPort` zur Person bei der Freigabe und zur genannten Identität (SPEC-348 Nr. 5,
+ * SPEC-346 Nr. 3 b), SPEC-239 Nr. 3 c)); die Person je Zuordnung stellt `ReidentificationFixture.assign` her.
  */
 internal object ReidentificationPersonScenarios {
     private val attributes = listOf("email")
