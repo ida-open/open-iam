@@ -81,6 +81,9 @@ class BackgroundWorkSubject(
 object BackgroundWorkScenarios {
     const val PORT_ID = "background-work"
     private const val SEEN = "Einheiten und Gruppengröße stellt die Fixture; die Wirkung der Arbeit bleibt ungeprüft"
+    private const val SEEN_SUSPENDED = SEEN +
+        "; ungeprüft bleibt das Ruhen von EVENT_PROCESSING und AUDIT_CHECKPOINT (SPEC-301 Nr. 6 a)) und die " +
+        "Zustellung bei gesetztem erasureStartedAt (SPEC-301 Nr. 7 b))"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> BackgroundWorkSubject): ContractReport =
@@ -90,7 +93,7 @@ object BackgroundWorkScenarios {
         ContractCase("BGW-SC-01", SEEN, ::nothingDue),
         ContractCase("BGW-SC-02", SEEN, ::oneGroupWithRest),
         ContractCase("BGW-SC-03", SEEN, ::twoConcurrentCalls),
-        ContractCase("BGW-SC-04", SEEN, ::suspendedTenant),
+        ContractCase("BGW-SC-04", SEEN_SUSPENDED, ::suspendedTenant),
         ContractCase("BGW-SC-05", SEEN, ::foreignWorkAndScope),
         ContractCase("BGW-SC-06", SEEN, ::allTenants),
         ContractCase("BGW-SC-07", SEEN, ::failingTenantInAllTenants),
