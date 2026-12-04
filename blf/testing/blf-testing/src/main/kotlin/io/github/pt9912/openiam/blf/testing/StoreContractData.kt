@@ -1,0 +1,65 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
+
+/** Attribut von [OBJECT_TYPE] mit `@Unique` auf der Spalte (SPEC-256 Nr. 4). */
+internal const val CODE_ATTRIBUTE = "code"
+
+/** Attribut von [OBJECT_TYPE] mit `DETERMINISTIC` und `@Unique` über die Formtabelle (SPEC-256 Nr. 9). */
+internal const val FORM_ATTRIBUTE = "email"
+
+/** Relationsart von [OBJECT_TYPE] nach [OBJECT_TYPE] ohne `max`. */
+internal const val RELATION_MANY = "contract-relation"
+
+/** Relationsart von [OBJECT_TYPE] nach [OBJECT_TYPE] mit `max` 1 je Quelle. */
+internal const val RELATION_SINGLE = "contract-relation-single"
+
+internal const val KEY_ONE = "contract-key-1"
+internal const val KEY_TWO = "contract-key-2"
+
+/** Eine Kennung, deren höchstes Bit gesetzt ist: nach der vorzeichenlosen Bytefolge hinter jeder `contractId`. */
+internal fun highId(number: Long): UUID = UUID(Long.MIN_VALUE, number)
+
+internal fun contractObjectWith(id: UUID, version: Long, name: String, code: String? = null) = ObjectInstance(
+    OBJECT_TYPE, id, version,
+    buildMap {
+        put("name", TypedValue.Text(name))
+        code?.let { put(CODE_ATTRIBUTE, TypedValue.Text(it)) }
+    },
+)
+
+/** Die Gleichheitsform des Klartexts [text] unter [keyId]; die Form enthält die `keyId` (SPEC-237 Nr. 3). */
+internal fun contractForm(keyId: String, text: String) = EqualityForm(keyId, "$keyId.$text")
+
+internal fun formsOf(vararg forms: EqualityForm): Map<String, List<EqualityForm>> =
+    mapOf(FORM_ATTRIBUTE to forms.toList())
+
+/**
+ * Der Aufruf endet mit einer [StoreViolation] des Codes [code], die höchstens [typeId], [attributeId] und
+ * [relationTypeId] nennt (SPEC-441 Nr. 4 c)): jede weitere Angabe ist ein Hinweis auf Werte oder fremde Kennungen.
+ */
+internal fun expectViolation(
+    what: String,
+    code: StoreViolationCode,
+    typeId: String? = null,
+    attributeId: String? = null,
+    relationTypeId: String? = null,
+    call: () -> Unit,
+) {
+    val failure = runCatching(call).exceptionOrNull()
+    oracle(failure is StoreViolation) {
+        "$what: " + (failure?.let { "Ausnahme ${it::class.java.simpleName}" } ?: "kein Fehler") +
+            " statt StoreViolation $code"
+    }
+    val violation = failure as StoreViolation
+    oracle(violation.code == code) { "$what: ${violation.code} statt $code" }
+    oracle(
+        violation.typeId in setOf(null, typeId) && violation.attributeId in setOf(null, attributeId) &&
+            violation.relationTypeId in setOf(null, relationTypeId),
+    ) { "$what: die Verletzung nennt mehr als Typ, Attribut und Art der Relation des Aufrufs" }
+}

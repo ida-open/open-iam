@@ -8,6 +8,8 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -25,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -78,10 +81,66 @@ class AssignmentGateTest {
                 else -> null
             }
 
-            override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) = error("nicht erwartet")
+            override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? = error("nicht erwartet")
 
-            override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long) =
+            override fun insert(
+                tx: Transaction,
+                tenantId: TenantId,
+                instance: ObjectInstance,
+                equalityForms: Map<String, List<EqualityForm>>,
+            ) = error("nicht erwartet")
+
+            override fun update(
+                tx: Transaction,
+                tenantId: TenantId,
+                instance: ObjectInstance,
+                expectedVersion: Long,
+                equalityForms: Map<String, List<EqualityForm>>,
+            ) = error("nicht erwartet")
+
+            override fun delete(
+                tx: Transaction,
+                tenantId: TenantId,
+                typeId: String,
+                objectId: UUID,
+                expectedVersion: Long,
+            ) = error("nicht erwartet")
+
+            override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
                 error("nicht erwartet")
+
+            override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
+                error("nicht erwartet")
+
+            override fun pageByValue(
+                tx: Transaction,
+                tenantId: TenantId,
+                typeId: String,
+                attributeId: String,
+                match: ValueMatch,
+                values: List<TypedValue>,
+                after: UUID?,
+                limit: Int,
+            ) = error("nicht erwartet")
+
+            override fun removeForms(
+                tx: Transaction,
+                tenantId: TenantId,
+                typeId: String,
+                attributeId: String,
+                keyId: String,
+                limit: Int,
+            ) = error("nicht erwartet")
+
+            override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+                error("nicht erwartet")
+
+            override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
+
+            override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+                error("nicht erwartet")
+
+            override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
         },
         relations = object : RelationStore {
             override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) = Unit
@@ -99,8 +158,22 @@ class AssignmentGateTest {
                 tenantId: TenantId,
                 relationTypeId: String,
                 targetId: UUID,
+                after: UUID?,
                 limit: Int,
             ): List<RelationInstance> = error("nicht erwartet")
+
+            override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+                error("nicht erwartet")
+
+            override fun between(
+                tx: Transaction,
+                tenantId: TenantId,
+                relationTypeId: String,
+                sourceId: UUID,
+                targetId: UUID,
+            ) = error("nicht erwartet")
+
+            override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
 
             override fun bySource(
                 tx: Transaction,

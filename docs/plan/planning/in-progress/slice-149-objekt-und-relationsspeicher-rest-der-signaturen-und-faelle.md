@@ -90,18 +90,69 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`) | update | Rest von `ObjectStore` und `RelationStore`, Typen ihrer Signaturen (Seite, Löschprotokoll-Eintrag, Gleichheitsform) |
-| Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
-| `blf/testing/blf-testing/src/main` | update | Fälle `PERS-CT-04`, `ISO-02`, `ISO-04`, `ISO-05`, `ISO-06`, `PERS-CT-18` für `object-store` und `relation-store`, Katalog der Verletzungen |
-| `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Objekte, Relationen), Beobachter des Geltungsraums für die neuen Operationen |
-| `harness/README.md` | update | nur, falls sich die Zeile von `make contract-test` ändert |
+| `blf-api` (`Persistence.kt`) | update | Rest von `ObjectStore` (in drei Rollen, siehe Lücke zu `SPEC-181`) und `RelationStore` nach `SPEC-441` Nr. 4; neue Typen `ObjectEntry`, `EqualityForm`, `ValueMatch`; `DeletionEntry` steht in `Archives.kt` und bleibt |
+| Aufrufer von `byTarget` (`DesiredStateRecorder`, Tests von `open-iam-provisioning`, `ProvisionierungsspeicherTest`) | update | mechanisch, eine Ursache: `byTarget` trägt `after` vor `limit` |
+| Test-Implementierer von `ObjectStore` und `RelationStore` in `blf-engine`, `open-iam-provisioning`, `open-iam-identity`, `open-iam-access` | update | mechanisch, eine Ursache: neue Operationen; was der Test nicht braucht, wirft `UnsupportedOperationException` bzw. `error` |
+| `blf-persistence-postgresql` (`PostgresStores.kt`) | update | `RelationStore` ganz (`find`, `between`, `byTarget` mit `after`, `eraseTenant`, `RELATION_INVALID` bei `insert`); `ObjectStore`: `delete`, `versions`, `page` auf den Tabellen des Durchstichs; der Rest (unten) wirft `UnsupportedOperationException` |
+| `referenzanwendung/src/durchstich` | neu | Fälle der umgesetzten Operationen gegen PostgreSQL (`make durchstich`) |
+| `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` bis `ISO-06` für `object-store` (`ObjectStoreContract`, Isolationsfälle in `ObjectStoreIsolation`, Hilfen in `ObjectStoreSupport`) und `relation-store`; der Aufbau der Subjects trägt den jeweils anderen Speicher; Konstanten, Aufbau und Prüfung von `StoreViolation` in `StoreContractData` |
+| `blf/testing/blf-testing/src/test` | update und neu | Doubles von `ObjectStore` und `RelationStore` in neuer Datei (aus `MemoryStores.kt` herausgelöst), `Defect`, Katalog `ContractViolationTest`, Fixture-Liste `ContractGateTest`, Beobachter des Geltungsraums `MemoryDoublesTest` |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | keine Änderung | `make contract-test` fährt dieselben Ports; die Zeile nennt keine Fälle |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-- Lesung vor dem Code: `SPEC-440` und `SPEC-441` Nr. 4 gegen die Deklaration; was die Spezifikation nicht führt (etwa
-  die Gleichheit der Grenze von `page` oder die Ordnung des Löschprotokolls), steht im Bericht als benannte Spec-Lücke
-  und wird nicht erfunden.
+- Lesung vor dem Code: `SPEC-440` und `SPEC-441` Nr. 4 gegen die Deklaration; was die Spezifikation nicht führt, steht
+  im Bericht als benannte Spec-Lücke und wird nicht erfunden (unten).
 - Die Fälle halten ihr Gerüst aus `slice-134`; die Beobachter des Geltungsraums aus `slice-135` sind die Orakel für
   `ISO-01` bis `ISO-03` der neuen Operationen.
+
+**Gebaut in diesem Lauf** (je Fall eine eingespielte Verletzung, die ihn rot färbt):
+
+| Port (`portId`) | Fälle |
+|---|---|
+| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
+| `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`), `ISO-03`, `ISO-05` |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- PostgreSQL-Adapter: `ObjectStore.typeOf`, `pageByValue`, `removeForms`, das Schreiben der Gleichheitsformen,
+  `recordDeletion`, `pendingDeletions`, `confirmArchived` und `eraseTenant` — das Schema des Durchstichs führt weder
+  Formtabellen noch Löschprotokoll noch einen Katalog der Typen; Träger: `wave-003-persistenz`.
+- Die Fälle dieses Slice gegen den Adapter über die Subjects (`ObjectStoreSubject`, `RelationStoreSubject`): Der Adapter
+  braucht Tabellen der Arten `contract-object` und `contract-relation`; Träger: `wave-003-persistenz`. Der Durchstich
+  prüft dagegen die umgesetzten Operationen auf den Tabellen des Durchstichs.
+- Aufrufer, die die neuen Operationen nutzen (Anwendungsfall `delete`, Löschlauf, Gleichheitsauswahl): `wave-004-kern`.
+
+**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`; Träger: der Architect
+schließt sie auf den Bericht dieses Laufs, der Planner legt dafür einen Slice in `open/` an):**
+
+- `SPEC-441` Nr. 4 führt dreizehn Operationen an `ObjectStore`, `SPEC-181` (`MAX_FUNCTIONS_PER_INTERFACE`) erlaubt
+  elf je Schnittstelle, und eine Ausnahme oder Senkung der Schwelle ist nicht Sache des Laufs (`AGENTS.md` §3.6).
+  Der Port teilt sich in drei Rollen (`ObjectStoreReads`, `ObjectStoreWrites`, `ObjectStoreDeletions`), `ObjectStore`
+  ist ihre Vereinigung und trägt alle dreizehn; der Architect bestätigt den Schnitt oder entscheidet anders. Dieselbe
+  Frage stellt sich für `RecalculationStore` (zweiundzwanzig Operationen, `slice-150`).
+- Kotlin-Form von `equalityForms` (Wert: Liste von `{keyId, form}` je `attributeId`), von `{ id, version }`
+  (`ObjectEntry`) und von `values[]` bei `pageByValue` (`TypedValue`; bei `FORM_TABLE` nennen `Text` und
+  `PseudonymizedValue` die Form): `SPEC-441` Nr. 4 nennt die Signaturen, nicht die Typen.
+- Ordnung und `after` von `page` und `pageByValue`: `SPEC-441` Nr. 4 e) nennt sie für `bySource` und `byTarget`;
+  `SPEC-440` Nr. 4 b) für `list` aufsteigend nach Kennung; der Lauf liest sie für beide gleich (vorzeichenlose
+  Bytefolge, `after` ausgeschlossen).
+- Ordnung des Löschprotokolls bei gleichem `deletedAt` („älteste zuerst“ nennt keinen Gleichstand) und die Wirkung eines
+  zweiten `recordDeletion` desselben Eintrags und eines `confirmArchived` ohne ausstehenden Eintrag: die Fälle meiden
+  den Gleichstand und prüfen die beiden Wirkungen nicht.
+- Die Einheit der Zählung von `ObjectStore.eraseTenant` („Datensätze“: Objekt, Version oder Gleichheitsform): der Fall
+  prüft allein `höchstens limit` und „0 heißt, dass keiner mehr besteht“; das Double zählt Objekte.
+- Ordnung von `versions` (die Spezifikation nennt keine): der Fall vergleicht nach `version` sortiert.
+- Das Löschprotokoll selbst ist über den Port nicht lesbar, allein die ausstehenden Einträge; was `confirmArchived` im
+  Protokoll lässt, belegt kein Fall.
+- `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender Quelle: `SPEC-441` Nr. 4 c) nennt
+  „eingehend“ nicht ausdrücklich und das Ziel allein; die Fälle prüfen eingehende Relationen und das Ziel.
+- Das Löschprotokoll und `DeletionEntry` mit `tenantId`: `SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
+  `tenantId`“; der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
+
+**Gelesen wurden (nicht geändert):** `SPEC-440` Nr. 2 f), Nr. 3, Nr. 4 b), `SPEC-441` Nr. 2 g), Nr. 4, Nr. 9,
+`SPEC-125` b), f), `SPEC-411` Nr. 1 und Nr. 2, `SPEC-235` Nr. 7, `SPEC-238` Nr. 2 und Nr. 3, `SPEC-240` Nr. 1,
+`SPEC-256` Nr. 3, Nr. 4 und Nr. 9, `SPEC-304` Nr. 1, `SPEC-443`, `SPEC-446` Nr. 3. Der Diff ändert keine Stelle der
+Spezifikation.
 
 ## 4. Trigger
 

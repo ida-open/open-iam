@@ -40,7 +40,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     private fun roleAssignments() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-        relations.byTarget(tx, tenant, "role_assignment", identity, 2 * DesiredStateRecorder.MAX_ASSIGNMENTS)
+        relations.byTarget(tx, tenant, "role_assignment", identity, null, 2 * DesiredStateRecorder.MAX_ASSIGNMENTS)
     }
 
     // SPEC-210 zählt den nicht lesbaren Istzustand als lesende Wiederholung, SPEC-138 Nr. 5 das Lesen im Fenster nicht.

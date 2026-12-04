@@ -23,6 +23,129 @@ enum class Defect {
     /** `update` auf einen Schlüssel ohne Datensatz legt ihn an. */
     UPDATE_CREATES_RECORD,
 
+    /** Ein Argument mit eigenem Mandanten (Eintrag des Löschprotokolls, Relation) darf von `tenantId` abweichen. */
+    ARGUMENT_TENANT_IGNORED,
+
+    /** `insert` prüft die Eindeutigkeit nicht. */
+    UNIQUE_NOT_ENFORCED_ON_INSERT,
+
+    /** `update` prüft die Eindeutigkeit nicht. */
+    UNIQUE_NOT_ENFORCED_ON_UPDATE,
+
+    /** Die Eindeutigkeit der Gleichheitsformen eines Attributs wird nicht geprüft. */
+    FORM_UNIQUE_NOT_ENFORCED,
+
+    /** Die Eindeutigkeit gilt über alle Mandanten statt je Mandant. */
+    UNIQUE_ACROSS_TENANTS,
+
+    /** Die Verletzung der Eindeutigkeit nennt den Wert, der sie auslöst. */
+    UNIQUE_VIOLATION_LEAKS_VALUE,
+
+    /** `update` schreibt keinen Eintrag der Historie. */
+    HISTORY_NOT_WRITTEN_ON_UPDATE,
+
+    /** `update` lässt allein die jüngste Version in der Historie. */
+    HISTORY_KEEPS_LATEST_ONLY,
+
+    /** `insert` und `update` schreiben keine Gleichheitsformen. */
+    FORMS_DROPPED,
+
+    /** `update` fügt die genannten Gleichheitsformen zu den alten, statt sie zu ersetzen. */
+    FORMS_KEEP_OLD,
+
+    /** `update` entfernt die Gleichheitsformen der Attribute, die es nicht nennt. */
+    FORMS_CLEARED_BY_UNMENTIONED,
+
+    /** `delete` prüft die Version nicht. */
+    DELETE_STALE_VERSION_ACCEPTED,
+
+    /** `delete` meldet `true` und entfernt nichts. */
+    DELETE_NOTHING,
+
+    /** `delete` lässt die Historie stehen. */
+    DELETE_KEEPS_HISTORY,
+
+    /** `delete` lässt die Gleichheitsformen stehen. */
+    DELETE_KEEPS_FORMS,
+
+    /** `delete` löscht ein Objekt mit eingehender Relation. */
+    REFERENCED_DELETE_ALLOWED,
+
+    /** `page` und `pageByValue` ordnen nach der vorzeichenbehafteten statt der vorzeichenlosen Kennung. */
+    PAGE_ORDER_SIGNED,
+
+    /** Eine Seite beginnt bei `after` statt dahinter. */
+    PAGE_AFTER_INCLUSIVE,
+
+    /** Eine Seite beachtet `limit` nicht. */
+    PAGE_IGNORES_LIMIT,
+
+    /** `page` beachtet `after` nicht. */
+    PAGE_IGNORES_AFTER,
+
+    /** `pageByValue` beachtet `after` nicht. */
+    PAGE_BY_VALUE_IGNORES_AFTER,
+
+    /** `pageByValue` nennt ein Objekt je gefundener Form. */
+    PAGE_BY_VALUE_DUPLICATES,
+
+    /** `pageByValue` mit `FORM_TABLE` sucht in der Spalte des Attributs. */
+    FORM_TABLE_SEARCHES_COLUMN,
+
+    /** `pageByValue` mit `COLUMN` sucht in der Formtabelle. */
+    COLUMN_SEARCHES_FORM_TABLE,
+
+    /** `removeForms` beachtet `limit` nicht. */
+    REMOVE_FORMS_IGNORES_LIMIT,
+
+    /** `removeForms` entfernt die Formen jedes Schlüssels. */
+    REMOVE_FORMS_ALL_KEYS,
+
+    /** `removeForms` nennt `limit` statt der Zahl der entfernten Formen. */
+    REMOVE_FORMS_COUNT_IS_LIMIT,
+
+    /** `recordDeletion` führt das Löschprotokoll, aber keinen ausstehenden Eintrag. */
+    DELETION_NOT_PENDING,
+
+    /** `pendingDeletions` nennt die jüngsten zuerst. */
+    PENDING_NEWEST_FIRST,
+
+    /** `pendingDeletions` beachtet `limit` nicht. */
+    PENDING_IGNORES_LIMIT,
+
+    /** `confirmArchived` lässt den ausstehenden Eintrag stehen. */
+    CONFIRM_KEEPS_PENDING,
+
+    /** `confirmArchived` entfernt jeden ausstehenden Eintrag des Mandanten. */
+    CONFIRM_REMOVES_ALL,
+
+    /** `eraseTenant` beachtet `limit` nicht. */
+    ERASE_IGNORES_LIMIT,
+
+    /** `eraseTenant` lässt die Historie stehen. */
+    ERASE_KEEPS_HISTORY,
+
+    /** `eraseTenant` lässt die Gleichheitsformen stehen. */
+    ERASE_KEEPS_FORMS,
+
+    /** `eraseTenant` entfernt auch die ausstehenden Einträge des Löschprotokolls. */
+    ERASE_REMOVES_PENDING,
+
+    /** `insert` einer Relation verlangt kein Ziel im Mandanten. */
+    TARGET_NOT_REQUIRED,
+
+    /** `insert` einer Relation nimmt ein Ziel, das nur ein anderer Mandant trägt. */
+    TARGET_IN_ANY_TENANT,
+
+    /** `insert` einer Relation prüft `max` 1 nicht. */
+    MAX_ONE_NOT_ENFORCED,
+
+    /** `byTarget` beachtet `after` nicht. */
+    BY_TARGET_IGNORES_AFTER,
+
+    /** `bySource` beachtet `after` nicht. */
+    BY_SOURCE_IGNORES_AFTER,
+
     /** Ein gespeicherter Wert weicht von dem ab, der geschrieben wurde. */
     CHANGES_VALUE,
 

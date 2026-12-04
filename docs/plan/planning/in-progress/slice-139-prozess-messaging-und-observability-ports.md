@@ -96,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`src/main`): `ProcessExecutionContract.kt`, `MessagingContract.kt`, `ObservabilityContract.kt` | create | `PRC-CT`, `MSG-CT-01` bis `-14`, `OBS-CT` im Gerüst von `slice-134`; der Ersatz `ScriptedStepPort` antwortet nach `SPEC-454` Nr. 3 b) |
 | `blf-testing` (`src/main`): `MessagingFixtures.kt`, `EngineContractSupport.kt` | create | Ersatz von `MessageIntakePort`, Mittel des Brokers, Warte-Hilfen |
 | `blf-testing` (`src/main`): `ContractCases.kt` | update | ein Aufbau, der `AutoCloseable` ist, wird nach dem Fall geschlossen; `partialWhen` führt den Teil-Vermerk eines Laufs, der etwas ausließ (`MSG-CT-10` bei einem Broker ohne `SPEC-429` Nr. 12) |
-| `blf-testing` (`src/test`): `memory/MemoryProcessEngine.kt`, `MemoryBroker.kt`, `MemoryObservability.kt`, `EngineDefect.kt`, `MemoryEngineContracts.kt` | create | vertragskonforme Testdoubles mit eingespielten Verletzungen; je Double ein `close`, das seine Fäden beendet, und eine Fassung mit doppeltem Aufruf bzw. doppelter Zustellung |
+| `blf-testing` (`src/test`): `memory/MemoryProcessEngine.kt`, `MemoryBroker.kt`, `MemoryObservability.kt`, `EngineDefect.kt`, `MemoryEngineContracts.kt` | create | vertragskonforme Testdoubles mit eingespielten Verletzungen; je Double ein `close`, das seine Fäden und gehaltene Aufrufer beendet, eine Fassung mit doppeltem Aufruf bzw. doppelter Zustellung und eine mit Abonnement je Ziel |
 | `blf-testing` (`src/test`): `EngineContractViolationTest.kt`, `EngineContractsTest.kt` | create | Fall rot gegen die Verletzung, grün gegen das Double und gegen die doppelte Fassung, kein Faden nach dem Lauf |
 | `blf-testing` (`src/test`): `ContractGateTest.kt` | update | der Bericht von `make contract-test` führt die drei Ports mit (zwei Zeilen) |
 | Aufrufer in `blf-process`, `blf-engine` | entfällt | `ProcessStarter`, `ProcessCommandHandler` und `StepEvaluation` bleiben unverändert (Abweichungen unten), keine Signaturänderung |
@@ -197,6 +197,11 @@ dasteht.
   `SPEC-429` auf `main`, nicht der ADR; der Prüfwert (`MSG-CT-15`,
   [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md) Nr. 7) hängt an ihr und steht bei `slice-153`;
   Trigger: Annahme oder Ablösung der ADR durch den Menschen.
+- Beleg der Durchstiche ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)):
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0 auf Commit `960880f8`
+  (Hauptzweig, einzeln nacheinander, `docker ps` vorher leer); der Stand enthält die Einarbeitung der
+  Verifikation, nach `960880f8` ändert dieser Eintrag allein Markdown — Ausgang: eingetreten und
+  geschlossen.
 - Fall und Szenarien, die §3 als benannt führt — **Ausgang:** weiter offen; Träger: `slice-153`.
 
 ## 7. Closure-Notiz

@@ -48,7 +48,27 @@ class RecordIdentityDirectoryTest {
         override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long) =
             throw UnsupportedOperationException()
 
-        override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int) =
+        override fun byTarget(
+            tx: Transaction,
+            tenantId: TenantId,
+            relationTypeId: String,
+            targetId: UUID,
+            after: UUID?,
+            limit: Int,
+        ) = throw UnsupportedOperationException()
+
+        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+            throw UnsupportedOperationException()
+
+        override fun between(
+            tx: Transaction,
+            tenantId: TenantId,
+            relationTypeId: String,
+            sourceId: UUID,
+            targetId: UUID,
+        ) = throw UnsupportedOperationException()
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) =
             throw UnsupportedOperationException()
 
         override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int) =

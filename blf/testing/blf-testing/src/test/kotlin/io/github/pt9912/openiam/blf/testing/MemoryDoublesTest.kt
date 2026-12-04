@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.Record
@@ -25,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
@@ -74,19 +76,42 @@ class MemoryDoublesTest {
     private fun commandKey(tenantId: TenantId) = CommandKey(tenantId, CommandCaller.Process(contractId(1)), "op", "id")
 
     /**
-     * Die Operationen, die kein Fall der Contracts mit fremdem Mandanten belegt, im Geltungsraum von A mit dem
-     * Mandanten B aufgerufen: `ObjectStore.update`, `RelationStore`, `OutboxStore.append`, `RecalculationStore`,
-     * `RecordStore`, `TenantRegistry.update`, `CounterStore` und `CommandStore`. `ObjectStore.find` und `insert` sowie
-     * `TenantRegistry.find`, `insert` und `list` stehen in den Tests darüber und in `PERS-CT-18`.
+     * Die Operationen der Speicher im Geltungsraum von A mit dem Mandanten B aufgerufen, je Operation ein Test: jede
+     * Operation von `ObjectStore` und `RelationStore` (`insert` und `find` des `ObjectStore` stehen in den Tests
+     * darüber und in `PERS-CT-18`), `OutboxStore.append`, `RecalculationStore`, `RecordStore`, `TenantRegistry.update`,
+     * `CounterStore` und `CommandStore`. `TenantRegistry.find`, `insert` und `list` stehen in `PERS-CT-18`.
      */
     private val foreignCalls: Map<String, (Transaction) -> Unit> = linkedMapOf(
         "ObjectStore.update" to { tx -> objects.store.update(tx, B, contractObject(contractId(1), 2, "x"), 1) },
+        "ObjectStore.typeOf" to { tx -> objects.store.typeOf(tx, B, contractId(1)) },
+        "ObjectStore.delete" to { tx -> objects.store.delete(tx, B, OBJECT_TYPE, contractId(1), 1) },
+        "ObjectStore.versions" to { tx -> objects.store.versions(tx, B, OBJECT_TYPE, contractId(1)) },
+        "ObjectStore.page" to { tx -> objects.store.page(tx, B, OBJECT_TYPE, null, 10) },
+        "ObjectStore.pageByValue" to { tx ->
+            objects.store.pageByValue(
+                tx, B, OBJECT_TYPE, "name", ValueMatch.COLUMN, listOf(TypedValue.Text("x")), null, 10,
+            )
+        },
+        "ObjectStore.removeForms" to { tx ->
+            objects.store.removeForms(tx, B, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, 1)
+        },
+        "ObjectStore.recordDeletion" to { tx ->
+            objects.store.recordDeletion(tx, B, DeletionEntry(B, contractId(1), Instant.EPOCH))
+        },
+        "ObjectStore.pendingDeletions" to { tx -> objects.store.pendingDeletions(tx, B, 10) },
+        "ObjectStore.confirmArchived" to { tx ->
+            objects.store.confirmArchived(tx, B, DeletionEntry(B, contractId(1), Instant.EPOCH))
+        },
+        "ObjectStore.eraseTenant" to { tx -> objects.store.eraseTenant(tx, B, 1) },
+        "RelationStore.find" to { tx -> relations.store.find(tx, B, "rel", contractId(1)) },
+        "RelationStore.between" to { tx -> relations.store.between(tx, B, "rel", contractId(2), contractId(3)) },
+        "RelationStore.eraseTenant" to { tx -> relations.store.eraseTenant(tx, B, 1) },
         "RelationStore.insert" to { tx ->
             relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1))
         },
         "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1) },
         "RelationStore.bySource" to { tx -> relations.store.bySource(tx, B, "rel", contractId(2), null, 10) },
-        "RelationStore.byTarget" to { tx -> relations.store.byTarget(tx, B, "rel", contractId(3), 10) },
+        "RelationStore.byTarget" to { tx -> relations.store.byTarget(tx, B, "rel", contractId(3), null, 10) },
         "OutboxStore.append" to { tx ->
             outbox.store.append(
                 tx, B,
