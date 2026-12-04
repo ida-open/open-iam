@@ -56,26 +56,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Code `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING` und `PSEUDONYMIZATION_UNAVAILABLE` steht ein Szenario oder
+- [x] Je Code `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING` und `PSEUDONYMIZATION_UNAVAILABLE` steht ein Szenario oder
       Fall, rot gegen ein Double mit Verletzung; ist der Aufbau an keinem Port herstellbar, steht der Code mit Grund
       als Teil-Vermerk im Bericht (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`).
-- [ ] Je `request`, `decide` und `resume` steht ein Fall mit ungültiger Form der `commandId` (leer, 129 Zeichen, ein
+- [x] Je `request`, `decide` und `resume` steht ein Fall mit ungültiger Form der `commandId` (leer, 129 Zeichen, ein
       Zeichen außerhalb von `[A-Za-z0-9_.:-]`) und je Rand (1 und 128 Zeichen) einer ohne Abweisung; das Double von
       `resume` prüft die Form wie die anderen beiden.
-- [ ] Die Wiederholung einer `commandId` hat Fälle: dieselbe Berechtigung liefert das Ergebnis der Aufzeichnung, eine
+- [x] Die Wiederholung einer `commandId` hat Fälle: dieselbe Berechtigung liefert das Ergebnis der Aufzeichnung, eine
       fehlende Berechtigung wird auch bei der Wiederholung abgewiesen, und das Ergebnis aus der Aufzeichnung bei
       mehreren Principals ist je Principal getrennt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      Der Review (`54553424`) prüfte den Stand vor der Nacharbeit (`25080027`, `c17edec4`, `d2bad53b`); sie hatte
+      keinen zweiten Review-Lauf, die Verifikation las und fuhr sie (§7); ein zweiter Lauf entfällt (Entscheid des
+      Leads, 2026-12-04).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -111,39 +114,34 @@ anderen Codes kommen in keinem Szenario vor. Für `NOT_INITIALIZED` gilt das Mus
 | Wiederholung: Ergebnis der Aufzeichnung, Berechtigung (Aktion und Leserecht) mit dem Stand der Wiederholung, Vergleich des Inhalts vor der Berechtigung, kein erneutes Prüfen des Zustands, Aufruf eines anderen Principals, Ausstellers, Mandanten oder derselbe Principal an einer anderen Operation unabhängig, ein Fehler zeichnet nichts auf, Aufbewahrung davor und lange danach (`006.18`) | `SPEC-443` Nr. 2, 4, 5 | `006.18` (`request`, `decide`), `009.9` (`resume`) |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu).** Je Punkt: ob die Spezifikation eine Lücke hat (dann Architect,
-Kennung `G-167-n`) oder entscheidet und es fehlt Fixture oder Port (dann Slice in `open/`, den der Planner anlegt; der
-Vorschlagstext steht hier, weil der Bericht kein Repo-Artefakt ist):
+Kennung `G-167-n`) oder entscheidet und es fehlt Fixture oder Port (dann Slice in `open/`, Kennung `G-167-n`); jeder
+Punkt hat einen Träger im Repo (Wellentabelle `wave-002-ports`):
 
-- **G-167-1, echte Lücke (Architect):** Die Stelle der Form der `commandId` gegenüber der Berechtigung an `request`,
-  `decide` und `resume`; `SPEC-443` Nr. 1 und `SPEC-484` Nr. 4 legen sie nicht fest. Kein Fall ordnet sie, die Fälle
-  der Form rufen mit Berechtigung auf. Vorschlag: ein Slice „Lücke der Form der commandId: Architect-Entscheid, danach
-  Fälle“, Muster `slice-176`.
-- **G-167-2, echte Lücke (Architect):** Die Gleichheit am Ablauf der Aufbewahrung (`SPEC-443` Nr. 7: „Vielfaches von
-  24 Stunden“, „danach gilt die Kennung als neu“). `006.18` prüft davor und lange danach, nicht den Rand. Gleicher
-  Slice wie G-167-1.
-- **G-167-3, echte Lücke (Architect):** Selbst-`REJECT` durch den Anfordernden: `SPEC-484` Nr. 1 nennt für `REJECT`
-  Berechtigung, Zustand und Frist, `SPEC-239` Nr. 3 c) spricht von der „Freigabe“, ohne `APPROVE` und `REJECT` zu
-  trennen. Das Double weist ihn ab; kein Fall prüft es, und das Double bleibt, bis der Architect entschieden hat.
-  Gleicher Slice wie G-167-1.
-- **G-167-4, Lesart (Architect):** Die Stelle von `PSEUDONYMIZATION_UNAVAILABLE` nach dem Zustand bei `execute`
-  (`SPEC-239` Nr. 4 b) nennt sie nicht): `006.16` nimmt für ein benutztes oder nicht freigegebenes Grant beide Codes
-  hin; die Reihenfolge Berechtigung vor Ausfall prüft der Fall (andere Principals: `ACCESS_DENIED`). Gleicher Slice
-  wie G-167-1.
-- **Spezifikation entscheidet, Fixture fehlt (Planner):** dieselbe Person der Freigabe bei eingebundener
-  Identitätsverwaltung (`SPEC-348` Nr. 5, `REIDENTIFICATION_DENIED` für zwei Principals einer Person) und
-  `IDENTITY_CONTEXT_MISMATCH` (`SPEC-346` Nr. 3 b)): die Fixture ordnet einem Principal eine Zuordnung zu, keine
-  Person. Vorschlag: ein Slice „Person je Zuordnung in der Fixture von ReidentificationScenarios“.
-- **Spezifikation entscheidet, Fixture fehlt (Planner):** Wiederholung bei gesperrtem Mandanten (`SPEC-443` Nr. 4,
-  erster Schritt) an beiden Ports und die Aufbewahrung am Laufport (die Fixture des Laufports hat keine Uhr; an
-  `ReidentificationPort` ist sie gebaut). Vorschlag: ein Slice „Mandantenzustand und Uhr in den Fixtures der
-  Pseudonymisierungs-Ports“.
-- **Spezifikation entscheidet, Aufbau nicht herstellbar:** `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung (kein aktiver
-  Schlüssel, Siegelungsgrenze, ein bekannter Schlüssel fehlt im Bestand; `SPEC-236` Nr. 5, `SPEC-246`): kein Aufruf
-  dieser Ports bildet Formen oder siegelt; Teil-Vermerk (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`). Vorschlag:
-  die Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` in dem Slice, der dessen Szenarien baut.
-- **Spezifikation entscheidet, Fixture fehlt (Planner):** Wiederholung bei einem nicht mehr vorhandenen Objekt
-  (`SPEC-443` Nr. 4, Frage auf Typebene): die Fixture löscht kein Objekt; Teil-Vermerk von `006.18`, gleicher Slice wie
-  der Mandantenzustand.
+- **G-167-1, echte Lücke (Architect), Träger `slice-216`:** Die Stelle der Form der `commandId` gegenüber der
+  Berechtigung an `request`, `decide` und `resume`; `SPEC-443` Nr. 1 und `SPEC-484` Nr. 4 legen sie nicht fest. Kein
+  Fall ordnet sie, die Fälle der Form rufen mit Berechtigung auf.
+- **G-167-2, echte Lücke (Architect), Träger `slice-216`:** Die Gleichheit am Ablauf der Aufbewahrung (`SPEC-443` Nr.
+  7: „Vielfaches von 24 Stunden“, „danach gilt die Kennung als neu“). `006.18` prüft davor und lange danach, nicht den
+  Rand.
+- **G-167-3, echte Lücke (Architect), Träger `slice-216`:** Selbst-`REJECT` durch den Anfordernden: `SPEC-484` Nr. 1
+  nennt für `REJECT` Berechtigung, Zustand und Frist, `SPEC-239` Nr. 3 c) spricht von der „Freigabe“, ohne `APPROVE`
+  und `REJECT` zu trennen. Das Double weist ihn ab, strenger als `SPEC-484` Nr. 1; kein Fall prüft es, und das Double
+  bleibt, bis der Architect entschieden hat.
+- **G-167-4, Lesart (Architect), Träger `slice-216`:** Die Stelle von `PSEUDONYMIZATION_UNAVAILABLE` nach dem Zustand
+  bei `execute` (`SPEC-239` Nr. 4 b) nennt sie nicht): `006.16` nimmt für ein benutztes oder nicht freigegebenes Grant
+  beide Codes hin; die Reihenfolge Berechtigung vor Ausfall prüft der Fall (andere Principals: `ACCESS_DENIED`).
+- **G-167-5, Spezifikation entscheidet, Fixture fehlt (Planner), Träger `slice-217`:** dieselbe Person der Freigabe
+  bei eingebundener Identitätsverwaltung (`SPEC-348` Nr. 5, `REIDENTIFICATION_DENIED` für zwei Principals einer
+  Person) und `IDENTITY_CONTEXT_MISMATCH` (`SPEC-346` Nr. 3 b)): die Fixture ordnet einem Principal eine Zuordnung zu,
+  keine Person.
+- **G-167-6, Spezifikation entscheidet, Fixture fehlt (Planner), Träger `slice-219`:** Wiederholung bei gesperrtem
+  Mandanten (`SPEC-443` Nr. 4, erster Schritt) an beiden Ports, bei einem nicht mehr vorhandenen Objekt (Nr. 4, Frage
+  auf Typebene; die Fixture löscht kein Objekt) und die Aufbewahrung am Laufport (die Fixture des Laufports hat keine
+  Uhr; an `ReidentificationPort` ist sie gebaut).
+- **G-167-7, Spezifikation entscheidet, Aufbau nicht herstellbar, Träger `slice-218`:** `PSEUDONYMIZATION_UNAVAILABLE`
+  ohne Rückführung (kein aktiver Schlüssel, Siegelungsgrenze, ein bekannter Schlüssel fehlt im Bestand; `SPEC-236` Nr.
+  5, `SPEC-246`): kein Aufruf dieser Ports bildet Formen oder siegelt; Teil-Vermerk
+  (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`), die Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort`.
 - `resume` mit nicht verfügbarem Tresor: der Lauf selbst läuft im Worker des Kerns (`slice-168`).
 - Ereignisse und Audit (`REIDENTIFICATION`, `IDENTITY_CONTEXT_REJECTED`, `REJECTED`): am Port nicht sichtbar,
   `slice-168`.
@@ -190,9 +188,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Code ist an keinem Port herstellbar (die Spezifikation verlangt einen Zustand, den kein Aufruf erreicht) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten für `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung (kein aktiver Schlüssel,
+  Siegelungsgrenze, Schlüssel fehlt im Bestand); der Teil-Vermerk steht in `006.16`, Träger `slice-218` (`G-167-7`).
+  `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING` und `PSEUDONYMIZATION_UNAVAILABLE` bei Ausfall von Tresor und Provider
+  sind herstellbar und haben Fälle.
 - Der Slice wächst an der Aufwandsgrenze von drei Liefer-Punkten (`BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte`)
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** entfallen; die drei Liefer-Punkte der DoD sind geliefert, weder Review noch Verifikation fanden den
+  Slice zu groß, und die Rückführung nach `next` trat nicht ein. Kein Register-Eintrag.
 
 ## 7. Closure-Notiz
 
@@ -208,12 +210,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext. Der Review fand kein HIGH, drei
+  MEDIUM (F-1 bis F-3), drei LOW und drei INFO, die Verifikation kein HIGH, ein MEDIUM (F-1: Träger fehlen im Repo),
+  drei LOW und drei INFO; ihre drei Gegenproben (G1 bis G3: Form vor Berechtigung, Ausfall vor Zustand, Gleichheit am
+  Ablauf der Aufbewahrung) und die sechs Mutationen färbten den erwarteten Fall rot, die spezifikationskonformen
+  Umsetzungen blieben grün. Die Verifikation rechnete die Erwartungsmengen der Verletzungen am Quelltext der Doubles
+  aus der Wirkung nach, nicht aus dem Lauf. Beleg: `make gates` Exit 0 auf `e575ab84` (Merge mit `origin/main` auf
+  `c41f31f5`, Stand von `main` zur Zeit des Laufs; `contract-test`: 432 Fälle `PASS`, 0 `FAIL`; Stempel von dem Lauf,
+  Commit `fd9ea79a`); `make docs-check-host` grün; `make durchstich`, `make durchstich-keycloak` und `make
+  durchstich-ganzer-weg` Exit 0 auf demselben Stand, weil mit `origin/main` Code hereinkam (Verträge der Policy-Ports
+  aus `slice-192`); die Closure ändert danach allein Markdown unter `docs/`. Der Beleg gilt für den Zweig; liegt
+  `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Das Orakel von `006.16` war enger als die Spezifikation (F-1): es verlangte bei
+  Ausfall für ein benutztes oder nicht freigegebenes Grant nie `PSEUDONYMIZATION_UNAVAILABLE`, obwohl `SPEC-239` Nr. 4
+  b) die Stelle nicht festlegt; behoben, die Lesart steht als `G-167-4`. Die vier Achsen von `SPEC-443` Nr. 2
+  (Mandant, Aufrufer, Operation, Kennung) hatten drei Fälle (F-2), den Inhaltsvergleich vor der Berechtigung prüfte
+  kein Fall an `decide` (F-4). Die benannten Reste standen als „Vorschlag im Bericht“ statt als Slice (F-3,
+  Verifikation F-1); sie haben jetzt Kennungen `G-167-1` bis `G-167-7` und Slices (siehe Folge-Slices). Die
+  Erwartungsmengen von `REID_IDENTITY_CHECKED_UNBOUND` und der Einbauten der Form wuchsen von Hand mit den Szenarien.
+  **Nacharbeit ohne zweiten Review-Lauf (Verifikation F-2):** Der Planner verzichtet auf einen Lauf `-r2` (Entscheid
+  des Leads, 2026-12-04) — die Verifikation las die Nacharbeit am Quelltext und fuhr sie mit Gegenproben und
+  Mutationen ohne Mangel; eine Lücke, die ein zweiter Lauf fände, ist damit nicht ausgeschlossen. Berichte:
+  [Review](../../../reviews/2026-12-04-slice-167-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-167-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Orakel setzt nur,
+  was die Spezifikation wörtlich festlegt; wo sie die Stelle offen lässt (hier der Ausfall gegenüber dem Zustand bei
+  `execute`), nimmt der Fall alle zulässigen Lesarten hin und der Plan benennt die Lesart mit Kennung und Träger (F-1,
+  `006.16`). Eine Zusage mit mehreren Achsen (`SPEC-443` Nr. 2: vier) bekommt je Achse einen Fall und eine Verletzung,
+  die sie aus dem Schlüssel nimmt (F-2). Ein Rest, den der Plan „im Bericht“ vorschlägt, hat bei Closure einen Slice
+  in `open/` mit Kennung — der Bericht ist kein Artefakt im Repo (F-3). Benannte Spec-Lücken: Stelle der Form der
+  `commandId`, Gleichheit am Ablauf der Aufbewahrung, Selbst-`REJECT`, Ausfall bei `execute` — Träger `slice-216`. Es
+  wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-167.md` in
+  `BEO-ALL/pflichtfall-widerspricht-der-zusage` (F-1), `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-4),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-3; Verifikation F-1), `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf`
+  (Verifikation F-2), `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet` (F-8), `BEO-ALL/randwert-ohne-fall`
+  (Aufbewahrung, F-7) und `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (F-5; Verifikation F-4). Nicht angefallen:
+  `BEO-ALL/dod-sagt-ungebautes-zu` (die Verifikation fand keine DoD-Zeile, die Benanntes zusagt),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-6 betraf den Plan, nicht einen Kommentar im Code),
+  `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (siehe §6).
+- **Folge-Slices:** Angelegt in `open/`, alle in `wave-002-ports` und vor `slice-147`:
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  (`G-167-1` bis `G-167-4`: Architect-Entscheid, danach Fälle),
+  [`slice-217`](../open/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md)
+  (`G-167-5`: Person je Zuordnung),
+  [`slice-218`](../open/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) (`G-167-7`:
+  `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung) und
+  [`slice-219`](../open/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md)
+  (`G-167-6`: Mandantenzustand, Uhr, Löschen). `slice-176` trägt die Lücken nicht (Sortierfolge und `EXPIRED`),
+  `slice-168` nur die Umsetzung der Fixture-Mittel im Kern; seine Fixture-Pflicht nennt Person, Mandantenzustand, Uhr
+  und Löschen. Die Selbst-`REJECT`-Frage steht allein in `slice-216`, nicht zusätzlich in `slice-217`.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (eingetreten mit Träger `slice-218` · entfallen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
