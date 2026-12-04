@@ -7033,7 +7033,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 |---|---|---|
 | `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111; die Regeln der hexagonalen Struktur: SPEC-279) |
 | `SPEC-023` | `make docs-check` | Links und Anker lösen auf; jede `LH-*`-Kennung außerhalb ihrer Definition trägt einen Link auf das Lastenheft; Referenz-Richtung der Spec-Straten (Spezifikation und Sicht nennen keine ADR, keinen Slice, keine Welle); Pfadangaben lösen auf. Das Gate prüft die Auflösung der Entscheidungs- und `LH-`-Kennungen; die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen und die Pflichtabschnitte der Spec-Dateien prüft es nicht |
-| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513) |
+| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513); die Test-Tasks von `blf-testing` und `open-iam-testing` legen den Bericht von `make contract-test` ab (SPEC-081) |
 | `SPEC-036` | `make conformance-check` | Gleiche Fixtures in der Basiskomposition und in jeder weiteren Komposition; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler; der Lauf gegen eine weitere Komposition findet in jedem Release je weiterer Komposition der Referenzanwendung statt (SPEC-121 Nr. 3) |
 | `SPEC-037` | `make embedded-smoke` | Lauf der Basiskomposition: Monolith ohne Kubernetes, Messaging-Broker und Temporal initialisieren, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
@@ -7041,7 +7041,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
@@ -7098,12 +7098,21 @@ Anm. 6: Stempel je Prüfeinheit.
    seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
    gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
    `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
-   mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test und jeder E2E-Lauf. Ein Test
-   mit Testumgebung liegt in einem eigenen Task, nie in einem Test-Task nach Satz 1.
+   mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test mit Testumgebung und jeder
+   E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in einem Test-Task nach Satz 1. Die Fälle des
+   Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den Test-Tasks von `blf-testing` und
+   `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen eigenen Lauf, es liest den Bericht
+   dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz 7).
 2. **Stempel:** je Einheit die Datei `stempel/<Kennung>` mit genau vier Zeilen in dieser Folge: `format 1`,
    `einheit <Kennung>`, `hash <SHA-256 hexadezimal>`, `ergebnis PASS`; ohne Rechner und Zeit. Sie schreibt allein
    der Lauf der Einheit nach beobachtetem `PASS` — `make test` für einen Test-Task, das Target des Gates für seinen
-   Fixture-Satz. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren.
+   Fixture-Satz. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren. **Bericht der Testkit-Einheit:**
+   Die Einheiten `test-blf-testing-jdk<d>` und `test-open-iam-testing-jdk<d>` mit `<d>` aus `default` in
+   `gradle/jvm-targets.properties` tragen zum Stempel den Bericht ihrer Fälle, die Dateien
+   `stempel/<Kennung>.bericht.json` und `stempel/<Kennung>.bericht.xml` (der Bericht des Moduls nach SPEC-081, JSON und
+   JUnit XML, ohne Rechner und Zeit). Der Test-Task schreibt ihn in einen Unterordner seines Arbeitsverzeichnisses; der
+   Lauf legt ihn mit dem Stempel ab, und nur ein Bericht mit Status `PASS` gehört zu einem Stempel. Ein Stempel ohne
+   beide Berichtsdateien passt nicht: Die Einheit fährt. Auch diese Dateien schreibt allein der Lauf der Einheit.
 3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
    `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
    `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
@@ -7139,7 +7148,8 @@ Anm. 6: Stempel je Prüfeinheit.
    `init.gradle.kts`, eine Datei unter `init.d/` oder `gradle.properties` trägt. `make test` startet Gradle mit einer
    Umgebung allein aus `PATH`, `HOME`, den Werten des Skripts, `TZ=UTC` und `LANG=C.UTF-8`, mit `--continue`; jeder
    Test-Task nach Satz 1 läuft in einem leeren Arbeitsverzeichnis außerhalb des Arbeitsbaums. Das Ergebnis eines
-   Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`.
+   Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`;
+   bei einer Testkit-Einheit (Satz 2) ist es `ERROR` auch ohne ihren Bericht der Fälle.
    Einen Stempel schreibt nur ein Lauf, in dem Gradle mit Exit 0 endet; endet Gradle anders, verliert jede gefahrene
    Einheit ihren Stempel, auch wenn ihre Berichte keinen Fehler melden.
 6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
@@ -7149,7 +7159,8 @@ Anm. 6: Stempel je Prüfeinheit.
    Hash nennt. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
    `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest. Ist eine
    Einheit der Stichprobe nicht `PASS`, löscht der Lauf ihren Stempel, nennt Einheit und Stempel, und das Skript endet
-   mit Exit 1; `make` meldet das Target als gescheitert.
+   mit Exit 1; `make` meldet das Target als gescheitert. Bei einer Testkit-Einheit (Satz 2) ist auch ein Bericht der
+   Stichprobe, der Byte für Byte vom abgelegten abweicht, nicht `PASS`: Der Lauf löscht Stempel und Berichtsdateien.
    Einen Volllauf gibt es nicht. Der Bericht nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder
    `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die Auswahl
    der Stichprobe mit ihrer Herkunft (`STICHPROBE` oder Hash des Arbeitsbaums) und jeden gelöschten Stempel mit
@@ -7157,19 +7168,23 @@ Anm. 6: Stempel je Prüfeinheit.
 7. **Ergebnisstatus:** Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft — Kennung und Hash des
    Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner
    Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Dasselbe gilt für einen übernommenen
-   Fixture-Satz: Die Beispiele nach SPEC-082 zählen dann als `PASS` mit Herkunft. Für die Gates nach SPEC-065 gilt es
-   nicht:
-   Publikations-Gates, Contract-Tests und E2E-Läufe werden nie übernommen.
+   Fixture-Satz: Die Beispiele nach SPEC-082 zählen dann als `PASS` mit Herkunft; ebenso die Fälle von
+   `make contract-test` aus einer übernommenen Testkit-Einheit, deren Herkunft neben dem Bericht liegt (SPEC-081). Für
+   die Gates nach SPEC-065 gilt es nicht:
+   Publikations-Gates, Contract-Tests mit Testumgebung, die Contract-Tests des Release-Gates und E2E-Läufe werden nie
+   übernommen.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
    `make test` — Test-Task oder Fixture-Satz — im Format nach Satz 2 ist; es läuft nach den Targets der Fixture-Sätze.
    Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung, die nie gestempelt wird, und einer für
    eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes oder fehlendes Feld und eine Kennung, die
-   nicht dem Dateinamen gleicht.
+   nicht dem Dateinamen gleicht. Dazu gehört eine Berichtsdatei (Satz 2) ohne Stempel ihrer Einheit, ohne ihre zweite
+   Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`.
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
-   Eingang ändert; ebenso eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
+   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit neben passendem Stempel; ebenso
+   eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
    `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
    auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`. Einen Test-Task
    anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
@@ -7910,7 +7925,11 @@ JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund 
 (`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
 Fixture-ID des Falls; `modul` ist die betroffene Komponente, bei `make contract-test` die `adapterId` des Adapters,
 den der Fall prüft, nicht das Testkit-Modul, das den Fall führt. Der Bericht von `make contract-test` ist die Summe
-der Berichte beider Testkit-Module (SPEC-299 Nr. 2): `status` ist `ERROR`, wenn ein Fall nicht beobachtbar war oder
+der Berichte beider Testkit-Module (SPEC-299 Nr. 2), je Modul der Bericht seiner Einheit nach SPEC-513 Anm. 6 Satz 2,
+aus einem Lauf oder aus dem Stempel; die Datei `herkunft` neben dem Bericht nennt je Modul Einheit, Entscheidung
+(`gelaufen`, `stichprobe`, `uebernommen`, `nicht-stempelbar`), Hash und Ergebnis der Einheit, und ein Ergebnis der
+Einheit außer `PASS` macht den Lauf rot (Exit `1`) auch bei einem Bericht `PASS`: `status` ist `ERROR`, wenn ein
+Fall nicht beobachtbar war oder
 die Summe keinen Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befund im Quelltext (`make
 solid-check`) führt zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist
 (SPEC-090), trägt dazu `commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die
@@ -20722,9 +20741,9 @@ Anforderung hinzu.
 2. **Vertragsfälle im Testkit:** Das Testkit besteht aus zwei Modulen: `blf-testing` (SPEC-107) macht die
    Vertragsfälle der Ports in `blf-api`, `open-iam-testing` (SPEC-110) die der Ports in `open-iam-api` über seine
    öffentliche API zugänglich. `blf-testing` hängt von keinem IAM-Modul ab, `open-iam-testing` verwendet `blf-testing`
-   (SPEC-076 h)). `make contract-test` führt beide Module in einem Lauf mit einem Bericht (SPEC-081); der schlechtere
-   Zweig bestimmt den Exit, und ein Port der Liste nach Nr. 1 b) ohne Fall in dem Modul seiner Linie ist ein Fehler
-   des Prüfaufbaus.
+   (SPEC-076 h)). `make contract-test` führt beide Module zu einem Bericht zusammen (SPEC-081); die Fälle laufen im
+   Test-Task des Moduls (SPEC-513). Der schlechtere Zweig bestimmt den Exit, und ein Port der Liste nach Nr. 1 b) ohne
+   Fall in dem Modul seiner Linie ist ein Fehler des Prüfaufbaus.
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch `PolicyPort` (SPEC-382 Nr. 8),
      `IdentitySource` (`SRC-CT`, SPEC-500; Adapterregeln SPEC-358, SPEC-506), `DeletionLogArchive`, `DurableMarkArchive`
      (SPEC-411), `MessagePublisher` (`MSG-CT`, SPEC-429 Nr. 11; Anforderungen an einen eigenen Adapter: SPEC-429 Nr.
@@ -21403,3 +21422,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen: Zurückziehen allein durch den Principal des Vorschlags (`ACCESS_DENIED`), Form des Vorschlags je Art, `expectedVersion` und `baseVersion`, Berechtigung von `change`, `version` von Zuweisung und Zugriff, Existenzaussagen von `assign` und `assignments`, nicht beendete Zuweisungen der Liste, `limit` der Listen, `UPDATE` eines Angebots mit anderer Beziehungsart; Querverweise zu `causes` einer direkten Zuweisung und zur Reihenfolge von Berechtigung und Identität; Lesarten gekennzeichnet |
 | 2026-12-04 | Berechtigungsabfragen, Lücken der Szenarien: `complete` allein nach dem Handelnden, `unconsidered` und `matched`, Richtung von `path` und `limits.depth` bei Verzweigung, Form von `check` und `explain`, Reihenfolge von `policy.query`, Form und `limit` mit `OBJECT_QUERY_MAX_LIMIT` (SPEC-288), `identities` ohne Modell, `FAILED` und `NOT_ACTIVE` in der Erklärung, nicht aktive Identität des Aufrufers, Fall `ISO-10` für `PolicyQueryPort` (SPEC-387 Nr. 11, SPEC-304 Nr. 1) |
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen, Nachzug: Existenz des Vorschlags (`decide`, `withdraw`, `change`) nach SPEC-126 mit `role.read` bzw. `access.offer.read`, Urheberschaft hinter der Existenz; `assignments` wie der Bericht mit `access.report.read` als Leseberechtigung der Existenzaussage; `limit` der Listen der Governance-Ports in SPEC-288, Berechtigung vor Form; Namensabbildung in SPEC-423 Nr. 2 |
+| 2026-12-04 | Stempel: Der Bericht von `make contract-test` stammt aus der Einheit des Test-Tasks von `blf-testing` und `open-iam-testing` (Berichtsdateien neben dem Stempel, Abweichung in der Stichprobe, Datei `herkunft`); `make contract-test` fährt keinen eigenen Lauf; die Contract-Tests des Release-Gates und mit Testumgebung bleiben nie übernommen (SPEC-513 Anm. 6, SPEC-081, SPEC-299 Nr. 2, SPEC-024) |
