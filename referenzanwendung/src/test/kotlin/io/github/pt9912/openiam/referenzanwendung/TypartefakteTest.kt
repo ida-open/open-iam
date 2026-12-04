@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.types.RelationMarking
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -163,10 +162,12 @@ class TypartefakteTest {
             "access_offer" to (AccessOfferExtension::class.java to "x_note"),
             "account" to (AccountExtension::class.java to "x_note"),
         )
-        extensions.forEach { (typeId, extension) ->
+        val deviations = extensions.mapNotNull { (typeId, extension) ->
             val (type, attributeId) = extension
-            assertTrue(attributeId in names(extended(type), typeId), typeId)
+            val outcome = runCatching { names(extended(type), typeId) }
+            if (attributeId in outcome.getOrDefault(emptyList())) null else "$typeId: ${outcome.exceptionOrNull()?.message}"
         }
+        assertEquals(emptyList<String>(), deviations)
         val failure = assertThrows<BlfException> { extended(OrgUnitExtension::class.java) }
         assertEquals(ErrorCode.TYPE_REGISTRATION_INVALID, failure.code)
         assertEquals("org_unit: Erweiterung eines Typs ohne @Extensible", failure.message)
