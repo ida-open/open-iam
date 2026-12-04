@@ -174,6 +174,11 @@ und `SPEC-391` (Grenzen von Tiefe und Aufwand), `SPEC-394`, `SPEC-395`, die Last
 `docker ps` ohne Container: `make durchstich` Exit 0, `make durchstich-keycloak` Exit 0,
 `make durchstich-ganzer-weg` Exit 0.
 
+**Belege der Einarbeitung des Reviews.** Lokale Commits `744ea334` (Code, Stempel), `7ebb1677` (Bindung), nach dem
+Plan-Commit dieser Zeile; `make gates` grün auf dem Arbeitsstand von `744ea334` (Exit 0; `make contract-test`: 248
+Fälle PASS, 0 FAIL). Die drei Durchstiche je einzeln nacheinander auf `7ebb1677`, vorher und nachher `docker ps` ohne
+Container: Exit 0 jeweils. Noch nicht auf `main` (Push gestoppt).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
