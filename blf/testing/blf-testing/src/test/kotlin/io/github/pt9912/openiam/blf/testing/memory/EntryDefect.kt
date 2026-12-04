@@ -306,4 +306,40 @@ enum class EntryDefect {
 
     /** Der Bericht nennt `brokerConsumers` nicht. */
     LIFE_REPORT_DROPS_CONSUMERS,
+
+    /** Der Bericht nennt `auditVerification` auch ohne `RestoreNotice`. */
+    LIFE_VERIFICATION_WITHOUT_RESTORE,
+
+    /** Der Bericht nennt `auditVerification` mit `RestoreNotice` nicht. */
+    LIFE_VERIFICATION_ABSENT,
+
+    /** `auditVerification` nennt die Kette der Installation nicht. */
+    LIFE_VERIFICATION_NO_INSTALLATION,
+
+    /** `auditVerification` nennt die Kette der Installation allein mit `installationSequence`. */
+    LIFE_VERIFICATION_INSTALLATION_NEEDS_SEQUENCE,
+
+    /** `auditVerification` nennt allein die Mandanten, die `lastKnownSequences` nennt. */
+    LIFE_VERIFICATION_NAMED_TENANTS_ONLY,
+
+    /** Die Prüfung eines Mandanten nennt dessen `tenantId` nicht. */
+    LIFE_VERIFICATION_TENANT_ID_MISSING,
+
+    /** Ein geänderter Befund der Kette wird nicht gefunden: die Prüfung ist `OK`. */
+    LIFE_FINDING_DROPPED,
+
+    /** Die Prüfung nennt den Befund und ist `OK`. */
+    LIFE_FINDING_RESULT_OK,
+
+    /** Der Befund einer Kette steht in der Prüfung jeder Kette. */
+    LIFE_FINDING_MIXES_TENANTS,
+
+    /** Die Prüfung nennt einen anderen Code als `HASH_MISMATCH`. */
+    LIFE_FINDING_WRONG_CODE,
+
+    /** Ein Befund der Prüfung lässt `initialize` mit `InitializationFailed` enden. */
+    LIFE_FINDING_FAILS_INITIALIZATION,
+
+    /** Ein Befund der Prüfung lässt `state` auf `INITIALIZING`, obwohl `initialize` zurückkehrt. */
+    LIFE_FINDING_NOT_READY,
 }
