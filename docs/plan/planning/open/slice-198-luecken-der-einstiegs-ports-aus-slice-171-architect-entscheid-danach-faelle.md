@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0007](../../adr/0007-deploymentunabhaengiges-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-336` · `SPEC-357` · `SPEC-403` · `SPEC-456` · `SPEC-102` · `SPEC-299` · `SPEC-441`
+**Berührte Spec-Stellen:** `SPEC-336` · `SPEC-357` · `SPEC-403` · `SPEC-456` · `SPEC-102` · `SPEC-299` · `SPEC-441` ·
+`SPEC-238` · `SPEC-300`
 
 **Verantwortlich:** —
 
@@ -35,7 +36,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Lücken, die `slice-171` bei `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
-`UndeterminedValuePort` als „Architect-Frage, Träger offen“ führte (`G-171-1` bis `G-171-6` und `G-171-8`), stehen in
+`UndeterminedValuePort` als „Architect-Frage, Träger offen“ führte (`G-171-1` bis `G-171-6` und `G-171-8`), und die
+zwei, die der Plan von `slice-196` an `BusinessLogicRuntime` führt (`G-196-1`, `G-196-2`), stehen in
 der Spezifikation fest, und Fälle, Doubles und Teil-Vermerke in `blf-testing` folgen ihr, soweit die Festlegung am
 Port sichtbar ist. Der Architect entscheidet je Lücke, das Lastenheft zuerst
 ([LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
@@ -66,23 +68,35 @@ was `slice-173` nicht führt):
    (`RULE_SNAPSHOT_UNAVAILABLE` oder `SCHEMA_VALIDATION_FAILED`; `BLR-SC-04` nennt `3` und `0`, nicht `""`); der Cursor
    `<objectId>/` ohne `attributeId` (`UVP-SC-02`); der Urheber des Ereignisses `CALCULATION_CONFIRMATION`
    (`SPEC-403` Nr. 4; `ConfirmationRecord` trägt ihn nicht).
+8. `G-196-1` `SPEC-238` Nr. 3 a) und c) (Quelle: Plan `slice-196` §3 „Spec-Lücken“, Review
+   `docs/reviews/2026-12-04-slice-196-review.md` F-2): Die Prüfreihenfolge nennt `addressUse` `OTHER` für ein nicht
+   pseudonymisiertes Attribut (`SCHEMA_VALIDATION_FAILED`) nicht; Schritt (4) nennt `QUERY_ATTRIBUTE_NOT_INDEXED` vor
+   „`value`, `cursor`, `limit`“. Bei `NOTE` mit `OTHER` ist offen, welcher Code gilt; `BLR-SC-12` nennt die Kombination
+   nicht.
+9. `G-196-2` `SPEC-300` Nr. 3 (Quelle wie Nr. 8): Die Prüfung am Driving Port nennt `NOT_INITIALIZED` nicht; offen ist
+   die Reihenfolge von `NOT_INITIALIZED` gegen `TENANT_CONTEXT_AMBIGUOUS` und gegen `TENANT_CONTEXT_MISSING` bei einem
+   nicht initialisierten Port; `BLR-SC-01` prüft allein `NOT_INITIALIZED` vor `READY`, `BLR-SC-02` allein den Mandanten
+   bei `READY`.
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` führt in seinem §1 die Lücken G-3 bis G-14 und V-4 der
-Einstiegs-Ports und nennt keine der sieben Lücken oben (`grep` auf den Wert der ersten `version`, den Code der
+Einstiegs-Ports und nennt keine der Lücken 1 bis 7 oben (`grep` auf den Wert der ersten `version`, den Code der
 gescheiterten Transaktion, die Reihenfolge, `rejections`, die Stände `""` und `"0"`, den Cursor und den Urheber ohne
 Treffer; `PERSISTENCE_UNAVAILABLE` steht dort allein bei den Fällen von `RecalculationJobPort`).
 Überschneidungen, die dort bleiben: Das Verhältnis von `tenantId` der Bindung zu dem der Übergabe (`G-171-2`, dort
 `G-6`), die Kodierung von `previewDigest` (`G-171-3`, dort `G-9`) und Pfad und Code von `schemaViolations`
 (`G-171-4`, dort `G-10`) trägt `slice-173`, nicht dieser Slice. `G-171-5` setzt `G-7` von
 `slice-173` fort (dieselbe Stelle, `SPEC-299` Nr. 6, andere Ports); beide Entscheide gehören zusammen, die Kennungen
-sind verschieden. `G-171-7` (drei Einträge in `ErrorCode`) trägt `slice-196`.
+sind verschieden. `G-171-7` (drei Einträge in `ErrorCode`) trägt `slice-196`. `G-196-1` und `G-196-2` entstanden
+dort und stehen allein in dessen Plan (`grep` auf `G-196` trifft nur diesen Plan, sein Review und diesen Slice);
+`slice-196` baut keinen Fall, der eine als Wahrheit setzt, und gibt sie hierher ab.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
 - Die Lücken von `slice-173` und `G-171-7` — `slice-173` und `slice-196` tragen sie (siehe oben); ein Gegenstand hat
-  einen Träger.
+  einen Träger. Die Einträge in `ErrorCode` und die Fälle von `slice-196` bleiben dort; dieser Slice trägt von
+  `slice-196` allein die zwei Lücken `G-196-1` und `G-196-2`.
 - Die Szenarien, die `slice-171` gebaut hat — sie bleiben; dieser Slice trägt nur, was dort mangels Festlegung als
   Teil-Vermerk oder Lesart steht.
 - Das Testprojekt von `OWN-ADAPTER-02` (Ort, veröffentlichte Artefakte) — `slice-147` nennt es in Ziel und DoD; hier
@@ -99,9 +113,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken 1 bis 7 aus §1 stehen fest, in `SPEC-336`, `SPEC-357`, `SPEC-403`, `SPEC-456` und `SPEC-299`
-      (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke); eine Lücke, die der Architect hinter den Port
-      legt, steht mit dieser Angabe in §7.
+- [ ] Die Lücken 1 bis 9 aus §1 stehen fest, in `SPEC-336`, `SPEC-357`, `SPEC-403`, `SPEC-456`, `SPEC-299`,
+      `SPEC-238` und `SPEC-300` (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke); eine Lücke, die der
+      Architect hinter den Port legt, steht mit dieser Angabe in §7.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `blf-testing` mit einer
       Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft
       (`DrivingViolationTest` hält die Mengengleichheit); die Lesarten von `G-171-8` sind durch die Festlegung ersetzt
@@ -129,8 +143,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | die Festlegungen in `SPEC-336`, `SPEC-357`, `SPEC-403`, `SPEC-456`, `SPEC-299`; nicht dieser Lauf |
-| `blf/testing/blf-testing/src/main` | update | Szenarien `BLR-SC`, `ALW-SC`, `OBP-SC`, `UVP-SC` und die Doubles der vier Ports; Teil-Vermerke |
+| `spec/specification.md` | update (Architect) | die Festlegungen in `SPEC-336`, `SPEC-357`, `SPEC-403`, `SPEC-456`, `SPEC-299`, `SPEC-238`, `SPEC-300`; nicht dieser Lauf |
+| `blf/testing/blf-testing/src/main` | update | Szenarien `BLR-SC` (auch `BLR-SC-01`, `-02`, `-12` zu `G-196-1`, `G-196-2`), `ALW-SC`, `OBP-SC`, `UVP-SC` und die Doubles der vier Ports; Teil-Vermerke |
 | `blf/testing/blf-testing/src/test` | update | Katalog `DrivingDefect` und Mengengleichheit in `DrivingViolationTest` je Festlegung |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -173,6 +187,9 @@ dasteht.
   von `slice-171` sind dann nachzuziehen — **Ausgang:** bei Closure.
 - Eine Festlegung ist am Port nicht sichtbar (etwa die Ordnung von `effects`, die das Double als Menge hält); sie steht
   als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+- Der Architect entscheidet `G-196-1` oder `G-196-2` anders, als `BLR-SC-02` und `BLR-SC-12` aus `slice-196` die
+  Prüfreihenfolge lesen (dort ohne Fall für die Kombination); die Fälle sind dann nachzuziehen — **Ausgang:** bei
+  Closure.
 - Die Entscheide zu `G-171-5` und zu `G-7` von `slice-173` fallen auseinander (verschiedene Muster der Kennungen in
   `SPEC-299` Nr. 6) — **Ausgang:** bei Closure.
 

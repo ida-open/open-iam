@@ -138,7 +138,7 @@ internal object PolicyQueryExplainCases {
      * mit Beziehungsart und Richtung; eine Regel ohne Weg trägt keinen, eine mit einem Weg, der nicht besteht oder
      * an einem anderen Knoten als der Identität endet, trifft nicht zu. Die Knoten des Wegs sind lesbar
      * (`object.read`); ein nicht lesbarer Knoten macht die Regel zu `undisclosed` (SPEC-387 Nr. 9 e)), was der Aufbau
-     * nicht prüft.
+     * nicht prüft. Bei `REVERSE` ist `fromId` das Ziel der Beziehung und `toId` die Quelle (SPEC-387 Nr. 11 d)).
      */
     fun namesThePathOfARule(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         connect(OWN)
@@ -160,7 +160,7 @@ internal object PolicyQueryExplainCases {
         oracle(steps[0] == PathStep("member", PathDirection.FORWARD, contractId(1), contractId(NODE))) {
             "der erste Schritt beginnt nicht am Objekt: ${steps[0]}"
         }
-        oracle(setOf(steps[1].fromId, steps[1].toId) == setOf(contractId(NODE), contractId(OWN))) {
+        oracle(steps[1] == PathStep("holder", PathDirection.REVERSE, contractId(NODE), contractId(OWN))) {
             "der letzte Schritt endet nicht an der Identität: ${steps[1]}"
         }
     }

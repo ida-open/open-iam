@@ -41,6 +41,12 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         if (missing) throw support.invalid()
     }
 
+    /** Form und `limit` der Abfrage (SPEC-387 Nr. 11 e), f)); liefert die Größe einer Seite. */
+    private fun validated(request: ListRequest): Int {
+        checkForm(request.action, request.attributeId, request.relationTypeId, request.targetId)
+        return pageSize(request.limit)
+    }
+
     private fun pageSize(limit: Int?): Int {
         if (limit == null) {
             return when {
@@ -81,21 +87,24 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         request: ListRequest,
         typeId: String,
     ): ObjectResult {
-        checkForm(request.action, request.attributeId, request.relationTypeId, request.targetId)
-        val size = pageSize(request.limit)
+        val formFirst = if (d(PolicyQueryAnswerDefect.CALLER_INACTIVE_AFTER_FORM)) validated(request) else null
+        support.refuseCaller(context, listOf(subject))
         val about = support.askedAbout(context, subject)
+        val early = if (d(PolicyQueryAnswerDefect.LIST_FORM_BEFORE_QUERY)) validated(request) else null
         if (support.needsQuery(context, subject) && !mayQueryAbout(context, active, about)) {
+            if (active == null && d(PolicyQueryAnswerDefect.NO_MODEL_OTHER_EMPTY)) {
+                return ObjectResult(emptyList(), null, restricted(), true, emptyList(), null)
+            }
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
-        val other = subject is QuerySubject.Identity &&
-            (support.isOther(context, subject.identityId) || d(PolicyQueryAnswerDefect.LIST_OWN_IDENTITY_AS_ABSENT))
-        val absent = other || (subject is QuerySubject.Self && d(PolicyQueryAnswerDefect.LIST_SELF_AS_ABSENT))
+        val size = formFirst ?: early ?: validated(request)
+        val absent = absentSubject(context, subject)
         val question = ListQuestion(
             { Asked(request.action, typeId, UUID.fromString(it), about, absent) },
             { Asked(READ, typeId, UUID.fromString(it), context.identityId, absent = false) },
             Asked(request.action, typeId, null, about, absent),
         )
-        val keys = support.world.objectsOf(support.tenantOf(context), typeId).map { it.toString() }
+        val keys = candidateObjects(context, typeId).map { it.toString() }
         val listed = list(context, active, question, keys, request.cursor, size)
         return ObjectResult(
             listed.slice.items.map(UUID::fromString), listed.slice.nextCursor, restricted(), listed.complete,
@@ -103,25 +112,48 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         )
     }
 
+    private fun absentSubject(context: SecurityContext, subject: QuerySubject): Boolean {
+        val other = subject is QuerySubject.Identity &&
+            (support.isOther(context, subject.identityId) || d(PolicyQueryAnswerDefect.LIST_OWN_IDENTITY_AS_ABSENT))
+        return other || (subject is QuerySubject.Self && d(PolicyQueryAnswerDefect.LIST_SELF_AS_ABSENT))
+    }
+
+    private fun candidateObjects(context: SecurityContext, typeId: String): List<UUID> =
+        if (d(PolicyQueryAnswerDefect.LIST_IGNORES_TENANT)) {
+            support.world.objectsOfAnyTenant(typeId)
+        } else {
+            support.world.objectsOf(support.tenantOf(context), typeId)
+        }
+
     fun identities(
         context: SecurityContext,
         active: ActiveModel?,
         target: QueryObject,
         request: ListRequest,
     ): IdentityResult {
-        checkForm(request.action, request.attributeId, request.relationTypeId, request.targetId)
-        val size = pageSize(request.limit)
+        val formFirst = if (d(PolicyQueryAnswerDefect.CALLER_INACTIVE_AFTER_FORM)) validated(request) else null
+        support.refuseCaller(context, emptyList())
+        val early = if (d(PolicyQueryAnswerDefect.LIST_FORM_BEFORE_QUERY)) validated(request) else null
         val gated = !d(PolicyQueryAnswerDefect.QUERY_UNCHECKED)
         if (gated && !support.mayQuery(context, active, target.typeId, target.objectId)) {
+            if (active == null && d(PolicyQueryAnswerDefect.NO_MODEL_IDENTITIES_EMPTY)) {
+                return IdentityResult(emptyList(), null, restricted(), true, emptyList(), null)
+            }
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
+        val size = formFirst ?: early ?: validated(request)
         val identity = PolicyQueryFixtures.IDENTITY_TYPE
         val question = ListQuestion(
             { Asked(request.action, target.typeId, target.objectId, it, absent = absentIdentity(context, it)) },
             { Asked(READ, identity, UUID.fromString(it), context.identityId, absent = false) },
             Asked(request.action, target.typeId, target.objectId, null, absent = true),
         )
-        val keys = support.world.identitiesOf(support.tenantOf(context))
+        val tenant = support.tenantOf(context)
+        val keys = if (d(PolicyQueryAnswerDefect.LIST_IGNORES_TENANT)) {
+            support.world.identitiesOfAnyTenant()
+        } else {
+            support.world.identitiesOf(tenant)
+        }
         val listed = list(context, active, question, keys, request.cursor, size)
         return IdentityResult(
             listed.slice.items, listed.slice.nextCursor, restricted(), listed.complete, listed.unconsidered,

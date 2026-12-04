@@ -21,6 +21,10 @@ import org.junit.jupiter.api.TestFactory
  *   Antwort liest (`PQP-SC-06`, `-07` bis `-13`).
  * - `SIM_ACTIVATES_DRAFT`: Der Entwurf nennt die Erlaubnis `policy.model.simulate` nicht, ein Aufruf danach ist
  *   `ACCESS_DENIED` (`PQP-SC-05`, `-12`, `-13`).
+ * - `ISO-10` ruft `checkModel` und `simulate` unter vier Geltungsräumen: `CHECK_PERMISSION_WITHOUT_ACTIVE`
+ *   (Verwaltungskontext ohne aktiven Stand), `REF_DIGEST_IGNORED`, `REF_SCOPE_IGNORED`, `REF_UNKNOWN_ACCEPTED` (fremde
+ *   Stände), `SIM_DROPS_LAST` und `SIM_ACTIVE_WITHOUT_MODEL` (Antwort von `simulate`).
+ * - `BATCH_EMPTY_REJECTED`: `PQP-SC-51` ruft `simulate` mit leerer Liste.
  */
 class PolicyQueryViolationTest {
     private companion object {
@@ -28,10 +32,15 @@ class PolicyQueryViolationTest {
         const val LAST_OF_THIS_LIST = 13
     }
 
+    /** Ob die Kennung ein Szenario von `checkModel` oder `simulate` nennt (`PQP-SC-01` bis `-13`). */
+    private fun ofThisList(fixtureId: String) =
+        (fixtureId.removePrefix("PQP-SC-").toIntOrNull() ?: 0) in 1..LAST_OF_THIS_LIST
+
     private class Violation(val defect: PolicyQueryDefect, val failing: Set<String>)
 
-    private fun v(defect: PolicyQueryDefect, vararg failing: Int) =
-        Violation(defect, failing.map { "PQP-SC-%02d".format(it) }.toSet())
+    /** Eine Zahl nennt `PQP-SC-<Zahl>`, ein Text eine Kennung wie `ISO-10`. */
+    private fun v(defect: PolicyQueryDefect, vararg failing: Any) =
+        Violation(defect, failing.map { if (it is Int) "PQP-SC-%02d".format(it) else it.toString() }.toSet())
 
     private val violations = listOf(
         v(PolicyQueryDefect.RIGHTS_UNSORTED, 1),
@@ -60,22 +69,22 @@ class PolicyQueryViolationTest {
         v(PolicyQueryDefect.RESULTS_HIDE_AS_DENY, 3),
         v(PolicyQueryDefect.RESULTS_HIDE_PASSES, 3),
         v(PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED, 4, 5),
-        v(PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE, 1, 2, 3, 4, 5, 6),
+        v(PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE, 1, 2, 3, 4, 5, 6, "ISO-10"),
         v(PolicyQueryDefect.CHECK_FORM_BEFORE_PERMISSION, 5),
         v(PolicyQueryDefect.PERMISSION_PROHIBITION_IGNORED, 4, 12),
-        v(PolicyQueryDefect.REF_DIGEST_IGNORED, 5),
+        v(PolicyQueryDefect.REF_DIGEST_IGNORED, 5, "ISO-10"),
         v(PolicyQueryDefect.REF_VERSION_IGNORED, 5),
-        v(PolicyQueryDefect.REF_SCOPE_IGNORED, 5),
+        v(PolicyQueryDefect.REF_SCOPE_IGNORED, 5, "ISO-10"),
         v(PolicyQueryDefect.REF_RULE_PACKAGE_ACCEPTED, 5),
-        v(PolicyQueryDefect.REF_UNKNOWN_ACCEPTED, 4, 5, 12),
+        v(PolicyQueryDefect.REF_UNKNOWN_ACCEPTED, 4, 5, 12, "ISO-10"),
         v(PolicyQueryDefect.REF_LENGTH_SHORT, 6),
         v(PolicyQueryDefect.REF_PATTERN_NARROW, 6),
         v(PolicyQueryDefect.SIM_REVERSED, 7, 8, 9, 10, 11),
-        v(PolicyQueryDefect.SIM_DROPS_LAST, 6, 7, 8, 9, 10, 11, 12, 13),
+        v(PolicyQueryDefect.SIM_DROPS_LAST, 6, 7, 8, 9, 10, 11, 12, 13, "ISO-10"),
         v(PolicyQueryDefect.SIM_DIFFERS_NEVER, 7, 8, 9),
         v(PolicyQueryDefect.SIM_DIFFERS_ALWAYS, 7, 9),
         v(PolicyQueryDefect.SIM_ACTIVE_FROM_DRAFT, 7, 8, 9),
-        v(PolicyQueryDefect.SIM_ACTIVE_WITHOUT_MODEL, 7),
+        v(PolicyQueryDefect.SIM_ACTIVE_WITHOUT_MODEL, 7, "ISO-10"),
         v(PolicyQueryDefect.SIM_ACTIVATES_DRAFT, 5, 8, 12, 13),
         v(PolicyQueryDefect.SIM_ACTIVE_ALWAYS_PRESENT, 9),
         v(PolicyQueryDefect.SIM_ABSENT_NOT_DIFFERS, 9),
@@ -99,7 +108,7 @@ class PolicyQueryViolationTest {
         v(PolicyQueryDefect.BATCH_UNLIMITED, 13),
         v(PolicyQueryDefect.BATCH_REJECTS_MAX, 13),
         v(PolicyQueryDefect.BATCH_MAX_PLUS_ONE, 13),
-        v(PolicyQueryDefect.BATCH_EMPTY_REJECTED, 13),
+        v(PolicyQueryDefect.BATCH_EMPTY_REJECTED, 13, 51),
     )
 
     @TestFactory
@@ -115,9 +124,9 @@ class PolicyQueryViolationTest {
     @TestFactory
     fun `jedes Szenario ist durch eine Verletzung gedeckt`() = listOf(
         DynamicTest.dynamicTest(PolicyQueryScenarios.PORT_ID) {
-            val covered = violations.flatMap { it.failing }.toSet()
+            val covered = violations.flatMap { it.failing }.filter(::ofThisList).toSet()
             val all = PolicyQueryMemoryContracts.run(null).cases.map { it.fixtureId }.toSet()
-                .filter { it.removePrefix("PQP-SC-").toInt() <= LAST_OF_THIS_LIST }.toSet()
+                .filter(::ofThisList).toSet()
             assertEquals(all, covered, "Szenarien ohne Verletzung, die sie rot färbt: ${all - covered}")
         },
     )

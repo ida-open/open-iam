@@ -65,25 +65,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
+- [x] `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
       mit KDoc, das die Stelle der Spezifikation nennt (`SPEC-302`, `SPEC-292`, `SPEC-238` Nr. 3); der Signaturstand
       nach `slice-147` führt sie, und liegt er schon, ist er nachgezogen.
-- [ ] Je Code ein Szenario oder eine Schärfung eines Szenarios in `blf-testing` (`BLR-SC-02` für den Mandanten,
+- [x] Je Code ein Szenario oder eine Schärfung eines Szenarios in `blf-testing` (`BLR-SC-02` für den Mandanten,
       `BLR-SC-12` für die Gleichheitsauswahl), grün gegen das vertragskonforme Double und rot gegen eine Verletzung, die
-      es und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft; ein Code, den die
-      Eingabe des Ports nicht auslösen kann, steht im Teil-Vermerk mit Träger statt als Fall.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      es und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft;
+      `PSEUDONYM_QUERY_UNSUPPORTED`
+      hat keinen Fall (die Welt der Fixture führt kein pseudonymisiertes Attribut, der Port könnte ihn über
+      `addressUse` auslösen) und steht namentlich im Teil-Vermerk mit Träger; `TENANT_CONTEXT_AMBIGUOUS` bei einem
+      Mandantenclaim mit mehreren Werten löst der Port nicht aus und steht ebenso im Teil-Vermerk.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -135,13 +138,32 @@ falschem Code (`RT_FIND_NOT_INDEXED_AS_INVALID`), je eine mit dem Index vor der 
 und Typ des Werts (`RT_FIND_INDEX_AFTER_LIMIT`, `_AFTER_CURSOR`, `_AFTER_VALUE_TYPE`). Das Testdouble `MemoryRuntime`
 führt `NOTE` und `FLAG` ohne Index, `KEY` und `REF` mit.
 
-**Mutationsprobe (Wegwerf-Kopie des Stands, nicht im Arbeitsbaum):** In der Kopie entfielen (1) die Schleife von
-`BLR-SC-02` über den Principal ohne Recht, (2) in `BLR-SC-12` die beiden Fälle `NOTE` mit `limit` 0 und 1001, (3) der
-Fall `NOTE` mit dem Principal ohne Leseberechtigung für den Typ und (4) der Eintrag `PSEUDONYM_QUERY_UNSUPPORTED` in
-`ErrorCode`. Rot wurden `RT_TENANT_MISMATCH_AFTER_ACCESS` (1), `RT_FIND_INDEX_AFTER_LIMIT` (2),
-`RT_FIND_INDEX_BEFORE_TYPE_READ` (3) und zwei Fälle von `ErrorCodeTest` (4); jede andere Verletzung blieb grün.
-Entfällt allein der Fall mit `limit` 0, bleibt `RT_FIND_INDEX_AFTER_LIMIT` rot, weil `limit` 1001 dieselbe Verletzung
-färbt: Die beiden Ränder sind für diese Zusage nicht unterscheidend.
+**Mutationsprobe (Wegwerf-Kopie des Stands, nicht im Arbeitsbaum):** Je Lauf entfiel in der Kopie eine Stelle der
+Szenarien oder wurde entschärft; `DrivingViolationTest` und `ErrorCodeTest` liefen danach. Ohne Mutation: beide grün
+(`ErrorCodeTest` mit den drei neuen Namen gefahren). Rot wurden genau die Verletzungen der Spalte „Rot“, jede andere
+blieb grün. Die Zeilen sind die Läufe; fünf Verletzungen teilen sich einen Lauf, weil mehrere Fälle sie färben.
+
+| Mutation | Rot (Verletzung, deren Färbung verloren ging) |
+|---|---|
+| `BLR-SC-02`: Operation `validate` aus der Liste der Aufrufe | `RT_VALIDATE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `evaluate` | `RT_EVALUATE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `analyzeDependencies` | `RT_ANALYZE_TENANT_MISMATCH_ACCEPTED` |
+| dasselbe mit `findByAttribute` | `RT_FIND_TENANT_MISMATCH_ACCEPTED` |
+| `BLR-SC-02`: beide Schleifen prüfen statt des Codes nur eine Ausnahme | `RT_TENANT_MISMATCH_AS_MISSING`, `RT_TENANT_MISMATCH_AFTER_ACCESS` |
+| `BLR-SC-02`: Schleife über den Principal ohne Recht entfällt | `RT_TENANT_MISMATCH_AFTER_ACCESS` |
+| `BLR-SC-12`: alle fünf Fälle mit `NOTE` und dem vollen Principal entfallen | `RT_FIND_NOT_INDEXED_ACCEPTED`, `RT_FIND_NOT_INDEXED_AS_INVALID`, `RT_FIND_INDEX_AFTER_LIMIT`, `_AFTER_CURSOR`, `_AFTER_VALUE_TYPE` |
+| `BLR-SC-12`: nur der Fall mit Cursor ohne Kennung entfällt | `RT_FIND_INDEX_AFTER_CURSOR` |
+| `BLR-SC-12`: nur der Fall mit Wert falschen Typs entfällt | `RT_FIND_INDEX_AFTER_VALUE_TYPE` |
+| `BLR-SC-12`: beide Fälle mit `limit` (0 und 1001) entfallen | `RT_FIND_INDEX_AFTER_LIMIT` |
+| `BLR-SC-12`: der Fall mit `NOTE` und dem Principal ohne Leseberechtigung für den Typ entfällt | `RT_FIND_INDEX_BEFORE_TYPE_READ` |
+| `BLR-SC-12`: die Zeile mit dem nicht deklarierten Attribut entfällt (Zeile aus `slice-171`) | `RT_FIND_INDEX_BEFORE_DECLARATION`, `RT_FIND_UNDECLARED_ATTRIBUTE_ALLOWED` |
+| `ErrorCode`: Eintrag `PSEUDONYM_QUERY_UNSUPPORTED` entfällt | zwei Fälle von `ErrorCodeTest` |
+
+Beobachtet: Entfällt allein der Fall mit `limit` 0, bleibt `RT_FIND_INDEX_AFTER_LIMIT` rot, weil `limit` 1001 dieselbe
+Verletzung färbt; die beiden Ränder sind für diese Zusage nicht unterscheidend. `RT_FIND_INDEX_BEFORE_DECLARATION` färbt
+die Zeile aus `slice-171`, keinen Fall dieses Slice. `RT_TENANT_MISMATCH_AS_MISSING` und `_AFTER_ACCESS` hängen am Code
+der beiden Schleifen: Prüfen sie keinen Code, bleiben beide grün. Die Indexmenge des Doubles steht an einem Ort
+(`Declared` in `MemoryRuntime`, neben der Art des Attributs).
 
 **Benannt statt gebaut:**
 
@@ -159,13 +181,15 @@ färbt: Die beiden Ränder sind für diese Zusage nicht unterscheidend.
 - Die Reihenfolge von `NOT_INITIALIZED` gegen `TENANT_CONTEXT_AMBIGUOUS` und gegen `TENANT_CONTEXT_MISSING` bei einem
   nicht initialisierten Port: kein Fall (Lücke G-196-2).
 
-**Spec-Lücken (Frage an den Architect; kein Fall setzt eine als Wahrheit):**
+**Spec-Lücken (Architect-Frage, Träger offen, Trigger: seine Antwort; kein Fall setzt eine als Wahrheit):**
 
 - G-196-1 `SPEC-238` Nr. 3 a) und c): Die Prüfreihenfolge nennt `addressUse` `OTHER` für ein nicht pseudonymisiertes
   Attribut (`SCHEMA_VALIDATION_FAILED`) nicht; Schritt (4) nennt `QUERY_ATTRIBUTE_NOT_INDEXED` vor „`value`, `cursor`,
   `limit`“. Bei `NOTE` mit `OTHER` ist offen, welcher Code gilt; kein Fall nennt die Kombination.
+  Architect-Frage, Träger offen, Trigger: seine Antwort.
 - G-196-2 `SPEC-300` Nr. 3: Die Prüfung am Driving Port nennt `NOT_INITIALIZED` nicht; `BLR-SC-01` prüft allein
   `NOT_INITIALIZED` vor `READY`, `BLR-SC-02` allein den Mandanten bei `READY`.
+  Architect-Frage, Träger offen, Trigger: seine Antwort.
 
 **Gelesen wurden (nicht geändert):** `SPEC-025`, `SPEC-238` Nr. 2 und 3, `SPEC-253` Nr. 3, `SPEC-292`, `SPEC-300`
 Nr. 2 und 3, `SPEC-302`, `SPEC-456` Nr. 1. Der Diff ändert keine Stelle der Spezifikation.
@@ -202,11 +226,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Code lässt sich an der Eingabe des Ports nicht auslösen (etwa `PSEUDONYM_QUERY_UNSUPPORTED`, wenn die
-  Gleichheitsauswahl keine Bereichs-, Teiltext- oder Sortierabfrage kennt); er steht als Teil-Vermerk statt als Fall —
-  **Ausgang:** bei Closure.
+- `PSEUDONYM_QUERY_UNSUPPORTED` hat keinen Fall, `TENANT_CONTEXT_AMBIGUOUS` bei einem Mandantenclaim mit mehreren
+  Werten lässt sich am Port nicht auslösen; beide stehen als Teil-Vermerk statt als Fall — **Ausgang:** weiter offen;
+  Träger: Halbsatz der Roadmap-Zeilen `wave-004-kern` (erster Slice mit Gleichheitsauswahl über ein pseudonymisiertes
+  Attribut) und `wave-006-adapter` (Start von `blf-security-oidc`); Trigger: Start des jeweiligen Slice.
 - Eine Stelle, die jeden `ErrorCode` abbildet oder zählt (Zuordnung zu einem Status, Vollständigkeitsprüfung), kennt die
-  drei Einträge nicht — **Ausgang:** bei Closure.
+  drei Einträge nicht — **Ausgang:** entfallen; `make gates` und die Tests von `blf-api` sind grün, keine solche
+  Stelle fand sich.
+- `G-196-1` (Prüfreihenfolge von `addressUse` `OTHER` gegen `QUERY_ATTRIBUTE_NOT_INDEXED`) und `G-196-2`
+  (`NOT_INITIALIZED` am Driving Port) — **Ausgang:** weiter offen; Träger: `slice-198` (Lücken 8 und 9); Trigger: Start
+  von `slice-198`.
 
 ## 7. Closure-Notiz
 
@@ -222,12 +251,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle zu `PSEUDONYM_QUERY_UNSUPPORTED` und zum Mandantenclaim mit mehreren Werten gehen an die Slices,
+die die Roadmap-Zeilen `wave-004-kern` und `wave-006-adapter` nennen, die Lücken `G-196-1` und `G-196-2` an
+`slice-198`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS; die 13 neuen
+  Verletzungen färben je genau ihr Szenario (Mengengleichheit in `DrivingViolationTest`), die Mutationsprobe lief auf
+  alle 13, die Verifikation bestätigte vier. Beleg: Die drei Durchstich-Targets enden auf `main` (2c2b6a1b, Vorfahr
+  des Closure-Stands; seither änderten sich allein Testkits, Doku und Stempel) mit Exit 0; `make gates` auf dem
+  Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Die DoD nahm nur Codes aus, die der Port nicht auslösen kann;
+  `PSEUDONYM_QUERY_UNSUPPORTED` ist auslösbar, aber die Fixture führt kein pseudonymisiertes Attribut, deshalb steht er
+  als Teil-Vermerk; die DoD ist angeglichen. Die Träger der Reste waren erst Text und stehen jetzt in Roadmap und
+  `slice-198`. Der Review fand die Mutationsprobe auf vier von dreizehn Verletzungen beschränkt und die Indexmenge im
+  Double doppelt geführt; beides ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-196-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-196-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Code, den
+  ein Slice im Enum nachträgt, bekommt im selben Slice einen Fall oder einen Teil-Vermerk mit namentlich genanntem Code
+  und einem Träger, der in der Roadmap oder in einem Slice steht, nicht „der Slice, der X baut“. Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1, Verifikation V-1)
+  trat wieder auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-198`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
