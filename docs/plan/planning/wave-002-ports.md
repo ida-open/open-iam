@@ -128,6 +128,7 @@ vergessen wird.
 | [slice-171](open/slice-171-szenarien-der-driving-ports-ohne-traeger.md) | Szenarien der Driving Ports ohne Träger und `OWN-ADAPTER-02` | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-172](open/slice-172-initialization-participant-typ-und-faelle.md) | `InitializationParticipant`: Typ und Fälle nach der Festlegung durch den Architect | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) |
 | [slice-173](open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -144,6 +145,10 @@ Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161`
 
 Aus der Closure von `slice-165` kommt `slice-169` (die vier Lücken, die `slice-165` benennt, und die Fälle danach)
 hinzu; `slice-166` und `slice-167` tragen sie nicht.
+
+Aus der Closure von `slice-166` kommt `slice-176` (die zwei Lücken, die `slice-166` benennt: Sortierfolge des Textes und
+Übergang nach `EXPIRED`, und die Fälle danach) hinzu; `slice-167`, `slice-168`, `slice-169` und `slice-173` tragen sie
+nicht.
 
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
@@ -167,8 +172,8 @@ nicht), `slice-144` geht
 `Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
-bis `slice-167` und `slice-169` (Lücken und Fälle aus `slice-138` und `slice-165`; `slice-165`, `slice-166` und
-`slice-169` starten erst, wenn die Spezifikation die Lücken geschlossen hat) gehen `slice-147`
+bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus `slice-138`, `slice-165` und `slice-166`;
+`slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die Spezifikation die Lücken geschlossen hat) gehen `slice-147`
 voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso
 voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-170` und
 `slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt `slice-140`);
