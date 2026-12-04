@@ -26,6 +26,7 @@ class ContractGateTest {
                 ).reduce(ContractReport::plus) +
                 PolicyMemoryContracts.runAll() +
                 EntryMemoryContracts.runAll() +
+                PolicyQueryMemoryContracts.runAll() +
                 ObjectPortMemoryContracts.runAll()
         }
 
@@ -62,7 +63,7 @@ class ContractGateTest {
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
-            ObjectPortMemoryContracts.expectedFixtures
+            PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures
     }
 
     @Test

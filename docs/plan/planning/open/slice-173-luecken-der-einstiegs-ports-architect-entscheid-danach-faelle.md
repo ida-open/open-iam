@@ -52,6 +52,9 @@ fest:
 - **G-7** Kennungen der Szenarien der Driving Ports (`SPEC-102`, `SPEC-299` Nr. 2 b)): gewählt `background-work` und
   `BGW-SC-nn`, `recalculation-job` und `RJP-SC-nn`, `framework-lifecycle` und `FLC-SC-nn`; Vorschlag: Zeilen in
   `SPEC-299` Nr. 6.
+- **G-8** `DISCARDED` in `RecalculationJobPort`: Der Typ `RecalculationStatus` führt den Wert (`slice-150`); Fixture,
+  Szenarien und Double führen ihn nach `SPEC-489` Nr. 2 (`list` ohne `status` führt auch `DISCARDED`; Entscheid
+  `67ac02a1` steht, eine weitere Festlegung braucht G-8 nicht).
 - **G-9** `UndeterminedPreview`: Kodierung von `previewDigest` (`String`), `blockVersion` (`Long`), Lesart von `value`
   (nullbar; fehlt `value`, ist das Attribut nicht gesetzt).
 - **G-10** `ValidationResult.schemaViolations[].code`: Menge der Codes (`String`).
@@ -66,13 +69,13 @@ fest:
   der ganzen Arbeit. Frage: Welche Einheit trägt `makeDue(PSEUDONYMIZATION_RUN)`?
 
 Nicht hier: **G-1** (`InitializationParticipant`) — `slice-172`; **G-2** (`ChainVerification` im Bericht) —
-`slice-136`; **G-8** (`DISCARDED` in `RecalculationStatus`) — `slice-150`.
+`slice-136`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- `InitializationParticipant`, `auditVerification` und `DISCARDED` — `slice-172`, `slice-136`, `slice-150` (siehe §1).
+- `InitializationParticipant` und `auditVerification` — `slice-172`, `slice-136` (siehe §1).
 - Fälle zu `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und `PERSISTENCE_UNAVAILABLE` an
   `RecalculationJobPort`, und die Engine-Anteile von `E2E-028` bis `E2E-052` und `SEC-93` bis `SEC-101` —
   `wave-004-kern`; sie brauchen die Umsetzung.
@@ -90,7 +93,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung der Stelle im Bericht).
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
       eines mit Verletzung (Katalog `EntryDefect`); darunter die Art der Ausnahme bei `INITIALIZATION_STATE_INVALID`
-      (G-14), `more` im gesperrten Mandanten (G-12) und die Einheit von `PSEUDONYMIZATION_RUN` (V-4). Eine Festlegung,
+      (G-14), `more` im gesperrten Mandanten (G-12), die Einheit von `PSEUDONYMIZATION_RUN` (V-4) und `DISCARDED` in
+      Fixture, Szenarien und Double von `RecalculationJobPort` (G-8: `list` ohne `status` führt ihn). Eine Festlegung,
       die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
 - [ ] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
       Adapter-Autoren ändert.
@@ -115,8 +119,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
-| `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
-| `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung; Katalog `EntryDefect` |
+| `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst; Fixture und Szenarien von `RecalculationJobPort` (G-8) |
+| `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung (`list` des Doubles von `RecalculationJobPort` führt `DISCARDED`); Katalog `EntryDefect` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -129,9 +133,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-3 bis G-7, G-9, G-10, G-12 bis
-G-14 und V-4 (Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-140` liegt in `done/`,
-und kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: Der
-Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
+G-14 und V-4 (G-8 braucht keine; Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-140`
+liegt in `done/`, und kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht
+`slice-147` voraus: Der Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

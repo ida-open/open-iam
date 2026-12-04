@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import io.github.pt9912.openiam.blf.api.Actor;
 import io.github.pt9912.openiam.blf.api.BindingKind;
@@ -14,6 +15,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +30,8 @@ import org.junit.jupiter.api.Test;
  * ein Aufrufer nur mit Kotlin-Mitteln erreicht ({@code suspend}, eine {@code @JvmInline} Value Class), übersetzt hier
  * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
  * Test hält außerdem, dass keine Operation der Ports von {@code open-iam-api} eine Voreinstellung trägt und dass
- * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)).
+ * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)). Eine Operation zählt mit Name und
+ * Parametertypen, eine Überladung also einzeln.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -40,9 +43,13 @@ class JavaCallersTest {
 
     private static <T> T recording(Class<T> port, Set<String> calls) {
         return port.cast(Proxy.newProxyInstance(port.getClassLoader(), new Class<?>[] {port}, (proxy, method, args) -> {
-            calls.add(method.getName());
+            calls.add(signature(method));
             return null;
         }));
+    }
+
+    private static String signature(Method method) {
+        return method.getName() + Arrays.toString(method.getParameterTypes());
     }
 
     private static Set<String> declared(Class<?> port) {
@@ -51,7 +58,7 @@ class JavaCallersTest {
             if (method.getName().contains("$")) {
                 continue; // synthetische Hilfsmethode einer Voreinstellung, keine Operation
             }
-            names.add(method.getName());
+            names.add(signature(method));
         }
         return names;
     }
@@ -156,6 +163,8 @@ class JavaCallersTest {
         assertEquals(new TenantId("t1").hashCode(), new TenantId("t1").hashCode());
         assertEquals("t1", new TenantId("t1").getValue());
         assertEquals(false, TenantId.isValid("a b"));
+        assertNotEquals(new TenantId("t1"), new TenantId("t2"));
+        assertNotEquals(new TenantId("t1").hashCode(), new TenantId("t2").hashCode());
     }
 
     @Test
@@ -216,7 +225,7 @@ class JavaCallersTest {
         for (Class<?> part : parts) {
             total += part.getDeclaredMethods().length;
             for (Method method : part.getDeclaredMethods()) {
-                union.add(method.getName());
+                union.add(signature(method));
             }
         }
         assertEquals(total, union.size());

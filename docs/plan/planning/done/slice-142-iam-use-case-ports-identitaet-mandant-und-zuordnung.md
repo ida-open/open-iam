@@ -43,9 +43,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `SourceSnapshot`, `SourceRecord` und den vier Fehlercodes `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`,
 `SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING` in `ErrorCode` (`SPEC-358` Nr. 1); das vorhandene `IdentityDirectory`
 ist gegen `SPEC-341` Nr. 1 a)
-gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`). Dazu stehen im Gerüst von `slice-134`
-die Vertragsfälle `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter: ein Einstieg, den
-ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
+gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`, Fall `JAV-01`). Die Vertragsfälle
+`ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter liegen in
+[`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md): Sie brauchen `open-iam-testing`
+([`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,8 +57,8 @@ ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
   [`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
 - Ports von Zugriff, Governance und Provisionierung — `slice-143`.
 - Contract-Szenarien einer Komposition (REST und In-Process, `SPEC-102`) — `wave-007-kompositionen`.
-- Ein Driving Adapter, der `ISO-08` oder `ISO-09` besteht (REST-Adapter, OIDC-Adapter) — `wave-006-adapter` bzw.
-  `wave-007-kompositionen`; hier allein die Fälle gegen ein Double, das den Vertrag erfüllt, und eines mit Verletzung.
+- `ISO-08` und `ISO-09` samt Einstieg und Doubles — `slice-152` (nach `slice-148` und diesem Slice); ein Driving
+  Adapter, der sie besteht (REST-Adapter, OIDC-Adapter) — `wave-006-adapter` bzw. `wave-007-kompositionen`.
 
 ## 2. Definition of Done
 
@@ -66,25 +67,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Ports und Verträge stehen mit den Typen ihrer Signaturen in `open-iam-api`, darunter `IdentitySource` mit
+- [x] Die Ports und Verträge stehen mit den Typen ihrer Signaturen in `open-iam-api`, darunter `IdentitySource` mit
       seinen Typen und die vier `SOURCE_*`-Codes in `ErrorCode` von `blf-api`; `IdentityDirectory` ist gegen
-      `SPEC-341` Nr. 1 a) abgeglichen (dort legt der Bau die Signaturen fest, sie gehen in den Signaturstand).
-- [ ] Port-Namen ohne Operationen oder Typen in der Spezifikation (Prüfung beim Lesen, Kandidat `DurableMarkLedger` mit
+      `SPEC-341` Nr. 1 a) gelesen, die fehlenden Operationen stehen in §3 mit Träger (die Datei bleibt unverändert).
+- [x] Port-Namen ohne Operationen oder Typen in der Spezifikation (Prüfung beim Lesen, Kandidat `DurableMarkLedger` mit
       `record` und `closed` in `SPEC-362` Nr. 5 a)) sind im Bericht als Spec-Lücke benannt, nichts erfunden.
-- [ ] `ISO-08` und `ISO-09` laufen im Gerüst von `slice-134` grün gegen einen vertragskonformen Driving Adapter als
-      Double und rot gegen einen mit eingespielter Verletzung (Mandant aus dem Aufruf ohne Bindung an die
-      Authentisierung, Aussteller ohne Bindung an den Mandanten).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -116,9 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
-- `ISO-08`, `ISO-09` samt Einstieg und Doubles für IAM-Driving-Adapter — Träger: `slice-142` (DoD-Punkt 3 bleibt
-  offen; der Planner entscheidet über die Rückführung nach §4 oder die Abtrennung als eigenen Slice); Trigger:
-  `slice-148` liegt in `done/`.
+- `ISO-08`, `ISO-09` samt Einstieg und Doubles für IAM-Driving-Adapter — Träger: `slice-152`; Trigger: `slice-148`
+  liegt in `done/`.
 - Operationen von `IdentityDirectory`: Art, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame Verantwortliche,
   Identitäten derselben Person, Ruheeinträge — Träger: `wave-005-iam` mit der Umsetzung in `open-iam-identity`;
   Trigger: Start des ersten Slice dieser Welle, der `open-iam-access` oder `open-iam-governance` an den Vertrag bindet.
@@ -210,17 +207,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** eingetreten; der Slice ist um `ISO-08` und `ISO-09`
+  gekürzt, sie liegen bei `slice-152`.
 - `SourceRecord.defect` ist ein Wahrheitswert; `IdentitySource.open` wirft eine `BlfException` mit einem der vier
   `SOURCE_*`-Codes, auch beim Durchlauf von `records()`, und liefert nie einen Teilinhalt (`SPEC-358` Nr. 1): Der Bau
-  hält das in KDoc und `ErrorCode`, der Fall folgt in `slice-152` — **Ausgang:** bei Closure.
+  hält das in KDoc und `ErrorCode`, der Fall folgt in `slice-152` — **Ausgang:** weiter offen; Träger: `slice-152`;
+  Trigger: Start von `slice-152`.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten; der Architect hat die Lücken in `SPEC-301` Nr. 8, `SPEC-341` Nr. 10,
+  `SPEC-349` Nr. 7 und `SPEC-366` Nr. 10 geschlossen, zwei Stellen bleiben (nächste Zeilen).
+- `IdentityLifecyclePort` (`execute`, `get`, `LifecycleCommand`, `IdentityLifecycleView`) ist Bau-Setzung; die
+  Spezifikation nennt sie nicht — **Ausgang:** weiter offen; Träger: Architect (Zeile in der Spezifikation) oder ein
+  Slice in `open/` des Planners; Trigger: Start der Umsetzung des Ports in `open-iam-identity`.
+- Die wirksame Konfiguration einer Quelle ist über keine Operation lesbar — **Ausgang:** weiter offen; Träger:
+  Entscheidung des Operators, danach `SPEC-366` Nr. 10; Trigger: seine Antwort.
+- Die sieben fehlenden Lesungen von `IdentityDirectory`, `DormancyRecorder`, `AssignmentRevision`,
+  `PrincipalIdentity`, `MatchAttributeDirectory` — **Ausgang:** weiter offen; Träger: `wave-005-iam` bzw. `slice-143`
+  und `slice-166` (Halbsatz der Roadmap beim Planner); Trigger: Start des ersten Slice, der den Vertrag ruft.
 - Die Lesart-Fragen `LF-123-1` und `LF-094-1` bis `-4` (Operator) berühren Stellen dieser Ports; eine abweichende
-  Antwort ändert einen Port — **Ausgang:** bei Closure.
+  Antwort ändert einen Port — **Ausgang:** weiter offen; Träger: Operator; Trigger: seine Antwort.
 - Die Zeile `blf-testing` in §3 ist so zu lesen, dass sie `open-iam-testing` meint
   ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); ein Fall in `blf-testing` oder eine Kante von
-  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** bei Closure.
+  dort auf `open-iam-api` weist `make architecture-check` ab — **Ausgang:** eingetreten; das Modul entsteht mit
+  `slice-148`, die Fälle mit `slice-152`.
+- Mengen und Zählungen der Berichtstypen (`EXIT_PENDING`, `locks` an `TenantView`) haben in diesem Slice keinen Fall
+  (Verifikation V-9) — **Ausgang:** weiter offen; Träger: die Umsetzung mit `QUE-E2E-053` bzw. `TEN-E2E-010`;
+  Trigger: Start des Slice der Umsetzung.
+- Die Namen einzelner Ports in `constructs` hält allein die Regel `ARCH-NEG-17` als Gruppe (Verifikation V-10) —
+  **Ausgang:** weiter offen; Träger: `slice-147`; Trigger: Start von `slice-147`.
 
 ## 7. Closure-Notiz
 
@@ -236,12 +250,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: `ISO-08` und `ISO-09` gehen an `slice-152`, die Umsetzung der Ports an `wave-005-iam`, die Quell-Adapter an
+`wave-006-adapter`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. Der Architect schloss die Spec-Lücken nach dem Bau (Ports nach
+  `SPEC-301`, `SPEC-341`, `SPEC-349`, `SPEC-366`, `TenantId` als finale Klasse); der Fall `JAV-01` hält die
+  Aufrufbarkeit aus Java mit einem Proxy und Gegenproben. `make contract-test` führt 210 Fälle PASS. Beleg: Die drei
+  Durchstich-Targets enden auf `main` (ac035252) mit Exit 0; seither änderten sich allein `JavaCallersTest.java`, Doku
+  und Stempel, kein Code des Durchstichs. Die Verifikation fuhr 16 Mutationen, 12 waren rot; die zwei überlebenden
+  Fälle (`TenantId`-Gleichheit, Überladungen im Abgleich) haben jetzt eigene Fälle und sind rot gesehen.
+- **Was ging anders als geplant:** Der Plan sagte `ISO-08` und `ISO-09` zu; `open-iam-testing` besteht erst mit
+  `slice-148`, die DoD ist gekürzt, die Fälle liegen bei `slice-152`. Der Review fand neun Fehlercodes in KDocs ohne
+  `ErrorCode`, `Actor` statt `ActorRecord` und geratene Stellen ohne Grenze; die Verifikation fand eine DoD-Zeile zu
+  `IdentityDirectory`, die mehr sagte als gebaut. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-142-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-142-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Slice, dessen
+  Fälle ein Modul brauchen, das ein anderer Slice erst anlegt, nennt diesen Slice als Start-Bedingung der Fälle und
+  trägt die Fälle in einem Folge-Slice, nicht in der eigenen DoD; und eine DoD-Zeile, die eine Datei „abgleicht“, nennt,
+  was sich an ihr ändert, sonst steht sie auf dem Gebauten. Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1, Verifikation V-1, V-4)
+  und `BEO-ALL/tragende-stelle-ohne-fall` (Verifikation V-7, V-8) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/`.
+- **Folge-Slices:** `slice-152` (Fälle `ISO-08`, `ISO-09`, `SRC-CT`); die übrigen Punkte stehen mit Träger und Trigger
+  in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
