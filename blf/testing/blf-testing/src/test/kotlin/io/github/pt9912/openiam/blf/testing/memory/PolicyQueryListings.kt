@@ -24,6 +24,9 @@ private class ListQuestion(
 /** Eine Seite: gelistete Kandidaten und `nextCursor`. */
 private class Slice(val items: List<String>, val nextCursor: String?)
 
+/** Das Ergebnis einer Liste: die Seite sowie `unconsidered` und `complete` der Frage ohne Kandidaten. */
+private class Listed(val slice: Slice, val unconsidered: List<String>, val complete: Boolean)
+
 /** `objects` und `identities` im Speicher (SPEC-387 Nr. 1, Nr. 4, Nr. 7, Nr. 9 f)). */
 internal class PolicyQueryListings(private val support: AnswerSupport) {
     private fun d(wanted: PolicyQueryAnswerDefect) = support.d(wanted)
@@ -92,10 +95,10 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
             Asked(request.action, typeId, null, about, absent),
         )
         val keys = support.world.objectsOf(support.tenantOf(context), typeId).map { it.toString() }
-        val (slice, unconsidered) = list(context, active, question, keys, request.cursor, size)
+        val listed = list(context, active, question, keys, request.cursor, size)
         return ObjectResult(
-            slice.items.map(UUID::fromString), slice.nextCursor, restricted(), complete(unconsidered), unconsidered,
-            modelRef(active),
+            listed.slice.items.map(UUID::fromString), listed.slice.nextCursor, restricted(), listed.complete,
+            listed.unconsidered, modelRef(active),
         )
     }
 
@@ -113,16 +116,21 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         }
         val identity = PolicyQueryFixtures.IDENTITY_TYPE
         val question = ListQuestion(
-            { Asked(request.action, target.typeId, target.objectId, it, absent = it != context.identityId) },
+            { Asked(request.action, target.typeId, target.objectId, it, absent = absentIdentity(context, it)) },
             { Asked(READ, identity, UUID.fromString(it), context.identityId, absent = false) },
             Asked(request.action, target.typeId, target.objectId, null, absent = true),
         )
         val keys = support.world.identitiesOf(support.tenantOf(context))
-        val (slice, unconsidered) = list(context, active, question, keys, request.cursor, size)
+        val listed = list(context, active, question, keys, request.cursor, size)
         return IdentityResult(
-            slice.items, slice.nextCursor, restricted(), complete(unconsidered), unconsidered, modelRef(active),
+            listed.slice.items, listed.slice.nextCursor, restricted(), listed.complete, listed.unconsidered,
+            modelRef(active),
         )
     }
+
+    /** Eine Identität der Liste ist abwesend, wenn sie nicht die des Aufrufers ist (SPEC-387 Nr. 2). */
+    private fun absentIdentity(context: SecurityContext, identityId: String) =
+        identityId != context.identityId || d(PolicyQueryAnswerDefect.LIST_CALLER_IDENTITY_AS_ABSENT)
 
     private fun mayQueryAbout(context: SecurityContext, active: ActiveModel?, identityId: String?) =
         support.mayQuery(context, active, PolicyQueryFixtures.IDENTITY_TYPE, identityId?.let(UUID::fromString))
@@ -131,9 +139,6 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
 
     private fun restricted() = !d(PolicyQueryAnswerDefect.LIST_NOT_RESTRICTED)
 
-    private fun complete(unconsidered: List<String>) =
-        unconsidered.isEmpty() || d(PolicyQueryAnswerDefect.ABSENT_COMPLETE)
-
     private fun list(
         context: SecurityContext,
         active: ActiveModel?,
@@ -141,10 +146,10 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         keys: List<String>,
         cursor: String?,
         size: Int,
-    ): Pair<Slice, List<String>> {
-        if (active == null) return Slice(noModelItems(keys), null) to emptyList()
+    ): Listed {
+        if (active == null) return Listed(Slice(noModelItems(keys), null), emptyList(), complete = true)
         val tenant = support.tenantOf(context)
-        val unconsidered = support.decisions.decide(tenant, active.model, question.unconsidered).unconsidered
+        val held = support.decisions.decide(tenant, active.model, question.unconsidered)
         val decisionModel = if (d(PolicyQueryAnswerDefect.LIST_PROHIBITION_IGNORED)) {
             ModelSeed(active.model.rules.filter { it.effect == RuleEffect.ALLOWANCE })
         } else {
@@ -153,7 +158,7 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         val slice = scan(arranged(keys), size, cursor) { key ->
             listed(tenant, active.model, decisionModel, question, key)
         }
-        return slice to unconsidered
+        return Listed(slice, held.unconsidered, held.complete)
     }
 
     private fun noModelItems(keys: List<String>) =

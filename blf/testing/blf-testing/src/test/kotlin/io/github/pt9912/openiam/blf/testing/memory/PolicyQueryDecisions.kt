@@ -123,7 +123,7 @@ internal class PolicyQueryDecisions(
             steps += PathStep(step.relationId, step.direction, current, next)
             current = next
         }
-        return steps.takeIf { current == identity }
+        return steps.takeIf { current == identity || d(PolicyQueryAnswerDefect.PATH_END_NOT_CHECKED) }
     }
 
     private fun failed(failing: RuleSeed, read: Reading): Decided {
@@ -179,13 +179,20 @@ internal class PolicyQueryDecisions(
         val outcome = absentOutcome(read, base, prohibited)
         val matched = matchedOf(read)
         val limits = limitsOf(read)
-        val complete = ids.isEmpty() || d(PolicyQueryAnswerDefect.ABSENT_COMPLETE)
+        val complete = holdsBack(read).isEmpty() || d(PolicyQueryAnswerDefect.ABSENT_COMPLETE)
         return Decided(outcome, null, complete, sorted, matched, limits, reason = reasonOf(outcome, prohibited))
+    }
+
+    /** Die unberücksichtigten Regeln, nach denen `complete` und `POSSIBLE` gelten: Erlaubnis und Verbot (Nr. 2). */
+    private fun holdsBack(read: Reading) = if (d(PolicyQueryAnswerDefect.UNCONSIDERED_PROHIBITION_KEEPS_ALLOW)) {
+        read.skipped.filter { it.effect == RuleEffect.ALLOWANCE }
+    } else {
+        read.skipped
     }
 
     private fun absentOutcome(read: Reading, base: QueryOutcome, prohibited: Boolean): QueryOutcome {
         if (!read.asked.absent) return base
-        val keepsAllow = read.skipped.isEmpty() || d(PolicyQueryAnswerDefect.ABSENT_ALLOW_STAYS)
+        val keepsAllow = holdsBack(read).isEmpty() || d(PolicyQueryAnswerDefect.ABSENT_ALLOW_STAYS)
         return when {
             base == QueryOutcome.ALLOW && !keepsAllow -> QueryOutcome.POSSIBLE
             base == QueryOutcome.DENY && !prohibited && d(PolicyQueryAnswerDefect.UNCONSIDERED_ALLOWANCE_COUNTS) &&

@@ -16,5 +16,6 @@ internal object PolicyQueryMemoryContracts {
     fun runAll(): ContractReport = run(null)
 
     /** Die Fixture-Kennungen, die dieses Testkit für den Port führt. */
-    val expectedFixtures: Map<String, List<String>> = mapOf(PolicyQueryScenarios.PORT_ID to PolicyQueryScenarios.fixtureIds)
+    val expectedFixtures: Map<String, List<String>> =
+        mapOf(PolicyQueryScenarios.PORT_ID to PolicyQueryScenarios.fixtureIds)
 }

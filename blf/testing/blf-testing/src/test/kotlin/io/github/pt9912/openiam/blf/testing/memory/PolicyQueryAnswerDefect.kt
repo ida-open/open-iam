@@ -58,6 +58,9 @@ enum class PolicyQueryAnswerDefect {
     /** `unconsidered` lässt unberücksichtigte Verbote aus. */
     UNCONSIDERED_PROHIBITION_MISSING,
 
+    /** Ein allein unberücksichtigtes Verbot lässt `complete` wahr und `ALLOW` stehen, `unconsidered` nennt es. */
+    UNCONSIDERED_PROHIBITION_KEEPS_ALLOW,
+
     /** `HIDE` endet als `DENY`. */
     DECISION_HIDE_AS_DENY,
 
@@ -163,6 +166,9 @@ enum class PolicyQueryAnswerDefect {
     /** Eine Regel mit einem Weg, der nicht besteht, trifft zu. */
     PATH_NOT_REQUIRED,
 
+    /** Eine Regel mit einem Weg, der besteht und nicht an der Identität endet, trifft zu. */
+    PATH_END_NOT_CHECKED,
+
     /** Die Kandidaten stehen in der Reihenfolge ihrer Anlage. */
     LIST_UNSORTED,
 
@@ -186,6 +192,9 @@ enum class PolicyQueryAnswerDefect {
 
     /** Die Liste über den Aufrufer selbst wertet wie über eine abwesende Identität. */
     LIST_SELF_AS_ABSENT,
+
+    /** In `identities` wertet die Liste die Identität des Aufrufers wie eine abwesende aus. */
+    LIST_CALLER_IDENTITY_AS_ABSENT,
 
     /** `nextCursor` fehlt immer. */
     PAGE_CURSOR_NEVER,

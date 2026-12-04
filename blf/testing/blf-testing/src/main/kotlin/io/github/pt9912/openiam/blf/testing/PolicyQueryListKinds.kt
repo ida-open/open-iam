@@ -99,8 +99,12 @@ internal class ObjectsKind(setup: PolicyQuerySetup) : PolicyQueryKind(setup) {
     }
 }
 
-/** `identities` zur Aktion am Objekt [PolicyQueryKind.TARGET]. */
+/**
+ * `identities` zur Aktion am Objekt [PolicyQueryKind.TARGET]; der Aufrufer hat keine Identität, bis [callerIs] ihm die
+ * eines Kandidaten gibt.
+ */
 internal class IdentitiesKind(setup: PolicyQuerySetup) : PolicyQueryKind(setup) {
+    private var caller = setup.caller
     init {
         setup.fixture.addObject(setup.tenantId, TYPE, contractId(TARGET))
     }
@@ -108,6 +112,11 @@ internal class IdentitiesKind(setup: PolicyQuerySetup) : PolicyQueryKind(setup) 
     private fun ids(subset: Set<Long>?) = subset?.map { idOf(it) }?.toSet()
 
     override fun candidate(number: Long) = setup.fixture.addIdentity(setup.tenantId, idOf(number))
+
+    /** Der Aufrufer ist von nun an die Identität des Kandidaten [number]. */
+    fun callerIs(number: Long) {
+        caller = setup.fixture.principalFor(setup.tenantId, idOf(number))
+    }
 
     fun inactiveCandidate(number: Long) = setup.fixture.addIdentity(setup.tenantId, idOf(number), active = false)
 
@@ -122,7 +131,7 @@ internal class IdentitiesKind(setup: PolicyQuerySetup) : PolicyQueryKind(setup) 
 
     override fun list(call: ListCall): Page {
         val result = setup.port.identities(
-            setup.caller, call.action, QueryObject(TYPE, contractId(TARGET)), call.attributeId, call.relationTypeId,
+            caller, call.action, QueryObject(TYPE, contractId(TARGET)), call.attributeId, call.relationTypeId,
             call.targetId, call.cursor, call.limit,
         )
         return with(result) { Page(items, nextCursor, restrictedToReadable, complete, unconsidered, model) }
