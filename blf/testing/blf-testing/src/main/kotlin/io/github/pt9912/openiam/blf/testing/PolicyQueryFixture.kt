@@ -38,12 +38,11 @@ data class TestCaseSeed(
     val typeId: String? = PolicyQueryFixtures.TYPE,
 )
 
-/** Inhalt eines Modells; [typeIds] nennt Typen, die das Modell kennt, ohne dass eine Regel sie nennt. */
+/** Inhalt eines Modells: Regeln, Prüffälle und die Verstöße, die die Inhaltsprüfung meldet. */
 data class ModelSeed(
     val rules: List<RuleSeed>,
     val testCases: List<TestCaseSeed> = emptyList(),
     val faults: List<FaultSeed> = emptyList(),
-    val typeIds: Set<String> = emptySet(),
 )
 
 /** Typ, Aktionen und Berechtigung der Fälle von `PolicyQueryPort`. */
