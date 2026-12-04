@@ -292,8 +292,8 @@ enum class PolicyQueryAnswerDefect {
     /** Bei `FAILED` nennt die Erklärung `reason` `NO_PERMIT`. */
     FAILED_REASON,
 
-    /** Bei `FAILED` nennt die Entscheidung `unconsidered`. */
-    FAILED_UNCONSIDERED,
+    /** Bei `FAILED` über eine abwesende Identität nennt die Entscheidung `unconsidered` nicht. */
+    FAILED_UNCONSIDERED_EMPTY,
 
     /** Für eine nicht aktive Identität ist `complete` wahr. */
     INACTIVE_COMPLETE,
@@ -301,8 +301,8 @@ enum class PolicyQueryAnswerDefect {
     /** Die Erklärung einer nicht aktiven Identität nennt `matched` der zutreffenden Regeln. */
     INACTIVE_MATCHED,
 
-    /** Die Entscheidung einer nicht aktiven Identität nennt `unconsidered`. */
-    INACTIVE_UNCONSIDERED,
+    /** Die Entscheidung einer nicht aktiven abwesenden Identität nennt `unconsidered` nicht. */
+    INACTIVE_UNCONSIDERED_EMPTY,
 
     /** Die Erklärung einer nicht aktiven Identität zählt `limits`. */
     INACTIVE_LIMITS,
@@ -376,8 +376,23 @@ enum class PolicyQueryAnswerDefect {
     /** Eine nicht aktive Identität des Aufrufers wird erst nach der Form abgewiesen. */
     CALLER_INACTIVE_AFTER_FORM,
 
-    /** Ohne aktives Modell im Geltungsraum gilt der aktive Stand eines anderen Geltungsraums. */
-    ACTIVE_FALLS_BACK,
+    /** `check` ohne aktives Modell im Geltungsraum entscheidet nach dem aktiven Stand eines anderen Geltungsraums. */
+    ACTIVE_FALLS_BACK_CHECK,
+
+    /** `explain` ohne aktives Modell im Geltungsraum erklärt nach dem aktiven Stand eines anderen Geltungsraums. */
+    ACTIVE_FALLS_BACK_EXPLAIN,
+
+    /** `objects` ohne aktives Modell im Geltungsraum liest den aktiven Stand eines anderen Geltungsraums. */
+    ACTIVE_FALLS_BACK_OBJECTS,
+
+    /** `identities` ohne aktives Modell im Geltungsraum liest den aktiven Stand eines anderen Geltungsraums. */
+    ACTIVE_FALLS_BACK_IDENTITIES,
+
+    /** `limits.depth` ist die Tiefe der Seite des Objekts allein, nicht die Summe beider Seiten. */
+    DEPTH_OBJECT_SIDE_ONLY,
+
+    /** `identities` mit dem Aufrufer als einzigem Kandidaten ist vollständig. */
+    LIST_CALLER_ONLY_COMPLETE,
 
     /** `objects` und `identities` nennen Kandidaten aller Mandanten. */
     LIST_IGNORES_TENANT,
