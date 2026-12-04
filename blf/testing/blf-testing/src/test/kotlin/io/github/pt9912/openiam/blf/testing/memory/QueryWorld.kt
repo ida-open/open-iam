@@ -33,6 +33,13 @@ internal class QueryWorld {
     @Synchronized
     fun identitiesOf(tenantId: TenantId): List<String> = identities[tenantId]?.keys.orEmpty().toList()
 
+    @Synchronized
+    fun objectsOfAnyTenant(typeId: String): List<UUID> =
+        objects.filterKeys { it.second == typeId }.values.flatten()
+
+    @Synchronized
+    fun identitiesOfAnyTenant(): List<String> = identities.values.flatMap { it.keys }.distinct()
+
     /** `null`, wenn es die Identität im Mandanten nicht gibt. */
     @Synchronized
     fun isActive(tenantId: TenantId, identityId: String): Boolean? = identities[tenantId]?.get(identityId)
