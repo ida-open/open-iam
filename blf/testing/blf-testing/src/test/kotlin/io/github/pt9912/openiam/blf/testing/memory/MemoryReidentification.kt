@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
-import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ClearValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -13,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.ReidentifiedValues
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
 import io.github.pt9912.openiam.blf.testing.ResolutionOutage
@@ -34,6 +34,7 @@ class MemoryReidentification(
     private val defect: PseudonymDefect?,
     override val grantTtl: Duration = Duration.ofHours(1),
     override val commandIdRetention: Duration = Duration.ofDays(7),
+    private val personDefect: ReidentificationPersonDefect? = null,
 ) : ReidentificationPort, ReidentificationFixture {
     private class Stored(
         val tenantId: TenantId,
@@ -45,9 +46,8 @@ class MemoryReidentification(
 
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
-    private var bound = false
     private var outage: ResolutionOutage? = null
-    private val assignments = HashMap<List<String>, IdentityAssignment>()
+    private val people = ReidentificationPeople(personDefect)
     private var counter = 0L
     private val objects = ArrayList<Stored>()
     private val grants = LinkedHashMap<UUID, ReidentificationGrant>()
@@ -99,21 +99,18 @@ class MemoryReidentification(
 
     @Synchronized
     override fun bindIdentityManagement() {
-        bound = true
+        people.bound = true
     }
 
     @Synchronized
-    override fun assign(principal: SecurityContext, assignment: IdentityAssignment) {
-        assignments[identityKey(principal)] = assignment
+    override fun assign(principal: SecurityContext, assignment: IdentityAssignment, identity: AssignedIdentity) {
+        people.assign(principal, assignment, identity)
     }
 
     @Synchronized
     override fun failResolution(outage: ResolutionOutage?) {
         this.outage = outage
     }
-
-    private fun identityKey(context: SecurityContext) =
-        listOf(context.tenantId.orEmpty(), context.issuer, context.principalId)
 
     private val readyUnchecked = mapOf(
         "request" to PseudonymDefect.REID_REQUEST_READY_UNCHECKED,
@@ -127,9 +124,35 @@ class MemoryReidentification(
      * die Operation [operation] ohne die Prüfung laufen.
      */
     private fun admit(context: SecurityContext, operation: String, commandId: String? = null, grantId: UUID? = null) {
-        if (ready) return
-        checkBeforeReady(context, commandId, grantId)
-        if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
+        val identityFirst = personDefect == ReidentificationPersonDefect.MISMATCH_BEFORE_READY
+        if (identityFirst) resolveIdentity(context, operation, commandId, grantId)
+        if (!ready) {
+            checkBeforeReady(context, commandId, grantId)
+            if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
+        }
+        if (personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION && context.identityId != null) {
+            requireAnyPermission(context)
+        }
+        if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
+    }
+
+    /** Die genannte Identität des Kontexts, vor der Berechtigung jeder Operation (SPEC-346 Nr. 3 b)). */
+    private fun resolveIdentity(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) =
+        people.resolve(context, operation) { mismatchEffect(context, operation, commandId, grantId) }
+
+    /** Die Wirkung, die eine Verletzung der Abweisung wegen der genannten Identität der Operation gibt. */
+    private fun mismatchEffect(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) {
+        val grant = grantId?.let { grants[it] }
+        when {
+            operation == "request" && personDefect == ReidentificationPersonDefect.MISMATCH_REQUEST_RECORDED ->
+                commands[recordKey(context, operation, commandId.orEmpty())] = Recorded("mismatch", null, now)
+            grant != null && operation == "decide" &&
+                personDefect == ReidentificationPersonDefect.MISMATCH_DECIDE_APPLIES ->
+                grants[grant.grantId] = grant.copy(status = GrantStatus.APPROVED, approvedBy = actor(context))
+            grant != null && operation == "execute" &&
+                personDefect == ReidentificationPersonDefect.MISMATCH_EXECUTE_USES ->
+                grants[grant.grantId] = grant.copy(status = GrantStatus.USED, usedAt = now)
+        }
     }
 
     /** Die Prüfung, die eine Verletzung vor `NOT_INITIALIZED` stellt. */
@@ -157,8 +180,8 @@ class MemoryReidentification(
      */
     private fun requireIdentity(context: SecurityContext) {
         if (defect == PseudonymDefect.REID_IDENTITY_UNCHECKED) return
-        if (!bound && defect != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
-        val assignment = assignments[identityKey(context)] ?: IdentityAssignment.NONE
+        if (!people.bound && defect != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
+        val assignment = people.assignment(context)
         val accepted = when (assignment) {
             IdentityAssignment.ACTIVE_PERSON -> true
             IdentityAssignment.NONE -> false
@@ -180,7 +203,7 @@ class MemoryReidentification(
         if (permission !in context.permissions) denied(ErrorCode.ACCESS_DENIED)
     }
 
-    private fun actor(context: SecurityContext) = ActorRecord(context.issuer, context.principalId)
+    private fun actor(context: SecurityContext) = people.actor(context)
 
     private fun requireRead(context: SecurityContext) {
         if (defect != PseudonymDefect.REID_READ_NOT_REQUIRED) require(context, READ)
@@ -410,6 +433,12 @@ class MemoryReidentification(
             (defect == PseudonymDefect.REID_REJECT_AFTER_APPROVE && !approving &&
                 state.status == GrantStatus.APPROVED)
 
+    /** Die Vier-Augen-Regel auf der Ebene der Person, bei eingebundener Identitätsverwaltung (SPEC-348 Nr. 5). */
+    private fun requireOtherPerson(state: ReidentificationGrant, context: SecurityContext) {
+        if (defect == PseudonymDefect.REID_SELF_APPROVAL && isRequester(state, context)) return
+        people.sameActor(state.tenantId.value, state.requestedBy, context)?.let { denied(it) }
+    }
+
     private fun applyDecision(context: SecurityContext, grantId: UUID, decision: GrantDecision) {
         val grant = grantOf(context, grantId)
         val approving = decision == GrantDecision.APPROVE
@@ -423,10 +452,13 @@ class MemoryReidentification(
         val state = current(grant, atLimitValid(approving))
         identity(IdentityStep.BEFORE_STATE)
         if (!open(state, approving)) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+        val personEarly = personDefect == ReidentificationPersonDefect.PERSON_BEFORE_CONDITION
+        if (personEarly) requireOtherPerson(state, context)
         identity(IdentityStep.AFTER_STATE)
         if (isRequester(state, context) && defect != PseudonymDefect.REID_SELF_APPROVAL) {
             denied(ErrorCode.REIDENTIFICATION_DENIED)
         }
+        if (!personEarly) requireOtherPerson(state, context)
         identity(IdentityStep.AFTER_FOUR_EYES)
         if (defect == PseudonymDefect.REID_DECIDE_REJECTS_LOST) {
             requireReidentifiable(objects.first { it.ref == state.objectRef }, state.attributeIds)

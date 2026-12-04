@@ -33,10 +33,7 @@ internal object ReidentificationCodeScenarios {
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),
-        ContractCase(
-            "PSEUDO-E2E-006.15", "$seen; dieselbe Person (SPEC-348 Nr. 5) und IDENTITY_CONTEXT_MISMATCH",
-            ::approvalNeedsAnIdentity,
-        ),
+        ContractCase("PSEUDO-E2E-006.15", seen, ::approvalNeedsAnIdentity),
         ContractCase(
             "PSEUDO-E2E-006.16",
             "$seen; PSEUDONYMIZATION_UNAVAILABLE ohne Rückführung (kein aktiver Schlüssel, Siegelungsgrenze, " +
