@@ -160,7 +160,7 @@ Architect in `SPEC-387` Nr. 9 und Nr. 10 geschlossen.
 Aus der Closure von `slice-170` kommen `slice-180` (die Lücken G-1 bis G-9, die `slice-170` und seine Verifikation
 benennen, darunter `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle, und die
 Fälle danach) hinzu; `slice-181` (Umsetzung von `delete`, `list` und den Relationen in `ObjectComponent`) und
-`slice-179` (Anwendungsfälle des führenden Moduls über `ObjectWriter` mit der Version des Snapshots) liegen außerhalb
+`slice-190` (Anwendungsfälle des führenden Moduls über `ObjectWriter` mit der Version des Snapshots) liegen außerhalb
 der Welle in `wave-004-kern` und `wave-005-iam`, weil sie Umsetzungen brauchen, die diese Welle nicht baut.
 
 Aus dem Verifikationsbericht von `slice-143` (V-1) kommt `slice-178` (Szenarien der dreizehn Use-Case-Ports von Zugriff,

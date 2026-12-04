@@ -1,4 +1,4 @@
-# Slice slice-179: Anwendungsfälle des führenden Moduls schreiben über `ObjectWriter` mit der Version des Snapshots
+# Slice slice-190: Anwendungsfälle des führenden Moduls schreiben über `ObjectWriter` mit der Version des Snapshots
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er

@@ -168,7 +168,7 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
   `KeycloakDurchstichTest`, `Steuerung`) tragen `schema_version` als `''`. Zur Sache: Das Modul schreibt `account`
   über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter` (`SPEC-440` Nr. 6 b)) trägt die
   Version. Träger:
-[`slice-179`](../open/slice-179-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
+[`slice-190`](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
 
 **Spec-Lücken (nicht erfunden; gewählte Form im Double; Träger siehe unten):**
 
@@ -307,13 +307,13 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`slice-181`](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
   (Umsetzung von `delete`, `list` und Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP` gegen sie) in
   `wave-004-kern`;
-[`slice-179`](../open/slice-179-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
+[`slice-190`](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
   (`account` über `ObjectWriter` mit der Version des Snapshots, ersetzt `NO_CATALOG_VERSION`) in `wave-005-iam`;
   [`slice-180`](../open/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (Lücken der
   Objekt-Ports G-1 bis G-9: Architect-Entscheid, danach Fälle) in `wave-002-ports` vor `slice-147`; alle in `open/`.
   Die Frage zu `OBJECT_REFERENCED` und `RELATION_INVALID` trägt `slice-180` (G-8), ihr Trigger in der Zeile
   `wave-004-kern` der Roadmap nennt `slice-181`. Offen bleibt: `ObjectWriter` (`SPEC-440` Nr. 6 b)) hat in
-  `wave-004-kern` keinen eigenen Slice; `slice-179` startet erst mit ihm; der Schnitt der Welle benennt ihn bei der
+  `wave-004-kern` keinen eigenen Slice; `slice-190` startet erst mit ihm; der Schnitt der Welle benennt ihn bei der
   Eröffnung (Drift-Log der Roadmap).
 - **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen · eingetreten · eingetreten).
 
