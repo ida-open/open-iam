@@ -208,8 +208,8 @@ ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso vor
 und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht
 `slice-185` bis `slice-187` (Folgen von `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
-die Lücken geschlossen hat; `slice-147` voraus; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung
-des
+die Lücken geschlossen hat; `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der
+Festlegung des
 Architects und zieht den Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055`
 baut
 `validFrom` im flachen Body von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2
