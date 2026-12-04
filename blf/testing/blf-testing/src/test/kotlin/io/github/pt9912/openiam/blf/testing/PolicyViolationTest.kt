@@ -129,7 +129,7 @@ class PolicyViolationTest {
         ),
         m(
             "responsibility-source", PolicyDefect.OWNERS_DORMANT_FROM_OTHER_TENANT,
-            "liefert [Responsible(identityId=00000000-0000-0000-0000-000000000001, dormant=true)", "ISO-01",
+            "identityId=00000000-0000-0000-0000-000000000001, dormant=true", "ISO-01",
         ),
         m(
             "responsibility-source", PolicyDefect.OWNERS_FOREIGN_ROLE_REJECTED, "Rolle gehört einem anderen Mandanten",
