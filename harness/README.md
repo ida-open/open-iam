@@ -103,8 +103,10 @@ Fälle mitgebracht hat, gegen Testdoubles; von `TGT-CT` fährt er die Fälle, di
 trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus, `-11`, `-12` und `-14` laufen als
 Teil-Fälle); die Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
 `UndeterminedValuePort` tragen im Bericht je einen Teil-Vermerk mit dem, was sie nicht prüfen (ohne Regelsprache,
-Engine, Identitätsverwaltung und das Testprojekt von `OWN-ADAPTER-02`); Fälle gegen einen Adapter mit Datenbank und die
-Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
+Engine, Identitätsverwaltung und das Testprojekt von `OWN-ADAPTER-02`); von den Use-Case-Ports von `open-iam-api`
+fährt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`, jedes mit
+seinem Teil-Vermerk, für die übrigen keine; Fälle gegen einen Adapter mit Datenbank und die Prüfung gegen die
+geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
