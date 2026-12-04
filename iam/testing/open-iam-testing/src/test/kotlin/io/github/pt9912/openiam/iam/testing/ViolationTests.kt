@@ -1,0 +1,144 @@
+package io.github.pt9912.openiam.iam.testing
+
+import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReferenceDefect
+import io.github.pt9912.openiam.iam.testing.memory.SameAsDefect
+import io.github.pt9912.openiam.iam.testing.memory.SourceDefect
+import io.github.pt9912.openiam.iam.testing.memory.TargetDefect
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+
+/** Die Verletzungen der Doubles aller vier Ports und die Fälle, die sie rot färben müssen. */
+class ViolationTests {
+    private val references = mapOf(
+        ReferenceDefect.FIND_IGNORES_SEARCH_BASE to v("REF-CT-01", "REF-CT-03"),
+        ReferenceDefect.FIND_SKIPS_NAME_ATTRIBUTES to v("REF-CT-01"),
+        ReferenceDefect.FIND_SKIPS_DN_ATTRIBUTES to v("REF-CT-01"),
+        ReferenceDefect.FIND_FOLLOWS_ALIAS to v("REF-CT-03"),
+        ReferenceDefect.HOLDERS_NEVER to v("REF-CT-01"),
+        ReferenceDefect.HOLDERS_SKIP_FORMER_DN to v("REF-CT-01"),
+        ReferenceDefect.HOLDERS_ANYWHERE to v("REF-CT-01", "REF-CT-03"),
+        ReferenceDefect.DIGEST_CONSTANT to v("REF-CT-01"),
+        ReferenceDefect.DIGEST_IGNORES_HOLDERS to v("REF-CT-01"),
+        ReferenceDefect.FIND_WRITES to v("REF-CT-01", "REF-CT-03"),
+        ReferenceDefect.REMOVE_ALL_VALUES to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_MISSING_REPORTED_REMOVED to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_REQUIRED_NOT_KEPT to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_KEPT_WITHOUT_REASON to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_NO_LOCK to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_LOCK_WITHOUT_KEY to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_LOCKS_AFTER_WRITE to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_IGNORES_STOP to v("REF-CT-02"),
+        ReferenceDefect.REMOVE_TOUCHES_OTHER_ENTRIES to v("REF-CT-02"),
+        ReferenceDefect.WITHIN_TEXT_SUFFIX to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_NORMALIZED_TEXT_SUFFIX to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_NAIVE_SPLIT to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_PROPER_ONLY to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_EITHER_DIRECTION to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_CASE_SENSITIVE_TYPE to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_NO_UNESCAPE to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_UNPARSEABLE_TRUE to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_UNPARSEABLE_THROWS to v("REF-CT-03"),
+    )
+
+    @TestFactory
+    fun `target-references faerbt jede Verletzung genau ihre Faelle rot`(): List<DynamicTest> =
+        violationTests(ReferenceDefect.entries.toTypedArray(), references) { MemoryContracts.references(it) }
+
+    private val sources = mapOf(
+        SourceDefect.DROP_LAST_RECORD to v("SRC-CT-01"),
+        SourceDefect.COLUMNS_INCOMPLETE to v("SRC-CT-01"),
+        SourceDefect.DIGEST_CONSTANT to v("SRC-CT-01"),
+        SourceDefect.DIGEST_COLUMNS_ONLY to v("SRC-CT-01"),
+        SourceDefect.DIGEST_FIRST_RECORD_ONLY to v("SRC-CT-01"),
+        SourceDefect.DIGEST_LAST_RECORD_ONLY to v("SRC-CT-01"),
+        SourceDefect.DIGEST_UNSTABLE to v("SRC-CT-01", "SRC-CT-04"),
+        SourceDefect.EMPTY_IS_ERROR to v("SRC-CT-02"),
+        SourceDefect.EMPTY_OK_FOR_SUCCESSFACTORS to v(),
+        SourceDefect.UNREACHABLE_EMPTY to v("SRC-CT-03"),
+        SourceDefect.UNREADABLE_AS_UNAVAILABLE to v("SRC-CT-03"),
+        SourceDefect.LIMIT_AS_UNAVAILABLE to v("SRC-CT-03"),
+        SourceDefect.ABORT_PARTIAL to v("SRC-CT-03"),
+        SourceDefect.ABORT_OTHER_CODE to v("SRC-CT-03"),
+        SourceDefect.UNREACHABLE_AS_LIMIT to v("SRC-CT-03"),
+        SourceDefect.MESSAGE_LEAKS_PATH to v("SRC-CT-03"),
+        SourceDefect.MESSAGE_LEAKS_VALUE to v("SRC-CT-03"),
+        SourceDefect.FIELD_KEYS_NEEDS_CONNECTION to v("SRC-CT-04"),
+        SourceDefect.FIELD_KEYS_UNSTABLE to v("SRC-CT-04"),
+        SourceDefect.NO_EXIT_COLUMN_DROPS_NAME to v("SRC-CT-04"),
+        SourceDefect.READS_SYSTEM_CLOCK to v("SRC-CT-04"),
+        SourceDefect.AMBIGUOUS_NOT_FLAGGED to v("SRC-CT-04"),
+        SourceDefect.AMBIGUOUS_VALUE_KEPT to v("SRC-CT-04"),
+    )
+
+    @TestFactory
+    fun `identity-source faerbt jede Verletzung genau ihre Faelle rot`(): List<DynamicTest> =
+        violationTests(SourceDefect.entries.toTypedArray(), sources) { MemoryContracts.source(it) }
+
+    @TestFactory
+    fun `identity-source faerbt jeden Vergleich von Feldschluesseln mit Verletzung rot`(): List<DynamicTest> =
+        violationTests(SameAsDefect.entries.toTypedArray(), SameAsDefect.entries.associateWith { sameAsFailing(it) }) {
+            MemoryContracts.source(sameAs = it)
+        }
+
+    private fun sameAsFailing(defect: SameAsDefect) =
+        if (defect == SameAsDefect.CORRECT) v() else v("SRC-CT-05")
+
+    @Test
+    fun `bei successfactors ist eine leere Grundmenge ein Fehler, und der Fall faerbt die Verletzung rot`() {
+        MemoryContracts.source(adapterType = "successfactors").assertPassed()
+        val violated = MemoryContracts.source(SourceDefect.EMPTY_OK_FOR_SUCCESSFACTORS, adapterType = "successfactors")
+        assertEquals(setOf("SRC-CT-02"), violated.failures.map { it.fixtureId }.toSet())
+    }
+
+    @Test
+    fun `eine Meldung mit Ziffer ist kein gelesener Wert, die Verletzung bleibt rot`() {
+        MemoryContracts.source(detail = " Spaltenposition 2, Grenze 1000").assertPassed()
+        val leaking = MemoryContracts.source(SourceDefect.MESSAGE_LEAKS_PATH, detail = " Spaltenposition 2")
+        assertEquals(setOf("SRC-CT-03"), leaking.failures.map { it.fixtureId }.toSet())
+    }
+
+    @Test
+    fun `eine Quelle ohne nicht eindeutigen Wert besteht, der Bericht nennt den fehlenden Teil`() {
+        val report = MemoryContracts.source(supportsAmbiguousValue = false)
+        report.assertPassed()
+        assertEquals(listOf("SRC-CT-04"), report.cases.filter { it.partial != null }.map { it.fixtureId })
+    }
+
+    private val driving = mapOf(
+        DrivingDefect.TENANT_FROM_REQUEST_ONLY to v("ISO-08"),
+        DrivingDefect.PERMISSIONS_AS_TENANT_PROOF to v("ISO-08"),
+        DrivingDefect.READ_NOT_BOUND to v("ISO-08"),
+        DrivingDefect.WRITE_NOT_BOUND to v("ISO-08"),
+        DrivingDefect.DENIES_AFTER_DRIVEN_CALL to v("ISO-08", "ISO-09"),
+        DrivingDefect.DENIAL_WRONG_CODE to v("ISO-08", "ISO-09"),
+        DrivingDefect.DENIES_OWN_TENANT to v("ISO-08", "ISO-09"),
+        DrivingDefect.ISSUER_SCOPE_IGNORED to v("ISO-09"),
+        DrivingDefect.ISSUER_SCOPE_NOT_ON_ADMIN to v("ISO-09"),
+        DrivingDefect.ISSUER_SCOPE_NOT_ON_READ to v("ISO-09"),
+        DrivingDefect.ISSUER_SCOPE_NOT_ON_WRITE to v("ISO-09"),
+        DrivingDefect.ISSUER_ALL_DENIES_B to v("ISO-09"),
+        DrivingDefect.LIST_IGNORES_ISSUER to v("ISO-09"),
+        DrivingDefect.LIST_ALL_ONLY_FIRST to v("ISO-09"),
+        DrivingDefect.CONFIG_ACCEPTS_NO_SCOPE to v("ISO-09"),
+        DrivingDefect.CONFIG_ACCEPTS_BOTH to v("ISO-09"),
+        DrivingDefect.CONFIG_ACCEPTS_EMPTY_LIST to v("ISO-09"),
+    )
+
+    @TestFactory
+    fun `driving-adapter faerbt jede Verletzung genau ihre Faelle rot`(): List<DynamicTest> =
+        violationTests(DrivingDefect.entries.toTypedArray(), driving) { MemoryContracts.driving(it) }
+
+    private val targets = TargetCatalog.expected
+
+    @TestFactory
+    fun `provisioning-target faerbt jede Verletzung genau ihre Faelle rot`(): List<DynamicTest> =
+        violationTests(TargetDefect.entries.toTypedArray(), targets) { MemoryContracts.target(it) }
+
+    @Test
+    fun `ein Ziel ohne die Angabe der abgewiesenen Entzuege liefert null und besteht`() {
+        MemoryContracts.target(reportsRejected = false).assertPassed()
+    }
+}

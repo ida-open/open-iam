@@ -104,14 +104,16 @@ mit ihm gelingt.
 Vertragsfälle prüfen auch, dass gleichzeitige Änderungen keine Vier-Augen-Regel und keine Prüfung auf eigene Vorteile
 umgehen.
 
-1. Setzen Sie die Ports um; der Adapter erfüllt dieselben Verträge wie der mitgelieferte, auch zu
-   `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`. Der **Dialekt** gehört zu Ihrem Adapter, ein Aufrufer wählt ihn nicht.
-   **Fremdschlüssel:** Entscheiden Sie den Fehlercode nach der Operation, nicht nach dem Code Ihrer Datenbank. Löschen
-   einer referenzierten Zeile ist `OBJECT_REFERENCED` (im `RecordStore` `RecordViolation`), Schreiben einer Zeile mit
-   fehlendem Ziel `RELATION_INVALID` bzw. `RecordViolation`. Der mitgelieferte Adapter behandelt deshalb die SQLSTATE
-   `23001` und `23503` gleich: Ein ohne `ON DELETE RESTRICT` angelegter Fremdschlüssel weist das Löschen mit `23503`
-   statt `23001` ab.
-   Für den `RecordStore`, der die Datensätze der Module ohne Typbezug führt, gilt:
+1. Setzen Sie die Ports um; der Adapter erfüllt die Verträge der Vertragsfälle, auch zu `UNIQUENESS_VIOLATED` und
+   `OBJECT_REFERENCED`. Der mitgelieferte Adapter erfüllt sie noch nicht ganz: Ein belegter Primärschlüssel im
+   `RecordStore.insert` ist dort `CONFLICT` statt `RecordViolation` mit `primary_key`, `RecordStore.eraseTenant` ist
+   nicht umgesetzt, und `RecordStore.get` mit Sperre sperrt einen Schlüssel ohne Datensatz nicht. Der **Dialekt** gehört
+   zu Ihrem Adapter, ein Aufrufer wählt ihn nicht. **Fremdschlüssel:** Entscheiden Sie den Fehlercode nach der
+   Operation, nicht nach dem Code Ihrer Datenbank. Löschen einer referenzierten Zeile ist `OBJECT_REFERENCED` (im
+   `RecordStore` `RecordViolation`), Schreiben einer Zeile mit fehlendem Ziel `RELATION_INVALID` bzw. `RecordViolation`.
+   Der mitgelieferte Adapter behandelt deshalb die SQLSTATE `23001` und `23503` gleich: Ein ohne `ON DELETE RESTRICT`
+   angelegter Fremdschlüssel weist das Löschen mit `23503` statt `23001` ab. Für den `RecordStore`, der die Datensätze
+   der Module ohne Typbezug führt, gilt:
    - Er liest die Tabellen als **Schemaressourcen der Module** aus dem Classpath
      (`META-INF/open-iam/schema/<Artefaktname>.yaml`), ohne eine Klasse eines Moduls zu laden, und bedient allein die
      darin deklarierten Tabellen, nicht die Tabellen Ihrer übrigen Speicher.

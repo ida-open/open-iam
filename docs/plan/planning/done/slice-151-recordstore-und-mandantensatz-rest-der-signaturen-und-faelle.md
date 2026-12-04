@@ -62,24 +62,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `RecordStore` und `Tenant` tragen die Operationen, Typen und Felder der genannten Liste (`RecordQuery` mit `from`,
+- [x] `RecordStore` und `Tenant` tragen die Operationen, Typen und Felder der genannten Liste (`RecordQuery` mit `from`,
   `after`, `descending` und Seiten); die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und
   der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [ ] Die Fälle `PERS-CT-09`, `-10`, `-14` (ohne den Teil `uuid`), `ISO-02`, `ISO-04` (`RecordViolation`) und
+- [x] Die Fälle `PERS-CT-09`, `-10`, `-14` (ohne den Teil `uuid`), `ISO-02`, `ISO-04` (`RecordViolation`) und
   `PERS-CT-18` (Geltungsraum, `ScopeViolation`) für den `RecordStore` laufen grün gegen ein vertragskonformes Testdouble
   und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für `RecordStore`
   und `TenantRegistry` als „nicht baubar“ führt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -171,6 +171,12 @@ die gewählte Form steht im Code und ist hier als gewählt gekennzeichnet):**
     welche Antwort gilt für ein zweites `insert` in derselben Transaktion, und ob `SPEC-441` Nr. 9 einen Fall ergänzt.
 11. `SPEC-446` Nr. 3 g): „die Transaktion lässt sich danach allein zurückrollen“ hat keinen Fall; die Doubles halten sie
     nicht.
+12. Die Ordnung von `TEXT` im `RecordStore` ist nicht festgelegt (`ObjectStore` legt sie vorzeichenlos fest): Der
+    Adapter ordnet nach der Sortierfolge der Datenbank, das Double nach UTF-16; die Fälle ordnen allein Kleinbuchstaben
+    und Ziffern. Architect-Frage, Träger offen, Trigger: seine Antwort.
+13. „Seiten zu einem Datensatz“ (`PERS-CT-10`) liest der Fall als Seiten mit 5, 6, 11, 12 und 13 Datensätzen und einmal
+    2; ein Lauf über alle Datensätze mit `limit` 1 fehlt. Dazu: Die Träger der Fragen 1 bis 13 sind Rollen, kein
+    Artefakt; jede Frage braucht bei der Closure einen Ausgang. Architect-Frage, Träger offen, Trigger: seine Antwort.
 
 **Gebaut in diesem Lauf** (je Fall eine eingespielte Verletzung, die ihn rot färbt; der Katalog der Verletzungen steht
 in `ContractViolationTest`):
@@ -265,12 +271,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** entfallen; kein dritter Fall, der Slice schloss in einem
+  Lauf.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Der Teil `uuid` von `PERS-CT-14` hängt am Wert, den `slice-059` führt — **Ausgang:** weiter offen, Trigger: Start des
-  Slice, der den Wert `uuid` in `Value` einführt; bei Closure trägt die Notiz die Kennung des Trägers.
-- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten; die dreizehn Fragen an den Architect stehen in §3 (nächste Zeile).
+- Die Fragen 1 bis 13 in §3 (Typ von `RecordCursor`, `tenantId?` und weitere Typen von `Value`, Typen der Felder von
+  `Tenant`, Zeile für `PERS-CT-11`, `descending` mit fehlenden Werten, `from` und `to` mit `descending`, `limit` unter
+  1 und fremdes `after`, `RecordViolation.table` bei `delete`, `insertIfAbsent` bei belegtem Index, gleichzeitiges
+  Anlegen, Rollback nach Verletzung, Ordnung von `TEXT`, Lesart „Seiten zu einem Datensatz“) — **Ausgang:** weiter
+  offen; Träger: Architect-Frage, offen; Trigger: seine Antwort.
+- Der Teil `uuid` von `PERS-CT-14` hängt am Wert, den `slice-059` führt — **Ausgang:** weiter offen; Träger:
+  `slice-059`; Trigger: Start des Slice, der den Wert `uuid` in `Value` einführt.
+- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** entfallen;
+  die drei Durchstich-Targets enden auf `main` mit Exit 0.
+- Der PostgreSQL-Adapter erfüllt die Verträge noch nicht ganz (`insert` mit belegtem Primärschlüssel gibt `CONFLICT`,
+  `eraseTenant` fehlt, `get` mit Sperre ohne Datensatz sperrt nichts, Fälle gegen den Adapter) — **Ausgang:** weiter
+  offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- Die Erkennung von `RecordViolation` liest Constraint und Spalte per Reflexion aus der Servermeldung des Treibers;
+  ein Server mit anderer Sprache fährt kein Test — **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger:
+  Start des Slice des Adapters.
 
 ## 7. Closure-Notiz
 
@@ -286,12 +305,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Der Rest im PostgreSQL-Adapter geht an `wave-003-persistenz`, der Teil `uuid` von `PERS-CT-14` an
+`slice-059`, die dreizehn Fragen der Spezifikation an den Architect.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. Das Muster von `slice-149` und `slice-150` trug: je Operation
+  ein Gegenbeispiel, je Zusage eine Verletzung im Katalog, die Lesarten als Fragen an den Architect statt im Code.
+  `make contract-test` führt 224 Fälle PASS; der Durchstich-Test hat neun Fälle gegen PostgreSQL. Die Verifikation
+  fuhr Mutationen, zwei waren rot wie erwartet, eine überlebt wie in Frage 3 benannt. Beleg: Die drei Durchstich-Targets
+  enden auf `main` (3c42241d) mit Exit 0; `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Der Review fand, dass der Adapter `RecordViolation` am Text der englischen
+  Servermeldung erkannte (jetzt an den Feldern des Treibers) und dass `count` und `find` auf der zweiten Indexspalte
+  ohne Gegenbeispiel blieben; die Verifikation fand die Zeile von `make durchstich` in `harness/README.md` gekürzt
+  und eine Anwenderdoku, die dieselben Verträge wie der Adapter zusagte. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-151-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-151-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Adapter, der
+  einen Fehler aus der Meldung des Servers liest, liest die sprachunabhängigen Felder des Treibers, nicht den Text;
+  und eine Zeile in `harness/README.md`, die der Lauf kürzen muss, verliert keine Angabe, die das Target noch trägt.
+  Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, F-3) trat wieder
+  auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** keiner neu; die Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

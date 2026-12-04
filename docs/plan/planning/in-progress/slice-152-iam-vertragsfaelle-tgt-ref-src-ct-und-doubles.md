@@ -93,27 +93,156 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 3. Plan (vor Code)
 
-Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
-§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
-nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
-Aussagen-Berührung steht hier gar nicht.
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
+**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
+hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-testing` (`src/test`: Fälle `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1, `SPEC-304` Nr. 1 gegen Doubles |
-| `open-iam-testing` (`src/test`: Fälle `TGT-CT`) | neu | Fälle nach `SPEC-450` gegen ein Double des heutigen Ports |
-| `open-iam-testing` (`src/main` oder `src/test`: Doubles) | neu | je Port ein vertragskonformes Double und eines mit Verletzung; wo sie liegen, folgt dem Aufbau von `slice-148` |
-| `docs/developer/bauen-und-testen.md` | update | Fälle der IAM-Ports in `make contract-test` |
+| `open-iam-testing` (`src/main`: Fälle und Aufbauten `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`, `TGT-CT`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1, `SPEC-304` Nr. 1, `SPEC-450`; `src/main`, weil `SPEC-299` Nr. 2 d) den Einstieg in der öffentlichen API des Testkits verlangt (der erste Entwurf dieser Tabelle nannte `src/test`) |
+| `open-iam-testing` (`src/test`: Doubles, Verletzungs-Kataloge, `ContractGateTest`) | neu | je Port ein vertragskonformes Double und je Zusage eine eingespielte Verletzung (Muster `ContractViolationTest` in `blf-testing`: Mengengleichheit) |
+| `docs/developer/bauen-und-testen.md` | update | Fälle der IAM-Ports in `make contract-test`, je Port das Modul |
 
-- Lesung vor dem Code: je Fall Zeile und Erwartung der Fall-Tabelle der genannten `SPEC-*`; der Bau schreibt sie nicht
-  um. Ein Fall, den der Port von `slice-141` oder `slice-142` nicht tragen kann, steht im Bericht als Spec-Lücke
-  oder als Fall mit Träger, nicht als erfundener Stub.
-- `SRC-CT-05` (`sameAs`) hängt allein an `FieldKey` aus `slice-141`; `SRC-CT-01` bis `-04` hängen an `IdentitySource`
-  aus `slice-142`. Der Plan führt alle fünf, weil `SPEC-358` sie als eine Reihe führt.
-- `ISO-08` und `ISO-09` laufen im Gerüst von `slice-134` gegen `TenantAdministrationPort` und die Driving Ports aus
-  `slice-142`; `ISO-09` ruft die Mandantenverwaltung und die Liste der Mandanten (`SPEC-304` Nr. 1).
-- Die drei Punkte der DoD (`REF-CT`/`SRC-CT`, `TGT-CT`, Gate-Lauf) sind unabhängig lieferbar; wächst `TGT-CT` über die
-  Aufwandsgrenze, geht es in einen eigenen Slice (Rückführung unten).
+**Gemessen vor dem Code (Plan gegen Bestand, Stand `2641c668`):**
+
+- `slice-142` und `slice-143` liegen in `done/`: §1 und §4 gelten ohne die Einschränkung („allein `REF-CT` und
+  `TGT-CT`“) — alle Familien, auch `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09`.
+- Die Hilfen von `blf-testing` (`runCases`, `oracle`, `ContractCase`) sind `internal`; `ContractReport`, `CaseResult`,
+  `Verdict`, `ContractViolation` und `ContractError` sind öffentlich. `open-iam-testing` führt darum einen eigenen
+  kleinen Ablauf (`IamCases.kt`) über dem öffentlichen Bericht. **Frage an den Architect:** Soll `blf-testing` ihn
+  öffentlich machen (dann entfällt die Kopie), oder bleibt es bei der Kopie? Kein Fall hängt davon ab.
+- `ProvisioningTarget` trägt heute `readState`, `apply`, `sameGrant` (`Provisioning.kt`); `SPEC-450` nennt
+  `checkMapping`, `listAccounts`, `TargetRef.runDate`, `ApplySession.lockShared`, `ProvisioningCommand.allowedChanges`
+  und `lastVerified`, `TargetObject.attributes`, `ObservedObject.administrativeRights` und `foundBy`
+  `STABLE_ID`/`PRESELECTED_ID`. Die Angleichung trägt `wave-005-iam` (Plan `slice-141` §1).
+- `IssuerRejectionPort` ist in `blf-api` nicht deklariert (`git grep` ohne Treffer in `*.kt`); `slice-136`
+  (`in-progress/`) trägt ihn.
+
+**Gebaut (Fälle je `portId`, jeder grün gegen das konforme Double, rot gegen je eine eingespielte Verletzung):**
+
+- `target-references` (`SPEC-501` Nr. 11): `REF-CT-01`, `-02`, `-03`. Aufbau: ein Verzeichnis-Fixture (Einträge,
+  Pflichtattribute, Alias, Zähler schreibender Aufrufe); die Fälle lesen den Zustand nach dem Aufruf.
+- `identity-source` (`SPEC-500`, `SPEC-358`, `SPEC-509` Nr. 1): `SRC-CT-01` bis `-05`. `SRC-CT-05` läuft gegen einen
+  Vergleich `sameAs`, den der Aufbau trägt (Voreinstellung `FieldKey.sameAs`), damit eine Verletzung einspielbar ist.
+- Driving Adapter (`SPEC-304` Nr. 1): `ISO-08`, `ISO-09` gegen einen Aufbau, den der Aufrufer für seinen Adapter
+  stellt (Aufruf, Konfiguration, die Mandanten, mit denen der Adapter einen Driven Port ruft). `portId`
+  `driving-adapter`.
+- `provisioning-target` (`SPEC-450` Nr. 10), soweit der Port sie heute trägt: `TGT-CT-01` bis `-06`, `-11` (Teil),
+  `-12` (erster Fall mit drei seiner vier Störungen), `-14` (erster und sechster Fall). Teil-Fälle tragen im Bericht den
+  Teil-Vermerk `teil`.
+
+**Benannt statt gebaut (Träger und Trigger; kein Stub, der ohne Verhalten antwortet):**
+
+| Gegenstand | Grund | Träger | Trigger |
+|---|---|---|---|
+| `TGT-CT-08` | verlangt `checkMapping` | `wave-005-iam` (Angleichung, Plan `slice-141` §3) | `ProvisioningTarget.checkMapping` in `open-iam-api` |
+| `TGT-CT-09`, `-10` | verlangen `listAccounts`, `-10` auch `administrativeRights` an `ObservedObject` | `wave-005-iam` | `listAccounts` und das Feld in `open-iam-api` |
+| `TGT-CT-13` | verlangt `ApplySession.lockShared` | `wave-005-iam` | Operation in `open-iam-api` |
+| `TGT-CT-15` | verlangt `TargetRef.runDate` | `wave-005-iam` | Feld in `open-iam-api` |
+| `TGT-CT-07` | Teil 1 verlangt `allowedChanges`; Teil 2 („Gegenstelle außerhalb von `endpoints`“) nennt keinen Aufbau, mit dem ein Aufrufer den Connector zu einer Gegenstelle außerhalb lenkt | Teil 1 `wave-005-iam`; Teil 2 Frage an den Architect (siehe Spec-Lücken) | Teil 1 wie oben; Teil 2 Antwort des Architect |
+| `TGT-CT-12` zweiter bis achter Fall | verlangen `attributes`, `lastVerified`, ein freischaltbares Feld (`SPEC-452` Nr. 2 l)) | `wave-005-iam` | Typen in `open-iam-api` |
+| `TGT-CT-14` zweiter bis fünfter Fall; gleichnamige Zuordnungen; freigeschaltetes Feld | verlangen Zielwirkung bei verlorener Antwort, Wiederholung mit zählender Wertung und `attributes` | `wave-005-iam` | Typen in `open-iam-api`; die Wertung gehört `open-iam-provisioning` |
+| `TGT-CT-11` `foundBy` `STABLE_ID`, `PRESELECTED_ID` | die Werte fehlen in `FoundBy` | `wave-005-iam` | Aufzählung in `open-iam-api` |
+| `ISO-09`: Aufruf von `IssuerRejectionPort.record`, `ISSUER_TENANT_REJECTED`, `ISSUER_REJECTION_LIMIT` | der Port ist nicht deklariert | `slice-136` (Port), `slice-175` (Sammelereignis) | `IssuerRejectionPort` in `blf-api` |
+| `REF-CT-03` Paar mit Attributtyp als OID und das mit maskiertem Komma als wahrer Fall | Orakel „wahr allein für gleich, untergeordnet und andere Schreibweise desselben“ legt nicht fest, ob die OID-Schreibweise „dieselbe“ ist | Frage an den Architect (Spec-Lücke 1) | Antwort des Architect |
+| `REF-CT-02` Ergebnis nach `STOP` aus `lockShared` | `ReferenceResult` hat keinen Wert `STOPPED`, `SPEC-501` Nr. 6 nennt keinen | Frage an den Architect (Spec-Lücke 2) | Antwort des Architect |
+| Lesart zur Länge und Stelle von `position` | `SPEC-358` Nr. 1 nennt den Anfang der Zählung nicht | Frage an den Architect (Spec-Lücke 3) | Antwort des Architect |
+| `SPEC-500` `SRC-CT-03`: Code beim Abbruch (Spec-Lücke 4) | Der Fall verlangt einen der vier `SOURCE_*`-Codes (die geschlossene Menge nach `SPEC-358` Nr. 1), nicht einen bestimmten | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `SPEC-304` Aufbau `AdapterCall`/`DrivingAdapterHarness` (Spec-Lücke 5) | Bau-Setzung dieses Slice; der Fall verlangt bei Erfolg allein `errorCode == null`, nicht, welche Driven Ports der Adapter ruft | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `ISO-09` Konfiguration „alle“ mit leerer oder Leerzeichen-Begründung (Teil von Spec-Lücke 5) | `SPEC-300` Nr. 2 e) sagt „mit Begründung“, nicht, was als Begründung zählt; der Fall prüft allein „ohne jede Angabe“, „beide Angaben“ und „leere Liste“ | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-04` Zahl der `beforeWrite` (Spec-Lücke 6) | `SPEC-450` Nr. 10 legt sie nicht fest | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-01` `AMBIGUOUS` bei zwei Treffern (Spec-Lücke 7) | `SPEC-450` Nr. 5 gegen Nr. 7 | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-06` Ergebnis der Wiederholung (Spec-Lücke 8) | `SPEC-450` Nr. 10 nennt es nicht | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `REF-CT-01` Wert des `holders` am `formerDn`, Vergleich nach Matching-Rule (Spec-Lücke 9) | `SPEC-501` Nr. 5 | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| Sichtbarkeit von `runCases`, `ContractCase`, `oracle` in `blf-testing` | `internal`; `open-iam-testing` führt die Kopie `IamCases.kt`; sie driftet, bis die Frage beantwortet ist (angeglichen ist die Einstufung von `TransactionFailed` als nicht beobachtbar) | Architect-Frage, Träger offen | Trigger: seine Antwort |
+| `TGT-CT-12` vierte Störung des ersten Falls (abgewiesener Wert) | verlangt `attributes` | `wave-005-iam` | Typen in `open-iam-api` |
+
+**Fälle über den Wortlaut der Zeile hinaus (aus der Zusage des Spec-Satzes abgeleitet, nicht aus der Zeile):**
+
+- `REF-CT-01`: dritter Lauf mit einem Eintrag an `formerDn` (`SPEC-501` Nr. 5: `holders` nennt ihn); sonst hätte
+  `holders` keinen Fall am `formerDn`-Zweig.
+- `SRC-CT-05` (6): das Paar `ID` gegen `id` unter türkischer Ländereinstellung (`SPEC-509` Nr. 1 b): das Ergebnis
+  hängt von ihr nicht ab); die Paare (1) und (2) trennen einen Vergleich mit Ländereinstellung nicht.
+- `ISO-09`: Konfiguration mit leerer Liste (`SPEC-300` Nr. 2 e): „nicht leere Liste“); die Zeile nennt „ohne und mit
+  beiden Angaben“.
+- `TGT-CT-02`: die Differenz vor dem ersten `apply` (`SPEC-450` Nr. 5), sonst läuft „danach keine Differenz“ leer.
+
+**Spec-Lücken und Lesarten (je Fundstelle; die Fälle setzen keine Lesart, sie lassen die Stelle aus; Frage an den
+Architect):**
+
+1. `SPEC-501` Nr. 11 `REF-CT-03`: Das Orakel nennt „wahr allein für gleich, untergeordnet und andere Schreibweise
+   desselben“; „mit Attributtyp als OID“ steht im Aufbau, sein Wahrheitswert im Orakel nicht (ein OID-Typ ohne
+   Schema-Kenntnis ist nicht als derselbe erkennbar, `SPEC-501` Nr. 4 c)). Der Fall prüft „gleiches Textende mit
+   maskiertem Komma“ als falsch und Typnamen in Großschreibung und Hex-Maskierung im Wert der Basis als wahr; das
+   OID-Paar fehlt (Teil-Vermerk im Bericht).
+2. `SPEC-501` Nr. 6, `REF-CT-02`: Nach `STOP` aus `lockShared` nennt keine Stelle den Ausgang je Reference
+   (`ReferenceOutcome` hat kein `STOPPED`). Der Fall verlangt allein „kein schreibender Aufruf“.
+3. `SPEC-358` Nr. 1: Beginn, Schritt und Eindeutigkeit von `SourceRecord.position` stehen nirgends; der Fall ordnet
+   nach `position` und prüft sie nicht.
+4. `SPEC-500` `SRC-CT-03`: Vier Aufbauten (nicht erreichbar, unlesbar, über der Grenze, Abbruch beim Lesen), drei
+   Codes im Orakel; der Code für den Abbruch steht nicht. Der Fall verlangt für ihn einen der vier `SOURCE_*`-Codes
+   und nie einen Teilinhalt.
+5. `SPEC-304` Nr. 1 `ISO-08`/`ISO-09`: Das Testkit sieht nicht, wie der Aufrufer Principal, Mandant und Aussteller an
+   seinen Adapter übergibt; die Form (`AdapterCall`, `DrivingAdapterHarness`) ist Bau-Setzung dieses Slice, nicht
+   Spezifikation. Frage: Gehört sie in `SPEC-299` Nr. 2 d)?
+6. `SPEC-450` Nr. 10 `TGT-CT-04`: Die Zahl der Aufrufe von `beforeWrite` je `apply` legt die Spezifikation nicht fest
+   (ein Connector, der alles in einem Aufruf schreibt, ruft ihn einmal). Der Fall „STOP beim zweiten Aufruf“ wird bei
+   einem Ziel mit einem Aufruf als Teil-Fall berichtet.
+7. `SPEC-450` Nr. 5 gegen Nr. 7, `TGT-CT-01`: Bei mehr als einem Treffer nennt Nr. 5 `MATCH_AMBIGUOUS`, das Orakel
+   „zwei Treffer“. Ob zusätzlich `failure` mit `AMBIGUOUS` steht, ist offen; der Fall prüft `failure` dort nicht.
+8. `SPEC-450` Nr. 10 `TGT-CT-06`: Das Ergebnis der Wiederholung (`ALREADY_PRESENT` oder `ACCEPTED`) steht nicht; der
+   Fall prüft es nicht. Eine verlorene Antwort erlaubt der Fall als Ausnahme oder als `FAILED` mit `OUTCOME_UNKNOWN`
+   (`SPEC-450` Nr. 7).
+9. `SPEC-501` Nr. 5: Der Wert (`ReferenceHolder.value`) des Eintrags an `formerDn` steht nicht; der Fall prüft dort
+   allein den Distinguished Name. Ebenso nennt `REF-CT-01` keinen Eintrag in anderer Schreibweise; der Vergleich „nach
+   der Matching-Rule des Attributs“ hat damit keinen Fall.
+
+**Lehren der Slices 142/143/148/149/150 und ihr Maß hier:**
+
+- Jede Operation, die nach Reihenfolge, Mandant oder Menge unterscheidet, bekommt einen Fall, der unter ihrem Bruch
+  rot wird; der Katalog der Verletzungen ist je Port eine Liste `Verletzung → genau die Fälle, die rot werden` mit
+  Gleichheit der Menge (nicht Teilmenge), `ViolationTests`; ein Eintrag, der in der Aufzählung fehlt, ist selbst ein
+  roter Test.
+- Ein KDoc-Satz, der eine Zusage nennt, hat einen Fall oder steht als Grenze (hier: die Spec-Lücken oben).
+- Zeilen ≤ 120 in `src/main` und `src/test`; keine Inline-Suppression; Kommentare im Indikativ (`AGENTS.md` §3.7).
+- DoD Zeile 1 sagt `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09` zu — `ISO-09` ohne `IssuerRejectionPort` und `REF-CT-03`
+  ohne OID-Paar sind oben als Teil-Fälle benannt; DoD Zeile 2 sagt `TGT-CT-01` bis `-15` „soweit der Port sie heute
+  trägt“ zu — die Tabelle oben ist die Liste dessen, was er nicht trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13`,
+  `-15` ganz; `-11`, `-12`, `-14` zum Teil).
+
+**Mutationsprobe (Wegwerf-Kopie des Stands dieses Zweigs vor der Nacharbeit zum Review, außerhalb der Arbeitskopie;
+kein Hash, weil der Stand beim Rebase einen anderen erhielt):**
+
+*Ebene A — Verletzungen an den Doubles.* Jede Zusage der Fälle hat eine eingespielte Verletzung im Katalog
+(`ReferenceDefect`, `SourceDefect`, `SameAsDefect`, `DrivingDefect`, `TargetDefect`); `ViolationTests` fährt je
+Verletzung den ganzen Port und vergleicht die roten Fälle als Menge mit der erwarteten. Jeder Fall (`REF-CT-01` bis
+`-03`, `SRC-CT-01` bis `-05`, `ISO-08`, `ISO-09`, `TGT-CT-01` bis `-06`, `-11`, `-12`, `-14`) steht in mindestens
+einer Menge. Das rote Gegenbeispiel je Zusage ist damit der Lauf selbst; er ist Teil von `make contract-test` und
+`make test`.
+
+*Ebene B — Mutationen der Fälle (Orakel geschwächt).* Jede Zeile schwächt eine Klausel eines Falls; erwartet ist, dass
+der Katalog der Verletzungen, die allein diese Klausel färbte, nicht mehr aufgeht:
+
+| Nr. | Mutation am Fall | Ergebnis |
+|---|---|---|
+| M1 | `SRC-CT-01`: Prüfung „`digest` nach geändertem Inhalt verschieden“ entfernt | `DIGEST_CONSTANT`, `DIGEST_COLUMNS_ONLY`, `DIGEST_FIRST_RECORD_ONLY`, `DIGEST_LAST_RECORD_ONLY` überleben: gefangen vom Katalog |
+| M2 | `REF-CT-03`: Paar „gleiches Textende mit maskiertem Komma“ entfernt | `WITHIN_NORMALIZED_TEXT_SUFFIX` überlebt: gefangen. Erster Lauf: `WITHIN_TEXT_SUFFIX` und `WITHIN_NAIVE_SPLIT` blieben rot (andere Paare färben sie); darum die Verletzung `WITHIN_NORMALIZED_TEXT_SUFFIX`, die allein dieses Paar färbt |
+| M3 | `TGT-CT-06`: „Nachweis vor dem ersten schreibenden Aufruf“ entfernt | `PROOF_AFTER_SEND` überlebt: gefangen |
+| M4 | `TGT-CT-14`: „ein wirksamer Entzug geht nicht zweimal“ auf `>= 2` geschwächt | `RESENDS_EFFECTIVE_REVOKES` überlebt: gefangen |
+| M5 | `ISO-09`: Liste des zweiten Ausstellers prüft nur den Fehlercode | `LIST_ALL_ONLY_FIRST` überlebt: gefangen |
+| M6 | `SRC-CT-05`: türkische Ländereinstellung durch `Locale.ROOT` ersetzt | im ersten Lauf überlebte keine Verletzung, weil `DEFAULT_LOCALE` auch durch andere Paare rot wurde; die Verletzung ist auf einen Vergleich je Zeichen mit der Ländereinstellung umgestellt und das Paar `ID`/`id` ergänzt (siehe oben); zweiter Lauf: siehe Zeile M6b |
+| M6b | wie M6, mit der umgestellten Verletzung | `DEFAULT_LOCALE` überlebt, als einziger Fehlschlag des Laufs: gefangen |
+| M8 | `REF-CT-01`: den gleichnamigen Eintrag außerhalb der Konto-Basis aus den ersten zwei Läufen entfernt | Mutation überlebt, keine gefangene: `HOLDERS_ANYWHERE` bleibt rot, weil der dritte Lauf (Eintrag an `formerDn`) sie ebenfalls färbt; die Klausel ist doppelt gedeckt, der Katalog fängt sie nicht |
+
+M7 (zweiter `STOP` erst beim 99. Aufruf) färbte den konformen Aufbau selbst rot und taugt nicht als Mutation; er zählt
+nicht. Nicht gefahren, weil der Plan sie nicht zusagt: Mutationen an `ObjectMapping`-Feldern des Aufbaus, an `DELETE`
+(kein Fall verlangt es) und an der Wahl der Mandanten des Aufbaus der Isolationsfälle.
+
+**Restrisiken:** [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`
+(`BEO-ALL/abweichung-gedeckt-von-proposed-adr`); die Fälle liegen nur gegen Doubles, kein Fall lief gegen einen
+Adapter (`wave-006-adapter`); die Form des Aufbaus für Driving Adapter (Spec-Lücke 5) kann der Architect anders
+festlegen; die Kopie von `runIamCases` neben `runCases` in `blf-testing` driftet, bis der Architect über deren
+Sichtbarkeit entschieden hat.
 
 ## 4. Trigger
 
