@@ -141,7 +141,7 @@ Nummer je Änderung steht in der Historie des Lastenhefts (`harness/README.md` �
 Die Reihenfolge der Commits: Lastenheft-Änderung als eigener Commit (Kennung
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)), dann Closure-Notiz,
 dann der reine `git mv` (`AGENTS.md` §3.3). Die Spec-Änderung zum Wachstum folgt nach der Freigabe in einem eigenen
-Lauf, den [slice-175](../next/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) trägt.
+Lauf, den [slice-175](../in-progress/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) trägt.
 
 **Zeichensetzung, kein Inhalt:** Die Änderung zu (a) formt die zwei Glieder der Ausnahmeliste vor der neuen Klausel um
 (je ein „und“ weniger, Semikolon-Kette mit „; und“ vor dem letzten Glied), weil die Liste ein Glied mehr trägt. Die
@@ -195,11 +195,11 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   die Spec-Folge trägt [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md).
 - Die Nummern des Wachstums verschieben sich gegenüber `slice-028` (siehe §3, Nummern); der Lauf der Spec-Änderung
   prüft sie vor dem Vergeben gegen den Bestand. — **Ausgang:** weiter offen, Träger
-  [slice-175](../next/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) (§6 dort); die
+  [slice-175](../in-progress/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) (§6 dort); die
   Nummern vergibt erst dieser Lauf.
 
 - Spec-Folge zu (b), Träger:
-  [slice-175](../next/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) (Review F-1,
+  [slice-175](../in-progress/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md) (Review F-1,
   Verifikation V-1). Die Stellen der Spezifikation, die je Abweisung ein Ereignis führen und dem Lastenheft oberhalb
   der festgelegten Zahl widersprechen: `ISO-09` (jede Abweisung am Aussteller ruft `IssuerRejectionPort.record` und
   steht
@@ -260,7 +260,7 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
 - **Was ging anders als geplant:**
   - Die Spec-Folge zu (b) hatte zuerst keinen Träger als Datei: §6 nannte „ein Slice, den der Planner bei der Closure
     anlegt“ (Verifikation V-1). Der Träger ist jetzt
-    [slice-175](../next/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md); da `slice-174`
+    [slice-175](../in-progress/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md); da `slice-174`
     vergeben war, beginnen die Slices der Lastenheft-Änderung zu den Lesart-Fragen ab `slice-176` (Drift-Log der Roadmap
     nachgezogen).
   - Die Liste der Folgestellen war zu kurz (V-2): Es fehlten `SPEC-222`, `SPEC-352`, die abschließende Liste der
@@ -284,7 +284,7 @@ DoD vollständig, Review-Report liegt vor, `make docs-check` und `make gates` si
   Welle-Closure liest sie), `BEO-ALL/spec-aussage-ueberlebt-die-lastenheft-entscheidung` (V-1, V-5; 2×),
   `BEO-ALL/zusage-ohne-prueffall` (`LF-129-4`) und `BEO-ALL/uebergebener-befund-ohne-traeger` (V-1). Keine Klasse für
   V-3 (ein Zustandsfeld mit gemischtem Datum, LOW, einmal). Kein Zähler gesetzt.
-- **Folge-Slices:** [slice-175](../next/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md)
+- **Folge-Slices:** [slice-175](../in-progress/slice-175-sammelereignis-und-zaehler-der-abweisungen-in-der-spezifikation.md)
   (Spezifikation zum Sammelereignis, Zähler und zu den Werten, mit allen Stellen aus V-1 und V-2; Start mit diesem Slice
   in `done/`); die Spec-Folge zu (c) (`SPEC-203` Nr. 1 und Pflichtfall) trägt
   [slice-097](../open/slice-097-obergrenze-der-fehlerrate-der-lastmessung.md). `LF-129-1` bis `LF-129-5` tragen den
