@@ -46,21 +46,41 @@ class MemoryPseudonymizationRuns(
     private fun find(context: SecurityContext, runId: UUID) =
         visible(context).firstOrNull { it.runId == runId } ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
 
-    @Synchronized
-    override fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage {
-        require(context, READ)
+    private fun pageSize(limit: Int?): Int {
         val size = limit ?: if (defect == PseudonymDefect.RUN_DEFAULT_LIMIT_WRONG) DEFAULT_LIMIT / 2 else DEFAULT_LIMIT
         if ((size < 1 || size > MAX_LIMIT) && defect != PseudonymDefect.RUN_LIMIT_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
+        return size
+    }
+
+    private fun ordering(): Comparator<UUID> = when (defect) {
+        PseudonymDefect.RUN_LIST_SIGNED_ORDER -> Comparator<UUID> { left, right -> left.compareTo(right) }
+        PseudonymDefect.RUN_LIST_LOW_BITS_SIGNED -> Comparator<UUID> { left, right ->
+            val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
+            if (high != 0) high else left.leastSignificantBits.compareTo(right.leastSignificantBits)
+        }
+        else -> unsignedUuidOrder
+    }
+
+    @Synchronized
+    override fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage {
+        require(context, READ)
+        val size = pageSize(limit)
         val all = visible(context)
-        val ascending = all.sortedWith { left, right -> unsignedUuidOrder.compare(left.runId, right.runId) }
-        val ordered = if (defect == PseudonymDefect.RUN_LIST_UNSORTED) all else ascending
-        val rest = cursor?.let { after -> ordered.dropWhile { it.runId.toString() <= after } } ?: ordered
+        val order = ordering()
+        val ordered = if (defect == PseudonymDefect.RUN_LIST_UNSORTED) all else all.sortedWith { left, right ->
+            order.compare(left.runId, right.runId)
+        }
+        val rest = cursor?.let { after -> ordered.dropWhile { atOrBefore(it.runId, after) } } ?: ordered
         val items = rest.take(size)
         val more = rest.size > items.size || (defect == PseudonymDefect.RUN_CURSOR_ALWAYS && items.isNotEmpty())
         return PseudonymizationRunPage(items, if (more) items.last().runId.toString() else null)
     }
+
+    /** Wahr, wenn [runId] vor dem Lauf liegt oder er ist, den [after] nennt. */
+    private fun atOrBefore(runId: UUID, after: String) =
+        if (defect == PseudonymDefect.RUN_CURSOR_SIGNED) runId <= UUID.fromString(after) else runId.toString() <= after
 
     @Synchronized
     override fun read(context: SecurityContext, runId: UUID): PseudonymizationRunView {

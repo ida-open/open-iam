@@ -278,7 +278,10 @@ class ProzessTest {
             tenant.value, identity,
         ) { Triple(it.getObject(1, UUID::class.java), it.getTimestamp(2).toInstant(), it.getBytes(3)) }
             .single().let { (eventId, occurredAt, body) -> (eventId to occurredAt) to body }
-        val again = OutboxEntry(row.first, identity, row.second, "ObjectChanged.v2", identity.toString(), emptyMap(), null, body, Sha256.hex(body), CAUSES)
+        val again = OutboxEntry(
+            row.first, identity, row.second, "ObjectChanged.v2", identity.toString(), emptyMap(), null, body,
+            Sha256.hex(body), CAUSES,
+        )
 
         repeat(2) { app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.processes.start(tx, tenant, again) } }
 

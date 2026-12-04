@@ -9,9 +9,9 @@ internal object OutboxStoreIsolation {
     private val AT: Instant = OUTBOX_AT.plusSeconds(500)
 
     /**
-     * `ISO-03`: Ändern, Versandvermerk, Entfernen versandter Zeilen und `eraseTenant` unter A mit einer Kennung, die
-     * nur B trägt, und mit einer Kennung in A und B: wie nicht vorhanden bzw. allein die Zeile von A; B bleibt
-     * unverändert. `eraseTenant` nennt die Zahl der Zeilen, höchstens `limit`, und 0 heißt, dass keine mehr besteht.
+     * `ISO-03`: `markHandled`, `markSent`, `purgeSent` und `eraseTenant` unter A mit einer Kennung, die nur B trägt:
+     * wie nicht vorhanden, B bleibt unverändert; `markHandled` einer Kennung in A und B setzt allein die Zeile von A.
+     * `eraseTenant` nennt die Zahl der Zeilen, höchstens `limit`, und 0 heißt, dass keine mehr besteht.
      */
     internal fun changesStayInTheTenant(subject: OutboxStoreSubject) = with(subject) {
         val shared = contractId(65)

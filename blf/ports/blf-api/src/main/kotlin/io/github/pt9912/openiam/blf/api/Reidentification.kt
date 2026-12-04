@@ -44,8 +44,14 @@ data class ReidentifiedValues(val values: Map<String, ClearValue>)
 
 /**
  * Driving Port der Rückführung (SPEC-484); Umsetzung in `blf-security`. Der Mandant ist der des Sicherheitskontexts.
+ * Eine Abweisung lässt Freigabe und Zustand unverändert, außer dem Zustand `EXPIRED` (SPEC-239 Nr. 4).
  */
 interface ReidentificationPort {
+    /**
+     * Legt eine Freigabe in `REQUESTED` an und liefert ihre Kennung. Ein Attribut mit `DETERMINISTIC` ist
+     * `REIDENTIFICATION_NOT_POSSIBLE`, und es entsteht keine Freigabe; einen vernichteten Schlüssel und einen fehlenden
+     * Tresoreintrag erkennt erst [execute] (SPEC-239 Nr. 4 a)).
+     */
     fun request(
         context: SecurityContext,
         typeId: String,
@@ -57,8 +63,18 @@ interface ReidentificationPort {
 
     fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant
 
+    /**
+     * `APPROVE` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt`; von `expiresAt` an ist die Freigabe
+     * `EXPIRED` und die Entscheidung `REIDENTIFICATION_GRANT_INVALID` (SPEC-239 Nr. 3 g)).
+     */
     fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String)
 
+    /**
+     * Prüft in dieser Reihenfolge Berechtigung und Leserecht, den Anfordernden (eine unbekannte `grantId` und ein
+     * anderer Principal sind `ACCESS_DENIED`), den Zustand `APPROVED` vor `expiresAt`
+     * (`REIDENTIFICATION_GRANT_INVALID`) und zuletzt die Rückführbarkeit (`REIDENTIFICATION_NOT_POSSIBLE`)
+     * (SPEC-239 Nr. 4 b)).
+     */
     fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues
 }
 
@@ -83,7 +99,10 @@ data class PseudonymizationRunView(
 
 data class PseudonymizationRunPage(val items: List<PseudonymizationRunView>, val nextCursor: String?)
 
-/** Driving Port der Läufe der Pseudonymisierung (SPEC-484); Umsetzung in `blf-security`. */
+/**
+ * Driving Port der Läufe der Pseudonymisierung (SPEC-484); Umsetzung in `blf-security`. `list` ordnet aufsteigend nach
+ * `runId` als vorzeichenlose Folge der 16 Bytes (SPEC-484 Nr. 3); `cursor` ist für den Aufrufer undurchsichtig.
+ */
 interface PseudonymizationRunPort {
     fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage
 

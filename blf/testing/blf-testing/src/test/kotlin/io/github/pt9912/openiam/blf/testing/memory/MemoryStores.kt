@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RecalculationStoreJobs
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.testing.OutboxRows
 import java.time.Instant
@@ -64,7 +65,7 @@ private class OutboxRow(
 
 /**
  * `OutboxStore` im Speicher. Eine Zeile ohne gültiges `CauseSet` hat in `unsent` und `unhandled` keinen Eintrag und ist
- * allein über `trace` lesbar; `purgeSent` entfernt allein Zeilen mit `sentAt` vor `sentUntil`.
+ * allein über `trace` lesbar; `purgeSent` entfernt Zeilen mit `sentAt` nicht nach `sentUntil`.
  */
 class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
     private val defect = database.defect
@@ -86,6 +87,11 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
         } else {
             lookup(tx, tenantId, eventId, defect == Defect.IGNORES_TENANT_WRITE)
         }
+
+    private fun unknown(): Boolean {
+        check(defect != Defect.OUTBOX_MARK_UNKNOWN_THROWS) { "unbekannte eventId" }
+        return false
+    }
 
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
         tx.checkScope(defect, tenantId)
@@ -147,7 +153,7 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
 
     override fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean {
         tx.checkScope(defect, tenantId)
-        val (key, row) = target(tx, tenantId, eventId, Defect.OUTBOX_MARK_HANDLED_FIRST_ROW) ?: return false
+        val (key, row) = target(tx, tenantId, eventId, Defect.OUTBOX_MARK_HANDLED_FIRST_ROW) ?: return unknown()
         val again = row.handledAt != null
         if (again && defect != Defect.OUTBOX_HANDLED_AGAIN_OVERWRITES) {
             return defect == Defect.OUTBOX_HANDLED_AGAIN_TRUE
@@ -158,19 +164,34 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
 
     override fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean {
         tx.checkScope(defect, tenantId)
-        val (key, row) = target(tx, tenantId, eventId, Defect.OUTBOX_MARK_SENT_FIRST_ROW) ?: return false
+        val (key, row) = target(tx, tenantId, eventId, Defect.OUTBOX_MARK_SENT_FIRST_ROW) ?: return unknown()
         val again = row.sentAt != null
         if (again && defect != Defect.OUTBOX_SENT_AGAIN_OVERWRITES) return defect == Defect.OUTBOX_SENT_AGAIN_TRUE
         tx.memory().put(
             key,
             row.copy(
                 sentAt = sentAt,
-                content = row.content.takeIf { defect == Defect.OUTBOX_SENT_KEEPS_CONTENT },
+                content = keptContent(row),
                 messageDigest = row.messageDigest.takeUnless { defect == Defect.OUTBOX_SENT_DROPS_DIGEST },
                 causes = row.causes.takeUnless { defect == Defect.OUTBOX_SENT_DROPS_CAUSES },
             ),
         )
         return !again
+    }
+
+    /** Vom Nutzinhalt bleibt nach `markSent` nichts, außer die eingespielte Verletzung lässt etwas stehen. */
+    private fun keptContent(row: OutboxRow): OutboxEntry? {
+        val content = row.content ?: return null
+        fun hollow(headers: Map<String, String>, trace: TraceContext?) = OutboxEntry(
+            content.eventId, content.eventId, content.occurredAt, "", "", headers, trace, ByteArray(0),
+            content.messageDigest, content.causes,
+        )
+        return when (defect) {
+            Defect.OUTBOX_SENT_KEEPS_CONTENT -> content
+            Defect.OUTBOX_SENT_KEEPS_HEADERS -> hollow(content.headers, null)
+            Defect.OUTBOX_SENT_KEEPS_TRACE_CONTEXT -> hollow(emptyMap(), content.traceContext)
+            else -> null
+        }
     }
 
     override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? {
@@ -195,7 +216,9 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
                 when {
                     defect == Defect.OUTBOX_PURGE_REMOVES_UNSENT && sent == null -> true
                     sent == null -> false
-                    else -> defect == Defect.PURGE_IGNORES_AGE || sent.isBefore(sentUntil)
+                    defect == Defect.PURGE_IGNORES_AGE -> true
+                    defect == Defect.OUTBOX_PURGE_EXCLUSIVE -> sent.isBefore(sentUntil)
+                    else -> !sent.isAfter(sentUntil)
                 }
             }
             .sortedWith { left, right -> order().compare(left.second.position(), right.second.position()) }

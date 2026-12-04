@@ -69,16 +69,26 @@ internal fun openCause(
     relationTypeId: String? = null,
     targetId: UUID? = null,
     jobs: List<UUID>? = null,
+) = openCauseOf(tenantId, contractId(changeId), objectId, attributeId, relationTypeId, targetId, jobs)
+
+internal fun openCauseOf(
+    tenantId: TenantId,
+    changeId: UUID,
+    objectId: UUID,
+    attributeId: String? = "name",
+    relationTypeId: String? = null,
+    targetId: UUID? = null,
+    jobs: List<UUID>? = null,
 ) = OpenInputCause(
     tenantId = tenantId,
-    changeId = contractId(changeId),
+    changeId = changeId,
     objectId = objectId,
     attributeId = attributeId,
     relationTypeId = relationTypeId,
     targetId = targetId,
-    causeId = contractId(700 + changeId),
+    causeId = contractId(700 + changeId.leastSignificantBits),
     causeVersion = 4,
-    eventId = contractId(800 + changeId),
+    eventId = contractId(800 + changeId.leastSignificantBits),
     causes = RECALC_CAUSES,
     jobs = jobs,
 )
@@ -90,7 +100,8 @@ internal fun activation(
     cursor: UUID? = null,
     completed: Boolean = false,
     version: Long = 1,
-) = ActivationJob(tenantId, RECALC_PACKAGE, sequence, typeId, RECALC_CAUSES, cursor, completed, version)
+    packageId: String = RECALC_PACKAGE,
+) = ActivationJob(tenantId, packageId, sequence, typeId, RECALC_CAUSES, cursor, completed, version)
 
 internal fun recalcBlock(
     tenantId: TenantId,

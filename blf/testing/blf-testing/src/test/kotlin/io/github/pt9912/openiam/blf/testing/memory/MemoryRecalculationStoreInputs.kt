@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -9,23 +10,21 @@ import java.util.UUID
 
 private data class ActivationKey(val packageId: String, val sequence: Long, val typeId: String)
 
-private fun ActivationJob.key() = ActivationKey(packageId, sequence, typeId)
+private fun ActivationJob.key(defect: Defect?) =
+    ActivationKey(if (defect == Defect.ACTIVATION_KEY_WITHOUT_PACKAGE) "" else packageId, sequence, typeId)
 
 private val UNATTACHED_PAGING =
     Paging(Defect.UNATTACHED_IGNORES_AFTER, Defect.UNATTACHED_AFTER_INCLUSIVE, Defect.UNATTACHED_IGNORES_LIMIT)
 
-/** Ordnung der offenen Urheber im Speicher: `changeId`, `objectId`, dann die Felder der Eingabe. */
-private val causeOrder = Comparator<OpenCauseKey> { left, right ->
-    val ids = listOf(
-        unsignedUuidOrder.compare(left.changeId, right.changeId),
-        unsignedUuidOrder.compare(left.objectId, right.objectId),
-        compareValues(left.attributeId, right.attributeId),
-        compareValues(left.relationTypeId, right.relationTypeId),
-    )
-    ids.firstOrNull { it != 0 } ?: when {
-        left.targetId == null || right.targetId == null -> compareValues(left.targetId, right.targetId)
-        else -> unsignedUuidOrder.compare(left.targetId, right.targetId)
-    }
+/** Ordnung der offenen Urheber: die Felder des Schlüssels in der Folge der Spezifikation (SPEC-441 Nr. 6 e)). */
+private fun causeOrder(defect: Defect?) = Comparator<OpenCauseKey> { left, right ->
+    listOf(
+        keyId(defect, left.changeId, right.changeId),
+        keyId(defect, left.objectId, right.objectId),
+        keyText(defect, left.attributeId, right.attributeId),
+        keyText(defect, left.relationTypeId, right.relationTypeId),
+        keyId(defect, left.targetId, right.targetId),
+    ).firstOrNull { it != 0 } ?: 0
 }
 
 /**
@@ -34,7 +33,7 @@ private val causeOrder = Comparator<OpenCauseKey> { left, right ->
  */
 class MemoryRecalculationStoreInputs(private val defect: Defect?) : RecalculationStoreInputs {
     private fun activationKey(tenantId: TenantId, activation: ActivationJob) =
-        Key("activation", tenantId.value, activation.key())
+        Key("activation", tenantId.value, activation.key(defect))
 
     private fun activations(tx: Transaction, tenantId: TenantId, ignoreTenant: Boolean) =
         tx.memory().entries("activation").entries.filter { it.key.tenantMatches(tenantId, ignoreTenant) }
@@ -69,7 +68,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         val own = activations(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE)
         val byType = defect == Defect.ACTIVATION_UPDATE_IGNORES_SEQUENCE
         val stored = own.sortedBy { it.second.sequence }.firstOrNull {
-            if (byType) it.second.typeId == activation.typeId else it.second.key() == activation.key()
+            if (byType) it.second.typeId == activation.typeId else it.second.key(defect) == activation.key(defect)
         } ?: return false
         if (stored.second.version != expectedVersion && defect != Defect.ACTIVATION_STALE_ACCEPTED) return false
         tx.memory().put(stored.first, activation)
@@ -83,7 +82,9 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
     override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) {
         tx.checkScope(defect, tenantId)
         checkArgumentTenant(defect, tenantId, cause.tenantId)
-        tx.memory().put(Key("opencause", tenantId.value, cause.key()), cause)
+        val key = Key("opencause", tenantId.value, cause.key())
+        if (tx.memory().get(key) != null && defect != Defect.ADD_OPEN_CAUSE_OVERWRITES) return
+        tx.memory().put(key, cause)
     }
 
     override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> {
@@ -91,7 +92,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         val wanted = if (defect == Defect.OPEN_CAUSES_FIRST_OBJECT_ONLY) objectIds.take(1) else objectIds
         return causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
             .filter { defect == Defect.OPEN_CAUSES_IGNORES_OBJECTS || it.objectId in wanted }
-            .sortedWith { left, right -> causeOrder.compare(left.key(), right.key()) }
+            .sortedWith { left, right -> causeOrder(defect).compare(left.key(), right.key()) }
     }
 
     override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {
@@ -119,9 +120,12 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         limit: Int,
     ): List<OpenInputCause> {
         tx.checkScope(defect, tenantId)
-        return causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
+        val open = causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
             .filter { defect == Defect.UNATTACHED_INCLUDES_ATTACHED || it.jobs == null }
-            .pageAfter(OpenInputCause::key, causeOrder, after?.key(), limit, defect, UNATTACHED_PAGING)
+        if (defect == Defect.UNATTACHED_AFTER_NEEDS_ENTRY && after != null && open.none { it.key() == after.key() }) {
+            return emptyList()
+        }
+        return open.pageAfter(OpenInputCause::key, causeOrder(defect), after?.key(), limit, defect, UNATTACHED_PAGING)
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
@@ -133,7 +137,28 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
             tx.memory().entries(kind).keys.filter { it.tenantMatches(tenantId, defect == Defect.IGNORES_TENANT_WRITE) }
         }
         val removed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
-        removed.forEach { tx.memory().remove(it) }
-        return if (defect == Defect.ERASE_COUNT_IS_LIMIT) limit else removed.size
+        val nested = removed.sumOf { nestedIds(tx, it) }
+        removed.forEach { remove(tx, it) }
+        return if (defect == Defect.ERASE_COUNT_IS_LIMIT) limit else removed.size + nested
+    }
+
+    private fun nestedIds(tx: Transaction, key: Key): Int {
+        if (defect != Defect.ERASE_COUNTS_NESTED) return 0
+        return when (val stored = tx.memory().get(key)) {
+            is OpenInputCause -> stored.jobs.orEmpty().size
+            is RecalculationBlock -> stored.inputs.size
+            else -> 0
+        }
+    }
+
+    private fun remove(tx: Transaction, key: Key) {
+        val stored = tx.memory().get(key)
+        when {
+            defect == Defect.ERASE_LEAVES_HALF && stored is OpenInputCause ->
+                tx.memory().put(key, stored.copy(jobs = emptyList()))
+            defect == Defect.ERASE_LEAVES_HALF && stored is RecalculationBlock ->
+                tx.memory().put(key, stored.copy(inputs = emptyList()))
+            else -> tx.memory().remove(key)
+        }
     }
 }
