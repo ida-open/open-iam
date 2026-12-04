@@ -244,6 +244,7 @@ class ObjektUndRelationsspeicherTest {
             "RelationStore.find" to { tx -> relations.find(tx, b, "role_assignment", id) },
             "RelationStore.between" to { tx -> relations.between(tx, b, "role_assignment", id, id) },
             "RelationStore.byTarget" to { tx -> relations.byTarget(tx, b, "role_assignment", id, null, 1) },
+            "RelationStore.bySource" to { tx -> relations.bySource(tx, b, "role_assignment", id, null, 1) },
             "RelationStore.eraseTenant" to { tx -> relations.eraseTenant(tx, b, 1) },
         )
         for ((name, call) in calls) {
