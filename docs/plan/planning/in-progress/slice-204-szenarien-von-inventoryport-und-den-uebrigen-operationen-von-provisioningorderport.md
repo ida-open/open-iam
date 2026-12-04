@@ -181,8 +181,8 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
     `ACTIVE` und `DISABLED` mit `LEFT`.
 20. `releasableTargets` und `confirmAccountRelease` bei auf einzelne Objekte eingeschränkter Berechtigung: `SPEC-126`
     verlangt dann `ACCESS_DENIED` statt `OBJECT_NOT_FOUND`; `SecurityContext.permissions` ist flach.
-21. `confirmAccountRelease`: ob die Freigabe Ziele, Paare und `account` unverändert lässt (Nr. 9 e) „ändert nichts in den
-    Zielen, an Aufträgen oder an `account`“); die Fixture liest weder Ziel noch Paar nach dem Bestätigen, kein Fall
+21. `confirmAccountRelease`: ob die Freigabe Ziele, Paare und `account` unverändert lässt (Nr. 9 e) „ändert nichts in
+    den Zielen, an Aufträgen oder an `account`“); die Fixture liest weder Ziel noch Paar nach dem Bestätigen, kein Fall
     prüft es.
 22. `confirmAccountRelease`: `confirmedBy` der Freigabe ist die `principalId` des Aufrufers (Lesart; Nr. 9 d) nennt das
     Feld ohne Inhalt, `ActorRecord` führt Issuer, `principalId` und Identität).
