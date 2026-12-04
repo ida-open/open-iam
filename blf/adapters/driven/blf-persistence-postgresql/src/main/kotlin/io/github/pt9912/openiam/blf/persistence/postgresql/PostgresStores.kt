@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -12,7 +14,9 @@ import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.OutboxPosition
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -372,8 +376,23 @@ class PostgresObjectStore : ObjectStore {
     }
 }
 
-/** Outbox in `blf_outbox` (SPEC-441 Nr. 5); der Speicher ändert den Inhalt einer Zeile nie. */
+/**
+ * Outbox in `blf_outbox` (SPEC-441 Nr. 5); der Speicher ändert den Inhalt einer Zeile nie. `trace` nennt `eventId`,
+ * `occurredAt`, `causes` und `messageDigest` einer Zeile, ohne `causes` bei einem Text, der kein gültiges `CauseSet`
+ * ergibt; `eraseTenant` entfernt höchstens `limit` Zeilen des Mandanten.
+ *
+ * Grenze: `unsent`, `unhandled`, `markHandled`, `markSent` und `purgeSent` sind nicht umgesetzt und enden mit
+ * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt weder
+ * `handled_at` noch `sent_at` noch `trace_context`, und `body` ist `NOT NULL`, sodass der Versand den Inhalt nicht
+ * entfernen kann. `append` schreibt `traceContext` und `handledAt` nicht, `trace` nennt kein `sentAt`. Auflösung:
+ * Träger ist die Zeile `wave-003-persistenz` der Roadmap.
+ */
 class PostgresOutboxStore : OutboxStore {
+    private fun unsupported(tx: Transaction, tenantId: TenantId, operation: String): Nothing {
+        tx.jdbc(tenantId)
+        throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
+    }
+
     override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
         tx.jdbc(tenantId).prepareStatement(
             "INSERT INTO blf_outbox (tenant_id, event_id, aggregate_id, occurred_at, type, message_key, headers, " +
@@ -391,6 +410,50 @@ class PostgresOutboxStore : OutboxStore {
             it.setString(10, CauseSetCodec.write(entry.causes))
             it.executeUpdate()
         }
+    }
+
+    override fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry> =
+        unsupported(tx, tenantId, "unsent")
+
+    override fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry> =
+        unsupported(tx, tenantId, "unhandled")
+
+    override fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean =
+        unsupported(tx, tenantId, "markHandled")
+
+    override fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean =
+        unsupported(tx, tenantId, "markSent")
+
+    override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? =
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT occurred_at, causes, message_digest FROM blf_outbox WHERE tenant_id = ? AND event_id = ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, eventId)
+            it.executeQuery().use { rows ->
+                if (!rows.next()) null
+                else OutboxTrace(
+                    eventId, rows.getTimestamp(1).toInstant(), validCauses(rows.getString(2)), null, rows.getString(3),
+                )
+            }
+        }
+
+    override fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int =
+        unsupported(tx, tenantId, "purgeSent")
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        tx.jdbc(tenantId).prepareStatement(
+            "DELETE FROM blf_outbox WHERE ctid IN (SELECT ctid FROM blf_outbox WHERE tenant_id = ? LIMIT ?)",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setInt(2, limit)
+            it.executeUpdate()
+        }
+
+    private fun validCauses(text: String): CauseSet? = try {
+        CauseSetCodec.read(text)
+    } catch (_: BlfException) {
+        null
     }
 }
 

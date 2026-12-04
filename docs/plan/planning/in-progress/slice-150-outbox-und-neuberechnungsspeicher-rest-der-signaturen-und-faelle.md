@@ -96,12 +96,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`Persistence.kt`) | update | `OutboxStore` mit seinen acht Operationen, `OutboxEntry` mit `traceContext` und `handledAt`, `OutboxPosition`, `OutboxTrace`; `RecalculationStore` als Vereinigung von `RecalculationStoreJobs`, `RecalculationStoreInputs` und `RecalculationStoreBlocks` (Schnitt und Operationen je Teil nach `SPEC-441` Nr. 6 und Nr. 10), `ActivationJob`, `OpenInputCause`, `RecalculationBlock` mit `RecalculationBlockInput`; `RecalculationStatus.DISCARDED` |
 | `blf-api` (`RecalculationJobs.kt`) | update | Der Satz „Grenze“ im KDoc von `RecalculationJobPort` sagt, dass der Typ `DISCARDED` nicht führt; er wird auf den Stand nach diesem Slice gebracht |
-| Implementierer und Aufrufer von `OutboxStore`, `RecalculationStore` und `OutboxEntry` in `blf-engine`, `blf-process`, `blf-testing`, `referenzanwendung` | update | mechanisch, eine Ursache: neue Operationen und zwei Felder von `OutboxEntry`; was ein Test nicht braucht, wirft `UnsupportedOperationException` bzw. `error` |
-| `blf-persistence-postgresql` (`PostgresStores.kt`, `PostgresRecalculationStore.kt`) | update | umgesetzt wird, was das Schema des Durchstichs trägt: Outbox `trace` und `eraseTenant`, Aufträge `countPending`, `countQuarantined`, `unfinished`, `list` und `eraseTenant` der Aufträge; der Rest wirft `UnsupportedOperationException`, die Grenze steht im KDoc (unten) |
-| `referenzanwendung/src/durchstich` | update | Fälle der umgesetzten Operationen gegen PostgreSQL (`make durchstich`) |
-| `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `PERS-CT-05`, `PERS-CT-12`, `PERS-CT-13`, `PERS-CT-18`, `ISO-01`, `ISO-02`, `ISO-03`, `ISO-06` für `outbox-store` und `recalculation-store`; die Aufbauten tragen die Mittel nach `SPEC-299` Nr. 2 d) (Zeile ohne gültiges `CauseSet`, Inhalt einer versandten Zeile) |
-| `blf/testing/blf-testing/src/test` | update und neu | Doubles der beiden Ports (der Neuberechnungsspeicher in drei Teilen wie der Port), `Defect`, Katalog der Verletzungen in `ContractViolationTest`, Fixture-Liste in `ContractGateTest`, Beobachter des Geltungsraums in `MemoryDoublesTest` |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update, falls sie die beiden Ports oder die Zahl der Fälle nennen | Zeile von `make durchstich` und `make contract-test` folgen dem gebauten Stand |
+| Implementierer und Aufrufer von `OutboxStore`, `RecalculationStore` und `OutboxEntry` in `blf-engine` (`OutboxEventWriter`, Tests `InMemory`, `OutboxEventWriterTest`, neu `UnusedStores`) und `blf-process` (Test `Events`) | update und neu | mechanisch, eine Ursache: neue Operationen und zwei Felder von `OutboxEntry`; was ein Test nicht braucht, wirft `UnsupportedOperationException` (`UnusedStores`) |
+| `blf-persistence-postgresql` (`PostgresStores.kt`, `PostgresRecalculationStore.kt`) | update | umgesetzt wird, was das Schema des Durchstichs trägt: Outbox `trace` und `eraseTenant`, Aufträge `countPending`, `countQuarantined`, `unfinished`, `list` und `eraseTenant`; der Rest wirft `UnsupportedOperationException` nach der Prüfung des Geltungsraums, die Grenze steht im KDoc beider Klassen |
+| `referenzanwendung/src/durchstich` | neu und update | neu: `OutboxUndNeuberechnungsspeicherTest` mit den umgesetzten Operationen gegen PostgreSQL (`make durchstich`); update: `PersistenzSignaturenTest` und `ProzessTest` bilden `OutboxEntry` mit den neuen Feldern |
+| `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `PERS-CT-05`, `PERS-CT-12`, `PERS-CT-13`, `PERS-CT-18`, `ISO-01`, `ISO-02`, `ISO-03`, `ISO-06` für `outbox-store` (`OutboxStoreContract`, `OutboxStoreRules`, `OutboxStoreIsolation`, `OutboxStoreSupport`) und `recalculation-store` (`RecalculationStoreContract`, `RecalculationStoreJobCases`, `RecalculationStoreInputCases`, `RecalculationStoreBlockCases`, `RecalculationStoreScope`, `RecalculationStoreIsolation`, `RecalculationStoreSupport`); der Aufbau des Outbox-Falls trägt die Mittel nach `SPEC-299` Nr. 2 d) (`OutboxRows`: Zeile ohne gültiges `CauseSet`, Inhalt einer versandten Zeile) |
+| `blf/testing/blf-testing/src/test` | update und neu | Doubles: `MemoryStores` (Outbox, Hülle des Neuberechnungsspeichers), neu `MemoryRecalculationStoreJobs`, `MemoryRecalculationStoreInputs`, `MemoryRecalculationStoreBlocks` (die drei Teile des Ports); `Defect`, `MemoryScope` (Prüfung des Geltungsraums und Seiten), Katalog der Verletzungen in `ContractViolationTest`, Fixture-Liste und Teil-Vermerke in `ContractGateTest`, `MemoryDoublesTest` |
+| `harness/README.md` | update | Zeile von `make durchstich` nennt Aufträge, Outbox, Objekte und Relationen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 - Lesung vor dem Code: `SPEC-441` Nr. 5, Nr. 6, Nr. 9 (`PERS-CT-05`, `-12`, `-13`, `-18`) und Nr. 10 gegen die
@@ -177,9 +177,13 @@ die Spezifikation festlegt, und lesen den Rest wie unten, ohne ihn zu behaupten:
   keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`.
 - `completeJob`: ob der Aufruf den Zustand des Auftrags setzt, steht nicht; gelesen als „entfernt den Auftrag aus jedem
   Eintrag und den Eintrag mit leerer Liste“ (`SPEC-386` Nr. 8 e)); der Fall liest den Zustand nicht.
-- `countPending`: ob `IN_PROGRESS` zählt, steht nicht (Metrik `SPEC-015`); der Fall zählt `PENDING` und lässt
-  `IN_PROGRESS` aus. `unfinished`: ob `DISCARDED` zählt, steht nicht; `PENDING`, `IN_PROGRESS` und `QUARANTINED` zählen
+- `countPending`: ob `IN_PROGRESS` zählt, steht nicht (Metrik `SPEC-015`); der Fall zählt `PENDING` und liest den
+  Stand der Regeln nicht, unter dem ein Auftrag in `IN_PROGRESS` steht.
+  `unfinished`: ob `DISCARDED` zählt, steht nicht; `PENDING`, `IN_PROGRESS` und `QUARANTINED` zählen
   nach `SPEC-386` Nr. 4 g), `COMPLETED` nicht; der Fall nennt `DISCARDED` nicht.
+- Isolation je Operation: Die Verletzungen der Doubles für den Mandanten sind je Art gebündelt (Lesen nach Kennung,
+  Auswahl, Schreiben); dass jede neue Operation den Mandanten für sich hält, belegt eine Mutationsprobe je Operation in
+  einer Wegwerf-Kopie (Bericht), kein Eintrag des Katalogs.
 - `RecalculationStore.eraseTenant`: Einheit der Zählung nicht festgelegt (`SPEC-441` Nr. 4 d) (1) nennt sie für Objekte
   und Relationen); gelesen als eine Zeile jeder der vier Arten (Auftrag, Aktivierungsauftrag, offener Urheber, Vermerk).
 - Reihenfolge von `openActivations`, `blocksOf`, `openCauses` und `unattachedCauses`: nicht festgelegt, die Fälle

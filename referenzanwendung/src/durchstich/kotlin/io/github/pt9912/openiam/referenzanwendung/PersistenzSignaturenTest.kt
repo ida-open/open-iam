@@ -189,7 +189,7 @@ class PersistenzSignaturenTest {
         val eventId = UUID.randomUUID()
         tx(a) {
             val entry = OutboxEntry(
-                eventId, UUID.randomUUID(), Instant.now(), "t", "k", emptyMap(), ByteArray(0), "d", causesOf,
+                eventId, UUID.randomUUID(), Instant.now(), "t", "k", emptyMap(), null, ByteArray(0), "d", causesOf,
             )
             PostgresOutboxStore().append(it, a, entry)
         }

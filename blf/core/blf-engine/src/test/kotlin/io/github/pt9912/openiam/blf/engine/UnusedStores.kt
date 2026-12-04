@@ -1,0 +1,106 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.OutboxPosition
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.OutboxTrace
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
+import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import java.time.Instant
+import java.util.UUID
+
+/** Die Operationen von `OutboxStore`, die kein Test des Kerns braucht; jede wirft `UnsupportedOperationException`. */
+object UnusedOutbox : OutboxStore {
+    override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) = throw UnsupportedOperationException()
+
+    override fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry> =
+        throw UnsupportedOperationException()
+
+    override fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry> =
+        throw UnsupportedOperationException()
+
+    override fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean =
+        throw UnsupportedOperationException()
+
+    override fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean =
+        throw UnsupportedOperationException()
+
+    override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? =
+        throw UnsupportedOperationException()
+
+    override fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int =
+        throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        throw UnsupportedOperationException()
+}
+
+/** Aktivierungsaufträge, offene Urheber und `eraseTenant`: kein Test des Kerns braucht sie. */
+object UnusedRecalculationInputs : RecalculationStoreInputs {
+    override fun insertActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob) =
+        throw UnsupportedOperationException()
+
+    override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> =
+        throw UnsupportedOperationException()
+
+    override fun updateActivation(
+        tx: Transaction,
+        tenantId: TenantId,
+        activation: ActivationJob,
+        expectedVersion: Long,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) =
+        throw UnsupportedOperationException()
+
+    override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
+        throw UnsupportedOperationException()
+
+    override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+        throw UnsupportedOperationException()
+
+    override fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>) =
+        throw UnsupportedOperationException()
+
+    override fun unattachedCauses(
+        tx: Transaction,
+        tenantId: TenantId,
+        after: OpenInputCause?,
+        limit: Int,
+    ): List<OpenInputCause> = throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        throw UnsupportedOperationException()
+}
+
+/** Die Vermerke braucht kein Test des Kerns. */
+object UnusedRecalculationBlocks : RecalculationStoreBlocks {
+    override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String): RecalculationBlock? =
+        throw UnsupportedOperationException()
+
+    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
+        throw UnsupportedOperationException()
+
+    override fun putBlock(
+        tx: Transaction,
+        tenantId: TenantId,
+        block: RecalculationBlock,
+        expectedVersion: Long?,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun removeBlock(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        attributeId: String,
+        expectedVersion: Long,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int):
+        List<RecalculationBlock> = throw UnsupportedOperationException()
+}
