@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-348` Nr. 5 · `SPEC-346` Nr. 3 b) · `SPEC-239` Nr. 3 c)
+**Berührte Spec-Stellen:** `SPEC-348` Nr. 5 · `SPEC-346` Nr. 3 b) · `SPEC-239` Nr. 3 c) · `SPEC-348` Nr. 2 und Nr. 4 ·
+`SPEC-346` Nr. 3 e) und f) · `SPEC-428` Nr. 2 a) · `SPEC-443` Nr. 5
 
 **Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-217
 
@@ -87,12 +88,79 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` | update | `ReidentificationFixture.assign` um die Person; Szenarien `PSEUDO-E2E-006.19` ff. |
-| `blf/testing/blf-testing/src/test` | update | `MemoryReidentification`: Person je Zuordnung; `PseudonymDefect`, `PseudonymViolationTest`: je Zusage ein Einbau |
-| `docs/plan/planning/open/slice-168-*.md` | update (kleine Zeile) | Fixture-Pflicht um die Person |
+| `blf/testing/blf-testing/src/main` `ReidentificationFixture` | update | `assign` nimmt zusätzlich die Identität der Zuordnung (`AssignedIdentity`: Kennung und Person); Vorgabe ist die eigene je Principal, die bestehenden Aufrufe bleiben gleich |
+| `blf/testing/blf-testing/src/main` `AssignedIdentity` | neu | Kennung und Person einer Identität; eine `PERSON` ist ihre eigene Person, eine Dienstidentität die ihres Verantwortlichen (`SPEC-348` Nr. 5) |
+| `blf/testing/blf-testing/src/main` `ReidentificationPersonScenarios` | neu | `PSEUDO-E2E-006.19` (dieselbe Person) und `.20` (`IDENTITY_CONTEXT_MISMATCH`); `ReidentificationScenarios` (499 Zeilen) hängt die Liste an, `ReidentificationCodeScenarios` nimmt beide aus dem Teil-Vermerk von `006.15` |
+| `blf/testing/blf-testing/src/test` `MemoryReidentification` | update | Identität je Zuordnung (Verweis auf `ReidentificationPeople`), Stand des Handelnden, Vergleich der Personen bei `decide`, Auflösung der genannten Identität vor jeder Operation; 542 Zeilen, wächst um die Verdrahtung |
+| `blf/testing/blf-testing/src/test` `ReidentificationPeople` | neu | Zuordnungen, Personen, Auflösung nach `SPEC-346` Nr. 3 b) und f), Vergleich nach `SPEC-348` Nr. 5 — mit den Einbauten |
+| `blf/testing/blf-testing/src/test` `ReidentificationPersonDefect` | neu | die Verletzungen dazu; `PseudonymDefect` (597 Zeilen) bleibt unverändert |
+| `blf/testing/blf-testing/src/test` `PseudonymContracts`, `PseudonymViolationTest` | update | `006.19` und `.20` in der Liste der Fälle; je Verletzung ein Eintrag; ein Lauf für Verletzungen des neuen Katalogs |
+| `docs/plan/planning/open/slice-168-*.md` | update (ein Satz) | Fixture-Pflicht: `assign` mit Identität und Person, genannte Identität im Sicherheitskontext |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-`PseudonymDefect` hat 597 Zeilen, die Klassengrenze ist 600: Der Schnitt der Datei steht vor dem ersten Einbau an.
+`PseudonymDefect` hat 597 Zeilen, die Klassengrenze ist 600: Die neuen Einbauten stehen in
+`ReidentificationPersonDefect`, nichts in `PseudonymDefect` ändert sich. `PseudonymViolationTest` (342 Zeilen)
+nimmt eine zweite Liste auf.
+
+**Gemessen vor dem Code (Bestand auf `main`):** `assign(principal, assignment)` kennt keine Identität; `ActorRecord`
+(`blf-api`) trägt `identityId` und `personId` als UUID, `SecurityContext.identityId` ist Text. Das Double führt
+`actor(context)` ohne beide Felder und kennt kein `IDENTITY_CONTEXT_MISMATCH`. `006.15` trägt beides als Teil-Vermerk.
+Kein anderer Implementierer von `ReidentificationFixture` liegt im Repo; `slice-168` nennt die Person schon im Ziel.
+
+**Spezifikation, Wortlaut (nicht der Plan):** Zwei Handelnde sind dieselbe Person, wenn sie derselbe Principal sind oder
+sich ihre Personen überschneiden; die Personen eines `ActorRecord` `r` sind `r.personId`, die heutige Person von
+`r.identityId` und die heutige Person der heute dem Principal von `r` zugeordneten Identität (`SPEC-348` Nr. 5). Die
+Prüfreihenfolge der Freigabe ist Berechtigung, Zustand und Frist, Bedingung, Vier-Augen-Regel (`SPEC-239` Nr. 3 c)).
+Die Identität wird vor der Berechtigung bestimmt, ein genannter Identitätswert, der nicht der der Zeile ist, auch bei
+einem Principal ohne Zeile und bei nicht eingebundener Identitätsverwaltung, ist `IDENTITY_CONTEXT_MISMATCH`, ohne
+weitere Wirkung (`SPEC-346` Nr. 3 b), e), f)); ein Fehler zeichnet keine `commandId` auf (`SPEC-443` Nr. 5);
+`NOT_INITIALIZED` ist die erste Prüfung (`SPEC-428` Nr. 2 a)).
+
+**Aufbau, Schritt für Schritt (Zustand nach jedem Schritt):** Eine Identität hat genau eine Person; wer `assign` mit
+der Kennung einer bekannten Identität und einer anderen Person ruft, wechselt die Verantwortliche dieser Dienstidentität
+(für alle ihre Principals). Eine `PERSON` mit anderer Person als sie selbst ist kein Aufbau — die Fixture weist ihn ab.
+Der Anfordernde hält beim Anfordern `identityId` und `personId` seiner Zuordnung fest (`SPEC-348` Nr. 4); die Person
+des Freigebenden gilt zum Zeitpunkt der Freigabe.
+
+| Zusage | Stelle | Fall | Einbau, der ihn rot färbt (`ReidentificationPersonDefect`) |
+|---|---|---|---|
+| Freigabe durch einen Principal derselben Person: `REIDENTIFICATION_DENIED`, Freigabe bleibt `REQUESTED`; ein dritter Principal einer anderen Person gibt sie danach frei | `SPEC-239` Nr. 3 c), `SPEC-348` Nr. 5 | `006.19`: zwei Principals derselben `PERSON`-Identität | `PERSON_UNCHECKED` (nur gleicher Principal) |
+| dieselbe Person über zwei Identitäten (Dienstidentität und ihr Verantwortlicher) | `SPEC-348` Nr. 5 | `006.19`: Anfordernder auf Dienstidentität, Freigebender auf der `PERSON` | `PERSON_BY_IDENTITY` (vergleicht Identitätskennungen) |
+| Person beim Anfordern festgehalten, heutige Person der festgehaltenen Identität, heutige Person der heutigen Zuordnung: je eigener Weg | `SPEC-348` Nr. 5 | `006.19`: ein Anfordernder, dessen Dienstidentität die Verantwortliche wechselt und der danach umzieht; drei Freigebende je einer Person, ein vierter einer anderen | `PERSON_NOT_RECORDED`, `PERSON_NO_IDENTITY_TODAY`, `PERSON_NO_PRINCIPAL_TODAY` |
+| andere Person gelingt, auch bei Dienstidentität mit anderem Verantwortlichen | `SPEC-348` Nr. 5 | `006.19`: Anfordernder auf anderer `PERSON`; auf Dienstidentität mit anderem Verantwortlichen | `PERSON_ANY_ASSIGNED_DENIED` |
+| Code der Abweisung, Reihenfolge Bedingung vor Vier-Augen | `SPEC-239` Nr. 3 c) | `006.19`: Freigebender mit nicht aktiver Identität derselben Person: `ACCESS_DENIED` | `PERSON_WRONG_CODE`, `PERSON_BEFORE_CONDITION` |
+| Stand des Handelnden trägt Identität und Person | `SPEC-348` Nr. 4 | `006.19`: `requestedBy` und `approvedBy` nach `read` | `ACTOR_RECORD_PLAIN`, `ACTOR_PERSON_IS_IDENTITY` |
+| genannte Identität ungleich der zugeordneten: `IDENTITY_CONTEXT_MISMATCH` an `request`, `read`, `decide`, `execute`; auch bei Principal ohne Zeile, nicht eingebundener Verwaltung und bei einer Identität derselben Person | `SPEC-346` Nr. 3 b), f) | `006.20` | `MISMATCH_UNCHECKED`, `_REQUEST_`, `_READ_`, `_DECIDE_`, `_EXECUTE_UNCHECKED`, `_UNBOUND_ACCEPTED`, `_NO_ROW_ACCEPTED`, `_BY_PERSON`, `_WRONG_CODE` |
+| genannte gleich zugeordnete Identität und keine genannte gelingen | `SPEC-346` Nr. 3 d) | `006.20` | `MISMATCH_REJECTS_ASSIGNED` |
+| vor der Berechtigung, nach `NOT_INITIALIZED` | `SPEC-346` Nr. 3, `SPEC-428` Nr. 2 a) | `006.20`: Principal ohne Berechtigung und ohne Zeile; nicht bereit | `MISMATCH_AFTER_PERMISSION`, `MISMATCH_BEFORE_READY` |
+| ohne weitere Wirkung (Freigabe bleibt, Ausführung bleibt möglich, `commandId` nicht aufgezeichnet) | `SPEC-346` Nr. 3 e), `SPEC-443` Nr. 5 | `006.20` | `MISMATCH_DECIDE_APPLIES`, `MISMATCH_EXECUTE_USES`, `MISMATCH_REQUEST_RECORDED` |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu).** Je Punkt: Lücke der Spezifikation (Architect) oder Aufbau nicht
+herstellbar; jeder hat einen Träger:
+
+- **G-217-1, Lesart (Architect), Träger-Vorschlag `slice-216`:** Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d):
+  nennt der Kontext eine fremde Identität und trägt die Zeile eine nicht geführte oder nicht aktive, folgt aus der
+  Listenfolge `IDENTITY_CONTEXT_MISMATCH`, die Spezifikation sagt es nicht ausdrücklich. Kein Fall. Vorschlagstext für
+  `SPEC-346` Nr. 3: „Die Schritte a) bis d) gelten in dieser Reihenfolge; ein Kontext, der eine fremde Identität nennt,
+  endet nach b) mit `IDENTITY_CONTEXT_MISMATCH`, auch wenn die Identität der Zeile nach c) oder d) abzuweisen wäre.“
+  Eine Zeile dazu in `slice-216` (Entscheid), der Fall danach in einem Folge-Slice von `slice-168`; im Teil-Vermerk von
+  `006.20` steht der Punkt.
+- **G-217-2, Aufbau nicht herstellbar, Träger `slice-168` (Teil-Vermerk in `006.19`):** Ohne eingebundene
+  Identitätsverwaltung gibt es weder Zuordnung noch Person (`SPEC-346` Nr. 3 f)); dass die Person dort nicht zählt,
+  lässt sich am Port nicht herstellen (kein Principal einer Person ohne Zuordnung);
+  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
+- **Selbst-`REJECT`, auch durch dieselbe Person:** liegt bei `slice-216` (`G-167-3`); das Double wendet den Vergleich
+  der Personen wie den der Principals auf `APPROVE` und `REJECT` an (strenger als `SPEC-484` Nr. 1), kein Fall prüft
+  `REJECT` durch dieselbe Person. Vorschlag für `slice-216`: entscheidet der Architect `REJECT` frei, fällt der
+  Vergleich der Personen im Double auf `APPROVE`.
+- Ereignisse und Audit (`IDENTITY_CONTEXT_REJECTED`, `REIDENTIFICATION` mit `REJECTED`): am Port nicht sichtbar,
+  `slice-168`.
+- `MISMATCH` bei der Wiederholung einer `commandId` (`SPEC-443` Nr. 4, erster Schritt) und mit Aussteller eines anderen
+  Mandanten: Fälle der Wiederholung gehören zu `006.18` und `slice-219`; hier steht allein der erste Aufruf.
+
+**Gelesen wurden (nicht geändert):** `SPEC-239` Nr. 3, `SPEC-300` Nr. 3, `SPEC-346` Nr. 1 und Nr. 3, `SPEC-348` Nr. 1
+bis 8, `SPEC-382` Nr. 2, `SPEC-428` Nr. 2, `SPEC-443` Nr. 1 bis 5, `SPEC-484` Nr. 1. Der Diff ändert keine Stelle der
+Spezifikation.
 
 ## 4. Trigger
 
