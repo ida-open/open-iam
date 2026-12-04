@@ -35,7 +35,7 @@ internal fun highId(number: Long): UUID = UUID(Long.MIN_VALUE, number)
 internal fun byteId(first: Int, low: Long): UUID = UUID(first.toLong() shl 56, low)
 
 internal fun contractObjectWith(id: UUID, version: Long, name: String, code: String? = null) = ObjectInstance(
-    OBJECT_TYPE, id, version,
+    ContractTenants.A, id, OBJECT_TYPE, OBJECT_SCHEMA, version,
     buildMap {
         put("name", TypedValue.Text(name))
         code?.let { put(CODE_ATTRIBUTE, TypedValue.Text(it)) }

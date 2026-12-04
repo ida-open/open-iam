@@ -30,7 +30,7 @@ class KontoTest : ProvisioningFixture() {
         val account = checkNotNull(account())
         assertEquals(1, account.version)
         assertEquals(TypedValue.Text("kc"), account.properties["target_id"])
-        assertEquals(listOf(account.objectId), accounts().map { it.sourceId })
+        assertEquals(listOf(account.id), accounts().map { it.sourceId })
         assertTrue(pair().everManaged)
         assertEquals(account.properties["external_id"], pair().externalId?.let(TypedValue::Text), "das Paar führt die Kennung")
     }
@@ -103,22 +103,32 @@ class KontoTest : ProvisioningFixture() {
     fun `höchstens ein Konto je Identität und Ziel`() {
         assign()
         worker.runOnce()
-        val first = checkNotNull(account()).objectId
+        val first = checkNotNull(account()).id
         end()
         worker.runOnce()
 
-        assertEquals(first, checkNotNull(account()).objectId)
+        assertEquals(first, checkNotNull(account()).id)
         assertEquals(1, accounts().size)
     }
 
     @Test
     fun `die Zuordnungen kommen aus permissions der Rolle`() {
-        objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\", \"reports.read\"]"))))
+        objects.put(
+            ObjectInstance(
+                tenant, role, "role", "", 1,
+                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\", \"reports.read\"]")),
+            ),
+        )
         assign()
         worker.runOnce()
         assertEquals(setOf("viewer"), roles())
 
-        objects.put(ObjectInstance("role", role, 2, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]"))))
+        objects.put(
+            ObjectInstance(
+                tenant, role, "role", "", 2,
+                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]")),
+            ),
+        )
         reportChange("corr-2")
         worker.runOnce()
         assertEquals(emptySet<String>(), roles(), "ohne die Berechtigung kein Recht im Ziel")
@@ -126,7 +136,7 @@ class KontoTest : ProvisioningFixture() {
 
     @Test
     fun `eine Rolle ohne permissions oder eine unbekannte Rolle liefert keine Zuordnung`() {
-        objects.put(ObjectInstance("role", role, 1, emptyMap()))
+        objects.put(ObjectInstance(tenant, role, "role", "", 1, emptyMap()))
         assign()
 
         assertTrue(orders().isEmpty(), "ENTITLED verlangt ohne Zuordnung kein Konto")

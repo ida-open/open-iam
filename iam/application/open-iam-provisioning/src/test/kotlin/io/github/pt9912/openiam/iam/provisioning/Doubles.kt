@@ -271,7 +271,7 @@ class MemoryRelationStore : RelationStore, Snapshottable {
 
 class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {
     fun put(instance: ObjectInstance) {
-        objects[instance.objectId] = instance
+        objects[instance.id] = instance
     }
 
     fun get(typeId: String, objectId: UUID): ObjectInstance? = objects[objectId]?.takeIf { it.typeId == typeId }
@@ -311,7 +311,7 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
-        if (objects[instance.objectId]?.version != expectedVersion) return false
+        if (objects[instance.id]?.version != expectedVersion) return false
         put(instance)
         return true
     }

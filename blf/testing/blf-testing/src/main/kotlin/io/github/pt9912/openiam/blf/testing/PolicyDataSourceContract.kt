@@ -90,7 +90,7 @@ object PolicyDataSourceContract {
             oracle(view.find(OBJECT_TYPE, contractId(9)) == null) { "find unter A liefert die Kennung nur in B" }
             oracle(view.find("contract-unknown-type", shared[0]) == null) { "find liefert ein Objekt eines Typs" }
             val expected = ofA.sortedWith(unsignedOrder)
-            val paged = collectObjects(view).map { it.objectId }
+            val paged = collectObjects(view).map { it.id }
             oracle(paged == expected) { "page unter A liefert $paged, erwartet $expected (aufsteigend, einmal)" }
             oracle(view.page(OBJECT_TYPE, high, PAGE).isEmpty()) { "page hinter der letzten Kennung liefert Objekte" }
         }
@@ -105,7 +105,7 @@ object PolicyDataSourceContract {
             oracle(page.size <= PAGE) { "eine Seite mit limit $PAGE trägt ${page.size} Einträge" }
             if (page.isEmpty()) return collected
             collected += page
-            after = page.last().objectId
+            after = page.last().id
         }
         throw ContractViolation("die Seiten von page enden nicht nach $MAX_PAGES Abrufen")
     }
@@ -182,7 +182,7 @@ object PolicyDataSourceContract {
     private fun undeterminedAndPseudonymizedStayWhatTheyAre(subject: PolicyDataSourceSubject) = with(subject) {
         val id = contractId(700)
         val stored = ObjectInstance(
-            OBJECT_TYPE, id, 1,
+            A, id, OBJECT_TYPE, OBJECT_SCHEMA, 1,
             mapOf(
                 "calculated" to UndeterminedValue,
                 "pseudonym" to PseudonymizedValue("D1.contract-key.c2VhbGVk"),

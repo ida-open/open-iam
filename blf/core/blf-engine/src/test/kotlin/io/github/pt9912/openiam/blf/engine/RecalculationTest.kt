@@ -287,7 +287,7 @@ class RecalculationTest {
     @Test
     fun `Auswertung - fehlende Werte, coalesce und trim nach White_Space`() {
         val resource = io.github.pt9912.openiam.blf.api.ObjectInstance(
-            "identity", UUID.randomUUID(), 1, mapOf("given_name" to TypedValue.Text("  Ada ")),
+            a, UUID.randomUUID(), "identity", "", 1, mapOf("given_name" to TypedValue.Text("  Ada ")),
         )
         val missing = Expr.Call("concat", listOf(Expr.Attr("given_name"), Expr.Attr("family_name")))
         assertNull(Evaluator.evaluate(missing, resource))

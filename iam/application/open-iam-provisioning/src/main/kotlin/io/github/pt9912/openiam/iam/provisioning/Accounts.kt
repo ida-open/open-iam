@@ -27,7 +27,7 @@ import java.util.UUID
  * neu (alle Attribute nach SPEC-253 Nr. 10 b) aus Paar und Verifikation, Erweiterungsattribute bleiben, `account_of`
  * auf die Identität, Paar `everManaged`) und meldet das Ersetzen eines vorhandenen mit dem Rückgabewert.
  * Grenze: Der Nachweis der Anlage entfällt nicht mit dem Konto, der `RecordStore` kennt kein Löschen; `serviceAccount`
- * ist `false`, weil das Lesen es nicht meldet.
+ * ist `false`, weil das Lesen es nicht meldet. Ein angelegtes `account` trägt [NO_CATALOG_VERSION] als `schemaVersion`.
  */
 internal class Accounts(
     private val objects: ObjectStore,
@@ -87,7 +87,11 @@ internal class Accounts(
         val properties = (existing?.properties.orEmpty() - if (all) MANAGED else setOf(STABLE_ID)) + written
         if (existing == null) {
             val id = accountId(order.targetId, order.subjectId)
-            objects.insert(tx, order.tenantId, ObjectInstance(ACCOUNT, id, 1, properties))
+            objects.insert(
+                tx,
+                order.tenantId,
+                ObjectInstance(order.tenantId, id, ACCOUNT, NO_CATALOG_VERSION, 1, properties),
+            )
         } else if (properties != existing.properties) {
             check(
                 objects.update(
@@ -108,7 +112,7 @@ internal class Accounts(
             pair.externalId != null &&
             text(existing, EXTERNAL_ID) == pair.externalId &&
             sameStableId(text(existing, STABLE_ID), pair.stableId) &&
-            accountOf(tx, order.tenantId, existing.objectId).any { it.targetId == order.subjectId }
+            accountOf(tx, order.tenantId, existing.id).any { it.targetId == order.subjectId }
 
     private fun accountOf(tx: Transaction, tenantId: TenantId, accountId: UUID): List<RelationInstance> =
         relations.bySource(tx, tenantId, ACCOUNT_OF, accountId, null, ACCOUNT_OF_LIMIT)
@@ -199,6 +203,8 @@ internal class Accounts(
     }
 
     companion object {
+        /** `schemaVersion` des angelegten `account`: Das Modul liest keinen Katalog und kennt keinen Snapshot. */
+        const val NO_CATALOG_VERSION = ""
         const val ACCOUNT = "account"
         const val ACCOUNT_OF = "account_of"
         const val TARGET_ID = "target_id"

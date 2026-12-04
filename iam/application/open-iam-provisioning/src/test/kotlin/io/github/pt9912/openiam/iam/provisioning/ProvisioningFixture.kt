@@ -66,15 +66,27 @@ abstract class ProvisioningFixture {
     protected var assignment: RelationInstance? = null
 
     init {
-        objects.put(ObjectInstance("identity", identity, 1, mapOf("email" to TypedValue.Text("ada@example.org"))))
-        objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text("[\"reports.read\"]"))))
+        objects.put(
+            ObjectInstance(
+                tenant, identity, "identity", "", 1,
+                mapOf("email" to TypedValue.Text("ada@example.org")),
+            ),
+        )
+        objects.put(
+            ObjectInstance(
+                tenant, role, "role", "", 1,
+                mapOf("permissions" to TypedValue.Text("[\"reports.read\"]")),
+            ),
+        )
     }
 
     /** Das Konto der Identität im Ziel `kc` mit der Kennung [externalId] und, wo gesetzt, [stableId] (SPEC-253 Nr. 10 b)). */
     protected fun account(externalId: String, state: String = "ACTIVE", stableId: String? = null) = objects.put(
         ObjectInstance(
-            "account",
+            tenant,
             Accounts.accountId("kc", identity),
+            "account",
+            "",
             1,
             listOfNotNull(
                 "target_id" to TypedValue.Text("kc"),

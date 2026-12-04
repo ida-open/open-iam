@@ -16,7 +16,7 @@ object Evaluator {
     fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? = when (expr) {
         is Expr.Literal -> expr.value
         is Expr.Attr ->
-            if (expr.name == Expr.Attr.ID) TypedValue.Text(resource.objectId.toString())
+            if (expr.name == Expr.Attr.ID) TypedValue.Text(resource.id.toString())
             else resource.properties[expr.name]
         is Expr.Call -> call(expr.op, expr.args.map { evaluate(it, resource) }, expr.args)
     }

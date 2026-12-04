@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS blf_tenant (
 CREATE TABLE IF NOT EXISTS obj_identity (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     x_given_name  text,
     x_family_name text,
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS obj_identity (
 CREATE TABLE IF NOT EXISTS obj_identity_history (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     x_given_name  text,
     x_family_name text,
@@ -157,6 +159,7 @@ CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (t
 CREATE TABLE IF NOT EXISTS obj_role (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     name        text,
     permissions text,
@@ -166,6 +169,7 @@ CREATE TABLE IF NOT EXISTS obj_role (
 CREATE TABLE IF NOT EXISTS obj_role_history (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     name        text,
     permissions text,
@@ -191,6 +195,7 @@ CREATE INDEX IF NOT EXISTS rel_role_assignment_target ON rel_role_assignment (te
 CREATE TABLE IF NOT EXISTS obj_account (
     tenant_id       text    NOT NULL,
     id              uuid    NOT NULL,
+    schema_version   text   NOT NULL,
     version         bigint  NOT NULL,
     target_id       text,
     external_id     text,
@@ -203,6 +208,7 @@ CREATE TABLE IF NOT EXISTS obj_account (
 CREATE TABLE IF NOT EXISTS obj_account_history (
     tenant_id       text    NOT NULL,
     id              uuid    NOT NULL,
+    schema_version   text   NOT NULL,
     version         bigint  NOT NULL,
     target_id       text,
     external_id     text,

@@ -63,8 +63,9 @@ class ProvisionierungsspeicherTest {
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
             for (sql in listOf(
-                "INSERT INTO obj_identity (tenant_id, id, version, x_given_name, x_family_name) VALUES (?, ?, 1, 'Ada', 'Lovelace')",
-                "INSERT INTO obj_role (tenant_id, id, version, name) VALUES (?, ?, 1, 'berichte')",
+                "INSERT INTO obj_identity (tenant_id, id, schema_version, version, x_given_name, x_family_name) " +
+                    "VALUES (?, ?, '', 1, 'Ada', 'Lovelace')",
+                "INSERT INTO obj_role (tenant_id, id, schema_version, version, name) VALUES (?, ?, '', 1, 'berichte')",
             )) {
                 c.prepareStatement(sql).use {
                     it.setString(1, tenant.value)

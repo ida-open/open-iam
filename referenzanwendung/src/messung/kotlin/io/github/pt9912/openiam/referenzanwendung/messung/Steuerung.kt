@@ -320,8 +320,10 @@ object Steuerung {
             Triple("zweite wirksame Aenderung (Version)", "UPDATE obj_identity SET version = 3 WHERE id = $erste", "version_nicht_2="),
             Triple(
                 "zweite wirksame Aenderung (Historie)",
-                "INSERT INTO obj_identity_history (tenant_id, id, version, x_given_name, x_family_name, x_email, x_display_name) " +
-                    "SELECT tenant_id, id, 3, x_given_name, x_family_name, x_email, x_display_name FROM obj_identity WHERE id = $erste",
+                "INSERT INTO obj_identity_history (tenant_id, id, schema_version, version, x_given_name, " +
+                    "x_family_name, x_email, x_display_name) " +
+                    "SELECT tenant_id, id, schema_version, 3, x_given_name, x_family_name, x_email, x_display_name " +
+                    "FROM obj_identity WHERE id = $erste",
                 "historie_nicht_2=",
             ),
             Triple(

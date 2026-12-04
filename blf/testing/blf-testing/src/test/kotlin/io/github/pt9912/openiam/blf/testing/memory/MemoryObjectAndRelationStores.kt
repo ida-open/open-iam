@@ -90,7 +90,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
         check(tx, tenantId)
-        val key = key(tenantId, instance.typeId, instance.objectId)
+        val key = key(tenantId, instance.typeId, instance.id)
         if (tx.memory().get(key) != null) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId)
         if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_INSERT) requireUnique(tx, tenantId, instance, equalityForms)
         tx.memory().put(key, instance)
@@ -107,18 +107,18 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     ): Boolean {
         check(tx, tenantId)
         val (key, value) = lookup(
-            tx.memory(), tenantId, instance.typeId, instance.objectId, defect == Defect.IGNORES_TENANT_WRITE,
+            tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )
         val stored = value as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, instance, equalityForms)
         tx.memory().put(key, instance)
         if (defect == Defect.HISTORY_KEEPS_LATEST_ONLY) {
-            versionsOf(tx, key.tenant, instance.typeId, instance.objectId).forEach { tx.memory().remove(it.first) }
+            versionsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
         if (defect != Defect.HISTORY_NOT_WRITTEN_ON_UPDATE) writeVersion(tx, key.tenant, instance)
         if (defect == Defect.FORMS_CLEARED_BY_UNMENTIONED) {
-            formsOf(tx, key.tenant, instance.typeId, instance.objectId).forEach { tx.memory().remove(it.first) }
+            formsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
         writeForms(tx, key.tenant, instance, equalityForms, replace = defect != Defect.FORMS_KEEP_OLD)
         return true
@@ -360,7 +360,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         }.map { it.key to it.value }
 
     private fun writeVersion(tx: Transaction, tenant: String?, instance: ObjectInstance) {
-        val key = Key("object-version", tenant, VersionKey(instance.typeId, instance.objectId, instance.version))
+        val key = Key("object-version", tenant, VersionKey(instance.typeId, instance.id, instance.version))
         tx.memory().put(key, instance)
     }
 
@@ -373,7 +373,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
     ) {
         if (defect == Defect.FORMS_DROPPED) return
         for ((attributeId, forms) in equalityForms) {
-            val key = Key("object-forms", tenant, FormsKey(instance.typeId, instance.objectId, attributeId))
+            val key = Key("object-forms", tenant, FormsKey(instance.typeId, instance.id, attributeId))
             val old = (tx.memory().get(key) as List<*>?).orEmpty().map { it as EqualityForm }
             val merged = if (replace) forms else old + forms
             if (merged.isEmpty()) tx.memory().remove(key) else tx.memory().put(key, merged)
@@ -403,7 +403,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
             val taken = tx.memory().entries("object").any { (key, value) ->
                 val other = value as ObjectInstance
                 (everyTenant || key.tenant == tenantId.value) && other.typeId == instance.typeId &&
-                    other.objectId != instance.objectId && other.properties[CODE_ATTRIBUTE] == code
+                    other.id != instance.id && other.properties[CODE_ATTRIBUTE] == code
             }
             if (taken) throw violation(CODE_ATTRIBUTE, code)
         }
@@ -412,7 +412,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
             val taken = tx.memory().entries("object-forms").any { (key, value) ->
                 val own = key.id as FormsKey
                 (everyTenant || key.tenant == tenantId.value) && own.typeId == instance.typeId &&
-                    own.attributeId == FORM_ATTRIBUTE && own.objectId != instance.objectId &&
+                    own.attributeId == FORM_ATTRIBUTE && own.objectId != instance.id &&
                     (value as List<*>).any { it in forms }
             }
             if (taken) throw violation(FORM_ATTRIBUTE, forms.first().form)

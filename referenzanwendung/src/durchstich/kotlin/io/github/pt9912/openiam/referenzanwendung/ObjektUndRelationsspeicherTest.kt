@@ -61,10 +61,11 @@ class ObjektUndRelationsspeicherTest {
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
         app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
-    private fun obj(type: String, id: UUID, version: Long = 1) = ObjectInstance(type, id, version, emptyMap())
+    private fun obj(tenant: TenantId, type: String, id: UUID, version: Long = 1) =
+        ObjectInstance(tenant, id, type, "", version, emptyMap())
 
     private fun insert(tenant: TenantId, type: String, vararg ids: UUID) =
-        tx(tenant) { tx -> ids.forEach { objects.insert(tx, tenant, obj(type, it)) } }
+        tx(tenant) { tx -> ids.forEach { objects.insert(tx, tenant, obj(tenant, type, it)) } }
 
     /** Kennung mit gesetztem höchsten Bit: vorzeichenlos die größte, nach `UUID.compareTo` die kleinste. */
     private fun high(low: Long) = UUID(Long.MIN_VALUE, low)
@@ -183,15 +184,15 @@ class ObjektUndRelationsspeicherTest {
     fun `Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt`() {
         val a = newTenant()
         val id = UUID.randomUUID()
-        tx(a) { objects.insert(it, a, obj("role", id), mapOf("name" to emptyList())) }
-        assertTrue(tx(a) { objects.update(it, a, obj("role", id, 2), 1, mapOf("name" to emptyList())) })
+        tx(a) { objects.insert(it, a, obj(a, "role", id), mapOf("name" to emptyList())) }
+        assertTrue(tx(a) { objects.update(it, a, obj(a, "role", id, 2), 1, mapOf("name" to emptyList())) })
 
         val form = mapOf("name" to listOf(EqualityForm("k", "k.x")))
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.insert(it, a, obj("role", id), form) }
+            tx(a) { objects.insert(it, a, obj(a, "role", id), form) }
         }
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.update(it, a, obj("role", id, 3), 2, form) }
+            tx(a) { objects.update(it, a, obj(a, "role", id, 3), 2, form) }
         }
     }
 
@@ -233,7 +234,7 @@ class ObjektUndRelationsspeicherTest {
         val link = assignment(a, UUID.randomUUID(), role, identity)
         tx(a) { tx ->
             relations.insert(tx, a, link)
-            assertTrue(objects.update(tx, a, obj("identity", identity, 2), 1))
+            assertTrue(objects.update(tx, a, obj(a, "identity", identity, 2), 1))
         }
 
         assertFalse(tx(a) { objects.delete(it, a, "identity", identity, 1) })

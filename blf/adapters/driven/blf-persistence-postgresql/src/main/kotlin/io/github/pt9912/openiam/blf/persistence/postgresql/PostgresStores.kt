@@ -123,8 +123,8 @@ class PostgresTenantRegistry : TenantRegistry {
 
 /**
  * Objekte in `obj_<typeId>` mit Historie in `obj_<typeId>_history` (Tabellenform nach SPEC-256 Nr. 2): Spalten
- * `tenant_id`, `id`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt `tenant_id`
- * (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
+ * `tenant_id`, `id`, `schema_version`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt
+ * `tenant_id` (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
  *
  * Grenze: `typeOf`, `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
  * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
@@ -189,15 +189,16 @@ class PostgresObjectStore : ObjectStore {
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
         unknown(instance, attributes)
-        val assignments = (listOf("version") + attributes).joinToString(", ") { "$it = ?" }
+        val assignments = (listOf("schema_version", "version") + attributes).joinToString(", ") { "$it = ?" }
         val updated = connection.prepareStatement(
             "UPDATE $table SET $assignments WHERE tenant_id = ? AND id = ? AND version = ?",
         ).use {
-            it.setLong(1, instance.version)
-            attributes.forEachIndexed { index, column -> bind(it, index + 2, instance.properties[column]) }
-            var next = attributes.size + 2
+            it.setString(1, instance.schemaVersion)
+            it.setLong(2, instance.version)
+            attributes.forEachIndexed { index, column -> bind(it, index + 3, instance.properties[column]) }
+            var next = attributes.size + 3
             it.setString(next++, tenantId.value)
-            it.setObject(next++, instance.objectId)
+            it.setObject(next++, instance.id)
             it.setLong(next, expectedVersion)
             it.executeUpdate()
         }
@@ -329,14 +330,15 @@ class PostgresObjectStore : ObjectStore {
         attributes: List<String>,
     ) {
         unknown(instance, attributes)
-        val names = listOf("tenant_id", "id", "version") + attributes
+        val names = listOf("tenant_id", "id", "schema_version", "version") + attributes
         connection.prepareStatement(
             "$insert (${names.joinToString(", ")}) VALUES (${names.joinToString(", ") { "?" }})",
         ).use {
             it.setString(1, tenantId.value)
-            it.setObject(2, instance.objectId)
-            it.setLong(3, instance.version)
-            attributes.forEachIndexed { index, column -> bind(it, index + 4, instance.properties[column]) }
+            it.setObject(2, instance.id)
+            it.setString(3, instance.schemaVersion)
+            it.setLong(4, instance.version)
+            attributes.forEachIndexed { index, column -> bind(it, index + 5, instance.properties[column]) }
             it.executeUpdate()
         }
     }
@@ -353,7 +355,14 @@ class PostgresObjectStore : ObjectStore {
             .filter { (name, _) -> name !in FRAMEWORK_COLUMNS }
             .mapNotNull { (name, index) -> read(rows, index, meta.getColumnType(index))?.let { name to it } }
             .toMap()
-        return ObjectInstance(typeId, rows.getObject("id", UUID::class.java), rows.getLong("version"), properties)
+        return ObjectInstance(
+            TenantId(rows.getString("tenant_id")),
+            rows.getObject("id", UUID::class.java),
+            typeId,
+            rows.getString("schema_version"),
+            rows.getLong("version"),
+            properties,
+        )
     }
 
     private fun attributeColumns(connection: Connection, table: String): List<String> = columns.getOrPut(table) {
@@ -371,7 +380,7 @@ class PostgresObjectStore : ObjectStore {
     private fun table(typeId: String): String = identifier("obj_$typeId")
 
     private companion object {
-        val FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "version")
+        val FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")
         val REFERENCED_STATES = setOf("23001", "23503")
     }
 }

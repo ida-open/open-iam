@@ -118,7 +118,10 @@ class GanzerWegTest {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
         app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
         connections().use { c ->
-            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required, permissions) VALUES (?, ?, 1, 'berichte', false, '[\"reports.read\"]')").use {
+            c.prepareStatement(
+                "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +
+                    "VALUES (?, ?, '', 1, 'berichte', false, '[\"reports.read\"]')",
+            ).use {
                 it.setString(1, tenant.value)
                 it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
                 it.executeUpdate()
