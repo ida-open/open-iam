@@ -203,8 +203,9 @@ mehreren Ketten; `FLC-SC-12` zwei Ketten ohne Schlüsselbestand neben einer gela
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
-**Belege des Laufs** (Stand `6be95438` auf Zweig `slice-136`, Spitze nach dem Merge von `origin/main` bis `slice-148`; ein weiterer Merge
-vor dem Übergang nach `main` ändert den Stand, der Beleg gilt für diesen Hash; Maschine open-iam-w2):
+**Belege des Laufs** (Stand `6be95438` auf Zweig `slice-136`, Spitze nach dem Merge von `origin/main` bis `slice-148`;
+ein weiterer Merge vor dem Übergang nach `main` ändert den Stand, der Beleg gilt für diesen Hash; Maschine
+open-iam-w2):
 
 - `make gates` Exit 0 auf diesem Stand (`contract-test` PASS ohne FAIL, `solid-check` und `docs-check` ohne Befund);
   `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0, nacheinander.
