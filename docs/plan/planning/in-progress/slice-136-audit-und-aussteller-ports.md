@@ -65,7 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       vertragskonformes Testdouble, rot gegen eines mit Verletzung; die Szenarien von `FrameworkLifecycle` zu
       `InitializationReport.auditVerification` ebenso.
 - [ ] Für die Driving Ports dieses Slice stehen keine Contract-Szenarien: ihre Abschnitte nennen keine, `ISO-09` ist
-      ein Fall des Driving Adapters und nicht gebaut (Träger `slice-152`); die Spec-Lücke G-1 steht im Bericht.
+      ein Fall des Driving Adapters und nicht gebaut (Träger `slice-152`); die Spec-Lücke G-1 steht in §3 des Plans
+      unter „Spec-Lücken“.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -122,7 +123,7 @@ färbt, die dieselbe Zusage prüfen.
 
 | `portId` | Fälle | Quelle |
 |---|---|---|
-| `audit-key` | `AKP-CT-01` Signatur besteht gegen `publicKey`, je `ED25519` und `ECDSA_P256`, im Mandanten und in der Installation, auch über leere Daten, auch `ECDSA_P256` der Installation; `AKP-CT-02` Schlüssel von A nicht in B und der Installation, `sign` wirft, und umgekehrt, auch für Unbekanntes; `AKP-CT-03` nicht erreichbar: `keys` und `sign` werfen für Mandant und Installation, nie leer, danach wieder erreichbar; `AKP-CT-04` `keys` nennt jeden Schlüssel mit Gültigkeit, Widerruf, Kompromittierung, `tenantId`, und für einen Geltungsraum ohne Schlüssel die leere Liste; `ISO-01` dieselbe `keyId` in A, B und der Installation sind drei Schlüssel | `SPEC-458` Nr. 5 (`-01` bis `-03`); `-04` und `ISO-01` wählt der Plan nach `SPEC-222` Nr. 6, `SPEC-304` Nr. 1 (Lücke G-8) |
+| `audit-key` | `AKP-CT-01` Signatur besteht gegen `publicKey`, je `ED25519` und `ECDSA_P256`, im Mandanten und in der Installation, auch über leere Daten, auch `ECDSA_P256` der Installation (Verletzung `SIGN_INSTALLATION_ECDSA_FOREIGN`); `AKP-CT-02` Schlüssel von A nicht in B und der Installation, `sign` wirft, und umgekehrt, auch für Unbekanntes; `AKP-CT-03` nicht erreichbar: `keys` und `sign` werfen für Mandant und Installation, nie leer, danach wieder erreichbar; `AKP-CT-04` `keys` nennt jeden Schlüssel mit Gültigkeit, Widerruf, Kompromittierung, `tenantId`, und für einen Geltungsraum ohne Schlüssel die leere Liste; `ISO-01` dieselbe `keyId` in A, B und der Installation sind drei Schlüssel | `SPEC-458` Nr. 5 (`-01` bis `-03`); `-04` und `ISO-01` wählt der Plan nach `SPEC-222` Nr. 6, `SPEC-304` Nr. 1 (Lücke G-8) |
 | `framework-lifecycle` | `FLC-SC-02` ohne `RestoreNotice` fehlt `auditVerification`; das Orakel lässt `RESTORE_GAP` (`NOTICE`) in jeder Kette zu und verlangt in der manipulierten `HASH_MISMATCH`, in den übrigen keinen Befund `MANIPULATION`; `-08` mit beiden Sequenz-Angaben nennt der Bericht A, B und die Installation; `-09` ohne Angaben: je Mandant des Satzes eine, auch ohne Eintrag in `lastKnownSequences`, und die Installation ohne `installationSequence`; `-10` Befund `MANIPULATION` in A lässt die Initialisierung nicht scheitern und steht allein bei A; `-11` ebenso für die Installation; `-12` Kette ohne geladenen Schlüsselbestand ist `NOT_EXECUTED` ohne Befund, die Initialisierung wird `READY` | `SPEC-482` Nr. 5, `SPEC-222` Nr. 5, `SPEC-428` Nr. 3 g) |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
@@ -149,7 +150,8 @@ färbt, die dieselbe Zusage prüfen.
 - `AuditEvent` ohne die Felder `lifecycle` u. a. von `SPEC-123`: Typ aus `slice-135`; `AuditEntry`
   trägt ihn unverändert, die geschützten Angaben nach `SPEC-481` Nr. 4 sind darin nicht ausdrückbar, Lücke G-7.
 
-**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag je Zeile):**
+**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag je Zeile, soweit eine
+Entscheidung offen ist):**
 
 - G-1 Contract-Szenarien der fünf Driving Ports: `SPEC-102` und `SPEC-299` Nr. 2 b) verlangen sie, die Abschnitte nennen
   keine (siehe oben). Vorschlag (1) unten.
@@ -169,22 +171,24 @@ färbt, die dieselbe Zusage prüfen.
   `policyChange` u. a.): Der Typ stammt aus `slice-135`. Vorschlag (2) unten.
 - G-8 Kennungen `AKP-CT-04` und `ISO-01` des Ports `audit-key`: `SPEC-458` Nr. 5 nennt `-01` bis `-03`; der Plan wählt
   `-04` für den Bestand mit Zustand (Zusage `SPEC-222` Nr. 6 a), „hält die öffentlichen Schlüssel aller `keyId`“) und
-  `ISO-01` nach `PKP-CT`/`ISO-01` des Schlüsselsatzes.
+  `ISO-01` nach `PKP-CT`/`ISO-01` des Schlüsselsatzes. Vorschlag (3) unten.
 - G-9 Reihenfolge von `InitializationReport.auditVerification`: `SPEC-482` Nr. 5 nennt „je Mandant“ und die
   Installation; die Ordnung der Restore-Aufrufe nennt `SPEC-222` Nr. 5, die des Berichts nicht. Die Szenarien
-  vergleichen nach `tenantId`, nicht nach Position.
+  vergleichen nach `tenantId`, nicht nach Position. Vorschlag (3) unten.
 - G-10 `AuditChainStore.records` mit einem `after`, das die Kette nicht führt: `SPEC-441` Nr. 7 a) legt es nicht fest,
   `SPEC-481` Nr. 3 verlangt dafür `SCHEMA_VALIDATION_FAILED`, das der Port nur erkennt, wenn `records` es unterscheidbar
   macht. Vorschlag (3) unten: `SPEC-441` Nr. 7 a); danach ein Fall in `PERS-CT` von `audit-chain-store`.
 - G-11 Art der Ausnahme von `AuditKeyProvider.sign` für einen unbekannten Schlüssel und für den eines anderen
   Geltungsraums: `SPEC-304` Nr. 1 nennt für `ISO-01` „wie nicht vorhanden“, `SPEC-458` keinen Fehlercode; die Fälle
-  nehmen jede Ausnahme und unterscheiden die beiden nicht.
+  nehmen jede Ausnahme und unterscheiden die beiden nicht. Vorschlag (3) unten.
 
 **Träger-Vorschläge an den Planner** (der Lauf legt keinen Slice an; die Closure tut es): (1) ein Slice in `open/` für
 die Contract-Szenarien von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `IssuerRejectionPort` und
 `IssuerKeyRecordPort` nach dem Muster von `slice-171`, Start nach G-7 und G-10; (2) ein Slice in `open/` für die Felder
 von `AuditEvent` aus `SPEC-123` (G-7), von dem (1) abhängt; (3) ein Slice für die Entscheidungen des Architect zu G-2,
-G-3, G-6 und G-10; (4) in `slice-152` §1 der Satz „`ISO-09` ruft `IssuerRejectionPort.record` (`slice-136`) und prüft
+G-3, G-6, G-8 (`AKP-CT-04` und `ISO-01` in `SPEC-458` Nr. 5 aufnehmen oder streichen), G-9 (Ordnung von
+`auditVerification` in `SPEC-482` Nr. 5), G-10 und G-11 (Fehlerart von `sign` in `SPEC-458`);
+(4) in `slice-152` §1 der Satz „`ISO-09` ruft `IssuerRejectionPort.record` (`slice-136`) und prüft
 `ISSUER_TENANT_REJECTED` im Audit der Installation“ und im Start-Trigger `slice-136` in `done/`.
 
 **Grenzen mit Fall:** `AKP-CT-01` leere Daten und nicht leere; `AKP-CT-02` und `ISO-01` jede Richtung zwischen zwei

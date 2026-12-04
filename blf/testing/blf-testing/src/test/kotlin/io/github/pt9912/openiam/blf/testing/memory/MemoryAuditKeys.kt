@@ -120,9 +120,18 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
         }
         val signed = if (defect == AuditDefect.SIGN_OTHER_DATA) data + byteArrayOf(1) else data
         return Signature.getInstance(scheme).run {
-            initSign(slot.pair.private)
+            initSign(signer(scope, slot))
             update(signed)
             sign()
         }
     }
+
+    private fun signer(scope: TransactionScope, slot: Slot) =
+        if (defect == AuditDefect.SIGN_INSTALLATION_ECDSA_FOREIGN &&
+            scope == TransactionScope.Installation && slot.key.algorithm == AuditKeyAlgorithm.ECDSA_P256
+        ) {
+            generate(AuditKeyAlgorithm.ECDSA_P256).private
+        } else {
+            slot.pair.private
+        }
 }

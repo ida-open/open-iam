@@ -132,17 +132,20 @@ class EntryViolationTest {
             EntryDefect.LIFE_VERIFICATION_ABSENT, "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
         ),
         life(
-            EntryDefect.LIFE_VERIFICATION_NO_INSTALLATION, "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
+            EntryDefect.LIFE_VERIFICATION_NO_INSTALLATION,
+            "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
         ),
         life(
             EntryDefect.LIFE_VERIFICATION_INSTALLATION_NEEDS_SEQUENCE,
             "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
         ),
         life(
-            EntryDefect.LIFE_VERIFICATION_NAMED_TENANTS_ONLY, "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
+            EntryDefect.LIFE_VERIFICATION_NAMED_TENANTS_ONLY,
+            "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
         ),
         life(
-            EntryDefect.LIFE_VERIFICATION_TENANT_ID_MISSING, "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
+            EntryDefect.LIFE_VERIFICATION_TENANT_ID_MISSING,
+            "FLC-SC-08", "FLC-SC-09", "FLC-SC-10", "FLC-SC-11", "FLC-SC-12",
         ),
         life(EntryDefect.LIFE_FINDING_DROPPED, "FLC-SC-10", "FLC-SC-11"),
         life(EntryDefect.LIFE_FINDING_RESULT_OK, "FLC-SC-10", "FLC-SC-11"),

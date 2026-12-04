@@ -34,3 +34,15 @@ B28 blf/core/blf-catalog/build.gradle.kts:5: shape-unlisted
 B29 blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/beispiel/B29PortTeilname.kt:3: construct-leak
 B30 blf/testing/blf-testing/build.gradle.kts:5: shape-unlisted
 B31 iam/testing/open-iam-testing/build.gradle.kts:5: shape-unlisted
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:3: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:4: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:5: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:6: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:7: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:8: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:9: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:10: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:11: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:12: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:13: construct-leak
+B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:14: construct-leak

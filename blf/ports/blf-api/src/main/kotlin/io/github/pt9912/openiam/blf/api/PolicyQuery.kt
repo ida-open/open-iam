@@ -25,8 +25,9 @@ enum class QueryOutcome { ALLOW, POSSIBLE, DENY, HIDE }
 /**
  * Entscheidung einer Abfrage (SPEC-387 Nr. 1). [unconsidered] nennt die `ruleId` der Regeln, die `call.*` oder
  * `principal.*` lesen und für eine abwesende Identität unberücksichtigt bleiben (SPEC-387 Nr. 2), aufsteigend und ohne
- * Doppel; [complete] ist dann falsch. [model] ist der Stand des aktiven Modells, nach dem entschieden wurde, und fehlt
- * allein, wenn kein Modell aktiv ist (SPEC-387 Nr. 9 f)).
+ * Doppel; [complete] ist dann falsch. [model] ist der Stand, nach dem entschieden wurde: der aktive, bei `draft` von
+ * `simulate` der `packageRef` des Aufrufs. Es fehlt allein, wenn kein Modell aktiv ist; `draft.model` fehlt nie
+ * (SPEC-387 Nr. 9 f)).
  */
 data class QueryDecision(
     val outcome: QueryOutcome,
@@ -86,24 +87,27 @@ data class Explanation(
 /** Objekt als Gegenstand von `identities` (SPEC-387 Nr. 1). */
 data class QueryObject(val typeId: String, val objectId: UUID)
 
-/** Seite von `objects`; [nextCursor] steht, solange Kandidaten fehlen (SPEC-387 Nr. 7 a)). */
+/**
+ * Seite von `objects`; [nextCursor] steht, solange Kandidaten fehlen (SPEC-387 Nr. 7 a)). [model] ist der aktive
+ * Stand und fehlt allein, wenn kein Modell aktiv ist (SPEC-387 Nr. 9 f) (1)).
+ */
 data class ObjectResult(
     val items: List<UUID>,
     val nextCursor: String?,
     val restrictedToReadable: Boolean,
     val complete: Boolean,
     val unconsidered: List<String>,
-    val model: PackageRef,
+    val model: PackageRef?,
 )
 
-/** Seite von `identities`. */
+/** Seite von `identities`; [model] ist der aktive Stand und fehlt allein, wenn kein Modell aktiv ist. */
 data class IdentityResult(
     val items: List<String>,
     val nextCursor: String?,
     val restrictedToReadable: Boolean,
     val complete: Boolean,
     val unconsidered: List<String>,
-    val model: PackageRef,
+    val model: PackageRef?,
 )
 
 /** Prüffall-Ergebnis erwartet (SPEC-384 Nr. 4): `FAILED` ist nie erwartet. */
@@ -151,8 +155,9 @@ sealed interface SimulationActor {
 data class SimulationRequest(val actor: SimulationActor, val action: String, val resource: Resource)
 
 /**
- * Ergebnis eines Eintrags von `simulate` (SPEC-387 Nr. 9 c)): [active] fehlt, wenn der aktive Stand die Anfrage nicht
- * auswerten kann; [differs] ist dann wahr, sonst genau dann, wenn die Entscheidungen verschiedene `outcome` tragen.
+ * Ergebnis eines Eintrags von `simulate` (SPEC-387 Nr. 9 c)): [active] fehlt genau dann, wenn die Auswertung gegen den
+ * aktiven Stand `FAILED` ist; ein Typ ohne Regel dort ergibt `DENY`. [differs] ist ohne [active] wahr, sonst genau
+ * dann, wenn die Entscheidungen verschiedene `outcome` tragen (SPEC-387 Nr. 10 h)).
  */
 data class SimulationResult(val draft: QueryDecision, val active: QueryDecision?, val differs: Boolean)
 
@@ -192,15 +197,18 @@ interface PolicyQueryPort {
     /**
      * Prüft das Modell [packageRef]: Inhaltsfehler, Ergebnisse der Prüffälle und rechterelevante Kennungen; liest
      * keine gespeicherten Objekte (SPEC-387 Nr. 8). Solange ein Modell aktiv ist, verlangt der Aufruf
-     * `policy.model.simulate`; ein Stand, den es im Geltungsraum des Kontexts nicht gibt oder der kein Modell trägt,
-     * ist `SCHEMA_VALIDATION_FAILED` (SPEC-387 Nr. 9 a)).
+     * `policy.model.simulate` und prüft die Berechtigung vor Form und Stand von [packageRef]; ohne aktives Modell
+     * entfällt sie. Ein Stand, den es im Geltungsraum des Kontexts nicht gibt oder der kein Modell trägt, ist
+     * `SCHEMA_VALIDATION_FAILED` (SPEC-387 Nr. 9 a), Nr. 10 a)). Mit einem Inhaltsfehler ist `testResults` leer, und
+     * `contentErrors` steht nach `ruleId`, `fieldPath`, `code` (Nr. 10 c), d)).
      */
     fun checkModel(context: SecurityContext, packageRef: PackageRef): ModelCheckReport
 
     /**
      * Wertet [requests] mit dem Stand [packageRef] und mit dem aktiven aus, ohne den Entwurf wirksam zu machen; eine
-     * Liste gleicher Länge und Reihenfolge, höchstens `POLICY_BATCH_MAX` Einträge (SPEC-387 Nr. 6, Nr. 8, Nr. 9 c)).
-     * Ohne aktives Modell ist der Aufruf `ACCESS_DENIED`.
+     * Liste gleicher Länge und Reihenfolge, höchstens `POLICY_BATCH_MAX` Einträge, auch keiner (SPEC-387 Nr. 6, Nr. 8,
+     * Nr. 9 c), Nr. 10 b)). Ohne aktives Modell und ohne `policy.model.simulate` ist der Aufruf `ACCESS_DENIED`,
+     * entschieden vor Form von [packageRef], Stand und Stapelgrenze (Nr. 10 a)).
      */
     fun simulate(
         context: SecurityContext,

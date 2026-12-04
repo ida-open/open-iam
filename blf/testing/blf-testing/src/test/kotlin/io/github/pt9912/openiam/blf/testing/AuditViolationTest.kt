@@ -35,6 +35,7 @@ class AuditViolationTest {
         key(AuditDefect.KEYS_WRONG_ALGORITHM, "AKP-CT-01", "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.KEY_SHARED_ACROSS_SCOPES, "ISO-01"),
         key(AuditDefect.SIGN_EMPTY_DATA, "AKP-CT-01"),
+        key(AuditDefect.SIGN_INSTALLATION_ECDSA_FOREIGN, "AKP-CT-01"),
         key(AuditDefect.KEYS_THROW_WITHOUT_KEYS, "AKP-CT-04"),
     )
 

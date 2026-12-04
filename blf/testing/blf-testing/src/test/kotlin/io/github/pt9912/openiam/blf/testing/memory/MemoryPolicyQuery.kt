@@ -36,8 +36,8 @@ import java.util.UUID
 /**
  * `PolicyQueryPort` im Speicher mit der Fixture dahinter, für `checkModel` und `simulate` (SPEC-387 Nr. 8, Nr. 9): Die
  * Modelle sind [ModelSeed]; eine Regel trifft zu, wenn Aktion und Typ gleich sind, und die Entscheidung folgt SPEC-385
- * Nr. 2. `check`, `explain`, `objects` und `identities` sind nicht Gegenstand der Fälle und werfen
- * [UnsupportedOperationException]; eine Identität in `simulate` wertet es wie `SELF`.
+ * Nr. 2, mit `DENY` für einen Typ ohne Regel. `check`, `explain`, `objects` und `identities` sind nicht Gegenstand der
+ * Fälle und werfen [UnsupportedOperationException]; eine Identität in `simulate` wertet es wie `SELF`.
  */
 class MemoryPolicyQuery(
     private val defect: PolicyQueryDefect?,
@@ -81,6 +81,7 @@ class MemoryPolicyQuery(
     override fun checkModel(context: SecurityContext, packageRef: PackageRef): ModelCheckReport {
         val scope = scopeOf(context)
         val current = activeSeed(scope)
+        if (defect == PolicyQueryDefect.CHECK_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)
         val needsGrant = if (current != null) defect != PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED else
             defect == PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE
         if (needsGrant && !(current?.let(::granted) ?: false)) throw BlfException(ErrorCode.ACCESS_DENIED)
@@ -96,14 +97,18 @@ class MemoryPolicyQuery(
     ): List<SimulationResult> {
         val scope = scopeOf(context)
         val current = activeSeed(scope)
+        if (defect == PolicyQueryDefect.SIMULATE_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)
+        if (defect == PolicyQueryDefect.SIMULATE_BATCH_BEFORE_PERMISSION && batchRejected(requests.size)) {
+            throw invalid()
+        }
         if (current == null) {
             if (defect != PolicyQueryDefect.SIMULATE_WITHOUT_ACTIVE) throw BlfException(ErrorCode.ACCESS_DENIED)
         } else if (defect != PolicyQueryDefect.SIMULATE_PERMISSION_UNCHECKED && !granted(current)) {
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
         val draft = resolve(scope, packageRef)
-        if (batchRejected(requests.size)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        val results = requests.map { result(it, draft, current, active[scope]) }
+        if (batchRejected(requests.size)) throw invalid()
+        val results = requests.map { result(it, draft, packageRef, current, active[scope]) }
         if (defect == PolicyQueryDefect.SIM_ACTIVATES_DRAFT) active[scope] = packageRef
         return when (defect) {
             PolicyQueryDefect.SIM_REVERSED -> results.reversed()
@@ -149,8 +154,13 @@ class MemoryPolicyQuery(
     private fun activeSeed(scope: TenantId?): ModelSeed? =
         active[scope]?.let { ref -> stands.first { it.scope == scope && it.ref == ref }.model }
 
-    private fun granted(model: ModelSeed) =
-        verdict(model, null, PolicyQueryFixtures.SIMULATE, null).outcome == TestOutcome.ALLOW
+    private fun granted(model: ModelSeed): Boolean {
+        val ignored = defect == PolicyQueryDefect.PERMISSION_PROHIBITION_IGNORED
+        val rules = model.rules.filter { !ignored || it.isAllowance() }
+        return verdict(ModelSeed(rules), null, PolicyQueryFixtures.SIMULATE, null).outcome == TestOutcome.ALLOW
+    }
+
+    private fun RuleSeed.isAllowance() = effect == RuleEffect.ALLOWANCE
 
     private fun invalid() = BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
 
@@ -186,7 +196,7 @@ class MemoryPolicyQuery(
 
     private fun contentErrors(model: ModelSeed): List<ModelContentError> {
         if (defect == PolicyQueryDefect.ERRORS_DROPPED) return emptyList()
-        return model.faults.map {
+        return ContentErrorOrder.arrange(defect, model.faults.map {
             ModelContentError(
                 if (defect == PolicyQueryDefect.ERRORS_CODE_GENERIC) ErrorCode.RULE_PACKAGE_REJECTED else it.code,
                 it.ruleId.takeUnless { defect == PolicyQueryDefect.ERRORS_WITHOUT_RULE_ID },
@@ -196,10 +206,11 @@ class MemoryPolicyQuery(
                     else -> it.fieldPath
                 },
             )
-        }
+        })
     }
 
     private fun testResults(model: ModelSeed): List<ModelTestResult> {
+        if (model.faults.isNotEmpty() && defect != PolicyQueryDefect.RESULTS_WITH_CONTENT_ERRORS) return emptyList()
         val results = model.testCases.map {
             val verdict = verdict(model, null, it.action, it.typeId)
             val actual = actualOf(verdict.outcome, it.expected)
@@ -217,6 +228,7 @@ class MemoryPolicyQuery(
 
     private fun passed(actual: TestOutcome, expected: TestExpectation) = when {
         defect == PolicyQueryDefect.RESULTS_PASSED_ALWAYS -> true
+        actual == TestOutcome.HIDE && defect == PolicyQueryDefect.RESULTS_HIDE_PASSES -> true
         actual == TestOutcome.FAILED -> defect == PolicyQueryDefect.RESULTS_FAILED_PASSES
         else -> actual.name == expected.name
     }
@@ -247,11 +259,12 @@ class MemoryPolicyQuery(
     private fun result(
         request: SimulationRequest,
         draft: ModelSeed,
+        draftRef: PackageRef,
         current: ModelSeed?,
         activeRef: PackageRef?,
     ): SimulationResult {
         val process = (request.actor as? SimulationActor.Process)?.process
-        val draftDecision = decision(draft, request, process, activeRef)
+        val draftDecision = decision(draft, request, process, draftModel(draftRef, activeRef))
         val activeDecision = activeDecision(request, process, current, activeRef, draftDecision)
         val differs = when {
             defect == PolicyQueryDefect.SIM_DIFFERS_NEVER -> false
@@ -263,6 +276,12 @@ class MemoryPolicyQuery(
         return SimulationResult(draftDecision, activeDecision, differs)
     }
 
+    private fun draftModel(draftRef: PackageRef, activeRef: PackageRef?): PackageRef? = when (defect) {
+        PolicyQueryDefect.SIM_DRAFT_WITHOUT_MODEL -> null
+        PolicyQueryDefect.SIM_DRAFT_MODEL_IS_ACTIVE -> activeRef
+        else -> draftRef
+    }
+
     private fun activeDecision(
         request: SimulationRequest,
         process: PolicyProcess?,
@@ -271,18 +290,17 @@ class MemoryPolicyQuery(
         draftDecision: QueryDecision,
     ): QueryDecision? {
         if (current == null) return null
+        val typeId = request.resource.typeId
+        val failed = verdict(current, process, request.action, typeId).outcome == TestOutcome.FAILED
         val decided = when {
             defect == PolicyQueryDefect.SIM_ACTIVE_FROM_DRAFT -> draftDecision
-            unknownTo(current, request) ->
-                if (defect == PolicyQueryDefect.SIM_ACTIVE_ALWAYS_PRESENT) denied(activeRef) else return null
+            failed && defect == PolicyQueryDefect.SIM_ACTIVE_ALWAYS_PRESENT -> denied(activeRef)
+            failed -> return null
+            defect == PolicyQueryDefect.SIM_ACTIVE_ABSENT_WITHOUT_RULE && current.rules.none { it.typeId == typeId } ->
+                return null
             else -> decision(current, request, process, activeRef)
         }
         return if (defect == PolicyQueryDefect.SIM_ACTIVE_WITHOUT_MODEL) decided.copy(model = null) else decided
-    }
-
-    private fun unknownTo(model: ModelSeed, request: SimulationRequest): Boolean {
-        val typeId = request.resource.typeId ?: return false
-        return typeId !in model.typeIds && model.rules.none { it.typeId == typeId }
     }
 
     private fun denied(activeRef: PackageRef?) = QueryDecision(QueryOutcome.DENY, null, true, emptyList(), activeRef)
@@ -291,7 +309,7 @@ class MemoryPolicyQuery(
         model: ModelSeed,
         request: SimulationRequest,
         process: PolicyProcess?,
-        activeRef: PackageRef?,
+        decidedBy: PackageRef?,
     ): QueryDecision {
         val found = verdict(model, process, request.action, request.resource.typeId)
         if (found.outcome == TestOutcome.FAILED && defect == PolicyQueryDefect.UNDECIDABLE_THROWS) {
@@ -310,13 +328,16 @@ class MemoryPolicyQuery(
             defect == PolicyQueryDefect.UNDECIDABLE_CODE_ACCESS_DENIED -> ErrorCode.ACCESS_DENIED
             else -> found.code
         }
-        return QueryDecision(outcome, code, true, emptyList(), activeRef)
+        return QueryDecision(outcome, code, true, emptyList(), decidedBy)
     }
 
     /** Entscheidung nach SPEC-385 Nr. 2: Scheitern, Verbot, Erlaubnis, sonst `DENY`; `HIDE` bei `attribute.read`. */
     private fun verdict(model: ModelSeed, process: PolicyProcess?, action: String, typeId: String?): Verdict {
         val matching = model.rules.filter { it.action == action && it.typeId == typeId && applies(it, process) }
-        matching.firstNotNullOfOrNull { it.fails }?.let { return Verdict(TestOutcome.FAILED, it) }
+        val failing = matching.firstNotNullOfOrNull { it.fails }
+        val shadowed = defect == PolicyQueryDefect.UNDECIDABLE_BEHIND_ALLOWANCE &&
+            matching.any { it.isAllowance() && it.fails == null }
+        if (failing != null && !shadowed) return Verdict(TestOutcome.FAILED, failing)
         return when {
             matching.any { it.effect == RuleEffect.PROHIBITION } ->
                 Verdict(if (action == "attribute.read") TestOutcome.HIDE else TestOutcome.DENY, null)
@@ -328,7 +349,11 @@ class MemoryPolicyQuery(
     /** Bei der Frage eines Prozesses passen eine Erlaubnis mit gleichem `process` und ein Verbot ohne oder mit ihm. */
     private fun applies(rule: RuleSeed, process: PolicyProcess?): Boolean {
         if (process == null) return rule.process == null || defect == PolicyQueryDefect.PROCESS_RULE_FOR_PRINCIPALS
-        if (rule.effect == RuleEffect.PROHIBITION) return rule.process == null || rule.process == process
+        if (rule.effect == RuleEffect.PROHIBITION) return when (defect) {
+            PolicyQueryDefect.PROCESS_PROHIBITION_SKIPPED -> false
+            PolicyQueryDefect.PROCESS_PROHIBITION_ANY -> true
+            else -> rule.process == null || rule.process == process
+        }
         return rule.process == process ||
             (defect == PolicyQueryDefect.PROCESS_ANY && rule.process != null) ||
             (defect == PolicyQueryDefect.PROCESS_PLAIN_ALLOWANCE && rule.process == null)

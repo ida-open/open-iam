@@ -56,4 +56,7 @@ enum class AuditDefect {
 
     /** `keys` wirft für einen Geltungsraum ohne angelegten Schlüssel. */
     KEYS_THROW_WITHOUT_KEYS,
+
+    /** `sign` mit einem Schlüssel `ECDSA_P256` der Installation signiert mit einem fremden Schlüssel. */
+    SIGN_INSTALLATION_ECDSA_FOREIGN,
 }

@@ -17,7 +17,8 @@
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
 # `contract` faehrt die Tests des Testkits (Projekte blf-testing und open-iam-testing) ohne Stempel auf der JDK
-# `default`, beide auch bei rotem ersten (--continue); die Umgebungsvariable OPENIAM_CONTRACT_BERICHT nennt das
+# `default` (mit --continue; ob das Entfernen des Schalters einen Lauf rot faerbt, ist unbelegt, weil Gradle beide
+# Tasks parallel startet); die Umgebungsvariable OPENIAM_CONTRACT_BERICHT nennt das
 # Verzeichnis, in dem jedes Modul in einem Unterverzeichnis gleichen Namens seinen Bericht ablegt (SPEC-081). Aufrufer
 # ist tools/repo/contract-test.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
