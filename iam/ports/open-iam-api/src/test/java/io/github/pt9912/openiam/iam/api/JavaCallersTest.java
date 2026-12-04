@@ -33,11 +33,13 @@ import org.junit.jupiter.api.Test;
  * {@code Set.of}, darunter {@code new TenantId("t1")} und {@code new PermittedTenants.Only(...)}. Eine Operation, die
  * ein Aufrufer nur mit Kotlin-Mitteln erreicht ({@code suspend}, eine {@code @JvmInline} Value Class), übersetzt hier
  * nicht, und eine Operation, die der Aufrufer nicht erreicht, fehlt in der Menge der aufgezeichneten Aufrufe. Der
- * Test hält außerdem, dass keine Operation der Ports von {@code open-iam-api} eine Voreinstellung trägt und dass
+ * Test hält außerdem, dass keine Operation der unten gelisteten Ports und Verträge eine Voreinstellung trägt und dass
  * {@code SourcePort} allein aus drei Teilen besteht (SPEC-441 Nr. 10 b)). Eine Operation zählt mit Name und
- * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die Ports von Zugriff, Governance und
- * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision} und
- * {@code MatchAttributeDirectory}; kein Port trägt mehr als elf Operationen (SPEC-181).
+ * Parametertypen, eine Überladung also einzeln. Dieselbe Probe läuft für die dreizehn Ports von Zugriff, Governance und
+ * Provisionierung und für die Verträge {@code DormancyRecorder}, {@code AssignmentRevision},
+ * {@code MatchAttributeDirectory}, {@code MultiUserTargetPermissions} und {@code UnapprovedAssignments}. Höchstens elf
+ * Operationen (SPEC-181) prüft der Test allein für diese dreizehn Ports. Nicht in der Probe: {@code IdentitySource},
+ * {@code TargetReferencePort} und {@code IamBackgroundWorkPort}.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -395,6 +397,23 @@ class JavaCallersTest {
     }
 
     @Test
+    void multiUserTargetPermissions() {
+        Set<String> calls = new HashSet<>();
+        MultiUserTargetPermissions contract = recording(MultiUserTargetPermissions.class, calls);
+        contract.permissions(TX, TENANT, null);
+        contract.serviceAccountIdentities(TX, TENANT, Set.of("p"));
+        assertEquals(declared(MultiUserTargetPermissions.class), calls);
+    }
+
+    @Test
+    void unapprovedAssignments() {
+        Set<String> calls = new HashSet<>();
+        UnapprovedAssignments contract = recording(UnapprovedAssignments.class, calls);
+        contract.exists(TX, TENANT, Set.of("p"), Set.of(ID));
+        assertEquals(declared(UnapprovedAssignments.class), calls);
+    }
+
+    @Test
     void matchAttributeDirectory() {
         Set<String> calls = new HashSet<>();
         MatchAttributeDirectory directory = recording(MatchAttributeDirectory.class, calls);
@@ -422,7 +441,8 @@ class JavaCallersTest {
             AccessOfferPort.class, AccessGrantPort.class, AccessRequestPort.class, SodExceptionPort.class,
             RecertificationPort.class, DeputyPort.class, AccessReportPort.class, ProvisioningOrderPort.class,
             InventoryPort.class, TargetMappingPort.class, TargetAdoptionPort.class, DormancyRecorder.class,
-            AssignmentRevision.class, MatchAttributeDirectory.class);
+            AssignmentRevision.class, MatchAttributeDirectory.class, MultiUserTargetPermissions.class,
+            UnapprovedAssignments.class);
 
     @Test
     void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {

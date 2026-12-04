@@ -43,7 +43,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort` (`SPEC-314` Nr. 1), `ProvisioningOrderPort`
 (`SPEC-483`), `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (`SPEC-366`);
 dazu die Verträge `DormancyRecorder` und `AssignmentRevision` (`SPEC-341` Nr. 1 d) und e)), die `open-iam-identity`
-implementiert und `open-iam-access` und `open-iam-governance` in der Transaktion des Aufrufers rufen.
+implementiert und `open-iam-access` und `open-iam-governance` in der Transaktion des Aufrufers rufen, und
+`MultiUserTargetPermissions` und `UnapprovedAssignments` (`SPEC-309` Nr. 8 f)), die `open-iam-provisioning` bzw.
+`open-iam-access` implementieren; ihre Signatur legt die Spezifikation fest.
 `AssignmentGate` und `AccessGate` bleiben in `open-iam-access` (`SPEC-314` Nr. 1, `HEX-05`).
 
 **Spec-Lücke, vor dem Bau benannt:** `RoleCatalogPort`, `RoleAssignmentPort` und `SodExceptionPort` nennt die
@@ -69,8 +71,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder` und `AssignmentRevision` stehen mit den Typen
-      ihrer Signaturen in `open-iam-api`;
+- [ ] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder`, `AssignmentRevision`,
+      `MultiUserTargetPermissions` und `UnapprovedAssignments` stehen mit den Typen ihrer Signaturen in `open-iam-api`;
       `ProvisioningOrderPort` nutzt keinen Typ von `slice-141` und keinen aus `Provisioning.kt`, denn `SPEC-483` nennt
       keinen; `TargetMappingPort` trägt den vorhandenen `TargetMapping`, und der Abstand dieses Typs zu `SPEC-452`
       steht im Bericht.
@@ -101,9 +103,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-api` (`RoleCatalog.kt`, `RoleAssignments.kt`, `AccessOffers.kt`, `AccessGrants.kt`, `AccessRequests.kt`, `AccessCatalog.kt`, `AccessBundles.kt`, `SodExceptions.kt`, `Recertification.kt`, `Deputyships.kt`, `AccessReports.kt`, `GovernanceCommon.kt`) | neu | die neun Driving Ports von `open-iam-access` und `open-iam-governance` (`SPEC-314` Nr. 1) mit den Typen ihrer Signaturen nach `SPEC-308` bis `SPEC-313`, `SPEC-412`, `SPEC-413`, `SPEC-423` bis `SPEC-425`, `SPEC-436` |
 | `open-iam-api` (`ProvisioningOrders.kt`, `Inventory.kt`, `TargetConfiguration.kt`, `MatchAttributes.kt`) | neu | `ProvisioningOrderPort` (`SPEC-483`), `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (`SPEC-366` Nr. 1) mit den Typen nach `SPEC-363`, `SPEC-364`, `SPEC-408` |
 | `open-iam-api` (`AccessContracts.kt`) | neu | die Verträge `DormancyRecorder` und `AssignmentRevision` (`SPEC-341` Nr. 1 d) und e)) |
+| `open-iam-api` (`RightsContracts.kt`) | neu | die Verträge `MultiUserTargetPermissions` und `UnapprovedAssignments` nach der Signatur von `SPEC-309` Nr. 8 f) |
 | `open-iam-api` (`Provisioning.kt`) | keine Änderung | `TargetMappingPort` und `TargetChangeView` tragen `TargetMapping` unverändert, `InventoryEntryView` trägt `TargetGrant`; `ProvisioningOrderPort` nutzt keinen Typ der Datei und kein `FieldKey`, denn `SPEC-483` nennt keinen; die Angleichung von `ProvisioningTarget` und `TargetMapping` an `SPEC-450` und `SPEC-452` ist nach §1 `wave-005-iam` und `wave-006-adapter` |
-| `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | update | die neuen Ports im aufzeichnenden Proxy (Name und Parametertypen jeder Operation gegen die Reflection), `keineOperationTraegtEineVoreinstellung` über die neuen Ports, Obergrenze von elf Operationen je Port (`SPEC-181`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
-| `.a-check.yml` (Zeile `constructs`) | update | die Namen der Driving Ports aus `SPEC-314` Nr. 1 und `SPEC-366` Nr. 1 und `ProvisioningOrderPort` (`SPEC-279` Nr. 4, `HEX-05`); `ProvisioningOrderPort` steht schon in der Liste; Probe: `interface RoleCatalogPortX` in `open-iam-access` ergibt `construct-leak` |
+| `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | update | die neuen Ports und Verträge im aufzeichnenden Proxy (Name und Parametertypen jeder Operation gegen die Reflection), `keineOperationTraegtEineVoreinstellung` über die neuen Ports, Obergrenze von elf Operationen je Port (`SPEC-181`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
+| `.a-check.yml` (Zeile `constructs`) | update | die Namen der Driving Ports aus `SPEC-314` Nr. 1 und `SPEC-366` Nr. 1 und `ProvisioningOrderPort` (`SPEC-279` Nr. 4, `HEX-05`); `ProvisioningOrderPort` steht schon in der Liste; Beispiel `B32` zeigt je eine Schnittstelle mit einem der zwölf neuen Namen in `open-iam-access` (zwölf `construct-leak`); Mutationsprobe: Namen aus `constructs` entfernen färbt `make architecture-fixtures` rot |
+| `tools/repo/architecture/beispiele/` (`B32PortNamen.kt`, `erwartet.txt`), `tools/repo/architecture-fixtures.sh` (`beispiele_soll`), `harness/sensors/architecture-check.md` (Tabelle der Beispiele) | neu, update | das Beispiel zu `.a-check.yml` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; `spec/` bleibt unverändert, die Frage steht als L-11 |
 | `open-iam-provisioning`, `open-iam-access`, `referenzanwendung` | keine Änderung | keine Signatur eines vorhandenen Typs ändert sich; die Zeile „Aufrufer, Signaturänderung“ der Planung entfällt, ebenso der Nachzug |
 | `blf-api` (`ErrorCode`) | keine Änderung | die Fehlercodes der Governance (`SPEC-318`), der Zielkonfiguration (`SPEC-408`) und der Bestandsaufnahme (`SPEC-363`, `SPEC-364`) stehen nicht in `ErrorCode`; die KDocs nennen allein vorhandene Codes und sonst die Stelle der Spezifikation |
 | `blf-testing`, `open-iam-testing` | keine Änderung | die Fälle der Ports gehören nach `open-iam-testing` (`slice-148`, [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) und `slice-152`, nicht hierher |
@@ -134,9 +138,6 @@ Aussagen-Berührung steht hier gar nicht.
 
 - Die Fälle der Ports und ihre Doubles (u. a. `ISO-08`, `ISO-09`, `PORT-CT` der Governance-Ports) — Träger: `slice-152`
   und die Folge-Slices der Welle; Trigger: `slice-148` liegt in `done/`.
-- Die Verträge `MultiUserTargetPermissions` und `UnapprovedAssignments` (`SPEC-309` Nr. 8 f)): in `open-iam-api`
-  vorgesehen, nicht im Ziel von §1 — Träger: `wave-005-iam`; Trigger: Start des ersten Slice, der die Zuweisungsschranke
-  (`open-iam-access`) oder die Freigabe der Abbildung (`open-iam-provisioning`) umsetzt.
 - Fehlercodes der Governance, der Zielkonfiguration und der Bestandsaufnahme in `ErrorCode` (`SPEC-318`, `SPEC-408`
   Nr. 4 und Nr. 5, `SPEC-363`, `SPEC-364`, `SPEC-483` Nr. 7) — Träger: `wave-005-iam`; Trigger: Start des ersten Slice,
   der einen dieser Codes wirft. Die KDocs der Ports nennen bis dahin nur Codes, die `ErrorCode` führt.
@@ -179,6 +180,9 @@ Aussagen-Berührung steht hier gar nicht.
 - L-9 `JAV-01` (`SPEC-104`) nennt die Ports der Identität; `SPEC-366` Nr. 1 sagt auch `InventoryPort`,
   `TargetAdoptionPort` und `TargetMappingPort` die Nutzung durch Java zu. Der Test deckt alle dreizehn Ports und die
   Verträge ab; die Liste in `SPEC-104` zieht der Architect nach.
+- L-11 Architect-Frage: `SPEC-082` führt die Fälle `ARCH-NEG-*`, `SPEC-279` Nr. 4 ordnet `HEX-05` nur `ARCH-NEG-17` und
+  `ARCH-NEG-09` zu. Das Beispiel `B32` zu den zwölf Namen von `.a-check.yml` hat keine Kennung `ARCH-NEG-*`; ob die
+  Spezifikation sie führt, entscheidet der Architect.
 - L-10 Die Blöcke von `DeputyPort`, `AccessOfferPort`, `RecertificationPort` und `InventoryPort` führen keinen
   Sicherheitskontext; `SPEC-314` Nr. 6 und `SPEC-366` Nr. 6 verlangen den Mandantenkontext je Port, und `SPEC-341`
   Nr. 10 setzt ihn bei den Ports der Identität an die erste Stelle. Der Bau folgt dem; der Block stellt den

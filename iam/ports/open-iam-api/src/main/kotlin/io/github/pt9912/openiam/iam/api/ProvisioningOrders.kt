@@ -52,7 +52,11 @@ data class ProvisioningOrderPage(
 /** Ergebnis je Auftrag von `resumeTarget` (SPEC-483 Nr. 6 c)). */
 enum class ResumeOutcome { RESUMED, REJECTED }
 
-/** Ein Auftrag im Ergebnis von `resumeTarget`; [code] steht bei `REJECTED`. */
+/**
+ * Ein Auftrag im Ergebnis von `resumeTarget`; [code] steht bei `REJECTED`.
+ *
+ * Grenze: [code] ist Text: `PROVISIONING_RESUME_REJECTED` (SPEC-483 Nr. 6 c)) steht nicht in `ErrorCode`.
+ */
 data class ResumeItem(val orderId: UUID, val result: ResumeOutcome, val code: String?)
 
 /** Ergebnis von `resumeTarget`: nur lesbare Aufträge, sonst ist [restrictedToReadable] wahr (SPEC-483 Nr. 6 e)). */
@@ -89,7 +93,10 @@ interface ProvisioningOrderPort {
         commandId: String,
     )
 
-    /** Wirkt auf die Aufträge des Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-483 Nr. 6). */
+    /**
+     * Wirkt auf die Aufträge des Ziels in `QUARANTINED` mit dem `reasonCode` `RETRIES_EXHAUSTED`, dem Grund eines
+     * Auftrags und keinem `ErrorCode` (SPEC-483 Nr. 6).
+     */
     fun resumeTarget(context: SecurityContext, targetId: String, commandId: String): ResumeResult
 
     fun releasableTargets(context: SecurityContext, identityId: UUID): ReleasableTargets

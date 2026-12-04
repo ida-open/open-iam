@@ -58,6 +58,10 @@ data class AssignmentEntry(val externalId: String, val identityId: UUID)
 /**
  * Eine Änderung, die die Erstübernahme und der Sollzustand am Konto bewirken (SPEC-364 Nr. 3); [hidden] ist wahr, wo
  * der Wert aus einem Attribut stammt, das der Principal nicht lesen darf, dann fehlen [old] und [new].
+ *
+ * Grenze: SPEC-364 Nr. 3 nennt den Typ von `old` und `new` nicht. `Difference` (SPEC-450 Nr. 5) führt Listen und keine
+ * Angabe `hidden`; dieser Typ führt je einen Wert wie `HeldValue` (SPEC-360 Nr. 6 a)) und bildet ein mehrwertiges
+ * Feld nicht ab.
  */
 data class AssignmentChange(
     val kind: DifferenceKind,
@@ -78,7 +82,8 @@ data class AssignmentPreview(val entries: List<AssignmentPreviewEntry>, val prev
  * [externalId] entfallen mit dem Ende der Ausnehmung.
  *
  * Grenze: Die Spezifikation nennt den Ergebnistyp von `exemptions` nicht; der Typ führt die Felder des
- * Datensatzes ohne `keyId`, `accountMac` und `matchMac`.
+ * Datensatzes ohne `keyId`, `accountMac` und `matchMac`. Einen Zustand „beendet“ (SPEC-364 Nr. 6) führt der Datensatz
+ * nicht, der Typ also keinen.
  */
 data class AccountExemptionView(
     val exemptionId: UUID,

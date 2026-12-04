@@ -51,6 +51,9 @@ data class AccessOfferChangeView(
 /**
  * Driving Port der Zugriffsangebote (SPEC-423 Nr. 2; Umsetzung `open-iam-access`). Schreibende Aufrufe tragen
  * `commandId` und liefern bei Wiederholung das erste Ergebnis. Eine Abweisung wirft `BlfException`.
+ *
+ * Grenze: Der Block der Spezifikation führt keinen Sicherheitskontext; jeder Port trägt den Mandantenkontext
+ * (SPEC-314 Nr. 6), der Kontext steht wie bei den Ports der Identität als erster Parameter.
  */
 interface AccessOfferPort {
     /**
