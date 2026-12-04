@@ -128,6 +128,11 @@ dasteht.
   Closure.
 - Die Umsetzungen entstehen in mehreren Slices von `wave-004-kern`; der Start wartet auf die letzte von ihnen —
   **Ausgang:** bei Closure.
+- Die Mittel des Aufrufers der Fälle von `ProcessExecution` (Neustart von Engine und Worker, Erreichbarkeit der
+  Engine, Ersatz von `ProcessStepPort` mit Aufrufjournal, Wartezeit) stehen im Testkit (`ProcessExecutionSubject`,
+  `ScriptedStepPort`), nicht in `SPEC-454` Nr. 12
+  (`BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`); der Architect legt sie vor dem Start in Nr. 12 fest,
+  wie `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7 sie führen — **Ausgang:** bei Closure.
 - Ein Szenario ist nach Lesung äquivalent zu einem, das der Kern schon trägt (`REG-E2E-018` und `SEC-95` überlappen) —
   **Ausgang:** bei Closure.
 
