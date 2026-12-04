@@ -86,12 +86,12 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-testing` (`main`: `PolicyContract`, `PolicyEntryCases`, `PolicyShapeCases`) | update | `endsUnavailable` wird zu Aufrufen, die allein die Antwort oder die Ausnahme des Ports fassen (`tryDecide`, `tryDecideBatch`, `tryDecideInstallation`); Sicht, Transaktion und Auswertung des Falls liegen außerhalb |
-| `blf-testing` (`main`: neu `PolicyIsolationCases`, `PolicyDataSourceIsolation`, `SystemRoleIsolation`, `CursorKeyIsolation`) | neu | Fälle `ISO-*` je Port; je Port eine neue Datei, damit die Einstiege der Ports wachsen, ohne die Dateien der Vorgänger zu verlängern |
-| `blf-testing` (`main`: die vier Einstiege der Ports) | update | `cases` führt die neuen Fälle |
+| `blf-testing` (`main`: neu `PolicyIsolationCases`) | neu | `ISO-01` und `ISO-03` von `PolicyPort`; eigene Datei, die `PolicyContract` führt |
+| `blf-testing` (`main`: `PolicyDataSourceContract`, `SystemRoleContract`, `CursorKeyContract`) | update | je Einstieg die Fälle `ISO-*` des Ports in der Liste `cases` |
 | `blf-testing` (`test`: `PolicyDefect`, `MemoryPolicy`, `MemoryPolicyData`, `MemoryAccess`, `MemoryPolicySystem`) | update | Verletzungen je Fall, die Mandanten vermischen, und zwei Verletzungen des Ausfalls (Fehler der Laufzeit, Ausfall der Sicht) |
 | `blf-testing` (`test`: `PolicyViolationTest`) | update | je Verletzung die Menge der Fälle, die rot werden; neue Verletzungen eingetragen |
 | `blf-testing` (`test`: `ContractGateTest`) | update | Soll-Liste je Port führt die `ISO-*`; additiv in den vier Zeilen der Policy-Ports |
-| `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4): nennt, dass die Policy-Ports die `ISO-*` fahren |
+| `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4): [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) kommt hinzu |
 
 **Gelesen wurden** (nicht geändert): `SPEC-304` Nr. 1 (Tabelle `ISO-01` bis `ISO-09`), `SPEC-388` Nr. 1 und Nr. 7,
 `SPEC-382` Nr. 1 b) und Nr. 3 und Nr. 8, `SPEC-387` Nr. 7 c), `SPEC-500` (`CKP-CT`, `SRP-CT`),
@@ -112,9 +112,10 @@ der Sicht und das `single()` des Falls selbst.
   und die Seiten). Nicht anwendbar: `ISO-02` (die Sicht kennt keine Auswahl nach Wert), `ISO-03` bis `ISO-05` (die
   Sicht schreibt nicht), `ISO-06` (kein Hintergrundbestand), `ISO-07` bis `ISO-09` (andere Ports).
 - `PolicyPort` — gebaut: `ISO-01`, die Entscheidung liest allein die Sicht des Mandanten der Anfrage, auch im Stapel;
-  `ISO-03`, Entzug und `deleteTenant` unter A mit Festlegungen gleichen Inhalts in A und B (`POL-CT-04` und `-11` halten
-  den Fall ohne Gleichheit der Inhalte). Nicht anwendbar: `ISO-02` (die Policy fragt keinen Wert aus), `ISO-04` und
-  `ISO-05` (kein Schreiben von Datensätzen), `ISO-06` (kein Hintergrundbestand), `ISO-07` bis `ISO-09`.
+  `ISO-03`, Entzug unter A und `deleteTenant` von A ohne Festlegungen, bei Festlegungen gleichen Inhalts in A und B
+  (`POL-CT-04` und `-11` halten den Fall ohne Gleichheit der Inhalte). Nicht anwendbar: `ISO-02` (die Policy fragt
+  keinen Wert aus), `ISO-04` und `ISO-05` (kein Schreiben von Datensätzen), `ISO-06` (kein Hintergrundbestand),
+  `ISO-07` bis `ISO-09`.
 - `SystemRoleProvider` — gebaut: `ISO-01`, Zuteilung nur in B, derselbe Principal in beiden Mandanten, anderer
   Aussteller; `ISO-03`, Entzug unter A mit Zuteilung auch in B und mit einer, die nur B trägt (`SRP-CT-01` hält die
   Richtung A nach B). Nicht anwendbar: `ISO-02`, `ISO-04` und `ISO-05` (keine Auswahl, kein Datensatz mit
@@ -127,9 +128,10 @@ der Sicht und das `single()` des Falls selbst.
 **Kriterien der Anforderungen gegen den Weg:**
 
 - [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
-  c) „wie ein nicht vorhandenes Objekt“ und f) „liefert nichts, ändert nichts, gibt nichts preis“: `ISO-01` liest, wo
-  die Spezifikation es festlegt, die Antwort auf ein Objekt nur in B gegen die auf eine Kennung, die nirgends besteht
-  (gleiche `PolicyDecision`, nicht nur gleiches `outcome`); `ISO-03` hält „ändert nichts“.
+  c) „wie ein nicht vorhandenes Objekt“ und f) „liefert nichts, ändert nichts, gibt nichts preis“: `ISO-01` hält für
+  das Objekt nur in B und die Kennung, die nirgends besteht, dasselbe `outcome`; die übrigen Felder von
+  `PolicyDecision` (`code`, `model`) hält kein Orakel, `SPEC-382` nennt sie für `DENY` nicht. `ISO-03` hält „ändert
+  nichts“.
 - [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
   „Antwort gleicht der auf ein nicht vorhandenes Objekt“: derselbe Fall.
 - Je Port ein Fall, dessen Verletzung in `PolicyViolationTest` rot wird; die Zeilen stehen dort.
