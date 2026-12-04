@@ -58,23 +58,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Fixture von `ObjectCommandScenarios` stellt Schlüsselstand (kein aktiver Schlüssel, Siegelungsgrenze,
+- [x] Die Fixture von `ObjectCommandScenarios` stellt Schlüsselstand (kein aktiver Schlüssel, Siegelungsgrenze,
       Schlüssel fehlt im Bestand) her.
-- [ ] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
+- [x] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
       Verletzung: kein aktiver Schlüssel und Siegelungsgrenze (`PSEUDO-E2E-011`), fehlender erfasster Schlüssel
       (`SPEC-236` Nr. 5). Der Ausfall von Provider und Tresor und die übrigen Punkte unter „Benannt statt gebaut“
       (§3) sagt die DoD nicht zu.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      Der Review prüfte den Stand vor der Nacharbeit (`f029bfc3`); sie hatte keinen zweiten Review-Lauf, die
+      Verifikation las und fuhr sie (§7); ein `-r2` entfällt (Entscheid des Leads, 2026-12-04).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -158,7 +160,7 @@ Dateien in `open/` (Stand der Closure).
   wie in `slice-170` §1.
 - `SPEC-242` `PSEUDO-E2E-011`, erste Hälfte (Aufruf von Provider oder Tresor scheitert): `SPEC-236` Nr. 5 und Nr. 8
   entscheiden; die Fixture baut nur den Schlüsselstand. Träger:
-  [`slice-220`](../open/slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
+  [slice-220](../open/slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
   „Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`“; Start: `slice-218` in `done/` und
   `slice-169` hat `G-218-1` bis `G-218-4` entschieden). Gegenstand: Ausfall von Provider und Tresor, Vorrang der
   Siegelzeile (`SPEC-236` Nr. 7 a), neuer Schlüssel aktiv, Abgleich noch nicht gelaufen, dazu die Wiederverwendung eines
@@ -231,12 +233,56 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Der Review fand kein HIGH, vier MEDIUM (F-1 bis F-4), zwei LOW und zwei INFO, die Verifikation kein HIGH, ein MEDIUM
+  (V-1), ein LOW (V-2) und fünf INFO (V-3 bis V-7); die sechs Mutationen der Verifikation (M1 bis M6) färbten die
+  erwarteten Fälle rot (M1, M2) oder zeigten, dass ein Provider mit zweiter Lesart die Fälle besteht (M3 bis M5), und
+  deckten eine ungeprüfte Zusage auf (M6, V-6). Beleg: `make gates` Exit 0 auf `9f8bef86` (Merge `f04270d3` mit
+  `origin/main` auf `8cf935b3`, Stand von `main` zur Zeit des Laufs, dazu der Kommentar-Commit `f2f2c0c5` und die
+  Closure-Dateien; `contract-test`: 471 Fälle `PASS`, 0 `FAIL`, `blf-testing` 356, `open-iam-testing` 115; beide
+  Testkits gelaufen; Stempel von dem Lauf, Commit `0f447c34`); `make docs-check-host` grün; `make durchstich`,
+  `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf demselben Stand, weil mit `origin/main` Code
+  hereinkam; die Closure ändert danach allein Markdown unter `docs/`. Der Beleg gilt für den Zweig; liegt `main` beim
+  Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Das Orakel von `OCP-SC-17` war für die `MAC`-Zeilen enger als die Spezifikation
+  (F-1: `SPEC-440` Nr. 5 c) legt die `commandId` vor Berechtigung, Version und Schema, `SPEC-235` Nr. 4 die
+  Pseudonymisierung dahinter); behoben mit `lenient`, die Lesart steht als `G-218-4`. Die DoD sagte „je Ursache ein Fall
+  zu `PSEUDO-E2E-011`“ und meinte nur die zweite Hälfte der Zeile (F-4, behoben). Die Lücken `G-218-1` bis `G-218-4`
+  und der Folge-Slice standen als „Vorschlag“ ohne Gegenstück im Träger (F-3, V-1); die Closure zog sie in `slice-169`
+  ein und legte `slice-220` an. `G-218-1` war nur zur Hälfte offen: Die Wiederverwendung eines Tokens ohne aktiven
+  `VAULT`-Schlüssel entscheidet `SPEC-236` Nr. 7 a) ausdrücklich (V-3); sie geht an `slice-220`, nicht an den Architect.
+  Das KDoc von `ObjectPseudonymScenarios` und §3 sagten die Reihenfolge ohne ihre Ausnahme (V-2), der Teil-Vermerk
+  nannte nicht alles, was die Fälle auslassen (V-4); beides ist nachgezogen (`f2f2c0c5`, nur Kommentar und Vermerk;
+  der Vermerk steht im Bericht, daher neue Stempel). Der Review sagte, kein Code-Commit trage Stempel (V-5): `23a83f7a`
+  und `f029bfc3` tragen Code und Stempel im selben Commit; `AGENTS.md` §3.8 verbietet das nicht, die Aussage des Reviews
+  stimmte nicht. V-6 (INFO): Die Schlüsselsätze je Mandant (`SPEC-236` Nr. 1) trägt kein Fall, Mutation M6 überlebt; der
+  Plan sagt dazu nichts zu, ein Folgefall steht in `slice-220` nicht, die Zeile steht im Register. V-7 (INFO): `main`
+  ging nach dem geprüften Stand um 34 Commits weiter; der Merge ist konfliktfrei, `make gates` und die Durchstiche sind
+  auf dem Merge-Stand neu gelaufen. **Nacharbeit ohne zweiten Review-Lauf:** Der Planner verzichtet auf einen Lauf
+  `-r2` — die Nacharbeit (`f029bfc3`) ist klein (Orakel, Teil-Vermerk, DoD- und Plan-Wortlaut, Erwartungsmengen), die
+  Verifikation las sie an Code, Plan und Spezifikation und fuhr sie mit sechs Mutationen; eine Lücke, die ein zweiter
+  Review-Lauf fände, ist damit nicht ausgeschlossen. Berichte:
+  [Review](../../../reviews/2026-12-04-slice-218-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-218-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Orakel eines Falls
+  zu einer Reihenfolge wird gegen **beide** Stellen der Spezifikation gelesen, die sie festlegen (`SPEC-440` Nr. 5 c)
+  gegen `SPEC-235` Nr. 4), und lässt beide zu, wo sie sich widersprechen — mit der Lücke als Frage an den Architect
+  (F-1); und der Träger einer benannten Lücke steht als Gegenstück in der **tragenden** Plan-Datei (Ziel, DoD,
+  „Berührte Spec-Stellen“), nicht als Absatz im eigenen Plan mit „wandert mit der Closure“ (V-1). Benannte Spec-Lücken:
+  `G-218-1` bis `G-218-4`, Träger `slice-169`. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-218.md` in
+  `BEO-ALL/pflichtfall-widerspricht-der-zusage` (F-1), `BEO-ALL/uebergebener-befund-ohne-traeger` (F-3, V-1),
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-8, V-6), `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (kein `-r2`),
+  `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (F-4) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-2, V-4); keine
+  neue Klasse. Nicht angefallen: `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen).
+- **Folge-Slices:** Angelegt in `open/`, in `wave-002-ports` und vor `slice-147`:
+  [slice-220](../open/slice-220-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
+  (Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, zweimal doppelter Suchschlüssel,
+  Wiederholung mit vernichtetem `MAC`-Schlüssel; Start nach `slice-218` und der Antwort zu `slice-169`).
+  [slice-169](../open/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
+  trägt jetzt `G-218-1` bis `G-218-4` in Ziel, DoD, „Berührte Spec-Stellen“, Plan, Trigger und Risiken, mit den
+  Vorschlagstexten; die Roadmap trägt die Umplanung im Drift-Log. Kein Slice ist verschoben.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
