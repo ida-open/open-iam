@@ -18,6 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen);
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`),
+[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) (`Proposed`),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
@@ -148,6 +149,82 @@ Aussagen-Berührung steht hier gar nicht.
 
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
+
+**Entscheide des Architect zu Liefer-Punkt 1** (Lastenheft zuerst:
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)
+schweigen zu allen zehn Lücken; ein Change Request ist nicht nötig. Die Spezifikation schärft; wo sie
+Text ergänzt, den keine Stelle trug, steht „Lesart der Spezifikation“ im Wortlaut der Stelle). Die Nummern sind die
+aus §1:
+
+| Lücke | Stelle | Entscheid | Folge im Code |
+|---|---|---|---|
+| 1 | `SPEC-501` Nr. 4 c), Nr. 11 `REF-CT-03` | Ein OID-Typ gegen den Namen desselben Typs ist **nicht** dieselbe Schreibweise (`within` ist falsch: ohne Verbindung und ohne Schema des Verzeichnisses); dieselbe OID auf beiden Seiten ist gleich; ein maskiertes Komma trennt keine RDN | Paar OID gegen Name in der Liste der falschen, Paar mit derselben OID in der Liste der wahren; der Teil-Vermerk „ohne OID-Paar“ entfällt |
+| 2 | `SPEC-501` Nr. 6, `REF-CT-02` | Nach `STOP` aus `lockShared`: kein schreibender Aufruf, `KEPT` mit `failure` der Klasse `RETRYABLE` und einem `reasonCode`; weder `REMOVED` noch `NOT_FOUND` | Orakel am Ausgang nach `STOP`; Verletzung: das Double meldet `REMOVED` oder `NOT_FOUND` nach `STOP` |
+| 3 | `SPEC-358` Nr. 1, `SRC-CT-01` | `position` beginnt bei 1, wächst um 1, keine fehlt, keine doppelt, auch nicht bei `defect` | `SRC-CT-01` prüft `position` je Datensatz 1 bis n; Verletzung: Beginn bei 0, Lücke, Doppel |
+| 4 | `SPEC-358` Nr. 1, `SPEC-500` `SRC-CT-03` | Der Abbruch während des Lesens ist `SOURCE_UNAVAILABLE` (Quelle weg), nicht `SOURCE_FORMAT_INVALID` | Orakel des vierten Aufbaus verlangt `SOURCE_UNAVAILABLE`; Verletzung: der Abbruch meldet einen anderen Code |
+| 5 | `SPEC-299` Nr. 2 d), `SPEC-304` Nr. 1, `SPEC-300` Nr. 2 e) | Form der Mittel des Aufrufers: Aufbau mit Port, Fixture und `work`; sechs Arten von Mitteln; Ersatz des `IssuerRejectionPort` aus dem Testkit; Begründung „alle“ ist nicht leer und nicht allein Leerraum (Tabelle unten) | Tabelle „Form der Mittel“ unten |
+| 6 | `SPEC-450` Nr. 6 b), `TGT-CT-04` | Die Zahl der Aufrufe von `beforeWrite` ist die der schreibenden Aufrufe des Connectors, nicht festgelegt; der zweite Lauf ist bei einem Ziel mit einem Aufruf nicht anwendbar und der Fall berichtet `teil` | Bestand (`stopNote`) trägt es; keine Änderung am Fall |
+| 7 | `SPEC-450` Nr. 5, `TGT-CT-01` | Mehr als ein Treffer: alle in `matches`, `failure` ist `null`; `MATCH_AMBIGUOUS` bildet das Framework aus der Zahl | `TGT-CT-01` prüft `two.failure == null`; Verletzung: `failure` `AMBIGUOUS` neben zwei Treffern |
+| 8 | `SPEC-450` Nr. 6 a), `TGT-CT-06` | Die Wiederholung der Anlage nach verlorener Antwort endet mit `ALREADY_PRESENT`, ohne zweites Objekt, mit dem festgehaltenen Nachweis | `TGT-CT-06` prüft `outcome == ALREADY_PRESENT`; Verletzung: `ACCEPTED` mit zweitem Objekt |
+| 9 | `SPEC-501` Nr. 5, `REF-CT-01` | `value` des Halters am `formerDn` ist dieser Distinguished Name, wie der Aufruf ihn nennt; bei Namen der gefundene Name; verglichen wird nach der Matching-Rule des Attributs der Reference; ein DN-Attribut mit `formerDn` in anderer Schreibweise ist ein Fund | `REF-CT-01`: vierter Lauf mit Eintrag in anderer Schreibweise (Typnamen, Groß- und Kleinschreibung der Werte von `cn`, `dc`, `ou`), `value` des Halters am `formerDn`; Verletzung: Vergleich zeichengleich |
+| 10 | `SPEC-299` Nr. 2 e), [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) Nr. 6 | `runCases`, `ContractCase`, `oracle` in `blf-testing` werden öffentlich; die Kopie `IamCases.kt` entfällt; es gibt keine Bindung per Test, weil es keine zweite Fassung gibt | Sichtbarkeit ändern, `runIamCases` und `IamCase` durch die öffentlichen ersetzen, `expectCode` und `days` in eine eigene Datei; Test in `blf-testing`, dass die drei öffentlich sind |
+
+**Akzeptierte Negative (kein Folgeslice):** (a) Namen in anderer Schreibweise (Lücke 9): Die Matching-Rule eines
+Namensattributs hängt vom Schema des Verzeichnisses ab, das der Aufbau des Falls nicht kennt; der Fall trägt dazu den
+Teil-Vermerk „Namen in anderer Schreibweise nicht geprüft“. Der Blindfleck ist einmalig und harmlos: Der Vergleich ist
+nie großzügiger als das Verzeichnis (`SPEC-501` Nr. 4 c)). (b) Der OID-Typ gegen den Namen ist `falsch`, auch wo ein
+Connector die Zuordnung kennt: Die Folge ist `ACCESS_DENIED` bzw. kein Fund, nie ein Fund über die Basis hinaus; der
+Betreiber nennt Basen in der Namensform. (c) Der Wortlaut des `reasonCode` nach `STOP` bleibt dem Connector.
+
+**Form der Mittel (Lücke 5 und Lücke 1 von `slice-197`), öffentliche API von `open-iam-testing`**
+([ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md)); die Namen sind die der
+Spezifikation, Signaturen setzt der Slice, der das Mittel zuerst braucht:
+
+| Mittel (Art) | Form | Wer braucht es |
+|---|---|---|
+| Uhr (c) | `AccessFixture.setNow(at: Instant)`, auch rückwärts; `reset()` stellt `FIXED_NOW` | `slice-199`, `slice-201`, `slice-202` |
+| Hintergrundarbeit (d) | Konstruktorparameter `work: IamBackgroundWorkPort` des Aufbaus, hinter `fixture`; Aufbau mit `work` allein für Ports, deren Fall Fälliges auslöst | `slice-199` (`GOVERNANCE_DUE`), `slice-201` (`GOVERNANCE_DUE`), `slice-202` (`ROLE_RECALCULATION`, `ASSIGNMENT_DUE`) |
+| Lesen (b) | `AccessFixture.auditEvents(): List<AuditEventDraft>` (Kettenreihenfolge), `outbox(): List<OutboxEntry>` (ungesendet), `recalculationJobs(): List<RecalculationJobView>`; je Mandant über `forTenant`; Datensatz-Sichten nach dem Muster von `GrantRecord` für Vertretung, Ausnahme, Anfrage, Kampagne, wo der Port keine Sicht liefert | `slice-201`, `slice-202`; `slice-199` für den Zustand der Kampagne |
+| Herstellen (a), zweiter Mandant | `AccessFixture.forTenant(tenantId: String): AccessFixture`; `this` ist A | `slice-202` (Mandanten-Szenario von `access-grant`) |
+| Herstellen (a), Governance | `GovernanceFixture.deputyship(representedId, deputyId, validFrom, validTo): UUID` (wirksam); Stufen, `owners` und benannte Zustimmende über `AccessFixture.role(definition)` (`approvalStages`, `owners`), Vorgesetzte über `manager` | `slice-199` |
+| Auslösen (e) | `GovernanceFixture.leave(identityId)` (Übergang nach `DISABLED` mit `LEFT`), `changeManager(identityId, managerId)`; beide über den Weg des Frameworks | `slice-201` |
+| Berechtigung (f) | `AccessFixture.allow(actor: Actor, action: String, on: ResourceRef)` mit `ResourceRef.Object(id)` und `ResourceRef.Relation(sourceId, relationTypeId, targetId)`; ein Kontext ohne die Aktion in `permissions` trägt sie | `slice-202` (`GRT-SC-03`, Mandanten-Szenario), `slice-199` für Berechtigungen am Objekt, wo ein Szenario sie braucht |
+| `IssuerRejectionPort` (Driving Adapter) | `RecordingIssuerRejections : IssuerRejectionPort` im Testkit (`calls()`, `clear()`); `DrivingAdapterSubject(adapter, rejections)`; `AdapterCall` trägt `correlationId`; `ISO-09` prüft je Abweisung am Aussteller einen Aufruf mit `issuer`, `principalId`, `tenantId` B, `correlationId` | `slice-183` selbst (Lücke 5) |
+| Konfiguration „alle“ | `ISO-09` weist „alle“ mit leerer und mit nur aus Leerraum bestehender Begründung ab (zwei Läufe neben „ohne Angabe“, „beide“, „leere Liste“) | `slice-183` selbst |
+
+**Wer baut die gemeinsamen Mittel (Uhr, Lesen, `forTenant`, `allow`):** der Slice, der sie als erster braucht und
+startet; jeder weitere nutzt sie und baut sie nicht doppelt (die Slices ändern dieselben Dateien und laufen nie
+gleichzeitig, §4). Die Schnittstellen wachsen additiv; ein Double, das ein Mittel noch nicht trägt, wirft nicht,
+sondern der Aufbau, der es braucht, ist der erste, der es umsetzt.
+
+**Was danach baubar ist:** `slice-199` (Fixture für Stufen, Kampagne und Zeit: `setNow`, `work` mit `GOVERNANCE_DUE`,
+`deputyship`, Stufen über `role`); `slice-201` (Zeitsteuerung `EXPIRED`, Lebenszyklus und Wechsel der Vorgesetzten über
+`leave` und `changeManager`, Audit und Ereignisse über `auditEvents` und `outbox`, Meldung nach Ablauf); `slice-202`
+(Neuberechnungsauftrag, Audit und Ereignisse der vier Ports, Zeitsteuerung von Zuweisung und Zugriff, Mandanten-Szenario
+und Bindung von `GRT-SC-03` über `forTenant` und `allow`); Lücke 1 von `slice-197` ist damit beantwortet. Nicht baubar
+bleibt, was einen Code braucht, den `ErrorCode` nicht führt (`wave-005-iam`), und die Entscheidung durch die Systemrolle
+`security-officer` (Frage 6 von `slice-194`, `slice-200`).
+
+**Umsetzung durch den Implementer (Liefer-Punkte 2 und 3), in dieser Reihenfolge:**
+
+1. `blf-testing`: `runCases`, `ContractCase`, `oracle` öffentlich (Lücke 10), Test auf den Modifikator;
+   `open-iam-testing`: `IamCases.kt` entfällt, `expectCode` und `days` in eine eigene Datei, alle Aufrufer auf die
+   öffentlichen Namen.
+2. Die Lücken 1 bis 4 und 6 bis 9 in `TargetReferencesContract`, `IdentitySourceContract` und
+   `ProvisioningTargetContract` nach der Tabelle oben; je Zusage eine Verletzung im Katalog (Mengengleichheit in
+   `ViolationTests`), die Teil-Vermerke streichen, wo die Zeile es schließt.
+3. Lücke 5, Teil Driving Adapter: `RecordingIssuerRejections`, `correlationId` im Aufruf, `DrivingAdapterSubject` mit
+   dem Ersatz, Läufe für „alle“ mit leerer und Leerraum-Begründung, Aufruf von `record` in `ISO-09`; im Double der
+   Aufruf je Abweisung am Aussteller; Verletzung: kein Aufruf, doppelter Aufruf, falsche `tenantId`. Der Teil-Vermerk
+   von `ISO-09` nennt danach allein Ereignis und Sammelereignis.
+4. Lücke 5, Teil Mittel für Zugriff, Rollen und Governance: nicht in diesem Slice; `slice-199`, `slice-201` und
+   `slice-202` bauen sie in der Form der Tabelle.
+5. `docs/developer/bauen-und-testen.md` und `harness/README.md` nachziehen (Teil-Vermerke, Zeile von `make
+   contract-test`, keine Zahl aus dem Bestand).
 
 ## 4. Trigger
 

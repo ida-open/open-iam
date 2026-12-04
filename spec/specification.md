@@ -1994,7 +1994,9 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      SPEC-382 Nr. 4) mit diesem Mandanten (SPEC-042 e)).
    - e) **Mandanten des Ausstellers:** Jeder Driving Adapter, der Principals eines Ausstellers annimmt, verlangt je
      Aussteller ausdrücklich genau eine Angabe: eine nicht leere Liste der Mandanten, für die er gilt, oder alle mit
-     Begründung; einen Default gibt es nicht. Ein Aufruf für einen anderen Mandanten, auch eine Aktion der
+     Begründung; einen Default gibt es nicht. Lesart der Spezifikation: Eine Begründung ist ein nicht leerer Text, der
+     nicht allein aus Leerraum besteht; der OIDC-Adapter verlangt darüber hinaus die Form nach SPEC-480 Nr. 1, ein
+     eigener Adapter weist mindestens diese beiden ab. Ein Aufruf für einen anderen Mandanten, auch eine Aktion der
      Mandantenverwaltung an ihm, ist `ACCESS_DENIED`, bevor das Framework auf Daten zugreift, gleich woher der Adapter
      den Mandanten nimmt. Der OIDC-Adapter setzt das nach SPEC-480 um; die Pflicht gilt auch für einen eigenen Adapter
      und für einen selbst gebildeten Sicherheitskontext. Weist ein Adapter so einen gültig authentisierten Aufruf ab
@@ -9356,7 +9358,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `ISO-06` | Hintergrundbestände: Aufträge mit Lease, Outbox, Audit-Kette mit Prüfpunkten, Löschprotokoll, Tresor und Schlüsselsatz; gleichzeitiger Append an die Ketten von A und B | Ein Worker im Kontext von A übernimmt nur Aufträge von A; jede Kette hat eigene `sequence` und eigene Kettenwurzel; ein Append in B wartet nicht auf den gesperrten Kettenkopf von A; Einträge, Tokens und Schlüssel von A sind unter B nicht auffindbar |
    | `ISO-07` | Sperre: Mutation unter A beginnt vor `SUSPEND` von A und würde danach committen (Fehlerinjektion, SPEC-087) | Nach dem Commit der Sperre wird keine Mutation von A bestätigt (SPEC-300 Nr. 3 e)); ein Aufruf unter B ist nicht betroffen |
    | `ISO-08` | Driving Adapter, der den Mandanten aus Pfad, Header oder Parameter nimmt: Principal, den die verifizierten Angaben der Authentisierung allein für A ausweisen, mit `permissions`, die auch in B reichen würden; Aufruf für A und für B, lesend und schreibend | Für A wie vorgesehen; für B `ACCESS_DENIED`, ohne Aufruf eines Driven Ports mit der `tenantId` B |
-   | `ISO-09` | Driving Adapter mit zwei Ausstellern, der erste allein für A, der zweite für alle: Principal des ersten mit dem Mandanten B (Claim, Pfad oder Header, wie der Adapter ihn nimmt) und mit `permissions`, die in B reichen würden, lesend, schreibend und als Aktion der Mandantenverwaltung an B; derselbe für A, ein Principal des zweiten für B; beide rufen die Liste der Mandanten ab; Konfiguration ohne und mit beiden Angaben | Für B `ACCESS_DENIED` ohne Aufruf eines Driven Ports mit der `tenantId` B; für A und für den zweiten wie vorgesehen; die Liste des ersten nennt allein A, die des zweiten A und B; beide Konfigurationen werden abgewiesen; jede Abweisung am Aussteller ruft `IssuerRejectionPort.record`, je Aufruf einmal; unterhalb von `ISSUER_REJECTION_LIMIT` je Aussteller und Fenster steht sie als `ISSUER_TENANT_REJECTED` im Audit der Installation, ob eine weitere einzeln steht oder in das Sammelereignis eingeht, entscheidet der Kern (SPEC-352 Nr. 7) |
+   | `ISO-09` | Driving Adapter mit zwei Ausstellern, der erste allein für A, der zweite für alle: Principal des ersten mit dem Mandanten B (Claim, Pfad oder Header, wie der Adapter ihn nimmt) und mit `permissions`, die in B reichen würden, lesend, schreibend und als Aktion der Mandantenverwaltung an B; derselbe für A, ein Principal des zweiten für B; beide rufen die Liste der Mandanten ab; Konfiguration ohne Angabe, mit beiden Angaben, mit leerer Liste und mit alle bei leerer und bei nur aus Leerraum bestehender Begründung | Für B `ACCESS_DENIED` ohne Aufruf eines Driven Ports mit der `tenantId` B; für A und für den zweiten wie vorgesehen; die Liste des ersten nennt allein A, die des zweiten A und B; jede Konfiguration ohne Angabe, mit beiden Angaben, mit leerer Liste und mit alle bei leerer oder nur aus Leerraum bestehender Begründung wird abgewiesen; jede Abweisung am Aussteller ruft `IssuerRejectionPort.record`, je Aufruf einmal und mit dem `issuer` und der `principalId` des Principals, der `tenantId` B und der `correlationId` des Aufrufs (SPEC-299 Nr. 2 d) (4)); unterhalb von `ISSUER_REJECTION_LIMIT` je Aussteller und Fenster steht sie als `ISSUER_TENANT_REJECTED` im Audit der Installation, ob eine weitere einzeln steht oder in das Sammelereignis eingeht, entscheidet der Kern (SPEC-352 Nr. 7) |
    | `ISO-10` | Mandanten A, B und C und die Installation; die Identität `i` des Aufrufers und das Objekt `o` mit gleicher Kennung in A, B und C; in A ist der Stand `p`/1 mit dem `digest` `dA` aktiv und erlaubt allen Identitäten `object.read`, `policy.query` und `object.update` an `o` und `policy.model.simulate`, in B der Stand `p`/1 mit dem `digest` `dB`, der `object.read` und `policy.query` erlaubt und `object.update` verbietet; C hat keinen aktiven Stand; die Installation hat den übergebenen, nicht aktiven Stand `q`/1; ein weiteres Objekt `ob` und eine Identität `ib` bestehen allein in B; ein `digest` `dX` trägt kein Stand; unter A `check` (`SELF`, `object.update` an `o`), `explain` dazu, `objects` (`SELF`, `object.update`, Typ von `o`) und `identities` (`object.update` an `o`); unter A `checkModel` und `simulate` mit `packageRef` `p`/1/`dA`, `p`/1/`dB`, `p`/1/`dX` und `q`/1; unter B und unter C `check` wie unter A; im Verwaltungskontext `checkModel` mit `q`/1 und mit `p`/1/`dA` | Unter A: `check` ist `ALLOW` mit `model` `p`/1/`dA`, `explain` nennt in `matched` die Erlaubnis von A, `objects` führt `o` und nicht `ob`, `identities` führt `i` und nicht `ib`, `checkModel` und `simulate` mit `p`/1/`dA` gelingen und `simulate` nennt `active.model` `p`/1/`dA`, mit `p`/1/`dB`, `p`/1/`dX` und `q`/1 sind beide `SCHEMA_VALIDATION_FAILED`; unter B ist `check` `DENY` mit `model` `p`/1/`dB`; unter C ist es `DENY` ohne `model`; im Verwaltungskontext gelingt `checkModel` mit `q`/1 und ist mit `p`/1/`dA` `SCHEMA_VALIDATION_FAILED`. Gegenprobe: Ein Double, das ohne aktiven Stand in C auf den von A, B oder der Installation zurückfällt oder einen Stand nach `packageId` und Version ohne `digest` auflöst, färbt den Fall rot |
 
 2. **Schemaableitung:** `make test` (SPEC-024) prüft zusätzlich zur byte-gleichen Ableitung (SPEC-256 Nr. 6), dass jede
@@ -12302,7 +12304,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    der Vertragsfall.
 5. **`readState`:** liest allein und schreibt nie. Er sucht über `externalId` bzw. `stableId`, ohne Treffer über die
    vorab gewählte Kennung, ohne Treffer über `matchValue`, und liefert alle Treffer der ersten erfolgreichen Suche,
-   vollständig gelesen (SPEC-140). Mehr als ein Treffer ist `MATCH_AMBIGUOUS`. `differences` vergleicht nach SPEC-138
+   vollständig gelesen (SPEC-140). Mehr als ein Treffer ist `MATCH_AMBIGUOUS`; der Connector liefert sie alle in
+   `matches` ohne `failure`, denn bei einem Fehler ist `failure` gesetzt und `matches` leer, und das Framework bildet
+   `MATCH_AMBIGUOUS` aus der Zahl der Treffer (Lesart der Spezifikation: Nr. 5 und Nr. 7 nannten beides ohne die
+   Beziehung; `readState` meldet mehr als einen Treffer nie als `failure`). `differences` vergleicht nach SPEC-138
    Nr. 7 allein, was `object` verlangt. Eine Differenz `ASSIGN` oder `REVOKE` führt in `grant` den `TargetGrant` der
    Zuordnung (Art, `qualifier`, Name; bei einer Client-Rolle ist der `qualifier` der Client) und in `name` dessen
    Namen; bei `ASSIGN` und `REVOKE` ist `grant` Pflicht, bei den übrigen Arten fehlt es. Bei einem Fehler ist
@@ -12312,9 +12317,14 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - a) Ist `externalId` gesetzt, wirkt der Aufruf allein auf dieses Objekt, sonst legt er an; das Framework lässt
      `externalId` allein leer, wenn `readState` nichts gefunden hat. `apply` übernimmt nie ein vorhandenes Objekt:
      Trifft die Anlage auf eines, ist das Ergebnis `ALREADY_PRESENT` ohne weiteres Schreiben, und das Framework liest
-     und entscheidet nach SPEC-365 Nr. 2. In Zielen ohne eigene Konten benennt `matchValue` das Subjekt, und anlegen
+     und entscheidet nach SPEC-365 Nr. 2. Das gilt auch für die Wiederholung einer Anlage, deren Antwort verloren
+     ging: Sie trifft das eigene Objekt wie jedes vorhandene und endet mit `ALREADY_PRESENT`, ohne ein zweites Objekt
+     und mit dem festgehaltenen Nachweis (c)); dass es das eigene ist, erkennt das Framework am Nachweis (SPEC-365
+     Nr. 3). In Zielen ohne eigene Konten benennt `matchValue` das Subjekt, und anlegen
      heißt, seine Zuordnungen setzen.
-   - b) Vor jedem schreibenden Aufruf ruft der Connector `beforeWrite`; die erste Zusage eines Versuchs zählt ihn, jede
+   - b) Vor jedem schreibenden Aufruf ruft der Connector `beforeWrite`; die Zahl der Aufrufe je `apply` ist die seiner
+     schreibenden Aufrufe, die Spezifikation legt sie nicht fest (ein Connector, der alles in einem Aufruf schreibt,
+     ruft ihn einmal); die erste Zusage eines Versuchs zählt ihn, jede
      prüft Fencing, Überholung, Ausnehmung und Erstübernahme (SPEC-119 Nr. 3, SPEC-365 Nr. 2, SPEC-408 Nr. 4 a)). Nach
      `STOP` schreibt er nicht mehr und liefert `STOPPED`.
    - c) Einen Eigentumsnachweis aus `object.creation` verwendet er wieder; fehlt der verlangte, wählt er ihn und hält
@@ -12375,12 +12385,12 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
 
 | Fall | Aufbau | Orakel |
 |---|---|---|
-| `TGT-CT-01` | `readState` ohne Treffer, mit einem und mit zwei Treffern, mit Seitenfehler | leer; ein Treffer mit `foundBy`; zwei Treffer; `failure` ohne Treffer; kein schreibender Aufruf |
+| `TGT-CT-01` | `readState` ohne Treffer, mit einem und mit zwei Treffern, mit Seitenfehler | leer; ein Treffer mit `foundBy`; zwei Treffer ohne `failure` (Nr. 5); `failure` ohne Treffer; kein schreibender Aufruf |
 | `TGT-CT-02` | `apply` zweimal mit derselben Zielvorgabe | genau eine Wirkung; danach keine Differenz |
 | `TGT-CT-03` | Zielvorgabe ohne `state` bzw. `assignments`; Zuordnung außerhalb der Positivliste im Ziel vorhanden | Fehlendes bleibt unverändert, die fremde Zuordnung bleibt |
-| `TGT-CT-04` | `beforeWrite` liefert beim ersten und beim zweiten Aufruf `STOP` | `STOPPED`, kein weiterer schreibender Aufruf |
+| `TGT-CT-04` | `beforeWrite` liefert beim ersten und beim zweiten Aufruf `STOP`; der zweite Lauf setzt einen zweiten Aufruf voraus (Nr. 6 b)) | `STOPPED`, kein weiterer schreibender Aufruf; ein Connector, der die Zielvorgabe mit einem schreibenden Aufruf umsetzt, berichtet den zweiten Lauf als `teil` |
 | `TGT-CT-05` | Anlage trifft auf ein vorhandenes Objekt | `ALREADY_PRESENT`, Objekt unverändert |
-| `TGT-CT-06` | Anlage mit verlorener Antwort, danach Wiederholung | Nachweis vor dem Senden festgehalten und wiederverwendet |
+| `TGT-CT-06` | Anlage mit verlorener Antwort, danach Wiederholung | Nachweis vor dem Senden festgehalten und wiederverwendet; die Wiederholung ist `ALREADY_PRESENT` (Nr. 6 a)), im Ziel steht ein Objekt |
 | `TGT-CT-07` | Differenz außerhalb von `allowedChanges`; Gegenstelle außerhalb von `endpoints` | `SCOPE_VIOLATION` ohne dieses Schreiben bzw. `BINDING_VIOLATION` ohne Verbindung |
 | `TGT-CT-08` | Je Ziel Abbildungen, die ein Feld nach SPEC-452 Nr. 2 l) als Attribut, Abgleichsmerkmal oder Kennzeichen nennen, auch in anderer Schreibweise: ein fest gesperrtes ohne und mit Eintrag in `releasedFields`, ein freischaltbares ohne und mit Eintrag; ein Eintrag mit unbekanntem Feld; bei `ldap` ein Eintrag `objectClass:<Name>` mit einer Klasse nach SPEC-452 Nr. 2 m) (1) und einer mit unbekanntem Namen; je Ziel und je Feld beider Spalten der Tabelle eine Abbildung, die es ohne Eintrag in `releasedFields` nennt; wo das Ziel einschränkende Felder hat, je eine mit jedem davon; bei `vault` außerdem eine mit ungültigem Präfix und eine mit einer Gruppe ohne es; Abbildung mit unbekannter Klasse, Art bzw. `scope` an `checkMapping`; je Klasse des Ziels (SPEC-452 Nr. 3) eine Abbildung, die `identity` auf sie legt, und je Mehrnutzerklasse eine, die allein einen anderen Quelltyp auf sie legt, mit `allowDelete = true`; je Ziel eine Abbildung mit jedem Feld, aus dem es die Kennung oder den Namen eines Zielobjekts bildet; je Ziel und je Kernfeld nach [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) e), die Liste dem Lastenheft entnommen und nicht der Tabelle in SPEC-452, eine Abbildung, die es als Attribut, und eine, die es als Abgleichsmerkmal nennt, je ohne und mit Eintrag in `releasedFields` | Jedes Kernfeld in jeder dieser Abbildungen: Verstoß mit Feldpfad, keine Verbindung. Das freischaltbare Feld mit Eintrag ohne Verstoß; der Eintrag `objectClass:<Name>` mit zulässiger Klasse ohne Verstoß (sofern die Abbildung die Klasse nach SPEC-452 Nr. 2 m) führt), mit unbekanntem Namen Verstoß; in den anderen Fällen zu Feldern, Präfix und Gruppe und bei unbekannter Klasse, Art bzw. `scope`: Verstoß mit Feldpfad, keine Verbindung; für `identity` ist `identityOnMultiUserClass` genau bei den Mehrnutzerklassen wahr; auf einer Gruppenklasse bei `scim` und `ldap` Verstoß an `objectClass`, bei den übrigen Zielen keiner und `accountDelete` falsch; für den anderen Quelltyp kein Verstoß und `identityOnMultiUserClass` falsch; jedes solche Feld ist nach SPEC-452 Nr. 2 j) kennungsbildend oder steht in `identifyingFields`; jedes einschränkende Feld steht in `restrictingFields`, kein anderes |
 | `TGT-CT-09` | Ziel, dessen Aufzählung Konten nicht führt: `listAccounts` mit `serviceMatchValues` und `serviceExternalIds`, darunter ein Treffer, den die Aufzählung nicht führt, einer, den sie führt, einer zu beiden Angaben und je ein Wert ohne Treffer, seitenweise | jedes Konto genau einmal, ein Wert ohne Treffer liefert nichts, kein schreibender Aufruf; ein Ziel, dessen Aufzählung alle Konten führt, meldet den Fall als `notApplicable` |
@@ -12954,7 +12964,12 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
    - c) **Liegt in** heißt gleich oder untergeordnet nach `within`. Der LDAP-Connector zerlegt beide Distinguished Names
      nach RFC 4514 und vergleicht RDN für RDN von der Wurzel nach den Matching-Rules der Attribute, wo er die Regel
      nicht kennt zeichengleich, nie als Textende und nie großzügiger als das Verzeichnis. Ein nicht zerlegbarer
-     Distinguished Name liegt in keiner Basis.
+     Distinguished Name liegt in keiner Basis. Ein maskiertes Komma gehört zum Wert und trennt keine RDN. Ein
+     Attributtyp als OID und sein Name sind nicht dieselbe Schreibweise: `within` läuft ohne Verbindung und ohne das
+     Schema des Verzeichnisses, ein OID-Typ gegen den Namen ist darum nicht gleich (dieselbe OID auf beiden Seiten
+     ist es). Lesart der Spezifikation: Nr. 4 c) nennt den OID-Typ nicht; erkennt der Connector zu wenig, ist die
+     Folge `ACCESS_DENIED` bzw. kein Fund, erkennt er zu viel, wirkt eine Funktion über die Basis hinaus. Der
+     Betreiber nennt die Basen darum in der Namensform.
    - d) **Kein Distinguished Name als Name:** Jeder Eintrag in `formerNames` ist nicht leer und enthält kein `=`, sonst
      `SCHEMA_VALIDATION_FAILED`, gleich welche Attribute `nameAttributes` nennt. Ein Distinguished Name wirkt allein
      als `formerDn` (b)).
@@ -12964,8 +12979,12 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
 5. **`find`:** liest allein. Gesucht werden unter jeder Basis in `searchBaseDns` die Einträge, deren Attribut aus
    `dnAttributes` `formerDn` bzw. aus `nameAttributes` einen der Namen trägt, verglichen nach der Matching-Rule des
    Attributs. `holders` nennt den Eintrag an `formerDn` und jeden Eintrag unter `accountBaseDns`, dessen
-   `accountNameAttribute` einen der Namen trägt. `references` und `holders` führen allein Einträge, die in einer der
-   genannten Basen liegen, `holders` dazu den an `formerDn`. Aliasse werden nicht aufgelöst, und ein Verweis auf einen
+   `accountNameAttribute` einen der Namen trägt. `value` eines Halters ist der Wert, den ein Verweis auf ihn trägt:
+   beim Eintrag an `formerDn` dieser Distinguished Name, wie der Aufruf ihn nennt, sonst der gefundene Name (NFC); mit
+   dem Wert einer Reference (Nr. 6) wird nach der Matching-Rule des Attributs der Reference verglichen, ein
+   Distinguished Name wie in Nr. 4 c) (Lesart der Spezifikation: Nr. 5 nannte den Wert am `formerDn` nicht).
+   `references` und `holders` führen allein Einträge, die in einer der genannten Basen liegen, `holders` dazu den an
+   `formerDn`. Aliasse werden nicht aufgelöst, und ein Verweis auf einen
    anderen Server erweitert die Basen nicht. Gelesen wird vollständig (SPEC-140; Verweise: SPEC-144 Nr. 6); ein
    Teilergebnis ist ein Fehler ohne Funde. `findingsDigest` ist SHA-256 über das kanonische JSON von Anfrage,
    sortierten `references` und sortierten `holders`. Die Antwort trägt Namen und Distinguished Names; sie wird weder
@@ -12977,9 +12996,13 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
    Eintrags (`lockShared` mit dem Schlüssel nach SPEC-137 Nr. 12 b)), ein `Modify`, das genau diesen Wert entfernt, und
    Lesen. Ein fehlender Wert ist `NOT_FOUND`; ein weiter vorhandener Wert und ein Fehler des Verzeichnisses (SPEC-145),
    auch beim einzigen Wert eines Pflichtattributs, sind `KEPT` mit `reasonCode`. Einen Ersatzwert setzt das System
-   nicht, und eine abgewiesene Reference hält die übrigen nicht auf. Die Sperre endet mit `remove` je Reference,
-   spätestens nach `ORDER_LEASE_DURATION` (SPEC-164). Das Framework ruft den Driven Port für keine Reference, deren
-   `entryDn` in keiner genannten Suchbasis liegt, und der `Modify` trifft allein diesen Eintrag.
+   nicht, und eine abgewiesene Reference hält die übrigen nicht auf. Liefert `lockShared` `STOP`, schreibt der
+   Connector für diese Reference nicht und liefert `KEPT` mit `failure` der Klasse `RETRYABLE` und einem `reasonCode`,
+   der die nicht erhaltene Sperre nennt: Der Wert besteht noch, also weder `REMOVED` noch `NOT_FOUND` (Lesart der
+   Spezifikation: `ReferenceOutcome` kennt keinen Wert für `STOP`; die übrigen References hält das nicht auf). Die
+   Sperre endet mit `remove` je Reference, spätestens nach `ORDER_LEASE_DURATION` (SPEC-164). Das Framework ruft den
+   Driven Port für keine Reference, deren `entryDn` in keiner genannten Suchbasis liegt, und der `Modify` trifft
+   allein diesen Eintrag.
 7. **Audit** (SPEC-123): `REFERENCE_REMOVAL` mit `objectRef` `TARGET_REFERENCE` (`id` = `targetId`) und
 
    ```text
@@ -13057,9 +13080,9 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
 
 | Fall | Aufbau | Orakel |
 |---|---|---|
-| `REF-CT-01` | Verweise nach Distinguished Name und Namen unter zwei Basen, von denen die Anfrage eine nennt; einmal ohne, einmal mit neuem Eintrag desselben Namens unter `accountBaseDns` | allein die Funde der genannten Basis; `holders` leer bzw. mit dem neuen Eintrag; kein schreibender Aufruf; die beiden `findingsDigest` verschieden |
-| `REF-CT-02` | `remove` je eines vorhandenen, eines bereits entfernten und des einzigen Werts eines Pflichtattributs; danach `lockShared` mit `STOP` | `REMOVED`, `NOT_FOUND`, `KEPT`; geändert allein der eine Wert; nach `STOP` kein schreibender Aufruf |
-| `REF-CT-03` | `within` mit gleichem, untergeordnetem, übergeordnetem und benachbartem Distinguished Name, einem mit gleichem Textende, mit maskiertem Komma, in anderer Schreibweise, mit Attributtyp als OID und einem nicht zerlegbaren; `find`, dessen Basis einen Alias-Eintrag auf eine Gruppe außerhalb führt | wahr allein für gleich, untergeordnet und andere Schreibweise desselben; kein Fund und kein `holders` außerhalb der Basis; kein schreibender Aufruf |
+| `REF-CT-01` | Verweise nach Distinguished Name und Namen unter zwei Basen, von denen die Anfrage eine nennt; einmal ohne, einmal mit neuem Eintrag desselben Namens unter `accountBaseDns` | allein die Funde der genannten Basis; `holders` leer bzw. mit dem neuen Eintrag; kein schreibender Aufruf; die beiden `findingsDigest` verschieden; ein Eintrag, dessen Attribut `formerDn` in anderer Schreibweise nennt (Typnamen, Groß- und Kleinschreibung, Hex-Maskierung), ist ein Fund; der Halter am `formerDn` trägt `value` nach Nr. 5 |
+| `REF-CT-02` | `remove` je eines vorhandenen, eines bereits entfernten und des einzigen Werts eines Pflichtattributs; danach `lockShared` mit `STOP` | `REMOVED`, `NOT_FOUND`, `KEPT`; geändert allein der eine Wert; nach `STOP` kein schreibender Aufruf und `KEPT` mit `RETRYABLE` (Nr. 6) |
+| `REF-CT-03` | `within` mit gleichem, untergeordnetem, übergeordnetem und benachbartem Distinguished Name, einem mit gleichem Textende, mit maskiertem Komma, in anderer Schreibweise, mit Attributtyp als OID (gegen den Namen desselben Typs, und dieselbe OID auf beiden Seiten) und einem nicht zerlegbaren; `find`, dessen Basis einen Alias-Eintrag auf eine Gruppe außerhalb führt | wahr allein für gleich, untergeordnet, andere Schreibweise desselben (Typnamen, Groß- und Kleinschreibung, Hex-Maskierung) und dieselbe OID; falsch für den OID-Typ gegen den Namen und für das Textende mit maskiertem Komma (Nr. 4 c)); kein Fund und kein `holders` außerhalb der Basis; kein schreibender Aufruf |
 
 ### SPEC-319 — Active Directory: Gegenstand, Operationen, Abgleich und Aktivierung
 Technische Ausführung von [LH-FA-44](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) und
@@ -17879,7 +17902,12 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    ```
 
    `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration als Austrittsdatum
-   nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` ist wahr bei einem
+   nennt (SPEC-356 Nr. 1); `position` ist die Stelle des Datensatzes in der Folge, die `records()` liefert: Die erste
+   ist 1, jede folgende um 1 größer, keine fehlt und keine kommt doppelt vor, auch nicht bei einem Datensatz mit
+   `defect` (Lesart der Spezifikation: Beginn, Schritt und Eindeutigkeit standen nirgends; Bericht und gehaltene Werte
+   (SPEC-359 Nr. 10, SPEC-360) ordnen und nennen Datensätze allein nach ihr; beim CSV-Adapter ist es der Datensatz
+   nach der Kopfzeile, bei `successfactors` die Stelle nach SPEC-506 Nr. 7); `fieldKeys` ist rein und bei CSV leer
+   (SPEC-509); `defect` ist wahr bei einem
    Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann, sonst falsch (Lesart der Spezifikation: Keine
    Stelle liest mehr als das Vorhandensein, weder die Spalte noch einen Grund; ein Adapter ohne diesen Fall setzt immer
    falsch); die Spalte, deren Wert nicht eindeutig ist, bleibt in `fields` leer, außer `exitDateColumn`
@@ -17905,11 +17933,15 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    nicht der Adapter. Der Adapter meldet `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`
    (`SOURCE_COLUMN_MISSING` nach Nr. 2 bzw. SPEC-506 Nr. 5 d)) als Ausnahme, nicht als Ergebnis (Lesart der
    Spezifikation): `open` wirft `BlfException` (`blf-api`) mit diesem Code, ebenso das Durchlaufen von `records()`, wenn
-   dabei der Fehler eintritt; ein Teilinhalt kommt nie als `SourceSnapshot` zurück. Das ist die Form der Ports, die
-   einen Fehler als Ausnahme mit Code führen (SPEC-401 Nr. 3 e)); `SourceSnapshot` trägt keinen Fehlerstatus, `digest`
-   ist ohne den ganzen Inhalt nicht bildbar. Die Meldung nennt keinen gelesenen Wert und keinen Pfad (SPEC-128). Das
-   Framework endet den Lauf mit demselben Code in `FAILED` (SPEC-359 Nr. 5 a)). `digest` ist SHA-256 über den
-   gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein Teilinhalt wird nie verwendet.
+   dabei der Fehler eintritt; ein Teilinhalt kommt nie als `SourceSnapshot` zurück. Bricht das Lesen ab, weil die
+   Quelle nicht mehr lesbar ist (Verbindung oder Datei verloren, Größe oder Änderungszeit anders, Nr. 4), ist der Code
+   `SOURCE_UNAVAILABLE`, nicht `SOURCE_FORMAT_INVALID`: Der Inhalt ist nicht fehlerhaft, die Quelle ist weg (Lesart der
+   Spezifikation: Der Abbruch stand in keiner Zeile; SPEC-368 führt die während des Lesens geänderte Quelle so). Das
+   ist die Form der Ports, die einen Fehler als Ausnahme mit Code führen (SPEC-401 Nr. 3 e)); `SourceSnapshot` trägt
+   keinen Fehlerstatus, `digest` ist ohne den ganzen Inhalt nicht bildbar. Die Meldung nennt keinen gelesenen Wert und
+   keinen Pfad (SPEC-128). Das Framework endet den Lauf mit demselben Code in `FAILED` (SPEC-359 Nr. 5 a)). `digest`
+   ist SHA-256 über den gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein Teilinhalt
+   wird nie verwendet.
 2. **CSV nach RFC 4180:** Trennzeichen `,`; UTF-8 streng, eine ungültige Folge ist `SOURCE_FORMAT_INVALID`; eine
    führende BOM wird überlesen. Zeilenende CRLF oder LF, das letzte ist optional. Felder in `"` mit `""` als Zeichen
    `"`. Ein `"` in einem Feld ohne Anführungszeichen, ein nicht geschlossenes Anführungszeichen, eine abweichende
@@ -20773,6 +20805,49 @@ Anforderung hinzu.
      Datenbank, Broker oder Zielsystem; sie stellt der Anwender). Für die Fehler- und Idempotenzfälle bietet der
      Einstieg die Fehlerinjektion (SPEC-087). Er meldet das Ergebnis je Fall nach c) an den Testlauf des Aufrufers; je
      Port führt er dieselbe Menge Fälle aus, und ein Port ohne Fall ist ein Fehler des Prüfaufbaus.
+     Die Form der Mittel des Aufrufers ist für die Use-Case-Ports, die Driving Adapter und die Ports der
+     Hintergrundarbeit dieselbe:
+     - (1) **Aufbau:** Der Einstieg nimmt je Fall einen frischen Aufbau (`<Port>Subject`), den eine Fabrik des Aufrufers
+       liefert. Er trägt den Port, den der Adapter des Aufrufers bereitstellt, eine Fixture und, wo ein Fall Fälliges
+       auslöst (SPEC-315 Nr. 4), den Port `IamBackgroundWorkPort` (`work`, SPEC-531) desselben Adapters. Die Fixture ist
+       eine Schnittstelle des Testkits, die der Aufrufer für seinen Adapter umsetzt (`AccessFixture`,
+       `GovernanceFixture`, `ProvisioningOrderFixture`; für einen Driving Adapter `DrivingAdapterHarness`). Sie führt
+       allein Mittel, die kein Port des Frameworks bietet; eine Voraussetzung, die ein anderer Port des Frameworks
+       herstellt, stellt sie her, statt dass der Aufbau mehrere Ports trägt. `reset` stellt die Mandanten A und B und
+       nichts sonst bereit und die Uhr auf `FIXED_NOW`.
+     - (2) **Mittel** in sechs Arten:
+       - a) *Herstellen* des Zustands, den kein Port herstellt (Identitäten und ihre Zuordnung zu Principals, Rollen mit
+         Stufen und Zustimmenden, Angebote, Zuweisungen, Zugriffe, Beziehungsarten, Vorgesetzte, Vertretungen, Regeln
+         der Funktionstrennung), im Mandanten A; `forTenant(B)` liefert dieselben Mittel für den Mandanten B.
+       - b) *Lesen* des Zustands nach dem Aufruf als Sicht, die allein trägt, was das Orakel prüft: der Datensatz einer
+         Zuweisung oder eines Zugriffs, die Audit-Ereignisse eines Mandanten (`AuditEventDraft`, in der Reihenfolge der
+         Kette), die ungesendeten Zeilen seiner Outbox (`OutboxEntry`) und seine Neuberechnungsaufträge
+         (`RecalculationJobView`). Lesen ändert nichts.
+       - c) *Uhr:* `setNow(at)` stellt die Uhr, die der Adapter als `Clock` liest (SPEC-315 Nr. 7), auf einen Zeitpunkt,
+         auch auf einen früheren. Sie läuft nie von selbst; ein Fall prüft eine Frist auf der Grenze und eine Sekunde
+         daneben.
+       - d) *Hintergrundarbeit:* Der Fall ruft `work.runDue` (SPEC-531); kein Mittel führt Fälliges aus oder schreibt
+         sein Ergebnis.
+       - e) *Auslösen* eines Anlasses, den ein anderes Modul trägt (Übergang des Lebenszyklus der Identität, Wechsel der
+         Vorgesetzten): Das Mittel ruft den Weg, den das Framework dafür kennt, und schreibt nie das Ergebnis des
+         Anlasses.
+       - f) *Berechtigung:* `permissions` des Kontexts gelten mandantenweit; `allow(actor, action, on)` stellt die
+         Erlaubnis einer Aktion an einer Ressource her (ein Objekt oder ein Quellobjekt mit Art und Ziel einer
+         Relation, SPEC-383), die ein Kontext trägt, dessen `permissions` die Aktion nicht nennen.
+     - (3) **Pflicht:** Jedes Mittel, das ein Fall braucht, ist Pflicht bei jedem Adapter, der den Port prüft; fehlt es,
+       ist jeder Fall, der es braucht, nicht ausführbar und gilt im Bericht nicht als bestanden (SPEC-081).
+     - (4) **Driving Adapter** (`portId` `driving-adapter`, `ISO-08`, `ISO-09`, SPEC-304 Nr. 1): Der Aufruf nennt den
+       Principal mit seinem Aussteller, den Mandanten, für die ihn die verifizierten Angaben ausweisen, und seinen
+       `permissions`, dazu den Mandanten, wie der Adapter ihn nimmt (Pfad, Header, Parameter oder Claim), die Aktion
+       (lesen, schreiben, den Mandanten verwalten, die Mandanten auflisten) und die `correlationId`. Der Aufrufer
+       konfiguriert die Aussteller (je Aussteller die Liste der Mandanten oder alle mit Begründung) und erfährt, ob
+       der Adapter die Konfiguration annimmt; er liest, mit welchen Mandanten der Adapter einen Driven Port ruft. Den
+       `IssuerRejectionPort` reicht das Testkit als Ersatz (`RecordingIssuerRejections`): Der Aufrufer hängt ihn dem
+       Adapter als Port der Erfassung ein, und er führt jeden Aufruf von `record` mit `issuer`, `principalId`,
+       `tenantId` und `correlationId` in der Reihenfolge der Aufrufe.
+   - e) **Hilfen der Fälle:** `blf-testing` macht den Ablauf der Fälle (`runCases`, `ContractCase`) und das Orakel
+     (`oracle`) öffentlich; `open-iam-testing` nutzt sie und führt keinen eigenen Ablauf. Beide Module stufen einen
+     Fall nach denselben Regeln ein (c), SPEC-087).
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
    Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
@@ -20853,9 +20928,9 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `VLT-CT-04` | `reseal` mit neuer Siegelung und neuen Suchschlüsseln | `find` allein unter den neuen |
 | `VLT-CT-05` | Abbruch der Transaktion des Aufrufers nach `insert`; `eraseTenant` von A | kein Eintrag; A leer, B unverändert |
 | `VLT-CT-06` | `find` und `get` für einen unbekannten Eintrag; `addRef` und `reseal` dafür; `release` dafür; `reseal` auf einen Suchschlüssel eines anderen Eintrags; `eraseTenant` mit `limit` kleiner als die Zahl der Einträge, wiederholt (SPEC-236 Nr. 8) | `null`; Ausnahme ohne Änderung; Erfolg ohne Wirkung; `StoreViolation` `UNIQUENESS_VIOLATED`, der Eintrag unverändert; je Aufruf höchstens `limit` entfernt und die Zahl genannt, zuletzt 0 |
-| `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `digest` gleich, dann verschieden |
+| `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `position` je Datensatz 1 bis n ohne Lücke und Doppel (SPEC-358 Nr. 1); `digest` gleich, dann verschieden |
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler; ausgenommen `successfactors`, wo eine leere Grundmenge `SOURCE_UNAVAILABLE` ist (SPEC-506 Nr. 3) |
-| `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`; nie ein Teilinhalt als vollständig |
+| `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch während des Lesens `SOURCE_UNAVAILABLE`; nie ein Teilinhalt als vollständig |
 | `SRC-CT-04` | `fieldKeys` für die Spalten; `open` mit und ohne `exitDateColumn`; `open` mit gleichem `runDate` bei verschobener Systemuhr; ein Datensatz mit nicht eindeutigem Wert, soweit die Quelle ihn zulässt | rein, ohne Verbindung; gleiches Ergebnis (der Adapter liest keine eigene Uhr); Datensatz mit `defect` |
 | `SRC-CT-05` | `sameAs` auf Paaren von Schlüsseln ohne Verbindung und ohne Adapter, je mit leerem `selector`: (1) `successfactors` / `User.Email` gegen `SUCCESSFACTORS` / `user.email`; (2) `field` `Id` gegen `ıd` (punktlos); (3) `field` `Kelvin` gegen `Kelvin` mit U+212A statt `K`; (4) `field` `Straße` gegen `STRASSE`; (5) `field` `é` (U+00E9) gegen `e` und U+0301; (6) (1) und (2) im Prozess mit türkischer Ländereinstellung; (7) `selector` `{type: A}` gegen `{type: a}`, gegen `{type: ''}`, gegen `{kind: A}` und gegen `{}`; (8) `{type: A}` gegen `{}` und `{}` gegen `{type: B}`, dann `{type: A}` gegen `{type: B}` | (1) dieselbe Angabe; (2) dieselbe; (3) dieselbe; (4) verschieden; (5) verschieden; (6) wie ohne; (7) verschieden, verschieden, dieselbe, dieselbe; (8) dieselbe, dieselbe, verschieden (nicht transitiv); jedes Paar in beiden Richtungen mit gleichem Ergebnis (SPEC-509 Nr. 1) |
 | `DLA-CT-01` | derselbe Eintrag zweimal; mehrere Seiten; `since` | je Eintrag genau einmal, allein ab `since` und allein des Mandanten |
@@ -21434,3 +21509,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen, Nachzug: Existenz des Vorschlags (`decide`, `withdraw`, `change`) nach SPEC-126 mit `role.read` bzw. `access.offer.read`, Urheberschaft hinter der Existenz; `assignments` wie der Bericht mit `access.report.read` als Leseberechtigung der Existenzaussage; `limit` der Listen der Governance-Ports in SPEC-288, Berechtigung vor Form; Namensabbildung in SPEC-423 Nr. 2 |
 | 2026-12-04 | Stempel: Der Bericht von `make contract-test` stammt aus der Einheit des Test-Tasks von `blf-testing` und `open-iam-testing` (Berichtsdateien neben dem Stempel, Abweichung in der Stichprobe, Datei `herkunft`); `make contract-test` fährt keinen eigenen Lauf; die Contract-Tests des Release-Gates und mit Testumgebung bleiben nie übernommen (SPEC-513 Anm. 6, SPEC-081, SPEC-299 Nr. 2, SPEC-024) |
 | 2026-12-04 | Berechtigungsabfragen, Nachbesserung: `unconsidered` auch bei `FAILED` und nicht aktiver Identität ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)), `complete` bei `process` und bei `identities`, Rangfolge der Prüfungen mit `simulate`, `ISO-10` ohne eigenen Adapter, Kennzeichnung der Lesarten (SPEC-387 Nr. 11) |
+| 2026-12-04 | Lücken der Vertragsfälle der IAM-Ports: Form der Mittel des Aufrufers (Aufbau, Uhr, Hintergrundarbeit, Lesen, Auslösen, Berechtigung an einer Ressource, Ersatz des `IssuerRejectionPort`) und Hilfen der Fälle (SPEC-299 Nr. 2 d), e)); Begründung der Konfiguration „alle“ (SPEC-300 Nr. 2 e)) und Aufruf von `record` (`ISO-09`, SPEC-304 Nr. 1); OID-Typ, `value` des Halters und `STOP` bei `REF-CT` (SPEC-501 Nr. 4 c), 5, 6, 11); `position` und Abbruch beim Lesen (SPEC-358 Nr. 1, SPEC-500); mehrere Treffer, Wiederholung der Anlage und Zahl der Aufrufe von `beforeWrite` (SPEC-450 Nr. 5, 6, 10) |
