@@ -19203,15 +19203,22 @@ Gegenstand der Abschnitte dieses Kapitels:
    Konstruktorfeld, weil Kotlin für eine `data class` eines verlangt, und hat keine Attribute (Lesart der Spezifikation:
    Das Lastenheft verlangt kein Attribut je Typ, und die Erweiterung nach Nr. 8 gibt ihm die ihren; sein Snapshot führt
    leere `propertyDefinitions`); jedes Konstruktorfeld ist ein Attribut mit `attributeId` (Voreinstellung: der
-   Feldname; abweichend über `@Attribute(id)`). `typeId` und `attributeId` entsprechen `[a-z][a-z0-9_]*` mit höchstens
-   `IDENTIFIER_MAX_LENGTH` Zeichen (SPEC-262) und sind je Typ bzw. je Installation eindeutig. Die Namen der Konstanten
-   eines Attributs vom Datentyp `ENUM` (SPEC-254) entsprechen `[A-Za-z][A-Za-z0-9_]*` (SPEC-256 Nr. 10); sonst endet die
+   Feldname; abweichend über `@Attribute(id)`). `typeId` und `relationId` entsprechen `[a-z][a-z0-9_]*`, `attributeId`
+   `[a-z][A-Za-z0-9_]*` (die Attribute in Nr. 10 tragen Großbuchstaben, etwa `approvalRequired`; Lesart der
+   Spezifikation: Das Lastenheft nennt die Form der Namen nicht), alle mit höchstens `IDENTIFIER_MAX_LENGTH` Zeichen
+   (SPEC-262). `typeId` ist je Installation, `attributeId` je Typ eindeutig, die `attributeId` ohne Unterschied der
+   Groß- und Kleinschreibung, weil die Spalte `a_<attributeId>` in Kleinschreibung steht (SPEC-256 Nr. 2): Zwei Namen,
+   die sich nur darin unterscheiden (`maxAssignmentDays` und `maxassignmentdays`), weist die Registrierung ab, mit dem
+   Feldpfad des Namens, der nach der Bytefolge zweiter ist. Die Namen der Konstanten
+   eines Attributs vom Datentyp `ENUM` (SPEC-254) entsprechen `[A-Za-z][A-Za-z0-9_]*` (SPEC-256 Nr. 10), und ein `ENUM`
+   hat mindestens eine Konstante; sonst endet die
    Registrierung mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad. Ein Attribut ist Pflicht, wenn sein Kotlin-Typ nicht
    nullbar ist (Java: ein primitiver Typ oder `@Required`). Eine Relation wird am Typ mit
    `@Relation(id = relationId, target = typeId des Zieltyps, min, max)` deklariert (wiederholbar); das Ziel kann ein Typ
    eines anderen Typmoduls sein und wird bei der Registrierung über alle geladenen Typmodule aufgelöst; `relationId` ist
    installationsweit eindeutig, `min` und `max` sind die Kardinalität (SPEC-125); ohne Angabe ist `min` 0
-   und die Relation ohne Obergrenze (Nr. 12 a)).
+   und die Relation ohne Obergrenze (Nr. 12 a)); ein `min` unter 0 und ein `max` unter `min` sind
+   `TYPE_REGISTRATION_INVALID` mit dem Feldpfad `typeId.relationId`.
 3. **Ergänzungen (geschlossene Menge, SPEC-121 Nr. 1):** `@Range(min, max)` (Wertebereich einer Zahl, Grenzen
    eingeschlossen; die Grenzen sind Dezimaltext, Nr. 12 b)), `@Size(min, max)` (Länge eines Textes in Zeichen bzw.
    Anzahl der Elemente einer Liste, Grenzen eingeschlossen; ohne Angabe gilt keine Mindest- und keine Höchstzahl,
@@ -19236,6 +19243,17 @@ Gegenstand der Abschnitte dieses Kapitels:
    - f) Ein Fehler der Deklaration, auch eine fehlende Annotation und ein nicht unterstützter Typ, endet mit
      `TYPE_REGISTRATION_INVALID` und dem Feldpfad `typeId.attributeId` ohne Wert; die Registrierung scheitert als
      Ganzes, ohne Teilzustand.
+   - g) **Felder ohne `kotlin-reflect`:** Die Typregistratur liest eine Kotlin-Klasse allein mit der Java-Reflection;
+     `kotlin-reflect` steht nicht in der Allowlist von `blf-catalog` (SPEC-076). Der Name eines Attributs ist der Name
+     des Felds an der Stelle des Konstruktorparameters; die Felder stehen in der Reihenfolge der Deklaration, in der
+     die JVM sie liefert. Passen Anzahl und Typen der Felder nicht zu den Parametern des Konstruktors (etwa eine
+     Property im Rumpf der Klasse), ist die Klasse `TYPE_REGISTRATION_INVALID`. Ein Feld ist nullbar, wenn der
+     Konstruktor, mit gültigen Werten für alle anderen Felder und `null` für dieses aufgerufen, nicht mit
+     `NullPointerException` abweist; das trägt, weil der Compiler die Prüfung nicht nullbarer Parameter erzeugt und der
+     Konstruktor nach Nr. 4 c) keine Nebenwirkung hat. Ein Typmodul, das ohne diese Prüfung übersetzt ist, hielte
+     jedes Feld für nullbar; kein Gate liest das, der Test eines Typartefakts (Nr. 7) hält die Pflichtfelder seiner
+     Typen gegen die Erwartung, und die Annahme gilt, bis `kotlin-reflect` in die Allowlist kommt oder der Compiler
+     die Prüfung ändert.
 5. **Typisierter Zugriff:** Der typisierte Zugriff nutzt die Kotlin-Typen. Der Mapper der Typregistratur überträgt
    zwischen Typ und `properties: Map<String, TypedValue>` (SPEC-001); einen `UndeterminedValue` bildet er nicht auf
    `null` ab, sondern scheitert für dieses Attribut mit `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 e)); diese
@@ -19275,7 +19293,8 @@ Gegenstand der Abschnitte dieses Kapitels:
        ohne Wert.
      - (c) Eine doppelte `attributeId` (auch zwischen zwei Erweiterungen), ein Name ohne das Präfix, ein Attribut mit
        dem Namen eines Attributs des Frameworks (Überschreiben), eine Erweiterung eines Typs ohne `@Extensible` oder mit
-       unbekannter `typeId` und `@ExtendsType` zusammen mit `@ObjectType` an derselben Klasse sind
+       unbekannter `typeId`, `@ExtendsType` zusammen mit `@ObjectType` an derselben Klasse und eine `@Relation` an einer
+       Erweiterung (Lesart der Spezifikation: Nr. 8 b) macht nur Attribute zu Erweiterungen) sind
        `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert.
      - (d) Attribute des Frameworks sind nicht überschreibbar, nicht änderbar und nicht entfernbar.
    - d) Dieselbe Prüfung läuft bei jeder Registrierung; ein Versionssprung des Frameworks, der den Zieltyp nicht mehr
@@ -19465,7 +19484,7 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    `@Unique` und `@Indexed` an jedem Datentyp außer `LIST`; `@Pseudonymized` nur an `TEXT`; `@Calculated` an jedem
    nullbaren Attribut außer einem pseudonymisierten. Jede andere Kombination wird mit
    `TYPE_REGISTRATION_INVALID` abgewiesen, ebenso `@Decimal` mit `precision` unter 1 oder `scale` außerhalb von 0 bis
-   `precision` und `@Size(max)` unter 1 an `TEXT`.
+   `precision`, `@Size(max)` unter 1 an `TEXT` und `@Size` mit `min` über `max`.
 2. **Prüfung statt Constraint:** Wertebereich, Länge, Kardinalität und die Werteliste eines `ENUM` prüft der
    Anwendungsfall am Klartext (SPEC-235 Nr. 4); das Persistenzschema leitet dafür keinen eigenen CHECK-Constraint ab
    (SPEC-470 Nr. 5). Ausnahme ist `ENUM`: Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem benannten
@@ -19500,7 +19519,10 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 2. **Kanonische Form und Version:** Die kanonische Form ist JSON in UTF-8 ohne Leerraum, mit aufsteigend sortierten
    Schlüsseln, Attributen (nach `attributeId`), Relationen (nach `relationId`) und `enumValues` (in der Reihenfolge der
    Deklaration), Zahlen als Dezimaltext (die Erweiterungen eines Typs sind Attribute wie die übrigen und gehen in den
-   Digest ein). `version` ist `sha256:` und die 64 Hexziffern des Digests `SCHEMA_DIGEST`
+   Digest ein). Die Grenzen von `range` stehen so im Snapshot, wie die Deklaration sie schreibt, ohne Normalisierung:
+   `1` und `1.0` ergeben zwei Versionen (Lesart der Spezifikation: Eine Normalform bräuchte eine Regel je Schreibweise
+   ohne Gewinn, denn die Änderung ist kompatibel, Nr. 3). `version` ist `sha256:` und die 64 Hexziffern des Digests
+   `SCHEMA_DIGEST`
    (SPEC-259) über die kanonische Form ohne `version`. Dieselbe Deklaration ergibt in jeder Komposition dieselbe
    Version, unabhängig von der Reihenfolge der Deklarationen im Quelltext.
 3. **Vergleich zweier Snapshots:** Das Framework bietet den Vergleich zweier Snapshots desselben Typs als Funktion an:
@@ -19514,7 +19536,13 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    ```
 
    Ein fehlendes `previous` ist ein neuer, ein fehlendes `next` ein entfernter Typ; beide fehlend und verschiedene
-   `typeId` sind ein Programmfehler (Ausnahme ohne Fehlercode). `property` nennt bei `…_CHANGED` das geänderte Merkmal.
+   `typeId` sind ein Programmfehler (Ausnahme ohne Fehlercode). `property` nennt bei `…_CHANGED` das geänderte Merkmal:
+   den Namen eines Felds der Definition nach Nr. 1 (Attribut:
+   `dataType`, `elementType`, `required`, `range`, `size`, `decimal`, `enumValues`, `unique`, `indexed`, `calculated`,
+   `pseudonymization`; Relation: `targetTypeId`, `min`, `max`), ein Merkmal je geändertes Feld, auch für `range`, `size`
+   und `decimal` als Ganzes statt je Grenze. Die Änderungen stehen nach `attributeId` aufsteigend, dann nach
+   `relationId` aufsteigend, je Attribut und Relation in der Reihenfolge der Felder. Ein `range` mit anderem Text und
+   gleichem Zahlenwert ist als Änderung kompatibel.
    `classification` des Ergebnisses ist `INCOMPATIBLE`, wenn eine Änderung es ist. Die Funktion braucht weder
    Initialisierung noch Sicherheitskontext. Sie liest weder Datenbank noch Bestand, ändert nichts und veröffentlicht
    nichts. Zwei Snapshots mit gleicher `version` sind kompatibel mit leerer Liste. Was eine Anwendung mit dem Ergebnis
@@ -19582,8 +19610,10 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Typartefakte nach SPEC-253 Nr. 7; die Ableitung liest die Ressourcen der Module aus dem Classpath, ohne eine Klasse
    dieser Module zu laden; der generische Kern kennt die IAM-Module nicht.
 2. **Tabellen je Typ:** `obj_<typeId>` mit den Spalten `tenant_id` (Nr. 11), `id` (`uuid`), `schema_version` (`text`,
-   Pflicht), `version` (`biginteger`, Pflicht) und je Attribut `a_<attributeId>` (Typ nach SPEC-254, `required: true`
-   bei einem Pflichtattribut, kein `default`), Primärschlüssel `[tenant_id, id]`; `obj_<typeId>_history` mit
+   Pflicht), `version` (`biginteger`, Pflicht) und je Attribut `a_<attributeId>` (der Name der Spalte ist `a_` und
+   die `attributeId` in Kleinschreibung,
+   `a_approvalrequired` für `approvalRequired`; Typ nach SPEC-254, `required: true` bei einem Pflichtattribut, kein
+   `default`), Primärschlüssel `[tenant_id, id]`; `obj_<typeId>_history` mit
    `tenant_id`, `id`, `version`, `schema_version` und `state` (`json`: die Eigenschaften der Version, bei
    pseudonymisierten Attributen nur die Form), Primärschlüssel `[tenant_id, id, version]`. Ein Typ mit berechneten
    Attributen führt zusätzlich die Spalte `undetermined_attributes` (`json`, nullbar) mit den `attributeId` unbestimmter
@@ -19619,7 +19649,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    `ck_a_<attributeId>` höchstens 45 Byte, jeder Fremdschlüssel der Datei höchstens 54 Byte, SPEC-262); einen CHECK
    leitet die Ableitung nur für ein `ENUM` ab (SPEC-254 Nr. 2, Nr. 10).
 5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `pfm_` (Nr. 9), `blf_` oder `iam_`, Attributspalten den
-   Präfix `a_`; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar.
+   Präfix `a_`; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar, und die Kleinschreibung des
+   Namens (Nr. 2) lässt keinen Namen übrig, der ein Anführungszeichen brauchte.
 6. **Kanonische Form und Digest:** Die Datei steht in der kanonischen Schreibweise nach SPEC-470 Nr. 7.
    `persistenceSchemaDigest` ist `SCHEMA_DIGEST` (SPEC-259) über alle Bytes der Datei, geschrieben als `sha256:` und
    64 Hexziffern in Kleinschreibung; die Datei selbst führt ihn nicht. Dieselben Snapshots und dieselbe Version des
@@ -19636,7 +19667,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Persistenzadapter vorfindet, nennt SPEC-299 Nr. 3.
 9. **Formtabelle eines stabilen Attributs:** Jedes Attribut mit `pseudonymization` `DETERMINISTIC` erhält eine
    Tabelle der Gleichheitsformen (SPEC-235 Nr. 7) `pfm_` und die ersten 16 Hexziffern von SHA-256 über
-   `<typeId>.<attributeId>` (20 Zeichen) mit den Spalten `tenant_id` (Nr. 11), `id` (`uuid`, Pflicht),
+   `<typeId>.<attributeId>` (die `attributeId` wie deklariert, 20 Zeichen) mit den Spalten `tenant_id` (Nr. 11),
+   `id` (`uuid`, Pflicht),
    `key_id` (`text`, Pflicht, `max_length` 64, SPEC-236 Nr. 3) und `form` (`text`, Pflicht,
    `max_length` = `PSEUDONYM_COLUMN_MAX_LENGTH`), Primärschlüssel `[tenant_id, id, key_id]` und einem
    zusammengesetzten Fremdschlüssel `[tenant_id, id]` auf `obj_<typeId>` mit `on_delete: restrict` (Constraint der Art
@@ -20483,3 +20515,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Annotationen der Typdeklaration: Voreinstellungen der Elemente `managed`, `removedWithTarget` (`false`) und `readableViaObjectPorts` (`true`) von `@Relation` benannt (SPEC-253 Nr. 12) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
 | 2026-12-04 | Messaging-Port: Lesart zu Abonnement je Ziel statt je Typ (SPEC-429 Nr. 11 j), Fall `MSG-CT-05`) und Mittel des Aufrufers der Fälle von Messaging und Observability (SPEC-429 Nr. 11 e), SPEC-455 Nr. 7) |
 | 2026-12-04 | Persistenz-Ports, Objekt- und Relationsspeicher: Teile eines Ports mit mehr Operationen als `MAX_FUNCTIONS_PER_INTERFACE` als Auslegung der Einheit „Interface“ (SPEC-441 Nr. 10, SPEC-181, SPEC-279 Nr. 1), Schnitt von `ObjectStore` und `RecalculationStore`; Form von `equalityForms`, Seitenform und `values` von `page` und `pageByValue`, Ordnung von `page`, `pageByValue`, `versions` und `pendingDeletions`, Wirkung von `recordDeletion` und `confirmArchived`, Einheit der Zählung von `eraseTenant` (SPEC-441 Nr. 4), Fälle `PERS-CT-20` bis `PERS-CT-22` |
+| 2026-12-04 | Typdeklaration: Form von `attributeId` mit Großbuchstaben, Eindeutigkeit ohne Unterschied der Schreibweise und Kleinschreibung der Spalte `a_<attributeId>` (SPEC-253 Nr. 2, SPEC-256 Nr. 2); Lesen der Felder und der Nullbarkeit ohne `kotlin-reflect` (SPEC-253 Nr. 4 g)); Abweisungen von `@Size` mit `min` über `max`, `ENUM` ohne Konstante, Kardinalität einer Relation und `@Relation` an einer Erweiterung; Merkmal, Reihenfolge und Dezimaltext des Vergleichs (SPEC-255 Nr. 2 und Nr. 3) |
