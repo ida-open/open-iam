@@ -36,17 +36,19 @@ object ProvisioningOrderContract {
         factory,
         listOf(
             IamCase("POR-SC-01", ::reads).partial(
-                "ohne die Sicht auf Aufträge mit Versuchen, lesenden Wiederholungen, unbekanntem Ausgang und " +
-                    "nextRunAt: der Aufbau kennt sie nicht; ohne lastErrorCode; ohne die Policy auf Typebene bei " +
-                    "gelöschtem Quellobjekt (SPEC-126)",
+                "ohne die Sicht auf Aufträge mit unbekanntem Ausgang und nextRunAt: der Aufbau kennt sie nicht; " +
+                    "ohne lastErrorCode; ohne die Policy auf Typebene bei gelöschtem Quellobjekt (SPEC-126)",
             ),
             IamCase("POR-SC-02", ::filtersAndOrders).partial(
                 "ohne die Reihenfolge von Berechtigung, limit und Existenz bei list (Architect-Frage 1)",
             ),
             IamCase("POR-SC-03", ::pagesTheList).partial("ohne die Reihenfolge von Berechtigung und limit (Frage 1)"),
             IamCase("POR-SC-04", ::decides).partial(
-                "$NO_CODES; ohne die Wirkung der Wiederaufnahme auf das Ziel (zuerst lesen, SPEC-119 Nr. 3), ohne " +
-                    "die Voraussetzungen von RENEW über das jüngste Paar hinaus (Quellobjekt, Ziel entfernt)",
+                "$NO_CODES; die Fälle nehmen an, dass decide die version erhöht (Architect-Frage 7); ohne die " +
+                    "Wirkung der Wiederaufnahme auf das Ziel (zuerst lesen, SPEC-119 Nr. 3), ohne die " +
+                    "Voraussetzungen von RENEW über das jüngste Paar hinaus (Quellobjekt, Ziel entfernt) und " +
+                    "ohne die Berechtigung je Auftrag am Quellobjekt (OrderSeed.readable wirkt allein auf read und " +
+                    "list); resumeTarget, releasableTargets und confirmAccountRelease führt kein Fall",
             ),
             IamCase("POR-SC-05", ::checksTheOrder).partial(
                 "$NO_CODES; $NO_PLAIN; ohne den Fall einer unbekannten Kennung bei decide (Architect-Frage 2) und " +
@@ -120,7 +122,8 @@ object ProvisioningOrderContract {
     private fun reads(subject: ProvisioningOrderSubject) {
         val run = Run(subject)
         val first = run.seed(QUARANTINED, "t-1", reason = "RETRIES_EXHAUSTED")
-        val second = run.seed(VERIFIED, "t-2", run.cast.third.identityId, reason = null, superseded = true)
+        val second = run.seed(VERIFIED, "t-2", run.cast.third.identityId, reason = null, superseded = true,
+            attempts = 2, readRetries = 1)
         oracle(first.state == QUARANTINED && first.lastReasonCode == "RETRIES_EXHAUSTED" && first.targetId == "t-1") {
             "Aufbau der Fixture: $first"
         }
@@ -146,7 +149,7 @@ object ProvisioningOrderContract {
     private fun filtersAndOrders(subject: ProvisioningOrderSubject) {
         val run = Run(subject)
         val other = run.cast.third.identityId
-        val keys = listOf(UUID(0L, 9L), UUID(0L, 5L), UUID(-1L, 3L), UUID(Long.MIN_VALUE, 1L), UUID(0L, 2L))
+        val keys = listOf(UUID(0L, 9L), UUID(0L, -1L), UUID(-1L, 3L), UUID(Long.MIN_VALUE, 1L), UUID(0L, 2L))
         val a = run.seed(QUARANTINED, "t-1", id = keys[0])
         val b = run.seed(PENDING, "t-1", other, null, id = keys[1])
         val c = run.seed(QUARANTINED, "t-2", other, id = keys[2])
@@ -238,6 +241,11 @@ object ProvisioningOrderContract {
             run.decide(kept, OrderDecision.DISCARD, ctx = run.caller.context(READ))
         }
         oracle(run.view(kept.orderId) == kept) { "die Abweisungen ändern den Auftrag" }
+        for (decision in listOf(OrderDecision.RESUME, OrderDecision.DISCARD)) {
+            run.refused("$decision im Mandanten B", kept) {
+                run.decide(kept, decision, ctx = run.caller.context(DECIDE, tenant = TENANT_B))
+            }
+        }
         decidesByState(run)
         renews(run)
     }
@@ -259,6 +267,11 @@ object ProvisioningOrderContract {
             run.decide(barred, OrderDecision.DISCARD)
             oracle(run.view(barred.orderId).state == DISCARDED) { "DISCARD mit dem Ursachencode $reason" }
         }
+        for (reason in listOf("VERIFICATION_MISMATCH", "MATCH_AMBIGUOUS", "CONNECTOR_PERMANENT_FAILURE")) {
+            val open = run.seed(QUARANTINED, "t-8", reason = reason)
+            run.decide(open, OrderDecision.RESUME)
+            oracle(run.view(open.orderId).state == RECONCILING) { "RESUME mit dem Ursachencode $reason" }
+        }
         val stale = run.seed(QUARANTINED, "t-5", superseded = true)
         run.refused("RESUME eines überholten Auftrags", stale) { run.decide(stale, OrderDecision.RESUME) }
         run.decide(stale, OrderDecision.DISCARD)
@@ -267,17 +280,30 @@ object ProvisioningOrderContract {
 
     /** SPEC-119 Nr. 3 f): `RENEW` stellt den jüngsten Auftrag seines Paars neu und legt einen in `PENDING` an. */
     private fun renews(run: Run) {
-        val older = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(2)))
-        val newest = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(1)))
+        for (state in listOf(PENDING, ProvisioningOrderState.IN_PROGRESS, ProvisioningOrderState.RETRYABLE,
+            RECONCILING, VERIFIED)) {
+            val view = run.seed(state, "t-10", reason = null)
+            run.refused("RENEW eines Auftrags in $state", view) { run.decide(view, OrderDecision.RENEW) }
+        }
+        val created = run.list(OrderFilter("t-10", PENDING, null)).items.size
+        oracle(created == 1) { "RENEW aus einem anderen Zustand legt einen Auftrag an: $created" }
+        val other = run.cast.third.identityId
+        val older = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(3)))
+        val newest = run.seed(DISCARDED, "t-6", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(2)))
         run.refused("RENEW eines Auftrags, der nicht der jüngste seines Paars ist", older) {
             run.decide(older, OrderDecision.RENEW)
         }
         oracle(run.list(OrderFilter("t-6", PENDING, null)).items.isEmpty()) { "die Abweisung legt einen Auftrag an" }
+        run.seed(DISCARDED, "t-6", other, null, createdAt = FIXED_NOW.minus(Duration.ofDays(1)))
+        run.seed(DISCARDED, "t-11", reason = null, createdAt = FIXED_NOW.minus(Duration.ofDays(1)))
         run.decide(newest, OrderDecision.RENEW)
-        val created = run.list(OrderFilter("t-6", PENDING, null)).items
-        oracle(created.size == 1 && created[0].subjectId == newest.subjectId && created[0].attempts == 0 &&
-            created[0].orderId != newest.orderId) { "RENEW: $created" }
+        val renewed = run.list(OrderFilter("t-6", PENDING, null)).items
+        oracle(renewed.size == 1 && renewed[0].subjectId == newest.subjectId && renewed[0].attempts == 0 &&
+            renewed[0].orderId != newest.orderId) { "RENEW: $renewed" }
         oracle(run.view(newest.orderId).state == DISCARDED) { "RENEW ändert den verworfenen Auftrag" }
+        val again = run.view(newest.orderId)
+        run.refused("zweites RENEW desselben Auftrags", again) { run.decide(again, OrderDecision.RENEW) }
+        oracle(run.list(OrderFilter("t-6", PENDING, null)).items.size == 1) { "das zweite RENEW legt einen Auftrag an" }
     }
 
     /** SPEC-483 Nr. 5: Berechtigung, Version, Zustand, dann Bedingung und eigene Person, zuletzt der Ursachencode. */
@@ -300,8 +326,13 @@ object ProvisioningOrderContract {
                 run.decide(order, decision, ctx = noIdentity)
             }
         }
+        val blind = run.caller.context(identified = false)
+        expectCode(ErrorCode.ACCESS_DENIED, "decide ohne Berechtigung und ohne Identität") {
+            run.decide(order, OrderDecision.RESUME, ctx = blind)
+        }
         conditions(run, order)
         ownPerson(run)
+        conditionBeforePerson(run)
     }
 
     private fun conditions(run: Run, order: ProvisioningOrderView) {
@@ -321,6 +352,20 @@ object ProvisioningOrderContract {
             }
         }
         oracle(run.view(order.orderId) == order) { "die Abweisungen ändern den Auftrag" }
+    }
+
+    /** SPEC-119 Nr. 3 e): die eigene Person wird nach der Bedingung geprüft, auch bei fehlender Identität. */
+    private fun conditionBeforePerson(run: Run) {
+        val service = run.cast.member("svc-own", "person-svc-own", IdentityKind.SERVICE)
+        val own = run.seed(QUARANTINED, "t-12", subject = service.identityId)
+        expectCode(ErrorCode.ACCESS_DENIED, "decide zur eigenen Identität der Art SERVICE") {
+            run.decide(own, OrderDecision.RESUME, ctx = service.context(DECIDE))
+        }
+        val linked = run.seed(QUARANTINED, "t-12", subject = run.caller.identityId)
+        expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "decide zur eigenen Identität ohne Identität im Kontext") {
+            run.decide(linked, OrderDecision.RESUME, ctx = run.caller.context(DECIDE, identified = false))
+        }
+        oracle(run.view(own.orderId) == own && run.view(linked.orderId) == linked) { "die Abweisungen ändern Aufträge" }
     }
 
     /** SPEC-119 Nr. 3 e): kein Auftrag zur eigenen Person; die Prüfung geht dem Ursachencode voraus. */

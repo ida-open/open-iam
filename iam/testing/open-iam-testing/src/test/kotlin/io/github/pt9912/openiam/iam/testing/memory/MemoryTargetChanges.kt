@@ -91,7 +91,7 @@ class MemoryTargetWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
 
     fun actorRecord(c: SecurityContext): ActorRecord {
         val identity = c.identityId?.let(UUID::fromString)
-        val person = access.personOf(c)?.let { UUID.nameUUIDFromBytes("person/$it".toByteArray()) }
+        val person = identity?.let { UUID.nameUUIDFromBytes("person/$it".toByteArray()) }
         return ActorRecord(c.issuer, c.principalId, identity, person)
     }
 }
@@ -102,6 +102,16 @@ enum class TargetConfigDefect {
     PROPOSE_EXISTENCE_BEFORE_PERMISSION,
     OTHER_KIND_PERMISSION_ACCEPTED,
     TENANT_IGNORED,
+    REJECT_FOREIGN_TENANT,
+    WITHDRAW_FOREIGN_TENANT,
+    RESUME_FOREIGN_TENANT,
+    DISABLE_FOREIGN_TENANT,
+    APPROVE_CONDITION_BEFORE_PERMISSION,
+    REJECT_CONDITION_BEFORE_PERMISSION,
+    FOUR_EYES_BY_PERSON_LABEL,
+    PROPOSE_NEEDS_IDENTITY,
+    WITHDRAW_NEEDS_IDENTITY,
+    DISABLE_NEEDS_IDENTITY,
     CONTENT_UNCHECKED,
     CONTENT_AFTER_VERSION,
     CONTENT_AFTER_PENDING,
@@ -216,10 +226,12 @@ internal class TargetChangeEngine(
 
     private fun inTenant(c: SecurityContext) = access.inTenantA(c) || on(TargetConfigDefect.TENANT_IGNORED)
 
+    private fun inTenantFor(c: SecurityContext, own: TargetConfigDefect?) = inTenant(c) || (own != null && on(own))
+
     private fun known(c: SecurityContext, targetId: String) = inTenant(c) && targetId in world.targets
 
-    private fun target(c: SecurityContext, targetId: String): TargetState =
-        if (inTenant(c)) world.targets[targetId] ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+    private fun target(c: SecurityContext, targetId: String, own: TargetConfigDefect? = null): TargetState =
+        if (inTenantFor(c, own)) world.targets[targetId] ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         else throw rejected(ErrorCode.OBJECT_NOT_FOUND)
 
     private fun base(t: TargetState, kind: TargetChangeKind) =
@@ -282,6 +294,7 @@ internal class TargetChangeEngine(
         mapping: TargetMapping?,
         expected: Long,
     ): UUID {
+        if (on(TargetConfigDefect.PROPOSE_NEEDS_IDENTITY)) condition(c)
         val t = target(c, targetId)
         val base = base(t, kind)
         for (step in proposalOrder()) {
@@ -307,9 +320,14 @@ internal class TargetChangeEngine(
         else record
     }
 
-    private fun load(c: SecurityContext, kind: TargetChangeKind, changeId: UUID): ChangeEntry {
+    private fun load(
+        c: SecurityContext,
+        kind: TargetChangeKind,
+        changeId: UUID,
+        own: TargetConfigDefect?,
+    ): ChangeEntry {
         val entry = world.changes[changeId]
-        val visible = inTenant(c) && entry != null &&
+        val visible = inTenantFor(c, own) && entry != null &&
             (entry.kind == kind || on(TargetConfigDefect.CHANGE_OF_OTHER_KIND_FOUND))
         return if (visible) entry else throw rejected(ErrorCode.OBJECT_NOT_FOUND)
     }
@@ -327,6 +345,9 @@ internal class TargetChangeEngine(
         if (on(early) && !(inTenant(c) && world.changes[changeId]?.kind == kind)) {
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
+        val early2 = if (approve) TargetConfigDefect.APPROVE_CONDITION_BEFORE_PERMISSION
+        else TargetConfigDefect.REJECT_CONDITION_BEFORE_PERMISSION
+        if (on(early2) && c.identityId == null) throw rejected(ErrorCode.IDENTITY_CONTEXT_MISSING)
         val unchecked = if (approve) TargetConfigDefect.APPROVE_UNCHECKED else TargetConfigDefect.REJECT_UNCHECKED
         val permit = { need(c, kind, approve(kind), unchecked) }
         val op = if (approve) "approve-$kind" else "reject-$kind"
@@ -357,7 +378,7 @@ internal class TargetChangeEngine(
     }
 
     private fun decided(c: SecurityContext, kind: TargetChangeKind, changeId: UUID, expected: Long, approve: Boolean) {
-        val change = load(c, kind, changeId)
+        val change = load(c, kind, changeId, if (approve) null else TargetConfigDefect.REJECT_FOREIGN_TENANT)
         val skipsVersion = if (approve) on(TargetConfigDefect.APPROVE_VERSION_UNCHECKED)
         else on(TargetConfigDefect.REJECT_VERSION_UNCHECKED)
         val ignoresState = if (approve) on(TargetConfigDefect.APPROVE_IGNORES_STATE)
@@ -408,6 +429,11 @@ internal class TargetChangeEngine(
         if (on(TargetConfigDefect.FOUR_EYES_PRINCIPAL_ONLY)) return
         val own = world.actorRecord(c).personId
         if (own != null && own == by.personId) throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
+        val label = access.personOf(c)
+        val proposer = by.identityId?.let { access.identities[it]?.person }
+        if (on(TargetConfigDefect.FOUR_EYES_BY_PERSON_LABEL) && label != null && label == proposer) {
+            throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
+        }
     }
 
     private fun applyApproval(change: ChangeEntry, t: TargetState) {
@@ -465,7 +491,8 @@ internal class TargetChangeEngine(
     }
 
     private fun withdrawn(c: SecurityContext, kind: TargetChangeKind, changeId: UUID, expected: Long) {
-        val change = load(c, kind, changeId)
+        if (on(TargetConfigDefect.WITHDRAW_NEEDS_IDENTITY)) condition(c)
+        val change = load(c, kind, changeId, TargetConfigDefect.WITHDRAW_FOREIGN_TENANT)
         for (step in withdrawOrder()) {
             when (step) {
                 Step.VERSION -> checkChangeVersion(change, expected, on(TargetConfigDefect.WITHDRAW_VERSION_UNCHECKED))
@@ -530,7 +557,7 @@ internal class TargetChangeEngine(
         val permit = { need(c, kind, approve(kind), TargetConfigDefect.RESUME_UNCHECKED) }
         commands.once(c, "resume-$kind", commandId, derivationId, permit) {
             val entry = world.derivations[derivationId]
-            val visible = inTenant(c) && entry != null &&
+            val visible = inTenantFor(c, TargetConfigDefect.RESUME_FOREIGN_TENANT) && entry != null &&
                 (entry.kind == kind || on(TargetConfigDefect.RESUME_OF_OTHER_KIND_FOUND))
             if (!visible) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
             if (on(TargetConfigDefect.RESUME_NEEDS_IDENTITY)) condition(c)
@@ -556,7 +583,8 @@ internal class TargetChangeEngine(
             }
         }
         commands.once(c, "disable", commandId, targetId, permit) {
-            val t = target(c, targetId)
+            if (on(TargetConfigDefect.DISABLE_NEEDS_IDENTITY)) condition(c)
+            val t = target(c, targetId, TargetConfigDefect.DISABLE_FOREIGN_TENANT)
             disabled(t, targetId)
             Unit
         }

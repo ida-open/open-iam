@@ -1,4 +1,4 @@
-# Slice slice-195: Szenarien der vier Ports von Provisionierung und Bestandsaufnahme
+# Slice slice-195: Szenarien von ProvisioningOrderPort (read, list, decide), TargetMappingPort und TargetAdoptionPort
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -181,13 +181,27 @@ einer Neuableitung durch eine spätere Freigabe (nur die jüngste ist lesbar), `
 | M2 | Double der Aufträge: Ursachencode `SCOPE_VIOLATION` verfehlt | rot: `ContractGateTest` „jeder Fall besteht“ |
 | M3 | Szenario geschwächt: `POR-SC-05` prüft die eigene Person nicht mehr | rot: `ViolationTests` bei `OWN_PERSON_ALLOWED`, `OWN_PERSON_ONLY_RESUME`, `OWN_PERSON_AFTER_REASON` |
 
+Nacharbeit nach dem Review (je Verletzung des Katalogs färbt zusätzlich die neuen Fälle rot, siehe `ViolationTests`):
+
+| Nr. | Änderung | Ergebnis |
+|---|---|---|
+| N1 | Double der Aufträge: „jüngster seines Paars“ zählt den Auftrag selbst | rot: `ContractGateTest` „jeder Fall besteht“ |
+| N2 | Szenario geschwächt: `POR-SC-05` ruft `conditionBeforePerson` nicht mehr | rot: `ViolationTests` bei `FOUR_EYES_BEFORE_CONDITION` |
+| N3 | Szenario geschwächt: `needsNoIdentityToProposeAndWithdraw` entfällt | rot: `ViolationTests` bei `PROPOSE_NEEDS_IDENTITY`, `WITHDRAW_NEEDS_IDENTITY` |
+| N4 | Double von `TargetChange`: Version einer beendeten Änderung ungeprüft | rot: `ContractGateTest` „jeder Fall besteht“ |
+
 ### Benannt statt gebaut
 
 | Was | Träger | Trigger |
 |---|---|---|
 | `InventoryPort`, `resumeTarget`, `releasableTargets`, `confirmAccountRelease` | `slice-204` | `slice-195` liegt in `done/` |
-| Fehleinträge der Neuableitung (`failures`, `QUARANTINED`, `resumeDerivation` mit Wirkung), Audit, Ereignisse, Systemkontext, Wiederholung nach Abweisung, Inhalt der Abbildung (`SPEC-452`) | Architect-Frage, Träger offen | seine Antwort bzw. `wave-005-iam` |
-| Zwei Identitäten der Art `PERSON` derselben Person (kein Fall, nur zweiter Principal derselben Identität) | `slice-200` (Frage 8) | seine Antwort |
+| Fehleinträge der Neuableitung (`failures`, `QUARANTINED`, `resumeDerivation` mit Wirkung), Audit, Ereignisse, Systemkontext, Wiederholung nach Abweisung, Berechtigung je Auftrag am Quellobjekt bei `decide`, Codes ohne `ErrorCode` | Architect-Frage, Träger offen | seine Antwort |
+| Inhalt der Abbildung (`SPEC-452`) | `wave-005-iam` | Angleichung von `TargetMapping` an `SPEC-452` |
+
+Zwei Identitäten der Art `PERSON` eines Menschen bestehen für Abbildung und Erstübernahme wie zwei Personen
+(`SPEC-348` Nr. 13); `MAP-SC-03` und `ADP-SC-03` fahren den Fall (Freigabe durch die zweite Identität gelingt). Der
+zweite Principal derselben Identität ist dieselbe Person (`SPEC-348` Nr. 5) und wird abgewiesen. Für
+`ProvisioningOrderPort` nennt `SPEC-348` Nr. 13 den Fall nicht; dort prüft der Fall allein die Identität des Aufrufers.
 
 ### Architect-Fragen (Träger offen, Trigger: seine Antwort)
 
@@ -204,6 +218,9 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
    nächsthöhere.
 6. `TARGET_CHANGE_PENDING`, `TARGET_CHANGE_STATE_INVALID`, `PROVISIONING_ORDER_STATE_INVALID`,
    `PROVISIONING_RESUME_REJECTED`: `ErrorCode` führt sie nicht; die Fälle prüfen die Abweisung.
+7. `decide` erhöht die `version` des Auftrags: `SPEC-483` Nr. 5 nennt es nicht, es folgt aus dem Compare-and-Set.
+8. Eine offene Änderung der Erstübernahme verfällt auch bei schon ausgeschalteter Einstellung: `SPEC-408` Nr. 4 a)
+   nennt für diesen Fall allein, dass die Version bleibt.
 
 ## 4. Trigger
 
@@ -213,7 +230,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-178` liegt in `done/` (Form des Aufbaus, des Katalogs und der Kennungen ist
 gebaut und verifiziert), `slice-148` und `slice-143` liegen in `done/`, und kein Slice, der dieselben Dateien in
 `open-iam-testing` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: `make contract-test` führt dann
-jeden Port der Liste mit Szenarien.
+die Szenarien, die dieser Slice baut. `InventoryPort` und die übrigen Operationen von `ProvisioningOrderPort` führt erst
+`slice-204`; ob `slice-147` ihm vorausgeht, legt der Planner fest.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -241,6 +259,8 @@ dasteht.
 - Die zwölf Architect-Fragen aus `slice-178` §3 und die sechs aus §3 sind offen; die Antwort ändert Form des
   Aufbaus oder Codes, die Szenarien dieses Slice nennen — **Ausgang:** bei Closure (Träger: Architect-Slice nach der
   Verifikation von `slice-178`).
+- Der Fixture-Vertrag „kein Worker, die Neuableitung bleibt `RUNNING`“ gilt für jeden Adapter: Ein Adapter mit eigenem
+  Worker schaltet ihn im Aufbau ab, sonst werden die Fälle zeitabhängig — **Ausgang:** bei Closure.
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
   Closure (benannte Spec-Lücke statt Szenario).
 - Szenarien zu einer Operation, die eine Umsetzung braucht (`TargetMapping` nach `SPEC-452`), laufen erst mit ihr —
