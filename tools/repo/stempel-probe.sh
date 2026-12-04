@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# stempel-probe.sh — Faelle der Berichts-Zweige von tools/repo/stempel.sh fuer die Testkit-Einheiten (ADR-0094;
+# LH-FA-21, LH-QA-19).
+# Aufruf: stempel-probe.sh
+# Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einer Testkit-Einheit (test-blf-
+# testing-jdk21). `plan` uebernimmt die Einheit allein, wenn zum Stempel mit gleichem Hash beide Berichtsdateien als
+# reguelaere Dateien liegen und der Kopf der JSON PASS nennt (bericht_vorhanden). `abschluss` legt den frischen
+# Bericht nach PASS neben den Stempel, macht ein PASS ohne Bericht zu ERROR (bericht_status), vergleicht den Bericht
+# der Stichprobe Byte fuer Byte (cmp), loescht bei einer Abweichung Stempel und Berichtsdateien und schreibt herkunft
+# und build/reports/contract-test/. `check` weist jede Berichtsdatei ab, deren Stempel, zweite Datei oder Kopf PASS
+# fehlt, oder die keiner Testkit-Einheit gehoert. Jeder Fall prueft Exit UND einen Satz der Ausgabe oder den Zustand
+# von stempel/.
+# Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
+# Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
+# Test-Tasks den Bericht schreiben, belegt allein make test.
+set -euo pipefail
+
+wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+tmp="$(mktemp -d)"
+fehler=0
+faelle=0
+# Exit 1 gilt allein einem roten Fall; jeder andere Abbruch ist ein Aufbau-Fehler mit Exit 2.
+trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1
+	echo "stempel-probe: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+
+kennung=test-blf-testing-jdk21
+frischer=blf-testing-test/bericht/blf-testing/contract-test
+kopf='{"gate":"contract-test","status":"PASS","befunde":['
+json_a="$kopf"$'\n{"ruleId":"A-01","ergebnis":"PASS"}\n]}'
+json_b="$kopf"$'\n{"ruleId":"B-01","ergebnis":"PASS"}\n]}'
+xml='<testsuite name="contract-test" tests="1" failures="0" errors="0"/>'
+
+# baum: ein frischer Baum mit stempel.sh, einer Quelldatei und leerem stempel/; $t ist seine Wurzel, $l der Lauf.
+baum() {
+	t="$tmp/baum"
+	l="$tmp/lauf"
+	rm -rf "$t" "$l"
+	mkdir -p "$t/tools/repo" "$t/gradle" "$t/blf-testing/build/test-results/test" "$t/stempel" "$l/huelle"
+	cp "$wurzel/tools/repo/stempel.sh" "$t/tools/repo/stempel.sh"
+	printf 'default=21\nsupported=21\n' >"$t/gradle/jvm-targets.properties"
+	printf 'build/\n' >"$t/.gitignore"
+	printf 'quelle\n' >"$t/blf-testing/Quelle.kt"
+	git -C "$t" init -q
+	git -C "$t" add -A
+	printf 'projekt\t:blf-testing\tblf-testing\nnutzt\t:blf-testing\neinheit\t%s\t:blf-testing:test\n' "$kennung" \
+		>"$l/huelle/blf-testing"
+	: >"$l/werte"
+}
+
+# stempel_hash <hash>: stempel/<kennung> mit dem Hash.
+stempel_hash() {
+	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$kennung" "$1" >"$t/stempel/$kennung"
+}
+
+# berichte <json>: die abgelegten Berichtsdateien.
+berichte() {
+	printf '%s\n' "$1" >"$t/stempel/$kennung.bericht.json"
+	printf '%s\n' "$xml" >"$t/stempel/$kennung.bericht.xml"
+}
+
+# frisch <json> <PASS|FAIL>: der frische Bericht des Test-Tasks und sein JUnit-Ergebnis.
+frisch() {
+	local d="$l/arbeit/blf-testing-test/bericht/blf-testing" fehlt=0
+	if [ -n "$1" ]; then
+		mkdir -p "$d"
+		printf '%s\n' "$1" >"$d/contract-test.json"
+		printf '%s\n' "$xml" >"$d/contract-test.xml"
+	fi
+	[ "$2" = PASS ] || fehlt=1
+	printf '<testsuite name="x" tests="1" failures="%s" errors="0"/>\n' "$fehlt" \
+		>"$t/blf-testing/build/test-results/test/TEST-x.xml"
+}
+
+# plan_hash: rechnet den Plan ohne Stempel und nennt den Hash der Einheit.
+plan_hash() {
+	bash "$t/tools/repo/stempel.sh" plan "$l" >/dev/null
+	awk -F '\t' -v k="$kennung" '$1 == k { print $5 }' "$l/plan"
+}
+
+# plan_entscheidung: die Entscheidung des Plans fuer die Einheit; bei so wenigen Einheiten mit passendem Stempel waehlt
+# die Stichprobe jede, `stichprobe` heisst darum hier: der Stempel passt.
+plan_entscheidung() {
+	local e
+	bash "$t/tools/repo/stempel.sh" plan "$l" >/dev/null
+	e="$(awk -F '\t' -v k="$kennung" '$1 == k { print $4 }' "$l/plan")"
+	echo "${e/stichprobe/uebernommen}"
+}
+
+# ist <Name> <Ist> <Soll>: ein Fall.
+ist() {
+	faelle=$((faelle + 1))
+	[ "$2" = "$3" ] || { echo "stempel-probe: $1: \"$2\", erwartet \"$3\"" >&2; fehler=$((fehler + 1)); }
+}
+
+# vorhanden <Name> <Pfad> <ja|nein>: ein Fall ueber die Existenz einer Datei unter $t.
+vorhanden() {
+	local ist=nein
+	[ ! -e "$t/$2" ] || ist=ja
+	ist "$1" "$ist" "$3"
+}
+
+# plan <Name> <Soll>: der Plan mit dem Stand von stempel/ und die Entscheidung.
+plan_fall() {
+	ist "$1" "$(plan_entscheidung)" "$2"
+}
+
+# abschluss <rc>: fuehrt abschluss mit einem Plan der Einheit (Entscheidung in $E, Hash in $H); Ausgabe in $AUS,
+# Exit in $RC.
+abschluss() {
+	printf '%s\t:blf-testing:test\tblf-testing\t%s\t%s\t-\n' "$kennung" "$E" "$H" >"$l/plan"
+	RC=0
+	AUS="$(bash "$t/tools/repo/stempel.sh" abschluss "$l" "$1" 2>&1)" || RC=$?
+}
+
+baum
+h="$(plan_hash)"
+[[ "$h" =~ ^[0-9a-f]{64}$ ]] || { echo "stempel-probe: kein Hash der Einheit im Plan" >&2; exit 2; }
+ist "plan: ohne Stempel faehrt die Einheit" "$(plan_entscheidung)" gelaufen
+stempel_hash "$h"
+ist "plan: Stempel ohne Berichtsdateien faehrt" "$(plan_entscheidung)" gelaufen
+berichte "$json_a"
+ist "plan: Stempel mit beiden Berichtsdateien wird uebernommen" "$(plan_entscheidung)" uebernommen
+rm "$t/stempel/$kennung.bericht.xml"
+ist "plan: ohne .bericht.xml faehrt die Einheit" "$(plan_entscheidung)" gelaufen
+berichte "${json_a/PASS/FAIL}"
+ist "plan: Kopf der JSON ohne PASS faehrt die Einheit" "$(plan_entscheidung)" gelaufen
+berichte "$json_a"
+rm "$t/stempel/$kennung.bericht.json"
+ln -s "$tmp/baum/stempel/$kennung" "$t/stempel/$kennung.bericht.json"
+ist "plan: Berichtsdatei als Link faehrt die Einheit" "$(plan_entscheidung)" gelaufen
+ist "plan: der Stempel selbst bleibt vier Zeilen" "$(wc -l <"$t/stempel/$kennung")" 4
+
+# abschluss
+baum
+E=gelaufen H="$h"
+frisch "$json_a" PASS
+abschluss 0
+ist "abschluss gelaufen PASS: Exit" "$RC" 0
+vorhanden "abschluss gelaufen PASS: Stempel" "stempel/$kennung" ja
+gleich=$(cmp -s "$t/stempel/$kennung.bericht.json" "$l/arbeit/$frischer.json" && echo gleich || echo anders)
+ist "abschluss gelaufen PASS: Bericht abgelegt" "$gleich" gleich
+vorhanden "abschluss gelaufen PASS: XML abgelegt" "stempel/$kennung.bericht.xml" ja
+herkunft="$t/build/reports/contract-test/herkunft"
+ist "abschluss gelaufen PASS: herkunft" "$(cat "$herkunft")" "blf-testing $kennung gelaufen $h PASS"
+vorhanden "abschluss gelaufen PASS: Bericht unter build" "build/reports/contract-test/blf-testing/contract-test.xml" ja
+
+baum
+E=gelaufen H="$h"
+frisch "" PASS
+abschluss 0
+ist "abschluss PASS ohne Bericht: Exit" "$RC" 1
+vorhanden "abschluss PASS ohne Bericht: kein Stempel" "stempel/$kennung" nein
+ist "abschluss PASS ohne Bericht: herkunft ERROR" "$(cat "$herkunft")" "blf-testing $kennung gelaufen $h ERROR"
+
+baum
+E=gelaufen H="$h"
+frisch "${json_a/PASS/FAIL}" PASS
+abschluss 0
+ist "abschluss PASS mit Kopf FAIL: Exit" "$RC" 1
+vorhanden "abschluss PASS mit Kopf FAIL: kein Stempel" "stempel/$kennung" nein
+
+baum
+E=gelaufen H="$h"
+frisch "$json_a" PASS
+abschluss 1
+ist "abschluss Gradle rot: Exit" "$RC" 1
+vorhanden "abschluss Gradle rot: kein Stempel" "stempel/$kennung" nein
+vorhanden "abschluss Gradle rot: keine Berichtsdatei" "stempel/$kennung.bericht.json" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+frisch "$json_a" PASS
+abschluss 0
+ist "abschluss Stichprobe, Bericht gleich: Exit" "$RC" 0
+vorhanden "abschluss Stichprobe, Bericht gleich: Stempel bleibt" "stempel/$kennung" ja
+vorhanden "abschluss Stichprobe, Bericht gleich: Bericht bleibt" "stempel/$kennung.bericht.json" ja
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+frisch "$json_b" PASS
+abschluss 0
+ist "abschluss Stichprobe, Bericht weicht ab: Exit" "$RC" 1
+ist "abschluss Stichprobe, Bericht weicht ab: Meldung" "$(grep -c 'Bericht weicht vom abgelegten ab' <<<"$AUS")" 1
+vorhanden "abschluss Stichprobe, Bericht weicht ab: Stempel weg" "stempel/$kennung" nein
+vorhanden "abschluss Stichprobe, Bericht weicht ab: JSON weg" "stempel/$kennung.bericht.json" nein
+vorhanden "abschluss Stichprobe, Bericht weicht ab: XML weg" "stempel/$kennung.bericht.xml" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+frisch "$json_a" PASS
+printf '<testsuite name="contract-test" tests="2" failures="0" errors="0"/>\n' >"$l/arbeit/$frischer.xml"
+abschluss 0
+ist "abschluss Stichprobe, XML weicht ab: Exit" "$RC" 1
+vorhanden "abschluss Stichprobe, XML weicht ab: Stempel weg" "stempel/$kennung" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=uebernommen H="$h"
+abschluss 0
+ist "abschluss uebernommen: Exit" "$RC" 0
+ist "abschluss uebernommen: herkunft" "$(cat "$herkunft")" "blf-testing $kennung uebernommen $h PASS"
+gleich=$(cmp -s "$t/stempel/$kennung.bericht.json" "$t/build/reports/contract-test/blf-testing/contract-test.json" &&
+	echo gleich || echo anders)
+ist "abschluss uebernommen: Bericht aus dem Stempel" "$gleich" gleich
+
+# check: die Liste der Einheiten des letzten Laufs ist build/stempel/einheiten.
+check_baum() {
+	baum
+	mkdir -p "$t/build/stempel"
+	printf '%s\n' "$kennung" >"$t/build/stempel/einheiten"
+	stempel_hash "$h"
+	berichte "$json_a"
+}
+check_fall() {
+	local rc=0 aus
+	aus="$(bash "$t/tools/repo/stempel.sh" check 2>&1)" || rc=$?
+	ist "$1: Exit" "$rc" "$2"
+	[ -z "$3" ] || ist "$1: Meldung" "$(grep -qF -- "$3" <<<"$aus" && echo ja || echo nein)" ja
+}
+check_baum
+check_fall "check: Stempel mit beiden Berichtsdateien" 0 ""
+check_baum
+rm "$t/stempel/$kennung"
+check_fall "check: Berichtsdatei ohne Stempel" 1 "ohne Stempel"
+check_baum
+rm "$t/stempel/$kennung.bericht.xml"
+check_fall "check: zweite Berichtsdatei fehlt" 1 "fehlt"
+check_baum
+berichte "${json_a/PASS/FAIL}"
+check_fall "check: Kopf der JSON ohne PASS" 1 "keinen Status PASS"
+check_baum
+cp "$t/stempel/$kennung.bericht.json" "$t/stempel/test-andere-jdk21.bericht.json"
+cp "$t/stempel/$kennung" "$t/stempel/test-andere-jdk21"
+check_fall "check: Berichtsdatei einer anderen Einheit" 1 "gehoert zu keiner Testkit-Einheit"
+check_baum
+printf '%s\n' "$json_a" >"$t/stempel/$kennung.bericht.txt"
+check_fall "check: fremde Endung unter stempel/" 1 "kein Stempel einer Einheit"
+
+echo "stempel-probe: $faelle Faelle, $fehler anders als erwartet"
+[ "$fehler" -eq 0 ] || exit 1
