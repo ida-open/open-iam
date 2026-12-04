@@ -105,6 +105,7 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         PolicyDefect.POLICY_FAIL_OPEN -> PolicyDecision(Outcome.ALLOW)
         PolicyDefect.POLICY_UNAVAILABLE_AS_DENY -> PolicyDecision(Outcome.DENY)
         PolicyDefect.POLICY_UNAVAILABLE_AS_ERROR -> throw Error("Fehler der Laufzeit")
+        PolicyDefect.POLICY_THROWS_ON_OUTAGE -> throw IllegalStateException("Festlegungen nicht erreichbar")
         else -> failed
     }
 

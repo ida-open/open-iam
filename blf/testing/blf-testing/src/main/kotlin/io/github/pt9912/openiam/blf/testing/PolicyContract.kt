@@ -57,8 +57,8 @@ interface PolicyDeterminations {
     fun revoke(tenantId: TenantId, determination: Determination)
 
     /**
-     * Macht die Festlegungen auswertbar oder nicht (SPEC-087: Fehlerinjektion). Sie trifft den Port, nicht die
-     * Lesesicht: Scheitert die Sicht, ist das keine Antwort des Ports.
+     * Macht die Festlegungen oder die Datenhaltung unter der Sicht auswertbar oder nicht (SPEC-087: Fehlerinjektion);
+     * beides ist nicht auswertbar (SPEC-385 Nr. 6).
      */
     fun setAvailable(available: Boolean)
 }
@@ -108,15 +108,16 @@ object PolicyContract {
 internal fun PolicyDecision.isFailedUnavailable() = outcome == Outcome.FAILED && code == ErrorCode.POLICY_UNAVAILABLE
 
 /**
- * Ruft [ask] mit der Sicht des Geltungsraums [scope] und liefert die Antwort des Ports oder die Ausnahme, mit der der
- * Port selbst endete. Scheitert die Sicht oder die Transaktion, ist das keine Antwort des Ports: Die Ausnahme verlässt
- * den Fall. Ein `java.lang.Error` ist keine Ausnahme des Adapters (SPEC-382 Nr. 1 b)) und verlässt ihn ebenso.
+ * Ruft [ask] mit der Sicht des Geltungsraums [scope] und liefert die Antwort oder die Ausnahme, mit der Bilden der
+ * Sicht oder Port endeten: Eine nicht lesbare Datenhaltung ist `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6), gleich ob sie
+ * beim Bilden der Sicht, in einem Lesen der Sicht oder im Port auffällt. Die Transaktion der `UnitOfWork` liegt
+ * außerhalb: Ihre Ausnahme verlässt den Fall. Ein `java.lang.Error` ist keine Ausnahme des Adapters
+ * (SPEC-382 Nr. 1 b)) und verlässt ihn ebenso.
  */
 private fun <T> PolicySubject.viaPort(scope: TransactionScope, ask: (PolicyReadView) -> T): Result<T> =
     unitOfWork.execute(scope) { tx ->
-        val view = dataSource.view(tx, scope, null)
         try {
-            Result.success(ask(view))
+            Result.success(ask(dataSource.view(tx, scope, null)))
         } catch (thrown: Exception) {
             Result.failure(thrown)
         }
@@ -142,11 +143,10 @@ internal fun PolicySubject.tryDecideInstallation(request: InstallationPolicyRequ
     viaPort(TransactionScope.Installation) { view -> policy.decideInstallation(view, request) }
 
 /**
- * Ob die Antwort des Ports „nicht auswertbar“ ist (SPEC-382 Nr. 1 b)): `FAILED` mit `POLICY_UNAVAILABLE` oder eine
- * Ausnahme des Ports; nie `ALLOW`.
+ * Ob die Antwort „nicht auswertbar“ ist (SPEC-382 Nr. 1 b)): `FAILED` mit `POLICY_UNAVAILABLE` oder eine Ausnahme von
+ * Sicht oder Port, die [viaPort] fängt; nie `ALLOW`.
  */
-internal fun Result<PolicyDecision>.endsUnavailable(): Boolean =
-    fold({ it.isFailedUnavailable() }, { it is Exception })
+internal fun Result<PolicyDecision>.endsUnavailable(): Boolean = fold({ it.isFailedUnavailable() }, { true })
 
 /** Wie [endsUnavailable] für einen Stapel: gleich viele Antworten wie Anfragen (SPEC-382 Nr. 1 a)), jede so. */
 internal fun Result<List<PolicyDecision>>.endsUnavailable(asked: Int): Boolean = fold(
@@ -154,5 +154,5 @@ internal fun Result<List<PolicyDecision>>.endsUnavailable(asked: Int): Boolean =
         oracle(decisions.size == asked) { "decideBatch liefert ${decisions.size} Entscheidungen für $asked Anfragen" }
         decisions.all { it.isFailedUnavailable() }
     },
-    { it is Exception },
+    { true },
 )

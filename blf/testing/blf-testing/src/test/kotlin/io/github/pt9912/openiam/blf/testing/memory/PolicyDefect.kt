@@ -111,8 +111,14 @@ enum class PolicyDefect {
     /** Bei nicht auswertbaren Festlegungen wirft der Port einen `java.lang.Error`. */
     POLICY_UNAVAILABLE_AS_ERROR,
 
-    /** Bei nicht auswertbaren Festlegungen wirft die Lesesicht beim Bilden; der Port selbst bleibt auswertbar. */
-    POLICY_VIEW_FAILS_ON_OUTAGE,
+    /**
+     * Keine Verletzung: Bei nicht auswertbaren Festlegungen wirft die Lesesicht beim Bilden, eine nicht lesbare
+     * Datenhaltung (SPEC-385 Nr. 6); kein Fall wird rot.
+     */
+    POLICY_VIEW_THROWS_ON_OUTAGE,
+
+    /** Keine Verletzung: Bei nicht auswertbaren Festlegungen wirft der Port eine Ausnahme; kein Fall wird rot. */
+    POLICY_THROWS_ON_OUTAGE,
 
     /** Die Entscheidung hält ein gelesenes Objekt je Kennung ohne den Mandanten der Sicht. */
     POLICY_READS_OBJECT_ACROSS_TENANTS,

@@ -36,8 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Isolationsfälle `ISO-*` aus `SPEC-304` Nr. 1 laufen im Gerüst von `slice-134` je Port der Policy —
 `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider` und `CursorKeyProvider` — in zwei Mandanten A und B, grün gegen
 ein vertragskonformes Testdouble und rot gegen eines, das Mandanten vermischt. Dazu gehört die Schärfung der Verletzung
-`endsUnavailable` im Double von [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md): Sie lässt
-bisher jede `RuntimeException` des Adapters als „nicht auswertbar“ gelten.
+`endsUnavailable` von [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md): Sie lässt
+bisher jede `RuntimeException` im ganzen Aufruf als „nicht auswertbar“ gelten.
 
 **Herkunft:** [`slice-137`](../done/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
 (`ISO-*`) und Verifikation V-4. Weder `slice-142` noch `slice-143` noch `slice-147` führen einen dieser Fälle.
@@ -61,8 +61,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Port der Policy sind die anwendbaren Fälle `ISO-*` benannt (welche, mit Begründung gegen `SPEC-304` Nr. 1 und
       `SPEC-388` Nr. 1) und laufen grün gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; die Fälle
       stehen in der Soll-Liste von `ContractGateTest`.
-- [ ] `endsUnavailable` im Double fasst allein die Ausnahme, die `SPEC-382` Nr. 1 b) als „nicht auswertbar“ nennt; eine
-      andere Ausnahme des Adapters endet nicht als bestandener Fall.
+- [ ] `endsUnavailable` im Kontrakt (`PolicyContract`, Fälle `POL-CT-02` und `-18`) fasst allein `FAILED` mit
+      `POLICY_UNAVAILABLE` und die Ausnahme von Sicht oder Port (`SPEC-382` Nr. 1 b), `SPEC-385` Nr. 6); ein
+      `java.lang.Error`, eine Ausnahme der Transaktion und ein Fehler im Aufbau des Falls enden nicht als bestandener
+      Fall. `SRP-CT-03` und `CKP-CT-03` bleiben dabei ausgenommen (§3 „Benannt statt gebaut“).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -100,10 +102,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Lesart von `endsUnavailable` (DoD Zeile 2).** Die Prüfung liegt im Kontrakt (`PolicyContract.kt`), nicht im Double.
 `SPEC-382` Nr. 1 b) nennt als „nicht auswertbar“ eine `FAILED`-Antwort mit `POLICY_UNAVAILABLE` und eine Ausnahme des
-Adapters (`java.lang.Exception`); ein `java.lang.Error` ist keine. Der Fall fasst künftig allein das, was **der Port**
-liefert: Wirft die Sicht, die Transaktion oder der Aufbau des Falls, verlässt die Ausnahme den Fall und ist rot bzw.
-`ERROR`; ein Fehler der Laufzeit des Ports ist rot. Bisher zählte jede `RuntimeException` im ganzen Aufruf, auch die
-der Sicht und das `single()` des Falls selbst.
+Adapters (`java.lang.Exception`); ein `java.lang.Error` ist keine. `SPEC-385` Nr. 6 nennt eine nicht lesbare
+Datenhaltung `POLICY_UNAVAILABLE`. Der Fall zählt deshalb eine Ausnahme beim Bilden der Sicht, in einem Lesen der Sicht
+oder im Port als nicht auswertbar (`setAvailable(false)` trifft Festlegungen oder Datenhaltung unter der Sicht). Die
+Transaktion der `UnitOfWork`, ein `java.lang.Error` und das Auswerten des Falls selbst liegen außerhalb: Sie verlassen
+den Fall als rot bzw. `ERROR`. Bisher zählte jede `RuntimeException` im ganzen Aufruf, auch die der Transaktion und
+das `single()` des Falls selbst. Der konforme Weg „Port wirft“ und „Sicht wirft“ hat je ein Double ohne roten Fall
+(`POLICY_THROWS_ON_OUTAGE`, `POLICY_VIEW_THROWS_ON_OUTAGE`); `POLICY_UNAVAILABLE_AS_ERROR` wird rot.
 
 **Anwendbarkeit der `ISO-*` je Port** (Tabelle `SPEC-304` Nr. 1; Fälle des Bestands in Klammern, sie bleiben):
 
@@ -141,18 +146,24 @@ der Sicht und das `single()` des Falls selbst.
 
 **Benannt statt gebaut (die DoD sagt es nicht zu).**
 
+Je Posten ein Vorschlag für den Träger; die Slices legt der Planner an.
+
 - Isolationsfälle der Verträge mit Daten nach `SPEC-388` Nr. 1, die im Code nicht stehen (`RightsChangeGuard`,
   `PolicyModelCompiler`, `CalculatedValuePreview`, `EffectiveRoleSource`, `PlannedRelationSource`,
-  `ResponsibilitySource`): Sie bekommen ihre Fälle mit ihrer Deklaration; ein Träger mit Kennung steht im Bericht des
-  Laufs als Vorschlag an den Planner.
+  `ResponsibilitySource`): Ein Slice in `open/` führt Deklaration und `ISO-*` je Vertrag mit Daten; Vorschlag
+  `slice-073` (Umsetzung in `blf-policy`) oder ein eigener Slice vor ihm. Kein bestehender Slice nennt die sechs.
 - Isolationsfälle von `PolicyQueryPort`: Der Port steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von
-  `SPEC-388` Nr. 1; die Negativtests der Erklärungen, Stapel und Listen aus
-  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) sind kein Vertragsfall dieses Slice. Ob
-  ein Szenario sie trägt, prüft dieser Slice nicht.
-- Die Zeitüberschreitung als „nicht auswertbar“ (`SPEC-382` Nr. 1 b)): Der Kontrakt kennt `POLICY_MAX_DURATION`
-  nicht; kein Fall.
-- `refuses` und `expectFailure` in `SRP-CT-03` und `CKP-CT-03` fassen jedes `Throwable`; die DoD nennt allein
-  `endsUnavailable`, die Fälle bleiben.
+  `SPEC-388` Nr. 1. Die Negativtests der Erklärungen, Stapel und Listen aus
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) sind kein Vertragsfall dieses Slice.
+  `slice-177` nennt „Isolationsfälle der Policy-Ports“ und zeigt damit auf diesen Slice; Vorschlag: `slice-177`
+  ersetzt die Zeile durch „Negativtests der Abfragen über die Mandantengrenze“ und führt sie als Szenarien von
+  `PolicyQueryPort`.
+- `POL-CT-20` (`SPEC-382` Nr. 8, Ausfall von `SystemRoleProvider` am Autorisierungsschritt) und die Zeitüberschreitung
+  `POLICY_MAX_DURATION` als „nicht auswertbar“: Beides braucht den Autorisierungsschritt mit dem Aufruf von
+  `SystemRoleProvider`; Vorschlag: `slice-160` (Schritt: Identität, Systemrollen, vorbehaltene Aktionen) führt
+  `POL-CT-20` namentlich. Dieser Slice baut keinen davon.
+- `refuses` und `expectFailure` in `SRP-CT-03` und `CKP-CT-03` fassen jedes `Throwable`, auch einen `java.lang.Error`;
+  die DoD nimmt beide Fälle aus. Vorschlag: ein Slice, der die Fälle der beiden Ports auf `Exception` einengt.
 
 ## 4. Trigger
 

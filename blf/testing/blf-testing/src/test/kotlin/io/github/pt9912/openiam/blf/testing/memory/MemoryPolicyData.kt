@@ -32,7 +32,7 @@ class MemoryPolicyData(
     }
 
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView {
-        val failing = defect == PolicyDefect.POLICY_VIEW_FAILS_ON_OUTAGE && !determinations.available
+        val failing = defect == PolicyDefect.POLICY_VIEW_THROWS_ON_OUTAGE && !determinations.available
         check(!failing) { "Sicht nicht erreichbar" }
         val (objects, relations) = stand(tx)
         val tenant = (scope as? TransactionScope.Tenant)?.tenantId
