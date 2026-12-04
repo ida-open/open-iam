@@ -96,14 +96,76 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`IdentityDirectory.kt`, neue Dateien) | update | Ports, Verträge, Typen, `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` |
-| `blf-api` (`Errors.kt`, `src/test`) | update | vier `SOURCE_*`-Codes in `ErrorCode`; der Test von `ErrorCode` hält sie in der Menge |
-| `open-iam-domain` | update | Datensätze, soweit Domain-Modell (nur `blf-model`/`blf-api` als Kanten, `SPEC-076` g)) |
-| Aufrufer in `open-iam-identity`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
-| `blf-testing` | update | Einstieg und Fälle `ISO-08`, `ISO-09` für Driving Adapter, Doubles |
+| `open-iam-api` (`TenantAdministration.kt`, `Identities.kt`, `Organisation.kt`, `IdentityLifecyclePort.kt`, `Dormancy.kt`, `PrincipalLinks.kt`, `PrincipalBootstrap.kt`, `SourcePort.kt`, `IamPage.kt`) | neu | die acht Driving Ports und ihre Typen nach `SPEC-301`, `SPEC-341` Nr. 1, `SPEC-224`, `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-347`, `SPEC-349`, `SPEC-356` bis `SPEC-362`, `SPEC-366` |
+| `open-iam-api` (`IdentityParticipants.kt`, `IdentitySource.kt`) | neu | `IdentityLifecycleParticipant`, `IdentityRemovalParticipant`, `DurableMarkLedger`; `IdentitySource` mit `SourceRequest`, `SourceSnapshot`, `SourceRecord` nach `SPEC-358` Nr. 1 |
+| `blf-api` (`Errors.kt`, `PermittedTenants.kt`, `src/test`) | update, neu | vier `SOURCE_*`-Codes in `ErrorCode`, der Test von `ErrorCode` hält sie in der Menge; `PermittedTenants` ist nach `SPEC-301` Nr. 3 c) ein Typ von `blf-api` |
+| `open-iam-api` (`IdentityDirectory.kt`) | keine Änderung | abgeglichen gegen `SPEC-341` Nr. 1 a), Tabelle unten |
+| `open-iam-domain`, `open-iam-identity`, `open-iam-provisioning`, `referenzanwendung` | keine Änderung | `open-iam-api` darf `open-iam-domain` nicht lesen (`.a-check.yml`), die Typen der Ports stehen deshalb in `open-iam-api`; ohne Signaturänderung an `IdentityDirectory` fällt der Nachzug der Aufrufer weg, und die Umsetzung der neuen Ports ist nach §1 `wave-005-iam` |
+| `blf-testing`, `open-iam-testing` | keine Änderung | `ISO-08` und `ISO-09` haben keinen Ort: `open-iam-testing` besteht nicht (`slice-148` liegt in `open/`), `blf-testing` darf `open-iam-api` nicht lesen ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)); Träger und Trigger unten |
+
+**Gemessen vor dem Code:**
+
+| Gegenstand | Befund | Folge |
+|---|---|---|
+| Vorbedingung der Fälle (§4) | `slice-148` liegt in `open/`, das Modul `open-iam-testing` besteht nicht in `settings.gradle.kts`; `slice-141` hat denselben Befund gegen `blf-testing` gemessen | DoD-Punkt 3 (`ISO-08`, `ISO-09`) ist nicht erfüllbar; der Lauf baut ihn nicht und legt das Modul nicht an, denn das ist der Gegenstand von `slice-148` |
+| `IdentityDirectory` gegen `SPEC-341` Nr. 1 a) | vorhanden: Zustand mit Grund (`lifecycle`), Person der Identität (`personIds`); es fehlen Art, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame Verantwortliche, Identitäten derselben Person, Ruheeinträge | Jede neue abstrakte Operation zwingt `RecordIdentityDirectory` und `FakeDirectory` zu Verhalten; die Umsetzung ist nach §1 `wave-005-iam`. Der Lauf ergänzt keine Operation und nennt die fehlenden unten |
+| Größe der Ports (`SPEC-181`: 11 Funktionen je Interface) | `SourcePort` führt 14 Operationen | Teile `SourcePortConfiguration`, `SourcePortRuns`, `SourcePortLinks`; der Port erweitert allein sie (Muster nach `SPEC-441` Nr. 10, Name des Teils beginnt mit dem Namen des Ports) |
+| `open-iam-api` aus Java | `TenantId` ist eine Value Class; ihr Konstruktor ist aus Java nicht aufrufbar | `PermittedTenants.Only(Set<TenantId>)` steht, wie `SPEC-301` Nr. 3 c) es festlegt; die Lücke steht unten |
+
+**Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
+
+- `ISO-08`, `ISO-09` samt Einstieg und Doubles für IAM-Driving-Adapter — Träger: `slice-142` (DoD-Punkt 3 bleibt
+  offen; der Planner entscheidet über die Rückführung nach §4 oder die Abtrennung als eigenen Slice); Trigger:
+  `slice-148` liegt in `done/`.
+- Operationen von `IdentityDirectory`: Art, `everActive`, `exitDue`, wirksame Vorgesetzte, wirksame Verantwortliche,
+  Identitäten derselben Person, Ruheeinträge — Träger: `wave-005-iam` mit der Umsetzung in `open-iam-identity`;
+  Trigger: Start des ersten Slice dieser Welle, der `open-iam-access` oder `open-iam-governance` an den Vertrag bindet.
+- Verträge `DormancyRecorder`, `AssignmentRevision` (`SPEC-341` Nr. 1 d) und e)), `PrincipalIdentity`
+  (Nr. 1 h)), `MatchAttributeDirectory` (`SPEC-366` Nr. 1 b)): nicht im Ziel von §1 — Träger: `slice-143` bzw. die
+  Ports des Kerns in `blf-api`; Trigger: der Slice, der den Vertrag ein erstes Mal ruft.
+- Die Aufnahme der neuen Namen in die Liste der Ports von `.a-check.yml` und in die Prüfung `SPEC-279` Nr. 1 —
+  Träger: `slice-147`.
+- `SourcePort.heldValues` (`SPEC-360` Nr. 6), Lesen der Quellen (`source.report.read`) — Spec-Lücke, Träger unten.
+
+**Spec-Lücken** (im Bericht benannt, nicht erfunden; Träger: der Planner legt je Zeile einen Slice in `open/` an, bevor
+der Slice nach `done/` geht):
+
+- `SPEC-341` Nr. 1 b): Der Vertrag `IdentityLifecycleParticipant` nennt Anlässe, aber weder Operationen noch Parameter;
+  `SPEC-314` Nr. 1 und `SPEC-341` Nr. 1: `IdentityRemovalParticipant` nennt weder Operation noch Parameter. Der Bau legt
+  je Anlass eine Operation mit Transaktion, Mandant und den Kennungen fest, die der Anlass nennt; der Planner schließt
+  die Zeile in der Spezifikation.
+- `SPEC-301`: kein Name der Übergangs-Operationen (`CREATE`, `SUSPEND`, `RESUME`, `REQUEST_DELETION`,
+  `CANCEL_DELETION`) und kein Ergebnistyp außer dem Mandantensatz in Nr. 3 c); der Bau führt `transition(context,
+  tenantId, transition)` mit einer Zeichenkette, weil Nr. 2 einen nicht genannten Übergang (`DELETE_DUE`) am Port mit
+  `TENANT_TRANSITION_INVALID` abweist.
+- Ergebnistypen der schreibenden Operationen von `OrganisationPort`, `IdentityPort`, `PrincipalLinkPort`,
+  `DormancyPort` und `SourcePort` (`SPEC-337` Nr. 2, `SPEC-338` Nr. 2 und Nr. 4, `SPEC-346` Nr. 4 und Nr. 5, `SPEC-340`
+  Nr. 5, `SPEC-356` Nr. 4): der Bau gibt den kleinsten Typ aus den Feldern zurück, die der Satz nennt (Kennung und
+  Version).
+- `SPEC-340` Nr. 5: Felder eines Ruheeintrags in der Antwort von `DormancyPort.list` außer „ob die Beziehung besteht“;
+  `SPEC-359` Nr. 10: Mengen von `counts`, `result`, `reason`, `flags` des Berichts; `SPEC-360` Nr. 6: Typ der
+  Antwort von `heldValues` (Operation nicht gebaut); `SPEC-356` Nr. 4: Signatur von `withdraw` und der Antwort von
+  `propose`; `SPEC-366` Nr. 2: Operation, die Quellen listet.
+- Typen von Kennungen (`linkId`, `requestId`, `entryId`, `changeId`, `blockId`, `runId`) außer `sourceId` (UUID,
+  `SPEC-356` Nr. 1 a)): Der Bau führt sie als `String`.
+- `SPEC-301` Nr. 3 c) mit `SPEC-104`: `PermittedTenants.ONLY(Set<TenantId>)` ist aus Java nicht bildbar.
+- `SPEC-362` Nr. 5 a): `MarkEntry.payload` ist ein `String?` in `blf-api` (Datentyp der Nutzlast fehlt in `SPEC-362`
+  Nr. 1); `DurableMarkLedger.record` und `closed` sind dort vollständig genannt.
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+
+**Entscheidungen dieses Laufs:**
+
+- Die Driving Ports nehmen `SecurityContext` als ersten Parameter, ohne Voreinstellung der Parameter (Java-Aufrufer);
+  `PrincipalBootstrapPort` nimmt keinen (`SPEC-347` Nr. 1) und `TenantId`, wie `OperatorBindingPort`.
+- Ein Wert, den die Spezifikation als ungültig abweist, bleibt im Typ ausdrückbar (`tenantId`, `transition`, `reason`
+  als `String`), damit die Umsetzung ihn mit dem Fehlercode abweist und nicht der Konstruktor mit einer Ausnahme.
+- Datumsfelder sind `LocalDate` (Kalendertag, `SPEC-224` Nr. 1), Zeitpunkte `Instant`.
+
+**Gelesen wurden (nicht geändert):** `SPEC-337`, `SPEC-338`, `SPEC-339`, `SPEC-340`, `SPEC-346`, `SPEC-356`, `SPEC-359`,
+`SPEC-360`, `SPEC-361`, `SPEC-300`, `SPEC-314`, `SPEC-288`, `SPEC-110`, `SPEC-107`. Der Diff ändert keine Stelle der
+Spezifikation.
 
 ## 4. Trigger
 
