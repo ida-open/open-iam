@@ -137,7 +137,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
 - Fälle, Doubles und Einstiege je IAM-Port (`TGT-CT`, `REF-CT`, `SRC-CT`, Use-Case-Ports, `ISO-08`, `ISO-09`):
-  `slice-152`, `slice-142`, `slice-143`. Der Bericht von `open-iam-testing` ist heute leer.
+  `slice-152`, `slice-142`; Fälle der Ports aus `slice-143`: `slice-178`. Der Bericht von `open-iam-testing` ist heute
+  leer.
 - Die Prüfung „Port der geschlossenen Liste ohne Fall in dem Modul seiner Linie“ (`SPEC-299` Nr. 1 b)): `slice-147`;
   die Zuordnung Port zu Modul steht in keiner maschinenlesbaren Form.
 - `OWN-ADAPTER-06` und das Testprojekt mit nur den veröffentlichten Artefakten (`SPEC-299` Nr. 5): `slice-147` bzw.
