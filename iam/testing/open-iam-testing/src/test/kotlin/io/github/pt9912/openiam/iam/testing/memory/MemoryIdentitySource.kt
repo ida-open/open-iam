@@ -127,7 +127,11 @@ enum class SameAsDefect(val compare: (FieldKey, FieldKey) -> Boolean) {
 
         private fun upper(text: String) = text.uppercase(java.util.Locale.ROOT).lowercase(java.util.Locale.ROOT)
 
-        private fun localized(text: String) = text.lowercase(java.util.Locale.getDefault())
+        private fun localized(text: String) = text.map { char ->
+            val upper = char.toString().uppercase(java.util.Locale.getDefault()).takeIf { it.length == 1 }
+                ?: char.toString()
+            upper.lowercase(java.util.Locale.getDefault()).takeIf { it.length == 1 } ?: upper
+        }.joinToString("")
 
         private fun nfc(text: String) = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
     }
