@@ -148,3 +148,6 @@ Die akzeptierten Negative aus
    beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die Listen unter
    `forbidden_constructs` sind dieselbe Menge; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1 ab, das
    Review hält sie.
+9. **Zeile unter `shapes` eines neuen Moduls:** Fehlt sie, prüft `make architecture-check` die Build-Datei des Moduls
+   nicht und meldet nichts. Für `blf-testing` und `open-iam-testing` meldet es allein `make architecture-fixtures`: Das
+   Beispiel des Moduls (Nr. 30, 31) verliert seinen erwarteten Befund. Für ein Modul ohne Beispiel meldet es kein Gate.

@@ -46,7 +46,7 @@ ist gegen `SPEC-341` Nr. 1 a)
 gelesen. Java-Aufrufer nutzen sie ohne Kotlin-spezifische Annahmen (`SPEC-104`, Fall `JAV-01`). Die Vertragsfälle
 `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1, `SPEC-299` Nr. 2 b)) für Driving Adapter liegen in
 [`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md): Sie brauchen `open-iam-testing`
-([`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md)).
+([`slice-148`](../done/slice-148-testkit-modul-der-iam-ports.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -180,7 +180,7 @@ den Typ von `OperatorBindingPort`.
 Bis
 dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
 
-**Vorbedingung der Fälle:** [`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
+**Vorbedingung der Fälle:** [`slice-148`](../done/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
 Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
 ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)).
 
