@@ -11,20 +11,19 @@ import io.github.pt9912.openiam.blf.testing.PolicyQueryFixtures.TYPE
 
 /**
  * Szenarien des Driving Ports `PolicyQueryPort` (`portId` [PORT_ID]) für alle sechs Operationen (SPEC-387 Nr. 1 bis
- * Nr. 10): `PQP-SC-01` bis `-13` führen `checkModel` und `simulate`, `-14` bis `-18` `check`, `-19` bis `-22`
- * `explain`, `-23` bis `-29` `objects`, `-30` bis `-36` `identities` und `-37` die Antworten ohne aktives Modell. Ein
- * Szenario liest die Felder, die sein Orakel nennt: `draft.model` und `active` lesen `PQP-SC-07` bis `-09`,
- * `draft.outcome` und `draft.code` zusätzlich `PQP-SC-10` und `-11`; eine Abweichung in einem Feld, das kein Orakel
- * liest, färbt keines rot.
+ * Nr. 11): `PQP-SC-01` bis `-13` führen `checkModel` und `simulate`, `-14` bis `-18`, `-38`, `-44`, `-45`, `-50` und
+ * `-51` `check` (mit `explain`), `-19` bis `-22` und `-41` bis `-43` `explain`, `-23` bis `-29`, `-39`, `-46` und `-48`
+ * `objects`, `-30` bis `-36`, `-40`, `-47` und `-49` `identities` und `-37` die Antworten ohne aktives Modell; `ISO-10`
+ * hält den aktiven Stand je Geltungsraum (SPEC-304 Nr. 1). Ein Szenario liest die Felder, die sein Orakel nennt:
+ * `draft.model` und `active` lesen `PQP-SC-07` bis `-09`, `draft.outcome` und `draft.code` zusätzlich `PQP-SC-10` und
+ * `-11`; eine Abweichung in einem Feld, das kein Orakel liest, färbt keines rot.
  *
  * Grenze: Der Aufbau hat keine Datenhaltung mit Werten, daher ist die Lesbarkeit von Werten und Objekten nach SPEC-387
  * Nr. 5 und Nr. 8 nicht beobachtbar; ein Kandidat ist lesbar, wenn `object.read` ihn erlaubt. Ohne Fall bleiben die
  * vorbehaltene Aktion und die Bedingung entscheidender Handlungen (Nr. 3), die Gültigkeit der Rollen zum Zeitpunkt des
- * Abrufs (Nr. 2), der gemeinsame Lesestand (Nr. 6), die Authentisierung des Cursors (Nr. 7 c)), die Doppel in
- * `unconsidered` (der Aufbau kann keine herstellen) und die Antwort einer abwesenden Identität, wenn keine Regel
- * `call.*` oder `principal.*` liest. Der aktive Stand je Geltungsraum ist am Double nicht gesichert; eine leere
- * `packageId` und eine mit 65 Zeichen sind von einem unbekannten Stand am Port nicht zu unterscheiden, weil kein
- * Stand mit ihnen besteht.
+ * Abrufs (Nr. 2), der gemeinsame Lesestand (Nr. 6), die Authentisierung des Cursors (Nr. 7 c)) und die Doppel in
+ * `unconsidered` (der Aufbau kann keine herstellen). Eine leere `packageId` und eine mit 65 Zeichen sind von einem
+ * unbekannten Stand am Port nicht zu unterscheiden, weil kein Stand mit ihnen besteht.
  */
 object PolicyQueryScenarios {
     const val PORT_ID = "policy-query"
@@ -32,11 +31,18 @@ object PolicyQueryScenarios {
     private const val SEEN_CHECK = "ohne vorbehaltene Aktion und entscheidende Handlungen (SPEC-387 Nr. 3), " +
         "Gültigkeit der Rollen (Nr. 2), gemeinsamen Lesestand (Nr. 6) und Lesbarkeit der Werte (Nr. 5, Nr. 8)"
     private const val SEEN_LIMITS = SEEN_CHECK + "; limits.effort nur als Untergrenze (die Zahl der geprüften " +
-        "Beziehungen), limits.depth nur ohne Verzweigung des Wegs"
-    private const val SEEN_PATH = SEEN_CHECK + "; ein Knoten des Wegs gilt als lesbar (undisclosed ohne Fall), die " +
-        "Richtung eines Schritts REVERSE nur als Menge von fromId und toId"
+        "Beziehungen)"
+    private const val SEEN_PATH = SEEN_CHECK + "; ein Knoten des Wegs gilt als lesbar (undisclosed ohne Fall)"
+    private const val SEEN_DEPTH = SEEN_PATH + "; die Seitenwahl nur bei ungleicher Zahl der Beziehungen " +
+        "(Gleichstand ohne Fall), limits.effort nicht gelesen"
+    private const val SEEN_MATCHED = SEEN_PATH + "; roleId und assignmentId nur als Abwesenheit bei einer Regel ohne " +
+        "permission (der Aufbau hat keine Rollen und Zuweisungen)"
+    private const val SEEN_ORDER = SEEN_CHECK + "; Mandantenkontext und Mandantenzustand (SPEC-387 Nr. 11 f) (1)) " +
+        "ohne Fall"
+    private const val SEEN_CALLER = "ohne die Protokollierung der Abweisung (SPEC-128)"
     private const val SEEN_LIST = "ohne Authentisierung des Cursors (SPEC-387 Nr. 7 c)), Lesestand und Lesbarkeit " +
         "je Wert (Nr. 5, Nr. 8); lesbar ist, was object.read erlaubt"
+    private const val SEEN_LIST_ORDER = SEEN_LIST + "; Mandantenkontext und Mandantenzustand (Nr. 11 f) (1)) ohne Fall"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PolicyQuerySubject): ContractReport =
@@ -83,7 +89,20 @@ object PolicyQueryScenarios {
         lists(27, SEEN_LIST, PolicyQueryListCases::scansAtMostTheScanSize) +
         lists(28, SEEN_LIST, PolicyQueryListCases::failsAsAWholeWithoutAPartialResult) +
         lists(29, SEEN_LIST, PolicyQueryListCases::checksTheFormAndPolicyQuery) +
-        case(37, SEEN_LIST, PolicyQueryListCases::answersWithoutAnActiveModel)).sortedBy { it.fixtureId }
+        case(37, SEEN_LIST, PolicyQueryListCases::answersWithoutAnActiveModel) +
+        listOf(
+            case(38, SEEN_CHECK, PolicyQueryActorCases::completeFollowsTheActor),
+            case(41, SEEN_MATCHED, PolicyQueryExplainDetailCases::namesTheMatchedRules),
+            case(42, SEEN_PATH, PolicyQueryExplainDetailCases::namesTheDirectionOfEveryStep),
+            case(43, SEEN_DEPTH, PolicyQueryExplainDetailCases::countsTheDepthOfABranchedPath),
+            case(44, SEEN_CHECK, PolicyQueryFormCases::rejectsARequestWithoutItsFields),
+            case(45, SEEN_ORDER, PolicyQueryFormCases::checksPolicyQueryBeforeTheForm),
+            case(50, SEEN_CHECK, PolicyQueryActorCases::explainsFailedAndNotActive),
+            case(51, SEEN_CALLER, PolicyQueryActorCases::refusesACallerThatIsNotActive),
+        ) + lists(39, SEEN_LIST, PolicyQueryListOrderCases::completeFollowsTheActor, second = 40) +
+        lists(46, SEEN_LIST_ORDER, PolicyQueryListOrderCases::checksPolicyQueryBeforeTheForm, second = 47) +
+        lists(48, SEEN_LIST, PolicyQueryListOrderCases::refusesAListWithoutAnActiveModel, second = 49) +
+        PolicyQueryIsolationCases.cases).sortedBy { it.fixtureId }
 }
 
 /** Aufbau der Szenarien im Mandanten [tenantId]: Aufrufer, Modelle und aktiver Stand. */

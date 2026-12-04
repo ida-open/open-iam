@@ -40,10 +40,14 @@ internal class ContractCase<S>(
     fun partial(remark: String) = ContractCase(fixtureId, remark, body, partialWhen)
 }
 
-/** Mandanten der Fälle (SPEC-304 Nr. 1: zwei Mandanten A und B); der Aufrufer legt sie in seiner Datenhaltung an. */
+/**
+ * Mandanten der Fälle (SPEC-304 Nr. 1: zwei Mandanten A und B, der Fall `ISO-10` führt zusätzlich C); der Aufrufer legt
+ * sie in seiner Datenhaltung an.
+ */
 object ContractTenants {
     val A: TenantId = TenantId("contract-a")
     val B: TenantId = TenantId("contract-b")
+    val C: TenantId = TenantId("contract-c")
 }
 
 /**
