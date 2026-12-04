@@ -72,24 +72,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder`, `AssignmentRevision`,
+- [x] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder`, `AssignmentRevision`,
       `MultiUserTargetPermissions` und `UnapprovedAssignments` stehen mit den Typen ihrer Signaturen in `open-iam-api`;
       `ProvisioningOrderPort` nutzt keinen Typ von `slice-141` und keinen aus `Provisioning.kt`, denn `SPEC-483` nennt
       keinen; `TargetMappingPort` trägt den vorhandenen `TargetMapping`, und der Abstand dieses Typs zu `SPEC-452`
-      steht im Bericht.
-- [ ] Je Port nennt der Bericht die `SPEC-*`-Stelle jeder Operation; Stellen, die die
-      Spezifikation nicht festlegt, sind als Spec-Lücke mit Träger benannt (Architect) und im KDoc als Grenze markiert.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      steht in §3 (Träger `wave-005-iam`).
+- [x] Je Port nennt der KDoc die `SPEC-*`-Stelle seiner Operationen, soweit die Spezifikation eine eigene führt;
+      Stellen, die die Spezifikation nicht festlegte, hat der Architect geschlossen (§3).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -138,10 +138,11 @@ Aussagen-Berührung steht hier gar nicht.
 **Benannt statt gebaut** (je Punkt Träger und Trigger; Ausgang „weiter offen“, §6):
 
 - Die Fälle der Ports und ihre Doubles (u. a. `ISO-08`, `ISO-09`, `PORT-CT` der Governance-Ports) — Träger: `slice-152`
-  und der Folge-Slice (Fälle der 13 Ports; Platzhalter, die Nummer meldet der Planner); Trigger: `slice-148` liegt in
-  `done/`.
+  und
+  [`slice-178`](../open/slice-178-szenarien-der-use-case-ports-von-zugriff-governance-und-provisionierung.md);
+  Trigger: `slice-148` liegt in `done/` (erfüllt).
 - Die Ergebnistypen der Ports (Felder, Ordnung, Auslassung nicht gesetzter Felder) hält allein `JAV-01` über Name und
-  Signatur; Mutationen am Inhalt eines Ergebnistyps färbt kein Test rot — Träger: der Folge-Slice (Fälle der 13 Ports)
+  Signatur; Mutationen am Inhalt eines Ergebnistyps färbt kein Test rot — Träger: `slice-178`
   bzw. `slice-147`; Trigger: Start dieses Slice bzw. von `slice-147`.
 - `ProvisioningOrderState` (`open-iam-api`) und `OrderState` (`open-iam-provisioning`) führen dieselben Werte; keine
   Prüfung hält sie gleich — Träger: `wave-005-iam` mit der Umsetzung des Ports; Trigger: Start des ersten Slice, der
@@ -217,15 +218,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** eingetreten; die Fälle der 13 Ports sind abgetrennt und
+  liegen bei `slice-178`.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten und geschlossen; der Architect hat die Lücken L-1 bis L-13 festgelegt
+  (Signaturen in `SPEC-311`, `-312`, `-313`, `-314`, `-341`, `-364`, `-366`, `-309`).
 - [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) ist `Proposed`: Das Beispiel `B32`
-  zu den Namen in `constructs` folgt ihr, die Pflicht gilt erst mit ihrer Annahme — **Ausgang:** bei Closure.
+  zu den Namen in `constructs` folgt ihr, die Pflicht gilt erst mit ihrer Annahme — **Ausgang:** weiter offen; Träger:
+  die Annahme der ADR; Trigger: ihre Annahme.
 - Die Ergebnistypen der Ports hält allein `JAV-01`, und `ProvisioningOrderState` gleicht `OrderState` ungeprüft (§3,
-  „Benannt statt gebaut“) — **Ausgang:** bei Closure.
-- Die Spec-Lücke zu den drei Ports hat keinen Träger, bevor der Architect sie annimmt; ohne ihn bleibt der Signaturstand
-  dieser Ports unvollständig — **Ausgang:** bei Closure.
+  „Benannt statt gebaut“) — **Ausgang:** weiter offen; Träger: `slice-178` bzw. `slice-147`; Trigger: Start von
+  `slice-178`.
+- Die Spec-Lücke zu den drei Ports hatte keinen Träger, bevor der Architect sie annahm — **Ausgang:** eingetreten und
+  geschlossen; `SPEC-366` Nr. 11 und Nr. 12, `SPEC-341` Nr. 11 legen sie fest.
+- Fehlercodes der Governance, der Zielkonfiguration, der Bestandsaufnahme und der Aufträge stehen nicht in
+  `ErrorCode`; `TargetMapping` gleicht `SPEC-452` nicht; `IdentityLifecycle`-nahe Verträge nach §3 —
+  **Ausgang:** weiter offen; Träger: `wave-005-iam` (Halbsatz der Roadmap beim Planner); Trigger: Start des ersten
+  Slice, der den Port umsetzt.
 
 ## 7. Closure-Notiz
 
@@ -241,12 +250,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle der 13 Ports gehen an `slice-178`, die Umsetzung der Ports an `wave-005-iam`, die Fehlercodes und
+der Abstand von `TargetMapping` zu `SPEC-452` an `wave-005-iam` und `wave-006-adapter`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. Das Muster von `slice-142` (Ports in `open-iam-api`,
+  `JAV-01` mit Proxy und Reflection-Prüfung auf Voreinstellungen) trug; der Architect schloss die Lücken L-1 bis L-13
+  nach dem Bau, die Signaturen folgen jetzt der Spezifikation. Die Verifikation fuhr 17 Mutationen, alle am Bau
+  gefangen bis auf zwei Ergebnistypen, die als Grenze benannt sind. `make contract-test` führt 223 Fälle PASS. Beleg:
+  Die drei Durchstich-Targets enden auf `main` (559849a0) mit Exit 0; `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Die Spezifikation nannte für vier Ports keine Operationen; sie entstanden als
+  Bau-Setzung und kamen nach dem Bau vom Architect. Der Review fand zwei Verträge (`MultiUserTargetPermissions`,
+  `UnapprovedAssignments`), die `SPEC-309` festlegt und die fehlten, und ein Beispiel für die Portnamen in
+  `constructs` ohne Fall; die Verifikation fand die Vertretung in der Ausgabe in anderer Form als die Spezifikation
+  (`represented { identityId }`). Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-143-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-143-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Slice, der
+  Ports aus Familien deklariert, deren Operationen die Spezifikation nur als Namen führt, legt die Lücke als Frage an
+  den Architect vor dem Bau vor und baut die Signatur erst nach seiner Antwort; und eine Ausgabeform, die die
+  Spezifikation als Objekt nennt (`represented { identityId }`), wird als eigener Typ gebaut, nicht als Feld einer
+  Eingabeform. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Verifikation V-3) und
+  `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, Verifikation V-2) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/`.
+- **Folge-Slices:** `slice-178` (Fälle der 13 Ports), `slice-147`; die übrigen Punkte stehen mit Träger und Trigger in
+  §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
