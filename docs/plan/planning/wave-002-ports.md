@@ -146,6 +146,7 @@ vergessen wird.
 | [slice-196](in-progress/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md) | Fehlercodes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl in `blf-api` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) |
 | [slice-197](in-progress/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md) | Lücken der Rollen-, Zuweisungs-, Angebots- und Grant-Ports: Architect-Entscheid, danach Fälle | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports aus `slice-171`: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-199](open/slice-199-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md) | Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -212,6 +213,10 @@ nicht führt; Architect-Entscheid, danach Fälle) hinzu. Aus der Verifikation vo
 kommt `slice-197` (die Lücken der vier Ports von Zugriff und Rollen nach der Bereinigung der Fragen 5, 13 und 15 und
 die Liste „In Punkt 1“ aus „Benannt statt gebaut“); `slice-194` und `slice-195` tragen sie nicht.
 
+Aus dem Review und der Verifikation von `slice-192` (F-3, V-4) kommt `slice-199` (die weiteren Hinnahmen von
+`Throwable` bei Ausfall: `expectFailure` in `ContractExpect.kt`, `SecretProviderContract.refuses`,
+`ProcessExecutionContract.refuses`; je Stelle entscheiden, nach der Antwort des Architect zu `slice-193` G-163-2).
+
 Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
 Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
 
@@ -250,7 +255,8 @@ voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` vor
 geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus und startet erst, wenn die Spezifikation
 die Lücken geschlossen hat; `slice-198` folgt `slice-171`, geht `slice-147` voraus und startet ebenso erst, wenn die
 Spezifikation die Lücken geschlossen hat; `slice-196` und `slice-198` ändern dieselben Dateien in `blf-testing` und
-laufen nacheinander; `slice-179` folgt `slice-175` und
+laufen nacheinander; `slice-199` folgt `slice-192`, geht `slice-147` voraus und startet erst, wenn der Architect die Lesart
+zu `slice-193` G-163-2 entschieden hat; `slice-179` folgt `slice-175` und
 geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
