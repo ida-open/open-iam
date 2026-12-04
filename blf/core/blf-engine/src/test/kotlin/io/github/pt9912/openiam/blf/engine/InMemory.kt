@@ -125,7 +125,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
-        state.objects[Triple(tenantId, instance.typeId, instance.objectId)] = instance
+        state.objects[Triple(tenantId, instance.typeId, instance.id)] = instance
         state.history += tenantId to instance
         state.writes += "object"
     }
@@ -137,7 +137,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
-        val key = Triple(tenantId, instance.typeId, instance.objectId)
+        val key = Triple(tenantId, instance.typeId, instance.id)
         if (state.objects[key]?.version != expectedVersion) return false
         state.objects[key] = instance
         state.history += tenantId to instance
@@ -313,7 +313,8 @@ class InMemoryTenants(
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), locks[tenantId].orEmpty()) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), Instant.EPOCH,
+            locks[tenantId].orEmpty()) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
@@ -334,7 +335,7 @@ class InMemoryTenants(
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
-            .map { Tenant(it.key, it.value, versionOf(it.key), locks[it.key].orEmpty()) }
+            .map { Tenant(it.key, it.value, versionOf(it.key), Instant.EPOCH, locks[it.key].orEmpty()) }
     }
 }
 

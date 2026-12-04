@@ -243,10 +243,14 @@ object ObjectStoreContract {
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
             "find" to { tx -> store.find(tx, t, OBJECT_TYPE, id, false) },
             "insert" to { tx ->
-                store.insert(tx, t, contractObjectWith(fresh, 1, "neu"), formsOf(contractForm(KEY_ONE, "n")))
+                store.insert(
+                    tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
+                )
             },
             "update" to { tx ->
-                store.update(tx, t, contractObjectWith(fresh, 2, "neu"), 1, formsOf(contractForm(KEY_ONE, "m")))
+                store.update(
+                    tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
+                )
             },
             "delete" to { tx -> store.delete(tx, t, OBJECT_TYPE, fresh, 2) },
             "versions" to { tx -> store.versions(tx, t, OBJECT_TYPE, id) },
@@ -270,8 +274,8 @@ object ObjectStoreContract {
     /**
      * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung in der
      * Meldung, ohne Wirkung auf B und ohne Spur in A; ebenso ein Eintrag des Löschprotokolls mit dem Mandanten B in A,
-     * auch in der Installation (SPEC-441 Nr. 2 g) (3)). In der Installation gelingt jede Operation, ebenso die Aufrufe
-     * mit A in `TENANT(A)`.
+     * auch in der Installation (SPEC-441 Nr. 2 g) (3)); ebenso `insert` und `update` mit einem Datensatz des Mandanten
+     * B im Mandanten A. In der Installation gelingt jede Operation, ebenso die Aufrufe mit A in `TENANT(A)`.
      */
     private fun scopeIsChecked(subject: ObjectStoreSubject) = with(subject) {
         val ownA = contractId(60)
@@ -317,6 +321,7 @@ object ObjectStoreContract {
         oracle(page(B, null, LIMIT).isEmpty() && page(A, null, LIMIT).isEmpty()) {
             "eraseTenant in der Installation und in TENANT(A) entfernte nicht alle Objekte"
         }
+        ObjectStoreRecordTenantContract.refusesARecordOfAnotherTenant(subject)
     }
 
     /**
@@ -335,10 +340,10 @@ object ObjectStoreContract {
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(shared, 7, "aus B"))
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B"))
-            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B"))
-            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B"))
+            store.insert(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
+            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
         }
         oracle(find(A, shared) == contractObjectWith(shared, 2, "aus A, neu")) {
             "unter A erscheint nicht der Stand von A"

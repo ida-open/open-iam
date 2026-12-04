@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditReader
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -43,7 +44,16 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
     }
 
     private fun stored(tenant: Tenant): Tenant {
-        val kept = if (defect == Defect.REGISTRY_DROPS_LOCKS) tenant.copy(locks = emptyList()) else tenant
+        var kept = tenant
+        if (defect == Defect.REGISTRY_DROPS_LOCKS) kept = kept.copy(locks = emptyList())
+        if (defect == Defect.REGISTRY_DROPS_SINCE) kept = kept.copy(since = Instant.EPOCH)
+        if (defect == Defect.REGISTRY_DROPS_DELETION_DUE_AT) kept = kept.copy(deletionDueAt = null)
+        if (defect == Defect.REGISTRY_DROPS_ERASURE_STARTED_AT) kept = kept.copy(erasureStartedAt = null)
+        if (defect == Defect.REGISTRY_DROPS_KEY_DESTRUCTION_PENDING) kept = kept.copy(keyDestructionPending = null)
+        if (defect == Defect.REGISTRY_DROPS_DESTROYED_KEYS) kept = kept.copy(recordedDestroyedKeys = null)
+        if (defect == Defect.REGISTRY_SORTS_DESTROYED_KEYS) {
+            kept = kept.copy(recordedDestroyedKeys = kept.recordedDestroyedKeys?.sorted())
+        }
         return if (defect == Defect.CHANGES_VALUE) kept.copy(version = kept.version + 1) else kept
     }
 
@@ -56,9 +66,18 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
         tx.requireSet(tenant.tenantId, Defect.REGISTRY_UPDATE_FOREIGN_SET)
         val current = tx.memory().get(key(tenant.tenantId)) as Tenant? ?: return false
         if (current.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
-        tx.memory().put(key(tenant.tenantId), stored(tenant))
+        val next = stored(tenant)
+        tx.memory().put(key(tenant.tenantId),
+            if (defect == Defect.REGISTRY_UPDATE_KEEPS_OPTIONALS) keep(current, next) else next)
         return true
     }
+
+    private fun keep(current: Tenant, next: Tenant) = next.copy(
+        deletionDueAt = next.deletionDueAt ?: current.deletionDueAt,
+        erasureStartedAt = next.erasureStartedAt ?: current.erasureStartedAt,
+        keyDestructionPending = next.keyDestructionPending ?: current.keyDestructionPending,
+        recordedDestroyedKeys = next.recordedDestroyedKeys ?: current.recordedDestroyedKeys,
+    )
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         if (tx.scope != TransactionScope.Installation && defect != Defect.REGISTRY_LIST_IN_TENANT) {

@@ -20,7 +20,9 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectPage
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -28,6 +30,12 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationPage
+import io.github.pt9912.openiam.blf.api.RelationQuery
+import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -56,7 +64,10 @@ import java.util.UUID
  *
  * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
  * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
- * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)).
+ * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)). `delete`, `createRelation`, `deleteRelation`, `list`,
+ * `getRelation` und `listRelations` sind nicht umgesetzt und enden mit [UnsupportedOperationException]; ein Command
+ * mit `relations`, `addRelations` oder `removeRelations` endet ebenso, bevor es etwas schreibt. Die Ergebnisse tragen
+ * keine Relationen und keine Entscheidungen. Kein Szenario von `make contract-test` läuft gegen die Komponente.
  */
 class ObjectComponent(
     private val unitOfWork: UnitOfWork,
@@ -77,6 +88,7 @@ class ObjectComponent(
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
+        if (command.relations.isNotEmpty()) notImplemented("create mit relations")
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             authorization.authorize(
@@ -88,7 +100,8 @@ class ObjectComponent(
             val snapshot = catalog.snapshot(command.typeId) ?: throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             checkKnown(snapshot, command.properties.keys, rejection)
             checkValues(snapshot, command.properties)
-            val created = ObjectInstance(command.typeId, ids(), 1, command.properties)
+            checkSchemaVersion(snapshot, command.schemaVersion, rejection)
+            val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, command.properties)
             objects.insert(tx, tenantId, created)
             write(tx, Writer.of(caller), null, created)
         }
@@ -96,6 +109,9 @@ class ObjectComponent(
 
     override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
+        if (command.addRelations.isNotEmpty() || command.removeRelations.isNotEmpty()) {
+            notImplemented("update mit addRelations oder removeRelations")
+        }
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             val snapshot = catalog.snapshot(command.typeId)
@@ -107,15 +123,20 @@ class ObjectComponent(
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             if (stored.version != command.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             checkKnown(snapshot, command.properties.keys, rejection)
+            checkSchemaVersion(snapshot, command.schemaVersion, rejection)
             val merged = stored.properties.toMutableMap()
             command.properties.forEach { (attributeId, value) ->
                 if (value == null) merged.remove(attributeId) else merged[attributeId] = value
             }
             checkValues(snapshot, merged)
             if (merged == stored.properties) {
-                ObjectWriteResult(stored.objectId, stored.version)
+                result(stored)
             } else {
-                val changed = stored.copy(version = stored.version + 1, properties = merged)
+                val changed = stored.copy(
+                    schemaVersion = snapshot.version,
+                    version = stored.version + 1,
+                    properties = merged,
+                )
                 if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
@@ -133,6 +154,34 @@ class ObjectComponent(
             authorization.authorize(tx, caller, listOf(Question(OBJECT_READ, resourceOf(typeId, stored))))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
             stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+        }
+    }
+
+    override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult =
+        notImplemented("delete")
+
+    override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult =
+        notImplemented("createRelation")
+
+    override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult =
+        notImplemented("deleteRelation")
+
+    override fun list(context: SecurityContext, typeId: String, cursor: String?, limit: Int?): ObjectPage =
+        notImplemented("list")
+
+    override fun getRelation(context: SecurityContext, relationTypeId: String, relationId: UUID): RelationInstance =
+        notImplemented("getRelation")
+
+    override fun listRelations(context: SecurityContext, query: RelationQuery): RelationPage =
+        notImplemented("listRelations")
+
+    private fun notImplemented(operation: String): Nothing =
+        throw UnsupportedOperationException("$operation: nicht umgesetzt in der Object-Komponente")
+
+    /** Eine `schemaVersion`, die nicht die des Snapshots ist, weist ohne Mutation ab (SPEC-440 Nr. 2 g)). */
+    private fun checkSchemaVersion(snapshot: SchemaSnapshot, requested: String?, rejection: RejectionTarget) {
+        if (requested != null && requested != snapshot.version) {
+            throw rejection.of(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
         }
     }
 
@@ -167,7 +216,7 @@ class ObjectComponent(
     /** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
     private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
         if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
-        else Resource(ResourceKind.OBJECT, typeId, stored.objectId)
+        else Resource(ResourceKind.OBJECT, typeId, stored.id)
 
     /**
      * Eine unbekannte Attributkennung und ein berechnetes Attribut weisen die Schreibanfrage mit Audit ab (SPEC-123 e),
@@ -199,7 +248,11 @@ class ObjectComponent(
         }
         checkValues(snapshot, merged)
         if (merged == stored.properties) return false
-        val changed = stored.copy(version = stored.version + 1, properties = merged)
+        val changed = stored.copy(
+            schemaVersion = snapshot.version,
+            version = stored.version + 1,
+            properties = merged,
+        )
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
         write(
             tx,
@@ -267,11 +320,11 @@ class ObjectComponent(
             EventDraft(
                 eventId = ids(),
                 type = OBJECT_CHANGED,
-                aggregateId = after.objectId,
+                aggregateId = after.id,
                 aggregateVersion = after.version,
                 occurredAt = now,
                 correlationId = caller.correlationId,
-                key = after.objectId.toString(),
+                key = after.id.toString(),
                 payload = mapOf("typeId" to after.typeId, "change" to change),
                 causes = caller.causes,
             ),
@@ -287,7 +340,7 @@ class ObjectComponent(
                     auditId = ids(),
                     actor = caller.actor,
                     action = if (before == null) AUDIT_CREATE else AUDIT_UPDATE,
-                    objectRef = ObjectRef("OBJECT", after.typeId, after.objectId.toString(), after.version),
+                    objectRef = ObjectRef("OBJECT", after.typeId, after.id.toString(), after.version),
                     occurredAt = now,
                     correlationId = caller.correlationId,
                     outcome = "EXECUTED",
@@ -296,8 +349,11 @@ class ObjectComponent(
                 ),
             ),
         )
-        return ObjectWriteResult(after.objectId, after.version)
+        return result(after)
     }
+
+    private fun result(stored: ObjectInstance) =
+        ObjectWriteResult(stored.id, stored.version, stored.schemaVersion, emptyList(), emptyList())
 
     /**
      * Führt [work] aus. Eine Abweisung, die ein Audit verlangt, rollt die Transaktion zurück; danach schreibt eine neue

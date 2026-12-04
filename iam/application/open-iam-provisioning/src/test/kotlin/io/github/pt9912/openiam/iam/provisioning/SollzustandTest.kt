@@ -157,7 +157,7 @@ class SollzustandTest : ProvisioningFixture() {
 
     @Test
     fun `ohne Wert des Abgleichsmerkmals entsteht der Auftrag und endet ohne Aufruf mit MAPPING_VIOLATION`() {
-        objects.put(ObjectInstance("identity", identity, 1, emptyMap()))
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 1, emptyMap()))
 
         assign()
         val order = orders().single()
@@ -174,7 +174,7 @@ class SollzustandTest : ProvisioningFixture() {
 
     @Test
     fun `ohne Abgleichswert führt ein Auftrag mit ACTIVE allein die Entzüge aus und endet MAPPING_VIOLATION`() {
-        objects.put(ObjectInstance("identity", identity, 1, emptyMap()))
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 1, emptyMap()))
         managed().also { target.users.getValue("u-1").roles += "editor" }
 
         assign()
@@ -190,7 +190,7 @@ class SollzustandTest : ProvisioningFixture() {
     @Test
     fun `ohne Abgleichswert läuft ein Auftrag mit DISABLED ohne das Feld`() {
         managedWithRole()
-        objects.put(ObjectInstance("identity", identity, 2, emptyMap()))
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 2, emptyMap()))
         directory.set(identity, DirectoryState.DISABLED, DirectoryReason.LEFT)
 
         reportChange("corr-2")

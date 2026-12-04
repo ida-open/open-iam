@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS blf_tenant (
 CREATE TABLE IF NOT EXISTS obj_identity (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     x_given_name  text,
     x_family_name text,
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS obj_identity (
 CREATE TABLE IF NOT EXISTS obj_identity_history (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     x_given_name  text,
     x_family_name text,
@@ -157,6 +159,7 @@ CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (t
 CREATE TABLE IF NOT EXISTS obj_role (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     name        text,
     permissions text,
@@ -166,6 +169,7 @@ CREATE TABLE IF NOT EXISTS obj_role (
 CREATE TABLE IF NOT EXISTS obj_role_history (
     tenant_id   text   NOT NULL,
     id          uuid   NOT NULL,
+    schema_version  text   NOT NULL,
     version     bigint NOT NULL,
     name        text,
     permissions text,
@@ -191,6 +195,7 @@ CREATE INDEX IF NOT EXISTS rel_role_assignment_target ON rel_role_assignment (te
 CREATE TABLE IF NOT EXISTS obj_account (
     tenant_id       text    NOT NULL,
     id              uuid    NOT NULL,
+    schema_version   text   NOT NULL,
     version         bigint  NOT NULL,
     target_id       text,
     external_id     text,
@@ -203,6 +208,7 @@ CREATE TABLE IF NOT EXISTS obj_account (
 CREATE TABLE IF NOT EXISTS obj_account_history (
     tenant_id       text    NOT NULL,
     id              uuid    NOT NULL,
+    schema_version   text   NOT NULL,
     version         bigint  NOT NULL,
     target_id       text,
     external_id     text,
@@ -316,6 +322,11 @@ ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS drift text;
 ALTER TABLE iam_target_pair ADD COLUMN IF NOT EXISTS stable_id text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS locks text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS since text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS deletion_due_at text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS erasure_started_at text;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS key_destruction_pending boolean;
+ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS recorded_destroyed_keys text[];
 
 CREATE TABLE IF NOT EXISTS iam_role_assignment (
     tenant_id                   text   NOT NULL,

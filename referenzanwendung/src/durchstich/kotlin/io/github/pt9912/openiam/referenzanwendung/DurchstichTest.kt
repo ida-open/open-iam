@@ -63,7 +63,9 @@ class DurchstichTest {
 
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
-        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1)) }
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH))
+        }
         return id
     }
 
@@ -218,7 +220,7 @@ class DurchstichTest {
         val other = tenant()
         val created = ada(owner)
         val store = PostgresObjectStore()
-        val foreign = ObjectInstance("identity", created.objectId, 2, names("Eve", "Mallory"))
+        val foreign = ObjectInstance(TenantId(other), created.objectId, "identity", "", 2, names("Eve", "Mallory"))
         val written = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
             store.update(tx, TenantId(other), foreign, expectedVersion = 1)
         }

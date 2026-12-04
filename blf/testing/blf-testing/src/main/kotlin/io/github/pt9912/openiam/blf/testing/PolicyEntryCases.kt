@@ -129,8 +129,10 @@ internal object PolicyEntryCases {
         val undetermined = contractId(31)
         val determined = contractId(32)
         unitOfWork.inTenant(A) { tx ->
-            seed.insert(tx, A, ObjectInstance(TYPE, undetermined, 1, mapOf("level" to UndeterminedValue)))
-            seed.insert(tx, A, ObjectInstance(TYPE, determined, 1, mapOf("level" to TypedValue.Integer(3))))
+            val open = mapOf("level" to UndeterminedValue)
+            val level = mapOf("level" to TypedValue.Integer(3))
+            seed.insert(tx, A, ObjectInstance(A, undetermined, TYPE, OBJECT_SCHEMA, 1, open))
+            seed.insert(tx, A, ObjectInstance(A, determined, TYPE, OBJECT_SCHEMA, 1, level))
         }
         expectOutcome("Wert bestimmt", decide(request(A, "object.read", objectOf(determined))), Outcome.ALLOW)
         expectOutcome("Wert unbestimmt", decide(request(A, "object.read", objectOf(undetermined))), Outcome.DENY)

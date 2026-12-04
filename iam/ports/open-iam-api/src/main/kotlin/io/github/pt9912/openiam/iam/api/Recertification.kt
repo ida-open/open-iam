@@ -74,7 +74,7 @@ data class CampaignItem(
 )
 
 /**
- * Position im Bericht (SPEC-312 Nr. 6): [representedIdentityId] steht bei Vertretung, [responsible] bei einer
+ * Position im Bericht (SPEC-312 Nr. 6): [represented] steht bei Vertretung, [responsible] bei einer
  * Dienstidentität, [identityAttributes] trägt ein pseudonymisiertes Attribut nur als Pseudonym.
  */
 data class CampaignReportItem(
@@ -87,7 +87,7 @@ data class CampaignReportItem(
     val overdueAt: Instant?,
     val decidedBy: ActorRecord?,
     val decidedAt: Instant?,
-    val representedIdentityId: UUID?,
+    val represented: RepresentedIdentity?,
     val version: Long,
     val identityKind: IdentityKind,
     val responsible: ResponsibleView?,

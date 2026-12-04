@@ -133,6 +133,14 @@ class MemoryDoublesTest {
         "RecordStore.insert" to { tx ->
             records.store.insert(tx, B, records.table.name, Record(mapOf("id" to TypedValue.Text("id"))))
         },
+        "RecordStore.insertIfAbsent" to { tx ->
+            records.store.insertIfAbsent(tx, B, records.table.name, Record(mapOf("id" to TypedValue.Text("id"))))
+        },
+        "RecordStore.delete" to { tx ->
+            records.store.delete(tx, B, records.table.name, listOf(TypedValue.Text("id")), Record(emptyMap()))
+        },
+        "RecordStore.count" to { tx -> records.store.count(tx, B, records.table.name, RecordQuery(limit = 10)) },
+        "RecordStore.eraseTenant" to { tx -> records.store.eraseTenant(tx, B, 1) },
         "RecordStore.update" to { tx ->
             records.store.update(
                 tx, B, records.table.name, listOf(TypedValue.Text("id")),
@@ -142,7 +150,8 @@ class MemoryDoublesTest {
         "RecordStore.find" to { tx ->
             records.store.find(tx, B, records.table.name, RecordQuery(limit = 10))
         },
-        "TenantRegistry.update" to { tx -> registry.store.update(tx, Tenant(B, TenantState.ACTIVE, 2), 1) },
+        "TenantRegistry.update" to { tx -> registry.store.update(tx, Tenant(B, TenantState.ACTIVE, 2,
+            Instant.EPOCH), 1) },
         "CounterStore.lock" to { tx -> counters.store.lock(tx, B, CounterKey.Rights, CounterMode.READ) },
         "CounterStore.eraseTenant" to { tx -> counters.store.eraseTenant(tx, B, 1) },
         "CommandStore.lock" to { tx -> commands.store.lock(tx, B, commandKey(B)) },
@@ -172,12 +181,12 @@ class MemoryDoublesTest {
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
         objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x"))
+            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x", B))
         }
         val found = objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
             objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
         }
-        assertEquals(contractObject(contractId(1), 1, "x"), found)
+        assertEquals(contractObject(contractId(1), 1, "x", B), found)
     }
 
     @Test

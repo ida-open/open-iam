@@ -28,6 +28,7 @@ class ContractGateTest {
                 PolicyMemoryContracts.runAll() +
                 EntryMemoryContracts.runAll() +
                 PolicyQueryMemoryContracts.runAll() +
+                ObjectPortMemoryContracts.runAll() +
                 AuditMemoryContracts.runAll()
         }
 
@@ -52,7 +53,8 @@ class ContractGateTest {
                 "ISO-01", "ISO-02", "ISO-03", "ISO-06",
             ),
             "record-store" to listOf(
-                "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "ISO-01", "ISO-02", "ISO-03", "ISO-04",
+                "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
+                "ISO-04",
             ),
             "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "PERS-CT-18", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
@@ -64,7 +66,8 @@ class ContractGateTest {
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
-            PolicyQueryMemoryContracts.expectedFixtures + AuditMemoryContracts.expectedFixtures
+            PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +
+            AuditMemoryContracts.expectedFixtures
     }
 
     @Test
@@ -82,7 +85,11 @@ class ContractGateTest {
     @Test
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
-        assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
+        assertTrue(("record-store" to "PERS-CT-14") in partial, "$partial")
+        assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
+        assertTrue(
+            report.cases.none { it.portId == "record-store" && it.fixtureId != "PERS-CT-14" && it.partial != null },
+        )
         val outboxAndJobs = listOf("outbox-store", "recalculation-store")
         assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
@@ -91,7 +98,7 @@ class ContractGateTest {
         assertTrue(("object-store" to "ISO-06") in partial && ("relation-store" to "ISO-05") in partial, "$partial")
         assertTrue(persistence.none { it to "PERS-CT-18" in partial }, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
-        assertTrue(report.toJson().contains("\"teil\":\"ohne die Felder since,"), report.toJson())
+        assertTrue(report.toJson().contains("\"teil\":\"ohne den Typ uuid"), report.toJson())
     }
 
     @Test

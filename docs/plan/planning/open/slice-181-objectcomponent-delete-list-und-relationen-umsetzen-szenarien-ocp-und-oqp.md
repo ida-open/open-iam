@@ -1,0 +1,187 @@
+# Slice slice-181: ObjectComponent: `delete`, `list` und Relationen umsetzen, Szenarien `OCP` und `OQP` fahren
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** `wave-004-kern` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt die
+Umsetzung der Object-Komponente in `blf-engine`).
+
+**Bezug:**
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+(Scope);
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-440` · `SPEC-441` · `SPEC-125` · `SPEC-126` · `SPEC-383` · `SPEC-299`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Object-Komponente in `blf-engine` setzt die Operationen um, die `ObjectCommandPort` und
+`ObjectQueryPort` seit `slice-170` deklarieren und die heute mit `UnsupportedOperationException` enden
+(`slice-170` §3, „Benannt statt gebaut“; KDoc von `ObjectComponent`, Grenze): `delete`, `createRelation`,
+`deleteRelation`, `list`, `getRelation`, `listRelations` und die Relationen in `create` und `update`
+(`relations[]`, `addRelations[]`, `removeRelations[]`). Die Szenarien `OCP-SC-01` bis `-16` (`object-command`) und
+`OQP-SC-01` bis `-07` (`object-query`) aus `blf-testing` laufen gegen die Komponente, mit den Speichern im Speicher
+als Unterbau, und sind dort grün; jede Zusage, die sie prüfen, hat einen Fall, der unter einem Einbau in der
+Komponente rot wird.
+
+Gelesen vor dem Bauen: `slice-170` §3 (Lücken G-1 bis G-7 und die gewählten Formen des Doubles), `slice-149` §6
+(`OBJECT_REFERENCED` und `RELATION_INVALID` bei ausgehender Relation und fehlender Quelle, Trigger: Start dieses
+Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Komponente bei `delete` und
+`createRelation` meldet, folgt dieser Festlegung, nicht der Wahl des Doubles.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Berechtigung, Audit-Ereignisse, Ereignisse der Outbox, Regeln und `decisions`, verwaltete Typen, Eindeutigkeit und
+  Pseudonymisierung — soweit `ObjectComponent` sie für `create` und `update` nicht schon trägt, bleiben sie bei dem
+  Slice der Welle, der sie baut; dieser Slice gibt `delete`, `list` und den Relationen dieselben Hilfswege wie
+  `create` und `update`, keine neue Fähigkeit. Was er dabei offen lässt, nennt §7 mit Träger.
+- `ObjectWriter` und die Verträge der Object-Komponente (`AuthorizationStep`, `CatalogView`, `SPEC-440` Nr. 6) —
+  eigener Gegenstand der Welle; der Schnitt der Welle benennt ihn bei der Eröffnung (§6).
+- Die Fälle gegen PostgreSQL und die Durchstiche über diese Operationen — `wave-003-persistenz` trägt den Adapter,
+  `wave-007-kompositionen` die Komposition; hier laufen die Szenarien gegen die Speicher im Speicher.
+- `ObjectStore` und `RelationStore` (`OBJECT_REFERENCED` des Adapters bei jedem Fremdschlüssel) —
+  `wave-003-persistenz`, `slice-149` §6.
+- Die Lücken G-1 bis G-7 von `slice-170` und die Frage zu `OBJECT_REFERENCED` — `slice-180`; die Komponente folgt
+  der Festlegung, sie entscheidet sie nicht.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `ObjectComponent` setzt `delete`, `createRelation`, `deleteRelation`, `list`, `getRelation`, `listRelations`
+      und die Relationen in `create` und `update` um; keine dieser Operationen endet mehr mit
+      `UnsupportedOperationException`, und die KDoc der Komponente nennt keinen Vorbehalt dazu.
+- [ ] Die Szenarien `OCP-SC-01` bis `-16` und `OQP-SC-01` bis `-07` laufen gegen die Komponente grün; zu jeder Zusage
+      der Operationen (Version plus 1 bei `delete`, Relationen in einer Transaktion, `OBJECT_REFERENCED` bei
+      eingehender Referenz, Kardinalität, `limit` und `cursor`, Mandantentrennung) färbt ein Einbau in der Komponente
+      mindestens einen Fall rot (Mutationsprobe in der Verifikation).
+- [ ] `make gates` grün; die drei Durchstiche grün, soweit Code in Kern oder Referenzanwendung sich ändert.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`) | update | Umsetzung der Operationen; `UnsupportedOperationException` und der Vorbehalt der KDoc entfallen |
+| `blf/core/blf-engine/src/test` | neu, update | Szenarien `OCP` und `OQP` gegen die Komponente; Speicher im Speicher als Unterbau |
+| `blf/testing/blf-testing/src/main` | update, soweit nötig | Fixture der Szenarien, falls die Komponente einen Aufbau braucht, den das Double nicht braucht |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen nach seiner Lesung, **bevor** er Code schreibt (`slice-170` hat den Plan nach dem
+Code geschrieben; Lerneintrag dort, §7).
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-170` liegt in `done/`, die Welle `wave-004-kern` ist eröffnet, und die
+Spezifikation schließt die Frage `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender
+Quelle (`slice-180`, G-170-8; `slice-180` liegt in `done/`). Kein Slice, der dieselbe Datei in `blf-engine` ändert,
+liegt in `in-progress/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Umsetzung zieht Berechtigung, Audit oder Ereignisse
+  nach, die `create` und `update` noch nicht tragen; der Slice teilt sich dann nach Befehle und Abfragen.
+- `in-progress` → `open` (blockiert — Carveout?): Die Festlegung zu G-170-8 ändert sich nach dem Start, oder
+  `ObjectWriter` fehlt dem Weg.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)), den kein Slice in `open/` trägt — **Ausgang:** bei
+  Closure; Träger: der Schnitt von `wave-004-kern` bei der Eröffnung.
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+- Die Szenarien setzen einen Aufbau voraus, den die Komponente anders herstellt als das Double
+  (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`) — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen:
+`BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): die DoD sagt nur zu, was die Spezifikation am Port festlegt;
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Zusage ein Fall mit Einbau, der ihn rot färbt;
+`BEO-ALL/uebergebener-befund-ohne-traeger` (offen): was dieser Plan benennt, trägt eine Kennung in `open/`.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

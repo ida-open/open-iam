@@ -74,9 +74,11 @@ class AssignmentGateTest {
                 objectId: UUID,
                 forUpdate: Boolean,
             ): ObjectInstance? = when {
-                typeId == AssignmentGate.IDENTITY && identityExists -> ObjectInstance(typeId, objectId, 1, emptyMap())
+                typeId == AssignmentGate.IDENTITY && identityExists ->
+                    ObjectInstance(tenantId, objectId, typeId, "", 1, emptyMap())
                 typeId == AssignmentGate.ROLE -> ObjectInstance(
-                    typeId, objectId, 1, mapOf(AssignmentGate.APPROVAL_REQUIRED to TypedValue.Bool(approvalRequired)),
+                    tenantId, objectId, typeId, "", 1,
+                    mapOf(AssignmentGate.APPROVAL_REQUIRED to TypedValue.Bool(approvalRequired)),
                 )
                 else -> null
             }
@@ -210,6 +212,23 @@ class AssignmentGateTest {
                 row += changes.fields
                 return true
             }
+
+            override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+                throw UnsupportedOperationException()
+
+            override fun delete(
+                tx: Transaction,
+                tenantId: TenantId,
+                table: String,
+                key: List<TypedValue>,
+                expected: Record,
+            ): Boolean = throw UnsupportedOperationException()
+
+            override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+                throw UnsupportedOperationException()
+
+            override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+                throw UnsupportedOperationException()
 
             override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
                 RecordPage(

@@ -47,9 +47,9 @@ class RecalculationScheduler(
             val existing = jobs.findByCause(
                 tx,
                 tenantId,
-                after.objectId,
+                after.id,
                 stand.ruleVersion,
-                after.objectId,
+                after.id,
                 after.version,
                 forUpdate = false,
             )
@@ -57,10 +57,10 @@ class RecalculationScheduler(
             RecalculationJob(
                 tenantId = tenantId,
                 jobId = ids(),
-                objectId = after.objectId,
+                objectId = after.id,
                 typeId = after.typeId,
                 ruleVersion = stand.ruleVersion,
-                causeId = after.objectId,
+                causeId = after.id,
                 causeVersion = after.version,
                 causes = causes,
                 status = RecalculationStatus.PENDING,
