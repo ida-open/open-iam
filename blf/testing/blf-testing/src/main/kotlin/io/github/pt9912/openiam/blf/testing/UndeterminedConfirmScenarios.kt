@@ -41,11 +41,16 @@ internal object UndeterminedConfirmScenarios {
         fixture.seed(A, seed(1, first))
         fixture.seed(A, seed(2, second))
         val nobody = fixture.principal(A, "nobody", emptySet(), emptySet(), emptySet())
+        val missing = UUID(0L, 9L)
         expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "confirm ohne previewDigest, ohne Rechte, ohne Vermerk") {
-            port.confirm(nobody, mid, "a", "", "cmd-1")
+            port.confirm(nobody, missing, "a", "", "cmd-1")
         }
         expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "confirm ohne commandId, ohne Rechte, ohne Vermerk") {
-            port.confirm(nobody, mid, "a", "digest", "")
+            port.confirm(nobody, missing, "a", "digest", "")
+        }
+        val unmarked = all(A, listOf(slot(missing)))
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "confirm ohne previewDigest mit Rechten, ohne Vermerk") {
+            port.confirm(unmarked, missing, "a", "", "cmd-1")
         }
         val context = all(A, listOf(first, second))
         val digest = digestOf(first)
@@ -77,9 +82,8 @@ internal object UndeterminedConfirmScenarios {
         oracle(!fixture.hasMark(A, first) && fixture.valueOf(A, first) == TypedValue.Text("v1")) {
             "confirm schreibt den Wert nicht oder entfernt den Vermerk nicht"
         }
-        val actor = Actor("contract-issuer", "operator")
-        oracle(fixture.confirmations(A) == listOf(ConfirmationRecord(first, stand, actor))) {
-            "confirm erfasst ${fixture.confirmations(A)} statt einer Bestätigung mit Attribut, Regelstand und Urheber"
+        oracle(fixture.confirmations(A) == listOf(ConfirmationRecord(first, stand))) {
+            "confirm erfasst ${fixture.confirmations(A)} statt einer Bestätigung mit Attribut und Regelstand"
         }
         oracle(port.list(context, null, null).items.map { it.objectId } == listOf(mid)) {
             "list nennt den bestätigten Eintrag oder lässt den anderen aus"
@@ -91,18 +95,52 @@ internal object UndeterminedConfirmScenarios {
         oracle(fixture.confirmations(A).size == 1 && fixture.valueOf(A, first) == TypedValue.Text("v1")) {
             "die Wiederholung derselben commandId wirkt ein zweites Mal"
         }
-        val other = digestOf(second)
-        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "confirm mit derselben commandId für ein anderes Attribut") {
-            port.confirm(context, mid, "a", other, "cmd-1")
+        conflicts(subject, digest, digestOf(second))
+        independent(subject, second)
+    }
+
+    /** Dieselbe `commandId` mit anderem Inhalt ist `COMMAND_ID_CONFLICT`, auch wenn allein ein Feld abweicht. */
+    private fun conflicts(subject: UndeterminedValueSubject, digest: String, otherDigest: String) = with(subject) {
+        val second = place(2)
+        val attribute = slot(low, "b")
+        fixture.seed(A, seed(4, attribute))
+        val context = all(A, listOf(place(1), second, attribute))
+        val differing = mapOf(
+            "objectId und Digest" to Triple(mid, "a", otherDigest),
+            "allein die objectId" to Triple(mid, "a", digest),
+            "allein die attributeId" to Triple(low, "b", digest),
+            "allein der Digest" to Triple(low, "a", "other-digest"),
+        )
+        for ((what, call) in differing) {
+            expectCode(ErrorCode.COMMAND_ID_CONFLICT, "confirm mit derselben commandId, abweichend $what") {
+                port.confirm(context, call.first, call.second, call.third, "cmd-1")
+            }
+            intact("COMMAND_ID_CONFLICT ($what)", second, known = 1)
+            intact("COMMAND_ID_CONFLICT ($what)", attribute, known = 1)
         }
-        intact("COMMAND_ID_CONFLICT", second, known = 1)
-        val second2 = all(A, listOf(second), "second")
-        port.confirm(second2, mid, "a", other, "cmd-1")
-        oracle(
-            !fixture.hasMark(A, second) &&
-                fixture.confirmations(A).last().actor == Actor("contract-issuer", "second"),
-        ) {
+    }
+
+    /** Eine `commandId` gilt je Mandant und je Aufrufer `(issuer, principalId)`, unabhängig von den übrigen. */
+    private fun independent(subject: UndeterminedValueSubject, second: UndeterminedSlot) = with(subject) {
+        val third = place(3)
+        val foreign = place(5)
+        fixture.seed(A, seed(3, third))
+        fixture.seed(ContractTenants.B, seed(5, foreign))
+        val otherPrincipal = all(A, listOf(second), "second")
+        port.confirm(otherPrincipal, mid, "a", digestOf(second), "cmd-1")
+        oracle(!fixture.hasMark(A, second) && fixture.confirmations(A).size == 2) {
             "dieselbe commandId eines anderen Principals ist nicht unabhängig"
+        }
+        val rights = setOf(third)
+        val otherIssuer = fixture.principal(A, "operator", rights, rights, rights, issuer = "other-issuer")
+        port.confirm(otherIssuer, third.objectId, "a", digestOf(third), "cmd-1")
+        oracle(!fixture.hasMark(A, third) && fixture.confirmations(A).size == 3) {
+            "dieselbe commandId desselben principalId eines anderen issuer ist nicht unabhängig"
+        }
+        val inOther = all(ContractTenants.B, listOf(foreign))
+        port.confirm(inOther, foreign.objectId, "a", digestOf(foreign, ContractTenants.B), "cmd-1")
+        oracle(!fixture.hasMark(ContractTenants.B, foreign) && fixture.confirmations(ContractTenants.B).size == 1) {
+            "dieselbe commandId desselben Principals in einem anderen Mandanten ist nicht unabhängig"
         }
     }
 
@@ -156,12 +194,14 @@ internal object UndeterminedConfirmScenarios {
         val byOther = place(3)
         val none = place(4)
         val ordered = place(5)
-        val slots = listOf(byCause, unknownCause, byOther, none, ordered)
+        val otherIssuer = place(6)
+        val slots = listOf(byCause, unknownCause, byOther, none, ordered, otherIssuer)
         fixture.seed(A, seed(1, byCause).copy(causedBy = setOf(cause)))
         fixture.seed(A, seed(2, unknownCause).copy(causeUnknown = true))
         fixture.seed(A, seed(3, byOther).copy(causedBy = setOf(Actor("contract-issuer", "someone"))))
         fixture.seed(A, seed(4, none))
         fixture.seed(A, seed(5, ordered).copy(causedBy = setOf(cause)))
+        fixture.seed(A, seed(6, otherIssuer).copy(causedBy = setOf(cause)))
         val self = all(A, slots, "cause")
         val reviewer = all(A, slots, "reviewer")
         val digests = slots.associateWith { digestOf(it) }
@@ -178,6 +218,9 @@ internal object UndeterminedConfirmScenarios {
         }
         intact("confirm durch den Urheber mit falschem previewDigest", ordered)
         port.confirm(reviewer, byCause.objectId, "a", digests.getValue(byCause), "cmd-4")
+        val all = slots.toSet()
+        val sameName = fixture.principal(A, "cause", all, all, all, issuer = "other-issuer")
+        port.confirm(sameName, otherIssuer.objectId, "a", digests.getValue(otherIssuer), "cmd-7")
         port.confirm(self, byOther.objectId, "a", digests.getValue(byOther), "cmd-5")
         port.confirm(self, none.objectId, "a", digests.getValue(none), "cmd-6")
         oracle(slots.filter { fixture.hasMark(A, it) } == listOf(unknownCause, ordered)) {

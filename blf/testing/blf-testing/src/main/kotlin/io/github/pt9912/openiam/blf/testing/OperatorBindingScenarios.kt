@@ -169,8 +169,8 @@ object OperatorBindingScenarios {
         val source = source(1)
         val base = target(1)
         apply(A, listOf(source, base))
-        apply(A, listOf(base, source))
-        oracle(executed().size == 1) { "eine gleiche, umgeordnete Liste erfasst ein Ereignis" }
+        apply(A, listOf(source, base))
+        oracle(executed().size == 1) { "eine gleiche Liste erfasst ein Ereignis" }
         val variants = mapOf(
             "adapterType" to base.copy(adapterType = "other-target"),
             "targetId" to base.copy(targetId = "target-other"),
@@ -247,15 +247,17 @@ object OperatorBindingScenarios {
     private fun secretTarget(tenantId: TenantId, id: String, value: Int) =
         withTarget(tenantId, id) { it.copy(secretRefs = listOf(SecretRef("shared", "secret-$value"))) }
 
+    private fun referenceTarget(tenantId: TenantId, id: String, value: Int) =
+        withTarget(tenantId, id) { it.copy(referenceSecretRefs = listOf(SecretRef("shared", "secret-$value"))) }
+
     private val claims = listOf(
         Claim("secretRef", ::secretTarget),
         Claim("workloadIdentity", { tenant, id, value ->
             withTarget(tenant, id) { it.copy(workloadIdentity = "workload-$value") }
         }),
         Claim("location", { tenant, id, value -> source(value, id, tenant).copy(location = "/shared/$value.csv") }),
-        Claim("referenceSecretRef", ::secretTarget) { tenant, id, value ->
-            withTarget(tenant, id) { it.copy(referenceSecretRefs = listOf(SecretRef("shared", "secret-$value"))) }
-        },
+        Claim("referenceSecretRef", ::secretTarget, ::referenceTarget),
+        Claim("referenceSecretRef eines anderen Mandanten", ::referenceTarget, ::secretTarget),
     )
 
     /**

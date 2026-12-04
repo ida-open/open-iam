@@ -107,7 +107,7 @@ und `slice-177` in `in-progress/` ändern in `blf-testing` die Dateien ihrer Por
 `ContractGateTest.kt` (die Liste der Kennungen). `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und
 `UndeterminedValuePort` liegen in `blf-api` mit den Typen aus `slice-140`; `blf-testing` führt für sie keine Datei.
 `ErrorCode` kennt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED` nicht
-(Lücke G-21). `slice-147` (in `open/`) nennt `OWN-ADAPTER-02` in seinem Ziel; dieser Slice geht ihm voraus.
+(Lücke G-171-7). `slice-147` (in `open/`) nennt `OWN-ADAPTER-02` in seinem Ziel; dieser Slice geht ihm voraus.
 
 **Gebaut — Szenarien (Fixture-Kennung, `portId`):** Die Szenarien laufen gegen ein Testdouble in `blf-testing/src/test`
 (wie `slice-140`; `SPEC-102` nennt keine, Lücke G-7). Eine Verletzung je Zusage im Katalog `DrivingDefect`, je Szenario
@@ -147,10 +147,20 @@ IAM-Abhängigkeit trägt — gehalten durch das Gate, nicht durch einen Fall.
 | Eingriff | Erwartung | Beobachtet |
 |---|---|---|
 | Double: `AL_VERSION_NOT_INCREMENTED` unwirksam (die `version` steigt immer) | die Verletzung färbt kein Szenario | `DrivingViolationTest` rot für `AL_VERSION_NOT_INCREMENTED` |
-| Szenario `ALW-SC-03`: Prüfung von `changed` und `version` der gleichen Liste entfernt | `AL_EQUAL_LIST_CHANGES` und `AL_COMPARE_ORDER_SENSITIVE` verlieren ein Szenario | **nicht rot**: die Prüfung der Ereigniszahl im selben Szenario hält dieselbe Zusage; die Prüfung von `version` ist dort doppelt |
+| Szenario `ALW-SC-03`: Prüfung von `changed` und `version` der gleichen Liste entfernt | `AL_EQUAL_LIST_CHANGES` und `AL_COMPARE_ORDER_SENSITIVE` verlieren ein Szenario | **nicht rot**: die Ereigniszahl im selben Szenario hält die Zusage des Ereignisses; `changed` und `version` hält `AL_EQUAL_LIST_REPORTS_CHANGED` (eigene Verletzung, nach dem Review) |
 | Szenario `UVP-SC-10`: Fall „unbekannter Urheber“ entfernt | `UV_CAUSE_UNKNOWN_ALLOWED` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `UV_CAUSE_UNKNOWN_ALLOWED` |
 | Szenario `OBP-SC-02`: Variante `settings` entfernt | `OB_COMPARE_IGNORES_SETTINGS` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `OB_COMPARE_IGNORES_SETTINGS` |
 | Szenario `BLR-SC-11`: der nicht lesbare Treffer hinter dem letzten lesbaren entfernt | `RT_FIND_CURSOR_FOR_HIDDEN` wird nicht mehr gefärbt | `DrivingViolationTest` rot für `RT_FIND_CURSOR_FOR_HIDDEN` |
+
+**Mutationsprobe der Fälle des Nachtrags zum Review (Wegwerf-Kopie, je Fall entfernt, je einmal rot gesehen):**
+
+| Fall | Beobachtet |
+|---|---|
+| Paket gleicher Kennung in Mandant B in `world()` | `DrivingViolationTest` rot für `RT_PACKAGES_ACROSS_TENANTS` |
+| Zweite Richtung der Verweise (A hält `referenceSecretRef`, B bindet `secretRef`) in `OBP-SC-05` | rot für `OB_CLAIM_REFERENCE_NOT_HELD` |
+| `commandId` in einem anderen Mandanten und mit anderem `issuer` in `UVP-SC-08` | rot für `UV_CONFIRM_COMMAND_IGNORES_TENANT` und `-_ISSUER` |
+| Konflikt allein im Digest in `UVP-SC-08` | rot für `UV_CONFIRM_CONFLICT_IGNORES_DIGEST` |
+| Urheber mit gleicher `principalId`, anderem `issuer` in `UVP-SC-10` | rot für `UV_CAUSE_COMPARES_PRINCIPAL_ID_ONLY` |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
@@ -179,39 +189,48 @@ IAM-Abhängigkeit trägt — gehalten durch das Gate, nicht durch einen Fall.
   (`wave-004-kern`).
 - `ISO-08` und `ISO-09`: `slice-152` (§1). Die Umsetzung der vier Ports: `wave-004-kern`.
 
-**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag `slice-173`, soweit nicht anders genannt):**
+**Spec-Lücken (nicht erfunden; gewählte Form). Träger je Lücke: Architect-Frage, Träger offen, Trigger: seine
+Antwort; `slice-173` führt G-171-1 bis G-171-8 nicht (sein §3 führt G-3 bis G-14):**
 
-- G-15 `SPEC-336`: Wert der ersten `version` (vor der ersten Übernahme ist der Stand leer, ohne Zahl); die Szenarien
+- G-171-1 `SPEC-336`: Wert der ersten `version` (vor der ersten Übernahme ist der Stand leer, ohne Zahl); die Szenarien
   prüfen allein, dass die nächste `version` um 1 steigt. Der Code des Fehlers bei scheiternder Transaktion (Nr. 5:
-  „meldet den Fehler“): gewählt `PERSISTENCE_UNAVAILABLE` aus der Fehlerliste von Nr. 1.
+  „meldet den Fehler“) ist nicht festgelegt (`PERSISTENCE_UNAVAILABLE` steht in der Fehlerliste von Nr. 1); das Szenario
+  verlangt allein eine Abweisung ohne Zustandsänderung.
   `INSTALLATION_CONFIGURATION_INVALID` hat in Nr. 1 keinen Auslöser. Die Kodierung des Schlüssels je `algorithm`
   (Länge, `SubjectPublicKeyInfo`) prüft kein Szenario; die Beispiele sind 32 Byte lang.
-- G-16 `SPEC-357`: Der Code des Fehlers bei scheiternder Transaktion (Nr. 3) ist nicht genannt; das Szenario verlangt
+- G-171-2 `SPEC-357`: Der Code des Fehlers bei scheiternder Transaktion (Nr. 3) ist nicht genannt; das Szenario verlangt
   eine Ausnahme. Die Menge der `adapterType` und die Form von `location` je Typ („CSV-Adapter: absoluter Dateipfad“)
   sind offen; die Beispiele nennen `csv` und `contract-target`. Welche Quelle „über das Netz“ liegt, ist an keinem
   `adapterType` festgelegt; die Szenarien prüfen `endpoints` und `secretRefs` einer Quelle nicht. Ob das Ereignis
   `removed` eine Kennung ohne Stand nennt, ist offen; das Szenario prüft es nicht. Das Verhältnis von `tenantId` der
   Bindung zu dem der Übergabe (schon G-6) prüft kein Szenario.
-- G-17 `SPEC-403`: Die Spezifikation führt keine Fehlerliste des Ports (`NOT_INITIALIZED`, Mandantenzustand): kein
+- G-171-3 `SPEC-403`: Die Spezifikation führt keine Fehlerliste des Ports (`NOT_INITIALIZED`, Mandantenzustand): kein
   Szenario. Die Kodierung von `previewDigest` ist nicht genannt (G-9); „fehlt“ ist im typisierten API der leere Wert
   (Lesart, `UVP-SC-07`). Die Ordnung von `attributeId` (Zeichenfolge) und von `objectId` (hier die vorzeichenlose Folge
   der Bytes nach `SPEC-441` Nr. 4 e), wie bei `RecalculationJobPort`) steht nicht in Nr. 2 a); die Szenarien nutzen
   ASCII-Namen. Ob `confirm` neben `calculated.value.confirm` auch `calculated.value.read` verlangt, sagt Nr. 2 nicht
   ausdrücklich („je am Objekt mit `attributeId`“); die Szenarien gewähren beide und prüfen es nicht. Die „Person“ eines
   Urhebers (Nr. 4) hat am Port keine Form; die Szenarien prüfen den Principal und `unknown`.
-- G-18 `SPEC-456`: Die Elemente von `matchedRuleIds` und `effects` sind ungeordnet genannt; die Szenarien vergleichen
+- G-171-4 `SPEC-456`: Die Elemente von `matchedRuleIds` und `effects` sind ungeordnet genannt; die Szenarien vergleichen
   als Menge. Der Pfad und der Code eines Eintrags von `schemaViolations` sind nicht festgelegt (G-10); die Szenarien
   prüfen allein `valid` und dass ein Eintrag besteht. Der Inhalt von `decisions` bei `validate` ist nicht genannt; kein
   Szenario. Die Ordnung der Prüfung von `UNSUPPORTED_CONTRACT_VERSION` gegen `OBJECT_NOT_FOUND` und `ACCESS_DENIED` ist
   nicht festgelegt; kein Szenario verlangt eine Reihenfolge.
-- G-19 `SPEC-102`/`SPEC-299` Nr. 6: Kennungen `business-logic-runtime` und `BLR-SC-nn`, `allowlist` und `ALW-SC-nn`,
+- G-171-5 `SPEC-102`/`SPEC-299` Nr. 6: Kennungen `business-logic-runtime` und `BLR-SC-nn`, `allowlist` und `ALW-SC-nn`,
   `operator-binding` und `OBP-SC-nn`, `undetermined-value` und `UVP-SC-nn` sind gewählt (Fortsetzung von G-7;
   Vorschlag: Zeilen in `SPEC-299` Nr. 6).
-- G-20 `SPEC-299` Nr. 5, `OWN-ADAPTER-02`: „Abweichung des Ergebnisses“ nennt nicht, welches Ergebnis; die Orakel
+- G-171-6 `SPEC-299` Nr. 5, `OWN-ADAPTER-02`: „Abweichung des Ergebnisses“ nennt nicht, welches Ergebnis; die Orakel
   prüfen jede Verletzung des Katalogs `RT_*`. Das Testprojekt hat keinen Ort (§3, benannt).
-- G-21 `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS` (`SPEC-300` Nr. 2 a)), `QUERY_ATTRIBUTE_NOT_INDEXED` und
+- G-171-7 `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS` (`SPEC-300` Nr. 2 a)), `QUERY_ATTRIBUTE_NOT_INDEXED` und
   `PSEUDONYM_QUERY_UNSUPPORTED` (`SPEC-238` Nr. 3) nicht; ein Adapter kann sie nicht werfen, die Szenarien prüfen sie
-  nicht. Träger-Vorschlag: der Slice, der `ErrorCode` um die Codes der Abschnitte ergänzt.
+  nicht. Träger: Architect-Frage, Träger offen (kein Slice nennt die Codes), Trigger: seine Antwort.
+- G-171-8 Lesarten, die die Orakel nicht setzen (Orakel auf den Wortlaut beschränkt): `SPEC-357` Nr. 3 nennt die
+  Reihenfolge der Liste nicht (`SPEC-336` Nr. 2 tut es): `OBP-SC-02` ordnet nicht um. `SPEC-456` Nr. 3 b) legt
+  `rejections` allein für `simulate` fest: `BLR-SC-06` prüft sie ohne `simulate` nicht. Ob ein leerer oder nie
+  genannter Stand `RULE_SNAPSHOT_UNAVAILABLE` oder `SCHEMA_VALIDATION_FAILED` ist, bleibt offen: `BLR-SC-04` nennt
+  `3` und `0`, nicht `""`. Der Cursor `<objectId>/` ohne `attributeId` ist nicht ausdrücklich ungültig: `UVP-SC-02`
+  nennt ihn nicht. Den Urheber des Ereignisses `CALCULATION_CONFIRMATION` nennt `SPEC-403` Nr. 4 nicht:
+  `ConfirmationRecord` trägt ihn nicht.
 
 **Gelesen wurden (nicht geändert):** `SPEC-025`, `SPEC-042` c), `SPEC-102`, `SPEC-238` Nr. 3, `SPEC-279` Nr. 1,
 `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2, `SPEC-302`, `SPEC-336`, `SPEC-348` Nr. 2, `SPEC-357`, `SPEC-403`, `SPEC-441`

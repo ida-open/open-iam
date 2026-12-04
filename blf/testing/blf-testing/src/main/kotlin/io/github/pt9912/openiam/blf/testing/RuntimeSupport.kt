@@ -39,6 +39,21 @@ internal object RuntimeSupport {
         PACKAGE, listOf(RuntimeVersionSeed("1", earlierRules), RuntimeVersionSeed("2", activeRules)), active = "2",
     )
 
+    /** Ein Paket gleicher Kennung in Mandant B: Seine Regeln erscheinen in keinem Ergebnis von Mandant A. */
+    val foreignPackage = RuntimePackageSeed(
+        PACKAGE,
+        listOf(
+            RuntimeVersionSeed(
+                "9",
+                listOf(
+                    RuntimeRuleSeed("f1", EffectKind.REJECT, code = "R-F"),
+                    RuntimeRuleSeed("f2", EffectKind.DECIDE, decision = "FOREIGN", explanation = "foreign"),
+                ),
+            ),
+        ),
+        active = "9",
+    )
+
     fun id(number: Long): UUID = UUID(0L, number)
 
     fun text(value: String) = TypedValue.Text(value)
@@ -50,6 +65,7 @@ internal object RuntimeSupport {
             mapOf(RuntimeWorld.FLAG to TypedValue.Bool(false), RuntimeWorld.REF to text("r1")),
         )
         fixture.installPackage(tenantId, standardPackage)
+        if (tenantId == A) fixture.installPackage(ContractTenants.B, foreignPackage)
     }
 
     fun RuntimeSubject.full(tenantId: TenantId = A, id: String = "operator"): SecurityContext =

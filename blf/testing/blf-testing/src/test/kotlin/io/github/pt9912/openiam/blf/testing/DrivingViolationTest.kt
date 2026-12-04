@@ -13,7 +13,10 @@ import org.junit.jupiter.api.TestFactory
  * gleich, nicht Teilmenge: ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die
  * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario eine Operation als Aufbau ruft und die Wirkung dieser
  * Operation danach liest: `preview` und der `previewDigest` in `UVP-SC-07` bis `-11`, `validate` in `BLR-SC-01`, das
- * Beispiel-Objekt in `BLR-SC-08`, `RT_SCHEMA_VERSION_NULL_REFUSED` in jedem Szenario, das ohne `schemaVersion` ruft.
+ * Beispiel-Objekt in `BLR-SC-08`, `RT_SCHEMA_VERSION_NULL_REFUSED` in jedem Szenario, das ohne `schemaVersion` ruft,
+ * `AL_CHANGE_NOT_RECORDED`, `OB_CHANGE_NOT_RECORDED`, `OB_INVALID_APPLIED` und `OB_INVALID_NOT_RECORDED` in jedem
+ * Szenario, das das erfasste Ereignis oder den Stand liest, und `RT_PACKAGES_ACROSS_TENANTS` in jedem Szenario, dessen
+ * Welt das Paket des anderen Mandanten trägt.
  */
 class DrivingViolationTest {
     private class Violation(val portId: String, val defect: DrivingDefect, val failing: Set<String>)
@@ -31,6 +34,10 @@ class DrivingViolationTest {
         Violation("undetermined-value", defect, failing.toSet())
 
     private val violations = listOf(
+        runtime(
+            DrivingDefect.RT_PACKAGES_ACROSS_TENANTS,
+            "BLR-SC-01", "BLR-SC-03", "BLR-SC-04", "BLR-SC-06", "BLR-SC-07", "BLR-SC-08", "BLR-SC-09",
+        ),
         runtime(DrivingDefect.RT_READY_UNCHECKED, "BLR-SC-01"),
         runtime(DrivingDefect.RT_TENANT_FROM_REQUEST, "BLR-SC-02"),
         runtime(DrivingDefect.RT_EVALUATE_ALL_KINDS, "BLR-SC-03", "BLR-SC-04", "BLR-SC-06"),
@@ -43,7 +50,7 @@ class DrivingViolationTest {
         runtime(DrivingDefect.RT_TRACE_PERSISTED, "BLR-SC-03", "BLR-SC-06"),
         runtime(DrivingDefect.RT_STAND_IGNORES_VERSION, "BLR-SC-04"),
         runtime(DrivingDefect.RT_STAND_ACTIVE_ONLY, "BLR-SC-04", "BLR-SC-09"),
-        runtime(DrivingDefect.RT_STAND_UNKNOWN_ACCEPTED, "BLR-SC-04", "BLR-SC-09"),
+        runtime(DrivingDefect.RT_STAND_UNKNOWN_ACCEPTED, "BLR-SC-04"),
         runtime(DrivingDefect.RT_VALIDATE_SCHEMA_VERSION_UNCHECKED, "BLR-SC-05"),
         runtime(DrivingDefect.RT_EVALUATE_SCHEMA_VERSION_UNCHECKED, "BLR-SC-05"),
         runtime(
@@ -57,12 +64,11 @@ class DrivingViolationTest {
         runtime(DrivingDefect.RT_SIMULATE_RESTRICTED, "BLR-SC-06"),
         runtime(DrivingDefect.RT_SIMULATE_WRITES, "BLR-SC-06", "BLR-SC-10"),
         runtime(DrivingDefect.RT_SIMULATE_CHANGES_STATE, "BLR-SC-06"),
-        runtime(DrivingDefect.RT_REJECTIONS_WITHOUT_SIMULATE, "BLR-SC-06"),
         runtime(DrivingDefect.RT_VALIDATE_ACCEPTS_UNKNOWN_ATTRIBUTE, "BLR-SC-07"),
         runtime(DrivingDefect.RT_VALIDATE_ACCEPTS_WRONG_TYPE, "BLR-SC-07"),
         runtime(DrivingDefect.RT_VALIDATE_CHECKS_UNIQUENESS, "BLR-SC-07"),
         runtime(DrivingDefect.RT_VALIDATE_IGNORES_RULES, "BLR-SC-07"),
-        runtime(DrivingDefect.RT_VALIDATE_EARLIER_STANDS, "BLR-SC-01", "BLR-SC-06", "BLR-SC-07", "BLR-SC-08"),
+        runtime(DrivingDefect.RT_VALIDATE_EARLIER_STANDS, "BLR-SC-01", "BLR-SC-07", "BLR-SC-08"),
         runtime(DrivingDefect.RT_VALIDATE_REJECTIONS_KEEP_VALID, "BLR-SC-07"),
         runtime(DrivingDefect.RT_VALIDATE_IGNORES_OBJECT, "BLR-SC-08"),
         runtime(DrivingDefect.RT_VALIDATE_REMOVAL_INVALID, "BLR-SC-07"),
@@ -79,7 +85,7 @@ class DrivingViolationTest {
         runtime(DrivingDefect.RT_ANALYZE_ALL_STANDS, "BLR-SC-09"),
         runtime(DrivingDefect.RT_ANALYZE_PACKAGE_FILTER_IGNORED, "BLR-SC-09"),
         runtime(DrivingDefect.RT_ANALYZE_VERSION_WITHOUT_PACKAGE_ACCEPTED, "BLR-SC-09"),
-        runtime(DrivingDefect.RT_ANALYZE_VERSION_UNCHECKED, "BLR-SC-04", "BLR-SC-09"),
+        runtime(DrivingDefect.RT_ANALYZE_VERSION_UNCHECKED, "BLR-SC-09"),
         runtime(DrivingDefect.RT_ANALYZE_VERSION_IGNORED, "BLR-SC-09"),
         runtime(DrivingDefect.RT_ANALYZE_WRITES_ALWAYS, "BLR-SC-09"),
         runtime(DrivingDefect.RT_ANALYZE_WRITES_DROPPED, "BLR-SC-09"),
@@ -145,6 +151,7 @@ class DrivingViolationTest {
         allowlist(DrivingDefect.AL_FAILURE_KEEPS_STATE, "ALW-SC-10"),
         allowlist(DrivingDefect.AL_FAILURE_CONSUMES_VERSION, "ALW-SC-10"),
         allowlist(DrivingDefect.AL_FAILURE_RECORDS_EVENT, "ALW-SC-10"),
+        allowlist(DrivingDefect.AL_EQUAL_LIST_REPORTS_CHANGED, "ALW-SC-02", "ALW-SC-03", "ALW-SC-06"),
         binding(DrivingDefect.OB_COMPARE_IGNORES_SETTINGS, "OBP-SC-02"),
         binding(DrivingDefect.OB_COMPARE_IGNORES_ENDPOINTS, "OBP-SC-01", "OBP-SC-02"),
         binding(DrivingDefect.OB_COMPARE_IGNORES_SECRETS, "OBP-SC-02"),
@@ -155,7 +162,6 @@ class DrivingViolationTest {
         binding(DrivingDefect.OB_COMPARE_IGNORES_TARGET_ID, "OBP-SC-02"),
         binding(DrivingDefect.OB_COMPARE_IGNORES_WORKLOAD, "OBP-SC-02"),
         binding(DrivingDefect.OB_COMPARE_IGNORES_ACCOUNTS, "OBP-SC-02"),
-        binding(DrivingDefect.OB_COMPARE_ORDER_SENSITIVE, "OBP-SC-02"),
         binding(DrivingDefect.OB_EQUAL_LIST_RECORDED, "OBP-SC-02", "OBP-SC-08"),
         binding(DrivingDefect.OB_CHANGE_NOT_RECORDED, "OBP-SC-01", "OBP-SC-02", "OBP-SC-07", "OBP-SC-09"),
         binding(DrivingDefect.OB_EVENT_ACTOR_IGNORES_CHANGED_BY, "OBP-SC-01"),
@@ -164,6 +170,7 @@ class DrivingViolationTest {
         binding(DrivingDefect.OB_EVENT_NAMES_HOST, "OBP-SC-01"),
         binding(DrivingDefect.OB_EVENT_NAMES_SECRET, "OBP-SC-01"),
         binding(DrivingDefect.OB_EVENT_OMITS_CHANGED, "OBP-SC-01", "OBP-SC-02"),
+        binding(DrivingDefect.OB_CLAIM_REFERENCE_NOT_HELD, "OBP-SC-05"),
         binding(DrivingDefect.OB_EVENT_SWAPS_ADDED_AND_REMOVED, "OBP-SC-01", "OBP-SC-07"),
         binding(DrivingDefect.OB_ID_FORM_UNCHECKED, "OBP-SC-03"),
         binding(DrivingDefect.OB_ID_LENGTH_65_ACCEPTED, "OBP-SC-03"),
@@ -255,6 +262,13 @@ class DrivingViolationTest {
         undetermined(DrivingDefect.UV_CONFIRM_REPEAT_REFUSED, "UVP-SC-08"),
         undetermined(DrivingDefect.UV_CONFIRM_REPEAT_RECORDS_AGAIN, "UVP-SC-08"),
         undetermined(DrivingDefect.UV_CONFIRM_COMMAND_CONFLICT_IGNORED, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_COMMAND_IGNORES_TENANT, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_COMMAND_IGNORES_ISSUER, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_CONFLICT_IGNORES_DIGEST, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_CONFLICT_IGNORES_OBJECT, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_CONFLICT_IGNORES_ATTRIBUTE, "UVP-SC-08"),
+        undetermined(DrivingDefect.UV_CONFIRM_INPUTS_AFTER_MARK, "UVP-SC-07", "UVP-SC-08", "UVP-SC-09"),
+        undetermined(DrivingDefect.UV_CAUSE_COMPARES_PRINCIPAL_ID_ONLY, "UVP-SC-10"),
         undetermined(DrivingDefect.UV_CONFIRM_COMMAND_SHARED_ACROSS_PRINCIPALS, "UVP-SC-08"),
         undetermined(DrivingDefect.UV_CONFIRM_READ_PERMISSION_ONLY, "UVP-SC-09"),
         undetermined(DrivingDefect.UV_CONFIRM_POLICY_IGNORED, "UVP-SC-09"),
