@@ -31,7 +31,7 @@ private const val NO_RESUME = "ohne den Code PROVISIONING_RESUME_REJECTED beim �
 private const val NO_RELEASE = "ohne Audit (ACCOUNT_RELEASE)"
 
 private const val NO_RESTRICTED = "ohne die auf einzelne Objekte eingeschränkte Berechtigung (SPEC-126: dann " +
-    "ACCESS_DENIED statt OBJECT_NOT_FOUND): SecurityContext.permissions ist flach (Architect-Frage 19)"
+    "ACCESS_DENIED statt OBJECT_NOT_FOUND): SecurityContext.permissions ist flach (Architect-Frage 20)"
 
 private const val NO_PLAIN = "ohne die Entscheidung ohne Identitätsverwaltung (SPEC-119 Nr. 3 b)) und ohne " +
     "Systemkontext (SPEC-382 Nr. 4)"
@@ -75,18 +75,19 @@ object ProvisioningOrderContract {
     /** Die Szenarien von `resumeTarget`. */
     private fun resumeCases() = listOf(
         ContractCase("POR-SC-07", ResumeTargetScenarios::effect).partial(
-            "$NO_RESUME; ohne die Ordnung der items (Architect-Frage 11) und ohne die version der " +
-                "aufgenommenen Aufträge (Frage 14); ohne die Wirkung auf das Ziel (zuerst lesen)",
+            "$NO_RESUME; ohne die Ordnung der items (Architect-Frage 12) und ohne die version der " +
+                "aufgenommenen Aufträge (Frage 15); ohne die Wirkung auf das Ziel (zuerst lesen)",
         ),
         ContractCase("POR-SC-08", ResumeTargetScenarios::permission).partial(
             "$NO_RESUME; die Berechtigung je sourceTypeId der Abbildung (ANY_OF_TYPE) nur als Ziel mit und " +
-                "ohne gespeicherte Abbildung (Frage 10); ohne den Auftrag, der lesbar nicht, aber entscheidbar " +
-                "ist, und ohne Principal mit provisioning.order.decide ohne provisioning.order.read (Frage 12)",
+                "ohne gespeicherte Abbildung (Frage 11); ohne den Auftrag, der lesbar nicht, aber entscheidbar " +
+                "ist, und ohne Principal mit provisioning.order.decide ohne provisioning.order.read (Frage 13)",
         ),
         ContractCase("POR-SC-09", ResumeTargetScenarios::conditionAndPerson).partial(
-            "$NO_RESUME; $NO_PLAIN; ohne die Bedingung bei leerer Menge (Frage 13) und ohne zwei " +
+            "$NO_RESUME; $NO_PLAIN; ohne die Bedingung bei leerer Menge (Frage 14) und ohne zwei " +
                 "Identitäten der Art PERSON derselben Person (Frage 9); ohne die Personen beim Anlegen " +
-                "(subjectPersonIds)",
+                "(subjectPersonIds); „betrifft“ nach SPEC-119 Nr. 3 e) (auch Konto und Zuordnung, die der Auftrag " +
+                "ändert, und das Paar) ist allein als Quellobjekt gefahren",
         ),
         ContractCase("POR-SC-10", ResumeTargetScenarios::commandId).partial(
             "ohne die Bedingung nach SPEC-348 Nr. 2 bei der Wiederholung und ohne Wiederholung nach einer " +
@@ -97,20 +98,21 @@ object ProvisioningOrderContract {
     /** Die Szenarien von `releasableTargets` und `confirmAccountRelease`. */
     private fun releaseCases() = listOf(
         ContractCase("POR-SC-11", AccountReleaseScenarios::lists).partial(
-            "$NO_RELEASE; ohne die Ordnung nach Kollation oder Großschreibung (Frage 17); ohne Ziele mit " +
-                "bestehender Freigabe (Frage 15) und ohne ein Paar mit AccountCreation oder " +
+            "$NO_RELEASE; ohne die Ordnung nach Kollation oder Großschreibung (Frage 18); ohne Ziele mit " +
+                "bestehender Freigabe (Frage 16) und ohne ein Paar mit AccountCreation oder " +
                 "outcomeUnknown (SPEC-125 i) (3))",
         ),
         ContractCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial("$NO_RELEASE; $NO_RESTRICTED"),
         ContractCase("POR-SC-13", AccountReleaseScenarios::effect).partial(
             "$NO_RELEASE; ohne removedVersion der Freigabe, ohne ACCOUNT_RELEASE (Audit) und ohne das Ende der " +
                 "Freigabe beim Übergang aus DELETED (SPEC-483 Nr. 9 e)); ohne ein zweites Bestätigen " +
-                "und ohne die Liste nach dem Bestätigen (Frage 15)",
+                "und ohne die Liste nach dem Bestätigen (Frage 16); ohne die Prüfung, dass Ziele und account " +
+                "unverändert bleiben (Frage 21); confirmedBy ist als principalId des Aufrufers gelesen (Frage 22)",
         ),
         ContractCase("POR-SC-14", AccountReleaseScenarios::invalid).partial(
             "$NO_RELEASE; ohne den Code ACCOUNT_RELEASE_INVALID, den ErrorCode nicht führt: der Fall prüft die " +
                 "Abweisung ohne Freigabe; ohne doppelte Kennungen und andere Reihenfolge der Liste (Frage " +
-                "16) und ohne die Zustände der Identität außer ACTIVE, DISABLED und DELETED (Frage 18)",
+                "17) und ohne die Zustände der Identität außer ACTIVE, DISABLED und DELETED (Frage 19)",
         ),
         ContractCase("POR-SC-15", AccountReleaseScenarios::conditionAndPerson).partial(
             "$NO_RELEASE; $NO_PLAIN; ohne die Personen eines früheren Verantwortlichen einer Dienstidentität " +

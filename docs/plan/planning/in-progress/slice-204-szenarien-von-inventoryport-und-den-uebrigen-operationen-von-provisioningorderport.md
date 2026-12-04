@@ -13,12 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:**
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
-[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten);
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`).
 
-**Berührte Spec-Stellen:** `SPEC-483` · `SPEC-363` · `SPEC-364` · `SPEC-366` · `SPEC-119` · `SPEC-299`
+**Berührte Spec-Stellen:** `SPEC-483` · `SPEC-119` · `SPEC-125` · `SPEC-126` · `SPEC-348` · `SPEC-443` · `SPEC-299`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-204`)
 
@@ -41,8 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 vertragskonformes Testdouble und werden unter eingespielter Verletzung rot, in der Form von `slice-195` (Fixture-Kennung
 `<KÜRZEL>-SC-nn`, `portId` je Port, Katalog der Verletzungen je Zusage). Kennungen und Formen, die die Spezifikation
 nicht festlegt, wählt der Plan nicht, er nennt sie als Lücke an den Architect. `InventoryPort` (Lauf, Bericht, Vorschau
-und Zuordnen, Ausnehmen, Aufheben) braucht einen eigenen Aufbau für Konten und Läufe; der Lauf trägt ihn nicht, die
-Rückführung nach §4 trennt ihn ab.
+und Zuordnen, Ausnehmen, Aufheben) braucht einen eigenen Aufbau für Konten und Läufe; der Lauf trägt ihn nicht, ihn
+trägt `slice-220`.
 
 **Übernimmt:** `slice-195` (Punkt „Benannt statt gebaut“ in dessen §3).
 
@@ -52,7 +51,7 @@ Rückführung nach §4 trennt ihn ab.
   `TargetAdoptionPort` — `slice-195`; sie liegen gebaut vor, ihre Fixture ist der Aufbau, den dieser Slice erweitert.
 - Die Architect-Fragen aus `slice-195` §3 — Träger offen, Trigger: seine Antwort; dieser Slice wählt keine Antwort und
   prüft nur, was die Spezifikation schon festlegt.
-- `InventoryPort` — der Folge-Slice, den w1 anlegt (Nummer folgt; Rückführung nach §4); der Aufbau (Ziele mit
+- `InventoryPort` — `slice-220` (Rückführung nach §4); der Aufbau (Ziele mit
   freigegebener Abbildung, Konten im Ziel, Läufe, Berichte, Ausnehmungen) ist ein eigener Gegenstand, den der Lauf nicht
   trägt.
 - Fehlercodes, die `ErrorCode` nicht führt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`) — `slice-205`
@@ -98,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Aufbau.** `ProvisioningOrderFixture` legt zusätzlich im Mandanten A an: eine gespeicherte Abbildung je Ziel
 (`storedMapping`, `SPEC-483` Nr. 6 a)), die Berechtigung am Quellobjekt je Auftrag (`OrderSeed.decidable`, Nr. 1), eine
-Identität in `DELETED` (`deleted`) und das Paar aus Identität und Ziel in einer von acht Formen (`PairKind`, `SPEC-125`
+Identität in `DELETED` (`deleted`) und das Paar aus Identität und Ziel in mehreren Formen (`PairKind`, `SPEC-125`
 i)); sie liest die Freigabe zum Löschen (`release`, Nr. 9 d)). Alle neuen Szenarien teilen `portId`
 `provisioning-order` und das Kürzel `POR-SC`; die Zeilen 01 bis 06 bleiben, wie `slice-195` sie baute.
 
@@ -110,7 +109,7 @@ i)); sie liest die Freigabe zum Löschen (`release`, Nr. 9 d)). Alle neuen Szena
 | 10 `commandId` | Form, Wiederholung liefert das erste Ergebnis, anderer Inhalt `COMMAND_ID_CONFLICT`, Berechtigung nach Vergleich, je Principal und Operation (`SPEC-443` Nr. 1 bis 4) | Wiederholung nach neuem Auftrag, anderes Ziel, ohne Berechtigung, anderer Principal, `decide` mit derselben Kennung |
 | 11 `releasableTargets` Liste | genau die Ziele nach Nr. 9 b) mit Grundlage, aufsteigend nach `targetId`; für eine Identität ohne `DELETED` leer; ändert nichts (Nr. 10) | je andere Form des Paars (fünf), `REMOVED` allein bei entferntem und nie verwaltetem Ziel, `ACTIVE`, `LEFT`, andere Identität, Text- statt Zahlenordnung |
 | 12 `releasableTargets` Zugriff | Berechtigung vor Existenz, Mandant B, keine entscheidende Handlung (Nr. 10, `SPEC-126`) | ohne Berechtigung, Berechtigungen der Aufträge, unbekannte Kennung mit und ohne Berechtigung, Mandant B, ohne Identität, Art `SERVICE`, eigene Person |
-| 13 `confirmAccountRelease` Wirkung | je Ziel eine Freigabe mit Grundlage, Bestätigendem und Zeitpunkt; ändert Ziele, Aufträge und Paare nicht (Nr. 9 d), e)) | Ziele ohne Grundlage ohne Freigabe, andere Identität mit einem Paar zu einem genannten Ziel, Auftrag unverändert |
+| 13 `confirmAccountRelease` Wirkung | je Ziel eine Freigabe mit Grundlage, Bestätigendem und Zeitpunkt; ändert keinen Auftrag (Nr. 9 d), e)); dass Ziele und `account` unverändert bleiben, trägt kein Fall (Frage 21) | Ziele ohne Grundlage ohne Freigabe, andere Identität mit einem Paar zu einem genannten Ziel, Auftrag unverändert |
 | 14 `confirmAccountRelease` Zielliste | `targetIds` nennt genau die Ziele, die Identität ist `DELETED`; vor Bedingung und Person (Nr. 9 b), c)) | je ein Ziel weniger, je Form eine mehr, unbekanntes Ziel, leere Liste, nur bestätigtes Ziel, `ACTIVE`, `LEFT`, eigene Person und fehlende Identität mit falschen Zielen |
 | 15 `confirmAccountRelease` Berechtigung, Bedingung, Person | Berechtigung, Existenz, Bedingung, Person der Identität und der `subjectPersonIds` genannter Paare (Nr. 9 a), c)) | ohne Berechtigung, unbekannte Kennung, Mandant B, ohne Identität, drei Arten der Identität, anderer Principal derselben Person, Auftrag zu einer Person, nicht genanntes Paar mit dieser Person |
 | 16 `confirmAccountRelease` `commandId` | wie 10; die Wiederholung wertet die Ziele nicht neu aus (`SPEC-443` Nr. 4) | Wiederholung nach Änderung des Paars, anderer Inhalt, umgestellte Liste der Ziele, ohne Berechtigung, anderer Principal, `resumeTarget` mit derselben Kennung |
@@ -118,8 +117,8 @@ i)); sie liest die Freigabe zum Löschen (`release`, Nr. 9 d)). Alle neuen Szena
 Quellen sind `SPEC-483` Nr. 1, 5, 6, 9, 10, `SPEC-119` Nr. 3, `SPEC-125` i), `SPEC-126`, `SPEC-348` Nr. 2, 5, 6,
 `SPEC-443` und `SPEC-299` Nr. 2.
 
-**Gelesen wurden (nicht geändert):** `SPEC-483`, `SPEC-119` Nr. 3, `SPEC-125` i), `SPEC-126`, `SPEC-348`, `SPEC-363`,
-`SPEC-364`, `SPEC-366` Nr. 1, 2, 11; das Lastenheft
+**Gelesen wurden (nicht geändert):** `SPEC-483`, `SPEC-119` Nr. 3, `SPEC-125` i), `SPEC-126`, `SPEC-348`,
+`SPEC-363`, `SPEC-364`, `SPEC-366` Nr. 1, 2, 11 (für die Abgrenzung zu `InventoryPort`); das Lastenheft
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) über die
 Verweise der Abschnitte.
@@ -130,7 +129,7 @@ genau die Szenarien rot, die ihre Zusage prüfen (Mengengleichheit, `ViolationTe
 färbt jetzt `POR-SC-10` und `POR-SC-16`, weil mit `resumeTarget` und `confirmAccountRelease` mehr als eine Operation
 läuft. Nicht lesbar und deshalb ohne Verletzung: das Audit, der Rest der Berechtigung je `sourceTypeId`
 (`ANY_OF_TYPE`) und was in den Teil-Vermerken steht. Das Orakel von `POR-SC-13` hält die Liste nach dem Bestätigen
-nicht fest (Frage 15 bleibt gelesen, nicht entschieden); `POR-SC-11` nimmt Ziele mit bestehender Freigabe nicht auf.
+nicht fest (Frage 16 bleibt gelesen, nicht entschieden); `POR-SC-11` nimmt Ziele mit bestehender Freigabe nicht auf.
 
 **Mutationsprobe** (Wegwerf-Kopie des committeten Stands, `tools/repo/gradle.sh test`, danach entfernt):
 
@@ -156,32 +155,37 @@ Nacharbeit nach dem Review (Wegwerf-Kopie, je eine Änderung):
 
 | Was | Träger | Trigger |
 |---|---|---|
-| `InventoryPort` (`request`, `report`, `previewAssignment`, `assign`, `exempt`, `liftExemption`, `exemptions`): braucht einen eigenen Aufbau für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und Ausnehmungen; Liefer-Punkt 1 trägt dieser Lauf nicht | Folge-Slice, den w1 anlegt (Nummer folgt; Rückführung §4, `in-progress` → `next`, Zerlegung) | Anlage des Folge-Slice durch w1 |
-| Lücken der Spezifikation, die die Fragen 10 bis 18 unten nennen; Audit (`PROVISIONING_DECISION`, `ACCOUNT_RELEASE`), Ereignisse, `PROVISIONING_RESUME_REJECTED`, `ACCOUNT_RELEASE_INVALID` | `slice-205` (Architect-Entscheid, danach Fälle; w1 nimmt die Fragen 10 bis 19 dort auf) | Aufnahme der Fragen in `slice-205` durch w1, danach dessen Start |
+| `InventoryPort` (`request`, `report`, `previewAssignment`, `assign`, `exempt`, `liftExemption`, `exemptions`): braucht einen eigenen Aufbau für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und Ausnehmungen; Liefer-Punkt 1 trägt dieser Lauf nicht | `slice-220` | Start von `slice-220` |
+| Lücken der Spezifikation, die die Fragen 11 bis 22 unten nennen; Audit (`PROVISIONING_DECISION`, `ACCOUNT_RELEASE`), Ereignisse, `PROVISIONING_RESUME_REJECTED`, `ACCOUNT_RELEASE_INVALID` | `slice-205` (Architect-Entscheid, danach Fälle; w1 nimmt die Fragen 11 bis 20 dort auf) | Start von `slice-205` |
 | Wirkung von `resumeTarget` auf das Ziel (zuerst lesen), Ende der Freigabe beim Übergang aus `DELETED` (`SPEC-483` Nr. 9 e)) | `wave-005-iam` | Start des ersten Slice, der die Ports in `open-iam-provisioning` umsetzt |
 
-### Architect-Fragen (Träger `slice-205`; w1 nimmt die Fragen 10 bis 19 dort auf, Trigger: Aufnahme und Start)
+### Architect-Fragen (Träger `slice-205`, Nr. 11 bis 20 dort geführt, 21 und 22 neu; Trigger: Start von `slice-205`)
 
 Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nennen sie. Die Fragen 1 bis 9 stehen in
 [`slice-195`](../done/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) §3.
 
-10. `resumeTarget`: Form der Berechtigung `provisioning.order.decide` als `ANY_OF_TYPE` je `sourceTypeId` der Abbildung
+11. `resumeTarget`: Form der Berechtigung `provisioning.order.decide` als `ANY_OF_TYPE` je `sourceTypeId` der Abbildung
     (`SPEC-483` Nr. 6 a)); `SecurityContext.permissions` ist flach, die Fälle fahren allein Ziel mit und ohne Abbildung.
-11. `resumeTarget`: Die Ordnung von `items` legt Nr. 6 nicht fest.
-12. `resumeTarget`: ein Principal mit `provisioning.order.decide` ohne `provisioning.order.read`, und ein Auftrag,
+12. `resumeTarget`: Die Ordnung von `items` legt Nr. 6 nicht fest.
+13. `resumeTarget`: ein Principal mit `provisioning.order.decide` ohne `provisioning.order.read`, und ein Auftrag,
     den er entscheiden, aber nicht lesen darf: aufgenommen oder nicht, und ob in `items` (Nr. 6 b), e)).
-13. `resumeTarget`: Bedingung nach `SPEC-348` Nr. 2 bei leerer Menge: Nr. 6 f) nennt sie nicht.
-14. `resumeTarget`: `version` der aufgenommenen Aufträge (wie Frage 7 bei `decide`).
-15. `releasableTargets` und `confirmAccountRelease`: Ziele mit bestehender Freigabe in der Liste; ein zweites Bestätigen
+14. `resumeTarget`: Bedingung nach `SPEC-348` Nr. 2 bei leerer Menge: Nr. 6 f) nennt sie nicht.
+15. `resumeTarget`: `version` der aufgenommenen Aufträge (wie Frage 7 bei `decide`).
+16. `releasableTargets` und `confirmAccountRelease`: Ziele mit bestehender Freigabe in der Liste; ein zweites Bestätigen
     derselben Identität mit anderer `commandId` (Nr. 9 d) „je Ziel eine Freigabe“, Nr. 10 „genau die Ziele nach Nr. 9
     b)“).
-16. `targetIds` mit doppelten Kennungen, und ob die Reihenfolge der Liste zählt (Nr. 9 b) „genau die Ziele“).
-17. „Aufsteigend nach `targetId`“ (Nr. 10): Bytefolge, Kollation oder Groß- und Kleinschreibung; die Fälle fahren
+17. `targetIds` mit doppelten Kennungen, und ob die Reihenfolge der Liste zählt (Nr. 9 b) „genau die Ziele“).
+18. „Aufsteigend nach `targetId`“ (Nr. 10): Bytefolge, Kollation oder Groß- und Kleinschreibung; die Fälle fahren
     kleingeschriebenes ASCII, dessen Textordnung von der Zahlenordnung abweicht.
-18. `confirmAccountRelease` einer Identität in `PLANNED` oder einem anderen Zustand außer `DELETED`: der Aufbau führt
+19. `confirmAccountRelease` einer Identität in `PLANNED` oder einem anderen Zustand außer `DELETED`: der Aufbau führt
     `ACTIVE` und `DISABLED` mit `LEFT`.
-19. `releasableTargets` und `confirmAccountRelease` bei auf einzelne Objekte eingeschränkter Berechtigung: `SPEC-126`
+20. `releasableTargets` und `confirmAccountRelease` bei auf einzelne Objekte eingeschränkter Berechtigung: `SPEC-126`
     verlangt dann `ACCESS_DENIED` statt `OBJECT_NOT_FOUND`; `SecurityContext.permissions` ist flach.
+21. `confirmAccountRelease`: ob die Freigabe Ziele, Paare und `account` unverändert lässt (Nr. 9 e) „ändert nichts in den
+    Zielen, an Aufträgen oder an `account`“); die Fixture liest weder Ziel noch Paar nach dem Bestätigen, kein Fall
+    prüft es.
+22. `confirmAccountRelease`: `confirmedBy` der Freigabe ist die `principalId` des Aufrufers (Lesart; Nr. 9 d) nennt das
+    Feld ohne Inhalt, `ActorRecord` führt Issuer, `principalId` und Identität).
 
 ## 4. Trigger
 
@@ -191,7 +195,7 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): `InventoryPort` braucht einen eigenen Aufbau für Konten
-  und Läufe und trennt sich dann als eigener Slice.
+  und Läufe und trennt sich dann als eigener Slice (`slice-220`).
 - `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
   geändert, oder `slice-143` ändert eine Signatur nach.
 
@@ -205,11 +209,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung —
-  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 10 bis 19).
+  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 11 bis 22).
 - Der Aufbau für die Freigabe zum Löschen (`PairKind`, `deleted`, `release`) und die gespeicherte Abbildung beschreiben
   Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b),
   ihre Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
-- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Rückführung, Folge-Slice von w1).
+- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Träger `slice-220`).
 
 ## 7. Closure-Notiz
 

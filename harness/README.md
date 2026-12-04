@@ -124,8 +124,7 @@ Auftrag am Quellobjekt bei `decide`, die Berechtigung je `sourceTypeId`, die Ord
 Bedingung bei leerer Menge bei `resumeTarget`, doppelte Kennungen und weitere Zustände der Identität bei der Freigabe
 zum Löschen und Fälle mit einem Code, den `ErrorCode` nicht führt, etwa `TARGET_CHANGE_PENDING` oder
 `ACCOUNT_RELEASE_INVALID` (Träger `slice-205`), und der
-Inhalt der Abbildung (`wave-005-iam`); `InventoryPort` trägt keinen Fall (Träger: der Folge-Slice, den der Planner nach
-der Zerlegung von `slice-204` anlegt); Fälle gegen einen
+Inhalt der Abbildung (`wave-005-iam`); `InventoryPort` trägt keinen Fall (Träger `slice-220`); Fälle gegen einen
 Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
