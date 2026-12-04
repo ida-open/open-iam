@@ -183,8 +183,9 @@ object MessagingContract {
     }
 
     /**
-     * Je Rolle jede Nachricht ihrer Typen (`ObjectChanged.v2` und `RelationChanged.v2` an beide); ein Typ allein der
-     * Rolle `process` erreicht allein sie; die Quittung einer Rolle nimmt die Nachricht den anderen nicht.
+     * Je Rolle jede Nachricht ihrer Typen (`ObjectChanged.v2` und `RelationChanged.v2` an beide, ein Typ der Rolle
+     * `process` an sie); die Quittung einer Rolle nimmt die Nachricht den anderen nicht. Ob eine Rolle auch Typen
+     * erhält, die sie nicht verarbeitet, prüft der Fall nicht (SPEC-429 Nr. 6: sie quittiert sie mit `ACKNOWLEDGE`).
      */
     private fun deliversEachMessageToEachRole(rig: Rig) {
         rig.ready()
@@ -205,9 +206,6 @@ object MessagingContract {
         oracle(awaitCount(rig.timing, 2, ownDeliveries)) {
             "nach der Quittung der Rolle recalculation stellt der Broker der Rolle process nicht erneut zu"
         }
-        settle(rig.timing)
-        val reached = rig.intake.deliveries(processOnly.messageId).map { it.subscription }
-        oracle(reached.all { it == process.name }) { "der Typ allein der Rolle process erreicht auch $reached" }
     }
 
     /** Alle Verbraucher fallen aus, nachdem sie empfangen haben: Was währenddessen versandt wird, kommt danach an. */

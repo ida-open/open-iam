@@ -426,7 +426,9 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
   angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort
-  **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` (mit `delay`) und `DONE`. An die Engine gehen allein Mandant,
+  **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` mit `delay` (erneut nach `delay`, früher allein nach `wake`) und
+  `DONE`. Ein `WAIT` ohne `delay` lesen Sie als Wartezeit der Engine, nie als „allein nach `wake`“, sonst bliebe die
+  Ausführung ohne weiteren Aufruf stehen. An die Engine gehen allein Mandant,
   Instanz- und Korrelationskennung; Sie lesen keine Definition und führen keinen fachlichen Zustand. Der Worker, der
   `ProcessStepPort` ruft, liegt im Paket `adapter.driving` desselben Artefakts; keines der beiden Pakete importiert das
   andere. Bieten Sie die Operation nicht über das Netz an. Ungültige Konfiguration weisen Sie beim Erzeugen ab.

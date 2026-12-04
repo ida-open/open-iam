@@ -66,9 +66,6 @@ enum class EngineDefect {
     /** Eine Nachricht geht nur an das erste Abonnement ihres Typs. */
     ONE_ROLE_ONLY,
 
-    /** Eine Nachricht erreicht auch Abonnements, deren Typen sie nicht nennen. */
-    DELIVERS_UNSUBSCRIBED_TYPES,
-
     /** Die Quittung einer Rolle nimmt die Nachricht auch den anderen Rollen. */
     ACKNOWLEDGE_REMOVES_FOR_ALL_ROLES,
 
