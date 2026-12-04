@@ -117,15 +117,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken 1 bis 4, 6 bis 12 und 14 aus §1 stehen fest (`SPEC-299`, `SPEC-308`, `SPEC-309`, `SPEC-314`,
-      `SPEC-423`, `SPEC-424`, `SPEC-288`; Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke); eine Lücke,
-      die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
+- [ ] Die Lücken 2 bis 4, 6 bis 12 und 14 aus §1 stehen fest (`SPEC-308`, `SPEC-309`, `SPEC-313`, `SPEC-314`,
+      `SPEC-423`, `SPEC-424`, `SPEC-288`; Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke); Lücke 1
+      steht offen und ist nicht Teil dieses Punktes (§3, Abstimmung mit `slice-183`); eine Lücke, die der Architect
+      hinter den Port legt, steht mit dieser Angabe in §7.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` mit einer
       Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft;
       die Teil-Vermerke von `slice-178` fallen weg, wo die Festlegung sie schließt.
 - [ ] Je Eintrag der Liste „In Punkt 1“ ein Szenario mit Verletzung, soweit er ohne Entscheid des Architects baubar ist
       (`AccessFixture` stellt den Zustand her, `ErrorCode` führt den Code); jeder andere Eintrag steht im Teil-Vermerk
-      mit seinem Träger (`wave-005-iam`) oder als Frage an den Architect.
+      mit seinem Träger (`wave-005-iam`; für die Reste von Lücke 1 der Slice, den §3 nennt) oder als Frage an den
+      Architect.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -162,14 +164,14 @@ daher keine ADR). „Lesart“ heißt: Das Lastenheft schweigt, die Spezifikatio
 | Lücke | Stelle | Entscheid | Lesart |
 |---|---|---|---|
 | 1 | `SPEC-299` Nr. 2 d) | **offen**, gemeinsam mit Lücke 5 von `slice-183` (Form des Aufbaus, Mittel des Aufrufers) | — |
-| 2 | `SPEC-308` Nr. 2 c), `SPEC-423` Nr. 2 | `requestedBy` ist der Principal; ein anderer, auch derselben Person, ist `ACCESS_DENIED`; Reihenfolge Berechtigung, Existenz, Urheberschaft, Version, Zustand | ja |
+| 2 | `SPEC-308` Nr. 2 c) und f), `SPEC-423` Nr. 2 | `requestedBy` ist der Principal; ein anderer, auch derselben Person, ist `ACCESS_DENIED`; Reihenfolge Berechtigung, Existenz, Urheberschaft, Version, Zustand; Existenz des Vorschlags nach `SPEC-126` mit `role.read` bzw. `access.offer.read`, `propose`, `approve` machen ihn nicht lesbar (unbekannt ohne Lesen `ACCESS_DENIED`, auch bei `decide`); die Urheberschaft hinter der Existenz verrät nichts | ja |
 | 3 | `SPEC-308` Nr. 2 e) | `OBJECT_VERSION_CONFLICT` bei `propose` (`UPDATE`, `DELETE`) und `withdraw`; bei `propose` nach Berechtigung und Existenz, vor `ROLE_CHANGE_PENDING` | ja |
 | 4 | `SPEC-308` Nr. 2 e) | `baseVersion` ist `expectedVersion` ist die `version` der Rolle; bei `CREATE` fehlt beides | ja |
 | 6 | `SPEC-314` Nr. 2 | `change` verlangt `role.read` | ja |
 | 7 | `SPEC-309` Nr. 1 d), `SPEC-424` Nr. 1 f) | `version` ist 1 bei der Anlage, jeder Übergang und der Entzug erhöhen um 1 | ja |
 | 8 | `SPEC-309` Nr. 4 | keine Lücke: Zeile `COMMAND` von `SPEC-402` Nr. 2, `origins` `[COMMAND]`, `actors` der Aufrufer | nein |
-| 9 | `SPEC-309` Nr. 3 b), c), `SPEC-314` Nr. 2 | unbekannte Rolle oder Identität (auch fremder Mandant) `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung des Typs `ACCESS_DENIED`; `assignments` einer unbekannten Identität ebenso, einer bekannten ohne Zuweisung leere Seite | ja |
-| 10 | `SPEC-314` Nr. 2 und Nr. 8 e) | nur nicht beendete Zuweisungen in der Liste; `limit` nach `SPEC-288`, außerhalb `SCHEMA_VALIDATION_FAILED` | ja |
+| 9 | `SPEC-309` Nr. 3 b), c), `SPEC-313` Nr. 1, `SPEC-314` Nr. 2 | unbekannte Rolle oder Identität (auch fremder Mandant) bei `assign` `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung des Typs `ACCESS_DENIED`, auch eine nicht freigegebene Rolle; `assignments` einer unbekannten Identität wie der Bericht: mit `access.report.read` `OBJECT_NOT_FOUND`, ohne `ACCESS_DENIED`, ohne weitere Leseberechtigung; einer bekannten ohne Zuweisung leere Seite | ja |
+| 10 | `SPEC-314` Nr. 2 und Nr. 8 e), `SPEC-288` | nur nicht beendete Zuweisungen in der Liste; `limit` nach `SPEC-288` (Gegenstand um die Listen der Governance-Ports erweitert), außerhalb `SCHEMA_VALIDATION_FAILED`, nach der Berechtigung der Operation und vor Existenz und Auswertung | ja |
 | 11 | `SPEC-314` Nr. 3 | keine Lücke: Berechtigung vor Bedingung, `IDENTITY_CONTEXT_MISSING` hinter Existenz, Version und Zustand | nein |
 | 12 | `SPEC-308` Nr. 2 d) | Form je Art, jede andere Kombination `SCHEMA_VALIDATION_FAILED` vor der Berechtigung | ja |
 | 14 | `SPEC-423` Nr. 1 b) | `ACCESS_OFFER_INVALID` mit Pfad `relationTypeId`, vor `UNIQUENESS_VIOLATED` | ja |
@@ -179,6 +181,14 @@ Codes, die `ErrorCode` führt und die diese Entscheide tragen: `ACCESS_DENIED`, 
 `wave-005-iam`). Die Fälle von `slice-178` widersprechen keinem Entscheid (gegen den Code gelesen); nachzuziehen
 sind die Gegenprobe zu Lücke 2 (Principal derselben Person), die Beendeten in der Liste (`ASG-SC-07`) und die Codes
 in `ROL-SC-05`, `ROL-SC-07`, `ASG-SC-02` und `ASG-SC-07`.
+
+**Nachzug nach Review und Zweitlesen** (Spezifikation: Existenz des Vorschlags `SPEC-308` Nr. 2 f), `SPEC-313` Nr. 1,
+`SPEC-314` Nr. 2, Nr. 3 und Nr. 8 e), `SPEC-288`, `SPEC-423` Nr. 2): `decide` einer unbekannten `changeId` ist ohne
+`role.read` bzw. `access.offer.read` `ACCESS_DENIED` (Lesart: das Lastenheft nennt kein Lesen für Freigeben); der
+Orakel- und der Verletzungsfall von `ROL-SC-07` und `OFR-SC-07` zieht der Implementer danach nach.
+`assignments` folgt dem Bericht: `access.report.read` allein genügt für `OBJECT_NOT_FOUND`, ohne sie
+`ACCESS_DENIED` (`ASG-SC-07` hielt die strengere Lesart). Der Satz „steht sie dort hinter Existenz, Version und
+Zustand“ in `SPEC-314` Nr. 3 meint die Bedingung.
 
 **Liste „In Punkt 1“: entschieden die Spezifikation, baubar oder Träger** (Vermerk für Punkt 2 und 3):
 
@@ -203,6 +213,21 @@ in `ROL-SC-05`, `ROL-SC-07`, `ASG-SC-02` und `ASG-SC-07`.
 der Liste hängen an Lücke 1 (Audit und Ereignisse, Zeitsteuerung, Mandanten-Szenario), ebenso die Bindung der
 Berechtigung von `GRT-SC-03` an Quellobjekt, Art und Ziel.
 
+**Träger der Reste von Lücke 1:** `slice-183` entscheidet allein die Form des Aufbaus und baut die Reste nicht
+(`slice-199` nennt die Zeitsteuerung nur für zwei Ports der Governance). Die vier Reste (Neuberechnungsauftrag, Audit
+und Ereignisse der vier Ports; Zeitsteuerung der Zuweisung und des Zugriffs; Mandanten-Szenario von `access-grant`;
+Bindung der Berechtigung von `GRT-SC-03`) baut ein Slice in `open/`, den der Lauf nach dem Entscheid zu Lücke 5 von
+`slice-183` anlegt; seine Kennung trägt §7 `Folge-Slices:` ein, und ohne sie geht dieser Slice nicht nach `done/`. Die
+Teil-Vermerke im Code nennen keine Slice-Kennung (`AGENTS.md` §3.7). Die Reste mit `wave-005-iam` werden baubar, sobald
+`ErrorCode` den Code der Spalte „Sonst“ führt; die Umsetzung deklariert ihn vor der ersten Verwendung (`SPEC-314`
+Nr. 8 b)), darunter `ACCESS_OFFER_INVALID` (steht in der Codeliste, nicht in `ErrorCode`).
+
+**Akzeptierte Negative** (kein Träger nötig): die `version` eines Zugriffs liest keine Operation, sie ist nur über
+`OBJECT_VERSION_CONFLICT` prüfbar (bestehende Lesart, kein Fall wäre mehr als diese Probe); die Reihenfolge mehrerer
+Verstöße von `ACCESS_OFFER_INVALID` untereinander ist nicht zugesagt und kein Fall pinnt sie; die Lesart „ein Wert, der
+nicht stehen soll, wird abgewiesen“ (`SPEC-308` Nr. 2 d)) verengt kein Kriterium des Lastenhefts und braucht keinen
+Change Request; die doppelte Überschrift `### SPEC-367` gehört dem Gebiet der Bestandsaufnahme, nicht diesem Slice.
+
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
 
@@ -211,7 +236,8 @@ aus, steht sie als Teil-Vermerk.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken 1 bis 4, 6 bis 12 und 14,
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken 2 bis 4, 6 bis 12 und 14
+(Lücke 1 steht offen, §3),
 `slice-178` liegt in `done/`, und kein Slice, der dieselben Dateien in `open-iam-testing` ändert (`slice-183`,
 `slice-194`, `slice-195`), liegt in `in-progress/`. Der Slice geht `slice-147` voraus, damit der Signaturstand keine
 ungeklärte Form ablegt.
