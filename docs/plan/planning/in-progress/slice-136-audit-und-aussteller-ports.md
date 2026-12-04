@@ -203,8 +203,8 @@ mehreren Ketten; `FLC-SC-12` zwei Ketten ohne Schlüsselbestand neben einer gela
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
-**Belege des Laufs** (Stand `ec24726d` auf Zweig `slice-136` mit `origin/main` bis `slice-148`; der Zweig wird nicht neu
-aufgesetzt, der Commit löst als Vorgänger des Merge-Commits auf dem Hauptzweig auf; Maschine open-iam-w2):
+**Belege des Laufs** (Stand `6be95438` auf Zweig `slice-136`, Spitze nach dem Merge von `origin/main` bis `slice-148`; ein weiterer Merge
+vor dem Übergang nach `main` ändert den Stand, der Beleg gilt für diesen Hash; Maschine open-iam-w2):
 
 - `make gates` Exit 0 auf diesem Stand (`contract-test` PASS ohne FAIL, `solid-check` und `docs-check` ohne Befund);
   `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` je Exit 0, nacheinander.
@@ -220,7 +220,8 @@ aufgesetzt, der Commit löst als Vorgänger des Merge-Commits auf dem Hauptzweig
   signiert `ECDSA_P256` der Installation in dieser Form); ohne das Orakel „Kette nicht mehrfach“ in `verificationsOf`
   fällt `LIFE_VERIFICATION_DUPLICATES_CHAIN`; mit einem `expectIntact`, das `MANIPULATION` zulässt, fallen
   `LIFE_RESTORE_GAP_AS_MANIPULATION` und `LIFE_FINDING_MIXES_TENANTS`; ohne die Prüfung der leeren Liste in
-  `AKP-CT-04` fällt `KEYS_THROW_WITHOUT_KEYS`.
+  `AKP-CT-04` fällt `KEYS_THROW_WITHOUT_KEYS`; `SIGN_INSTALLATION_ECDSA_FOREIGN` färbt allein `AKP-CT-01` (die Zeile mit
+  `inst-ec`).
 
 ## 4. Trigger
 
