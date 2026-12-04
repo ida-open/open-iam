@@ -136,6 +136,11 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Grenzen von `range` stehen in der kanonischen Form als Text, Ganzzahlen als Zahl; Dezimaltext wird nicht
   normalisiert (`1` und `1.0` ergeben zwei Versionen).
 
+**Belege des Implementers** ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)):
+`make gates` (Exit 0) und danach nacheinander mit `docker ps` davor `make durchstich`, `make durchstich-keycloak` und
+`make durchstich-ganzer-weg`, je Exit 0, gefahren auf `2f044750` (liegt auf `main`). Der Beleg gilt, solange sich
+`blf/`, `iam/` und `referenzanwendung/` auf `main` bis zur Übernahme nicht ändern.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
