@@ -116,10 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
   dieses Slice.
 - Contract-Szenarien von `SchemaQueryPort` im Testkit: `SPEC-255` Nr. 5 nennt keine; die Fälle je Operation stehen in
   den Tests von `blf-catalog`. Die Nachweise `E2E-030`, `E2E-035` und `E2E-037` (`SPEC-085`) sind nicht gebaut; Träger
-  ist die Zeile `wave-007-kompositionen` der [Roadmap](roadmap.md), Trigger: Start dieser Welle.
+  ist die Zeile `wave-007-kompositionen` der [Roadmap](../in-progress/roadmap.md), Trigger: Start dieser Welle.
 - `schemaVersion` von `ObjectChanged.v2` (`SPEC-465` Nr. 1): `SchemaSnapshot` führt die Version, der
-  `OutboxEventWriter` setzt sie nicht; Träger ist die Zeile `wave-004-kern` der [Roadmap](roadmap.md), Trigger: Start
-  des Slice, der den `EventWriter` an die Typregistratur bindet.
+  `OutboxEventWriter` setzt sie nicht; Träger ist die Zeile `wave-004-kern` der
+  [Roadmap](../in-progress/roadmap.md), Trigger: Start des Slice, der den `EventWriter` an die Typregistratur bindet.
 - Das Verbot, eine Registrierung gegen einen früheren Stand abzuweisen
   ([LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), Negative),
   hält die Form der API: Die Registratur nimmt keinen früheren Stand und ruft den Vergleich nicht.
@@ -189,7 +189,7 @@ dasteht.
 
 - `SchemaSnapshot(typeId, attributes)` und die Sicht `attributes` bleiben als zweite Form in `blf-api`, die
   Referenzanwendung baut `identity` weiter in ihr — **Ausgang:** weiter offen; Träger ist der Halbsatz zu `slice-145` in
-  der Zeile `wave-004-kern` der [Roadmap](roadmap.md), Trigger: Start des ersten Slice mit Code in
+  der Zeile `wave-004-kern` der [Roadmap](../in-progress/roadmap.md), Trigger: Start des ersten Slice mit Code in
   `blf-engine` oder `blf-rules`, der einen Wert der Datentypen `DECIMAL`, `DATE`, `DATETIME`, `ENUM` oder `LIST` prüft;
   mit ihm entfallen Konstruktor und Sicht.
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
