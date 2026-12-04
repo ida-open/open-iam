@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymizationRuns
 import io.github.pt9912.openiam.blf.testing.memory.MemoryReidentification
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.PseudonymDefect
+import io.github.pt9912.openiam.blf.testing.memory.ReidentificationPersonDefect
 
 /** Die Einstiege der Ports von Pseudonymisierung und Ablage gegen die Testdoubles; je Fall ein frischer Aufbau. */
 internal object PseudonymContracts {
@@ -49,6 +50,17 @@ internal object PseudonymContracts {
         },
     )
 
+    /**
+     * Der Lauf von [portId] mit der Verletzung [defect] aus einem der beiden Kataloge: `PseudonymDefect` in jedem Port,
+     * `ReidentificationPersonDefect` allein in `ReidentificationPort`.
+     */
+    fun run(portId: String, defect: Enum<*>, timing: ContractTiming): ContractReport = when (defect) {
+        is ReidentificationPersonDefect -> ReidentificationScenarios.run(ADAPTER) {
+            MemoryReidentification(null, personDefect = defect).let { ReidentificationSubject(it, it) }
+        }
+        else -> ports.getValue(portId)(defect as PseudonymDefect, timing)
+    }
+
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Ports von Pseudonymisierung und Ablage führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         "pseudonym-key" to listOf("PKP-CT-01", "PKP-CT-02", "PKP-CT-03", "PKP-CT-04", "PKP-CT-05", "ISO-01"),
@@ -59,7 +71,7 @@ internal object PseudonymContracts {
         "lookup-key" to listOf("LKP-CT-01", "LKP-CT-02", "LKP-CT-03", "ISO-01"),
         "deletion-log-archive" to listOf("DLA-CT-01", "DLA-CT-02", "ISO-01", "ISO-04", "ISO-06"),
         "durable-mark-archive" to listOf("DMA-CT-01", "DMA-CT-02", "DMA-CT-03", "ISO-01", "ISO-03", "ISO-04"),
-        "reidentification" to (1..18).map { "PSEUDO-E2E-006.$it" },
+        "reidentification" to (1..20).map { "PSEUDO-E2E-006.$it" },
         "pseudonymization-run" to (1..9).map { "PSEUDO-E2E-009.$it" },
     )
 }

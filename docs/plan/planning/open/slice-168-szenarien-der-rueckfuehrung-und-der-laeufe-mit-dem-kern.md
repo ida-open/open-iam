@@ -49,8 +49,14 @@ Dazu die Mittel aus `slice-167`: `setReady` (beide Fixtures), `bindIdentityManag
 Principals zu einer Identität nach Art und Zustand), `failResolution` (Ausfall von Tresor oder Provider bei der
 Auflösung), `commandIdRetention` (Dauer der Aufzeichnung einer `commandId`) und `principal` mit Aussteller; im Kern
 braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
-Dazu kommen aus `slice-217` die Person je Zuordnung (`assign`) und aus `slice-219` Mandantenzustand, Uhr des Laufports
-und Löschen eines Objekts, soweit diese Slices vor diesem laufen; sonst zieht jener Slice sie im Kern nach.
+`G-217-2` (aus `slice-217`): Ohne eingebundene Identitätsverwaltung gibt es weder Zuordnung noch Person
+(`SPEC-346` Nr. 3 f)); dass die Person dort nicht zählt, ist am Port nicht herstellbar und steht als Teil-Vermerk von
+`PSEUDO-E2E-006.19`. Ob der Kern es herstellen kann (Zuordnung vor der Einbindung), prüft dieser Slice; gelingt es,
+bekommt `006.19` den Fall und die Verletzung `PERSON_CHECKED_UNBOUND`.
+Dazu kommen aus `slice-217` Identität und Person je Zuordnung (`assign` mit `AssignedIdentity`; der Wechsel der
+Person einer Dienstidentität; die im Sicherheitskontext genannte Identität, `PSEUDO-E2E-006.19` und `.20`) und aus
+`slice-219` Mandantenzustand, Uhr des Laufports und Löschen eines Objekts, soweit diese Slices vor diesem laufen; sonst
+zieht jener Slice sie im Kern nach.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,7 +81,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
       setzt `setReady`, `bindIdentityManagement`, `assign`, `failResolution` und `commandIdRetention`
       (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
-      jedes Szenario, das sie nutzt, bleibt dabei grün.
+      jedes Szenario, das sie nutzt, bleibt dabei grün. Dazu der Prüfauftrag `G-217-2` (§1): Der Kern stellt
+      entweder die Zuordnung vor der Einbindung her, und `006.19` bekommt den Fall samt `PERSON_CHECKED_UNBOUND`,
+      oder der Teil-Vermerk von `006.19` bleibt mit der Begründung aus der Prüfung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

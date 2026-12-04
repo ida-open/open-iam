@@ -66,8 +66,18 @@ interface ReidentificationFixture {
      */
     fun bindIdentityManagement()
 
-    /** Ordnet dem Principal `(issuer, principalId)` von [principal] im Mandanten die Zuordnung [assignment] zu. */
-    fun assign(principal: SecurityContext, assignment: IdentityAssignment)
+    /**
+     * Ordnet dem Principal `(issuer, principalId)` von [principal] im Mandanten die Zuordnung [assignment] mit der
+     * Identität [identity] zu; ohne Angabe hat jeder Principal seine eigene Identität und Person. Eine Identität hat
+     * eine Person: Wer eine bekannte Kennung mit anderer Person zuordnet, wechselt die Verantwortliche dieser
+     * Dienstidentität für alle ihre Principals; eine `PERSON` ist ihre eigene Person, jede andere Angabe weist die
+     * Fixture ab. [IdentityAssignment.NONE] löst die Zuordnung und ignoriert [identity].
+     */
+    fun assign(
+        principal: SecurityContext,
+        assignment: IdentityAssignment,
+        identity: AssignedIdentity = AssignedIdentity.of(principal),
+    )
 
     /**
      * Lässt die Auflösung beim Rückführen am Ausfall [outage] scheitern (SPEC-236 Nr. 5); `null` stellt sie wieder her.
@@ -134,7 +144,7 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.11", SEEN, ::repeatsByCommandId),
         ContractCase("PSEUDO-E2E-006.12", SEEN, ::executeChecksInTheSpecifiedOrder),
         ContractCase("PSEUDO-E2E-006.13", SEEN, ::notReidentifiableIsFoundByExecute),
-    ) + ReidentificationCodeScenarios.cases(SEEN)
+    ) + ReidentificationCodeScenarios.cases(SEEN) + ReidentificationPersonScenarios.cases(SEEN)
 
     internal class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
         val requester = subject.fixture.principal(tenantId, "requester", setOf(REQUEST))
