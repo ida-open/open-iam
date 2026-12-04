@@ -80,29 +80,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-513` und `SPEC-081` genügen. Der Entscheid nennt Eingang des Hashes, Selbstprobe und Stichprobenrotation
       der Einheit
       ([LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)).
-- [ ] Umsetzung in `tools/repo/` und `tools/repo/gradle.sh` nach dem Entscheid: ein `make gates` bei unverändertem
+- [x] Umsetzung in `tools/repo/` und `tools/repo/gradle.sh` nach dem Entscheid: ein `make gates` bei unverändertem
       Eingang fährt `blf-testing` und `open-iam-testing` nicht und schreibt `build/reports/contract-test/` mit
       Herkunft des Stempels; jeder Fall `FAIL` oder `ERROR` und jede geänderte Eingabe fährt den Lauf voll. Belegt durch
       `make contract-test-probe` (Zweige von `contract-test.sh`), `make stempel-probe` (Berichts-Zweige von
       `stempel.sh`, in `make gates`) und eine Mutationsprobe des Stempels (Eingang geändert, Stempel von
       Hand verändert, Stempel ohne `PASS`; `AGENTS.md` §3.8)
       ([LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)).
-- [ ] Messung vorher und nachher von `make gates` und `contract-test` steht in der Closure-Notiz (Dauer, Lauf mit und
+- [x] Messung vorher und nachher von `make gates` und `contract-test` steht in der Closure-Notiz (Dauer, Lauf mit und
       ohne Stempeltreffer); die Target-Zeile in `harness/README.md` §Sensors nennt keine Zahl (`AGENTS.md` §4) und
       wird im selben Commit nachgezogen; Doku in `docs/developer/bauen-und-testen.md`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: `docs/developer/bauen-und-testen.md` und die Zeile von `make contract-test` in `harness/README.md`
+- [x] Doku-Update: `docs/developer/bauen-und-testen.md` und die Zeile von `make contract-test` in `harness/README.md`
       §Sensors (Bindung, ohne Zahl).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
       eine weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine
       Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
-      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+  Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit). Beleg (§7): Anker — `liegt in` `harness/README.md` §Sensors
+  und [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md); Folge-Slice — keine, offen
+  beim Operator die Annahme von [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)
+  und [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md); Register — `evidence/slice-203.md`.
 
 ## 3. Plan (vor Code)
 
@@ -237,7 +240,17 @@ gleichzeitig fuhren, die Dauern sind Größenordnungen):**
   `loeschen` ohne Berichtsdateien (2).
 - Durchstiche (Nr. 3 a) der [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)): vom
   Implementer nicht gefahren; der Diff ändert Dateien außerhalb der Ausnahme dieser Nummer, die Läufe gehören zu den
-  Belegen. Der Beleg steht nach, sobald der Coordinator ihn meldet.
+  Belegen.
+- **Beleg der Durchstiche (nach `AGENTS.md` §6):** `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` fuhr w1 einzeln nacheinander auf `main` `bb3be955` (enthält die Commits des Slice
+  `a1cc45f8` bis `ad6b008c`), je Exit 0, `docker ps` vorher leer; Beleg ist der Bericht von w1. Belegter Stand ist
+  `bb3be955` auf `main`, verifizierter Stand `b65efdb2`. Dateien bis dahin (`git diff --name-only bb3be955..b65efdb2`
+  außerhalb von Markdown und `stempel/`): `repo.mk` (Target `stempel-probe`), `tools/repo/stempel-probe.sh` und
+  Quellen von `open-iam-testing` (`ProvisioningOrderContract`, `ProvisioningOrderFixture`, `TargetChangeScenarios`,
+  `TargetConfigFixture`, `TargetMappingContract` sowie Katalog, Memory-Doubles und Tests des Testkits). Keiner davon
+  liegt im Weg der Durchstiche: `referenzanwendung/build.gradle.kts` hängt weder von `blf-testing` noch von
+  `open-iam-testing` ab, `gradle.sh` und `stempel.sh` stehen im Stand von `bb3be955`, `make stempel-probe` ist kein
+  Teil der Durchstich-Targets.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -292,8 +305,8 @@ dasteht.
 - Ein roter Lauf von `open-iam-testing` (`ContractGateTest`, `ViolationTests` zu `sod-exception`), einmal in einem
   Arbeitsbaum mit zwei überlappenden `make test`, in keinem späteren Lauf wieder; die Fälle sind deterministisch
   (feste Zeit), Ursache plausibel die geteilten `build/`-Verzeichnisse, nicht belegt — **Ausgang:** weiter offen,
-  Träger ist eine Beobachtung `BEO-ALL/ueberlappende-laeufe-in-einer-arbeitskopie` im Register (die Evidence legt der
-  Planner an, `AGENTS.md` §6 nennt die Regel).
+  Träger ist die Beobachtung `BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie` im Register (`evidence/slice-203.md`;
+  `AGENTS.md` §6 nennt die Regel).
 
 ## 7. Closure-Notiz
 
@@ -309,13 +322,49 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
-- **Messung:** offen bis zur Closure (Dauer `make gates` und `contract-test`, vorher und nachher).
+- **Was hat funktioniert:** Entscheid
+  ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) und Spezifikation), Bau,
+  Review und Verifikation liefen als eigene Rollen in frischem Kontext. `make contract-test` fährt nichts mehr und liest
+  den Bericht der gestempelten Test-Task-Einheiten; die Mutationsprobe (Eingang, Hash, fehlende Berichtsdatei, von Hand
+  geänderter Bericht in der Stichprobe, roter Fall) und die Verifikation mit eigenen Mutationen hielten die Zusage;
+  `make stempel-probe` färbte sich je Mutation von `stempel.sh` rot. Beleg der Durchstiche: §3 (w1, Exit 0 je Target).
+- **Was ging anders als geplant:** Die Mutationsprobe fand, was die Schritte davor nicht zeigten: `contract-test.sh`
+  meldete bei rotem Lauf Exit 2 statt 1, weil der Lauf auch den Stempel der anderen Einheit löschte; behoben, mit
+  Probefall. Der Durchstich-Beleg stand erst nach der Verifikation (V-1) im Plan, der Träger des offenen roten Laufs
+  nannte ein nicht vorhandenes Register-Verzeichnis (V-2); beides ist nachgezogen. Zeilen über 120 Zeichen in zwei
+  Shell-Skripten bleiben (V-5, INFO, kein Gate, kein Fix).
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-203.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-203-verifikation.md).
+- **Steering-Loop-Eintrag:** Das Gate fuhr eine Prüfeinheit bei jedem Lauf doppelt, weil „ohne Stempel“ als Ausnahme der
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) galt und niemand sie gegen den Stempel
+  der [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) gehalten hatte; der Posten (`contract-test`,
+  rund 4 min 50 s von rund 408 s) fiel erst auf, als `make gates` auf ein Mehrfaches der früheren Dauer stieg.
+  **Geschärfte Regel:** Ein Gate, das eine Prüfeinheit ohne Stempel fährt, nennt die Zusage, die den Stempel
+  ausschließt; fehlt sie, übernimmt es den Bericht der gestempelten Einheit, statt sie zu wiederholen. Neuer Sensor:
+  `make stempel-probe` hält die Berichts-Zweige von `stempel.sh`; die Entscheidung trägt
+  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md). `liegt in` `harness/README.md`
+  §Sensors (Zeile `make stempel-probe`) und
+  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) §Fitness Function.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie` trat wieder auf
+  (der ungeklärte rote Lauf bei überlappenden `make test`); der Fund steht als `evidence/slice-203.md`, vier Dateien,
+  der Stand `verkörpert` bleibt, ab 3× nur vermerkt. Die Klassen der Berichte (Beleg ohne Träger im Artefakt ·
+  Risikoausgang nennt Träger, der noch nicht existiert · Fitness-Tabelle nennt den haltenden Fall nicht ·
+  Zeilenlänge in Shell ohne Gate) sind je Auftreten im Bericht benannt; bestehende Klassen des Registers sind dort
+  zitiert, kein neuer Name wird geführt.
+- **Folge-Slices:** keine. Offen beim Operator:
+  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) steht auf `Proposed` und ist
+  umgesetzt, bevor sie angenommen ist; [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (Testkit
+  der IAM-Ports) wartet ebenfalls auf Annahme.
+- **Risiken aus §6:** (1) Hash deckt eine Quelle nicht — **entfallen**: die Änderung einer Zeile in `blf-api` ließ alle
+  Einheiten der Hülle fahren, beide Testkits eingeschlossen. (2) Zusage geschwächt — **entfallen**: ein roter Fall
+  färbt Einheit und Gate, die Stichprobe fährt die Einheiten weiter und vergleicht den Bericht. (3) Stempel der
+  Test-Tasks ändern sich für alle Läufe — **eingetreten**, einmalig: der erste Lauf nach der Umstellung fuhr alle 44
+  Einheiten. (4) Roter Lauf bei überlappenden `make test` — **weiter offen**, Träger
+  `BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie`.
+- **Messung:** `make gates` vorher rund 330 bis 408 s, davon `contract-test` mit Gradle 4 min 44 s bis 4 min 54 s;
+  nachher: erster Lauf nach der Umstellung ohne Stempeltreffer 744 s (einmalig, `stempel.sh` ist Eingang jeder
+  Einheit), mit Treffern (42 von 44 übernommen, zwei Stichproben) 76 bis 83 s; `contract-test` allein unter 0,1 s.
+  Größenordnungen auf einem Rechner mit Fremdlast.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
