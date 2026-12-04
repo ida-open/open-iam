@@ -36,13 +36,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Szenarien der Operationen, die `slice-195` benannt statt gebaut hat, in `open-iam-testing`:
-`InventoryPort`
-(Lauf, Bericht, Vorschau und Zuordnen, Ausnehmen, Aufheben) und von `ProvisioningOrderPort` `resumeTarget`,
-`releasableTargets` und `confirmAccountRelease`. Sie laufen gegen ein vertragskonformes Testdouble und werden unter
-eingespielter Verletzung rot, in der Form von `slice-195` (Fixture-Kennung `<KÜRZEL>-SC-nn`, `portId` je Port, Katalog
-der Verletzungen je Zusage). Kennungen und Formen, die die Spezifikation nicht festlegt, wählt der Plan nicht, er nennt
-sie als Lücke an den Architect.
+**Ziel:** Die Szenarien der Operationen von `ProvisioningOrderPort`, die `slice-195` benannt statt gebaut hat
+(`resumeTarget`, `releasableTargets` und `confirmAccountRelease`), in `open-iam-testing`. Sie laufen gegen ein
+vertragskonformes Testdouble und werden unter eingespielter Verletzung rot, in der Form von `slice-195` (Fixture-Kennung
+`<KÜRZEL>-SC-nn`, `portId` je Port, Katalog der Verletzungen je Zusage). Kennungen und Formen, die die Spezifikation
+nicht festlegt, wählt der Plan nicht, er nennt sie als Lücke an den Architect. `InventoryPort` (Lauf, Bericht, Vorschau
+und Zuordnen, Ausnehmen, Aufheben) braucht einen eigenen Aufbau für Konten und Läufe; der Lauf trägt ihn nicht, die
+Rückführung nach §4 trennt ihn ab.
 
 **Übernimmt:** `slice-195` (Punkt „Benannt statt gebaut“ in dessen §3).
 
@@ -52,8 +52,10 @@ sie als Lücke an den Architect.
   `TargetAdoptionPort` — `slice-195`; sie liegen gebaut vor, ihre Fixture ist der Aufbau, den dieser Slice erweitert.
 - Die Architect-Fragen aus `slice-195` §3 — Träger offen, Trigger: seine Antwort; dieser Slice wählt keine Antwort und
   prüft nur, was die Spezifikation schon festlegt.
-- Fehlercodes, die `ErrorCode` nicht führt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`) — `wave-005-iam`;
-  ein Szenario prüft die Abweisung ohne Zustandsänderung, keinen Code.
+- `InventoryPort` — der Folge-Slice, den der Planner nach der Rückführung (§4) anlegt; der Aufbau (Ziele mit freigegebener
+  Abbildung, Konten im Ziel, Läufe, Berichte, Ausnehmungen) ist ein eigener Gegenstand, den der Lauf nicht trägt.
+- Fehlercodes, die `ErrorCode` nicht führt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`) — `slice-205`
+  (Architect-Entscheid) und `wave-005-iam`; ein Szenario prüft die Abweisung ohne Zustandsänderung, keinen Code.
 - Umsetzung der Ports in `open-iam-provisioning` — `wave-005-iam`; die Szenarien laufen gegen Doubles des Testkits.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
@@ -128,6 +130,15 @@ färbt jetzt `POR-SC-10` und `POR-SC-16`, weil mit `resumeTarget` und `confirmAc
 läuft. Nicht lesbar und deshalb ohne Verletzung: das Audit, der Rest der Berechtigung je `sourceTypeId`
 (`ANY_OF_TYPE`) und was in den Teil-Vermerken steht.
 
+**Mutationsprobe** (Wegwerf-Kopie des committeten Stands, `tools/repo/gradle.sh test`, danach entfernt):
+
+| Nr. | Änderung | Ergebnis |
+|---|---|---|
+| M1 | Double von `resumeTarget`: der Zähler der lesenden Wiederholungen bleibt bei der Aufnahme | rot: `ContractGateTest` „jeder Fall besteht“ |
+| M2 | Szenario geschwächt: `POR-SC-15` ruft `ownPerson` nicht mehr | rot: `ViolationTests` bei `OWN_PERSON_ALLOWED`, `OWN_IDENTITY_ONLY`, `PERSON_BEFORE_CONDITION` |
+| M3 | Szenario geschwächt: `POR-SC-10` prüft die Wiederholung nicht mehr gegen das erste Ergebnis | grün, überlebt: `otherScopes` und der Fall mit anderem Inhalt prüfen dieselbe Zusage; die Verletzung `REPLAY_RERUNS` (im Katalog nach dieser Probe) färbt 10 und 16 |
+| M4 | Szenario geschwächt: `POR-SC-14` ohne die Fälle „je Form ein Ziel mehr“ | rot: `ViolationTests` bei `SUPERSET_ACCEPTED`, `ANY_KIND_ACCEPTED` und den fünf `SET_`-Verletzungen |
+
 ### Benannt statt gebaut
 
 | Was | Träger | Trigger |
@@ -179,7 +190,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung —
-  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario).
+  **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 10 bis 18).
+- Der Aufbau für die Freigabe zum Löschen (`PairKind`, `deleted`, `release`) und die gespeicherte Abbildung beschreiben
+  Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b), ihre
+  Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
+- `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Rückführung, Folge-Slice des Planners).
 
 ## 7. Closure-Notiz
 
