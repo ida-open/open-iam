@@ -13,6 +13,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code);
 [LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) (Scope);
 [ADR-0002](../../adr/0002-code-first-objektmodell.md), [ADR-0009](../../adr/0009-zentraler-business-logic-catalog.md).
 
@@ -84,16 +85,54 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-catalog` (neue Pakete `types`, `snapshot`) | neu | Registratur mit Erweiterung (`SPEC-253` Nr. 8, 9) und Kennzeichnungen (Nr. 12 d)), Ableitung, Vergleich, `SchemaQueryPort`-Umsetzung |
-| `blf-api` | update | `SchemaQueryPort`, Typen des Snapshots und `@ExtendsType` (`SPEC-253` Nr. 8 b)) |
-| `blf-catalog` (Tests) | neu | Happy, Boundary, Negative nach `SPEC-255` und den Kriterien von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); Testtypmodul |
+| `blf-api`: `Schema.kt` | neu | `SchemaSnapshot` mit `version`, `propertyDefinitions`, `relationDefinitions` (`SPEC-002`, `SPEC-255` Nr. 1), `DataType`, `Pseudonymization` und `SchemaQueryPort` (`SPEC-255` Nr. 5) |
+| `blf-api`: `Catalog.kt`, `Types.kt`, `Errors.kt` | update | `SchemaSnapshot` zieht nach `Schema.kt`; `@ExtendsType` (`SPEC-253` Nr. 8 b)); `TYPE_REGISTRATION_INVALID` |
+| `blf-catalog`: Paket `types` | neu | Registratur: Laden über `ServiceLoader`, Lesen der Klassen, Prüfung je Klasse und über alle Klassen, Erweiterung und Zusammenführung (`SPEC-253` Nr. 2 bis 4, 8, 9, 12 d)), Kennzeichnungen als eigene Sicht |
+| `blf-catalog`: Paket `snapshot` | neu | kanonische Form und Version (`SPEC-255` Nr. 2), `SnapshotComparator` (Nr. 3), `SchemaQuery` als Umsetzung von `SchemaQueryPort` (Nr. 5) |
+| `blf-catalog` (Tests, auch ein Java-Record) | neu | Happy, Boundary, Negative nach `SPEC-255` und den Kriterien von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); Testtypmodule |
+| `referenzanwendung`: `TypartefakteTest` und Build-Datei | neu, update | die drei Typartefakte gegen die Registratur; der Test liegt hier, weil die Build-Datei eines Typartefakts allein `blf-api` kennt (`SPEC-076` d)) |
+| die drei Typartefakte: `DeclarationReader` und Tests | entfällt, update | die Kopien entfallen; je Test bleibt der `ServiceLoader`-Fall |
 
 - Gelesen: `SPEC-253` Nr. 8, 9 und 12 (Form der Annotationen, öffentliche API von `blf-api`, `max` einer Relation ohne
   Obergrenze fehlt im Snapshot, Grenzen von `@Range` als Dezimaltext). Die Annotationen der Kennzeichnungen und
-  ihrer Elemente stehen seit `slice-144` in `blf-api`; `@ExtendsType` fehlt dort und kommt mit diesem Slice, der damit
-  [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) trägt.
-- Bestand: `blf-catalog` führt allein die Regelpaket-Katalog-Klassen (`RulePackageCatalog`, `StaticCatalog`,
-  `PackageApprovals`); Typregistratur und Snapshot gibt es nicht.
+  ihrer Elemente stehen seit `slice-144` in `blf-api`; `@ExtendsType` fehlte dort und kommt mit diesem Slice, der damit
+  [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) trägt. Dazu `SPEC-254`,
+  `SPEC-255`, `SPEC-002`, `SPEC-079` (öffentliche API), `SPEC-078` (Port-Contract-Fixtures: `SchemaQueryPort` ist ein
+  Driving Port, die Fixtures gelten den Driven Ports) und `SPEC-279` Nr. 1.
+- Bestand: `blf-catalog` führte allein die Regelpaket-Katalog-Klassen (`RulePackageCatalog`, `StaticCatalog`,
+  `PackageApprovals`); `SchemaSnapshot` stand in `Catalog.kt` als Form mit `attributes` für den Weg der Engine und der
+  Regelprüfung. Sie bleibt als zweite Form des Konstruktors und als Sicht `attributes` (Datentypen `TEXT`, `BOOLEAN`,
+  `INTEGER`, `UUID`) erhalten, damit Engine, Regelprüfung und Referenzanwendung nicht mit umgebaut werden.
+
+**Benannt statt gebaut:**
+
+- Der Mapper zwischen Typ und `properties` (`SPEC-253` Nr. 5 und Nr. 9, „mehrere Sichten je Typ“) steht in keinem
+  Liefer-Punkt der DoD und ist nicht gebaut.
+- Die verlangten Typen je IAM-Modul (`SPEC-253` Nr. 11, `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter`) gehören
+  zur Initialisierung (`SPEC-428` Nr. 3 b), `wave-004-kern`); die Registratur nennt die Typen, die sie hat.
+- Die Prüfung der Engine gegen alle Datentypen des Snapshots (`SPEC-002`; Happy Path und Boundary zu Instanzen in
+  [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)): Die Engine liest `attributes`
+  und kennt `DECIMAL`, `DATE`, `DATETIME`, `ENUM` und `LIST` nicht; die Anwendungsfälle der Objekte sind nicht Teil
+  dieses Slice.
+- Das Verbot, eine Registrierung gegen einen früheren Stand abzuweisen
+  ([LH-FA-07](../../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich), Negative),
+  hält die Form der API: Die Registratur nimmt keinen früheren Stand und ruft den Vergleich nicht.
+
+**Lesarten und Lücken, die der Lauf benennt:**
+
+- `SPEC-253` Nr. 2 verlangt `[a-z][a-z0-9_]*` für `attributeId`, Nr. 10 und `SPEC-308`/`SPEC-423` nennen Attribute wie
+  `approvalRequired`; die Registratur nimmt `[a-z][A-Za-z0-9_]{0,39}` (Konstante `TypeRules.ATTRIBUTE_ID`). Der
+  Architect entscheidet; die Persistenzspalte `a_<attributeId>` verlangt nach `SPEC-256` Nr. 5 und `SPEC-470`
+  Kleinschreibung.
+- Kotlin-Nullbarkeit liest die Registratur ohne `kotlin-reflect` (die Allowlist der Build-Datei von `blf-catalog` kennt
+  nur Projektkanten): Der Konstruktor wird mit gültigen Werten gebaut und je Feld einmal mit `null`; weist er es mit
+  `NullPointerException` ab, ist das Feld Pflicht. Das trägt, solange der Compiler die Parameterprüfung erzeugt.
+- `@Size` mit `min` über `max`, ein `ENUM` ohne Konstante, eine Relation mit `min` unter 0 oder `max` unter `min` und
+  eine `@Relation` an einer Erweiterung weist die Registratur ab; die Spezifikation schweigt dazu.
+- Die Namen des Merkmals `property` einer Änderung sind die Namen der Felder des Snapshots, ein geänderter `@Size`
+  oder `@Range` ist ein Merkmal (`size`, `range`); `SPEC-255` Nr. 3 nennt sie nicht.
+- Die Grenzen von `range` stehen in der kanonischen Form als Text, Ganzzahlen als Zahl; Dezimaltext wird nicht
+  normalisiert (`1` und `1.0` ergeben zwei Versionen).
 
 ## 4. Trigger
 

@@ -95,6 +95,14 @@ annotation class Pseudonymized(val value: PseudonymizationMode)
 annotation class Extensible
 
 /**
+ * Erweitert den freigegebenen Framework-Typ [typeId] um die Konstruktorfelder der Klasse (SPEC-253 Nr. 8 b)); sie
+ * trägt weder `@ObjectType` noch eine Kennzeichnung.
+ */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class ExtendsType(val typeId: String)
+
+/**
  * Registrierung eines Typmoduls über `ServiceLoader` (SPEC-253 Nr. 4). Die einzige Klasse eines Typmoduls mit Inhalt
  * jenseits der Datenklassen: Sie nennt die Typklassen in einer Property mit Initialisierer, ohne Methode mit Rumpf.
  */
